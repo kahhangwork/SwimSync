@@ -2,6 +2,7 @@
 // verify-class-students.mjs — the admin Classes page's "See students" drawer
 // and its "2+1" count badge.
 //
+// (2026-12-11: step 3b adds the one write — Remove on an enrolled child.)
 // WHY A DRIVER AND NOT JUST UNIT TESTS. This change is ENTIRELY a read path,
 // and a read path is exactly what unit tests cannot reach: §7.48 has fired
 // three times in this project, each time a policy gap that made a working
@@ -33,6 +34,11 @@ import { launch, loginAdmin, ADMIN } from "./lib.mjs";
 
 const CLASS_ID = "c5000000-0000-0000-0000-0000000000C1";
 const CLASS_TITLE = "ClsRoster Class";
+const BEN_ID = "c5000000-0000-0000-0000-0000000000B1";
+// Step 3b removes Ben; `finally` puts him back so the fixture stays re-runnable
+// (its insert is NOT EXISTS-guarded and would not re-open the enrolment).
+let benRemoved = false;
+let benStatusBefore = null;
 
 let pass = 0;
 let fail = 0;
@@ -191,22 +197,63 @@ function sql(q) {
     check("Dev's row is labelled as a trial with a date",
       /Trial on\s+\w/.test(text), `drawer text: ${text.slice(0, 400)}`);
 
-    // ── 3. No write affordance ──────────────────────────────────────────────
+    // ── 3. Nothing ADDS a child; enrolled children have Remove ───────────────
     // The one action an admin might reach for here is assigning the trial
     // child to the class — and that is precisely what breaks billing
     // (PRD §7.17). The check is on CONTROLS, not on the text: the warning
     // prose deliberately talks about not adding them to the class, so a bare
     // string search would flag the mitigation as the problem.
-    console.log("\n3. Read-only: no control can act on this class");
+    // Since 2026-12-11 an ENROLLED child carries Remove (closing an enrolment
+    // creates no expected lesson); a trial row still carries nothing.
+    console.log("\n3. No add control; Remove on enrolled children only");
     const controls = await drawer.locator("button, a").allInnerTexts();
-    const actionable = controls.filter((t) =>
-      /assign|enroll?|remove|delete|unenroll?/i.test(t)
-    );
-    check("no Assign / Enrol / Remove control in the drawer",
-      actionable.length === 0, `found: ${JSON.stringify(actionable)}`);
+    const adders = controls.filter((t) => /assign|enroll?|delete/i.test(t));
+    check("no Assign / Enrol control in the drawer",
+      adders.length === 0, `found: ${JSON.stringify(adders)}`);
+    for (const who of ["Anna", "Ben"]) {
+      check(`${who} (enrolled) has a Remove control`,
+        (await drawer.getByRole("button", {
+          name: `Remove ClsRoster ${who} from this class`,
+        }).count()) === 1);
+    }
+    const removes = controls.filter((t) => /remove/i.test(t)).length;
+    check("exactly two Remove controls — none on Dev's trial row",
+      removes === 2, `found ${removes}`);
 
     check("the trials panel states the consequence of enrolling them",
       /expected every week/i.test(text) && /invoiced/i.test(text));
+
+    // ── 3b. Remove Ben ──────────────────────────────────────────────────────
+    console.log("\n3b. Remove Ben from the class");
+    benStatusBefore = sql(`SELECT assignment_status FROM students WHERE id = '${BEN_ID}'`);
+    await drawer.getByRole("button", {
+      name: "Remove ClsRoster Ben from this class",
+    }).click();
+    // components/Modal has no dialog role — found the way verify-enrolment-start
+    // finds it, narrowed by its title.
+    const confirm = page.locator("div.fixed.inset-0.z-50", {
+      has: page.getByRole("heading", { name: `Remove ClsRoster Ben from ${CLASS_TITLE}?` }),
+    });
+    await confirm.waitFor({ state: "visible", timeout: 5000 });
+    check("the confirm dialog names Ben and the class", await confirm.isVisible());
+    check("it says Ben returns to Unassigned (his only class)",
+      /return to Unassigned/.test(await confirm.innerText()));
+    benRemoved = true; // before the click: a crash after the write must still restore
+    await confirm.getByRole("button", { name: "Remove", exact: true }).click();
+    await confirm.waitFor({ state: "hidden", timeout: 8000 });
+    await page.waitForFunction(
+      () => /Enrolled \(1\)/i.test(document.body.innerText), null, { timeout: 8000 }
+    ).catch(() => {});
+    const after = await page.getByRole("dialog").innerText();
+    check('the drawer now reads "Enrolled (1)"', /Enrolled \(1\)/i.test(after));
+    check("Ben is gone from the drawer; Anna remains",
+      !after.includes("ClsRoster Ben") && after.includes("ClsRoster Anna"));
+    const benRow = sql(`
+      SELECT is_active::text || ',' || (unenrolled_at IS NOT NULL)::text
+        FROM student_class_enrolments
+       WHERE student_id = '${BEN_ID}' AND class_id = '${CLASS_ID}'`);
+    check("Ben's enrolment is CLOSED, not deleted", benRow === "false,true",
+      `got "${benRow}"`);
 
     // ── 4. Close ────────────────────────────────────────────────────────────
     console.log("\n4. Closing");
@@ -215,6 +262,14 @@ function sql(q) {
     check("Esc closes the drawer", !(await page.getByRole("dialog").isVisible().catch(() => false)));
   } finally {
     await browser.close();
+    if (benRemoved) {
+      sql(`UPDATE student_class_enrolments SET is_active = TRUE, unenrolled_at = NULL
+            WHERE student_id = '${BEN_ID}' AND class_id = '${CLASS_ID}'`);
+      sql(`UPDATE students SET assignment_status = '${benStatusBefore}'
+            WHERE id = '${BEN_ID}'`);
+      sql(`DELETE FROM audit_log WHERE action = 'student_removed_from_class'
+            AND entity_id = '${BEN_ID}'`);
+    }
   }
 
   console.log(`\n${pass} passed, ${fail} failed`);

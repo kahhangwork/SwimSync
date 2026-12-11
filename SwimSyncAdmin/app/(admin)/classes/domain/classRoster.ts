@@ -115,6 +115,25 @@ export function buildClassRoster(
 }
 
 /**
+ * How many OTHER classes this child is actively enrolled in. Read by the
+ * "Remove from class?" dialog: at 0, removing them returns them to Unassigned,
+ * and the dialog says so rather than leaving the admin to find out.
+ */
+export function otherActiveClassCount(
+  enrolments: RosterEnrolment[],
+  studentId: string,
+  classId: string
+): number {
+  return new Set(
+    enrolments
+      .filter(
+        (e) => e.student_id === studentId && e.is_active && e.class_id !== classId
+      )
+      .map((e) => e.class_id)
+  ).size;
+}
+
+/**
  * The count badge: "2" with no trials, "2+1" with one.
  *
  * Never "3" — that would assert two different things about a child's

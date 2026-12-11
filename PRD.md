@@ -994,8 +994,11 @@ future.
 Each class row has a **See students** action opening a panel that lists the children
 **currently enrolled** in that class — name, swimming level, and the date they joined —
 and, in a **separate** list below it, children with a **trial booked for a future date**.
-The Students column reads **`2+1`**: two enrolled, one trial. Read-only; the panel offers
-no action.
+The Students column reads **`2+1`**: two enrolled, one trial. The panel never **adds** a
+child. *(implemented 2026-12-11)* Each **enrolled** child carries **Remove** — the same
+close-the-enrolment action as the Students page (§7.4), confirmed in a dialog that says
+whether the child keeps other classes or returns to Unassigned. Admins came to the class to
+remove a child, not to the child. Trial rows carry no control.
 
 **The count is deliberately not `3`, and the two lists are deliberately not merged.** A
 trial is a booking, not an enrolment (§7.17), and an admin who reads a guest as a class
@@ -1081,6 +1084,9 @@ SwimSync shall allow **parents to create student profiles** and **superadmin to 
   Children section still handles a child's FIRST assignment. There is deliberately no
   "remove from class" button per child any more — with several classes there is no *the*
   class to remove them from, and the chip is the only control that says which one is going.
+  *(2026-12-11)* The Classes page's **See students** panel also offers **Remove** per enrolled
+  child — there the class is the one whose panel is open, so it is unambiguous (§ "Seeing who
+  is in a class").
 - **A child is `Unassigned` only when they are in NO class.** Dropping one of two leaves
   them `Assigned`.
 - **The Students list opens on Active, in class order — every time** (user, 2026-10-16). Status pills:

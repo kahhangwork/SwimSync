@@ -12,14 +12,19 @@ import type { ClassRow, Coach, ShadowAssignment } from "../types";
 type OpenRoster = ReturnType<typeof buildClassRoster>;
 
 /**
- * Who is in this class — read-only, two groups, never merged.
- * DELIBERATELY NO WRITE CONTROLS. Not an oversight: the one action an admin
+ * Who is in this class — two groups, never merged.
+ * NOTHING HERE ADDS OR MOVES A CHILD. Not an oversight: the one action an admin
  * might reach for here is putting a trial child onto the class roster, and that
- * is precisely the action that breaks billing (PRD §7.17). No button here may
- * add, drop, or move a child, and this drawer takes no class-list refresh prop —
- * the shadow Add/End are payroll facts, not roster edits.
+ * is precisely the action that breaks billing (PRD §7.17). Trial rows carry no
+ * control at all, and this drawer takes no class-list refresh prop — the shadow
+ * Add/End are payroll facts, not roster edits.
  *
- * ONE roster write, deliberately (Wave 4, 20261005000100): *Change* beside
+ * ONE drop, deliberately (2026-12-11): *Remove* beside an ENROLLED child closes
+ * that enrolment through close_student_enrolment — the same call as the
+ * Students page's Remove. The user came to the class to remove a child, and
+ * found no way to; closing an enrolment cannot create an expected lesson.
+ *
+ * And one roster EDIT (Wave 4, 20261005000100): *Change* beside
  * "Joined" moves WHEN an enrolled child started — it adds, drops and moves
  * nobody. It exists because the 04 Oct 2026 case (a child who swam before
  * being assigned) was found after the add, and the only fix was SQL on
@@ -42,11 +47,14 @@ export function RosterDrawer({
   openRoster,
   covMap,
   onChangeStart,
+  onRemove,
 }: {
   drawerClass: ClassRow | null;
   onClose: () => void;
   /** Open "Change start date" for an enrolled child of the open class. */
   onChangeStart: (s: { student_id: string; full_name: string; enrolled_at: string }) => void;
+  /** Open "Remove from class?" for an enrolled child of the open class. */
+  onRemove: (s: { student_id: string; full_name: string }) => void;
   rosterError: string | null;
   shadows: ShadowAssignment[];
   shadowError: string | null;
@@ -235,6 +243,15 @@ export function RosterDrawer({
                         className="font-medium text-primary hover:underline"
                       >
                         Change
+                      </button>
+                      {" · "}
+                      <button
+                        type="button"
+                        onClick={() => onRemove(s)}
+                        aria-label={`Remove ${s.full_name} from this class`}
+                        className="font-medium text-status-danger-text hover:underline"
+                      >
+                        Remove
                       </button>
                     </p>
                   </li>

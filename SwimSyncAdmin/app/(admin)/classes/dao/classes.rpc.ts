@@ -11,6 +11,7 @@
 // null, never optional), and an `_Check` asserts it still fits the generated Args:
 // a renamed param is a compile error, a dropped key is too.
 import { supabase } from "@/lib/supabase";
+import * as studentStatus from "@/lib/studentStatus";
 import type { Assert, Enums, Extends, Rpc } from "@/lib/database.overrides";
 
 // Fire-and-forget from the roster load: a failed RPC only means no chips.
@@ -100,3 +101,10 @@ export function deactivateClass(args: { p_class_id: string }) {
 export function reactivateClass(args: { p_class_id: string }) {
   return supabase.rpc("reactivate_class", args);
 }
+
+// Remove an enrolled child from THIS class — the same close_student_enrolment
+// call the Students page's Remove makes (lib/studentStatus). The enrolment is
+// closed, never deleted; `classId` is required so it can never close another
+// class's enrolment. The roster drawer's one drop control (2026-12-11).
+export const removeFromClass = (studentId: string, classId: string) =>
+  studentStatus.removeFromClass(supabase, studentId, classId);

@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   buildClassRoster,
+  otherActiveClassCount,
   formatStudentCount,
   describeStudentCount,
   type RosterEnrolment,
@@ -154,5 +155,21 @@ describe("describeStudentCount", () => {
     expect(describeStudentCount(2, 0)).toBe("2 enrolled");
     expect(describeStudentCount(2, 1)).toBe("2 enrolled + 1 trial booked");
     expect(describeStudentCount(2, 3)).toBe("2 enrolled + 3 trials booked");
+  });
+});
+
+describe("otherActiveClassCount — does Remove send the child back to Unassigned?", () => {
+  it("counts only the child's OTHER active classes", () => {
+    const rows = [
+      enrolment({ student_id: "a" }),
+      enrolment({ student_id: "a", class_id: OTHER_CLASS }),
+      enrolment({ student_id: "a", class_id: "c3", is_active: false }),
+      enrolment({ student_id: "b", class_id: OTHER_CLASS }),
+    ];
+    expect(otherActiveClassCount(rows, "a", CLASS)).toBe(1);
+    expect(otherActiveClassCount(rows, "b", CLASS)).toBe(1);
+  });
+  it("is 0 when this is their only class", () => {
+    expect(otherActiveClassCount([enrolment({ student_id: "a" })], "a", CLASS)).toBe(0);
   });
 });
