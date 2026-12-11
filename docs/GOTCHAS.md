@@ -39,9 +39,9 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
 | Changing schema breaks something far away | 21, 29, 40, 83↪, 115↪, 123, 124, 127, 145, 185, 189, 211, 213, 214, 335, 336, 345, 347, 350, 361, 380, 386, 402 |
 | Billing engine, completeness, seals | 8, 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395, 410 |
 | A test green for the wrong reason | 15, 16, 25, 33, 59, 105, 110, 111, 112, 117, 147, 153, 220, 231, 294, 295, 309, 311, 312, 314, 315, 317, 319, 320, 321, 329, 330, 333, 338, 358, 369, 373, 379, 393, 401, 403 |
-| UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400 |
+| UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400, 411 |
 | RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390 |
-| Deploying; proving what is served | 23, 27↪, 30, 31, 49, 51, 60, 72, 187, 238, 253, 271, 354, 363, 368, 385, 389, 392, 398 |
+| Deploying; proving what is served | 23, 27↪, 30, 31, 49, 51, 60, 72, 187, 238, 253, 271, 354, 363, 368, 385, 389, 392, 398, 409, 411 |
 | Worktrees, the shared local stack | 44, 55, 56, 84, 135, 136, 239, 261, 268, 269, 316, 332, 334, 343, 347, 351, 352, 355, 356, 370, 371, 387, 404 |
 | Source-scanning guards, shell | 230, 231, 233, 241, 247, 248, 302, 305, 309, 339, 340, 341, 348, 353, 354, 358, 359, 384, 394 |
 
@@ -3402,6 +3402,10 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `set -u`, and a final line without a newline still read — each of those made an earlier draft silently allow
     or block everything. `git push origin :main` (delete) is never unlockable; `--all`/`--mirror` count as a push
     to main. Table test: `bash .claude/hooks/test-require-deploy-skill.sh` (34 cases). (2026-12-11.)
+    - **Two practical edges (2026-12-12, §8.180):** `mark … && git push …` in ONE command is blocked — the hook
+      reads the whole command before `mark` has run; run `mark`, then push, as two calls. And auto mode refuses
+      `mark` itself unless `/deploy` was invoked as a skill in that turn — re-invoke the skill for each new tip
+      rather than re-typing its steps.
 
 410. **The invoice engine's weekday projection only covers ACTIVE enrolments, so it cannot see a departed child's
     untouched lesson — never cite "the engine will catch it" to relax a database guard.** `tally.ts` builds
@@ -3416,3 +3420,12 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     state, so un-voiding a holiday after a class retired re-opens pairs on a class no screen renders (accepted, user
     D5 = A). The fix for both is BACKLOG *The engine's weekday projection ignores CLOSED enrolment spans*. Audit:
     `grep -n "activeStudentIds.length" supabase/functions/generate-invoices/domain/tally.ts SwimSyncAdmin/lib/classCoverage.ts`.
+
+411. **An app-only `/deploy` runs no repo-invariant checks — but a driver edit in the same push is checked by CI
+    after the apps are already live.** 2026-12-12 (§8.180): `2b4fbf5` shipped an admin change plus a driver line
+    `sql("SELECT clock_timestamp()")`; Vercel deployed, then CI's `check-driver-clock.sh` went red (a raw clock read
+    outside the pinnable path), and a second push (`3d03aa4`) was needed to mark it `// clock-real:`. The product
+    was never wrong, but `main` sat red. Rule: **any change under `drivers/` runs the five `drivers/check-*.sh`
+    (or every `repo-invariants` step in `ci.yml`) before the push**, whatever the deploy class. A real-time read in
+    a driver is legitimate when the product stamps with real `now()` (here `audit_log.created_at`) — mark it, and
+    prove the driver once under `--now` (§7.360).

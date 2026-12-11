@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.178** | 2026-12-11 | Supabase CLI 3.6.0; email functions answer CORS; `/deploy` hook enforced; live | `SUPABASE_CLI_V3_PLAN.md` · §7.405–§7.409 · DEPLOYMENT #119 |
 | **8.177** | 2026-11-25 → 26 | Two nightly reds were driver bugs (Saturday calendar, cold admins route); both fixed | §7.228, §7.304 · TESTING §5 |
 | **8.176** | 2026-11-19 | `INVOICE_EMAILS=off` switches off invoice emails on Generate; engine v43; set on prod | PRD §7.7 · `INVOICE_RUNBOOK.md` · DEPLOYMENT #118 |
 | **8.175** | 2026-11-19 | Engine batched reads typed from their `.select()`; type-only, no deploy (emit identical) | `EDGE_FUNCTIONS_REFACTOR_PLAN.md` §9 |

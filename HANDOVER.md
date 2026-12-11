@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-11 (later) — **a class can retire once every child has already left** (§8.179, `6ec0a629`,
-migration `20261211000100` live; the user retired *Tanglin View Sun 1100am* on prod). Wave 10 set with the user:
-the Correction guard and the weekday lock are next. Then Coach Kah Hang's November on engine v43._
+_Last updated: 2026-12-12 — **the Classes "See students" drawer edits enrolled children** (§8.180, `488e111c` +
+`2b4fbf56`, live): level picker inline; "…" menu = Rename / Change start date / Remove from this class. Next: the
+first nightly over both (gate overridden once), then Wave 10 (Correction guard, weekday lock)._
 
-_Previously (§8.178, 2026-12-11) — Supabase CLI 3.6.0, email functions answer CORS, `/deploy` hook (`249f09e`…`61775ce`)._
+_Previously (§8.179, 2026-12-11) — a class can retire once every child has already left (`6ec0a629`, migration live)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -27,7 +27,7 @@ there is no second index to go through.
 | What the product does today | `PRD.md` | — |
 | What's queued but unbuilt, and why | `BACKLOG.md` | — |
 | How to run and test it; seed logins | `LOCAL_DEV_GUIDE.md` | *(was §4)* |
-| **Traps that already cost real time** | **`docs/GOTCHAS.md`** | **§7.1–§7.398** |
+| **Traps that already cost real time** | **`docs/GOTCHAS.md`** | **§7.1–§7.411** |
 | What shipped in every older session | `docs/SESSIONS.md` | §8 ledger |
 | Why the system is shaped this way | `docs/ARCHITECTURE.md` | §6, §10, §12 |
 | What each test suite and UI driver covers | `docs/TESTING.md` | §5 |
@@ -352,6 +352,21 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.180 (2026-12-11 → 12) — The class roster drawer edits enrolled children: level, rename, start date, remove
+
+**The user went to Classes → See students to remove a child and found the drawer read-only.** It had been kept
+read-only so nobody could *add* a trial guest (PRD §7.17); removing an enrolled child carries no such risk, so Remove
+was added (`488e111c`), reusing the Students page's `close_student_enrolment`. The user then found "Change · Remove"
+ambiguous and asked for rename and level too: each enrolled row now has an inline level picker and a "…" menu of full
+verbs (`2b4fbf56`, PRD *Seeing who is in a class*). No migration — every write was already live. `RowMenu`'s Escape no
+longer also closes the Drawer around it. `verify-class-students` now round-trips all three writes (TESTING §5).
+
+**CI went red after `2b4fbf56` was live** — a driver's raw clock read (§7.411); fixed by `3d03aa4b`, CI green
+(DEPLOYMENT #121). Vitest 1396; drivers class-students 44/44, enrolment-start 10/10, class-admin 18/18.
+
+- **Gate overridden once, by the user:** `2b4fbf56` merged before any nightly had run on `488e111c` (§9).
+- **Not done:** the Students page's own row controls were left as they are (no request to change them).
+
 ## 8.179 (2026-12-11, later) — A class can retire once every child has already left; Wave 10 set
 
 **The user could not retire an emptied class on prod.** *Tanglin View Sun 1100am* (stopped running in October, last
@@ -367,25 +382,6 @@ Correction may not rewrite a billed month* and *Lock a class's weekday once it h
 
 - **Not done, deliberately:** `unmark_day_holiday()` refusing on retired classes (user D5 = A, filed with §7.410's
   BACKLOG item); no app change to the Retire dialog (D3). No nightly dispatched.
-
-## 8.178 (2026-12-11) — Supabase CLI 2.119.0 → 3.6.0; the email functions answer CORS; pushes to `main` hook-gated through `/deploy`
-
-**New laptop, then the CLI upgrade** (plan `docs/plans/SUPABASE_CLI_V3_PLAN.md`, user decisions D1–D5, `/plan-review`ed).
-v3 runs database commands against LOCAL unless `--remote`, and asks before changing prod (§7.405–§7.407): the deploy
-skill, `prod-query-ro.sh` (now `--read-only` as `supabase_read_only_user`), `db-types.sh`, INVOICE_RUNBOOK and
-CLAUDE.md moved with it. Types: `ComputedFields` added only. pgTAP 2279 = baseline; Deno 363 ×2; 12 drivers PASS;
-CI green on 3.6.0 (run on `367bd8d`). Rollback binary: `~/.local/supabase-2.119.0/supabase`.
-
-**Found while planning: browser calls to `credit-note-emails` / `package-emails` had failed since launch** (no
-preflight handling; callers swallow errors; local gateway masks it). Fixed with `_shared/cors.ts` `withCors`
-(`367bd8d`, §7.408, PRD note), deployed v11 / v13 and probed on prod (DEPLOYMENT #119). Prod impact today: only Little
-Orcas test data.
-
-**Then the `/deploy` hook** (`61775ce`, §7.409): this session had shipped by mirroring `/deploy`'s steps, and the user
-asked for it to be enforced.
-
-- **Not done, deliberately:** the `enable_signup` → v4 rename and Supabase's per-worktree local stack (both BACKLOG);
-  the v3.1 local-CORS note did not hold on 3.6.0, so `public-*` local origins were left alone. No nightly dispatched.
 
 ## 9. Next steps (pick with the user)
 
@@ -429,8 +425,9 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-11:** the last two nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST on
-Supabase CLI 3.6.0** (`ui-drivers.yml` pin, §8.178) — read it first for `functions serve` start-up, `status -o env`
+**State on 2026-12-12:** the last nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST on
+Supabase CLI 3.6.0 AND the first over the roster-drawer edits** (`488e111c`, `2b4fbf56` — the §9 gate was overridden
+once for the second, user's word, §8.180; read it before the next APP unit merges) (`ui-drivers.yml` pin, §8.178) — read it first for `functions serve` start-up, `status -o env`
 parsing and `public-*` pages; 12 `--only` drivers passed locally on 3.6.0. A red names its driver: replay it `--only`; each unit reverts on its own. If it
 fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -441,18 +438,17 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — Wave 10, then the November run (BACKLOG Build order)
+### THE NEXT BUILD — Wave 10; November is billed (BACKLOG Build order)
 
 0. **Wave 10 — two class-edit guards left (user, 2026-12-11; TOP of the list, one migration at a time).** **(a)** *A
    price Correction may not rewrite a billed month*; **(b)** *Lock a class's weekday once it has a lesson recorded*.
    Bodies + examples: BACKLOG → *Admin and operations*. Until (a) ships, a price edit must use **Change from today**,
    never Correction. (Item 10, retire-after-left, shipped §8.179.)
-1. **Bill Coach Kah Hang's November on engine v43** (early December, `INVOICE_RUNBOOK.md`) — the refactored engine's
-   first real run. BEFORE pressing Generate, run the O2 prediction (`EDGE_FUNCTIONS_REFACTOR_PLAN.md` §6 — per parent,
-   billable attendance minus live package draws); AFTER, reconcile it per parent and read `billing_runs.duration_ms`
-   (the first live one; v40 modelled it under ~1 s). **No invoice emails go out** (`INVOICE_EMAILS=off`, §8.176):
-   expect "invoice emails OFF" in the Edge log, and chase with Invoices → WhatsApp reminders. Still untried live: a
-   *Days to pay* save (the email's "Please pay by" is moot while emails are off).
+1. **Coach Kah Hang's November IS BILLED** — prod showed 9 November invoices, all outstanding, on 2026-12-11; no
+   session recorded the run. **Ask the user** whether the O2 reconciliation (`EDGE_FUNCTIONS_REFACTOR_PLAN.md` §6 —
+   per parent, billable attendance minus live package draws) was done and read `billing_runs.duration_ms` (the first
+   live v43 run; v40 modelled it under ~1 s); if not, do both now. **No invoice emails went out**
+   (`INVOICE_EMAILS=off`, §8.176) — chase with Invoices → WhatsApp reminders. Still untried live: a *Days to pay* save.
 2. **Package and credit-note emails from a browser never went out until 2026-12-11** (CORS, §7.408) — which is why
    §8.170's child-naming email was never observed. Live since `package-emails` v13 / `credit-note-emails` v11: check
    the next real confirm sends (Resend dashboard).

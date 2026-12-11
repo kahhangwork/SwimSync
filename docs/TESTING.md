@@ -898,7 +898,12 @@ rule could have been got wrong), the drawer lists the two enrolled children with
 joined date plus the one upcoming trial, and the three negative controls — a **closed**
 enrolment, a **past** trial and a **cancelled** future trial — appear nowhere. **Its first
 six checks are database checks that those three rows EXIST**, because an absence assertion
-against a row that was never created passes while proving nothing (32 checks). Admin-only:
+against a row that was never created passes while proving nothing. **Since 2026-12-12 it
+also WRITES** (44 checks): each enrolled row's level picker and "…" menu (Rename… / Change
+start date… / Remove from this class…; none on the trial row; Escape closes the menu, not
+the drawer), then round-trips a level change on Ben, a rename of Anna and Ben's removal
+(enrolment closed, not deleted) — `finally` restores all three and deletes the run's
+`audit_log` rows from a real-clock `runStart` (§7.411), so it stays re-runnable. Admin-only:
 no Expo server needed. Run it on **port 3100**, not 3000 — the stack and ports are shared
 with other worktrees: `ADMIN_URL=http://localhost:3100 node drivers/verify-class-students.mjs`;
 `verify-coach-roster.mjs` (+ `fixtures-coach-roster.sql` and its `-teardown.sql`) drives

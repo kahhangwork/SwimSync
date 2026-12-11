@@ -1490,3 +1490,11 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     succeeded, bundle not grepped as nothing served changed). Real proof: the user retired the class from the admin
     panel; prod shows `is_active false`, `deactivated_at` 2026-12-11 23:27 SGT. CI run `48813222083`.
 
+121. **Deploy record (2026-12-11 → 12): the class roster drawer edits — admin app only, three pushes.** No migration,
+    no function: every write reuses an RPC/table write already live for the Students page (`close_student_enrolment`,
+    `rename_student`, `students.level_id`). `488e111c` (Remove) → `main` after the nightly gate (last nightly green);
+    LIVE grep `from this class` on admin.swimsync.sg/classes; CI `48816932460` green. `2b4fbf56` (level picker + "…"
+    menu) → `main` **over the §9 nightly gate, by the user's word** (no nightly yet on `488e111`); LIVE grep
+    `Remove from this class…`; **CI red** on `check-driver-clock.sh` (§7.411) → `3d03aa4b` (driver comment only) →
+    CI `48823385395` green.
+
