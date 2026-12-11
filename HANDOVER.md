@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-11 (latest) — **Supabase CLI 2.119.0 → 3.6.0, and the email functions answer CORS** (§8.178,
-`249f09e` + `367bd8d`; green on 3.6.0). Browser-sent package / credit-note emails had never gone out. Every push to
-`main` now goes through `/deploy` — hook-enforced (`61775ce`). Next: Coach Kah Hang's November on engine v43._
+_Last updated: 2026-12-11 (later) — **a class can retire once every child has already left** (§8.179, `6ec0a629`,
+migration `20261211000100` live; the user retired *Tanglin View Sun 1100am* on prod). Wave 10 set with the user:
+the Correction guard and the weekday lock are next. Then Coach Kah Hang's November on engine v43._
 
-_Previously (§8.177, 2026-11-26) — two nightly reds were driver bugs, both fixed (`0296e88` + `e4c53c7`)._
+_Previously (§8.178, 2026-12-11) — Supabase CLI 3.6.0, email functions answer CORS, `/deploy` hook (`249f09e`…`61775ce`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,22 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.179 (2026-12-11, later) — A class can retire once every child has already left; Wave 10 set
+
+**The user could not retire an emptied class on prod.** *Tanglin View Sun 1100am* (stopped running in October, last
+three children removed 11 Dec) was refused by retire's refusal 1, which counted any child who left on or after
+`markable_floor` — a class emptied mid-month could not retire for up to seven weeks. Planned with
+`/plan-with-confidence` (decisions D1–D6, plan `docs/plans/RETIRE_AFTER_CHILDREN_LEFT_PLAN.md`), hardened by
+`/plan-review`, shipped as migration `20261211000100` (`6ec0a629`, DEPLOYMENT #120); the user then retired the class.
+Behaviour: PRD class retirement. The review's main finding — the engine cannot see a departed child's untouched
+lesson — is §7.410 and a BACKLOG item; pgTAP 2286, Deno 364 ×2, driver 21/21.
+
+**Also set with the user (BACKLOG Wave 10):** two class-edit guards found while explaining the refusal — *A price
+Correction may not rewrite a billed month* and *Lock a class's weekday once it has a lesson recorded*.
+
+- **Not done, deliberately:** `unmark_day_holiday()` refusing on retired classes (user D5 = A, filed with §7.410's
+  BACKLOG item); no app change to the Retire dialog (D3). No nightly dispatched.
+
 ## 8.178 (2026-12-11) — Supabase CLI 2.119.0 → 3.6.0; the email functions answer CORS; pushes to `main` hook-gated through `/deploy`
 
 **New laptop, then the CLI upgrade** (plan `docs/plans/SUPABASE_CLI_V3_PLAN.md`, user decisions D1–D5, `/plan-review`ed).
@@ -370,19 +386,6 @@ asked for it to be enforced.
 
 - **Not done, deliberately:** the `enable_signup` → v4 rename and Supabase's per-worktree local stack (both BACKLOG);
   the v3.1 local-CORS note did not hold on 3.6.0, so `public-*` local origins were left alone. No nightly dispatched.
-
-## 8.177 (2026-11-25 → 26) — Two nightly reds traced to driver bugs, not the product; both drivers fixed; CI green
-
-**Found:** reds `44846098512` (11-21) and `45325262634` (11-24), both on `d9b0ceb`, which was green four other nights.
-`admin-calendar` failed **every Saturday** — the §7.304 seed-class collision on a layout assertion; `admins` slept 3 s
-after Deactivate on a cold API route — §7.228. Screenshots settled both (§7.228's first rule).
-
-**Shipped** `0296e88` + `e4c53c7` (driver-only, CI green): an overflowing week is measured scrolled right; all five
-admins row actions wait for the outcome. Calendar proven red→green at `--now '2026-11-21T10:00+08:00'`; admins 24/24
-on a freshly restarted (cold) admin server.
-
-- **Not done, deliberately:** the other 28 click-then-sleep sites — filed as a BACKLOG S-item with a CI grep (the
-  §7.228 promotion). No nightly dispatched; the next scheduled one, and Saturday 11-28's, are the live proof.
 
 ## 9. Next steps (pick with the user)
 
@@ -440,11 +443,10 @@ which mutate shared seed state — are in the same section.
 
 ### THE NEXT BUILD — Wave 10, then the November run (BACKLOG Build order)
 
-0. **Wave 10 — three class-edit guards (user, 2026-12-11; TOP of the list, one migration at a time).** Found retiring
-   *Tanglin View Sun 1100am* on prod (emptied 11 Dec; refusal 1 holds it until 1 Feb 2027). ~~*A class can
-   retire once every child has ALREADY left*~~ **shipped 2026-12-11** (`20261211000100`). Next, the user's two: **(a)** *A price Correction may not
-   rewrite a billed month*; **(b)** *Lock a class's weekday once it has a lesson recorded*. Bodies: BACKLOG →
-   *Admin and operations*. Until (a) ships, a price edit must use **Change from today**, never Correction.
+0. **Wave 10 — two class-edit guards left (user, 2026-12-11; TOP of the list, one migration at a time).** **(a)** *A
+   price Correction may not rewrite a billed month*; **(b)** *Lock a class's weekday once it has a lesson recorded*.
+   Bodies + examples: BACKLOG → *Admin and operations*. Until (a) ships, a price edit must use **Change from today**,
+   never Correction. (Item 10, retire-after-left, shipped §8.179.)
 1. **Bill Coach Kah Hang's November on engine v43** (early December, `INVOICE_RUNBOOK.md`) — the refactored engine's
    first real run. BEFORE pressing Generate, run the O2 prediction (`EDGE_FUNCTIONS_REFACTOR_PLAN.md` §6 — per parent,
    billable attendance minus live package draws); AFTER, reconcile it per parent and read `billing_runs.duration_ms`
@@ -477,8 +479,8 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261118000400` (referred-family bring-in refusal + `void_referral`), on prod, 0 pending
-(2026-11-19). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**No migration is HELD or in flight.** Latest applied is `20261211000100` (retire after children left), on prod, 0 pending
+(2026-12-11). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

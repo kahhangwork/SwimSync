@@ -1410,17 +1410,6 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### ~~A class can retire once every child has ALREADY left~~ — **S/M** — **SHIPPED 2026-12-11** (`20261211000100`) `[raised 2026-12-11, prod]`
-Retire's refusal 1 (`assert_class_retirable`) counts any child whose leave date is on or after `markable_floor` —
-so a class emptied today cannot retire until its last month is billed AND the calendar has moved a further month
-(11 Dec leave → **1 Feb 2027**). Meanwhile it sits among the active classes, sorted by day/time. Refusal 1 is
-stricter than its purpose: the deadlock it guards (an unmarked lesson hidden on a retired class, 20260809000300)
-is already refused directly by refusal 3 (`class_unmarked_lesson_dates`), and `deactivated_at` stops the engine
-expecting lessons after retirement. **Change:** refusal 1 counts only children who have NOT left yet
-(`unenrolled_at IS NULL` or its SG date `> today`). Refusals 2 and 3 unchanged; a mark needing correction later
-goes *Show retired* → **Restore** (never refusable) → fix → retire. Also reword the message — today it tells an
-admin who already removed every child to "remove each of them first".
-
 ### The engine's weekday projection ignores CLOSED enrolment spans — **S/M** `[raised 2026-12-11, retire plan-review]`
 `generate-invoices/domain/tally.ts` builds `expectedDates` only when the class has an ACTIVE enrolment
 (`activeStudentIds.length && …`), and `SwimSyncAdmin/lib/classCoverage.ts` (the Generate pre-flight) has the same

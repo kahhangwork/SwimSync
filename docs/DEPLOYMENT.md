@@ -1480,3 +1480,13 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     on `next/font`** (`Cannot read properties of null (reading '1')` fetching Google Fonts — transient, Vercel-side; the
     same commit built clean locally) → `vercel redeploy` → Ready; app built first time. CI on `367bd8d` green on 3.6.0
     (pgTAP, G5, Deno ×2, roundtrip). Then `61775ce6` (the `/deploy` hook, §7.409) through `/deploy` itself.
+
+120. **Deploy record (2026-12-11): a class can retire once every child has left — migration only.** Through `/deploy`
+    (hook mark on `6ec0a629`). Preflight: local == prod md5 for `assert_class_retirable` and the four functions it
+    leans on; prod read-only P1–P5 on *Tanglin View Sun 1100am* all empty. `db push --remote --dry-run` listed only
+    `20261211000100` → `db push --yes --remote` → `migration list --remote` 0 pending (190 applied). Gate: prod
+    `md5(prosrc)` = `515e5bed…` (the tested body), proacl unchanged `{postgres=X/postgres}`. No function deploy (engine
+    change is a test only); `6ec0a629` → `main` (docs, tests, migration file; no app code — both Vercel builds
+    succeeded, bundle not grepped as nothing served changed). Real proof: the user retired the class from the admin
+    panel; prod shows `is_active false`, `deactivated_at` 2026-12-11 23:27 SGT. CI run `48813222083`.
+

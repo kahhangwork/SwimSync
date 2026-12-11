@@ -37,7 +37,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
 | `SECURITY DEFINER`, triggers under RLS | 38, 42, 57, 104↪, 120, 125, 149, 156↪, 158, 160, 164, 165, 167, 288, 290, 293, 342 |
 | PostgREST / supabase-js query traps | 28, 52, 70, 76, 90, 106, 114, 176↪, 212, 216, 217, 314, 344, 345, 346, 348, 349, 391 |
 | Changing schema breaks something far away | 21, 29, 40, 83↪, 115↪, 123, 124, 127, 145, 185, 189, 211, 213, 214, 335, 336, 345, 347, 350, 361, 380, 386, 402 |
-| Billing engine, completeness, seals | 8, 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395 |
+| Billing engine, completeness, seals | 8, 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395, 410 |
 | A test green for the wrong reason | 15, 16, 25, 33, 59, 105, 110, 111, 112, 117, 147, 153, 220, 231, 294, 295, 309, 311, 312, 314, 315, 317, 319, 320, 321, 329, 330, 333, 338, 358, 369, 373, 379, 393, 401, 403 |
 | UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400 |
 | RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390 |
@@ -2592,6 +2592,9 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       caught it before commit — the guard works. **"Sept" is the answer, and it is settled:** the DB (`sg_date_label`,
       13 functions), the emails and en-SG `Intl` all say it. `DESIGN.md` is corrected to match; a design doc example is
       not licence to add a `// sept-ok` marker.
+    - **Hit a SIXTH time (2026-12-11, §8.179) — in a pgTAP expectation.** A new `throws_like` pattern matched
+      `'%15 Sep 2026%'` against `sg_date_label`'s `15 Sept 2026`; the assertion went red on the first run, so it cost
+      one re-run and nothing shipped. No new check: a wrong expectation fails loudly by itself, unlike product text.
 
 303. **A pgTAP file that writes a LITERAL date through a guarded path is a time bomb with a date on it.** On
     2026-10-01 `main` CI went red on `trial_onboarding` (10/35), `session_coach_roster` (3/41) and
@@ -3399,3 +3402,17 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `set -u`, and a final line without a newline still read — each of those made an earlier draft silently allow
     or block everything. `git push origin :main` (delete) is never unlockable; `--all`/`--mirror` count as a push
     to main. Table test: `bash .claude/hooks/test-require-deploy-skill.sh` (34 cases). (2026-12-11.)
+
+410. **The invoice engine's weekday projection only covers ACTIVE enrolments, so it cannot see a departed child's
+    untouched lesson — never cite "the engine will catch it" to relax a database guard.** `tally.ts` builds
+    `expectedDates` only when `activeStudentIds.length > 0`, and `SwimSyncAdmin/lib/classCoverage.ts` (the Generate
+    pre-flight) has the same shape. So a lesson inside a CLOSED enrolment span with no `lesson_sessions` row never
+    blocks the month and would be sealed over (§11.6), while `class_unmarked_lesson_pairs` and
+    `tenant_unmarked_lesson_count` DO project over closed spans: the database knows, the engine does not. It is the
+    flip side of §7.13 (attendance rows decide who is BILLED; here, active enrolments decide who is EXPECTED).
+    Found by `/plan-review` on 2026-12-11 after the first draft of the retire relaxation (§8.179) leaned on the
+    engine; since `20261211000100` refusal 3 of `assert_class_retirable()` is the only gate for a departed child's
+    unmarked lesson, and its comment says so. **Same family:** `unmark_day_holiday()` is tenant-wide and ignores class
+    state, so un-voiding a holiday after a class retired re-opens pairs on a class no screen renders (accepted, user
+    D5 = A). The fix for both is BACKLOG *The engine's weekday projection ignores CLOSED enrolment spans*. Audit:
+    `grep -n "activeStudentIds.length" supabase/functions/generate-invoices/domain/tally.ts SwimSyncAdmin/lib/classCoverage.ts`.
