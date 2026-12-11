@@ -11,7 +11,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(18);
+SELECT plan(25);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code)
@@ -228,6 +228,101 @@ SELECT throws_ok(
        today_sg(), FALSE) $$,
   NULL, NULL,
   'terms cannot be repriced into a month that has already been invoiced and sealed'
+);
+
+-- ══ 19-25. A CORRECTION MAY NOT REWRITE A BILLED MONTH (BACKLOG Wave 10 #11) ══
+-- The guard above reads only the month of v_from (today). A correction rewrites
+-- the row in force on v_from, which can have started years earlier — on prod
+-- one class's only row starts 2000-01-01, so "Fixing a mistake" re-valued every
+-- sealed month July–Nov while the guard looked only at December. A fresh class,
+-- seeded on one early row, with AUGUST sealed and September (today) open.
+RESET ROLE;
+DELETE FROM billing_periods WHERE tenant_id = '88888888-0000-0000-0000-000000000002';
+INSERT INTO billing_periods (tenant_id, billing_month, invoices_issued)
+VALUES ('88888888-0000-0000-0000-000000000002', '2026-08', 1);
+INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time,
+                     location_id, price_per_lesson, tenant_id, category_id)
+SELECT '67000000-0000-0000-0000-000000000002', c.id, 'Sealed Test', 'tuesday',
+       '10:00','11:00',
+       (SELECT l.id FROM locations l WHERE l.tenant_id = c.tenant_id AND lower(trim(l.name)) = 'default location'),
+       40, '88888888-0000-0000-0000-000000000002',
+       (SELECT cc.id FROM class_categories cc WHERE cc.tenant_id = c.tenant_id AND lower(trim(cc.name)) = 'default group')
+  FROM coaches c WHERE c.profile_id='79000000-0000-0000-0000-000000000002';
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"79000000-0000-0000-0000-000000000001","role":"authenticated"}';
+
+-- 19. The prod shape: the only row predates the sealed month → refused, and
+--     the message names the way out.
+SELECT throws_like(
+  $$ SELECT set_class_terms('67000000-0000-0000-0000-000000000002','Sealed Test','tuesday',
+       '10:00','11:00','Pool', 50,
+       (SELECT id FROM coaches WHERE profile_id='79000000-0000-0000-0000-000000000002'),
+       NULL, TRUE) $$,
+  '%since the class was created%"A change from today"%',
+  'a correction whose row covers a SEALED month is refused, pointing to Change from today'
+);
+-- 20. …and refused means nothing moved.
+SELECT is(
+  (SELECT price_per_lesson FROM class_rate_on('67000000-0000-0000-0000-000000000002', DATE '2026-08-01')),
+  40.00,
+  'the sealed month keeps the price it was billed at'
+);
+-- 21. The way out works: a change from today leaves August alone.
+SELECT lives_ok(
+  $$ SELECT set_class_terms('67000000-0000-0000-0000-000000000002','Sealed Test','tuesday',
+       '10:00','11:00','Pool', 50,
+       (SELECT id FROM coaches WHERE profile_id='79000000-0000-0000-0000-000000000002'),
+       today_sg(), FALSE) $$,
+  'a change from today is still allowed beside a sealed earlier month'
+);
+-- 22. The typo case still works: the row now in force started TODAY (after the
+--     sealed month), so correcting $50 → $55 rewrites no billed month.
+SELECT lives_ok(
+  $$ SELECT set_class_terms('67000000-0000-0000-0000-000000000002','Sealed Test','tuesday',
+       '10:00','11:00','Pool', 55,
+       (SELECT id FROM coaches WHERE profile_id='79000000-0000-0000-0000-000000000002'),
+       NULL, TRUE) $$,
+  'a correction of a row that started after the last sealed month still works'
+);
+SELECT results_eq(
+  $$ SELECT effective_from, price_per_lesson FROM class_rates
+      WHERE class_id = '67000000-0000-0000-0000-000000000002' ORDER BY effective_from $$,
+  $$ VALUES ((SELECT MIN(effective_from) FROM class_rates WHERE class_id = '67000000-0000-0000-0000-000000000002'), 40.00::numeric),
+            (today_sg(), 55.00::numeric) $$,
+  'the typo fix rewrote only today''s row; the billed row is still $40'
+);
+
+-- 24. Same rule for a PAID coach payout: no seal at all, August paid out.
+RESET ROLE;
+DELETE FROM billing_periods WHERE tenant_id = '88888888-0000-0000-0000-000000000002';
+INSERT INTO coach_payouts (tenant_id, coach_id, period_month, status)
+SELECT '88888888-0000-0000-0000-000000000002', c.id, '2026-08', 'paid'
+  FROM coaches c WHERE c.profile_id='79000000-0000-0000-0000-000000000002';
+UPDATE class_rates SET price_per_lesson = 40
+ WHERE class_id = '67000000-0000-0000-0000-000000000002';
+DELETE FROM class_rates
+ WHERE class_id = '67000000-0000-0000-0000-000000000002' AND effective_from = today_sg();
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"79000000-0000-0000-0000-000000000001","role":"authenticated"}';
+SELECT throws_like(
+  $$ SELECT set_class_terms('67000000-0000-0000-0000-000000000002','Sealed Test','tuesday',
+       '10:00','11:00','Pool', 50,
+       (SELECT id FROM coaches WHERE profile_id='79000000-0000-0000-0000-000000000002'),
+       NULL, TRUE) $$,
+  '%"A change from today"%',
+  'a correction whose row covers a PAID coach-payout month is refused too'
+);
+-- 25. With nothing sealed or paid, a correction still reaches history (test 6's rule).
+RESET ROLE;
+DELETE FROM coach_payouts WHERE tenant_id = '88888888-0000-0000-0000-000000000002';
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"79000000-0000-0000-0000-000000000001","role":"authenticated"}';
+SELECT lives_ok(
+  $$ SELECT set_class_terms('67000000-0000-0000-0000-000000000002','Sealed Test','tuesday',
+       '10:00','11:00','Pool', 50,
+       (SELECT id FROM coaches WHERE profile_id='79000000-0000-0000-0000-000000000002'),
+       NULL, TRUE) $$,
+  'with no sealed or paid month, an early row can still be corrected'
 );
 
 

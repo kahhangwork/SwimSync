@@ -984,10 +984,14 @@ typo permanent fictional history, and defaulting to "change" lets every genuine 
 reach backwards into months already taught. The prompt appears **only** when the price or
 coach actually moved — renaming a class or shifting its time records nothing.
 
-A correction is **refused** once the affected month has been invoiced and sealed, or a coach
-payout covering it has been paid: that money is settled, and the remedy is a credit note or
-a payout adjustment rather than rewriting the record. Terms also cannot be dated into the
-future.
+A correction is **refused** once any month the old value covered has been invoiced and sealed,
+or a coach payout for such a month has been paid: that money is settled, and the remedy is
+*A change from today* (or a credit note / payout adjustment) rather than rewriting the record.
+"Covered" means every month since the rewritten rate began — for a class still on its first
+price, since the class was created — not just the current month *(implemented 2026-12-12,
+`20261212000100`; until then only today's month was checked, so a Correction could re-value
+every billed month)*. A typo fix on a rate set after the last billed month still goes through.
+Terms also cannot be dated into the future.
 
 #### Seeing who is in a class — and the count reads `2+1` *(implemented 2026-07-26)*
 
