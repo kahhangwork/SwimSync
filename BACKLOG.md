@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-11 (latest) — two Foundations items filed from the CLI v3 upgrade: *Rename the deprecated `enable_signup` keys before Supabase CLI v4* (S) and *Supabase's new local stack — one database per worktree* (M). Earlier, 2026-11-26 — *A CI grep for click-then-sleep in UI drivers* (S) filed under Foundations (§7.228 bit twice). Earlier, 2026-11-19 — *Large-month invoice emails* moved to *Deliberately not doing* (user: parents don't read email; an `INVOICE_EMAILS=off` switch shipped instead). Earlier, 2026-11-19 — shipped and removed: *Type the engine's batched reads from their selects* (`33a007b`, rows inferred from each `.select()`); *Deeper component-render tests* struck under *Later* (shipped 2026-10-05, the line was stale). Earlier, 2026-11-19 (later) — shipped and removed: *`pressByText` should press a link itself, not its wrapper* (§7.382, presses an `<a>` leaf itself). Earlier, 2026-11-19 — shipped and removed: *Carried-over packages — a referred family cannot be brought in* (20261118000400 + Void referral; PRD §7.16). Earlier, 2026-11-18 (latest) — *Carried-over packages*: the public-page expiry gap fixed; the referral gap re-scoped (refuse + Void referral, user). Earlier (latest) — *Mark Attendance highlights Classes when arrived from Schedule* moved to *Deliberately not doing* (user, after a local check), closing *UI restyle leftovers*. Earlier (latest) — shipped and removed: *A CI grep for `| grep -q` in pipefail scripts*, *`speed.test.ts` spacing test can flake*, *Delete generate-invoices' re-export facades*, the Calendar Week blank band (UI restyle leftovers); *A package activated after an advance-cancelled lesson* moved to *Deliberately not doing* (the 2026-08-21 snapshot rule, user re-confirmed). Earlier (later) — shipped and removed: *Deleting a role has no confirmation step*, *The admin Modal's close (X) button has no accessible name*, *Show an invoice's due-date change history*, *Simplify the admin's live-balance display*, *Admin tables still carrying several inline row actions*; *UI restyle leftovers* re-verified (one still open, one new: Calendar Week's blank band). Earlier the same day, shipped and removed: *A credit note's amount has no positivity check* (as `>= 0`, `20261118000300`) and *Name the child in package emails* (`package-emails` v11). Earlier the same day: three Edge-refactor follow-ups filed under Foundations (typed batched reads, delete the engine facades, the spacing flake). Earlier: 2026-11-17 — *Large-month invoice emails: send them outside the Generate request* (M) filed (Billing engine speed follow-up). Earlier: 2026-11-16 — *A CI grep for `| grep -q` in pipefail scripts* (S) filed (§7.339, bitten twice); 2026-11-12 — **Overdue shipped** (due dates, the Overdue tag, Change due date, Days to pay; `20261112000100`); *Show an invoice's due-date change history* (S) filed._
+_Last updated: 2026-12-11 (latest) — **Wave 10 item 10 SHIPPED** (`20261211000100`, a class retires once every child has left); *The engine's weekday projection ignores CLOSED enrolment spans* (S/M) filed under *Admin and operations*, unranked. Earlier the same day — **Wave 10 set with the user, top of the Build order:** three class-edit guards found while retiring a class on prod (*A class can retire once every child has ALREADY left*, *A price Correction may not rewrite a billed month*, *Lock a class's weekday once it has a lesson recorded*), filed under *Admin and operations*. Earlier the same day — two Foundations items filed from the CLI v3 upgrade: *Rename the deprecated `enable_signup` keys before Supabase CLI v4* (S) and *Supabase's new local stack — one database per worktree* (M). Earlier, 2026-11-26 — *A CI grep for click-then-sleep in UI drivers* (S) filed under Foundations (§7.228 bit twice). Earlier, 2026-11-19 — *Large-month invoice emails* moved to *Deliberately not doing* (user: parents don't read email; an `INVOICE_EMAILS=off` switch shipped instead). Earlier, 2026-11-19 — shipped and removed: *Type the engine's batched reads from their selects* (`33a007b`, rows inferred from each `.select()`); *Deeper component-render tests* struck under *Later* (shipped 2026-10-05, the line was stale). Earlier, 2026-11-19 (later) — shipped and removed: *`pressByText` should press a link itself, not its wrapper* (§7.382, presses an `<a>` leaf itself). Earlier, 2026-11-19 — shipped and removed: *Carried-over packages — a referred family cannot be brought in* (20261118000400 + Void referral; PRD §7.16). Earlier, 2026-11-18 (latest) — *Carried-over packages*: the public-page expiry gap fixed; the referral gap re-scoped (refuse + Void referral, user). Earlier (latest) — *Mark Attendance highlights Classes when arrived from Schedule* moved to *Deliberately not doing* (user, after a local check), closing *UI restyle leftovers*. Earlier (latest) — shipped and removed: *A CI grep for `| grep -q` in pipefail scripts*, *`speed.test.ts` spacing test can flake*, *Delete generate-invoices' re-export facades*, the Calendar Week blank band (UI restyle leftovers); *A package activated after an advance-cancelled lesson* moved to *Deliberately not doing* (the 2026-08-21 snapshot rule, user re-confirmed). Earlier (later) — shipped and removed: *Deleting a role has no confirmation step*, *The admin Modal's close (X) button has no accessible name*, *Show an invoice's due-date change history*, *Simplify the admin's live-balance display*, *Admin tables still carrying several inline row actions*; *UI restyle leftovers* re-verified (one still open, one new: Calendar Week's blank band). Earlier the same day, shipped and removed: *A credit note's amount has no positivity check* (as `>= 0`, `20261118000300`) and *Name the child in package emails* (`package-emails` v11). Earlier the same day: three Edge-refactor follow-ups filed under Foundations (typed batched reads, delete the engine facades, the spacing flake). Earlier: 2026-11-17 — *Large-month invoice emails: send them outside the Generate request* (M) filed (Billing engine speed follow-up). Earlier: 2026-11-16 — *A CI grep for `| grep -q` in pipefail scripts* (S) filed (§7.339, bitten twice); 2026-11-12 — **Overdue shipped** (due dates, the Overdue tag, Change due date, Days to pay; `20261112000100`); *Show an invoice's due-date change history* (S) filed._
 
 _Previously, 2026-08-28 — **Wave C S-pool Pieces 1–3 SHIPPED**: scoped DB search on the high-traffic admin
 tables (Piece 1), the family-status search pushdown (Piece 2), and the move-student RPC's two loose ends —
@@ -291,6 +291,17 @@ effort — ~~*Pin the clock for UI drivers*~~ **shipped 2026-10-10** (§8.144, `
 
 6. ~~*Generate real Supabase `Database` types*~~ — **shipped 2026-10-06** (§8.141, ARCHITECTURE §6ag,
    `docs/plans/WAVE8_GENERATED_TYPES_PLAN.md`); found and fixed five bugs on the way (Bug ledger #1–#5).
+
+#### Wave 10 — set 2026-12-11 with the user (class-edit guards; TOP of the list)
+
+Three migrations, so **one at a time** (CLAUDE.md, expand/contract). All three were found on 2026-12-11 while the
+user tried to retire *Tanglin View Sun 1100am* on prod. Bodies under *Admin and operations*.
+
+10. ~~*A class can retire once every child has ALREADY left*~~ — **SHIPPED 2026-12-11** (`20261211000100`, PRD
+    class retirement; plan `docs/plans/RETIRE_AFTER_CHILDREN_LEFT_PLAN.md`). Follow-up filed: *The engine's weekday
+    projection ignores CLOSED enrolment spans* (unranked).
+11. *A price Correction may not rewrite a billed month* — **S**.
+12. *Lock a class's weekday once it has a lesson recorded* — **S**.
 
 #### Wave 9 — set 2026-10-10 with the user
 
@@ -1398,6 +1409,48 @@ constraint is the real gate here, not the feature.
 ---
 
 ## Admin and operations
+
+### ~~A class can retire once every child has ALREADY left~~ — **S/M** — **SHIPPED 2026-12-11** (`20261211000100`) `[raised 2026-12-11, prod]`
+Retire's refusal 1 (`assert_class_retirable`) counts any child whose leave date is on or after `markable_floor` —
+so a class emptied today cannot retire until its last month is billed AND the calendar has moved a further month
+(11 Dec leave → **1 Feb 2027**). Meanwhile it sits among the active classes, sorted by day/time. Refusal 1 is
+stricter than its purpose: the deadlock it guards (an unmarked lesson hidden on a retired class, 20260809000300)
+is already refused directly by refusal 3 (`class_unmarked_lesson_dates`), and `deactivated_at` stops the engine
+expecting lessons after retirement. **Change:** refusal 1 counts only children who have NOT left yet
+(`unenrolled_at IS NULL` or its SG date `> today`). Refusals 2 and 3 unchanged; a mark needing correction later
+goes *Show retired* → **Restore** (never refusable) → fix → retire. Also reword the message — today it tells an
+admin who already removed every child to "remove each of them first".
+
+### The engine's weekday projection ignores CLOSED enrolment spans — **S/M** `[raised 2026-12-11, retire plan-review]`
+`generate-invoices/domain/tally.ts` builds `expectedDates` only when the class has an ACTIVE enrolment
+(`activeStudentIds.length && …`), and `SwimSyncAdmin/lib/classCoverage.ts` (the Generate pre-flight) has the same
+shape. So a lesson inside a departed child's span with no `lesson_sessions` row never blocks the month: the engine
+cannot see it and would seal over it (permanent underbill, §11.6). `class_unmarked_lesson_pairs` and
+`tenant_unmarked_lesson_count` DO project over closed spans, so the database knows and the engine does not.
+Pre-existing for active classes; reachable for retired ones since *A class can retire once every child has ALREADY
+left* (refusal 3 at retire time is the only gate — `docs/plans/RETIRE_AFTER_CHILDREN_LEFT_PLAN.md` ⚠ RISK 1).
+**Related, accepted (user, 2026-12-11, D5 = A):** `unmark_day_holiday()` is tenant-wide and ignores class state,
+so un-voiding a holiday AFTER a class retired re-opens that date's pairs on a class no screen shows. Needs
+void → retire → un-void in that order; 0 holidays ever voided on prod. Recovery: the Lessons count → Restore → mark
+→ retire. Fixing the projection would close both.
+
+### A price Correction may not rewrite a billed month — **S** `[raised 2026-12-11]`
+`set_class_terms(p_correct_in_place => true)` rewrites the latest `class_rates` row on or before today, but its
+sealed-month refusal checks only *today's* month. A class at $40 since July (one row, `effective_from` 2000-01-01
+on prod) corrected to $50 rewrites July–Oct too: sent invoices are stored and unchanged, but anything re-reading
+a past lesson's price from `class_rates` then disagrees with what was billed. **Change:** refuse a correction
+when the row being rewritten starts in or before the latest sealed `billing_periods` month (same for a paid
+`coach_payouts` month); the message points to *Change from today*. A typo fix on a row started after the last
+billed month (e.g. $400 set yesterday → $40) still works.
+
+### Lock a class's weekday once it has a lesson recorded — **S** `[raised 2026-12-11]`
+`set_class_terms` updates `classes.day_of_week` in place, not effective-dated. Expected lesson dates
+(`expectedLessonDates`, `class_unmarked_lesson_pairs`) come from the CURRENT weekday across the whole open window,
+so Sun → Sat on a class with marked Sundays makes every open-window Saturday expected and unmarked (month blocked,
+no override), and `assert_class_runs_on` then refuses edits to the real Sunday marks. **Change:** refuse a
+`day_of_week` change once any `lesson_sessions` row exists for the class ("create a new class instead"), and grey
+the field in the admin form. Before the first lesson it stays editable (typo fix). Time changes stay allowed —
+billing never reads the time.
 
 ### ~~Advance-cancel follow-ups~~ — **BOTH SETTLED, section closed** `[raised 2026-08-21 while shipping advance-cancel]`
 Advance-cancel itself SHIPPED 2026-08-21 (PRD §7.6, §7.203/§7.204). Both follow-ups are now settled:

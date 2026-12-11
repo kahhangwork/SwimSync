@@ -438,8 +438,13 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — Wave 9 (BACKLOG Build order)
+### THE NEXT BUILD — Wave 10, then the November run (BACKLOG Build order)
 
+0. **Wave 10 — three class-edit guards (user, 2026-12-11; TOP of the list, one migration at a time).** Found retiring
+   *Tanglin View Sun 1100am* on prod (emptied 11 Dec; refusal 1 holds it until 1 Feb 2027). ~~*A class can
+   retire once every child has ALREADY left*~~ **shipped 2026-12-11** (`20261211000100`). Next, the user's two: **(a)** *A price Correction may not
+   rewrite a billed month*; **(b)** *Lock a class's weekday once it has a lesson recorded*. Bodies: BACKLOG →
+   *Admin and operations*. Until (a) ships, a price edit must use **Change from today**, never Correction.
 1. **Bill Coach Kah Hang's November on engine v43** (early December, `INVOICE_RUNBOOK.md`) — the refactored engine's
    first real run. BEFORE pressing Generate, run the O2 prediction (`EDGE_FUNCTIONS_REFACTOR_PLAN.md` §6 — per parent,
    billable attendance minus live package draws); AFTER, reconcile it per parent and read `billing_runs.duration_ms`

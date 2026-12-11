@@ -23,11 +23,19 @@
 -- left to fall out. It is also the correct product answer: an empty class is
 -- exactly the one an admin wants to retire, and there is nothing to strand.
 --
--- ⚠ ASSERTION 5 IS THE §7.66 CASE. The enrolment refusal reads the SPAN, never
--- `is_active`: one_active_enrolment_per_student is a PARTIAL unique index, so
--- is_active is a point-in-time flag, not a span. A child unenrolled YESTERDAY
--- still has unmarked lessons this month, and retiring the class hides them.
--- Written `WHERE is_active`, assertion 5 goes green while the hole stays open.
+-- ⚠ ASSERTION 5b IS THE §7.66 CASE. The enrolment refusal reads the SPAN, never
+-- `is_active` alone: one_active_enrolment_per_student is a PARTIAL unique index,
+-- so is_active is a point-in-time flag, not a span. A child whose leave date is
+-- still AHEAD is on the roster even when the flag already says inactive.
+--
+-- ⚠ 20261211000100 RELAXED REFUSAL 1 (docs/plans/RETIRE_AFTER_CHILDREN_LEFT_PLAN.md).
+-- It used to refuse any child who left on or after markable_floor(); it now
+-- refuses only children who have NOT left — no leave date, a leave date after
+-- today (SG date), or is_active. A child who left inside the window is now
+-- refusal 3's business: their unmarked lessons are refused by name and date
+-- (5c, 5d, 5f). Assertion 5 flipped from throws to lives_ok on purpose. The
+-- invoice engine does NOT back this up — it projects weekday dates only for
+-- classes with ACTIVE enrolments — so refusal 3 is the only gate (5c/5d/5f).
 --
 -- WHY THE DATES ARE COMPUTED, NOT HARDCODED (§7.33): the rules under test are
 -- relative to now(), so a fixed date would mean something different next month.
@@ -45,7 +53,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(24);
+SELECT plan(31);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── The dates, from one anchor ──────────────────────────────────────────────
@@ -97,8 +105,9 @@ SELECT t.id, 'Default Group' FROM tenants t
 -- ── Six classes, one per state a deactivation attempt can be in ─────────────
 --   EMPTY    nothing at all                        → allowed (assertion 1)
 --   ENROL    one OPEN enrolment                    → refusal 1
---   RECENT   enrolment closed INSIDE the window    → refusal 1 (§7.66)
+--   RECENT   enrolment closed INSIDE the window, all marked → allowed (was refusal 1 until 20261211000100)
 --   OLD      enrolment closed BELOW the floor      → allowed
+--   (+ six more classes for 5a-5f, inserted after the main fixture block)
 --   BOOKED   a future trial booking                → refusal 2
 --   MAKEUP   a future make-up booking              → refusal 2
 --   STALE    a PAST booking nobody marked          → refusal 3
@@ -209,6 +218,66 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
 VALUES ('79400000-0000-0000-0000-000000000002','79500000-0000-0000-0000-000000000002',
         'present','79100000-0000-0000-0000-0000000000c1');
 
+-- ── 5a-5f fixtures (20261211000100) ─────────────────────────────────────────
+-- One class per case so no refusal masks another. The pinned day (15 Sep) is a
+-- TUESDAY; d_past (08 Aug) is a Saturday. Each span covers exactly the dates the
+-- case is about — wider and refusal 3 would answer for the wrong reason.
+--   0007 LEFT TODAY        Tue, enrolled + left today, today's lesson marked absent → allowed (D2)
+--   0008 LEAVING TOMORROW  Sat, leave date 16 Sep 07:30 SGT (= 15 Sep UTC)        → refusal 1
+--   0009 LEFT, UNMARKED    Sat, span exactly d_past, nothing recorded             → refusal 3
+--   000a LEFT TODAY, UNMKD Tue, same span as 0007, nothing recorded               → refusal 3
+--   000b STILL FLAGGED     Sat, span exactly d_past marked, but is_active TRUE    → refusal 1 (D6)
+--   000c EXTRA LESSON      Sat, span exactly Wed 12 Aug, an unmarked extra lesson → refusal 3
+INSERT INTO classes (id, tenant_id, coach_id, title, day_of_week, start_time,
+                     end_time, location_id, price_per_lesson, category_id)
+SELECT ids.id, '79777777-0000-0000-0000-000000000001',
+  (SELECT id FROM coaches WHERE profile_id='79100000-0000-0000-0000-0000000000c1'),
+  ids.title, ids.dow::day_of_week, '10:00','11:00',
+  (SELECT l.id FROM locations l WHERE l.tenant_id = '79777777-0000-0000-0000-000000000001' AND lower(trim(l.name)) = 'default location'), 30,
+  (SELECT id FROM class_categories
+    WHERE tenant_id='79777777-0000-0000-0000-000000000001'
+      AND lower(trim(name))='default group')
+FROM (VALUES
+  ('79777777-1111-0000-0000-000000000007'::UUID,'CDX Left Today Class','tuesday'),
+  ('79777777-1111-0000-0000-000000000008'::UUID,'CDX Leaving Tomorrow Class','saturday'),
+  ('79777777-1111-0000-0000-000000000009'::UUID,'CDX Left Unmarked Class','saturday'),
+  ('79777777-1111-0000-0000-00000000000a'::UUID,'CDX Left Today Unmarked Class','tuesday'),
+  ('79777777-1111-0000-0000-00000000000b'::UUID,'CDX Still Flagged Class','saturday'),
+  ('79777777-1111-0000-0000-00000000000c'::UUID,'CDX Extra Lesson Class','saturday')
+) AS ids(id, title, dow);
+
+INSERT INTO students (id, full_name, assignment_status, tenant_id) VALUES
+  ('79500000-0000-0000-0000-000000000007','CDX Left Today Kid','unassigned','79777777-0000-0000-0000-000000000001'),
+  ('79500000-0000-0000-0000-000000000008','CDX Leaving Tomorrow Kid','unassigned','79777777-0000-0000-0000-000000000001'),
+  ('79500000-0000-0000-0000-000000000009','CDX Left Unmarked Kid','unassigned','79777777-0000-0000-0000-000000000001'),
+  ('79500000-0000-0000-0000-00000000000a','CDX Left Today Unmarked Kid','unassigned','79777777-0000-0000-0000-000000000001'),
+  ('79500000-0000-0000-0000-00000000000b','CDX Still Flagged Kid','assigned','79777777-0000-0000-0000-000000000001'),
+  ('79500000-0000-0000-0000-00000000000c','CDX Extra Lesson Kid','unassigned','79777777-0000-0000-0000-000000000001');
+
+INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, unenrolled_at, is_active) VALUES
+  ('79500000-0000-0000-0000-000000000007','79777777-1111-0000-0000-000000000007',
+   '2026-09-15 08:00+08','2026-09-15 09:30+08', FALSE),  -- date-literal-ok: today under the pin (D2 boundary)
+  ('79500000-0000-0000-0000-000000000008','79777777-1111-0000-0000-000000000008',
+   '2026-09-14 08:00+08','2026-09-16 07:30+08', FALSE),  -- date-literal-ok: tomorrow SGT = today UTC; tells an SGT cast from a UTC one
+  ('79500000-0000-0000-0000-000000000009','79777777-1111-0000-0000-000000000009',
+   '2026-08-08 00:00+08','2026-08-08 00:00+08', FALSE),  -- date-literal-ok: d_past, inside the window
+  ('79500000-0000-0000-0000-00000000000a','79777777-1111-0000-0000-00000000000a',
+   '2026-09-15 08:00+08','2026-09-15 09:30+08', FALSE),  -- date-literal-ok: today under the pin
+  ('79500000-0000-0000-0000-00000000000b','79777777-1111-0000-0000-00000000000b',
+   '2026-08-08 00:00+08','2026-08-08 00:00+08', TRUE),   -- date-literal-ok: d_past; flag deliberately inconsistent (D6)
+  ('79500000-0000-0000-0000-00000000000c','79777777-1111-0000-0000-00000000000c',
+   '2026-08-12 00:00+08','2026-08-12 00:00+08', FALSE);  -- date-literal-ok: Wed 12 Aug, the extra lesson's date
+
+-- Marked: the LEFT TODAY lesson (absent, as on prod) and the STILL FLAGGED one.
+-- Unmarked but recorded: the EXTRA lesson, written the way schedule_extra_lesson() writes it.
+INSERT INTO lesson_sessions (id, class_id, session_date, off_schedule_reason) VALUES
+  ('79400000-0000-0000-0000-000000000007','79777777-1111-0000-0000-000000000007','2026-09-15', NULL),  -- date-literal-ok: today
+  ('79400000-0000-0000-0000-00000000000b','79777777-1111-0000-0000-00000000000b','2026-08-08', NULL),  -- date-literal-ok: d_past
+  ('79400000-0000-0000-0000-00000000000c','79777777-1111-0000-0000-00000000000c','2026-08-12', 'Pool closed Saturday');  -- date-literal-ok: the extra lesson
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
+  ('79400000-0000-0000-0000-000000000007','79500000-0000-0000-0000-000000000007','absent','79100000-0000-0000-0000-0000000000c1'),
+  ('79400000-0000-0000-0000-00000000000b','79500000-0000-0000-0000-00000000000b','present','79100000-0000-0000-0000-0000000000c1');
+
 -- Scoped, not a bare COUNT(*): taken as postgres and compared under SET LOCAL
 -- ROLE, a global count reads a different row set on each side.
 CREATE TEMP TABLE cd_baseline AS
@@ -253,15 +322,56 @@ SELECT ok(
   'and it stayed active — a gate that raises after writing is not a gate');
 
 
--- ══ 5-6. Refusal 1 reads the SPAN, not is_active (§7.66) ════════════════════
--- The enrolment here is is_active = FALSE. Written `WHERE is_active`, assertion
--- 5 passes the deactivation straight through and the child's unmarked lessons
--- this month become unreachable.
-SELECT throws_ok(
+-- ══ 5-6. Refusal 1 asks "is anyone still here?" (20261211000100) ═══════════
+-- Class 2's child left inside the window (d_past) and that lesson is marked.
+-- Until 20261211000100 this was refused, holding an emptied class among the
+-- active ones for up to seven weeks. Refusal 3 is what guards their lessons now.
+SELECT lives_ok(
   $$ SELECT deactivate_class('79777777-1111-0000-0000-000000000002') $$,
-  'P0001',
-  NULL,
-  'a child who left INSIDE the window still blocks it — is_active is a flag, not a span (§7.66)');
+  'a child who has LEFT (inside the window, every lesson marked) no longer blocks it');
+
+SELECT ok(
+  (SELECT NOT is_active AND deactivated_at IS NOT NULL
+     FROM classes WHERE id='79777777-1111-0000-0000-000000000002'),
+  '  … and it really retired');
+
+-- 5a. D2: a leave date of TODAY counts as left. Its one lesson (today) is marked.
+SELECT lives_ok(
+  $$ SELECT deactivate_class('79777777-1111-0000-0000-000000000007') $$,
+  'a child who left TODAY counts as left — same-day retire (D2)');
+
+-- 5b. §7.66 + the SGT cast: the flag says inactive, but the leave date is
+-- tomorrow in Singapore (still today in UTC). A UTC ::date lets this through.
+SELECT throws_like(
+  $$ SELECT deactivate_class('79777777-1111-0000-0000-000000000008') $$,
+  '%still has children on its roster%',
+  'a leave date of TOMORROW (SGT) still refuses — the span, not the flag, and not the UTC date (§7.66, §7.7)');
+
+-- 5c. The safety moved, it did not vanish: a departed child's unmarked lesson
+-- inside the window is refused by refusal 3, by date.
+SELECT throws_like(
+  $$ SELECT deactivate_class('79777777-1111-0000-0000-000000000009') $$,
+  '%lessons still waiting to be marked%08 Aug 2026%',
+  'a child who LEFT but has an unmarked lesson in the window is refused by refusal 3, naming the date');
+
+-- 5d. D2 cannot strand today's lesson.
+SELECT throws_like(
+  $$ SELECT deactivate_class('79777777-1111-0000-0000-00000000000a') $$,
+  '%lessons still waiting to be marked%15 Sept 2026%',
+  'a child who left TODAY with today''s lesson unmarked is refused by refusal 3');
+
+-- 5e. D6: an enrolment still flagged active refuses, whatever its leave date says.
+SELECT throws_like(
+  $$ SELECT deactivate_class('79777777-1111-0000-0000-00000000000b') $$,
+  '%still has children on its roster%',
+  'an enrolment still FLAGGED active refuses even with a past leave date (D6)');
+
+-- 5f. Refusal 3's recorded-session arm reaches departed children: an extra
+-- lesson off the class's weekday, unmarked.
+SELECT throws_like(
+  $$ SELECT deactivate_class('79777777-1111-0000-0000-00000000000c') $$,
+  '%lessons still waiting to be marked%12 Aug 2026%',
+  'a departed child''s unmarked EXTRA lesson (off-weekday) is refused by refusal 3');
 
 -- The other direction, and the reason 5 is not satisfied by refusing everything:
 -- an enrolment closed BELOW the floor has nothing left to mark.
@@ -456,16 +566,17 @@ SELECT throws_ok(
 
 
 -- ══ 20. Nothing leaked ═════════════════════════════════════════════════════
--- Exactly three classes end this file retired: EMPTY, LONG GONE, and BOOKED
--- (after its booking was cancelled). STALE was retired and then REACTIVATED by
--- assertion 13, so it is active again and does not count. The other three were
--- refused throughout. Any refusal that raised AFTER writing lands here.
+-- Exactly five classes end this file retired: EMPTY, RECENT (5), LEFT TODAY
+-- (5a), LONG GONE, and BOOKED (after its booking was cancelled). STALE was
+-- retired and then REACTIVATED by assertion 13, so it is active again and does
+-- not count. Every other class was refused throughout. Any refusal that raised
+-- AFTER writing lands here.
 RESET ROLE;
 SELECT is(
   (SELECT COUNT(*)::INT FROM classes
     WHERE tenant_id = '79777777-0000-0000-0000-000000000001' AND is_active = FALSE),
-  (SELECT inactive + 3 FROM cd_baseline),
-  'exactly the three intended classes are retired — every refusal wrote nothing');
+  (SELECT inactive + 5 FROM cd_baseline),
+  'exactly the five intended classes are retired — every refusal wrote nothing');
 
 SELECT * FROM finish();
 ROLLBACK;

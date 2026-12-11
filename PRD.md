@@ -933,9 +933,17 @@ says what. There is no override on any of the three:
 
 | Refusal | Why | What to do |
 |---|---|---|
-| Children are still on the roster | Their leave date decides what they are billed, so it is never implied | Remove each from the class first |
+| Children are still on the roster — no leave date, a leave date after today, or still marked active | Their leave date decides what they are billed, so it is never implied | Remove each from the class first |
 | A guest is booked into a lesson that has not happened | They are expected there and nowhere else | Cancel the booking, or teach and mark it |
 | Lessons are still waiting to be marked | An unmarked lesson blocks the whole month from billing, and a retired class is invisible to the coach who would mark it | Mark them, then retire |
+
+**A child who has already left does not hold a class open** *(2026-12-11, `20261211000100`)*. A
+child removed **today** counts as having left, so a class can be retired the same day its last child
+is removed — provided every lesson up to today is marked. If the class runs today, today's lesson
+must be marked, or cancelled if it won't run, before it can retire; a departed child's unmarked
+lesson is refused by the third row above, by name and date. *(Until then a child who left counted
+as "on the roster" until their last month was billed, which held an emptied class among the active
+ones for up to seven weeks.)* Correcting a mark on a retired class takes **Restore** first.
 
 An **empty** class — nobody enrolled, nothing booked, nothing recorded — retires without
 argument. That is the deliberate answer, not an oversight: it is precisely the class an
