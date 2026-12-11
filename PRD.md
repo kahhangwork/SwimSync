@@ -1744,6 +1744,11 @@ SwimSync shall support credit notes for post-invoice attendance corrections.
 
 #### The parent is emailed when a credit note is issued *(implemented 2026-08-17)*
 
+> *(Delivery fixed 2026-12-11.)* Until then, credit-note **and package** emails triggered from a **web browser**
+> — the admin panel, and the coach/parent app on swimsync.sg — never reached the email function: it did not answer
+> the browser's CORS check, and every caller hid the failure. Both functions now answer it, so these emails go out
+> as described here. Calls from the native app were never affected.
+
 Until this shipped, a parent learned about an adjustment only by opening the app, so the
 coach fielded "why is my bill different?" by hand — the same silent-notification gap the
 invoice email closes, on the other side of the ledger.

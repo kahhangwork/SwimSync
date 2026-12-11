@@ -44,6 +44,7 @@ TESTS=(
   ../package-emails/test/packageEmailMapping.test.ts
   ../public-invoice/core.test.ts
   ../public-package/core.test.ts
+  ../_shared/cors.test.ts
   ../tierBoundaries.test.ts
 )
 

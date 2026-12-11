@@ -2302,6 +2302,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `authorization, apikey`) gets `Allow-Headers: content-type` back, so a browser refuses the request. The local gateway
     answers the same preflight with `Allow-Origin: *` and echoes every requested header, so a local run cannot fail this
     way. Re-probe only if `corsHeaders` changes.
+    **Still true on CLI 3.6.0 (2026-12-11):** the local gateway kept answering preflight with `Allow-Origin: *`,
+    so a local run still cannot fail this way. The JWT-called email functions use `_shared/cors.ts` instead (§7.408).
 
 265. **Moving a setting from a global row to a per-tenant row, a read that swallows its `error` becomes a hidden
     DEFAULT — and on a billing schedule a default is an early bill that then seals the month.** Auto mode now
@@ -3376,3 +3378,12 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     read-only transaction (`transaction_read_only = on`, `rolbypassrls = true`, so RLS cannot undercount).
     `scripts/prod-query-ro.sh` is `db query --read-only "<sql>" --remote` since 2026-12-11. Never "fix" a refusal
     by dropping `--read-only` or adding `--yes` — that runs as `postgres` with writes allowed. (2026-12-11.)
+
+408. **A CORS failure in a fire-and-forget caller is invisible — `credit-note-emails` and `package-emails` failed
+    every browser call from launch until 2026-12-11.** Neither answered the preflight: prod passed the `OPTIONS`
+    to the handler, `req.json()` failed, 400 with no CORS headers, and every caller's `.catch(() => {})` swallowed
+    it. The local gateway answers preflight itself with `Allow-Origin: *` and overwrites `Allow-Origin` on responses
+    — still true on CLI 3.6.0, despite the v3.1 notes — so **no local run can prove CORS.** A function the apps
+    call with `functions.invoke` wraps its handler in `_shared/cors.ts` `withCors` (OPTIONS → 204 null body; headers
+    merged on every response; header list = supabase-js `dist/cors.mjs` SUPABASE_HEADERS). Prove it on prod with a
+    preflight AND a harmless authenticated POST (`{}` → 400 carrying `Access-Control-Allow-Origin`). (2026-12-11.)

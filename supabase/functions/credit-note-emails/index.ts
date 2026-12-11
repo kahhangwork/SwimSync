@@ -34,6 +34,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../_shared/database.overrides.ts";
 import type { CallerDb, ServiceDb } from "../_shared/clientBrands.ts";
+import { withCors } from "../_shared/cors.ts";
 import * as rpc from "./dao/creditNotes.rpc.ts";
 import {
   fetchBalances,
@@ -47,7 +48,7 @@ import {
 } from "./domain/notes.ts";
 import { authorizeCreditNoteEmail, canEmailForTenant } from "./domain/email.ts";
 
-Deno.serve(async (req) => {
+Deno.serve(withCors(async (req) => {
   const respond = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
@@ -215,4 +216,4 @@ Deno.serve(async (req) => {
     console.log(`credit-note-emails error: ${(e as Error).message}`);
     return respond({ sent: 0, reason: "internal" });
   }
-});
+}));
