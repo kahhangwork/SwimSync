@@ -91,8 +91,14 @@ sibling worktrees are running (it moved twice in one session on 2026-07-26):
 ```bash
 git fetch origin
 git rebase origin/main          # then RE-RUN the suites — the merged tree is not your tree
-git push origin <branch>:main   # fast-forward only: REJECTS if a sibling pushed first
 ```
+
+**Then invoke `/deploy` for the push itself** — it classifies the change, runs the gate,
+`mark`s the commit, and pushes `git push origin <branch>:main` (fast-forward only:
+REJECTS if a sibling pushed first). A PreToolUse hook (`require-deploy-skill.sh`) blocks
+Claude's push to `main` without that mark (user's rule, 2026-12-11), so pushing straight
+from here is refused. For an app-only or docs-only change `/deploy` is short: no backend,
+no gate, straight to the push.
 
 **Push branch-to-branch (`<branch>:main`), not by checking out `main`.** `main`
 is checked out in the root repo, so a worktree cannot check it out — and the

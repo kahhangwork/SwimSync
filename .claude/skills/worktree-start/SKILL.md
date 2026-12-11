@@ -82,7 +82,7 @@ git add supabase/migrations/<file> supabase/tests/
 git commit -m "feat(db): <what the schema now guarantees>"
 git fetch origin && git rebase origin/main
 supabase test db                      # re-run: the merged tree is not your tree
-git push origin db/<short-name>:main
+git push origin db/<short-name>:main   # via /deploy — the require-deploy-skill.sh hook blocks it otherwise
 git branch -d db/<short-name>
 ```
 

@@ -118,6 +118,21 @@ migration, no engine, no function), there is no backend to wait on — steps 1�
 are empty and you go straight to the app push. Say that explicitly so "no gate
 needed" is a decision, not an omission.
 
+**Then unlock the deploy hook — once, after the plan is printed:**
+
+```bash
+.claude/hooks/require-deploy-skill.sh mark <sha>    # <sha> = the tip being deployed (default HEAD)
+```
+
+`require-deploy-skill.sh` is a PreToolUse hook (user's rule, 2026-12-11): it blocks
+Claude's `git push … main`, `supabase functions deploy` and `supabase db push
+--remote` unless this skill marked the commit. The mark lasts 2 hours and covers the
+marked commit and its ancestors (a migration commit pushed first is an ancestor).
+Push a NEWER commit and the hook blocks again — re-run the skill's steps, then
+`mark` the new tip. **Never run `mark` outside this skill**: the hook exists because
+a session mirrored these steps instead of invoking `/deploy`. The user's own `!`
+commands are never gated.
+
 ### 3a. Migrations → prod (if any)
 
 Migrations do NOT ride a git push. Land the migration commit on `main` first

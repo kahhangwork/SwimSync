@@ -79,6 +79,9 @@ touching an unfamiliar subsystem.
   and still exits 0 — `db push`, `migration list`, `db dump`, `db query` need `--remote`. Read
   the `Target:` line. Changes to prod prompt (default No); `--yes` only in the deploy skill's two
   forms, never on a nameless `functions deploy`. (§7.405, §7.406)
+- **Every push to `main`, `functions deploy` and `db push --remote` goes through `/deploy`** —
+  a PreToolUse hook (`.claude/hooks/require-deploy-skill.sh`) blocks them unless `/deploy`
+  marked the commit. Never run its `mark` by hand. (User's rule, 2026-12-11; §7.409.)
 
 **Dates — this shipped a real double-billing bug**
 - **`new Date().toISOString().split("T")[0]` is wrong in SGT** — that's the UTC date, a day

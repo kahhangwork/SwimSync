@@ -3387,3 +3387,15 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     call with `functions.invoke` wraps its handler in `_shared/cors.ts` `withCors` (OPTIONS → 204 null body; headers
     merged on every response; header list = supabase-js `dist/cors.mjs` SUPABASE_HEADERS). Prove it on prod with a
     preflight AND a harmless authenticated POST (`{}` → 400 carrying `Access-Control-Allow-Origin`). (2026-12-11.)
+
+409. **A push to `main` that copies `/deploy`'s steps is not `/deploy`** — on 2026-12-11 a session shipped a CLI
+    upgrade + function deploy by following its plan's own Stage 7 (same order, same checks) and never invoked the
+    skill. Now structural: `.claude/hooks/require-deploy-skill.sh` (PreToolUse, Bash) blocks Claude's `git push …
+    main`, `supabase functions deploy` and `supabase db push --remote/--linked/--db-url` unless
+    `<git-dir>/swimsync-deploy-ok` names the pushed commit (or a descendant of it) and is < 2 h old. `/deploy`
+    writes it at Step 3 with `require-deploy-skill.sh mark`; never run `mark` outside the skill. The user's own `!`
+    commands are not gated. Quoted text and heredoc bodies are stripped first, so commit messages that mention a
+    push never block. The hook is bash 3.2-safe (macOS `/bin/bash`): no `mapfile`, empty arrays guarded under
+    `set -u`, and a final line without a newline still read — each of those made an earlier draft silently allow
+    or block everything. `git push origin :main` (delete) is never unlockable; `--all`/`--mirror` count as a push
+    to main. Table test: `bash .claude/hooks/test-require-deploy-skill.sh` (34 cases). (2026-12-11.)

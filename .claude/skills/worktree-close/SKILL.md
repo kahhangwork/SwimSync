@@ -50,7 +50,8 @@ git status --porcelain                      # must be empty
 git log --oneline origin/main..HEAD         # must be empty
 ```
 
-**If either is non-empty, stop.** Ship it with `/commit-review` first — it carries the change
+**If either is non-empty, stop.** Ship it with `/commit-review` first (which hands the push to
+`/deploy` — the `require-deploy-skill.sh` hook blocks any other push to `main`) — it carries the change
 to `main` (`git push origin <branch>:main`, fast-forward only) and fast-forwards the root
 checkout. **Two things the sandbox refuses from inside a worktree session**, both seen
 2026-09-12: the push to `main` itself (the auto-mode classifier calls it a production deploy —
@@ -134,7 +135,7 @@ cp <worktree>/WORKTREE.md docs/handoff/<worktree-name>.md       # the whole brie
 # add anything the session turned up that never reached WORKTREE.md, then:
 git add docs/handoff/<worktree-name>.md
 git commit -m "handoff(<worktree-name>): graduate list for /update-docs"
-git push origin <branch>:main        # the user runs this if the sandbox refuses it
+git push origin <branch>:main        # via /deploy (hook-gated), or the user runs it with a leading !
 ```
 
 That file is the artefact. **`/update-docs` (Step 0) consumes it and `git rm`s it in the
