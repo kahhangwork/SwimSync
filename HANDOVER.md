@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-12 — **the Classes "See students" drawer edits enrolled children** (§8.180, `488e111c` +
-`2b4fbf56`, live): level picker inline; "…" menu = Rename / Change start date / Remove from this class. Next: the
-first nightly over both (gate overridden once), then Wave 10 (Correction guard, weekday lock)._
+_Last updated: 2026-12-12 — **Wave 10 complete** (§8.181): a price Correction may not rewrite a billed month
+(`20261212000100`) and a class's weekday locks once it has a lesson (`20261212000200`), both live. Next: read the
+first nightly over the roster edits, then grey the Day field (gated) or pick from BACKLOG._
 
-_Previously (§8.179, 2026-12-11) — a class can retire once every child has already left (`6ec0a629`, migration live)._
+_Previously (§8.180, 2026-12-12) — the Classes "See students" drawer edits enrolled children (`488e111c`, `2b4fbf56`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,21 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.181 (2026-12-12) — Wave 10 complete: two class-edit guards, both migrations live
+
+**Both remaining Wave 10 guards shipped as single migrations, no `/plan-with-confidence`** (user asked; each was an
+S with its rule and examples already in BACKLOG). **(a)** `20261212000100` (`f5bf38f7`): `set_class_terms`'s
+Correction now checks the month the rewritten rate row *began*, not today's — every class's first row is dated
+2000-01-01, so on prod a "Fixing a mistake" could re-value sealed July–Nov. **(b)** `20261212000200` (`247c8314`): a
+BEFORE UPDATE trigger refuses a weekday change once any lesson exists; a trigger because `classes_write` allows a
+direct UPDATE too, and bound to JWT requests because a dozen driver fixtures re-upsert `day_of_week` as postgres.
+Behaviour: PRD class terms; tests: TESTING §5; deploys: DEPLOYMENT #122. pgTAP 2302; drivers class-edit 5/5,
+class-terms 10/10.
+
+- **Not done, deliberately:** greying the Day field in the admin form (an APP unit — waits for the §9 nightly gate;
+  until then the save shows the refusal). No nightly dispatched.
+- §7.404 and §7.409 each bit again; both promoted into the tool (`/deploy` Step 3a, the hook's message).
+
 ## 8.180 (2026-12-11 → 12) — The class roster drawer edits enrolled children: level, rename, start date, remove
 
 **The user went to Classes → See students to remove a child and found the drawer read-only.** It had been kept
@@ -366,22 +381,6 @@ longer also closes the Drawer around it. `verify-class-students` now round-trips
 
 - **Gate overridden once, by the user:** `2b4fbf56` merged before any nightly had run on `488e111c` (§9).
 - **Not done:** the Students page's own row controls were left as they are (no request to change them).
-
-## 8.179 (2026-12-11, later) — A class can retire once every child has already left; Wave 10 set
-
-**The user could not retire an emptied class on prod.** *Tanglin View Sun 1100am* (stopped running in October, last
-three children removed 11 Dec) was refused by retire's refusal 1, which counted any child who left on or after
-`markable_floor` — a class emptied mid-month could not retire for up to seven weeks. Planned with
-`/plan-with-confidence` (decisions D1–D6, plan `docs/plans/RETIRE_AFTER_CHILDREN_LEFT_PLAN.md`), hardened by
-`/plan-review`, shipped as migration `20261211000100` (`6ec0a629`, DEPLOYMENT #120); the user then retired the class.
-Behaviour: PRD class retirement. The review's main finding — the engine cannot see a departed child's untouched
-lesson — is §7.410 and a BACKLOG item; pgTAP 2286, Deno 364 ×2, driver 21/21.
-
-**Also set with the user (BACKLOG Wave 10):** two class-edit guards found while explaining the refusal — *A price
-Correction may not rewrite a billed month* and *Lock a class's weekday once it has a lesson recorded*.
-
-- **Not done, deliberately:** `unmark_day_holiday()` refusing on retired classes (user D5 = A, filed with §7.410's
-  BACKLOG item); no app change to the Retire dialog (D3). No nightly dispatched.
 
 ## 9. Next steps (pick with the user)
 
@@ -401,8 +400,9 @@ Everything below is the monthly loop from here on:
    chasing tool when a future month needs it.
 2. **August 2026 is BILLED AND CLOSED** (2026-09-22, §8.117) and **Little Orcas September is SEALED**
    (2026-10-12, 0 invoices — all package-funded or settled). **October: Coach Kah Hang BILLED + SEALED** (2026-11-16, 7 invoices, on v39).
-   **Little Orcas and Epic Swim are NOT ours to bill** — test data, owned by other people; their admins generate. The
-   next real run is **Coach Kah Hang's November** (early December), the first on engine v43 — see THE NEXT BUILD.
+   **Little Orcas and Epic Swim are NOT ours to bill** — test data, owned by other people; their admins generate. **November:
+   Coach Kah Hang BILLED + SEALED** (9 invoices; `billing_periods` on prod, read 2026-12-12). Next real run: **December**
+   (early January).
    **Invoices → Billing months is the scoreboard**: every open month, why, and its last runs.
    > Marking got two small helps on 2026-08-03 (§8.27): today's card now names **guests
    > apart from students**, so the head-count finally agrees with the number of marks the
@@ -426,7 +426,7 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-12:** the last nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST on
-Supabase CLI 3.6.0 AND the first over the roster-drawer edits** (`488e111c`, `2b4fbf56` — the §9 gate was overridden
+Supabase CLI 3.6.0, the first over the roster-drawer edits AND the first on the two Wave 10 guards** (`20261212000100`/`0200` — the class-edit/class-terms drivers passed locally) (`488e111c`, `2b4fbf56` — the §9 gate was overridden
 once for the second, user's word, §8.180; read it before the next APP unit merges) (`ui-drivers.yml` pin, §8.178) — read it first for `functions serve` start-up, `status -o env`
 parsing and `public-*` pages; 12 `--only` drivers passed locally on 3.6.0. A red names its driver: replay it `--only`; each unit reverts on its own. If it
 fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -438,12 +438,10 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — Wave 10; November is billed (BACKLOG Build order)
+### THE NEXT BUILD — Wave 10 is done; one gated leftover (BACKLOG Build order)
 
-0. **Wave 10 — two class-edit guards left (user, 2026-12-11; TOP of the list, one migration at a time).** **(a)** *A
-   price Correction may not rewrite a billed month*; **(b)** *Lock a class's weekday once it has a lesson recorded*.
-   Bodies + examples: BACKLOG → *Admin and operations*. Until (a) ships, a price edit must use **Change from today**,
-   never Correction. (Item 10, retire-after-left, shipped §8.179.)
+0. **Grey the Day field in the admin class-edit form** once the class has a lesson (Wave 10 #12's app half, §8.181) —
+   an APP unit, so **after** the next nightly is read. The DB already refuses; this only stops the admin trying.
 1. **Coach Kah Hang's November IS BILLED** — prod showed 9 November invoices, all outstanding, on 2026-12-11; no
    session recorded the run. **Ask the user** whether the O2 reconciliation (`EDGE_FUNCTIONS_REFACTOR_PLAN.md` §6 —
    per parent, billable attendance minus live package draws) was done and read `billing_runs.duration_ms` (the first
@@ -475,8 +473,8 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261211000100` (retire after children left), on prod, 0 pending
-(2026-12-11). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**No migration is HELD or in flight.** Latest applied is `20261212000200` (weekday lock), on prod, 0 pending
+(2026-12-12). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

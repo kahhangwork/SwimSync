@@ -3360,6 +3360,10 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `cannot insert multiple commands into a prepared statement` and changes nothing, which a rollback rehearsal
     reads as "DOWN broken". Run such files through psql:
     `docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 < file.sql`. (2026-11-19, §8.173.)
+    - **Hit again (2026-12-12, §8.181):** the weekday-lock rehearsal ran its 2-statement DOWN through `db query -f`; the
+      error scrolled past inside a chained command and the "rolled-back" test run silently ran on the UP schema. The note
+      did not stop it because `/deploy`'s rehearsal step never named the command. **Promoted:** `/deploy` Step 3a now
+      spells the psql form and says to assert the DOWN's effect (a `pg_get_functiondef` md5, a `pg_trigger` count).
 
 405. **On Supabase CLI v3, a database command with no target runs against the LOCAL stack — and "succeeds".**
     `db push`, `migration list`, `db dump`, `db query`, `gen types` all default to local; a bare `supabase db push`
@@ -3406,6 +3410,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       reads the whole command before `mark` has run; run `mark`, then push, as two calls. And auto mode refuses
       `mark` itself unless `/deploy` was invoked as a skill in that turn — re-invoke the skill for each new tip
       rather than re-typing its steps.
+    - **Hit again (2026-12-12, §8.181):** `mark f5bf38f7 && git push …` was blocked once more. **Promoted:** the hook's
+      block message now says to run `mark` as its own call.
 
 410. **The invoice engine's weekday projection only covers ACTIVE enrolments, so it cannot see a departed child's
     untouched lesson — never cite "the engine will catch it" to relax a database guard.** `tally.ts` builds

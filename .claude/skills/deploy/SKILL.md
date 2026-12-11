@@ -142,6 +142,9 @@ Migrations do NOT ride a git push. Land the migration commit on `main` first
   diff every touched function with `pg_get_functiondef()` **byte-identical**, re-run
   the pre-migration test file under the rolled-back schema, re-apply UP. A committed
   DOWN that has never run has hidden bugs (§7.92). Budget ~10 min / 3 `db reset`.
+  **Run a multi-statement file through psql, never `supabase db query -f`** (one statement only — §7.404):
+  `docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 < <file>.sql`,
+  then ASSERT the DOWN's effect (a `pg_get_functiondef` md5, a `pg_trigger` count) before trusting a test run.
 - Then push to prod. **You may need to run this yourself** — the sandbox often
   blocks `supabase db push`; run it with a leading `!` in the prompt, or via a
   terminal, and paste the output back. A `!` shell cannot answer v3's confirmation

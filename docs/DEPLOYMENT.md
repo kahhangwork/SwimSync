@@ -1498,3 +1498,11 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `Remove from this class…`; **CI red** on `check-driver-clock.sh` (§7.411) → `3d03aa4b` (driver comment only) →
     CI `48823385395` green.
 
+122. **Deploy record (2026-12-12): Wave 10's two class-edit guards — two migrations, one at a time, no app/function
+    change.** Each: commit → `main` via `/deploy` → `db push --remote --dry-run` (listed only its own file) →
+    `db push --yes --remote` → `migration list --remote` 0 pending. `20261212000100` (`f5bf38f7`, `set_class_terms`
+    body copied from live, local md5 == prod `b7767f3e…`; prod md5 after = `669388b0…`, matching local); CI
+    `48832622713` green. `20261212000200` (`247c8314`, new trigger `trg_class_weekday_locked` + function): remote grant
+    dump shows only `REVOKE ALL … FROM PUBLIC`, no anon/authenticated grant — the same shape as `guard_class_price`;
+    CI `48835024439` green. Rollbacks: `supabase/rollback/20261212000{1,2}00_*_DOWN.sql`, both rehearsed locally.
+

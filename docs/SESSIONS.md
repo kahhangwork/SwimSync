@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.179** | 2026-12-11 | A class retires once every child has left (`20261211000100`); Wave 10 set | `RETIRE_AFTER_CHILDREN_LEFT_PLAN.md` · §7.410 · DEPLOYMENT #120 |
 | **8.178** | 2026-12-11 | Supabase CLI 3.6.0; email functions answer CORS; `/deploy` hook enforced; live | `SUPABASE_CLI_V3_PLAN.md` · §7.405–§7.409 · DEPLOYMENT #119 |
 | **8.177** | 2026-11-25 → 26 | Two nightly reds were driver bugs (Saturday calendar, cold admins route); both fixed | §7.228, §7.304 · TESTING §5 |
 | **8.176** | 2026-11-19 | `INVOICE_EMAILS=off` switches off invoice emails on Generate; engine v43; set on prod | PRD §7.7 · `INVOICE_RUNBOOK.md` · DEPLOYMENT #118 |
