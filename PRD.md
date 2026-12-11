@@ -969,7 +969,12 @@ tell "this class was running on the 13th" from "this class had already stopped".
 #### Changing the price or coach asks *when* it takes effect *(implemented)*
 
 A class's **schedule** (title, day, time, location) is a plain fact that can simply be
-corrected. Its **money** — the price a parent pays and which coach is paid for it — is
+corrected — **except the weekday, which locks once the class has any lesson recorded**
+(cancelled ones included) *(implemented 2026-12-12, `20261212000200`)*: expected lessons are
+projected from the class's current weekday across the whole open window, so moving it would make
+every new-day date "expected and unmarked" and block the month. The save is refused with
+"create a new class for the new day instead"; the time stays editable, since billing never reads
+it. Before the first lesson the weekday can still be fixed. Its **money** — the price a parent pays and which coach is paid for it — is
 **effective-dated**, because both are applied to lessons that have already happened.
 
 So when an edit changes the price or the coach, SwimSync asks which of two things it is:
