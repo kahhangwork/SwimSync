@@ -62,6 +62,10 @@ export function RowMenu({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
+        // Listened on document, so stopping it here keeps it from reaching a
+        // window listener — the Drawer's — which would close the drawer this
+        // menu sits in along with the menu (class roster drawer, 2026-12-11).
+        e.stopPropagation();
         close();
         trigger.current?.focus(); // never strand keyboard focus on <body>
       }

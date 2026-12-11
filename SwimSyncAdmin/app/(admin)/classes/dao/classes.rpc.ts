@@ -108,3 +108,12 @@ export function reactivateClass(args: { p_class_id: string }) {
 // class's enrolment. The roster drawer's one drop control (2026-12-11).
 export const removeFromClass = (studentId: string, classId: string) =>
   studentStatus.removeFromClass(supabase, studentId, classId);
+
+/** Rename a child — rename_student(), never a raw `.update({ full_name })`:
+ *  the RPC refuses a duplicate (name + DOB) and audits. Same call as the
+ *  Students page's Rename. */
+export type RenameStudentArgs = { p_student_id: string; p_new_name: string };
+type _CheckRenameStudentArgs = Assert<Extends<RenameStudentArgs, Rpc<"rename_student">["Args"]>>;
+export function renameStudent(args: RenameStudentArgs) {
+  return supabase.rpc("rename_student", args);
+}

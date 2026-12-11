@@ -1,6 +1,7 @@
 import { Tag } from "@/components/ui/Tag";
 import { Drawer } from "@/components/Drawer";
 import { PackageChip } from "@/components/PackageChip";
+import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { assignableClassShadows } from "@/lib/sessionRoster";
 import { todayInSg, toSgDate, formatSgDate } from "@/lib/lessonDates";
 import { formatTime } from "@/lib/utils";
@@ -19,7 +20,8 @@ type OpenRoster = ReturnType<typeof buildClassRoster>;
  * control at all, and this drawer takes no class-list refresh prop — the shadow
  * Add/End are payroll facts, not roster edits.
  *
- * ONE drop, deliberately (2026-12-11): *Remove* beside an ENROLLED child closes
+ * Per ENROLLED child (2026-12-11): an inline level picker, and a "…" menu with
+ * Rename / Change start date / Remove from this class. *Remove* closes
  * that enrolment through close_student_enrolment — the same call as the
  * Students page's Remove. The user came to the class to remove a child, and
  * found no way to; closing an enrolment cannot create an expected lesson.
@@ -48,6 +50,11 @@ export function RosterDrawer({
   covMap,
   onChangeStart,
   onRemove,
+  onRename,
+  levels,
+  savingLevelFor,
+  levelError,
+  onSetLevel,
 }: {
   drawerClass: ClassRow | null;
   onClose: () => void;
@@ -55,6 +62,13 @@ export function RosterDrawer({
   onChangeStart: (s: { student_id: string; full_name: string; enrolled_at: string }) => void;
   /** Open "Remove from class?" for an enrolled child of the open class. */
   onRemove: (s: { student_id: string; full_name: string }) => void;
+  /** Open "Rename" for an enrolled child. */
+  onRename: (s: { student_id: string; full_name: string }) => void;
+  /** The business's level ladder; empty → the level shows as text, no picker. */
+  levels: { id: string; label: string }[];
+  savingLevelFor: string | null;
+  levelError: string | null;
+  onSetLevel: (studentId: string, fullName: string, levelId: string | null) => void;
   rosterError: string | null;
   shadows: ShadowAssignment[];
   shadowError: string | null;
@@ -214,6 +228,11 @@ export function RosterDrawer({
             <h3 className="mb-3 text-label font-semibold uppercase tracking-wide text-ink-muted">
               Enrolled ({openRoster.enrolled.length})
             </h3>
+            {levelError && (
+              <p role="alert" className="mb-2 rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-label text-status-danger-text">
+                {levelError}
+              </p>
+            )}
             {openRoster.enrolled.length === 0 ? (
               <p className="text-body text-ink-muted">
                 Nobody is enrolled in this class yet.
@@ -221,39 +240,70 @@ export function RosterDrawer({
             ) : (
               <ul className="divide-y divide-divider">
                 {openRoster.enrolled.map((s) => (
-                  <li key={s.student_id} className="py-2.5">
-                    <p className="text-body font-medium text-ink">
-                      {s.full_name}
-                      <span className="ml-1.5">
-                        <PackageChip coverage={covMap.get(s.student_id)} />
-                      </span>
-                    </p>
-                    <p className="mt-0.5 text-label text-ink-muted">
-                      {s.level_label ?? "No level set"} · Joined{" "}
-                      {formatSgDate(toSgDate(s.enrolled_at), {
-                        day: "numeric",
-                        month: "short",
-                        year: "numeric",
-                      })}
-                      {" · "}
-                      <button
-                        type="button"
+                  <li key={s.student_id} className="flex items-start justify-between gap-2 py-2.5">
+                    <div className="min-w-0">
+                      <p className="text-body font-medium text-ink">
+                        {s.full_name}
+                        <span className="ml-1.5">
+                          <PackageChip coverage={covMap.get(s.student_id)} />
+                        </span>
+                      </p>
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-ink-muted">
+                        {/* Level is the one INLINE control: set per child after
+                            an assessment, so a dialog per child would be a
+                            chore. Same picker shape as the Students table. */}
+                        {levels.length === 0 ? (
+                          <span>{s.level_label ?? "No level set"}</span>
+                        ) : (
+                          <select
+                            value={s.level_id ?? ""}
+                            disabled={savingLevelFor === s.student_id}
+                            onChange={(e) =>
+                              onSetLevel(s.student_id, s.full_name, e.target.value || null)
+                            }
+                            aria-label={`Level for ${s.full_name}`}
+                            className="h-[1.625rem] rounded-control border border-border-strong bg-surface px-1.5 text-label text-ink focus:outline-none focus:ring-2 focus:ring-primary disabled:text-ink-muted"
+                          >
+                            <option value="">No level set</option>
+                            {levels.map((l) => (
+                              <option key={l.id} value={l.id}>
+                                {l.label}
+                              </option>
+                            ))}
+                          </select>
+                        )}
+                        <span aria-hidden>·</span>
+                        <span>
+                          Joined{" "}
+                          {formatSgDate(toSgDate(s.enrolled_at), {
+                            day: "numeric",
+                            month: "short",
+                            year: "numeric",
+                          })}
+                        </span>
+                      </p>
+                    </div>
+                    {/* Everything else behind "…", each a FULL verb — a bare
+                        "Change" beside "Remove" did not say what it changed
+                        (user, 2026-12-11). Remove last, in Danger, behind its
+                        own confirmation (DESIGN.md → Tables). */}
+                    <RowMenu label={`More actions for ${s.full_name}`}>
+                      <RowMenuItem onClick={() => onRename(s)}>Rename…</RowMenuItem>
+                      <RowMenuItem
                         onClick={() => onChangeStart(s)}
                         aria-label={`Change start date for ${s.full_name}`}
-                        className="font-medium text-primary hover:underline"
                       >
-                        Change
-                      </button>
-                      {" · "}
-                      <button
-                        type="button"
+                        Change start date…
+                      </RowMenuItem>
+                      <RowMenuItem
+                        destructive
                         onClick={() => onRemove(s)}
                         aria-label={`Remove ${s.full_name} from this class`}
-                        className="font-medium text-status-danger-text hover:underline"
+                        className="mt-1 border-t border-divider pt-2"
                       >
-                        Remove
-                      </button>
-                    </p>
+                        Remove from this class…
+                      </RowMenuItem>
+                    </RowMenu>
                   </li>
                 ))}
               </ul>

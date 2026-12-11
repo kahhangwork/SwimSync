@@ -995,10 +995,17 @@ Each class row has a **See students** action opening a panel that lists the chil
 **currently enrolled** in that class — name, swimming level, and the date they joined —
 and, in a **separate** list below it, children with a **trial booked for a future date**.
 The Students column reads **`2+1`**: two enrolled, one trial. The panel never **adds** a
-child. *(implemented 2026-12-11)* Each **enrolled** child carries **Remove** — the same
-close-the-enrolment action as the Students page (§7.4), confirmed in a dialog that says
-whether the child keeps other classes or returns to Unassigned. Admins came to the class to
-remove a child, not to the child. Trial rows carry no control.
+child. *(implemented 2026-12-11)* Each **enrolled** child can be edited where the admin
+already is — they came to the class, not to the child:
+- **Level** is an inline picker in the row (the same write as the Students table), because
+  placing a class on the ladder after an assessment is one choice per child.
+- A **"…" menu** holds the rest, each named in full: **Rename…** (`rename_student`, as on the
+  Students page — issued invoices keep their name), **Change start date…** (§7.17's
+  `set_enrolment_start`), and, last and in red, **Remove from this class…** — the Students
+  page's close-the-enrolment action (§7.4), confirmed in a dialog that says whether the child
+  keeps other classes or returns to Unassigned.
+
+Trial rows carry no control.
 
 **The count is deliberately not `3`, and the two lists are deliberately not merged.** A
 trial is a booking, not an enrolment (§7.17), and an admin who reads a guest as a class

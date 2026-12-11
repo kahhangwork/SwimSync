@@ -12,6 +12,7 @@ import { RowMenu, RowMenuItem } from "./RowMenu";
 //   4. `Children.toArray(children)` → the old `Array.isArray(children) ? children.filter(Boolean) …`
 //      → RED: "an empty map or a false child is no item — no trigger"
 //   5. `trigger.current?.focus()` on Escape → removed → RED: "Escape returns focus to the trigger"
+//   6. `e.stopPropagation()` on Escape → removed → RED: "Escape closes the menu, not the drawer around it"
 //   3. scroll listener `follow` → `close` (the first version) → RED: "a scroll keeps it open…" —
 //      and verify-money-admin timed out on Void, 9/44, the run that found it.
 
@@ -91,5 +92,21 @@ describe("RowMenu", () => {
   it("no items, no trigger", () => {
     const { container } = render(<RowMenu>{false}</RowMenu>);
     expect(container.innerHTML).toBe("");
+  });
+
+  it("Escape closes the menu, not the drawer around it", () => {
+    const onWindowEscape = vi.fn();
+    const l = (e: KeyboardEvent) => e.key === "Escape" && onWindowEscape();
+    window.addEventListener("keydown", l);
+    render(
+      <RowMenu>
+        <RowMenuItem onClick={() => {}}>Rename…</RowMenuItem>
+      </RowMenu>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    fireEvent.keyDown(document, { key: "Escape" });
+    window.removeEventListener("keydown", l);
+    expect(screen.queryByRole("button", { name: "Rename…" })).toBeNull();
+    expect(onWindowEscape).not.toHaveBeenCalled();
   });
 });

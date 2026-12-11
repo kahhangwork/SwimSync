@@ -20,6 +20,9 @@ import { useChangeStart } from "./domain/useChangeStart";
 import { useRemoveFromClass } from "./domain/useRemoveFromClass";
 import { RemoveFromClassModal } from "./ui/RemoveFromClassModal";
 import { otherActiveClassCount } from "./domain/classRoster";
+import { useRosterLevel } from "./domain/useRosterLevel";
+import { useRenameChild } from "./domain/useRenameChild";
+import { RenameChildModal } from "./ui/RenameChildModal";
 import { ExtraLessonModal } from "./ui/ExtraLessonModal";
 import { CancelLessonModal } from "./ui/CancelLessonModal";
 import { RetireModal } from "./ui/RetireModal";
@@ -31,6 +34,8 @@ export default function ClassesPage() {
   const roster = useRoster(list.classes);
   const changeStart = useChangeStart(() => roster.loadRoster());
   const removal = useRemoveFromClass(() => roster.loadRoster());
+  const level = useRosterLevel(() => roster.loadRoster());
+  const rename = useRenameChild(() => roster.loadRoster());
   const drawer = useClassDrawer(list.coaches);
   const extra = useExtraLesson();
   const cancel = useCancelLesson();
@@ -43,6 +48,7 @@ export default function ClassesPage() {
     form.loadCategories();
     form.loadLocations();
     roster.loadRoster();
+    level.loadLevels();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -143,7 +149,10 @@ export default function ClassesPage() {
 
       <RosterDrawer
         drawerClass={drawer.drawerClass}
-        onClose={() => drawer.setDrawerClass(null)}
+        onClose={() => {
+          drawer.setDrawerClass(null);
+          level.clearError();
+        }}
         rosterError={roster.rosterError}
         shadows={drawer.shadows}
         shadowError={drawer.shadowError}
@@ -167,6 +176,11 @@ export default function ClassesPage() {
             enrolledAt: s.enrolled_at,
           })
         }
+        levels={level.levels}
+        savingLevelFor={level.savingFor}
+        levelError={level.error}
+        onSetLevel={level.setLevel}
+        onRename={(s) => rename.open({ studentId: s.student_id, fullName: s.full_name })}
         onRemove={(s) =>
           drawer.drawerClass &&
           removal.open({
@@ -185,6 +199,7 @@ export default function ClassesPage() {
 
       <ChangeStartModal c={changeStart} />
       <RemoveFromClassModal r={removal} />
+      <RenameChildModal r={rename} />
 
       <ClassFormModal form={form} coaches={list.coaches} />
     </div>

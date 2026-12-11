@@ -20,6 +20,7 @@ function enrolment(
     enrolled_at: "2026-05-01T00:00:00Z",
     full_name: over.student_id.toUpperCase(),
     level_label: null,
+    level_id: null,
     ...over,
   };
 }
@@ -61,6 +62,7 @@ describe("buildClassRoster — enrolled", () => {
         student_id: "z",
         full_name: "Zoe",
         level_label: "Turtle 2",
+        level_id: "lvl-t2",
         enrolled_at: "2026-06-02T00:00:00Z",
       }),
       enrolment({ student_id: "a", full_name: "Amir" }),
@@ -68,6 +70,7 @@ describe("buildClassRoster — enrolled", () => {
     const { enrolled } = buildClassRoster(rows, [], CLASS, "2026-07-26");
     expect(enrolled.map((e) => e.full_name)).toEqual(["Amir", "Zoe"]);
     expect(enrolled[1].level_label).toBe("Turtle 2");
+    expect(enrolled[1].level_id).toBe("lvl-t2");
     expect(enrolled[1].enrolled_at).toBe("2026-06-02T00:00:00Z");
   });
 });

@@ -1,0 +1,131 @@
+import { describe, it, expect, vi } from "vitest";
+import { renderHook, act, render, screen, fireEvent } from "@testing-library/react";
+
+// The class roster drawer's per-child edits (2026-12-11): an inline level
+// picker and a "…" menu — Rename… / Change start date… / Remove from this class….
+//   • every menu item is a FULL verb (a bare "Change" beside "Remove" was unclear);
+//   • trial rows carry no menu and no picker — the drawer never adds a child;
+//   • Rename trims, skips an unchanged name, and shows the RPC's refusal verbatim;
+//   • a level refusal from another business is named, not "try again".
+
+const { rpc, repo } = vi.hoisted(() => ({
+  rpc: { renameStudent: vi.fn(), removeFromClass: vi.fn() },
+  repo: { fetchLevels: vi.fn(), updateStudentLevel: vi.fn() },
+}));
+vi.mock("../dao/classes.rpc", () => rpc);
+vi.mock("../dao/classes.repo", () => repo);
+vi.mock("@/lib/supabase", () => {
+  throw new Error("tripwire: reached the real supabase client");
+});
+
+import { useRenameChild } from "../domain/useRenameChild";
+import { useRosterLevel } from "../domain/useRosterLevel";
+import { RosterDrawer } from "./RosterDrawer";
+
+const noop = () => {};
+const cls = {
+  id: "c1", title: "Sun 9am", day_of_week: "sunday", start_time: "09:00",
+  end_time: "09:45", location_name: "Pool", coach_id: "k1",
+} as never;
+
+function drawer(over: Partial<Parameters<typeof RosterDrawer>[0]> = {}) {
+  const props = {
+    drawerClass: cls, onClose: noop, rosterError: null, shadows: [], shadowError: null,
+    shadowBusy: false, shadowPick: "", onShadowPick: noop, shadowFrom: "", onShadowFrom: noop,
+    onAssignShadow: noop, onEndShadow: noop, coaches: [], covMap: new Map(),
+    openRoster: {
+      enrolled: [{ student_id: "s1", full_name: "Kai", level_label: "Otter", level_id: "L1",
+                   enrolled_at: "2026-07-08T04:00:00Z" }],
+      trials: [{ student_id: "s2", full_name: "Dev", level_label: null, session_date: "2099-01-01" }],
+    },
+    onChangeStart: vi.fn(), onRemove: vi.fn(), onRename: vi.fn(), onSetLevel: vi.fn(),
+    levels: [{ id: "L1", label: "Otter" }, { id: "L2", label: "Dolphin" }],
+    savingLevelFor: null, levelError: null,
+    ...over,
+  };
+  render(<RosterDrawer {...props} />);
+  return props;
+}
+
+describe("RosterDrawer — enrolled row edits", () => {
+  it("one menu, on the enrolled child only, with full-verb items", () => {
+    const p = drawer();
+    expect(screen.getAllByRole("button", { name: /^More actions/ })).toHaveLength(1);
+    fireEvent.click(screen.getByRole("button", { name: "More actions for Kai" }));
+    expect(screen.getByText("Rename…")).toBeTruthy();
+    expect(screen.getByText("Change start date…")).toBeTruthy();
+    fireEvent.click(screen.getByText("Remove from this class…"));
+    expect(p.onRemove).toHaveBeenCalledWith(expect.objectContaining({ student_id: "s1" }));
+  });
+
+  it("the level picker shows the child's level and sends the new one", () => {
+    const p = drawer();
+    const sel = screen.getByRole("combobox", { name: "Level for Kai" }) as HTMLSelectElement;
+    expect(sel.value).toBe("L1");
+    fireEvent.change(sel, { target: { value: "L2" } });
+    expect(p.onSetLevel).toHaveBeenCalledWith("s1", "Kai", "L2");
+    expect(screen.queryByRole("combobox", { name: "Level for Dev" })).toBeNull();
+  });
+
+  it("no ladder → the level is text, not a picker", () => {
+    drawer({ levels: [] });
+    expect(screen.queryByRole("combobox", { name: /^Level for/ })).toBeNull();
+    expect(screen.getAllByText("Otter").length).toBeGreaterThan(0);
+  });
+});
+
+describe("useRenameChild", () => {
+  function setup(fullName = "Kai") {
+    const onDone = vi.fn();
+    const h = renderHook(() => useRenameChild(onDone));
+    act(() => h.result.current.open({ studentId: "s1", fullName }));
+    return { ...h, onDone };
+  }
+
+  it("trims and sends the new name through rename_student", async () => {
+    rpc.renameStudent.mockResolvedValueOnce({ error: null });
+    const { result, onDone } = setup();
+    act(() => result.current.setName("  Kai Tan "));
+    await act(() => result.current.save());
+    expect(rpc.renameStudent).toHaveBeenLastCalledWith({ p_student_id: "s1", p_new_name: "Kai Tan" });
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+
+  it("an unchanged name sends nothing", async () => {
+    const before = rpc.renameStudent.mock.calls.length;
+    const { result } = setup();
+    await act(() => result.current.save());
+    expect(rpc.renameStudent.mock.calls.length).toBe(before);
+    expect(result.current.target).toBeNull();
+  });
+
+  it("the RPC's refusal is shown verbatim and the dialog stays open", async () => {
+    rpc.renameStudent.mockResolvedValueOnce({ error: { message: "That name is already registered." } });
+    const { result, onDone } = setup();
+    act(() => result.current.setName("Ann"));
+    await act(() => result.current.save());
+    expect(result.current.error).toBe("That name is already registered.");
+    expect(result.current.target).not.toBeNull();
+    expect(onDone).not.toHaveBeenCalled();
+  });
+});
+
+describe("useRosterLevel", () => {
+  it("names a cross-business refusal (23514) instead of inviting a retry", async () => {
+    repo.updateStudentLevel.mockResolvedValueOnce({ error: { code: "23514" } });
+    const onDone = vi.fn();
+    const { result } = renderHook(() => useRosterLevel(onDone));
+    await act(() => result.current.setLevel("s1", "Kai", "L9"));
+    expect(result.current.error).toBe("That level belongs to a different business.");
+    expect(onDone).not.toHaveBeenCalled();
+  });
+
+  it("a saved level refreshes the roster", async () => {
+    repo.updateStudentLevel.mockResolvedValueOnce({ error: null });
+    const onDone = vi.fn();
+    const { result } = renderHook(() => useRosterLevel(onDone));
+    await act(() => result.current.setLevel("s1", "Kai", "L2"));
+    expect(repo.updateStudentLevel).toHaveBeenLastCalledWith("s1", "L2");
+    expect(onDone).toHaveBeenCalledTimes(1);
+  });
+});

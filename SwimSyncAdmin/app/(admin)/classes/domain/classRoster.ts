@@ -29,6 +29,8 @@ export type RosterEnrolment = {
   full_name: string;
   /** The label off tenant_levels, or null when the child has no level set. */
   level_label: string | null;
+  /** The student's level_id — what the drawer's level picker shows selected. */
+  level_id: string | null;
 };
 
 /** A trial booking joined to its student. */
@@ -50,6 +52,7 @@ export type EnrolledEntry = {
   student_id: string;
   full_name: string;
   level_label: string | null;
+  level_id: string | null;
   enrolled_at: string;
 };
 
@@ -84,6 +87,7 @@ export function buildClassRoster(
       student_id: e.student_id,
       full_name: e.full_name,
       level_label: e.level_label,
+      level_id: e.level_id,
       enrolled_at: e.enrolled_at,
     }))
     .sort((a, b) => a.full_name.localeCompare(b.full_name));

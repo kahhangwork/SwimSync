@@ -39,6 +39,13 @@ const BEN_ID = "c5000000-0000-0000-0000-0000000000B1";
 // (its insert is NOT EXISTS-guarded and would not re-open the enrolment).
 let benRemoved = false;
 let benStatusBefore = null;
+// 3a / 3a' set Ben's level and rename Anna; `finally` undoes both.
+const ANNA_ID = "c5000000-0000-0000-0000-0000000000A1";
+let levelChanged = false;
+// When the run began, by the database's clock — the audit rows it writes are
+// deleted from here on, so a re-run starts from the fixture's own state.
+let runStart = null;
+let renamed = false;
 
 let pass = 0;
 let fail = 0;
@@ -67,6 +74,7 @@ function sql(q) {
   // Runs FIRST and hard-exits on failure. Everything below is either an
   // assertion about these rows or an assertion about their absence from the
   // screen; if they are not here, the run is vacuous rather than green.
+  runStart = sql("SELECT clock_timestamp()");
   console.log("\n0. Fixture exists in the database (guards against vacuous checks)");
 
   const enrolled = sql(`
@@ -189,44 +197,88 @@ function sql(q) {
 
     // Level + dates. A failed tenant_levels embed would render "No level set"
     // for everyone, which looks like data rather than a bug.
-    check('Anna\'s level label renders ("ClsRoster Otter")',
-      text.includes("ClsRoster Otter"));
-    check('Ben, who has no level, reads "No level set"',
-      text.includes("No level set"));
+    // Level is an inline picker since 2026-12-11, so read what each child's
+    // picker SHOWS selected — the option list itself names every level.
+    const shown = (who) => drawer
+      .getByRole("combobox", { name: `Level for ClsRoster ${who}` })
+      .evaluate((el) => el.options[el.selectedIndex]?.text ?? "");
+    check('Anna\'s level picker shows "ClsRoster Otter"',
+      (await shown("Anna")) === "ClsRoster Otter");
+    check('Ben, who has no level, shows "No level set"',
+      (await shown("Ben")) === "No level set");
     check("Anna's joined date renders (4 May 2026)", text.includes("4 May 2026"));
     check("Dev's row is labelled as a trial with a date",
       /Trial on\s+\w/.test(text), `drawer text: ${text.slice(0, 400)}`);
 
-    // ── 3. Nothing ADDS a child; enrolled children have Remove ───────────────
+    // ── 3. Nothing ADDS a child; enrolled children have a "…" menu ─────────
     // The one action an admin might reach for here is assigning the trial
     // child to the class — and that is precisely what breaks billing
     // (PRD §7.17). The check is on CONTROLS, not on the text: the warning
     // prose deliberately talks about not adding them to the class, so a bare
     // string search would flag the mitigation as the problem.
-    // Since 2026-12-11 an ENROLLED child carries Remove (closing an enrolment
-    // creates no expected lesson); a trial row still carries nothing.
-    console.log("\n3. No add control; Remove on enrolled children only");
+    // Since 2026-12-11 each ENROLLED child has a level picker and a "…" menu
+    // (Rename… / Change start date… / Remove from this class…); a trial row
+    // still carries nothing.
+    console.log("\n3. No add control; a menu on enrolled children only");
     const controls = await drawer.locator("button, a").allInnerTexts();
     const adders = controls.filter((t) => /assign|enroll?|delete/i.test(t));
     check("no Assign / Enrol control in the drawer",
       adders.length === 0, `found: ${JSON.stringify(adders)}`);
-    for (const who of ["Anna", "Ben"]) {
-      check(`${who} (enrolled) has a Remove control`,
-        (await drawer.getByRole("button", {
-          name: `Remove ClsRoster ${who} from this class`,
-        }).count()) === 1);
-    }
-    const removes = controls.filter((t) => /remove/i.test(t)).length;
-    check("exactly two Remove controls — none on Dev's trial row",
-      removes === 2, `found ${removes}`);
+    const menus = await drawer.getByRole("button", { name: /^More actions for / }).count();
+    check("exactly two row menus (Anna, Ben) — none on Dev's trial row",
+      menus === 2, `found ${menus}`);
+    check("no level picker on Dev's trial row",
+      (await drawer.getByRole("combobox", { name: "Level for ClsRoster Dev" }).count()) === 0);
+    await drawer.getByRole("button", { name: "More actions for ClsRoster Ben" }).click();
+    const items = await page.locator("[data-row-menu] button").allInnerTexts();
+    check("Ben's menu reads Rename… / Change start date… / Remove from this class…",
+      JSON.stringify(items) ===
+        JSON.stringify(["Rename…", "Change start date…", "Remove from this class…"]),
+      `got ${JSON.stringify(items)}`);
+    await page.keyboard.press("Escape");
+    check("Escape closes the menu and leaves the drawer open",
+      (await page.locator("[data-row-menu]").count()) === 0 && (await drawer.isVisible()));
 
     check("the trials panel states the consequence of enrolling them",
       /expected every week/i.test(text) && /invoiced/i.test(text));
 
+    // ── 3a. Set Ben's level from the picker ──────────────────────────────────
+    console.log("\n3a. Set Ben's level inline");
+    levelChanged = true; // before the write: a crash after it must still restore
+    await drawer.getByRole("combobox", { name: "Level for ClsRoster Ben" })
+      .selectOption({ label: "ClsRoster Otter" });
+    let benLevel = "";
+    for (let i = 0; i < 20 && benLevel !== "ClsRoster Otter"; i++) {
+      await page.waitForTimeout(250);
+      benLevel = sql(`SELECT coalesce(l.label, '') FROM students s
+        LEFT JOIN tenant_levels l ON l.id = s.level_id WHERE s.id = '${BEN_ID}'`);
+    }
+    check("Ben's level is saved as ClsRoster Otter", benLevel === "ClsRoster Otter",
+      `got "${benLevel}"`);
+
+    // ── 3a'. Rename Anna through the menu ────────────────────────────────────
+    console.log("\n3a'. Rename Anna");
+    renamed = true;
+    await drawer.getByRole("button", { name: "More actions for ClsRoster Anna" }).click();
+    await page.locator("[data-row-menu]").getByRole("button", { name: "Rename…" }).click();
+    const renameBox = page.locator("div.fixed.inset-0.z-50", {
+      has: page.getByRole("heading", { name: "Rename ClsRoster Anna" }),
+    });
+    await renameBox.waitFor({ state: "visible", timeout: 5000 });
+    await renameBox.getByLabel("Child's name").fill("ClsRoster Annabel");
+    await renameBox.getByRole("button", { name: "Save name" }).click();
+    await renameBox.waitFor({ state: "hidden", timeout: 8000 });
+    await drawer.getByText("ClsRoster Annabel").first().waitFor({ timeout: 8000 }).catch(() => {});
+    check("the drawer shows the new name",
+      (await drawer.innerText()).includes("ClsRoster Annabel"));
+    check("rename_student saved it",
+      sql(`SELECT full_name FROM students WHERE id = '${ANNA_ID}'`) === "ClsRoster Annabel");
+
     // ── 3b. Remove Ben ──────────────────────────────────────────────────────
     console.log("\n3b. Remove Ben from the class");
     benStatusBefore = sql(`SELECT assignment_status FROM students WHERE id = '${BEN_ID}'`);
-    await drawer.getByRole("button", {
+    await drawer.getByRole("button", { name: "More actions for ClsRoster Ben" }).click();
+    await page.locator("[data-row-menu]").getByRole("button", {
       name: "Remove ClsRoster Ben from this class",
     }).click();
     // components/Modal has no dialog role — found the way verify-enrolment-start
@@ -247,7 +299,7 @@ function sql(q) {
     const after = await page.getByRole("dialog").innerText();
     check('the drawer now reads "Enrolled (1)"', /Enrolled \(1\)/i.test(after));
     check("Ben is gone from the drawer; Anna remains",
-      !after.includes("ClsRoster Ben") && after.includes("ClsRoster Anna"));
+      !after.includes("ClsRoster Ben") && after.includes("ClsRoster Annabel"));
     const benRow = sql(`
       SELECT is_active::text || ',' || (unenrolled_at IS NOT NULL)::text
         FROM student_class_enrolments
@@ -262,13 +314,22 @@ function sql(q) {
     check("Esc closes the drawer", !(await page.getByRole("dialog").isVisible().catch(() => false)));
   } finally {
     await browser.close();
+    if (levelChanged) {
+      sql(`UPDATE students SET level_id = NULL WHERE id = '${BEN_ID}'`);
+    }
+    if (renamed) {
+      sql(`UPDATE students SET full_name = 'ClsRoster Anna' WHERE id = '${ANNA_ID}'`);
+    }
     if (benRemoved) {
       sql(`UPDATE student_class_enrolments SET is_active = TRUE, unenrolled_at = NULL
             WHERE student_id = '${BEN_ID}' AND class_id = '${CLASS_ID}'`);
       sql(`UPDATE students SET assignment_status = '${benStatusBefore}'
             WHERE id = '${BEN_ID}'`);
-      sql(`DELETE FROM audit_log WHERE action = 'student_removed_from_class'
-            AND entity_id = '${BEN_ID}'`);
+    }
+    // Every audit row this run wrote about Anna or Ben, the restores' included.
+    if (runStart && (levelChanged || renamed || benRemoved)) {
+      sql(`DELETE FROM audit_log WHERE entity_id IN ('${ANNA_ID}', '${BEN_ID}')
+            AND created_at >= '${runStart}'`);
     }
   }
 

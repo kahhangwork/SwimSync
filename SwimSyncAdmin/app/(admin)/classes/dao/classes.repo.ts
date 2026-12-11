@@ -80,9 +80,28 @@ export function loadEnrolments() {
   return supabase
     .from("student_class_enrolments")
     .select(
-      "class_id, is_active, enrolled_at, student_id, students(full_name, tenant_levels(label))"
+      "class_id, is_active, enrolled_at, student_id, students(full_name, level_id, tenant_levels(label))"
     )
     .eq("is_active", true);
+}
+
+/** The business's level ladder for the roster drawer's level picker. RLS
+ *  scopes it to the caller's business; sort_order first, never alphabetical
+ *  (a ladder sorted by label puts "Advanced" above "Beginner"). The same read
+ *  as the Students page's fetchLevels. */
+export function fetchLevels() {
+  return supabase
+    .from("tenant_levels")
+    .select("id, label")
+    .order("sort_order")
+    .order("label");
+}
+
+/** Set a child's level — the same write the Students table's inline picker and
+ *  the Assessment page make (students.level_id; the database refuses another
+ *  business's level with 23514). */
+export function updateStudentLevel(studentId: string, levelId: string | null) {
+  return supabase.from("students").update({ level_id: levelId }).eq("id", studentId);
 }
 
 // Cancelled and past bookings are excluded here AND again in buildClassRoster —

@@ -127,6 +127,8 @@ try {
   const e3 = await act(async () => {
     await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
     await page.locator("tr", { hasText: "ES Squad" }).first().getByRole("button", { name: "See students" }).click();
+    // Behind the row's "…" menu since 2026-12-11 (Rename / Change start date / Remove).
+    await page.getByRole("button", { name: "More actions for ES Dana" }).click({ timeout: 8000 });
     await page.getByRole("button", { name: "Change start date for ES Dana" }).click({ timeout: 8000 });
     const m = modal(page);
     await m.getByLabel("New start date").fill(TODAY);

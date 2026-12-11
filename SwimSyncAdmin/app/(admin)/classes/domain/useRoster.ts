@@ -59,6 +59,7 @@ export function useRoster(classes: ClassRow[]) {
         // student carries only the id, and a level's label is the business's
         // own vocabulary.
         level_label: e.students?.tenant_levels?.label ?? null,
+        level_id: e.students?.level_id ?? null,
       }))
     );
     setBookings(
