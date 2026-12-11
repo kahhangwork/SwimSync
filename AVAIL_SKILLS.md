@@ -59,7 +59,7 @@ slash command); the rest also respond to plain requests.
 > **The order, and where each one runs:** see **[01_SESSION_WORKFLOW.md](01_SESSION_WORKFLOW.md)**
 > — the one-page cheat sheet for what to type and when. The short version:
 > `/session-start` once → then, **per change**, `/plan-with-confidence` →
-> `/plan-review` → build → `/commit-review` (which also pushes to `main`) → then
+> `/plan-review` → build → `/commit-review` → `/deploy` (the push to `main`) → then
 > once at the end, `/update-docs` → `/session-close`.
 
 > ⚠ **`/session-close` was renamed on 2026-07-26.** What used to be called
@@ -97,8 +97,8 @@ the main thread writes its revised plan back into the plan file.
 
 Gates a commit behind a thorough self-review: finds errors / inconsistent
 logic / inefficiencies / bug risks, lists them most-critical-first, fixes them,
-then commits — **and carries the change through to `main`** (fetch → rebase →
-re-run the suites → fast-forward-only push).
+then commits, fetches, rebases and re-runs the suites — **then hands the push to
+`/deploy`** (a hook blocks any other push to `main`, §7.409).
 
 Two things it enforces that are easy to skip:
 
@@ -119,10 +119,13 @@ For anything with a **backend** piece (a migration, the engine, an edge
 function) that must reach prod in the right order. Classifies what is changing,
 derives the order — **migrations → engine/functions → apps, apps to `main`
 LAST** — and **hard-gates the app push** behind `supabase migration list
---linked` showing **0 pending**, so the UI never deploys reading a column/RPC the
+--remote` showing **0 pending**, so the UI never deploys reading a column/RPC the
 prod DB lacks. Built after that mistake happened more than once (§7.60, §11.9,
-and the `cancel_extension_days` repeat — DEPLOYMENT §11.38). App-only change with
-no backend? Then `/commit-review`'s push already IS the deploy — skip this.
+and the `cancel_extension_days` repeat — DEPLOYMENT §11.38). **Every push to `main`
+goes through it, app-only and docs-only included** — a PreToolUse hook
+(`.claude/hooks/require-deploy-skill.sh`) blocks Claude's push, `functions deploy` and
+`db push --remote` until this skill `mark`s the commit (user's rule, 2026-12-11, §7.409).
+For a change with no backend it is short: no gate, straight to the push.
 
 - **Invoke:** `/deploy`, or ask to "deploy" / "ship to prod".
 - **Details:** [.claude/skills/deploy/SKILL.md](.claude/skills/deploy/SKILL.md)

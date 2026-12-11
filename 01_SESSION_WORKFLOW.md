@@ -66,7 +66,7 @@ session nothing.
 | **`/plan-review`** | After a plan exists, before building. Ranks the plan's risks and folds mitigations into it | Per plan |
 | **`/worktree-start`** | Only when running a second session in parallel. **After** planning — the plan answers its migration question | Per worktree |
 | **`/run-ui-playwright`** | To see a change working in the real UI, not just in tests | As needed |
-| **`/commit-review`** | Every time a change is finished. Reviews it, commits it, **and pushes it to `main`**. Already worktree-safe — there is no separate worktree-commit step | **Per change** |
+| **`/commit-review`** | Every time a change is finished. Reviews it and commits it, **then hands the push to `main` to `/deploy`** (hook-enforced, §7.409). Already worktree-safe — there is no separate worktree-commit step | **Per change** |
 | **`/worktree-close`** | When the worktree's work is done — **before `/update-docs`** | Per worktree |
 | **`/update-docs`** | Near the end, after the code has shipped. **From the root checkout** | Once |
 | **`/session-close`** | Last thing before you close the terminal | Once |

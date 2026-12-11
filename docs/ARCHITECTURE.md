@@ -1057,8 +1057,8 @@ DOWN (§7.335), re-body a REAL-TIME function onto the pin, or add a second clock
 ### 6ag. Both apps are typed from the GENERATED schema; four CI guards keep it true (Wave 8, 2026-10-06)
 
 Both clients are `createClient<Database>`, where `Database` comes from **`lib/database.overrides.ts`** — the
-generated `lib/database.types.ts` (byte-identical in both apps, `scripts/gen-db-types.sh`, CLI pinned 2.119.0 in
-both workflows) with WIDENINGS applied. A dao exports its row types derived from its own select
+generated `lib/database.types.ts` (byte-identical in both apps, `scripts/gen-db-types.sh`, CLI pinned 3.6.0 in
+both workflows since 2026-12-11) with WIDENINGS applied. A dao exports its row types derived from its own select
 (`DataOf<typeof fetchX>[number]`), so a renamed column or a wrong nesting level is a compile error (§7.76, §7.28).
 
 - **The overrides file is the only place types are narrowed or widened, and it WIDENS ONLY** (RISK 4): roles widen to

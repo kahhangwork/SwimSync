@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.176** | 2026-11-19 | `INVOICE_EMAILS=off` switches off invoice emails on Generate; engine v43; set on prod | PRD §7.7 · `INVOICE_RUNBOOK.md` · DEPLOYMENT #118 |
 | **8.175** | 2026-11-19 | Engine batched reads typed from their `.select()`; type-only, no deploy (emit identical) | `EDGE_FUNCTIONS_REFACTOR_PLAN.md` §9 |
 | **8.174** | 2026-11-19 | `pressByText` presses an `<a>` leaf itself; driver-only; live | §7.382 |
 | **8.173** | 2026-11-18 → 19 | Referred families can't be brought in; Void referral; `public-package` v5; live | PRD §7.16 · §7.402–§7.404 · DEPLOYMENT #116–117 |

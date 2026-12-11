@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-11-26 (latest) — **Two nightly reds were driver bugs, both fixed** (§8.177, `0296e88` + `e4c53c7`):
-`admin-calendar` failed every Saturday, `admins` slept through a cold API route. Next: Coach Kah Hang's November
-(early December) on engine v43 — the first run with no invoice emails._
+_Last updated: 2026-12-11 (latest) — **Supabase CLI 2.119.0 → 3.6.0, and the email functions answer CORS** (§8.178,
+`249f09e` + `367bd8d`; green on 3.6.0). Browser-sent package / credit-note emails had never gone out. Every push to
+`main` now goes through `/deploy` — hook-enforced (`61775ce`). Next: Coach Kah Hang's November on engine v43._
 
-_Previously (§8.176, 2026-11-19) — invoice emails switched OFF on prod (`INVOICE_EMAILS=off`, engine v43)._
+_Previously (§8.177, 2026-11-26) — two nightly reds were driver bugs, both fixed (`0296e88` + `e4c53c7`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -305,7 +305,7 @@ stays below is the small set of production FACTS that live nowhere else, plus th
   it cannot be redone from the UI.
 - **Deploy mechanics + rollback cover → `docs/DEPLOYMENT.md` §11** (also the CLAUDE.md "Deploying" rules):
   `main` deploys the WEB APPS ONLY; edge functions and migrations are separate manual steps; `supabase
-  migration list --linked` and `supabase functions list` are the honest "what's in prod", never a SHA or
+  migration list --remote` and `supabase functions list` are the honest "what's in prod", never a SHA or
   a count in prose. Five edge functions today (`public-invoice`/`public-package` are `verify_jwt false` by design).
 
 **Live in production on its own domain (web-first, $0 free tier)** — app at
@@ -352,6 +352,25 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.178 (2026-12-11) — Supabase CLI 2.119.0 → 3.6.0; the email functions answer CORS; pushes to `main` hook-gated through `/deploy`
+
+**New laptop, then the CLI upgrade** (plan `docs/plans/SUPABASE_CLI_V3_PLAN.md`, user decisions D1–D5, `/plan-review`ed).
+v3 runs database commands against LOCAL unless `--remote`, and asks before changing prod (§7.405–§7.407): the deploy
+skill, `prod-query-ro.sh` (now `--read-only` as `supabase_read_only_user`), `db-types.sh`, INVOICE_RUNBOOK and
+CLAUDE.md moved with it. Types: `ComputedFields` added only. pgTAP 2279 = baseline; Deno 363 ×2; 12 drivers PASS;
+CI green on 3.6.0 (run on `367bd8d`). Rollback binary: `~/.local/supabase-2.119.0/supabase`.
+
+**Found while planning: browser calls to `credit-note-emails` / `package-emails` had failed since launch** (no
+preflight handling; callers swallow errors; local gateway masks it). Fixed with `_shared/cors.ts` `withCors`
+(`367bd8d`, §7.408, PRD note), deployed v11 / v13 and probed on prod (DEPLOYMENT #119). Prod impact today: only Little
+Orcas test data.
+
+**Then the `/deploy` hook** (`61775ce`, §7.409): this session had shipped by mirroring `/deploy`'s steps, and the user
+asked for it to be enforced.
+
+- **Not done, deliberately:** the `enable_signup` → v4 rename and Supabase's per-worktree local stack (both BACKLOG);
+  the v3.1 local-CORS note did not hold on 3.6.0, so `public-*` local origins were left alone. No nightly dispatched.
+
 ## 8.177 (2026-11-25 → 26) — Two nightly reds traced to driver bugs, not the product; both drivers fixed; CI green
 
 **Found:** reds `44846098512` (11-21) and `45325262634` (11-24), both on `d9b0ceb`, which was green four other nights.
@@ -364,16 +383,6 @@ on a freshly restarted (cold) admin server.
 
 - **Not done, deliberately:** the other 28 click-then-sleep sites — filed as a BACKLOG S-item with a CI grep (the
   §7.228 promotion). No nightly dispatched; the next scheduled one, and Saturday 11-28's, are the live proof.
-
-## 8.176 (2026-11-19) — `INVOICE_EMAILS=off` switches off invoice emails on Generate; live, and set on prod
-
-**Shipped** `b83aae9`: the user dropped *Large-month invoice emails* (*"I don't think my parents even check their
-email"*) for a project-wide off switch instead; behaviour in PRD §7.7, operation in `INVOICE_RUNBOOK.md`. Tests proven
-red first; suite 345/345 ×2; local serve showed `invoice_emails: "off"` vs unset. Engine v42 → v43 (DEPLOYMENT #118);
-the user set the secret, digest-verified.
-
-- **Not built, deliberately:** a per-business switch (needs a migration + toggle; Little Orcas / Epic Swim lose
-  invoice emails too — accepted). WhatsApp bulk sends stay parked: *"the queue is fine for now"* (BACKLOG).
 
 ## 9. Next steps (pick with the user)
 
@@ -417,9 +426,9 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-11-26:** `45537025043` (11-25, on `d9b0ceb`) is **green**; the reds of 11-21 and 11-24 were driver bugs,
-fixed in `0296e88`/`e4c53c7` (§8.177, driver-only — no product change awaits the gate). **Watch the 11-28 (Saturday)
-run**: it is the first live proof of the calendar fix. A red names its driver: replay it `--only`; each unit reverts on its own. If it
+**State on 2026-12-11:** the last two nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST on
+Supabase CLI 3.6.0** (`ui-drivers.yml` pin, §8.178) — read it first for `functions serve` start-up, `status -o env`
+parsing and `public-*` pages; 12 `--only` drivers passed locally on 3.6.0. A red names its driver: replay it `--only`; each unit reverts on its own. If it
 fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -437,15 +446,16 @@ which mutate shared seed state — are in the same section.
    (the first live one; v40 modelled it under ~1 s). **No invoice emails go out** (`INVOICE_EMAILS=off`, §8.176):
    expect "invoice emails OFF" in the Edge log, and chase with Invoices → WhatsApp reminders. Still untried live: a
    *Days to pay* save (the email's "Please pay by" is moot while emails are off).
-2. **Unobserved since `package-emails` v11 (§8.170):** a real one-child package email naming the child — check the
-   next confirm. (Tonight's nightly `44435022695` is green, so the gate on `3aa6c56`/`bb2af88` is closed.)
+2. **Package and credit-note emails from a browser never went out until 2026-12-11** (CORS, §7.408) — which is why
+   §8.170's child-naming email was never observed. Live since `package-emails` v13 / `credit-note-emails` v11: check
+   the next real confirm sends (Resend dashboard).
 3. **Open: PKG-2026-0002** (Ang, shared, expired 2026-10-04, S$350 / 10 lessons left) — the owner has been asked
    extend or refund; act on the reply (`manual_extension_days`, or the in-app refund, PRD §7.16).
 
 UI restyle leftovers: none open (the Mark Attendance tab highlight was closed as not-doing, 2026-11-18). The Build order is exhausted — pick from BACKLOG with the user, or run `/backlog-prioritisation`.
 
-- **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — read-only by Postgres, allowed without a prompt.
-  Raw `supabase db query --linked` can WRITE and asks first (DEPLOYMENT #47, #62).
+- **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
+  without a prompt (§7.407). A raw `supabase db query --remote` can WRITE and asks first (DEPLOYMENT #47, #62).
 - **Before picking any BACKLOG item, check it has not already shipped** (`git log -S'<key symbol>'`, §8.127) **and
   that no test pins the opposite** — grep `supabase/tests` for its function first (§8.172: one "gap" was a decision).
 - **A new pgTAP file pins the clock** (copy a pinned header; G1 is required) and a date DECISION in SQL reads
@@ -464,7 +474,7 @@ attributed to one is reverted (`git revert <sha>` → push) in the same session 
 
 **No migration is HELD or in flight.** Latest applied is `20261118000400` (referred-family bring-in refusal + `void_referral`), on prod, 0 pending
 (2026-11-19). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
-**`supabase migration list --linked` is the fact; a prose status is a hint.**
+**`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted
 > low-balance email, automated reminders.
@@ -480,7 +490,8 @@ re-written every session and read by nobody.
 used to sit here cited ten §11.x entries that already held every word of it — §11.44 (freshest
 same-signature `CREATE OR REPLACE`), §11.43 (freshest CONTRACT half), §11.42 (freshest full
 sequence in order), §11.29 (the expand/contract worked example). Read those, not a fourth copy.
-**Run `/deploy` before the next backend push** — it hard-gates the app deploy behind 0-pending.
+**Every push to `main` goes through `/deploy`** — hook-enforced since 2026-12-11 (§7.409); it hard-gates the app
+deploy behind 0-pending.
 
 ### The documents are on a THIRD attempt at discipline-by-instruction — watch it
 

@@ -1471,3 +1471,12 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `supabase secrets set INVOICE_EMAILS=off`. **Verify a secret's VALUE without reading it:** `secrets list` prints
     sha256(value) — `printf off | shasum -a 256` matched (`b4dc66dd…`). Undo: `supabase secrets unset INVOICE_EMAILS`,
     after the runbook's unsent count (PRD §7.7, `INVOICE_RUNBOOK.md`).
+
+119. **Deploy record (2026-12-11): Supabase CLI 2.119.0 → 3.6.0; email functions answer CORS.** No migration (prod 0
+    pending, 189 applied). `credit-note-emails` **v10 → v11**, `package-emails` **v12 → v13**, deployed one at a time
+    from CLI 3.6.0 (`--yes`); `verify_jwt` still on. Proof, both functions: preflight from admin.swimsync.sg and
+    swimsync.sg → 204 + echoed origin; POST without JWT → gateway 401; `{}` with the anon key → 400 carrying
+    `Access-Control-Allow-Origin` (§7.408). Then `249f09eb` + `367bd8d4` → `main`. **The admin Vercel build failed once
+    on `next/font`** (`Cannot read properties of null (reading '1')` fetching Google Fonts — transient, Vercel-side; the
+    same commit built clean locally) → `vercel redeploy` → Ready; app built first time. CI on `367bd8d` green on 3.6.0
+    (pgTAP, G5, Deno ×2, roundtrip). Then `61775ce6` (the `/deploy` hook, §7.409) through `/deploy` itself.

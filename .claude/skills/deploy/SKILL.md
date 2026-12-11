@@ -306,10 +306,11 @@ left (a follow-up deploy, a manual step).
 
 ## Relationship to the other skills
 
-`/commit-review` gets the change **onto `main`** (which, for an app-only change, is
-already the deploy). `/deploy` is for anything with a **backend** piece that must
-reach prod in a specific order — it wraps the git push in the migration/engine
-sequencing and the gate. When both apply, commit first (`/commit-review` lands the
+`/commit-review` reviews and commits, then hands the push to **this** skill — every
+push to `main` goes through `/deploy` since 2026-12-11 (hook-enforced, §7.409), app-only
+and docs-only included. For those the plan is short: no backend, no gate, the push.
+With a **backend** piece it wraps the git push in the migration/engine sequencing and
+the gate. When both apply, commit first (`/commit-review` lands the
 migration commit on `main`), then run `/deploy` to push the migration to prod and
 sequence the rest. `docs/DEPLOYMENT.md` §11 holds the worked deploy records; this
 skill is the checklist those records follow.
