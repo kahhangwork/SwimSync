@@ -3355,3 +3355,24 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `cannot insert multiple commands into a prepared statement` and changes nothing, which a rollback rehearsal
     reads as "DOWN broken". Run such files through psql:
     `docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 < file.sql`. (2026-11-19, §8.173.)
+
+405. **On Supabase CLI v3, a database command with no target runs against the LOCAL stack — and "succeeds".**
+    `db push`, `migration list`, `db dump`, `db query`, `gen types` all default to local; a bare `supabase db push`
+    migrates your local DB and leaves prod unmigrated, exit 0. Every command meant for prod spells `--remote`
+    (`--linked` still works until v4 but warns). The proof is the stderr `Target:` line ("project SwimSync
+    (cdmjeyauhxcgulhbxmsb) · production" vs "local stack"), never the exit code. Hosted-only commands —
+    `functions deploy/list`, `secrets` — target prod either way (proven 2026-12-11). (2026-12-11, CLI 2.119 → 3.6.)
+
+406. **v3 asks before every change to prod, the default answer is No, and a non-interactive shell cannot answer**
+    — Claude's Bash and a `!` command both refuse. `--yes` is confined to the deploy skill's two forms:
+    `db push --yes --remote` (after `db push --remote --dry-run`) and `functions deploy <name> --yes`. **Never** a
+    nameless `functions deploy` (it ships EVERY function from the tree, the billing engine included); never `--yes`
+    on `db reset`, `migration repair` or `secrets` (run `secrets set/unset` in your own terminal and type `y`); never
+    a permission allow rule that matches `--yes`. A piped `y` and `SUPABASE_YES` in a `.env` file no longer count.
+    (2026-12-11.)
+
+407. **`db query --read-only` refuses anything but SELECT/WITH/VALUES/TABLE/SHOW/EXPLAIN — including a leading
+    `SET TRANSACTION READ ONLY`.** It is the stronger guard anyway: it connects as `supabase_read_only_user` in a
+    read-only transaction (`transaction_read_only = on`, `rolbypassrls = true`, so RLS cannot undercount).
+    `scripts/prod-query-ro.sh` is `db query --read-only "<sql>" --remote` since 2026-12-11. Never "fix" a refusal
+    by dropping `--read-only` or adding `--yes` — that runs as `postgres` with writes allowed. (2026-12-11.)

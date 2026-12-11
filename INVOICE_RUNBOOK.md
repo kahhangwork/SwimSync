@@ -213,6 +213,10 @@ retry pass); `supabase secrets unset INVOICE_EMAILS` restores them. No deploy ei
 `supabase secrets list`. Invoices are still created — parents see them in the app; chase with the WhatsApp queue.
 Package, credit-note and unmarked-lesson emails keep sending (PRD §7.7).
 
+**CLI v3 (2026-12-11):** `secrets set` / `unset` now ask *"change production?"* and the default answer is **No** —
+pressing Enter changes nothing. Run them in your own terminal and type `y`. Read the `Target:` line: it must name
+the SwimSync project, not "local stack". Then confirm with `supabase secrets list`. Do not add `--yes` to `secrets`.
+
 ⚠ **Before switching back on:** every invoice made while off is still *unsent*, and the next Generate press for its
 month emails it — a stale bill for a month already paid. Count first with the SQL in step 3 above.
 

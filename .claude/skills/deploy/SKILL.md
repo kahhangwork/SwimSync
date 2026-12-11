@@ -17,7 +17,7 @@ This has gone wrong **more than once** (§11.9 — two worktrees shipped apps ah
 of their migration; and again when the parent Billing page shipped reading
 `cancel_extension_days` before that column was on prod). The mistake is invisible
 from inside the app deploy — a push succeeds, the bundle greps clean — and only
-`supabase migration list --linked` reveals it. This skill runs that check as a
+`supabase migration list --remote` reveals it. This skill runs that check as a
 **gate**, not an afterthought.
 
 **Do not skip to `git push`. Walk the steps. The gate before the app push is the
@@ -63,9 +63,9 @@ mechanism, and a `git push` carries only the last one:
 
 | Surface | Paths | How it deploys | Verify it landed |
 |---|---|---|---|
-| **Migrations** | `supabase/migrations/*` | `supabase db push` (manual) | `supabase migration list --linked` → `remote` filled, **0 pending** |
-| **Billing engine** | `supabase/functions/generate-invoices/core.ts` (behaviour) | `supabase functions deploy generate-invoices` (manual) | grep the served bundle for a new string (§7.31/§7.51) |
-| **Other edge functions** | `supabase/functions/<name>/` | `supabase functions deploy <name>`, **one at a time** | `supabase functions list`, then bundle grep |
+| **Migrations** | `supabase/migrations/*` | `supabase db push --yes --remote` (after `--dry-run`) | `supabase migration list --remote` → `remote` filled, **0 pending** |
+| **Billing engine** | `supabase/functions/generate-invoices/core.ts` (behaviour) | `supabase functions deploy generate-invoices --yes` | grep the served bundle for a new string (§7.31/§7.51) |
+| **Other edge functions** | `supabase/functions/<name>/` | `supabase functions deploy <name> --yes`, **one at a time** | `supabase functions list`, then bundle grep |
 | **Web apps** | `SwimSyncApp/`, `SwimSyncAdmin/` | **`git push origin <branch>:main`** (Vercel) | served-bundle grep on the live URL |
 
 Notes that decide whether a surface is really in play:
@@ -106,7 +106,7 @@ ignores. Write it down as the first gate.
 State the plan back before running it — the order is the deliverable:
 
 ```
-1. Migration(s) → prod        (if any)   [db push → migration list --linked]
+1. Migration(s) → prod        (if any)   [db push → migration list --remote]
 2. Engine / edge functions → prod (if any) [functions deploy → bundle grep]
 3. ── GATE: backend confirmed live on prod ──
 4. Apps → main                (the git push that Vercel deploys)
@@ -129,23 +129,37 @@ Migrations do NOT ride a git push. Land the migration commit on `main` first
   DOWN that has never run has hidden bugs (§7.92). Budget ~10 min / 3 `db reset`.
 - Then push to prod. **You may need to run this yourself** — the sandbox often
   blocks `supabase db push`; run it with a leading `!` in the prompt, or via a
-  terminal, and paste the output back.
+  terminal, and paste the output back. A `!` shell cannot answer v3's confirmation
+  prompt, which is why the push carries `--yes`.
 
   ```
-  supabase db push
-  supabase migration list --linked      # THE FACT: remote column filled, 0 pending
+  supabase db push --remote --dry-run     # lists ONLY this branch's new migrations, or do not push
+  supabase db push --yes --remote
+  supabase migration list --remote        # THE FACT: remote column filled, 0 pending
   ```
+
+- **CLI v3 (2026-12-11): a bare `supabase db push` migrates the LOCAL database** and
+  "succeeds" — prod is untouched. v3 targets the local stack unless `--remote` is given,
+  for `db push`, `migration list`, `db dump`, `db query`. Read the stderr `Target:` line,
+  never the exit code. `functions deploy/list` and `secrets` are hosted-only and target
+  prod either way.
+- **v3 asks before changing prod and the default answer is No**; a non-interactive shell
+  cannot answer, so the commands here carry `--yes`. `--yes` is allowed ONLY in this
+  skill's two forms — `db push --yes --remote` and `functions deploy <name> --yes` — and
+  only after the user approved THIS deploy in chat. **Never** `--yes` on `db reset`,
+  `migration repair` or `secrets`; never `db reset` with `--remote`/`--linked`/`--db-url`.
+  Deploy only from a clean tree (`git status --short supabase/` empty).
 
 - **The `pgdelta` certificate stack trace is NORMAL output**, printed alongside
   `Finished supabase db push` many times now — it is not an incident (§7.49). The
-  proof is `migration list --linked`, never `db push`'s own output.
+  proof is `migration list --remote`, never `db push`'s own output.
 - **If the migration touched privileges (a new function/table/policy, a GRANT/REVOKE):
   take the remote grant dump** — the only honest check (§7.39, §11.7). Local and
   cloud disagree by construction (the cloud grants `anon` EXECUTE on new functions;
   local does not):
 
   ```
-  supabase db dump --linked -f /tmp/remote_dump.sql
+  supabase db dump --remote -f /tmp/remote_dump.sql
   # confirm no anon/PUBLIC EXECUTE on this change's new functions:
   grep -iE '<newfn>' /tmp/remote_dump.sql | grep -iE 'grant|revoke'
   ```
@@ -153,9 +167,12 @@ Migrations do NOT ride a git push. Land the migration commit on `main` first
 ### 3b. Engine / edge functions → prod (if any)
 
 ```
-supabase functions deploy generate-invoices    # or <name>, ONE at a time
-supabase functions list                         # confirm the new version
+supabase functions deploy generate-invoices --yes    # or <name>, ONE at a time
+supabase functions list                               # confirm the new version
 ```
+
+- **Never `functions deploy` without a function name** — a nameless deploy ships EVERY
+  function from this tree, the billing engine included.
 
 - **A 200 proves nothing.** Grep the served bundle for a user-visible string only
   the new build has (§7.31/§7.51).
@@ -166,7 +183,7 @@ supabase functions list                         # confirm the new version
 
 Before pushing apps to `main`, assert **all** of:
 
-- [ ] `supabase migration list --linked` shows **0 pending** — every migration this
+- [ ] `supabase migration list --remote` shows **0 pending** — every migration this
       app change depends on is already on prod. *(This one check would have caught
       the recurring mistake.)*
 - [ ] Any engine/function this app change depends on is deployed and bundle-grep
@@ -245,7 +262,7 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
   `BROKEN` after 3 failed queries and `TIMEOUT` past `--deadline` (180 min). A nightly
   (~2 h) outlives Monitor's 30-min cap — run it with **Bash `run_in_background`**
   (one notification on exit).
-- **Migrations:** `supabase migration list --linked` remote filled, 0 pending (again,
+- **Migrations:** `supabase migration list --remote` remote filled, 0 pending (again,
   from the linked project, not memory).
 - **Engine/functions:** served-bundle grep.
 
@@ -258,11 +275,11 @@ left (a follow-up deploy, a manual step).
 
 - **Apps before migration** (§11.9, and the `cancel_extension_days` repeat): the app
   push succeeds, the bundle greps clean, and prod breaks silently on a missing
-  column/RPC. Only `migration list --linked` shows it. → Step 3c gate.
+  column/RPC. Only `migration list --remote` shows it. → Step 3c gate.
 - **"A git push deployed everything."** It deploys the web apps ONLY. Not the
   migration (`db push`), not the edge function (`functions deploy`). → Step 1 table.
 - **"`db push` said Finished, so it applied."** The `pgdelta` stack trace prints next
-  to `Finished` and means nothing. → `migration list --linked` is the fact.
+  to `Finished` and means nothing. → `migration list --remote` is the fact.
 - **"200 / green build, so it's live."** Grep the served bundle for a new string. → Step 4.
 - **A silent watcher.** A hand-rolled loop whose query matches nothing waits forever
   and says nothing, and one that waits for CI hides a deploy that finished long ago.

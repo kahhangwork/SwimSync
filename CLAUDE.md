@@ -75,6 +75,10 @@ touching an unfamiliar subsystem.
   a time. Confirm with `supabase functions list`, never assume.
 - **A 200 proves nothing.** Grep the served bundle for a user-visible string only the new
   build has. (§7.31, §7.51)
+- **Supabase CLI v3 (since 2026-12-11): a database command with no target hits the LOCAL stack**
+  and still exits 0 — `db push`, `migration list`, `db dump`, `db query` need `--remote`. Read
+  the `Target:` line. Changes to prod prompt (default No); `--yes` only in the deploy skill's two
+  forms, never on a nameless `functions deploy`. (§7.405, §7.406)
 
 **Dates — this shipped a real double-billing bug**
 - **`new Date().toISOString().split("T")[0]` is wrong in SGT** — that's the UTC date, a day

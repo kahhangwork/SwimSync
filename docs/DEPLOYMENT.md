@@ -79,7 +79,7 @@ still point at the local stack for dev.
    gets the default grant, so a migration that adds one and forgets the revoke restores
    the problem silently. Re-run after any migration that creates a function:
    ```bash
-   supabase db dump --linked -f /tmp/prod.sql
+   supabase db dump --remote -f /tmp/prod.sql     # CLI v3: --remote, or it dumps LOCAL (§7.405)
    grep -E '^GRANT (ALL|EXECUTE) ON FUNCTION' /tmp/prod.sql | grep '"anon"'
    ```
    `supabase/tests/function_grants.test.sql` covers the *local* half of this and passes by
