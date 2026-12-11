@@ -74,7 +74,7 @@ function sql(q) {
   // Runs FIRST and hard-exits on failure. Everything below is either an
   // assertion about these rows or an assertion about their absence from the
   // screen; if they are not here, the run is vacuous rather than green.
-  runStart = sql("SELECT clock_timestamp()");
+  runStart = sql("SELECT clock_timestamp()"); // clock-real: audit_log.created_at is stamped by the real now(), not app_now()
   console.log("\n0. Fixture exists in the database (guards against vacuous checks)");
 
   const enrolled = sql(`
