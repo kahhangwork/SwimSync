@@ -972,8 +972,10 @@ A class's **schedule** (title, day, time, location) is a plain fact that can sim
 corrected — **except the weekday, which locks once the class has any lesson recorded**
 (cancelled ones included) *(implemented 2026-12-12, `20261212000200`)*: expected lessons are
 projected from the class's current weekday across the whole open window, so moving it would make
-every new-day date "expected and unmarked" and block the month. The save is refused with
-"create a new class for the new day instead"; the time stays editable, since billing never reads
+every new-day date "expected and unmarked" and block the month. The admin edit form greys the
+Day field and says so ("Fixed — this class already has lessons on Saturday. For a new day, create
+a new class.") *(implemented 2026-12-12)*; the database still refuses any other route with
+"create a new class for the new day instead". The time stays editable, since billing never reads
 it. Before the first lesson the weekday can still be fixed. Its **money** — the price a parent pays and which coach is paid for it — is
 **effective-dated**, because both are applied to lessons that have already happened.
 

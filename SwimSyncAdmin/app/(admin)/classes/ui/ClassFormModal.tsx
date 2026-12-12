@@ -43,6 +43,7 @@ export function ClassFormModal({
     setRate,
     correctInPlace,
     setCorrectInPlace,
+    dayLock,
     categories,
     categoryId,
     setCategoryId,
@@ -97,7 +98,9 @@ export function ClassFormModal({
             value={day}
             // census: ui-cast (Wave 8) — the options are DAYS (the day_of_week enum) and the "" placeholder.
             onChange={(e) => setDay(e.target.value as Enums<"day_of_week"> | "")}
-            className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary"
+            disabled={dayLock !== "open"}
+            aria-describedby={dayLock === "locked" ? "class-day-locked" : undefined}
+            className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary disabled:bg-ground disabled:text-ink-muted disabled:cursor-not-allowed"
           >
             <option value="">— Choose a day —</option>
             {DAYS.map((d) => (
@@ -106,6 +109,15 @@ export function ClassFormModal({
               </option>
             ))}
           </select>
+          {/* The database refuses a weekday change once a lesson exists
+              (20261212000200): moving a class in place would re-project every
+              expected date onto the new day. Say why, and the way out. */}
+          {dayLock === "locked" && (
+            <p id="class-day-locked" className="mt-1 text-label text-ink-muted">
+              Fixed — this class already has lessons on {capitalize(day)}. For a
+              new day, create a new class.
+            </p>
+          )}
         </div>
         </div>
 

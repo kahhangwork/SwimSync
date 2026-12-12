@@ -129,6 +129,17 @@ export function loadShadows(classId: string) {
     .order("effective_from", { ascending: false });
 }
 
+/** Does this class have ANY lesson recorded? The same question the
+ *  trg_class_weekday_locked trigger asks (20261212000200) — any lesson_sessions
+ *  row, cancelled or not — so the form greys the Day field exactly when the
+ *  database would refuse the change. A head-only count: no rows travel. */
+export function countLessons(classId: string) {
+  return supabase
+    .from("lesson_sessions")
+    .select("id", { count: "exact", head: true })
+    .eq("class_id", classId);
+}
+
 // Create a class — a plain insert (the seed trigger gives it floor-dated terms).
 // The caller passes the whole row including `is_active: true`; the dao adds
 // nothing. Editing goes through set_class_terms (classes.rpc.ts), never here.

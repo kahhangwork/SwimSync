@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { todayInSg } from "@/lib/lessonDates";
 import { formLocationOptions } from "./locationOptions";
 import * as repo from "../dao/classes.repo";
@@ -31,6 +31,14 @@ export function useClassForm(load: () => Promise<void>) {
     coachId: "",
   });
   const [correctInPlace, setCorrectInPlace] = useState(false);
+  // Once a class has a lesson its weekday is fixed — the DB refuses the change
+  // (trg_class_weekday_locked, 20261212000200); this only stops the admin
+  // trying. "checking" disables the field until the count answers; a FAILED
+  // count opens it, because the trigger is the guard and this is a courtesy.
+  const [dayLock, setDayLock] = useState<"open" | "checking" | "locked">("open");
+  // The class the latest count was asked for — a slow answer for a class the
+  // admin has already closed must not lock the next one.
+  const lockFor = useRef<string | null>(null);
 
   // A category says what KIND of class this is. REQUIRED since 20260725000400:
   // it scopes prepaid packages and decides the trial price, so "no category"
@@ -82,6 +90,8 @@ export function useClassForm(load: () => Promise<void>) {
     setColour(null);
     setSaveError(null);
     setEditingId(null);
+    setDayLock("open");
+    lockFor.current = null;
   }
 
   function openNew() {
@@ -105,6 +115,19 @@ export function useClassForm(load: () => Promise<void>) {
     setSaveError(null);
     setEditingId(cls.id);
     setShowModal(true);
+    setDayLock("checking");
+    lockFor.current = cls.id;
+    repo.countLessons(cls.id).then(
+      ({ count, error }) => {
+        if (lockFor.current !== cls.id) return;
+        setDayLock(!error && (count ?? 0) > 0 ? "locked" : "open");
+      },
+      // A network throw rejects rather than returning { error }: open the
+      // field, never leave it stuck on "checking" (the trigger still guards).
+      () => {
+        if (lockFor.current === cls.id) setDayLock("open");
+      }
+    );
   }
 
   async function handleSubmit() {
@@ -237,6 +260,7 @@ export function useClassForm(load: () => Promise<void>) {
     setRate,
     correctInPlace,
     setCorrectInPlace,
+    dayLock,
     categories,
     categoryId,
     setCategoryId,

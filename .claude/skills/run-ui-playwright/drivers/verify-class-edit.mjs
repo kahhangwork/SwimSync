@@ -5,7 +5,14 @@
 // Setup: supabase running + seed ("Saturday Beginners"); cd SwimSyncAdmin && npm run dev
 import os from "node:os";
 import path from "node:path";
+import { execSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, rowAction } from "./lib.mjs";
+
+const sql = (q) =>
+  execSync(
+    `docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 -tA -c ${JSON.stringify(q.replace(/\s+/g, " "))}`,
+    { encoding: "utf8" }
+  ).trim();
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -65,6 +72,31 @@ body = await page.innerText("body");
 const beginnerRow = await page.locator("tr", { hasText: "Saturday Beginners" }).innerText();
 check("Class row now shows Sunday after edit", /Sunday/.test(beginnerRow), beginnerRow.replace(/\s+/g, " "));
 await page.screenshot({ path: shot("class-edited-sunday.png"), fullPage: true });
+
+// ── 3. Once the class has a lesson, the Day field is greyed and says why ─────
+// The database refuses the change (trg_class_weekday_locked, 20261212000200);
+// the form only stops the admin trying. Section 2 above is the "no lessons →
+// still editable" half. The lesson is dated on the class's own weekday a week
+// or so back, relative to the (possibly pinned) app_today().
+const CLS = `(SELECT id FROM classes WHERE title = 'Saturday Beginners')`;
+sql(`INSERT INTO lesson_sessions (class_id, session_date)
+     SELECT c.id, d::date FROM classes c,
+       generate_series(app_today() - 13, app_today() - 7, interval '1 day') d
+     WHERE c.id = ${CLS} AND lower(trim(to_char(d, 'FMDay'))) = c.day_of_week::text`);
+try {
+  await page.reload();
+  await page.waitForTimeout(1500);
+  await (await rowAction(page.locator("tr", { hasText: "Saturday Beginners" }), /^Edit$/)).click();
+  await page.waitForTimeout(1200);
+  const lockedDay = page.locator("select").nth(1);
+  check("Day field is disabled once the class has a lesson", await lockedDay.isDisabled());
+  body = await page.innerText("body");
+  check("…and says why, naming the day and the way out",
+    /Fixed — this class already has lessons on Sunday\. For a\s+new day, create a new class\./.test(body));
+  await page.screenshot({ path: shot("class-day-locked.png"), fullPage: true });
+} finally {
+  sql(`DELETE FROM lesson_sessions WHERE class_id = ${CLS}`);
+}
 
 await browser.close();
 const failed = results.filter((r) => !r.pass).length;

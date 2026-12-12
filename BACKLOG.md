@@ -302,8 +302,7 @@ user tried to retire *Tanglin View Sun 1100am* on prod. Bodies under *Admin and 
     projection ignores CLOSED enrolment spans* (unranked).
 11. ~~*A price Correction may not rewrite a billed month*~~ — **SHIPPED 2026-12-12** (`20261212000100`, PRD class terms).
 12. ~~*Lock a class's weekday once it has a lesson recorded*~~ — **SHIPPED 2026-12-12** (`20261212000200`, PRD class
-    terms). Left: grey the Day field in the admin edit form — an APP unit, waits for the §9 nightly gate; until then
-    the save shows the refusal text. **Wave 10 is complete.**
+    terms); the admin edit form greys the Day field once a lesson exists (2026-12-12). **Wave 10 is complete.**
 
 #### Wave 9 — set 2026-10-10 with the user
 
