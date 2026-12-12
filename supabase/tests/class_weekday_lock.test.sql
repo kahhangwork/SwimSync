@@ -12,7 +12,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(9);
+SELECT plan(10);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code)
@@ -119,6 +119,21 @@ SET LOCAL "request.jwt.claims" TO '{"sub":"79100000-0000-0000-0000-000000000001"
 SELECT throws_like($$ SELECT set_class_terms('67100000-0000-0000-0000-000000000001','Weekday Test','thursday','10:00','11:00','Pool', 30, (SELECT id FROM coaches WHERE profile_id='79100000-0000-0000-0000-000000000002')) $$,
   '%create a new class%',
   'a class whose only lesson was cancelled is locked too');
+
+-- 10. The trigger sees every lesson, not only the ones the caller can SELECT
+-- (20261212000300, SECURITY DEFINER). Today anyone with classes_write also
+-- passes sessions_select, so this is simulated: a RESTRICTIVE policy, created
+-- and rolled back inside this transaction, hides every lesson from
+-- `authenticated`. Under an invoker-rights trigger the EXISTS then finds
+-- nothing and the weekday moves.
+RESET ROLE;
+CREATE POLICY _hide_all_sessions ON lesson_sessions AS RESTRICTIVE
+  FOR SELECT TO authenticated USING (false);
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"79100000-0000-0000-0000-000000000001","role":"authenticated"}';
+SELECT throws_like($$ UPDATE classes SET day_of_week = 'friday' WHERE id = '67100000-0000-0000-0000-000000000001' $$,
+  '%create a new class%',
+  'the lock holds even when the caller cannot see the class''s lessons');
 
 SELECT * FROM finish();
 ROLLBACK;
