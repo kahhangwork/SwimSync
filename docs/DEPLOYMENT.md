@@ -1518,3 +1518,14 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     (`check-driver-dates.sh`, the driver's `to_char(…'FMDay')`, §7.411) → `36351f76` (driver only) → CI
     `48949760514` green. No nightly had run over `488e111c`/`2b4fbf56` either: the next one covers all three.
 
+125. **Deploy record (2026-12-12): Wave 11 #13 — the closed-span projection, in the full order: migration → engine →
+    app.** (1) `20261212000400` (`052d9efd`, CHECK `student_class_enrolments_inactive_requires_unenrolled_at`): violator
+    query 0 right before the push → `--dry-run` listed only it → `db push --yes --remote` → `migration list --remote` 0
+    pending; prod `convalidated = true`. No privilege change (a CHECK only), so no grant dump. CI `48954256948` green.
+    Rollback `supabase/rollback/20261212000400_*_DOWN.sql`, rehearsed (DOWN → new pgTAP red, others green → UP).
+    (2) `generate-invoices` **v44 → v45** from `a018e269` (`domain/tally.ts`, `orderingGuard.ts`); the source
+    downloaded from prod contains `studentsEnrolledOn(d, enrolmentSpans)` in both files. Rollback target: v44 =
+    the engine as of `052d9efd` (revert `a018e269`, redeploy). CI `48955184525`. (3) `2f880e4c` (`SwimSyncAdmin/lib/classCoverage.ts`)
+    → `main` — **before the nightly was read, on the user's `/deploy`**; a logic-only change, so no served string to
+    grep. CI `48955883199`. The next nightly covers `488e111c`, `2b4fbf56`, `db95cc09` and `2f880e4c`.
+

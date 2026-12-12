@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.181** | 2026-12-12 | Wave 10 complete: Correction checks its rate row's month; weekday locks once a lesson exists | PRD class terms · DEPLOYMENT #122 |
 | **8.180** | 2026-12-11 → 12 | Classes roster drawer edits enrolled children (level, rename, start, remove) | PRD *Seeing who is in a class* · §7.411 · DEPLOYMENT #121 |
 | **8.179** | 2026-12-11 | A class retires once every child has left (`20261211000100`); Wave 10 set | `RETIRE_AFTER_CHILDREN_LEFT_PLAN.md` · §7.410 · DEPLOYMENT #120 |
 | **8.178** | 2026-12-11 | Supabase CLI 3.6.0; email functions answer CORS; `/deploy` hook enforced; live | `SUPABASE_CLI_V3_PLAN.md` · §7.405–§7.409 · DEPLOYMENT #119 |

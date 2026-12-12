@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-12 (later) — **Day field greyed + weekday guard hardened** (§8.182): the admin class form
-greys Day once a lesson exists (`db95cc09`, nightly gate overridden), `20261212000300` makes the lock's trigger
-`SECURITY DEFINER`; November reconciled 28/28; Wave 11 set. Next: read the nightly, then Wave 11 #13._
+_Last updated: 2026-12-12 (latest) — **Wave 11 #13 shipped: billing no longer seals over a departed child's lesson**
+(§8.183): CHECK `20261212000400`, engine v45, admin pre-check `2f880e4c` (nightly gate overridden). Next: read the
+nightly; December billing runs the runbook's new pre-Generate check._
 
-_Previously (§8.181, 2026-12-12) — Wave 10 complete: two class-edit guards (`20261212000100`, `…0200`)._
+_Previously (§8.182, 2026-12-12) — Day field greyed + weekday guard `SECURITY DEFINER` (`20261212000300`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.183 (2026-12-12) — Wave 11 #13: a departed child's untouched lesson now blocks billing
+
+**`/plan-with-confidence` → `/plan-review` → three units, shipped in the order migration → engine → app**
+(`docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`; PRD §7.5; DEPLOYMENT #125). Prod read first: 0 owed lessons in
+any closed span since July, so December is not newly blocked. **(M)** `20261212000400`: an inactive enrolment must
+record its end date (§7.413) — added at the user's request after the review named the open-span risk. **(A)**
+`generate-invoices` v45 projects over every span (§7.410 fixed, §7.414). **(B)** `classCoverage.ts` agrees.
+Tests: pgTAP 2311, Deno 374 ×2, vitest 1401; every new test red on its own revert; 3 single drivers green.
+
+- **Gate overridden by the user:** `2f880e4c` merged on `/deploy` before any nightly over it.
+- **Not fixed, deliberately:** the ordering guard's cancelled-date blindness (§7.415, BACKLOG, Billing) — in-order
+  billing cannot reach it.
+
 ## 8.182 (2026-12-12) — The Day field greys once a class has a lesson; the weekday guard sees every lesson
 
 **Wave 10 #12's app half shipped, plus a hardening the review found.** The admin class form counts the class's lessons
@@ -364,21 +377,6 @@ count leaves it open — the trigger is the guard). Review found the trigger was
 - **Gate overridden again, by the user:** `db95cc09` merged with no nightly over `488e111c`/`2b4fbf56` (DEPLOYMENT #124).
 - **CI went red after the app was live** — the driver's `to_char` weekday (§7.411, hit again); `36351f76` fixed it,
   and `scripts/check-repo-invariants.sh` now runs in `/deploy` Step 0 on every push.
-
-## 8.181 (2026-12-12) — Wave 10 complete: two class-edit guards, both migrations live
-
-**Both remaining Wave 10 guards shipped as single migrations, no `/plan-with-confidence`** (user asked; each was an
-S with its rule and examples already in BACKLOG). **(a)** `20261212000100` (`f5bf38f7`): `set_class_terms`'s
-Correction now checks the month the rewritten rate row *began*, not today's — every class's first row is dated
-2000-01-01, so on prod a "Fixing a mistake" could re-value sealed July–Nov. **(b)** `20261212000200` (`247c8314`): a
-BEFORE UPDATE trigger refuses a weekday change once any lesson exists; a trigger because `classes_write` allows a
-direct UPDATE too, and bound to JWT requests because a dozen driver fixtures re-upsert `day_of_week` as postgres.
-Behaviour: PRD class terms; tests: TESTING §5; deploys: DEPLOYMENT #122. pgTAP 2302; drivers class-edit 5/5,
-class-terms 10/10.
-
-- **Not done, deliberately:** greying the Day field in the admin form (an APP unit — waits for the §9 nightly gate;
-  until then the save shows the refusal). No nightly dispatched.
-- §7.404 and §7.409 each bit again; both promoted into the tool (`/deploy` Step 3a, the hook's message).
 
 ## 9. Next steps (pick with the user)
 
@@ -424,10 +422,10 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-12:** the last nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST over
-three app units merged without a nightly** — the roster-drawer edits (`488e111c`, `2b4fbf56`) and the Day greying
-(`db95cc09`), the §9 gate overridden twice by the user (§8.180, §8.182) — and the first on Supabase CLI 3.6.0
+four app units merged without a nightly** — the roster-drawer edits (`488e111c`, `2b4fbf56`), the Day greying
+(`db95cc09`) and the Generate pre-check (`2f880e4c`), the §9 gate overridden by the user (§8.180, §8.182, §8.183) — and the first on Supabase CLI 3.6.0
 (`ui-drivers.yml` pin, §8.178; read it for `functions serve` start-up, `status -o env` parsing and `public-*` pages)
-and on `20261212000100`–`0300`. **Read it before the next APP unit merges.** A red names its driver: replay it `--only`; each unit reverts on its own. If it
+and on `20261212000100`–`0400` and engine v45. **Read it before the next APP unit merges.** A red names its driver: replay it `--only`; each unit reverts on its own. If it
 fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -437,16 +435,17 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — Wave 11 (BACKLOG Build order, set 2026-12-12)
+### THE NEXT BUILD — Wave 11 (BACKLOG Build order, set 2026-12-12; #13 shipped §8.183)
 
-1. **Wave 11 #13 — the engine's weekday projection ignores CLOSED enrolment spans** (S/M, money). Land it **before
-   December billing (early January)**; it touches the engine → `/plan-with-confidence`. Whether it is live on prod is
-   unknown — the read-only role cannot call `class_unmarked_lesson_pairs` (BACKLOG item notes).
-2. **December billing, early January** — Coach Kah Hang only (Little Orcas / Epic Swim are not ours). November was
+1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
+   months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
+   Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
+   retire. Then bill Coach Kah Hang only (Little Orcas / Epic Swim are not ours). November was
    reconciled after the fact (§8.182); for December, run the prediction BEFORE Generate and reconcile after
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
+2. **Next build: Wave 11 #14 — a CI grep for click-then-sleep in UI drivers** (S, BACKLOG Build order).
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

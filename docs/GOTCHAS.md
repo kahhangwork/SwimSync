@@ -37,8 +37,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
 | `SECURITY DEFINER`, triggers under RLS | 38, 42, 57, 104↪, 120, 125, 149, 156↪, 158, 160, 164, 165, 167, 288, 290, 293, 342 |
 | PostgREST / supabase-js query traps | 28, 52, 70, 76, 90, 106, 114, 176↪, 212, 216, 217, 314, 344, 345, 346, 348, 349, 391 |
 | Changing schema breaks something far away | 21, 29, 40, 83↪, 115↪, 123, 124, 127, 145, 185, 189, 211, 213, 214, 335, 336, 345, 347, 350, 361, 380, 386, 402 |
-| Billing engine, completeness, seals | 8, 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395, 410 |
-| A test green for the wrong reason | 15, 16, 25, 33, 59, 105, 110, 111, 112, 117, 147, 153, 220, 231, 294, 295, 309, 311, 312, 314, 315, 317, 319, 320, 321, 329, 330, 333, 338, 358, 369, 373, 379, 393, 401, 403 |
+| Billing engine, completeness, seals | 8, 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395, 410, 413, 414, 415 |
+| A test green for the wrong reason | 15, 16, 25, 33, 59, 105, 110, 111, 112, 117, 147, 153, 220, 231, 294, 295, 309, 311, 312, 314, 315, 317, 319, 320, 321, 329, 330, 333, 338, 358, 369, 373, 379, 393, 401, 403, 412 |
 | UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400, 411 |
 | RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390 |
 | Deploying; proving what is served | 23, 27↪, 30, 31, 49, 51, 60, 72, 187, 238, 253, 271, 354, 363, 368, 385, 389, 392, 398, 409, 411 |
@@ -3433,6 +3433,10 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     state, so un-voiding a holiday after a class retired re-opens pairs on a class no screen renders (accepted, user
     D5 = A). The fix for both is BACKLOG *The engine's weekday projection ignores CLOSED enrolment spans*. Audit:
     `grep -n "activeStudentIds.length" supabase/functions/generate-invoices/domain/tally.ts SwimSyncAdmin/lib/classCoverage.ts`.
+    - **FIXED 2026-12-12 (§8.183):** engine v45 (`tally.ts`, `orderingGuard.ts`) and `classCoverage.ts` project over
+      every span, closed ones included; a departed child's untouched lesson now BLOCKS. Pins:
+      `generate-invoices/test/closedSpans.test.ts`, `SwimSyncAdmin/lib/classCoverage.test.ts`. The audit grep above now
+      finds only the deferral/billable uses of `activeStudentIds`.
 
 411. **An app-only `/deploy` runs no repo-invariant checks — but a driver edit in the same push is checked by CI
     after the apps are already live.** 2026-12-12 (§8.180): `2b4fbf5` shipped an admin change plus a driver line
@@ -3447,3 +3451,36 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       number). The invariants HAD been run — on the migration branch, not on the app branch that was pushed.
       **Promoted:** `scripts/check-repo-invariants.sh` runs every `run:` step of the `repo-invariants` job, read from
       `ci.yml` (no second list), and `/deploy` Step 0 runs it on **every** push. Proven red on the `db95cc0` driver.
+
+412. **A Deno fixture that closes an enrolment from the WALL CLOCK builds an inverted span.** Fixture months run
+    2027–2029 while the wall clock is 2026, so `unenrolled_at: new Date().toISOString()` closes a span BEFORE it
+    opened (`until < from`): an empty span that passes for the wrong reason, and — once a reader projects over closed
+    spans — a CI red on the day the wall clock crosses into the fixture month. Four sites existed
+    (`seal`/`billing`/`completeness`/`makeups.test.ts`), found by `/plan-review` 2026-12-12 (§8.183). Rule: pin a
+    `YYYY-MM-DDTHH:MM:SS+08:00` literal inside or before the scenario's month. **Promoted:** `fixtureGuard.test.ts`
+    "no test closes an enrolment from the WALL CLOCK" fails on the pattern (proven red on the four sites).
+
+413. **`is_active = false` with `unenrolled_at IS NULL` is an OPEN span to every reader.** `class_unmarked_lesson_pairs`,
+    `studentsEnrolledOn()` (engine, admin pre-check, coach app) and the coach roster all read the DATES, never
+    `is_active`; a missing end date means "still enrolled", so such a row expects the child at every lesson for ever
+    and blocks every month. **Never repair it in one reader** (treating inactive as closed) — that re-opens §7.18's
+    divergence. **Promoted:** CHECK `student_class_enrolments_inactive_requires_unenrolled_at` (`20261212000400`,
+    pgTAP `enrolment_end_date_check`) refuses the shape — including a tenant admin's bare PostgREST UPDATE, which the
+    table grant had allowed. A violator found later is a data decision (the real last day), never a back-fill guess.
+
+414. **A term that lets a class INTO the completeness gate must name a date someone is owed a mark — never a count
+    of enrolments.** `tally.ts` skip guard 2's third term is
+    `expectedDates.some((d) => studentsEnrolledOn(d, enrolmentSpans).length > 0)`. The tempting
+    `!enrolmentSpans.length` admits classes whose spans ended months ago: they reach the gate with nothing to check,
+    pass trivially, `classesComplete++` runs, and a month that reckoned with nothing SEALS — §7.17/§7.32's vacuous
+    seal by a new door. Pinned by `closedSpans.test.ts` T4 (`nothing_to_bill`, `sealed === false`), proven red with
+    the naive term (§8.183). The same rule binds `orderingGuard.ts`, which mirrors the guard.
+
+415. **`orderingGuard.ts` ARM 2 ignores advance-cancelled (`cancel_lesson`) dates.** `readGuardSessions` does not
+    select `cancelled_at` and nothing subtracts cancelled dates, so §7.203's rule never reached the guard: an
+    advance-cancelled lesson in an earlier UNSEALED month reads as unmarked and wrongly refuses a later month
+    ("Bill <month> first"). The engine itself subtracts them. Wave 11 #13 (§8.183) widened the guard's projection to
+    closed spans, which enlarges that surface. Only out-of-order billing can reach it — in-order billing leaves the
+    guard no candidates (prod: Kah Hang sealed 2026-07 → 11 contiguously). Fix filed in BACKLOG
+    (*The ordering guard ignores advance-cancelled lessons*).
+

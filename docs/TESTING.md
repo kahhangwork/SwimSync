@@ -67,6 +67,7 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 | `coach_wages.test.sql` (36) | effective-dated wage rates, the pay-decision table (§7.13), pro-rata duration maths, flat rates, draft→frozen payouts, and next-period adjustments carried **once** (see (c)) |
 | `class_terms.test.sql` (25; 19–25 added 2026-12-12) | effective-dated class terms — a lesson priced and attributed by **its own date**, correct-vs-change, and the settled-money guard. Runs on **its own tenant** (see §7.26) **19–25 (`20261212000100`):** a Correction whose rewritten row covers a sealed billing month or a paid payout month is refused ("since the class was created" for the 2000-01-01 seed row); a typo fix on a row started after the last sealed month still works |
 | `class_weekday_lock.test.sql` (10, 2026-12-12) | the weekday lock (`20261212000200`): before any lesson the weekday is editable; once a `lesson_sessions` row exists (a cancelled one too) both `set_class_terms` and a bare UPDATE are refused; time + price stay editable; **SQL with no JWT subject is NOT blocked** — UI-driver fixtures re-upsert `day_of_week` as postgres, so never widen the trigger to every role; **check 10** hides every lesson from the caller with a rolled-back `RESTRICTIVE` policy and the change is still refused (`20261212000300`, §7.125) |
+| `enrolment_end_date_check.test.sql` (8, 2026-12-12) | CHECK `student_class_enrolments_inactive_requires_unenrolled_at` (`20261212000400`, §7.413): an inactive enrolment with no end date is refused on INSERT, on UPDATE, and as a **tenant admin's bare PostgREST UPDATE** (the table grant allowed it); with an end date, or active with none, it lives. Matches the constraint NAME, not just 23514. The three ending functions are proven by `multi_class`/`active_inactive`/`reassign_student_tenant` staying green |
 | `active_inactive.test.sql` (20) | per-business active/inactive for families and children (§7.14), incl. the load-bearing one: **reactivating is not undone by the family having no active children** (§8) |
 | `student_identity.test.sql` (9) | name + DOB identifies a child within a business; whitespace/case cannot defeat the expression index; NULL DOB is exempt (what made it safe on live data); `age` is gone |
 | `student_tenant_pin.test.sql` (6) | a parent or admin **cannot move a child to another business** (§8a), while ordinary edits and the platform admin's RPC still work |
@@ -130,6 +131,12 @@ the command is the fact and this sentence is the hint). If you add a suite, add 
 > re-export path was deleted 2026-11-18). Below, a bare `core.test.ts` / `email.test.ts` means the file it was in before
 > the move. `test.sh` refuses to run if its list ≠ the test files on disk (P1), and
 > `supabase/functions/tierBoundaries.test.ts` is the tier fence.
+> **`generate-invoices/test/closedSpans.test.ts`** (2026-12-12, 9 tests, Wave 11 #13, §7.410/§7.414): a lesson inside
+> a departed child's ENDED span blocks — active class (T1), no attendance at all (T1b, pins skip guard 2's third
+> term), retired class (T2); a fully marked ended span seals (T3); spans ended in an earlier month leave the month
+> `nothing_to_bill`, never sealed (T4 — the vacuous-seal pin, red with `!enrolmentSpans.length`); the ordering
+> guard refuses a later month over the gap (T5); `until` is the inclusive SGT date (T6a/b). Each red on its own
+> revert. **`fixtureGuard.test.ts`** also scans every test file for `unenrolled_at: new Date(` (§7.412).
 > **`supabase/functions/_shared/cors.test.ts`** (2026-12-11, 18 tests) pins `withCors`: OPTIONS → 204 null body
 > without calling the handler, headers merged onto every response, origins parsed (never prefix-matched), loopback on
 > any port, no Origin → no refusal. Proven red by 3 mutations. It is the ONLY local proof — the local gateway answers

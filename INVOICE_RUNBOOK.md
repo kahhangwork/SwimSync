@@ -62,6 +62,13 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - [ ] **Every lesson is marked.** The app now *enforces* this: if any lesson in the month
       has no attendance, **generation is refused** and the dialog names the class and date
       (step 4 below). You cannot generate around it. The rest of this list is judgement.
+- [ ] **Billing months shows 0 unmarked for the month.** Open **Invoices → Billing months**
+      first: it counts unmarked lessons the same way generation does — *including lessons a
+      child attended before they LEFT the class* (2026-12-12). Since then a class whose last
+      child left mid-month, or one you have since **retired**, still owes marks for those
+      lessons and blocks generation like any other. A retired class is on no coach screen, so
+      clear it with **Classes → tick “Show retired classes” → Restore → mark the lesson → Retire again**. Mark
+      *absent* if the child didn't come and *cancelled* if the lesson didn't run — neither bills.
 - [ ] Any trials are classified **Paid Trial** or **Free Trial** (not left as a bare trial).
 - [ ] **Anyone who has stopped attending is marked inactive.** This is the fix when
       generation refuses over a child who is never coming back: an open enrolment keeps

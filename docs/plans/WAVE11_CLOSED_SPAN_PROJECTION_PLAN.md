@@ -1,5 +1,9 @@
 # Wave 11 #13 — the weekday projection must see CLOSED enrolment spans
 
+> **SHIPPED 2026-12-12 (HANDOVER §8.183, DEPLOYMENT #125):** Unit M `052d9efd`, Commit A `a018e269` (engine v45), Commit B
+> `2f880e4c` (pushed before the nightly, on the user's `/deploy`). Baselines: pgTAP 2303 → 2311, Deno 364 → 374, vitest
+> 1396 → 1401. The January check (0.2 / 0.3 + Billing months) is in `INVOICE_RUNBOOK.md` and HANDOVER §9.
+
 _Planned 2026-12-12 (`/plan-with-confidence`), hardened by `/plan-review` the same day. BACKLOG: *The engine's weekday
 projection ignores CLOSED enrolment spans* (S/M). Land before December billing (early January)._
 
