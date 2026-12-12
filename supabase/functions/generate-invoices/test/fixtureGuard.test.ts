@@ -43,3 +43,22 @@ Deno.test("fixture guard: a scenario that expects NO lessons is refused at const
     "vacuous fixture",
   );
 });
+
+Deno.test("fixture guard: no test closes an enrolment from the WALL CLOCK", async () => {
+  // Fixture months run 2027–2029 while the wall clock is 2026, so
+  // closing `unenrolled_at` from `new Date()` closes a span BEFORE it opened (until < from):
+  // an empty span that passes for the wrong reason today, and — once the
+  // engine's weekday projection follows closed spans (Wave 11 #13) — a CI red
+  // on whatever date the wall clock crosses into the fixture month. Pin a
+  // `YYYY-MM-DDTHH:MM:SS+08:00` literal inside or before the scenario's month.
+  const dir = new URL(".", import.meta.url);
+  const offenders: string[] = [];
+  for await (const entry of Deno.readDir(dir)) {
+    if (!entry.isFile || !entry.name.endsWith(".ts")) continue;
+    const text = await Deno.readTextFile(new URL(entry.name, dir));
+    text.split("\n").forEach((line, i) => {
+      if (/unenrolled_at:\s*new Date\(/.test(line)) offenders.push(`${entry.name}:${i + 1}`);
+    });
+  }
+  assertEquals(offenders, [], "close enrolments with a pinned +08:00 literal, never the wall clock");
+});

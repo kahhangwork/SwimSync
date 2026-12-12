@@ -22,11 +22,11 @@
 // unclassifiable month, an unmarked lesson already below the floor. The polarity
 // is the whole safety argument; do not invert it to "block on doubt".
 //
-// ⚠ THE PREDICATE MIRRORS core.ts's PER-CLASS COMPLETENESS BLOCK, byte-for-byte
+// ⚠ THE PREDICATE MIRRORS domain/tally.ts's PER-CLASS COMPLETENESS BLOCK, byte-for-byte
 // in its window derivation and its use of expectedStudentsOn() (§7.18 — "would
 // this month bill?" and "does this month block?" must be one definition). The
 // mirror is pinned by orderingGuard.test.ts's cross-check against the real engine
-// verdict. If you change the window clamps in core.ts, change them here too.
+// verdict. If you change the window clamps in domain/tally.ts, change them here too.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../_shared/database.overrides.ts";
@@ -40,6 +40,7 @@ import {
 import {
   type EnrolmentSpan,
   expectedStudentsOn,
+  studentsEnrolledOn,
 } from "./attendanceCompleteness.ts";
 import { BILLABLE } from "./constants.ts";
 import * as repo from "./dao/orderingGuard.repo.ts";
@@ -168,7 +169,7 @@ async function monthHasUnbilledLessons(
     const activeStudentIds = activeByClass.get(cls.id) ?? new Set<string>();
     const earliestEnrolment = earliestEnrolmentByClass.get(cls.id);
 
-    // ── Expected dates — window derivation MIRRORS core.ts:616-673 ───────────
+    // ── Expected dates — window derivation MIRRORS domain/tally.ts ──────────
     const windowFrom =
       earliestEnrolment && earliestEnrolment > monthStart
         ? earliestEnrolment
@@ -185,12 +186,14 @@ async function monthHasUnbilledLessons(
         : lastScheduledDate < windowTo
         ? lastScheduledDate
         : windowTo;
+    // Projected over EVERY span, closed ones included — tally.ts's Wave 11 #13
+    // change, mirrored. `activeStudentIds` only feeds the billable set below.
     const expectedDates =
-      activeStudentIds.size && expectedTo !== null
+      enrolmentSpans.length && expectedTo !== null
         ? expectedLessonDates(String(cls.day_of_week), windowFrom, expectedTo)
         : [];
 
-    // Skip guard 1 (core.ts:715) — this class has no bearing on the month.
+    // Skip guard 1 (domain/tally.ts) — this class has no bearing on the month.
     if (!sessionIds.length && !expectedDates.length && !bookingsByDate.size) {
       continue;
     }
@@ -213,8 +216,14 @@ async function monthHasUnbilledLessons(
       ...new Set([...activeStudentIds, ...attendedStudentIds]),
     ];
 
-    // Skip guard 2 (core.ts:758).
-    if (!billableStudentIds.length && !bookingsByDate.size) continue;
+    // Skip guard 2 (domain/tally.ts) — with its Wave 11 #13 third term: a date
+    // a span child is owed a mark. NEVER `!enrolmentSpans.length` (see the
+    // NAMED PROHIBITION at the same guard in tally.ts).
+    if (
+      !billableStudentIds.length &&
+      !bookingsByDate.size &&
+      !expectedDates.some((d) => studentsEnrolledOn(d, enrolmentSpans).length > 0)
+    ) continue;
 
     // ── ARM 1: any billable (present/trial_paid) row → unbilled revenue ──────
     // Wave 6: a lesson a package paid for AT MARKING is not unbilled revenue.
@@ -242,7 +251,7 @@ async function monthHasUnbilledLessons(
         ...bookingsByDate.keys(),
       ]),
     ];
-    // Mirrors core.ts's unmarkedOn(): expectedStudentsOn() is the shared
+    // Mirrors domain/tally.ts's unmarkedOn(): expectedStudentsOn() is the shared
     // definition of "who was expected" — do not inline the union (§7.18).
     for (const date of datesToCheck) {
       if (date < floor) continue; // below the floor: already stranded, not ours
@@ -349,7 +358,7 @@ export async function earliestBlockingEarlierMonth(
         set.add(e.student_id as string);
         activeByClass.set(cid, set);
       }
-      // earliestEnrolment mirrors core.ts — the SGT date (NOT a raw UTC slice,
+      // earliestEnrolment mirrors domain/tally.ts — the SGT date (NOT a raw UTC slice,
       // §7.7, dates.ts earliestEnrolmentDate), over ALL enrolments, earliest wins.
       const sgFrom = earliestEnrolmentDate([e.enrolled_at], APP_TIMEZONE)!;
       const prev = earliestEnrolmentByClass.get(cid);

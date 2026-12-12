@@ -1437,6 +1437,10 @@ constraint is the real gate here, not the feature.
 ## Admin and operations
 
 ### The engine's weekday projection ignores CLOSED enrolment spans — **S/M** `[raised 2026-12-11, retire plan-review]`
+> **ENGINE HALF SHIPPED 2026-12-12** (`domain/tally.ts`, `orderingGuard.ts`; the CHECK
+> `20261212000400` with it — PRD §7.5). **Still open: the admin Generate pre-check
+> (`SwimSyncAdmin/lib/classCoverage.ts`)**, Commit B of `docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`,
+> held until the next nightly is read. Delete this entry when it lands.
 `generate-invoices/domain/tally.ts` builds `expectedDates` only when the class has an ACTIVE enrolment
 (`activeStudentIds.length && …`), and `SwimSyncAdmin/lib/classCoverage.ts` (the Generate pre-flight) has the same
 shape. So a lesson inside a departed child's span with no `lesson_sessions` row never blocks the month: the engine

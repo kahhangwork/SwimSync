@@ -159,8 +159,11 @@ export function tallyClasses(input: TallyInput) {
 
     // Enrolments answer TWO different questions and the split matters.
     //
-    //   enrolmentSpans  — "who must be marked ON THIS DATE" (the gate)
-    //   activeStudentIds — "who is a current customer" (deferral, below)
+    //   enrolmentSpans  — "who must be marked ON THIS DATE" (the gate), and
+    //                      whether the weekday is projected at all: ANY span,
+    //                      closed ones included (Wave 11 #13, below)
+    //   activeStudentIds — "who is a current customer" (deferral, and the
+    //                      billable set below) — NEVER the projection's gate
     //   enrolled_at      — floors the expected-lesson window so a class is
     //                      never asked about lessons from before it had anyone
     //
@@ -261,7 +264,17 @@ export function tallyClasses(input: TallyInput) {
     // loud block for a silent permanent underbill (§11.6: a sealed month's
     // lesson can never be billed after). The Deno test "cancelled date WITH a
     // live make-up booking ⇒ incomplete_attendance, NOT sealed" is the pin.
-    const expectedDates = (activeStudentIds.length && expectedTo !== null
+    //
+    // ⚠ PROJECTED OVER EVERY SPAN, NOT ONLY ACTIVE ONES (Wave 11 #13,
+    // docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md). This used to read
+    // `activeStudentIds.length`, so a class whose last child had LEFT — or a
+    // retired class — projected nothing: an untouched lesson inside the
+    // departed child's span was invisible, the month sealed over it, and it
+    // could never be billed (§11.6). class_unmarked_lesson_pairs always
+    // projected over closed spans; this now agrees with it (§7.18). Dates the
+    // projection yields outside every span expect nobody — `unmarkedOn()`
+    // asks the spans per date.
+    const expectedDates = (enrolmentSpans.length && expectedTo !== null
       ? expectedLessonDates(String(cls.day_of_week), windowFrom, expectedTo)
       : []
     ).filter((d) => !cancelledDates.has(d));
@@ -286,10 +299,10 @@ export function tallyClasses(input: TallyInput) {
     //
     // The admin's pre-flight already had this right and the engine did not,
     // which is §7.18's divergence in its live form: `SwimSyncAdmin/lib/
-    // classCoverage.ts` skips only when `activeStudentIds.length === 0 &&
-    // bookedByDate.size === 0`. So for a guest-only class the Generate dialog
-    // NAMED the missing date while the engine sailed past it. That file is the
-    // reference implementation this line is being brought up to.
+    // classCoverage.ts` did not skip a class that held a booking. So for a
+    // guest-only class the Generate dialog NAMED the missing date while the
+    // engine sailed past it. (Its skip now also keeps a class with a closed
+    // span owed a mark — Wave 11 #13; the two still move together.)
     //
     // ⚠ NAMED PROHIBITION — `bookingsByDate` MUST NOT BE CLAMPED. Not by
     // `lastScheduledDate`, not by `is_active`, not by anything. `expectedDates`
@@ -344,7 +357,24 @@ export function tallyClasses(input: TallyInput) {
     // A booked guest still reaches billing when they are MARKED, through
     // `attendedStudentIds` — which is the existing route and needs no help.
     // Unmarked, they must reach the gate and block, which is what this allows.
-    if (!billableStudentIds.length && !bookingsByDate.size) continue;
+    //
+    // ⚠ NAMED PROHIBITION — THE THIRD TERM NAMES A DATE SOMEONE IS OWED A MARK.
+    // Wave 11 #13: a child whose span has CLOSED, with no attendance row on a
+    // projected date inside it, is in neither set either — and must block.
+    // The term must ask "is a span child expected on a projected date", never
+    // count enrolments: `!enrolmentSpans.length` would admit long-closed classes
+    // with nothing to check, they would pass the gate trivially,
+    // `classesComplete++` would run, and an EMPTY month would seal (§11.6's
+    // silent direction). Do not use `expectedStudentsOn` here either — the
+    // bookings are the second term. Every class this term newly admits has a
+    // span child expected and no attendance rows, so it is always
+    // `complete === false`. Pinned by the Deno tests "T4" and "T1b"
+    // (closedSpans.test.ts).
+    if (
+      !billableStudentIds.length &&
+      !bookingsByDate.size &&
+      !expectedDates.some((d) => studentsEnrolledOn(d, enrolmentSpans).length > 0)
+    ) continue;
 
     // ── Gate: every active student marked on every lesson that should have run ──
     // Checked over the UNION of expected dates and dates that actually have a

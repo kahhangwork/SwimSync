@@ -186,7 +186,7 @@ Deno.test("seal: a month with genuinely NOTHING DUE reports nothing_to_bill and 
     // Close the enrolment: no active student, so no lesson is expected at all.
     await s.db
       .from("student_class_enrolments")
-      .update({ is_active: false, unenrolled_at: new Date().toISOString() })
+      .update({ is_active: false, unenrolled_at: "2027-03-01T12:00:00+08:00" }) // a Monday: no March Saturday is inside the span
       .eq("student_id", s.studentId);
 
     const res = await generateInvoices(s.db, {

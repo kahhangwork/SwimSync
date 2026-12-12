@@ -15,6 +15,7 @@ TESTS=(
   test/cancelledLessons.test.ts
   test/classDeactivation.test.ts
   test/clock.test.ts
+  test/closedSpans.test.ts
   test/completeness.test.ts
   test/createdEmails.test.ts
   test/credit.test.ts

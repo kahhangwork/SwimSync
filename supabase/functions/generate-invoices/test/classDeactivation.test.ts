@@ -232,14 +232,15 @@ Deno.test("the legacy inactive-with-no-date shape cannot be created at all", asy
 // ── A class retired after its last child LEFT still bills what they attended ─
 // 20261211000100 (docs/plans/RETIRE_AFTER_CHILDREN_LEFT_PLAN.md) lets a class
 // retire once every child has left, even mid-month. Such a class reaches the
-// engine with NO active enrolment, so `expectedDates` is empty (tally.ts gates
-// the weekday projection on activeStudentIds) and the only route to billing is
+// engine with NO active enrolment, so the only route to billing is
 // `attendedStudentIds`. This pins that route for the new state: the attended
-// lesson bills, the absent one does not, and the month seals.
+// lesson bills, the absent one does not, and the month seals — the POSITIVE
+// control that a fully marked closed span still seals.
 // PROVEN RED (§7.25), 2026-12-11: drop `...attendedStudentIds` from the
 // billable set in tally.ts and this case goes red (and only this one).
-// ⚠ It does NOT prove the engine guards a departed child's UNMARKED lesson — it
-// cannot see one; refusal 3 in assert_class_retirable() is the only gate.
+// Since Wave 11 #13 the weekday projection follows every span, closed ones
+// included, so a departed child's UNMARKED lesson here now BLOCKS — that half
+// is pinned in closedSpans.test.ts (T2), not here.
 Deno.test("a class retired after its only child LEFT mid-month still bills the lesson they attended, and seals", async () => {
   const s = await newScenario({ price: 40, billing: monthEnded("2029-06") });
   try {

@@ -156,7 +156,7 @@ Deno.test("a child unenrolled mid-month is still billed for lessons they attende
     // The family leaves mid-month: enrolment closed, history kept.
     await s.db
       .from("student_class_enrolments")
-      .update({ is_active: false, unenrolled_at: new Date().toISOString() })
+      .update({ is_active: false, unenrolled_at: "2027-10-10T12:00:00+08:00" }) // after the 9th: nothing later is expected
       .eq("student_id", s.studentId);
 
     const res = await generateInvoices(s.db, {

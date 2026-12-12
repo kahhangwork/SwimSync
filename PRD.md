@@ -1205,6 +1205,18 @@ has an attendance record on it — the same rule the invoice engine applies.
 > a child at a lesson they were not enrolled for. The question is now answered per date,
 > from the span each enrolment actually covers, in the coach's app, the admin's gap
 > report and the billing engine alike.
+>
+> **A span that has ENDED still owes its lessons a mark** *(implemented 2026-12-12)*. The
+> invoice engine used to look for untouched lessons only in classes with someone enrolled
+> *today*, so a class whose last child had left — or a retired class — showed it none: an
+> untouched lesson inside the departed child's span was skipped, the month sealed over it, and
+> it could never be billed. The engine (and its *Bill <month> first* check) now looks over every
+> enrolment span, ended ones included, exactly as the Billing months count always did. Such a
+> lesson **blocks Generate** like any other, naming the class and date; on a retired class the
+> recovery is *Restore → mark → retire*. The admin's Generate pre-check follows in a separate
+> change. An ended enrolment must also record **when** it ended — the database refuses one
+> marked inactive without an end date (`20261212000400`), because every reader takes a
+> missing end date as "still enrolled".
 
 **Upcoming lessons** *(implemented 2026-08-17; make-ups + extra lessons added 2026-08-21;
 cancelled lessons added 2026-08-21)*:
