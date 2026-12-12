@@ -305,9 +305,12 @@ RESET ROLE;
 -- (b) a make-up booked onto a CANCELLED Sharks lesson. Neither may count.
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000003', d, 'f6300000-0000-0000-0000-000000000002', 'absent')
   FROM f, LATERAL (VALUES (f.d42), (f.d35), (f.d28), (f.d21), (f.d14)) dd(d);
+-- The end date is TODAY (d0), not NULL: an inactive enrolment must record when it ended (20261212000400). It
+-- still spans every date after the class's retirement, so the CLASS clamp — not the span — is what keeps those
+-- dates out, which is what 19 proves.
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active, unenrolled_at)
 SELECT 'f6300000-0000-0000-0000-000000000002', 'f6500000-0000-0000-0000-000000000004',
-       ((SELECT d49 FROM f)::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore', FALSE, NULL;
+       ((SELECT d49 FROM f)::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore', FALSE, app_now();
 DELETE FROM attendance WHERE lesson_session_id = pg_temp.s('f6500000-0000-0000-0000-000000000003', (SELECT d14 FROM f));
 UPDATE lesson_sessions SET status = 'cancelled', cancelled_at = app_now(), cancelled_by = 'f6100000-0000-0000-0000-0000000000a1', cancellation_reason = 'w6 test'
  WHERE id = pg_temp.s('f6500000-0000-0000-0000-000000000003', (SELECT d14 FROM f));
