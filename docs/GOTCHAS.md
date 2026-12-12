@@ -1267,6 +1267,10 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `SECURITY DEFINER SET search_path = public`, reason stated in the migration.
     - Invisible in local testing (superuser, or the policy permits the read). Same family as §7.16.
     - `SET search_path` is not optional on a `SECURITY DEFINER` function. (2026-08-11.)
+    - **Hit again (2026-12-12, §8.182):** the weekday lock `guard_class_weekday_locked()` (`20261212000200`) shipped
+      invoker-rights; its `EXISTS` over `lesson_sessions` obeyed the caller's RLS. Unreachable on today's policies,
+      caught in review, fixed by `20261212000300`. pgTAP shape that proves it: a rolled-back `RESTRICTIVE … USING
+      (false)` policy hiding the rows, then the refused write (`class_weekday_lock.test.sql` check 10).
 
 126. **A `BEFORE INSERT` TRIGGER THAT COMPARES A ROW AGAINST ITS SIBLINGS MUST EXCLUDE THE
     ROW'S OWN NATURAL KEY, OR A DUPLICATE REPORTS A NONSENSE CLASH *AND* MASKS THE UNIQUE
@@ -2897,6 +2901,9 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       as "still running", and it sat silent while both CI runs went green (the user asked why CI took so long).
       **Promoted** to `scripts/watch-run.sh` (bash; one id per argv, a joined string refused as BROKEN; 3 failed
       queries → BROKEN; a deadline) and named in `/deploy` Step 4 and `/commit-review` — Monitor commands are zsh too.
+    - **Hit again (2026-12-12, §8.182):** `P="docker exec … psql …"` in a rollback rehearsal — the very shape the
+      2026-11-16 line names; every step printed `command not found` and nothing ran. Cost one re-run as a bash script.
+      The CLAUDE.md line held as a reminder only; a multi-step psql sequence goes in a scratch `bash` file from the start.
 
 341. **`name::text` carries collation `"C"` — `results_eq` against a literal `VALUES` raises "could not determine which
     collation to use".** Catalog columns (`pg_proc.proname`) are type `name`. Emit `proname::text COLLATE "default"`
@@ -3435,3 +3442,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     (or every `repo-invariants` step in `ci.yml`) before the push**, whatever the deploy class. A real-time read in
     a driver is legitimate when the product stamps with real `now()` (here `audit_log.created_at`) — mark it, and
     prove the driver once under `--now` (§7.360).
+    - **Hit again (2026-12-12, §8.182):** `verify-class-edit`'s new `to_char(d, 'FMDay')` (an enum match, not a
+      label) went red in `check-driver-dates.sh` after `db95cc0` was live; fixed by `36351f7` (match by ISO day
+      number). The invariants HAD been run — on the migration branch, not on the app branch that was pushed.
+      **Promoted:** `scripts/check-repo-invariants.sh` runs every `run:` step of the `repo-invariants` job, read from
+      `ci.yml` (no second list), and `/deploy` Step 0 runs it on **every** push. Proven red on the `db95cc0` driver.

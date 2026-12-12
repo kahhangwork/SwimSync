@@ -33,13 +33,17 @@ git status --short                 # working tree state
 git rev-parse --abbrev-ref HEAD    # which branch
 git log --oneline origin/main..HEAD   # commits NOT yet on main (the app deploy set)
 git log --oneline -5 origin/main      # what is already on main = live for web apps
+scripts/check-repo-invariants.sh      # CI's repo-invariants, BEFORE the push — exit 0 or stop (§7.411)
 ```
 
 - **`git log origin/main` is the honest answer to "what's live for the web apps"** —
   never a SHA written in prose (§7.60). Trust the command.
-- **A migration in the set? Run every `repo-invariants` step from `.github/workflows/ci.yml`
-  locally first** (`check-migration-clock.sh`, `check-sept.sh`, …). CI runs only after the push,
-  and once `db push` has applied the migration it can never be edited to fix a red (§7.354).
+- **EVERY push, whatever the deploy class: `scripts/check-repo-invariants.sh` on the branch
+  being pushed — exit 0 or stop.** It runs each `run:` step of CI's `repo-invariants` job, read
+  from `ci.yml` itself. CI runs them only after the push, when the apps are already live — an
+  app-only push with a driver edit went red that way twice in two days (§7.411); and once
+  `db push` has applied a migration it can never be edited to fix a red (§7.354). Run it on the
+  branch you push, not a sibling — 2026-12-12 ran it on the migration branch and pushed the other.
 - If the working tree is dirty with changes that belong in this deploy, commit
   them first (`/commit-review`). This skill deploys **committed** work.
 - **Worktree?** A worktree never authors a migration, and splitting one change

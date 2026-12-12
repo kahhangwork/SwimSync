@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-12 — **Wave 10 complete** (§8.181): a price Correction may not rewrite a billed month
-(`20261212000100`) and a class's weekday locks once it has a lesson (`20261212000200`), both live. Next: read the
-first nightly over the roster edits, then grey the Day field (gated) or pick from BACKLOG._
+_Last updated: 2026-12-12 (later) — **Day field greyed + weekday guard hardened** (§8.182): the admin class form
+greys Day once a lesson exists (`db95cc09`, nightly gate overridden), `20261212000300` makes the lock's trigger
+`SECURITY DEFINER`; November reconciled 28/28; Wave 11 set. Next: read the nightly, then Wave 11 #13._
 
-_Previously (§8.180, 2026-12-12) — the Classes "See students" drawer edits enrolled children (`488e111c`, `2b4fbf56`)._
+_Previously (§8.181, 2026-12-12) — Wave 10 complete: two class-edit guards (`20261212000100`, `…0200`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.182 (2026-12-12) — The Day field greys once a class has a lesson; the weekday guard sees every lesson
+
+**Wave 10 #12's app half shipped, plus a hardening the review found.** The admin class form counts the class's lessons
+on open and disables Day with "Fixed — this class already has lessons on …" (`9e7f2bd8`, PRD class terms; a failed
+count leaves it open — the trigger is the guard). Review found the trigger was invoker-rights (§7.125, hit again);
+`20261212000300` makes it `SECURITY DEFINER` (DEPLOYMENT #123). **November was reconciled read-only**: 28/28 lessons,
+0 price drift, 2,993 ms (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`) — closes the old §9 item. `/backlog-prioritisation` set
+**Wave 11** (BACKLOG Build order). pgTAP 2303; class-edit 7/7, class-terms 10/10.
+
+- **Gate overridden again, by the user:** `db95cc09` merged with no nightly over `488e111c`/`2b4fbf56` (DEPLOYMENT #124).
+- **CI went red after the app was live** — the driver's `to_char` weekday (§7.411, hit again); `36351f76` fixed it,
+  and `scripts/check-repo-invariants.sh` now runs in `/deploy` Step 0 on every push.
+
 ## 8.181 (2026-12-12) — Wave 10 complete: two class-edit guards, both migrations live
 
 **Both remaining Wave 10 guards shipped as single migrations, no `/plan-with-confidence`** (user asked; each was an
@@ -366,21 +379,6 @@ class-terms 10/10.
 - **Not done, deliberately:** greying the Day field in the admin form (an APP unit — waits for the §9 nightly gate;
   until then the save shows the refusal). No nightly dispatched.
 - §7.404 and §7.409 each bit again; both promoted into the tool (`/deploy` Step 3a, the hook's message).
-
-## 8.180 (2026-12-11 → 12) — The class roster drawer edits enrolled children: level, rename, start date, remove
-
-**The user went to Classes → See students to remove a child and found the drawer read-only.** It had been kept
-read-only so nobody could *add* a trial guest (PRD §7.17); removing an enrolled child carries no such risk, so Remove
-was added (`488e111c`), reusing the Students page's `close_student_enrolment`. The user then found "Change · Remove"
-ambiguous and asked for rename and level too: each enrolled row now has an inline level picker and a "…" menu of full
-verbs (`2b4fbf56`, PRD *Seeing who is in a class*). No migration — every write was already live. `RowMenu`'s Escape no
-longer also closes the Drawer around it. `verify-class-students` now round-trips all three writes (TESTING §5).
-
-**CI went red after `2b4fbf56` was live** — a driver's raw clock read (§7.411); fixed by `3d03aa4b`, CI green
-(DEPLOYMENT #121). Vitest 1396; drivers class-students 44/44, enrolment-start 10/10, class-admin 18/18.
-
-- **Gate overridden once, by the user:** `2b4fbf56` merged before any nightly had run on `488e111c` (§9).
-- **Not done:** the Students page's own row controls were left as they are (no request to change them).
 
 ## 9. Next steps (pick with the user)
 
@@ -425,10 +423,11 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-12:** the last nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST on
-Supabase CLI 3.6.0, the first over the roster-drawer edits AND the first on the two Wave 10 guards** (`20261212000100`/`0200` — the class-edit/class-terms drivers passed locally) (`488e111c`, `2b4fbf56` — the §9 gate was overridden
-once for the second, user's word, §8.180; read it before the next APP unit merges) (`ui-drivers.yml` pin, §8.178) — read it first for `functions serve` start-up, `status -o env`
-parsing and `public-*` pages; 12 `--only` drivers passed locally on 3.6.0. A red names its driver: replay it `--only`; each unit reverts on its own. If it
+**State on 2026-12-12:** the last nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST over
+three app units merged without a nightly** — the roster-drawer edits (`488e111c`, `2b4fbf56`) and the Day greying
+(`db95cc09`), the §9 gate overridden twice by the user (§8.180, §8.182) — and the first on Supabase CLI 3.6.0
+(`ui-drivers.yml` pin, §8.178; read it for `functions serve` start-up, `status -o env` parsing and `public-*` pages)
+and on `20261212000100`–`0300`. **Read it before the next APP unit merges.** A red names its driver: replay it `--only`; each unit reverts on its own. If it
 fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -438,22 +437,18 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — Wave 10 is done; one gated leftover (BACKLOG Build order)
+### THE NEXT BUILD — Wave 11 (BACKLOG Build order, set 2026-12-12)
 
-0. **Grey the Day field in the admin class-edit form** once the class has a lesson (Wave 10 #12's app half, §8.181) —
-   an APP unit, so **after** the next nightly is read. The DB already refuses; this only stops the admin trying.
-1. **Coach Kah Hang's November IS BILLED** — prod showed 9 November invoices, all outstanding, on 2026-12-11; no
-   session recorded the run. **Ask the user** whether the O2 reconciliation (`EDGE_FUNCTIONS_REFACTOR_PLAN.md` §6 —
-   per parent, billable attendance minus live package draws) was done and read `billing_runs.duration_ms` (the first
-   live v43 run; v40 modelled it under ~1 s); if not, do both now. **No invoice emails went out**
-   (`INVOICE_EMAILS=off`, §8.176) — chase with Invoices → WhatsApp reminders. Still untried live: a *Days to pay* save.
-2. **Package and credit-note emails from a browser never went out until 2026-12-11** (CORS, §7.408) — which is why
-   §8.170's child-naming email was never observed. Live since `package-emails` v13 / `credit-note-emails` v11: check
-   the next real confirm sends (Resend dashboard).
-3. **Open: PKG-2026-0002** (Ang, shared, expired 2026-10-04, S$350 / 10 lessons left) — the owner has been asked
-   extend or refund; act on the reply (`manual_extension_days`, or the in-app refund, PRD §7.16).
-
-UI restyle leftovers: none open (the Mark Attendance tab highlight was closed as not-doing, 2026-11-18). The Build order is exhausted — pick from BACKLOG with the user, or run `/backlog-prioritisation`.
+1. **Wave 11 #13 — the engine's weekday projection ignores CLOSED enrolment spans** (S/M, money). Land it **before
+   December billing (early January)**; it touches the engine → `/plan-with-confidence`. Whether it is live on prod is
+   unknown — the read-only role cannot call `class_unmarked_lesson_pairs` (BACKLOG item notes).
+2. **December billing, early January** — Coach Kah Hang only (Little Orcas / Epic Swim are not ours). November was
+   reconciled after the fact (§8.182); for December, run the prediction BEFORE Generate and reconcile after
+   (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
+   (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
+   (`INVOICE_EMAILS=off`).
+3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
+   refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
   without a prompt (§7.407). A raw `supabase db query --remote` can WRITE and asks first (DEPLOYMENT #47, #62).
@@ -473,8 +468,8 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261212000200` (weekday lock), on prod, 0 pending
-(2026-12-12). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**No migration is HELD or in flight.** Latest applied is `20261212000300` (weekday guard → `SECURITY DEFINER`), on
+prod, 0 pending (2026-12-12). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

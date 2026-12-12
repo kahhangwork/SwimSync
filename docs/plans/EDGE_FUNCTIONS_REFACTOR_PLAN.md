@@ -531,6 +531,12 @@ overridden by D4; follow its ordering and verification.
   **Smoke DONE (2026-11-18, user):** Generate on Coach Kah Hang October → "Oct 2026 is already complete and closed —
   no invoices were generated." Prod after (read-only): still 7 Oct invoices, all 7 emailed, still 1 Oct run row,
   latest billing run anywhere still 2026-11-16 — v42's sealed-month guard answered live and wrote nothing.
+  **November reconciled (2026-12-12, read-only, after the fact):** Coach Kah Hang's 2026-11 run (2026-12-11 15:31Z,
+  manual, sealed, 9 invoices) — a prediction built from attendance (`present`/`trial_paid`, minus live
+  `package_applications`) joined per (parent, lesson, child) to `invoice_items`: **28 predicted = 28 billed, 0 missing,
+  0 extra, 0 off the class's effective rate**, every gross = its lines (S$1,165). November had no package draws,
+  trials, make-ups or credits, so this proves the plain path only. `duration_ms` **2,993** (< 150,000). The pre-run
+  prediction was skipped — the run happened in an unrecorded session.
 - **O3 — bill the SMALLER tenant first**, per `INVOICE_RUNBOOK.md`: scoped, manual, billing month `2026-10`.
   - **Do NOT use `force`.**
   - **Do NOT bill any other month.**

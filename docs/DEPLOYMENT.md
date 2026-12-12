@@ -1506,3 +1506,15 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     dump shows only `REVOKE ALL … FROM PUBLIC`, no anon/authenticated grant — the same shape as `guard_class_price`;
     CI `48835024439` green. Rollbacks: `supabase/rollback/20261212000{1,2}00_*_DOWN.sql`, both rehearsed locally.
 
+123. **Deploy record (2026-12-12): the weekday lock's trigger made `SECURITY DEFINER` — one migration, no app.**
+    `20261212000300` (`f8eb472d`, `ALTER FUNCTION guard_class_weekday_locked() SECURITY DEFINER`) → `main` via
+    `/deploy` → `--dry-run` listed only it → `db push --yes --remote` → `migration list --remote` 0 pending. Prod md5
+    before `c20e226d…` == the rehearsed DOWN's; after `562ced21…` == local UP; `prosecdef` true; ACL `postgres=X`
+    only. CI `48946113604` green. Rollback `supabase/rollback/20261212000300_weekday_guard_definer_DOWN.sql`, rehearsed.
+
+124. **Deploy record (2026-12-12): Day field greyed in the admin class form — app-only, nightly gate OVERRIDDEN by
+    the user.** `db95cc09` (`9e7f2bd8` app + a BACKLOG commit) → `main`; reads only `lesson_sessions` (live). LIVE:
+    `admin.swimsync.sg/classes` serves "this class already has lessons on". CI `48948851739` RED in repo-invariants
+    (`check-driver-dates.sh`, the driver's `to_char(…'FMDay')`, §7.411) → `36351f76` (driver only) → CI
+    `48949760514` green. No nightly had run over `488e111c`/`2b4fbf56` either: the next one covers all three.
+
