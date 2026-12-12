@@ -69,7 +69,9 @@ await page.getByLabel("Role name").fill("Driver Viewer");
 // read-only grids with the same labels.
 await page.locator('input[aria-label="Operations: View"]:not([disabled])').check();
 await page.getByRole("button", { name: "Save role", exact: true }).click();
-await page.waitForTimeout(2000);
+// Outcome, not a timer (§7.228): the new role's card heading is on the page.
+await page.getByRole("heading", { name: "Driver Viewer", exact: true }).first()
+  .waitFor({ timeout: 30000 }).catch(() => {});
 body = await page.evaluate(() => document.body.innerText);
 check("the new role appears on the Roles page", body.includes("Driver Viewer"));
 await page.screenshot({ path: shot("01-roles.png"), fullPage: true });
@@ -129,7 +131,9 @@ check("Cancel keeps the role", body.includes("Driver Viewer"));
 
 await (await rowAction(card(), "Delete")).click();
 await page.getByRole("button", { name: "Delete role", exact: true }).click();
-await page.waitForTimeout(2000);
+// The card leaves once the delete lands — the visit() below navigates away, which
+// would abort a delete still in flight (§7.228).
+await card().first().waitFor({ state: "detached", timeout: 30000 }).catch(() => {});
 body = await visit("/roles");
 check("confirming deletes it", !body.includes("Driver Viewer"), body.slice(0, 300));
 

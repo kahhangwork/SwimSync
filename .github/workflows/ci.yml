@@ -54,6 +54,12 @@ jobs:
       - name: UI drivers and fixtures read the clock only through the pinnable path
         run: .claude/skills/run-ui-playwright/drivers/check-driver-clock.sh
 
+      # A click followed by a fixed ≥2 s sleep turns a slow runner into a fake product
+      # failure: a cold API route outlasts it and the next goto aborts the write
+      # (§7.228, bit twice). Wait for the outcome (lib.mjs settles/untilText/pollUntil).
+      - name: No UI driver clicks and then sleeps for the outcome
+        run: .claude/skills/run-ui-playwright/drivers/check-click-sleep.sh
+
       # A literal test date the marking floor has not passed expires the 1st it does —
       # main went red that way on 2026-10-01 (§7.303). Annotate or derive (§7.305).
       - name: No pgTAP test or UI fixture holds an expiring literal date

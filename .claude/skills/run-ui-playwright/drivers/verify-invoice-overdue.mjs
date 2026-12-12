@@ -25,7 +25,7 @@
 //   Admin dev server on :3000, Expo web on :8081. Teardown before a re-run.
 
 import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount,
-  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText } from "./lib.mjs";
+  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil } from "./lib.mjs";
 
 const T = "da200000-0000-0000-0000-000000000001";
 const ID = (n) => `da200000-0000-0000-0000-0000000000c${n}`;
@@ -85,7 +85,10 @@ try {
   await page.locator("#new-due-date").fill(newDue);
   await page.locator("#due-date-reason").fill("driver: family asked");
   await page.getByRole("button", { name: "Save due date" }).click();
-  await page.waitForTimeout(2500);
+  // Outcome, not a timer (§7.228): the date moved in the DB, then the row refetched.
+  await pollUntil(() => dueOf(1) === newDue);
+  await rowOf(page, 1).getByText(label(newDue), { exact: true }).first()
+    .waitFor({ timeout: 30000 }).catch(() => {});
   check("the DB due date moved", dueOf(1) === newDue, `${dueOf(1)} vs ${newDue}`);
   check("one audit row, old → new, with the reason",
     sql(`SELECT old_due_date || '>' || new_due_date || '|' || reason FROM invoice_due_date_changes

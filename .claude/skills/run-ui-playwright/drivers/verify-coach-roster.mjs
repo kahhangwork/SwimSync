@@ -94,7 +94,7 @@
 import { execSync } from "node:child_process";
 import {
   launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText,
-  unmarkedOnMarking,
+  unmarkedOnMarking, settles, untilText, pollUntil,
 } from "./lib.mjs";
 
 const CLASS_A = "c7000000-0000-0000-0000-00000000000a";
@@ -269,7 +269,13 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
     const sel = row(label, p).locator("select");
     await sel.selectOption({ label: coachName });
     await row(label, p).getByRole("button", { name: "Save" }).click();
-    await p.waitForTimeout(2500);
+    // Outcome, not a timer (§7.228): the row names the substitute as covering.
+    // The second call is followed by admin.close() — a request still in flight
+    // there would be cut off and part B would test a lesson nobody covers.
+    await settles(p, ([l, c]) => {
+      const tr = [...document.querySelectorAll("tr")].find((r) => r.innerText.includes(l));
+      return !!tr && tr.innerText.includes("Covering for") && tr.innerText.includes(c);
+    }, [label, coachName]);
   }
 
   await assign(LESSON_LABEL, SUB_NAME);
@@ -312,7 +318,8 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
     .getByRole("button", { name: /See students/ })
     .first()
     .click();
-  await ap.waitForTimeout(2500);
+  await ap.locator("select").filter({ hasText: /Add a shadow/ }).first()
+    .waitFor({ timeout: 30000 }).catch(() => {});
 
   const shadowSelect = ap.locator("select").filter({ hasText: /Add a shadow/ });
   const offered = await shadowSelect.locator("option").allInnerTexts();
@@ -334,7 +341,11 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   // for the wrong reason.
   await ap.locator('input[aria-label="Shadowing from"]').fill(PATTERN_DATE);
   await ap.getByRole("button", { name: "Add", exact: true }).first().click();
-  await ap.waitForTimeout(3000);
+  // Outcome, not a timer (§7.228): the assignment is in the database and on screen.
+  await pollUntil(() => sql(
+    `SELECT count(*) FROM class_shadow_coaches WHERE class_id = '${CLASS_A}' AND effective_to IS NULL`
+  ) === "1");
+  await untilText(ap, "ongoing");
   atext = await ap.locator("body").innerText();
   check(
     "6b — a shadow is assigned to the CLASS and shown as ongoing",
@@ -365,7 +376,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await ap.waitForTimeout(2500);
   await openRoster();
   await row(LESSON_LABEL).getByRole("button", { name: "Clear" }).first().click();
-  await ap.waitForTimeout(2500);
+  await untilText(ap, "is back with");
   atext = await ap.locator("body").innerText();
   check(
     "7b — Clear returns the lesson to the class's own coach",

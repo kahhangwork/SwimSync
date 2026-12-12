@@ -7,7 +7,7 @@
 // branch anywhere.
 //
 // Prereqs: supabase start · db reset · admin :3000 · expo web :8081.
-import { launch, loginAdmin, ADMIN, EXPO, tap } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, tap, settles, untilText } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
 const results = [];
@@ -64,7 +64,8 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
     await page.getByPlaceholder("30.00").fill("40");
     await page.locator('input[type="date"]').first().fill("2026-01-01");
     await page.getByRole("button", { name: "Save" }).click();
-    await page.waitForTimeout(2000);
+    // Outcomes, not timers, from here on (§7.228).
+    await untilText(page, "40.00");
 
     body = await page.evaluate(() => document.body.innerText);
     check("rate saved and shown", body.includes("40.00"), "");
@@ -72,7 +73,7 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
     // Run payroll for June 2026.
     await page.locator('input[type="month"]').fill("2026-06");
     await page.getByRole("button", { name: /Calculate payroll/ }).click();
-    await page.waitForTimeout(3000);
+    await untilText(page, "Draft");
     body = await page.evaluate(() => document.body.innerText);
 
     // One paying lesson at 60 min × $40/60min = $40.00. The all-absent lesson
@@ -86,7 +87,7 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
 
     // Freeze it.
     await page.getByText("Mark paid").first().click();
-    await page.waitForTimeout(2500);
+    await untilText(page, "Frozen");
     body = await page.evaluate(() => document.body.innerText);
     check("marked paid and frozen", body.includes("Frozen"), "");
   } catch (e) {
@@ -123,7 +124,10 @@ check(
     await page.getByPlaceholder("you@email.com").last().fill("coach@swimsync.test");
     await page.locator('input[type="password"]').last().fill("password123");
     await page.getByText("Sign In").last().click({ force: true });
-    await page.waitForTimeout(8000);
+    // Signed in once the app has left /login and drawn its tabs (My Pay shows,
+    // because a paid payout was frozen above).
+    await settles(page, () =>
+      !location.pathname.endsWith("/login") && document.body.innerText.includes("My Pay"));
 
     // The coach's Billing tab became "My Pay" on 2026-08-02 — the invoice list
     // and Mark Paid moved out of the coach app entirely (payment collection

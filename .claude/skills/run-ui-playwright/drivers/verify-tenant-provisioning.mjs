@@ -15,7 +15,7 @@
 // SEVEN checks cannot run — the driver says so and fails rather than skipping.
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -179,7 +179,8 @@ if (inviteLink) {
   await invitee.locator('input[type="password"]').nth(0).fill(NEW_PASSWORD);
   await invitee.locator('input[type="password"]').nth(1).fill(NEW_PASSWORD);
   await invitee.getByRole("button", { name: /Set Password & Continue/i }).click();
-  await invitee.waitForTimeout(2500);
+  // Outcomes, not timers (§7.228).
+  await settles(invitee, () => /You're all set/i.test(document.body.innerText));
   check("the password is accepted", /You&apos;re all set|You're all set/i.test(await invitee.innerText("body")));
 
   // ── 5. THE ONE THAT MATTERS: they can actually sign in ────────────────────
@@ -188,7 +189,12 @@ if (inviteLink) {
   await invitee.fill('input[type="email"]', ADMIN_EMAIL);
   await invitee.fill('input[type="password"]', NEW_PASSWORD);
   await invitee.click('button[type="submit"]');
-  await invitee.waitForTimeout(3000);
+  await settles(invitee, () =>
+    !location.pathname.includes("/login") || !!document.querySelector('[role="alert"]'));
+  // Leaving /login is not landing: the panel reads "Loading…" until it knows the role,
+  // and the check below asserts the ABSENCE of "Unrecognised role" — which a loading
+  // page would pass for free.
+  await settles(invitee, () => !document.body.innerText.includes("Loading…"));
 
   const landed = invitee.url();
   const afterLogin = await invitee.innerText("body");

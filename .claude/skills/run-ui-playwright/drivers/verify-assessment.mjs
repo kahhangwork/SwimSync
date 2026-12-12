@@ -24,7 +24,7 @@
 // Logs in as coach@swimsync.test — the tenant admin. NOT superadmin@, which is
 // the cross-tenant platform admin and is refused every tenant page.
 
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles, untilText } from "./lib.mjs";
 
 const results = [];
 const check = (name, pass, detail = "") => {
@@ -79,7 +79,8 @@ try {
 
   // ── 2. Into the class grid ────────────────────────────────────────────────
   await page.getByRole("link", { name: "Saturday Beginners", exact: true }).click();
-  await page.waitForTimeout(2000);
+  // Outcome, not a timer (§7.228): the class grid has rendered its rows.
+  await settles(page, () => /\/assessment\/[^/?]+/.test(location.pathname) && document.querySelectorAll("tr").length > 1);
   text = await page.evaluate(() => document.body.innerText);
 
   // The round date must survive the navigation, or a multi-day round resets to
@@ -219,9 +220,15 @@ try {
       .first()
       .getByRole("button", { name: /^All / });
     if ((await allBtn.count()) > 0) {
+      // Wait for the stroke's WRITE, not a timer (§7.228): the grid paints
+      // optimistically and flushes after STROKE_IDLE_MS (350ms) as ONE upsert —
+      // reloading before its response lands would abort it.
+      const flushed = page.waitForResponse(
+        (r) => r.url().includes("/rest/v1/student_skill_progress") && r.request().method() === "POST",
+        { timeout: 30000 }
+      ).catch(() => {});
       await allBtn.first().click();
-      // Longer than STROKE_IDLE_MS (350ms) so the stroke has flushed.
-      await page.waitForTimeout(2500);
+      await flushed;
       await page.reload({ waitUntil: "networkidle" });
       await page.waitForTimeout(2000);
       const painted = (await page.locator("tr", { hasText: STALE }).first().innerText())
@@ -284,7 +291,7 @@ try {
     check("the Students drawer offers 'Grade skills'", /Grade skills/i.test(drawer));
 
     await page.getByRole("button", { name: "Grade skills", exact: true }).click();
-    await page.waitForTimeout(2500);
+    await untilText(page, "Assess Float unaided");
     const modal = await page.evaluate(() => document.body.innerText);
     check(
       "the drawer's grading modal shows that child's skills",

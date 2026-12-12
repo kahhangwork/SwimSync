@@ -24,7 +24,7 @@
 //   every run — it resets the invoice a previous run paid.
 
 import os from "node:os";
-import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, tap } from "./lib.mjs";
+import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, tap, sql, pollUntil } from "./lib.mjs";
 
 const TOKEN = "da100000c0ffee00da100000c0ffee00";
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -156,7 +156,10 @@ try {
     (await page.locator("body").innerText()).includes("Pay Driver Parent"));
 
   await page.getByRole("button", { name: /Mark Paid/ }).first().click();
-  await page.waitForTimeout(2500);
+  // Outcome, not a timer (§7.228): the confirm RPC has marked the invoice paid.
+  await pollUntil(() => sql(`SELECT count(*) FROM invoices i JOIN parents p ON p.id = i.parent_id
+    JOIN profiles pr ON pr.id = p.profile_id
+    WHERE pr.full_name = 'Pay Driver Parent' AND i.status = 'paid'`) !== "0");
   await page.getByRole("button", { name: "Paid", exact: true }).click();
   await page.waitForTimeout(800);
   check("admin: after the RPC confirm, the invoice lists as Paid",

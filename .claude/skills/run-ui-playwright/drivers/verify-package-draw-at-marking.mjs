@@ -22,7 +22,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { loginAdmin, loginExpo, tap, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO } from "./lib.mjs";
+import { loginAdmin, loginExpo, tap, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(`docker exec -i supabase_db_SwimSync psql -U postgres -tAc ${JSON.stringify(q.replace(/\s+/g, " ").trim())}`,
@@ -197,7 +197,9 @@ await section("2a. admin: confirm a backdated package → Draw from package", as
   check("the dialog shows the DRAW's own count", /Drew 2 lessons/.test(await admin.getByTestId("backlog-drawn").innerText()));
   check("both lessons drawn (S$300 → S$240)", liveDraws(PKG.ben) === 2 && value(PKG.ben) === 240, `${liveDraws(PKG.ben)} draws, S$${value(PKG.ben)}`);
   await admin.getByRole("button", { name: "Close" }).click();
-  await admin.waitForTimeout(2000);
+  // Outcome, not a timer (§7.228): the Held table has refetched Ben's balance.
+  await settles(admin, () => [...document.querySelectorAll("tr")]
+    .some((r) => r.innerText.includes("W6PD Ben Parent") && /8 lessons/.test(r.innerText)));
   const held = await admin.locator("tr", { hasText: "W6PD Ben Parent" }).first().innerText();
   check("the Held table shows 8 lessons", /8 lessons/.test(held), held.replace(/\s+/g, " "));
 });

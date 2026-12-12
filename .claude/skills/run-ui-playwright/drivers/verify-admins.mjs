@@ -22,7 +22,7 @@
 //   gatecoach@swimsync.test    plain coach — the role gate's persona
 
 import os from "node:os";
-import { launch, loginAdmin, ADMIN, rowAction, rowActionCount } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, rowActionCount, settles, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/admins-${n}`;
@@ -49,7 +49,12 @@ async function loginSticks(email) {
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', "password123");
   await page.click('button[type="submit"]');
-  await page.waitForTimeout(3500);
+  // Outcome, not a timer (§7.228): the page leaves /login, or the form shows its error.
+  await settles(page, () =>
+    !location.pathname.includes("/login") || !!document.querySelector('[role="alert"]'));
+  // Leaving /login is not landing: the panel shows "Loading…" until it knows the
+  // role, and callers read what it lands on (the suspension screen, §7.228).
+  await settles(page, () => !document.body.innerText.includes("Loading…"));
   return !new URL(page.url()).pathname.includes("/login");
 }
 
@@ -99,7 +104,7 @@ await page.getByText("Invite admin").first().click();
 await page.getByPlaceholder("Priya Nair").fill("Driver Invited");
 await page.getByPlaceholder("admin@example.com").fill("driver-invited@swimsync.test");
 await page.getByRole("button", { name: "Send invite", exact: true }).click();
-await page.waitForTimeout(2500);
+await untilText(page, "could not be sent");
 body = await page.evaluate(() => document.body.innerText);
 
 check("invite without an email key surfaces the hand-over link, not a fake success",
@@ -114,7 +119,7 @@ await page.waitForTimeout(500);
 
 // ── 3. Resend, allowed only before first sign-in ────────────────────────────
 await row("driver-invited@swimsync.test").getByText("Resend invite").click();
-await page.waitForTimeout(2500);
+await untilText(page, "could not be sent");
 body = await page.evaluate(() => document.body.innerText);
 check("resend re-issues the link", body.includes("could not be sent"));
 

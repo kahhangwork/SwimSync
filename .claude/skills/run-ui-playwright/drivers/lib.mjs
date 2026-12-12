@@ -255,8 +255,18 @@ export async function appLoginDies(page, email, password = "password123") {
     console.log(`appLoginDies: the login form never became fillable for ${email}`);
     return null;
   }
+  // Wait for the OUTCOME, not 6 s (§7.228). A refusal (banned, deleted) is a
+  // non-2xx from the auth endpoint and leaves no URL change to wait for, so it
+  // is read off the response; an accepted sign-in is waited out until the app
+  // leaves /login (≤30 s — a 2xx the app then refuses to route costs the full wait).
+  const token = page
+    .waitForResponse((r) => r.url().includes("/auth/v1/token") && r.url().includes("grant_type=password"), { timeout: 30000 })
+    .catch(() => null);
   await page.getByText("Sign In").last().click();
-  await page.waitForTimeout(6000);
+  const resp = await token;
+  if (!resp || resp.ok()) {
+    await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 }).catch(() => {});
+  }
   return new URL(page.url()).pathname.endsWith("/login");
 }
 
@@ -648,4 +658,59 @@ export async function rowActionCount(row, name, opts = { exact: true }) {
   const n = await btn.count();
   await row.page().keyboard.press("Escape");
   return n;
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// WAIT FOR THE OUTCOME, NEVER FOR A DURATION (§7.228)
+//
+// A fixed sleep after a click that round-trips an API route turns a slower
+// runner into a fake PRODUCT failure: a cold route outlasts the sleep, the next
+// `goto` aborts the request, and the write never lands (nightly 45325262634).
+// `check-click-sleep.sh` (CI) refuses a click followed by a ≥2 s sleep; these
+// are what replaces it. All three wait ≤30 s and NEVER throw — a miss falls through
+// so the check below it reports what it actually saw.
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Wait until `done(arg)` is truthy in the page (a waitForFunction that cannot throw). */
+export async function settles(page, done, arg = null, timeout = 30000) {
+  await page.waitForFunction(done, arg, { timeout }).catch(() => {});
+}
+
+/**
+ * Wait until the page text contains ANY of `needles` (a string or an array).
+ * `{ visible: true }` reads only the visible screen (see VISIBILITY-SCOPED
+ * HELPERS) — use it in the Expo app, where the screen you left stays mounted
+ * and can already hold the words you are waiting for.
+ */
+export async function untilText(page, needles, { visible = false, timeout = 30000 } = {}) {
+  const list = Array.isArray(needles) ? needles : [needles];
+  await settles(
+    page,
+    ([want, vis, visibleSrc]) => {
+      let text = document.body.innerText;
+      if (vis) {
+        const v = eval(visibleSrc);
+        text = [...document.body.querySelectorAll("*")]
+          .filter((e) => e.children.length === 0 && v(e))
+          .map((e) => e.textContent.trim())
+          .join("\n");
+      }
+      return want.some((w) => text.includes(w));
+    },
+    [list, visible, VISIBLE_FN],
+    timeout
+  );
+}
+
+/**
+ * Poll a NODE-side condition (≤30 s, every 500 ms) — for an outcome that lives in
+ * the database rather than on screen, e.g. `await pollUntil(() => sql(q) === "t")`.
+ * Never throws; returns whether the condition came true.
+ */
+export async function pollUntil(cond, timeout = 30000) {
+  for (const end = Date.now() + timeout; Date.now() < end; ) {
+    if (await cond()) return true;
+    await new Promise((r) => setTimeout(r, 500));
+  }
+  return !!(await cond());
 }

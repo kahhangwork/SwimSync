@@ -111,7 +111,7 @@ page.on("dialog", (d) => d.accept().catch(() => {}));
 
 const press = async (testId) => {
   await page.getByTestId(testId).last().click();
-  await page.waitForTimeout(4000);
+  await page.waitForTimeout(4000); // sleep-ok: a READ (week offset → refetch), no write to abort; the Schedule renders no loading marker to wait on, and its labels change before the week's lessons arrive
 };
 
 try {

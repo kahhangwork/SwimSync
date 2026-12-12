@@ -7,7 +7,7 @@
 // after it shipped — not the families the coach is trying to reach.
 //
 //   node drivers/verify-parent-address.mjs        (needs a clean-ish DB)
-import { launch, tap, EXPO } from "./lib.mjs";
+import { launch, tap, EXPO, settles } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -53,7 +53,8 @@ try {
   // The real thing, with a LEADING ZERO — the reason the column is TEXT.
   await page.getByPlaceholder("120123").fill("018956");
   await page.getByText("Create Account").last().click({ force: true });
-  await page.waitForTimeout(6000);
+  // Outcome, not a timer (§7.228): registration landed in the app.
+  await settles(page, () => /Welcome|My Children|Join your coach/i.test(document.body.innerText));
 
   const after = await page.evaluate(() => document.body.innerText);
   check(!/Postal code should be/.test(after), "a valid 6-digit code is accepted");

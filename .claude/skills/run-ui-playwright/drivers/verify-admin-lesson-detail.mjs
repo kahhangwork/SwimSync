@@ -27,7 +27,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, todaySg, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, todaySg, ADMIN, EXPO, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -186,11 +186,11 @@ try {
   await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
   await page.getByLabel("Substitute coach").selectOption({ label: "Calendar Sub" });
   await page.getByRole("button", { name: "Assign", exact: true }).click();
-  await page.waitForTimeout(2500);
+  await settles(page, () => /\(Sub\)/.test(document.body.innerText));
   let body = await page.locator("body").innerText();
   check("assigning a substitute shows them as Teaching … (Sub)", /Teaching:\s*Calendar Sub/.test(body) && /\(Sub\)/.test(body));
   await page.getByRole("button", { name: /Remove substitute/ }).click();
-  await page.waitForTimeout(2500);
+  await settles(page, () => /Teaching:\s*Coach Marcus/.test(document.body.innerText));
   body = await page.locator("body").innerText();
   check("removing it returns to the class's own coach", /Teaching:\s*Coach Marcus/.test(body));
 
@@ -201,7 +201,7 @@ try {
   await page.getByLabel("Child", { exact: true }).waitFor({ timeout: 5000 });
   await page.getByLabel("Child", { exact: true }).selectOption(DELTA);
   await page.getByTestId("book-guest").click();
-  await page.waitForTimeout(2000);
+  await settles(page, () => /is full on/.test(document.body.innerText));
   let bookBody = await page.locator("body").innerText();
   check(
     "a make-up into a full lesson is REFUSED by the DB — sentence shown, no 'Book anyway', guest not added, still 3/3",
@@ -218,7 +218,7 @@ try {
   await page.getByLabel("Child", { exact: true }).waitFor({ timeout: 5000 });
   await page.getByLabel("Child", { exact: true }).selectOption(DELTA);
   await page.getByTestId("book-guest").click();
-  await page.waitForTimeout(2500);
+  await settles(page, (d) => !!document.querySelector(`[data-testid="roster-row"][data-student="${d}"]`), DELTA);
   const deltaRow = page.locator(`[data-testid="roster-row"][data-student="${DELTA}"]`);
   check("after raising the maximum, the make-up guest appears with a Make-up chip", (await deltaRow.count()) === 1 && /Make-up/i.test(await deltaRow.innerText()));
   check("the count becomes 3+1/4", /3\+1\/4/.test(await page.getByTestId("lesson-count").innerText()), await page.getByTestId("lesson-count").innerText());

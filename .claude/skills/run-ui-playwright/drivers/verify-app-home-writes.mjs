@@ -24,7 +24,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, EXPO } from "./lib.mjs";
+import { launch, loginExpo, EXPO, pollUntil } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-home-writes-${n}.png`;
@@ -65,7 +65,9 @@ try {
     // The ✕ is the only pressable in the notice's header row.
     const row = notice.locator("xpath=ancestor::div[2]");
     await row.locator('[tabindex="0"]').last().click();
-    await page.waitForTimeout(2500);
+    // Outcome, not a timer (§7.228): the notice hides at once (optimistic), so wait
+    // for the RPC's WRITE — poll the row (≤30 s) before the reload below can abort it.
+    await pollUntil(() => psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t");
     check("A: the notice is gone at once (optimistic)", (await page.getByText(/Your coach checked/).count()) === 0);
     check(
       "A: student_claims.dismissed_at is set (dismiss_student_claim ran)",

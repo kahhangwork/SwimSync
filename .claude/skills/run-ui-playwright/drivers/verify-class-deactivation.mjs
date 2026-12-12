@@ -35,7 +35,7 @@
 // No Expo server is needed: everything here is admin-side.
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, rowAction } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, pollUntil } from "./lib.mjs";
 
 const EMPTY = "c9000000-0000-0000-0000-0000000000e1";
 const ENROLLED = "c9000000-0000-0000-0000-0000000000e2";
@@ -158,7 +158,8 @@ function rowFor(page, title) {
       /still bill/i.test(dialogText));
 
     await page.getByRole("button", { name: /^retire class$/i }).click();
-    await page.waitForTimeout(2000);
+    // Outcome, not a timer (§7.228): the retire has landed in the database.
+    await pollUntil(() => sql(`SELECT is_active FROM classes WHERE id = '${EMPTY}'`) === "f");
 
     const retiredInDb = sql(
       `SELECT is_active::text || ',' || (deactivated_at IS NOT NULL)::text
@@ -168,7 +169,7 @@ function rowFor(page, title) {
 
     // The row must vanish from the default view — otherwise "hidden by default"
     // is not true and the toggle is decoration.
-    await page.waitForTimeout(500);
+    await rowFor(page, EMPTY_TITLE).first().waitFor({ state: "detached", timeout: 30000 }).catch(() => {});
     check("it drops out of the default (active-only) list",
       await rowFor(page, EMPTY_TITLE).count() === 0);
 
@@ -193,7 +194,7 @@ function rowFor(page, title) {
       /retired/i.test(await revealed.first().innerText()));
 
     await revealed.first().getByRole("button", { name: /restore/i }).click();
-    await page.waitForTimeout(2000);
+    await pollUntil(() => sql(`SELECT is_active FROM classes WHERE id = '${EMPTY}'`) === "t");
 
     const restored = sql(
       `SELECT is_active::text || ',' || (deactivated_at IS NULL)::text

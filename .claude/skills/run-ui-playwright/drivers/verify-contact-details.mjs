@@ -34,7 +34,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles, pollUntil } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -255,7 +255,11 @@ await page.getByRole("button", { name: /Wrong parent\? Unlink/ }).nth(deviCard).
 await page.waitForTimeout(300);
 await page.screenshot({ path: shot("cd-02b-unlink-confirm.png"), fullPage: true });
 await page.getByRole("button", { name: "Yes, unlink" }).click();
-await page.waitForTimeout(2000);
+// Outcome, not a timer (§7.228): the link is gone in the database, then the modal re-reads.
+await pollUntil(() => sql(`SELECT count(*) FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
+        WHERE ps.student_id = '${XAVIER}' AND p.profile_id = '${DEVI_PROFILE}'`) === "0");
+await settles(page, () => ![...document.querySelectorAll("div.relative.z-10 input")]
+  .some((e) => e.value.includes("Devi Raman")));
 values = await modalValues(page);
 check(
   "Unlink removes THAT parent, and only that one",
@@ -352,7 +356,7 @@ check(
 );
 
 await addBtn.click();
-await page.waitForTimeout(2000);
+await pollUntil(() => sql(`SELECT count(*) FROM students WHERE full_name = 'Quentin Newkid'`) === "1");
 check(
   "…and the child is actually created",
   sql(`SELECT count(*) FROM students WHERE full_name = 'Quentin Newkid'`) === "1",

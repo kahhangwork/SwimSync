@@ -36,7 +36,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -101,7 +101,8 @@ async function openCoverageModal() {
   await admin.fill('input[type="month"]', missingIso.slice(0, 7));
   await admin.waitForTimeout(500);
   await admin.getByRole("button", { name: /Generate Invoices/i }).click();
-  await admin.waitForTimeout(3000);
+  // Outcome, not a timer (§7.228): the coverage pre-check has rendered its verdict.
+  await settles(admin, () => /lessons marked|fully\s+marked/.test(document.body.innerText));
   return admin.innerText("body");
 }
 

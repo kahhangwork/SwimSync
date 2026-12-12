@@ -10,7 +10,7 @@
 // can fill in the form and fail on save is worse than one who is told up front.
 //
 // Prereqs: supabase start · db reset · admin on :3000 · expo web on :8081.
-import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO, settles } from "./lib.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -70,7 +70,8 @@ let joinCode = null;
     await pw.nth(n - 2).fill("password123"); // password
     await pw.nth(n - 1).fill("password123"); // confirm
     await page.getByText("Create Account").last().click({ force: true });
-    await page.waitForTimeout(8000);
+    // Outcome, not a timer (§7.228): the app has left the register screen.
+    await settles(page, () => !location.pathname.includes("/register"));
     check("parent registered", !page.url().includes("/register"), page.url());
 
     // IN-APP navigation only. A direct goto to a protected route bounces to
