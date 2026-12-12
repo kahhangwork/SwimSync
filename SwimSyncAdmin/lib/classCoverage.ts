@@ -73,13 +73,17 @@ export type ClassCoverage = {
 /**
  * Per-class coverage for `billingMonth`, ordered as `classes` was.
  *
- * A lesson counts as marked only when its session exists AND every actively
- * enrolled student has an attendance row on it — the same rule the engine's
- * completeness gate uses (generate-invoices/core.ts) and the same one the coach
- * app shows, so all three tell one story.
+ * A lesson counts as marked only when its session exists AND every student
+ * enrolled on that lesson's own date (or booked into it) has an attendance row
+ * on it — the same rule the engine's completeness gate uses
+ * (generate-invoices/domain/tally.ts) and the same one the coach app shows, so
+ * all three tell one story.
  *
- * Classes with no active enrolments are omitted: there is nothing to mark and
- * nothing to bill, and reporting them as gaps would be noise.
+ * A class is omitted only when it has nothing to mark this month: no enrolment
+ * span (active OR ended) owes a lesson in it and nobody is booked. A class whose
+ * last child LEFT mid-month still appears — its lessons before they left are
+ * owed marks, and the engine blocks on them (Wave 11 #13). A class whose spans
+ * all ended before the month is omitted, as before.
  */
 export function computeClassCoverage(
   classes: CoverageClass[],
@@ -133,10 +137,17 @@ export function computeClassCoverage(
       bookedByDate.set(b.session_date, list);
     }
 
-    // Nothing enrolled AND nothing booked means nothing to mark or bill.
+    // No enrolment at all AND nothing booked means nothing to mark or bill.
     // Checking enrolments alone would skip a class whose only attendee this
     // month is a trial — and an unmarked trial is what holds the month open.
-    if (activeStudentIds.length === 0 && bookedByDate.size === 0) continue;
+    //
+    // ⚠ ANY enrolment, not only active ones (Wave 11 #13,
+    // docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md). A child who LEFT is
+    // still owed marks for the lessons inside their span; skipping on
+    // `activeStudentIds` hid exactly those, while the engine (domain/tally.ts)
+    // now blocks on them. The emptied-in-an-earlier-month case is dropped
+    // further down, once we know no date in THIS month is owed a mark.
+    if (classEnrolments.length === 0 && bookedByDate.size === 0) continue;
 
     // Bound by the earliest enrolment across ALL enrolments, active or not — an
     // active-only bound would let a fully-unenrolled class hide lessons it ran.
@@ -251,6 +262,18 @@ export function computeClassCoverage(
     const countedDates = expectedDates.filter(
       (d) => expectedStudentsOn(d, enrolmentSpans, bookedByDate).length > 0
     );
+
+    // A class with nobody enrolled today and nobody booked, whose spans owe no
+    // lesson in this month (they ended before it), has no bearing on the month —
+    // omit it rather than report "0 of 0". Only classes the widened skip above
+    // newly let through can reach this with nothing counted.
+    if (
+      activeStudentIds.length === 0 &&
+      bookedByDate.size === 0 &&
+      countedDates.length === 0
+    ) {
+      continue;
+    }
 
     coverage.push({
       classId: cls.id,

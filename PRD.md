@@ -1213,8 +1213,9 @@ has an attendance record on it — the same rule the invoice engine applies.
 > it could never be billed. The engine (and its *Bill <month> first* check) now looks over every
 > enrolment span, ended ones included, exactly as the Billing months count always did. Such a
 > lesson **blocks Generate** like any other, naming the class and date; on a retired class the
-> recovery is *Restore → mark → retire*. The admin's Generate pre-check follows in a separate
-> change. An ended enrolment must also record **when** it ended — the database refuses one
+> recovery is *Restore → mark → retire*. The admin's Generate pre-check names the same lesson
+> before Generate is pressed; a class whose last child left mid-month now appears in it (*N of
+> N*), while one whose children all left before the month does not. An ended enrolment must also record **when** it ended — the database refuses one
 > marked inactive without an end date (`20261212000400`), because every reader takes a
 > missing end date as "still enrolled".
 

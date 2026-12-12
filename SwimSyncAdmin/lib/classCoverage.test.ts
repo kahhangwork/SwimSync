@@ -185,7 +185,12 @@ describe("computeClassCoverage", () => {
         student_id: "s1",
         is_active: false,
         enrolled_at: "2026-06-01T02:00:00Z",
-        unenrolled_at: null,
+        // ENDED before July. Until 20261212000400 this fixture was
+        // `is_active: false` with no end date — a shape the database now
+        // refuses, and one every span reader treats as STILL enrolled (an open
+        // span), which would owe every July lesson. A pre-July end date is
+        // what "no active students" means.
+        unenrolled_at: "2026-06-20T04:00:00Z",
       },
     ];
     expect(
@@ -530,5 +535,93 @@ describe("a retired class is checked, but only up to its deactivation", () => {
       AFTER_JULY
     );
     expect(cov).toBeUndefined();
+  });
+});
+
+// ── Wave 11 #13 — a span that has ENDED still owes its lessons a mark ────────
+// docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md (Commit B). The pre-check
+// skipped any class with nobody enrolled TODAY, so a class whose last child left
+// mid-month — or a retired one — reported nothing while the engine blocked on
+// the untouched lesson inside the departed child's span. Each case below except
+// "ended before the month" is RED with the old `activeStudentIds` skip.
+// July 2026 Saturdays: 4, 11, 18, 25.
+describe("computeClassCoverage — ended enrolment spans", () => {
+  const leftOn = (unenrolled_at: string): CoverageEnrolment[] => [
+    {
+      class_id: "c1",
+      student_id: "s1",
+      is_active: false,
+      enrolled_at: "2026-06-01T02:00:00Z",
+      unenrolled_at,
+    },
+  ];
+  const markedOn4th = {
+    sessions: [{ id: "sess-4", class_id: "c1", session_date: "2026-07-04" }],
+    attendance: [{ lesson_session_id: "sess-4", student_id: "s1" }],
+  };
+
+  it("T1: names the untouched lesson inside a departed child's span (active class)", () => {
+    const [cov] = computeClassCoverage(
+      [SATURDAY_CLASS],
+      leftOn("2026-07-14T04:00:00Z"), // the 14th SGT — after the 11th
+      markedOn4th.sessions,
+      markedOn4th.attendance,
+      "2026-07",
+      AFTER_JULY
+    );
+    expect(cov).toMatchObject({ classId: "c1", expected: 2, marked: 1 });
+    expect(cov.missingDates).toEqual(["2026-07-11"]);
+  });
+
+  it("T2: does the same for a RETIRED class, and nothing after it retired", () => {
+    const [cov] = computeClassCoverage(
+      [{ ...SATURDAY_CLASS, is_active: false, deactivated_at: "2026-07-16T04:00:00Z" }],
+      leftOn("2026-07-14T04:00:00Z"),
+      markedOn4th.sessions,
+      markedOn4th.attendance,
+      "2026-07",
+      AFTER_JULY
+    );
+    expect(cov.missingDates).toEqual(["2026-07-11"]);
+    expect(cov.expected).toBe(2);
+  });
+
+  it("T4: omits a class whose spans all ended BEFORE the month (no '0 of 0' row)", () => {
+    expect(
+      computeClassCoverage(
+        [SATURDAY_CLASS],
+        leftOn("2026-06-20T04:00:00Z"),
+        [],
+        [],
+        "2026-07",
+        AFTER_JULY
+      )
+    ).toEqual([]);
+  });
+
+  it("T6a: a child who left at 07:30 SGT ON a lesson day is still expected that day", () => {
+    const [cov] = computeClassCoverage(
+      [SATURDAY_CLASS],
+      // 07:30 SGT on the 11th = 23:30 UTC on the 10th.
+      leftOn("2026-07-10T23:30:00Z"),
+      markedOn4th.sessions,
+      markedOn4th.attendance,
+      "2026-07",
+      AFTER_JULY
+    );
+    expect(cov.missingDates).toEqual(["2026-07-11"]);
+  });
+
+  it("T6b: a child who left the evening BEFORE a lesson day is not expected at it", () => {
+    const [cov] = computeClassCoverage(
+      [SATURDAY_CLASS],
+      // 23:00 SGT on the 10th.
+      leftOn("2026-07-10T15:00:00Z"),
+      markedOn4th.sessions,
+      markedOn4th.attendance,
+      "2026-07",
+      AFTER_JULY
+    );
+    expect(cov).toMatchObject({ expected: 1, marked: 1, missingDates: [] });
   });
 });

@@ -297,12 +297,10 @@ effort — ~~*Pin the clock for UI drivers*~~ **shipped 2026-10-10** (§8.144, `
 _Forced by: Wave 10 complete and the Build order empty, while four items filed 2026-11-26 → 12-11 sat unranked. No
 item blocks another; ordered by what lateness costs (`/backlog-prioritisation`)._
 
-13. *The engine's weekday projection ignores CLOSED enrolment spans* (**S/M**, *Admin and operations*) — **first: it
-    is money.** The engine can seal over a lesson the database knows is unmarked (permanent underbill), reachable for
-    retired classes since Wave 10 #10, and a class was retired on prod 2026-12-11. **Land before December billing
-    (early January).** Touches the engine → `/plan-with-confidence`. Also closes the accepted `unmark_day_holiday` risk.
-    Not known whether it is live on prod: `scripts/prod-query-ro.sh` cannot call `class_unmarked_lesson_pairs`
-    (permission denied for the read-only role, 2026-12-12) — read it another way first.
+13. ~~*The engine's weekday projection ignores CLOSED enrolment spans*~~ — **SHIPPED 2026-12-12**: engine
+    (`generate-invoices` v45, `domain/tally.ts` + `orderingGuard.ts`), admin Generate pre-check (`classCoverage.ts`),
+    and the CHECK `20261212000400` (an inactive enrolment must record when it ended). Plan:
+    `docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`; PRD §7.5.
 14. *A CI grep for click-then-sleep in UI drivers* (**S**, *Foundations*) — **retrofit tax:** 28 sites in 10 drivers
     (2026-11-26) and every new driver can add more; each is a nightly red that costs a triage session.
 15. *Rename the deprecated `enable_signup` keys before Supabase CLI v4* (**S**, *Foundations*) — a time bomb, not an
@@ -1435,23 +1433,6 @@ constraint is the real gate here, not the feature.
 ---
 
 ## Admin and operations
-
-### The engine's weekday projection ignores CLOSED enrolment spans — **S/M** `[raised 2026-12-11, retire plan-review]`
-> **ENGINE HALF SHIPPED 2026-12-12** (`domain/tally.ts`, `orderingGuard.ts`; the CHECK
-> `20261212000400` with it — PRD §7.5). **Still open: the admin Generate pre-check
-> (`SwimSyncAdmin/lib/classCoverage.ts`)**, Commit B of `docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`,
-> held until the next nightly is read. Delete this entry when it lands.
-`generate-invoices/domain/tally.ts` builds `expectedDates` only when the class has an ACTIVE enrolment
-(`activeStudentIds.length && …`), and `SwimSyncAdmin/lib/classCoverage.ts` (the Generate pre-flight) has the same
-shape. So a lesson inside a departed child's span with no `lesson_sessions` row never blocks the month: the engine
-cannot see it and would seal over it (permanent underbill, §11.6). `class_unmarked_lesson_pairs` and
-`tenant_unmarked_lesson_count` DO project over closed spans, so the database knows and the engine does not.
-Pre-existing for active classes; reachable for retired ones since *A class can retire once every child has ALREADY
-left* (refusal 3 at retire time is the only gate — `docs/plans/RETIRE_AFTER_CHILDREN_LEFT_PLAN.md` ⚠ RISK 1).
-**Related, accepted (user, 2026-12-11, D5 = A):** `unmark_day_holiday()` is tenant-wide and ignores class state,
-so un-voiding a holiday AFTER a class retired re-opens that date's pairs on a class no screen shows. Needs
-void → retire → un-void in that order; 0 holidays ever voided on prod. Recovery: the Lessons count → Restore → mark
-→ retire. Fixing the projection would close both.
 
 ### ~~Advance-cancel follow-ups~~ — **BOTH SETTLED, section closed** `[raised 2026-08-21 while shipping advance-cancel]`
 Advance-cancel itself SHIPPED 2026-08-21 (PRD §7.6, §7.203/§7.204). Both follow-ups are now settled:
