@@ -77,12 +77,15 @@ await page.screenshot({ path: shot("class-edited-sunday.png"), fullPage: true })
 // The database refuses the change (trg_class_weekday_locked, 20261212000200);
 // the form only stops the admin trying. Section 2 above is the "no lessons →
 // still editable" half. The lesson is dated on the class's own weekday a week
-// or so back, relative to the (possibly pinned) app_today().
+// or so back, relative to the (possibly pinned) app_today(). The weekday is
+// matched by number (the enum runs monday..sunday = ISO 1..7), never by a
+// to_char name — check-driver-dates.sh refuses those (§7.302).
 const CLS = `(SELECT id FROM classes WHERE title = 'Saturday Beginners')`;
 sql(`INSERT INTO lesson_sessions (class_id, session_date)
      SELECT c.id, d::date FROM classes c,
        generate_series(app_today() - 13, app_today() - 7, interval '1 day') d
-     WHERE c.id = ${CLS} AND lower(trim(to_char(d, 'FMDay'))) = c.day_of_week::text`);
+     WHERE c.id = ${CLS}
+       AND extract(isodow FROM d) = array_position(enum_range(NULL::day_of_week), c.day_of_week)`);
 try {
   await page.reload();
   await page.waitForTimeout(1500);
