@@ -29,6 +29,7 @@ import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, posix } from "node:path";
 
+const COMMENTS = process.env.RI_MODE === "comments";
 const [root, base, head, ...paths] = process.argv.slice(2);
 if (!root || !base || !head) {
   console.error("usage: runtime-identical.mjs <root> <base> <head> <path>...");
@@ -40,7 +41,7 @@ if (!root || !base || !head) {
 // their overrides live at _shared/ (EDGE_FUNCTIONS_REFACTOR_PLAN.md P3).
 const FUNCTIONS = "supabase/functions";
 const unitOf = (path) => (path.startsWith(FUNCTIONS + "/") ? FUNCTIONS : path.split("/")[0]);
-const tsHome = (app) => (app === FUNCTIONS ? "SwimSyncAdmin" : app);
+const tsHome = (app) => (app === "SwimSyncApp" ? "SwimSyncApp" : "SwimSyncAdmin");
 const overridesOf = (app) =>
   app === FUNCTIONS ? `${FUNCTIONS}/_shared/database.overrides` : `${app}/lib/database.overrides`;
 
@@ -75,7 +76,7 @@ function transpile(ts, text, path) {
     fileName: path,
     compilerOptions: {
       removeComments: true,
-      jsx: ts.JsxEmit.Preserve,
+      jsx: COMMENTS ? ts.JsxEmit.ReactJSX : ts.JsxEmit.Preserve,
       target: ts.ScriptTarget.ESNext,
       module: ts.ModuleKind.ESNext,
       isolatedModules: true,
@@ -164,7 +165,7 @@ function serialise(ts, js, path, app) {
     ts.forEachChild(n, scan);
   };
   if (fromJsonNames.size > 0) scan(sf);
-  const normaliseFromJson = fromJsonNames.size > 0 && !shadowed && fromJsonIsIdentity(app);
+  const normaliseFromJson = !COMMENTS && fromJsonNames.size > 0 && !shadowed && fromJsonIsIdentity(app);
 
   const FLAGS = ts.NodeFlags.Let | ts.NodeFlags.Const | ts.NodeFlags.OptionalChain |
     ts.NodeFlags.Using | ts.NodeFlags.AwaitUsing;
@@ -209,6 +210,26 @@ function serialise(ts, js, path, app) {
   return out.join(" ");
 }
 
+const same = (ts, a, b, path, app) =>
+  serialise(ts, transpile(ts, a, path), path, app) === serialise(ts, transpile(ts, b, path), path, app);
+const shebangKept = (a, b) => !a.startsWith("#!") || a.split("\n", 1)[0] === b.split("\n", 1)[0];
+
+if (COMMENTS) {
+  const ts = tsFor("SwimSyncAdmin");
+  const CANARIES = [
+    ["c.tsx", "export const C = () => <p>\n  {/* gone */}\n  <b>x</b>\n</p>;", "export const C = () => <p>\n  <b>x</b>\n</p>;", true],
+    ["c.tsx", "export const C = () => <p>Hello{/* c */}\nWorld</p>;", "export const C = () => <p>Hello\nWorld</p>;", false],
+    ["c.ts", "const t = `a // b`; // real\nexport { t };", "const t = `a // b`;\nexport { t };", true],
+    ["c.ts", "const t = `a // b`;\nexport { t };", "const t = `a `;\nexport { t };", false],
+    ["c.mjs", "#!/usr/bin/env node\nconsole.log(1);", "console.log(1);", false],
+  ];
+  const missed = CANARIES.filter(([p, a, b, want]) => (same(ts, a, b, p, "SwimSyncAdmin") && shebangKept(a, b)) !== want);
+  if (missed.length) {
+    for (const [p, a, b, want] of missed) console.error(`✗ canary missed (${p}, want ${want ? "same" : "different"}): ${JSON.stringify(a)} → ${JSON.stringify(b)}`);
+    process.exit(2);
+  }
+}
+
 let differ = 0;
 const work = mkdtempSync(join(tmpdir(), "runtime-identical-"));
 try {
@@ -221,7 +242,7 @@ try {
       process.exit(2);
     }
     const ja = transpile(ts, a, path), jb = transpile(ts, b, path);
-    if (serialise(ts, ja, path, app) === serialise(ts, jb, path, app)) continue;
+    if (serialise(ts, ja, path, app) === serialise(ts, jb, path, app) && shebangKept(a, b)) continue;
     differ++;
     const fa = join(work, "base.js"), fb = join(work, "head.js");
     writeFileSync(fa, ja);

@@ -92,6 +92,101 @@
 # rot issue.
 
 set -uo pipefail # not -e: one failing driver must not stop the sweep
+usage() {
+  cat <<'USAGE'
+Runs EVERY verify-*.mjs UI driver end to end — the entry point for the
+nightly ui-drivers CI job, and runnable locally the same way.
+
+WHY THIS EXISTS. check-fixture-roundtrip.sh closed the *loading* half of the
+driver-rot gap; this closes the *asserting* half. Five drivers rotted silently
+before it, every one found by accident — the decisive case being
+verify-parent-claim.mjs, red from 58 MINUTES after it was written until
+2026-08-04 while the product was correct the whole time. No static check can
+catch "nobody ran it"; the only cure is running them (BACKLOG → Run the UI
+drivers in CI, HANDOVER §8.29).
+
+THE PROTOCOL, PER DRIVER — uniform, deliberately:
+
+  1. supabase db reset           — most drivers document a reset prereq, and
+                                   several mutate state through the real UI
+                                   (parent-claim files+approves a claim,
+                                   makeups books, tenant-provisioning creates
+                                   a business). Fixture teardowns cannot undo
+                                   UI writes; the next reset is the cleanup,
+                                   so a SWEEP deliberately runs no teardown.
+  2. docker restart kong         — §7.44: a reset leaves kong pointing at a
+                                   dead auth container; every /auth/v1 call
+                                   502s while docker reports both healthy.
+  3. load the driver's fixture   — ON_ERROR_STOP=1 (§7.62: a half-loaded
+                                   fixture reads as a product regression).
+  4. node verify-<name>.mjs      — the driver's own exit code is the verdict,
+                                   under a hard timeout so one hang cannot eat
+                                   the whole sweep.
+  5. --only, after a PASS        — the driver's fixtures-<x>-teardown.sql,
+                                   best-effort (§7.272 Hit again ×3): with no
+                                   next reset coming, the fixture's fixed ids
+                                   stayed in the shared DB and the next
+                                   check-fixture-roundtrip.sh / `supabase test
+                                   db` failed on a duplicate key or a count.
+                                   It cannot undo the driver's WRITES — only the
+                                   fixture. Skipped after a failure so the
+                                   state stays inspectable; a teardown that
+                                   errors is a warning, never the verdict.
+
+Uniformity is the point: no per-driver "does this one need a reset?" judgment
+to rot. The price is wall clock, which a nightly job has to spend.
+
+DO NOT run this beside a sibling worktree — it resets the shared database
+repeatedly (§7.55). In CI nothing shares the stack.
+
+Prereqs (the script verifies all four and refuses to start otherwise):
+  supabase start
+  supabase functions serve --env-file supabase/functions/.env --no-verify-jwt
+    (all functions: public-invoice for payment-collection §7.84,
+     generate-invoices for the drivers that press Generate)
+  SwimSyncAdmin: npm run dev         (or ADMIN_URL=...)
+  SwimSyncApp:   npx expo start --web (or EXPO_URL=...)
+
+Usage:
+  run-all-drivers.sh                 # the full sweep
+  run-all-drivers.sh --only parent-claim
+  run-all-drivers.sh --only schedule-week --now '2026-10-01 07:59+08'
+  TIMEOUT_SECS=1200 run-all-drivers.sh
+
+--now '<ts WITH an offset>' — REPLAY A PAST MOMENT (docs/plans/PIN_DRIVER_CLOCK_PLAN.md).
+The browser, PostgREST, the drivers' SQL, the fixtures and the engine all run
+at that instant. Without it everything is on the real clock, exactly as before
+(the nightly is unchanged; summary.md heads "Real clock").
+  • The pin is validated and canonicalised by POSTGRES, once, to …Z: an offset
+    is required (§7.337) and a FUTURE pin is refused (a frozen browser ahead of
+    the real clock sees every fresh JWT as expired and refresh-loops).
+  • Per driver: UNPIN → db reset → PIN (ALTER DATABASE … SET swimsync.now as
+    supabase_admin; the local-only API row as postgres) → restart rest, then
+    kong (§7.44) → auth up → PROOF: 3 consecutive rpc/app_now calls with the
+    service key return the pin, else the driver is CANNOT SAY, never PASS →
+    fixture → DRIVER_NOW=<pin> node … (lib.mjs pins every browser context and
+    refuses a half-pinned stack).
+  • Unpin BEFORE every reset: migrations run before seed.sql restores lock 1, so
+    a pinned session mid-reset RAISEs.
+  • Only a driver marked `// clock: pinnable` runs pinned. One with no marker is
+    SKIPPED (not pinnable) — `--only` on it exits 2. An `own-literal` driver
+    runs under --only (its pinned proof) and in a sweep only once listed in
+    OWN_LITERAL_PROVEN below. Any SKIPPED makes the sweep exit 3, never 0.
+  • A trap on EXIT/INT/TERM runs scripts/clock-unpin.sh (API row first, then
+    RESET) and asserts the stack is back on the real clock.
+  • Refused (exit 2): together with AFTER_RESET_SQL (two clock mechanisms); an
+    API_URL that is not http://127.0.0.1:* / http://localhost:* (any mode).
+  ⚠ Never beside a sibling worktree, `supabase test db` or the Deno suite — it
+    changes database-level state on the shared stack.
+
+Exit: 0 all passed · 1 a failure · 2 refused · 3 (--now) nothing failed but a
+driver was SKIPPED (not pinnable).
+
+Output: per-driver logs + screenshots under $RUN_DIR (printed at start),
+summary.md alongside them — the CI job posts that file into the rolling
+rot issue.
+USAGE
+}
 # Absolute path to this script, resolved BEFORE the cd: `--help` awks "$SELF",
 # and a relative $0 is wrong once we have moved into the drivers directory.
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
@@ -104,7 +199,7 @@ while (($#)); do
   case "$1" in
     --only) ONLY="${2:-}"; shift 2 ;;
     --now) NOW_IN="${2:-}"; [[ -n "$NOW_IN" ]] || { echo "--now needs a timestamp with an offset" >&2; exit 2; }; shift 2 ;;
-    -h|--help) awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' "$SELF"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done

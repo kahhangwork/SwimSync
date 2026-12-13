@@ -36,6 +36,61 @@
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+
+sh_canon() {
+  bash --norc --noprofile -c "__ri_canon() {
+$1
+}
+declare -f __ri_canon"
+}
+
+comments_mode() {
+  local base=${1:-HEAD~1} head=${2:-HEAD} status path rc=0
+  local js=() sql=() sh=() bad=() admin=0 app=0
+  for r in "$base" "$head"; do
+    git -C "$ROOT" rev-parse --verify --quiet "$r^{commit}" >/dev/null || { echo "✗ unknown revision: $r" >&2; exit 2; }
+  done
+  [[ "$(sh_canon $'a=1 # c\necho "$a"')" == "$(sh_canon $'a=1\necho "$a"')" ]] || { echo "✗ canary: shell canon kept a comment" >&2; exit 2; }
+  [[ "$(sh_canon $'cat <<E\n# x\nE')" != "$(sh_canon $'cat <<E\nE')" ]] || { echo "✗ canary: shell canon lost a heredoc line" >&2; exit 2; }
+  while IFS=$'\t' read -r status path; do
+    if [[ "$status" != M ]]; then bad+=("$status $path (comments(…) commits only modify files)"); continue; fi
+    case "$path" in
+      *.md) ;;
+      supabase/migrations/*|supabase/rollback/*|*/database.types.ts) bad+=("M $path (never purged)") ;;
+      *.ts|*.tsx|*.js|*.mjs|*.cjs)
+        js+=("$path")
+        [[ "$path" == SwimSyncAdmin/* ]] && admin=1
+        [[ "$path" == SwimSyncApp/* ]] && app=1 ;;
+      *.sql) sql+=("$path") ;;
+      *.sh) sh+=("$path") ;;
+      *) bad+=("M $path (not TS/JS/SQL/SH — out of scope for a comment proof)") ;;
+    esac
+  done < <(git -C "$ROOT" diff --no-renames --name-status "$base" "$head")
+
+  echo "comment-identity: $base → $head"
+  for b in ${bad[@]+"${bad[@]}"}; do echo "✗ $b"; rc=1; done
+  RI_MODE=comments node "$ROOT/scripts/lib/runtime-identical.mjs" "$ROOT" "$base" "$head" ${js[@]+"${js[@]}"} || rc=$?
+  ((rc == 2)) && exit 2
+  if ((${#sql[@]})); then node "$ROOT/scripts/lib/sql-strip.mjs" compare "$base" "$head" "${sql[@]}" || { (($? == 2)) && exit 2; rc=1; }; fi
+  for p in ${sh[@]+"${sh[@]}"}; do
+    local a b
+    a="$(git -C "$ROOT" show "$base:$p")"; b="$(git -C "$ROOT" show "$head:$p")"
+    if grep -qE "(^|[;&|[:space:]])awk 'NR>1 && /\\^#/" <<<"$a"; then echo "✗ $p prints its own header as --help: convert it to a usage() heredoc first"; rc=1; continue; fi
+    if [[ "$a" == '#!'* && "$(head -1 <<<"$a")" != "$(head -1 <<<"$b")" ]]; then echo "✗ $p: line 1 (#!) changed"; rc=1; continue; fi
+    if [[ "$(sh_canon "$a" 2>&1)" != "$(sh_canon "$b" 2>&1)" ]]; then echo "✗ SHELL CHANGE beyond comments: $p"; rc=1; fi
+  done
+  ((${#sh[@]})) && ((rc == 0)) && echo "✓ ${#sh[@]} .sh file(s): bash's canonical form identical"
+  local all=(${js[@]+"${js[@]}"} ${sql[@]+"${sql[@]}"} ${sh[@]+"${sh[@]}"})
+  if ((${#all[@]})); then node "$ROOT/scripts/lib/marker-census.mjs" "$base" "$head" "${all[@]}" || rc=1; fi
+  ((admin)) && { node "$ROOT/scripts/lib/tailwind-comments.mjs" SwimSyncAdmin "$base" "$head" || { (($? == 2)) && exit 2; rc=1; }; }
+  ((app)) && { node "$ROOT/scripts/lib/tailwind-comments.mjs" SwimSyncApp "$base" "$head" || { (($? == 2)) && exit 2; rc=1; }; }
+  if ((rc)); then echo "  NOT comment-only → not a comments(…) commit."; exit 1; fi
+  echo "✓ comment-only — a comments(…) label is allowed"
+  exit 0
+}
+
+if [[ "${1:-}" == "--comments" ]]; then shift; comments_mode "$@"; fi
+
 BASE=${1:-HEAD~1}
 HEAD_REV=${2:-HEAD}
 

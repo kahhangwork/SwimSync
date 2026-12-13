@@ -58,6 +58,67 @@
 #   | 2026-12-01                                          | refused "floor clamped …" (markable_floor 2026-09-26), exit 3 |
 
 set -uo pipefail # not -e: one failing driver must not stop the loop
+usage() {
+  cat <<'USAGE'
+Runs chosen UI drivers as if the SERVER's marking window belonged to a future
+calendar date — so a window-fragile fixture is found before the 1st, not
+after (BACKLOG → "Simulate a FUTURE date against the driver suite", §7.226).
+
+HOW. Takes a calendar date D and derives the floor the database would have on
+D: date_trunc('month', D) - 1 month (the expression in
+20260727000100_attendance_window_guard.sql). Then, per driver, it calls
+  AFTER_RESET_SQL=<pin.sql> run-all-drivers.sh --only <name>
+so each driver gets run-all-drivers.sh's own reset → kong restart → pin →
+fixture_for() fixture → run. pin.sql is the LIVE session_window_start()
+definition (signature, volatility, SET search_path, grants all kept) with only
+its body swapped for SELECT DATE '<floor>', followed by an assertion block.
+
+TWO LIMITS — read these before believing a result:
+  1. It moves the SERVER floor only — not now(), not the browser clock. It is
+     blind to the other date-rot shape (§7.225's hardcoded month).
+  2. It cannot validate a fixture whose dates are CORRECTLY derived from
+     now(): moving the floor without moving now() makes fixture and floor
+     disagree by construction (§7.226).
+NO BY-CONSTRUCTION FINDINGS. A red on a fixture labelled "relative" is that
+expected disagreement — do NOT file it. Only a red on a "literal" fixture
+(one carrying 'YYYY-MM-DD' literals) is a finding.
+
+ONLY NEXT MONTH'S 1st MOVES ANYTHING (§7.277). Callers read
+markable_floor(tenant) = LEAST(session_window_start(), <month after the last
+seal, else the tenant's created_at>), and after a reset the seed tenant was
+created TODAY with nothing sealed — so any floor later than today clamps to
+today. After every pin the script asserts markable_floor(seed tenant) equals
+the pinned floor, and refuses otherwise ("floor clamped …").
+
+THE SHARED DB IS RESTORED ON EVERY EXIT PATH (§7.278). The next reset wipes a
+pin, but nothing resets after the LAST driver, on Ctrl-C or on a crash. So the
+live definition is captured first, `trap restore EXIT INT TERM` re-applies it,
+and the live value is asserted afterwards — a failure prints
+"DB LEFT PINNED — run supabase db reset".
+
+Guard rails: no --only → refused unless --all (a full sweep is USER-REQUESTED
+ONLY — CLAUDE.md); refused beside a sibling worktree (it resets per driver,
+§7.55); same prereqs as run-all-drivers.sh.
+
+Usage:
+  simulate-date.sh 2026-10-01 --only unmarked-lessons,class-students
+  simulate-date.sh 2026-10-01 --all          # full sweep — only when asked
+  RUN_DIR=/some/dir simulate-date.sh …       # keep the logs somewhere known
+
+Output: a table of driver | fixture | dates | result | score | meaning, and
+every run's logs under the work dir printed at start. Exit: 0 all PASS,
+1 a red (or a pin that did not take), 2 usage/refusal, 3 floor clamped,
+4 DB LEFT PINNED.
+
+Proofs (2026-09-26, DRIVER_BACKLOG_PLAN U12):
+  | mutation                                            | result                                  |
+  |-----------------------------------------------------|-----------------------------------------|
+  | PIN_BODY → today's floor, ignoring the date         | 2026-10-01: "PIN DID NOT TAKE: = 2026-08-01, expected 2026-09-01", exit 1 |
+  | restore.sql → SELECT 1 (restore does nothing)       | "DB LEFT PINNED" banner, exit 4          |
+  | kill -TERM mid-driver (schedule-week running)       | node + run-all stopped, restored to 2026-08-01, exit 143 |
+  | 2026-12-01                                          | refused "floor clamped …" (markable_floor 2026-09-26), exit 3 |
+USAGE
+}
 cd "$(dirname "$0")"
 HERE="$(pwd)"
 SEED_TENANT="70000000-0000-0000-0000-000000000001"
@@ -67,7 +128,7 @@ while (($#)); do
   case "$1" in
     --only) ONLY="${2:-}"; shift 2 ;;
     --all) ALL=1; shift ;;
-    -h|--help) awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' "$HERE/$(basename "$0")"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     -*) echo "unknown argument: $1" >&2; exit 2 ;;
     *) [[ -z "$DATE" ]] || { echo "one date only (got $DATE and $1)" >&2; exit 2; }; DATE="$1"; shift ;;
   esac

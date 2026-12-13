@@ -59,6 +59,68 @@
 # §7.55) — that is the property pass 1 asserts, not merely assumes.
 
 set -euo pipefail
+usage() {
+  cat <<'USAGE'
+Loads every UI fixture, unloads it, and fails if either half does not work.
+
+WHY THIS EXISTS. No fixture was applied by CI until this script, so a fixture
+could rot for a week and nothing said so. Two classes of breakage shipped that
+way, and BOTH were found by accident:
+
+  §7.62  a migration moved the schema out from under two fixtures
+         (20260719000600 made students.tenant_id NOT NULL; two fixtures insert
+         students without it). Unloadable for a week.
+  §7.63  a fixture wrote rows it does not own — an unscoped CROSS JOIN in
+         fixtures-unmarked-lessons.sql enrolled and marked present EVERY
+         student in the database, 6 children instead of 2.
+
+What made both silent is psql's default: it aborts the ONE failing statement,
+prints into a wall of output, and carries on with the rest of the file. The
+fixture half-loads, the driver then scores low, and the low score reads as a
+PRODUCT regression — §7.62 is exactly why verify-attendance-window.mjs's 0/4
+sent someone hunting a bug in the attendance window that did not exist.
+So: ON_ERROR_STOP=1. A half-load is a failure here, loudly, on the day it lands.
+
+THE TWO PASSES, AND WHY THE SECOND ONE IS NOT OPTIONAL
+
+  Pass 1 — isolated.  For each fixture: snapshot every table's row count,
+           apply, apply the teardown, assert the counts came back identical.
+           This is the round-trip harness from docs/WORKTREES.md Phase 4; run
+           by hand once, it caught two teardown defects that looked correct by
+           reading (a stray parent_tenants row; a teardown that could not reach
+           a session its fixture deliberately leaves unmarked).
+
+  Pass 2 — stacked.  Apply all fixtures in sequence WITHOUT tearing down
+           between them, then tear down in reverse. §7.63 only appears with a
+           sibling's rows already present — testing each fixture on a clean
+           database is what missed it on the first manual pass.
+
+           The detector is the comparison between the passes. A fixture that
+           touches only its OWN rows produces the same per-table delta whether
+           it runs alone or on top of thirteen siblings. §7.63's signature is
+           precisely that the deltas DIVERGE: +2 enrolments isolated, +6
+           stacked. Any divergence fails the build and names the table.
+
+Run locally (the Supabase stack must be up):
+  .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh
+  .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh --only unmarked-lessons
+  .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh --isolated-only
+  .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh --now '2026-10-01 07:59+08'
+
+--now '<past ts WITH an offset>' loads AND tears down every fixture at that
+moment (docs/plans/PIN_DRIVER_CLOCK_PLAN.md, CI guard 3): app_now()/app_today()
+in the fixtures read the pin. The pin rides on PGOPTIONS — on THIS script's
+own psql sessions only — so nothing database-level is written and the script
+stays sibling-safe. ⛔ Never a database-level pin here: only run-all-drivers.sh --now
+and scripts/clock-unpin.sh write a database-level swimsync.now. Apply and
+teardown share the pin, so a teardown finds the rows its fixture derived.
+Both modes refuse a stack that already carries a stale pin (scripts/clock-unpin.sh).
+
+It leaves the database exactly as it found it, so it is safe to run against the
+shared local Postgres while a sibling worktree is working (docs/GOTCHAS.md
+§7.55) — that is the property pass 1 asserts, not merely assumes.
+USAGE
+}
 cd "$(dirname "$0")"
 
 ONLY=""
@@ -71,7 +133,7 @@ while (($#)); do
     --now) NOW_IN="${2:-}"; [[ -n "$NOW_IN" ]] || { echo "--now needs a timestamp with an offset" >&2; exit 2; }; shift 2 ;;
     # Print the header block above, however long it grows — a hardcoded line
     # range drifts into nonsense the first time someone edits a comment.
-    -h|--help) awk 'NR>1 && /^#/ { sub(/^# ?/, ""); print; next } NR>1 { exit }' "$0"; exit 0 ;;
+    -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
