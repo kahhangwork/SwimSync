@@ -32,3 +32,7 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    wrong: it was 18:10 SGT. When a timestamp decides a conclusion, select it in both zones,
    `to_char(x AT TIME ZONE 'UTC', …)` and `to_char(x AT TIME ZONE 'Asia/Singapore', …)`, beside `now()` in the same
    query.
+5. **A parent money read that breaks shows S$0.00, not an error (§7.314).** `outstandingOf(null)` is 0, so a bad
+   filter or a PostgREST 400 reads as a clean balance. The repo chain tests (`parentHome.repo.test.ts`,
+   `childProfile.repo.test.ts`) pin the query; before shipping a change to one, also `curl` local PostgREST with a
+   parent's JWT over a fixture whose SQL total is above 0. No UI driver asserts these amounts.
