@@ -15,10 +15,11 @@ const mockRpc = {
   fetchMarkableFloor: jest.fn(),
   fetchCoveredOutSessions: jest.fn(),
 };
-const lazily = (target: () => Record<string, jest.Mock>, names: string[]) =>
-  Object.fromEntries(names.map((n) => [n, (...a: unknown[]) => target()[n](...a)]));
+function mockLazily(target: () => Record<string, jest.Mock>, names: string[]) {
+  return Object.fromEntries(names.map((n) => [n, (...a: unknown[]) => target()[n](...a)]));
+}
 jest.mock("../dao/schedule.repo", () =>
-  lazily(() => mockRepo, [
+  mockLazily(() => mockRepo, [
     "fetchCoach",
     "fetchOwnedClasses",
     "fetchRosterRows",
@@ -30,7 +31,7 @@ jest.mock("../dao/schedule.repo", () =>
     "fetchMakeupBookings",
   ])
 );
-jest.mock("../dao/schedule.rpc", () => lazily(() => mockRpc, ["fetchMarkableFloor", "fetchCoveredOutSessions"]));
+jest.mock("../dao/schedule.rpc", () => mockLazily(() => mockRpc, ["fetchMarkableFloor", "fetchCoveredOutSessions"]));
 jest.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useScheduleLoad test reached the real supabase client");
 });
