@@ -25,6 +25,11 @@ jobs:
         with:
           fetch-depth: 0 # G6 compares the allowance with the push's base commit
 
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
       # Every UI fixture seeds the ONE local database that all worktrees share,
       # and /session-close forbids `supabase db reset` as cleanup. A fixture with
       # no teardown therefore leaves a session no safe way to clean up. This kept
@@ -114,6 +119,22 @@ jobs:
             export G6_BASE=HEAD~1
           fi
           scripts/check-db-any.sh
+
+      - name: Install the comment lexer (tools/eslint)
+        run: |
+          [[ -d tools/eslint/node_modules ]] || npm ci --prefix tools/eslint
+
+      - name: No changed file gains a prose comment (comment ratchet)
+        env:
+          RATCHET_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$RATCHET_BASE" || "$RATCHET_BASE" =~ ^0+$ ]] || ! git cat-file -e "$RATCHET_BASE^{commit}" 2>/dev/null; then
+            export RATCHET_BASE=HEAD~1
+          fi
+          scripts/check-comment-ratchet.sh
+
+      - name: Every types(…)/comments(…) commit is proven before the push (local; CI runs runtime-identity)
+        run: scripts/check-labelled-commits.sh
 
       - name: The /deploy hook blocks what it must (scratch clone)
         run: bash .claude/hooks/test-require-deploy-skill.sh
@@ -277,8 +298,9 @@ jobs:
         run: |
           (cd SwimSyncApp && npm ci)
           (cd SwimSyncAdmin && npm ci)
+          npm ci --prefix tools/eslint
 
-      - name: Every types(…) commit is runtime-identical
+      - name: Every types(…) commit is runtime-identical, every comments(…) commit comment-only
         env:
           RANGE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
           RANGE_HEAD: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
@@ -288,13 +310,15 @@ jobs:
           fi
           rc=0; n=0
           while read -r sha subject; do
-            [[ "$subject" =~ ^types\( ]] || continue
+            mode=()
+            if [[ "$subject" =~ ^comments\( ]]; then mode=(--comments)
+            elif ! [[ "$subject" =~ ^types\( ]]; then continue; fi
             n=$((n + 1))
             echo "::group::$sha $subject"
-            scripts/check-runtime-identical.sh "$sha~1" "$sha" || rc=1
+            scripts/check-runtime-identical.sh ${mode[@]+"${mode[@]}"} "$sha~1" "$sha" || rc=1
             echo "::endgroup::"
           done < <(git log --no-merges --format='%H %s' "$RANGE_BASE..$RANGE_HEAD")
-          echo "checked $n types(…) commit(s) in $RANGE_BASE..$RANGE_HEAD"
+          echo "checked $n types(…)/comments(…) commit(s) in $RANGE_BASE..$RANGE_HEAD"
           exit $rc
 
   frontend-tests:
