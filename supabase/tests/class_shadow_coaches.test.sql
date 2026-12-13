@@ -12,7 +12,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(50);
+SELECT plan(52);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- Wave 7: literals = the former derivation evaluated at the pinned clock (2026-09-15 10:00+08).
@@ -479,6 +479,21 @@ SELECT throws_ok(
        FROM coaches c WHERE c.profile_id='a2000000-0000-0000-0000-000000000003' $$,
   NULL, NULL,
   'CASE 14 — an absence WRITTEN into a paid month is refused by the same seal');
+
+SELECT throws_like(
+  $$ INSERT INTO class_shadow_coaches (tenant_id, class_id, coach_id, effective_from)
+     SELECT 'a1111111-0000-0000-0000-000000000001', 'a3000000-0000-0000-0000-000000000002', c.id,
+            (SELECT j_start FROM td)
+       FROM coaches c WHERE c.profile_id='a2000000-0000-0000-0000-000000000004' $$,
+  '%Wages for that month are settled%',
+  'CASE 13b — a DIRECT shadow INSERT into a paid month is refused by the table trigger, not only the RPC (§7.143)');
+
+SELECT throws_like(
+  $$ DELETE FROM class_shadow_coaches
+      WHERE tenant_id='a1111111-0000-0000-0000-000000000001'
+        AND effective_from <= (SELECT j_start FROM td) $$,
+  '%Wages for that month are settled%',
+  'CASE 13c — a DIRECT shadow DELETE reaching into a paid month is refused by the table trigger (§7.143)');
 
 
 -- ═══ D1b. ADJUSTMENTS B'S CLASS-SHADOW ARM — the permanent-underpay insurance

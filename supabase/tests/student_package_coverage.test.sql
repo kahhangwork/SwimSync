@@ -26,7 +26,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(25);
+SELECT plan(27);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
@@ -434,6 +434,31 @@ SELECT is(
     WHERE proname = 'student_package_coverage'
       AND prosrc ~* 'live_value_remaining\s*>=\s*rate_per_lesson'),
   0, 'the coverage predicate contains NO affordability comparison');
+
+INSERT INTO parent_packages (id, tenant_id, parent_id, product_id)
+SELECT 'b7000000-0000-0000-0000-000000000003',
+       'ba000000-0000-0000-0000-000000000001', p.id,
+       'be000000-0000-0000-0000-000000000002'
+FROM parents p JOIN profiles pr ON pr.id = p.profile_id
+WHERE pr.email = 'cov-parent-1@test.local';
+
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"bd000000-0000-0000-0000-000000000001","role":"authenticated"}';
+UPDATE parent_packages SET status = 'active'
+ WHERE id = 'b7000000-0000-0000-0000-000000000003';
+
+SELECT is(
+  (SELECT c.coverage || ':' || c.lessons_remaining::text FROM student_package_coverage() c
+    WHERE c.student_id = 'b5000000-0000-0000-0000-000000000002'),
+  'package:18',
+  'two live packages that both cover a child read as ONE family sum (10 Private + 8 any-class), never the larger one (§7.161)');
+
+SELECT is(
+  (SELECT c.coverage || ':' || c.lessons_remaining::text FROM student_package_coverage() c
+    WHERE c.student_id = 'b5000000-0000-0000-0000-000000000001'),
+  'package:8',
+  'the Group-only sibling sums only the package that covers Group — the Private one never joins its count (§7.161)');
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
