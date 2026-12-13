@@ -26,7 +26,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(27);
+SELECT plan(29);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
@@ -459,6 +459,35 @@ SELECT is(
   'package:8',
   'the Group-only sibling sums only the package that covers Group — the Private one never joins its count (§7.161)');
 RESET ROLE;
+
+INSERT INTO parent_tenants (parent_id, tenant_id)
+SELECT p.id, 'ba000000-0000-0000-0000-000000000002'
+FROM parents p JOIN profiles pr ON pr.id = p.profile_id
+WHERE pr.email = 'cov-parent-1@test.local';
+INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count,
+                              rate_per_lesson, validity_months) VALUES
+  ('be000000-0000-0000-0000-000000000004','ba000000-0000-0000-0000-000000000002',
+   'B Any-Class Short',NULL,4,30.00,1);
+INSERT INTO parent_packages (id, tenant_id, parent_id, product_id)
+SELECT 'b7000000-0000-0000-0000-000000000004',
+       'ba000000-0000-0000-0000-000000000002', p.id,
+       'be000000-0000-0000-0000-000000000004'
+FROM parents p JOIN profiles pr ON pr.id = p.profile_id
+WHERE pr.email = 'cov-parent-1@test.local';
+UPDATE parent_packages SET status = 'active'
+ WHERE id = 'b7000000-0000-0000-0000-000000000004';
+
+SELECT is(
+  (SELECT status::text FROM parent_packages WHERE id = 'b7000000-0000-0000-0000-000000000004'),
+  'active',
+  'fixture: the family also holds a live, sooner-expiring any-class package in ANOTHER business');
+
+SELECT is(
+  (SELECT pp.tenant_id FROM parent_packages pp
+    WHERE pp.id = holiday_covering_package('b5000000-0000-0000-0000-000000000002', app_today(),
+                    'bc000000-0000-0000-0000-000000000003', 'ba000000-0000-0000-0000-000000000001')),
+  'ba000000-0000-0000-0000-000000000001'::uuid,
+  'the holiday/cancel resolver never returns another business''s package for this business''s lesson (§7.190)');
 
 SELECT * FROM finish();
 ROLLBACK;

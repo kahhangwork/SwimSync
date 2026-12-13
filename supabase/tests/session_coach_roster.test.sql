@@ -10,7 +10,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(42);
+SELECT plan(44);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- Wave 7: literals = the former derivation evaluated at the pinned clock (2026-09-15 10:00+08).
@@ -420,6 +420,26 @@ SELECT is(
       AND c.profile_id='71000000-0000-0000-0000-000000000003'),
   50.00::NUMERIC,
   'CARRIED ONCE — and the substitute is paid 50 exactly once, not 100 or 150');
+
+RESET ROLE;
+INSERT INTO class_rates (class_id, price_per_lesson, paid_coach_id, effective_from)
+SELECT '67000000-0000-0000-0000-000000000002', 40, c.id, '2026-09-01'
+  FROM coaches c WHERE c.profile_id='71000000-0000-0000-0000-000000000003';
+UPDATE classes SET coach_id = (SELECT id FROM coaches WHERE profile_id='71000000-0000-0000-0000-000000000003')
+ WHERE id='67000000-0000-0000-0000-000000000002';
+
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"71000000-0000-0000-0000-000000000001","role":"authenticated"}';
+SELECT throws_like(
+  $$ SELECT assign_session_coach('67000000-0000-0000-0000-000000000002',(SELECT x FROM td),
+       (SELECT id FROM coaches WHERE profile_id='71000000-0000-0000-0000-000000000002')) $$,
+  '%already teaches this lesson%',
+  'after a handover, the coach PAID on a past lesson is its no-op, not today''s classes.coach_id (§7.197)');
+SELECT lives_ok(
+  $$ SELECT assign_session_coach('67000000-0000-0000-0000-000000000002',(SELECT x FROM td),
+       (SELECT id FROM coaches WHERE profile_id='71000000-0000-0000-0000-000000000003')) $$,
+  'after a handover, the NEW class coach can substitute on a lesson the old coach was paid for (§7.197)');
+RESET ROLE;
 
 SELECT * FROM finish();
 ROLLBACK;
