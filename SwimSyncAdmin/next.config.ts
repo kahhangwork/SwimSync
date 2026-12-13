@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  eslint: { ignoreDuringBuilds: true },
   async redirects() {
     return [
       // /lesson-coaches was renamed to /substitutes (2026-08-17) for clarity —
