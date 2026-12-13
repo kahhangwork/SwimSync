@@ -98,6 +98,9 @@ jobs:
       - name: September reads "Sept" on every surface (G-Sept)
         run: scripts/check-sept.sh
 
+      - name: Every SGT shell date asserts +0800 (§7.310)
+        run: scripts/check-sg-tz-assert.sh
+
       # §7.339: `cmd | grep -q` under pipefail reports a MATCH as a miss (the producer
       # takes SIGPIPE). Bitten twice after the gotcha was written; this fires unread.
       - name: No '| grep -q' in a pipefail script

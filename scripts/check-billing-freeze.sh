@@ -9,6 +9,7 @@ RX='^(supabase/functions/(generate-invoices|_shared|public-invoice|credit-note-e
 [[ -f "$FILE" ]] || { echo "✓ billing freeze: none (scripts/billing-freeze.txt absent)"; exit 0; }
 start="$(grep -vE '^\s*(#|$)' "$FILE" | head -1 | tr -d '[:space:]')"
 [[ "$start" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo "✗ scripts/billing-freeze.txt: want one YYYY-MM-DD line, got '$start'" >&2; exit 2; }
+[[ "$(TZ=Asia/Singapore date +%z)" == "+0800" ]] || { echo "✗ TZ=Asia/Singapore is not +0800 here — install tzdata" >&2; exit 2; }
 today="$(TZ=Asia/Singapore date +%F)"
 git -C "$ROOT" rev-parse --verify --quiet "$BASE^{commit}" >/dev/null || { echo "✗ unknown base: $BASE" >&2; exit 2; }
 
