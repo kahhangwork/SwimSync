@@ -1,0 +1,409 @@
+# Comment purge — retire the gotcha system, Lauren Tan style
+
+_Drafted 2026-12-13. Status: REVIEWED TWICE — /plan-review (Opus, 2026-12-13) as ⚠ RISK n, then an independent
+second review (Fable, 2026-12-13) as ⚠ R2-n; every mitigation is inlined under the step it governs.
+Billing window: option B (user, 2026-12-13). Phase 0 SHIPPED 2026-12-13 (`cb9f1a11`)._
+
+**Execution order: 0 → 1 → 2 → 5 → 3 → 4 → 6** (user, 2026-12-13: Phase 5 runs straight after the tooling so its
+billing batch lands before the December run). Phase numbers are kept as identifiers.
+
+## Goal
+
+Remove ~99% of PROSE comments from every editable file, and retire `docs/GOTCHAS.md` (415 entries),
+by turning each gotcha — and each fence comment in code — into enforcement on Tan's `/correct` ladder
+**before** deleting the prose that described it:
+
+1. architecture (the mistake cannot be written) → 2. types → 3. lint / CI check whose error names
+the replacement → 4. test → 5. last resort: the feature map's **Gotchas** section.
+
+Rules taken from her pstack skills: a class counts once it has happened twice; **prove each
+check fails on a real past mistake**; keep operational/risk guardrails until the enforcing code
+exists and passes.
+
+## Decisions (user, 2026-12-13)
+
+| Question | Decision |
+|---|---|
+| Code scope | **Everything editable**: SwimSyncApp, SwimSyncAdmin, supabase/functions, supabase/tests, UI drivers, scripts, `.claude` hooks — and SQL function bodies via new migrations. Applied migration files are immutable and stay as they are. |
+| Out of scope (no proof exists) | ⚠ R2-13 PROHIBITION: do NOT strip comments from `.github/workflows/*.yml`, `supabase/config.toml`, `deno.jsonc`, `*.css`, `*.py`, `supabase/templates/*.html`, or anything under `supabase/rollback/`. |
+| SQL function bodies | **Batch them all**: new migrations re-create every commented function (117 of 244 public functions locally) without comments. Runs right after Phase 2. |
+| Unenforceable leftovers | **Feature maps**: `features/<feature>.md` (repo root — not `SwimSyncApp/features/`, which is code), four sections — what it is, how to reach it, how to drive it, Gotchas. ⚠ R2 (scope): at most 10 Gotchas entries per map; an 11th means the feature needs a check, not more prose. |
+| Lint tool | **ESLint, installed as a package** (user re-confirmed 2026-12-13, over the TypeScript-API alternative) in SwimSyncApp + SwimSyncAdmin. `deno lint` (built in, with a JS plugin) for supabase/functions. Grep checks for SQL and shell, which ESLint can't read. |
+| The 1% kept | **Exceptions only**: a lint/check suppression on the offending line with a reason, an expiry date and an approver; plus what a tool requires (shebangs, `@ts-expect-error <reason>`, generated-file headers) — and the existing check-marker grammars (registered, see Phase 2.2). |
+| Prose docs | Recommendation below (user asked for Tan's view). |
+| Order | Wave 11 #15 ships first (done). Parallel agents OK (under 10). Nightlies: the minimum, pipelined (below). |
+| December billing | **Not paused**; option B. Billing-path deploys follow Standing rule S1. |
+| Nightly gate | **Proven comment-only commits are exempt** from HANDOVER §9's "read the next nightly before the next APP unit merges" (user, 2026-12-13). See *Nightlies*. |
+
+### Prose docs — recommendation (what Tan would do)
+
+Tan's `/no-prose` targets **agent-instruction prose**: "Delete claims that restate code, types,
+package scripts, or rules an existing linter or compiler check already enforces." It is not
+aimed at product records.
+
+| Docs | Recommendation |
+|---|---|
+| **Agent docs**: CLAUDE.md, GOTCHAS, ARCHITECTURE, TESTING, DEPLOYMENT, WORKTREES, LOCAL_DEV_GUIDE, `.claude/skills/*` | **In scope.** `/no-prose` pass: delete what a check now enforces; keep a rule-table in CLAUDE.md pairing each rule with its enforcement (her `/correct` format). |
+| **Product docs**: PRD, BACKLOG, DESIGN, INVOICE_RUNBOOK | **Keep.** Human-facing records of behaviour and intent. Only strip gotcha `§7.x` pointers (never `PRD §7.N` — see R2-14). |
+| **Session history**: HANDOVER §8, docs/SESSIONS.md, docs/plans, docs/design | **Freeze, don't delete.** Git log is the history; agents stop reading these by default (session-start no longer points at §8 ledgers). |
+
+## Standing rules — apply to EVERY push in this plan
+
+**S1. The December billing window (option B).**
+⚠ RISK 4 + R2-1 + R2-2 MITIGATION (structural + assertion + prohibition). The December run is early January 2027
+for the one live tenant.
+- *Billing path* = any path matching (widened by R2-1 — the first version missed the Generate route itself):
+  `^(supabase/functions/(generate-invoices|_shared|public-invoice|credit-note-emails)/|supabase/migrations/|supabase/config\.toml$|SwimSyncAdmin/app/api/(generate-invoices|resend-invoice-email)/|SwimSyncAdmin/app/\(admin\)/(invoices|credit-notes|packages|lessons|attendance)/|SwimSyncAdmin/lib/(billingMonths|invoiceTag|packageCoverage)\.ts$|SwimSyncApp/app/invoice/|SwimSyncApp/features/(mark-attendance|billing|invoice-detail)/|Swim(SyncApp|SyncAdmin)/lib/(attendance(Completeness|Payload|SaveError|Window)|creditNoteEmail|markableFloor|lessonDates)\.ts$|Swim(SyncApp|SyncAdmin)/package-lock\.json$)`,
+  plus every function in Phase 5's batch B6.
+- **Structural (R2-1):** `scripts/check-billing-freeze.sh`, added to CI's `repo-invariants` job in Phase 2 so
+  `/deploy` Step 0 runs it on every push. It reads a tracked `scripts/billing-freeze.txt` holding a start date (SGT).
+  On or after that date, if the push range touches the regex above, it fails. The user deletes the file when the
+  December run is generated, emailed and INVOICE_RUNBOOK "After generating" is ticked. Prove it red on a scratch
+  commit touching `SwimSyncAdmin/app/api/generate-invoices/route.ts` with a past date.
+  - File contents: freeze start **2026-12-28**.
+  - Prohibition: no `supabase functions deploy` and no `supabase db push --remote` while the file exists, unless the
+    push is a revert and the user said yes to it.
+- **Cut-off (R2-2):** the last billing-path push is on or before **2026-12-25 SGT**. Scheduled nightlies start 1–20 h
+  after their cron, so a later push may never get a nightly before the freeze.
+  - Assertion: before 2026-12-28 00:00 SGT, a scheduled `ui-drivers.yml` run exists with `conclusion=success` whose
+    `headSha` contains the last billing-path commit (`git merge-base --is-ancestor <commit> <headSha>`). If not, the
+    only permitted billing-path push is a revert, with the user's yes.
+- **Step, on 2026-12-28 (R2-2):** on main, run `supabase/functions/generate-invoices/test.sh` **twice** and
+  `supabase test db`, then **ask the user to confirm** `run-all-drivers.sh --only` (each resets the local DB, R2-15)
+  for verify-invoice-admin, verify-invoice-controls, verify-invoice-overdue, verify-attendance-guard, verify-packages,
+  verify-package-draw-at-marking, verify-carried-over-package, verify-coach-wages. All green, or report to the user
+  before they run billing. Record the sha checked.
+- Assertion on run day: the billing-path regex over `git diff --name-only <sha checked>..origin/main` prints nothing.
+- Do NOT deploy an Edge Function for a comment-only change before the December run is complete. It rides the next
+  behavioural deploy.
+
+**S2. Every push** goes through `/deploy` (hook-enforced). `scripts/check-repo-invariants.sh` exits 0 first (§7.411). Deploy order is migrations → engine → apps.
+
+**S3. Shared database.**
+⚠ RISK 13 MITIGATION (prohibitions).
+- Do NOT `supabase db reset` while a sibling worktree runs. Under auto mode a reset needs the user's yes (R2-15).
+- Do NOT run `simulate-date.sh` during a Phase 5 generation.
+- Every DB-level mutation proof runs inside `BEGIN … ROLLBACK`, never as a committed statement.
+- One schema change in flight. Phase 5 runs before Phase 3, so no Phase 3 migration is authored until Phase 5 B1–B5
+  are on prod and B6 is either on prod or deferred past the December run. If B6 is deferred, it is re-snapshotted
+  from scratch after any Phase 3 migration that touches its functions.
+
+## The proof that makes this fast: comment-only deletions are machine-checked
+
+Deleting a comment can't change behaviour — **if** only comments were deleted, and **if** no check, tool
+or test reads that comment. The first is proven per commit below; the second is Phase 2.2's marker
+registry plus the check runs in each folder step.
+
+⚠ RISK 7 MITIGATION (structural — reuse the proven engine; no second implementation).
+- **TS/TSX/JS/MJS:** do NOT write a new `prove-comment-only.mjs`. Extend `scripts/check-runtime-identical.sh` + `scripts/lib/runtime-identical.mjs` (AST comparison, wired into CI for `types(…)` commits) with a **`comments` mode**, run by CI for every `comments(…)` commit:
+  (a) test files (`*.test.ts[x]`) and `.mjs`/`.js` under drivers/ and scripts/ are compared, not ignored;
+  (b) normalisation 2 (`fromJson`) is OFF;
+  (c) any changed path that is not TS/JS/MJS/SQL/SH (or `.md`) makes it exit 1;
+  (d) any ADDED or DELETED file makes it exit 1;
+  (e) ⚠ R2-6: TSX is transpiled with `jsx: ReactJSX`, not `Preserve` (`runtime-identical.mjs:78`). Under `Preserve`
+      all 303 own-line `{/* */}` deletions go falsely red and an inline `Hello{/* c */}` + newline + `World`
+      deletion goes falsely green, though the rendered text changes. Canaries: the inline case must be red, the
+      own-line case green;
+  (f) ⚠ R2-3 (scope fix): the script's path filter (`check-runtime-identical.sh:62`) is widened to drivers/, scripts/
+      and `.claude/hooks/`.
+- **Tailwind reads comments (R2-6).** Blanking every comment drops 10 selectors in Admin and 13 in the App, none used
+  by code today; the AST proof, typecheck and tests cannot see this channel.
+  - Assertion per app `comments(…)` commit: Tailwind CSS built at base and at head differs only by removed selectors,
+    and each removed selector has zero non-comment occurrences in that app. Prototype:
+    `/private/tmp/claude-501/s/370267560483/scratchpad/tw/strip.cjs` (scratch; move it into `scripts/` in Phase 2).
+- **Shell:** the proof is bash's own canonical form, with no new dependency. Wrap the file as a function body and compare `declare -f` output before and after. This drops comments, keeps heredoc bodies and string `#`; the wrapper parses all 36 tracked `.sh` files on the local bash 3.2.57. Two separate assertions alongside it:
+  - line 1 is byte-identical when it starts with `#!`;
+  - `--help` output is byte-identical for every script that prints its own header. ⚠ R2 fix: derive the list by grepping for the `awk 'NR>1 && /^#/` idiom, never by hand — today it is four (`scripts/clock-unpin.sh`, `drivers/check-fixture-roundtrip.sh`, `drivers/simulate-date.sh`, `drivers/run-all-drivers.sh`). Convert each to a `usage()` heredoc in Phase 2 before its header is deleted.
+- **SQL files and SQL function bodies:** one shared lexer (`scripts/lib/sql-strip.mjs`) that understands `'…'`, `E'…'` with backslash escapes, `"…"`, `$tag$…$tag$`, nested `/* /* */ */` and `--`. It compares TOKEN streams; whitespace is ignored only between tokens, never inside a literal.
+  - ⚠ R2-3 PROHIBITION: the lexer **never strips inside a nested dollar-quoted literal** — it is data (e.g. the regex
+    in `$re$…$re$` at `supabase/tests/sg_date_label.test.sql:45`, where a truncated regex makes `is_empty` pass
+    vacuously). Only 5 of the 117 functions have one.
+  - ⚠ R2-3 independent check (does not share code with the lexer): a plain line diff of old and new text shows
+    deletions only; every deleted span starts at `--` and runs to end of line. Any line whose kept prefix contains
+    `'` or `$` is shown to the user for a yes (4 functions today).
+- Every proof tool carries a self-test canary on every run, and exits 2 if a canary is missed (§7.230). The canaries: a deleted shebang; a deleted heredoc `#` line; `'a--b'`; `E'\'--'`; `$x$--$x$`; a JSX inline text edit; a template-literal `// ` edit; a deleted `-- clock: stamp`.
+- **Before the push, not after (R2-7):** CI runs after Vercel deploys. `check-repo-invariants.sh` runs the
+  `comments`-mode proof (and the CSS assertion) for every `comments(…)` and `types(…)` commit in `origin/main..HEAD`,
+  so `/deploy` Step 0 gates on it.
+- Assertion per folder step: the test runner's pass count is the same before and after (jest-expo, vitest, Deno, pgTAP). A changed count means a test was lost.
+
+**Consequence:** pure comment deletion needs **no manual nightly**, and is exempt from the nightly gate (see *Nightlies*).
+
+## Phases
+
+### Phase 0 — Wave 11 #15 (enable_signup rename) — SHIPPED 2026-12-13, `cb9f1a11`
+⚠ RISK 14 — closed. The deprecated `auth.email.enable_signup` / `auth.sms.enable_signup` ARE the provider switches
+(they feed `GOTRUE_EXTERNAL_EMAIL_ENABLED` / `GOTRUE_EXTERNAL_PHONE_ENABLED`), so renaming to `enabled` with the same
+values is equivalent. BACKLOG.md:1723's "NOT a rename" note conflated them with `[auth] enable_signup` (the sign-up
+switch, line 217, not deprecated, untouched). Evidence:
+- the auth container's GOTRUE env (incl. `GOTRUE_DISABLE_SIGNUP=false`) was byte-identical before and after the restart;
+- the deprecation warnings went from 2 to 0;
+- pgTAP passed 102 files / 2311 tests;
+- a real email/password login of the seed coach succeeded;
+- the diff touches `supabase/config.toml` only, CI pins CLI 3.6.0, and CI went green on it (run 49081562137).
+
+Fix BACKLOG.md:1723 at `/update-docs`.
+
+### Phase 1 — Triage (one session, workflow of ≤8 agents)
+
+⚠ R2-10 PROHIBITION (isolation — required before Phase 1 starts).
+- Sub-agents make no working-tree edits in the shared checkout; any reproduction happens in the agent's own worktree.
+- Sub-agents do not run the Deno suite, a UI driver, or `supabase db reset`.
+- DB proofs run only inside `BEGIN … ROLLBACK`, serialised by the orchestrator (one at a time).
+
+Each agent takes ~55 gotchas. For each entry, output one row:
+
+`§ | title | status (fixed-and-obsolete / already-enforced / live) | rung 1–5 | proposed check
+(file, rule name, error text) | real past mistake to prove it against (commit sha or diff) |
+code locations whose comments cite it | class id`
+
+⚠ RISK 2 MITIGATION (assertion — status is proven, not asserted).
+- An **already-enforced** row records the command that ran the named check against the past mistake today, with its red output. No red output = the row is **live**.
+- A **fixed-and-obsolete** row records a `git grep` showing the construct it guarded no longer exists. A non-empty grep = **live**.
+- Prohibition: do NOT mark a billing, grant or date gotcha obsolete without the user's yes on that row.
+
+**Phase 1b — fence comments (same session).**
+⚠ RISK 2 + R2-9 MITIGATION (step + structural).
+- Collect every comment line that EITHER matches `\b(do not|don.t|never|must not|deliberately|on purpose|intentional|DO NOT|NEVER|keep in sync|TWIN|load-bearing)\b` OR cites a gotcha `§7.N` (not `PRD §7.N`). That was ~2,180 fence lines (App 445, Admin 766, functions 315, tests 247, drivers 385, scripts 22) plus ~1,230 `§7.N`-citing lines that the regex misses.
+- **Key each fence by file + a hash of its normalised comment text**, never by `file:line` — line numbers drift between Phase 1 and Phase 4.
+- Group them by file and class into `docs/plans/FENCE_TRIAGE.md`, each with a rung 1–5 and a status of `open` or `closed`.
+- A fence is `closed` only when one of these is true:
+  - a check exists and was shown red on a fence violation;
+  - it was moved to a feature map;
+  - the user marked it "restates the code".
+- ⚠ R2 (cost): close by CLASS where a class is homogeneous, with a sampled audit of 5 rows per class shown to the user; never 2,000 individual rulings.
+
+**Phase 1c — numbers Phase 5 and the Definition of done need (R2-4, RISK 12 row).**
+- **B6 by SQL, not by eye:** the closure of (trigger functions on billing tables) ∪ (every RPC named in a
+  billing-path file, incl. `has_admin_area` from `SwimSyncAdmin/app/api/generate-invoices/route.ts:54`) ∪ (every
+  function named in their `prosrc`, recursively). Record the list and the real B1–B6 sizes in the plan.
+- **Baseline:** record PROSE-comment line counts per folder with the sha they were taken at (≈37,900 today). This is
+  the denominator of the 1% target.
+
+Then a consolidation pass groups rows into **classes** (one check can retire many gotchas —
+§7.7 alone has several). Output: `docs/plans/GOTCHA_TRIAGE.md` + `docs/plans/FENCE_TRIAGE.md`.
+**User reviews the class summary before Phase 3.**
+
+### Phase 2 — Tooling foundation (one session)
+
+1. **ESLint and deno lint.** ESLint flat config in both apps; `deno lint` plugin config for supabase/functions; root ESLint for drivers + scripts `.mjs`.
+   ⚠ RISK 6 MITIGATION (step + assertion + prohibitions).
+   - In the SAME commit, set `eslint: { ignoreDuringBuilds: true }` in `SwimSyncAdmin/next.config.ts`. Next 15.5 lints inside `next build`, so a `no-comments` error would fail the Vercel admin build.
+   - Assertion: `cd SwimSyncAdmin && npm run build` exits 0 locally before the push.
+   - Assertion: `cd SwimSyncApp && npx expo export -p web` exits 0 locally before the push.
+   - The config enables ONLY `swimsync/no-comments`. The plugins named by the existing 24 `eslint-disable` directives (in 22 files: react-hooks, import, @typescript-eslint) are registered with every rule `off`, so the directives resolve. Otherwise the directives are deleted in Phase 4 with the comment proof.
+   - Do NOT enable any `recommended` config.
+   - Do NOT enable `react-hooks/exhaustive-deps`. Its 14 disabled sites are deliberate fetch-once effects; "fixing" them changes runtime.
+   - Do NOT run `eslint --fix` with any rule other than `swimsync/no-comments`.
+   - ⚠ R2 fix (lockfile, pass/fail): `npm ls --omit=dev --all` output is byte-identical before and after in both apps — ESLint must add dev dependencies only.
+   - This commit touches `package-lock.json`, which is billing path under S1: it lands before 2026-12-25.
+2. **`swimsync/no-comments` and the marker registry.** Custom rule `swimsync/no-comments`: allows only the exception format and the registry below. Its **fixer is the deletion tool** for TS/JS/MJS: AST-aware, removes `{/* */}` JSX containers whole, never touches strings or templates.
+   ⚠ RISK 5 MITIGATION (structural).
+   - Create `scripts/comment-markers.txt`: one row per existing marker grammar → owning check. Rows:
+     `// clock: pinnable`, `// clock: own-literal`, `clock-real:`, `-- clock: stamp`, `-- clock-free:`, `sg-date-ok:`, `utc-date-ok:`, `# grep-q-ok:`, `sept-ok:`, `-- date-literal-ok:`, `date-label-ok:`, `sleep-ok:`, `-- roundtrip-exempt:`, `g6-exempt: fromJson`, **`db-any-ok:`** (R2: 10 uses, missing from the first list), `@ts-expect-error`, `@ts-ignore`, `@ts-nocheck`, `/// <reference`, `deno-lint-ignore`, `eslint-disable*`, `# shellcheck`, `#!`, generated-file headers.
+   - `no-comments`, the ratchet and the SQL/shell strippers all READ this file. They are not three hand-copied lists.
+   - Prohibition: do NOT change a marker grammar to fit the new exception format. The existing checks match exact regexes (e.g. `check-driver-clock.sh:65` `^// clock: (pinnable|own-literal)$`). A grammar change is a check change: update the check, re-run its self-test, and prove it red, in its own commit.
+   - ⚠ R2 fix (assertion): per-grammar marker counts from `comment-markers.txt` are EQUAL at base and head on every `comments(…)` commit. ("Invariants exit 0" is not enough: `-- roundtrip-exempt:` is checked only with a DB, and G6 does not notice a removed `db-any-ok:`.)
+3. **Ratchet.**
+   ⚠ RISK 12 MITIGATION (structural).
+   - No baseline JSON. Like G6's `$G6_BASE`, the ratchet compares each changed file's PROSE-comment count at HEAD against the merge-base (CI: the push's `before`). It fails only if a changed file's count rose, or a new file has any.
+   - Marker and registry lines are counted separately: their total may not rise.
+   - The ratchet uses the same lexers as the proofs, and self-tests on every run.
+   - Same ratchet for SQL in NEW migrations and for shell. `supabase/rollback/` is outside the ratchet and is never purged (R2-12).
+4. **Exception format.**
+   ⚠ RISK 10 MITIGATION (structural + prohibition).
+   - Format: `// comment-ok: <reason> — until YYYY-MM-DD — approved <user's git handle>`.
+   - An expired exception FAILS only when its file is in the push's diff. Untouched files only print a summary line. A date alone can never turn main red or block `/deploy`.
+   - No expiry may fall between 2026-12-25 and 2027-01-15.
+   - The approver must be on the allowlist (the user's handle only).
+   - Do NOT write the approver field without the user's explicit yes in the conversation, per exception.
+5. **Comment proofs.** `comments` mode of `check-runtime-identical.sh` (with the R2-6 `ReactJSX` change and the widened path filter), the Tailwind CSS assertion, the shell `declare -f` proof, `scripts/lib/sql-strip.mjs` and the independent SQL line-diff check, as described in the proof section. Each is proven red on its canaries before it is wired. Convert the four `--help` scripts to `usage()` heredocs here.
+6. **Hook test in CI.**
+   ⚠ RISK 9 + R2-11 MITIGATION (step).
+   - Add `.claude/hooks/test-require-deploy-skill.sh` to CI's `repo-invariants` job, so `check-repo-invariants.sh` and `/deploy` run it.
+   - ⚠ R2-11: first change the test to run against a scratch clone's git dir. Today it runs `mark HEAD` on the real repo (`test-require-deploy-skill.sh:44`); a killed invariants run would leave a valid 2-hour unlock, because the EXIT trap does not fire on a kill. Assertion: after the test, the real repo's mark file is byte-identical to before.
+   - Prove it red by breaking the hook in a scratch copy.
+   - Prohibition: no edit to any `.claude/hooks/*.sh` or `scripts/prod-query-ro.sh` before this step is on main; after it, any such edit is a guardrail change needing the hook test green and the user's review.
+7. **SECURITY DEFINER search_path invariant.**
+   ⚠ RISK 1 MITIGATION (structural, in advance of Phase 5).
+   - Add a pgTAP invariant: `is_empty` over public `prosecdef` functions whose `proconfig` lacks `search_path` (0 of 192 on 2026-12-13).
+   - Prove it red inside `BEGIN; ALTER FUNCTION <one> RESET search_path; … ROLLBACK;`.
+8. **Billing freeze check (S1, R2-1).** `scripts/check-billing-freeze.sh` + `scripts/billing-freeze.txt` (start 2026-12-28), into `repo-invariants`, proven red.
+9. Wire all into CI **and** into `check-repo-invariants.sh` (pre-push, R2-7); run `npm run typecheck` + `npm test` in both apps.
+
+### Phase 5 — SQL function bodies (6 batches; runs straight after Phase 2)
+Per batch, on a `db/…` branch in the root checkout:
+- one migration re-creating the functions verbatim minus comments;
+- body comparator → `supabase test db` → `scripts/gen-db-types.sh` (expect no diff) → land through `/deploy`.
+
+One schema change in flight at a time.
+Batch order: B1–B5 non-billing; **B6 = the billing closure from Phase 1c**, landing under S1.
+
+⚠ R2-4 DEADLINE (user, 2026-12-13): **B6 is on prod by 2026-12-25 SGT**, so a scheduled nightly can pass on it
+before the freeze. If B6 is not on prod by then, it is deferred until after the December run is complete — no
+last-minute push. B1–B5 are not billing path and may land at any time.
+
+⚠ RISK 1 MITIGATION (step — the source of truth is the DB, proven equal to prod).
+1. **Snapshot.** Write `snapshot-<batch>.json` from the local DB, per function oid (never per name — `session_pay_amount` is overloaded):
+   - `pg_get_functiondef`, `prosrc`;
+   - `prosecdef`, `proconfig`, `provolatile`, `proisstrict`, `proleakproof`, `proparallel`, `procost`, `prorows`, `prorettype`, `pg_get_function_identity_arguments`, `pg_get_function_arguments`;
+   - `proacl`, `proowner`, `obj_description`, and the dependent `pg_trigger` rows.
+2. **Assertion: local == prod.** `md5(pg_get_functiondef(oid))` for every function in the batch is equal locally and on prod. ⚠ R2-4 fix: also record **prod `proacl` per function** here; step 8 compares against it. Prod is read with the bare `scripts/prod-query-ro.sh` command, with no cd, `&&` or `||` around it. Any mismatch: STOP and report. Possible causes: a sibling's migration in the shared DB, a simulate-date leftover, or drift.
+3. **Assertion: migration sets match.** `supabase migration list --remote` (read the `Target:` line) and the local applied set both equal the migration files on main.
+4. **Generate the migration FROM THE SNAPSHOT** with `scripts/lib/sql-strip.mjs`. Prohibitions:
+   - do NOT copy any body from a migration file (§7.40);
+   - do NOT use `DROP FUNCTION`, `ALTER … OWNER`, or touch `COMMENT ON` (85 functions carry one; `enrolment_start_date.test.sql:231-233` asserts two);
+   - do NOT strip inside a nested dollar-quoted literal (R2-3).
+   `CREATE OR REPLACE` keeps ACL, owner, comment and triggers.
+5. **G2 markers.** The stripper KEEPS `-- clock: stamp` / `-- clock-real:` markers. Every raw-clock line of a re-created function gets one, classified from WAVE7_DB_CLOCK_PLAN Appendix A: 34 of the 117 have raw clock reads in code, and only 8 carry markers today. Prohibitions: do NOT add to `check-migration-clock.sh`'s EXEMPT list, and do NOT raise CUTOFF.
+6. **Write the DOWN file.** `supabase/rollback/<ts>_<name>_DOWN.sql` holds the old bodies verbatim from the snapshot. This is the rollback.
+   ⚠ R2-15 (no reset needed): rehearse without `db reset` — apply UP, apply DOWN, assert every function's
+   `md5(pg_get_functiondef)` equals the snapshot, apply UP again. Multi-statement files via `docker exec … psql`.
+7. **Apply and compare.** Apply locally (no `db reset` while a sibling runs), re-snapshot, and assert:
+   - every attribute in step 1 is identical except `prosrc`;
+   - `prosrc` is token-equal after the strip;
+   - ⚠ R2-3: the independent line-diff check passes (deletions only, each from `--` to end of line); every flagged line had the user's yes;
+   - ⚠ R2-3: with `track_functions = all`, every function in the batch has `calls > 0` after `supabase test db`; zero-call functions have their diff shown to the user;
+   - the frozen clock census in `app_clock.test.sql` is unchanged (44 functions / 77 reads; delta from comment removal measured 0 on 2026-12-13);
+   - `supabase test db` pass count is the same as before;
+   - `check-migration-clock.sh` exits 0;
+   - `gen-db-types.sh` produces no diff, and `check-db-types.sh` exits 0;
+   - the Phase 2.7 search_path invariant, `function_grants.test.sql` and `table_grants.test.sql` are green.
+8. **After `/deploy`.** Prod `md5(pg_get_functiondef)` for the batch equals local, and prod `proacl` per function is unchanged from step 2 (a remote grant read; DEPLOYMENT §11.7).
+
+### Phase 3 — Enforcement batches (the bulk; ~10 checks per batch)
+Order: billing and dates → grants/RLS → deploy/CLI → apps → drivers/tests.
+Per check: write it → **revert to / reintroduce the real past mistake and watch it fail** → fix
+→ green. Rung 5 rows go to `features/<feature>.md`.
+
+⚠ RISK 13 MITIGATION (prohibitions).
+- App or engine mistake reintroductions happen on a throwaway branch in a worktree, and are never committed.
+- DB-level reintroductions happen only inside `BEGIN … ROLLBACK`.
+- The proof is recorded in GOTCHA_TRIAGE as command plus red output.
+- Assertion: `git log -p origin/main..HEAD` of the batch contains no reintroduced mistake.
+
+⚠ RISK 5 MITIGATION (step — twins before any twin comment is deleted).
+- Create `scripts/twins.txt`: every twin set with its declared differences. Today these are the 14 `TWIN FILE` headers, attendanceSave's 5 pairs, attendanceCompleteness ×3 (incl. supabase/functions) and lessonDates. ⚠ R2 fix: enumerate **all 22 source-reading test files**, not four families — `skillProgress.drift.test.ts:60` and `studentStatus.drift.test.ts:55` also carry `> 500` floors.
+- Add one check that compares each set comment-insensitively, using the Phase 2 lexers.
+- Replace `sgDisplay.drift.test.ts:330-344`'s "drop line index 2" rule (both apps' copies) with that comparison.
+- Re-assert every length floor against comment-stripped text.
+- Prove each red on a one-character divergence.
+- Prohibition: no TWIN header comment is deleted before its pair is in `twins.txt` and the check is green.
+
+⚠ RISK 3 + R2-5 MITIGATION (step + assertion + prohibition — no deadlock).
+- Every Phase 3 commit is classified by `check-runtime-identical.sh` (widened path filter, R2-3), not by eye. Exit 0 means `ci(…)`/`test(…)`; anything else is a runtime commit.
+- **A check travels on the same branch as the fix it depends on** (R2-5). Assertion: `check-repo-invariants.sh` exits 0 on `origin/main` + that one commit alone — a check that would turn main red cannot land ahead of its fix and block every `/deploy`.
+- Runtime commits collect on TWO branches (R2-5): `purge/phase3-billing` (anything matching the S1 regex) and `purge/phase3-runtime` (everything else). Neither goes to main until N1 is green on it. The billing branch also obeys S1: if it is not green and on main by 2026-12-25, it waits for the December run.
+- Assertion at merge: N1's `gh run view <id> --json headSha` equals the sha pushed, and the push is fast-forward only, so what N1 tested is what lands.
+- Before asking for N1, Claude runs the Deno suite **twice** if anything under `supabase/functions/` changed, and asks the user to confirm `run-all-drivers.sh --only <driver>` for every driver covering a changed area (each resets the local DB, R2-15). N1 should confirm, not discover.
+- Prohibition: do NOT add an override to the unmarked-attendance block or the completed-month guard while "architecting" a gotcha away.
+
+⚠ RISK 13 + R2-8 MITIGATION (step + assertion + prohibition — free-tier prod, assume no point-in-time recovery, `INVOICE_RUNBOOK.md:22`).
+- Any Phase 3 schema change is a `db/…` branch in the root checkout, applied, then `supabase test db`.
+- ⚠ R2-8 assertion: before a new constraint or trigger is written, a bare `scripts/prod-query-ro.sh` count of existing prod rows that would violate it is **0**. Non-zero: stop and ask the user.
+- ⚠ R2-8 prohibition: no `UPDATE` or `DELETE` of existing prod rows without the user's yes and a data dump of that table first.
+- ⚠ R2-12: a Phase 3 migration that re-creates a commented function runs Phase 5 step 7's comparison on that function.
+- Types are regenerated in the same commit if the public schema changed, then `scripts/check-db-types.sh`.
+- It lands on main before the next schema change starts.
+
+### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
+Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:
+15% of all comment lines, weakest proof). Each folder:
+1. Delete with the `no-comments` fixer (TS/JS) or `scripts/lib/sql-strip.mjs` / the shell stripper (SQL/shell — R2 fix: ~5,600 SQL and ~1,200 shell lines are too many by hand; the lexer is the tool, with the independent line-diff check).
+2. Run the `comments` proof + Tailwind CSS assertion (app folders) + marker-count assertion → typecheck + unit tests (pass count unchanged) → `check-repo-invariants.sh` **and** the checks outside it (R2 fix): `drivers/check-fixture-roundtrip.sh`, `scripts/check-db-types.sh` (with `check-db-overrides.sh`), `scripts/check-runtime-identical.sh`, `scripts/check-visual-only.sh`.
+3. `/commit-review`, as a `comments(<folder>)` commit.
+
+⚠ RISK 2 + R2-9 MITIGATION (structural).
+- The fixer refuses to delete a comment whose file + text hash is a fence that is not `closed` in FENCE_TRIAGE, and any comment citing a gotcha `§7.N` whose row is not closed in GOTCHA_TRIAGE.
+- Assertion: zero refusals left in the folder before its commit.
+
+⚠ RISK 7 MITIGATION (prohibition).
+- Do NOT delete source comments with `sed`, regex or an ad-hoc script. Only the AST fixer (TS/JS) or the proven lexers (SQL/shell), always followed by the proof.
+
+⚠ RISK 5 MITIGATION (step + assertion).
+- A twin set is purged in ONE commit across every folder that holds a copy (App + Admin + supabase/functions), not split by folder.
+- Assertion: per-grammar marker counts equal at base and head (Phase 2.2).
+
+⚠ RISK 9 MITIGATION (assertion).
+- `.claude/hooks/*.sh` edits: the shell proof is identical, and `test-require-deploy-skill.sh` exits 0.
+
+⚠ RISK 4 MITIGATION (prohibition).
+- Do NOT run a standalone `functions deploy` for the comment-only engine change before the December run is complete (S1). The proof shows it is identical; it ships with the next behavioural engine deploy through `/deploy`. Comment-only commits under billing-path files still obey the S1 freeze from 2026-12-28.
+
+### Phase 6 — Retire the gotcha system
+⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.
+1. **Change the skills that read or regrow it FIRST**, before any GOTCHAS deletion:
+   - `/update-docs` stops appending gotchas; a repeated mistake becomes a check (her `/correct`).
+   - `/session-start` stops reading GOTCHAS and reads the feature-map index instead.
+   - Also `worktree-close`, `worktree-start`, `commit-review`, `session-close`, `plan-review/SKILL.md` and `.claude/agents/plan-reviewer.md` ("Graduate to GOTCHAS §7" → "Promote to a check").
+   - ⚠ R2 fix (assertion scoped so it can pass): `grep -rn GOTCHAS .claude/skills .claude/agents CLAUDE.md 01_SESSION_WORKFLOW.md` matches nothing outside the redirect table. The full `.claude` grep (check scripts cite GOTCHAS too) runs after step 5.
+2. **Make feature maps readable.** `features/INDEX.tsv` maps globs → map file. `/commit-review` prints the Gotchas section of every map whose globs match the commit's paths. Check: every map is indexed, and every glob matches ≥1 file.
+3. Delete every GOTCHAS.md entry whose row is enforced or obsolete; move rung-5 rows to feature maps.
+4. **Replace `docs/GOTCHAS.md` with a frozen redirect table** `docs/GOTCHA_INDEX.md`: one line per §7.1–§7.415 → check path / feature map / `obsolete@<sha>`. This is not a gotcha system: no prose, no new rows. ~140 immutable migration files, ~19 check error messages and ~42 pgTAP descriptions cite §7.N and can only resolve through it. Add `scripts/check-section-refs.sh` (CI):
+   - every gotcha `§7.N` cited anywhere resolves to a row;
+   - ⚠ R2-14: `PRD §7.N` references (369 today, PRD's own section 7, max 24) are ignored by the resolver, and their count is equal before and after Phase 6;
+   - the row count is exactly 415;
+   - any `§7.416+` anywhere fails.
+5. Rewrite gotcha `§7.x` pointers in agent docs, skills and check error messages to name the check instead. Never touch `PRD §7.N` (R2-14). Then run the full `.claude` GOTCHAS grep.
+6. **`/no-prose` pass over the agent docs.**
+   ⚠ RISK 11 MITIGATION (prohibition + assertion).
+   - Do NOT delete a step from `/deploy`, `/worktree-*`, `/session-start`, INVOICE_RUNBOOK, or a CLAUDE.md "Rules that bite" line, unless the rule-table row names a check that now performs it.
+   - A rule with no check stays, with `enforcement: none — vigilance` (e.g. the `--remote` `Target:` line, deploy order, `Alert.alert` on RN-web, zsh word-splitting).
+   - The user reviews the `/deploy` and CLAUDE.md diffs before commit.
+
+## Nightlies — the minimum: 1 manual sweep
+
+⚠ RISK 3 MITIGATION. The scheduled nightly already runs every day on main (cron `17 19 * * *`,
+`.github/workflows/ui-drivers.yml:26` — ⚠ R2: it actually starts 1–20 h after the cron, so never plan on "tomorrow
+morning"). It covers every comment-only batch for free. A manual sweep is needed only to prove runtime changes BEFORE
+they reach main, because a push to main is the deploy.
+
+**The HANDOVER §9 gate** ("read the next nightly before the next APP unit merges", `HANDOVER.md:460`):
+- **Proven comment-only commits are EXEMPT** (user, 2026-12-13). Exempt means: the `comments`-mode proof, the Tailwind
+  CSS assertion and the marker-count assertion all pass in `check-repo-invariants.sh` for that commit.
+- Safeguard, mirroring the visual-only exception: **a red nightly freezes `comments(…)` landings** until it is
+  triaged; a red attributed to one is reverted in the same session.
+- Runtime commits (Phase 3) are NOT exempt; they go through N1.
+- Write this exception into HANDOVER §9 at the first `/update-docs` after Phase 2 lands.
+
+| Run | Triggered by | When | While it runs, work on |
+|---|---|---|---|
+| **Scheduled** (daily) | cron — nobody | every day, on main | ⚠ R2 fix (assertion, replaces "read it each morning"): before each push, the latest scheduled run is `success`; if it is red, stop pushes in that area |
+| **N1** (manual) | **the user**: `gh workflow run ui-drivers.yml --ref <branch>` for `purge/phase3-runtime` and, separately, `purge/phase3-billing` | after the last Phase 3 runtime batch on that branch, BEFORE it merges to main | Phase 4 folders whose files Phase 3 did not touch |
+| ~~N2~~ | replaced by the first scheduled run after the final Phase 4 push | — | Phase 6 (docs only) |
+
+- Assertion: N1's `gh run view <id> --json headSha` equals the branch tip. Otherwise it tested the wrong code.
+- If N1 is red: fix, then `--only` re-runs of the red drivers (user confirms each, R2-15). A second full sweep only if the user asks.
+- A red scheduled run after Phase 4 blocks closing Phase 6.
+- Claude **never dispatches or re-runs** a nightly. It asks the user (CLAUDE.md).
+
+## Definition of done
+- PROSE comment lines in editable in-scope files ≤ 1% of the Phase 1c baseline (≈37,900 at the recorded sha), measured by the ratchet script. Registered markers and tool directives (Phase 2.2) are counted separately: they may not rise, and every one maps to its owning check. Out-of-scope files (Decisions, R2-13) are excluded and named.
+- Every live gotcha and every Phase 1b fence is either a check proven to fail on its past mistake, or a feature-map entry (≤10 per map).
+- `docs/GOTCHAS.md` replaced by the frozen `docs/GOTCHA_INDEX.md`, and `check-section-refs.sh` green.
+- CI green. N1 green on each branch. The first scheduled nightly after the final push green.
+- The December run is completed under S1, the 2026-12-28 checks were green, and `scripts/billing-freeze.txt` deleted by the user afterwards.
+
+## Pre-commit gate (walk per commit; a box that cannot be ticked is a blocker)
+
+**Highest value — never skip:**
+- [ ] (RISK 1) Phase 5 batch: local == prod md5 and prod `proacl` recorded before; attribute snapshot identical except prosrc; prosrc token-equal; independent line-diff check passed; every function `calls > 0` or reviewed; prod md5 + `proacl` == recorded after; DOWN file written and rehearsed.
+- [ ] (RISK 7, R2-6) `comments(…)` commit: the `comments`-mode proof (ReactJSX) exits 0 over tests and `.mjs` too; Tailwind CSS assertion passes; the shell `declare -f` proof is identical; shebang and `--help` unchanged — all run by `check-repo-invariants.sh` before the push (R2-7).
+- [ ] (RISK 4, R2-1) `check-billing-freeze.sh` green; billing-path pushes on or before 2026-12-25; B6 and `purge/phase3-billing` on prod by then or deferred.
+- [ ] (RISK 2, R2-9) No fence or `§7.N`-citing comment deleted unless closed in triage (fixer refusals = 0).
+- [ ] (RISK 6) The commit that adds ESLint: `SwimSyncAdmin npm run build` and `expo export -p web` exit 0; `npm ls --omit=dev --all` unchanged.
+
+**Also:**
+- [ ] (RISK 3, R2-5) Runtime commit: on `purge/phase3-runtime` or `purge/phase3-billing`, not main, until N1 is green on that exact sha; its check travels with it; invariants green on main + that commit alone; Deno ×2 if functions changed.
+- [ ] (RISK 5) Per-grammar marker counts equal at base and head; no marker grammar edited in a `comments(…)` commit; twin sets purged atomically and `twins.txt` check green.
+- [ ] (RISK 5) Phase 5: `check-migration-clock.sh` exits 0; EXEMPT and CUTOFF unchanged; census unchanged.
+- [ ] (R2-8) Phase 3 constraint/trigger: prod violating-row count was 0; no prod row UPDATE/DELETE without the user's yes and a dump.
+- [ ] (R2-10) Phase 1: no sub-agent edited the shared checkout, ran Deno/drivers/reset, or committed a DB change.
+- [ ] (RISK 8, R2-14) Phase 6: skills changed before GOTCHAS content was deleted; `check-section-refs.sh` green; `PRD §7` count unchanged; `features/INDEX.tsv` check green.
+- [ ] (RISK 9, R2-11) A hook touched: `test-require-deploy-skill.sh` exits 0, runs against a scratch clone, and is in CI.
+- [ ] (RISK 10) No exception expires 2026-12-25 → 2027-01-15; every approver written with the user's yes.
+- [ ] (RISK 11) No unenforced step removed from `/deploy`, `/worktree-*`, INVOICE_RUNBOOK or CLAUDE.md.
+- [ ] (RISK 12) Ratchet is merge-base relative, and its self-test passed.
+- [ ] (RISK 13) No committed reintroduced mistake; DB proofs were in `BEGIN … ROLLBACK`; no other schema change in flight.
+- [ ] (R2-13) No comment stripped from an out-of-scope file.
+- [ ] Test pass counts (jest-expo, vitest, Deno ×2, pgTAP) equal before and after, for every comment-only commit.

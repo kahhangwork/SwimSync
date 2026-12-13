@@ -441,8 +441,10 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Next build: Wave 11 #15 — rename the deprecated `enable_signup` keys before Supabase CLI v4** (S, BACKLOG Build
-   order; #14 shipped §8.184).
+2. **Next build: the comment purge — `docs/plans/COMMENT_PURGE_PLAN.md`** (user, 2026-12-13; reviewed twice). Start at
+   **Phase 1 (triage)**; execution order 0 → 1 → 2 → 5 → 3 → 4 → 6. Hard dates: billing-path pushes (incl. Phase 5
+   B6) on prod by **2026-12-25**, freeze from 2026-12-28 (S1). Wave 11 #15 (`enable_signup` → `enabled`) SHIPPED
+   2026-12-13, `cb9f1a11`, CI green; BACKLOG.md:1723's "NOT a rename" note is wrong (plan Phase 0) — fix at `/update-docs`.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
