@@ -3316,7 +3316,15 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     empty, and the script reported "NOTHING CAUGHT IT" — a type error read as an uncaught mutant. Gate on `$?`
     (`cmd >log && echo ok || { echo ✗; rc=1; }`), and run behaviour mutants with `deno test --no-check`.
     (2026-11-18, §8.167.)
-
+    - **Hit again (2026-12-13, §8.188), twice in one session, both as a SETUP error read as a verdict.** (a) A
+      `deno test` with no `SERVICE_ROLE_KEY` exported printed `FAILED | 0 passed | 1 failed` from an uncaught module
+      error, which reads exactly like the sabotage going red. (b) A pgTAP file piped to raw `psql -At` after a
+      driver reset: pgTAP was not installed, `plan()` raised, every assertion was skipped, and `grep -c 'not ok'` = 0
+      read as GREEN for both the control and the sabotage. Rule: a proof is a named failing assertion, with a green
+      control from the same command. Run pgTAP files through `supabase test db <path>` (it installs pgTAP) and read
+      `Result:`. **Promotion:** the plan's documented proof method said "pipe to psql, count `not ok`"; it now says
+      `supabase test db <path>` (COMMENT_PURGE_PLAN *Phase 3 results*). A check is filed as BACKLOG *A proof runner
+      that refuses a red with no failing assertion*.
 394. **Path-keyed tooling misreads a MOVED file.** G6's allowance is per path, so moving the one `any` from
     `core.ts` to `dao/paging.ts` read as "core.ts below allowance, paging.ts ABOVE" — and rule 3 (never higher than
     the push base) would have failed CI however the allowance was edited. Every tool that excluded test helpers by

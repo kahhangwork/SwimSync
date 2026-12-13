@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.186** | 2026-12-13 | Comment purge Phase 5: 116 SQL functions re-created without comments; reset-link race | `COMMENT_PURGE_PLAN.md` Phase 5 · §7.417 · DEPLOYMENT #129–#130 |
 | **8.185** | 2026-12-13 | Comment purge Phases 1–2: 415-gotcha triage; ESLint no-comments, ratchet, billing freeze | `COMMENT_PURGE_PLAN.md` Phase 2 results · DEPLOYMENT #128 |
 | **8.184** | 2026-12-13 | Wave 11 #14: CI refuses a UI driver that clicks then sleeps | §7.228 · TESTING §5 · DEPLOYMENT #126 |
 | **8.183** | 2026-12-12 | Wave 11 #13: a departed child's untouched lesson blocks billing (engine v45) | PRD §7.5 · §7.410/§7.413/§7.414 · DEPLOYMENT #125 |

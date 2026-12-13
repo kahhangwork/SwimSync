@@ -492,7 +492,9 @@ still be a CI fail because the Next/Expo type stubs it leans on are git-ignored.
 > **No migration reads a raw clock — G2** (`scripts/check-migration-clock.sh`, required). Migrations newer than its
 > CUTOFF (M3, `20261006000500`) may not hold `now()`/`CURRENT_*`/`clock_timestamp`/… except on a line marked
 > `-- clock: stamp` or `-- clock-real: <why>` — plus an `EXEMPT` list of exact `file:line` pairs for an applied
-migration that carried pre-Wave-7 stamps verbatim (today: three lines of `20261009000100`, §7.354). The backstop it cannot route around is the **frozen clock census** in
+migration that carried pre-Wave-7 stamps verbatim (today: three lines of `20261009000100`, §7.354). Since 2026-12-13 it
+> also refuses `<x>_at::date` / `app_now()::date` (the UTC date, §7.195) unless the line ends `-- sg-date-ok: <why>`;
+> it does not check `>` vs `>=`. The backstop it cannot route around is the **frozen clock census** in
 > `app_clock.test.sql` (below). **No edge function takes the UTC date of a timestamp — G3**
 > (`scripts/check-functions-sg-date.sh`, required): `slice(0, 10)` / `split("T")[0]` in `supabase/functions/**`,
 > allowlist file + function exact, or `// utc-date-ok: <why>`. Blind to `.substring(0, 10)` and Intl (script header).
@@ -500,7 +502,14 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 > source file in `SwimSyncApp/` + `SwimSyncAdmin/`; `slice`/`substring`/`substr(0, 10)` on ANY receiver and any
 > `split("T")`; per-line `// sg-date-ok: <why>` only, no allowlist. Its comment-stripper is a lexer (strings, templates
 > with `${…}` as code, regex literals) and matched TypeScript's scanner on all 815 files. Proven red on the old bodies
-> of Wave 8 Bug ledger #3–#5 and green on benign edits, on macOS awk and Ubuntu mawk (§7.231).
+> of Wave 8 Bug ledger #3–#5 and green on benign edits, on macOS awk and Ubuntu mawk (§7.231). Two more rules since
+> 2026-12-13, each hit tagged: `[zoneless-midnight]` a string ending `T00:00:00`/`T23:59` with no offset (§7.227) and
+> `[week-in-useState]` `useState(startOfWeek|mondayForOffset|addDays(…))` (§7.95).
+> **Every SGT shell date asserts +0800** (`scripts/check-sg-tz-assert.sh`, repo-invariants, §7.310): a tracked `.sh`
+> running `TZ=Asia/Singapore date` must also check `date +%z` is `+0800`. Self-canary both ways.
+> **Test-runner clock pins** (jest + vitest, 2026-12-13): both configs set `TZ=UTC` (on `purge/phase3-runtime` until
+> its N1; `testTimezone.drift.test.ts`, §7.315), and `lib/attendanceClock.drift.test.ts` makes any jest test that
+> reaches `useAttendanceLoad` mock `todayInSg` (§7.313).
 > **September reads "Sept" — G-Sept** (`scripts/check-sept.sh`, repo-invariants, §7.302): the word `Sep` on a code
 > line in either app or any edge function, an `"en-US"` Intl, or `to_char(…'Mon')` in a migration from
 > `20261009000100` on; per-line `// sept-ok: <why>`. Canary + scan-count floor exit 2. Proven red on the pre-fix month

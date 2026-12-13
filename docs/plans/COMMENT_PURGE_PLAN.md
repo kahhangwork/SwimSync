@@ -386,7 +386,8 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
 - *Proof method (reusable):* engine — copy the mistake into a detached scratch worktree (`git worktree add --detach`)
   and run one `deno test` file from it with `supabase status -o env` exported (the tests import `core.ts`, not the
   served function); SQL — prepend the sabotage DDL (`CREATE OR REPLACE` / `DROP …`) to the test file's own
-  transaction and pipe it to `psql -At`, counting `not ok`; apps — edit, run one jest/vitest file, `git checkout`
+  transaction and run it with `supabase test db <path>`, reading `Result:` and the failed test's name (raw `psql`
+  is vacuous after a driver reset: no pgTAP, so 0 `not ok` — §7.393); apps — edit, run one jest/vitest file, `git checkout`
   the file. Read every proof's leak afterwards (§7.418).
 - *Landed on `main`:* 23 rows proven already enforced, 7 closed by new checks (incl. migration `20261213000500`),
   3 → `features/billing.md`, §7.208 → BACKLOG.

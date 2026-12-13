@@ -1566,3 +1566,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     Then tests/docs only, each a fast-forward with no gate: `561dfe4d`, `986f14d6`, `6604a392`, `45b6455c`. CI green:
     `49113247773` (`1a588b72`), `49113914795`, `49114620273`, `49115978830`. Not yet on `main`: `purge/phase3-billing` (`293fcce8`,
     CN002 mapping + engine status types) — N1 `49116825691`, then an engine deploy (§8.187).
+
+132. **Deploy record (2026-12-13): comment purge Phase 3 — non-runtime rows and the dates family.** Tests, CI scripts
+    and docs only; each a fast-forward with no gate and no served change: `f3429486` (9 D1 rows; CI `49118629124`
+    green), `6c46a7f3` (dates checks + the new `check-sg-tz-assert.sh` step; CI `49120776277`), `48845531` (dates
+    docs; CI `49121627388`). Not on `main`, each waiting on its own N1: `purge/phase3-billing` (`293fcce8`, N1
+    `49116825691`), `purge/phase3-billing-2` (`3b4ce701`, §7.259 type change, N1 `49120446611`),
+    `purge/phase3-runtime` (§7.315), `purge/phase3-bench` (§7.395).
