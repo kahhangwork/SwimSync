@@ -865,19 +865,19 @@
    "section": 43,
    "title": "lesson_sessions second writer (RETIRED) — any writer needs ON CONFLICT + date param",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "pgTAP: assert a UNIQUE (class_id, session_date) index on lesson_sessions exists (architecture makes a duplicate impossible) → 'lesson_sessions lost its (class_id, session_date) uniqueness — a duplicate double-bills'",
    "past_mistake": "none found",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "BEGIN; ALTER TABLE lesson_sessions DROP CONSTRAINT lesson_sessions_class_id_session_date_key; \\i advance_cancel_lesson / session_coach_roster / attendance_window",
+   "evidence_output": "every writer's ON CONFLICT (class_id, session_date) breaks: advance_cancel_lesson ERROR 'no unique or exclusion constraint matching the ON CONFLICT'; session_coach_roster 7 not ok; attendance_window 5 not ok",
    "cite_count": 1,
    "cite_sample": [
     "supabase/tests/trial_onboarding.test.sql"
    ],
    "class_id": "lesson-session-writer-idempotent",
    "needs_user_yes": false,
-   "note": "several writers exist today (admin save, cancel/off-schedule RPCs), so not obsolete",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: proven red by sabotage.",
    "family": "F10"
   },
   {
@@ -1394,12 +1394,12 @@
    "section": 69,
    "title": "A display filter must not be reused as a destructive-action guard",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncAdmin lib/studentCounts.test.ts: 'removal warning counts inactive students too' — fails when the level-removal count uses the active-only filter",
    "past_mistake": "38b40929 (a student count means an ACTIVE student) — the removal warning nearly reused the active filter",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin/lib/studentCounts.ts describeLevelRemoval: total = active (inactive ignored); vitest lib/studentCounts.test.ts",
+   "evidence_output": "4 failed — NEVER says nobody when only inactive children hold the level; names inactive children; total AND inactive share; always promises nothing else changes",
    "cite_count": 5,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-levels.mjs",
@@ -1408,7 +1408,7 @@
    ],
    "class_id": "display-filter-as-destructive-guard",
    "needs_user_yes": false,
-   "note": "Design principle; only a per-site test can hold it.",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: proven red by sabotage.",
    "family": "F08"
   },
   {
@@ -1962,7 +1962,7 @@
    ],
    "class_id": "billing-completeness-query-bound",
    "needs_user_yes": false,
-   "note": "No shipped incident found; the scheduleRows.test.ts cite may already hold part of it — mutation-test it in Phase 3.",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: GAP — useScheduleLoad with trial/makeup fetches bounded to weekStart (not rangeStart): all 862 App jest tests green. scheduleRows test 5 pins the domain, not the hook's query range. Needs a hook-level test (mocked dao, assert the range passed).",
    "family": "F08"
   },
   {
@@ -2090,7 +2090,7 @@
    ],
    "class_id": "fixture-unbillable-state",
    "needs_user_yes": false,
-   "note": "needs DB proof: roundtrip with ed05fbe6's fixture.",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: RECLASSIFIED — needs the new check-fixture-roundtrip.sh step (rung 3), not a DB proof of an existing test.",
    "family": "F08"
   },
   {
@@ -2187,12 +2187,12 @@
    "section": 109,
    "title": "Widening what the invoice engine scans widens what blocks it",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/functions/generate-invoices test: for every class the engine enumerates, assert a markable screen query (is_active OR deactivated_at window) returns it — \"engine enumerates class <id> no screen can clear\"; plus pgTAP classes CHECK (is_active OR deactivated_at)",
    "past_mistake": "02c850eb (Wave 1 Chunk 4: widened scan + deactivated_at clamp)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "BEGIN; ALTER TABLE classes DROP CONSTRAINT classes_inactive_requires_deactivated_at; \\i every test touching deactivation",
+   "evidence_output": "booking_class_active not ok 11 - a raw UPDATE with NO date is refused by the CHECK constraint. The CHECK makes an undated inactive class — scanned by the engine, clearable by no screen — unwritable.",
    "cite_count": 11,
    "cite_sample": [
     "supabase/rollback/20260810_booking_guards_DOWN.sql",
@@ -2203,7 +2203,7 @@
    ],
    "class_id": "billing-unclearable-block",
    "needs_user_yes": false,
-   "note": "Partly architecture already (deactivated_at clamp, CHECK constraint). needs DB proof: class_deactivation.test.sql.",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: proven red by sabotage.",
    "family": "F08"
   },
   {
@@ -2737,19 +2737,19 @@
    "section": 138,
    "title": "Per-item probe becoming a batch inverts fail-loud; absent = unsafe verdict",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncApp/features/schedule/domain/scheduleRows.test.ts: short/reshaped/null/extra-id responses from sessions_i_am_main_on yield the empty covered set — \"unvouchable answer must collapse to empty (§7.138)\"",
    "past_mistake": "c39ab661 (batched sessions_i_am_main_on)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/coachRoster.ts coveredOutFrom: shape/membership check removed; jest lib/coachRoster.test.ts",
+   "evidence_output": "3 failed — refuses objects; refuses an id never asked; refuses a null element",
    "cite_count": 1,
    "cite_sample": [
     "SwimSyncApp/features/schedule/domain/scheduleRows.ts"
    ],
    "class_id": "batch-probe-fail-open",
    "needs_user_yes": false,
-   "note": "Check whether scheduleRows.test.ts already covers the shapes; sabotage it.",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: proven red by sabotage.",
    "family": "F08"
   },
   {
@@ -3474,17 +3474,18 @@
    "section": 180,
    "title": "Read a guard's predicate before deciding it can't apply",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncAdmin/app/(admin)/trials/domain/trialConvert.test.ts: converting a trial while a rebooked future trial is unmarked/upcoming is refused by the two-press guard; fail 'convert skipped the enrolment guard (§7.180)'",
    "past_mistake": "85b880b8 (convert a trial — guard initially judged inapplicable)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin trials/domain/useTrials.ts: hasFutureTrial: false; vitest app/(admin)/trials",
+   "evidence_output": "× RISK 13: a future live trial holds the first press — no RPC; the second sends ONE add",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "guard-dropped-unread",
    "needs_user_yes": false,
-   "family": "F08"
+   "family": "F08",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: proven red by sabotage."
   },
   {
    "section": 181,
@@ -3958,17 +3959,17 @@
    "section": 207,
    "title": "Auto-unwind of pending debit must lock balance row FOR UPDATE before reading",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/tests/partial_payment_followups.test.sql: concurrent-unwind case asserting single refund + clearing UPDATE filters folded_at/written_off_at IS NULL; failure text 'auto-unwind re-credited a settled/pending draw twice — lock parent_tenant_balances FOR UPDATE first'",
    "past_mistake": "62f3ab7c (pre-fix unwind body read pending before FOR UPDATE; caught in review)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "partial_payment_followups.test.sql (new cases 35/36): prosrc order of handle_attendance_update's auto-unwind; sabotage (a) CN002 pending-check moved before the FOR UPDATE, (b) pending filter dropped from the SUM",
+   "evidence_output": "(a) not ok 35 locks FOR UPDATE before reading pending; (b) not ok 36 both statements filter folded/written_off IS NULL (green 36/36 unsabotaged)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "billing-concurrency-lock-order",
    "needs_user_yes": false,
-   "note": "Phase 3 D1 batch 2, 2026-12-13 at 1a588b72: RECLASSIFIED — the lock ORDER (FOR UPDATE before reading pending) cannot be observed by a single-session pgTAP run. Needs a prosrc-order check (rung 3), not a DB proof.",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: CLOSED: body-order checks added, proven red.",
    "family": "F10"
   },
   {
@@ -5524,7 +5525,8 @@
    "cite_sample": [],
    "class_id": "side-effect-before-gate",
    "needs_user_yes": false,
-   "family": "F08"
+   "family": "F08",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: GAP — no test exists for delete-admin / deactivate-admin / reactivate-admin / resend-admin-invite. Needs per-route vitest: refuseOwnerTarget refuses → no auth.admin call."
   },
   {
    "section": 294,
@@ -7469,13 +7471,13 @@
    "section": 402,
    "title": "Refusal that sends admin to an irreversible action must be the last check",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "existing pattern: carried_over_referral_block.test.sql cases 5–7 (mutation M2) pin the order for record_carried_over_package; generalise as a review rule only — no static check",
    "past_mistake": "none found (plan-time ordering, §8.173)",
-   "evidence_command": "",
-   "evidence_output": "",
-   "note": "Phase 3 D1 batch 1, 2026-12-13 at f0b9d1ff: In-file mutation record (carried_over_referral_block.test.sql M2 → 5, 6, 7 red) — not re-run in batch 1.",
+   "evidence_command": "BEGIN; record_carried_over_package with the pending-referral refusal moved to right after the membership check (M2); \\i carried_over_referral_block.test.sql",
+   "evidence_output": "not ok 5 EXPIRED message; not ok 6 LESSONS message; not ok 7 CHILD message — matches the file's recorded M2",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: proven red by sabotage.",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "refusal-ordering-irreversible",

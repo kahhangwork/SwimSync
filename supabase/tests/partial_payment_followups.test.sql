@@ -21,7 +21,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(34);
+SELECT plan(36);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixture ──────────────────────────────────────────────────────────────────
@@ -327,6 +327,18 @@ SELECT lives_ok(
   $$UPDATE parent_tenants SET is_active=FALSE
       WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7'$$,
   'G7: a debit at tenant B does not block offboarding at tenant A');
+
+RESET ROLE;
+SELECT ok(
+  (SELECT prosrc ~ 'PERFORM 1 FROM parent_tenant_balances\s+WHERE parent_id = v_parent_id AND tenant_id = v_tenant_id\s+FOR UPDATE;\s+IF EXISTS \(\s+SELECT 1 FROM credit_applications\s+WHERE credit_note_id = v_cn_id\s+AND \(folded_at IS NOT NULL OR written_off_at IS NOT NULL'
+     FROM pg_proc WHERE oid = 'public.handle_attendance_update'::regproc),
+  'auto-unwind locks parent_tenant_balances FOR UPDATE before it reads whether the debit is still pending (§7.207)');
+SELECT is(
+  (SELECT count(*)::int FROM regexp_matches(
+     (SELECT prosrc FROM pg_proc WHERE oid = 'public.handle_attendance_update'::regproc),
+     'debited_at IS NOT NULL AND folded_at IS NULL AND written_off_at IS NULL', 'g')),
+  2,
+  'the unwind sums and clears only still-pending draws — both statements filter folded_at/written_off_at IS NULL (§7.207)');
 
 SELECT * FROM finish();
 ROLLBACK;
