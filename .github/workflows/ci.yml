@@ -87,6 +87,9 @@ jobs:
       - name: A dropped-and-recreated function restates its grants (§7.150)
         run: scripts/check-migration-drop-fn.sh
 
+      - name: A new migration's DROP COLUMN says IF EXISTS (§7.185)
+        run: scripts/check-migration-drop-column.sh
+
       # §7.7: .slice(0, 10) / .split("T")[0] on a timestamp is the UTC date, a day
       # behind SGT before 08:00 — shipped in the engine until 41d9676.
       - name: No edge function takes the UTC date of a timestamp (G3)
