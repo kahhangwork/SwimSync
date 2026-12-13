@@ -1049,12 +1049,12 @@
    "section": 52,
    "title": "A new embed on the primary list query risks the whole page — second query",
    "area": "postgrest",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "Existing pattern test SwimSyncAdmin/app/(admin)/classes/domain/classesQueryShape.test.ts; generalise to an ESLint rule swimsync/no-silent-empty: `data ?? []` without an error branch → 'a failed read must say so — handle error before defaulting to []'",
    "past_mistake": "ee7ad1bf (roster) — verified by breaking the roster query on purpose",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "classesQueryShape.test.ts + new classes/domain/useRoster.test.tsx; sabotage: trial_bookings(id) embedded on the classes select; then useRoster's `if (enrErr || bkErr)` branch removed",
+   "evidence_output": "RED 'the select embeds enrolments only for the count, NOT the roster reads'; RED both useRoster cases (rosterError undefined, drawer shows no error)",
    "cite_count": 7,
    "cite_sample": [
     "SwimSyncAdmin/app/(admin)/classes/dao/classes.repo.ts",
@@ -1063,7 +1063,8 @@
    ],
    "class_id": "postgrest-silent-empty",
    "needs_user_yes": false,
-   "family": "F06"
+   "family": "F06",
+   "note": "Phase 3 apps F06, 2026-12-13: CLOSED — the embed half was pinned; the 'failed supplementary read must say so' half is now pinned by useRoster.test.tsx (hook + drawer). ESLint no-silent-empty not built: both halves of the past mistake are pinned (precedent)."
   },
   {
    "section": 53,
@@ -1483,12 +1484,12 @@
    "section": 73,
    "title": "Unordered LIMIT 1 over a shared table picks the wrong tenant once a 2nd row exists",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-fixture-limit.sh (CI repo-invariants): fixtures-*.sql `LIMIT 1` with no ORDER BY in the same statement — 'LIMIT 1 without ORDER BY has no defined row; derive the id from the row you already hold (SELECT id, tenant_id INTO … WHERE title = …) (§7.73)'",
    "past_mistake": "ab76f052 (fixtures-student-identity.sql `SELECT id INTO v_tenant FROM tenants LIMIT 1`)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "new drivers/check-fixture-limit.sh (CI repo-invariants); run on HEAD, whose fixtures-active-inactive.sql still held ab76f052's `SELECT id INTO v_tenant FROM tenants LIMIT 1`",
+   "evidence_output": "rc=1 — fixtures-active-inactive.sql:8 and fixtures-packages-teardown.sql:56 named",
    "cite_count": 16,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-admin-table-geometry.sql",
@@ -1499,7 +1500,7 @@
    ],
    "class_id": "unordered-limit-one",
    "needs_user_yes": false,
-   "note": "9 fixture lines today have LIMIT 1 with no ORDER BY on the same line (some may be multi-line); triage before turning the check on.",
+   "note": "9 fixture lines today have LIMIT 1 with no ORDER BY on the same line (some may be multi-line); triage before turning the check on. | Phase 3 apps F06, 2026-12-13: CLOSED — statement-level (comment-stripped, ;-split) so multi-line LIMIT 1 is seen. Fixed both: active-inactive derives v_tenant from the seed class (as student-identity does); the teardown subquery gains ORDER BY cc.id. Roundtrip --only active-inactive / packages clean.",
    "family": "F06"
   },
   {
@@ -1817,12 +1818,12 @@
    "section": 90,
    "title": "Second FK between two tables breaks every bare PostgREST embed",
    "area": "postgrest",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/tests/recurring_gotchas.test.sql #1 — red on any new table pair joined by two FKs",
    "past_mistake": "525d64ca / 20260806000100 (tenants.owner_profile_id made profiles→tenants embed ambiguous); 20260815000600 (package_products PGRST201)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "recurring_gotchas.test.sql; sabotage: ALTER TABLE public.classes ADD COLUMN proof_loc uuid REFERENCES public.locations(id)",
+   "evidence_output": "FAIL 1/11 — test 1 'no NEW table pair is joined by two foreign keys'",
    "cite_count": 5,
    "cite_sample": [
     "supabase/tests/recurring_gotchas.test.sql",
@@ -1830,7 +1831,7 @@
    ],
    "class_id": "postgrest-embed-ambiguity",
    "needs_user_yes": false,
-   "note": "needs DB proof: recurring_gotchas.test.sql after BEGIN; ALTER TABLE … ADD a second FK between an existing pair; … ROLLBACK",
+   "note": "needs DB proof: recurring_gotchas.test.sql after BEGIN; ALTER TABLE … ADD a second FK between an existing pair; … ROLLBACK | Phase 3 apps F06, 2026-12-13: already enforced by block 1.",
    "family": "F06"
   },
   {
@@ -3428,12 +3429,12 @@
    "section": 176,
    "title": "Stub folded into §7.90 (second FK breaks bare PostgREST embeds)",
    "area": "postgrest",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/tests/recurring_gotchas.test.sql block 1 (existing): 'no NEW table pair is joined by two foreign keys (qualify its embeds, then allowlist it — §7.90)'",
    "past_mistake": "see §7.90",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "recurring_gotchas.test.sql; sabotage as §7.90",
+   "evidence_output": "FAIL 1/11 — test 1",
    "cite_count": 4,
    "cite_sample": [
     "supabase/tests/recurring_gotchas.test.sql",
@@ -3442,7 +3443,7 @@
    ],
    "class_id": "postgrest-embed-ambiguity",
    "needs_user_yes": false,
-   "note": "stub → §7.90; needs DB proof: recurring_gotchas.test.sql",
+   "note": "stub → §7.90; needs DB proof: recurring_gotchas.test.sql | Phase 3 apps F06, 2026-12-13: stub of §7.90; same proof.",
    "family": "F06"
   },
   {
@@ -4073,12 +4074,12 @@
    "section": 212,
    "title": "Embedded to-one join hidden by RLS returns null, not an error",
    "area": "postgrest",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 2,
    "proposed_check": "lib/database.overrides.ts already widens embeds to nullable (types); add pgTAP locations.test.sql-style assertion per embed as coach AND parent: 'embed <x> null for role <r> — policy+GRANT missing'",
    "past_mistake": "47273817 classes.select('…, locations(name)') gave location:null",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "locations.test.sql (+1: coach's class embeds its location); sabotage: ALTER POLICY locations_select USING (is_platform_admin() OR parent_in_tenant(tenant_id))",
+   "evidence_output": "FAIL — test 8 'a coach's class embeds its location non-null' (the admin assertions stayed green: locations_write ALL also grants admins SELECT)",
    "cite_count": 3,
    "cite_sample": [
     "supabase/functions/_shared/database.overrides.ts",
@@ -4087,7 +4088,7 @@
    ],
    "class_id": "postgrest-silent-empty",
    "needs_user_yes": false,
-   "note": "needs DB proof: locations.test.sql with the locations policy dropped",
+   "note": "needs DB proof: locations.test.sql with the locations policy dropped | Phase 3 apps F06, 2026-12-13: CLOSED — the coach half of 'non-null as coach AND parent' was missing; only the new assertion catches the staff arm going.",
    "family": "F06"
   },
   {
@@ -4147,12 +4148,12 @@
    "section": 216,
    "title": "PostgREST filter on a plain embed returns every parent row; needs !inner",
    "area": "postgrest",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "vitest per dao search helper asserting the select string uses '!inner' on every searched embed path (SwimSyncAdmin/lib/tableSearch.test.ts) — 'embedded filter on <path> without !inner returns all parents'; DB probe for semantics",
    "past_mistake": "a6389839 (Wave C scoped DB search)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "new SwimSyncAdmin/lib/embedFilter.drift.test.ts (every dotted-path filter → each embed on the path is !inner in that file; floor ≥5 sites, 6 today); sabotage: students.repo profiles!inner → profiles",
+   "evidence_output": "RED — students.repo.ts .ilike(\"parent_students.parents.profiles.full_name\"): 'make profiles !inner while filtering'",
    "cite_count": 2,
    "cite_sample": [
     "SwimSyncAdmin/app/(admin)/assessment/[classId]/page.tsx",
@@ -4160,7 +4161,8 @@
    ],
    "class_id": "postgrest-silent-empty",
    "needs_user_yes": false,
-   "family": "F06"
+   "family": "F06",
+   "note": "Phase 3 apps F06, 2026-12-13: CLOSED — generalises the per-repo pins (invoices.repo.test #5, creditNotes) to every search site. App/functions have no dotted filters today."
   },
   {
    "section": 217,
@@ -4236,19 +4238,19 @@
    "section": 221,
    "title": "ON CONFLICT upsert refuses the batch if a key repeats; dedupe first",
    "area": "postgrest",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncAdmin/components/AssessmentGrid.test.tsx: stroke crossing a cell twice sends a deduped batch; whole-stroke rollback — 'upsert batch names a key twice (cannot affect row a second time)'",
    "past_mistake": "adf2e6d1 (paint-mode stroke crossing one cell twice)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "components/AssessmentGrid.test.tsx; sabotage: `const cells = dedupeStroke(stroke.current)` → `stroke.current`",
+   "evidence_output": "RED '(c) a paint stroke is ONE upsert, deduped' — length 3, expected 2",
    "cite_count": 1,
    "cite_sample": [
     "SwimSyncAdmin/components/AssessmentGrid.test.tsx"
    ],
    "class_id": "upsert-duplicate-key-batch",
    "needs_user_yes": false,
-   "note": "instance test exists; not proven red today (no proof run)",
+   "note": "instance test exists; not proven red today (no proof run) | Phase 3 apps F06, 2026-12-13: already enforced at the component (the lib test pins dedupeStroke itself).",
    "family": "F06"
   },
   {
@@ -6821,17 +6823,17 @@
    "section": 361,
    "title": "ORDER BY inside an SRF is not a contract; every caller re-sorts",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/tests/single_child_packages.test.sql draw_rank census: every function picking from package_candidates_for orders by draw_rank",
    "past_mistake": "none found (plan-review 2026-10-10, pre-4476fd99)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "single_child_packages.test.sql; sabotage: a new function picking package_candidates_for(...) ORDER BY package_id LIMIT 1",
+   "evidence_output": "FAIL tests 6-7 — 1e (draw_rank census) and 1f (census count 3)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "srf-order-not-contract",
    "needs_user_yes": false,
-   "note": "needs DB proof: supabase/tests/single_child_packages.test.sql (census at line ~190)",
+   "note": "needs DB proof: supabase/tests/single_child_packages.test.sql (census at line ~190) | Phase 3 apps F06, 2026-12-13: already enforced.",
    "family": "F06"
   },
   {
