@@ -9,13 +9,13 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
 import * as repo from "../dao/billing.repo.ts";
-import type { GenerateResult, InvoiceItem } from "../types.ts";
+import type { EarlyReturn, InvoiceItem } from "../types.ts";
 
 export async function dropDrawnLessons(
   supabase: SupabaseClient<Database>,
   parentItems: Map<string, InvoiceItem[]>,
   c: { tenantId: string; billingMonth: string; mode: "auto" | "manual"; force: boolean; log: unknown[] }
-): Promise<{ stop: GenerateResult } | { go: true }> {
+): Promise<{ stop: EarlyReturn } | { go: true }> {
   const { tenantId, billingMonth, mode, force, log } = c;
 
   // ── Lessons a package ALREADY paid for at marking ─────────────────────────
@@ -56,7 +56,7 @@ export async function dropDrawnLessons(
     }
   }
 
-  function packageModeUnreadable(reason: string): GenerateResult {
+  function packageModeUnreadable(reason: string): EarlyReturn {
     return {
       tenant_id: tenantId,
       billing_month: billingMonth,

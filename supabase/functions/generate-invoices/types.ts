@@ -93,6 +93,22 @@ export type UnclaimedStudent = {
   latest_session_date: string;
 };
 
+export const EARLY_RETURN_KIND = {
+  before_run_day: "refusal",
+  auto_disabled: "refusal",
+  tenant_suspended: "refusal",
+  month_not_ended: "refusal",
+  already_complete: "refusal",
+  tenant_unreadable: "refusal",
+  package_mode_unreadable: "refusal",
+  earlier_month_unbilled: "attempt",
+  incomplete_attendance: "attempt",
+} as const satisfies Record<string, "attempt" | "refusal">;
+
+export type EarlyReturnStatus = keyof typeof EARLY_RETURN_KIND;
+
+export type EarlyReturn = GenerateResult & { status: EarlyReturnStatus };
+
 export type GenerateResult = {
   billing_month: string;
   status: string;

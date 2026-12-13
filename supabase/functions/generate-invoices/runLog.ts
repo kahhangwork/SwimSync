@@ -20,22 +20,11 @@
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database, Json } from "../_shared/database.overrides.ts";
 import { insertRunRows } from "./dao/runLog.repo.ts";
-import type { GenerateOptions, GenerateResult } from "./types.ts";
+import { EARLY_RETURN_KIND, type EarlyReturnStatus, type GenerateOptions, type GenerateResult } from "./types.ts";
 
-/** Engine statuses that mean "did not attempt this month". Exported as the ONE
- *  place a new early-return status joins, so the log cannot drift from core.ts
- *  by someone remembering. */
-export const NON_ATTEMPT_STATUSES: ReadonlySet<string> = new Set([
-  "before_run_day",
-  "auto_disabled",
-  "tenant_suspended",
-  "month_not_ended",
-  "already_complete",
-  "tenant_unreadable",
-  // Wave 6: the package mode or drawn set could not be read — nothing was
-  // attempted (no invoice, no seal). Same shape as tenant_unreadable.
-  "package_mode_unreadable",
-]);
+export const NON_ATTEMPT_STATUSES: ReadonlySet<string> = new Set(
+  (Object.keys(EARLY_RETURN_KIND) as EarlyReturnStatus[]).filter((s) => EARLY_RETURN_KIND[s] === "refusal"),
+);
 
 /** ⚠ RISK 11: co-admins read this column. Message only, bounded. */
 export const ERROR_MAX_CHARS = 500;

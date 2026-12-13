@@ -3,7 +3,7 @@
 // to stop (`if (blocking.length)`) stays in generateForTenant, before phase 2, where
 // it has always been: no invoice, no credit drawn, no email, nothing to unwind.
 
-import type { BlockingLesson, GenerateResult, UnclaimedStudent } from "../types.ts";
+import type { BlockingLesson, EarlyReturn, UnclaimedStudent } from "../types.ts";
 import { timingsSince } from "./timings.ts";
 
 export function incompleteAttendanceStop(c: {
@@ -19,7 +19,7 @@ export function incompleteAttendanceStop(c: {
   log: unknown[];
   tStart: number;
   tGuards: number;
-}): GenerateResult {
+}): EarlyReturn {
   const {
     tenantId,
     billingMonth,

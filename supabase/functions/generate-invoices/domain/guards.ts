@@ -18,7 +18,7 @@ import {
 } from "../dates.ts";
 import { earliestBlockingEarlierMonth } from "../orderingGuard.ts";
 import * as repo from "../dao/billing.repo.ts";
-import type { GenerateOptions, GenerateResult } from "../types.ts";
+import type { EarlyReturn, GenerateOptions } from "../types.ts";
 
 /** What a run that passed every guard carries forward (the B4 slice contract:
  *  the only guard-block values read after it). */
@@ -28,7 +28,7 @@ export type GuardContext = {
   monthEnd: string;
 };
 
-export type GuardOutcome = { stop: GenerateResult } | { go: GuardContext };
+export type GuardOutcome = { stop: EarlyReturn } | { go: GuardContext };
 
 export async function runGuards(
   supabase: SupabaseClient<Database>,
