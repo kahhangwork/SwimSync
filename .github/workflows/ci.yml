@@ -234,6 +234,9 @@ jobs:
       - name: App clock locks (authenticator login)
         run: supabase/tests/http/app_clock_locks.sh
 
+      - name: .or() search values stay literal against real PostgREST (§7.217)
+        run: supabase/tests/http/or_value_probe.sh
+
       # Deno: generate-invoices billing math + credit ledger. test.sh pulls
       # SERVICE_ROLE_KEY / API_URL from `supabase status`.
       - name: Engine tests (Deno)
