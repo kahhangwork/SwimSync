@@ -1912,12 +1912,12 @@
    "section": 95,
    "title": "Absolute date held in useState at mount goes stale on a long-lived PWA",
    "area": "dates",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "ESLint (both apps) no-restricted-syntax: useState(<call of todayInSg|startOfWeek|toSgDate|formatSgStamp>) — 'a date captured at mount goes stale across midnight; hold an offset from today (weekOffset) and derive each render (§7.95)'",
    "past_mistake": "c594916b (useState(startOfWeek(todayInSg())) in the Schedule screen; found in plan review)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-apps-sg-date.sh rule week-in-useState: useState(startOfWeek|mondayForOffset|addDays(...)); sabotage: c594916b's useState(startOfWeek(todayInSg())) in useWeek.ts",
+   "evidence_output": "1 hit, rc=1 (0 hits on 859 files unsabotaged)",
    "cite_count": 10,
    "cite_sample": [
     "SwimSyncApp/lib/scheduleWeek.ts",
@@ -1928,7 +1928,7 @@
    ],
    "class_id": "sg-date-frozen-at-mount",
    "needs_user_yes": false,
-   "note": "lib/scheduleWeek.test.ts covers the helper (mondayForOffset), not a screen that reintroduces useState(date).",
+   "note": "lib/scheduleWeek.test.ts covers the helper (mondayForOffset), not a screen that reintroduces useState(date). | Phase 3 dates, 2026-12-13: CLOSED — scanner rule, narrowed to week anchors (3 Admin form defaults use useState(() => todayInSg()) and are editable inputs, not a stale view).",
    "family": "F01"
   },
   {
@@ -3735,17 +3735,18 @@
    "section": 195,
    "title": "timestamptz boundary has two axes: timezone and inclusivity",
    "area": "dates",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-migration-clock.sh (extend) on new function bodies: `<timestamptz>::date` → '::date on a timestamptz is the UTC date — use (x AT TIME ZONE '\\''Asia/Singapore'\\'')::date and check >/>= inclusivity against the engine (§7.195)'",
    "past_mistake": "eaa4bc60^ (mark_day_holiday deactivated_at::date > p_date; fixed 20260820000100)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-migration-clock.sh (G2) UTCDATE rule: <x>_at::date / app_now()::date in a post-cutoff migration; sabotage: 20260818000900's deactivated_at::date > p_date in a future-dated copy",
+   "evidence_output": "2 hits (lines 51, 61), rc=1; green with -- sg-date-ok",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "sg-date-utc-split",
    "needs_user_yes": false,
-   "family": "F01"
+   "family": "F01",
+   "note": "Phase 3 dates, 2026-12-13: CLOSED on the timezone axis; the inclusivity axis (> vs >=) is named in the message, not checked."
   },
   {
    "section": 196,
@@ -4330,12 +4331,12 @@
    "section": 227,
    "title": "SGT date vs timestamptz via zoneless T00:00:00 uses viewer's midnight",
    "area": "dates",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-apps-sg-date.sh rule 2: refuse a template/string literal 'T00:00:00' (or T23:59) not followed by +08:00/Z in non-test app code — 'zoneless date literal is the viewer's midnight; spell +08:00 or use toSgDate()'",
    "past_mistake": "b2bcb2d0^ SwimSyncAdmin/lib/assessment.ts Date.parse(`${since}T00:00:00`)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-apps-sg-date.sh rule zoneless-midnight: a string ending T00:00:00 / T23:59 with no offset; sabotage: b2bcb2d0^'s Date.parse(`${since}T00:00:00`) in assessment.ts",
+   "evidence_output": "1 hit, rc=1 (0 hits unsabotaged)",
    "cite_count": 18,
    "cite_sample": [
     "supabase/rollback/20260928000200_package_refunds_DOWN.sql",
@@ -4346,7 +4347,7 @@
    ],
    "class_id": "zoneless-date-literal",
    "needs_user_yes": false,
-   "note": "Instance proven red today: reverting +08:00 in assessment.ts → vitest assessment.test.ts '× puts the round boundary at SINGAPORE midnight'. Class-wide check missing",
+   "note": "Instance proven red today: reverting +08:00 in assessment.ts → vitest assessment.test.ts '× puts the round boundary at SINGAPORE midnight'. Class-wide check missing | Phase 3 dates, 2026-12-13: CLOSED — class-wide scanner rule added beside the instance test.",
    "family": "F01"
   },
   {
@@ -5848,17 +5849,17 @@
    "section": 310,
    "title": "TZ=Asia/Singapore date silently means UTC when zoneinfo is missing",
    "area": "dates",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-repo-invariants.sh rule tz-assert: any shell file using TZ=Asia/Singapore date must also assert `date +%z` = +0800 (or source a shared scripts/lib/sg-date.sh that does): \"✗ TZ=Asia/Singapore without the +0800 assertion — missing tzdata silently means UTC\"",
    "past_mistake": "none found (ubuntu:24.04 has no tzdata; check-test-dates.sh carries the assert)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-sg-tz-assert.sh (new CI step): a .sh using TZ=Asia/Singapore date must assert date +%z = +0800",
+   "evidence_output": "RED ON MAIN: scripts/check-billing-freeze.sh (fixed). Self-canary both ways.",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "sg-date-utc-split",
    "needs_user_yes": false,
-   "note": "Could not reproduce missing zoneinfo on macOS (TZDIR=/nonexistent still gave +0800). Only check-test-dates.sh uses TZ=Asia/Singapore date today.",
+   "note": "Could not reproduce missing zoneinfo on macOS (TZDIR=/nonexistent still gave +0800). Only check-test-dates.sh uses TZ=Asia/Singapore date today. | Phase 3 dates, 2026-12-13: CLOSED — and found a live instance in the S1 freeze check.",
    "family": "F01"
   },
   {
@@ -5897,19 +5898,20 @@
    "section": 313,
    "title": "jest test through useAttendanceLoad reads the real clock",
    "area": "dates",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "extend scripts/check-test-dates.sh to SwimSyncApp/**/*.test.tsx: a literal 'YYYY-MM-DD' in a test that renders a load path without jest.mock(\"@/lib/lessonDates\") → 'jest test uses a literal date on the real clock — mock todayInSg (§7.313)'",
    "past_mistake": "none found",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp lib/attendanceClock.drift.test.ts: a test calling useAttendanceLoad( or importing the attendance route must mock lessonDates' todayInSg",
+   "evidence_output": "RED ON MAIN: useAttendanceLoad.test.ts unpinned (fixed). Re-proven: MarkAttendanceScreen.test.tsx pin removed → 1 failed",
    "cite_count": 1,
    "cite_sample": [
     "SwimSyncApp/features/child-profile/domain/useChildProfile.test.ts"
    ],
    "class_id": "test-literal-date-real-clock",
    "needs_user_yes": false,
-   "family": "F02"
+   "family": "F02",
+   "note": "Phase 3 dates, 2026-12-13: CLOSED — and found a live instance."
   },
   {
    "section": 314,
@@ -5937,19 +5939,20 @@
    "section": 315,
    "title": "Mac at +08, CI at UTC: SG-formatter mutation proof cannot go red locally",
    "area": "dates",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "pin TZ=UTC in SwimSyncApp jest config and SwimSyncAdmin vitest config (process.env.TZ in setup); scripts/check-repo-invariants.sh asserts it: 'tests must run at TZ=UTC so SG-pinned formatters are proven (§7.315)'",
    "past_mistake": "none found",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "jest.config.js / vitest.config.ts set process.env.TZ = \"UTC\"; lib/testTimezone.drift.test.ts in each app asserts offset 0; sabotage: pin removed",
+   "evidence_output": "1 failed in each app (green 1/1); full suites green at UTC (App 872, Admin 1422)",
    "cite_count": 1,
    "cite_sample": [
     "supabase/tests/app_clock_edges.test.sql"
    ],
    "class_id": "test-tz-not-utc",
    "needs_user_yes": false,
-   "family": "F01"
+   "family": "F01",
+   "note": "Phase 3 dates, 2026-12-13: CLOSED on purge/phase3-runtime (831d32f3) — jest.config.js classifies as runtime, so it awaits N1 before main."
   },
   {
    "section": 316,
@@ -6704,12 +6707,12 @@
    "section": 357,
    "title": "V8 rejects 'T07:59+08' (Invalid Date) while Postgres accepts it",
    "area": "dates",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "deno lint plugin + ESLint rule: `instanceof Date` as a validity guard → 'new Date(junk) is still a Date — check Number.isFinite(d.getTime()) (§7.357)'",
    "past_mistake": "none found (ba620c30 clock.ts written with the guard)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "generate-invoices/test/clock.test.ts (worktree); sabotage: parseDbNow's Number.isFinite guard → d instanceof Date",
+   "evidence_output": "FAILED | 10 passed | 2 failed (green 12/12)",
    "cite_count": 3,
    "cite_sample": [
     "supabase/functions/generate-invoices/clock.ts",
@@ -6717,7 +6720,7 @@
    ],
    "class_id": "js-date-parse-invalid",
    "needs_user_yes": false,
-   "note": "Deno proof (test/clock.test.ts) not run — Deno suite prohibited here",
+   "note": "Deno proof (test/clock.test.ts) not run — Deno suite prohibited here | Phase 3 dates, 2026-12-13: already enforced at the parse site.",
    "family": "F01"
   },
   {

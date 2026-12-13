@@ -395,6 +395,11 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   §7.152, §7.166, §7.259, §7.293 closed by new tests (each proven red); §7.103 → `features/drivers.md` (D2). The
   proposed ESLint rules were replaced by tests: `Number(` has 209 call sites, so a blanket ban would be noise, and each
   rule's past mistake is pinned directly. *Deferred past December:* §7.415, §7.155 (BACKLOG).
+- *Dates family (F01/F02), 2026-12-13:* §7.95, §7.227 (G3-apps rules), §7.195 (G2 `::date` rule), §7.313 (jest
+  clock-pin scan), §7.310 (`check-sg-tz-assert.sh`) closed; §7.357 proven already enforced. §7.313 and §7.310 each
+  found a live instance (an unpinned jest test; the S1 freeze check's unasserted SGT date). §7.315 (both runners pin
+  `TZ=UTC`) is on `purge/phase3-runtime` — `jest.config.js` classifies as runtime, so it waits for N1. Left: §7.356,
+  §7.395, §7.396 (DB proofs); §7.122, §7.175 → a feature map.
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:
