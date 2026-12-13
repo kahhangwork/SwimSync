@@ -184,6 +184,25 @@ Then a consolidation pass groups rows into **classes** (one check can retire man
 §7.7 alone has several). Output: `docs/plans/GOTCHA_TRIAGE.md` + `docs/plans/FENCE_TRIAGE.md`.
 **User reviews the class summary before Phase 3.**
 
+**Phase 1 results (2026-12-13, at `899fe0a5`; branch `docs/comment-purge-phase1`).**
+- **Gotchas:** `GOTCHA_TRIAGE.md` (+ `.json`) — 415/415 rows: live 360 · already-enforced 49 (each with its red
+  command + output) · fixed-and-obsolete 6 (§7.8, §7.12, §7.128, §7.410 retired with the user's yes 2026-12-13, struck in place in GOTCHAS; §7.213, §7.369 needed no yes).
+  259 raw class ids consolidated into 18 families (F01–F17, F19; F18 folded into F04). 106 live rows may already be enforced by a pgTAP / Deno
+  test that sub-agents could not run (R2-10): each is proven when its family's check is written in Phase 3, not before.
+- **Fences:** `FENCE_TRIAGE.md` (+ `.json`) — 3,411 fence lines in 2,495 blocks; 1,092 blocks cite a gotcha and take
+  its family, 1,403 are keyword-classed (567 of them `R4`, plain rationale). All `open`.
+- **Reproduce:** `docs/plans/comment-purge-phase1/` — `run.sh` regenerates every number and both triage files
+  from a checkout + the local DB; the fence keys Phase 4 matches against are computed by `fences.py`.
+- **Baseline (the 1% denominator):** 36,082 prose comment lines at `899fe0a5` — App 6,703 · Admin 10,721 ·
+  functions 4,252 · tests 5,484 · drivers 8,226 · scripts 648 · hooks 48 — plus 176 tool-required lines (shebangs,
+  suppressions, `clock:` / `db-any-ok:` / `sleep-ok:` markers). String-aware scanner, generated types excluded;
+  the ≈37,900 above was a line grep.
+- **B6 by SQL** (local DB, `BEGIN READ ONLY`): seeds = triggers on the 35 tables the engine queries ∪ the 40 RPCs named
+  in billing-path files; closed over `prosrc` word-matches. **156 functions, 77 of them commented** → B6 = 77.
+  B1–B5 share the other **40** (117 − 77). B6 is two-thirds of the SQL work and is the batch with the 2026-12-25
+  deadline; whether to split it (e.g. the engine-reachable core first) is open for the user. Commented B6 functions:
+  add_unclaimed_student, app_now, apply_cancel_reconcile, apply_credit_to_invoice, apply_holiday_reconcile, apply_referral_reward, assert_class_retirable, assert_class_runs_on, assign_parent_package_reference, assign_session_coach, audit_log_tenant_of, audit_student_update, book_makeup, book_trial, cancel_lesson, cancel_package_reconcile, check_admin_role_present, claim_credit_note_email, claim_invoice_email, claim_invoice_paid, class_unmarked_lesson_dates, class_unmarked_lesson_pairs, confirm_invoice_paid, create_package_offer, deactivate_admin, deactivate_class, delete_role, disable_coach, enforce_category_default_product, enforce_class_capacity, enforce_enrolment_schedule, enforce_enrolment_tenant, enforce_holiday_admin_only, enforce_parent_package_lifecycle, enforce_skill_progress_tenant, enrolment_start_at, guard_attendance_date, guard_class_retirement, guard_package_draw_order, guard_parent_offboard_balance, guard_session_date, guard_tenant_columns, handle_attendance_update, holiday_reconcile, holiday_reconcile_on_activation, markable_floor, merge_students, package_candidates_for, package_draw_for, package_live_balances, package_renewal_candidates, package_usage, pin_student_tenant, platform_reassign_owner, profiles_admin_role_shape, reactivate_coach, reassign_package_child, reassign_student_tenant, record_carried_over_package, record_package_refund, remove_admin_role, restore_lesson, schedule_extra_lesson, set_audit_log_tenant, set_class_terms, settle_referral_reward, student_package_coverage, suggest_package_start, supersede_open_package_offer, suspend_tenant, sync_class_display_price, unbilled_sealed_lessons, unsuspend_tenant, void_credit_note, void_referral, void_referral_reward, write_off_parent_balance.
+
 ### Phase 2 — Tooling foundation (one session)
 
 1. **ESLint and deno lint.** ESLint flat config in both apps; `deno lint` plugin config for supabase/functions; root ESLint for drivers + scripts `.mjs`.

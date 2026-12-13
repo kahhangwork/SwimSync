@@ -32,12 +32,12 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
 
 | Area | Items |
 |---|---|
-| SGT dates, clocks, date literals | 7, 12, 94, 95, 100, 121, 122, 128, 175, 177, 194↪, 195, 215, 227, 229, 260, 302, 303, 304, 305, 306, 308, 310, 313, 315, 337, 338, 355, 356, 357, 360, 374, 396 |
+| SGT dates, clocks, date literals | 7, 94, 95, 100, 121, 122, 175, 177, 194↪, 195, 215, 227, 229, 260, 302, 303, 304, 305, 306, 308, 310, 313, 315, 337, 338, 355, 356, 357, 360, 374, 396 |
 | Grants, function privileges | 35, 39, 78, 82, 85, 87, 89, 150, 168↪, 172, 255, 287, 289, 292, 318, 328, 342, 349 |
 | `SECURITY DEFINER`, triggers under RLS | 38, 42, 57, 104↪, 120, 125, 149, 156↪, 158, 160, 164, 165, 167, 288, 290, 293, 342 |
 | PostgREST / supabase-js query traps | 28, 52, 70, 76, 90, 106, 114, 176↪, 212, 216, 217, 314, 344, 345, 346, 348, 349, 391 |
 | Changing schema breaks something far away | 21, 29, 40, 83↪, 115↪, 123, 124, 127, 145, 185, 189, 211, 213, 214, 335, 336, 345, 347, 350, 361, 380, 386, 402 |
-| Billing engine, completeness, seals | 8, 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395, 410, 413, 414, 415 |
+| Billing engine, completeness, seals | 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395, 413, 414, 415 |
 | A test green for the wrong reason | 15, 16, 25, 33, 59, 105, 110, 111, 112, 117, 147, 153, 220, 231, 294, 295, 309, 311, 312, 314, 315, 317, 319, 320, 321, 329, 330, 333, 338, 358, 369, 373, 379, 393, 401, 403, 412 |
 | UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400, 411 |
 | RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390 |
@@ -98,7 +98,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
      (`scripts/check-apps-sg-date.sh`), which matches any receiver: the parent-side bug read `createdAtIso`, no `_at`.
 
 8. **~~The engine's completeness gate never fires on the admin path.~~ FIXED 2026-07-18
-   (§8a).** `SwimSyncAdmin/app/api/generate-invoices/route.ts` hardcoded `force: true`,
+   (§8a). RETIRED 2026-12-13 — obsolete, the guarded construct is gone (`docs/plans/GOTCHA_TRIAGE.md`).** `SwimSyncAdmin/app/api/generate-invoices/route.ts` hardcoded `force: true`,
    bypassing gate, auto switch and seal; unmarked attendance now **blocks** in every mode.
    **A safety gate that the only live caller bypasses is not a gate.** `force` only means
    "skip the sealed-month guard" (the reopen path) — don't re-add it to the route to "make
@@ -119,7 +119,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     git-ignored.** (`next-env.d.ts`, `.next/types/**`, `expo-env.d.ts`, `.expo/types`.)
     Reproduce CI first: `mv .next .next__x; mv next-env.d.ts next-env.d.ts__x`, re-run (§8d).
 
-12. **The invoice engine's DEFAULT billing month was UTC-derived** — same family as #7.
+12. **~~The invoice engine's DEFAULT billing month was UTC-derived~~ RETIRED 2026-12-13 — obsolete, the guarded construct is gone (`docs/plans/GOTCHA_TRIAGE.md`).** — same family as #7.
     `new Date().getMonth()` in `core.ts` is UTC on Edge Functions; the 1am SGT cron would bill
     June on 1 Aug. **Fixed** (§8a) via `APP_TIMEZONE` in `generate-invoices/dates.ts`. Don't
     reintroduce a `new Date()`-field month derivation in the engine. Audit:
@@ -1285,8 +1285,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     - The sabotage must be the shape the *new* schema cannot catch — target a class no sibling fixture touches, or
       the new unique index fires and proves nothing about the detector. (2026-08-11.)
 
-128. **macOS `date -j` CANNOT CONVERT BETWEEN TIMEZONES — IT IS A FORMATTER, AND IT ANSWERS A
-    UTC→SGT QUESTION WITH THE INPUT HOUR AND A STRAIGHT FACE.** It parses and formats in one zone, so `TZ=` and `-u`
+128. **~~macOS `date -j` CANNOT CONVERT BETWEEN TIMEZONES — IT IS A FORMATTER, AND IT ANSWERS A
+    UTC→SGT QUESTION WITH THE INPUT HOUR AND A STRAIGHT FACE.~~ RETIRED 2026-12-13 — obsolete, the guarded construct is gone (`docs/plans/GOTCHA_TRIAGE.md`).** It parses and formats in one zone, so `TZ=` and `-u`
     move both halves and the conversion never happens; the trailing `Z` is a literal, not UTC. Verified on 2026-08-11:
     ```bash
     TZ=Asia/Singapore date -jf "%Y-%m-%dT%H:%M:%SZ" "2026-08-10T20:49:39Z" "+%A %F %H:%M"
@@ -3428,8 +3428,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     - **Hit again (2026-12-12, §8.181):** `mark f5bf38f7 && git push …` was blocked once more. **Promoted:** the hook's
       block message now says to run `mark` as its own call.
 
-410. **The invoice engine's weekday projection only covers ACTIVE enrolments, so it cannot see a departed child's
-    untouched lesson — never cite "the engine will catch it" to relax a database guard.** `tally.ts` builds
+410. **~~The invoice engine's weekday projection only covers ACTIVE enrolments, so it cannot see a departed child's
+    untouched lesson — never cite "the engine will catch it" to relax a database guard.~~ RETIRED 2026-12-13 — obsolete, the guarded construct is gone (`docs/plans/GOTCHA_TRIAGE.md`).** `tally.ts` builds
     `expectedDates` only when `activeStudentIds.length > 0`, and `SwimSyncAdmin/lib/classCoverage.ts` (the Generate
     pre-flight) has the same shape. So a lesson inside a CLOSED enrolment span with no `lesson_sessions` row never
     blocks the month and would be sealed over (§11.6), while `class_unmarked_lesson_pairs` and
