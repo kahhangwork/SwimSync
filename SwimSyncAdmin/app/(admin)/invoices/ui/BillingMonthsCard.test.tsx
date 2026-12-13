@@ -112,7 +112,7 @@ describe("BillingMonthsCard — a closed month (§7.259: invoices_issued counts 
       rows: [
         {
           ...month("2026-08"),
-          period: { billing_month: "2026-08", completed_at: "2026-09-22T04:00:00+00:00", invoices_issued: 0 },
+          period: { billing_month: "2026-08", completed_at: "2026-09-22T04:00:00+00:00" },
         },
       ],
     });

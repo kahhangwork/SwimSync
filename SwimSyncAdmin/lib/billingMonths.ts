@@ -17,7 +17,6 @@ import type { StatusTone } from "@/lib/statusTone";
 export type BillingPeriod = {
   billing_month: string;
   completed_at: string;
-  invoices_issued: number;
 };
 
 /** Mirrors the engine's BlockingLesson, as stored in billing_runs.blocking. */

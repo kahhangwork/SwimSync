@@ -118,7 +118,7 @@ export function loadBillingMonthsInput(tenantId: string, fromMonth: string) {
     supabase.from("tenants").select("invoice_run_day").eq("id", tenantId).maybeSingle(),
     supabase
       .from("billing_periods")
-      .select("billing_month, completed_at, invoices_issued")
+      .select("billing_month, completed_at")
       .eq("tenant_id", tenantId),
     supabase
       .from("billing_runs")

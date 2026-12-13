@@ -187,7 +187,7 @@ export const updateInvoiceReminded = (invoiceId: string, stamp: string) =>
 export const fetchBillingPeriods = (tenantId: string) =>
   supabase
     .from("billing_periods")
-    .select("billing_month, completed_at, invoices_issued")
+    .select("billing_month, completed_at")
     .eq("tenant_id", tenantId);
 
 // The run log, newest first. 200 is far above any real need (≈1–5 runs a

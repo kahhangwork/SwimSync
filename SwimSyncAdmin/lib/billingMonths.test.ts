@@ -20,10 +20,9 @@ import {
 
 // docs/plans/BILLING_MONTHS_PLAN.md §3 + the ⚠ RISK 6/7/8/10 assertions.
 
-const period = (m: string, n = 10): BillingPeriod => ({
+const period = (m: string): BillingPeriod => ({
   billing_month: m,
   completed_at: `${m}-28T02:00:00Z`,
-  invoices_issued: n,
 });
 
 let seq = 0;
@@ -278,7 +277,7 @@ describe("Wave 6 — Nothing to bill (all package-funded)", () => {
   });
 
   it("a SEALED month is Closed, never Nothing to bill (pressing Generate closed it)", () => {
-    const [aug] = deriveBillingMonths({ ...amber, periods: [period("2026-08", 0)], funding: [fund("2026-08")] });
+    const [aug] = deriveBillingMonths({ ...amber, periods: [period("2026-08")], funding: [fund("2026-08")] });
     expect(aug.state).toBe("closed");
   });
 });
