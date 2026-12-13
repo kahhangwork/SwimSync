@@ -105,10 +105,14 @@ scan() {
       }
       if (strip) { print out; next }
       if ($0 ~ /\/\/[ \t]*sg-date-ok:[ \t]*[^ \t]/) next
+      tag = ""
       if (out ~ /(slice|substring|substr)\([ \t]*0[ \t]*,[ \t]*10[ \t]*\)/ ||
-          out ~ /split\([ \t]*["\047`]T["\047`][ \t]*\)/) {
+          out ~ /split\([ \t]*["\047`]T["\047`][ \t]*\)/) tag = "utc-cut"
+      else if (out ~ /T(00:00(:00)?|23:59(:59)?)(\.[0-9]+)?["\047`]/) tag = "zoneless-midnight §7.227"
+      else if (out ~ /useState(<[^>]*>)?\([ \t]*(\(\)[ \t]*=>[ \t]*)?(startOfWeek|mondayForOffset|addDays)\(/) tag = "week-in-useState §7.95"
+      if (tag != "") {
         sub(/^[ \t]+/, "", out); sub(/[ \t]+$/, "", out)
-        print NR ":" substr(out, 1, 110)
+        print NR ":[" tag "] " substr(out, 1, 100)
       }
     }' "$1"
 }
@@ -133,7 +137,7 @@ for f in "${FILES[@]}"; do
   done < <(scan "$f")
 done
 
-echo "scanned $T app source files, $H UTC-date cut(s)"
+echo "scanned $T app source files, $H date hazard(s)"
 
 if ((DEFAULT_SCAN)) && ((T < 500)); then
   echo "✗ scanned too little (need ≥500 files) — the check is broken" >&2
@@ -141,16 +145,20 @@ if ((DEFAULT_SCAN)) && ((T < 500)); then
 fi
 
 if [[ -n "$hits" ]]; then
-  echo "✗ a timestamp cut to its UTC date — a day behind SGT before 08:00 (§7.7):"
+  echo "✗ a date hazard (§7.7 family):"
   printf '%s' "$hits"
   cat <<'MSG'
 
-Take the SGT date instead: toSgDate(x) for logic (guard a null first — §7.229),
-formatSgStamp(x, opts) for display. If the value is NOT a UTC-cut timestamp
-(a bare YYYY-MM-DD `date` column, the first ten rows of a list), end the line
-with   // sg-date-ok: <why>
+[utc-cut] Take the SGT date instead: toSgDate(x) for logic (guard a null first — §7.229),
+formatSgStamp(x, opts) for display.
+[zoneless-midnight] `${d}T00:00:00` is the VIEWER's midnight: write `${d}T00:00:00+08:00` (§7.227).
+[week-in-useState] A week captured at mount goes stale on a PWA open across Monday: hold an
+offset from today and derive the week each render, as useWeek does (§7.95).
+
+If the value is NOT a date hazard (a bare YYYY-MM-DD `date` column, the first ten rows of a list),
+end the line with   // sg-date-ok: <why>
 MSG
   exit 1
 fi
 
-echo "✓ neither app takes the UTC date of a timestamp"
+echo "✓ no date hazard in either app (UTC cut, zoneless midnight, week in useState)"
