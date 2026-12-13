@@ -5,7 +5,10 @@
 DO $$
 DECLARE v_tenant UUID; v_parent UUID;
 BEGIN
-  SELECT id INTO v_tenant FROM tenants LIMIT 1;
+  SELECT tenant_id INTO v_tenant FROM classes WHERE title = 'Saturday Beginners';
+  IF v_tenant IS NULL THEN
+    RAISE EXCEPTION 'seed class "Saturday Beginners" is missing — is the database seeded?';
+  END IF;
 
   INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
     email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at,

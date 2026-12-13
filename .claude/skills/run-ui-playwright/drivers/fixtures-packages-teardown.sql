@@ -53,6 +53,7 @@ UPDATE classes c
         SELECT cc.id FROM class_categories cc
          WHERE cc.tenant_id = c.tenant_id
            AND lower(trim(cc.name)) = 'default group'
+         ORDER BY cc.id
          LIMIT 1)
  WHERE c.category_id = 'cc100000-0000-0000-0000-000000000001';
 
