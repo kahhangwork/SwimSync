@@ -15,7 +15,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(15);
+SELECT plan(16);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- The check that would have caught the three RLS-off leaks (tenant_levels).
@@ -106,6 +106,12 @@ $$, '23505', NULL,
 SET LOCAL "request.jwt.claims" TO '{"sub":"ab000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 SELECT cmp_ok((SELECT count(*)::int FROM locations), '>=', 2,
   'a parent of the business can see where their classes are');
+
+SET LOCAL "request.jwt.claims" TO '{"sub":"ab000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+SELECT is((SELECT l.name FROM classes c LEFT JOIN locations l ON l.id = c.location_id
+            WHERE c.id = 'af000000-0000-0000-0000-000000000001'),
+  'Bishan Pool',
+  'a coach''s class embeds its location non-null — an RLS-hidden to-one embed reads null, not an error (§7.212)');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"ab000000-0000-0000-0000-0000000000e1","role":"authenticated"}';
 SELECT is((SELECT count(*)::int FROM locations), 0,
