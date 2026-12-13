@@ -1,9 +1,9 @@
 BEGIN;
-SELECT set_config('swimsync.now', '2026-12-14 10:00+08', true);
+SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-CREATE EXTENSION IF NOT EXISTS plpgsql_check;
 SELECT plan(5);
-SELECT is(app_today(), '2026-12-14'::date, 'clock pinned');
+SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
+CREATE EXTENSION IF NOT EXISTS plpgsql_check;
 
 SELECT cmp_ok(
   (SELECT count(*)::int FROM pg_proc p JOIN pg_language l ON l.oid = p.prolang AND l.lanname = 'plpgsql'
