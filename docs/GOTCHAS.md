@@ -40,7 +40,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
 | Billing engine, completeness, seals | 13, 17, 18, 32, 68, 97, 103, 109, 203, 208, 219, 257, 259, 265, 266, 319, 323, 324, 325, 326, 395, 413, 414, 415 |
 | A test green for the wrong reason | 15, 16, 25, 33, 59, 105, 110, 111, 112, 117, 147, 153, 220, 231, 294, 295, 309, 311, 312, 314, 315, 317, 319, 320, 321, 329, 330, 333, 338, 358, 369, 373, 379, 393, 401, 403, 412 |
 | UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400, 411 |
-| RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390 |
+| RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390, 417 |
 | Deploying; proving what is served | 23, 27↪, 30, 31, 49, 51, 60, 72, 187, 238, 253, 271, 354, 363, 368, 385, 389, 392, 398, 409, 411 |
 | Worktrees, the shared local stack | 44, 55, 56, 84, 135, 136, 239, 261, 268, 269, 316, 332, 334, 343, 347, 351, 352, 355, 356, 370, 371, 387, 404, 416 |
 | Source-scanning guards, shell | 230, 231, 233, 241, 247, 248, 302, 305, 309, 339, 340, 341, 348, 353, 354, 358, 359, 384, 394 |
@@ -3498,3 +3498,12 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     --get user.email` before committing (2026-12-13, §8.185). **Never set identity with `git config` in a worktree:
     pass it per command — `git -c user.name=… -c user.email=… commit`.** If it was set, `git config --local --unset
     user.email` (confirm the commits before it used the global identity first).
+
+417. **A web auth link's `type=recovery|invite` must be read at MODULE LOAD, never in a `useEffect`.** supabase-js
+    (`detectSessionInUrl`) clears the `#…type=…` hash ~0.2–0.6 s after load and fires `PASSWORD_RECOVERY` once; on a
+    slow CPU both happen before the root layout's effect runs, so the flag reads false, the event has no listener,
+    and `routeForSession` replaces a reset/invite link to `/home`. Red twice on CI after the CLI v3 upgrade
+    (`48956644893`, `49084515671`); never locally until throttled. Fix: `launchAuthType` in `app/_layout.tsx`
+    (`d653a5b1`). **Promoted:** `verify-app-auth` runs steps 4–5 at 6× CPU — red 2/2 without the fix — and prints a
+    `DIAG` navigation trail on failure (TESTING §5). Sibling of §7.274 (same flow, a re-mount rather than a lost flag).
+

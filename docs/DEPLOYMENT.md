@@ -1545,3 +1545,15 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     (`eslint.ignoreDuringBuilds` — without it `next build` fails on the rule): Vercel admin **329 s** (was ~165–206 s),
     app 62 s; CI `49086452291`, `49087470103`, `49089381788` green with every new step run. No served string to grep.
     The Admin lockfile is billing path: it landed before the 2026-12-25 cut-off (S1).
+
+129. **Deploy record (2026-12-13): comment purge Phase 5 — four migrations, one at a time, no app/function.**
+    `0f54e549` B1 (8) · `cbd8a4c8` B2–B5 (32) · `608329ca` B6a (45) · `3a22992a` B6b (31): each `db push --dry-run`
+    listed only its own file; after each, prod `md5(pg_get_functiondef)` == local and `proacl` unchanged for every
+    function (records in `docs/plans/comment-purge-phase5/prod-*.tsv`). Prod 198 migrations, 0 pending. B6 is billing
+    path, landed before the 2026-12-25 cut-off; S1 still needs a green scheduled nightly over `3a22992a`. B6b's CI
+    `49098811937` first failed at *Start Supabase stack* (registry `Rate exceeded`, port 54322 bind) — re-run of the
+    failed job green, no code change.
+
+130. **Deploy record (2026-12-13): reset/invite link lands on the form on a slow device — app-only.** `d653a5b1`, no
+    gate. Live bundle verified: `entry-44ea6149….js` holds the module-level `type=recovery` read (§7.417). CI
+    `49098130181` green.

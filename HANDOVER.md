@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-13 (latest) — **Comment purge Phases 1–2 shipped** (§8.185, `aee59ec9`…`24df5a8b`): 415 gotchas
-triaged; the ratchet now refuses a new prose comment on every push; billing freeze from 2026-12-28. Next: Phase 5 B1;
-B6 split (user). Read nightly `49084515671` first._
+_Last updated: 2026-12-13 (latest) — **Comment purge Phase 5 complete** (§8.186): 116 SQL functions re-created without
+comments, on prod in four migrations (`0f54e549`…`3a22992a`); the nightly's `app-auth` red was a real reset-link bug,
+fixed `d653a5b1` (§7.417). Next: read tonight's nightly (S1 needs it green); then Phase 3._
 
-_Previously (§8.184, 2026-12-13) — Wave 11 #14: CI refuses a UI driver that clicks then sleeps._
+_Previously (§8.185, 2026-12-13) — Comment purge Phases 1–2: triage, then the tooling that enforces it._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.186 (2026-12-13) — Comment purge Phase 5: every commented SQL function but one, on prod; a reset-link race fixed
+
+**Phase 5 done in four migrations** (DEPLOYMENT #129): B1 8 · B2–B5 32 as one batch (user) · B6a 45 · B6b 31. Each:
+snapshot → local == prod md5/ACL → body from `pg_get_functiondef` → token + line-diff proof → DOWN rehearsed → pgTAP
+103/2312 with every function called (one 0-call diff approved by the user) → Deno 374 ×2 for B6 → prod md5 == local after.
+Tooling + split + every clock verdict: `COMMENT_PURGE_PLAN.md`, *Phase 5 results*; `docs/plans/comment-purge-phase5/`.
+**The nightly red was real:** `app-auth` sent reset/invite links to `/home` on a slow CPU (§7.417, DEPLOYMENT #130).
+
+- **Kept on purpose:** `app_now`'s three comments — re-creating it trips driver-clock R1 (plan, *Phase 5 results*).
+- **Not done:** Phase 3 (the 106 DB-proof triage rows); the S1 green scheduled nightly over `3a22992a` is still owed.
+
 ## 8.185 (2026-12-13) — Comment purge Phases 1–2: triage, then the tooling that enforces it
 
 **Phase 1** (`aee59ec9`): 8 isolated agents triaged all 415 gotchas — live 360 · already-enforced 49 (each proven red) ·
@@ -364,16 +375,6 @@ Also landed since §8.184: Wave 11 #15 (`cb9f1a11`, DEPLOYMENT #127).
   ratchet's no-rise rule counts opt-out markers only (`COMMENT_PURGE_PLAN.md`, *Phase 2 results*).
 - **Not done:** the 106 triage rows needing a DB proof stay live until Phase 3 proves them; App `expo export` not
   re-run (no App file changed).
-
-## 8.184 (2026-12-13) — Wave 11 #14: CI refuses click-then-sleep in UI drivers
-
-**Driver/CI tooling only; no product change** (`4c5edcce`, DEPLOYMENT #126). `check-click-sleep.sh` joins
-`repo-invariants`, proven red on `main` (38) and green after. The real count was 37 sites in 18 drivers, not 28 in 10
-(§7.228 *Promoted*); each now waits via `lib.mjs` `untilText` / `settles` / `pollUntil` (TESTING §5). All 20 touched
-drivers green on `--only`; the review caught two "Loading…" reads (§7.228).
-
-- **Opted out, deliberately:** `verify-schedule-week`'s week presses — a read with no loading marker (`// sleep-ok:`).
-- **Not done:** `tap()` / `pressByText()` + sleep (126 sites, mostly Expo) — BACKLOG Foundations, unranked.
 
 ## 9. Next steps (pick with the user)
 
@@ -418,10 +419,10 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-13:** scheduled `48961259534` on `47ffb6b` green (gate met). **Scheduled `49084515671` on
-`cb9f1a11` was still running at close** — the first over §8.184's 37 converted waits; read it first. A red names its
-driver: replay it `--only`. The NEXT nightly is the first over `24df5a8b` (Admin devDeps + `next.config`), so the next
-APP unit waits on it. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
+**State on 2026-12-13:** scheduled `49084515671` on `cb9f1a11` RED — `app-auth` only, the §7.417 race (also manual
+`48956644893`); fixed `d653a5b1`, red 2/2 → green 4/4 locally at 6× CPU. **The NEXT scheduled run is the first over
+`3a22992a`** (all of Phase 5 + the fix + `24df5a8b`'s Admin devDeps): S1 needs it green before 2026-12-28. A red
+`app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
 **The nightly is dispatched or re-run ONLY on the user's word** (CLAUDE.md).
@@ -440,11 +441,9 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Comment purge — next: Phase 5 B1** (`docs/plans/COMMENT_PURGE_PLAN.md`; Phases 0–2 done, §8.185). Phase 5
-   step 2 reads prod first (`scripts/prod-query-ro.sh`, md5 of each function local == prod). B1–B5 = the 40
-   non-billing commented functions; **B6 split into B6a / B6b** (user, plan Phase 5) — each needs a green scheduled
-   nightly before the 2026-12-28 freeze, so billing-path pushes by **2026-12-25**. Then Phase 3; the user reviews
-   `GOTCHA_TRIAGE.md`'s class summary first.
+2. **Comment purge — next: Phase 3** (`docs/plans/COMMENT_PURGE_PLAN.md`; Phases 0–2 and 5 done, §8.185–§8.186). The
+   user reviews `GOTCHA_TRIAGE.md`'s class summary FIRST. Phase 3 runtime batches go on `purge/phase3-*` branches
+   until N1 (a manual nightly the USER dispatches) is green. Any further billing-path push lands by **2026-12-25**.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
