@@ -115,6 +115,15 @@ jobs:
           fi
           scripts/check-db-any.sh
 
+      - name: Billing freeze holds (COMMENT_PURGE_PLAN S1)
+        env:
+          FREEZE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$FREEZE_BASE" || "$FREEZE_BASE" =~ ^0+$ ]] || ! git cat-file -e "$FREEZE_BASE^{commit}" 2>/dev/null; then
+            export FREEZE_BASE=HEAD~1
+          fi
+          scripts/check-billing-freeze.sh
+
   backend-tests:
     runs-on: ubuntu-latest
     steps:
