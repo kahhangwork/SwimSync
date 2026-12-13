@@ -2315,7 +2315,7 @@
    "cite_sample": [],
    "class_id": "postgrest-silent-empty",
    "needs_user_yes": false,
-   "note": "93 non-test .in( call sites. | Phase 3 apps F06, 2026-12-13: The premise ('in.() is a rejected request') no longer holds on this stack's PostgREST; the engine also never sends one (readAllIn skips empty). Prod's PostgREST was NOT probed (the anon-key GET was refused in auto mode) — the GOTCHAS text should say so when /update-docs retires it.",
+   "note": "93 non-test .in( call sites. | Phase 3 apps F06, 2026-12-13: The premise ('in.() is a rejected request') no longer holds on this stack's PostgREST; the engine also never sends one (readAllIn skips empty). Prod runs the same PostgREST 14.5 (scripts/prod-query-ro.sh: pg_stat_activity application_name = 'PostgREST 14.5', 8 connections, 2026-12-14), so the premise is gone on prod too.",
    "family": "F06"
   },
   {
