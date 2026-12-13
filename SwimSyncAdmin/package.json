@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "rm -rf .next/types next-env.d.ts && tsc --noEmit"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.98.0",
