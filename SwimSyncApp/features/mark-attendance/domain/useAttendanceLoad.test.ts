@@ -32,6 +32,10 @@ jest.mock("../dao/markAttendance.repo", () => ({
   loadTrialBookings: async () => ({ data: [] }),
 }));
 
+jest.mock("@/lib/lessonDates", () => ({
+  ...jest.requireActual("@/lib/lessonDates"),
+  todayInSg: () => "2026-09-05",
+}));
 jest.mock("../dao/markAttendance.rpc", () => ({
   fetchFloor: async () => null,
   isActiveClassShadow: async () => ({ data: false }),
