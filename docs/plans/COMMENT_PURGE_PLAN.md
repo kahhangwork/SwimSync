@@ -452,6 +452,16 @@ they reach main, because a push to main is the deploy.
 - A red scheduled run after Phase 4 blocks closing Phase 6.
 - Claude **never dispatches or re-runs** a nightly. It asks the user (CLAUDE.md).
 
+## Bug ledger
+
+A real bug found while writing a Phase 3 check. **BLOCKER** if it touches December's amounts, billed lessons, seal
+or recipients (S1).
+
+| # | Found | What | Fix | Blocker? |
+|---|---|---|---|---|
+| 1 | §7.324 census, 2026-12-13 | `handle_attendance_update` raises **CN002** (a voided note's charge already billed or written off), but neither app's `lib/attendanceSaveError.ts` mapped it: the coach saw "Failed to save attendance. Please try again." on a batch that rolled back every change and can never succeed. Dormant on prod (0 credit notes). | `77ebacad` on `purge/phase3-billing` — both twins map CN002; `ATTENDANCE_GUARD_SQLSTATES` + `attendance_guard_sqlstates.test.sql` pin the set. | No |
+| 2 | §7.206 migration, 2026-12-13 | `void_credit_note` subtracts from `credit_balance` before its friendly "would drive the credit balance negative" RAISE, so the new CHECK (`20261213000500`) fires first with a raw 23514. Only reachable when the balance invariant is already broken; the refusal is unchanged, only its wording. | Move the check before the UPDATE when the function is next touched. | No |
+
 ## Definition of done
 - PROSE comment lines in editable in-scope files ≤ 1% of the Phase 1c baseline (≈37,900 at the recorded sha), measured by the ratchet script. Registered markers and tool directives (Phase 2.2) are counted separately: they may not rise, and every one maps to its owning check. Out-of-scope files (Decisions, R2-13) are excluded and named.
 - Every live gotcha and every Phase 1b fence is either a check proven to fail on its past mistake, or a feature-map entry (≤10 per map).
