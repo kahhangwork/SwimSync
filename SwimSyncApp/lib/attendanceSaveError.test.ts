@@ -1,4 +1,4 @@
-import { attendanceSaveErrorMessage } from "./attendanceSaveError";
+import { ATTENDANCE_GUARD_SQLSTATES, attendanceSaveErrorMessage } from "./attendanceSaveError";
 
 describe("attendanceSaveErrorMessage", () => {
   it("names the refusal + recovery for a CN001 (spent-credit) rollback", () => {
@@ -63,5 +63,20 @@ describe("attendanceSaveErrorMessage", () => {
     expect(attendanceSaveErrorMessage(undefined)).toBe(
       "Failed to save attendance. Please try again."
     );
+  });
+  it("gives every attendance guard SQLSTATE its own message, never the retry-forever line (§7.324)", () => {
+    for (const code of ATTENDANCE_GUARD_SQLSTATES) {
+      for (const db of [undefined, ""]) {
+        const msg = attendanceSaveErrorMessage(code, db);
+        expect(msg).not.toMatch(/try again/i);
+        expect(msg).toMatch(/none of your changes were saved/i);
+      }
+    }
+  });
+
+  it("names the refusal + recovery for a CN002 (voided note, charge already billed)", () => {
+    const msg = attendanceSaveErrorMessage("CN002");
+    expect(msg).toMatch(/admin/i);
+    expect(msg).toMatch(/reverse/i);
   });
 });

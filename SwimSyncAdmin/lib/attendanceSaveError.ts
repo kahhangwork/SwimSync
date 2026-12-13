@@ -19,12 +19,17 @@
 // "That lesson (<date>) …" — never every P0001.
 const WINDOW_GUARD_MESSAGE = /^That lesson \([^)]+\) /;
 
+export const ATTENDANCE_GUARD_SQLSTATES = ["CN001", "CN002", "PK001"] as const;
+
 export function attendanceSaveErrorMessage(
   code: string | undefined,
   dbMessage?: string
 ): string {
   if (code === "CN001") {
     return "This lesson's credit was already applied to an invoice, so re-marking it present was refused. None of your changes were saved — ask your admin to void this lesson's credit note on the Credit Notes page, then mark it again.";
+  }
+  if (code === "CN002") {
+    return "This lesson's credit note was voided and the charge it left has already been billed or written off, so re-marking it was refused. None of your changes were saved — ask your admin to reverse that charge, then mark it again.";
   }
   if (code === "PK001") {
     return (
