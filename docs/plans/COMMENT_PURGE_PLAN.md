@@ -250,6 +250,26 @@ Then a consolidation pass groups rows into **classes** (one check can retire man
 8. **Billing freeze check (S1, R2-1).** `scripts/check-billing-freeze.sh` + `scripts/billing-freeze.txt` (start 2026-12-28), into `repo-invariants`, proven red.
 9. Wire all into CI **and** into `check-repo-invariants.sh` (pre-push, R2-7); run `npm run typecheck` + `npm test` in both apps.
 
+**Phase 2 results (2026-12-13; `39155667`…).** Steps 2.1–2.9 built, each proven red before it was wired.
+- **Deviation, 2.1 (packages):** the plan's set, by the user's choice — but SwimSyncApp's lint lives in
+  `tools/eslint/` (own `package.json`, config for App + drivers + scripts + itself), not in the App: installing into
+  the App bumped `js-yaml`/`es-object-atoms`/`is-core-module` that its prod deps share (R2 lockfile rule). A
+  repo-root `package.json` was rejected: Deno 2 reads it, and the billing engine's resolution must not move.
+  SwimSyncAdmin has its own install (prod tree byte-identical). Both configs load `tools/eslint/plugin.mjs`.
+- **Deletion tool (2.2) dry run:** all of SwimSyncAdmin, 8,494 comments → 0, proven comment-only (642 files, tests
+  included) and Tailwind-identical but for the 10 predicted selectors. Units: the ratchet and rule count COMMENTS
+  (a `/* */` block is one; a bare `//` separator counts) — Phase 1's 36,082 counted LINES.
+- **Proofs (2.5):** `check-runtime-identical.sh --comments`. SQL: 102 pgTAP files stripped → suite still 103/2312.
+  Shell: all 37 scripts stripped → canon-identical (the proof caught two lexer bugs first). Comments inside a
+  pgTAP query literal (`is_empty($$ … -- x … $$)`) are DATA to the lexer and are never stripped (R2-3) — Phase 4
+  decides those by hand (2 in `app_clock.test.sql` today).
+- **Ratchet (2.3) interpretation:** "markers may not rise" applies to OPT-OUT markers (`clock-real`, `sg-date-ok`,
+  `sleep-ok` …). Markers a check REQUIRES (`#!`, `// clock: pinnable` / `own-literal` on every driver) and new
+  migrations' G2 markers (Phase 5 step 5 adds them) are not counted — otherwise no new driver or Phase 5 batch could
+  land. `comment-ok` exceptions are validated, not counted.
+- **Help (2.5):** the four header-`--help` scripts print a `usage()` heredoc, byte-identical, except
+  `clock-unpin.sh`'s one line reworded so driver-clock R3 stops reading help text as an `ALTER DATABASE`.
+
 ### Phase 5 — SQL function bodies (6 batches; runs straight after Phase 2)
 Per batch, on a `db/…` branch in the root checkout:
 - one migration re-creating the functions verbatim minus comments;
