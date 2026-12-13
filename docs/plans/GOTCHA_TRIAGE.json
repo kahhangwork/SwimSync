@@ -466,17 +466,18 @@
    "section": 23,
    "title": "Two separate Vercel projects — watching one deploy says nothing of the other",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/watch-deploy.sh / /deploy Step: verify each changed app's served bundle separately; refuse 'live' unless every app touched by the diff has its own bundle-string hit",
    "past_mistake": "none found",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/watch-deploy.sh CONTEXTS lists both Vercel projects and waits for each (structural)",
+   "evidence_output": "every watch this session printed a DEPLOY line for swimsync-app AND swimsync-admin",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: rung 1, by construction; no red proof is possible (the watcher cannot know which project a push 'should' rebuild)."
   },
   {
    "section": 24,
@@ -593,7 +594,7 @@
    "section": 30,
    "title": "supabase db push applies every pending migration — renumbering doesn't hold one back",
    "area": "deploy",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "/deploy skill + a check in scripts/: classify each pending migration expand/contract (header `-- phase: contract`); refuse `db push` while a contract file is in supabase/migrations alongside an undeployed app → 'move <contract>.sql out of supabase/migrations before pushing'",
    "past_mistake": "contract migration dropping students.swimming_ability pushed under live bundles",
@@ -605,18 +606,19 @@
    ],
    "class_id": "deploy-order",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/deploy.md Gotchas #1."
   },
   {
    "section": 31,
    "title": "HTTP 200 doesn't tell you which bundle is served — grep the asset",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/watch-deploy.sh requires a --expect '<user-visible string>' and exits non-zero 'served bundle lacks <string> — not this build' (make it mandatory in /deploy)",
    "past_mistake": "none found by sha (SPAs returned 200 with old JS)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/watch-deploy.sh: with no --expect it prints 'DEPLOY no --expect given — the bundle was NOT checked (§7.31)'; --expect greps the served scripts",
+   "evidence_output": "observed this session on ba94b3d4 and 0723532d",
    "cite_count": 9,
    "cite_sample": [
     "scripts/watch-deploy.sh",
@@ -627,7 +629,8 @@
    ],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: --expect stays optional: a tests/docs push has no user-visible string. §7.51/§7.271/§7.398 now refuse the weak markers."
   },
   {
    "section": 32,
@@ -821,12 +824,12 @@
    "section": 41,
    "title": "Unlisted auth redirect silently replaced with site_url; prod list separate",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-auth-redirects.sh (CI): every redirectTo/resetRedirectTo URL in both apps appears in supabase/config.toml additional_redirect_urls → 'redirect <url> not allow-listed — add to config.toml AND the prod dashboard'",
    "past_mistake": "f8457178^ (parent reset-password redirect missing from config.toml)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-tooling-traps.sh; sabotage: http://localhost:8081/reset-password removed from config.toml (f8457178^'s state)",
+   "evidence_output": "rc=1 — 'SwimSyncApp/features/forgot-password/domain/resetRedirectTo.ts: http://localhost:8081/reset-password'",
    "cite_count": 10,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-admin-reset-password.mjs",
@@ -837,7 +840,7 @@
    ],
    "class_id": "auth-redirect-allowlist",
    "needs_user_yes": false,
-   "note": "prod dashboard list remains unverifiable without a remote read",
+   "note": "prod dashboard list remains unverifiable without a remote read | Phase 3 deploy/CLI, 2026-12-13: CLOSED for the local list and the prod origins written in config.toml; the prod dashboard list itself is not readable here. Floor: ≥4 redirect sites (8 today).",
    "family": "F15"
   },
   {
@@ -886,12 +889,12 @@
    "section": 44,
    "title": "db reset leaves kong pointing at a dead auth container (502)",
    "area": "worktrees",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "scripts/db-reset.sh wrapper (reset → docker restart kong → auth probe), and a PreToolUse hook refusing bare `supabase db reset`: 'use scripts/db-reset.sh — a bare reset leaves kong 502ing'",
    "past_mistake": "none found by sha (Deno createUser(coach) failed: {})",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh (new, registered) + scripts/db-reset.sh (new: reset → docker restart kong → auth probe through kong); D5",
+   "evidence_output": "test-block-shell-traps.sh: 'supabase db reset' / 'cd /x && supabase db reset' → BLOCK; 'scripts/db-reset.sh' → allow; live hook rc=2 naming scripts/db-reset.sh",
    "cite_count": 6,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/run-all-drivers.sh",
@@ -900,7 +903,7 @@
    ],
    "class_id": "db-reset-kong-stale",
    "needs_user_yes": false,
-   "note": "run-all-drivers.sh already restarts kong; ad-hoc resets do not",
+   "note": "run-all-drivers.sh already restarts kong; ad-hoc resets do not | Phase 3 deploy/CLI, 2026-12-13: CLOSED (D5). The wrapper was not executed here: a reset wipes the shared DB and is auto-mode-blocked; its steps mirror run-all-drivers.sh:512-531, which the sweep runs per driver. CLAUDE.md and LOCAL_DEV_GUIDE §5 now name the wrapper.",
    "family": "F16"
   },
   {
@@ -990,7 +993,7 @@
    "section": 49,
    "title": "Number a contract migration last so holding it back leaves no gap",
    "area": "deploy",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "Same check as §7.30: a migration with `-- phase: contract` must have the highest timestamp among unpushed migrations → 'contract migration <f> is older than <g> — renumber it last'",
    "past_mistake": "20260726000600 contract vs 20260726000700 (--include-all demanded)",
@@ -1000,7 +1003,8 @@
    "cite_sample": [],
    "class_id": "deploy-order",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/deploy.md Gotchas #2."
   },
   {
    "section": 50,
@@ -1028,17 +1032,18 @@
    "section": 51,
    "title": "Minified bundle: grep only contiguous user-visible strings",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/watch-deploy.sh --expect: refuse an identifier-shaped string (camelCase, no space) and require the string to appear verbatim in a tracked .tsx → 'grep a contiguous user-visible string from the source'",
    "past_mistake": "upcomingTrials / 'Trials coming up' bundle greps returned 0",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/watch-deploy.sh (new refusal); proof: --expect https://swimsync.sg/ upcomingTrials (the past grep)",
+   "evidence_output": "rc=2 — \"FAIL --expect 'upcomingTrials' is an identifier — a minified bundle renames it\"",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 52,
@@ -1107,7 +1112,7 @@
    "section": 55,
    "title": "Worktrees share the DB — migrations land on main alone, one at a time",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "PreToolUse hook: refuse Write/Edit of supabase/migrations/* when cwd is a worktree → 'a worktree never authors a migration — write it in the root checkout on a db/… branch'; gen-db-types.sh already refuses worktrees",
    "past_mistake": "none found by sha (filename vs merge order divergence)",
@@ -1123,13 +1128,14 @@
    ],
    "class_id": "worktree-shared-db",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #1."
   },
   {
    "section": 56,
    "title": "Fresh worktree has no .env files — failure looks like your change",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 1,
    "proposed_check": "drivers/lib.mjs preflight: refuse to start if SwimSyncApp/.env or SwimSyncAdmin/.env.local is missing or not 127.0.0.1:54321 → 'copy env files (/worktree-start) — a missing/cloud env is not a regression'; WORKTREE.md already gitignored",
    "past_mistake": "verify-levels.mjs timing out on login in a fresh worktree",
@@ -1139,7 +1145,8 @@
    "cite_sample": [],
    "class_id": "worktree-shared-db",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #1."
   },
   {
    "section": 57,
@@ -1459,17 +1466,18 @@
    "section": 72,
    "title": "Next.js code-splits per route: grepping wrong page's chunks says 'not deployed'",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/verify-served.sh <route> <string>: fetch the changed route's HTML, walk every referenced chunk incl. CSS, fail 'string not found in any chunk of <route>' (used by /deploy)",
    "past_mistake": "62eaeec8 (graduate list §7.69–§7.72: /login HTML grepped for /attendance change)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "as §7.398: scripts/watch-deploy.sh's root-URL miss names the per-route split",
+   "evidence_output": "see §7.398",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: the separate verify-served.sh chunk walker was not built; the miss is now reported as inconclusive, not as 'not deployed'."
   },
   {
    "section": 73,
@@ -1638,7 +1646,7 @@
    "section": 81,
    "title": "Expo dev server caches route manifest: renamed route leaves ghost tab",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 1,
    "proposed_check": "run-all-drivers.sh preflight: compare the served tab hrefs against app/ route folders — '✗ Metro route manifest is stale (ghost /billing) — restart with npx expo start --clear (§7.81)'",
    "past_mistake": "aa89bd36 (git mv app/(coach)/billing app/(coach)/pay left a ghost /billing tab)",
@@ -1648,7 +1656,8 @@
    "cite_sample": [],
    "class_id": "dev-server-stale-cache",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #2."
   },
   {
    "section": 82,
@@ -1693,12 +1702,12 @@
    "section": 84,
    "title": "Edge runtime not started locally; public-invoice drivers fail like product bugs",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "existing: run-all-drivers.sh preflight (public-invoice → 503 = '✗ edge functions not served … supabase functions serve …') and ui-drivers.yml 'Wait for the edge runtime' ('edge runtime never came up')",
    "past_mistake": "dc6b76a5-era verify-payment-collection.mjs 503 failures (2026-08-04); CI nightlies 2026-10-30→11-08",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "run-all-drivers.sh preflight (existing); proof: --only payment-collection with the edge runtime stopped",
+   "evidence_output": "'✗ edge functions not served (public-invoice → 503)' and '(generate-invoices → 503)' then '✗ preflight failed' — exit before any reset",
    "cite_count": 5,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/run-all-drivers.sh",
@@ -1706,7 +1715,7 @@
    ],
    "class_id": "edge-runtime-not-served",
    "needs_user_yes": false,
-   "note": "Checks exist (run-all-drivers.sh:219-222, ui-drivers.yml) but proving red needs the sweep script, which is prohibited here; a single --only run could prove it.",
+   "note": "Checks exist (run-all-drivers.sh:219-222, ui-drivers.yml) but proving red needs the sweep script, which is prohibited here; a single --only run could prove it. | Phase 3 deploy/CLI, 2026-12-13:",
    "family": "F15"
   },
   {
@@ -1850,7 +1859,7 @@
    "section": 92,
    "title": "Postgres regex greediness is set by the first quantifier",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "scripts/check-sql-regex-greed.sh over supabase/rollback + new migrations: regexp_replace pattern with a greedy quantifier before `.*?` — 'Postgres makes the whole regex greedy from its first quantifier; use replace() or a marker-anchored removal (§7.92)'",
    "past_mistake": "22b4108d (20260806_markable_floor_DOWN.sql regexp_replace ate book_trial()'s other refusals)",
@@ -1862,13 +1871,14 @@
    ],
    "class_id": "postgres-regex-greed",
    "needs_user_yes": false,
-   "family": "F17"
+   "family": "F17",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/shell.md Gotchas #1."
   },
   {
    "section": 93,
    "title": "A rollback file never executed is not a rollback plan",
    "area": "deploy",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "/deploy step + scripts/check-rollback-rehearsed.sh: a new supabase/rollback/*_DOWN.sql must have a recorded rehearsal (functiondef diff) in its commit — 'DOWN file never run against a real apply (§7.93)'",
    "past_mistake": "22b4108d (markable_floor_DOWN regex bug found only by running it); §8.146 single-child packages DOWN unrunnable",
@@ -1884,7 +1894,7 @@
    ],
    "class_id": "rollback-unrehearsed",
    "needs_user_yes": false,
-   "note": "Process rule; hard to check mechanically — may end as a feature-map Gotcha (rung 5).",
+   "note": "Process rule; hard to check mechanically — may end as a feature-map Gotcha (rung 5). | Phase 3 deploy/CLI, 2026-12-13: mapped to features/deploy.md Gotchas #3 (also /deploy Step 3a).",
    "family": "F15"
   },
   {
@@ -2391,8 +2401,8 @@
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "doc-size-budget",
-   "needs_user_yes": false,
-   "note": "User reverted the CI ratchet once; Phase 6 retires the docs anyway — likely moot.",
+   "needs_user_yes": true,
+   "note": "User reverted the CI ratchet once; Phase 6 retires the docs anyway — likely moot. | Phase 3 deploy/CLI, 2026-12-13: LEFT LIVE — the proposed check is the doc-size budget the user reverted (cb708081 → 6013082). Rebuilding it, mapping it, or retiring it is the user's call.",
    "family": "F17"
   },
   {
@@ -2463,7 +2473,7 @@
    "section": 123,
    "title": "Dropping a function signature breaks the deployed app between db push and main",
    "area": "deploy",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "scripts/check-migration-drop-fn.sh in repo-invariants: a migration with `DROP FUNCTION public.<f>(…)` whose name is still called via `.rpc(\"<f>\"` on origin/main must carry `-- deploy-order: apps-first` — \"✗ dropping <f>(sig) breaks the live app until main deploys; keep a shim or ship apps first (§7.123)\"",
    "past_mistake": "Wave 2 close_student_enrolment(uuid, boolean) → 3-arg (2026-08-11, 52ab51c9)",
@@ -2479,7 +2489,8 @@
    ],
    "class_id": "deploy-order",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/deploy.md Gotchas #4."
   },
   {
    "section": 124,
@@ -2695,7 +2706,7 @@
    "section": 135,
    "title": "Hand-inserted draft coach_payouts row does not survive a sibling worktree",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "drivers/check-fixture-ids.sh new rule: refuse INSERT INTO coach_payouts with status 'draft' in fixtures-*.sql — \"✗ draft payouts are rebuilt by generate_coach_payouts; use status = 'paid' (§7.135)\"",
    "past_mistake": "none found (wt-coach 2026-08-11)",
@@ -2705,13 +2716,14 @@
    "cite_sample": [],
    "class_id": "worktree-shared-db",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #5."
   },
   {
    "section": 136,
    "title": "WORKTREE.md graduate list dies with the worktree",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 1,
    "proposed_check": "/worktree-close skill: copy the graduate list to a file outside the worktree before ExitWorktree, and refuse to continue if the copy is missing",
    "past_mistake": "none found (2026-08-11 lost list)",
@@ -2721,7 +2733,7 @@
    "cite_sample": [],
    "class_id": "worktree-graduate-loss",
    "needs_user_yes": false,
-   "note": "Phase 6 retires graduate lists anyway — possibly moot.",
+   "note": "Phase 6 retires graduate lists anyway — possibly moot. | Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #2.",
    "family": "F16"
   },
   {
@@ -3521,7 +3533,7 @@
    "section": 182,
    "title": "next build while next dev runs corrupts shared .next",
    "area": "other",
-   "status": "live",
+   "status": "feature-map",
    "rung": 1,
    "proposed_check": "SwimSyncAdmin package.json: build writes to a separate distDir (e.g. NEXT_DIST_DIR=.next-build) or a prebuild script refuses when `pgrep -f 'next dev'` matches: 'next dev is running on this checkout — building now corrupts .next (§7.182)'",
    "past_mistake": "none found (§8.67)",
@@ -3531,7 +3543,8 @@
    "cite_sample": [],
    "class_id": "shared-next-dir",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #6."
   },
   {
    "section": 183,
@@ -3602,7 +3615,7 @@
    "section": 187,
    "title": "Prove an edge function deploy shipped: functions download no longer clean",
    "area": "deploy",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": ".claude/skills/deploy step: after functions deploy, assert `supabase functions list` version bumped and grep the downloaded file for a marker string only the new build has; fail 'edge function <name> not proven live'",
    "past_mistake": "none found (method broke with CLI v2.119, §8.154)",
@@ -3612,7 +3625,8 @@
    "cite_sample": [],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/deploy.md Gotchas #5."
   },
   {
    "section": 188,
@@ -4025,17 +4039,18 @@
    "section": 210,
    "title": "mailer_otp_exp is one global email-link lifetime; never config push",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/hooks PreToolUse grep: refuse 'supabase config push' — 'config push overwrites the WHOLE remote auth config; PATCH /v1/projects/{ref}/config/auth instead'; plus vitest inviteEmail.ts copy vs config.toml otp_expiry drift test",
    "past_mistake": "none found (946ab25b docs reconcile of the 24h invite session)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test: 'supabase config push' → BLOCK",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "supabase-config-push-clobber",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED. The inviteEmail copy-vs-otp drift test was not built."
   },
   {
    "section": 211,
@@ -4441,19 +4456,20 @@
    "section": 232,
    "title": "Auth email template cannot be live-rendered; mailer_autoconfirm inverted",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "vitest SwimSyncAdmin/lib/authEmailConfig.drift.test.ts already pins enable_confirmations=false; add structural diff confirmation.html vs recovery.html markup — 'confirmation.html diverged from the prod-proven recovery.html shell'",
    "past_mistake": "none found (verification limit, not a shipped bug)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin lib/authEmailConfig.drift.test.ts (existing); sabotage: config.toml [auth.email] enable_confirmations = true",
+   "evidence_output": "Tests 1 failed | 8 passed — 'keeps signup confirmation OFF — it stranded web parents once'",
    "cite_count": 1,
    "cite_sample": [
     "SwimSyncApp/features/register/domain/useRegister.ts"
    ],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: the confirmation.html-vs-recovery.html markup diff was not built (no past mistake)."
   },
   {
    "section": 233,
@@ -4546,7 +4562,7 @@
    "section": 238,
    "title": "Metro can serve a stale bundle; grep served bundle for a marker",
    "area": "deploy",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "run-all-drivers.sh preflight: fetch the served lazy=false bundle and grep for a build-stamp constant written at start — 'Expo is serving a stale bundle; restart with --clear'",
    "past_mistake": "none found (2026-09-13 local hermes-stable variant)",
@@ -4556,13 +4572,14 @@
    "cite_sample": [],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #3."
   },
   {
    "section": 239,
    "title": "Driver stack OOM-kills Postgres; recover with stop && start",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "run-all-drivers.sh preflight: if supabase_db container is exited, print 'Postgres container exited (OOM?) — run supabase stop && supabase start, not a bare start' and exit 2",
    "past_mistake": "none found (environment, 2026-09-15)",
@@ -4572,7 +4589,8 @@
    "cite_sample": [],
    "class_id": "worktree-shared-db",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #9."
   },
   {
    "section": 240,
@@ -4614,17 +4632,18 @@
    "section": 242,
    "title": "git add naming an already-git-mv'd path fails the whole add; 2>/dev/null hides it",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/hooks PreToolUse Bash: refuse 'git add … 2>/dev/null' — 'never silence git add; a failed pathspec stages nothing'; plus post-commit check git status clean",
    "past_mistake": "7b19d8d2 (fixup after classes refactor stranded content)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test: 'git add a b 2>/dev/null' and 'git -C /r add . 2> /dev/null; …' → BLOCK",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "shell-silenced-git-add",
    "needs_user_yes": false,
-   "family": "F17"
+   "family": "F17",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 243,
@@ -4811,7 +4830,7 @@
    "section": 253,
    "title": "CI=1 npx expo start serves a frozen bundle",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "run-all-drivers.sh / .claude hook: refuse 'CI=1 npx expo start' — 'Metro does not watch in CI mode; start without CI=1'; plus bundle-marker preflight (lazy=false)",
    "past_mistake": "none found in code (2026-09-22 local runs; §8.115)",
@@ -4825,7 +4844,8 @@
    ],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #4."
   },
   {
    "section": 254,
@@ -5019,12 +5039,12 @@
    "section": 264,
    "title": "public-invoice/public-package allow only content-type; an added header breaks prod",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/functions/public-invoice/cors.test.ts (Deno) pinning corsHeaders Allow-Headers === 'content-type' for both functions, + SwimSyncApp jest test on the public invoice/package fetch asserting headers ⊆ {content-type}: \"public page fetch sends header X — prod preflight allows only content-type (local gateway hides it)\"",
    "past_mistake": "none found (prod-probed 2026-09-26; reproduce by adding x-client-info to the public-invoice fetch)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/features/public-invoice/dao/publicFetch.headers.test.ts (new); sabotage: postPublicInvoiceClaim adds x-client-info (the gotcha's own reproduction)",
+   "evidence_output": "Tests: 1 failed, 3 passed ('postPublicInvoiceClaim adds no header the function's Allow-Headers (content-type) refuses')",
    "cite_count": 3,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-app-money.mjs",
@@ -5032,7 +5052,7 @@
    ],
    "class_id": "edge-cors-local-gateway-hides",
    "needs_user_yes": false,
-   "note": "Only guard today is verify-app-money header-NAME check (a driver).",
+   "note": "Only guard today is verify-app-money header-NAME check (a driver). | Phase 3 deploy/CLI, 2026-12-13: CLOSED: all four public fetches send only content-type.",
    "family": "F15"
   },
   {
@@ -5090,7 +5110,7 @@
    "section": 268,
    "title": "Auth links cannot be driven from Expo on a non-default port (:8081 only)",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "verify-app-auth.mjs preflight: refuse before any check unless EXPO_URL origin is http://localhost:8081: \"✗ verify-app-auth needs Expo on exactly :8081 — additional_redirect_urls lists only that origin\"",
    "past_mistake": "none found",
@@ -5100,14 +5120,14 @@
    "cite_sample": [],
    "class_id": "worktree-port-redirect-allowlist",
    "needs_user_yes": false,
-   "note": "A runtime throw exists (actionLink in verify-app-auth.mjs) but fires only mid-run; driver run needed to prove.",
+   "note": "A runtime throw exists (actionLink in verify-app-auth.mjs) but fires only mid-run; driver run needed to prove. | Phase 3 deploy/CLI, 2026-12-13: mapped to features/drivers.md Gotchas #3.",
    "family": "F16"
   },
   {
    "section": 269,
    "title": "Mailpit is shared — never DELETE /api/v1/messages",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "drivers/check-mailpit-delete.sh (CI): refuse DELETE with /api/v1/messages in drivers/scripts: \"✗ Mailpit is shared by every session — filter by recipient AND Created after your send instead of deleting\"",
    "past_mistake": "none found",
@@ -5117,7 +5137,8 @@
    "cite_sample": [],
    "class_id": "worktree-shared-db",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #6."
   },
   {
    "section": 270,
@@ -5140,17 +5161,18 @@
    "section": 271,
    "title": "Vercel deploys every commit of a push; bundle-grep 'before' control can be after",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/watch-deploy.sh: given the marker string, refuse if `git log -S<marker>` finds it in any commit before the push's last: \"✗ marker already in <sha> — pick a string only the LAST commit adds\"",
    "past_mistake": "c4f81737 (coach Schedule greeting; marker present in an earlier commit of the push)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/watch-deploy.sh (new refusal); proof: --expect 'Trials coming up' (present before HEAD)",
+   "evidence_output": "rc=2 — \"FAIL --expect 'Trials coming up' is already in 0477963e — Vercel builds every commit of a push …\"",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED: the marker must be absent from the tip's parent."
   },
   {
    "section": 272,
@@ -5265,7 +5287,7 @@
    "section": 278,
    "title": "CREATE OR REPLACE on the shared DB must restore in an EXIT trap",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "scripts/check-shared-db-replace.sh (CI): any scripts/ or drivers/ shell file issuing CREATE OR REPLACE FUNCTION against the DB must contain `trap restore EXIT INT TERM`: \"✗ CREATE OR REPLACE on the shared DB without an EXIT-trap restore — or pin inside one pgTAP transaction (§7.307)\"",
    "past_mistake": "none found",
@@ -5277,7 +5299,8 @@
    ],
    "class_id": "worktree-shared-db",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #7."
   },
   {
    "section": 279,
@@ -5362,19 +5385,20 @@
    "section": 283,
    "title": "macOS awk counts bytes; paste -d '\\001' isn't byte 0x01",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-repo-invariants.sh rule shell-bsd-gnu: refuse `awk` with length( and `paste -d '\\001'` in scripts/, .claude/: \"✗ BSD awk length() counts bytes — use perl -CSD -nle 'print length'; do both views in one awk pass, not paste\"",
    "past_mistake": "293b292f (ledger measure switched from awk length to perl -CSD); §8.142 paste canary in check-apps-sg-date.sh",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-tooling-traps.sh; sabotage: awk '{print length($0)}' appended to clock-unpin.sh",
+   "evidence_output": "rc=1 — '✗ awk length() counts BYTES on macOS …'",
    "cite_count": 1,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/check-driver-clock.sh"
    ],
    "class_id": "shell-bsd-gnu-divergence",
    "needs_user_yes": false,
-   "family": "F17"
+   "family": "F17",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED (awk half; the paste -d \\001 face has no live instance)."
   },
   {
    "section": 284,
@@ -5791,7 +5815,7 @@
    "section": 306,
    "title": "Bash arithmetic on zero-padded month is octal — always $((10#$m))",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "scripts/check-repo-invariants.sh rule shell-octal: refuse `$((` over a month/day variable (from date +%m/%d or a YYYY-MM split) without `10#` in scripts/ and drivers/*.sh: \"✗ zero-padded '08'/'09' is invalid octal — write $((10#$m))\"",
    "past_mistake": "reproduced: check-test-dates.sh floor_of with 10# removed",
@@ -5801,14 +5825,14 @@
    "cite_sample": [],
    "class_id": "shell-octal-month",
    "needs_user_yes": false,
-   "note": "Self-test in check-test-dates.sh went red today when 10# was removed (line 62: 08: value too great for base; exit 1) — covers that one script only, so live.",
+   "note": "Self-test in check-test-dates.sh went red today when 10# was removed (line 62: 08: value too great for base; exit 1) — covers that one script only, so live. | Phase 3 deploy/CLI, 2026-12-13: mapped to features/shell.md Gotchas #2.",
    "family": "F17"
   },
   {
    "section": 307,
    "title": "Pin session_window_start for one pgTAP file inside its own transaction",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "extend scripts/check-pgtap-clock.sh: a supabase/tests file containing CREATE OR REPLACE FUNCTION public.* must start BEGIN; and end ROLLBACK;: \"✗ a public function replaced outside the file's transaction — siblings see the pin; pin inside BEGIN…ROLLBACK (or use the swimsync.now pin)\"",
    "past_mistake": "none found",
@@ -5818,7 +5842,7 @@
    "cite_sample": [],
    "class_id": "worktree-shared-db",
    "needs_user_yes": false,
-   "note": "Largely superseded by Wave 7 app_now pin; git grep for CREATE OR REPLACE session_window_start outside migrations still hits supabase/rollback/20261006000300_app_clock_DOWN.sql, so not obsolete.",
+   "note": "Largely superseded by Wave 7 app_now pin; git grep for CREATE OR REPLACE session_window_start outside migrations still hits supabase/rollback/20261006000300_app_clock_DOWN.sql, so not obsolete. | Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #7.",
    "family": "F16"
   },
   {
@@ -5968,7 +5992,7 @@
    "section": 316,
    "title": "merge --ff-only in root on a feature branch advances that branch",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": ".claude/hooks/block-root-git-from-worktree.sh: refuse `git -C <root> merge` when root HEAD != main: 'root checkout is on <branch>; use git fetch origin main:main (§7.316)'",
    "past_mistake": "none found (Wave 3 lanes, 2026-10-05)",
@@ -5978,7 +6002,8 @@
    "cite_sample": [],
    "class_id": "worktree-shared-refs",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #3."
   },
   {
    "section": 317,
@@ -6251,7 +6276,7 @@
    "section": 332,
    "title": "next dev dies after hours of hot reloads (V8 heap dump)",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 1,
    "proposed_check": "run-all-drivers.sh: refuse/restart an admin dev server older than N hours and start it with NODE_OPTIONS=--max-old-space-size=8192: 'admin dev server is stale — restart before a batch (§7.332)'",
    "past_mistake": "none found",
@@ -6261,7 +6286,8 @@
    "cite_sample": [],
    "class_id": "dev-server-stale",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #5."
   },
   {
    "section": 333,
@@ -6288,12 +6314,12 @@
    "section": 334,
    "title": "supabase migration up never runs seed.sql; seed-only switch is off",
    "area": "worktrees",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/tests/app_clock.test.sql: feature fails LOUD when its seed-only flag row is missing",
    "past_mistake": "none found (Wave 7 plan-review)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "app_clock.test.sql (existing); sabotage: app_now returns now() instead of raising when the flag row is missing",
+   "evidence_output": "FAIL — test 14 'lock 1: a pin in a database without the flag row RAISEs (prod shape)' (+ the frozen census)",
    "cite_count": 3,
    "cite_sample": [
     "supabase/seed.sql",
@@ -6301,7 +6327,7 @@
    ],
    "class_id": "seed-only-switch",
    "needs_user_yes": false,
-   "note": "needs DB proof: supabase/tests/app_clock.test.sql",
+   "note": "needs DB proof: supabase/tests/app_clock.test.sql | Phase 3 deploy/CLI, 2026-12-13:",
    "family": "F16"
   },
   {
@@ -6408,12 +6434,12 @@
    "section": 340,
    "title": "zsh: for x in $LIST does not split; echo eats escapes",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/hooks/block-zsh-word-split.sh (PreToolUse Bash): refuse `for \\w+ in \\$\\w+` and a leading unquoted `$VAR ` command: 'zsh does not word-split — put it in a bash script (§7.340)'. Existing scripts/watch-run.sh covers the Monitor face only.",
    "past_mistake": "2026-11-18 Monitor watcher `left=\"id1 id2\"; for id in $left` (session command, not committed)",
-   "evidence_command": "scripts/watch-run.sh \"111 222\"",
-   "evidence_output": "BROKEN  not a run id: '111 222' (one id per argument)\nexit=2",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test: 'left=\"1 2\"; for id in $left' and 'for id in ${ids[@]}' → BLOCK; quoted \"${ids[@]}\" → allow",
    "cite_count": 3,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/check-driver-clock.sh",
@@ -6422,7 +6448,7 @@
    ],
    "class_id": "shell-zsh-word-split",
    "needs_user_yes": false,
-   "note": "watch-run.sh proven red on the Monitor face; $P-command and loop faces unenforced → live",
+   "note": "watch-run.sh proven red on the Monitor face; $P-command and loop faces unenforced → live | Phase 3 deploy/CLI, 2026-12-13: CLOSED for the session's commands (the 2026-11-18 watcher shape); scripts/watch-run.sh still covers Monitor.",
    "family": "F17"
   },
   {
@@ -6464,17 +6490,18 @@
    "section": 343,
    "title": "git reset --hard discards uncommitted work",
    "area": "worktrees",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/hooks/block-git-reset-hard.sh (PreToolUse Bash, like block-git-stash.sh): refuse `git reset --hard` on a dirty tree: 'reset --hard discards uncommitted work — WIP-commit first (§7.343)'",
    "past_mistake": "none found (Wave 7 lane2 lost uncommitted conversions)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test: 'git reset --hard …' on a dirty scratch repo → BLOCK, on a clean one → allow; '--soft' → allow",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "destructive-git-uncommitted",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 344,
@@ -6623,7 +6650,7 @@
    "section": 351,
    "title": "Worktree shares refs with root; origin/main moves under it",
    "area": "worktrees",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "pre-commit hook in worktrees: staged path outside WORKTREE.md ownership → 'staged <file> not owned by this worktree — git diff --cached --name-only (§7.351)'",
    "past_mistake": "none found (caught before it left the worktree)",
@@ -6633,13 +6660,14 @@
    "cite_sample": [],
    "class_id": "worktree-shared-refs",
    "needs_user_yes": false,
-   "family": "F16"
+   "family": "F16",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/worktrees.md Gotchas #4."
   },
   {
    "section": 352,
    "title": "Deleting .next or npm run build under live next dev 500s every page",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 1,
    "proposed_check": "run-all-drivers.sh health-probes the admin dev server before each driver and refuses on 500/ENOENT: 'admin dev server broken (.next rebuilt under it?) — restart (§7.352)'; hook refusing rm -rf SwimSyncAdmin/.next while :3000 listens",
    "past_mistake": "none found (2026-10-06 six drivers 0/44)",
@@ -6649,23 +6677,25 @@
    "cite_sample": [],
    "class_id": "dev-server-stale",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #6."
   },
   {
    "section": 353,
    "title": "grep -c exits 1 when it counts zero",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/hooks PreToolUse Bash: refuse `grep -c … &&` / `grep -c … ||` chains: 'grep -c exits 1 on zero — capture N=$(…; true) (§7.353)'; plus a repo grep in scripts/check-repo-invariants.sh for tracked *.sh",
    "past_mistake": "none found (2026-10-06 merge did not land; session command)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test: 'grep -c foo f && …', 'grep -nc … || …', 'n=$(grep -c foo f) && …' → BLOCK; 'n=$(grep -c foo f; true) && …' → allow",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "shell-exit-status-trap",
    "needs_user_yes": false,
-   "family": "F17"
+   "family": "F17",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED for Claude's own commands; tracked scripts are not scanned for it."
   },
   {
    "section": 354,
@@ -6756,7 +6786,7 @@
    "section": 359,
    "title": "macOS bash 3.2: empty array expansion unbound under set -u",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "scripts/check-bash32-arrays.sh (repo-invariants): \"${A[@]}\" in a set -u script without ${A[@]+…}, and any mapfile/declare -A → 'bash 3.2 on macOS: use ${A[@]+\"${A[@]}\"} (§7.359)'; or CI runs each check under /bin/bash 3.2 on macos",
    "past_mistake": "173df141^ — check-driver-clock.sh empty UNSWEPT list",
@@ -6766,7 +6796,8 @@
    "cite_sample": [],
    "class_id": "shell-bash32-compat",
    "needs_user_yes": false,
-   "family": "F17"
+   "family": "F17",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/shell.md Gotchas #3."
   },
   {
    "section": 360,
@@ -6970,7 +7001,7 @@
    "section": 371,
    "title": "Tailwind config change not picked up by next dev until .next is cleared",
    "area": "other",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature map features/admin-styling.md Gotchas: after a tailwind.config change, stop the server and rm -rf SwimSyncAdmin/.next; compare with npx tailwindcss build",
    "past_mistake": "none found (2026-10-12 dev-server cache, no commit)",
@@ -6980,7 +7011,8 @@
    "cite_sample": [],
    "class_id": "dev-server-stale-cache",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #7."
   },
   {
    "section": 372,
@@ -7202,29 +7234,30 @@
    "section": 384,
    "title": "zsh: `path` is tied to PATH; a word starting with = expands",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 5,
    "proposed_check": "Not checkable (nothing scans a Bash tool command line); CLAUDE.md rule-table row next to §7.340. Optional: a PreToolUse hook refusing `for path in` / bare `====` in Bash commands with 'zsh: path empties PATH; quote = separators'",
    "past_mistake": "none found (2026-11-12 session commands)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test: 'for path in a b' → BLOCK; 'for p in a b' → allow",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "shell-zsh-word-split",
    "needs_user_yes": false,
-   "family": "F17"
+   "family": "F17",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 385,
    "title": "Deno 'Integrity check failed' in CI is the CDN; never go back to esm.sh",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "deno lint plugin (or scripts/check-no-esm-sh.sh in repo-invariants): refuse any import from https://esm.sh/ in supabase/functions → 'esm.sh rebuilds bundles and breaks deno.lock — import npm:@supabase/supabase-js@<pinned>'",
    "past_mistake": "a4bf508e^ (Edge Functions imported esm.sh supabase-js; CI 43067273482 integrity failure)",
-   "evidence_command": "",
-   "evidence_output": "",
-   "note": "git grep finds no esm.sh import in supabase/functions today; check would be green, guards regression.",
+   "evidence_command": "scripts/check-tooling-traps.sh (new, CI repo-invariants); sabotage in a scratch worktree: _shared/clientBrands.ts imports supabase-js from https://esm.sh/",
+   "evidence_output": "rc=1 — '✗ an Edge Function imports from esm.sh …'",
+   "note": "git grep finds no esm.sh import in supabase/functions today; check would be green, guards regression. | Phase 3 deploy/CLI, 2026-12-13: CLOSED.",
    "cite_count": 1,
    "cite_sample": [
     ".github/workflows/ci.yml"
@@ -7254,7 +7287,7 @@
    "section": 387,
    "title": "functions serve restarts on any file written under supabase/functions/",
    "area": "other",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature map Gotchas (billing engine local dev): put probe scripts in the scratchpad, never under supabase/functions/",
    "past_mistake": "none found (2026-11-12 public-invoice probe, not committed)",
@@ -7264,7 +7297,8 @@
    "cite_sample": [],
    "class_id": "local-env-hot-reload",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/local-stack.md Gotchas #8."
   },
   {
    "section": 388,
@@ -7286,17 +7320,18 @@
    "section": 389,
    "title": "gh run list --commit <short sha> matches nothing; watchers treat empty as failure",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-gh-full-sha.sh (repo-invariants): refuse `gh run list --commit` whose argument is not $(git rev-parse …) in scripts/ and .claude/ → 'gh --commit needs the full 40-char sha — pass \"$(git rev-parse <sha>)\"'",
    "past_mistake": "93f4cd89 predecessor watcher (2026-11-16 §8.165 loop never fired)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-tooling-traps.sh; sabotage: watch-deploy.sh's SHA=\"$1\" (no rev-parse)",
+   "evidence_output": "rc=1 — '✗ gh run list --commit needs the FULL sha … scripts/watch-deploy.sh:104'",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "watcher-empty-is-not-pending",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 390,
@@ -7336,7 +7371,7 @@
    "section": 392,
    "title": "Vercel function region defaults to iad1; dashboard-only sin1 setting",
    "area": "deploy",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "/deploy Step 4 (or scripts/watch-deploy.sh): `curl -sI https://admin.swimsync.sg/api/<route> | grep x-vercel-id` must match sin1::sin1 else 'Vercel function region is not sin1 — set Project → Settings → Functions → Region'; alternatively pin `regions: [\"sin1\"]` in vercel.json (rung 1)",
    "past_mistake": "none found (dashboard setting; October invoices took 30+ s, DEPLOYMENT #106)",
@@ -7346,7 +7381,8 @@
    "cite_sample": [],
    "class_id": "deploy-config-not-in-git",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/deploy.md Gotchas #6 (dashboard-only setting)."
   },
   {
    "section": 393,
@@ -7368,7 +7404,7 @@
    "section": 394,
    "title": "Path-keyed tooling misreads a moved file",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "feature-map",
    "rung": 1,
    "proposed_check": "Key G6 and tier-fence exclusions by content marker (e.g. a `// test-helper` header) not path; scripts/check-db-any.sh compare per-app totals → no per-path allowance to misread",
    "past_mistake": "cdd0f7c3 (B13 moved test-helpers.ts → test/helpers.ts; tools silently counted it as source)",
@@ -7378,7 +7414,8 @@
    "cite_sample": [],
    "class_id": "path-keyed-tooling",
    "needs_user_yes": false,
-   "family": "F17"
+   "family": "F17",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: mapped to features/shell.md Gotchas #4."
   },
   {
    "section": 395,
@@ -7434,17 +7471,18 @@
    "section": 398,
    "title": "watch-deploy.sh --expect greps only the scripts that page loads",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/watch-deploy.sh: when --expect is given a bare origin root and the string is absent, print 'FAIL is inconclusive: Next.js splits per route — point --expect at the route that renders the string' instead of FAIL",
    "past_mistake": "none found (2026-11-18 §8.169 /packages string checked at root)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/watch-deploy.sh (new message); proof: live run on 0723532d, --expect https://swimsync.sg/ 'Zebra canary phrase 4471'",
+   "evidence_output": "rc=1 — 'FAIL … INCONCLUSIVE: this greps only the scripts the ROOT page loads … Point --expect at the route (§7.398, §7.72)'",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "deploy-unverified-served",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 399,
@@ -7531,29 +7569,30 @@
    "section": 404,
    "title": "supabase db query -f runs ONE statement; use psql for multi-statement files",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "PreToolUse hook (or scripts grep) refusing `supabase db query -f <file>` when the file holds >1 statement → 'db query -f runs one statement — use docker exec -i supabase_db_SwimSync psql -v ON_ERROR_STOP=1 < file'; /deploy Step 3a already spells psql",
    "past_mistake": "none found (2026-12-12 §8.181 weekday-lock DOWN rehearsal)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test: 'supabase db query -f x.sql' and '--file=x.sql --local' → BLOCK; 'db query \"select 1\"' → allow",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "cli-v3-local-target",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 405,
    "title": "CLI v3: database command with no target hits LOCAL and exits 0",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-supabase-target.sh (repo-invariants): in scripts/ and .claude/skills, every `supabase (db push|db dump|db query|migration list|gen types)` spells --remote or --local → 'CLI v3 defaults to LOCAL — spell --remote (prod) or --local'; or a PreToolUse hook warning on target-less commands",
    "past_mistake": "249f09eb (CLI 2.119 → 3.6 changed every prod command to add --remote)",
-   "evidence_command": "",
-   "evidence_output": "",
-   "note": "require-deploy-skill.sh passes a bare db push (local) untouched; nothing flags a target-less prod intent.",
+   "evidence_command": "scripts/check-tooling-traps.sh; sabotage: --remote removed from prod-query-ro.sh",
+   "evidence_output": "rc=1 — '✗ a supabase database command with no target — CLI v3 defaults to the LOCAL stack …'",
+   "note": "require-deploy-skill.sh passes a bare db push (local) untouched; nothing flags a target-less prod intent. | Phase 3 deploy/CLI, 2026-12-13: CLOSED for scripts/ and .claude/skills shell files (gen types excluded: it is local by design).",
    "cite_count": 1,
    "cite_sample": [
     ".claude/hooks/require-deploy-skill.sh"
@@ -7566,47 +7605,49 @@
    "section": 406,
    "title": "v3 prompts before prod changes; --yes confined to deploy skill's two forms",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "extend .claude/hooks/require-deploy-skill.sh: block `--yes` on db reset / migration repair / secrets, and a nameless `supabase functions deploy` → 'functions deploy needs a function name; --yes only in /deploy's two forms'; plus test case in test-require-deploy-skill.sh",
    "past_mistake": "none found (2026-12-11 CLI upgrade rules, no mistaken run)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": ".claude/hooks/block-shell-traps.sh",
+   "evidence_output": "test-block-shell-traps.sh: nameless 'supabase functions deploy' (bare, --yes, chained) → BLOCK; '--yes' on db reset / migration repair / secrets → BLOCK; 'functions deploy generate-invoices --yes' → allow",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "cli-v3-prod-confirm",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED in a new hook so require-deploy-skill.sh is untouched (RISK 9)."
   },
   {
    "section": 407,
    "title": "db query --read-only refuses non-SELECT; never drop it or add --yes",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "architecture: scripts/prod-query-ro.sh hardcodes --read-only --remote; add a repo-invariants grep that prod-query-ro.sh still contains `--read-only` and no `--yes` → 'prod-query-ro.sh must run --read-only'",
    "past_mistake": "249f09eb^ prod-query-ro.sh (SET TRANSACTION READ ONLY prefix as postgres)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scripts/check-tooling-traps.sh; sabotage: --read-only removed from prod-query-ro.sh (249f09eb^ shape)",
+   "evidence_output": "rc=1 — '✗ scripts/prod-query-ro.sh must run supabase db query --read-only --remote, never --yes'",
    "cite_count": 1,
    "cite_sample": [
     "scripts/prod-query-ro.sh"
    ],
    "class_id": "prod-readonly-guard",
    "needs_user_yes": false,
-   "family": "F15"
+   "family": "F15",
+   "note": "Phase 3 deploy/CLI, 2026-12-13: CLOSED."
   },
   {
    "section": 408,
    "title": "CORS failure in fire-and-forget caller is invisible; wrap with withCors",
    "area": "deploy",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-functions-cors.sh (repo-invariants): for every name in `functions.invoke(\"<name>\"` across SwimSyncApp/SwimSyncAdmin, supabase/functions/<name>/index.ts must import withCors → '<name> is called from a browser — wrap its handler in _shared/cors.ts withCors'",
    "past_mistake": "367bd8d4^ (credit-note-emails and package-emails without CORS)",
-   "evidence_command": "",
-   "evidence_output": "",
-   "note": "_shared/cors.test.ts unit-tests withCors itself, not that callers use it.",
+   "evidence_command": "scripts/check-tooling-traps.sh; sabotage: withCors removed from package-emails/index.ts",
+   "evidence_output": "rc=1 — '✗ package-emails is invoked from a browser but … does not wrap its handler in withCors'",
+   "note": "_shared/cors.test.ts unit-tests withCors itself, not that callers use it. | Phase 3 deploy/CLI, 2026-12-13: CLOSED: every functions.invoke(\"<name>\") target in either app must use withCors.",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "edge-fn-cors-missing",

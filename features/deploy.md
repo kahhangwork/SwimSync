@@ -1,0 +1,37 @@
+# Deploying
+
+## What it is
+
+Four surfaces, four mechanisms: migrations (`supabase db push --remote`), the billing engine and other Edge
+Functions (`supabase functions deploy <name>`), and both web apps (a push to `main`, which Vercel builds). Order:
+migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11.
+
+## How to reach it
+
+- The `/deploy` skill — the only route to `main`, `functions deploy` and `db push --remote` (hook-enforced, §7.409).
+- `scripts/watch-deploy.sh <sha> --expect <route-url> '<string>'` under Monitor; `scripts/watch-run.sh <id>`.
+- Prod reads: `scripts/prod-query-ro.sh "<one statement>"`.
+
+## How to drive it
+
+- Before any push: `scripts/check-repo-invariants.sh`.
+- Hooks: `.claude/hooks/require-deploy-skill.sh`, `.claude/hooks/block-shell-traps.sh` (tests beside each).
+
+## Gotchas
+
+1. **`db push` applies every pending migration (§7.30).** Renumbering does not hold one back. To stage a contract
+   migration, move the file out of `supabase/migrations/`, push, deploy the apps, move it back, push again. Recovery
+   is usually forward (deploy the app that stopped reading the column), not a rollback.
+2. **Give a contract migration the highest timestamp in its batch (§7.49).** If it is older than a pushed file,
+   holding it back makes the CLI demand `--include-all`.
+3. **A rollback file that has never run is not a rollback (§7.93).** Apply UP, run the DOWN, diff every touched
+   function with `pg_get_functiondef()` byte-identically, re-run the pre-migration test file, re-apply UP.
+4. **A dropped function signature breaks the live app from the moment the migration lands (§7.123).** Migrations
+   first is right only for backward-compatible changes: keep a signature the deployed app can still call with its OLD
+   arguments (a defaulted new parameter), or ship the apps first.
+5. **Proving an Edge Function deploy (§7.187).** `functions download` returns type-stripped source since CLI 2.119,
+   so a clean `git status` no longer proves anything. Before: `git diff --stat <last deploy sha> HEAD` over the
+   function and everything it imports. After: `supabase functions list` shows the version bump, then exercise a
+   behaviour only the new code has.
+6. **Vercel functions default to `iad1`; ours run in `sin1` by a dashboard-only setting (§7.392).** A re-created
+   project loses it. Check: `curl -sI https://admin.swimsync.sg/api/<route> | grep x-vercel-id` reads `sin1::sin1::…`.

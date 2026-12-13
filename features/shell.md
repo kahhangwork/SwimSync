@@ -1,0 +1,27 @@
+# Shell and source-scanning tooling
+
+## What it is
+
+The repo's checks are bash scripts and Postgres/grep scans run by CI's `repo-invariants` job and locally before every
+push. They run on two shells: macOS bash 3.2 (and zsh for the session's own commands) and CI's bash 5.
+
+## How to reach it
+
+- `scripts/check-*.sh`, `.claude/skills/run-ui-playwright/drivers/check-*.sh`, `scripts/lib/`.
+- All of them at once: `scripts/check-repo-invariants.sh`.
+
+## How to drive it
+
+- Each check carries a canary that must fire on every run; a missed canary exits 2.
+- The session's own commands: `.claude/hooks/block-shell-traps.sh` (zsh word-splitting, `grep -c` chains, `for path`).
+
+## Gotchas
+
+1. **Postgres takes a regex's greediness from its FIRST quantifier (§7.92).** A `.*?` after a greedy `\s*` is greedy
+   and eats the rest of a function body. Prefer an exact `replace()` or a removal anchored on a marker.
+2. **Bash arithmetic on a zero-padded month is octal (§7.306).** `$((09 - 1))` errors in August and September. Write
+   `$((10#$m))`, and self-test month arithmetic in any date guard.
+3. **macOS bash 3.2: `"${A[@]}"` on an empty array is `unbound variable` under `set -u` (§7.359).** CI's bash 5 accepts
+   it. Expand as `${A[@]+"${A[@]}"}`; there is no `mapfile` and no `declare -A`.
+4. **Tooling keyed by path misreads a moved file (§7.394).** Before moving a file, grep `scripts/` and the tests for
+   its old path; for G6, remove the cast rather than moving it.
