@@ -289,6 +289,13 @@ marked only from an explicit `stamps-<batch>.txt`), `compare.mjs` (step 7). `tra
   parent edits, tenant / admin, the rest) in `20261213000200`. 11 raw clocks marked: 9 STAMP, `handle_new_user`'s two
   invitation lines `clock-real:` (WAVE7 Appendix A, line 327). `set_parent_tenant_active` has 0 pgTAP calls — its
   diff (5 comment lines, one marker) was shown to the user.
+- **B6a / B6b split, by SQL:** seeds = triggers on the tables `generate-invoices`, `_shared` and the Generate route
+  read ∪ the RPCs they call (`app_now`, `claim_invoice_email`, `has_admin_area`, `package_live_balances`), closed over
+  `prosrc` **with comments removed** — matching names inside comments put 68 of the 77 in B6a. **B6a = 46**, **B6b =
+  31** (the rest of B6). **`app_now` is excluded for good:** re-creating it trips `check-driver-clock.sh` R1 (only the
+  `*_api_clock_pin.sql` migration may name `clock_api_pin_enabled`); its three trailing comments stay. B6a in
+  `20261213000300` = 45 functions: 20 raw clocks marked (`handle_attendance_update`, `disable_coach`,
+  `suspend_tenant` STAMP; `claim_invoice_email` `clock-real:`); Deno 374 ×2 before and after.
 
 ⚠ R2-4 DEADLINE (user, 2026-12-13): **B6 is on prod by 2026-12-25 SGT**, so a scheduled nightly can pass on it
 before the freeze. If B6 is not on prod by then, it is deferred until after the December run is complete — no

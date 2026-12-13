@@ -16,7 +16,8 @@ for (const b of before) {
     if (JSON.stringify(b[k]) !== JSON.stringify(a[k])) { console.log(`✗ ${key(b)}.${k}: ${JSON.stringify(b[k])} → ${JSON.stringify(a[k])}`); fail++; }
   }
   if (sqlNormalised(b.prosrc) !== sqlNormalised(a.prosrc)) { console.log(`✗ ${key(b)}: prosrc tokens differ`); fail++; }
-  const unmarked = a.prosrc.split("\n").map((l) => l.replace(/ -- clock(: stamp|-real: .*)$/, "")).join("\n");
+  const had = new Set(b.prosrc.split("\n"));
+  const unmarked = a.prosrc.split("\n").map((l) => (had.has(l) ? l : l.replace(/ -- clock(: stamp|-real: .*)$/, ""))).join("\n");
   const { problems, review } = lineDiff(b.prosrc, unmarked);
   for (const p of problems) { console.log(`✗ ${key(b)}: ${p}`); fail++; }
   for (const r of review) console.log(`? ${key(b)}: ${r}`);

@@ -1,0 +1,4 @@
+claim_invoice_email|now\(\)|clock-real: invoice email claim lease is real time, never a calendar decision
+disable_coach|NOW\(\)|clock: stamp
+handle_attendance_update|NOW\(\)|clock: stamp
+suspend_tenant|NOW\(\)|clock: stamp
