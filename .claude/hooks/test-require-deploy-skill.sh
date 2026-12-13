@@ -1,18 +1,22 @@
 #!/usr/bin/env bash
-# Table test for require-deploy-skill.sh. Run from the repo root:
-#   bash .claude/hooks/test-require-deploy-skill.sh
-# Saves and restores any real marker. Exit 0 = every case as expected.
+# Table test for require-deploy-skill.sh, run in a scratch clone so the real checkout's marker is never touched.
+#   bash .claude/hooks/test-require-deploy-skill.sh      (RDS_HOOK=<path> tests another copy of the hook)
 set -uo pipefail
-H=.claude/hooks/require-deploy-skill.sh
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+H="${RDS_HOOK:-$ROOT/.claude/hooks/require-deploy-skill.sh}"
+REAL_M="$(git -C "$ROOT" rev-parse --absolute-git-dir)/swimsync-deploy-ok"
+real_before="$( [[ -f "$REAL_M" ]] && cksum <"$REAL_M" || echo absent)"
+S="$(mktemp -d)"
+trap 'rm -rf "$S"' EXIT
+git clone -q --depth 3 "file://$ROOT" "$S/c" || { echo "✗ could not clone a scratch repo" >&2; exit 2; }
+cd "$S/c"
 M="$(git rev-parse --absolute-git-dir)/swimsync-deploy-ok"
-saved=""; [[ -f "$M" ]] && saved="$(cat "$M")"
-trap '[[ -n "$saved" ]] && printf "%s\n" "$saved" >"$M" || rm -f "$M"' EXIT
 pass=0; fail=0
 t() {
   local got r
-  jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$H" >/dev/null 2>/tmp/rds.err; r=$?
+  jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$H" >/dev/null 2>"$S/err"; r=$?
   if [[ $r == 0 ]]; then got=allow; elif [[ $r == 2 ]]; then got=BLOCK; else got="ERR$r"; fi
-  if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %-55s want %s got %s\n' "$1" "$2" "$got"; cat /tmp/rds.err; fi
+  if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %-55s want %s got %s\n' "$1" "$2" "$got"; cat "$S/err"; fi
 }
 rm -f "$M"
 # no marker
@@ -58,5 +62,7 @@ t 'supabase functions deploy x --yes' BLOCK
 printf 'garbage notanumber\n' >"$M"
 t 'supabase functions deploy x --yes' BLOCK
 t 'git push origin HEAD:main' BLOCK
+real_after="$( [[ -f "$REAL_M" ]] && cksum <"$REAL_M" || echo absent)"
+[[ "$real_before" == "$real_after" ]] || { echo "✗ the real checkout's marker changed during the test"; fail=$((fail+1)); }
 echo "pass=$pass fail=$fail"
 [[ $fail == 0 ]]

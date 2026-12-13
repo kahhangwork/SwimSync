@@ -115,6 +115,9 @@ jobs:
           fi
           scripts/check-db-any.sh
 
+      - name: The /deploy hook blocks what it must (scratch clone)
+        run: bash .claude/hooks/test-require-deploy-skill.sh
+
       - name: Billing freeze holds (COMMENT_PURGE_PLAN S1)
         env:
           FREEZE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
