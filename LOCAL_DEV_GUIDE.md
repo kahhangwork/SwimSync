@@ -286,9 +286,9 @@ they found it. See `supabase/tests/*.test.sql` and
 ## 5. Reset to a clean slate
 ```bash
 cd /Users/kahhang/Documents/Code/SwimSync
-supabase db reset
+scripts/db-reset.sh
 ```
-Re-applies all migrations + `seed.sql`. **Wipes** the test data you created
+Re-applies all migrations + `seed.sql`, then restarts kong and waits for auth (§7.44). **Wipes** the test data you created
 (parents/children/attendance/invoices) but always restores the two seed
 accounts and the seed class.
 

@@ -21,7 +21,7 @@ backend on Supabase, email via Resend.
 
 ```bash
 supabase start                    # Docker must be running
-supabase db reset                 # migrations + seed — WIPES test data
+scripts/db-reset.sh               # migrations + seed + kong restart — WIPES test data (a bare reset is hook-blocked, §7.44)
 supabase functions serve generate-invoices --env-file supabase/functions/.env --no-verify-jwt
 
 cd SwimSyncAdmin && npm run dev    # :3000

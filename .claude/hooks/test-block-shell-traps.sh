@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+set -uo pipefail
+ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
+H="$ROOT/.claude/hooks/block-shell-traps.sh"
+S="$(mktemp -d)"
+trap 'rm -rf "$S"' EXIT
+git init -q "$S/r" && git -C "$S/r" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
+printf 'x\n' > "$S/r/f" && git -C "$S/r" add f && git -C "$S/r" -c user.email=t@t -c user.name=t commit -q -m f
+pass=0; fail=0
+t() {
+  local got r
+  (cd "${3:-$S/r}" && jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$H" >/dev/null 2>"$S/err"); r=$?
+  if [[ $r == 0 ]]; then got=allow; elif [[ $r == 2 ]]; then got=BLOCK; else got="ERR$r"; fi
+  if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %-60s want %s got %s\n' "$1" "$2" "$got"; cat "$S/err"; fi
+}
+t 'supabase db reset' BLOCK
+t 'cd /x && supabase db reset' BLOCK
+t 'supabase db reset --yes' BLOCK
+t 'scripts/db-reset.sh' allow
+t 'echo "run supabase db reset first"' allow
+t 'grep -n "supabase db reset" file' allow
+t 'supabase migration repair --status applied 1 --yes' BLOCK
+t 'supabase secrets set X=1 --yes' BLOCK
+t 'supabase migration repair --status applied 1' allow
+t 'supabase functions deploy' BLOCK
+t 'supabase functions deploy --yes' BLOCK
+t 'supabase functions deploy && echo done' BLOCK
+t 'supabase functions deploy generate-invoices --yes' allow
+t 'supabase functions deploy --help x' allow
+t 'supabase config push' BLOCK
+t 'supabase db query -f x.sql' BLOCK
+t 'supabase db query --file=x.sql --local' BLOCK
+t 'supabase db query "select 1"' allow
+t 'git add a b 2>/dev/null' BLOCK
+t 'git -C /r add . 2> /dev/null; git commit -m x' BLOCK
+t 'git add a b' allow
+t 'n=$(grep -c foo f) && echo $n' BLOCK
+t 'n=$(grep -c foo f; true) && echo $n' allow
+t 'grep -c foo f && echo yes' BLOCK
+t 'grep -nc foo f || echo none' BLOCK
+t 'grep -n foo f && echo yes' allow
+t 'for path in a b; do echo $path; done' BLOCK
+t 'for p in a b; do echo $p; done' allow
+t 'left="1 2"; for id in $left; do echo $id; done' BLOCK
+t 'for id in ${ids[@]}; do :; done' BLOCK
+t 'for id in "${ids[@]}"; do :; done' allow
+t 'git reset --hard origin/main' allow
+t 'git commit -m "never git reset --hard"' allow
+printf 'y\n' >> "$S/r/f"
+t 'git reset --hard origin/main' BLOCK
+t 'git -C . reset --hard HEAD' BLOCK
+t 'git reset --soft HEAD~1' allow
+echo "block-shell-traps: $pass passed, $fail failed"
+((fail == 0))

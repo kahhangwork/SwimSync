@@ -109,6 +109,9 @@ jobs:
       - name: No '| grep -q' in a pipefail script
         run: scripts/check-grep-q-pipefail.sh
 
+      - name: Tooling traps (esm.sh, browser CORS, auth redirects, read-only prod query, gh sha, CLI target, awk)
+        run: scripts/check-tooling-traps.sh
+
       # Wave 8: both apps carry the SAME generated Database types (they share no
       # package). A one-sided edit or regen is a lie in one app.
       - name: Both apps' database.types.ts are byte-identical
@@ -144,6 +147,9 @@ jobs:
 
       - name: The /deploy hook blocks what it must (scratch clone)
         run: bash .claude/hooks/test-require-deploy-skill.sh
+
+      - name: The shell-traps hook blocks what it should and nothing else
+        run: bash .claude/hooks/test-block-shell-traps.sh
 
       - name: Billing freeze holds (COMMENT_PURGE_PLAN S1)
         env:
