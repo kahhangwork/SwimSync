@@ -1,3 +1,4 @@
+import type { Enums } from "@/lib/database.overrides";
 // The parent Attendance tab's entity types (docs/refactor/BATCH_FGH_PLAN.md, App L-H) —
 // moved verbatim from app/(parent)/attendance/index.tsx.
 
@@ -24,6 +25,6 @@ export type Child = {
   full_name: string;
   // "inactive" was dropped from the enum — activity is its own axis now
   // (students.is_active), so a departed child must not read "Unassigned".
-  assignment_status: "unassigned" | "assigned";
+  assignment_status: Enums<"assignment_status">;
   is_active: boolean;
 };

@@ -1,6 +1,7 @@
 // The Child Profile screen's entity type (docs/refactor/BATCH_FGH_PLAN.md, App L-F) —
 // moved verbatim from app/(parent)/home/child/[id].tsx, comments included.
 import type { GradeLevel, LevelSkill } from "@/lib/skillProgress";
+import type { Enums } from "@/lib/database.overrides";
 
 export type ChildDetail = {
   id: string;
@@ -18,7 +19,7 @@ export type ChildDetail = {
   notes: string | null;
   // "inactive" was dropped from the enum — activity is its own axis now
   // (students.is_active), so a departed child must not read "Unassigned".
-  assignment_status: "unassigned" | "assigned";
+  assignment_status: Enums<"assignment_status">;
   is_active: boolean;
   /** EVERY class, not "the" class — a child may hold several active enrolments
    *  since Wave 2 (`20260811000100`). This screen is where a parent goes to
