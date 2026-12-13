@@ -381,6 +381,19 @@ Per check: write it → **revert to / reintroduce the real past mistake and watc
 - Types are regenerated in the same commit if the public schema changed, then `scripts/check-db-types.sh`.
 - It lands on main before the next schema change starts.
 
+**Phase 3 results — D1 billing, in progress (§8.187, 2026-12-13).** F08+F10: 47 live → 11. Status per row, with the
+command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `backlog`).
+- *Proof method (reusable):* engine — copy the mistake into a detached scratch worktree (`git worktree add --detach`)
+  and run one `deno test` file from it with `supabase status -o env` exported (the tests import `core.ts`, not the
+  served function); SQL — prepend the sabotage DDL (`CREATE OR REPLACE` / `DROP …`) to the test file's own
+  transaction and pipe it to `psql -At`, counting `not ok`; apps — edit, run one jest/vitest file, `git checkout`
+  the file. Read every proof's leak afterwards (§7.418).
+- *Landed on `main`:* 23 rows proven already enforced, 7 closed by new checks (incl. migration `20261213000500`),
+  3 → `features/billing.md`, §7.208 → BACKLOG.
+- *On `purge/phase3-billing` (runtime, awaiting N1 `49116825691`):* §7.324 (+ bug ledger #1) and §7.257.
+- *Left, non-runtime:* ESLint §7.14/§7.22, §7.152, §7.166, §7.259 · tests §7.97 (schedule hook range), §7.293 (admin
+  routes) · pgTAP §7.325 · §7.103 → `features/drivers.md` (D2). *Deferred past December:* §7.415, §7.155 (BACKLOG).
+
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:
 15% of all comment lines, weakest proof). Each folder:

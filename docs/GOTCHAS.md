@@ -42,7 +42,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
 | UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400, 411 |
 | RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390, 417 |
 | Deploying; proving what is served | 23, 27↪, 30, 31, 49, 51, 60, 72, 187, 238, 253, 271, 354, 363, 368, 385, 389, 392, 398, 409, 411 |
-| Worktrees, the shared local stack | 44, 55, 56, 84, 135, 136, 239, 261, 268, 269, 316, 332, 334, 343, 347, 351, 352, 355, 356, 370, 371, 387, 404, 416 |
+| Worktrees, the shared local stack | 44, 55, 56, 84, 135, 136, 239, 261, 268, 269, 316, 332, 334, 343, 347, 351, 352, 355, 356, 370, 371, 387, 404, 416, 418 |
 | Source-scanning guards, shell | 230, 231, 233, 241, 247, 248, 302, 305, 309, 339, 340, 341, 348, 353, 354, 358, 359, 384, 394 |
 
 **Promoted to checks** (these fire without anyone reading): §7.38 and §7.90 →
@@ -2575,6 +2575,9 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     driver needs its OWN tenant with a superuser-written past month and a `billing_periods` row for that tenant
     only. Never seal the seed tenant: `markable_floor` follows `billing_periods`, and other drivers break.
     (`verify-accounting-packages.mjs`, §8.132.)
+    - **Corrected (2026-12-13, §8.187):** "never seal the seed tenant" is too strong — `fixtures-attendance-guard.sql`
+      seals a seed-tenant month on purpose and its teardown deletes it by `notes`. The enforced harm is a seal LEFT
+      BEHIND, which `check-fixture-roundtrip.sh` pass 1 catches (`billing_periods +1`, proven red).
 
 302. **The `Sep`/`Sept` trap came back a FOURTH time — so it is now a CI guard, not a gotcha.** Nightly
     `36791874903` (2026-10-01, the first run whose "last month" was September) went red on `invoice-admin` and
@@ -3509,4 +3512,11 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     (`48956644893`, `49084515671`); never locally until throttled. Fix: `launchAuthType` in `app/_layout.tsx`
     (`d653a5b1`). **Promoted:** `verify-app-auth` runs steps 4–5 at 6× CPU — red 2/2 without the fix — and prints a
     `DIAG` navigation trail on failure (TESTING §5). Sibling of §7.274 (same flow, a re-mount rather than a lost flag).
+
+418. **A sabotage proof that breaks a CLEANUP leaves the very leak it proves in the shared local DB.** Removing the
+    Deno `teardown()` month-clear (to prove §7.15) left 10 scenario tenants + their `billing_periods`; removing a
+    fixture teardown's seal DELETE (to prove §7.301) left a seed-tenant seal that moves `markable_floor` for every
+    later driver. Neither run said so beyond its red. After any proof that disables cleanup: read the ids the
+    failure names (`teardown left tenant <id>`, the leaked table in the roundtrip diff), delete exactly those, and
+    re-check (`select count(*) from tenants where slug like 'test-%'` = 0). (Comment purge Phase 3, §8.187.)
 

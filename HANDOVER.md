@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-13 (latest) — **Comment purge Phase 5 complete** (§8.186): 116 SQL functions re-created without
-comments, on prod in four migrations (`0f54e549`…`3a22992a`); the nightly's `app-auth` red was a real reset-link bug,
-fixed `d653a5b1` (§7.417). Next: read tonight's nightly (S1 needs it green); then Phase 3._
+_Last updated: 2026-12-13 (latest) — **Comment purge Phase 3, D1 billing** (§8.187): F08+F10 47 live → 11; migration
+`20261213000500` (`credit_balance >= 0`) on prod; CN002 fix + engine status types on `purge/phase3-billing`, **N1
+`49116825691` running**. Next: land that branch after N1 (by 12-25), then 9 non-runtime rows._
 
-_Previously (§8.185, 2026-12-13) — Comment purge Phases 1–2: triage, then the tooling that enforces it._
+_Previously (§8.186, 2026-12-13) — Comment purge Phase 5: 116 SQL functions re-created without comments; reset-link race fixed._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,18 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.187 (2026-12-13) — Comment purge Phase 3, D1 billing: 36 of 47 rows settled; a CN002 trap found
+
+**Method:** each live F08/F10 row's past mistake was put back (engine in a scratch worktree, SQL inside the test's own
+transaction, apps by one-file edit) and its test run — red = already enforced, green = gap → new check, proven red.
+23 proven · 9 closed by new checks · 3 → `features/billing.md` · §7.208 → BACKLOG. Method, counts and what is left:
+`COMMENT_PURGE_PLAN.md`, *Phase 3 results*; every proof in `GOTCHA_TRIAGE.json`. Deploys: DEPLOYMENT #131.
+**Found:** `credit_balance` had no `CHECK (>= 0)` (now migration `20261213000500`, on prod); CN002 was unmapped in both
+apps' save-error toast (bug ledger #1, fix on the branch); two proofs leaked state into the local DB (§7.418).
+
+- **Not landed:** `purge/phase3-billing` (`293fcce8`: §7.324 CN002 mapping, §7.257 engine `EARLY_RETURN_KIND`) —
+  5 `--only` drivers green locally; waits for N1, then an engine deploy. §7.415 stays in BACKLOG until after December.
+
 ## 8.186 (2026-12-13) — Comment purge Phase 5: every commented SQL function but one, on prod; a reset-link race fixed
 
 **Phase 5 done in four migrations** (DEPLOYMENT #129): B1 8 · B2–B5 32 as one batch (user) · B6a 45 · B6b 31. Each:
@@ -362,19 +374,6 @@ Tooling + split + every clock verdict: `COMMENT_PURGE_PLAN.md`, *Phase 5 results
 
 - **Kept on purpose:** `app_now`'s three comments — re-creating it trips driver-clock R1 (plan, *Phase 5 results*).
 - **Not done:** Phase 3 (the 106 DB-proof triage rows); the S1 green scheduled nightly over `3a22992a` is still owed.
-
-## 8.185 (2026-12-13) — Comment purge Phases 1–2: triage, then the tooling that enforces it
-
-**Phase 1** (`aee59ec9`): 8 isolated agents triaged all 415 gotchas — live 360 · already-enforced 49 (each proven red) ·
-obsolete 6; §7.8/12/128/410 retired with the user's yes. Fence comments keyed; B6 = 77 functions by SQL.
-**Phase 2** (`39155667`…`24df5a8b`): ESLint `no-comments` (the deletion tool), comment-only proofs, the ratchet, the
-billing freeze, the hook test in CI, the search_path invariant — each proven red first (TESTING §5; DEPLOYMENT #128).
-Also landed since §8.184: Wave 11 #15 (`cb9f1a11`, DEPLOYMENT #127).
-
-- **Deviations, user-visible in the plan:** App lint runs from `tools/eslint/` (prod-dep bumps otherwise); the
-  ratchet's no-rise rule counts opt-out markers only (`COMMENT_PURGE_PLAN.md`, *Phase 2 results*).
-- **Not done:** the 106 triage rows needing a DB proof stay live until Phase 3 proves them; App `expo export` not
-  re-run (no App file changed).
 
 ## 9. Next steps (pick with the user)
 
@@ -421,7 +420,8 @@ for one marked inactive.
 
 **State on 2026-12-13:** scheduled `49084515671` on `cb9f1a11` RED — `app-auth` only, the §7.417 race (also manual
 `48956644893`); fixed `d653a5b1`, red 2/2 → green 4/4 locally at 6× CPU. **The NEXT scheduled run is the first over
-`3a22992a`** (all of Phase 5 + the fix + `24df5a8b`'s Admin devDeps): S1 needs it green before 2026-12-28. A red
+`3a22992a`** (Phase 5 + the fix + `24df5a8b`) and over `45b6455c` (Phase 3 tests/docs + `20261213000500`): S1 needs it
+green before 2026-12-28. A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -441,10 +441,13 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Comment purge — next: Phase 3** (`docs/plans/COMMENT_PURGE_PLAN.md`; Phases 0–2 and 5 done, §8.185–§8.186). The
-   class-summary review is DONE: build to *Phase 3 decisions* D1–D5 in the plan. **D1: billing families F08 + F10
-   go FIRST** and every billing-path push lands by **2026-12-25**. Runtime batches go on `purge/phase3-*` branches
-   until N1 (a manual nightly the USER dispatches) is green.
+2. **Comment purge Phase 3 — land `purge/phase3-billing`, then the non-runtime rows** (`COMMENT_PURGE_PLAN.md`,
+   *Phase 3 results*; §8.187). **(a)** N1 `49116825691` (user-dispatched on `293fcce8`) — when green, check
+   `gh run view 49116825691 --json headSha` = `293fcce8`, then `/deploy`: `functions deploy generate-invoices` (§7.257
+   is engine), then fast-forward to `main`, **by 2026-12-25**; S1 then needs a green scheduled nightly over it before
+   12-28. Red → `--only` the red driver; never re-dispatch without the user. **(b)** 9 of the 11 live F08/F10 rows (§7.155, §7.415 wait past December): ESLint
+   §7.14/§7.22, §7.152, §7.166, §7.259 · tests §7.97, §7.293 · pgTAP §7.325 · §7.103 → `features/drivers.md` — all
+   non-runtime, straight to `main`. Then the plan's order: dates → grants/RLS → deploy/CLI → apps → drivers.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
@@ -466,8 +469,8 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261212000400` (an inactive enrolment records its end), on
-prod, 0 pending (2026-12-12). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**No migration is HELD or in flight.** Latest applied is `20261213000500` (`credit_balance >= 0`), on
+prod, 0 pending (2026-12-13). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

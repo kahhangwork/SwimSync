@@ -1557,3 +1557,12 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
 130. **Deploy record (2026-12-13): reset/invite link lands on the form on a slow device — app-only.** `d653a5b1`, no
     gate. Live bundle verified: `entry-44ea6149….js` holds the module-level `type=recovery` read (§7.417). CI
     `49098130181` green.
+
+
+131. **Deploy record (2026-12-13): `credit_balance >= 0` CHECK + comment purge Phase 3 D1 test/docs batches.**
+    Migration `20261213000500` (`9dc0aab4`): `db push --dry-run` listed only it; prod `parent_tenant_balances` had 0
+    rows (none could violate); after, `migration list --remote` 199 / 0 pending and the constraint read back on prod.
+    DOWN rehearsed locally (constraint gone → `partial_payment` 16b red → UP re-applied). No app/function change.
+    Then tests/docs only, each a fast-forward with no gate: `561dfe4d`, `986f14d6`, `6604a392`, `45b6455c`. CI green:
+    `49113247773` (`1a588b72`), `49113914795`, `49114620273`, `49115978830`. Not yet on `main`: `purge/phase3-billing` (`293fcce8`,
+    CN002 mapping + engine status types) — N1 `49116825691`, then an engine deploy (§8.187).
