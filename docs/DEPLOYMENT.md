@@ -1529,3 +1529,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     → `main` — **before the nightly was read, on the user's `/deploy`**; a logic-only change, so no served string to
     grep. CI `48955883199`. The next nightly covers `488e111c`, `2b4fbf56`, `db95cc09` and `2f880e4c`.
 
+126. **Deploy record (2026-12-13): Wave 11 #14 — the click-then-sleep CI check, driver/CI tooling only.** `4c5edcce`
+    → `main` via `/deploy` (no backend, no gate; no app code, so no bundle grep). Vercel app 62 s, admin 206 s; CI
+    `49043091786` green with the new step. The nightly gate was already met: scheduled `48961259534` green on
+    `47ffb6b` (the dispatched `48956644893` red on `verify-app-auth` was a one-off — same sha, green after). All 20
+    touched drivers green on `--only` first.
+

@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-12 (latest) — **Wave 11 #13 shipped: billing no longer seals over a departed child's lesson**
-(§8.183): CHECK `20261212000400`, engine v45, admin pre-check `2f880e4c` (nightly gate overridden). Next: read the
-nightly; December billing runs the runbook's new pre-Generate check._
+_Last updated: 2026-12-13 (latest) — **Wave 11 #14 shipped: CI refuses a UI driver that clicks then sleeps**
+(§8.184, `4c5edcce`); 37 sites now wait for the outcome. Nightly gate met (green on `47ffb6b`). Next: Wave 11 #15;
+December billing in early January._
 
-_Previously (§8.182, 2026-12-12) — Day field greyed + weekday guard `SECURITY DEFINER` (`20261212000300`)._
+_Previously (§8.183, 2026-12-12) — Wave 11 #13: a departed child's untouched lesson blocks billing (engine v45)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -27,7 +27,7 @@ there is no second index to go through.
 | What the product does today | `PRD.md` | — |
 | What's queued but unbuilt, and why | `BACKLOG.md` | — |
 | How to run and test it; seed logins | `LOCAL_DEV_GUIDE.md` | *(was §4)* |
-| **Traps that already cost real time** | **`docs/GOTCHAS.md`** | **§7.1–§7.411** |
+| **Traps that already cost real time** | **`docs/GOTCHAS.md`** | **§7.1–§7.415** |
 | What shipped in every older session | `docs/SESSIONS.md` | §8 ledger |
 | Why the system is shaped this way | `docs/ARCHITECTURE.md` | §6, §10, §12 |
 | What each test suite and UI driver covers | `docs/TESTING.md` | §5 |
@@ -352,6 +352,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.184 (2026-12-13) — Wave 11 #14: CI refuses click-then-sleep in UI drivers
+
+**Driver/CI tooling only; no product change** (`4c5edcce`, DEPLOYMENT #126). `check-click-sleep.sh` joins
+`repo-invariants`, proven red on `main` (38) and green after. The real count was 37 sites in 18 drivers, not 28 in 10
+(§7.228 *Promoted*); each now waits via `lib.mjs` `untilText` / `settles` / `pollUntil` (TESTING §5). All 20 touched
+drivers green on `--only`; the review caught two "Loading…" reads (§7.228).
+
+- **Opted out, deliberately:** `verify-schedule-week`'s week presses — a read with no loading marker (`// sleep-ok:`).
+- **Not done:** `tap()` / `pressByText()` + sleep (~117 sites, mostly Expo) — the user did not ask to file it.
+
 ## 8.183 (2026-12-12) — Wave 11 #13: a departed child's untouched lesson now blocks billing
 
 **`/plan-with-confidence` → `/plan-review` → three units, shipped in the order migration → engine → app**
@@ -364,19 +374,6 @@ Tests: pgTAP 2311, Deno 374 ×2, vitest 1401; every new test red on its own reve
 - **Gate overridden by the user:** `2f880e4c` merged on `/deploy` before any nightly over it.
 - **Not fixed, deliberately:** the ordering guard's cancelled-date blindness (§7.415, BACKLOG, Billing) — in-order
   billing cannot reach it.
-
-## 8.182 (2026-12-12) — The Day field greys once a class has a lesson; the weekday guard sees every lesson
-
-**Wave 10 #12's app half shipped, plus a hardening the review found.** The admin class form counts the class's lessons
-on open and disables Day with "Fixed — this class already has lessons on …" (`9e7f2bd8`, PRD class terms; a failed
-count leaves it open — the trigger is the guard). Review found the trigger was invoker-rights (§7.125, hit again);
-`20261212000300` makes it `SECURITY DEFINER` (DEPLOYMENT #123). **November was reconciled read-only**: 28/28 lessons,
-0 price drift, 2,993 ms (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`) — closes the old §9 item. `/backlog-prioritisation` set
-**Wave 11** (BACKLOG Build order). pgTAP 2303; class-edit 7/7, class-terms 10/10.
-
-- **Gate overridden again, by the user:** `db95cc09` merged with no nightly over `488e111c`/`2b4fbf56` (DEPLOYMENT #124).
-- **CI went red after the app was live** — the driver's `to_char` weekday (§7.411, hit again); `36351f76` fixed it,
-  and `scripts/check-repo-invariants.sh` now runs in `/deploy` Step 0 on every push.
 
 ## 9. Next steps (pick with the user)
 
@@ -421,11 +418,10 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-12:** the last nightlies (on `f5e15ed`) are **green**. **The next scheduled run is the FIRST over
-four app units merged without a nightly** — the roster-drawer edits (`488e111c`, `2b4fbf56`), the Day greying
-(`db95cc09`) and the Generate pre-check (`2f880e4c`), the §9 gate overridden by the user (§8.180, §8.182, §8.183) — and the first on Supabase CLI 3.6.0
-(`ui-drivers.yml` pin, §8.178; read it for `functions serve` start-up, `status -o env` parsing and `public-*` pages)
-and on `20261212000100`–`0400` and engine v45. **Read it before the next APP unit merges.** A red names its driver: replay it `--only`; each unit reverts on its own. If it
+**State on 2026-12-13:** scheduled `48961259534` on `47ffb6b` is **green** — the first over the four ungated app units
+(§8.180–§8.183), CLI 3.6.0 and engine v45, so **the gate is met**. A dispatched run on the same sha (`48956644893`) was
+red on `verify-app-auth` (`locator.inputValue` 30 s timeout) — one-off, not reproduced. **The next nightly is the first
+over `4c5edcce`'s 37 converted waits** (§8.184); a red there names its driver: replay it `--only`. If it
 fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -435,7 +431,7 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — Wave 11 (BACKLOG Build order, set 2026-12-12; #13 shipped §8.183)
+### THE NEXT BUILD — Wave 11 (BACKLOG Build order, set 2026-12-12; #13 + #14 shipped §8.183–§8.184)
 
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
@@ -445,7 +441,8 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Next build: Wave 11 #14 — a CI grep for click-then-sleep in UI drivers** (S, BACKLOG Build order).
+2. **Next build: Wave 11 #15 — rename the deprecated `enable_signup` keys before Supabase CLI v4** (S, BACKLOG Build
+   order; #14 shipped §8.184).
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
@@ -467,7 +464,7 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261212000300` (weekday guard → `SECURITY DEFINER`), on
+**No migration is HELD or in flight.** Latest applied is `20261212000400` (an inactive enrolment records its end), on
 prod, 0 pending (2026-12-12). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 

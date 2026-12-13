@@ -463,6 +463,12 @@ still be a CI fail because the Next/Expo type stubs it leans on are git-ignored.
 > "absent" check written that way passes vacuously.
 > A non-label line opts out with `// date-label-ok: <why>` (§7.302).
 >
+> **No driver clicks and then sleeps for the outcome** (2026-12-13). `drivers/check-click-sleep.sh` (CI,
+> `repo-invariants`) refuses `.click(…);` followed by `await <page>.waitForTimeout(N)` with N ≥ 2000 — a cold API route
+> outlasts the sleep and the next `goto` aborts the write (§7.228). Wait with `lib.mjs`: `untilText(page, "Saved")`,
+> `settles(page, () => …)`, or `pollUntil(() => sql(q) === "t")` for a DB outcome — all ≤30 s, none throws, so the
+> check below reports what it saw. Opt out with `// sleep-ok: <why>` on the sleep line. Self-tests on every run.
+>
 > **No pgTAP test or fixture holds an expiring literal date** (2026-10-01). `scripts/check-test-dates.sh` (CI,
 > `repo-invariants`) fails on a quoted `'YYYY-MM-DD'` / `'YYYY-MM'` at or after the marking floor (1st of last month,
 > SGT) unless that line ends `-- date-literal-ok: <the gate that makes it safe>`. Derive instead where you can (the

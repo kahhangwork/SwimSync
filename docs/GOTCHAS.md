@@ -2050,6 +2050,14 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       `admins-03-deactivated.png`) — nightly `45325262634`. Fixed `0296e88` + `e4c53c7` (all five row actions wait for
       the outcome). The note did not stop it: 28 click-then-sleep (≥2 s) sites remain in 10 drivers.
       **Promotion → BACKLOG** *A CI grep for click-then-sleep in UI drivers*.
+    - **Promoted (2026-12-13, §8.184, `4c5edcce`):** `drivers/check-click-sleep.sh` (CI `repo-invariants`) refuses a
+      `.click(…);` followed by `waitForTimeout(≥2000)`; opt out with `// sleep-ok: <why>`. Replace with `lib.mjs`
+      `untilText` / `settles` (page) or `pollUntil` (DB). The real count was **37 sites in 18 drivers + `appLoginDies`** —
+      the BACKLOG's regex matched only a variable named `page`. ⚠ **Leaving `/login` is not landing:** the admin panel
+      reads "Loading…" until it knows the role, so an outcome-wait on the URL alone let `verify-admins` read a loading
+      page (red), and would have let `verify-tenant-provisioning`'s *absence* check pass on one (silent). Wait out
+      "Loading…" too. Not covered: clicks through `tap()` / `pressByText()` (~117 sites, mostly Expo — direct Supabase
+      writes, no cold API route).
 
 229. **`toSgDate()` THROWS on a malformed value ON PURPOSE — display and logic need DIFFERENT helpers, and
     "hardening" the shared one is how a loud crash becomes a silently wrong answer.** Its 34 call sites are mostly
