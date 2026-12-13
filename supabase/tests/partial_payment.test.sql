@@ -17,7 +17,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(18);
+SELECT plan(19);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Tenant / users / class / student / parent ────────────────────────────────
@@ -185,6 +185,11 @@ SELECT throws_ok(
   $$UPDATE parent_tenant_balances SET debit_balance = -1
       WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7'$$,
   '23514', NULL, '16: debit_balance < 0 is refused by the CHECK');
+
+SELECT throws_ok(
+  $$UPDATE parent_tenant_balances SET credit_balance = -1
+      WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7'$$,
+  '23514', NULL, '16b: credit_balance < 0 is refused by the CHECK (§7.206)');
 
 -- Reconciliation: after everything, no invoice violates the identity for OUTSTANDING
 -- invoices (paid invoices are frozen history and may diverge). Every debit folded

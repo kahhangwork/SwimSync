@@ -1,0 +1,2 @@
+ALTER TABLE public.parent_tenant_balances
+  DROP CONSTRAINT parent_tenant_balances_credit_balance_check;
