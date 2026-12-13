@@ -24,7 +24,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(25);
+SELECT plan(26);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
@@ -167,6 +167,13 @@ SELECT is(
   (SELECT reference_number FROM invoices WHERE id='f5000000-0000-0000-0000-0000000000b2'),
   'INV-2026-10000',
   'the 10,000th invoice reads 10000, not a truncated 1000');
+
+UPDATE tenants SET credit_note_counter = 9999
+ WHERE id = 'fa000000-0000-0000-0000-00000000000b';
+SELECT is(
+  next_credit_note_ref('fa000000-0000-0000-0000-00000000000b'),
+  'CN-2026-10000',
+  'the 10,000th credit note reads 10000, not a truncated 1000 (§7.284)');
 
 -- ── The pin: not client-writable, even for the tenant admin ─────────────────
 
