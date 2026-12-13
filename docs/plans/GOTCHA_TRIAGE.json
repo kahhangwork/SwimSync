@@ -4966,7 +4966,7 @@
    "class_id": "billing-seal-state",
    "needs_user_yes": false,
    "family": "F08",
-   "note": "Phase 3 D1 non-runtime, 2026-12-13: CLOSED — a closed month with invoices_issued 0 renders its close date and no invoice count."
+   "note": "Phase 3 D1 non-runtime, 2026-12-13: CLOSED — a closed month with invoices_issued 0 renders its close date and no invoice count. | Rung 2 added on purge/phase3-billing-2 (awaits its own N1): invoices_issued dropped from both billing_periods selects and BillingPeriod; 6c0a5ab7^'s render → tsc TS2339 x2."
   },
   {
    "section": 260,
