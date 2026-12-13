@@ -47,6 +47,15 @@ while (($#)); do
     *)        echo "FAIL  unknown argument: $1"; exit 2 ;;
   esac
 done
+for ((i = 0; i < ${#EXPECT[@]}; i += 2)); do
+  want="${EXPECT[i+1]}"
+  if [[ "$want" != *[[:space:]]* && "$want" =~ ^[a-z]+[A-Z0-9_][A-Za-z0-9_]*$ ]]; then
+    echo "FAIL  --expect '$want' is an identifier — a minified bundle renames it. Grep a contiguous user-visible string (§7.51)"; exit 2
+  fi
+  if git grep -qF -- "$want" "$SHA^" -- SwimSyncApp SwimSyncAdmin 2>/dev/null; then
+    echo "FAIL  --expect '$want' is already in $(git rev-parse --short "$SHA^") — Vercel builds every commit of a push, so it proves nothing about $(git rev-parse --short "$SHA"). Pick a string only the LAST commit adds (§7.271)"; exit 2
+  fi
+done
 short="${SHA:0:7}"
 start=$(date +%s)
 elapsed() { echo $(( $(date +%s) - start )); }
@@ -93,6 +102,8 @@ for ((i = 0; i < ${#EXPECT[@]}; i += 2)); do
     sleep "$POLL"
   done
   if ((found)); then echo "LIVE  $url serves \"$want\""
+  elif [[ "$url" =~ ^https?://[^/]+/?$ ]]; then
+    echo "FAIL  $url does not serve \"$want\" — INCONCLUSIVE: this greps only the scripts the ROOT page loads, and Next.js/Expo split per route. Point --expect at the route that renders the string (§7.398, §7.72)"; exit 1
   else echo "FAIL  $url does not serve \"$want\" — the live build is not this change"; exit 1; fi
 done
 ((${#EXPECT[@]} > 0)) || echo "DEPLOY  no --expect given — the bundle was NOT checked (§7.31)"
