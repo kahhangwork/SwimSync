@@ -1,3 +1,5 @@
+process.env.TZ = "UTC";
+
 module.exports = {
   preset: "jest-expo",
   // Pure/unit tests, plus component-render tests via @testing-library/react-native
