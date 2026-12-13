@@ -105,3 +105,19 @@ describe("BillingMonthsCard — may not have arrived", () => {
     expect(screen.getByText(/1 invoice email may not have arrived in months not shown/)).toBeTruthy();
   });
 });
+
+describe("BillingMonthsCard — a closed month (§7.259: invoices_issued counts only the sealing run)", () => {
+  it("shows its close date and never the sealing run's invoice count", () => {
+    renderCard({
+      rows: [
+        {
+          ...month("2026-08"),
+          period: { billing_month: "2026-08", completed_at: "2026-09-22T04:00:00+00:00", invoices_issued: 0 },
+        },
+      ],
+    });
+    const row = screen.getByTestId("billing-month-2026-08");
+    expect(row.textContent).toMatch(/Closed on 22 Sept/);
+    expect(row.textContent).not.toMatch(/\binvoices?\b/i);
+  });
+});
