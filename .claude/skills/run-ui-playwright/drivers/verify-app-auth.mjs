@@ -128,10 +128,35 @@ const holdProfilesRead = async (page) => {
 };
 
 const browsers = [];
-const fresh = async () => {
+const SLOW_CPU = 6;
+const fresh = async (minRate = 0) => {
   const b = await launch();
   browsers.push(b.browser);
+  const rate = Math.max(minRate, Number(process.env.CPU_THROTTLE ?? 0));
+  if (rate > 1) await (await b.page.context().newCDPSession(b.page)).send("Emulation.setCPUThrottlingRate", { rate });
   return b;
+};
+
+const redact = (u) => String(u).replace(/((?:access_token|refresh_token|token|code)=)[^&#]+/g, "$1***");
+const trail = (page) => {
+  const steps = [];
+  page.on("framenavigated", (f) => {
+    if (f === page.mainFrame()) steps.push(`#${steps.length + 1} ${redact(f.url())}`);
+  });
+  page.on("console", (m) => {
+    if (m.type() === "error" || m.type() === "warning") steps.push(`#${steps.length + 1} console.${m.type()}: ${m.text().slice(0, 200)}`);
+  });
+  return steps;
+};
+const diagnose = async (page, step, steps, link, err) => {
+  console.log(`DIAG  ${step}: ${err?.message?.split("\n")[0] ?? err}`);
+  console.log(`DIAG  ${step}: link ${redact(link)}`);
+  console.log(`DIAG  ${step}: now at ${redact(page.url())}`);
+  for (const l of steps) console.log(`DIAG  ${step}: ${l}`);
+  const text = await page.evaluate(() => document.body.innerText).catch(() => "(no body)");
+  console.log(`DIAG  ${step}: visible text: ${text.replace(/\s+/g, " ").slice(0, 300)}`);
+  console.log(`DIAG  ${step}: password inputs: ${await page.locator('input[type="password"]').count().catch(() => -1)}`);
+  await page.screenshot({ path: shot(`${step}-failure`) }).catch(() => {});
 };
 
 try {
@@ -238,7 +263,9 @@ try {
       options: { redirectTo: `${EXPO}/reset-password` },
     });
     if (error) throw error;
-    const { browser, page } = await fresh();
+    const { browser, page } = await fresh(SLOW_CPU);
+    const steps = trail(page);
+    const link = data.properties.action_link;
     try {
       // Nightlies 36006182210 / 36071084202 found the fields EMPTY after a fill
       // (§7.274). Fill ONCE; never refill — a refill hides the bug.
@@ -257,6 +284,9 @@ try {
       check("4: Reset Password returns to /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
       check("4: the reset password works", await anonSignIn(PARENT, "password789"));
       await page.screenshot({ path: shot("4-reset") });
+    } catch (e) {
+      await diagnose(page, "4", steps, link, e);
+      throw e;
     } finally {
       await browser.close();
       await setPassword(PARENT, "password123");
@@ -271,29 +301,36 @@ try {
       options: { data: { role: "parent", full_name: "" }, redirectTo: `${EXPO}/accept-invite` },
     });
     if (error) throw new Error(`generateLink(invite): ${error.message} — reload fixtures-app-auth.sql`);
-    const { browser, page } = await fresh();
-    const held = await holdProfilesRead(page); // same late replace, to /accept-invite (§7.274)
-    await page.goto(actionLink(data, `${EXPO}/accept-invite`), { waitUntil: "domcontentloaded" });
-    const form = await waitOk(page.getByPlaceholder("Sarah Lim").waitFor({ timeout: 45000 }));
-    check("5: the invite link opens the Accept Invite form", form, page.url());
-    if (form) {
-      await page.getByPlaceholder("Sarah Lim").fill("Invited Parent");
-      await page.getByPlaceholder("9123 4567").fill("91230000");
-      await page.locator('input[type="password"]').nth(0).fill("password123");
-      await page.locator('input[type="password"]').nth(1).fill("password123");
-      check("5: the held profiles read returned", await held.returned());
-      check(
-        "5: the typed form survives the late session restore (no re-mount)",
-        (await page.getByPlaceholder("Sarah Lim").inputValue()) === "Invited Parent" &&
-          (await page.locator('input[type="password"]').nth(1).inputValue()) === "password123"
-      );
-      await pressByText(page, "Set Password");
-      check("5: Set Password returns to /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
-      check("5: the invited parent can sign in with the password they set", await anonSignIn(INVITEE, "password123"));
-      const name = psql(`SELECT full_name FROM profiles p JOIN auth.users u ON u.id = p.id WHERE u.email = '${INVITEE}'`);
-      check("5: profiles.full_name was written", name === "Invited Parent", name);
+    const { browser, page } = await fresh(SLOW_CPU);
+    const steps = trail(page);
+    const link = data.properties.action_link;
+    try {
+      const held = await holdProfilesRead(page); // same late replace, to /accept-invite (§7.274)
+      await page.goto(actionLink(data, `${EXPO}/accept-invite`), { waitUntil: "domcontentloaded" });
+      const form = await waitOk(page.getByPlaceholder("Sarah Lim").waitFor({ timeout: 45000 }));
+      check("5: the invite link opens the Accept Invite form", form, page.url());
+      if (form) {
+        await page.getByPlaceholder("Sarah Lim").fill("Invited Parent");
+        await page.getByPlaceholder("9123 4567").fill("91230000");
+        await page.locator('input[type="password"]').nth(0).fill("password123");
+        await page.locator('input[type="password"]').nth(1).fill("password123");
+        check("5: the held profiles read returned", await held.returned());
+        check(
+          "5: the typed form survives the late session restore (no re-mount)",
+          (await page.getByPlaceholder("Sarah Lim").inputValue()) === "Invited Parent" &&
+            (await page.locator('input[type="password"]').nth(1).inputValue()) === "password123"
+        );
+        await pressByText(page, "Set Password");
+        check("5: Set Password returns to /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
+        check("5: the invited parent can sign in with the password they set", await anonSignIn(INVITEE, "password123"));
+        const name = psql(`SELECT full_name FROM profiles p JOIN auth.users u ON u.id = p.id WHERE u.email = '${INVITEE}'`);
+        check("5: profiles.full_name was written", name === "Invited Parent", name);
+      }
+      await page.screenshot({ path: shot("5-invite") });
+    } catch (e) {
+      await diagnose(page, "5", steps, link, e);
+      throw e;
     }
-    await page.screenshot({ path: shot("5-invite") });
     await browser.close();
   }
 

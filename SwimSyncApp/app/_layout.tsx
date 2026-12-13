@@ -74,6 +74,14 @@ function showAuthScreen(href: "/(auth)/reset-password" | "/(auth)/accept-invite"
   router.replace(href);
 }
 
+const launchAuthType: "recovery" | "invite" | null = (() => {
+  if (Platform.OS !== "web" || typeof window === "undefined") return null;
+  const url = window.location.hash + window.location.search;
+  if (url.includes("type=recovery")) return "recovery";
+  if (url.includes("type=invite")) return "invite";
+  return null;
+})();
+
 export default function RootLayout() {
   const setSession = useAppStore((s) => s.setSession);
   const clearSession = useAppStore((s) => s.clearSession);
@@ -82,20 +90,8 @@ export default function RootLayout() {
     // Shared flag: once we know this launch is a password-recovery or invite
     // flow, the session-restore below must land on the matching screen rather
     // than the home tab.
-    const recovery = { current: false };
-    const invite = { current: false };
-
-    // On web, supabase-js parses the token from the URL hash during init.
-    // Detect it synchronously so getSession() doesn't bounce to home before
-    // the PASSWORD_RECOVERY event fires.
-    if (Platform.OS === "web" && typeof window !== "undefined") {
-      const url = window.location.hash + window.location.search;
-      if (url.includes("type=recovery")) {
-        recovery.current = true;
-      } else if (url.includes("type=invite")) {
-        invite.current = true;
-      }
-    }
+    const recovery = { current: launchAuthType === "recovery" };
+    const invite = { current: launchAuthType === "invite" };
 
     async function routeForSession(session: Awaited<
       ReturnType<typeof supabase.auth.getSession>
