@@ -391,7 +391,11 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   the file. Read every proof's leak afterwards (§7.418).
 - *Landed on `main`:* 23 rows proven already enforced, 7 closed by new checks (incl. migration `20261213000500`),
   3 → `features/billing.md`, §7.208 → BACKLOG.
-- *On `purge/phase3-billing` (runtime, awaiting N1 `49116825691`):* §7.324 (+ bug ledger #1) and §7.257.
+- *On `purge/phase3-billing` (runtime):* §7.324 (+ bug ledger #1) and §7.257. N1 `49116825691` GREEN on `293fcce8`.
+  **N1 exception (user, 2026-12-13):** rebased onto `main` `1431eb7d` WITHOUT a fresh N1 — `main`'s 26 commits since
+  the fork touched only tests, docs, CI checks, hooks and scripts, so the apps and engine N1 ran are identical. Instead:
+  pgTAP, Deno ×2, vitest, jest and both typechecks green on the rebased tip. The scheduled nightly before 12-28 is the
+  backstop. A rebase that brings in app or engine code still needs a fresh N1.
 - *Non-runtime rows, done on `purge/phase3-nonruntime`:* §7.14 and §7.325 proven already enforced; §7.22, §7.97,
   §7.152, §7.166, §7.259, §7.293 closed by new tests (each proven red); §7.103 → `features/drivers.md` (D2). The
   proposed ESLint rules were replaced by tests: `Number(` has 209 call sites, so a blanket ban would be noise, and each
