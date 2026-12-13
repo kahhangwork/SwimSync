@@ -18,7 +18,7 @@
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import { generateInvoices } from "../core.ts";
-import { readPaged } from "../dao/paging.ts";
+import { readAllIn, readPaged } from "../dao/paging.ts";
 import { emailCreatedInvoices } from "../domain/emailDelivery.ts";
 import { getInvoice, monthEnded, newScenario, type Scenario } from "./helpers.ts";
 
@@ -252,6 +252,17 @@ Deno.test("speed: a batched read is complete when the server caps rows below the
 Deno.test("speed: a batched read THROWS on an error or a missing count (fail closed)", async () => {
   await assertRejects(() => readPaged(cappedQuery(2, 10, { error: "boom" }), "id", "fake"), Error, "boom");
   await assertRejects(() => readPaged(cappedQuery(2, 10, { count: null }), "id", "fake"), Error, "no row count");
+});
+
+Deno.test("speed: a long .in() list is chunked — 350 ids against REAL PostgREST is not a 414 (§7.391)", async () => {
+  const db = createClient(SUPABASE_URL, SERVICE_ROLE_KEY);
+  const ids = Array.from({ length: 350 }, () => crypto.randomUUID());
+  const got = await readAllIn<{ id: string }>(
+    ids,
+    (chunk) => db.from("students").select("id", { count: "exact" }).in("id", chunk),
+    "students",
+  );
+  assertEquals(got, []);
 });
 
 Deno.test("speed: keyset paging against REAL PostgREST returns every row exactly once", async () => {
