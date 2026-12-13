@@ -36,6 +36,10 @@ has "${AT}for[[:space:]]+path[[:space:]]+in([[:space:]]|\$)" \
   && block "zsh ties \`path\` to PATH — a loop over it empties PATH. Use another name (§7.384)."
 has "${AT}for[[:space:]]+[[:alnum:]_]+[[:space:]]+in[[:space:]]+\\\$[[:alnum:]_{]" \
   && block "zsh does not word-split \`for x in \$LIST\` — it runs once with the whole string. Put it in a bash script or an array (§7.340)."
+while IFS= read -r v; do
+  [[ -n "$v" ]] && has "${AT}\\\$\{?${v}\}?([^[:alnum:]_]|\$)" \
+    && block "zsh runs \$${v} as ONE command name because it holds several words. Use a function or a bash script (§7.340)."
+done < <(perl -ne 'while (/(?:^|[;&|(\s])([A-Za-z_]\w*)=(["\x27])([^"\x27]*\s[^"\x27]*)\2/g) { print "$1\n" }' <<<"$cmd")
 if has "${AT}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+reset[^;&|]*--hard"; then
   dir="$({ grep -oE 'git[[:space:]]+-C[[:space:]]+[^[:space:]]+' <<<"$stripped" || true; } | head -1 | awk '{print $3}')"
   dirty="$(git -C "${dir:-.}" status --porcelain --untracked-files=no 2>/dev/null || true)"

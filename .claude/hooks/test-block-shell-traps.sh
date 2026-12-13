@@ -38,6 +38,12 @@ t 'n=$(grep -c foo f) && echo $n' BLOCK
 t 'n=$(grep -c foo f; true) && echo $n' allow
 t 'grep -c foo f && echo yes' BLOCK
 t 'grep -nc foo f || echo none' BLOCK
+t 'Q="docker exec db psql -At"; $Q -c x' BLOCK
+t "Q='docker exec db psql' && sig=\$(\$Q -c x)" BLOCK
+t 'P="psql -U postgres"; ${P} < f.sql' BLOCK
+t 'CMD="a b"; echo $CMD' allow
+t 'P=one; $P x' allow
+t "bash -c 'Q=\"a b\"; \$Q'" allow
 t 'grep -n foo f && echo yes' allow
 t 'for path in a b; do echo $path; done' BLOCK
 t 'for p in a b; do echo $p; done' allow
