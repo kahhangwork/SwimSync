@@ -1,0 +1,11 @@
+apply_credit_to_invoice|NOW\(\)|clock: stamp
+cancel_lesson|now\(\)|clock: stamp
+claim_credit_note_email|now\(\)|clock-real: credit note email claim lease is real time, never a calendar decision
+claim_invoice_paid|NOW\(\)|clock: stamp
+confirm_invoice_paid|NOW\(\)|clock: stamp
+deactivate_admin|NOW\(\)|clock: stamp
+deactivate_class|NOW\(\)|clock: stamp
+enforce_skill_progress_tenant|NOW\(\)|clock: stamp
+void_credit_note|NOW\(\)|clock: stamp
+void_referral_reward|now\(\)|clock: stamp
+write_off_parent_balance|NOW\(\)|clock: stamp

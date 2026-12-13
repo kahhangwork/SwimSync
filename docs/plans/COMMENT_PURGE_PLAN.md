@@ -296,6 +296,9 @@ marked only from an explicit `stamps-<batch>.txt`), `compare.mjs` (step 7). `tra
   `*_api_clock_pin.sql` migration may name `clock_api_pin_enabled`); its three trailing comments stay. B6a in
   `20261213000300` = 45 functions: 20 raw clocks marked (`handle_attendance_update`, `disable_coach`,
   `suspend_tenant` STAMP; `claim_invoice_email` `clock-real:`); Deno 374 ×2 before and after.
+- **B6b** = the other 31 in `20261213000400`: 22 raw clocks marked, all STAMP but `claim_credit_note_email`
+  (`clock-real:`); `confirm_invoice_paid.paid_at` re-checked STAMP (no DB reader decides on it; Admin only shows it).
+  Every function called by pgTAP; Deno 374 ×2. **Phase 5 is complete except `app_now`** (kept, above).
 
 ⚠ R2-4 DEADLINE (user, 2026-12-13): **B6 is on prod by 2026-12-25 SGT**, so a scheduled nightly can pass on it
 before the freeze. If B6 is not on prod by then, it is deferred until after the December run is complete — no
