@@ -403,6 +403,10 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   and §7.396 proven already enforced; §7.122, §7.175 → feature maps; §7.395 closed on `purge/phase3-bench` (its
   `compare.py` sits under `supabase/functions/`, so it is runtime and billing-path: N1, and `main` by 2026-12-25).
   Dates family done.
+- *Grants/RLS (F03+F04), F05, deploy/CLI (F15–F17), 2026-12-13:* all settled — 303 live → 187. New maps
+  `features/rls.md`, `triggers.md`, `deploy.md`, `local-stack.md`, `worktrees.md`, `shell.md`. New status
+  **`skill-step`** (user, 2026-12-13): the rule is a measuring step inside a skill, not a proven check — §7.119 only
+  (`/update-docs` doc budget; the CI ratchet stays declined). Phase 6 gives it a rule-table row, not a check.
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:
