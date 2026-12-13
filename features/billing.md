@@ -1,0 +1,30 @@
+# Billing
+
+## What it is
+
+Monthly invoicing per tenant. The engine (`supabase/functions/generate-invoices/`) bills a finished calendar month
+from attendance rows, refuses while any expected lesson is unmarked, and seals the month in `billing_periods` once
+nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE_RUNBOOK.md`.
+
+## How to reach it
+
+- Admin → Invoices → **Billing months**: every open month, why it is open, its last runs, and Generate.
+- Route: `SwimSyncAdmin/app/api/generate-invoices/route.ts` → the `generate-invoices` Edge Function.
+- Data: `invoices`, `invoice_items`, `billing_periods`, `billing_runs`, `parent_tenant_balances`, `credit_notes`.
+
+## How to drive it
+
+- Engine: `supabase/functions/generate-invoices/test.sh`, run twice.
+- SQL: `supabase test db`.
+- UI: `run-all-drivers.sh --only` with `verify-invoice-admin`, `verify-invoice-controls`, `verify-invoice-overdue`,
+  `verify-attendance-guard`, `verify-packages`, `verify-coach-wages`. Each resets the local DB.
+
+## Gotchas
+
+1. **The seal is load-bearing (§7.326).** It drives `markable_floor`, arm 1 of the ordering guard (in TypeScript,
+   `orderingGuard.ts`) and `accounting_summary`'s refusal of unsealed months. There is no billing cron, so any path
+   that removes the need to press Generate must say what closes the month instead.
+2. **An empty list is not "complete" (§7.219).** `done === total` is true at `0 === 0`. Before writing a
+   completeness predicate, decide what it answers for an empty list and make that a third, distinct state.
+3. **Never blanket-backfill a delivery column (§7.171).** Stamping `invoice_email_sent_at` (or any `*_sent_at`)
+   for old rows seals genuine misses. Count the rows first and choose the WHERE clause against that count.

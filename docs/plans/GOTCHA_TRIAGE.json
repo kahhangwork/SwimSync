@@ -3322,17 +3322,18 @@
    "section": 171,
    "title": "Completeness backfill on a delivery column can seal genuine misses",
    "area": "billing",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/billing.md Gotchas: 'before backfilling a delivery *_sent_at column, run the count and decide the WHERE against it' — not mechanically checkable",
    "past_mistake": "none found (caught at plan stage, INVOICE_EMAIL_RETRY_PLAN RISK 2)",
-   "evidence_command": "",
+   "evidence_command": "features/billing.md, Gotchas #3",
    "evidence_output": "",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "backfill-seals-misses",
    "needs_user_yes": false,
-   "family": "F08"
+   "family": "F08",
+   "note": "Phase 3 D1, 2026-12-13: mapped to features/billing.md Gotchas #3 (rung 5)."
   },
   {
    "section": 172,
@@ -3976,7 +3977,7 @@
    "section": 208,
    "title": "Current-month adjustment invoice collides with UNIQUE and skips the engine month",
    "area": "billing",
-   "status": "live",
+   "status": "backlog",
    "rung": 1,
    "proposed_check": "Architecture: invoices.kind + partial unique index per kind; until built, pgTAP invoices_unique.test.sql asserting a non-lessons invoice cannot share (parent,tenant,month) — 'adjustment invoice would make engine skip the month (already_exists)'",
    "past_mistake": "none found (design hazard, unbuilt adjustment invoices; decision: write-off ramp)",
@@ -3986,7 +3987,7 @@
    "cite_sample": [],
    "class_id": "billing-guard-override",
    "needs_user_yes": false,
-   "note": "Construct not built; keep as feature-map gotcha if no invoice-kind work is planned",
+   "note": "Phase 3 D1, 2026-12-13: D3 — filed in BACKLOG ('Adjustment invoices need an invoices.kind…'); today's behaviour pinned by constraints.test.sql case 2 (red with invoices_parent_tenant_month_key dropped).",
    "family": "F08"
   },
   {
@@ -4170,11 +4171,11 @@
    "section": 219,
    "title": "Completeness over an empty list is vacuously complete",
    "area": "other",
-   "status": "live",
+   "status": "feature-map",
    "rung": 4,
    "proposed_check": "vitest for every completeness helper (lib/assessment.test.ts, billingMonths.test.ts) must include an empty-list case returning a distinct state — reviewed by convention; no generic lint possible",
    "past_mistake": "adf2e6d1 (Assessment tab showed 'fully assessed' for no-skill child)",
-   "evidence_command": "",
+   "evidence_command": "features/billing.md, Gotchas #2",
    "evidence_output": "",
    "cite_count": 2,
    "cite_sample": [
@@ -4183,7 +4184,7 @@
    ],
    "class_id": "vacuous-empty-complete",
    "needs_user_yes": false,
-   "note": "instance pinned by vitest; class is rung 5 feature-map prose",
+   "note": "Phase 3 D1, 2026-12-13: mapped to features/billing.md Gotchas #2 (rung 5).",
    "family": "F08"
   },
   {
@@ -6124,11 +6125,11 @@
    "section": 326,
    "title": "'No run needed' means never sealed; the seal is load-bearing",
    "area": "billing",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/billing.md Gotchas: seal drives markable_floor, ordering guard arm 1 and accounting_summary; no billing cron",
    "past_mistake": "none found (Wave 6 plan RISK 3)",
-   "evidence_command": "",
+   "evidence_command": "features/billing.md, Gotchas #1",
    "evidence_output": "",
    "cite_count": 1,
    "cite_sample": [
@@ -6136,7 +6137,8 @@
    ],
    "class_id": "billing-seal-state",
    "needs_user_yes": false,
-   "family": "F08"
+   "family": "F08",
+   "note": "Phase 3 D1, 2026-12-13: mapped to features/billing.md Gotchas #1 (rung 5)."
   },
   {
    "section": 327,

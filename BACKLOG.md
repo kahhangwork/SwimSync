@@ -1136,6 +1136,20 @@ before the deploy and retried after it renders differently under its key once; a
 Billing path: not before the December run completes (`scripts/billing-freeze.txt`). Pin it with a Deno test that
 renames the student between generate and resend and asserts the snapshot name.
 
+### Adjustment invoices need an `invoices.kind` before anyone issues one — **M** `[raised 2026-12-13, comment purge triage §7.208]`
+One invoice per parent per month is a UNIQUE constraint (`invoices_parent_tenant_month_key`, `20260718001100`), and the
+engine's `already_exists` path skips that parent for the month. A standalone/adjustment invoice written into a month
+the engine has not yet billed would make the engine skip that family's lessons for the month — a silent permanent
+underbill once the month seals.
+
+**Why:** nothing issues an adjustment invoice today (the partial-payment work chose a write-off ramp instead,
+§8.84), so this is a hazard for whoever builds one, not a live bug.
+
+**Notes:** the shape is `invoices.kind` (`'lessons'` / `'adjustment'`), a partial unique index per kind, and the
+engine's existing-invoice guard filtered to `kind = 'lessons'` — an engine change, so billing path. Today's
+behaviour is pinned by `constraints.test.sql` case 2 (proven red with the constraint dropped, 2026-12-13); change
+that test deliberately when this is built. Decision D3 of `COMMENT_PURGE_PLAN.md` Phase 3.
+
 ### Automatic PayNow payment detection — **L** `[MVP-excluded]` `[Phase 3]`
 Reconcile incoming PayNow transfers against outstanding invoices automatically.
 
