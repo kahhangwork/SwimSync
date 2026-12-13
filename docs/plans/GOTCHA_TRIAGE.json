@@ -44,7 +44,7 @@
    "section": 3,
    "title": "lesson_sessions start/end_time NOT NULL, filled by BEFORE INSERT trigger",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 2,
    "proposed_check": "None new: generated database.types.ts Insert type already shows start_time optional; delete prose as restating schema (user to mark 'restates the code')",
    "past_mistake": "none found",
@@ -59,7 +59,7 @@
    ],
    "class_id": "schema-fact-restated",
    "needs_user_yes": false,
-   "note": "fact note, not a mistake",
+   "note": "fact note, not a mistake | Phase 3 apps F07, 2026-12-14: retired with the user's yes — restates the code (the generated Insert type marks start_time/end_time optional; the trigger fills them); struck in place in GOTCHAS.",
    "family": "F07"
   },
   {
@@ -804,7 +804,7 @@
    "section": 40,
    "title": "Get a function's current definition from the DB, not the migration file",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 3,
    "proposed_check": "scripts/check-fn-replace-base.sh (CI): each CREATE OR REPLACE FUNCTION in a new migration must be based on the newest earlier migration defining that fn (diff vs it) → 'body of <fn> reverts <newer migration> — copy from pg_get_functiondef(), not <older file>'",
    "past_mistake": "20260719002300 copy silently reverted 20260719002400 (platform_tenant_overview)",
@@ -820,7 +820,8 @@
    ],
    "class_id": "read-fn-from-db-not-migration",
    "needs_user_yes": false,
-   "family": "F07"
+   "family": "F07",
+   "note": "Phase 3 apps F07, 2026-12-14: retired with the user's yes — restates CLAUDE.md's rule \"read a function's body from the database, never from a migration file\"; struck in place in GOTCHAS."
   },
   {
    "section": 41,
@@ -1012,7 +1013,7 @@
    "section": 50,
    "title": "audit_log.actor_id blocks deleting a profile",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 5,
    "proposed_check": "Feature-map Gotchas (account deletion); teardowns enforced by drivers/check-teardowns.sh already delete authored audit rows",
    "past_mistake": "none found",
@@ -1028,7 +1029,8 @@
    ],
    "class_id": "fk-blocks-delete",
    "needs_user_yes": false,
-   "family": "F07"
+   "family": "F07",
+   "note": "Phase 3 apps F07, 2026-12-14: retired with the user's yes — superseded by the admin-delete refusal design (§8.52, HANDOVER §3: an admin's audit trail refuses their deletion; Deactivate is the route); struck in place in GOTCHAS."
   },
   {
    "section": 51,
@@ -1688,7 +1690,7 @@
    "section": 83,
    "title": "Stub: folded into §7.40",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 3,
    "proposed_check": "per §7.40: scripts/check-fn-body-source.sh / CLAUDE.md rule — read function bodies with pg_get_functiondef, not migration grep",
    "past_mistake": "none found",
@@ -1698,7 +1700,7 @@
    "cite_sample": [],
    "class_id": "read-fn-from-db-not-migration",
    "needs_user_yes": false,
-   "note": "stub → §7.40",
+   "note": "stub → §7.40 | Phase 3 apps F07, 2026-12-14: retired with the user's yes — restates CLAUDE.md's rule \"read a function's body from the database\" (stub of §7.40); struck in place in GOTCHAS.",
    "family": "F07"
   },
   {
@@ -2324,7 +2326,7 @@
    "section": 115,
    "title": "Stub folded into §7.40 (read a function's body from the DB)",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 5,
    "proposed_check": "per §7.40",
    "past_mistake": "see §7.40",
@@ -2340,7 +2342,7 @@
    ],
    "class_id": "read-fn-from-db-not-migration",
    "needs_user_yes": false,
-   "note": "stub → §7.40. All cites are in supabase/rollback (out of scope for stripping, R2-13).",
+   "note": "stub → §7.40. All cites are in supabase/rollback (out of scope for stripping, R2-13). | Phase 3 apps F07, 2026-12-14: retired with the user's yes — restates CLAUDE.md's rule \"read a function's body from the database\" (stub of §7.40); struck in place in GOTCHAS.",
    "family": "F07"
   },
   {
@@ -3051,7 +3053,7 @@
    "cite_sample": [],
    "class_id": "null-distinct-unique-index",
    "needs_user_yes": false,
-   "note": "needs DB proof: rename_student pgTAP with probe removed | Phase 3 apps F07, 2026-12-14: instance enforced. FOUND: a census of bodies writing students (INSERT/UPDATE full_name) gives add_child_or_claim ✓, rename_student ✓, add_unclaimed_student ✗ — it relies on the index alone, so a no-DOB duplicate passes. Raised with the user; needs a migration.",
+   "note": "needs DB proof: rename_student pgTAP with probe removed | Phase 3 apps F07, 2026-12-14: instance enforced. FOUND: a census of bodies writing students (INSERT/UPDATE full_name) gives add_child_or_claim ✓, rename_student ✓, add_unclaimed_student ✗ — it relies on the index alone, so a no-DOB duplicate passes. Filed in BACKLOG (user, 2026-12-14): *An admin can add the same no-birthday child twice*.",
    "family": "F07"
   },
   {
@@ -4898,7 +4900,7 @@
    "section": 256,
    "title": "Any FK onto profiles(id) must be ON DELETE SET NULL/CASCADE",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 4,
    "proposed_check": "supabase/tests/recurring_gotchas.test.sql: query pg_constraint for FKs referencing profiles with confdeltype not in ('n','c') — 'FK <t>.<c> → profiles makes the admin undeletable'",
    "past_mistake": "none found (billing_runs.ran_by designed SET NULL, 1259ea39)",
@@ -4908,7 +4910,7 @@
    "cite_sample": [],
    "class_id": "fk-delete-action",
    "needs_user_yes": false,
-   "note": "needs DB proof: catalog query pgTAP",
+   "note": "needs DB proof: catalog query pgTAP | Phase 3 apps F07, 2026-12-14: retired with the user's yes — superseded by the admin-delete refusal design (§8.52): 33 actor FKs onto profiles are NO ACTION on purpose; struck in place in GOTCHAS.",
    "family": "F07"
   },
   {

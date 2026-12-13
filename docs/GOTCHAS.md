@@ -60,7 +60,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
    id, not a `coaches.id`. Resolve a coach from an invoice via the item's
    `lesson_session_id` → `classes.coach_id` (a bug used the invoice_item id by mistake).
 
-3. `lesson_sessions.start_time/end_time` are NOT NULL — filled by a BEFORE INSERT
+3. **RETIRED 2026-12-14 with the user's yes — restates the code (the generated Insert type marks start_time/end_time optional; the trigger fills them) (`docs/plans/GOTCHA_TRIAGE.md`).** `lesson_sessions.start_time/end_time` are NOT NULL — filled by a BEFORE INSERT
    trigger from the class (`20260309000900`).
 
 4. `useFocusEffect` must get a sync callback, not `async`.
@@ -285,7 +285,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `supabase db dump --file /tmp/p.sql && grep -E '(GRANT|REVOKE).*ON FUNCTION' /tmp/p.sql | grep '"anon"'`.
     Nothing leaked only because the body gate refused both roles (`auth.uid()` is NULL for each) — the grant layer was absent while a comment claimed it held.
 
-40. **GET A FUNCTION'S CURRENT DEFINITION FROM THE DATABASE, NOT FROM THE MIGRATION FILE YOU
+40. **RETIRED 2026-12-14 with the user's yes — restates CLAUDE.md's rule "read a function's body from the database, never from a migration file" (`docs/plans/GOTCHA_TRIAGE.md`).** **GET A FUNCTION'S CURRENT DEFINITION FROM THE DATABASE, NOT FROM THE MIGRATION FILE YOU
     FOUND FIRST.** Copying from `20260719002300_platform_tenant_overview.sql` silently reverted `20260719002400`
     (and the diff check used the same wrong file). Filenames and `tail -1` are heuristics; the database is the fact:
     `SELECT pg_get_functiondef('public.<fn>()'::regprocedure);` — diff your new body against **that**.
@@ -371,7 +371,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     first). **Give the contract migration the highest timestamp in the batch**, so holding it back never creates a
     gap (§6).
 
-50. **`audit_log.actor_id` STOPS YOU DELETING A PROFILE, AND CANNOT BE CASCADED OR
+50. **RETIRED 2026-12-14 with the user's yes — superseded by the admin-delete refusal design (§8.52, HANDOVER §3: an admin's audit trail refuses their deletion; Deactivate is the route) (`docs/plans/GOTCHA_TRIAGE.md`).** **`audit_log.actor_id` STOPS YOU DELETING A PROFILE, AND CANNOT BE CASCADED OR
     BLANKED.** `NOT NULL`, `NO ACTION`: delete audit rows **authored by** the doomed accounts first; keep rows by
     others *about* them (`entity_id` has no FK). **An account can never be fully deleted without losing part of the
     audit trail.** Audit:
@@ -747,7 +747,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     - Prod 2026-08-04: 49 anon-executable functions before, 18 after — all trigger/event-trigger functions (Postgres
       never privilege-checks them against the writing role; PostgREST does not expose them). (2026-08-04.)
 
-83. **↪ Folded into §7.40 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
+83. **RETIRED 2026-12-14 with the user's yes — restates CLAUDE.md's rule "read a function's body from the database" (stub of §7.40) (`docs/plans/GOTCHA_TRIAGE.md`).** **↪ Folded into §7.40 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
 
 84. **`supabase start` DOES NOT START THE EDGE RUNTIME HERE, SO ANY DRIVER TOUCHING THE
     PUBLIC INVOICE PAGE FAILS LOOKING EXACTLY LIKE A PRODUCT BUG.** `supabase_edge_runtime_SwimSync` sits under
@@ -1155,7 +1155,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       it by defaulting the array to a sentinel id; that is a real query returning real nothing.
     - Check any `.in()` whose array is built by filtering.
 
-115. **↪ Folded into §7.40 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
+115. **RETIRED 2026-12-14 with the user's yes — restates CLAUDE.md's rule "read a function's body from the database" (stub of §7.40) (`docs/plans/GOTCHA_TRIAGE.md`).** **↪ Folded into §7.40 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
 
 116. **`service_role` BYPASSES RLS, NOT CHECK CONSTRAINTS — AND A NEW CONSTRAINT WILL KILL
     ANY FIXTURE THAT BUILDS A STATE THE PRODUCT CANNOT.**
@@ -2265,7 +2265,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `has_table_privilege('service_role', …, 'INSERT')`, make the Deno test read the row BACK, check the remote
     grant dump. (2026-09-22; `billing_runs.test.sql`, `runLog.test.ts`.)
 
-256. **Any FK onto `profiles(id)` must be `ON DELETE SET NULL` (or `CASCADE`) — a plain FK makes that admin
+256. **RETIRED 2026-12-14 with the user's yes — superseded by the admin-delete refusal design (§8.52): 33 actor FKs onto profiles are NO ACTION on purpose (`docs/plans/GOTCHA_TRIAGE.md`).** **Any FK onto `profiles(id)` must be `ON DELETE SET NULL` (or `CASCADE`) — a plain FK makes that admin
     undeletable.** `delete-admin` relies on the `auth.users → profiles` cascade; the schema does not enforce it.
     `billing_runs.ran_by` is SET NULL, pinned by a pgTAP delete. (2026-09-22.)
 
