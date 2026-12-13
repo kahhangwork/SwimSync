@@ -2056,8 +2056,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       the BACKLOG's regex matched only a variable named `page`. ⚠ **Leaving `/login` is not landing:** the admin panel
       reads "Loading…" until it knows the role, so an outcome-wait on the URL alone let `verify-admins` read a loading
       page (red), and would have let `verify-tenant-provisioning`'s *absence* check pass on one (silent). Wait out
-      "Loading…" too. Not covered: clicks through `tap()` / `pressByText()` (~117 sites, mostly Expo — direct Supabase
-      writes, no cold API route).
+      "Loading…" too. Not covered: clicks through `tap()` / `pressByText()` (126 sites, mostly Expo — direct Supabase
+      writes, no cold API route) → BACKLOG *Extend the click-then-sleep check to `tap()` / `pressByText()`*.
 
 229. **`toSgDate()` THROWS on a malformed value ON PURPOSE — display and logic need DIFFERENT helpers, and
     "hardening" the shared one is how a loud crash becomes a silently wrong answer.** Its 34 call sites are mostly

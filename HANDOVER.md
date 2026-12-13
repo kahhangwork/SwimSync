@@ -360,7 +360,7 @@ inside a file read at the start of every session.
 drivers green on `--only`; the review caught two "Loading…" reads (§7.228).
 
 - **Opted out, deliberately:** `verify-schedule-week`'s week presses — a read with no loading marker (`// sleep-ok:`).
-- **Not done:** `tap()` / `pressByText()` + sleep (~117 sites, mostly Expo) — the user did not ask to file it.
+- **Not done:** `tap()` / `pressByText()` + sleep (126 sites, mostly Expo) — BACKLOG Foundations, unranked.
 
 ## 8.183 (2026-12-12) — Wave 11 #13: a departed child's untouched lesson now blocks billing
 
