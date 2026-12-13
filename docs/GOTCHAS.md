@@ -2922,6 +2922,10 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       the string as one command name; the proof printed nothing and had to be rerun from a bash file. **Promoted
       (loop half):** `.claude/hooks/block-shell-traps.sh` refuses `for x in $VAR` / `for path in`; the `$CMD args`
       single-name shape is still unguarded — write it as a bash file.
+    - **Hit again (2026-12-14, §8.190):** `Q='docker exec … psql -Atc'; $Q "…"` in a STRICT-function proof — five
+      `command not found`, nothing changed, rerun under `bash -c`. **Promoted (single-name half):** the hook now
+      refuses a `$VAR` / `${VAR}` at command position when the same command assigned VAR a quoted multi-word string
+      (`test-block-shell-traps.sh`, 6 new cases). Both shapes of §7.340 are now checks.
 
 341. **`name::text` carries collation `"C"` — `results_eq` against a literal `VALUES` raises "could not determine which
     collation to use".** Catalog columns (`pg_proc.proname`) are type `name`. Emit `proname::text COLLATE "default"`

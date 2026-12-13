@@ -1579,3 +1579,18 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     check, watch-deploy refusals; CI `49126600953`), `d451c879` (§7.119 decision; CI `49127039043`). The two later CI
     runs were still running at `/update-docs` — read them first. N1 `49116825691` (`purge/phase3-billing`) GREEN;
     N1 `49120446611` (`purge/phase3-billing-2`) still running.
+134. **Deploy record (2026-12-13): `purge/phase3-billing` — engine v46 + the CN002 recovery message.** Rebased onto
+    `main` WITHOUT a fresh N1 (user exception: `main`'s 26 commits since the fork were tests/docs/CI only; pgTAP,
+    Deno ×2, vitest, jest, typechecks green on the tip; `COMMENT_PURGE_PLAN.md` records it). Order: `functions deploy
+    generate-invoices` → v46 (`functions download` holds `EARLY_RETURN_KIND`; behaviour-identical) → gate (0 pending)
+    → `0523516a` to `main`. Bundles: app entry and the admin lessons chunk hold "reverse that charge" — the admin
+    app-router chunk was found unauthenticated with `curl -H 'RSC: 1' <page url>`, which lists the page's chunks. CI
+    `49128531757` green. A watch-deploy `--expect` on a string an earlier commit of the push adds is refused (§7.271).
+135. **Deploy record (2026-12-14): comment purge Phase 3 apps — F06 and F07.** Tests, CI checks, a driver fixture fix,
+    one type-only app edit (`types(app)`, runtime-identical) and docs; fast-forwards, no gate, no served change:
+    `3daeac8f` (F06 batch 1, `verify-active-inactive` 25/25 first; CI `49130176922` green), `70a001c4` (F06 rest; CI
+    `49131832572` green), `b474d9a1` (F07; CI `49134697874` green — the first CI run
+    of `function_bodies_resolve` and `check-migration-drop-column`). Not on `main`: `purge/phase3-runtime` (§7.315 +
+    `5cc92aed` admin typecheck clears Next stubs, §7.11/§7.24) — rebased locally, so its N1 needs the branch
+    force-pushed to its own remote first; `purge/phase3-billing-2` N1 `49120446611` GREEN, still unlanded;
+    `purge/phase3-bench`.

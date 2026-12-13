@@ -411,6 +411,14 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   `features/rls.md`, `triggers.md`, `deploy.md`, `local-stack.md`, `worktrees.md`, `shell.md`. New status
   **`skill-step`** (user, 2026-12-13): the rule is a measuring step inside a skill, not a proven check — §7.119 only
   (`/update-docs` doc budget; the CI ratchet stays declined). Phase 6 gives it a rule-table row, not a check.
+- *Apps batch — F06 + F07, 2026-12-14 (§8.190):* both families settled, 187 live → 144. `purge/phase3-billing`
+  landed (above). F06 15/15, F07 28/28 on `main` except §7.11/§7.24 (admin typecheck clears the Next stubs:
+  `package.json` is runtime, so `5cc92aed` sits on `purge/phase3-runtime` with §7.315). The proposed ESLint rules
+  became source scans or tests again (precedent above); `function_bodies_resolve.test.sql` covers the
+  dropped-object rows (§7.21 §7.145 §7.211 §7.335). Retired with the user's yes: §7.3, §7.40/§7.83/§7.115
+  (restate CLAUDE.md or the code), §7.50/§7.256 (superseded by §8.52's admin-delete refusal). Obsolete: §7.37,
+  §7.114 (PostgREST 14.5 answers `in.()` with 200 `[]`, prod confirmed). New map `features/migrations.md`. Found:
+  `add_unclaimed_student` has no NULL-safe duplicate probe → BACKLOG. **Next: F09 (10 live), F14 (29 live).**
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:

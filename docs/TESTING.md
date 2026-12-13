@@ -1868,6 +1868,26 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-14 — comment purge Phase 3 apps: F06 + F07 (§8.190)
+
+- **pgTAP:** `function_bodies_resolve` (new) — `plpgsql_check` over every public plpgsql function (once per trigger,
+  with its table and transition tables; flagged only if every context errors) and every SQL-language body re-created
+  from its own `pg_get_functiondef` inside the rolled-back transaction; a dropped column, table or callee goes red
+  (§7.21 §7.145 §7.211; also the `/deploy` rollback rehearsal, §7.335). `recurring_gotchas` +2: one `pg_proc` row per
+  public name (allowlist `session_pay_amount`, §7.124 §7.189) and every `tenants` column mapped in
+  `guard_tenant_columns` (§7.386). `locations` +1: a coach's class embeds its location (§7.212).
+- **HTTP (CI):** `supabase/tests/http/or_value_probe.sh` — `orIlike`'s real output keeps `% _ * \` literal against
+  PostgREST, with a non-vacuous control (§7.217).
+- **Deno:** `speed.test.ts` +1 — `readAllIn` over 350 ids is not a 414 (local refuses 300; §7.391).
+- **vitest (admin):** `lib/embedFilter.drift.test.ts` (every dotted-path filter inner-joins each embed, §7.216),
+  `lib/rpcDiscardedError.drift.test.ts` (a data-only `.rpc(` destructure compares `!== true`, all three code trees,
+  §7.172), `dashboard/dao/dashboard.repo.test.ts` (eight head counts, §7.70), `classes/domain/useRoster.test.tsx`
+  (a failed roster read says so, §7.52).
+- **repo-invariants:** `drivers/check-fixture-limit.sh` (fixture `LIMIT 1` needs `ORDER BY`, §7.73),
+  `scripts/check-migration-drop-column.sh` (a migration newer than `20261213000500` writes `DROP COLUMN IF EXISTS`,
+  §7.185). **tsc (app):** `assignment_status` is `Enums<"assignment_status">` in both feature types (§7.29).
+- Each proven red against its past mistake; command and output per row in `GOTCHA_TRIAGE.json`.
+
 ### 2026-12-13 — comment purge Phase 3: catalog checks, hooks and tooling traps (§8.189)
 
 - **pgTAP:** `insert_select_visibility` (new — INSERT … RETURNING as each writing role, §7.1). Catalog sweeps added to
