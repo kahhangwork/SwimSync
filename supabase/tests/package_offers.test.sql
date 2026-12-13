@@ -11,7 +11,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(22);
+SELECT plan(23);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
@@ -198,6 +198,21 @@ SELECT is(
   'pending',
   'RISK 1(a): a PAID offer is never auto-cancelled by a new request');
 
+INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
+  updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+VALUES ('00000000-0000-0000-0000-000000000000','c1b00000-0000-0000-0000-000000000009',
+   'authenticated','authenticated','po-p9@test.local', crypt('x', gen_salt('bf')), app_now(),
+   '{"provider":"email"}','{"full_name":"PO P9","role":"parent","phone":"91230009"}', app_now(), app_now(),'','','','');
+INSERT INTO parent_tenants (parent_id, tenant_id)
+SELECT id, 'c1000000-0000-0000-0000-000000000001' FROM parents WHERE profile_id = 'c1b00000-0000-0000-0000-000000000009';
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"c1d00000-0000-0000-0000-000000000001","role":"authenticated"}';
+SELECT create_package_offer(
+  (SELECT id FROM parents WHERE profile_id = 'c1b00000-0000-0000-0000-000000000009'),
+  'c1e00000-0000-0000-0000-000000000001', '2026-09-15'::date);
+RESET ROLE;
+
 -- (b) P5: AS THE PARENT ROLE, a new request cancels the unclaimed offer,
 --     stamping superseded_by = the new row (proves the DEFINER hop past the pins).
 SET LOCAL ROLE authenticated;
@@ -220,6 +235,11 @@ SELECT is(
       AND offered_by IS NOT NULL),
   'cancelled:true',
   'RISK 1(b): a parent-role request cancels the unclaimed offer, superseded_by=new id');
+SELECT is(
+  (SELECT string_agg(status::text, ',') FROM parent_packages
+    WHERE parent_id = (SELECT id FROM parents WHERE profile_id = 'c1b00000-0000-0000-0000-000000000009')),
+  'pending',
+  'another family''s open offer in the same business is untouched by P5''s request — supersede is scoped to tenant_id + parent_id (§7.158)');
 
 -- (c) P6: an admin ACTIVE insert (recordSale) cancels the family's unclaimed offer.
 SET LOCAL ROLE authenticated;

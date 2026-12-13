@@ -13,7 +13,7 @@
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
-SELECT plan(9);
+SELECT plan(10);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ══ Fixture: two businesses, so a wrong derivation shows up as the WRONG
@@ -175,6 +175,19 @@ SELECT throws_ok(
   'the coach CANNOT fabricate an audit row about a student');
 
 RESET ROLE;
+
+SELECT is(
+  (WITH arms AS (
+     SELECT array_agg(m[1]) AS a FROM pg_proc, regexp_matches(prosrc, 'WHEN ''([A-Za-z_]+)''', 'g') m
+      WHERE proname = 'audit_log_tenant_of' AND pronamespace = 'public'::regnamespace),
+   ins AS (
+     SELECT p.proname, m[1] AS stmt
+       FROM pg_proc p, regexp_matches(p.prosrc, '(INSERT\s+INTO\s+(?:public\.)?audit_log\M[^;]*)', 'gi') m
+      WHERE p.pronamespace = 'public'::regnamespace)
+   SELECT COALESCE(string_agg(DISTINCT proname, ', '), '') FROM ins, arms
+    WHERE NOT EXISTS (SELECT 1 FROM regexp_matches(stmt, '''([A-Za-z_]+)''', 'g') l WHERE l[1] = ANY(arms.a))),
+  '',
+  'every function writing audit_log names an entity_type audit_log_tenant_of has an arm for — add the arm in the same migration (§7.297)');
 
 SELECT * FROM finish();
 ROLLBACK;

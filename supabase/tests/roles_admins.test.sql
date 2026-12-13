@@ -75,7 +75,7 @@ SELECT throws_ok($$ SELECT prepare_admin_delete('e0000000-0000-0000-0000-0000000
 SELECT throws_ok($$ SELECT remove_admin_role('e0000000-0000-0000-0000-0000000000a1') $$,
   '42501', NULL, 'MGR cannot demote the owner');
 SELECT throws_ok($$ SELECT reactivate_admin('e0000000-0000-0000-0000-0000000000a1') $$,
-  '42501', NULL, 'MGR cannot act on the owner via reactivate either');
+  '42501', 'the business owner cannot be changed by another admin', 'MGR cannot act on the owner via reactivate either (§7.288)');
 SELECT throws_ok($$ SELECT assign_admin_role('e0000000-0000-0000-0000-0000000000a1', pg_temp.std('front_desk')) $$,
   '23514', NULL, 'MGR cannot give the owner a role');
 

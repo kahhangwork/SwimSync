@@ -14,7 +14,7 @@
 -- works); assertion 3 against a listed pair that has only one FK.
 
 BEGIN;
-SELECT plan(5);
+SELECT plan(11);
 
 -- The unordered table pairs joined by more than one foreign key. Direction does
 -- not matter: tenants.owner_profile_id -> profiles made profiles.tenant_id ->
@@ -136,6 +136,92 @@ SELECT is(
     WHERE read NOT IN (SELECT read FROM _inline_rls_reads)),
   '',
   'no NEW policy reads an RLS table inline — the subquery runs under the CALLER''s RLS and a hidden row reads NULL; use a SECURITY DEFINER helper (parent_owns_student), or allowlist it if inheriting visibility is the intent (§7.149)');
+
+CREATE TEMP TABLE _invoker_trigger_rls ON COMMIT DROP AS
+SELECT p.proname AS fn, c.relname AS tbl, p.proname || '>' || c.relname AS touch,
+       p.prosrc ~* ('\mINSERT\s+INTO\s+(public\.)?' || c.relname || '\M') AS inserts
+  FROM pg_proc p
+  JOIN pg_class c ON c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relrowsecurity
+ WHERE p.pronamespace = 'public'::regnamespace
+   AND p.prorettype = 'trigger'::regtype
+   AND NOT p.prosecdef
+   AND p.prosrc ~* ('\m(FROM|INTO|UPDATE|JOIN)\s+(public\.)?' || c.relname || '\M');
+CREATE TEMP TABLE _known_invoker_trigger_rls (touch text) ON COMMIT DROP;
+INSERT INTO _known_invoker_trigger_rls VALUES
+  ('clear_defaults_on_product_retire>class_categories'),
+  ('clear_defaults_on_product_retire>tenants'),
+  ('enforce_category_default_product>package_products'),
+  ('enforce_class_category_tenant>class_categories'),
+  ('enforce_parent_package_lifecycle>package_products'),
+  ('enforce_student_level_tenant>tenant_levels'),
+  ('enforce_tenant_default_product>package_products'),
+  ('guard_attendance_date>attendance'),
+  ('guard_attendance_date>classes'),
+  ('guard_attendance_date>lesson_sessions'),
+  ('guard_session_date>classes'),
+  ('profiles_admin_role_shape>tenant_roles');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(touch, ', ' ORDER BY touch), '') FROM _invoker_trigger_rls WHERE inserts),
+  '',
+  'no SECURITY INVOKER trigger function INSERTs into an RLS table — the writer''s RLS refuses it; make the trigger SECURITY DEFINER with a search_path (§7.120)');
+
+SELECT is(
+  (SELECT COALESCE(string_agg('new ' || touch, ', ' ORDER BY touch), '') FROM _invoker_trigger_rls
+    WHERE touch NOT IN (SELECT touch FROM _known_invoker_trigger_rls))
+  || (SELECT COALESCE(string_agg(' gone ' || touch, ', ' ORDER BY touch), '') FROM _known_invoker_trigger_rls
+    WHERE touch NOT IN (SELECT touch FROM _invoker_trigger_rls)),
+  '',
+  'no NEW SECURITY INVOKER trigger reads an RLS table — under the writer''s RLS a hidden row reads as absent and the guard passes; make it DEFINER, or allowlist it if the writer always sees the row (§7.125)');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(p.proname, ', ' ORDER BY p.proname), '')
+     FROM pg_proc p
+    WHERE p.pronamespace = 'public'::regnamespace
+      AND p.prorettype = 'trigger'::regtype
+      AND NOT p.prosecdef
+      AND p.prosrc ~ '\mgen_random_bytes\('),
+  '',
+  'no SECURITY INVOKER trigger calls gen_random_bytes — the client role cannot; mint from a DEFINER trigger (§7.160)');
+
+SELECT is(
+  (WITH params AS (
+     SELECT p.oid, p.proname, p.prosrc, a.name AS arg
+       FROM pg_proc p
+      CROSS JOIN LATERAL unnest(p.proargnames, COALESCE(p.proargmodes, array_fill('i'::"char", ARRAY[COALESCE(cardinality(p.proargnames), 0)])))
+                 AS a(name, mode)
+      WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
+        AND a.mode IN ('i', 'b') AND a.name ~ 'tenant_id$'),
+   writers AS (
+     SELECT DISTINCT pr.proname, pr.prosrc, pr.arg
+       FROM params pr
+       JOIN information_schema.columns col ON col.table_schema = 'public' AND col.column_name = 'tenant_id'
+      WHERE pr.prosrc ~* ('\m(INSERT\s+INTO|UPDATE)\s+(public\.)?' || col.table_name || '\M'))
+   SELECT COALESCE(string_agg(proname || '(' || arg || ')', ', ' ORDER BY proname), '')
+     FROM writers
+    WHERE NOT (prosrc ~ ('\m(has_admin_area|is_tenant_admin|is_tenant_owner|parent_in_tenant)\(\s*' || arg || '\M')
+               OR prosrc ~ '\mis_platform_admin\(\)')),
+  '',
+  'every SECURITY DEFINER writer that accepts a tenant_id authorises the caller for THAT tenant — DEFINER is exempt from pin_student_tenant; derive it or check it (§7.42)');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(DISTINCT c.relname || '.' || t.tgname, ', '), '')
+     FROM pg_trigger t
+     JOIN pg_proc p ON p.oid = t.tgfoid
+     JOIN pg_class c ON c.oid = t.tgrelid
+    WHERE NOT t.tgisinternal
+      AND c.relnamespace = 'public'::regnamespace
+      AND p.prosrc ~* '\mUPDATE\s+(public\.)?(parent_tenants|parents)\M'),
+  '',
+  'no trigger writes a family''s status — propagation stays in the write path, or a returning family with no active child could never rejoin (§7.61)');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(DISTINCT p.proname, ', '), '')
+     FROM pg_proc p, regexp_matches(p.prosrc, '\mIF\s+(?:[^;]*?\mOR\s+)?NOT\s*\(([^;]*?)\mTHEN\M', 'gi') m
+    WHERE p.pronamespace = 'public'::regnamespace
+      AND m[1] ~ '\m(current_parent_id|current_coach_id|current_tenant_id)\(\)'),
+  '',
+  'no IF … NOT ( … ) gate over a nullable identity helper — for a non-parent NOT(false OR NULL) is NULL and the IF takes the else; write NOT COALESCE(…, false) (§7.328)');
 
 SELECT * FROM finish();
 ROLLBACK;

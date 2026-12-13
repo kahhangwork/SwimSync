@@ -45,7 +45,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(17);
+SELECT plan(18);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
@@ -138,6 +138,11 @@ INSERT INTO student_class_enrolments (student_id, class_id) VALUES
   ('e5000000-0000-0000-0000-000000000001','ef000000-0000-0000-0000-000000000001'),
   ('e5000000-0000-0000-0000-000000000001','ef000000-0000-0000-0000-000000000002'),
   ('e5000000-0000-0000-0000-000000000002','ef000000-0000-0000-0000-000000000001');
+
+SELECT throws_ok($$
+  INSERT INTO student_class_enrolments (student_id, class_id)
+  VALUES ('e5000000-0000-0000-0000-000000000002','ef000000-0000-0000-0000-000000000001')
+$$, '23505', NULL, 're-enrolling a child in their own class hits the unique index, not the schedule clash (§7.126)');
 
 
 -- ════════════════════════════════════════════════════════════════════════════
