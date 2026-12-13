@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-13 (latest) — **Wave 11 #14 shipped: CI refuses a UI driver that clicks then sleeps**
-(§8.184, `4c5edcce`); 37 sites now wait for the outcome. Nightly gate met (green on `47ffb6b`). Next: Wave 11 #15;
-December billing in early January._
+_Last updated: 2026-12-13 (latest) — **Comment purge Phases 1–2 shipped** (§8.185, `aee59ec9`…`24df5a8b`): 415 gotchas
+triaged; the ratchet now refuses a new prose comment on every push; billing freeze from 2026-12-28. Next: Phase 5 B1;
+B6 split (user). Read nightly `49084515671` first._
 
-_Previously (§8.183, 2026-12-12) — Wave 11 #13: a departed child's untouched lesson blocks billing (engine v45)._
+_Previously (§8.184, 2026-12-13) — Wave 11 #14: CI refuses a UI driver that clicks then sleeps._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.185 (2026-12-13) — Comment purge Phases 1–2: triage, then the tooling that enforces it
+
+**Phase 1** (`aee59ec9`): 8 isolated agents triaged all 415 gotchas — live 360 · already-enforced 49 (each proven red) ·
+obsolete 6; §7.8/12/128/410 retired with the user's yes. Fence comments keyed; B6 = 77 functions by SQL.
+**Phase 2** (`39155667`…`24df5a8b`): ESLint `no-comments` (the deletion tool), comment-only proofs, the ratchet, the
+billing freeze, the hook test in CI, the search_path invariant — each proven red first (TESTING §5; DEPLOYMENT #128).
+Also landed since §8.184: Wave 11 #15 (`cb9f1a11`, DEPLOYMENT #127).
+
+- **Deviations, user-visible in the plan:** App lint runs from `tools/eslint/` (prod-dep bumps otherwise); the
+  ratchet's no-rise rule counts opt-out markers only (`COMMENT_PURGE_PLAN.md`, *Phase 2 results*).
+- **Not done:** the 106 triage rows needing a DB proof stay live until Phase 3 proves them; App `expo export` not
+  re-run (no App file changed).
+
 ## 8.184 (2026-12-13) — Wave 11 #14: CI refuses click-then-sleep in UI drivers
 
 **Driver/CI tooling only; no product change** (`4c5edcce`, DEPLOYMENT #126). `check-click-sleep.sh` joins
@@ -361,19 +374,6 @@ drivers green on `--only`; the review caught two "Loading…" reads (§7.228).
 
 - **Opted out, deliberately:** `verify-schedule-week`'s week presses — a read with no loading marker (`// sleep-ok:`).
 - **Not done:** `tap()` / `pressByText()` + sleep (126 sites, mostly Expo) — BACKLOG Foundations, unranked.
-
-## 8.183 (2026-12-12) — Wave 11 #13: a departed child's untouched lesson now blocks billing
-
-**`/plan-with-confidence` → `/plan-review` → three units, shipped in the order migration → engine → app**
-(`docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`; PRD §7.5; DEPLOYMENT #125). Prod read first: 0 owed lessons in
-any closed span since July, so December is not newly blocked. **(M)** `20261212000400`: an inactive enrolment must
-record its end date (§7.413) — added at the user's request after the review named the open-span risk. **(A)**
-`generate-invoices` v45 projects over every span (§7.410 fixed, §7.414). **(B)** `classCoverage.ts` agrees.
-Tests: pgTAP 2311, Deno 374 ×2, vitest 1401; every new test red on its own revert; 3 single drivers green.
-
-- **Gate overridden by the user:** `2f880e4c` merged on `/deploy` before any nightly over it.
-- **Not fixed, deliberately:** the ordering guard's cancelled-date blindness (§7.415, BACKLOG, Billing) — in-order
-  billing cannot reach it.
 
 ## 9. Next steps (pick with the user)
 
@@ -418,11 +418,10 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-13:** scheduled `48961259534` on `47ffb6b` is **green** — the first over the four ungated app units
-(§8.180–§8.183), CLI 3.6.0 and engine v45, so **the gate is met**. A dispatched run on the same sha (`48956644893`) was
-red on `verify-app-auth` (`locator.inputValue` 30 s timeout) — one-off, not reproduced. **The next nightly is the first
-over `4c5edcce`'s 37 converted waits** (§8.184); a red there names its driver: replay it `--only`. If it
-fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
+**State on 2026-12-13:** scheduled `48961259534` on `47ffb6b` green (gate met). **Scheduled `49084515671` on
+`cb9f1a11` was still running at close** — the first over §8.184's 37 converted waits; read it first. A red names its
+driver: replay it `--only`. The NEXT nightly is the first over `24df5a8b` (Admin devDeps + `next.config`), so the next
+APP unit waits on it. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
 **The nightly is dispatched or re-run ONLY on the user's word** (CLAUDE.md).
@@ -431,7 +430,7 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — Wave 11 (BACKLOG Build order, set 2026-12-12; #13 + #14 shipped §8.183–§8.184)
+### THE NEXT BUILD — the comment purge (Wave 11 #13–#15 shipped §8.183–§8.185; #16 waits in BACKLOG Build order)
 
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
@@ -441,10 +440,11 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Next build: the comment purge — `docs/plans/COMMENT_PURGE_PLAN.md`** (user, 2026-12-13; reviewed twice). Start at
-   **Phase 1 (triage)**; execution order 0 → 1 → 2 → 5 → 3 → 4 → 6. Hard dates: billing-path pushes (incl. Phase 5
-   B6) on prod by **2026-12-25**, freeze from 2026-12-28 (S1). Wave 11 #15 (`enable_signup` → `enabled`) SHIPPED
-   2026-12-13, `cb9f1a11`, CI green; BACKLOG.md:1723's "NOT a rename" note is wrong (plan Phase 0) — fix at `/update-docs`.
+2. **Comment purge — next: Phase 5 B1** (`docs/plans/COMMENT_PURGE_PLAN.md`; Phases 0–2 done, §8.185). Phase 5
+   step 2 reads prod first (`scripts/prod-query-ro.sh`, md5 of each function local == prod). B1–B5 = the 40
+   non-billing commented functions; **B6 split into B6a / B6b** (user, plan Phase 5) — each needs a green scheduled
+   nightly before the 2026-12-28 freeze, so billing-path pushes by **2026-12-25**. Then Phase 3; the user reviews
+   `GOTCHA_TRIAGE.md`'s class summary first.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

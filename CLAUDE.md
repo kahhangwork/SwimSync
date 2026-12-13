@@ -160,6 +160,9 @@ touching an unfamiliar subsystem.
   are collected and written from `main` at close. Never `supabase db reset` while a sibling
   is running. Full sequence and two worked examples: `docs/WORKTREES.md`.
 - **Tests must be proven to fail without the fix** before they count as coverage. (§7.25)
+- **New code carries no prose comments** — the comment ratchet in repo-invariants refuses a push that adds one; a
+  rule worth writing down becomes a check (`docs/plans/COMMENT_PURGE_PLAN.md`). **Billing-path pushes freeze from
+  2026-12-28** until the user deletes `scripts/billing-freeze.txt`.
 - The **test runner is the fact**; any count written in prose is a hint that has drifted.
 - Documentation lanes: `PRD.md` = what exists · `BACKLOG.md` = what doesn't yet ·
   `HANDOVER.md` = the state you're inheriting. A feature idea goes in `BACKLOG.md`, never

@@ -277,6 +277,9 @@ Per batch, on a `db/…` branch in the root checkout:
 
 One schema change in flight at a time.
 Batch order: B1–B5 non-billing; **B6 = the billing closure from Phase 1c**, landing under S1.
+**B6 is SPLIT (user, 2026-12-13): B6a** = what a billing run can reach (triggers on the engine's tables + what Generate
+and the engine call, closed over `prosrc`) first, **B6b** = the rest (admin-page RPCs such as `book_trial`,
+`suspend_tenant`, `merge_students`). Each needs its own green scheduled nightly before 2026-12-28 (S1).
 
 ⚠ R2-4 DEADLINE (user, 2026-12-13): **B6 is on prod by 2026-12-25 SGT**, so a scheduled nightly can pass on it
 before the freeze. If B6 is not on prod by then, it is deferred until after the December run is complete — no

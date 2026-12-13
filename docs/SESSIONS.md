@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.183** | 2026-12-12 | Wave 11 #13: a departed child's untouched lesson blocks billing (engine v45) | PRD §7.5 · §7.410/§7.413/§7.414 · DEPLOYMENT #125 |
 | **8.182** | 2026-12-12 | Day field greys once a class has a lesson; weekday guard made SECURITY DEFINER | PRD class terms · §7.411 · DEPLOYMENT #123–#124 |
 | **8.181** | 2026-12-12 | Wave 10 complete: Correction checks its rate row's month; weekday locks once a lesson exists | PRD class terms · DEPLOYMENT #122 |
 | **8.180** | 2026-12-11 → 12 | Classes roster drawer edits enrolled children (level, rename, start, remove) | PRD *Seeing who is in a class* · §7.411 · DEPLOYMENT #121 |

@@ -1679,6 +1679,14 @@ in auto mode and its email-retry skip (§7.265, §7.266). No run-day test writes
   push must transpile to the same program (syntax trees, two stated normalisations incl. `fromJson`). Added files are
   runtime unless pure-type (or the overrides file); `.d.ts` ignored. A `fix(…)` commit is exempt and carries its own
   failing-first test instead.
+- **Comment purge checks (2026-12-13, `COMMENT_PURGE_PLAN.md` Phase 2)**, all in repo-invariants so `/deploy` Step 0
+  runs them: the **comment ratchet** `scripts/check-comment-ratchet.sh` (a changed file may not gain a prose comment, a
+  new file has none, opt-out markers may not rise; `comment-ok` exceptions validated); **`--comments` mode** of
+  `check-runtime-identical.sh` for every `comments(…)` commit (TS/JS under ReactJSX, SQL token streams, bash
+  `declare -f`, marker census, Tailwind selectors — CI job `runtime-identity`, and `check-labelled-commits.sh`
+  locally); `check-billing-freeze.sh`; the `/deploy` hook table test (scratch clone); and pgTAP
+  `secdef_search_path.test.sql`. One lexer for all: `scripts/lib/comments.mjs` (canaries every run); markers in
+  `scripts/comment-markers.txt`. Red proofs in commits `39155667`…`24df5a8b`.
 - Every guard's red proofs are in its commit message (`9d53df4`, `fe0547d`, `0f26dd0`, `8ef1ad0`, `8545551`,
   `f937c65`) — two independent reviews found holes each time; the remaining known blind spots are in the scripts'
   headers. Don't trust a guard you have not seen fail.

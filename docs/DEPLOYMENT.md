@@ -1535,3 +1535,13 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `47ffb6b` (the dispatched `48956644893` red on `verify-app-auth` was a one-off — same sha, green after). All 20
     touched drivers green on `--only` first.
 
+127. **Deploy record (2026-12-13): Wave 11 #15 — `enable_signup` → `enabled` in `supabase/config.toml`, local config
+    only.** `cb9f1a11` → `main`; we never `config push`, so prod auth is untouched. CI `49081562137` green on CLI 3.6.0.
+    Evidence (GOTRUE env byte-identical, warnings 2 → 0): `COMMENT_PURGE_PLAN.md` Phase 0.
+
+128. **Deploy record (2026-12-13): comment purge Phases 1–2 — docs, then tooling, no backend.** Three `/deploy` pushes,
+    no gate: `aee59ec9` (triage docs) · `d5ff8c05` (search_path pgTAP, billing freeze, hook test) · `24df5a8b`
+    (ESLint + `no-comments`, proofs, ratchet). The last changed SwimSyncAdmin's devDependencies and `next.config.ts`
+    (`eslint.ignoreDuringBuilds` — without it `next build` fails on the rule): Vercel admin **329 s** (was ~165–206 s),
+    app 62 s; CI `49086452291`, `49087470103`, `49089381788` green with every new step run. No served string to grep.
+    The Admin lockfile is billing path: it landed before the 2026-12-25 cut-off (S1).

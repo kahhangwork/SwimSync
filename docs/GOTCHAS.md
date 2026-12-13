@@ -42,7 +42,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
 | UI drivers and fixtures | 62, 63, 73, 75, 79, 98, 101, 102, 107, 113, 118, 163, 196, 224↪, 225, 226, 234, 244, 246, 263, 272, 276–282, 291, 302, 304, 307, 321, 322, 360, 362, 365, 374, 375, 376, 377, 379, 381, 382, 388, 397, 399, 400, 411 |
 | RN-web / Expo screens, deep links | 9, 10, 58, 64, 65, 74, 80, 81, 99, 141, 146, 237, 252↪, 254, 270, 274, 275, 312, 331, 363, 364, 366, 367, 368, 372, 378, 383, 390 |
 | Deploying; proving what is served | 23, 27↪, 30, 31, 49, 51, 60, 72, 187, 238, 253, 271, 354, 363, 368, 385, 389, 392, 398, 409, 411 |
-| Worktrees, the shared local stack | 44, 55, 56, 84, 135, 136, 239, 261, 268, 269, 316, 332, 334, 343, 347, 351, 352, 355, 356, 370, 371, 387, 404 |
+| Worktrees, the shared local stack | 44, 55, 56, 84, 135, 136, 239, 261, 268, 269, 316, 332, 334, 343, 347, 351, 352, 355, 356, 370, 371, 387, 404, 416 |
 | Source-scanning guards, shell | 230, 231, 233, 241, 247, 248, 302, 305, 309, 339, 340, 341, 348, 353, 354, 358, 359, 384, 394 |
 
 **Promoted to checks** (these fire without anyone reading): §7.38 and §7.90 →
@@ -3492,3 +3492,9 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     guard no candidates (prod: Kah Hang sealed 2026-07 → 11 contiguously). Fix filed in BACKLOG
     (*The ordering guard ignores advance-cancelled lessons*).
 
+416. **`git config <key> <value>` inside a `git worktree` writes the SHARED repo config, not the worktree's.** A
+    scratch worktree's `git config user.email x@x` (meant for throwaway commits) set it for the root checkout and every
+    sibling — the next real commit would have been authored as `x@x`. Caught by checking `git config --local
+    --get user.email` before committing (2026-12-13, §8.185). **Never set identity with `git config` in a worktree:
+    pass it per command — `git -c user.name=… -c user.email=… commit`.** If it was set, `git config --local --unset
+    user.email` (confirm the commits before it used the global identity first).
