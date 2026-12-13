@@ -905,12 +905,12 @@
    "section": 45,
    "title": "classes.category_id mutable — snapshot category at sale",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "grep check in scripts/ over supabase/functions/generate-invoices/{dao,domain}: trial pricing must read trial_bookings.category_id, never join classes.category_id → 'price a trial from its snapshot (trial_bookings.category_id)'",
    "past_mistake": "none found",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "dao/billing.repo.ts readBookingsIn: category_id → ...classes(category_id) (price from the live class); deno test test/trials.test.ts",
+   "evidence_output": "FAILED | 8 passed | 1 failed — 're-tagging the CLASS does not reprice a trial already booked': priced from the BOOKING's category (12), not the class's current one (88)",
    "cite_count": 5,
    "cite_sample": [
     "supabase/functions/generate-invoices/domain/tally.ts",
@@ -921,7 +921,8 @@
    ],
    "class_id": "snapshot-at-sale",
    "needs_user_yes": false,
-   "family": "F10"
+   "family": "F10",
+   "note": "Phase 3 D1 batch 4, 2026-12-13 at c720ada7: proven red by sabotage."
   },
   {
    "section": 46,
@@ -2090,7 +2091,7 @@
    ],
    "class_id": "fixture-unbillable-state",
    "needs_user_yes": false,
-   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: RECLASSIFIED — needs the new check-fixture-roundtrip.sh step (rung 3), not a DB proof of an existing test.",
+   "note": "Phase 3 D1 batch 4, 2026-12-13 at c720ada7: RE-SCOPED — the proposed roundtrip step (0 unmarked expected lessons per fixture) would be red on fixtures that leave lessons unmarked on purpose (attendance-guard). Each driver resets the DB, so the harm is local to a driver that generates on the seed tenant. Move to features/drivers.md (D2) rather than a check.",
    "family": "F08"
   },
   {
@@ -5665,12 +5666,12 @@
    "section": 301,
    "title": "Driver can't see current-month money on Accounting; never seal the seed tenant",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-no-seed-seal.sh (CI): refuse INSERT INTO billing_periods in fixtures-*.sql for the seed tenant: \"✗ never seal the seed tenant — markable_floor follows billing_periods and breaks other drivers; use the fixture's own tenant\"",
    "past_mistake": "none found (ccd585e5 built verify-accounting-packages on its own tenant)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "fixtures-attendance-guard-teardown.sql without its billing_periods DELETE; check-fixture-roundtrip.sh --only attendance-guard --isolated-only",
+   "evidence_output": "✗ teardown did not restore the database — public.billing_periods +1 (the leaked seal was on the seed tenant 70000000…, 2026-08; removed by hand). NOTE: the rule's 'never seal the seed tenant' is too strong — fixtures-attendance-guard seals it on purpose and tears it down; the enforced harm is a seal left behind.",
    "cite_count": 3,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-accounting-packages.sql",
@@ -5679,7 +5680,8 @@
    ],
    "class_id": "seed-tenant-sealed",
    "needs_user_yes": false,
-   "family": "F08"
+   "family": "F08",
+   "note": "Phase 3 D1 batch 4, 2026-12-13 at c720ada7: proven red by sabotage."
   },
   {
    "section": 302,
