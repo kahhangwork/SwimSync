@@ -9,10 +9,10 @@ const used = new Set();
 const mark = (name, text) => text.split("\n").map((line) => {
   if (!CLOCK.test(line)) return line;
   if (/--/.test(line)) { console.log(`! ${name}: raw clock beside -- (string or comment?), left for a human: ${line.trim()}`); return line; }
-  const hit = stamps.find(([fn, col]) => fn === name && new RegExp(`\\b${col}\\s*=\\s*now\\s*\\(\\s*\\)`, "i").test(line));
+  const hit = stamps.find(([fn, pat, marker]) => fn === name && (marker ? new RegExp(pat, "i") : new RegExp(`\\b${pat}\\s*=\\s*now\\s*\\(\\s*\\)`, "i")).test(line));
   if (!hit) { console.log(`! ${name}: raw clock left UNMARKED: ${line.trim()}`); return line; }
   used.add(hit.join("|"));
-  return `${line} -- clock: stamp`;
+  return `${line} -- ${hit[2] ?? "clock: stamp"}`;
 }).join("\n");
 const bad = selfTest();
 if (bad.length) { console.error(bad.join("\n")); process.exit(2); }

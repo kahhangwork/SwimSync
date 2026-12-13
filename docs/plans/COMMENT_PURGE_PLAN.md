@@ -281,6 +281,15 @@ Batch order: B1–B5 non-billing; **B6 = the billing closure from Phase 1c**, la
 and the engine call, closed over `prosrc`) first, **B6b** = the rest (admin-page RPCs such as `book_trial`,
 `suspend_tenant`, `merge_students`). Each needs its own green scheduled nightly before 2026-12-28 (S1).
 
+**Phase 5 results (2026-12-13).** Tooling: `docs/plans/comment-purge-phase5/` — `snapshot.sh` (step 1; commented
+functions only, or an oid list for the after-snapshot), `build.mjs` (step 4–6: UP + DOWN from the snapshot, raw clocks
+marked only from an explicit `stamps-<batch>.txt`), `compare.mjs` (step 7). `track_functions` needs `supabase_admin`.
+- **B1** = the 8 claim/roster functions — `20261213000100`, `0f54e549`, on prod; md5 + `proacl` == local after.
+- **B2–B5 landed as ONE batch** (user, 2026-12-13) — the other 32 non-B6 functions (coach pay + shadows, student /
+  parent edits, tenant / admin, the rest) in `20261213000200`. 11 raw clocks marked: 9 STAMP, `handle_new_user`'s two
+  invitation lines `clock-real:` (WAVE7 Appendix A, line 327). `set_parent_tenant_active` has 0 pgTAP calls — its
+  diff (5 comment lines, one marker) was shown to the user.
+
 ⚠ R2-4 DEADLINE (user, 2026-12-13): **B6 is on prod by 2026-12-25 SGT**, so a scheduled nightly can pass on it
 before the freeze. If B6 is not on prod by then, it is deferred until after the December run is complete — no
 last-minute push. B1–B5 are not billing path and may land at any time.

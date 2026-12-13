@@ -1,0 +1,10 @@
+close_student_enrolment|updated_at
+end_class_shadow|ended_at
+generate_coach_payouts|generated_at
+handle_new_user|expires_at > now\(\)|clock-real: staff invitation expiry is a security window (§7.289)
+handle_new_user|consumed_at = now\(\)|clock-real: staff invitation consumption is a security stamp (§7.289)
+mark_payout_paid|paid_at
+set_enrolment_start|updated_at
+set_parent_tenant_active|inactivated_at = CASE WHEN p_active THEN NULL ELSE NOW\(\) END|clock: stamp
+set_students_active|inactivated_at = CASE WHEN p_active THEN NULL ELSE NOW\(\) END|clock: stamp
+set_students_active|updated_at
