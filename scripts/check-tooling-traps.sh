@@ -53,14 +53,14 @@ while IFS= read -r m; do
   var="$(tr -d '${}' <<<"$arg")"
   if [[ -n "$var" ]] && grep -qE "^[[:space:]]*(local[[:space:]]+)?$var=\"?\\\$\(git rev-parse" "$file"; then continue; fi
   fail "gh run list --commit needs the FULL sha — a short one matches nothing and exits 0 (§7.389): $m"
-done < <(git grep -nE '^[^#]*gh run list[^|#]*--commit' -- '*.sh' || true)
+done < <(git grep -nE '^[^#]*gh run list[^|#]*--commit' -- '*.sh' ':!scripts/check-tooling-traps.sh' || true)
 
 hits="$(git grep -nE '^[^#]*supabase[[:space:]]+(db[[:space:]]+(push|dump|query)|migration[[:space:]]+list)' -- 'scripts/*.sh' 'scripts/**/*.sh' '.claude/skills/**/*.sh' \
   | grep -vE -- '--(remote|local|linked|db-url)' || true)"
 [[ -z "$hits" ]] || fail "a supabase database command with no target — CLI v3 defaults to the LOCAL stack and exits 0; spell --remote or --local (§7.405):
 $hits"
 
-hits="$(git grep -nE '^[^#]*awk[^|#]*length\(' -- '*.sh' || true)"
+hits="$(git grep -nE '^[^#]*awk[^|#]*length\(' -- '*.sh' ':!scripts/check-tooling-traps.sh' || true)"
 [[ -z "$hits" ]] || fail "awk length() counts BYTES on macOS — use perl -CSD -nle 'print length' (§7.283):
 $hits"
 
