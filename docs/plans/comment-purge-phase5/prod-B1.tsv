@@ -1,0 +1,8 @@
+add_child_or_claim	1eb62e5d64e4d21bf49ba7419bae8248	{postgres=X/postgres,authenticated=X/postgres}
+approve_student_claim	f46718d48e04d17c8dfb2b8e99e2800c	{postgres=X/postgres,authenticated=X/postgres}
+dismiss_student_claim	7b101c77dd2f7a58aa75a18b24a320fa	{postgres=X/postgres,authenticated=X/postgres}
+find_roster_duplicates	9f00b527efde759ea10763f68259d755	{postgres=X/postgres,authenticated=X/postgres}
+find_student_candidates	63f1450a8b1fa5332ff6bf760fdc3b66	{postgres=X/postgres,authenticated=X/postgres}
+link_invited_parent	ce67be3ae17c3cb82a6116f8e1778d9c	{postgres=X/postgres,authenticated=X/postgres}
+list_student_claims	33f53b1d9953f0b11680d533a16f6b63	{postgres=X/postgres,authenticated=X/postgres}
+undo_student_claim	f28bc52746a96c3937eba6c6628758bc	{postgres=X/postgres,authenticated=X/postgres}
