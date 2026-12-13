@@ -1,9 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-13 (latest) — **Comment purge Phase 3: D1 non-runtime rows + the dates family** (§8.188): 21
-rows settled, 2 live gaps fixed; triage 303 live. Two N1s running; four purge branches wait on N1 (§9 item 2)._
+_Last updated: 2026-12-13 (latest) — **Comment purge Phase 3: grants/RLS, SECURITY DEFINER/triggers, deploy/CLI** (§8.189):
+115 rows settled across three batches, a shell-traps hook and a tooling-traps check; triage 303 → 187 live. N1 for
+`purge/phase3-billing` is GREEN — land it next (§9 item 2)._
 
-_Previously (§8.187, 2026-12-13) — Comment purge Phase 3, D1 billing: F08+F10 47 live → 11; `credit_balance >= 0` on prod._
+_Previously (§8.188, 2026-12-13) — Comment purge Phase 3: D1 non-runtime rows + the dates family; 21 rows settled._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -26,7 +27,7 @@ there is no second index to go through.
 | What the product does today | `PRD.md` | — |
 | What's queued but unbuilt, and why | `BACKLOG.md` | — |
 | How to run and test it; seed logins | `LOCAL_DEV_GUIDE.md` | *(was §4)* |
-| **Traps that already cost real time** | **`docs/GOTCHAS.md`** | **§7.1–§7.415** |
+| **Traps that already cost real time** | **`docs/GOTCHAS.md`** | **§7.1–§7.418** |
 | What shipped in every older session | `docs/SESSIONS.md` | §8 ledger |
 | Why the system is shaped this way | `docs/ARCHITECTURE.md` | §6, §10, §12 |
 | What each test suite and UI driver covers | `docs/TESTING.md` | §5 |
@@ -351,6 +352,20 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.189 (2026-12-13) — Comment purge Phase 3: grants/RLS, SECURITY DEFINER/triggers, deploy/CLI
+
+**115 rows settled in three batches, triage 303 → 187 live**, each proven red against its past mistake (every proof:
+`GOTCHA_TRIAGE.json`). F03+F04 31 and F05 29: catalog sweeps in pgTAP, a new `insert_select_visibility` file, a CI
+migration lint and an HTTP RPC-grant check. F15–F17 55: `.claude/hooks/block-shell-traps.sh` (D5's `scripts/db-reset.sh`
+wrapper among its rules), `scripts/check-tooling-traps.sh`, three `watch-deploy.sh` refusals, a jest header test. Six
+new feature maps. What each check covers: TESTING §5; deploys: DEPLOYMENT #133.
+**Found:** no live bug. Two NULL-message `throws_ok` were vacuously green (§7.393 *Hit again*). §7.119 settled as a
+`skill-step` (user, option 1; status defined in the plan's *Phase 3 results*).
+
+- **Deliberately not done:** lint/sweeps where a test already pins the past mistake (precedent); checks for rows with
+  no past mistake → maps; fences in `FENCE_TRIAGE` stay `open` (closing them is pre-Phase-4 work).
+- **Not run:** `scripts/db-reset.sh` itself (a reset wipes the shared DB; auto mode refuses it).
+
 ## 8.188 (2026-12-13) — Comment purge Phase 3: the D1 non-runtime rows and the whole dates family
 
 **21 rows settled**, each proven red against its real past mistake (every proof: `GOTCHA_TRIAGE.json`). D1 non-runtime:
@@ -364,18 +379,6 @@ inside a file read at the start of every session.
   by the user), `purge/phase3-runtime` (§7.315), `purge/phase3-bench` (§7.395; billing path, so by 12-25).
 - **Deliberately not done:** lint rules where a test pinned the past mistake (user agreed, rows' notes); the optional
   §7.166 pay-surface scan (user dropped it).
-
-## 8.187 (2026-12-13) — Comment purge Phase 3, D1 billing: 36 of 47 rows settled; a CN002 trap found
-
-**Method:** each live F08/F10 row's past mistake was put back (engine in a scratch worktree, SQL inside the test's own
-transaction, apps by one-file edit) and its test run — red = already enforced, green = gap → new check, proven red.
-23 proven · 9 closed by new checks · 3 → `features/billing.md` · §7.208 → BACKLOG. Method, counts and what is left:
-`COMMENT_PURGE_PLAN.md`, *Phase 3 results*; every proof in `GOTCHA_TRIAGE.json`. Deploys: DEPLOYMENT #131.
-**Found:** `credit_balance` had no `CHECK (>= 0)` (now migration `20261213000500`, on prod); CN002 was unmapped in both
-apps' save-error toast (bug ledger #1, fix on the branch); two proofs leaked state into the local DB (§7.418).
-
-- **Not landed:** `purge/phase3-billing` (`293fcce8`: §7.324 CN002 mapping, §7.257 engine `EARLY_RETURN_KIND`) —
-  5 `--only` drivers green locally; waits for N1, then an engine deploy. §7.415 stays in BACKLOG until after December.
 
 ## 9. Next steps (pick with the user)
 
@@ -422,7 +425,7 @@ for one marked inactive.
 
 **State on 2026-12-13:** scheduled `49084515671` on `cb9f1a11` RED — `app-auth` only, the §7.417 race (also manual
 `48956644893`); fixed `d653a5b1`, red 2/2 → green 4/4 locally at 6× CPU. **The NEXT scheduled run is the first over
-`3a22992a`** (Phase 5 + the fix + `24df5a8b`) and over `45b6455c` (Phase 3 tests/docs + `20261213000500`), now up to `main` = the §8.188 pushes: S1 needs it
+`3a22992a`** (Phase 5 + the fix + `24df5a8b`) and over `45b6455c` (Phase 3 tests/docs + `20261213000500`), now up to `main` = `d451c879` (§8.189): S1 needs it
 green before 2026-12-28. A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -443,14 +446,17 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Comment purge Phase 3 — land the N1 branches, then grants/RLS** (`COMMENT_PURGE_PLAN.md`, *Phase 3 results*;
-   §8.187–§8.188). **(a)** `purge/phase3-billing`: N1 `49116825691` on `293fcce8` — when green, check its `headSha`,
-   then `/deploy`: `functions deploy generate-invoices` (§7.257 is engine), then fast-forward to `main`. **(b)**
-   `purge/phase3-billing-2`: N1 `49120446611` on `3b4ce701` — when green, rebase onto `main` only if (a) landed first
-   (a rebase changes the sha, so N1 must re-run: ask the user), else fast-forward. **(c)** `purge/phase3-bench` and
-   `purge/phase3-runtime` each need an N1 dispatched by the user. Billing-path branches (a, b, bench) land **by
-   2026-12-25** or wait for January; S1 then needs a green scheduled nightly before 12-28. Red → `--only` the red
-   driver; never re-dispatch without the user. **(d)** Next family: grants/RLS (F03 17 + F04 14 live), mostly pgTAP.
+2. **Comment purge Phase 3 — land the purge branches, then the apps batch** (`COMMENT_PURGE_PLAN.md`, *Phase 3
+   results*; §8.188–§8.189). **(a) Decision for the user first:** N1 `49116825691` on `purge/phase3-billing`
+   (`293fcce8`) is GREEN, but `main` moved 5 times since (tests/docs only), so NO purge branch fast-forwards any more
+   (`git merge-base --is-ancestor origin/main <branch>` is false for all four). The plan's rule — N1's `headSha` is
+   the pushed sha, push fast-forward only — means rebase, then a fresh N1 on the rebased tip. Ask the user whether to
+   rebase `billing`, `billing-2` and `bench` onto one branch and dispatch ONE N1 for the three, or one each.
+   `purge/phase3-billing` then needs `/deploy` with `functions deploy generate-invoices` (§7.257 is engine).
+   Billing-path branches land **by 2026-12-25** or wait for January; S1 then needs a green scheduled nightly before
+   12-28. `purge/phase3-runtime` (§7.315) needs its own N1. N1 `49120446611` (`billing-2`) was still running.
+   **(b) Next batch, in the plan's order: apps** (F06 15 + F07 28 + F09 10 + F14 29 live); D4's ESLint rules go to
+   `purge/phase3-runtime`. Then drivers/tests (F11, F12, F13). Method and proof helpers: *Phase 3 results*.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

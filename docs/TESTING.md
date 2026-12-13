@@ -1868,6 +1868,18 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-13 — comment purge Phase 3: catalog checks, hooks and tooling traps (§8.189)
+
+- **pgTAP:** `insert_select_visibility` (new — INSERT … RETURNING as each writing role, §7.1). Catalog sweeps added to
+  `table_grants` (default ACLs incl. PUBLIC and global), `recurring_gotchas` (RLS on, inline RLS reads, invoker
+  triggers, DEFINER tenant authorisation, NULL-gate, family-status triggers), `tenant_suspension` (parent-arm census),
+  `audit_log_tenant`, `lesson_packages`; role cases in `stranger_isolation`, `roles_money`, `roles_admins`,
+  `multi_class`, `package_offers`. Each proven red against its past mistake (`GOTCHA_TRIAGE.json`).
+- **HTTP (CI):** `supabase/tests/http/app_rpc_grants.sh` — every RPC either app calls is EXECUTE-able by `authenticated`.
+- **repo-invariants:** `scripts/check-migration-drop-fn.sh` (§7.150), `scripts/check-tooling-traps.sh` (seven rules),
+  `bash .claude/hooks/test-block-shell-traps.sh` (36 cases).
+- **jest:** `features/public-invoice/dao/publicFetch.headers.test.ts` — the public pages send only `content-type`.
+
 ### 2026-11-19 — a referred family cannot be brought in; Void referral (CARRIED_OVER_REFERRAL_BLOCK_PLAN)
 
 - **Deno** `public-package/core.test.ts` +1 (2026-11-18 late, §8.173): a carried package's `start_date` and

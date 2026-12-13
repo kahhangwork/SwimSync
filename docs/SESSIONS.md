@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.187** | 2026-12-13 | Comment purge Phase 3, D1 billing: 36 of 47 rows; CN002 unmapped; `credit_balance >= 0` | `COMMENT_PURGE_PLAN.md` Phase 3 results · DEPLOYMENT #131 |
 | **8.186** | 2026-12-13 | Comment purge Phase 5: 116 SQL functions re-created without comments; reset-link race | `COMMENT_PURGE_PLAN.md` Phase 5 · §7.417 · DEPLOYMENT #129–#130 |
 | **8.185** | 2026-12-13 | Comment purge Phases 1–2: 415-gotcha triage; ESLint no-comments, ratchet, billing freeze | `COMMENT_PURGE_PLAN.md` Phase 2 results · DEPLOYMENT #128 |
 | **8.184** | 2026-12-13 | Wave 11 #14: CI refuses a UI driver that clicks then sleeps | §7.228 · TESTING §5 · DEPLOYMENT #126 |

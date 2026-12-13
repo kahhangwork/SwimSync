@@ -1573,3 +1573,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     docs; CI `49121627388`). Not on `main`, each waiting on its own N1: `purge/phase3-billing` (`293fcce8`, N1
     `49116825691`), `purge/phase3-billing-2` (`3b4ce701`, §7.259 type change, N1 `49120446611`),
     `purge/phase3-runtime` (§7.315), `purge/phase3-bench` (§7.395).
+133. **Deploy record (2026-12-13): comment purge Phase 3 — grants/RLS, SECURITY DEFINER/triggers, deploy/CLI.** Tests,
+    CI checks, hooks and docs only; each a fast-forward with no gate and no served change: `ba94b3d4` (F03+F04; CI
+    `49124158293` green), `0723532d` (F05; CI `49125005937` green), `8f09015b` (F15–F17: shell-traps hook, tooling-traps
+    check, watch-deploy refusals; CI `49126600953`), `d451c879` (§7.119 decision; CI `49127039043`). The two later CI
+    runs were still running at `/update-docs` — read them first. N1 `49116825691` (`purge/phase3-billing`) GREEN;
+    N1 `49120446611` (`purge/phase3-billing-2`) still running.

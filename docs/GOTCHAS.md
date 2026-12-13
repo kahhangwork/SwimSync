@@ -2918,6 +2918,10 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     - **Hit again (2026-12-12, §8.182):** `P="docker exec … psql …"` in a rollback rehearsal — the very shape the
       2026-11-16 line names; every step printed `command not found` and nothing ran. Cost one re-run as a bash script.
       The CLAUDE.md line held as a reminder only; a multi-step psql sequence goes in a scratch `bash` file from the start.
+    - **Hit again (2026-12-13, §8.189):** `CHK="bash scripts/…"; $CHK` and `set -- $x` in a proof loop — zsh ran
+      the string as one command name; the proof printed nothing and had to be rerun from a bash file. **Promoted
+      (loop half):** `.claude/hooks/block-shell-traps.sh` refuses `for x in $VAR` / `for path in`; the `$CMD args`
+      single-name shape is still unguarded — write it as a bash file.
 
 341. **`name::text` carries collation `"C"` — `results_eq` against a literal `VALUES` raises "could not determine which
     collation to use".** Catalog columns (`pg_proc.proname`) are type `name`. Emit `proname::text COLLATE "default"`
@@ -3325,6 +3329,11 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       `Result:`. **Promotion:** the plan's documented proof method said "pipe to psql, count `not ok`"; it now says
       `supabase test db <path>` (COMMENT_PURGE_PLAN *Phase 3 results*). A check is filed as BACKLOG *A proof runner
       that refuses a red with no failing assertion*.
+    - **Hit again (2026-12-13, §8.189) — a third face: a `throws_ok(…, '<code>', NULL, …)` passes on ANY raise of that
+      code.** Two sabotage proofs stayed green because a LATER gate raised the same SQLSTATE: `roles_money`'s coach
+      `confirm_invoice_paid` (the invoice was already paid → P0001) and `roles_admins` test 11 (the escalation check
+      → 42501). Both now pin the refusal MESSAGE. Rule: when a function has two refusals with one SQLSTATE, the
+      test names the message; a NULL message is only safe when the code is unique to the gate under test.
 394. **Path-keyed tooling misreads a MOVED file.** G6's allowance is per path, so moving the one `any` from
     `core.ts` to `dao/paging.ts` read as "core.ts below allowance, paging.ts ABOVE" — and rule 3 (never higher than
     the push base) would have failed CI however the allowance was edited. Every tool that excluded test helpers by
@@ -3441,6 +3450,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       rather than re-typing its steps.
     - **Hit again (2026-12-12, §8.181):** `mark f5bf38f7 && git push …` was blocked once more. **Promoted:** the hook's
       block message now says to run `mark` as its own call.
+    - **Hit again (2026-12-13, §8.189):** `mark` for a second tip, typed without re-invoking `/deploy`, was refused
+      by auto mode — the §8.180 edge. Cost one retry: each new tip is a fresh `/deploy` invocation.
 
 410. **~~The invoice engine's weekday projection only covers ACTIVE enrolments, so it cannot see a departed child's
     untouched lesson — never cite "the engine will catch it" to relax a database guard.~~ RETIRED 2026-12-13 — obsolete, the guarded construct is gone (`docs/plans/GOTCHA_TRIAGE.md`).** `tally.ts` builds
