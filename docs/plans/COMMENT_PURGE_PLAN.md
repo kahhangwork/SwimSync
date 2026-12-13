@@ -398,8 +398,10 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
 - *Dates family (F01/F02), 2026-12-13:* §7.95, §7.227 (G3-apps rules), §7.195 (G2 `::date` rule), §7.313 (jest
   clock-pin scan), §7.310 (`check-sg-tz-assert.sh`) closed; §7.357 proven already enforced. §7.313 and §7.310 each
   found a live instance (an unpinned jest test; the S1 freeze check's unasserted SGT date). §7.315 (both runners pin
-  `TZ=UTC`) is on `purge/phase3-runtime` — `jest.config.js` classifies as runtime, so it waits for N1. Left: §7.356,
-  §7.395, §7.396 (DB proofs); §7.122, §7.175 → a feature map.
+  `TZ=UTC`) is on `purge/phase3-runtime` — `jest.config.js` classifies as runtime, so it waits for N1. Then §7.356
+  and §7.396 proven already enforced; §7.122, §7.175 → feature maps; §7.395 closed on `purge/phase3-bench` (its
+  `compare.py` sits under `supabase/functions/`, so it is runtime and billing-path: N1, and `main` by 2026-12-25).
+  Dates family done.
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:

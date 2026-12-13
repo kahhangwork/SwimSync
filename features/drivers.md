@@ -25,3 +25,6 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
    the lesson the fixture marks, so expected equals marked. Enrol from the marking floor only when the fixture is
    about the floor. No check catches this: `run-all-drivers.sh` resets per driver, and the round trip compares row
    counts. Fixtures that leave lessons unmarked on purpose (`fixtures-attendance-guard.sql`) make a "0 unmarked" check wrong.
+2. **A nightly is labelled in UTC and runs in SGT (§7.122).** The schedule `17 19 * * *` runs at 03:17 SGT the next
+   day, so a run labelled 2026-08-08 saw Sunday 2026-08-09. Drivers compute dates in SGT. Date a nightly by its SGT
+   run day, with the UTC label in brackets, in issues and in `HANDOVER.md`.

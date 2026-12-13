@@ -28,3 +28,7 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    completeness predicate, decide what it answers for an empty list and make that a third, distinct state.
 3. **Never blanket-backfill a delivery column (§7.171).** Stamping `invoice_email_sent_at` (or any `*_sent_at`)
    for old rows seals genuine misses. Count the rows first and choose the WHERE clause against that count.
+4. **psql shows a `timestamptz` in the session's zone, which is UTC here (§7.175).** `10:10` read as SGT is eight hours
+   wrong: it was 18:10 SGT. When a timestamp decides a conclusion, select it in both zones,
+   `to_char(x AT TIME ZONE 'UTC', …)` and `to_char(x AT TIME ZONE 'Asia/Singapore', …)`, beside `now()` in the same
+   query.
