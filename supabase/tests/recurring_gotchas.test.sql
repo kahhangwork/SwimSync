@@ -14,7 +14,7 @@
 -- works); assertion 3 against a listed pair that has only one FK.
 
 BEGIN;
-SELECT plan(11);
+SELECT plan(13);
 
 -- The unordered table pairs joined by more than one foreign key. Direction does
 -- not matter: tenants.owner_profile_id -> profiles made profiles.tenant_id ->
@@ -222,6 +222,23 @@ SELECT is(
       AND m[1] ~ '\m(current_parent_id|current_coach_id|current_tenant_id)\(\)'),
   '',
   'no IF … NOT ( … ) gate over a nullable identity helper — for a non-parent NOT(false OR NULL) is NULL and the IF takes the else; write NOT COALESCE(…, false) (§7.328)');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(proname || ' x' || n, ', ' ORDER BY proname), '')
+     FROM (SELECT proname, count(*) AS n FROM pg_proc
+            WHERE pronamespace = 'public'::regnamespace GROUP BY proname HAVING count(*) > 1) o
+    WHERE proname NOT IN ('session_pay_amount')),
+  '',
+  'no NEW public function name has two overloads — a defaulted parameter makes a second function and PostgREST may keep calling the old body; DROP the old exact signature, then re-apply its ACL (§7.124, §7.189)');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(c.column_name, ', ' ORDER BY c.column_name), '')
+     FROM information_schema.columns c
+    WHERE c.table_schema = 'public' AND c.table_name = 'tenants'
+      AND (SELECT prosrc FROM pg_proc WHERE oid = 'public.guard_tenant_columns'::regproc)
+          NOT LIKE '%"' || c.column_name || '":%'),
+  '',
+  'every tenants column is mapped to an area in guard_tenant_columns() — an unmapped column refuses every admin edit of it (§7.386)');
 
 SELECT * FROM finish();
 ROLLBACK;
