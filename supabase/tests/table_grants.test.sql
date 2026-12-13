@@ -41,7 +41,7 @@
 
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(6);
+SELECT plan(7);
 
 -- ── 1. NOTHING MISSING ───────────────────────────────────────────────────────
 -- A policy that permits a command, with no grant behind it, is an outage
@@ -124,13 +124,23 @@ SELECT is(
 -- creates objects as `supabase_admin`, and on cloud `postgres` may not hold the
 -- membership needed to change them (20260804000400).
 SELECT is(
-  (SELECT COALESCE(string_agg(DISTINCT defaclobjtype::text, ', '), '')
-     FROM pg_default_acl
-    WHERE pg_get_userbyid(defaclrole) = 'postgres'
-      AND defaclnamespace = 'public'::regnamespace
-      AND (defaclacl::text LIKE '%authenticated=%' OR defaclacl::text LIKE '%anon=%')),
+  (SELECT COALESCE(string_agg(DISTINCT
+            CASE WHEN d.defaclnamespace = 0 THEN 'global' ELSE 'public' END || ':' || d.defaclobjtype::text
+            || '→' || CASE WHEN a.grantee = 0 THEN 'PUBLIC' ELSE pg_get_userbyid(a.grantee) END, ', '), '')
+     FROM pg_default_acl d
+    CROSS JOIN LATERAL aclexplode(d.defaclacl) a
+    WHERE pg_get_userbyid(d.defaclrole) = 'postgres'
+      AND d.defaclnamespace IN (0, 'public'::regnamespace)
+      AND (a.grantee = 0 OR pg_get_userbyid(a.grantee) IN ('anon', 'authenticated'))),
   '',
-  'no postgres-owned default privilege in public grants anon or authenticated');
+  'no postgres-owned default privilege, in public or global, grants PUBLIC, anon or authenticated (§7.85, §7.89)');
+
+SELECT ok(
+  EXISTS (SELECT 1 FROM pg_default_acl d
+           WHERE pg_get_userbyid(d.defaclrole) = 'postgres'
+             AND d.defaclnamespace = 0
+             AND d.defaclobjtype = 'f'),
+  'postgres has a global function default ACL — without one a new function is EXECUTE TO PUBLIC (§7.85)');
 
 -- ── 6. NOTHING IN `public` IS OUTSIDE THE INVARIANT'S REACH ─────────────────
 -- Assertions 1–3 reason over `relkind='r'` and over TABLE-level privileges.

@@ -11,7 +11,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(35);
+SELECT plan(37);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -107,6 +107,13 @@ SELECT is((SELECT count(*)::int FROM payment_records WHERE invoice_id = 'c040000
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000c1');
 SELECT is((SELECT count(*)::int FROM invoices), 0, 'the serving coach reads no invoices');
 SELECT is((SELECT count(*)::int FROM payment_records), 0, 'the serving coach reads no payment records');
+UPDATE invoices SET net_amount = 0.01 WHERE id = 'c0400000-0000-0000-0000-000000000001';
+RESET ROLE;
+SELECT is((SELECT net_amount FROM invoices WHERE id = 'c0400000-0000-0000-0000-000000000001') = 0.01, FALSE,
+  'the serving coach cannot UPDATE the family''s invoice — no money policy arm is a coach arm (§7.287)');
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT confirm_invoice_paid('c0400000-0000-0000-0000-000000000001') $$,
+  'P0001', 'not allowed to confirm this invoice', 'the serving coach cannot confirm the family''s invoice paid (§7.287)');
 SELECT is((SELECT count(*)::int FROM lesson_sessions WHERE class_id = 'c0100000-0000-0000-0000-000000000001') >= 0, TRUE,
   'the coach still reaches their own class (operations arm untouched)');
 

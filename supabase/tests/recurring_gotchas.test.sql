@@ -14,7 +14,7 @@
 -- works); assertion 3 against a listed pair that has only one FK.
 
 BEGIN;
-SELECT plan(3);
+SELECT plan(5);
 
 -- The unordered table pairs joined by more than one foreign key. Direction does
 -- not matter: tenants.owner_profile_id -> profiles made profiles.tenant_id ->
@@ -92,6 +92,50 @@ SELECT is(
      FROM _known_pairs WHERE pair NOT IN (SELECT pair FROM _ambiguous_pairs)),
   '',
   'every allowlisted pair is still joined by two foreign keys');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(c.relname, ', ' ORDER BY c.relname), '')
+     FROM pg_class c
+    WHERE c.relnamespace = 'public'::regnamespace
+      AND c.relkind IN ('r', 'p')
+      AND NOT c.relrowsecurity),
+  '',
+  'every table in public has ROW LEVEL SECURITY enabled — a new table does not inherit it (§7.20)');
+
+CREATE TEMP TABLE _inline_rls_reads ON COMMIT DROP AS
+SELECT p.tablename || '.' || p.policyname || '>' || c.relname AS read
+  FROM pg_policies p
+  JOIN pg_class c ON c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relrowsecurity
+ WHERE p.schemaname = 'public'
+   AND (COALESCE(p.qual, '') || ' ' || COALESCE(p.with_check, '')) ~* ('\mFROM\s+(public\.)?' || c.relname || '\M');
+CREATE TEMP TABLE _known_inline_reads (read text) ON COMMIT DROP;
+INSERT INTO _known_inline_reads VALUES
+  ('coach_payout_items.coach_payout_items_select>coach_payouts'),
+  ('coach_rates.coach_rates_admin>coaches'),
+  ('coach_rates.coach_rates_admin_select>coaches'),
+  ('credit_applications.credit_applications_select>credit_notes'),
+  ('invoice_items.invoice_items_select>invoices'),
+  ('makeup_bookings.makeup_bookings_select>classes'),
+  ('package_applications.package_applications_select>parent_packages'),
+  ('package_cancel_extensions.package_cancel_extensions_select>parent_packages'),
+  ('package_extension_events.package_extension_events_select>parent_packages'),
+  ('package_holiday_extensions.package_holiday_extensions_select>parent_packages'),
+  ('payment_records.payment_records_insert>invoices'),
+  ('payment_records.payment_records_select>invoices'),
+  ('profiles.profiles_select>parents'),
+  ('profiles.profiles_update>tenants'),
+  ('tenant_level_skills.tenant_level_skills_select>tenant_levels'),
+  ('tenant_level_skills.tenant_level_skills_write>tenant_levels'),
+  ('tenant_public_holidays.tenant_public_holidays_select>coaches'),
+  ('tenant_role_permissions.tenant_role_permissions_select>tenant_roles'),
+  ('trial_bookings.trial_bookings_select>classes');
+SELECT is(
+  (SELECT COALESCE(string_agg('new ' || read, ', ' ORDER BY read), '') FROM _inline_rls_reads
+    WHERE read NOT IN (SELECT read FROM _known_inline_reads))
+  || (SELECT COALESCE(string_agg(' gone ' || read, ', ' ORDER BY read), '') FROM _known_inline_reads
+    WHERE read NOT IN (SELECT read FROM _inline_rls_reads)),
+  '',
+  'no NEW policy reads an RLS table inline — the subquery runs under the CALLER''s RLS and a hidden row reads NULL; use a SECURITY DEFINER helper (parent_owns_student), or allowlist it if inheriting visibility is the intent (§7.149)');
 
 SELECT * FROM finish();
 ROLLBACK;

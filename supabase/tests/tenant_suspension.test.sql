@@ -78,7 +78,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(89);
+SELECT plan(90);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixture ──────────────────────────────────────────────────────────────────
@@ -790,6 +790,59 @@ SELECT is(
   (SELECT COUNT(*)::int FROM parent_packages
     WHERE tenant_id='e5bb0000-0000-0000-0000-000000000001'), 2,
   'control: the other-tenant package request from test 57 exists');
+
+SELECT is(
+  (WITH RECURSIVE helpers(proname) AS (
+     SELECT 'current_parent_id'::name
+     UNION
+     SELECT f.proname FROM pg_proc f, helpers h
+      WHERE f.pronamespace = 'public'::regnamespace AND f.prorettype <> 'trigger'::regtype
+        AND f.prosrc ~ ('\m' || h.proname || '\(')),
+   arms AS (
+     SELECT DISTINCT p.tablename || '.' || p.policyname AS arm
+       FROM pg_policies p, helpers h
+      WHERE p.schemaname = 'public'
+        AND (COALESCE(p.qual, '') || ' ' || COALESCE(p.with_check, '')) ~ ('\m' || h.proname || '\('))
+   SELECT COALESCE(string_agg(arm, ', ' ORDER BY arm), '') FROM arms
+    WHERE arm <> ALL (ARRAY[
+    'attendance.attendance_select',
+    'class_categories.class_categories_select',
+    'classes.classes_select',
+    'coaches.coaches_select',
+    'credit_applications.credit_applications_select',
+    'credit_notes.credit_notes_select',
+    'invoice_items.invoice_items_select',
+    'invoices.invoices_select',
+    'lesson_sessions.sessions_select',
+    'locations.locations_select',
+    'makeup_bookings.makeup_bookings_select',
+    'package_applications.package_applications_select',
+    'package_cancel_extensions.package_cancel_extensions_select',
+    'package_extension_events.package_extension_events_select',
+    'package_holiday_extensions.package_holiday_extensions_select',
+    'package_products.package_products_select',
+    'parent_packages.parent_packages_insert',
+    'parent_packages.parent_packages_select',
+    'parent_packages.parent_packages_update',
+    'parent_students.parent_students_select',
+    'parent_tenant_balances.parent_tenant_balances_select',
+    'parent_tenants.parent_tenants_select',
+    'payment_records.payment_records_select',
+    'profiles.profiles_select',
+    'referral_rewards.referral_rewards_select',
+    'referrals.referrals_select',
+    'skill_grade_levels.skill_grade_levels_select',
+    'student_claims.student_claims_select',
+    'student_class_enrolments.enrolments_select',
+    'student_skill_progress.student_skill_progress_select',
+    'students.students_select',
+    'students.students_update',
+    'tenant_levels.tenant_levels_select',
+    'tenant_public_holidays.tenant_public_holidays_select',
+    'tenants.tenants_select',
+    'trial_bookings.trial_bookings_select'])),
+  '',
+  'every parent policy arm (direct or through a helper that calls current_parent_id) is in the suspension matrix — enumerate pg_policies, not migrations, then add the arm''s dark-matrix row (§7.148)');
 
 SELECT * FROM finish();
 ROLLBACK;

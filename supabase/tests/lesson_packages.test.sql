@@ -17,7 +17,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(31);
+SELECT plan(32);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Fixtures ────────────────────────────────────────────────────────────────
@@ -361,6 +361,18 @@ SELECT throws_ok($$
   UPDATE parent_packages SET value_remaining = 999999
   WHERE id = 'ff000000-0000-0000-0000-000000000003'
 $$, '23514', NULL, 'a restore cannot overfill past the package''s total value');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(c.column_name, ', ' ORDER BY c.column_name), '')
+     FROM information_schema.columns c
+    WHERE c.table_schema = 'public' AND c.table_name = 'parent_packages'
+      AND NOT EXISTS (
+        SELECT 1 FROM pg_trigger t JOIN pg_proc p ON p.oid = t.tgfoid
+         WHERE t.tgrelid = 'public.parent_packages'::regclass AND NOT t.tgisinternal
+           AND t.tgtype & 2 = 2 AND t.tgtype & 16 = 16
+           AND p.prosrc ~ ('\m' || c.column_name || '\M'))),
+  '',
+  'every parent_packages column is named by a BEFORE UPDATE guard — a parent can write any column it is not (§7.157: pin it in enforce_parent_package_lifecycle)');
 
 SELECT * FROM finish();
 ROLLBACK;

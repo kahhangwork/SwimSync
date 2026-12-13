@@ -46,7 +46,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(5);
+SELECT plan(7);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── One business, fully populated, one real family, one stranger ────────────
@@ -214,6 +214,18 @@ SELECT is(
   (SELECT string_agg(full_name, ', ') FROM profiles),
   'Mallory Stranger',
   'the one profile a stranger can read is their own, not the family''s');
+SELECT throws_ok(
+  $$ INSERT INTO parent_tenants (parent_id, tenant_id)
+     SELECT p.id, '1b000000-0000-0000-0000-000000000001' FROM parents p
+      WHERE p.profile_id = '2b000000-0000-0000-0000-0000000000e1' $$,
+  '42501', NULL,
+  'a stranger cannot link themselves into a business without its join code (§7.86)');
+SELECT throws_ok(
+  $$ INSERT INTO parent_students (parent_id, student_id)
+     SELECT p.id, '4b000000-0000-0000-0000-000000000001' FROM parents p
+      WHERE p.profile_id = '2b000000-0000-0000-0000-0000000000e1' $$,
+  '42501', NULL,
+  'a stranger cannot link themselves onto another family''s child (§7.86)');
 RESET ROLE;
 
 SELECT * FROM finish();
