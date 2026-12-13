@@ -1,0 +1,32 @@
+# Triggers and SECURITY DEFINER functions
+
+## What it is
+
+The database enforces most business rules itself: BEFORE triggers guard writes (attendance dates, package
+lifecycle, class retirement), DEFINER functions carry the writes a client may not make directly, and the clock is
+`app_now()` (`docs/ARCHITECTURE.md` §6af).
+
+## How to reach it
+
+- Triggers on a table: `SELECT tgname, tgfoid::regproc FROM pg_trigger WHERE tgrelid = '<table>'::regclass AND NOT tgisinternal;`
+- A function's live body: `SELECT pg_get_functiondef('public.<fn>'::regproc);` — never a migration file (§7.40).
+
+## How to drive it
+
+- Catalog checks: `supabase/tests/recurring_gotchas.test.sql` (DEFINER and invoker-trigger rules),
+  `audit_log_tenant.test.sql` (every audit writer has a tenant arm).
+- Behaviour, per rule: the pgTAP file named after the feature (`package_draw_at_marking`, `attendance_window`,
+  `class_retirement_guard`, …); `supabase test db <file>`.
+
+## Gotchas
+
+1. **A pre-check guarding an upsert is a race (§7.137).** `IF EXISTS (…) THEN RAISE` before `INSERT … ON CONFLICT`
+   cannot see a concurrent uncommitted row. Put the guard in the locking statement —
+   `ON CONFLICT … DO UPDATE … WHERE <allowed>` — then `IF NOT FOUND THEN RAISE`, with nothing in between (the next
+   `SELECT`/`PERFORM` resets `FOUND`). Single-session pgTAP cannot show the race.
+2. **One trigger function on two tables cannot name the other table's column, even in a dead `CASE` arm (§7.290).**
+   PL/pgSQL binds every record field in an expression, so `OLD.<col_of_other_table>` raises on every write. Use
+   separate `IF TG_TABLE_NAME = …` branches: a statement is planned only when reached.
+3. **`enforce_parent_package_lifecycle` resets money fields on every insert, superuser included (§7.300).** A
+   fixture that needs a discounted package, or a past `confirmed_at`, writes it with a superuser `UPDATE` after the
+   insert, and asserts it before the check it enables — or that check is vacuous.
