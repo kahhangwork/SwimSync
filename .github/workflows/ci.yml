@@ -81,6 +81,9 @@ jobs:
       - name: No new migration reads a raw clock (G2)
         run: scripts/check-migration-clock.sh
 
+      - name: A dropped-and-recreated function restates its grants (§7.150)
+        run: scripts/check-migration-drop-fn.sh
+
       # §7.7: .slice(0, 10) / .split("T")[0] on a timestamp is the UTC date, a day
       # behind SGT before 08:00 — shipped in the engine until 41d9676.
       - name: No edge function takes the UTC date of a timestamp (G3)
@@ -213,6 +216,9 @@ jobs:
       # pgTAP cannot act as the auth server's database role.
       - name: Sign-up trust (HTTP)
         run: supabase/tests/http/signup_trust.sh
+
+      - name: Every RPC the apps call is executable by authenticated (§7.349)
+        run: supabase/tests/http/app_rpc_grants.sh
 
       # Lock 2 of the injectable clock (20261006000300): the API's login role (authenticator) never pins
       # swimsync.now. A real login, not pgTAP — pgTAP cannot become authenticator (§7.333).
