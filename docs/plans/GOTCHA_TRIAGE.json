@@ -271,19 +271,20 @@
    "section": 14,
    "title": "Number(null) is 0 — missing setting clamps to most aggressive",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "ESLint rule swimsync/no-bare-number-coercion (both apps) + deno lint plugin: `Number(x)`/`+x` on a nullable/string → 'Number(null)/Number(\"\") is 0 — use parseOptionalNumber(x) and decide absent vs out-of-range'; Deno test for clampRunDay(null) === default",
    "past_mistake": "7135e386 (clampRunDay made unset invoice_run_day day 1)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "supabase/functions/generate-invoices/test/dates.test.ts (scratch worktree); sabotage: clampRunDay = Math.max(1, Math.min(28, Math.trunc(Number(raw)))) (7135e386's first draft)",
+   "evidence_output": "FAILED | 11 passed | 1 failed — 'clampRunDay: junk or missing falls back to the default' (green 12/12 unsabotaged)",
    "cite_count": 2,
    "cite_sample": [
     "SwimSyncAdmin/app/(admin)/packages/domain/useProductForm.ts"
    ],
    "class_id": "number-coercion-empty",
    "needs_user_yes": false,
-   "family": "F10"
+   "family": "F10",
+   "note": "Phase 3 D1 non-runtime, 2026-12-13: already enforced by dates.test.ts:68-78. The repo-wide ESLint ban was not built: 209 Number( calls in 82 files, most on non-null numbers; the two past mistakes are each pinned by a test instead."
   },
   {
    "section": 15,
@@ -442,12 +443,12 @@
    "section": 22,
    "title": "Number(\"\") is 0 — blank wage rate saved as $0",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "Same as §7.14: ESLint swimsync/no-bare-number-coercion → 'Number(\"\") is 0 — check empty before coercing (parseOptionalNumber)'",
    "past_mistake": "none found by sha (blank wage-rate saved $0)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin wages/domain/useRateEditor.test.ts (new); sabotage: drop the rateAmount.trim() === \"\" clause and relax amount <= 0 to amount < 0",
+   "evidence_output": "Tests 3 failed | 4 passed (7) — amount \"\", \"   \", \"0\" each reached insertCoachRate (green 7/7)",
    "cite_count": 7,
    "cite_sample": [
     "supabase/tests/lesson_packages.test.sql",
@@ -458,7 +459,8 @@
    ],
    "class_id": "number-coercion-empty",
    "needs_user_yes": false,
-   "family": "F10"
+   "family": "F10",
+   "note": "Phase 3 D1 non-runtime, 2026-12-13: CLOSED — coach_rates allows amount >= 0, so useRateEditor's blank check was the only guard and had no test. Check added and proven red."
   },
   {
    "section": 23,
@@ -1949,12 +1951,12 @@
    "section": 97,
    "title": "A perf date filter on a query feeding a completeness check is a billing change",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncApp features/schedule/domain/scheduleRows.test.ts / useRosterData: 'a trial-only past lesson inside the floor-scoped backlog stays in needs-marking' — red if trial/makeup queries are bounded to the visible week",
    "past_mistake": "c594916b-era proposal to bound trial_bookings/makeup_bookings to the visible week (caught before ship, 2026-08-08)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp features/schedule/domain/useScheduleLoad.test.ts (new, mocked dao); sabotage: fetchTrialBookings/fetchMakeupBookings bounded to (weekStart, weekEnd)",
+   "evidence_output": "Tests: 3 failed, 3 total (green 3/3)",
    "cite_count": 3,
    "cite_sample": [
     "SwimSyncApp/features/schedule/domain/scheduleRows.ts",
@@ -1963,7 +1965,7 @@
    ],
    "class_id": "billing-completeness-query-bound",
    "needs_user_yes": false,
-   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: GAP — useScheduleLoad with trial/makeup fetches bounded to weekStart (not rangeStart): all 862 App jest tests green. scheduleRows test 5 pins the domain, not the hook's query range. Needs a hook-level test (mocked dao, assert the range passed).",
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: GAP — useScheduleLoad with trial/makeup fetches bounded to weekStart (not rangeStart): all 862 App jest tests green. scheduleRows test 5 pins the domain, not the hook's query range. Needs a hook-level test (mocked dao, assert the range passed). | Phase 3 D1 non-runtime, 2026-12-13: CLOSED — hook-level test asserts the range each needs-marking feed receives (future week, past week, older floor).",
    "family": "F08"
   },
   {
@@ -2077,7 +2079,7 @@
    "section": 103,
    "title": "Fixture back-dating an enrolment invents unmarked lessons, blocks billing",
    "area": "billing",
-   "status": "live",
+   "status": "feature-map",
    "rung": 4,
    "proposed_check": "check-fixture-roundtrip.sh new step: after loading each fixture, assert engine completeness for seed tenant (SELECT of unmarked expected lessons = 0) — \"✗ fixture <f> leaves <n> unmarked expected lessons; enrol on the marked lesson date (§7.103)\"",
    "past_mistake": "ed05fbe6 (fixtures-admin-table-geometry.sql enrolled from markable_floor)",
@@ -2091,7 +2093,7 @@
    ],
    "class_id": "fixture-unbillable-state",
    "needs_user_yes": false,
-   "note": "Phase 3 D1 batch 4, 2026-12-13 at c720ada7: RE-SCOPED — the proposed roundtrip step (0 unmarked expected lessons per fixture) would be red on fixtures that leave lessons unmarked on purpose (attendance-guard). Each driver resets the DB, so the harm is local to a driver that generates on the seed tenant. Move to features/drivers.md (D2) rather than a check.",
+   "note": "Phase 3 D1 batch 4, 2026-12-13 at c720ada7: RE-SCOPED — the proposed roundtrip step (0 unmarked expected lessons per fixture) would be red on fixtures that leave lessons unmarked on purpose (attendance-guard). Each driver resets the DB, so the harm is local to a driver that generates on the seed tenant. Move to features/drivers.md (D2) rather than a check. | Phase 3 D1 non-runtime, 2026-12-13: mapped to features/drivers.md Gotchas #1 (rung 5, D2).",
    "family": "F08"
   },
   {
@@ -2980,12 +2982,12 @@
    "section": 152,
    "title": "classes.coach_id is the access axis; money must use dated paid_coach_id",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "SwimSyncAdmin ESLint rule swimsync/no-classes-coach-id-beside-money (files under wages/, billing, invoices, attendance domain): selecting classes(coach_id) or reading .coach_id from a classes row → 'money follows class_rate_on().paid_coach_id + shadow-on-date; copy wages/domain/payoutItems.ts (§7.152)'",
    "past_mistake": "f2fd7bcf^ (Attendance Coach column read classes.coach_id; fixed in f2fd7bcf)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin lib/moneyAxis.drift.test.ts (new): attendance/, wages/, accounting/, lib/lessonAttribution.ts must not embed classes(... coach_id | coaches(...)) or select classes.coach_id; sabotage: attendance.repo.ts embed restored to f2fd7bcf^'s classes!inner(id, title, coaches(id, profiles(full_name)))",
+   "evidence_output": "Tests 1 failed | 3 passed (4) (green 4/4)",
    "cite_count": 7,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-admin-calendar.mjs",
@@ -2996,7 +2998,8 @@
    ],
    "class_id": "money-axis-coach-id",
    "needs_user_yes": false,
-   "family": "F10"
+   "family": "F10",
+   "note": "Phase 3 D1 non-runtime, 2026-12-13: CLOSED — source scan beside lib/whoTaught.drift.test.ts. The attendance page was fixed in f2fd7bcf (2026-08-14); GOTCHAS §7.152's 'still live in attendance/page.tsx' is stale."
   },
   {
    "section": 153,
@@ -3238,17 +3241,18 @@
    "section": 166,
    "title": "Discount is a PRICE concept; pay surfaces lock amount_payable",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "ESLint rule swimsync/pay-surface-uses-amount-payable in SwimSyncApp (features/billing paynow) + Admin /package/[token]: rendering total_value as the payable sum → 'a pay surface shows amount_payable (= total_value − discount_amount) with an explicit − discount line (§7.166)'",
    "past_mistake": "93d8a529 (referrals Phase 2 parent app — PayNow QR second price surface)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "(a) public-package/core.test.ts; sabotage amount: row.total_value. (b) SwimSyncApp public-package/ui/OfferCard.test.tsx + paynow/dao/paynow.repo.test.ts (new); sabotage: OfferCard Amount renders total_value, paynow select reads total_value",
+   "evidence_output": "(a) FAILED | 10 passed | 1 failed — 'serializer: amount is what's PAYABLE' (green 11/11). (b) Tests: 2 failed, 2 passed (green 4/4)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "price-vs-value",
    "needs_user_yes": false,
-   "family": "F10"
+   "family": "F10",
+   "note": "Phase 3 D1 non-runtime, 2026-12-13: CLOSED — the edge serializer was pinned; the two App pay surfaces now are too."
   },
   {
    "section": 167,
@@ -4911,17 +4915,18 @@
    "section": 259,
    "title": "billing_periods.invoices_issued counts only the sealing run's invoices",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "ESLint no-restricted-syntax (both apps): JSX rendering 'invoices_issued' — 'invoices_issued is the sealing run only; count invoices'; or drop the column from the dao selects",
    "past_mistake": "6c0a5ab7^ BillingMonthsCard showed invoices_issued (Aug 2026: 0 beside 9)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin invoices/ui/BillingMonthsCard.test.tsx, new case; sabotage: 6c0a5ab7^'s '· N invoices' restored on a closed month",
+   "evidence_output": "Tests 1 failed | 6 passed (7) — 'Closed on 22 Sept · 0 invoices' (green 7/7)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "billing-seal-state",
    "needs_user_yes": false,
-   "family": "F08"
+   "family": "F08",
+   "note": "Phase 3 D1 non-runtime, 2026-12-13: CLOSED — a closed month with invoices_issued 0 renders its close date and no invoice count."
   },
   {
    "section": 260,
@@ -5517,18 +5522,18 @@
    "section": 293,
    "title": "A route's auth side effect before the gating RPC can harm a refused target",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncAdmin vitest per management route (delete-admin, deactivate-admin, reactivate-admin, resend-admin-invite): mock refuseOwnerTarget to refuse and assert auth.admin ban/delete/generateLink never called: \"route acted before refuseOwnerTarget — the gate must run first\"",
    "past_mistake": "b4875243 delete-admin order (ban before prepare_admin_delete)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin app/api/ownerTargetGate.test.ts (new): refuseOwnerTarget refuses → 403 and no call on adminClient/callerClient, for delete/deactivate/reactivate-admin and resend-admin-invite (+ a positive control per route); sabotage: delete-admin ban moved before the gate (b4875243), deactivate-admin RPC moved before it",
+   "evidence_output": "Tests 2 failed | 6 passed (8) — exactly the two sabotaged routes (green 8/8)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "side-effect-before-gate",
    "needs_user_yes": false,
    "family": "F08",
-   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: GAP — no test exists for delete-admin / deactivate-admin / reactivate-admin / resend-admin-invite. Needs per-route vitest: refuseOwnerTarget refuses → no auth.admin call."
+   "note": "Phase 3 D1 batch 3, 2026-12-13 at 986f14d6: GAP — no test exists for delete-admin / deactivate-admin / reactivate-admin / resend-admin-invite. Needs per-route vitest: refuseOwnerTarget refuses → no auth.admin call. | Phase 3 D1 non-runtime, 2026-12-13: CLOSED — per-route test written and proven red."
   },
   {
    "section": 294,
@@ -6108,12 +6113,12 @@
    "section": 325,
    "title": "Two switches that must agree = double-billing window",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "pgTAP census: a feature flag is read from exactly one place and is in guard_tenant_columns' nobody mapping; deno lint rule banning `?? false` on flag reads: 'flags fail CLOSED (§7.325, §7.172)'",
    "past_mistake": "none found (Wave 6 plan RISK 1)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "generate-invoices/test/wave6.test.ts --filter W6-6 (scratch worktree); sabotage: dropDrawnLessons' unreadable branch → continue (drawn set defaults to empty)",
+   "evidence_output": "FAILED | 0 passed | 1 failed (green 1/1); tenants/billing_periods/invoices counts unchanged after (no leak, §7.418)",
    "cite_count": 2,
    "cite_sample": [
     "supabase/functions/generate-invoices/domain/drawn.ts",
@@ -6121,7 +6126,8 @@
    ],
    "class_id": "billing-two-switches",
    "needs_user_yes": false,
-   "family": "F08"
+   "family": "F08",
+   "note": "Phase 3 D1 non-runtime, 2026-12-13: the fail-closed half is enforced by W6-6. The two-switch instance (tenants.package_draw_at_marking) was removed in Wave 9 item 9; no flag pair remains."
   },
   {
    "section": 326,

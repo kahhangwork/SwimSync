@@ -391,8 +391,10 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
 - *Landed on `main`:* 23 rows proven already enforced, 7 closed by new checks (incl. migration `20261213000500`),
   3 → `features/billing.md`, §7.208 → BACKLOG.
 - *On `purge/phase3-billing` (runtime, awaiting N1 `49116825691`):* §7.324 (+ bug ledger #1) and §7.257.
-- *Left, non-runtime:* ESLint §7.14/§7.22, §7.152, §7.166, §7.259 · tests §7.97 (schedule hook range), §7.293 (admin
-  routes) · pgTAP §7.325 · §7.103 → `features/drivers.md` (D2). *Deferred past December:* §7.415, §7.155 (BACKLOG).
+- *Non-runtime rows, done on `purge/phase3-nonruntime`:* §7.14 and §7.325 proven already enforced; §7.22, §7.97,
+  §7.152, §7.166, §7.259, §7.293 closed by new tests (each proven red); §7.103 → `features/drivers.md` (D2). The
+  proposed ESLint rules were replaced by tests: `Number(` has 209 call sites, so a blanket ban would be noise, and each
+  rule's past mistake is pinned directly. *Deferred past December:* §7.415, §7.155 (BACKLOG).
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:

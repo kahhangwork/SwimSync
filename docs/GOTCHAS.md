@@ -1491,8 +1491,8 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     ACCESS AXIS, AND ANYTHING ABOUT MONEY MUST USE THE DATED ONE.** It is mutable, undated. ACCESS follows roster +
     `classes.coach_id`; MONEY follows `class_rate_on().paid_coach_id` + "was I a shadow ON THAT DATE?"
     (`20260812000200` L23-24, `sessionRoster.ts:16-24`;
-    `20260719000800`). The Attendance page's Coach column uses access, so a handover shows B beside A's pay. **Filed 2026-08-13 unfixed** (`BACKLOG.md` → *The Attendance page's Coach column…*) — still
-    live in `attendance/page.tsx`. **A display-only change reaches money the moment it names a person next to an
+    `20260719000800`). The Attendance page's Coach column uses access, so a handover shows B beside A's pay. Filed 2026-08-13, fixed 2026-08-14 (`f2fd7bcf`, `lib/lessonAttribution.ts`);
+    `lib/moneyAxis.drift.test.ts` refuses the access-axis read in money modules. **A display-only change reaches money the moment it names a person next to an
     amount.** Copy `wages/domain/payoutItems.ts`, which reads `classes.coach_id` nowhere.
     Why `20260719000800` exists: handing a class over **re-priced its entire unpaid history** when money read `classes.coach_id`.
 
