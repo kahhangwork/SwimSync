@@ -334,6 +334,20 @@ last-minute push. B1–B5 are not billing path and may land at any time.
 
 ### Phase 3 — Enforcement batches (the bulk; ~10 checks per batch)
 Order: billing and dates → grants/RLS → deploy/CLI → apps → drivers/tests.
+
+**Phase 3 decisions (user, 2026-12-13) — the class-summary review is DONE; these bind the build.**
+The 19-row sample red-proof pass was skipped on purpose: every Phase 3 check is proven red as it is written (below).
+
+| # | Decision | What it means for the build |
+|---|---|---|
+| D1 | **Billing families F08 + F10 (51 rows) NOW, before the freeze** (option B) | First batches. Every billing-path push lands by **2026-12-25 SGT** on `purge/phase3-billing`, after its own N1, with a green scheduled nightly over it before 2026-12-28 (S1). If a batch cannot make 12-25, it waits until the December run is complete — no last-minute push, no override. Billing rows not landed by then move to January unchanged. |
+| D2 | **F11's 22 rung-5 rows: split across maps, drop the duplicates** (A) | Spread over `features/testing.md`, `features/drivers.md`, `features/pgtap.md` (≤10 each). Rows that only restate "prove a test red first" (e.g. §7.110, §7.299 — CLAUDE.md already holds the rule) are retired, not mapped; list each retired § in GOTCHA_TRIAGE with "restates §7.25". |
+| D3 | **§7.208 (`invoices.kind`) and §7.144 (`is_month_settled()`) → BACKLOG, not Phase 3** (A) | File both as BACKLOG items (Billing). Phase 3 writes only a pgTAP/Deno test pinning TODAY's behaviour for each, proven red, so the prose retires. No billing schema redesign inside the purge. |
+| D4 | **Yes to §7.133, §7.365, §7.279** (A) | §7.133 shared Admin reload-guard hook + `swimsync/no-unguarded-reload` (apps batch, `purge/phase3-runtime`); §7.365 `pressByText` throws on a miss (`{optional:true}` opts out) and §7.279 `launch()` stops auto-accepting dialogs (`expectDialog`) — drivers batch. All three are runtime: N1 before main. |
+| D5 | **§7.44: `scripts/db-reset.sh` wrapper + a hook refusing a bare `supabase db reset`, for Claude only** (A) | Wrapper = reset → `docker restart` kong → auth probe. The hook blocks Claude's bare command; the user's `!` commands are never gated. Update CLAUDE.md's commands table and `run-all-drivers.sh` to call the wrapper. Prove: hook refuses the bare form, allows the wrapper. |
+
+Also open from the review: BACKLOG *An invoice email shows the child's CURRENT name* (§7.155, filed 2026-12-13) — billing
+path, after the December run; not part of Phase 3.
 Per check: write it → **revert to / reintroduce the real past mistake and watch it fail** → fix
 → green. Rung 5 rows go to `features/<feature>.md`.
 

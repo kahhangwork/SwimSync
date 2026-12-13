@@ -1516,6 +1516,9 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     rename never rewrites a sent invoice/credit note (§7.7), but `supabase/functions/generate-invoices/email.ts`
     (~L323-330) reads live `students.full_name`; harmless only while there is **no resend path**. **If an invoice-resend feature is ever built, it MUST read
     `invoice_items.student_name`, not `students.full_name`.**
+    - **Superseded in part (2026-12-13):** a resend and a retry now exist and read LIVE on purpose
+      (`INVOICE_EMAIL_RETRY_PLAN.md` RISK 7). Reconciling the two rules is BACKLOG *An invoice email shows the child's
+      CURRENT name*.
 
 156. **↪ Folded into §7.38 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
 

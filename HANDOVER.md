@@ -442,8 +442,9 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 2. **Comment purge — next: Phase 3** (`docs/plans/COMMENT_PURGE_PLAN.md`; Phases 0–2 and 5 done, §8.185–§8.186). The
-   user reviews `GOTCHA_TRIAGE.md`'s class summary FIRST. Phase 3 runtime batches go on `purge/phase3-*` branches
-   until N1 (a manual nightly the USER dispatches) is green. Any further billing-path push lands by **2026-12-25**.
+   class-summary review is DONE: build to *Phase 3 decisions* D1–D5 in the plan. **D1: billing families F08 + F10
+   go FIRST** and every billing-path push lands by **2026-12-25**. Runtime batches go on `purge/phase3-*` branches
+   until N1 (a manual nightly the USER dispatches) is green.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
