@@ -665,12 +665,12 @@
    "section": 33,
    "title": "Test suite reading the real clock changes meaning as calendar advances",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "Extend scripts/check-test-dates.sh to supabase/functions/**/test/*.ts: a literal 'YYYY-MM' ≥ floor in a Deno test without `// date-literal-ok:` → 'date the fixture with monthEnded()/the injected clock, never the wall clock'",
    "past_mistake": "82f8af3d^ (hardcoded 2026-07/2027-11/2028-02 in Deno tests)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scratch worktree: helpers.ts `if (due.length === 0)` → `if (false)`; deno test test/fixtureGuard.test.ts",
+   "evidence_output": "1 failed: 'a scenario that expects NO lessons is refused at construction'. Leaked tenant test-79bc4507 (+2 users) deleted after (§7.418).",
    "cite_count": 11,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-attendance-guard.sql",
@@ -681,7 +681,7 @@
    ],
    "class_id": "driver-fixture-dates",
    "needs_user_yes": false,
-   "note": "check-test-dates.sh scans pgTAP+fixtures only, not Deno tests",
+   "note": "check-test-dates.sh scans pgTAP+fixtures only, not Deno tests | Phase 3 F13, 2026-12-14: closed by architecture since 82f8af3d: helpers.ts pairs each billing month with an injected clock (monthEnded), and newScenario() throws on zero expected lessons; fixtureGuard.test.ts also bans closing an enrolment from the wall clock. The proposed literal scan would be noise: the future-dated literals are deliberate.",
    "family": "F13"
   },
   {
@@ -1080,12 +1080,12 @@
    "section": 53,
    "title": "ON CONFLICT DO NOTHING isn't idempotent when the unique index is partial",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "Existing: drivers/check-fixture-roundtrip.sh (CI) loads each fixture twice/diffs counts; add grep check-fixture-conflict.sh: ON CONFLICT on enrolments/trial_bookings → 'partial unique index — use WHERE NOT EXISTS'",
    "past_mistake": "fixtures re-inserting inactive enrolments (one_active_enrolment_per_student_class WHERE is_active)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "fixtures-class-students.sql enrolments: WHERE NOT EXISTS → ON CONFLICT DO NOTHING; check-fixture-roundtrip.sh --isolated-only --only class-students",
+   "evidence_output": "exit 1: not idempotent, student_class_enrolments +1",
    "cite_count": 3,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-assessment.sql",
@@ -1094,7 +1094,7 @@
    ],
    "class_id": "driver-fixture-idempotency",
    "needs_user_yes": false,
-   "note": "needs DB proof: check-fixture-roundtrip.sh writes the DB",
+   "note": "needs DB proof: check-fixture-roundtrip.sh writes the DB | Phase 3 F13, 2026-12-14: closed by check-fixture-roundtrip.sh Pass 1: each fixture is loaded a second time and must add no rows (a1f873a2). Six fixtures refuse a second load loudly on a duplicate key: reported, not failed (BACKLOG).",
    "family": "F13"
   },
   {
@@ -1264,12 +1264,12 @@
    "section": 62,
    "title": "Schema change silently breaks a UI fixture",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "Existing: drivers/check-fixture-roundtrip.sh in CI (ON_ERROR_STOP=1) — red when a fixture statement fails",
    "past_mistake": "20260719000600_students_tenant_not_null.sql broke two fixtures (verify-attendance-window 0/4)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "drop tenant_id from fixtures-makeups.sql's students INSERT; --only makeups",
+   "evidence_output": "exit 1: did not load (§7.62) — null tenant_id violates not-null",
    "cite_count": 7,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh",
@@ -1279,19 +1279,19 @@
    ],
    "class_id": "driver-fixture-roundtrip",
    "needs_user_yes": false,
-   "note": "needs DB proof: check-fixture-roundtrip.sh writes the shared DB",
+   "note": "needs DB proof: check-fixture-roundtrip.sh writes the shared DB | Phase 3 F13, 2026-12-14: check-fixture-roundtrip.sh (ON_ERROR_STOP=1, CI backend-tests).",
    "family": "F13"
   },
   {
    "section": 63,
    "title": "Fixture writes must scope to own rows — no bare FROM students",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "Existing: drivers/check-fixture-roundtrip.sh delta divergence; add grep drivers/check-fixture-scope.sh: `INSERT … SELECT … FROM (students|classes)` without a WHERE on the fixture's prefix → 'scope every fixture write to ids it owns'",
    "past_mistake": "229b9840^ (fixtures-unmarked-lessons.sql unfiltered CROSS JOIN); 4a53ca10^ (billing_runs delete by tenant+month)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "swap in 229b9840^:fixtures-unmarked-lessons.sql; full roundtrip",
+   "evidence_output": "exit 1: did not load on top of 48 siblings — duplicate key one_active_enrolment_per_student_class",
    "cite_count": 12,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh",
@@ -1302,7 +1302,7 @@
    ],
    "class_id": "driver-fixture-scope",
    "needs_user_yes": false,
-   "note": "needs DB proof: roundtrip vs 229b9840^ fixture",
+   "note": "needs DB proof: roundtrip vs 229b9840^ fixture | Phase 3 F13, 2026-12-14: check-fixture-roundtrip.sh Pass 2 (stacked).",
    "family": "F13"
   },
   {
@@ -2084,12 +2084,12 @@
    "section": 102,
    "title": "Lone fixtures-*-teardown.sql is invisible to both CI guards",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-teardowns.sh new rule: every fixtures-*-teardown.sql has a sibling fixtures-*.sql — \"✗ <f> has no fixture; it is never loaded or round-tripped — add fixtures-<name>.sql or undo through the UI (§7.102)\"",
    "past_mistake": "none found (no lone teardown exists today; reproduce by adding fixtures-x-teardown.sql alone)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "touch fixtures-zzlone-teardown.sql; check-teardowns.sh",
+   "evidence_output": "exit 1: has no fixture (§7.102)",
    "cite_count": 3,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-enrolment-start.sql",
@@ -2098,7 +2098,7 @@
    ],
    "class_id": "fixture-teardown-coverage",
    "needs_user_yes": false,
-   "note": "check-teardowns.sh skips *-teardown.sql in its loop; a lone teardown passes today.",
+   "note": "check-teardowns.sh skips *-teardown.sql in its loop; a lone teardown passes today. | Phase 3 F13, 2026-12-14: closed by check-teardowns.sh: a fixtures-*-teardown.sql with no fixture is refused (4666dc9e).",
    "family": "F13"
   },
   {
@@ -2301,7 +2301,7 @@
    "section": 113,
    "title": "Driver that mutates state must have its fixture reset it (ON CONFLICT DO UPDATE)",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "drivers/check-fixture-reset.sh: for each column a driver's paired fixture row is UPDATEd by the driver, refuse `ON CONFLICT (id) DO NOTHING` — \"✗ fixture cannot repair a killed run; use ON CONFLICT (id) DO UPDATE SET <mutated cols> (§7.113)\" (simpler v1: require DO UPDATE on tables listed in a MUTATED header)",
    "past_mistake": "02c850eb (verify-class-deactivation.mjs killed mid-run → 'Fixture is not in place')",
@@ -2313,7 +2313,7 @@
    ],
    "class_id": "fixture-self-heal",
    "needs_user_yes": false,
-   "note": "46 fixture files use ON CONFLICT (id) DO NOTHING.",
+   "note": "46 fixture files use ON CONFLICT (id) DO NOTHING. | Phase 3 F13, 2026-12-14: mapped to features/driver-fixtures.md Gotchas #1 (with §7.196). run-all-drivers.sh resets before every driver; the residue (a killed or direct node run) changes rows through the UI, which no static scan sees.",
    "family": "F13"
   },
   {
@@ -2664,7 +2664,7 @@
    "section": 132,
    "title": "Resolve-or-create RPC makes an id-keyed fixture teardown incomplete",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "drivers/check-teardowns.sh new rule: a teardown whose fixture's driver calls assign_session_coach/resolve-or-create RPCs must DELETE lesson_sessions scoped by (class_id, month) — \"✗ id-keyed teardown misses rows the RPC created (§7.132)\"",
    "past_mistake": "c4691dcf (Wave 3 Phase B teardown left two orphan lesson_sessions)",
@@ -2680,7 +2680,8 @@
    ],
    "class_id": "fixture-teardown-coverage",
    "needs_user_yes": false,
-   "family": "F13"
+   "family": "F13",
+   "note": "Phase 3 F13, 2026-12-14: mapped to features/driver-fixtures.md Gotchas #2: sessions are created through the UI too (every marking path), so a scan of RPC callers would be incomplete."
   },
   {
    "section": 133,
@@ -3798,7 +3799,7 @@
    "section": 196,
    "title": "Fixture ON CONFLICT DO NOTHING does not restore a column a driver mutated",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": ".claude/skills/run-ui-playwright/drivers/check-fixture-upsert.sh: a fixture row whose table a driver UPDATEs uses ON CONFLICT … DO NOTHING → 'a re-load is not a reset — use DO UPDATE SET col = EXCLUDED.col and restore in the driver finally (§7.196)'",
    "past_mistake": "07588334 (verify-admin-lesson-detail raised capacity; fixtures-admin-calendar.sql kept it)",
@@ -3808,7 +3809,8 @@
    "cite_sample": [],
    "class_id": "driver-fixture-restore",
    "needs_user_yes": false,
-   "family": "F13"
+   "family": "F13",
+   "note": "Phase 3 F13, 2026-12-14: mapped to features/driver-fixtures.md Gotchas #1 (with §7.113)."
   },
   {
    "section": 197,
@@ -4313,7 +4315,7 @@
    "section": 224,
    "title": "Stub folded into §7.163 (fixture ids)",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-fixture-ids.sh (per §7.163)",
    "past_mistake": "see §7.163",
@@ -4327,19 +4329,19 @@
    ],
    "class_id": "driver-fixture-ids",
    "needs_user_yes": false,
-   "note": "stub → §7.163; status follows §7.163's proof (promoted to check-fixture-ids.sh, not re-proven here)",
+   "note": "stub → §7.163; status follows §7.163's proof (promoted to check-fixture-ids.sh, not re-proven here) | Phase 3 F13, 2026-12-14: stub of §7.163, which check-fixture-ids.sh enforces (proven red on 96f395fb).",
    "family": "F13"
   },
   {
    "section": 225,
    "title": "Driver must not restate a date its fixture computes; ask the DB",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "extend drivers/check-driver-dates.sh rule 3: refuse month-name / ISO-date literals in driver regexes and form fills (e.g. /\\d+\\s+Aug/, '2026-07') in clock:pinnable drivers — 'derive the date from the fixture row via sql() + sgLabel()'",
    "past_mistake": "1526efee^:verify-trial-visibility.mjs (/\\d{1,2}\\s+Aug/i)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check-driver-dates.sh with 1526efee^:verify-trial-visibility.mjs",
+   "evidence_output": "exit 1: lines 63, 96 (/\\d{1,2}\\s+Aug/i)",
    "cite_count": 8,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/check-driver-dates.sh",
@@ -4350,7 +4352,7 @@
    ],
    "class_id": "driver-fixture-dates",
    "needs_user_yes": false,
-   "note": "Tried: old file under check-driver-dates.sh = green (blind to hardcoded month); check-driver-clock red only for missing marker, not the literal",
+   "note": "Tried: old file under check-driver-dates.sh = green (blind to hardcoded month); check-driver-clock red only for missing marker, not the literal | Phase 3 F13, 2026-12-14: closed by check-driver-dates.sh: a regex with a month NAME used in .test/.exec/.match/.search is refused; verify-student-identity's DOB labels now come from sgLabel (808de3db).",
    "family": "F13"
   },
   {
@@ -4520,17 +4522,18 @@
    "section": 234,
    "title": "now()-derived fixture: paired driver's hardcoded dates rot too",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "same as §7.225: drivers/check-driver-dates.sh refusing month-name/ISO date literals in pinnable drivers — 'derive from the fixture row'",
    "past_mistake": "76676433^ verify-unmarked-lessons.mjs hardcoded '2026-07' month picker",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "append 76676433^'s fill('input[type=\"month\"]', \"2026-07\") to verify-unmarked-lessons.mjs",
+   "evidence_output": "exit 1 (§7.234)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-fixture-dates",
    "needs_user_yes": false,
-   "family": "F13"
+   "family": "F13",
+   "note": "Phase 3 F13, 2026-12-14: closed by check-driver-dates.sh: a month picker filled with a 'YYYY-MM' literal is refused unless the driver itself inserts a date in that month (coach-wages seeds 2026-06) (808de3db). The 76676433^ file alone reds earlier on its SQL labels, so proven by re-adding the line."
   },
   {
    "section": 235,
@@ -5304,12 +5307,12 @@
    "section": 277,
    "title": "Pinning session_window_start to a future month moves nothing past next month's 1st",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "simulate-date.sh asserts markable_floor(seed tenant) == pinned floor and refuses (\"floor clamped …\") — keep; prove red with a pin two months ahead",
    "past_mistake": "d656816c (simulate-date.sh introduction)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "simulate-date.sh 2026-12-01 (recorded 2026-09-26)",
+   "evidence_output": "refused 'floor clamped …', exit 3",
    "cite_count": 4,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/run-all-drivers.sh",
@@ -5317,7 +5320,7 @@
    ],
    "class_id": "driver-fixture-dates",
    "needs_user_yes": false,
-   "note": "needs DB proof: simulate-date.sh with a +2-month date (prohibited for this agent). Possibly superseded by Wave 7 app_now pin.",
+   "note": "needs DB proof: simulate-date.sh with a +2-month date (prohibited for this agent). Possibly superseded by Wave 7 app_now pin. | Phase 3 F13, 2026-12-14: simulate-date.sh asserts markable_floor(seed tenant) == the pinned floor and refuses a clamp (exit 3); its header records the red proof (2026-09-26, pin 2026-12-01 refused). Not re-run: it runs drivers, which need the apps up.",
    "family": "F13"
   },
   {
@@ -5366,12 +5369,12 @@
    "section": 280,
    "title": "Fixture UUID prefix must be checked against supabase/tests; teardown full block",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "extend drivers/check-fixture-ids.sh: rule prefix-collision — every `<pp>000000-` prefix / join code in fixtures-*.sql absent from supabase/tests/*.sql: \"✗ fixture prefix <pp> also used by supabase/tests/<f> — pick a free prefix\"; rule teardown-block — refuse LIKE '<pp>%' without 000000-: \"✗ match the full '<pp>000000-%' block\"",
    "past_mistake": "none found (nine colliding prefixes b2,b5–bc and SWIM-PKGA caught pre-commit 2026-09-26)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "scratch fixture with a pgTAP id / 'SWIM-PKGA' (U5) / LIKE 'b2%'",
+   "evidence_output": "exit 1 on each",
    "cite_count": 17,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-accounting-packages-teardown.sql",
@@ -5382,7 +5385,7 @@
    ],
    "class_id": "fixture-id-collision",
    "needs_user_yes": false,
-   "note": "check-fixture-ids.sh today only refuses captured (non-0000) UUIDs; it does not see cross-suite prefixes.",
+   "note": "check-fixture-ids.sh today only refuses captured (non-0000) UUIDs; it does not see cross-suite prefixes. | Phase 3 F13, 2026-12-14: closed by check-fixture-ids.sh: a fixture UUID or 'SWIM-XXXX' that supabase/tests also uses (seed excluded) is refused beyond the 15 known in fixture-id-collisions.txt (BACKLOG; a stale line fails too); a teardown LIKE '<1-7 hex>%' is refused (4666dc9e).",
    "family": "F13"
   },
   {
@@ -5813,12 +5816,12 @@
    "section": 304,
    "title": "Two fixtures deriving 'a Saturday' for the seed class collide some days",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "CI backend-tests pinned roundtrip: check-fixture-roundtrip.sh --now over 7 consecutive days (existing)",
    "past_mistake": "3d8adb0a^ fixtures-admin-table-geometry.sql; 52b2a3ea^ fixtures-packages.sql",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "3d8adb0a^ fixtures-admin-table-geometry(+teardown); --now '2026-10-03 12:00+08' then '2026-10-04 12:00+08'",
+   "evidence_output": "10-03 exit 1 (did not load); 10-04 exit 0. Driver layout asserts stay unchecked.",
    "cite_count": 2,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-packages.sql",
@@ -5826,7 +5829,7 @@
    ],
    "class_id": "driver-fixture-dates",
    "needs_user_yes": false,
-   "note": "needs DB proof: check-fixture-roundtrip.sh --now '2026-10-03 12:00+08' against pre-3d8adb0a fixture. Driver LAYOUT asserts remain unchecked (rung 5).",
+   "note": "needs DB proof: check-fixture-roundtrip.sh --now '2026-10-03 12:00+08' against pre-3d8adb0a fixture. Driver LAYOUT asserts remain unchecked (rung 5). | Phase 3 F13, 2026-12-14: CI's week-long pinned roundtrip (noon, 2026-10-03 … 09).",
    "family": "F13"
   },
   {
@@ -7102,17 +7105,18 @@
    "section": 374,
    "title": "Real-clock --only driver run straddling SGT midnight fails date checks",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "run-all-drivers.sh: when --now is absent and SGT time is within 10 min of 00:00, refuse with 'run would straddle SGT midnight — pin --now \"<day> <time>+08\"'; and after a real-clock run, compare fixture-log vs driver-log SGT dates and print 'run straddled midnight: re-run <driver>'",
    "past_mistake": "none found (verify-coach-schedule-roles 27/28 on plain main, 2026-10-13)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "source the guard with date stubbed to 23:50 / 23:44 / 00:05",
+   "evidence_output": "refused / passed / passed",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-fixture-dates",
    "needs_user_yes": false,
-   "family": "F13"
+   "family": "F13",
+   "note": "Phase 3 F13, 2026-12-14: closed by run-all-drivers.sh: a local real-clock start after 23:44 SGT is refused (--now / ALLOW_MIDNIGHT=1), and a run whose SGT date changed says so on the console and in summary.md (fda36829). On purge/phase3-drivers: lands after N1."
   },
   {
    "section": 375,

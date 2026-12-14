@@ -447,7 +447,13 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   `expectDialog` (§7.279), persona-safe `loginExpo` (§7.107), a sign-in budget (§7.282); `selftest-lib.mjs` runs before
   every batch. `run-all-drivers.sh`: warm /login (§7.108), refuse on battery (§7.370). Hook rule §7.261. Rung 1:
   §7.178 reads `adminNav.ts`. → `features/drivers.md` #8–#10, new `features/driver-text.md`. §7.71 assert → BACKLOG.
-  **Next: F13 (15 live), then F11 (60).**
+- *F13 UI driver fixtures, 2026-12-14:* 15/15 settled, 78 live → 63. Static checks (`check-teardowns.sh` lone teardown,
+  `check-fixture-ids.sh` pgTAP-shared ids over a 15-row ratchet, `check-driver-dates.sh` typed month names and computed
+  months) and a second load per fixture in `check-fixture-roundtrip.sh`; `run-all-drivers.sh` refuses a local run
+  across SGT midnight (on `purge/phase3-drivers`, rides the same N1). Re-proven: §7.62, §7.63, §7.304, §7.33 (scratch
+  worktree; its leaked tenant deleted, §7.418). New map `features/driver-fixtures.md`. → BACKLOG: 15 shared ids, 6
+  fixtures that refuse a re-load.
+  **Next: F11 (60 live).**
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:
