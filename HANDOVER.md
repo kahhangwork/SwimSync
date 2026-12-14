@@ -361,7 +361,7 @@ TESTING §5; deploys: DEPLOYMENT #135. Six rows retired with the user's yes; new
 **Found:** `add_unclaimed_student` lacks the NULL-safe duplicate probe (BACKLOG); §7.114 obsolete on prod (PostgREST
 14.5); `fixtures-active-inactive.sql` still held §7.73's unordered `LIMIT 1` (fixed). §7.340 bit again → hook rule.
 
-- **Not on `main`:** §7.11/§7.24 (`5cc92aed`) on `purge/phase3-runtime` with §7.315 — awaits its N1.
+- **Not on `main`** (at close): §7.11/§7.24 (`5cc92aed`) on `purge/phase3-runtime` with §7.315 — landed 2026-12-14 (§9).
 - **Deliberately not done:** ESLint rules where a scan or test pins the past mistake (precedent); `bench/run.ts`'s
   unchunked reads (benchmark-only).
 
@@ -451,8 +451,9 @@ which mutate shared seed state — are in the same section.
    package-draw-at-marking` 33/33 (reads the Billing months card). **The next nightly is owed — the user defers it until
    after their next changes; read it before any further APP unit merges.** `purge/phase3-bench` (§7.395) **LANDED 2026-12-14 without an N1, by the user's word** — `bench/compare.py` only,
    which no nightly runs and nothing deploys; proof: synthetic dumps (new rc 0 / rc 2, old rc 1 `DIFF`).
-   `purge/phase3-runtime` (§7.315 + `5cc92aed` §7.11/§7.24) is rebased LOCALLY: before its N1, force-push it to its
-   own remote branch (never `main`), then dispatch. **(b)** Next families: **F09 (10 live)**, **F14 (29 live)**, then
+   `purge/phase3-runtime` (§7.315, §7.11/§7.24) **LANDED 2026-12-14 without an N1, by the user's word** — test-runner
+   config + the admin `typecheck` script, which no nightly runs; proof: both apps' tc + unit suites green. **All purge
+   branches are on `main`.** **(b)** Next families: **F09 (10 live)**, **F14 (29 live)**, then
    drivers/tests (F11 60, F12 27, F13 15). Method and proof helpers: *Phase 3 results*.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
