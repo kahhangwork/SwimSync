@@ -56,5 +56,18 @@ printf 'y\n' >> "$S/r/f"
 t 'git reset --hard origin/main' BLOCK
 t 'git -C . reset --hard HEAD' BLOCK
 t 'git reset --soft HEAD~1' allow
+t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' allow
+printf 'sleep 30\n' > "$S/run-all-drivers.sh"
+bash "$S/run-all-drivers.sh" & fake=$!
+t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' BLOCK
+t 'cd /x && git rm SwimSyncAdmin/lib/old.ts' BLOCK
+t 'rm -f SwimSyncApp/lib/x.ts' BLOCK
+t 'mv docs/a.md docs/b.md' allow
+t 'git mv scripts/a.sh scripts/b.sh' allow
+mkdir -p "$S/SwimSyncApp"
+t 'git mv lib/referralShare.ts features/billing/referralShare.ts' BLOCK "$S/SwimSyncApp"
+t 'cd SwimSyncAdmin && git rm lib/old.ts' BLOCK
+kill "$fake" 2>/dev/null; wait "$fake" 2>/dev/null
+t 'rm -f SwimSyncApp/lib/x.ts' allow
 echo "block-shell-traps: $pass passed, $fail failed"
 ((fail == 0))
