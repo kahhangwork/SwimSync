@@ -14,6 +14,7 @@ sept-ok	any	^sept-ok:	scripts/check-sept.sh
 date-literal-ok	sql	^date-literal-ok:\s*\S	scripts/check-test-dates.sh
 date-label-ok	any	^date-label-ok:	.claude/skills/run-ui-playwright/drivers/check-driver-dates.sh
 sleep-ok	js	^sleep-ok:	.claude/skills/run-ui-playwright/drivers/check-click-sleep.sh
+locator-ok	js	^locator-ok:\s*\S	.claude/skills/run-ui-playwright/drivers/check-driver-locators.sh
 roundtrip-exempt	sql	^roundtrip-exempt:	.claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh
 g6-exempt	js	^g6-exempt:\s*fromJson\b	scripts/check-db-any.sh
 db-any-ok	js	^db-any-ok:	scripts/check-db-any.sh
