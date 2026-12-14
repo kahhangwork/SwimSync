@@ -449,7 +449,8 @@ which mutate shared seed state — are in the same section.
    exception, by the user's word:** `main`'s delta since the fork WAS runtime (engine v46, CN002 message), so §8.190's
    rule did not cover it. Substitute proof: rebase clean, admin typecheck + vitest 1442/1442, `--only
    package-draw-at-marking` 33/33 (reads the Billing months card). **The next nightly is owed — the user defers it until
-   after their next changes; read it before any further APP unit merges.** `purge/phase3-bench` (§7.395, billing path) needs its own N1 — on `main` **by 2026-12-25**.
+   after their next changes; read it before any further APP unit merges.** `purge/phase3-bench` (§7.395) **LANDED 2026-12-14 without an N1, by the user's word** — `bench/compare.py` only,
+   which no nightly runs and nothing deploys; proof: synthetic dumps (new rc 0 / rc 2, old rc 1 `DIFF`).
    `purge/phase3-runtime` (§7.315 + `5cc92aed` §7.11/§7.24) is rebased LOCALLY: before its N1, force-push it to its
    own remote branch (never `main`), then dispatch. **(b)** Next families: **F09 (10 live)**, **F14 (29 live)**, then
    drivers/tests (F11 60, F12 27, F13 15). Method and proof helpers: *Phase 3 results*.
