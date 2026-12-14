@@ -52,7 +52,7 @@
 // literal, so proof 2's arrival was grepped as `status: "pending"` in the served chunk instead.)
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount, pollUntil } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
@@ -282,8 +282,8 @@ try {
   check("⚠ Cancel package moves the ACTIVE package to cancelled (with cancelled_at)",
     cancelled === "cancelled" &&
       sql(`SELECT (cancelled_at IS NOT NULL)::text FROM parent_packages WHERE id='${PKG_ALDER}'`) === "true", cancelled);
-  const alderGone = await alderRow.getByRole("button", { name: "Extend", exact: true })
-    .waitFor({ state: "detached", timeout: 8000 }).then(() => true).catch(() => false);
+  const alderGone = (await pollUntil(async () => /Cancelled/.test(await alderRow.innerText().catch(() => "")), 8000))
+    && (await rowActionCount(alderRow, "Extend")) === 0;
   check("the row now reads Cancelled with no Extend / Cancel",
     alderGone && /Cancelled/.test(await alderRow.innerText()) && (await rowActionCount(alderRow, "Cancel")) === 0, flat(await alderRow.innerText().catch(() => "")).slice(0, 160));
   check("…and Cedar's sale is untouched (still active)", sql(cedarQ).startsWith("active|"), sql(cedarQ));
