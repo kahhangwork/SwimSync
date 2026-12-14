@@ -54,3 +54,31 @@ describe("§7.399 — no sr-only label inside a table header", () => {
     expect(headers.filter(({ inner }) => /\bsr-only\b/.test(inner)).map(({ path }) => path)).toEqual([]);
   });
 });
+
+describe("§7.249 — sort state is never held below a page's loading switch", () => {
+  const holders = FILES.filter(({ path, src }) => /\/ui\/[^/]+\.tsx$/.test(path) && /\buseTableSort<[^>]+>\(/.test(src)).map(({ path }) => {
+    const pageDir = path.slice(0, path.indexOf("/ui/"));
+    const page = FILES.find((f) => f.path === `${pageDir}/page.tsx`);
+    const name = path.slice(path.lastIndexOf("/") + 1, -4);
+    return { path, page, name };
+  });
+
+  it("finds the ui tables that keep their own sort, each with its page", () => {
+    expect(holders.length).toBeGreaterThanOrEqual(8);
+    expect(holders.filter((h) => !h.page).map((h) => h.path)).toEqual([]);
+  });
+
+  it("no such page returns early or branches on loading around the table — keep the sort in the domain hook instead", () => {
+    const offenders = holders.filter(({ page, name }) => {
+      const src = page!.src;
+      const at = src.search(new RegExp(`<${name}\\b`));
+      const before = src.slice(0, at);
+      return (
+        at < 0 ||
+        /\bif\s*\(\s*!?(?:\w+\.)?loading\b[^)]*\)\s*(?:\{\s*)?return\b/.test(before) ||
+        /(?:\w+\.)?loading\s*(?:\?|&&)[^;]*$/.test(before.slice(-300))
+      );
+    });
+    expect(offenders.map(({ path }) => path)).toEqual([]);
+  });
+});

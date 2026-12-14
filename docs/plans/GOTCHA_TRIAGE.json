@@ -1639,17 +1639,17 @@
    "section": 80,
    "title": "Switching tabs doesn't unwind a tab's stack; 3 of 4 obvious fixes no-op",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "drivers/verify-stale-screen.mjs (existing) — 'Classes tab lands on the class list after marking from Today'; plus ESLint ban on useFocusEffect/unmountOnBlur in (coach)/_layout.tsx",
    "past_mistake": "aa89bd36 (tabPress listener added; before it Classes landed on last marked lesson)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/rnWebScreens.drift.test.ts (new) §7.80; sabotage A: app/(coach)/_layout.tsx replaced by its aa89bd36^ version (no tabPress listener); B: options={{ unmountOnBlur: true }} on the Classes tab",
+   "evidence_output": "A ✕ a tabPress listener replaces to /(coach)/classes, deferred by a macrotask; B ✕ never useFocusEffect or unmountOnBlur; each 1 failed, 20 passed",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "tab-stack-back-navigation",
    "needs_user_yes": false,
-   "note": "Only a UI driver can prove it (prohibited here).",
+   "note": "Phase 3 F14, 2026-12-14: the wiring and both prohibitions are scanned; verify-stale-screen.mjs stays the behaviour proof (the gotcha: no unit test reaches router state).",
    "family": "F14"
   },
   {
@@ -4770,12 +4770,12 @@
    "section": 249,
    "title": "State held below a page's loading switch is destroyed on every reload",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 5,
    "proposed_check": "features/<page>.md Gotchas (makeups, trials, levels, assessment/[classId]); possible ESLint rule banning useTableSort in ui/ — 'keep sort state in the domain hook'",
    "past_mistake": "AssessmentGrid 'moved up to' flash never shows (Admin L-D)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin/lib/adminMarkup.drift.test.ts (new) §7.249; sabotage A: coaches/page.tsx `if (p.loading) return <p>Loading…</p>;` (the makeups/trials shape); B: <CoachesTable> behind `p.loading ? null :`",
+   "evidence_output": "A and B each: × no such page returns early or branches on loading around the table — + coaches/ui/CoachesTable.tsx (1 failed | 5 passed)",
    "cite_count": 8,
    "cite_sample": [
     "SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/useLessonDetail.ts",
@@ -4786,7 +4786,8 @@
    ],
    "class_id": "loading-unmounts-state",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: closed by a scan — every ui/ table holding useTableSort is rendered unconditionally by its page. The AssessmentGrid flash stays a BACKLOG item."
   },
   {
    "section": 250,

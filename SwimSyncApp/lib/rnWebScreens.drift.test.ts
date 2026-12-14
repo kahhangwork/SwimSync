@@ -232,3 +232,15 @@ describe("§7.383 — a public page's link into the app sends a signed-out visit
     expect(links.filter(({ line }) => !/\?[^:]*:\s*"\/\(auth\)\/login"/.test(line)).map(({ path }) => path)).toEqual([]);
   });
 });
+
+describe("§7.80 — the coach Classes tab unwinds its stack on a tab press", () => {
+  const src = FILES.find((f) => f.path === "app/(coach)/_layout.tsx")!.src;
+
+  it("a tabPress listener replaces to /(coach)/classes, deferred by a macrotask", () => {
+    expect(src).toMatch(/tabPress:\s*\(\)\s*=>\s*\{[\s\S]*?setTimeout\(\(\)\s*=>\s*\{\s*router\.replace\("\/\(coach\)\/classes"\);\s*\},\s*0\)/);
+  });
+
+  it("never useFocusEffect or unmountOnBlur — both fire on programmatic entry and kill Today's Mark Attendance push", () => {
+    expect(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}/gm, "")).not.toMatch(/\buseFocusEffect\b|\bunmountOnBlur\b/);
+  });
+});
