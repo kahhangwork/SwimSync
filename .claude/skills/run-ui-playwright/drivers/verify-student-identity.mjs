@@ -27,7 +27,7 @@
 //   psql -c "SELECT full_name, date_of_birth FROM students
 //            WHERE full_name='Maya Tan' ORDER BY date_of_birth;"   -- 2 rows
 
-import { launch, loginExpo, tap, EXPO } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, sgLabel } from "./lib.mjs";
 
 const TODAY = "2026-07-19T10:00:00+08:00";
 let pass = 0, fail = 0;
@@ -77,7 +77,8 @@ try {
   // THE YEAR IS THE POINT. Two children of the same name are usually the same
   // day-and-month apart only by year, so "born 10 Mar" would render
   // identically for both — the disambiguator failing at its one job.
-  check(/born 10 Mar 2018/.test(roster) && /born 2 Nov 2019/.test(roster),
+  const born = (iso) => `born ${sgLabel(iso, { day: "numeric", month: "short", year: "numeric" })}`;
+  check(roster.includes(born("2018-03-10")) && roster.includes(born("2019-11-02")),
     "the birthday includes the YEAR, which is what actually separates them",
     roster.match(/born [^\n]*/g)?.join(" | "));
 
