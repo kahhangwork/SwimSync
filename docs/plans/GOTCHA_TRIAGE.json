@@ -4785,19 +4785,20 @@
    "section": 250,
    "title": "Sole-importer lib/ pair must move together; lib/ never imports a route",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "ESLint no-restricted-imports in SwimSyncAdmin/lib/**: patterns ['@/app/*','**/(admin)/**'] — 'lib/ must not import a route folder; move the pair into dao/'",
    "past_mistake": "lib/adminAttendanceSave.ts + Deps half-moved (Lesson detail, 2026-09-18)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin/lib/libImports.drift.test.ts (new): no non-test file under lib/ or components/ imports @/app/… or a relative path resolving into app/. Sabotage: (A) the 78be96d1 half-move shape — lib/tableSort.ts imports @/app/(admin)/lessons/[classId]/[date]/dao/lessonDetail.save; (B) components/calendar/MonthGrid.tsx re-exports ../../app/(admin)/students/constants",
+   "evidence_output": "(A) × no shared module imports from app/ — 'lib/tableSort.ts → @/app/(admin)/lessons/[classId]/[date]/dao/lessonDetail.save'; (B) × same test — 'components/calendar/MonthGrid.tsx → ../../app/(admin)/students/constants'",
    "cite_count": 2,
    "cite_sample": [
     "SwimSyncAdmin/lib/tierBoundaries.drift.test.ts"
    ],
    "class_id": "tier-boundary",
    "needs_user_yes": false,
-   "family": "F09"
+   "family": "F09",
+   "note": "Phase 3 F09, 2026-12-14: CLOSED — a source scan instead of the proposed ESLint no-restricted-imports (precedent); tests are exempt (lib/statusTone.test.ts reads the route's STATUS_LABELS on purpose)."
   },
   {
    "section": 251,
