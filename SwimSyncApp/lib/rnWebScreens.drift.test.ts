@@ -164,3 +164,17 @@ describe("§7.19 — the app routes on which extension rows exist, never on the 
     expect(comparisons.filter((p) => p !== ROUTER)).toEqual([]);
   });
 });
+
+describe("§7.254 — a full web load on the user's own screen is not replaced by the landing tab", () => {
+  const src = FILES.find((f) => f.path === "app/_layout.tsx")!.src;
+  const replaces = src.split("\n").filter((l) => /router\.replace\(landing\.route\)/.test(l));
+
+  it("finds the landing redirect", () => {
+    expect(replaces.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("every router.replace(landing.route) is skipped when isInsideLanding says the path is the user's own", () => {
+    expect(replaces.filter((l) => !/if \(!onOwnScreen\)/.test(l))).toEqual([]);
+    expect(src).toMatch(/const onOwnScreen =[^;]*isInsideLanding\(window\.location\.pathname, landing\.route\)/);
+  });
+});
