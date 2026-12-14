@@ -187,7 +187,7 @@
    "section": 10,
    "title": "A screen navigated away from stays mounted; innerText has both",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": ".claude/skills/run-ui-playwright/drivers/check-body-innertext.sh: refuse `document.body.innerText` / page-wide textContent assertions in verify-*.mjs → 'the previous screen is still mounted — assert inside the target screen's testID / lib.mjs untilText scoped locator'",
    "past_mistake": "none found (false-passing test, run-ui-playwright gotcha #6)",
@@ -203,7 +203,8 @@
    ],
    "class_id": "rn-web-mounted-screen",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: mapped to features/drivers.md Gotchas #4 (with §7.98). A ban on body.innerText would be noise: ~200 reads, most in Admin drivers or on fresh loads."
   },
   {
    "section": 11,
@@ -1516,7 +1517,7 @@
    "section": 74,
    "title": "Empty-state assertion must also assert the sibling state is absent",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "drivers/check-exclusive-assertions.sh: a driver regex-testing one of a registered mutually-exclusive pair (e.g. 'No lessons marked yet' / 'No lessons have taken place yet') must also test the other's absence — 'assert presence AND sibling-absence (§7.74)'",
    "past_mistake": "057b8c5b (verify-attendance-window folded into verify-attendance-guard with sibling-absence asserts)",
@@ -1528,7 +1529,7 @@
    ],
    "class_id": "rn-web-mounted-screen",
    "needs_user_yes": false,
-   "note": "The 2 cites in stranger_isolation.test.sql look unrelated to this entry — worth checking.",
+   "note": "Phase 3 F14, 2026-12-14: mapped to features/drivers.md Gotchas #5. Mutually exclusive pairs are per-screen copy; a registry check would hold one pair.",
    "family": "F14"
   },
   {
@@ -1995,7 +1996,7 @@
    "section": 98,
    "title": "Driver DOM-walk helper must press only a unique match; body.innerText includes left screens",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": ".claude/skills/run-ui-playwright/drivers/check-driver-text.sh rule T1: refuse `document.body.innerText` in verify-*.mjs outside lib.mjs — \"✗ reads text of mounted-but-left screens; use visibleText(page) from lib.mjs (§7.98)\"",
    "past_mistake": "dbb83d3e (verify-stale-screen.mjs /today\\s*·/i satisfied by mounted Schedule screen)",
@@ -2011,7 +2012,7 @@
    ],
    "class_id": "rn-web-mounted-screen",
    "needs_user_yes": false,
-   "note": "Helper consolidation (includeHidden) is architecture already; 169 document.body.innerText uses remain in drivers.",
+   "note": "Phase 3 F14, 2026-12-14: mapped to features/drivers.md Gotchas #4 (with §7.10): visibleText(), unique-match DOM walks, pressByText includeHidden.",
    "family": "F14"
   },
   {
@@ -4562,7 +4563,7 @@
    "section": 237,
    "title": "Expo deep link replaced by landing tab; requested screen mounted hidden",
    "area": "rn-web",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/app-shell.md Gotchas (product half fixed by isInsideLanding; cross-role/login redirects remain); jest lib/landing.test.ts pins isInsideLanding",
    "past_mistake": "75aaa826^ app/_layout.tsx router.replace(landing) on every full load",
@@ -4574,7 +4575,8 @@
    ],
    "class_id": "rn-web-mounted-screen",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: product half enforced with §7.254 (rnWebScreens.drift.test.ts, proven red on 75aaa826^); driver half (cross-role/login redirects) mapped to features/drivers.md Gotchas #6."
   },
   {
    "section": 238,

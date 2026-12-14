@@ -30,3 +30,22 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
    run day, with the UTC label in brackets, in issues and in `HANDOVER.md`.
 3. **Auth-link drivers need Expo on exactly :8081 (§7.268).** Only that origin is in `additional_redirect_urls`;
    GoTrue silently swaps an unlisted `redirect_to` for `site_url`. `verify-app-auth.mjs` throws naming the port.
+4. **The App screen you left stays mounted, so `document.body.innerText` holds it too (§7.10, §7.98).** React
+   Navigation keeps every visited screen in the DOM; a regex on page-wide text can match the previous screen's copy
+   (`verify-stale-screen`'s `/today\s*·/i` matched Schedule's `TODAY · <date>`). In an App driver, read
+   `visibleText(page)` from `lib.mjs` and assert on strings unique to the target screen. A helper that walks up the
+   DOM presses only when exactly one match remains; `pressByText` filters to the visible screen unless given
+   `includeHidden`. No check: about 200 `body.innerText` reads exist, most in Admin drivers or on fresh loads, where
+   they are correct.
+5. **A mutually exclusive pair is asserted both ways (§7.74).** For two states that mean opposite things ("No
+   lessons marked yet" / "No lessons have taken place yet"), assert the expected one present AND the other absent,
+   after asserting the selected entity's name is on screen, and say which of the two failed
+   (`verify-attendance-guard.mjs`).
+6. **A deep link into another role's area, `/login` or `/` still lands on the landing tab (§7.237).** Own-area deep
+   links stay put since §7.254. Anything else is replaced by the landing route and the requested screen stays mounted
+   but hidden: reach a nested-stack screen by pressing the always-visible tab-bar label, then into the stack, and poll
+   for the render (up to ~10 s, session-keyed effects).
+7. **`accessibilityRole="button"` renders a `<button>`, which has no `tabindex` (§7.367).** A driver locating a
+   control by `[tabindex="0"]` or by `getByRole` stops finding it once the role is added. Before giving an existing
+   control the role, grep the drivers for those locators near it, not only for its `testID`. The `disabled` half is
+   checked by `SwimSyncApp/lib/rnWebScreens.drift.test.ts`.
