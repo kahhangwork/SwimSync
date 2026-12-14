@@ -46,6 +46,8 @@ jobs:
       # a sibling worktree's build, or nothing. The backlog counted 3; there were 8.
       - name: No UI driver hardcodes a port
         run: .claude/skills/run-ui-playwright/drivers/check-driver-ports.sh
+      - name: No driver reads the sidebar's links except through sidebarLinks() (§7.322)
+        run: .claude/skills/run-ui-playwright/drivers/check-sidebar-reads.sh
 
       - name: No fixture LIMIT 1 without ORDER BY (§7.73)
         run: .claude/skills/run-ui-playwright/drivers/check-fixture-limit.sh

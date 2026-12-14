@@ -24,7 +24,7 @@
 
 import os from "node:os";
 import { readFileSync } from "node:fs";
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, sidebarLinks, ADMIN } from "./lib.mjs";
 
 const NAV_TENANT_PAGES = [
   ...readFileSync(new URL("../../../../SwimSyncAdmin/lib/adminNav.ts", import.meta.url), "utf8").matchAll(
@@ -58,11 +58,7 @@ async function go(page, path) {
     rows: await page.evaluate(
       () => document.querySelectorAll("main table tbody tr").length
     ),
-    navLinks: await page.evaluate(() =>
-      Array.from(document.querySelectorAll("aside a")).map((a) =>
-        a.getAttribute("href")
-      )
-    ),
+    navLinks: await sidebarLinks(page),
   };
 }
 
@@ -112,19 +108,8 @@ try {
   check("tenant admin LANDS on /dashboard", page.url().includes("/dashboard"), page.url());
 
   const tnav = await go(page, "/dashboard");
-  await page.evaluate(() => {
-    document
-      .querySelectorAll('aside button[data-testid^="navgroup-"]')
-      .forEach((b) => {
-        if (b.getAttribute("aria-expanded") === "false") b.click();
-      });
-  });
-  await page.waitForTimeout(400);
-  const tenantLinks = await page.evaluate(() =>
-    Array.from(document.querySelectorAll("aside a")).map((a) =>
-      a.getAttribute("href")
-    )
-  );
+  const tenantLinks = await sidebarLinks(page);
+
   const shown = [...tenantLinks].sort();
   const missing = NAV_TENANT_PAGES.filter((h) => !shown.includes(h));
   const extra = shown.filter((h) => !NAV_TENANT_PAGES.includes(h));

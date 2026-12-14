@@ -45,7 +45,7 @@ first-last	verify-contact-details.mjs	3
 first-last	verify-edit-child.mjs	2
 first-last	verify-enrolment-start.mjs	3
 page-tr	verify-enrolment-start.mjs	2
-first-last	verify-front-desk-role.mjs	4
+first-last	verify-front-desk-role.mjs	3
 page-tr	verify-front-desk-role.mjs	1
 nth	verify-grading-admin.mjs	1
 first-last	verify-grading-admin.mjs	13

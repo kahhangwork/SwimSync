@@ -44,7 +44,7 @@
 //   | 2 | Operations = Edit, Billing = View, rest None   | 8/11   | PRECONDITION, 1a (/invoices + /credit-notes + Billing group shown), 1b (/invoices renders) — 2–6 stay green |
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, sidebarLinks, ADMIN } from "./lib.mjs";
 
 if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   console.error(`refusing to run against a non-local URL: ${ADMIN}`);
@@ -136,9 +136,7 @@ try {
   await page.waitForTimeout(1000);
   // A collapsed group renders no links, so open every group before reading hrefs.
   // An EMPTY group is dropped (groupedNavFor), so Front desk has no Billing header at all.
-  const closed = page.locator('[data-testid^="navgroup-"][aria-expanded="false"]');
-  for (let i = await closed.count(); i > 0; i--) await closed.first().click();
-  const hrefs = await page.locator("aside a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  const hrefs = await sidebarLinks(page);
   const missingOps = OPS_PAGES.filter((p) => !hrefs.includes(p));
   const shownMoney = MONEY_PAGES.filter((p) => hrefs.includes(p));
   const billingGroup = await page.getByTestId("navgroup-billing").count();

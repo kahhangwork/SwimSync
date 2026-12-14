@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { launch, expectDialog, fieldSelect, pickOption, pressByText, countSignIn, SIGN_IN_BUDGET } from "./lib.mjs";
+import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, countSignIn, SIGN_IN_BUDGET } from "./lib.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 
@@ -54,6 +54,12 @@ const miss = await pressByText(page, "No such label").then((v) => `returned ${v}
 expect("pressByText: a miss throws (§7.365)", /'No such label' not found/.test(miss), miss);
 const optionalMiss = await pressByText(page, "No such label", 0, { optional: true }).then((v) => v, (e) => e.message);
 expect("pressByText: { optional: true } returns false on a miss", optionalMiss === false, String(optionalMiss));
+await page.setContent(`
+<aside><a href="/dashboard">Dashboard</a>
+<button data-testid="navgroup-billing" aria-expanded="false" onclick="this.setAttribute('aria-expanded','true'); document.getElementById('g').innerHTML='<a href=&quot;/invoices&quot;>Invoices</a>'">Billing</button>
+<span data-testid="navgroup-billing-badge">2</span><div id="g"></div></aside>`);
+const links = await sidebarLinks(page);
+expect("sidebarLinks: opens a collapsed group before reading (§7.322)", links.includes("/invoices") && links.includes("/dashboard"), JSON.stringify(links));
 await browser.close();
 
 const dialog = (mode) => {

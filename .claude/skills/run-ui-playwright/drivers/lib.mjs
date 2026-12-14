@@ -473,6 +473,13 @@ export async function pressByText(page, label, index = 0, { includeHidden = fals
   return ok;
 }
 
+export async function sidebarLinks(page) {
+  const closed = 'aside [data-testid^="navgroup-"][aria-expanded="false"]';
+  await page.locator(closed).evaluateAll((bs) => bs.forEach((b) => b.click()));
+  await page.waitForFunction((sel) => !document.querySelector(sel), closed, { timeout: 5000 });
+  return page.locator("aside a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+}
+
 /**
  * Press a Pressable whose label MATCHES a pattern, on the VISIBLE screen only.
  *

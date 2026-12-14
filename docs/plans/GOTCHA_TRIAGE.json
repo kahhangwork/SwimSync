@@ -6176,11 +6176,11 @@
    "section": 322,
    "title": "Role driver red-proof lies: collapsed sidebar groups, first timeout aborts",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "lib.mjs sidebarLinks(page) that expands every navgroup-*; drivers/check-*.sh refusing sidebar absence asserts not via it: 'collapsed groups render no links — use sidebarLinks() (§7.322)'",
    "past_mistake": "none found (verify-front-desk-role draft, 993bc87a)",
-   "evidence_command": "",
+   "evidence_command": "node .claude/skills/run-ui-playwright/drivers/selftest-lib.mjs ('sidebarLinks: opens a collapsed group before reading'); drivers/check-sidebar-reads.sh",
    "evidence_output": "",
    "cite_count": 1,
    "cite_sample": [
@@ -6188,7 +6188,8 @@
    ],
    "class_id": "driver-vacuous-absence",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3, 2026-12-14: lib.mjs sidebarLinks(page) opens every collapsed navgroup before reading hrefs; the two drivers that read the sidebar use it, and check-sidebar-reads.sh (CI) refuses a raw 'aside a' read. Red: a read-only sidebarLinks made the self-test report [\"/dashboard\"]; the check exits 1 on the pre-change verify-front-desk-role.mjs. Half (2), act() per section, stays in that driver."
   },
   {
    "section": 323,
