@@ -23,6 +23,7 @@ import {
   notifyGenerationBlocked,
   shouldRetryTenantEmails,
 } from "../domain/emailDelivery.ts";
+import type { EarlyReturnStatus } from "../types.ts";
 
 const sample: InvoiceEmailData = {
   parentName: "Jane Tan",
@@ -421,6 +422,25 @@ Deno.test("shouldRetryTenantEmails: package_mode_unreadable never gets a retry (
   // Which lessons a package already paid is unknown; nothing was generated.
   assertEquals(shouldRetryTenantEmails("package_mode_unreadable", false), false);
   assertEquals(shouldRetryTenantEmails("package_mode_unreadable", true), false);
+});
+
+const RETRY_DECISION: Record<EarlyReturnStatus, { auto: boolean; manual: boolean }> = {
+  before_run_day: { auto: true, manual: true },
+  auto_disabled: { auto: false, manual: true },
+  tenant_suspended: { auto: false, manual: false },
+  month_not_ended: { auto: true, manual: true },
+  already_complete: { auto: true, manual: true },
+  tenant_unreadable: { auto: false, manual: false },
+  package_mode_unreadable: { auto: false, manual: false },
+  earlier_month_unbilled: { auto: true, manual: true },
+  incomplete_attendance: { auto: true, manual: true },
+};
+
+Deno.test("shouldRetryTenantEmails: every early-return status has a decided retry (§7.266)", () => {
+  for (const [status, d] of Object.entries(RETRY_DECISION)) {
+    assertEquals(shouldRetryTenantEmails(status, false), d.auto, `${status} on an automatic run`);
+    assertEquals(shouldRetryTenantEmails(status, true), d.manual, `${status} on a manual run`);
+  }
 });
 
 Deno.test("shouldRetryTenantEmails: auto-disabled skipped on auto, allowed on manual", () => {

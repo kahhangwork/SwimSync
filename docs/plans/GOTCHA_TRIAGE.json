@@ -5089,17 +5089,18 @@
    "section": 266,
    "title": "New engine early-return status must be decided in two registries (one sends email)",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 2,
    "proposed_check": "generate-invoices/runLog.ts: a TenantRunStatus union; NON_ATTEMPT_STATUSES and shouldRetryTenantEmails become exhaustive Record<TenantRunStatus, …> maps so deno check fails: \"Property '<new_status>' is missing in type Record<TenantRunStatus, RetryDecision>\"",
    "past_mistake": "a0b502c6 (shouldRetryTenantEmails defaulting to resend)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "generate-invoices/test/email.test.ts: RETRY_DECISION is a Record<EarlyReturnStatus, {auto, manual}> and 'every early-return status has a decided retry (§7.266)' asserts shouldRetryTenantEmails matches it. The log registry half is EARLY_RETURN_KIND → NON_ATTEMPT_STATUSES (§7.257). Sabotage in a detached worktree: (A) add payouts_locked: \"refusal\" to EARLY_RETURN_KIND; (B) delete the package_mode_unreadable line in shouldRetryTenantEmails (a refusal falling through to resend, the a0b502c6 shape)",
+   "evidence_output": "(A) deno type check: TS2741 Property 'payouts_locked' is missing in type … required in type 'Record<…| \"payouts_locked\", …>'; (B) FAILED 'every early-return status has a decided retry (§7.266)' + 'package_mode_unreadable never gets a retry (Wave 6)'",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "parallel-registry-drift",
    "needs_user_yes": false,
-   "family": "F09"
+   "family": "F09",
+   "note": "Phase 3 F09, 2026-12-14: CLOSED — check written and proven red; test-only, no engine deploy (the rung-2 Record in runtime code was not needed: the test's typed table makes the same compile error)."
   },
   {
    "section": 267,
