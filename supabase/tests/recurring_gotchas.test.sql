@@ -14,7 +14,7 @@
 -- works); assertion 3 against a listed pair that has only one FK.
 
 BEGIN;
-SELECT plan(13);
+SELECT plan(14);
 
 -- The unordered table pairs joined by more than one foreign key. Direction does
 -- not matter: tenants.owner_profile_id -> profiles made profiles.tenant_id ->
@@ -239,6 +239,17 @@ SELECT is(
           NOT LIKE '%"' || c.column_name || '":%'),
   '',
   'every tenants column is mapped to an area in guard_tenant_columns() — an unmapped column refuses every admin edit of it (§7.386)');
+
+SELECT is(
+  (SELECT COALESCE(string_agg(c.conrelid::regclass::text, ', ' ORDER BY c.conrelid::regclass::text), '')
+     FROM pg_constraint c
+    WHERE c.contype = 'f' AND c.confrelid = 'public.tenants'::regclass AND c.confdeltype <> 'c'
+      AND NOT has_table_privilege('service_role', c.conrelid, 'DELETE')
+      AND NOT EXISTS (SELECT 1 FROM pg_constraint p
+                       WHERE p.conrelid = c.conrelid AND p.contype = 'f' AND p.confdeltype = 'c'
+                         AND p.confrelid <> 'public.tenants'::regclass)),
+  '',
+  'every table service_role cannot DELETE either cascades from tenants or from another parent — otherwise a test tenant cannot be deleted and the second Deno pass runs on leaked state (§7.258, §7.15)');
 
 SELECT * FROM finish();
 ROLLBACK;

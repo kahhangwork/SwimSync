@@ -174,15 +174,16 @@ SELECT throws_ok(
 RESET ROLE;
 CREATE TEMP TABLE _foreign_coach AS
   SELECT id FROM coaches WHERE profile_id='c0000000-0000-0000-0000-000000000001';
+GRANT SELECT ON _foreign_coach TO authenticated;
 SELECT isnt((SELECT id FROM _foreign_coach), NULL,
   'the cross-tenant probe has a REAL foreign coach id — not a null that passes for free');
 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}';
-SELECT throws_ok(
+SELECT throws_like(
   $$ SELECT assign_class_shadow('a3000000-0000-0000-0000-000000000001',
        (SELECT id FROM _foreign_coach), (SELECT j_start FROM td)) $$,
-  NULL, NULL,
+  '%belongs to a different business than this class',
   'a coach of ANOTHER business cannot be made a shadow of this class');
 
 SELECT throws_ok(

@@ -82,6 +82,9 @@ jobs:
       - name: Every dated pgTAP file pins the clock (G1)
         run: scripts/check-pgtap-clock.sh
 
+      - name: No pgTAP trap beyond its baseline (§7.16 §7.112 §7.147 §7.220 §7.272 §7.294 §7.338 §7.403)
+        run: scripts/check-pgtap-traps.sh
+
       # Wave 7: a migration newer than the clock cutoff reads app_now()/app_today(),
       # never a raw now()/CURRENT_DATE, unless marked `-- clock: stamp`/`-- clock-real:`.
       - name: No new migration reads a raw clock (G2)

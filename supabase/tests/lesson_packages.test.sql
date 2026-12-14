@@ -174,6 +174,7 @@ SELECT
     WHERE pr.email = 'pkg-parent-1@test.local') AS parent1,
   (SELECT p.id FROM parents p JOIN profiles pr ON pr.id = p.profile_id
     WHERE pr.email = 'pkg-parent-2@test.local') AS parent2;
+GRANT SELECT ON pkg_test_ids TO authenticated;
 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"ab000000-0000-0000-0000-000000000001","role":"authenticated"}';
@@ -204,7 +205,7 @@ SELECT throws_ok($$
   SELECT 'aa000000-0000-0000-0000-000000000001', parent2,
          'dd000000-0000-0000-0000-000000000001'
   FROM pkg_test_ids
-$$, '42501', NULL, 'a parent cannot request a package FOR ANOTHER PARENT');
+$$, '42501', 'new row violates row-level security policy for table "parent_packages"', 'a parent cannot request a package FOR ANOTHER PARENT');
 
 -- Second pending request, used for the cancel path.
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id)

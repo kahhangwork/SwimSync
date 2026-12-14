@@ -189,5 +189,6 @@ SELECT is(
   '',
   'every function writing audit_log names an entity_type audit_log_tenant_of has an arm for — add the arm in the same migration (§7.297)');
 
+SET CONSTRAINTS ALL IMMEDIATE;
 SELECT * FROM finish();
 ROLLBACK;

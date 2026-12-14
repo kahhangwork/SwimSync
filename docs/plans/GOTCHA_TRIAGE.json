@@ -316,12 +316,12 @@
    "section": 16,
    "title": "SET LOCAL ROLE outside a transaction is a no-op — probe runs as postgres",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-pgtap-role.sh: any `SET LOCAL ROLE`/`SET LOCAL \"request.jwt.claims\"` in supabase/tests or scripts not preceded by BEGIN in the same file → 'SET LOCAL outside a transaction is a no-op; wrap the probe in BEGIN…ROLLBACK'",
    "past_mistake": "none found (psql probe, never committed)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "constraints.test.sql: drop BEGIN, add SET LOCAL ROLE; check-pgtap-traps.sh",
+   "evidence_output": "exit 1: set-local 0 → 1",
    "cite_count": 42,
    "cite_sample": [
     "supabase/tests/accounting_summary.test.sql",
@@ -332,7 +332,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rule set-local: a .sql under supabase/tests, scripts or the drivers that runs SET LOCAL ROLE / request.jwt before any BEGIN is refused (zero tolerance). A multi-statement `psql -c` is one transaction (verify-referrals.mjs is safe), so only files are scanned."
   },
   {
    "section": 17,
@@ -2283,12 +2284,12 @@
    "section": 112,
    "title": "throws_ok(…, 'P0001', NULL) asserts only that something raised",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-pgtap-throws.sh: refuse throws_ok with a NULL message arg in supabase/tests/*.sql without `-- any-error-ok: <why>` — \"✗ message-blind throws_ok passes on any raise; pin the refusal message (§7.112, §7.147)\"",
    "past_mistake": "02c850eb (class_deactivation.test.sql cross-tenant deactivate_class stayed green with is_tenant_admin() deleted)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "class_shadow_coaches.test.sql: throws_like(… '%belongs to a different business…') → throws_ok(…, NULL, NULL, …); check-pgtap-traps.sh",
+   "evidence_output": "exit 1: throws-null 5 → 6",
    "cite_count": 4,
    "cite_sample": [
     "supabase/tests/booking_class_active.test.sql",
@@ -2297,7 +2298,7 @@
    ],
    "class_id": "pgtap-message-blind-throws",
    "needs_user_yes": false,
-   "note": "~169 throws_ok with a NULL message today (multi-line perl count); needs baseline/allowlist.",
+   "note": "~169 throws_ok with a NULL message today (multi-line perl count); needs baseline/allowlist. | Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rule throws-null, a RATCHET (scripts/pgtap-trap-baseline.tsv, --write refuses to raise): 281 message-blind throws_ok in 60 files frozen, no new one. Fix the subject or pin the message (throws_like).",
    "family": "F11"
   },
   {
@@ -2943,19 +2944,20 @@
    "section": 147,
    "title": "pgTAP gate probe under SET LOCAL ROLE can test the wrong refusal",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-pgtap-throws.sh (shared with §7.112): refuse throws_ok with NULL message; refuse inline (SELECT … FROM …) subselect args after SET LOCAL ROLE — \"✗ pin the refusal message; capture probe ids in a TEMP TABLE as postgres (§7.147)\"",
    "past_mistake": "953e085e (coach_disable.test.sql; _foreign_coach temp-table 42501 hole in class_shadow_coaches.test.sql)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "class_shadow_coaches.test.sql: drop GRANT SELECT ON _foreign_coach; check-pgtap-traps.sh / supabase test db",
+   "evidence_output": "exit 1: temp-grant 0 → 1 | the pgTAP file: caught 42501 permission denied for table _foreign_coach",
    "cite_count": 1,
    "cite_sample": [
     "supabase/tests/admin_management.test.sql"
    ],
    "class_id": "pgtap-message-blind-throws",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rules temp-grant (zero tolerance: a postgres-owned temp table read under SET LOCAL ROLE needs a GRANT) and throws-null (ratchet). FOUND three live false greens, now fixed: class_shadow_coaches #5 (_foreign_coach, the hole this gotcha named), session_coach_roster #11 (_foreign), lesson_packages #11 (pkg_test_ids) all caught 42501 on the temp table, not the guard; each now GRANTs and pins the guard's message, proven red with the GRANT removed. The guards themselves refuse correctly. Inline-subselect half: covered by pinning the message, no separate rule (168 hits, no static signal for RLS visibility)."
   },
   {
    "section": 148,
@@ -4258,17 +4260,18 @@
    "section": 220,
    "title": "NOW()-stamping trigger cannot be tested for 'advanced' inside a pgTAP txn",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-pgtap-clock.sh extension: a pgTAP file asserting a *_at > comparison on a trigger-stamped column must DISABLE TRIGGER to plant the old value — 'NOW() is the transaction timestamp; plant the old stamp under DISABLE TRIGGER'",
    "past_mistake": "skill_progress.test.sql naive version passed against unfixed code (2026-08-29, §8.93)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "skill_progress.test.sql: remove the DISABLE/ENABLE TRIGGER lines; check-pgtap-traps.sh",
+   "evidence_output": "exit 1: stamp-advance 0 → 1 (line 442)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rule stamp-advance: a scalar assertion comparing a *_at column with > in a file that never DISABLEs a trigger is refused (zero tolerance)."
   },
   {
    "section": 221,
@@ -4973,19 +4976,19 @@
    "section": 258,
    "title": "FK onto tenants breaks Deno teardown unless it cascades",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/tests/recurring_gotchas.test.sql: FKs referencing tenants on append-only tables must be ON DELETE CASCADE — 'FK <t>.tenant_id leaks the test tenant (§7.15 second pass)'",
    "past_mistake": "none found (billing_runs.tenant_id designed CASCADE)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "recurring_gotchas.test.sql with billing_runs_tenant_id_fkey re-made NO ACTION and DELETE revoked from service_role",
+   "evidence_output": "FAIL — have: billing_runs",
    "cite_count": 1,
    "cite_sample": [
     "supabase/tests/package_refunds.test.sql"
    ],
    "class_id": "test-shared-state-leak",
    "needs_user_yes": false,
-   "note": "needs DB proof: pg_constraint catalog pgTAP",
+   "note": "needs DB proof: pg_constraint catalog pgTAP | Phase 3 F11 batch 2, 2026-12-14: closed by recurring_gotchas.test.sql assertion 14: every table service_role cannot DELETE cascades from tenants or from another parent (catalog scan, so a new table is covered on creation). Today invoice_due_date_changes passes through its invoices cascade.",
    "family": "F11"
   },
   {
@@ -5229,12 +5232,12 @@
    "section": 272,
    "title": "A driver fixture left loaded breaks supabase test db (id collisions, global counts)",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-pgtap-scoped-counts.sh (CI): refuse `count(*) FROM <table>` in supabase/tests without a WHERE on the file's own ids, marker `-- count-global-ok:`: \"✗ unscoped pgTAP count — scope it to the file's own ids; a sibling fixture will redden it\"",
    "past_mistake": "makeup_bookings.test.sql #19 unscoped make-up count (§8.138, reconciled cb2025fb); tenant_isolation #18 global invoice count",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "tenant_isolation.test.sql replaced by 15696351^ (the global invoice count); check-pgtap-traps.sh",
+   "evidence_output": "exit 1: unscoped-count 8 → 9",
    "cite_count": 4,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-packages-admin.sql",
@@ -5244,7 +5247,7 @@
    ],
    "class_id": "test-shared-state-leak",
    "needs_user_yes": false,
-   "note": "needs DB proof for the collision half (load fixtures-packages.sql then run makeup_bookings.test.sql).",
+   "note": "needs DB proof for the collision half (load fixtures-packages.sql then run makeup_bookings.test.sql). | Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rule unscoped-count, a RATCHET: 20 count(*) FROM <table> with no WHERE/JOIN frozen (mostly under a test role, where RLS scopes them — but the past mistake ran as the platform admin, who sees every row, so role-scoped counts are NOT exempt). RPC-result counts are exempt.",
    "family": "F11"
   },
   {
@@ -5631,19 +5634,20 @@
    "section": 294,
    "title": "A DEFERRED constraint never fires in a rolled-back pgTAP test",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-repo-invariants.sh rule pgtap-deferred: a supabase/tests file that UPDATEs profiles role to tenant_admin must contain SET CONSTRAINTS … IMMEDIATE: \"✗ the deferred admin-role check never fires in a rolled-back test — SET CONSTRAINTS ALL IMMEDIATE\"",
    "past_mistake": "audit_log_tenant.test.sql role-less tenant_admin flip (§8.131)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "audit_log_tenant.test.sql: role-less UPDATE profiles → tenant_admin before finish(), with and without SET CONSTRAINTS ALL IMMEDIATE",
+   "evidence_output": "without: PASS · with: FAIL every co-admin must hold a role",
    "cite_count": 1,
    "cite_sample": [
     "supabase/tests/package_refunds.test.sql"
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rule deferred-role: a file that UPDATEs a profile to tenant_admin must run SET CONSTRAINTS ALL IMMEDIATE after its last such UPDATE (checks every pending commit-time constraint at that point). Added to audit_log_tenant.test.sql (passes: its shapes are valid); roles_permissions already had it. Placing it right after plan() fails both files on ordering, not on shape — hence 'after the last flip'."
   },
   {
    "section": 295,
@@ -6460,19 +6464,20 @@
    "section": 338,
    "title": "Literalizing a clock call turns an assertion into a tautology",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-pgtap-tautology.sh (repo-invariants): is/isnt/ok/cmp_ok/results_eq whose first argument has no call, FROM or column → 'assertion subject is a literal — it cannot fail (§7.338)'",
    "past_mistake": "none found in history (attendance_window #1–2, caught in lane1 review before 73004ed1)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "attendance_window.test.sql #1: (SELECT session_window_start()) → '2026-08-01'::date; check-pgtap-traps.sh",
+   "evidence_output": "exit 1: tautology 0 → 1",
    "cite_count": 1,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/_TEMPLATE.mjs"
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rule tautology: an is/isnt/ok/cmp_ok/matches/alike whose subject has no identifier and no call once strings and casts are removed is refused (zero tolerance). Query-text assertions (results_eq, set_eq) are out of scope."
   },
   {
    "section": 339,
@@ -7636,17 +7641,18 @@
    "section": 403,
    "title": "After throws_ok, 'state unchanged' is true by construction",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "scripts/check-pgtap-throws-state.sh: flag a pgTAP assertion on the same row immediately after throws_ok without a `-- mutation:` marker → 'throws_ok rolls back its subtransaction — prove atomicity by a mutation that swallows the inner exception'",
    "past_mistake": "none found (§8.173 carried_over_referral_block.test.sql 30, M4)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "void_credit_note.test.sql: throws_ok then is(…, 'and the row is unchanged'); check-pgtap-traps.sh",
+   "evidence_output": "exit 1: throws-state 1 → 2",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11 batch 2, 2026-12-14: closed by check-pgtap-traps.sh rule throws-state, a RATCHET: 18 'unchanged/still/intact' assertions directly after a throws_ok frozen, no new one."
   },
   {
    "section": 404,

@@ -181,15 +181,16 @@ SELECT throws_ok(
 RESET ROLE;
 CREATE TEMP TABLE _foreign AS
   SELECT id FROM coaches WHERE profile_id='c0000000-0000-0000-0000-000000000001';
+GRANT SELECT ON _foreign TO authenticated;
 SELECT isnt((SELECT id FROM _foreign), NULL,
   'the cross-tenant probe has a REAL foreign coach id — not a null that would pass for free');
 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"71000000-0000-0000-0000-000000000001","role":"authenticated"}';
-SELECT throws_ok(
+SELECT throws_like(
   $$ SELECT assign_session_coach('67000000-0000-0000-0000-000000000001',(SELECT x FROM td),
        (SELECT id FROM _foreign)) $$,
-  NULL, NULL,
+  '%belongs to a different business than this lesson',
   'a coach of ANOTHER business cannot be rostered onto this lesson');
 
 -- The class's OWN (paid) coach is a NO-OP substitute — the row records no cover
