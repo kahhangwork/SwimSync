@@ -5078,11 +5078,11 @@
    "section": 263,
    "title": "loginExpo retries hide a broken post-login redirect; prove with one-shot login",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "verify-app-auth.mjs check 1 (one-shot login leaves /login within 10 s) + ci.yml path filter that runs it when app/(auth)/login.tsx or features/login/** changes: \"✗ login.tsx changed — one-shot login (verify-app-auth check 1) must pass; loginExpo retries hide redirect regressions\"",
    "past_mistake": "75aaa826 (isInsideLanding redirect change; nightly 36071084202 check-1 red)",
-   "evidence_command": "",
+   "evidence_command": "node .claude/skills/run-ui-playwright/drivers/selftest-lib.mjs ('loginExpo: signed in but still on /login throws, never retries')",
    "evidence_output": "",
    "cite_count": 4,
    "cite_sample": [
@@ -5093,7 +5093,7 @@
    ],
    "class_id": "driver-retry-hides-regression",
    "needs_user_yes": false,
-   "note": "Driver run required to prove; not runnable by this agent.",
+   "note": "Phase 3, 2026-12-14: closed by architecture. loginExpo no longer retries past a broken redirect: a submitted sign-in that stored a session (sb-*-auth-token) but left the page on /login throws (§7.263), so all ~25 login drivers catch it, not only verify-app-auth check 1. A sign-in that stored nothing (hydration, network) still retries. Proven red: on the old helper the self-test's stuck page read 'could not log in after 3 attempts'.",
    "family": "F11"
   },
   {

@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, countSignIn, SIGN_IN_BUDGET } from "./lib.mjs";
+import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, loginExpo, countSignIn, SIGN_IN_BUDGET, EXPO } from "./lib.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 
@@ -60,6 +60,11 @@ await page.setContent(`
 <span data-testid="navgroup-billing-badge">2</span><div id="g"></div></aside>`);
 const links = await sidebarLinks(page);
 expect("sidebarLinks: opens a collapsed group before reading (§7.322)", links.includes("/invoices") && links.includes("/dashboard"), JSON.stringify(links));
+await page.route(`${EXPO}/login`, (route) => route.fulfill({ contentType: "text/html", body: `
+<input placeholder="you@email.com"><input type="password">
+<button onclick="localStorage.setItem('sb-selftest-auth-token', '{}')">Sign In</button>` }));
+const stuck = await loginExpo(page, "selftest@swimsync.test").then(() => "logged in", (e) => e.message);
+expect("loginExpo: signed in but still on /login throws, never retries (§7.263)", /post-login redirect is broken/.test(stuck), stuck);
 await browser.close();
 
 const dialog = (mode) => {

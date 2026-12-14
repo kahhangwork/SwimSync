@@ -260,7 +260,13 @@ export async function loginExpo(page, email, password = "password123") {
     await page.getByText("Sign In").last().click();
     await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(2500);
-    if (!authed()) console.log(`loginExpo: still on /login after attempt ${attempt}`);
+    if (!authed()) {
+      const signedIn = await page.evaluate(() => Object.keys(window.localStorage).some((k) => /^sb-.*-auth-token$/.test(k)));
+      if (signedIn) {
+        throw new Error(`loginExpo: ${email} signed in but the app stayed on /login — the post-login redirect is broken (§7.263)`);
+      }
+      console.log(`loginExpo: still on /login after attempt ${attempt}`);
+    }
   }
   if (!authed()) throw new Error(`loginExpo: ${email} could not log in after 3 attempts`);
   signedInAs.set(page, email);
