@@ -306,6 +306,8 @@ preflight() {
   # driver on a missing playwright-core because nothing checked it up front.
   node -e "import('playwright-core').then(()=>process.exit(0),()=>process.exit(1))" 2>/dev/null || \
     { echo "✗ playwright-core not installed — run: npm ci  (in drivers/)" >&2; ok=1; }
+  node check-lib-press.mjs >/dev/null 2>&1 || \
+    { echo "✗ lib.mjs press helpers fail their self-test — run: node check-lib-press.mjs  (in drivers/)" >&2; ok=1; }
   code="$(http_code "$ADMIN_URL")"
   [[ "$code" == "000" ]] && { echo "✗ admin not answering at $ADMIN_URL — cd SwimSyncAdmin && npm run dev" >&2; ok=1; }
   code="$(http_code "$EXPO_URL")"

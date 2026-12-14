@@ -118,7 +118,6 @@ count() {
   local -a hits=()
   local n
   while IFS= read -r n; do [[ -n "$n" ]] && hits+=("$n"); done < <(scan "$rule" <"$f")
-  [[ "$rule" == force && "$f" == lib.mjs ]] && { echo 0; return; }
   echo "${#hits[@]}"
 }
 

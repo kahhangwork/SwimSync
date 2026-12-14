@@ -218,11 +218,134 @@ export function expectDialog(page, action = "accept") {
   pendingDialogs.count++;
 }
 
-/** Force-click an RN-web touchable (overlay siblings intercept normal clicks). */
-export async function tap(locator, label = "") {
-  await locator.first().waitFor({ state: "visible", timeout: 12000 });
-  await locator.first().click({ force: true });
+const PICK_SRC = `(els, [visibleSrc, includeHidden]) => {
+  const v = eval(visibleSrc);
+  return els.filter((e) => (includeHidden ? e.getClientRects().length > 0 : v(e)));
+}`;
+
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function pickState(locator, includeHidden) {
+  return locator.evaluateAll(
+    (els, [pickSrc, visibleSrc, includeHidden]) => {
+      const hits = eval(pickSrc)(els, [visibleSrc, includeHidden]);
+      const disabled = hits.length === 1 && !!hits[0].closest('[aria-disabled="true"], :disabled');
+      return { n: hits.length, disabled };
+    },
+    [PICK_SRC, VISIBLE_FN, includeHidden]
+  );
+}
+
+export async function tap(locator, label = "", { includeHidden = false, timeout = 12000 } = {}) {
+  const name = label || String(locator);
+  const deadline = Date.now() + timeout;
+  let streak = 0;
+  for (;;) {
+    const s = await pickState(locator, includeHidden);
+    streak = s.n === 1 && !s.disabled ? streak + 1 : 0;
+    if (streak >= 2) break;
+    if (Date.now() > deadline) {
+      throw new Error(
+        s.n !== 1
+          ? `tap: '${name}' has ${s.n} visible matches, need exactly 1`
+          : s.disabled
+            ? `tap: '${name}' disabled`
+            : `tap: '${name}' not stable for two polls`
+      );
+    }
+    await sleep(250);
+  }
+  const ok = await locator.evaluateAll(
+    (els, [pickSrc, visibleSrc, includeHidden]) => {
+      const hits = eval(pickSrc)(els, [visibleSrc, includeHidden]);
+      if (hits.length !== 1) return false;
+      const el = hits[0];
+      el.scrollIntoView({ block: "center" });
+      const target = el.tagName === "A" || el.children.length > 0 ? el : el.parentElement;
+      const opts = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
+      target.dispatchEvent(new PointerEvent("pointerdown", opts));
+      target.dispatchEvent(new PointerEvent("pointerup", opts));
+      target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
+      return true;
+    },
+    [PICK_SRC, VISIBLE_FN, includeHidden]
+  );
+  if (!ok) throw new Error(`tap: '${name}' changed between the check and the press`);
   if (label) console.log("tapped:", label);
+}
+
+export const onTop = (locator) =>
+  locator
+    .and(locator.page().locator('xpath=//*[not(ancestor-or-self::*[@aria-hidden="true"])]'))
+    .filter({ visible: true });
+
+export async function waitForAny(locator, { timeout = 30000, includeHidden = false } = {}) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    if ((await pickState(locator, includeHidden)).n >= 1) return;
+    if (Date.now() > deadline) throw new Error(`waitForAny: nothing visible for ${locator} after ${timeout} ms`);
+    await sleep(250);
+  }
+}
+
+async function countAll(locator) {
+  return locator.evaluateAll((els) => els.length);
+}
+
+export async function waitForNone(locator, { scope, timeout = 30000, detached = false } = {}) {
+  if (!scope) throw new Error("waitForNone: a scope is required");
+  const deadline = Date.now() + timeout;
+  while ((await pickState(scope, false)).n < 1) {
+    if (Date.now() > deadline) throw new Error(`waitForNone: the scope ${scope} never showed — cannot read "gone" from it`);
+    await sleep(250);
+  }
+  for (;;) {
+    const n = detached ? await countAll(locator) : (await pickState(locator, false)).n;
+    if (n === 0) return;
+    if (Date.now() > deadline) throw new Error(`waitForNone: ${n} still present for ${locator} after ${timeout} ms`);
+    await sleep(250);
+  }
+}
+
+async function stableCount(read, want, timeout, fail) {
+  const deadline = Date.now() + timeout;
+  let streak = 0;
+  for (;;) {
+    const got = await read();
+    streak = got.every((n, i) => n === want[i]) ? streak + 1 : 0;
+    if (streak >= 2) return;
+    if (Date.now() > deadline) throw new Error(fail(got));
+    await sleep(250);
+  }
+}
+
+export async function rowIn(scope, text, { timeout = 15000 } = {}) {
+  const rows = scope.locator("tr", { hasText: text });
+  await stableCount(
+    async () => [await countAll(scope), await countAll(rows)],
+    [1, 1],
+    timeout,
+    ([s, r]) => `rowIn: scope matched ${s} (need 1), rows with '${text}' ${r} (need 1)`
+  );
+  return rows;
+}
+
+let pickSeq = 0;
+export async function inputHolding(scope, value, { timeout = 8000 } = {}) {
+  const inputs = scope.locator("input");
+  const holding = () => inputs.evaluateAll((els, v) => els.filter((e) => e.value === v).length, value);
+  await stableCount(
+    async () => [await holding()],
+    [1],
+    timeout,
+    ([n]) => `inputHolding: ${n} inputs hold '${value}' (need 1)`
+  );
+  const token = `pick-${++pickSeq}`;
+  await inputs.evaluateAll(
+    (els, [v, token]) => els.filter((e) => e.value === v).forEach((e) => e.setAttribute("data-driver-input", token)),
+    [value, token]
+  );
+  return scope.page().locator(`input[data-driver-input="${token}"]`);
 }
 
 /** Log into the Expo app. Handles the Sign-In heading/button text collision.
@@ -264,7 +387,7 @@ export async function loginExpo(page, email, password = "password123") {
       continue; // not hydrated yet — next attempt reloads
     }
     countSignIn();
-    await page.getByText("Sign In").last().click();
+    await tap(page.getByRole("button", { name: "Sign In", exact: true }), "Sign In");
     await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(2500);
     if (!authed()) {
@@ -322,7 +445,7 @@ export async function appLoginDies(page, email, password = "password123") {
     .waitForResponse((r) => r.url().includes("/auth/v1/token") && r.url().includes("grant_type=password"), { timeout: 30000 })
     .catch(() => null);
   countSignIn();
-  await page.getByText("Sign In").last().click();
+  await tap(page.getByRole("button", { name: "Sign In", exact: true }), "Sign In");
   const resp = await token;
   if (!resp || resp.ok()) {
     await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 }).catch(() => {});
@@ -427,11 +550,6 @@ export async function unmarkedOnMarking(page) {
 /**
  * Press an RN-web Pressable by its exact label text.
  *
- * `click({force:true})` is not enough (§7.58): the screen you navigated away
- * from stays mounted and can be laid out ON TOP, so a coordinate click lands on
- * the wrong element and the run reads as "the save is broken". Dispatching
- * events on the element itself sidesteps coordinates entirely.
- *
  * ⚠ `includeHidden` EXISTS BECAUSE THE TWO NAVIGATION STYLES NEED OPPOSITE
  * ANSWERS, AND CONSOLIDATING THEM WITHOUT IT COST TWO RED CHECKS (2026-08-08).
  *
@@ -494,12 +612,7 @@ export async function sidebarLinks(page) {
  * Press a Pressable whose label MATCHES a pattern, on the VISIBLE screen only.
  *
  * `pressByText` needs the exact string, which a label carrying a date cannot
- * give: the roster's button reads "Mark Attendance — Sat, 8 Aug". Same
- * visibility rule and the same reason (§7.98) — the screen you left stays
- * mounted, so a raw `page.getByText(...).first()` resolves to ITS copy of the
- * button, which is hidden, and Playwright then waits for a visibility that
- * never comes. The driver dies on a TIMEOUT rather than on an assertion, which
- * reads as "the button is gone" when the button is fine.
+ * give: the roster's button reads "Mark Attendance — Sat, 8 Aug".
  *
  * Presses only on a UNIQUE visible match, per §7.98's walk rule: more than one
  * means the pattern is too loose, and pressing hits[0] would be picking a
@@ -711,10 +824,10 @@ export async function settleForMeasurement(page, ms = 300) {
 // "no Void button any more" check counts inside the menu, not just inline.
 export async function rowAction(row, name, opts = { exact: true }) {
   const btn = row.getByRole("button", { name, ...opts });
-  if ((await btn.count()) > 0) return btn.first();
+  if ((await btn.count()) > 0) return btn;
   const more = row.getByRole("button", { name: "More actions" });
-  if ((await more.count()) > 0) await more.first().click();
-  return btn.first();
+  if ((await more.count()) > 0) await more.click();
+  return btn;
 }
 
 export async function rowActionCount(row, name, opts = { exact: true }) {
@@ -723,7 +836,7 @@ export async function rowActionCount(row, name, opts = { exact: true }) {
   if (inline > 0) return inline;
   const more = row.getByRole("button", { name: "More actions" });
   if ((await more.count()) === 0) return 0;
-  await more.first().click();
+  await more.click();
   const n = await btn.count();
   await row.page().keyboard.press("Escape");
   return n;
