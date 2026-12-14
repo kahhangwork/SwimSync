@@ -138,7 +138,7 @@ async function visit(page, route, expected, { authed = true, expectedFailure } =
 // user can reach.
 async function visitByPress(page, label, expected, routeName) {
   errors = []; failedRequests = [];
-  const pressed = await pressByText(page, label);
+  const pressed = await pressByText(page, label, 0, { optional: true });
   if (!pressed) { check(false, `${routeName} — "${label}" was not on the screen to press`); return; }
   await page.waitForTimeout(2500);
   await settleAndAssert(page, routeName, expected);

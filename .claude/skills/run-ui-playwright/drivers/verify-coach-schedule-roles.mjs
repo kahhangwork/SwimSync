@@ -181,9 +181,9 @@ async function openCoach(email) {
 // is what re-reads the week after a DB change. Waits for the Classes screen
 // to be the visible one first, so the return is a real re-focus.
 async function refocusSchedule(page, ok) {
-  if (!(await pressByText(page, "Classes"))) throw new Error("the Classes tab was not pressable");
+  if (!(await pressByText(page, "Classes", 0, { optional: true }))) throw new Error("the Classes tab was not pressable");
   await screenUntil(page, (t) => !t.includes("Today ·") && !t.includes("This week"), 15000);
-  if (!(await pressByText(page, "Schedule"))) throw new Error("the Schedule tab was not pressable");
+  if (!(await pressByText(page, "Schedule", 0, { optional: true }))) throw new Error("the Schedule tab was not pressable");
   return screenUntil(page, ok, 20000);
 }
 
@@ -242,12 +242,12 @@ try {
   check("owner: two locations → chips 'All locations', North, South",
     /\nAll locations\nCoachSched North\nCoachSched South\n/.test(t), oneLine(t.slice(0, 200)));
   // The chips precede the cards in the DOM, so index 0 of the exact label is the chip.
-  if (!(await pressByText(page, SOUTH, 0))) throw new Error("the South chip was not pressable");
+  if (!(await pressByText(page, SOUTH, 0, { optional: true }))) throw new Error("the South chip was not pressable");
   t = await screenUntil(page, (x) => lessonCount(x) === "1 lesson");
   check("chip South → TODAY holds only the South class",
     lessonCount(t) === "1 lesson" && todayCard(t, T_SH) !== "" && todayCard(t, T_COV) === "",
     `${lessonCount(t)} | ${oneLine(t.slice(t.indexOf("Today ·"), t.indexOf("Today ·") + 120))}`);
-  if (!(await pressByText(page, NORTH, 0))) throw new Error("the North chip was not pressable");
+  if (!(await pressByText(page, NORTH, 0, { optional: true }))) throw new Error("the North chip was not pressable");
   t = await screenUntil(page, (x) => lessonCount(x) === "1 lesson" && todayCard(x, T_COV) !== "");
   check("chip North → TODAY holds only the North class",
     lessonCount(t) === "1 lesson" && todayCard(t, T_COV) !== "" && todayCard(t, T_SH) === "",
@@ -278,7 +278,7 @@ try {
   t = await refocusSchedule(page, (x) => x.includes("All locations") && todayCard(x, T_COV) !== "");
   check("after the restore the chips return, still filtered to North (clamped, not cleared)",
     t.includes("All locations") && lessonCount(t) === "1 lesson" && todayCard(t, T_SH) === "", lessonCount(t));
-  if (!(await pressByText(page, "All locations"))) throw new Error("the All locations chip was not pressable");
+  if (!(await pressByText(page, "All locations", 0, { optional: true }))) throw new Error("the All locations chip was not pressable");
   t = await screenUntil(page, (x) => lessonCount(x) === "2 lessons");
   check("chip 'All locations' → TODAY holds both lessons again", lessonCount(t) === "2 lessons", lessonCount(t));
 
@@ -288,12 +288,12 @@ try {
   check("last week: a DONE section with the lesson day, and no NEEDS MARKING",
     t.includes("Last week") && /\nDone\n/.test(t) && t.includes(`\n${doneHeading}\n`) && !/Needs marking/.test(t),
     oneLine(t.slice(t.indexOf("Last week"), t.indexOf("Last week") + 160)));
-  if (!(await pressByText(page, doneHeading))) throw new Error(`the DONE day "${doneHeading}" was not pressable`);
+  if (!(await pressByText(page, doneHeading, 0, { optional: true }))) throw new Error(`the DONE day "${doneHeading}" was not pressable`);
   t = await screenUntil(page, (x) => x.includes(`\n${T_SH}\n`) && x.includes("Marked"));
   const doneSeg = t.slice(t.indexOf(`\n${T_SH}\n`), t.indexOf("\nSchedule\n"));
   check("the expanded DONE day lists the Shadowed lesson as Marked (1 present)",
     /Marked/.test(doneSeg) && /1 present/.test(doneSeg), oneLine(doneSeg));
-  if (!(await pressByText(page, T_SH))) throw new Error("the DONE row was not pressable");
+  if (!(await pressByText(page, T_SH, 0, { optional: true }))) throw new Error("the DONE row was not pressable");
   const want = `/classes/${SHADOWED}/attendance?date=${doneDate}&from=schedule`;
   // Wait for the marking screen, then read the URL it was reached by.
   t = await screenUntil(page, (x) => x.includes("CoachSched Shadowkid") && x.includes(`${T_SH} · `));

@@ -198,7 +198,7 @@ async function openMarking(page, cls, from, childName) {
 
 // Press Save and wait for the success toast (it lives 3000 ms, §7.58).
 async function saveAndToast(page) {
-  if (!(await pressByText(page, "Save Attendance"))) return false;
+  if (!(await pressByText(page, "Save Attendance", 0, { optional: true }))) return false;
   return page.getByText("Attendance saved.").first()
     .waitFor({ state: "visible", timeout: 15000 }).then(() => true, () => false);
 }

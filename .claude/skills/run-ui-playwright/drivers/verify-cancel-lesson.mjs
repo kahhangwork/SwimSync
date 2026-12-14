@@ -260,7 +260,7 @@ try {
     check("coach app: no roster or Save is rendered for a cancelled lesson", !/Save Attendance/i.test(nt));
 
     // And it is a way OUT: from=schedule, so Back to class returns to Schedule.
-    const backed = await pressByText(spin, "Back to class");
+    const backed = await pressByText(spin, "Back to class", 0, { optional: true });
     await spin.waitForTimeout(2500);
     const after = await visibleText(spin);
     check("coach app: 'Back to class' leaves the notice for Schedule",

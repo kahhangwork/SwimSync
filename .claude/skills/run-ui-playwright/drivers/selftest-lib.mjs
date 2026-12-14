@@ -50,6 +50,10 @@ await page.evaluate(() => { window.hits = []; });
 await pressByText(page, "Open the package");
 const hits = await page.evaluate(() => window.hits.join(","));
 expect("pressByText: a link is pressed itself, not its parent (§7.382)", hits.startsWith("anchor"), `hits ${hits}`);
+const miss = await pressByText(page, "No such label").then((v) => `returned ${v}`, (e) => e.message);
+expect("pressByText: a miss throws (§7.365)", /'No such label' not found/.test(miss), miss);
+const optionalMiss = await pressByText(page, "No such label", 0, { optional: true }).then((v) => v, (e) => e.message);
+expect("pressByText: { optional: true } returns false on a miss", optionalMiss === false, String(optionalMiss));
 await browser.close();
 
 const dialog = (mode) => {

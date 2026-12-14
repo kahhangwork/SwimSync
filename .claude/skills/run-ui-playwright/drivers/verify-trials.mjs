@@ -154,7 +154,7 @@ await page.waitForTimeout(1200);
 // Beginners" (the NEEDS MARKING row); `.first()` resolved to THAT copy and the
 // forced click landed at its coordinates, which happened to sit under this
 // card until the Schedule restyle moved the row (§7.10, §7.58).
-if (!(await pressByText(page, "Saturday Beginners"))) throw new Error("the seed class card was not pressable on the Classes tab");
+if (!(await pressByText(page, "Saturday Beginners", 0, { optional: true }))) throw new Error("the seed class card was not pressable on the Classes tab");
 await page.waitForTimeout(1500);
 
 // visibleText, not body.innerText: the Schedule tab stays MOUNTED underneath

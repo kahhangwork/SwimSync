@@ -172,7 +172,7 @@ try {
       });
       const claimedLine = out.page.getByText(/You've told us this is paid/).first();
       expectDialog(out.page, "accept");
-      check("C2: I've paid is pressed", await pressByText(out.page, "I've paid"));
+      check("C2: I've paid is pressed", await pressByText(out.page, "I've paid", 0, { optional: true }));
       check("C2: the claimed line replaces the button", await waitOk(claimedLine.waitFor({ timeout: 15000 })));
       check("C2: exactly one confirm dialog", outDialogs.length === 1, JSON.stringify(outDialogs));
       check(
@@ -231,7 +231,7 @@ try {
     const dDialogs = [];
     page.on("dialog", (d) => dDialogs.push(d.message()));
     expectDialog(page, "accept");
-    check("D: the pending request offers Cancel", await pressByText(page, "Cancel"));
+    check("D: the pending request offers Cancel", await pressByText(page, "Cancel", 0, { optional: true }));
     await page.waitForTimeout(3000);
     check("D: Cancel asks first — exactly one Discard confirm",
       dDialogs.length === 1 && dDialogs[0].startsWith("Discard"), JSON.stringify(dDialogs));

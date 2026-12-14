@@ -441,7 +441,7 @@ export async function unmarkedOnMarking(page) {
  * If you are unsure which you need: the default is the safe one, and a press
  * that returns false is a loud failure rather than a wrong press.
  */
-export async function pressByText(page, label, index = 0, { includeHidden = false } = {}) {
+export async function pressByText(page, label, index = 0, { includeHidden = false, optional = false } = {}) {
   const ok = await page.evaluate(
     ({ label, index, visibleSrc, includeHidden }) => {
       const visible = eval(visibleSrc);
@@ -469,6 +469,7 @@ export async function pressByText(page, label, index = 0, { includeHidden = fals
     { label, index, visibleSrc: VISIBLE_FN, includeHidden }
   );
   console.log(`pressed: ${label}${ok ? "" : " (NOT FOUND)"}`);
+  if (!ok && !optional) throw new Error(`pressByText: '${label}' not found — not pressed (§7.365)`);
   return ok;
 }
 

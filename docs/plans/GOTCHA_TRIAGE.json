@@ -6982,11 +6982,11 @@
    "section": 365,
    "title": "pressByText returns false on a miss; ~50 drivers await it bare",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "drivers/lib.mjs pressByText throws on miss by default ({optional:true} opts out): \"pressByText: '<label>' not found — not pressed (§7.365)\"",
    "past_mistake": "none found (coach Schedule restyle, 2026-10-11)",
-   "evidence_command": "",
+   "evidence_command": "node .claude/skills/run-ui-playwright/drivers/selftest-lib.mjs ('pressByText: a miss throws (§7.365)')",
    "evidence_output": "",
    "cite_count": 3,
    "cite_sample": [
@@ -6996,7 +6996,8 @@
    ],
    "class_id": "driver-silent-miss",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3, 2026-12-14: closed by architecture. pressByText throws on a miss; the 13 call sites that branch on its result pass { optional: true }. Red before the fix: the self-test read 'returned false'. Rides tonight's N1."
   },
   {
    "section": 366,
