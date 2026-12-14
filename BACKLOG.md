@@ -2011,6 +2011,28 @@ after the picker moved to Y). Worth building when a second page needs a stale-lo
 
 **Notes:** a runtime refactor of the Substitutes page: lands after a nightly. Keep the test above green through it.
 
+### Rewrite the ratcheted UI-driver locators — **M** `[raised 2026-12-14, comment purge F12, the user's call]`
+`check-driver-locators.sh` froze today's positional and page-wide locators in `driver-locator-baseline.tsv` and
+refuses any new one: 329 `.first()`/`.last()`, 45 page-level `locator("tr", { hasText })`, 33 `.nth(N)`, 4
+`click({ force: true })`, 3 `input[value=…]`.
+
+**Why:** deferred, not refused. The 26 risky ones were fixed in F12 (page-wide dropdowns and "option #1" picks).
+Of the rest, the `.nth(N)` sites are form fields inside one modal, ordered by the code and not the data, and most
+`.first()` sites pick from a list with one match. Rewriting ~400 lines across ~70 drivers is 2–3 sessions plus a
+nightly, for little risk removed.
+
+**Notes:** fix a file, then `check-driver-locators.sh --write` locks the lower count in (it refuses to raise one).
+A driver-code change: lands after a nightly on its branch.
+
+### Assert, not just report, a crushed admin table column (§7.71) — **S** `[raised 2026-12-14, comment purge F12]`
+`verify-admin-table-geometry` prints every column narrower than 80px as an FYI (21 in nightly `49139038156`) and
+asserts nothing about width. §7.71's failure is a `w-full` column squeezed below its own min-content.
+
+**Why:** a correct assertion (a `nowrap` cell's `scrollWidth` > `clientWidth`, or the `w-full` column narrower than
+its content) needs a live admin to calibrate against; a guessed threshold would red on correct tables.
+
+**Notes:** `features/drivers.md` Gotchas #10 holds the rule until then.
+
 ## Deliberately not doing
 
 Kept so the reasoning doesn't get re-litigated.

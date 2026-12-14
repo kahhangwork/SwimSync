@@ -688,19 +688,20 @@
    "section": 34,
    "title": "Absolute element with no left/top sits at static position; measure rects",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "Driver geometry assertion (verify-invoice-controls.mjs measures knob rect inside track) — 'toggle knob outside its track by Npx — anchor with left-0'",
    "past_mistake": "ec004ab4^ (toggle knob landed 18px outside the track)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "git show ec004ab4 (message)",
+   "evidence_output": "baseline 14/21 against unfixed code",
    "cite_count": 1,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-levels-table.mjs"
    ],
    "class_id": "ui-geometry-unmeasured",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: verify-invoice-controls asserts the knob sits inside its track (rem geometry). Red at birth: ec004ab4's baseline run against the unfixed toggle scored 14/21 (knob overhanging 18px)."
   },
   {
    "section": 35,
@@ -1183,12 +1184,12 @@
    "section": 58,
    "title": "Deep-linked RN-web screen overlaid by previous; force-click hits wrong element",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-force-click.sh (CI): refuse `click({ force: true })` in *.mjs outside lib.mjs → 'force-click lands on the stale screen above — use pressByText() / locator.evaluate(e => e.click())'",
    "past_mistake": "verify-attendance-guard.mjs force-click on stale screen; §7.252 Schedule wrong lesson",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check-driver-locators.sh with 3e38eeec:verify-attendance-guard.mjs",
+   "evidence_output": "exit 1: 1 new force locator(s), line 55 (§7.58)",
    "cite_count": 21,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-coach-roster.sql",
@@ -1199,7 +1200,7 @@
    ],
    "class_id": "driver-overlay-force-click",
    "needs_user_yes": false,
-   "note": "force: true still appears in verify-coach-wages/join-code/parent-address",
+   "note": "force: true still appears in verify-coach-wages/join-code/parent-address | Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule force; 4 old sites ratcheted (BACKLOG).",
    "family": "F12"
   },
   {
@@ -1457,7 +1458,7 @@
    "section": 71,
    "title": "w-full on a table cell is preferred width, so the grown column gets crushed",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 4,
    "proposed_check": "drivers/verify-admin-table-geometry.mjs — measures getBoundingClientRect per column; fail 'Class Name column narrower than its min-content'",
    "past_mistake": "737b4466 (content-sized widths on every table; Class Name crushed to 110px at 1600px)",
@@ -1470,7 +1471,7 @@
    ],
    "class_id": "table-column-width-crush",
    "needs_user_yes": false,
-   "note": "Geometry driver exists; proving it red needs a UI driver run (prohibited here).",
+   "note": "Geometry driver exists; proving it red needs a UI driver run (prohibited here). | Phase 3 F12, 2026-12-14: mapped to features/drivers.md Gotchas #10. verify-admin-table-geometry REPORTS columns under 80px (21 in nightly 49139038156) but does not assert; a correct crushed-column assertion needs a live admin to design → BACKLOG.",
    "family": "F12"
   },
   {
@@ -1536,12 +1537,12 @@
    "section": 75,
    "title": "Driver .first() on an uncontrolled list acts on the wrong row",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-driver-first.sh: `getByText(...).first()` / `.nth(` not scoped by a row locator — 'scope to the row: locator(\"tr\", { hasText: <title> }) — never index into a list you do not control (§7.75)', with a ratchet allowance (235 .first() today)",
    "past_mistake": "3e38eeec (verify-attendance-guard.mjs `getByText(\"Extra lesson\").first()`)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "append 'await page.getByText(\"Extra lesson\").first().click();' to verify-attendance-guard.mjs, run check",
+   "evidence_output": "exit 1: 1 new first-last locator(s)",
    "cite_count": 6,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-schedule-week.mjs",
@@ -1551,7 +1552,8 @@
    ],
    "class_id": "driver-unscoped-first",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule first-last; 329 old .first()/.last() ratcheted (BACKLOG, user 2026-12-14). Proven by reintroduction: the 3e38eeec file alone reddened only on force."
   },
   {
    "section": 76,
@@ -2059,12 +2061,12 @@
    "section": 101,
    "title": "nth(n) on a shared DB writes to a row you do not own",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-driver-locators.sh rule N1: refuse `.nth(<digit>)` in verify-*.mjs without `// nth-ok: <why>` — \"✗ ordinal locator over fixture-dependent list; filter by row text and assert count===1 (§7.101)\"",
    "past_mistake": "d716e0d4 (verify-levels.mjs page.locator(\"select\").nth(2))",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check-driver-locators.sh with d716e0d4:verify-levels.mjs",
+   "evidence_output": "exit 1: new nth (line 70) + page-select (line 66)",
    "cite_count": 14,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-paynow-fallback.sql",
@@ -2075,7 +2077,7 @@
    ],
    "class_id": "driver-ordinal-locator",
    "needs_user_yes": false,
-   "note": "50 .nth(<digit>) sites today; needs allowlist triage.",
+   "note": "50 .nth(<digit>) sites today; needs allowlist triage. | Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule nth; 33 old sites (form-field ordinals inside one modal) ratcheted.",
    "family": "F12"
   },
   {
@@ -2179,7 +2181,7 @@
    "section": 107,
    "title": "loginExpo short-circuits when already signed in; persona change keeps old user",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "lib.mjs: add loginAs(page, email) that clears localStorage then logs in (freshLogin), and drivers/check-driver-login.sh refuses a second loginExpo( in one verify-*.mjs — \"✗ persona switch via loginExpo keeps the previous user; use loginAs() (§7.107)\"",
    "past_mistake": "verify-paynow-fallback.mjs timing out on 'waitFor Settings' as parent (2026-08-09); short-circuit from f88ea4d2",
@@ -2189,13 +2191,14 @@
    "cite_sample": [],
    "class_id": "driver-persona-switch",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by architecture (rung 1): loginExpo remembers the signed-in email per page; a different email on a signed-in page clears localStorage and signs in (14a5d8a0). No red proof without Expo; N1 on purge/phase3-drivers exercises every persona switch."
   },
   {
    "section": 108,
    "title": "30s networkidle timeout on admin/login is a cold Next.js compile",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "run-all-drivers.sh: warm each server route (curl /login) before the first driver — architecture, then the note becomes unneeded; check-click-sleep.sh already says 'Don't raise timeouts in lib.mjs'",
    "past_mistake": "verify-trial-visibility.mjs check 9 (2026-08-09, loginAdmin lib.mjs:77)",
@@ -2208,7 +2211,8 @@
    ],
    "class_id": "driver-cold-compile",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by architecture (rung 1): run-all-drivers.sh curls admin and Expo /login (180 s) before the first driver (14a5d8a0). No red proof (cold compile is a race); N1 exercises it."
   },
   {
    "section": 109,
@@ -3482,7 +3486,7 @@
    "section": 178,
    "title": "'Designed to redden' only pays if someone bumps it next morning",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 5,
    "proposed_check": "features/admin-platform.md Gotchas (process rule: triage a nightly red that day); or rung 1: derive the expected page count from NAV in verify-platform-admin-scope.mjs so it never needs bumping",
    "past_mistake": "none found (left-red count hid the packages regression, §8.65)",
@@ -3494,7 +3498,8 @@
    ],
    "class_id": "nightly-red-triage",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by architecture (rung 1): verify-platform-admin-scope parses adminNav.ts scope:\"tenant\" rows (26) and asserts the set, so adding a page never needs a bump (a989c481). The process half (triage a red nightly that day) is CLAUDE.md/TESTING §5."
   },
   {
    "section": 179,
@@ -3742,17 +3747,17 @@
    "section": 193,
    "title": "Admin root font-size auto-scales; a driver pinning px pins the viewport",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/skills/run-ui-playwright/drivers/check-driver-px.sh: a driver asserting a boundingBox width/height against a px literal without reading documentElement fontSize in the same evaluate → 'assert in rem — the admin root font-size scales below 1536px (§7.193)'",
    "past_mistake": "ec004ab4 (verify-invoice-controls pinned 44x24 px; fixed 22adfd1e)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check-driver-locators.sh with ec004ab4:verify-invoice-controls.mjs",
+   "evidence_output": "exit 1: px-size lines 52, 55",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-px-vs-rem",
    "needs_user_yes": false,
-   "note": "the 'root ≥14px' sub-bullet is held by designTokens.drift.test.ts (not proven here)",
+   "note": "the 'root ≥14px' sub-bullet is held by designTokens.drift.test.ts (not proven here) | Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule px-size: an admin driver (calls loginAdmin) comparing a measured .w/.h to a 2+ digit literal must read root fontSize. App drivers excluded (the App root does not scale).",
    "family": "F12"
   },
   {
@@ -4291,7 +4296,7 @@
    "section": 223,
    "title": "UI copy change breaks drivers asserting the string; tolerate inflection",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 4,
    "proposed_check": "vitest/jest copy-contract test: a script scripts/check-driver-copy.sh that extracts driver regex literals and greps both apps for a match — 'driver <d> asserts /<re>/ which no app source contains'",
    "past_mistake": "ccb60beb ('1 child needs a level' broke /need a level/i)",
@@ -4301,7 +4306,8 @@
    "cite_sample": [],
    "class_id": "driver-copy-coupling",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: mapped to features/driver-text.md Gotchas #1; a driver-regex-vs-source scan would false-red on copy composed across JSX fragments."
   },
   {
    "section": 224,
@@ -4617,17 +4623,18 @@
    "section": 240,
    "title": "waitFor detached on a relabelling button resolves instantly",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-click-sleep.sh rule 2: refuse waitFor({state:'detached'}) directly after a .click() — 'a relabel reads as detached; await page.waitForResponse(/api/…) registered before the click'",
    "past_mistake": "verify-tenant-suspension (2026-09-16, 595910ec fixed it)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check on pre-fix verify-packages-admin.mjs; and the 595910ec draft's wait appended to verify-tenant-suspension.mjs",
+   "evidence_output": "exit 1 both: button-detached lines 286 / 176",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-click-then-sleep",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule button-detached (multi-line). The one live site (verify-packages-admin 'no Extend') now waits for Cancelled then counts Extend (582be4b3)."
   },
   {
    "section": 241,
@@ -4687,19 +4694,20 @@
    "section": 244,
    "title": "Bare page.selectOption('select') is a one-<select> DOM contract",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-driver-selectors.sh: refuse selectOption(\"select\", …) and bare locator(\"select\") — 'scope the select by label or container'",
    "past_mistake": "verify-platform-admin relying on Modal rendering null (platform refactor 2026-09-18)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check-driver-locators.sh with HEAD-before-fix verify-platform-admin.mjs and verify-class-edit.mjs",
+   "evidence_output": "exit 1: page-select line 106; class-edit 5 page-select + 4 nth",
    "cite_count": 1,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-platform-controls.mjs"
    ],
    "class_id": "driver-ambiguous-locator",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule page-select (a .filter() counts as scoped); the 26 page-wide/index-1 dropdown picks in 7 drivers rewritten to lib.mjs fieldSelect/pickOption (7bd81a62). The StudentMoveSection.tsx fence for verify-platform-admin's bare select is now obsolete."
   },
   {
    "section": 245,
@@ -4721,19 +4729,20 @@
    "section": 246,
    "title": "locator('tr',{hasText}) ambiguous across two tables",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-driver-selectors.sh: refuse page-level locator(\"tr\", { hasText }) without a container scope — 'scope row lookups to a table container'",
    "past_mistake": "verify-platform-admin matched Businesses overview row first (2026-09-18)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "append 'const bizRow = page.locator(\"tr\", { hasText: \"Wrongcode\" });' to verify-platform-admin.mjs",
+   "evidence_output": "exit 1: 1 new page-tr locator(s)",
    "cite_count": 1,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-platform-controls.mjs"
    ],
    "class_id": "driver-ambiguous-locator",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule page-tr; 45 old page-level row lookups ratcheted (BACKLOG)."
   },
   {
    "section": 247,
@@ -5002,17 +5011,18 @@
    "section": 261,
    "title": "Moving/deleting an imported module while a driver runs breaks every Expo web screen",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/hooks/refuse-mv-during-drivers.sh (PreToolUse): while run-all-drivers.sh holds its lock file, refuse git mv / git rm / rm under SwimSyncApp|SwimSyncAdmin: \"✗ a UI driver is running — moving or deleting an imported module breaks every Expo screen; hold the change until the run ends\"",
    "past_mistake": "986e298c (parent Billing → features/billing, the mid-run `git mv lib/referralShare.ts`)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "disable the rule, run test-block-shell-traps.sh",
+   "evidence_output": "5 FAIL (every block case)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-shared-bundle-edit",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by .claude/hooks/block-shell-traps.sh: mv/rm/git mv/git rm naming an app, or run inside one, while run-all-drivers.sh or a verify-*.mjs runs (pgrep). Tested with a fake runner incl. the 986e298c shape (41998c4e)."
   },
   {
    "section": 262,
@@ -5118,17 +5128,18 @@
    "section": 267,
    "title": "Coach Schedule NEEDS MARKING repeats DONE text — scope presses after DONE heading",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "drivers/check-ambiguous-locator.sh: refuse bare .last()/.nth( on a getByText/text locator in verify-*.mjs without `// nth-ok: <why>`: \"✗ positional text locator — scope it (pressAfterDone() / a section locator), never .last()/.nth\"",
    "past_mistake": "c8a7f369^ (verify-cancel-lesson step 5b unscoped DONE press)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check-driver-locators.sh with c8a7f369^:verify-cancel-lesson.mjs",
+   "evidence_output": "exit 0 (helper press invisible)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-ambiguous-text-locator",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: mapped to features/drivers.md Gotchas #8; the .last()/.nth half is refused by check-driver-locators.sh, but the 2026-09-24 mistake pressed through pressByText, which no locator scan sees."
   },
   {
    "section": 268,
@@ -5224,7 +5235,7 @@
    "section": 273,
    "title": "Never rewrite the Expo bundle / setTimeout-wrap to simulate slow hydrate (crashes Metro)",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/<driver-harness>.md Gotchas: simulate slow hydrate via page.route on _rsc/profiles, never bundle rewrite; restart Expo after any setTimeout-wrap proof",
    "past_mistake": "none found",
@@ -5234,7 +5245,8 @@
    "cite_sample": [],
    "class_id": "driver-bundle-rewrite",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: mapped to features/drivers.md Gotchas #9."
   },
   {
    "section": 274,
@@ -5331,12 +5343,12 @@
    "section": 279,
    "title": "launch() auto-accepts every dialog — a Cancel check is vacuous without a DB assert",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "drivers/lib.mjs launch(): stop auto-accepting; an unexpected dialog throws unless the driver registers expectDialog(page, 'accept'|'dismiss'): \"✗ unexpected dialog '<msg>' — call expectDialog() and pair a Cancel with a DB-unchanged assert\"",
    "past_mistake": "3acd04b6 (verify-coach-remove-student era Cancel checks under auto-accept)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "sabotage: drop unexpectedDialogs.push / pendingDialogs.count-- in lib.mjs, run selftest-lib.mjs",
+   "evidence_output": "exit 1: undeclared dialog passed / declared ones reported never seen",
    "cite_count": 10,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-carried-over-package.mjs",
@@ -5347,7 +5359,8 @@
    ],
    "class_id": "driver-dialog-auto-accept",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by lib.mjs: launch() records dialogs; one not declared with expectDialog(page, accept|dismiss), or a declared one that never appears, exits the driver 1. The last nightly's 6 dialogs (4 drivers) each declared (14a5d8a0). selftest-lib.mjs runs before every batch."
   },
   {
    "section": 280,
@@ -5394,17 +5407,18 @@
    "section": 282,
    "title": "Local GoTrue 30 sign-ins/5 min shared across nightly drivers",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "drivers/check-signin-budget.sh (CI): count loginExpo/loginAdmin/signInWithPassword calls per verify-*.mjs, cap N: \"✗ <driver> signs in N times — prove 'password unchanged' from auth.users encrypted_password, not by signing in\"",
    "past_mistake": "none found (U9 design, 2026-09-26)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "sabotage the exit hook, run selftest-lib.mjs",
+   "evidence_output": "exit 1: over-budget run exited 0",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-auth-rate-limit",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by lib.mjs: loginExpo/loginAdmin/appLoginDies count every submitted sign-in; above SIGN_IN_BUDGET 12 the driver exits 1 (last nightly's max: coach-roster 9). Direct REST sign-ins in 3 drivers are not counted (f571d490)."
   },
   {
    "section": 283,
@@ -6869,7 +6883,7 @@
    "section": 362,
    "title": "innerText applies CSS text-transform; uppercase headers",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 3,
    "proposed_check": "drivers/check-innertext.sh (CI): `innerText` in verify-*.mjs → 'innerText applies text-transform — read textContent or match /…/i (§7.362)'",
    "past_mistake": "5acf260d era — verify-single-child-packages header regex lost a run (2026-10-11)",
@@ -6881,7 +6895,8 @@
    ],
    "class_id": "driver-innertext-transform",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: mapped to features/driver-text.md Gotchas #2; ~380 innerText reads, almost all body text."
   },
   {
    "section": 363,
@@ -7018,17 +7033,18 @@
    "section": 370,
    "title": "Closed lid sleep stalls a local driver batch with no error",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "run-all-drivers.sh preflight: if `pmset -g batt` shows battery power, refuse with 'on battery: a lid-close sleep stalls drivers (caffeinate cannot stop it) — plug in'; and post-run, grep `pmset -g log` for Sleep inside the run window and print 'system slept during the run: re-run drivers <list>'",
    "past_mistake": "none found (UI restyle 1.2 batch, 2026-10-12; environment, no commit)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "source the guard with pmset stubbed to Battery Power / AC Power / CI=true",
+   "evidence_output": "refused / passed / passed",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "local-env-sleep-stall",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by run-all-drivers.sh: outside CI, pmset on battery refuses to start (ALLOW_BATTERY=1 overrides) (14a5d8a0)."
   },
   {
    "section": 371,
@@ -7102,13 +7118,13 @@
    "section": 375,
    "title": "Driver locating an element by colour class goes blind after a restyle",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/skills/run-ui-playwright/drivers/check-driver-colour-locators.sh (repo-invariants): refuse locator strings matching /[a-z]+\\.(text|bg|border)-[a-z]+-[0-9]{2,3}/ with 'driver selects by colour class — give the element a role (role=\"alert\") and select p[role=\"alert\"]'",
    "past_mistake": "f848fe25 (verify-admin-reset-password used p.text-red-600; broke on UI restyle 4.7)",
-   "evidence_command": "",
-   "evidence_output": "",
-   "note": "git grep finds no colour-class locator in drivers today, so the check would be green; still a recurring pattern.",
+   "evidence_command": "check-driver-locators.sh with f848fe25:verify-admin-reset-password.mjs",
+   "evidence_output": "exit 1: colour-class line 178",
+   "note": "git grep finds no colour-class locator in drivers today, so the check would be green; still a recurring pattern. | Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule colour-class (0 sites today).",
    "cite_count": 7,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-active-inactive.mjs",
@@ -7125,17 +7141,18 @@
    "section": 376,
    "title": "Popup that closes on scroll is unclickable by Playwright",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncAdmin vitest components/ui/RowMenu.test.tsx 'a scroll moves the open panel, never closes it' (fire scroll → menu still open); plus ESLint no-restricted-syntax in SwimSyncAdmin/components: addEventListener('scroll', …close…) → 'floating panels follow their trigger on scroll; only outside press/Escape close'",
    "past_mistake": "370d4412 (RowMenu added a scroll listener that closed the panel; money-admin 9/44)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "sabotage RowMenu.tsx: window scroll listener → close; npx vitest run components/ui/RowMenu.test.tsx",
+   "evidence_output": "1 failed | 7 passed",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "floating-panel-closes-on-scroll",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: RowMenu.test.tsx 'a scroll keeps it open' (existing)."
   },
   {
    "section": 377,
@@ -7214,29 +7231,30 @@
    "section": 381,
    "title": "Positional nth() survived in a driver because fixture sort happened to match",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/skills/run-ui-playwright/drivers/check-driver-positional.sh: refuse `nth(` / `.first()` on table rows (`tr`, `table select`) without a `// positional-ok:` marker → 'select the row by its text (hasText), never by position — a sort change re-targets it (§7.101)'",
    "past_mistake": "f771c726 (verify-level-skills wrote a level onto `table select` nth(2))",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "check-driver-locators.sh with f771c726:verify-level-skills.mjs",
+   "evidence_output": "exit 1: new nth + page-select, line 90",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-brittle-locator",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule nth."
   },
   {
    "section": 382,
    "title": "pressByText pressed an expo-router Link leaf's parent",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "architecture already in place: drivers/lib.mjs pressByText/pressByTextMatch dispatch on an <a> leaf itself (3f99ae78). Proof needs a driver run (verify-smoke-app /package/<bad token>), not allowed here",
    "past_mistake": "3f99ae78^ lib.mjs pressByText (clicked leaf.parentElement for an anchor)",
-   "evidence_command": "",
-   "evidence_output": "",
-   "note": "Fixed in helper; proving red requires a UI driver run.",
+   "evidence_command": "sabotage pressByText to 3f99ae78^'s parentElement target, run selftest-lib.mjs",
+   "evidence_output": "exit 1: hits parent",
+   "note": "Fixed in helper; proving red requires a UI driver run. | Phase 3 F12, 2026-12-14: closed by selftest-lib.mjs (run-all-drivers.sh refuses to start when it fails): pressByText on a link leaf must hit the anchor (e1157932).",
    "cite_count": 4,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/lib.mjs",
@@ -7338,7 +7356,7 @@
    "section": 388,
    "title": "Driver absence check must look for the phrase, not a word a fixture name carries",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature map Gotchas for drivers; a mechanical check (fixture names vs asserted-absent words) is impractical",
    "past_mistake": "047ab426 (overdue driver fixture 'Overdue Driver Swim' vs absence of 'Overdue')",
@@ -7348,7 +7366,8 @@
    "cite_sample": [],
    "class_id": "driver-absence-check-collision",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: mapped to features/driver-text.md Gotchas #3."
   },
   {
    "section": 389,
@@ -7491,17 +7510,18 @@
    "section": 397,
    "title": "innerText excludes an <input>'s value; React does not sync value attribute",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": ".claude/skills/run-ui-playwright/drivers/check-driver-locators.sh: refuse `input[value=` locators → 'React does not keep the value attribute in step — locate by label/position and read .value'",
    "past_mistake": "none found (verify-contact-details, 2026-11-18 §8.168)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "append an input[value=] locator to verify-contact-details.mjs",
+   "evidence_output": "exit 1: 1 new input-value locator(s)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "driver-brittle-locator",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: closed by check-driver-locators.sh (CI repo-invariants, ratchet over driver-locator-baseline.tsv) rule input-value; 3 old sites ratcheted."
   },
   {
    "section": 398,
@@ -7541,7 +7561,7 @@
    "section": 400,
    "title": "Second line in a table cell breaks a driver's exact getByText",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature map Gotchas (admin tables): wrap the value in its own <span> when a cell gains a sub-line; no reliable static signal",
    "past_mistake": "none found (verify-invoice-overdue, 2026-11-18 §8.171)",
@@ -7551,7 +7571,8 @@
    "cite_sample": [],
    "class_id": "driver-brittle-locator",
    "needs_user_yes": false,
-   "family": "F12"
+   "family": "F12",
+   "note": "Phase 3 F12, 2026-12-14: mapped to features/driver-text.md Gotchas #4."
   },
   {
    "section": 401,

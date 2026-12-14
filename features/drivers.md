@@ -49,3 +49,15 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
    control by `[tabindex="0"]` or by `getByRole` stops finding it once the role is added. Before giving an existing
    control the role, grep the drivers for those locators near it, not only for its `testID`. The `disabled` half is
    checked by `SwimSyncApp/lib/rnWebScreens.drift.test.ts`.
+8. **On the coach Schedule, NEEDS MARKING repeats DONE's text (§7.267).** Press a DONE-section card through
+   `pressAfterDone()` (`verify-cancel-lesson.mjs`): it keeps matches after the "DONE" heading in document order and
+   presses only when exactly one remains. `check-driver-locators.sh` refuses a new `.last()`/`.nth()`, but a press
+   through `pressByText` is invisible to it.
+9. **To fake a slow cold hydrate, never rewrite or `setTimeout`-wrap the Expo bundle (§7.273).** Metro registers a
+   bogus `./login` entry and dies with `UnableToResolveError`, so every later driver fails; restart Expo after any
+   such proof. `page.route` delaying the bundle is absorbed by `domcontentloaded`. Slow the `_rsc` request for admin
+   races instead.
+10. **A crushed admin column is reported, not asserted (§7.71).** `w-full` on a cell is a preferred width, so when
+    `w-px whitespace-nowrap` columns over-subscribe a table the grown column absorbs the shortage (Classes at
+    1600px: `Class Name` at 110px). `verify-admin-table-geometry` prints every column under 80px as FYI; read that
+    list after changing a table's column classes. Keep such a column `nowrap` so its min-content is a floor.

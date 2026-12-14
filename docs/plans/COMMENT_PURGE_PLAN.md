@@ -439,7 +439,15 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   coach-classes + schedule `LocationChips` lack §7.9's classes but sit inside a vertical ScrollView (inert; exempted
   by name, BACKLOG). Retired with the user's yes: §7.99 (a disproven fear), §7.141 (obsolete), §7.252 (stub of §7.58).
   D4's shared reload-guard hook → BACKLOG (one generation counter today; the new test pins the risk).
-  **Next: F12 (27 live), then F13 (15), then F11 (60).**
+- *F12 UI driver waits & locators, 2026-12-14:* 27/27 settled, 105 live → 78. Driver-code changes on
+  `purge/phase3-drivers`, landing after ONE N1 (user, 2026-12-14: one nightly covers F12 + F13's runner changes; the
+  owed `main` nightly is the scheduled `49245486080`). New `check-driver-locators.sh` (CI): 9 rules over a RATCHET
+  (`driver-locator-baseline.tsv`, `--write` refuses to raise a count; marker `locator-ok:` registered). The user chose
+  fix-the-risky-26 + ratchet-the-rest; the ratcheted ~414 → BACKLOG. `lib.mjs`: `fieldSelect`/`pickOption`,
+  `expectDialog` (§7.279), persona-safe `loginExpo` (§7.107), a sign-in budget (§7.282); `selftest-lib.mjs` runs before
+  every batch. `run-all-drivers.sh`: warm /login (§7.108), refuse on battery (§7.370). Hook rule §7.261. Rung 1:
+  §7.178 reads `adminNav.ts`. → `features/drivers.md` #8–#10, new `features/driver-text.md`. §7.71 assert → BACKLOG.
+  **Next: F13 (15 live), then F11 (60).**
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:
