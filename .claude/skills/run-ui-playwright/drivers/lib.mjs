@@ -660,6 +660,26 @@ export async function rowActionCount(row, name, opts = { exact: true }) {
   return n;
 }
 
+export function fieldSelect(scope, label) {
+  if (label.includes('"')) throw new Error(`fieldSelect: a label may not contain a double quote: ${label}`);
+  const l = `label[starts-with(normalize-space(.), "${label}")]`;
+  return scope.locator(`xpath=.//${l}//select | .//${l}[not(.//select)]/following-sibling::select[1]`);
+}
+
+export async function pickOption(select, startsWith, timeout = 10000) {
+  const deadline = Date.now() + timeout;
+  let values = [];
+  for (;;) {
+    values = await select
+      .locator("option")
+      .evaluateAll((os, s) => os.filter((o) => o.textContent.trim().startsWith(s)).map((o) => o.value), startsWith);
+    if (values.length === 1 || Date.now() > deadline) break;
+    await select.page().waitForTimeout(200);
+  }
+  if (values.length !== 1) throw new Error(`pickOption: ${values.length} options start with "${startsWith}"`);
+  await select.selectOption(values[0]);
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // WAIT FOR THE OUTCOME, NEVER FOR A DURATION (§7.228)
 //

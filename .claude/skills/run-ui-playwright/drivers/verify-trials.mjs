@@ -23,6 +23,8 @@ import {
   visibleText,
   todaySg as todaySgLib,
   ADMIN,
+  fieldSelect,
+  pickOption,
 } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -66,11 +68,12 @@ check(
 // Book a trial. The seed class is Saturday, so the picker must offer Saturdays.
 await tap(page.getByRole("button", { name: /Book a trial/i }).first(), "open the form");
 await page.waitForTimeout(600);
-const selects = page.locator('select');
-await selects.nth(0).selectOption({ index: 1 }); // class
+const classSelect = fieldSelect(page, "Class");
+const lessonSelect = fieldSelect(page, "Lesson");
+await pickOption(classSelect, "Saturday Beginners");
 await page.waitForTimeout(400);
 
-const dateOptions = await selects.nth(1).locator("option").allTextContents();
+const dateOptions = await lessonSelect.locator("option").allTextContents();
 check(
   "the lesson picker offers only that class's days",
   dateOptions.slice(1).every((d) => /Sat/i.test(d)),
@@ -90,8 +93,7 @@ check(
 //
 // Compare ISO option VALUES, never the rendered labels — a label is a locale
 // away from being a different string, and the value is the date itself.
-const dateValues = await selects
-  .nth(1)
+const dateValues = await lessonSelect
   .locator("option")
   .evaluateAll((os) => os.map((o) => o.value));
 const todaySg = todaySgLib();
@@ -119,7 +121,7 @@ if (targetIdx < 1) {
   await browser.close();
   process.exit(1);
 }
-await selects.nth(1).selectOption({ index: targetIdx });
+await lessonSelect.selectOption({ index: targetIdx });
 await page.getByPlaceholder("Child's name").fill(KID);
 // ⚠ THE PHONE IS REQUIRED, AND THIS DRIVER SILENTLY DID NOT FILL IT FOR TWO
 // WEEKS. §8.12 made a contact number mandatory on both create forms — a name is

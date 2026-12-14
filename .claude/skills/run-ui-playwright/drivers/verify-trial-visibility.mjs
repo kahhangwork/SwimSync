@@ -26,7 +26,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, tap, sgLabel, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, sgLabel, ADMIN, fieldSelect, pickOption } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -181,14 +181,8 @@ await tap(
   "assign the now-booked child from the stale list"
 );
 await admin.page.waitForTimeout(700);
-const selects = admin.page.locator("select");
-if ((await selects.count()) > 0) {
-  await selects.nth(0).selectOption({ index: 1 });
-  await admin.page.waitForTimeout(500);
-  if ((await selects.count()) > 1) {
-    await selects.nth(1).selectOption({ index: 1 });
-  }
-}
+await pickOption(fieldSelect(admin.page, "Select Coach"), "Coach Marcus");
+await pickOption(fieldSelect(admin.page, "Select Class"), "Saturday Beginners");
 await admin.page.waitForTimeout(400);
 // "Confirm Assignment", NOT "Assign" — the row button is also called Assign,
 // so /^Assign$/ re-hit the row and closed the modal, leaving the driver

@@ -6,7 +6,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, rowAction } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, fieldSelect, pickOption } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -32,20 +32,17 @@ await page.waitForTimeout(1500);
 // ── 1. New-class form no longer defaults the day to Saturday ──────────────────
 await page.getByRole("button", { name: /New Class/i }).click();
 await page.waitForTimeout(500);
-// The two selects are Coach then Day; Day is the second.
-const daySelect = page.locator("select").nth(1);
+const daySelect = fieldSelect(page, "Day");
 const dayValue = await daySelect.inputValue();
 check("New-class day defaults to empty (no silent Saturday)", dayValue === "", `value="${dayValue}"`);
 await page.screenshot({ path: shot("class-new-day-empty.png"), fullPage: true });
 
 // Filling everything except the day must be rejected.
 await page.getByPlaceholder("e.g. Saturday Beginners").fill("Temp Class");
-await page.locator("select").first().selectOption({ index: 1 }); // pick the coach
+await pickOption(fieldSelect(page, "Coach"), "Coach Marcus");
 await page.locator('input[type="time"]').first().fill("10:00");
 await page.locator('input[type="time"]').last().fill("11:00");
-// Location is a dropdown since the location entity (§8.88) — it was a free-text
-// field ("e.g. Buona Vista SC") until then. Pick the first real location.
-await page.locator("select").filter({ has: page.locator('option', { hasText: "Choose a location" }) }).selectOption({ index: 1 });
+await pickOption(fieldSelect(page, "Location"), "Buona Vista Swimming Complex");
 await page.getByPlaceholder("40").fill("40");
 await page.getByRole("button", { name: /Create Class/i }).click();
 await page.waitForTimeout(800);
@@ -62,9 +59,9 @@ await page.waitForTimeout(600);
 let body = await page.innerText("body");
 check("Edit modal opens titled 'Edit Class'", /Edit Class/.test(body));
 check("Edit modal pre-fills the current day (Saturday)",
-  (await page.locator("select").nth(1).inputValue()) === "saturday");
+  (await fieldSelect(page, "Day").inputValue()) === "saturday");
 
-await page.locator("select").nth(1).selectOption("sunday");
+await fieldSelect(page, "Day").selectOption("sunday");
 await page.getByRole("button", { name: /Save Changes/i }).click();
 await page.waitForTimeout(1500);
 
@@ -91,7 +88,7 @@ try {
   await page.waitForTimeout(1500);
   await (await rowAction(page.locator("tr", { hasText: "Saturday Beginners" }), /^Edit$/)).click();
   await page.waitForTimeout(1200);
-  const lockedDay = page.locator("select").nth(1);
+  const lockedDay = fieldSelect(page, "Day");
   check("Day field is disabled once the class has a lesson", await lockedDay.isDisabled());
   body = await page.innerText("body");
   check("…and says why, naming the day and the way out",

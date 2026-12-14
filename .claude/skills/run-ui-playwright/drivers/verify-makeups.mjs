@@ -23,7 +23,7 @@
 // SwimSyncAdmin npm run dev; SwimSyncApp expo web.
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, sgLabel, todaySg, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, sgLabel, todaySg, ADMIN, EXPO, fieldSelect } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -77,8 +77,9 @@ check(
   formText.includes(KID) && formText.includes(HOME_TITLE) && /Change/.test(formText)
 );
 
-const selects = page.locator("select");
-const classOptions = await selects.nth(0).locator("option").allTextContents();
+const hostSelect = fieldSelect(page, "Class to join");
+const lessonSelect = fieldSelect(page, "Lesson");
+const classOptions = await hostSelect.locator("option").allTextContents();
 check(
   "the class list offers the same-category hosts and EXCLUDES the child's own class",
   classOptions.some((o) => o.includes(HOST_TITLE)) &&
@@ -86,11 +87,11 @@ check(
   classOptions.slice(1).join(" | ")
 );
 const hostIdx = classOptions.findIndex((o) => o.includes(HOST_TITLE));
-await selects.nth(0).selectOption({ index: hostIdx });
+await hostSelect.selectOption({ index: hostIdx });
 await page.waitForTimeout(400);
 
 const norm = (s) => s.replace(/\s+/g, " ").trim();
-const dateOptions = await selects.nth(1).locator("option").allTextContents();
+const dateOptions = await lessonSelect.locator("option").allTextContents();
 check(
   "the lesson picker offers the host's days PLUS today's off-schedule extra",
   dateOptions
@@ -104,7 +105,7 @@ check(
   pickIdx >= 1,
   `looked for "${BOOK_LABEL}" in: ${dateOptions.slice(1, 5).join(" | ")}`
 );
-await selects.nth(1).selectOption({ index: pickIdx });
+await lessonSelect.selectOption({ index: pickIdx });
 await tap(page.getByRole("button", { name: /Book the make-up/i }).first(), "book");
 await page.waitForTimeout(3000);
 
@@ -121,9 +122,9 @@ await page.getByPlaceholder("Search by child or class…").fill("makeupvis");
 await page.waitForTimeout(400);
 await tap(page.getByRole("button", { name: new RegExp(KID) }).first(), "pick by name");
 await page.waitForTimeout(400);
-await selects.nth(0).selectOption({ index: hostIdx });
+await hostSelect.selectOption({ index: hostIdx });
 await page.waitForTimeout(400);
-await selects.nth(1).selectOption({ index: pickIdx });
+await lessonSelect.selectOption({ index: pickIdx });
 await tap(page.getByRole("button", { name: /Book the make-up/i }).first(), "book the same slot again");
 await page.waitForTimeout(2500);
 text = await page.evaluate(() => document.body.innerText);

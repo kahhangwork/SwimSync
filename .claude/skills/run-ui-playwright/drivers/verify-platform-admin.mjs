@@ -103,7 +103,10 @@ try {
   body = await page.evaluate(() => document.body.innerText);
   check("student search finds the child", body.includes("Wrongcode Kid"));
 
-  await page.selectOption("select", { label: RESCUE_NAME });
+  const moveCard = page.locator("[data-platform-card]", {
+    has: page.getByRole("heading", { name: /^Move a student to another business$/ }),
+  });
+  await moveCard.locator("tr", { hasText: "Wrongcode Kid" }).locator("select").selectOption({ label: RESCUE_NAME });
   await page.waitForTimeout(2500);
   body = await page.evaluate(() => document.body.innerText);
   check("move reports success", body.includes("Moved."), "");

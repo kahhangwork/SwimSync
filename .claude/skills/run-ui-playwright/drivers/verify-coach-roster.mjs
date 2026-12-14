@@ -94,7 +94,7 @@
 import { execSync } from "node:child_process";
 import {
   launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText,
-  unmarkedOnMarking, settles, untilText, pollUntil,
+  unmarkedOnMarking, settles, untilText, pollUntil, fieldSelect,
 } from "./lib.mjs";
 
 const CLASS_A = "c7000000-0000-0000-0000-00000000000a";
@@ -236,8 +236,8 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await ap.waitForTimeout(2500);
 
   async function openRoster(p = ap) {
-    await p.selectOption("select", { index: 0 }).catch(() => {});
-    await p.locator("select").first().selectOption(CLASS_A);
+    await fieldSelect(p, "Class").selectOption("").catch(() => {});
+    await fieldSelect(p, "Class").selectOption(CLASS_A);
     await p.locator('input[type="month"]').fill(MONTH);
     await p.waitForTimeout(2500);
   }

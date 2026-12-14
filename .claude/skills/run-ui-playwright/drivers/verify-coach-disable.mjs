@@ -84,7 +84,7 @@ check("the confirm button is dead until a replacement is chosen",
 await page.screenshot({ path: shot("02-dialog.png"), fullPage: true });
 
 // ── 3. Disable, with the replacement chosen ─────────────────────────────────
-await page.locator("select").selectOption({ label: "DisableCov Replacement" });
+await page.locator("div.relative.z-10", { has: confirmDisable }).locator("select").selectOption({ label: "DisableCov Replacement" });
 await confirmDisable.click();
 await rowSays("DisableCov Target", "Disabled", true);
 body = await page.evaluate(() => document.body.innerText);
