@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.191** | 2026-12-14 | Comment purge: last purge branches landed; F09 + F14 settled (144 → 105) | `COMMENT_PURGE_PLAN.md` Phase 3 results · TESTING §5 · DEPLOYMENT #136 |
 | **8.190** | 2026-12-13 → 14 | Comment purge: billing branch landed; F06 + F07 settled (187 → 144) | `COMMENT_PURGE_PLAN.md` Phase 3 results · TESTING §5 · DEPLOYMENT #134 #135 |
 | **8.189** | 2026-12-13 | Comment purge Phase 3: grants/RLS, triggers, deploy/CLI — 115 settled | `COMMENT_PURGE_PLAN.md` Phase 3 results · TESTING §5 · DEPLOYMENT #133 |
 | **8.188** | 2026-12-13 | Comment purge Phase 3: D1 non-runtime rows + the dates family, 21 settled | `COMMENT_PURGE_PLAN.md` Phase 3 results · DEPLOYMENT #132 |

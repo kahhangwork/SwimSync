@@ -1868,6 +1868,34 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-14 — comment purge Phase 3: F11, tests and guards (§8.193)
+
+- **`scripts/check-pgtap-traps.sh` (new, `repo-invariants`):** over every `supabase/tests` file — `SET LOCAL` before
+  any `BEGIN` (§7.16), a postgres temp table read under a role with no GRANT (§7.147), a `tenant_admin` flip with no
+  later `SET CONSTRAINTS ALL IMMEDIATE` (§7.294), a literal assertion subject (§7.338), a `*_at >` check with no
+  `DISABLE TRIGGER` (§7.220); RATCHETED in `pgtap-trap-baseline.tsv`: message-blind `throws_ok` (§7.112), unscoped
+  `count(*)` (§7.272), "unchanged" right after `throws_ok` (§7.403). `recurring_gotchas` #14: a table service_role
+  cannot DELETE cascades from tenants or another parent (§7.258).
+- **`scripts/check-test-traps.sh` (new):** over every `*.test.ts(x)` in both apps and the Edge Functions — ESLint runs
+  nowhere in CI, so lint-shaped rules live here: a `page.tsx`-keyed scan (§7.248), `expect(x?.y).not.toBe` (§7.312),
+  a `getAll*` loop with no count (§7.401), `StyleSheet.flatten` / node `toBe` in App tests (§7.285 §7.373), a Deno
+  fixture outside `try/finally` (§7.174); ratcheted: `completeMonth()` in a gate test (§7.111), `.parent` walks
+  (§7.317), spy clears in `beforeEach` (§7.320).
+- **`scripts/check-script-traps.sh` (new):** drivers with no non-zero exit or an empty catch (§7.79), `appLoginDies`
+  without `loginVerdictDetail` (§7.262), a check piped to `tail`/`head` (§7.393); ratcheted: exits that pass on zero
+  checks (§7.79), unread fixture writes (§7.251), guards with no exit-2 floor (§7.309). Over `RATCHET_BASE..HEAD`: a
+  commit adding a test must say how it went red (§7.25), and a `test`/`ci`/`docs` commit may not change shipped code
+  (§7.276).
+- **`scripts/check-driver-routes.sh` (new):** `drivers/driver-routes.tsv` (route → drivers) must match the drivers
+  (§7.236). **`scripts/mutate.sh` (new):** the mutation harness — refuses a dirty file or a live dev port, restores
+  from HEAD, Deno with `--no-check`, a load failure is no verdict (§7.311 §7.321 §7.329).
+- **Coverage tests:** `tierBoundaries` — every admin `page.tsx` is fenced or named (§7.247; `roles` was not);
+  both `sgDisplay` twins — every app source file is under a scanned root (§7.233; `store/`, `constants/` were not)
+  and the scanner's own parser is self-tested (§7.230). Hook: `git checkout <rev> -- <path>` refused (§7.311).
+- **Fixed false greens:** `class_shadow_coaches` #5, `session_coach_roster` #11, `lesson_packages` #11 (caught 42501
+  on their own temp table), `useMarking` "never writes the option onto a holiday row" (§7.312's shape).
+- Each proven red against its past mistake or a re-introduction; command and output per row in `GOTCHA_TRIAGE.json`.
+
 ### 2026-12-14 — comment purge Phase 3: F12 + F13, UI drivers (§8.192)
 
 - **`drivers/check-driver-locators.sh` (new, CI `repo-invariants`):** 9 rules — `force: true` (§7.58), `.nth(N)`
