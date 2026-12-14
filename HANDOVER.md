@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-14 (latest) — **Comment purge: `purge/phase3-billing` landed (engine v46) and Phase 3 apps F06 +
-F07 settled** (§8.190): triage 187 → 144 live; one BACKLOG finding. Next: land the remaining purge branches before
-12-25, then F09 + F14 (§9 item 2)._
+_Last updated: 2026-12-14 (latest) — **Comment purge: every purge branch on `main` (three without an N1, by the user's
+word); F09 + F14 settled** (§8.191): triage 144 → 105 live; a false-green pgTAP case fixed; the deploy watcher's CI
+grace fixed. Next: F12, F13, F11 (§9 item 2); the owed nightly._
 
-_Previously (§8.189, 2026-12-13) — Comment purge Phase 3: grants/RLS, SECURITY DEFINER/triggers, deploy/CLI; 115 rows._
+_Previously (§8.190, 2026-12-13 → 14) — billing branch landed; Phase 3 apps F06 + F07 settled._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.191 (2026-12-14) — Comment purge: last purge branches landed; F09 + F14 settled
+
+**All purge branches are on `main`** — `billing-2`, `bench`, `runtime`, each WITHOUT a fresh N1 by the user's word
+(substitute proofs: §9 item 2; deploys: DEPLOYMENT #136); remote purge branches deleted. **F09 (10) and F14 (29)
+settled, triage 144 → 105 live**, every check proven red, most against the real pre-fix file (`GOTCHA_TRIAGE.json`;
+what each covers: TESTING §5). Retired with the user's yes: §7.99, §7.141, §7.252. New `features/drivers.md` #4–#7.
+**Found:** `class_shadow_coaches` CASE 13 (§7.144) was a false green; `classColours.test` stayed green on a key
+rename; §7.141 obsolete since §7.254; `watch-deploy.sh` false-FAILed CI after a slow admin build (fixed, `66f08122`).
+
+- **Deliberately not done** (BACKLOG, the user's word): the `LocationChips` §7.9 fix (inert today, exempted by name);
+  D4's shared reload-guard hook (one generation counter in the admin).
+- **Not run:** the nightly — owed; the user runs it after their next changes.
+
 ## 8.190 (2026-12-13 → 14) — Comment purge: billing branch landed; Phase 3 apps F06 + F07 settled
 
 **`purge/phase3-billing` is live** — rebased without a fresh N1 by the user's exception (`main`'s delta was
@@ -364,20 +377,6 @@ TESTING §5; deploys: DEPLOYMENT #135. Six rows retired with the user's yes; new
 - **Not on `main`** (at close): §7.11/§7.24 (`5cc92aed`) on `purge/phase3-runtime` with §7.315 — landed 2026-12-14 (§9).
 - **Deliberately not done:** ESLint rules where a scan or test pins the past mistake (precedent); `bench/run.ts`'s
   unchunked reads (benchmark-only).
-
-## 8.189 (2026-12-13) — Comment purge Phase 3: grants/RLS, SECURITY DEFINER/triggers, deploy/CLI
-
-**115 rows settled in three batches, triage 303 → 187 live**, each proven red against its past mistake (every proof:
-`GOTCHA_TRIAGE.json`). F03+F04 31 and F05 29: catalog sweeps in pgTAP, a new `insert_select_visibility` file, a CI
-migration lint and an HTTP RPC-grant check. F15–F17 55: `.claude/hooks/block-shell-traps.sh` (D5's `scripts/db-reset.sh`
-wrapper among its rules), `scripts/check-tooling-traps.sh`, three `watch-deploy.sh` refusals, a jest header test. Six
-new feature maps. What each check covers: TESTING §5; deploys: DEPLOYMENT #133.
-**Found:** no live bug. Two NULL-message `throws_ok` were vacuously green (§7.393 *Hit again*). §7.119 settled as a
-`skill-step` (user, option 1; status defined in the plan's *Phase 3 results*).
-
-- **Deliberately not done:** lint/sweeps where a test already pins the past mistake (precedent); checks for rows with
-  no past mistake → maps; fences in `FENCE_TRIAGE` stay `open` (closing them is pre-Phase-4 work).
-- **Not run:** `scripts/db-reset.sh` itself (a reset wipes the shared DB; auto mode refuses it).
 
 ## 9. Next steps (pick with the user)
 
@@ -444,17 +443,11 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Comment purge Phase 3 — land the last purge branches, then F09 + F14** (`COMMENT_PURGE_PLAN.md`, *Phase 3
-   results*; §8.190). **(a)** `purge/phase3-billing-2` (§7.259) **LANDED 2026-12-14 WITHOUT a fresh N1 — a SECOND
-   exception, by the user's word:** `main`'s delta since the fork WAS runtime (engine v46, CN002 message), so §8.190's
-   rule did not cover it. Substitute proof: rebase clean, admin typecheck + vitest 1442/1442, `--only
-   package-draw-at-marking` 33/33 (reads the Billing months card). **The next nightly is owed — the user defers it until
-   after their next changes; read it before any further APP unit merges.** `purge/phase3-bench` (§7.395) **LANDED 2026-12-14 without an N1, by the user's word** — `bench/compare.py` only,
-   which no nightly runs and nothing deploys; proof: synthetic dumps (new rc 0 / rc 2, old rc 1 `DIFF`).
-   `purge/phase3-runtime` (§7.315, §7.11/§7.24) **LANDED 2026-12-14 without an N1, by the user's word** — test-runner
-   config + the admin `typecheck` script, which no nightly runs; proof: both apps' tc + unit suites green. **All purge
-   branches are on `main`.** **(b)** Next families: **F09 (10 live)**, **F14 (29 live)**, then
-   drivers/tests (F11 60, F12 27, F13 15). Method and proof helpers: *Phase 3 results*.
+2. **Comment purge Phase 3 — next families F12 (27 live), F13 (15), F11 (60)** (`COMMENT_PURGE_PLAN.md`, *Phase 3
+   results* — method and proof helpers). All purge branches are on `main` (§8.191). **The next nightly is OWED:** three
+   branches landed 2026-12-14 without one by the user's word — `billing-2` despite a runtime delta (engine v46, CN002;
+   substitute: admin vitest 1442/1442 + `--only package-draw-at-marking` 33/33), `bench` and `runtime` (config only).
+   The user runs it after their next changes; read it before any further APP unit merges, and before 2026-12-28 (S1).
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

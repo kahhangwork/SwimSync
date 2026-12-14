@@ -1594,3 +1594,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `5cc92aed` admin typecheck clears Next stubs, §7.11/§7.24) — rebased locally, so its N1 needs the branch
     force-pushed to its own remote first; `purge/phase3-billing-2` N1 `49120446611` GREEN, still unlanded;
     `purge/phase3-bench`.
+136. **Deploy record (2026-12-14): the last purge branches, F09, F14 and a watcher fix.** Fast-forwards, no gate.
+    Three purge branches landed WITHOUT a fresh N1 by the user's word (HANDOVER §9 item 2): `dee17fb6`
+    (`purge/phase3-billing-2`; live admin bundle: new select 1, old 0; CI `49207528560`), `a9c39632` (bench; CI
+    `49208575352`), `cadce612` (runtime; CI `49210621592`). Test/docs only, no served change: `95c7f22b` (F09; CI
+    `49233685377`), `66f08122` (`watch-deploy.sh` CI grace counts from the CI phase — the old one false-FAILed when the
+    admin build took 165 s; proven on its own push, admin 228 s, CI `49235339201` found), `bbd6ed4d` (F14; CI
+    `49238403035`). All purge branches are on `main`; the three remote purge branches were deleted.

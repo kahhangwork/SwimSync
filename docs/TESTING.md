@@ -1868,6 +1868,26 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-14 — comment purge Phase 3: F09 + F14 (§8.191)
+
+- **pgTAP:** `billable_statuses` (new — every SQL billable list is `'present','trial_paid'`; coach pay may add
+  `trial_free`, §7.5); `class_shadow_coaches` CASE 13 was a FALSE GREEN (its coach had a paid payout) — now a
+  payout-less Coach P with a precondition and `throws_like` (§7.144).
+- **Deno:** `email.test.ts` — a `Record<EarlyReturnStatus, …>` retry table, so a new status without a decision is a
+  compile error (§7.266).
+- **jest (app):** `lib/rnWebScreens.drift.test.ts` — source scans for horizontal ScrollViews (§7.9), role routing only
+  in `lib/landing.ts` (§7.19), mount-only effects beside `useLocalSearchParams` (§7.64), the Classes `tabPress`
+  unwind (§7.80), the own-screen web load (§7.254), auth-screen self-replace (§7.274), RootLayout's first frame
+  (§7.366), a driver-pressed role=button never `disabled` (§7.367), public-page links (§7.383);
+  `useScheduleSections.test.ts` (one section per lesson, §7.96).
+- **vitest (admin):** `weekdayOrder` (§7.380), `libImports` (§7.250), `billableStatuses` (all three code trees, §7.5),
+  `tailwind` (content globs + CSS comments, both apps, §7.191 §7.181), `adminMarkup` (radio names, `sr-only` headers,
+  self-sorting tables below a loading switch, §7.291 §7.399 §7.249), `setStateUpdaters` (both apps, §7.331) drift
+  tests; `RequiresTenant.test.tsx` (first render test of the entry gate, §7.91); `useSubstitutes.test.ts` (a stale
+  reload never repaints, §7.133); `classColours.test.ts` frozen key list (§7.364).
+- Each proven red against its past mistake, most against the real pre-fix file; command and output per row in
+  `GOTCHA_TRIAGE.json`.
+
 ### 2026-12-14 — comment purge Phase 3 apps: F06 + F07 (§8.190)
 
 - **pgTAP:** `function_bodies_resolve` (new) — `plpgsql_check` over every public plpgsql function (once per trigger,
