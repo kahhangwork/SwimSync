@@ -10,13 +10,13 @@ const PAST = "2026-09-07";
 function lesson(classId: string, date: string): WeekLesson {
   return {
     classId, date, startTime: "09:00", endTime: "10:00", title: classId, location: "Pool",
-    locationId: null, sessionId: null, progress: "unmarked", summary: "", students: 2, guests: 0,
+    locationId: null, sessionId: null, progress: { kind: "unmarked" }, summary: "", students: 2, guests: 0,
     role: "owner", cancelled: false,
-  } as WeekLesson;
+  };
 }
 
 function nag(classId: string, date: string): BacklogItem {
-  return { class_id: classId, class_title: classId, date, session_id: null, progress: "unmarked", summary: "" } as BacklogItem;
+  return { class_id: classId, class_title: classId, date, session_id: null, progress: { kind: "unmarked" }, summary: "" };
 }
 
 function sections(showsTodaySection: boolean, weekLessons: WeekLesson[], needsMarking: BacklogItem[]) {
