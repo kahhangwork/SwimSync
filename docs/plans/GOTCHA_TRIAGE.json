@@ -6956,12 +6956,12 @@
    "section": 367,
    "title": "RN-web accessibilityRole=button renders <button>: disabled unclickable, no tabindex",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncApp/lib/buttonRole.drift.test.ts 'a role=button control keeps its driver locator': for every element with accessibilityRole=\"button\" whose testID a driver presses or locates via [tabindex=\"0\"], fail with 'accessibilityRole=\"button\" renders a <button> (no tabindex, disabled is unclickable) — drop the role or move the driver to getByRole (§ref buttonRole)'",
    "past_mistake": "64ab0762 (coach Schedule restyle gave WeekSelector arrows the role; verify-schedule-week timed out on week-next)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/rnWebScreens.drift.test.ts (new) §7.367; sabotage: give WeekSelector week-next (disabled at the bound) accessibilityRole=\"button\" (the 64ab0762 restyle)",
+   "evidence_output": "✕ none of them takes `disabled` — + features/schedule/ui/WeekSelector.tsx: week-next (1 failed, 16 passed)",
    "cite_count": 4,
    "cite_sample": [
     "SwimSyncApp/app/(auth)/login.tsx",
@@ -6971,7 +6971,8 @@
    ],
    "class_id": "rn-web-button-role-dom",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: the disabled half is scanned (role=button + a testID a driver presses + disabled). The tabindex half (§8.151: a role=button has no tabindex, so a driver's [tabindex=\"0\"] locator misses it) has no testID to key on → features/drivers.md."
   },
   {
    "section": 368,
@@ -7246,17 +7247,18 @@
    "section": 383,
    "title": "Public page link into a signed-in route drops signed-out visitors nowhere",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncApp jest lib/publicRoutes drift test: every href to /(parent)/ or /(coach)/ in features/public-*/ must be chosen from the session → 'public page links into the app must route signed-out visitors to /(auth)/login'",
    "past_mistake": "none found (verify-app-money C3 found it pre-ship 2026-11-11)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp features/public-package/ui/Footer.tsx href → \"/(parent)/billing?tab=packages\" unconditionally; npx jest Footer.test.tsx + lib/rnWebScreens.drift.test.ts (new §7.383)",
+   "evidence_output": "Footer.test ✕ signed out: links to Sign In (1 failed, 1 passed); scan ✕ every such link is chosen from the session, with /(auth)/login as the signed-out target (1 failed, 18 passed)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "public-route-auth-redirect",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: already enforced for the one link; the scan covers any new public-* page."
   },
   {
    "section": 384,

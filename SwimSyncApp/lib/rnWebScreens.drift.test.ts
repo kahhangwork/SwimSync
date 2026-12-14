@@ -192,3 +192,43 @@ describe("§7.274 — a replace to the auth screen already showing is skipped", 
     expect((src.match(/showAuthScreen\("\/\(auth\)\/(reset-password|accept-invite)"\)/g) ?? []).length).toBeGreaterThanOrEqual(3);
   });
 });
+
+describe("§7.367 — a role=button control a driver presses is never disabled", () => {
+  const DRIVERS = join(ROOT, "..", ".claude", "skills", "run-ui-playwright", "drivers");
+  const driverText = readdirSync(DRIVERS)
+    .filter((n) => n.endsWith(".mjs"))
+    .map((n) => readFileSync(join(DRIVERS, n), "utf8"))
+    .join("\n");
+  const tags = FILES.flatMap(({ path, src }) =>
+    [...src.matchAll(/<[A-Z][\w.]*\b/g)].map((m) => ({ path, tag: src.slice(m.index!, tagEnd(src, m.index!)) })),
+  );
+  const roleButtons = tags.filter(({ tag }) => /accessibilityRole="button"/.test(tag));
+  const pressed = roleButtons
+    .map((t) => ({ ...t, id: /testID="([^"]+)"/.exec(t.tag)?.[1] }))
+    .filter((t): t is typeof t & { id: string } => !!t.id && driverText.includes(`"${t.id}"`));
+
+  it("finds the role=button controls and the ones drivers press", () => {
+    expect(roleButtons.length).toBeGreaterThanOrEqual(20);
+    expect(pressed.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("none of them takes `disabled` — RN-web renders <button disabled>, which a driver cannot click at its bound", () => {
+    expect(pressed.filter(({ tag }) => /\bdisabled\b/.test(tag)).map(({ path, id }) => `${path}: ${id}`)).toEqual([]);
+  });
+});
+
+describe("§7.383 — a public page's link into the app sends a signed-out visitor to login", () => {
+  const publicFiles = FILES.filter(({ path }) => /^features\/public-[\w-]+\//.test(path));
+  const links = publicFiles.flatMap(({ path, src }) =>
+    src.split("\n").filter((l) => /["`]\/\((parent|coach)\)\//.test(l)).map((line) => ({ path, line })),
+  );
+
+  it("finds the public pages and their links into the app", () => {
+    expect(new Set(publicFiles.map((f) => f.path.split("/")[1])).size).toBeGreaterThanOrEqual(2);
+    expect(links.length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("every such link is chosen from the session, with /(auth)/login as the signed-out target", () => {
+    expect(links.filter(({ line }) => !/\?[^:]*:\s*"\/\(auth\)\/login"/.test(line)).map(({ path }) => path)).toEqual([]);
+  });
+});
