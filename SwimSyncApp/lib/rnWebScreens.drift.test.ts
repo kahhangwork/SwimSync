@@ -47,10 +47,6 @@ function tagEnd(src: string, from: number): number {
 }
 
 describe("§7.9 — a horizontal ScrollView on RN-web keeps its chips their natural size", () => {
-  const INSIDE_VERTICAL_SCROLL = [
-    "features/coach-classes/ui/LocationChips.tsx",
-    "features/schedule/ui/LocationChips.tsx",
-  ];
   const tags = FILES.flatMap(({ path, src }) =>
     [...src.matchAll(/<ScrollView\b/g)].map((m) => ({ path, tag: src.slice(m.index!, tagEnd(src, m.index!)) })),
   ).filter(({ tag }) => /\bhorizontal\b/.test(tag));
@@ -61,7 +57,6 @@ describe("§7.9 — a horizontal ScrollView on RN-web keeps its chips their natu
 
   it("each has className flex-grow-0 and contentContainerClassName items-start", () => {
     const offenders = tags
-      .filter(({ path }) => !INSIDE_VERTICAL_SCROLL.includes(path))
       .filter(
         ({ tag }) =>
           !/\bclassName="[^"]*\bflex-grow-0\b/.test(tag) ||
@@ -69,14 +64,6 @@ describe("§7.9 — a horizontal ScrollView on RN-web keeps its chips their natu
       )
       .map(({ path }) => path);
     expect(offenders).toEqual([]);
-  });
-
-  it("the exemptions are still horizontal ScrollViews without the fix", () => {
-    for (const p of INSIDE_VERTICAL_SCROLL) {
-      const mine = tags.filter((t) => t.path === p);
-      expect(mine.length).toBe(1);
-      expect(/\bflex-grow-0\b/.test(mine[0].tag)).toBe(false);
-    }
   });
 });
 

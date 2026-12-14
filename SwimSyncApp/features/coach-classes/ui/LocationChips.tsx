@@ -15,8 +15,8 @@ export function LocationChips(p: Pick<Classes, "locationOpts" | "effLocationFilt
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 pb-1"
-          className="mb-5 -mx-1 px-1"
+          contentContainerClassName="gap-2 pb-1 items-start"
+          className="mb-5 -mx-1 px-1 flex-grow-0"
         >
           {[{ id: "", name: "All locations" }, ...locationOpts].map((opt) => {
             const active = effLocationFilter === opt.id;

@@ -1958,16 +1958,6 @@ that half remains a manual dashboard check.
 
 ---
 
-### Coach location chips lack the RN-web horizontal-ScrollView fix — **S** `[raised 2026-12-14, comment purge F14 §7.9]`
-`SwimSyncApp/features/coach-classes/ui/LocationChips.tsx` and `features/schedule/ui/LocationChips.tsx` render a
-horizontal `ScrollView` without `className="flex-grow-0"` and `contentContainerClassName="… items-start"` (§7.9).
-
-**Why:** harmless today — both sit inside the screen's vertical `ScrollView`, where RN-web's `flexGrow: 1` has no
-leftover height to fill. Moved anywhere else, the chips stretch into tall capsules on the web app only.
-
-**Notes:** `SwimSyncApp/lib/rnWebScreens.drift.test.ts` exempts both by name and fails the moment either is fixed —
-drop them from `INSIDE_VERTICAL_SCROLL` in the same change. An app code change: lands after a nightly.
-
 ### A shared admin reload-guard hook (D4, §7.133) — **S** `[raised 2026-12-14, comment purge F14]`
 The comment-purge decision D4 (2026-12-13) approved a shared Admin hook owning every load path's generation counter,
 plus a lint rule refusing a bare `reload()` beside one.
