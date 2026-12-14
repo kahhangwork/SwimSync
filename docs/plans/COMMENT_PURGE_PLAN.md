@@ -418,7 +418,16 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   dropped-object rows (§7.21 §7.145 §7.211 §7.335). Retired with the user's yes: §7.3, §7.40/§7.83/§7.115
   (restate CLAUDE.md or the code), §7.50/§7.256 (superseded by §8.52's admin-delete refusal). Obsolete: §7.37,
   §7.114 (PostgREST 14.5 answers `in.()` with 200 `[]`, prod confirmed). New map `features/migrations.md`. Found:
-  `add_unclaimed_student` has no NULL-safe duplicate probe → BACKLOG. **Next: F09 (10 live), F14 (29 live).**
+  `add_unclaimed_student` has no NULL-safe duplicate probe → BACKLOG.
+- *F09 single source / twin drift, 2026-12-14:* 10/10 settled, 144 live → 134, all test-only (no N1, no engine
+  deploy). Proven already enforced by existing tests: §7.18 (engine AND admin gate), §7.36, §7.165 (test + the
+  `one_live_package_per_reward` EXCLUDE), §7.298, §7.319. Closed by new checks, each proven red: §7.266 (a typed
+  `Record<EarlyReturnStatus, …>` table in `email.test.ts` — a new status without a retry decision is a compile
+  error), §7.380 (`weekdayOrder.drift.test.ts`: one order, not one list), §7.250 (`libImports.drift.test.ts`), §7.5
+  (`billableStatuses.drift.test.ts` + `billable_statuses.test.sql`: 11 copies across three projects and the DB).
+  **Found:** `class_shadow_coaches.test.sql` CASE 13 — the §7.144 case — was a FALSE GREEN: Coach N had a paid
+  payout row, so a per-coach seal refused N too; fixed with a payout-less Coach P, a precondition and `throws_like`.
+  **Next: F14 (29 live).**
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:

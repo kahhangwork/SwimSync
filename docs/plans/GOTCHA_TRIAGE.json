@@ -3246,19 +3246,19 @@
    "section": 165,
    "title": "BEFORE-reserved resource invisible to AFTER trigger; twin predicates must match",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "pgTAP in supabase/tests/single_child_packages.test.sql: one reward has at most one non-cancelled package across offer→purchase supersede; fail 'reward discounts two packages — supersede_open_package_offer and apply_referral_reward predicates diverged (§7.165)'",
    "past_mistake": "71056d76 (RISK 4); plan-review 2026-10-10 single-child (4476fd99)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "supabase/tests/single_child_packages.test.sql 9h, 10b, 10c ('one reward has at most one non-cancelled package' as count = 1) and 10d (EXCLUDE constraint one_live_package_per_reward); sabotage prepended inside the test transaction: supersede_open_package_offer ALONE narrowed with 'AND NEW.offered_by IS NOT NULL' (a parent's own request no longer cancels the open offer, while apply_referral_reward's to-be-superseded arm still hands it the offer's reward — the 'narrow either alone' mistake)",
+   "evidence_output": "ERROR: conflicting key value violates exclusion constraint \"one_live_package_per_reward\"; Failed 61 '9h' — have SC Pia:pending; Failed 64 '10c' — have 5c900000…|pending|2 want …|cancelled|1. Leak check: live body unchanged (f).",
    "cite_count": 1,
    "cite_sample": [
     "supabase/tests/single_child_packages.test.sql"
    ],
    "class_id": "twin-predicate-drift",
    "needs_user_yes": false,
-   "note": "needs DB proof",
+   "note": "needs DB proof | Phase 3 F09, 2026-12-14: proven already enforced — by a test AND structurally (the EXCLUDE constraint refuses a second live package on one reward), no new code.",
    "family": "F09"
   },
   {
