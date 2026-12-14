@@ -12,7 +12,7 @@ Exit:  0 clean · 1 a new risky locator · 2 the check itself is broken
 USAGE
 }
 
-RULES=(force nth first-last page-select page-tr input-value colour-class button-detached)
+RULES=(force nth first-last page-select page-tr input-value colour-class button-detached px-size)
 
 why() {
   case "$1" in
@@ -23,11 +23,23 @@ why() {
     page-tr)      echo "a page-wide row lookup matches the first table holding that text — scope it to its card or table first (§7.246)" ;;
     input-value)  echo "React does not keep the value attribute in step — locate the input by label and read .value (§7.397)" ;;
     colour-class) echo "a colour class goes blind after a restyle — give the element a role or a data- marker and select that (§7.375)" ;;
+    px-size)      echo "a size pinned in px pins the viewport: the admin's root font-size shrinks below 1536px wide — read getComputedStyle(document.documentElement).fontSize in the same evaluate and assert in rem (§7.193)" ;;
     button-detached) echo "a button found by its name reads as detached the moment it relabels (\"Suspend\" → \"Suspending…\") — wait for the response or the outcome instead (§7.240)" ;;
   esac
 }
 
 scan() {
+  if [[ "$1" == px-size ]]; then
+    perl -0777 -ne '
+      exit if /fontSize/ || !/getBoundingClientRect|boundingBox\(/ || !/loginAdmin\(/;
+      while (/\.(?:w|h|width|height)\s*(?:===?|!==?|<=?|>=?)\s*\d{2,}[^\n]*/g) {
+        my ($end, $line) = ($+[0], $&);
+        next if $line =~ /\/\/\s*locator-ok:\s*\S/;
+        print((substr($_, 0, $end) =~ tr/\n//) + 1, "\n");
+      }
+    '
+    return
+  fi
   if [[ "$1" == button-detached ]]; then
     perl -0777 -ne '
       while (/getByRole\(\s*["\x27]button["\x27][^;]*?\.waitFor\(\s*\{\s*state:\s*["\x27]detached["\x27][^\n]*/g) {
@@ -69,6 +81,7 @@ selftest() {
     'page-tr|const row = page.locator("tr", { hasText: "Ali" });'
     'input-value|page.locator(`input[value="${x}"]`)'
     'colour-class|page.locator("p.text-red-600")'
+    $'px-size|await loginAdmin(page);\nconst t = btn.getBoundingClientRect();\ncheck("full size", b.track.w === 44 && b.track.h === 24);'
     $'button-detached|await btn.click();\nawait page.getByRole("button", { name: "Suspend" }).waitFor({ state: "detached" });'
     $'button-detached|const gone = await row.getByRole("button", { name: "Extend" })\n    .waitFor({ state: "detached", timeout: 8000 });'
   )
@@ -83,6 +96,9 @@ selftest() {
     'page-tr|const row = card.locator("tr", { hasText: "Ali" });'
     'input-value|await page.getByLabel("Name").inputValue();'
     'colour-class|page.locator("[role=alert]")'
+    $'px-size|await loginAdmin(page);\nconst t = btn.getBoundingClientRect();\nconst rem = parseFloat(getComputedStyle(document.documentElement).fontSize);\ncheck("full", b.track.w === 44);'
+    $'px-size|const r = e.getBoundingClientRect();\nreturn r.width > 0 && r.height > 0;'
+    $'px-size|await loginExpo(page, email);\nconst r = e.getBoundingClientRect();\ncheck("chip", r.h < 60);'
     'button-detached|await modal.waitFor({ state: "detached" });'
     $'button-detached|await page.getByRole("button", { name: "Go" }).click();\nawait row.waitFor({ state: "detached" });'
     $'button-detached|await row.getByRole("button", { name: "Extend" })\n    .waitFor({ state: "detached" }); // locator-ok: Extend leaves with its row, never relabels'
