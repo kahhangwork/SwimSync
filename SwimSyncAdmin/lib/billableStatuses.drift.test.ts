@@ -5,7 +5,10 @@ import { join, relative } from "node:path";
 const ROOT = join(__dirname, "..", "..");
 const BILLABLE = ["present", "trial_paid"];
 const ALL_STATUSES = ["present", "absent", "cancelled_rain", "cancelled_coach", "trial_paid", "trial_free", "holiday"];
-const DIRS = ["SwimSyncApp/app", "SwimSyncApp/features", "SwimSyncApp/lib", "SwimSyncAdmin/app", "SwimSyncAdmin/lib", "supabase/functions"];
+const DIRS = [
+  "SwimSyncApp/app", "SwimSyncApp/components", "SwimSyncApp/constants", "SwimSyncApp/features", "SwimSyncApp/lib", "SwimSyncApp/store",
+  "SwimSyncAdmin/app", "SwimSyncAdmin/components", "SwimSyncAdmin/lib", "supabase/functions",
+];
 
 function sources(dir: string): string[] {
   return readdirSync(dir).flatMap((name) => {

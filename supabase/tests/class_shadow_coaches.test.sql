@@ -452,9 +452,10 @@ SET LOCAL "request.jwt.claims" TO '{"sub":"a2000000-0000-0000-0000-000000000001"
 -- month Adjustments B considers settled tenant-wide, where nothing would ever
 -- pay them. Two definitions of "settled" in one engine is a hole.
 SELECT is(
-  (SELECT count(*)::int FROM coach_payouts cp JOIN coaches c ON c.id = cp.coach_id
-    WHERE c.profile_id='a2000000-0000-0000-0000-000000000005'),
-  0, 'CASE 13 precondition — Coach P has no payout row in any month (§7.144)');
+  (SELECT count(*)::int FROM coaches c WHERE c.profile_id='a2000000-0000-0000-0000-000000000005')
+  || '/' || (SELECT count(*) FROM coach_payouts cp JOIN coaches c ON c.id = cp.coach_id
+              WHERE c.profile_id='a2000000-0000-0000-0000-000000000005'),
+  '1/0', 'CASE 13 precondition — Coach P is a coach with no payout row in any month (§7.144)');
 SELECT throws_like(
   $$ SELECT assign_class_shadow('a3000000-0000-0000-0000-000000000002',
        (SELECT id FROM coaches WHERE profile_id='a2000000-0000-0000-0000-000000000005'),
