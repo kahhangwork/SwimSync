@@ -469,6 +469,12 @@ if [[ -z "${CI:-}" && -z "${ALLOW_BATTERY:-}" ]] && command -v pmset >/dev/null;
   fi
 fi
 
+node selftest-lib.mjs > "$RUN_DIR/selftest-lib.log" 2>&1 || {
+  grep '✗' "$RUN_DIR/selftest-lib.log" >&2 || tail -20 "$RUN_DIR/selftest-lib.log" >&2
+  echo "✗ lib.mjs self-test failed — every driver shares these helpers, so none would mean anything (log: $RUN_DIR/selftest-lib.log)" >&2
+  exit 1
+}
+
 for warm in "$ADMIN_URL/login" "$EXPO_URL/login"; do
   echo "warming $warm (first compile)"
   curl -s -o /dev/null --max-time 180 "$warm" || echo "  (no answer within 180 s — the first driver may still meet a cold compile, §7.108)"

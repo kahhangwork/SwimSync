@@ -1,0 +1,71 @@
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { launch, expectDialog, fieldSelect, pickOption, pressByText } from "./lib.mjs";
+
+const SELF = fileURLToPath(import.meta.url);
+
+if (process.argv[2] === "--dialog") {
+  const { browser, page } = await launch();
+  await page.setContent(`<button onclick="document.title = String(confirm('sure?'))">go</button><button id="q" onclick="document.title='quiet'">q</button>`);
+  const mode = process.argv[3];
+  if (mode !== "none") expectDialog(page, mode === "silent" ? "accept" : mode);
+  await page.click(mode === "silent" ? "#q" : "button >> nth=0");
+  await page.waitForFunction(() => document.title !== "");
+  console.log(`title=${await page.title()}`);
+  await browser.close();
+  process.exit(0);
+}
+
+const failures = [];
+const expect = (name, ok, detail = "") => { if (!ok) failures.push(`${name}${detail ? ` — ${detail}` : ""}`); };
+
+const { browser, page } = await launch();
+await page.setContent(`
+<div><label>Coach</label><select><option value="">— Choose a coach —</option><option value="m">Coach Marcus</option><option value="z">Zed</option></select></div>
+<div><label>Day</label><select><option value="">-</option><option value="saturday">Sat</option></select></div>
+<label><span>Class to join</span><select><option value="">Choose…</option><option value="h">Host · Sat</option></select></label>
+<label>Lesson<select><option value="a">A</option><option value="b">B</option></select></label>
+<div><label>Location <span>*</span></label><select><option value="">Choose a location…</option><option value="bv">Buona Vista Swimming Complex</option></select></div>
+<select id="stray"><option>x</option></select>
+<div id="parent" onclick="window.hits.push('parent')"><a href="#go" onclick="window.hits.push('anchor'); return false">Open the package</a></div>`);
+
+await pickOption(fieldSelect(page, "Coach"), "Coach Marcus");
+expect("fieldSelect: sibling label", (await fieldSelect(page, "Coach").inputValue()) === "m");
+await pickOption(fieldSelect(page, "Class to join"), "Host");
+expect("fieldSelect: wrapping label never reaches a later select", (await fieldSelect(page, "Class to join").inputValue()) === "h");
+await fieldSelect(page, "Lesson").selectOption("b");
+expect("fieldSelect: wrapping label with bare text", (await fieldSelect(page, "Lesson").inputValue()) === "b");
+await pickOption(fieldSelect(page, "Location"), "Buona Vista Swimming Complex");
+expect("fieldSelect: label with a required star", (await fieldSelect(page, "Location").inputValue()) === "bv");
+expect("fieldSelect: an absent label matches nothing", (await fieldSelect(page, "Nope").count()) === 0);
+const missing = await pickOption(fieldSelect(page, "Coach"), "Nobody", 300).then(() => "picked", (e) => e.message);
+expect("pickOption: no matching option throws", /0 options start with/.test(missing), missing);
+
+await page.evaluate(() => { window.hits = []; });
+await pressByText(page, "Open the package");
+const hits = await page.evaluate(() => window.hits.join(","));
+expect("pressByText: a link is pressed itself, not its parent (§7.382)", hits.startsWith("anchor"), `hits ${hits}`);
+await browser.close();
+
+const dialog = (mode) => {
+  try {
+    const out = execFileSync(process.execPath, [SELF, "--dialog", mode], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    return { code: 0, out };
+  } catch (e) {
+    return { code: e.status, out: String(e.stdout) };
+  }
+};
+const none = dialog("none");
+expect("an undeclared dialog fails the driver (§7.279)", none.code === 1 && /unexpected dialog/.test(none.out), JSON.stringify(none));
+const acc = dialog("accept");
+expect("expectDialog accept", acc.code === 0 && /title=true/.test(acc.out), JSON.stringify(acc));
+const dis = dialog("dismiss");
+expect("expectDialog dismiss", dis.code === 0 && /title=false/.test(dis.out), JSON.stringify(dis));
+const silent = dialog("silent");
+expect("an expected dialog that never appears fails the driver (§7.279)", silent.code === 1 && /never saw a dialog/.test(silent.out), JSON.stringify(silent));
+
+if (failures.length) {
+  for (const f of failures) console.log(`✗ lib.mjs self-test: ${f}`);
+  process.exit(1);
+}
+console.log("✓ lib.mjs self-test: fieldSelect, pickOption, pressByText, expectDialog");
