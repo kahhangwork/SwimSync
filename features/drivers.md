@@ -11,6 +11,7 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 - Directory: `.claude/skills/run-ui-playwright/drivers/`.
 - Static checks on drivers and fixtures: the `check-*.sh` scripts there, run by CI's `repo-invariants` job.
 - Fixture round trip (load, own rows, tear down clean): `check-fixture-roundtrip.sh`, run by CI's `backend-tests` job.
+- Which drivers reach a route: `driver-routes.tsv` there, kept current by `scripts/check-driver-routes.sh` (`--write`).
 
 ## How to drive it
 

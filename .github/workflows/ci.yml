@@ -154,6 +154,18 @@ jobs:
           fi
           scripts/check-comment-ratchet.sh
 
+      - name: No driver or script trap beyond its baseline; every new test commit says how it went red (§7.25 §7.79 §7.251 §7.262 §7.276 §7.309 §7.393)
+        env:
+          RATCHET_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$RATCHET_BASE" || "$RATCHET_BASE" =~ ^0+$ ]] || ! git cat-file -e "$RATCHET_BASE^{commit}" 2>/dev/null; then
+            export RATCHET_BASE=HEAD~1
+          fi
+          scripts/check-script-traps.sh
+
+      - name: The driver route map matches the drivers (§7.236)
+        run: scripts/check-driver-routes.sh
+
       - name: No test trap beyond its baseline (§7.111 §7.174 §7.248 §7.285 §7.312 §7.317 §7.320 §7.373 §7.401)
         run: scripts/check-test-traps.sh
 

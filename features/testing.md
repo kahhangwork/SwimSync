@@ -11,6 +11,9 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
 - App and engine sabotage: a detached scratch worktree (`git worktree add --detach`), never a commit.
 - SQL sabotage: inside the test file's own transaction (`features/pgtap.md`).
 - Static checks: each `check-*.sh` carries a canary that must fire on every run (`features/shell.md`).
+- One mutation, judged: `scripts/mutate.sh <file> <old> <new> --want "<test name>" -- <command>`. It refuses a dirty
+  file or a live dev server, restores from HEAD, runs Deno with `--no-check`, and calls it KILLED only when the named
+  test fails.
 
 ## How to drive it
 

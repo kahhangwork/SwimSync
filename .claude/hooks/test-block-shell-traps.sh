@@ -69,5 +69,11 @@ t 'git mv lib/referralShare.ts features/billing/referralShare.ts' BLOCK "$S/Swim
 t 'cd SwimSyncAdmin && git rm lib/old.ts' BLOCK
 kill "$fake" 2>/dev/null; wait "$fake" 2>/dev/null
 t 'rm -f SwimSyncApp/lib/x.ts' allow
+t 'git checkout 03b25e36 -- SwimSyncApp/lib/attendanceBulk.ts' BLOCK
+t 'git -C /x checkout main~3 -- a.ts' BLOCK
+t 'git checkout HEAD -- SwimSyncApp/lib/attendanceBulk.ts' allow
+t 'git checkout -- SwimSyncApp/lib/attendanceBulk.ts' allow
+t 'git checkout purge/f11' allow
+t 'git show 03b25e36:a.ts > a.ts' allow
 echo "block-shell-traps: $pass passed, $fail failed"
 ((fail == 0))

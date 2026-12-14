@@ -45,6 +45,9 @@ if has "${AT}(git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+)?(mv|rm)
   && pgrep -f 'run-all-drivers\.sh|node [^ ]*verify-[a-z0-9-]+\.mjs' >/dev/null 2>&1; then
   block "a UI driver batch is running, and moving or deleting an imported module breaks every screen the bundler serves mid-run — wait for the batch to finish (§7.261)."
 fi
+has "${AT}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+checkout[[:space:]]+([^-[:space:]][^[:space:]]*)[[:space:]]+--([[:space:]]|\$)" \
+  && ! has "${AT}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+checkout[[:space:]]+HEAD[[:space:]]+--([[:space:]]|\$)" \
+  && block "git checkout <rev> -- <path> STAGES the old file, so git diff and git restore both look clean — write it with git show <rev>:<path> > <path>, restore with git checkout HEAD -- <path> (§7.311)."
 if has "${AT}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+reset[^;&|]*--hard"; then
   dir="$({ grep -oE 'git[[:space:]]+-C[[:space:]]+[^[:space:]]+' <<<"$stripped" || true; } | head -1 | awk '{print $3}')"
   dirty="$(git -C "${dir:-.}" status --porcelain --untracked-files=no 2>/dev/null || true)"
