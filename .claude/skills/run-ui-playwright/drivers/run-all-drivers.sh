@@ -475,6 +475,7 @@ node selftest-lib.mjs > "$RUN_DIR/selftest-lib.log" 2>&1 || {
   exit 1
 }
 
+[[ "$(TZ=Asia/Singapore date +%z)" == "+0800" ]] || { echo "✗ TZ=Asia/Singapore is not +0800 here — install tzdata" >&2; exit 2; }
 START_SG_DATE="$(TZ=Asia/Singapore date +%F)"
 if [[ -z "$NOW_IN" && -z "${CI:-}" && -z "${ALLOW_MIDNIGHT:-}" && "$(TZ=Asia/Singapore date +%H%M)" > 2344 ]]; then
   echo "✗ it is $(TZ=Asia/Singapore date +%H:%M) SGT: a real-clock run would straddle midnight, and the fixture's date and the driver's date would disagree (§7.374)." >&2
