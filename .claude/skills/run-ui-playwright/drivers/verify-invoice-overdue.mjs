@@ -25,7 +25,7 @@
 //   Admin dev server on :3000, Expo web on :8081. Teardown before a re-run.
 
 import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount,
-  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil } from "./lib.mjs";
+  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText } from "./lib.mjs";
 
 const T = "da200000-0000-0000-0000-000000000001";
 const ID = (n) => `da200000-0000-0000-0000-0000000000c${n}`;
@@ -124,7 +124,7 @@ try {
   const parent = await browser.newPage({ viewport: { width: 420, height: 900 }, isMobile: true });
   await loginExpo(parent, "overdue-driver-parent@swimsync.test");
   await tap(parent.getByText("Billing").last(), "billing tab");
-  await parent.waitForTimeout(7000);
+  await untilText(parent, "Overdue — was due", { visible: true });
   check("parent: the Billing tab is actually open", /\/billing/.test(parent.url()), parent.url());
   const body = await visibleText(parent);
   check("parent: c4 shows 'Overdue — was due …'", body.includes(`Overdue — was due ${label(dueOf(4))}`));

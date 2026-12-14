@@ -38,6 +38,7 @@ import { execSync } from "node:child_process";
 import {
   launch, loginExpo, loginAdmin, tap, dumpText, visibleText, gotoAuthed,
   pressByText as pressByTextShared, pressClassButton, ADMIN, EXPO, rowAction,
+  untilText, settles, pollUntil,
 } from "./lib.mjs";
 
 // ⚠ THIS DRIVER REACHES EVERY SCREEN BY DEEP LINK, so the screen under test is
@@ -164,7 +165,7 @@ try {
     .locator('input[placeholder*="Makeup"]')
     .fill("Makeup for the public holiday");
   await tap(apage.getByText("Schedule lesson").last(), "Schedule lesson");
-  await apage.waitForTimeout(2500);
+  await untilText(apage, "Scheduled for");
 
   let at = await dumpText(apage, 400);
   await apage.screenshot({ path: `${SHOT}/ag-admin-extra.png`, fullPage: true });
@@ -189,7 +190,10 @@ try {
     .locator('input[placeholder*="Makeup"]')
     .fill("Makeup for the public holiday");
   await tap(apage.getByText("Schedule lesson").last(), "Schedule lesson (again)");
-  await apage.waitForTimeout(2000);
+  await settles(apage, () => {
+    const d = document.querySelector('input[type="date"]');
+    return !d || d.value === "" || !!document.querySelector(".bg-status-danger-bg");
+  });
   const extraCount = sql(
     `SELECT count(*) FROM lesson_sessions WHERE class_id='${CLASS_ID}' AND session_date='${D_EXTRA}'`
   );
@@ -276,18 +280,18 @@ try {
   // student in ONE statement, one refused row fails the whole class's save.
   // pgTAP pins this at the SQL level; this is the same path through the real
   // screen, which is the one production actually walks.
-  await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
-  await page.waitForTimeout(3000);
-  await pressByText(page, "Present");
-  await page.waitForTimeout(700);
-  await pressByText(page, "Save Attendance");
-  await page.waitForTimeout(3500);
-
   // One line: the query is passed through `docker exec ... -c`, and an embedded
   // newline arrives as a literal \n rather than whitespace.
   const markedStatus = () => sql(
     `SELECT COALESCE(a.status::text,'(none)') FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id WHERE ls.class_id='${CLASS_ID}' AND ls.session_date='${D_PAST}'`
   );
+  await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
+  await page.waitForTimeout(3000);
+  await pressByText(page, "Present");
+  await page.waitForTimeout(700);
+  await pressByText(page, "Save Attendance");
+  await pollUntil(() => markedStatus() === "present");
+
   let saved = markedStatus();
   check("a first save on an in-window lesson persists", saved === "present", saved);
 
@@ -298,7 +302,7 @@ try {
   await pressByText(page, "Absent");
   await page.waitForTimeout(700);
   await pressByText(page, "Save Attendance");
-  await page.waitForTimeout(3500);
+  await pollUntil(() => markedStatus() === "absent");
 
   saved = markedStatus();
   check("a correction to that lesson saves — the upsert is not refused as an insert",
@@ -349,7 +353,7 @@ try {
   ppage.on("dialog", (d) => d.accept().catch(() => {}));
   await loginExpo(ppage, "parent-guard@swimsync.test", "password123");
   await tap(ppage.locator('a[href="/attendance"]').first(), "Attendance tab");
-  await ppage.waitForTimeout(3500);
+  await untilText(ppage, ["No lessons marked yet", "No lessons have taken place yet"], { visible: true });
 
   // Neither empty state names the child (the copy is just the sentence plus
   // "Lessons appear here once the coach marks attendance"), so there is no name
@@ -363,7 +367,7 @@ try {
     ["Newjoiner", "No lessons have taken place yet", "No lessons marked yet"],
   ]) {
     await tap(ppage.getByText(chip, { exact: true }).last(), `${chip} chip`);
-    await ppage.waitForTimeout(3000);
+    await untilText(ppage, expected, { visible: true });
     const pt = await dumpText(ppage);
     panels.push(pt);
     await ppage.screenshot({ path: `${SHOT}/ag-parent-${chip.toLowerCase()}.png`, fullPage: true });

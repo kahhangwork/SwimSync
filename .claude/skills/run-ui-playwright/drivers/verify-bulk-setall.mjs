@@ -32,7 +32,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, tap, dumpText, sgLabel, installDerivedClock, unmarkedOnMarking, EXPO } from "./lib.mjs";
+import { launch, loginExpo, tap, dumpText, sgLabel, installDerivedClock, unmarkedOnMarking, EXPO, settles, pollUntil } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -90,7 +90,8 @@ async function openMissingSaturday() {
   await coach.goto(`${EXPO}/schedule`);
   await coach.waitForTimeout(4000);
   await tap(coach.getByText(missingLabel).first(), `backlog row → ${missingLabel}`);
-  await coach.waitForTimeout(3000);
+  await settles(coach, (iso) => location.search.includes(`date=${iso}`)
+    && /Ana Tan/.test(document.body.innerText) && /Ben Tan/.test(document.body.innerText), missingIso);
 }
 
 // ── 1. Confirm path: mark one student, then Set all → guard fires ─────────────
@@ -142,7 +143,11 @@ await coach.screenshot({ path: shot("setall-cancelled-rain.png"), fullPage: true
 // clears the Today backlog. Asserting on the backlog avoids gotcha #6, where the
 // mark screen stays mounted under Today and pollutes body.innerText.)
 await tap(coach.getByText(/Save/).first(), "Save Attendance");
-await coach.waitForTimeout(4000);
+await pollUntil(() => sql(`
+  SELECT count(*) > 0 FROM attendance a
+    JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
+    JOIN classes c ON c.id = ls.class_id
+   WHERE c.title = 'Saturday Beginners' AND ls.session_date = DATE '${missingIso}'`) === "t");
 await coach.goto(`${EXPO}/schedule`);
 await coach.waitForTimeout(4000);
 text = await dumpText(coach);

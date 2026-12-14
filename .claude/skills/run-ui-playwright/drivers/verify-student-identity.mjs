@@ -27,7 +27,7 @@
 //   psql -c "SELECT full_name, date_of_birth FROM students
 //            WHERE full_name='Maya Tan' ORDER BY date_of_birth;"   -- 2 rows
 
-import { launch, loginExpo, tap, EXPO, sgLabel } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, sgLabel, untilText, settles } from "./lib.mjs";
 
 const TODAY = "2026-07-19T10:00:00+08:00";
 let pass = 0, fail = 0;
@@ -44,12 +44,13 @@ try {
   console.log("\n[coach] roster — derived age + duplicate-name disambiguation");
   await loginExpo(page, "coach@swimsync.test");
   await tap(page.getByText("Classes").last(), "Classes tab");
-  await page.waitForTimeout(2000);
+  await untilText(page, "View Roster & Sessions", { visible: true });
   // "Saturday Beginners" also appears in the Unmarked Lessons cards above, and
   // those are not links — tapping the title silently stays on the list. The
   // roster opens from this button only.
   await tap(page.getByText("View Roster & Sessions").first(), "View Roster");
-  await page.waitForTimeout(3000);
+  await settles(page, () => location.pathname.endsWith("/roster"));
+  await untilText(page, "Maya Tan", { visible: true });
 
   const roster = await page.evaluate(() => document.body.innerText);
 
@@ -102,7 +103,7 @@ try {
   await loginExpo(page, "identity@test.local");
   await page.waitForTimeout(2000);
   await tap(page.getByText("Maya Tan").first(), "Maya Tan");
-  await page.waitForTimeout(3000);
+  await untilText(page, "Date of Birth", { visible: true });
 
   const detail = await page.evaluate(() => document.body.innerText);
   // Assert on a string unique to THIS screen — §7.10: the previous screen
@@ -117,7 +118,7 @@ try {
   await page.goBack();
   await page.waitForTimeout(2000);
   await tap(page.getByText("Add Child").last(), "Add Child");
-  await page.waitForTimeout(2500);
+  await untilText(page, "Save Child Profile", { visible: true });
   await page.getByPlaceholder("Emma Tan").fill("Maya Tan");
   await page.getByPlaceholder("YYYY-MM-DD").fill("2020-07-19");
   // Gender is required and never pre-selected (2026-10-15) — choose one or Save is refused.
@@ -128,7 +129,7 @@ try {
   // claim for months, §8.29). Confirm it or the save never happens.
   await page.waitForTimeout(1500);
   await tap(page.getByText(/Yes, add this child/i).last(), "confirm the details");
-  await page.waitForTimeout(3000);
+  await untilText(page, "already registered with this coach or school", { visible: true });
 
   const afterSave = await page.evaluate(() => document.body.innerText);
   check(/already registered with this coach or school/.test(afterSave),
@@ -147,7 +148,10 @@ try {
   await tap(page.getByText("Save Child Profile"), "Save (different DOB)");
   await page.waitForTimeout(1500);
   await tap(page.getByText(/Yes, add this child/i).last(), "confirm the details (different DOB)");
-  await page.waitForTimeout(3000);
+  await settles(page, () => {
+    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    return !input || !input.checkVisibility();
+  });
 
   // Assert on NAVIGATION, not the toast: the success path router.back()s and
   // the toast auto-dismisses, so sampling it is a race. Leaving the form is

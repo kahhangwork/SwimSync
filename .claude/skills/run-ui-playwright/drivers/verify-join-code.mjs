@@ -10,7 +10,7 @@
 // can fill in the form and fail on save is worse than one who is told up front.
 //
 // Prereqs: supabase start · db reset · admin on :3000 · expo web on :8081.
-import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO, settles } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO, settles, untilText } from "./lib.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -58,7 +58,7 @@ let joinCode = null;
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(9000);
     await tap(page.getByText("Register").last(), "register link");
-    await page.waitForTimeout(5000);
+    await untilText(page, "Create Account", { visible: true });
     // The LOGIN screen stays mounted underneath (gotcha §7.10), so its email
     // and password inputs are still in the DOM. Everything here targets the
     // LAST match — the register screen, pushed on top.
@@ -77,7 +77,7 @@ let joinCode = null;
     // IN-APP navigation only. A direct goto to a protected route bounces to
     // /login before the store rehydrates (same reason the register route did).
     await tap(page.getByText("Add Child").last(), "add child");
-    await page.waitForTimeout(5000);
+    await untilText(page, ["Join your coach first", "Save Child Profile"], { visible: true });
     let body = await page.evaluate(() => document.body.innerText);
     check(
       "add-child is gated before joining a business",
@@ -87,16 +87,16 @@ let joinCode = null;
 
     // Redeem the code — reached from the gate's own button.
     await tap(page.getByText("Enter a join code").last(), "enter a join code");
-    await page.waitForTimeout(5000);
+    await settles(page, () => !!document.querySelector('input[placeholder="SWIM-1234"]')?.checkVisibility());
     await page.getByPlaceholder("SWIM-1234").last().fill(joinCode.toLowerCase()); // case tolerance
     // EXACT match: a plain "Join" also hits "Join Test Parent" on the screen
     // still mounted underneath, and "Join your coach" on this one.
     await tap(page.getByText("Join", { exact: true }).last(), "join button");
-    await page.waitForTimeout(4000);
 
     // router.back() from the join screen lands on add-child, which reloads its
     // joined tenants on focus — that refresh is the thing being verified here.
-    await page.waitForTimeout(3000);
+    await settles(page, () => !!document.querySelector('input[placeholder="Emma Tan"]')?.checkVisibility());
+    await untilText(page, "Coach Marcus Swim School", { visible: true });
     body = await page.evaluate(() => document.body.innerText);
     check(
       "after joining, add-child shows the business",
@@ -113,7 +113,11 @@ let joinCode = null;
     // Gender is required and never pre-selected (2026-10-15) — choose one or Save is refused.
     await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
     await tap(page.getByText("Save Child Profile"), "save");
-    await page.waitForTimeout(4000);
+    await settles(page, () => {
+      const input = document.querySelector('input[placeholder="Emma Tan"]');
+      const text = document.body.innerText.toLowerCase();
+      return text.includes("failed to create") || text.includes("yes, add this child") || !input || !input.checkVisibility();
+    });
     body = await page.evaluate(() => document.body.innerText);
     check(
       "child saved (no error toast)",

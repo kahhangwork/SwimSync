@@ -23,7 +23,7 @@
 //   node .claude/skills/run-ui-playwright/drivers/verify-carried-over-package.mjs
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const TENANT = "c0a00000-0000-0000-0000-000000000001";
@@ -68,7 +68,7 @@ try {
   await modal.getByLabel("Original start date").fill(origStart);
   await modal.getByLabel(/Lessons remaining/).fill("6");
   await tap(modal.getByRole("button", { name: "Bring in package", exact: true }), "Bring in package");
-  await page.waitForTimeout(3000);
+  await pollUntil(() => sql(`SELECT count(*) FROM parent_packages WHERE tenant_id = '${TENANT}' AND carried_over_start IS NOT NULL`) !== "0");
 
   let r = pkgRow();
   check("an active package: S$180 left, S$0 paid", r[1] === "active" && r[2] === "180.00" && r[3] === "0.00", r.join("|"));
@@ -93,9 +93,9 @@ try {
   await loginExpo(page, "cop-parent@swimsync.test");
   await page.waitForTimeout(2500);
   await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
-  await page.waitForTimeout(3000);
+  await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await page.waitForTimeout(2500);
+  await untilText(page, "lessons remaining", { visible: true });
   const t = await text(page);
   check("parent card: 5 lessons remaining, S$150.00 of S$300.00",
     /5\s*\n?\s*lessons remaining/.test(t) && /S\$150\.00 of S\$300\.00/.test(t), t.slice(0, 700));
@@ -109,7 +109,7 @@ try {
   await page.waitForTimeout(2000);
   await tap(await rowAction(page.locator("tr", { hasText: "COP Parent" }).first(), "Cancel"), "Cancel (row)"); // in the "…" menu
   await tap(modal.getByRole("button", { name: "Cancel package", exact: true }), "Cancel package");
-  await page.waitForTimeout(2500);
+  await untilText(page, "Record refund");
   const refundBtn = page.locator("tr", { hasText: "COP Parent" }).first().getByRole("button", { name: "Record refund", exact: true });
   check("a cancelled carried package offers Record refund (S$0 was paid here)", (await refundBtn.count()) === 1);
   await tap(refundBtn, "Record refund");
@@ -117,7 +117,7 @@ try {
   check("the ceiling is the value left on the package", /Up to S\$150\.00 — the value left on the package\./.test(m), m.slice(0, 500));
   await modal.getByLabel("Amount refunded (S$)").fill("150");
   await tap(modal.getByRole("button", { name: "Record refund", exact: true }), "Record refund (confirm)");
-  await page.waitForTimeout(2500);
+  await pollUntil(() => sql(`SELECT count(*) FROM package_refunds WHERE tenant_id = '${TENANT}' AND reversed_at IS NULL`) !== "0");
   check("the S$150 refund recorded",
     sql(`SELECT count(*) || '|' || COALESCE(sum(amount), 0) FROM package_refunds WHERE tenant_id = '${TENANT}' AND reversed_at IS NULL`) === "1|150.00");
   await page.screenshot({ path: `${SHOT}/cop-admin.png`, fullPage: true });
@@ -138,7 +138,9 @@ try {
     await modal.getByLabel("Original start date").fill(origStart);
     await modal.getByLabel(/Lessons remaining/).fill("4");
     await tap(modal.getByRole("button", { name: "Bring in package", exact: true }), "Bring in package");
-    await page.waitForTimeout(2500);
+    await pollUntil(async () =>
+      referredPkgs() !== "0" ||
+      (await page.evaluate(() => document.body.innerText.includes("joined with a referral code"))));
   };
   const referredPkgs = () =>
     sql(`SELECT count(*) FROM parent_packages pp JOIN parents p ON p.id = pp.parent_id
@@ -165,7 +167,8 @@ try {
   check("dismissing the prompt changes nothing", refState() === "pending||available", refState());
   page.once("dialog", (d) => d.accept("Existing customer").catch(() => {}));
   await tap(voidBtn, "Void referral (accept)");
-  await page.waitForTimeout(2500);
+  await pollUntil(() => refState().startsWith("void|"));
+  await untilText(page, "Void · Existing customer");
   check("accepting voids the referral AND its unused discount, with the reason", refState() === "void|Existing customer|void", refState());
   const rowText = await page.locator("tr", { hasText: "COP Referred" }).first().innerText();
   check("the row reads Void · Existing customer, with no Void referral button left",

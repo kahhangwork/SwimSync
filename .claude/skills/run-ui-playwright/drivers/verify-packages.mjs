@@ -14,7 +14,7 @@
 //   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
 //     < drivers/fixtures-packages.sql
 //   node drivers/verify-packages.mjs
-import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO, untilText, settles } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -44,7 +44,7 @@ try {
 
   // ── Child profile: the Balances card says how lessons are paid ────────────
   await tap(page.getByText("Pablo Package", { exact: true }).first(), "Pablo's card");
-  await page.waitForTimeout(2500);
+  await untilText(page, ["Package — ", "Mixed — ", "Ad-hoc — billed per lesson"], { visible: true });
   text = await page.evaluate(() => document.body.innerText);
   check(/Package — 9 lessons left · shared across the family/.test(text),
     "child profile: Balances names the package AND that it is family-shared");
@@ -54,9 +54,10 @@ try {
   // In-app navigation, not a deep link — a protected route can bounce to
   // /login while the store rehydrates (lib.mjs gotcha).
   await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
-  await page.waitForTimeout(3000);
+  await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await page.waitForTimeout(2500);
+  await untilText(page, "lessons remaining", { visible: true });
+  await untilText(page, "Request & pay", { visible: true });
 
   text = await page.evaluate(() => document.body.innerText);
   check(/10 Group Lessons/.test(text), "the held package renders");
@@ -73,7 +74,8 @@ try {
   // "5 Lesson Starter"), and the first run of this driver bought the wrong
   // product by tapping .first() — the paynow assertions then read $250.
   await tap(page.getByText("Request & pay").last(), "Request & pay (5 Lesson Starter)");
-  await page.waitForTimeout(5000);
+  await settles(page, () => location.pathname.includes("/paynow"));
+  await untilText(page, "Reference:", { visible: true });
   text = await page.evaluate(() => document.body.innerText);
   check(/S\$150\.00/.test(text),
     "the PayNow screen asks for the PACKAGE price (5 × $30)");
@@ -108,7 +110,10 @@ try {
   await page.waitForTimeout(800);
   await tap(page.getByRole("button", { name: "Payment received" }).last(),
     "Payment received (modal)");
-  await page.waitForTimeout(2500);
+  await settles(page, () => {
+    const text = document.body.innerText;
+    return !text.includes("Awaiting confirmation") && text.includes("5 lessons · S$150.00");
+  });
 
   text = await page.evaluate(() => document.body.innerText);
   check(!/Awaiting confirmation/.test(text), "the queue is empty after confirming");

@@ -23,7 +23,7 @@
 // strings unique to this screen, or you get false passes.
 import os from "node:os";
 import path from "node:path";
-import { launch, loginExpo, tap, dumpText } from "./lib.mjs";
+import { launch, loginExpo, tap, dumpText, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const { browser } = await launch();
@@ -41,7 +41,7 @@ await page.waitForTimeout(3000);
 
 // Navigate like a user (deep-linking into a nested stack is unreliable on Expo web).
 await tap(page.locator('a[href="/attendance"]').first(), "Attendance tab");
-await page.waitForTimeout(3500);
+await untilText(page, "Upcoming lessons and history for your children", { visible: true });
 
 const results = [];
 const check = (label, pass, detail = "") => {
@@ -78,7 +78,7 @@ check("chip is wider than tall (pill, not capsule)", all.w > all.h);
 // NOTE: assert only on strings unique to THIS screen — the home screen stays mounted
 // under the stack and renders its own "admin will assign your child soon" copy.
 await tap(page.getByText("Julia", { exact: true }).first(), "Julia chip");
-await page.waitForTimeout(2500);
+await untilText(page, ["isn't in a class yet", "isn’t in a class yet"], { visible: true });
 let text = await dumpText(page);
 await page.screenshot({ path: `${SHOT}/attendance-unassigned.png`, fullPage: true });
 check("Unassigned child shows the not-assigned state", /isn't in a class yet|isn’t in a class yet/.test(text));
@@ -87,7 +87,7 @@ check("Does NOT show another child's lessons while unassigned selected", !/Satur
 
 // --- switch to an assigned child with records ---
 await tap(page.getByText("Ana", { exact: true }).first(), "Ana chip");
-await page.waitForTimeout(3000);
+await untilText(page, "Saturday Beginners", { visible: true });
 text = await dumpText(page);
 await page.screenshot({ path: `${SHOT}/attendance-assigned.png`, fullPage: true });
 check("Assigned child shows real lesson records", /Saturday Beginners/.test(text));

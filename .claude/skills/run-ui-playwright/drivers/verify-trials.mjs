@@ -21,6 +21,8 @@ import {
   pressByText,
   pressByTextMatch,
   visibleText,
+  untilText,
+  pollUntil,
   todaySg as todaySgLib,
   ADMIN,
   fieldSelect,
@@ -56,7 +58,7 @@ await page.screenshot({ path: shot("trials-01-reminder.png"), fullPage: true });
 const rateInput = page.getByLabel(/New trial price for Default Group/i);
 await rateInput.fill("12");
 await tap(page.getByRole("button", { name: /^Save$/ }).first(), "save the trial price");
-await page.waitForTimeout(2500);
+await untilText(page, "S$12.00");
 text = await page.evaluate(() => document.body.innerText);
 check("the saved price is shown", /S\$12\.00/.test(text));
 check(
@@ -133,7 +135,7 @@ await page.getByPlaceholder(/Parent's phone/i).fill("91234567");
 // A new child's gender is required, never pre-selected (20261016000100).
 await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
 await tap(page.getByRole("button", { name: /Book the trial/i }).first(), "book");
-await page.waitForTimeout(3000);
+await untilText(page, KID);
 
 // "Listed", not "under Upcoming": the target lesson is the most recent one that
 // has fallen due, so it is normally in the past and lands under "Past — needs
@@ -205,7 +207,7 @@ await tap(
   page.getByText(/Mark Attendance[\s\S]*\d{4}/i).first(),
   "roster → Mark Attendance"
 );
-await page.waitForTimeout(2500);
+await untilText(page, KID, { visible: true });
 const fromRoster = await visibleText(page);
 check(
   "and it opens the lesson the guest is booked for",
@@ -224,7 +226,7 @@ check(
 // "Not marked" nor "NEEDS MARKING (1)" nor a TODAY row's "Mark Attendance"
 // collides with it.
 await tap(page.getByText(/^Schedule$/).first(), "Schedule tab");
-await page.waitForTimeout(2000);
+await untilText(page, "Needs marking (", { visible: true });
 
 // Captured BEFORE marking, because the "it clears" check at the bottom is
 // worthless without it. NEEDS MARKING lists the class and the date — it never
@@ -243,7 +245,7 @@ check(
   await pressByTextMatch(page, /^Mark$/),
   "a class with no enrolled students still has a guest to mark"
 );
-await page.waitForTimeout(2500);
+await untilText(page, KID, { visible: true });
 const marking = await visibleText(page);
 check(
   "the booked child IS on the attendance screen for their own lesson",
@@ -281,11 +283,18 @@ await page.waitForTimeout(700);
 await tap(page.getByText(/^Present$/).last(), "Set all → Present");
 await page.waitForTimeout(900);
 await tap(page.getByText(/Save/).first(), "Save attendance");
-await page.waitForTimeout(3000);
+await untilText(page, ["Attendance saved", "Please mark attendance"], { visible: true });
 await page.screenshot({ path: shot("trials-05-saved.png"), fullPage: true });
 
+const needsMarkingCount = (t) => {
+  const m = /Needs marking \((\d+)\)/.exec(t);
+  return m ? Number(m[1]) : 0;
+};
 await tap(page.getByText(/^Schedule$/).first(), "back to Schedule");
-await page.waitForTimeout(2500);
+await pollUntil(async () => {
+  const t = await visibleText(page);
+  return /Good (morning|afternoon|evening)/.test(t) && needsMarkingCount(t) < needsMarkingCount(beforeMark);
+});
 const afterSave = await visibleText(page);
 
 // COUNTED, NOT PRESENT/ABSENT. The heading is `NEEDS MARKING (N)` and the count
@@ -295,10 +304,6 @@ const afterSave = await visibleText(page);
 // of this very driver. An earlier version asserted `!includes(KID)`, which is
 // true whether or not anything cleared: NEEDS MARKING renders the class and the
 // date, never the child's name.
-const needsMarkingCount = (t) => {
-  const m = /Needs marking \((\d+)\)/.exec(t);
-  return m ? Number(m[1]) : 0;
-};
 check(
   "marking the guest CLEARS the lesson from NEEDS MARKING",
   needsMarkingCount(afterSave) < needsMarkingCount(beforeMark),

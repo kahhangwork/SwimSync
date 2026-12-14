@@ -31,7 +31,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, EXPO, expectDialog } from "./lib.mjs";
+import { launch, loginExpo, pressByText, EXPO, expectDialog, untilText, pollUntil } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-money-${n}.png`;
@@ -81,7 +81,7 @@ try {
     // and pressByText only presses what is visible.
     const openDetail = async () => {
       await pressByText(page, "Billing");
-      await page.waitForTimeout(3000);
+      await untilText(page, "View Details", { visible: true });
       await pressByText(page, "View Details");
       await page.getByText("Invoice Detail").last().waitFor({ timeout: 30000 });
       await page.waitForTimeout(2500);
@@ -112,7 +112,7 @@ try {
     browsers.push(browser);
     await loginExpo(page, PARENT);
     await pressByText(page, "Billing");
-    await page.waitForTimeout(2500);
+    await untilText(page, "Credit Notes", { visible: true });
     await pressByText(page, "Packages");
     await page.getByText("Your referral code").first().waitFor({ timeout: 20000 }).catch(() => {});
     check("B: the referral card shows the code", (await page.getByText("REF-APPM1").count()) > 0);
@@ -223,16 +223,16 @@ try {
     await page.getByText("Welcome back,").first().waitFor({ timeout: 30000 });
     await page.waitForTimeout(2000);
     await pressByText(page, "Billing");
-    await page.waitForTimeout(3000);
+    await untilText(page, "Credit Notes", { visible: true });
     await pressByText(page, "Packages");
-    await page.waitForTimeout(2000);
+    await untilText(page, "Cancel", { visible: true });
     // Cancel ASKS first (BACKLOG *Cancelling a package request has no confirmation*,
     // closed 2026-11-11). RECORD ONLY — launch() accepts the dialog.
     const dDialogs = [];
     page.on("dialog", (d) => dDialogs.push(d.message()));
     expectDialog(page, "accept");
     check("D: the pending request offers Cancel", await pressByText(page, "Cancel", 0, { optional: true }));
-    await page.waitForTimeout(3000);
+    await pollUntil(() => psql(`SELECT status FROM parent_packages WHERE public_token = '${token}'`) === "cancelled");
     check("D: Cancel asks first — exactly one Discard confirm",
       dDialogs.length === 1 && dDialogs[0].startsWith("Discard"), JSON.stringify(dDialogs));
     check(

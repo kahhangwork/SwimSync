@@ -7,7 +7,7 @@
 // after it shipped — not the families the coach is trying to reach.
 //
 //   node drivers/verify-parent-address.mjs        (needs a clean-ish DB)
-import { launch, tap, EXPO, settles } from "./lib.mjs";
+import { launch, tap, EXPO, settles, untilText } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -25,7 +25,7 @@ try {
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(8000);
   await tap(page.getByText("Register"), "Register link");
-  await page.waitForTimeout(3000);
+  await settles(page, () => !!document.querySelector('input[placeholder="Sarah Tan"]'));
 
   await page.getByPlaceholder("Sarah Tan").fill("Address Tester");
   // .last(): the login screen stays mounted underneath, so its email
@@ -64,9 +64,12 @@ try {
 
   console.log("\n[parent] the saved details come back on the profile screen");
   await tap(page.getByText("Profile").last(), "Profile tab");
-  await page.waitForTimeout(2000);
+  await untilText(page, "Contact Details", { visible: true });
   await tap(page.getByText("Contact Details", { exact: true }), "Contact Details");
-  await page.waitForTimeout(3000);
+  await settles(page, () => {
+    const i = document.querySelectorAll('input[placeholder="120123"]');
+    return i.length === 1 && i[0].value !== "";
+  });
 
   const addrVal = await page.getByPlaceholder("Blk 123 Clementi Ave 3, #04-56").inputValue();
   const postalVal = await page.getByPlaceholder("120123").inputValue();
@@ -79,7 +82,10 @@ try {
   console.log("\n[parent] editing afterwards (the backfill path)");
   await page.getByPlaceholder("120123").fill("120123");
   await tap(page.getByText("Save", { exact: true }), "Save");
-  await page.waitForTimeout(3000);
+  await settles(page, () => {
+    const e = document.querySelector('input[placeholder="Blk 123 Clementi Ave 3, #04-56"]');
+    return !e || e.getClientRects().length === 0;
+  });
 
   const stillOnForm = await page
     .getByPlaceholder("Blk 123 Clementi Ave 3, #04-56")

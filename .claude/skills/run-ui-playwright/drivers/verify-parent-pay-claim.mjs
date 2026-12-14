@@ -38,7 +38,7 @@
 // pay-driver-parent@swimsync.test holding INV-2026-9901 at $88.00, outstanding
 // and unclaimed. run-all-drivers.sh maps it via fixture_for().
 
-import { EXPO, launch, loginExpo, tap, visibleText, expectDialog } from "./lib.mjs";
+import { EXPO, launch, loginExpo, tap, visibleText, expectDialog, settles, untilText } from "./lib.mjs";
 
 const results = [];
 const check = (label, pass, detail = "") => {
@@ -67,7 +67,8 @@ try {
   // four PASSes reading a screen it was not on, then tapped a child card on
   // /home. Assert the URL before believing any body text.
   await tap(page.getByText("Billing").last(), "billing tab");
-  await page.waitForTimeout(7000);
+  await settles(page, () => /\/billing/.test(location.pathname));
+  await untilText(page, "INV-2026-9901", { visible: true });
   check(
     "the Billing tab is actually open",
     /\/billing/.test(page.url()),
@@ -89,7 +90,7 @@ try {
   // ── 1. Pay via PayNow goes to the PayNow screen for THIS invoice ──────────
   const urlBeforePay = page.url();
   await tap(page.getByText("Pay via PayNow").last(), "pay via paynow");
-  await page.waitForTimeout(5000);
+  await settles(page, () => /\/billing\/paynow/.test(location.pathname));
   check(
     "Pay via PayNow opens the PayNow screen carrying invoiceId",
     /\/billing\/paynow\?invoiceId=/.test(page.url()),
@@ -114,7 +115,7 @@ try {
   const urlBeforeClaim = new URL(page.url()).pathname;
   expectDialog(page, "accept");
   await tap(page.getByText("I've paid").last(), "i've paid (list card)");
-  await page.waitForTimeout(5000);
+  await untilText(page, "told your coach", { visible: true });
 
   check(
     "claiming raised EXACTLY ONE confirm dialog",
@@ -160,7 +161,8 @@ try {
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(8000);
   await tap(page.getByText("Billing").last(), "billing tab after reload");
-  await page.waitForTimeout(7000);
+  await settles(page, () => /\/billing/.test(location.pathname));
+  await untilText(page, "INV-2026-9901", { visible: true });
   check(
     "the Billing tab is open again after the reload",
     /\/billing/.test(page.url()),

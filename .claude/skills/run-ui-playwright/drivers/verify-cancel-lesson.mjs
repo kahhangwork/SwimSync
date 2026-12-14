@@ -29,7 +29,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, visibleText, pressByText, sgLabel, todaySg, ADMIN, EXPO, rowAction } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, visibleText, pressByText, sgLabel, todaySg, ADMIN, EXPO, rowAction, untilText, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -157,7 +157,7 @@ try {
   await gotoAuthed(coach, `${EXPO}/schedule`);
   await coach.waitForTimeout(2500);
   await tap(coach.getByTestId("week-next"), "week-next");
-  await coach.waitForTimeout(2500);
+  await untilText(coach, "Next week", { visible: true });
   // COMING UP renders each day COLLAPSED ("Fri, 28 Aug · 2 lessons"); the cards
   // only enter the DOM once the day header is expanded. Expand the fixture's
   // own day BY NAME (§7.101 — never `.last()` over a bare day-header regex),
@@ -174,12 +174,19 @@ try {
   // the location deploy the same day, NOT its cause). Match the weekday and month
   // as PREFIXES so "Sep"/"Sept" (and "Thu"/"Thursday") both agree. §7.122 family.
   const dayHeader = new RegExp(`^${sgOpts({ weekday: "short" })}\\w*,? ${sgOpts({ day: "numeric" })} ${sgOpts({ month: "short" })}\\w*$`);
+  await settles(coach, (source) => {
+    const re = new RegExp(source);
+    return [...document.querySelectorAll("*")].some((e) => {
+      const r = e.getBoundingClientRect();
+      return e.children.length === 0 && r.width > 0 && r.height > 0 && re.test(e.textContent.trim());
+    });
+  }, dayHeader.source);
   const header = coach.getByText(dayHeader);
   const headerCount = await header.count();
   check(`coach app: next week's COMING UP lists the fixture's day (${dayHeader})`, headerCount === 1, `matched ${headerCount}`);
   if (headerCount === 1) {
     await tap(header, "expand the coming-up day");
-    await coach.waitForTimeout(2500);
+    await untilText(coach, "Cancelled by your admin", { visible: true });
   }
   const t = await dumpText(coach, 6000);
   await coach.screenshot({ path: shot("cancel-lesson-coach.png"), fullPage: true });
@@ -216,9 +223,12 @@ try {
     await gotoAuthed(spin, `${EXPO}/schedule`);
     await spin.waitForTimeout(2500);
     await tap(spin.getByTestId("week-prev"), "week-prev");
-    await spin.waitForTimeout(2000);
+    await untilText(spin, "Last week", { visible: true });
     await tap(spin.getByTestId("week-prev"), "week-prev (2 weeks back)");
-    await spin.waitForTimeout(2500);
+    await settles(spin, () => ![...document.querySelectorAll("*")].some((e) => {
+      const r = e.getBoundingClientRect();
+      return e.children.length === 0 && r.width > 0 && r.height > 0 && e.textContent.trim() === "Last week";
+    }));
 
     // Same day-header matching as step 5, and for the same reasons (§7.101, §7.122).
     const sg2 = (o) => sgLabel(twoWeeksAgo, o);
@@ -227,6 +237,13 @@ try {
     // "Thu, 10 Sept" subtitle (and a "Cal Rose Full" title — today's lesson, on a
     // fresh seed). Unscoped, the header press found 2 and skipped, and the card
     // press opened TODAY's ordinary lesson (run 2026-09-24).
+    await settles(spin, (source) => {
+      const re = new RegExp(source);
+      return [...document.querySelectorAll("*")].some((e) => {
+        const r = e.getBoundingClientRect();
+        return e.children.length === 0 && r.width > 0 && r.height > 0 && re.test(e.textContent.trim());
+      });
+    }, doneHeader.source);
     const doneHits = await pressAfterDone(spin, doneHeader);
     const expanded = doneHits === 1;
     check(`coach app: two weeks back, DONE lists the cancelled lesson's day (${doneHeader})`, expanded,
@@ -261,7 +278,13 @@ try {
 
     // And it is a way OUT: from=schedule, so Back to class returns to Schedule.
     const backed = await pressByText(spin, "Back to class", 0, { optional: true });
-    await spin.waitForTimeout(2500);
+    await settles(spin, () => {
+      const shown = [...document.querySelectorAll("*")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return e.children.length === 0 && r.width > 0 && r.height > 0;
+      }).map((e) => e.textContent.trim());
+      return shown.includes("Done") && !shown.some((t) => t.includes("This lesson was cancelled"));
+    });
     const after = await visibleText(spin);
     check("coach app: 'Back to class' leaves the notice for Schedule",
       backed && !/This lesson was cancelled/.test(after) && /\nDone\n/.test(after),

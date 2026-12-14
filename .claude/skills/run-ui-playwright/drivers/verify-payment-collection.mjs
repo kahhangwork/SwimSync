@@ -24,7 +24,7 @@
 //   every run — it resets the invoice a previous run paid.
 
 import os from "node:os";
-import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, tap, sql, pollUntil } from "./lib.mjs";
+import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, tap, sql, pollUntil, untilText } from "./lib.mjs";
 
 const TOKEN = "da100000c0ffee00da100000c0ffee00";
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -130,7 +130,7 @@ try {
   // ══ 3. The claim, sessionless ═════════════════════════════════════════════
   anonPage.on("dialog", (d) => d.accept());
   await tap(anonPage.getByText("I've paid", { exact: true }).last(), "I've paid");
-  await anonPage.waitForTimeout(2500);
+  await untilText(anonPage, "your coach will confirm");
   check("claim: the public page acknowledges the claim",
     (await anonPage.locator("body").innerText()).includes("your coach will confirm"));
 

@@ -455,7 +455,10 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   // passed on the same screen. pressByText dispatches pointerdown/pointerup/click
   // on the parent, which is why every other marking driver uses it.
   await pressByText(page, "Mark");
-  await page.waitForTimeout(9000);
+  await settles(page, ([k, g]) => {
+    const t = document.body.innerText;
+    return t.includes(k) && t.includes(g) && /Coaches present/i.test(t);
+  }, [KID, GUEST]);
   let mtext = await marking();
   check("12 — the enrolled child is on the substitute's roster", mtext.includes(KID));
   check(
@@ -475,7 +478,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await page.waitForTimeout(1200);
   await pressByText(page, "Present", 1);
   // The status has to land in React state before Save reads it.
-  await page.waitForTimeout(2500);
+  await pollUntil(async () => (await unmarkedOnMarking(page)) === 0);
   const stillUnmarked = await unmarkedOnMarking(page);
   check(
     "13b — both the enrolled child and the guest can be given a status",
@@ -498,7 +501,13 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await page.waitForTimeout(1200);
 
   await pressByText(page, "Save Attendance");
-  await page.waitForTimeout(5000);
+  await pollUntil(() => sql(
+    `SELECT (SELECT count(*) FROM session_coach_absences a
+               JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
+              WHERE ls.class_id = '${CLASS_A}' AND ls.session_date = DATE '${PATTERN_DATE}') = 1
+        AND (SELECT count(*) FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
+              WHERE ls.class_id = '${CLASS_A}' AND ls.session_date = DATE '${PATTERN_DATE}') > 0`
+  ) === "t");
 
   const absences = Number(
     sql(

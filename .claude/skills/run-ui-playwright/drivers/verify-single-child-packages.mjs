@@ -22,7 +22,7 @@
 //   node .claude/skills/run-ui-playwright/drivers/verify-single-child-packages.mjs
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const AVA = "a5c00000-0000-0000-0000-0000000005a0";
@@ -65,7 +65,7 @@ try {
   check("home: Ben wears 'Ad-hoc' — his sister's package is not his", /Ben Scp\s*\n\s*Ad-hoc/.test(t));
 
   await tap(page.getByText("Ava Scp", { exact: true }).first(), "Ava's card");
-  await page.waitForTimeout(2500);
+  await untilText(page, "Ava's own", { visible: true });
   t = await text(page);
   check("Ava's profile: the package is hers, not 'shared across the family'",
     /Package — 4 lessons left · Ava's own/.test(t), t.slice(0, 600));
@@ -73,23 +73,24 @@ try {
   await page.waitForTimeout(2000);
 
   await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
-  await page.waitForTimeout(3000);
+  await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await page.waitForTimeout(2500);
+  await untilText(page, "For Ava Scp only", { visible: true });
   t = await text(page);
   check("the held card says whose it is: 'For Ava Scp only'", /For Ava Scp only/.test(t));
   check("a one-child product asks 'Which child is this for?' (two children here)", /Which child is this for\?/.test(t));
 
   // Products list alphabetically: SCP One Child, then SCP Shared (.last()).
   await tap(page.getByText("Request & pay").last(), "Request & pay (SCP Shared)");
-  await page.waitForTimeout(2500);
+  await untilText(page, "a shared package can be bought once it is used up", { visible: true });
   t = await text(page);
   check("a SHARED request is refused inline with the database's sentence (D11)",
     /This family has a one-child package that is pending or has lessons left — a shared package can be bought once it is used up\./.test(t));
 
   await tap(page.getByText("Ben Scp", { exact: true }).last(), "Ben (picker)");
   await tap(page.getByText("Request & pay").first(), "Request & pay (SCP One Child)");
-  await page.waitForTimeout(5000);
+  await pollUntil(() => sql(`SELECT count(*) FROM parent_packages
+                               WHERE tenant_id = '${TENANT}' AND id <> '${AVA_PKG}' AND student_id = '${BEN}'`) !== "0");
   const req = sql(`SELECT status || '|' || COALESCE(student_id::text, 'shared') FROM parent_packages
                     WHERE tenant_id = '${TENANT}' AND id <> '${AVA_PKG}' AND student_id = '${BEN}'`);
   check("the request is a pending package tied to Ben", req === `pending|${BEN}`, req);
@@ -125,7 +126,8 @@ try {
   check("one child at this business: 'For Cai Scp', not a question",
     /For Cai Scp/.test(await modal.innerText()) && !/Which child is this for\?/.test(await modal.innerText()));
   await tap(modal.getByRole("button", { name: "Record sale", exact: true }), "Record sale");
-  await page.waitForTimeout(3000);
+  await pollUntil(() => sql(`SELECT count(*) FROM parent_packages WHERE tenant_id = '${TENANT}' AND student_id = '${CAI}'`) !== "0");
+  await page.waitForTimeout(1500);
   const sale = sql(`SELECT status || '|' || student_id FROM parent_packages WHERE tenant_id = '${TENANT}' AND student_id = '${CAI}'`);
   check("the sale is an active package tied to Cai", sale === `active|${CAI}`, sale);
   // A backdated sale may ask the D5 question; dismiss it if it did.
@@ -138,7 +140,7 @@ try {
   check("the flip says it applies to new sales only",
     /Applies to new sales only — packages already sold keep their terms\./.test(await modal.innerText()));
   await tap(modal.getByRole("button", { name: "Change", exact: true }), "confirm flip");
-  await page.waitForTimeout(2000);
+  await pollUntil(() => sql(`SELECT single_child FROM package_products WHERE id = 'a5c00000-0000-0000-0000-00000000d0b0'`) === "t");
   check("SCP Shared is now one child only",
     sql(`SELECT single_child FROM package_products WHERE id = 'a5c00000-0000-0000-0000-00000000d0b0'`) === "t");
   await page.screenshot({ path: `${SHOT}/scp-admin.png`, fullPage: true });

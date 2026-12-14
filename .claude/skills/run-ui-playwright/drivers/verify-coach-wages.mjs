@@ -136,7 +136,7 @@ check(
     // freezes a paid payout above before coming here: without one there would
     // be no tab to tap.
     await tap(page.getByText("My Pay").last(), "my pay tab");
-    await page.waitForTimeout(6000);
+    await untilText(page, "Your pay", { visible: true });
     const body = await page.evaluate(() => document.body.innerText);
     check("coach sees a 'Your pay' section", body.includes("Your pay"), "");
     check("coach sees their own payout amount", body.includes("40.00"), "");

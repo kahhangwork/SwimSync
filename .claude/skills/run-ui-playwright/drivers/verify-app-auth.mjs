@@ -39,7 +39,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, EXPO, expectDialog } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, untilText, EXPO, expectDialog } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-auth-${n}.png`;
@@ -207,7 +207,7 @@ try {
     try {
       await loginExpo(page, email);
       await pressByText(page, tab);
-      await page.waitForTimeout(2500);
+      await untilText(page, "Change Password", { visible: true });
       await pressByText(page, "Change Password");
       await page.locator('text="Update Password" >> visible=true').waitFor({ timeout: 30000 });
       const pw = page.locator('input[type="password"] >> visible=true');

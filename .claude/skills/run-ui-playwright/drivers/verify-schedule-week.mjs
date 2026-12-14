@@ -67,7 +67,7 @@
 // If sabotage still passes, the reveal guard has gone vacuous — fix that first.
 
 import { execSync } from "node:child_process";
-import { launch, loginExpo, visibleText, tap, sgLabel, sgDayLabel } from "./lib.mjs";
+import { launch, loginExpo, visibleText, tap, settles, sgLabel, sgDayLabel } from "./lib.mjs";
 
 const results = [];
 const check = (label, pass, detail = "") => {
@@ -222,7 +222,7 @@ try {
     // while the reveal guard above stays green — they are not locked to the
     // same element.
     await tap(page.getByText("Stale Screen Club").last(), "a coming-up lesson");
-    await page.waitForTimeout(4000);
+    await settles(page, (b) => location.href !== b, before);
     check(
       "a COMING UP row never opens the attendance screen",
       !/\/attendance/.test(page.url()),

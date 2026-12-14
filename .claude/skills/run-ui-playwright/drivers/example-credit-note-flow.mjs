@@ -8,7 +8,7 @@
 // This is a TEMPLATE showing the mechanics (UI navigation, force-tap, assert
 // against the DB out-of-band). Copy + adapt for other flows.
 
-import { launch, tap, loginExpo, loginAdmin, dumpText, EXPO, ADMIN } from "./lib.mjs";
+import { launch, tap, loginExpo, loginAdmin, dumpText, untilText, EXPO, ADMIN } from "./lib.mjs";
 
 const COACH = process.env.COACH_EMAIL || "coach@swimsync.test";
 const PARENT = process.env.PARENT_EMAIL || "cn-test-parent@swimsync.test";
@@ -22,15 +22,15 @@ const SHOT_DIR = process.env.SHOT_DIR || "/tmp";
   try {
     await loginExpo(page, COACH); // -> /today
     await tap(page.locator('a[href="/classes"]'), "Classes tab");
-    await page.waitForTimeout(2500);
+    await untilText(page, CLASS_NAME, { visible: true });
     await tap(page.getByText(CLASS_NAME, { exact: true }), `${CLASS_NAME} card`);
-    await page.waitForTimeout(3000); // roster
+    await untilText(page, SESSION_DATE, { visible: true });
     await tap(page.getByText(new RegExp(SESSION_DATE)), "past session row");
-    await page.waitForTimeout(3500); // attendance screen
+    await untilText(page, "Save Attendance", { visible: true });
     await tap(page.getByText("Absent", { exact: true }), "Absent");
     await page.waitForTimeout(1000);
     await tap(page.getByText("Save Attendance", { exact: true }), "Save");
-    await page.waitForTimeout(4000);
+    await untilText(page, "Attendance saved.", { visible: true });
     await page.screenshot({ path: `${SHOT_DIR}/cn-coach-saved.png`, fullPage: true });
     console.log("coach edit done — assert a credit_notes row now exists in the DB");
   } finally { await browser.close(); }
@@ -42,9 +42,9 @@ const SHOT_DIR = process.env.SHOT_DIR || "/tmp";
   try {
     await loginExpo(page, PARENT); // -> /home
     await tap(page.locator('a[href="/billing"]'), "Billing tab");
-    await page.waitForTimeout(2500);
+    await untilText(page, "Credit Notes", { visible: true });
     await tap(page.getByText("Credit Notes", { exact: true }), "Credit Notes tab");
-    await page.waitForTimeout(2000);
+    await untilText(page, ["CN-", "No credit notes"], { visible: true });
     await dumpText(page); // expect CN-YYYY-NNNN · Available · "Present → Absent"
     await page.screenshot({ path: `${SHOT_DIR}/cn-parent.png`, fullPage: true });
   } finally { await browser.close(); }

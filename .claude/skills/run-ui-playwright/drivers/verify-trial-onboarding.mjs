@@ -54,7 +54,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, gotoAuthed, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, gotoAuthed, ADMIN, EXPO, untilText, pollUntil } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -151,7 +151,8 @@ await page.waitForTimeout(1500);
 const confirmBtn = page.getByRole("button", { name: /Generate|Confirm/i }).last();
 if (await confirmBtn.count()) {
   await tap(confirmBtn, "confirm generation");
-  await page.waitForTimeout(4000);
+  await pollUntil(() => sql(`SELECT count(*) FROM billing_runs WHERE tenant_id = '70000000-0000-0000-0000-000000000001' AND billing_month = '${LESSON_DATE.slice(0, 7)}' AND unclaimed_billable > 0`) === "1");
+  await untilText(page, WALK_IN);
 }
 
 const genText = await page.evaluate(() => document.body.innerText);
@@ -232,7 +233,7 @@ if (/Paid outside SwimSync/i.test(genText)) {
   await page.getByLabel(/Amount received for/i).first().fill("30");
   await page.waitForTimeout(300);
   await tap(payBtn, "record the money as settled");
-  await page.waitForTimeout(2500);
+  await untilText(page, ["Recorded for", "Generate again"]);
   const settledText = await page.evaluate(() => document.body.innerText);
   check(
     "settling is confirmed and prompts a re-run",

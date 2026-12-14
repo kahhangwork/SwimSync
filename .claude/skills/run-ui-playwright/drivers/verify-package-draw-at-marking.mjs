@@ -22,7 +22,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { loginAdmin, loginExpo, tap, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles } from "./lib.mjs";
+import { loginAdmin, loginExpo, tap, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(`docker exec -i supabase_db_SwimSync psql -U postgres -tAc ${JSON.stringify(q.replace(/\s+/g, " ").trim())}`,
@@ -81,9 +81,9 @@ const desktop = async () => {
 async function openPackages(page) {
   await gotoAuthed(page, `${EXPO}/`);
   await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
-  await page.waitForTimeout(2500);
+  await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }).first(), "Packages tab");
-  await page.waitForTimeout(2500);
+  await untilText(page, "lessons remaining", { visible: true });
   return dumpText(page, 4000);
 }
 const remaining = (text) => Number(text.match(/(\d+)\s*\n?\s*lessons remaining/)?.[1] ?? NaN);
@@ -131,7 +131,7 @@ await section("1. coach marks → the package draws; absent → it returns", asy
 // ── 4a. The parent's usage list ─────────────────────────────────────────────────────────────────────────────
 await section("4a. parent: what the package paid for", async () => {
   await tap(parentAva.getByText(/^Show lessons used/).first(), "Show lessons used");
-  await parentAva.waitForTimeout(2500);
+  await untilText(parentAva, "Hide lessons used", { visible: true });
   const text = await dumpText(parentAva, 5000);
   await parentAva.screenshot({ path: shot("parent-usage"), fullPage: true });
   check("the toggle opened the list", /Hide lessons used/.test(text));
@@ -219,7 +219,7 @@ await section("4b. another family's parent sees none of Ava's lessons", async ()
   await loginExpo(other, "w6pd-parent-ben@swimsync.test");
   await openPackages(other);
   await tap(other.getByText(/^Show lessons used/).first(), "Show lessons used (Ben)");
-  await other.waitForTimeout(2500);
+  await untilText(other, "Hide lessons used", { visible: true });
   const text = await dumpText(other, 5000);
   check("Ben's parent sees Ben's lessons", /Ben W6pd · W6PD Backdate/.test(text));
   check("…and none of Ava's", !/Ava W6pd/.test(text));

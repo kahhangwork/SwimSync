@@ -26,7 +26,7 @@
 // hold whether or not that class has students.
 
 import os from "node:os";
-import { launch, loginExpo, tap, dumpText, pressClassButton } from "./lib.mjs";
+import { launch, loginExpo, tap, dumpText, pressClassButton, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 // 2026-07-18 07:30 SGT == 2026-07-17 23:30 UTC. Friday in UTC, Saturday in SG.
@@ -96,7 +96,7 @@ try {
   // several cards at once, and the label flips to "Edit attendance" once a
   // lesson is marked. pressClassButton is stable under both.
   await pressClassButton(page, "Saturday Beginners");
-  await page.waitForTimeout(2500);
+  await settles(page, () => /date=\d{4}-\d{2}-\d{2}/.test(location.href));
   const url = page.url();
   await page.screenshot({ path: `${SHOT}/tz-saturday-attendance.png`, fullPage: true });
 

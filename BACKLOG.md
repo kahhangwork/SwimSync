@@ -1725,20 +1725,17 @@ exist`, an empty summary. A tooling change only, so it goes straight to `main`.
 A fourth face (§8.189): the sabotage failed only on a pgTAP `throws_ok(…, '<code>', NULL, …)` whose code a LATER gate
 also raises — vacuously green. A runner cannot see that; the fix is per-test (pin the message), noted on §7.393.
 
-### Extend the click-then-sleep check to `tap()` / `pressByText()` — **S/M** `[§7.228, Wave 11 #14 follow-up, 2026-12-13]`
-Convert the press-helper-then-sleep sites to outcome waits, then widen `check-click-sleep.sh` to refuse them too.
+### Sleeps the click-then-sleep check cannot see — **S** `[raised 2026-12-14, click-sleep conversion]`
+`check-click-sleep.sh` now covers `.click(`, `tap`, `pressByText`, `pressByTextMatch` and `pressClassButton`, and all
+129 sites wait for their outcome. Still unseen: a press inside a driver's own helper (`verify-package-draw-at-marking`
+sleeps 3.5 s after `coachMark()` three times) and ≥2 s sleeps after `goto` / `reload` / `gotoAuthed` (9 s in
+`verify-tenant-branding`, `verify-join-code`).
 
-**Why:** the CI check shipped in `4c5edcce` matches only a literal `.click(`. The same fixed-sleep habit through the
-driver helpers is still allowed: **126 sites in 33 drivers** (2026-12-13: `tap` 106, `pressByText` 15,
-`pressClassButton` 4, `pressByTextMatch` 1; ≥2 s). A slow nightly turns any of them into a fake product red.
+**Why:** the same fake-red risk as §7.228, through a path the text scan does not match.
 
-**Notes:** lower risk than the `.click(` sites, and that is why it was deferred: most are in the Expo app, whose writes
-go straight to Supabase with no cold Next.js API route to outlast the sleep. Many sites are NAVIGATION, not writes, so
-the outcome is the next screen. Wait with `untilText(page, …, { visible: true })` there, because Expo keeps the screen
-you left mounted (§7.10/§7.58). Count with the perl one-liner in `check-click-sleep.sh`'s scan, with the helper names
-added. Take it driver by driver; each converted driver needs one `--only` run (resets the DB). `// sleep-ok: <why>` for
-a read with no loading marker, as in `verify-schedule-week`.
-
+### `verify-join-code` may never confirm the child it adds — **S** `[raised 2026-12-14, click-sleep conversion]`
+The add-child form opens a review modal ("yes, add this child") before it saves, and the driver never presses it, so
+its final check may pass without a save. Read the check, then confirm the modal and assert the child exists.
 ### Supabase's new local stack — one database per worktree — **M** `[CLI v3 upgrade, 2026-12-11]`
 CLI 3.6.0's `supabase start` offers it: "faster, lighter, one project per worktree in parallel" — `supabase stop`,
 remove the fixed ports from `config.toml`, set `[experimental.stack] enabled = true`.

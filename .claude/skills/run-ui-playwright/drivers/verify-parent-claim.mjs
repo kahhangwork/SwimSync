@@ -35,7 +35,7 @@
 //   If you see 0/5 here, reset FIRST and re-run before believing anything.
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, untilText, ADMIN, EXPO } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -55,7 +55,7 @@ await loginExpo(page, PARENT);
 // protected route straight back to /home, so the form never mounts and the
 // failure reads as "the name field does not exist".
 await tap(page.getByText("Add Child").first(), "open Add Child");
-await page.waitForTimeout(4000);
+await untilText(page, "Save Child Profile", { visible: true });
 
 await page.getByPlaceholder("Emma Tan").fill("Ethan");
 await page.getByPlaceholder("YYYY-MM-DD").fill("2019-01-01");
@@ -69,7 +69,7 @@ await tap(page.getByText("Save Child Profile").last(), "save (first attempt)");
 // is how it came to fail its very first check for months without anyone
 // noticing. Confirming here is what actually calls add_child_or_claim('check').
 await tap(page.getByText(/Yes, add this child/i).last(), "confirm the details (first attempt)");
-await page.waitForTimeout(3500);
+await untilText(page, "Is this your child?", { visible: true });
 
 let text = await page.evaluate(() => document.body.innerText);
 await page.screenshot({ path: shot("claim-01-popup.png"), fullPage: true });
@@ -117,7 +117,7 @@ check(
 await tap(page.getByText(/Ethan T\./).last(), "choose the candidate");
 await page.waitForTimeout(600);
 await tap(page.getByText(/that.s my child/i).last(), "confirm");
-await page.waitForTimeout(4000);
+await untilText(page, ["Waiting for your coach", "coach to confirm"], { visible: true });
 
 text = await page.evaluate(() => document.body.innerText);
 check(
@@ -133,13 +133,13 @@ await page.screenshot({ path: shot("claim-02-pending.png"), fullPage: true });
 // protected route straight back to /home, so the form never mounts and the
 // failure reads as "the name field does not exist".
 await tap(page.getByText("Add Child").first(), "open Add Child");
-await page.waitForTimeout(4000);
+await untilText(page, "Save Child Profile", { visible: true });
 await page.getByPlaceholder("Emma Tan").fill("Ethan");
 await page.getByPlaceholder("YYYY-MM-DD").fill("2019-01-01");
 await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
 await tap(page.getByText("Save Child Profile").last(), "save (second attempt)");
 await tap(page.getByText(/Yes, add this child/i).last(), "confirm the details (second attempt)");
-await page.waitForTimeout(3500);
+await untilText(page, "No children added yet", { visible: true });
 text = await page.evaluate(() => document.body.innerText);
 // Asserted on STATE, not on the toast: the toast fades, and a driver that
 // races it reports a failure that is not one. What must be true is that the
@@ -229,7 +229,7 @@ await page.screenshot({ path: shot("claim-04-arrived.png"), fullPage: true });
 // protected route straight back to /home, so the form never mounts and the
 // failure reads as "the name field does not exist".
 await tap(page.getByText("Add Child").first(), "open Add Child");
-await page.waitForTimeout(4000);
+await untilText(page, "Save Child Profile", { visible: true });
 await page.getByPlaceholder("Emma Tan").fill("Ethan Tan");
 // ⚠ THE SAME date of birth. A different one makes these two a NAMESAKE, not a
 // duplicate, and the detector correctly ignores it — which is what the first
@@ -239,13 +239,13 @@ await page.getByPlaceholder("YYYY-MM-DD").fill("2019-01-01");
 await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
 await tap(page.getByText("Save Child Profile").last(), "save (a genuinely different child)");
 await tap(page.getByText(/Yes, add this child/i).last(), "confirm the details (different child)");
-await page.waitForTimeout(3500);
+await untilText(page, ["Is this your child?", "profile has been created", "already registered"], { visible: true });
 text = await page.evaluate(() => document.body.innerText);
 
 // The claimed child is no longer a candidate, so this may create directly.
 if (/Is this your child\?/i.test(text)) {
   await tap(page.getByText(/add .* as a new child/i).last(), "no, a different child");
-  await page.waitForTimeout(3500);
+  await untilText(page, ["profile has been created", "already registered"], { visible: true });
 }
 text = await page.evaluate(() => document.body.innerText);
 check(

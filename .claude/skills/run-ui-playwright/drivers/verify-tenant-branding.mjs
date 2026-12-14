@@ -8,7 +8,7 @@
 // from the coach who taught the lesson rather than the business that billed it.
 //
 // Prereqs: supabase start · db reset · expo web on :8081.
-import { launch, tap, EXPO } from "./lib.mjs";
+import { launch, tap, EXPO, untilText, settles } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
 const results = [];
@@ -25,7 +25,7 @@ try {
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(9000);
   await tap(page.getByText("Register").last(), "register link");
-  await page.waitForTimeout(5000);
+  await untilText(page, "Create Account", { visible: true });
   await page.getByPlaceholder("Sarah Tan").last().fill("Phase4 Parent");
   await page.getByPlaceholder("you@email.com").last().fill(EMAIL);
   await page.getByPlaceholder("9123 4567").last().fill("+65 91234567");
@@ -34,7 +34,7 @@ try {
   await pw.nth(n - 2).fill("password123");
   await pw.nth(n - 1).fill("password123");
   await tap(page.getByText("Create Account").last(), "create account");
-  await page.waitForTimeout(8000);
+  await settles(page, () => !location.pathname.includes("/register"));
   check("parent registered", !page.url().includes("/register"), page.url());
 
   execSync(
@@ -50,7 +50,10 @@ try {
 
   // ── Billing: each invoice says WHICH business it is from ─────────────────
   await tap(page.getByText("Billing").last(), "billing tab");
-  await page.waitForTimeout(6000);
+  await settles(page, () => {
+    const text = document.body.innerText;
+    return location.pathname.includes("/billing") && text.includes("Coach Marcus Swim School") && text.includes("Harbour Swim Club");
+  });
   body = await page.evaluate(() => document.body.innerText);
 
   check(
@@ -64,7 +67,7 @@ try {
   // Open the Harbour invoice specifically; if the QR were resolved from the
   // coach, this would show the seed business's payee instead.
   await tap(page.getByText("Harbour Swim Club").last(), "harbour invoice");
-  await page.waitForTimeout(6000);
+  await untilText(page, "Pay via PayNow QR", { visible: true });
   body = await page.evaluate(() => document.body.innerText);
   const onInvoice = body.includes("Harbour Swim Club");
   check("invoice detail opens for the right business", onInvoice, "");
@@ -80,7 +83,8 @@ try {
   const payNow = page.getByText("Pay via PayNow QR");
   if (await payNow.count()) {
     await tap(payNow.first(), "paynow");
-    await page.waitForTimeout(6000);
+    await settles(page, () => location.pathname.includes("/paynow"));
+    await untilText(page, ["'s PayNow", "hasn't set up PayNow yet"], { visible: true });
     body = await page.evaluate(() => document.body.innerText);
     check(
       "PayNow names the BILLING business, not the coach",

@@ -18,7 +18,7 @@
 # says why:  `// sleep-ok: <why>`
 #
 # BLIND SPOTS — a text scan: a duration held in a variable/constant is not seen;
-# a click through a helper (`tap`, `pressByText`) is not a `.click(`; a sleep
+# the press helpers (`tap`, `pressByText`, `pressByTextMatch`, `pressClassButton`) count as clicks; a sleep
 # below 2 s is allowed (settling a render, not waiting on a server).
 #
 # Usage:  .claude/skills/run-ui-playwright/drivers/check-click-sleep.sh          # every *.mjs here
@@ -32,7 +32,7 @@ cd "$(dirname "$0")"
 # The self-test below drives this same function, so it tests the matcher CI runs.
 scan() {
   perl -0777 -ne '
-    while (/\.click\([^;]*\);(?:[ \t]*(?:\/\/[^\n]*)?\n)*[ \t]*await [A-Za-z_][A-Za-z0-9_]*\.waitForTimeout\(([0-9_]+)\)[^\n]*/g) {
+    while (/(?:\.click\(|\btap\(|\bpressByText\(|\bpressByTextMatch\(|\bpressClassButton\()[^;]*\);(?:[ \t]*(?:\/\/[^\n]*)?\n)*[ \t]*await [A-Za-z_][A-Za-z0-9_]*\.waitForTimeout\(([0-9_]+)\)[^\n]*/g) {
       my ($ms, $whole, $end) = ($1, $&, $+[0]);
       $ms =~ tr/_//d;
       next if $ms < 2000;
@@ -52,6 +52,10 @@ MUST_FLAG=(
   $'await x.click(); await page.waitForTimeout(2000);'
   $'await x.click();\n\n  // wait for it\n  await coach.waitForTimeout(8_000);'
   $'await x.click();\nawait page.waitForTimeout(4000); // sleep-ok:'
+  $'await tap(page, "Save");\nawait page.waitForTimeout(2500);'
+  $'await pressByText(page, "Classes");\n  await page.waitForTimeout(3000);'
+  $'await pressByTextMatch(page, /Mark/);\nawait page.waitForTimeout(2000);'
+  $'await pressClassButton(page, "Mark Attendance");\nawait page.waitForTimeout(4000);'
 )
 MUST_PASS=(
   $'await x.click();\nawait page.waitForTimeout(1500);'
@@ -59,6 +63,8 @@ MUST_PASS=(
   $'await x.click();\nawait waitForOutcome();\nawait page.waitForTimeout(3000);'
   $'await page.goto(url);\nawait page.waitForTimeout(3000);'
   $'// await x.click();\nconst y = 1;\nawait page.waitForTimeout(3000);'
+  $'await tap(page, "Save");\nawait untilText(page, "Saved");\nawait page.waitForTimeout(3000);'
+  $'const untapped = 1;\nawait page.waitForTimeout(3000);'
 )
 for probe in "${MUST_FLAG[@]}"; do
   [[ -n "$(scan <<<"$probe")" ]] \

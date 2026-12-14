@@ -36,7 +36,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -143,7 +143,8 @@ check("Backlog omits the already-marked Saturday", !new RegExp(MARKED_ROW).test(
 
 // ── 3. Coach marks it from the backlog (the route that didn't exist before) ──
 await tap(coach.getByText(MISSING).first(), "backlog row");
-await coach.waitForTimeout(3000);
+await settles(coach, (iso) => location.search.includes(`date=${iso}`)
+  && /Ana Tan/.test(document.body.innerText) && /Ben Tan/.test(document.body.innerText), missingIso);
 text = await dumpText(coach);
 check("Backlog opens attendance at that date",
   new RegExp(`date=${missingIso}`).test(coach.url()), coach.url());
@@ -153,7 +154,11 @@ const present = coach.getByText("Present");
 for (let i = 0, n = await present.count(); i < n; i++) await tap(present.nth(i), "Present");
 await coach.waitForTimeout(500);
 await tap(coach.getByText(/Save/).first(), "Save");
-await coach.waitForTimeout(4000);
+await pollUntil(() => sql(`
+  SELECT count(*) > 0 FROM attendance a
+    JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
+    JOIN classes c ON c.id = ls.class_id
+   WHERE c.title = 'Saturday Beginners' AND ls.session_date = DATE '${missingIso}'`) === "t");
 
 // ── 4. Backlog clears, admin goes green ──────────────────────────────────────
 await coach.goto(`${EXPO}/schedule`);

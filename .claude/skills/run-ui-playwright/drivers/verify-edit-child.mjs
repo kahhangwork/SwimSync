@@ -9,7 +9,7 @@
 //   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
 //     < drivers/fixtures-student-identity.sql
 //   node drivers/verify-edit-child.mjs
-import { launch, loginExpo, tap } from "./lib.mjs";
+import { launch, loginExpo, tap, untilText, settles } from "./lib.mjs";
 
 // NOTE: getByText does SUBSTRING matching, so getByText("Edit") also matches
 // "Credit Balance" — "Cr-edit-". Using .last() silently clicked the balance
@@ -29,9 +29,12 @@ try {
   console.log("\n[parent] edit a child's profile");
   await loginExpo(page, "identity@test.local");
   await tap(page.getByText("Noah Lim").first(), "Noah Lim");
-  await page.waitForTimeout(2500);
+  await untilText(page, "Date of Birth", { visible: true });
   await tap(page.getByText("Edit", { exact: true }), "Edit");
-  await page.waitForTimeout(2500);
+  await settles(page, () => {
+    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    return !!input && input.checkVisibility() && input.value !== "";
+  });
 
   const form = await page.evaluate(() => document.body.innerText);
   check(/Edit Child/.test(form), "the edit form opened");
@@ -65,7 +68,11 @@ try {
   await tap(male, "gender");
   check(await selected(male), "the chosen gender is shown selected");
   await tap(page.getByText("Save Changes"), "Save Changes");
-  await page.waitForTimeout(3000);
+  await settles(page, () => {
+    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    return !input || !input.checkVisibility();
+  });
+  await untilText(page, "Noah Lim Wei", { visible: true });
 
   const stillOnForm = await page.getByPlaceholder("Emma Tan").isVisible().catch(() => false);
   check(!stillOnForm, "a valid edit saves and closes the form");
@@ -79,11 +86,14 @@ try {
   // ── The duplicate guard applies to edits, not just to creation ───────────
   console.log("\n[parent] editing INTO an existing identity is refused");
   await tap(page.getByText("Edit", { exact: true }), "Edit");
-  await page.waitForTimeout(2000);
+  await settles(page, () => {
+    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    return !!input && input.checkVisibility() && input.value !== "";
+  });
   await page.getByPlaceholder("Emma Tan").fill("Maya Tan");
   await page.getByPlaceholder("YYYY-MM-DD").fill("2020-07-19");
   await tap(page.getByText("Save Changes"), "Save Changes");
-  await page.waitForTimeout(2500);
+  await untilText(page, ["already registered here", "Another child"], { visible: true });
 
   const dup = await page.evaluate(() => document.body.innerText);
   check(/already registered here/.test(dup),

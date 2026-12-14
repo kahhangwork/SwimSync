@@ -24,7 +24,7 @@
 //   node drivers/verify-referrals.mjs
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, tap, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, tap, ADMIN, settles, untilText, pollUntil } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -153,7 +153,7 @@ try {
   await page.waitForTimeout(1500);
   await tap(page.getByRole("button", { name: "Generate renewal offers" }),
     "Generate renewal offers");
-  await page.waitForTimeout(2000);
+  await untilText(page, "Ref Referee");
   text = await page.evaluate(() => document.body.innerText);
   check(/Ref Referee/.test(text), "the referred family is listed", text.slice(0, 600));
   const previewShows288 = /Pays\s*S\$288\.00/.test(text.replace(/\s+/g, " "));
@@ -162,7 +162,9 @@ try {
 
   // ── Create the offer → amount_payable == preview == WhatsApp price ────────
   await tap(page.getByRole("button", { name: /^Create \d+ offer/ }), "Create offers");
-  await page.waitForTimeout(2500);
+  await pollUntil(() => sql(`SELECT EXISTS (SELECT 1 FROM parent_packages
+    WHERE parent_id=${parentId(E)} AND status='pending' AND offered_by IS NOT NULL)`) === "t");
+  await settles(page, () => [...document.querySelectorAll("button")].some((b) => b.innerText.trim() === "Done"));
 
   const offerId = sql(`SELECT id FROM parent_packages
     WHERE parent_id=${parentId(E)} AND status='pending' AND offered_by IS NOT NULL`);
@@ -197,7 +199,7 @@ try {
   await tap(page.getByRole("button", { name: "Payment received" }).first(), "Payment received");
   await page.waitForTimeout(1000);
   await tap(page.getByRole("button", { name: "Payment received" }).last(), "confirm");
-  await page.waitForTimeout(2000);
+  await pollUntil(() => sql(`SELECT status FROM referrals WHERE referee_parent_id=${parentId(E)}`) === "converted");
 
   const refStatus = sql(`SELECT status FROM referrals WHERE referee_parent_id=${parentId(E)}`);
   check(refStatus === "converted", "the referral converted on activation", refStatus);

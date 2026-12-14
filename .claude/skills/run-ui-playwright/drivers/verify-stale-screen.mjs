@@ -34,6 +34,7 @@ import os from "node:os";
 import { execSync } from "node:child_process";
 import {
   launch, loginExpo, dumpText, visibleText, tap, pressByText, pressClassButton, EXPO,
+  untilText, settles, pollUntil,
 } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -110,7 +111,7 @@ try {
 
   // ── 1. Mark TODAY's lesson, from Today's card ────────────────────────────
   await pressClassButton(page, "Stale Screen Club");
-  await page.waitForTimeout(4000);
+  await untilText(page, "Stale One", { visible: true });
   t = await dumpText(page);
   check(
     "today's lesson opens with both children",
@@ -122,7 +123,8 @@ try {
   await pressByText(page, "Present", 1);
   await page.waitForTimeout(400);
   await pressByText(page, "Save Attendance");
-  await page.waitForTimeout(3000);
+  await pollUntil(() => marksOn(TODAY) === "Stale One=present, Stale Two=present");
+  await untilText(page, "Needs marking", { visible: true });
   await page.screenshot({ path: `${SHOT}/ss-2-after-today.png`, fullPage: true });
 
   check(
@@ -142,7 +144,9 @@ try {
   );
 
   await pressByText(page, "Mark");
-  await page.waitForTimeout(3000);
+  await settles(page, (d) => location.href.includes(`date=${d}`), D_PREV);
+  await untilText(page, "Stale One", { visible: true });
+  await page.waitForTimeout(1500);
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ss-3-backlog-open.png`, fullPage: true });
 
@@ -168,7 +172,7 @@ try {
   await pressByText(page, "Absent", 1);
   await page.waitForTimeout(400);
   await pressByText(page, "Save Attendance");
-  await page.waitForTimeout(3000);
+  await pollUntil(() => marksOn(D_PREV) === "Stale One=absent, Stale Two=absent");
   await page.screenshot({ path: `${SHOT}/ss-4-after-prev.png`, fullPage: true });
 
   const prev = marksOn(D_PREV);
@@ -260,7 +264,7 @@ try {
   // Now the second class, from Today — this is the push that used to stack on
   // top of the first one.
   await pressClassButton(page, "Stale Screen Second");
-  await page.waitForTimeout(3000);
+  await untilText(page, "Second One", { visible: true });
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ss-5-second-class.png`, fullPage: true });
 
@@ -292,7 +296,8 @@ try {
   await pressByText(page, "Absent", 0);
   await pressByText(page, "Absent", 1);
   await pressByText(page, "Save Attendance");
-  await page.waitForTimeout(3500);
+  await pollUntil(() => marksOn(TODAY, CLASS_B) === "Second One=absent, Second Two=absent");
+  await settles(page, () => !/\/attendance\?/.test(location.href));
 
   check(
     "completing a partially-marked lesson saves BOTH children",
@@ -341,7 +346,8 @@ try {
   // pressByText is the helper written for exactly this seam. Both hedges were
   // tried first; leaving the note so the next person skips the round trip.
   await pressByText(page, "Classes");
-  await page.waitForTimeout(2500);
+  await settles(page, () => /^\/classes\/?$/.test(location.pathname + location.search));
+  await untilText(page, "My Classes", { visible: true });
   const classesUrl = page.url().replace(EXPO, "");
   check(
     "pressing Classes lands on the class LIST, not a leftover attendance screen",
@@ -383,12 +389,12 @@ try {
   // pressByText matches leaf text EXACTLY, so the screen's own "TODAY · Sat,
   // 8 Aug" heading cannot collide with it, and "Schedule" is unique to the tab.
   await pressByText(page, "Schedule");
-  await page.waitForTimeout(4000);
+  await untilText(page, "Edit attendance", { visible: true });
   // pressClassButton, not pressByText("Mark Attendance") — by this point both
   // lessons are marked, so the button reads "Edit attendance" and a literal
   // match finds nothing. This helper accepts either label.
   await pressClassButton(page, "Stale Screen Club");
-  await page.waitForTimeout(3000);
+  await settles(page, () => /\/classes\/[^/]+\/attendance/.test(location.pathname));
   const pushedUrl = page.url().replace(EXPO, "");
   check(
     "the tab reset does NOT swallow Schedule's push into the attendance screen",

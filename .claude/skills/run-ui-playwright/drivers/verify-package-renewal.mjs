@@ -18,7 +18,7 @@
 //   node drivers/verify-package-renewal.mjs
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, tap, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, tap, ADMIN, pollUntil } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -117,7 +117,8 @@ try {
 
   // ── Confirm → create_package_offer ────────────────────────────────────────
   await tap(page.getByRole("button", { name: /^Create \d+ offer/ }), "Create offers");
-  await page.waitForTimeout(2500);
+  await pollUntil(() => sql(`SELECT EXISTS (SELECT 1 FROM parent_packages
+    WHERE product_id='${PROD}' AND status='pending' AND offered_by IS NOT NULL)`) === "t");
 
   const offerId = sql(`SELECT id FROM parent_packages
     WHERE product_id='${PROD}' AND status='pending' AND offered_by IS NOT NULL`);
@@ -145,7 +146,7 @@ try {
     "the confirm dialog shows the offered start read-only (RISK 3)", text.slice(0, 400));
   await tap(page.getByRole("button", { name: "Payment received" }).last(),
     "confirm Payment received");
-  await page.waitForTimeout(2000);
+  await pollUntil(() => sql(`SELECT status FROM parent_packages WHERE id='${offerId}'`) === "active");
 
   const activeStart = sql(`SELECT start_date FROM parent_packages
     WHERE id='${offerId}' AND status='active'`);

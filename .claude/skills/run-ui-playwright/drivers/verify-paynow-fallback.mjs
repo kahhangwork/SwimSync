@@ -28,7 +28,7 @@
 //   node drivers/verify-paynow-fallback.mjs
 import { execSync } from "node:child_process";
 import path from "node:path";
-import { launch, loginExpo, tap, EXPO } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, untilText, settles } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -86,11 +86,16 @@ async function openPackagePayNow() {
   await page.goto(EXPO, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
   await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
-  await page.waitForTimeout(3000);
+  await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await page.waitForTimeout(2500);
+  await untilText(page, ["has prepared your next package", "to confirm your PayNow payment"], { visible: true });
   await tap(page.getByText("Pay via PayNow", { exact: true }).first(), "Pay via PayNow");
-  await page.waitForTimeout(3500);
+  await settles(page, () => location.pathname.includes("/paynow"));
+  await untilText(
+    page,
+    ["hasn't set up PayNow yet", "Transfer to this PayNow ID", "amount and reference are locked into this QR"],
+    { visible: true }
+  );
   return page.evaluate(() => document.body.innerText);
 }
 
@@ -170,7 +175,8 @@ try {
   await freshLogin("coach@swimsync.test");
   await page.waitForTimeout(2500);
   await tap(page.getByText("Settings", { exact: true }).last(), "Settings tab");
-  await page.waitForTimeout(2500);
+  await settles(page, () => location.pathname.includes("/settings"));
+  await untilText(page, ["Fallback QR image — advanced", "Your PayNow ID is set"], { visible: true });
   text = await page.evaluate(() => document.body.innerText);
   check(/Fallback QR image — advanced/.test(text),
     "the upload is present (collapsed) even with a PayNow ID stored",
@@ -191,7 +197,8 @@ try {
   await freshLogin("coach-pnfb@swimsync.test");
   await page.waitForTimeout(2500);
   await tap(page.getByText("Settings", { exact: true }).last(), "Settings tab");
-  await page.waitForTimeout(2500);
+  await settles(page, () => location.pathname.includes("/settings"));
+  await untilText(page, ["Fallback QR image — advanced", "Your PayNow ID is set"], { visible: true });
   text = await page.evaluate(() => document.body.innerText);
   check(!/Open admin panel/.test(text),
     "ABSENT, not disabled — a disabled link still leaks that the panel exists (§7.91)",

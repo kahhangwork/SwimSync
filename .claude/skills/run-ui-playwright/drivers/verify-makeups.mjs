@@ -23,7 +23,7 @@
 // SwimSyncAdmin npm run dev; SwimSyncApp expo web.
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, sgLabel, todaySg, ADMIN, EXPO, fieldSelect } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, sgLabel, todaySg, ADMIN, EXPO, fieldSelect, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -107,7 +107,7 @@ check(
 );
 await lessonSelect.selectOption({ index: pickIdx });
 await tap(page.getByRole("button", { name: /Book the make-up/i }).first(), "book");
-await page.waitForTimeout(3000);
+await untilText(page, "Awaiting the lesson");
 
 text = await page.evaluate(() => document.body.innerText);
 check("the booking appears under Upcoming", text.includes(KID));
@@ -126,7 +126,7 @@ await hostSelect.selectOption({ index: hostIdx });
 await page.waitForTimeout(400);
 await lessonSelect.selectOption({ index: pickIdx });
 await tap(page.getByRole("button", { name: /Book the make-up/i }).first(), "book the same slot again");
-await page.waitForTimeout(2500);
+await untilText(page, "already booked into that lesson");
 text = await page.evaluate(() => document.body.innerText);
 check(
   "booking the same slot twice surfaces the RPC's own sentence",
