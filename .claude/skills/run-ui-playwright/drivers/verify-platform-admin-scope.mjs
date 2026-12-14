@@ -23,7 +23,14 @@
 //   ADMIN_URL=http://localhost:3001 ... if 3000 is taken.
 
 import os from "node:os";
+import { readFileSync } from "node:fs";
 import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+
+const NAV_TENANT_PAGES = [
+  ...readFileSync(new URL("../../../../SwimSyncAdmin/lib/adminNav.ts", import.meta.url), "utf8").matchAll(
+    /href:\s*"([^"]+)"[^}\n]*scope:\s*"tenant"/g,
+  ),
+].map((m) => m[1]).sort();
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 
@@ -105,39 +112,6 @@ try {
   check("tenant admin LANDS on /dashboard", page.url().includes("/dashboard"), page.url());
 
   const tnav = await go(page, "/dashboard");
-  // Pins the sidebar INVENTORY — a dropped entry is the regression this
-  // catches, so an exact count is deliberate. It also reddens when a page is
-  // legitimately added; the fix then is bumping this number (11 → 15 on
-  // 2026-08-05, after claims/parents/trials/makeups/packages landed; 15 → 16
-  // on 2026-08-06 for Admins; 16 → 17 on 2026-08-12 for Lesson Coaches —
-  // Wave 3 shipped it 2026-08-11 and the first sweep to reach this driver
-  // afterwards went red here, exactly as designed; 17 → 18 for Holidays
-  // (c544f74 — NOT its reverted first attempt b3933d1) and 18 → 19 for
-  // Referrals (e59af21), bumped together on 2026-08-17); 19 → 20 for Change
-  // History (2026-08-17, Wave C — bumped IN THE SAME PUSH as the nav change,
-  // which is the §7.178 lesson applied); 20 → 22 for Calendar + Lessons
-  // (2026-08-19 — bumped one push LATE: the two pages landed in 31913fe and
-  // 946209c and this pin was only raised with the nav regroup that followed).
-  // That Referrals bump was three nights late: the 08-14 nightly saw 18, the
-  // 08-15 and 08-16 ones saw 19, and all three were left red. Designed-to-redden
-  // only pays if someone bumps it the next morning.
-  // `SwimSyncAdmin/lib/adminNav.ts` is the fact — count its scope:"tenant" rows.
-  // Since 2026-08-17 the sidebar GROUPS most pages into collapsible drawers
-  // (Families/Billing/Scheduling/Log/Settings since 2026-08-19), so a collapsed group hides its child
-  // <a>s from the DOM. Expand every group first, then the full inventory is back
-  // and the exact-count guard still means what it always did.
-  // 22 → 24 (2026-08-27) for Accounting (§8.87) and Locations (§8.88), which
-  // landed 08-19/08-24; the nightly went red here on 08-24 exactly as designed,
-  // three nights before this bump (the §7.178 lesson again — bump it the morning
-  // after, not three sweeps late).
-  // 24 → 25 (2026-08-30) for Assessment (§8.93, landed 08-29). ⚠ TWO PINS GUARD
-  // THIS ONE FACT and §8.93 moved only one of them: `adminNav.test.ts:52` already
-  // said 25 and was green in CI the whole time this driver was stale. A vitest
-  // pin passing is therefore NOT evidence that this one is current — when you add
-  // a sidebar page, grep for BOTH. (§8.95.)
-  // 25 → 26 (2026-09-27) for Roles (ROLES_PERMISSIONS_PLAN.md) — both pins
-  // moved in the same change: adminNav.test.ts and this one. The owner sees
-  // every page; a co-admin's sidebar is filtered by role (verify-roles).
   await page.evaluate(() => {
     document
       .querySelectorAll('aside button[data-testid^="navgroup-"]')
@@ -151,8 +125,12 @@ try {
       a.getAttribute("href")
     )
   );
-  check("sidebar shows the 26 business pages", tenantLinks.length === 26,
-    `${tenantLinks.length}: ${JSON.stringify(tenantLinks)}`);
+  const shown = [...tenantLinks].sort();
+  const missing = NAV_TENANT_PAGES.filter((h) => !shown.includes(h));
+  const extra = shown.filter((h) => !NAV_TENANT_PAGES.includes(h));
+  check(`sidebar shows exactly adminNav.ts's ${NAV_TENANT_PAGES.length} business pages`,
+    NAV_TENANT_PAGES.length > 0 && missing.length === 0 && extra.length === 0 && shown.length === NAV_TENANT_PAGES.length,
+    `missing ${JSON.stringify(missing)} · extra ${JSON.stringify(extra)} · shown ${shown.length}`);
   check("sidebar does NOT show Platform", !tenantLinks.includes("/platform"));
 
   // The regression that matters most: every page must still WORK for them.
