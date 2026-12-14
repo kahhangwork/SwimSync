@@ -422,10 +422,9 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-14:** scheduled `49084515671` on `cb9f1a11` RED — `app-auth` only, the §7.417 race; fixed
-`d653a5b1`. No scheduled run since. **The NEXT scheduled run is the first over the fix** and over everything up to
-`main` = `b474d9a1` (§8.190: engine v46, a fixture fix in `fixtures-active-inactive.sql`): S1 needs it green before
-2026-12-28. A red
+**State on 2026-12-14:** manual `49139038156` on `d2f9e43` (= `main`) **GREEN** — the first run over the §7.417 fix
+`d653a5b1` (`app-auth` 29/29) and over §8.190 (engine v46, the `fixtures-active-inactive.sql` fix). Last red:
+scheduled `49084515671` on `cb9f1a11`, `app-auth` only. S1 needs it green before 2026-12-28. A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
