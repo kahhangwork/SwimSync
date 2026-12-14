@@ -5658,12 +5658,12 @@
    "section": 298,
    "title": "accounting_summary revenue in one v_revenue; assert net only on wages-final month",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/tests/accounting_package_revenue.test.sql: net asserted on a wages-FINAL month equals v_revenue − costs",
    "past_mistake": "933d2b6c^ (revenue expression duplicated inside RETURN QUERY's net CASE)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "supabase/tests/accounting_package_revenue.test.sql test 8 'net = revenue − wages on a wages-final month'; sabotage prepended inside the test transaction: accounting_summary's net 'ELSE v_revenue - v_wages END' → 'ELSE (v_invoiced + v_settlements) - v_wages END' (the 933d2b6c^ shape — revenue re-derived inside the net CASE)",
+   "evidence_output": "Failed test 8 — have: (final,140.00) want: (final,560.00). Leak check: live body unchanged (f).",
    "cite_count": 4,
    "cite_sample": [
     "supabase/rollback/20260928000200_package_refunds_DOWN.sql",
@@ -5672,7 +5672,7 @@
    ],
    "class_id": "single-source-expression",
    "needs_user_yes": false,
-   "note": "needs DB proof: accounting_package_revenue.test.sql against a body with the net copy diverged.",
+   "note": "needs DB proof: accounting_package_revenue.test.sql against a body with the net copy diverged. | Phase 3 F09, 2026-12-14: proven already enforced (existing test, no new code).",
    "family": "F09"
   },
   {
@@ -6056,12 +6056,12 @@
    "section": 319,
    "title": "markable_floor for never-billed business is its creation date",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "pgTAP supabase/tests/markable_floor.test.sql: never-billed tenant floor = created_at SGT; vitest lib/enrolmentStart bucketStart warns every past month: 'floor must come from markable_floor() (§7.319)'",
    "past_mistake": "none found (Wave 4 pgTAP case, caught pre-merge)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "supabase/tests/markable_floor.test.sql test 4 'a business that has NEVER billed may mark back to the day it was created'; sabotage prepended inside the test transaction: markable_floor's created_at fallback → NULL::date (LEAST then returns the calendar floor for a never-billed business)",
+   "evidence_output": "Failed test 4 — have: 2026-08-01 want: 2026-03-15. Leak check: live body still reads created_at (t).",
    "cite_count": 3,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-package-draw-at-marking.sql",
@@ -6070,7 +6070,7 @@
    ],
    "class_id": "billing-floor-from-markable-floor",
    "needs_user_yes": false,
-   "note": "needs DB proof: a markable_floor pgTAP case",
+   "note": "needs DB proof: a markable_floor pgTAP case | Phase 3 F09, 2026-12-14: proven already enforced (existing test, no new code); the proposed vitest warning in enrolmentStart was not needed — the floor has one definition, in SQL.",
    "family": "F09"
   },
   {
