@@ -261,7 +261,8 @@ export async function tap(locator, label = "", { includeHidden = false, timeout 
       if (hits.length !== 1) return false;
       const el = hits[0];
       el.scrollIntoView({ block: "center" });
-      const target = el.tagName === "A" || el.children.length > 0 ? el : el.parentElement;
+      const own = el.matches('a, button, input, select, textarea, [role="button"], [role="link"], [role="tab"], [role="menuitem"], [role="checkbox"], [role="radio"], [role="switch"]');
+      const target = own || el.children.length > 0 ? el : el.parentElement;
       const opts = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
       target.dispatchEvent(new PointerEvent("pointerdown", opts));
       target.dispatchEvent(new PointerEvent("pointerup", opts));

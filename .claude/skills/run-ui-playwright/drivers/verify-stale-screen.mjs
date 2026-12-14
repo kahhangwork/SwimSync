@@ -348,6 +348,7 @@ try {
   await pressByText(page, "Classes");
   await settles(page, () => /^\/classes\/?$/.test(location.pathname + location.search));
   await untilText(page, "My Classes", { visible: true });
+  await pollUntil(async () => /today\s*·/i.test(await visibleText(page)));
   const classesUrl = page.url().replace(EXPO, "");
   check(
     "pressing Classes lands on the class LIST, not a leftover attendance screen",

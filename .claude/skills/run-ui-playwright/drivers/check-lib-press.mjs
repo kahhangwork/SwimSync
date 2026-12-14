@@ -49,6 +49,11 @@ await tap(page.getByText("Open"), "Open", { timeout: 800 });
 await tap(page.getByText("Go"), "Go", { timeout: 800 });
 check("4. a leaf <a> is pressed itself; a leaf in a Pressable presses its parent", (await hits()).join() === "link,pressable", JSON.stringify(await hits()));
 
+await setup(`<div id="wrap"><button id="btn">Sign In</button></div><div id="wrap2"><div id="rb" role="button">Next</div></div>`);
+await tap(page.getByRole("button", { name: "Sign In", exact: true }), "Sign In", { timeout: 800 });
+await tap(page.getByText("Next"), "Next", { timeout: 800 });
+check("4. a native button or a role=button text leaf is pressed itself, not its parent", (await hits()).join() === "btn,rb", JSON.stringify(await hits()));
+
 await setup(`<div id="dis" aria-disabled="true"><div>Pay</div></div>`);
 err = await throws(() => tap(page.getByText("Pay"), "Pay", { timeout: 800 }));
 check("5. a control that never enables: tap throws 'disabled'", /disabled/.test(err ?? "") && (await hits()).length === 0, err);

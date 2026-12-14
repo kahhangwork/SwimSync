@@ -198,7 +198,7 @@ Phase −1 ~20 min · Phase 0 ~1.5 h (selftest included) + canary ~30 min · Pha
 
 ## Run ledger
 
-`base run:` scheduled nightly `49245486080` on `24094d7` (= `main`, all 76 PASS) — re-check against the `purge/billing-fixes` N1 `49319741698` `summary.md` when it finishes; any M that differs takes the N1's value · `BF_SEEN:` `e1255342` · `LIB_0:` <hash> · `N1:` <sha / run id>
+`base run:` scheduled nightly `49245486080` on `24094d7` (= `main`, all 76 PASS) — re-check against the `purge/billing-fixes` N1 `49319741698` `summary.md` when it finishes; any M that differs takes the N1's value · `BF_SEEN:` `e1255342` · `LIB_0:` `c6875785` (after the canary, 2026-12-15) · `N1:` <sha / run id>
 
 Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator-rewrite/static-counts.sh`; totals: `check(` 1434 · outcome waits 179 · `includeHidden` 2 · `optional: true` 13 · `.catch(() =>` 226). 70 drivers to re-run, base M sum 1376.
 
@@ -210,13 +210,13 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | admin-lesson-detail | 28 | | | | rerun |
 | admin-lesson-nav | 23 | | | | rerun |
 | admin-reset-password | 19 | | | | rerun |
-| admins | 24 | | | | rerun |
-| app-auth | 29 | | | | rerun |
+| admins | 24 | 24/24 | `c6875785` | canary | canary green |
+| app-auth | 29 | 29/29 | `c6875785` | canary | canary green |
 | app-coach-settings | 6 | | | | rerun |
-| app-home-writes | 10 | | | | rerun |
+| app-home-writes | 10 | 10/10 | `c6875785` | canary | canary green |
 | app-money | 33 | | | | rerun |
 | assessment | 27 | | | | rerun |
-| attendance-guard | 22 | | | | rerun |
+| attendance-guard | 22 | 22/22 | `c6875785` | canary | canary green |
 | bulk-setall | 10 | | | | rerun |
 | cancel-lesson | 29 | | | | rerun |
 | carried-over-package | 20 | | | | rerun |
@@ -228,7 +228,7 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | coach-disable | 13 | | | | rerun |
 | coach-marking | 31 | | | | rerun |
 | coach-remove-student | 20 | | | | rerun |
-| coach-roster | 30 | | | | rerun |
+| coach-roster | 30 | 30/30 | `c6875785` | canary | canary green |
 | coach-wages | 10 | | | | rerun |
 | contact-details | 32 | | | | rerun |
 | edit-child | 10 | | | | rerun |
@@ -264,7 +264,7 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | schedule-week | 21 | | | | rerun |
 | single-child-packages | 19 | | | | rerun |
 | smoke-admin | 64 | | | | rerun |
-| stale-screen | 22 | | | | rerun |
+| stale-screen | 22 | 22/22 | `c6875785` | canary | canary green |
 | student-identity | 13 | | | | rerun |
 | tenant-admin | 10 | | | | rerun |
 | tenant-branding | 6 | | | | rerun |
@@ -274,6 +274,10 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | trial-visibility | 11 | | | | rerun |
 | trials | 16 | | | | rerun |
 | unmarked-lessons | 12 | | | | rerun |
+
+**Canary notes (2026-12-15):**
+- First `app-auth` run was refused by `selftest-lib.mjs` (the runner's own lib self-test): `tap()` dispatched a plain `<button>Sign In</button>` on its PARENT. Fixed — a native control (`a`, `button`, `input`, `select`, `textarea`, a `role` of button/link/tab/menuitem/checkbox/radio/switch) is pressed itself; `check-lib-press.mjs` case 4b pins it (proven red).
+- `stale-screen` went 21/22 on its first run: `purge/billing-fixes`' `b0e7df88` waits for "My Classes", a header that renders before the class list. Fixed HERE, not on billing-fixes (the user's call — a driver commit there would move its head off the N1's `b0e7df88`): the driver also waits for the visible "Today ·" heading. 22/22 after. **Until this branch lands, the race stays on `purge/billing-fixes` / `main`** — a red `stale-screen` "Today heading" check in its N1 or the next scheduled nightly is this race.
 
 ### D7 list
 
