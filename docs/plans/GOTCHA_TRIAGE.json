@@ -167,12 +167,12 @@
    "section": 9,
    "title": "RN-web ScrollView flexGrow:1 — horizontal ones need flex-grow-0 + items-start",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "SwimSyncApp ESLint rule swimsync/horizontal-scrollview-no-grow: JSX <ScrollView horizontal> without className containing 'flex-grow-0' and contentContainerClassName containing 'items-start' → 'RN-web gives every ScrollView flexGrow:1 — add className=\"flex-grow-0\" and contentContainerClassName=\"items-start\"'",
    "past_mistake": "8c1d5ad0^ (parent attendance chips render as tall capsules on web)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/rnWebScreens.drift.test.ts (new) §7.9; sabotage: delete className=\"flex-grow-0\" from features/parent-attendance/ui/FilterChips.tsx",
+   "evidence_output": "✕ each has className flex-grow-0 and contentContainerClassName items-start; 1 failed, 8 passed",
    "cite_count": 2,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-invoice-controls.mjs",
@@ -180,7 +180,8 @@
    ],
    "class_id": "rn-web-scrollview-flexgrow",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: closed by a source scan. coach-classes + schedule LocationChips lack both but sit inside the screen's vertical ScrollView (inert); exempted by name, and the exemption test fails once either is fixed."
   },
   {
    "section": 10,
@@ -1305,12 +1306,12 @@
    "section": 64,
    "title": "Expo Router reuses screen on search-param change; mount-only useEffect",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "SwimSyncApp ESLint rule swimsync/no-mount-only-effect-with-params: a component calling useLocalSearchParams with useEffect(…, []) → 'this screen is reused when its params change — depend on the params or use useFocusEffect'; admin side: existing lessons/[classId]/[date]/page.test.tsx mount-count test",
    "past_mistake": "dbb83d3e^ (coach attendance useEffect(() => { load() }, []) wrote 19 Jul marks onto 26 Jul)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/rnWebScreens.drift.test.ts (new) §7.64; sabotage: app/(coach)/classes/[id]/attendance.tsx replaced by its dbb83d3e^ version (the real mistake)",
+   "evidence_output": "✕ no useEffect(…, []) in a file that calls useLocalSearchParams; 1 failed, 8 passed",
    "cite_count": 22,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/fixtures-stale-screen.sql",
@@ -1321,18 +1322,19 @@
    ],
    "class_id": "router-param-stale-screen",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: closed by a source scan; the two public robots-meta effects are allowed by count. Admin half stays pinned by lessons/[classId]/[date]/page.test.tsx."
   },
   {
    "section": 65,
    "title": "router.back() on attendance popped into a different lesson",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "SwimSyncApp eslint.config.js no-restricted-syntax scoped to app/(coach)/classes/** and features/mark-attendance/**: ban `router.back()` — 'Attendance can be pushed from Today or Classes; leave with router.replace(exitHref(from)), never router.back() (§7.65)'",
    "past_mistake": "a81cf19e^ (fix a81cf19e: saving attendance returned the coach to a DIFFERENT lesson)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp: attendance.tsx leaveScreen() router.replace(exitHref) -> router.back(); npx jest features/mark-attendance/MarkAttendanceScreen.test.tsx",
+   "evidence_output": "✕ happy save … ✕ Set all → save — TypeError: router.back is not a function; Tests: 2 failed, 1 passed (the route mock offers only replace)",
    "cite_count": 10,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-stale-screen.mjs",
@@ -1343,7 +1345,7 @@
    ],
    "class_id": "tab-stack-back-navigation",
    "needs_user_yes": false,
-   "note": "exitHref.test.ts tests the helper but cannot see a screen calling router.back(); router.back is used legitimately elsewhere, so the rule must be path-scoped.",
+   "note": "Phase 3 F14, 2026-12-14: proven already enforced by MarkAttendanceScreen.test.tsx (+ exitHref.test.ts pins the arms).",
    "family": "F14"
   },
   {
@@ -6929,17 +6931,18 @@
    "section": 366,
    "title": "RootLayout must render <Stack/> from first frame; never gate on fonts",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "ESLint (SwimSyncApp) no-restricted-imports of expo-font/useFonts in app/_layout.tsx: 'RootLayout must render <Stack/> on first frame — load fonts in a sibling hook (§7.366)' + jest test rendering RootLayout with a recovery hash",
    "past_mistake": "none found (written ahead; useFonts absent from SwimSyncApp today)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/rnWebScreens.drift.test.ts (new) §7.366; sabotage C1: early `return null` at the top of RootLayout; C2: import useFonts from expo-font in app/_layout.tsx",
+   "evidence_output": "C1 ✕ has exactly one top-level return; C2 ✕ does not load fonts in RootLayout; each 1 failed, 8 passed",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "rn-web-root-layout-gate",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: closed by a source scan (no past mistake: written ahead)."
   },
   {
    "section": 367,

@@ -1,0 +1,147 @@
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
+
+const ROOT = join(__dirname, "..");
+const SCAN = ["app", "features", "components"];
+
+function sourceFiles(dir: string): string[] {
+  return readdirSync(dir).flatMap((name) => {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) return sourceFiles(p);
+    return /\.tsx?$/.test(p) && !/\.test\.tsx?$/.test(p) ? [p] : [];
+  });
+}
+
+const FILES = SCAN.flatMap((d) => sourceFiles(join(ROOT, d))).map((f) => ({
+  path: relative(ROOT, f),
+  src: readFileSync(f, "utf8"),
+}));
+
+function closeOf(src: string, open: number): number {
+  const pair: Record<string, string> = { "(": ")", "{": "}", "[": "]" };
+  const stack: string[] = [];
+  for (let i = open; i < src.length; i++) {
+    const c = src[i];
+    if (c in pair) stack.push(pair[c]);
+    else if (c === stack[stack.length - 1]) {
+      stack.pop();
+      if (stack.length === 0) return i;
+    }
+  }
+  return -1;
+}
+
+function tagEnd(src: string, from: number): number {
+  let depth = 0;
+  let quote = "";
+  for (let i = from; i < src.length; i++) {
+    const c = src[i];
+    if (quote) {
+      if (c === quote) quote = "";
+    } else if (c === '"') quote = c;
+    else if (c === "{") depth++;
+    else if (c === "}") depth--;
+    else if (c === ">" && depth === 0 && src[i - 1] !== "=") return i + 1;
+  }
+  return -1;
+}
+
+describe("§7.9 — a horizontal ScrollView on RN-web keeps its chips their natural size", () => {
+  const INSIDE_VERTICAL_SCROLL = [
+    "features/coach-classes/ui/LocationChips.tsx",
+    "features/schedule/ui/LocationChips.tsx",
+  ];
+  const tags = FILES.flatMap(({ path, src }) =>
+    [...src.matchAll(/<ScrollView\b/g)].map((m) => ({ path, tag: src.slice(m.index!, tagEnd(src, m.index!)) })),
+  ).filter(({ tag }) => /\bhorizontal\b/.test(tag));
+
+  it("finds the horizontal ScrollViews it guards", () => {
+    expect(tags.length).toBeGreaterThanOrEqual(4);
+  });
+
+  it("each has className flex-grow-0 and contentContainerClassName items-start", () => {
+    const offenders = tags
+      .filter(({ path }) => !INSIDE_VERTICAL_SCROLL.includes(path))
+      .filter(
+        ({ tag }) =>
+          !/\bclassName="[^"]*\bflex-grow-0\b/.test(tag) ||
+          !/contentContainerClassName="[^"]*\bitems-start\b/.test(tag),
+      )
+      .map(({ path }) => path);
+    expect(offenders).toEqual([]);
+  });
+
+  it("the exemptions are still horizontal ScrollViews without the fix", () => {
+    for (const p of INSIDE_VERTICAL_SCROLL) {
+      const mine = tags.filter((t) => t.path === p);
+      expect(mine.length).toBe(1);
+      expect(/\bflex-grow-0\b/.test(mine[0].tag)).toBe(false);
+    }
+  });
+});
+
+describe("§7.64 — a screen identified by a search param reloads when the param changes", () => {
+  const ROBOTS_META_ONLY: Record<string, number> = {
+    "features/public-invoice/domain/usePublicInvoice.ts": 1,
+    "features/public-package/domain/usePublicPackage.ts": 1,
+  };
+  const paramFiles = FILES.filter(({ src }) => /\buseLocalSearchParams\b/.test(src));
+  const mountOnly = paramFiles.map(({ path, src }) => {
+    let n = 0;
+    for (const m of src.matchAll(/\buseEffect\(/g)) {
+      const close = closeOf(src, m.index! + "useEffect".length);
+      if (close > 0 && /,\s*\[\s*\]\s*$/.test(src.slice(m.index!, close))) n++;
+    }
+    return { path, n };
+  });
+
+  it("finds the screens that read search params", () => {
+    expect(paramFiles.length).toBeGreaterThanOrEqual(10);
+  });
+
+  it("no useEffect(…, []) in a file that calls useLocalSearchParams — depend on the params or use useFocusEffect", () => {
+    const offenders = mountOnly
+      .filter(({ path, n }) => n > (ROBOTS_META_ONLY[path] ?? 0))
+      .map(({ path, n }) => `${path}: ${n}`);
+    expect(offenders).toEqual([]);
+  });
+
+  it("each file it allows still has exactly that many, and each is the noindex meta tag", () => {
+    for (const [path, n] of Object.entries(ROBOTS_META_ONLY)) {
+      expect(mountOnly.find((f) => f.path === path)?.n).toBe(n);
+      expect(FILES.find((f) => f.path === path)!.src).toContain('meta.content = "noindex"');
+    }
+  });
+});
+
+describe("§7.366 — RootLayout renders <Stack/> from the first frame", () => {
+  const src = FILES.find((f) => f.path === "app/_layout.tsx")!.src;
+  const start = src.indexOf("export default function RootLayout()");
+  const open = src.indexOf("{", start);
+  const body = src.slice(open, closeOf(src, open) + 1);
+
+  function topLevelReturns(b: string): number {
+    let depth = 0;
+    let n = 0;
+    for (let i = 0; i < b.length; i++) {
+      const c = b[i];
+      if (c === "{" || c === "(" || c === "[") depth++;
+      else if (c === "}" || c === ")" || c === "]") depth--;
+      else if (depth === 1 && /\breturn\b/.test(b.slice(i, i + 6)) && !/\w/.test(b[i - 1])) n++;
+    }
+    return n;
+  }
+
+  it("finds the RootLayout body", () => {
+    expect(start).toBeGreaterThan(0);
+    expect(body).toContain("<Stack");
+  });
+
+  it("has exactly one top-level return — no early null or splash before the navigator mounts", () => {
+    expect(topLevelReturns(body)).toBe(1);
+  });
+
+  it("does not load fonts in RootLayout — fonts load in a sibling hook", () => {
+    expect(src).not.toMatch(/\buseFonts\b|from "expo-font"/);
+  });
+});
