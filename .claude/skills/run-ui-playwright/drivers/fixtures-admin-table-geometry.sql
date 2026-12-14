@@ -145,14 +145,14 @@ BEGIN
   -- and skipped.
   INSERT INTO students (id, full_name, date_of_birth, assignment_status, tenant_id, is_active)
   VALUES
-    ('a6000000-0000-0000-0000-0000000000a1'::uuid, 'AdmGeo Enrolled Child',
+    ('a6000000-0000-0000-7000-0000000000a1'::uuid, 'AdmGeo Enrolled Child',
      '2018-05-04', 'assigned',   v_tenant, TRUE),
     ('a6000000-0000-0000-0000-0000000000a2'::uuid, 'AdmGeo Waiting Child',
      '2019-09-21', 'unassigned', v_tenant, TRUE)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO parent_students (parent_id, student_id) VALUES
-    (v_parent, 'a6000000-0000-0000-0000-0000000000a1'::uuid),
+    (v_parent, 'a6000000-0000-0000-7000-0000000000a1'::uuid),
     (v_parent, 'a6000000-0000-0000-0000-0000000000a2'::uuid)
   ON CONFLICT DO NOTHING;
 
@@ -167,7 +167,7 @@ BEGIN
   -- would have bitten. Enrolling on the one lesson this fixture actually marks
   -- means expected == marked.
   INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active)
-  VALUES ('a6000000-0000-0000-0000-0000000000a1'::uuid, v_class,
+  VALUES ('a6000000-0000-0000-7000-0000000000a1'::uuid, v_class,
           v_date::timestamptz, TRUE)
   ON CONFLICT DO NOTHING;
 
@@ -178,7 +178,7 @@ BEGIN
   ON CONFLICT (id) DO NOTHING;
 
   UPDATE students SET level_id = 'a6000000-0000-0000-0000-0000000000c1'::uuid
-   WHERE id = 'a6000000-0000-0000-0000-0000000000a1'::uuid;
+   WHERE id = 'a6000000-0000-0000-7000-0000000000a1'::uuid;
 
   -- ── A package product and a confirmed purchase ───────────────────────────
   INSERT INTO package_products (id, tenant_id, name, lesson_count, rate_per_lesson,
@@ -198,7 +198,7 @@ BEGIN
   INSERT INTO attendance (id, lesson_session_id, student_id, status, marked_by)
   VALUES ('a6000000-0000-0000-0000-0000000000e2'::uuid,
           'a6000000-0000-0000-0000-0000000000e1'::uuid,
-          'a6000000-0000-0000-0000-0000000000a1'::uuid, 'present', v_coach_pr)
+          'a6000000-0000-0000-7000-0000000000a1'::uuid, 'present', v_coach_pr)
   ON CONFLICT (id) DO NOTHING;
 
   -- The package is created AFTER the lesson is marked. Marking draws a lesson from an
@@ -232,7 +232,7 @@ BEGIN
                              student_name)
   VALUES ('a6000000-0000-0000-0000-0000000000f2'::uuid,
           'a6000000-0000-0000-0000-0000000000f1'::uuid,
-          'a6000000-0000-0000-0000-0000000000a1'::uuid,
+          'a6000000-0000-0000-7000-0000000000a1'::uuid,
           'a6000000-0000-0000-0000-0000000000e1'::uuid,
           'present', 40.00, v_title, v_date, 'AdmGeo Enrolled Child')
   ON CONFLICT (id) DO NOTHING;
@@ -243,7 +243,7 @@ BEGIN
                             student_name)
   VALUES ('a6000000-0000-0000-0000-0000000000fa'::uuid,
           'CN-' || left(v_month, 4) || '-9801', v_parent,
-          'a6000000-0000-0000-0000-0000000000a1'::uuid,
+          'a6000000-0000-0000-7000-0000000000a1'::uuid,
           'a6000000-0000-0000-0000-0000000000f1'::uuid,
           'a6000000-0000-0000-0000-0000000000f2'::uuid,
           'a6000000-0000-0000-0000-0000000000e1'::uuid,

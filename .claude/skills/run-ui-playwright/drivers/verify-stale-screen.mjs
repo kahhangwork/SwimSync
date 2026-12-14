@@ -55,7 +55,7 @@ function sql(q) {
 }
 
 
-const CLASS_ID = "e1000000-0000-0000-0000-0000000000c1";
+const CLASS_ID = "e1000000-0000-0000-7000-0000000000c1";
 const CLASS_B  = "e1000000-0000-0000-0000-0000000000c2";
 const TODAY = sql("SELECT app_today()");
 const D_PREV = sql(`SELECT '${TODAY}'::date - 7`);

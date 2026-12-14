@@ -28,7 +28,7 @@
 
 -- ---- The business, sealed month included ----
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
-  ('ab000000-0000-0000-0000-000000000001','orphanrpt','OrphanRpt Business','SWIM-ORPH', now())  -- clock-real: tenants.created_at is a real stamp (column default now())
+  ('ab000000-0000-0000-7000-000000000001','orphanrpt','OrphanRpt Business','SWIM-ORPH', now())  -- clock-real: tenants.created_at is a real stamp (column default now())
 ON CONFLICT (id) DO NOTHING;
 
 -- Inserting auth.users rows fires handle_new_user, which builds profiles (and
@@ -44,35 +44,35 @@ INSERT INTO auth.users (
    'authenticated', 'authenticated', 'orphan-admin@swimsync.test',
    crypt('password123', gen_salt('bf')), NOW(),  -- clock-real: auth.users stamps are real time
    '{"provider":"email","providers":["email"]}',
-   '{"full_name":"OrphanRpt Admin","role":"tenant_admin","tenant_id":"ab000000-0000-0000-0000-000000000001"}',
+   '{"full_name":"OrphanRpt Admin","role":"tenant_admin","tenant_id":"ab000000-0000-0000-7000-000000000001"}',
    NOW(), NOW(), '', '', '', ''),  -- clock-real: auth.users stamps are real time
   ('00000000-0000-0000-0000-000000000000',
    'ab100000-0000-0000-0000-0000000000c1',
    'authenticated', 'authenticated', 'orphan-coach@swimsync.test',
    crypt('password123', gen_salt('bf')), NOW(),  -- clock-real: auth.users stamps are real time
    '{"provider":"email","providers":["email"]}',
-   '{"full_name":"OrphanRpt Coach","role":"coach","tenant_id":"ab000000-0000-0000-0000-000000000001"}',
+   '{"full_name":"OrphanRpt Coach","role":"coach","tenant_id":"ab000000-0000-0000-7000-000000000001"}',
    NOW(), NOW(), '', '', '', '')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO class_categories (tenant_id, name)
-SELECT 'ab000000-0000-0000-0000-000000000001', 'Default Group'
+SELECT 'ab000000-0000-0000-7000-000000000001', 'Default Group'
  WHERE NOT EXISTS (
    SELECT 1 FROM class_categories
-    WHERE tenant_id = 'ab000000-0000-0000-0000-000000000001'
+    WHERE tenant_id = 'ab000000-0000-0000-7000-000000000001'
       AND lower(trim(name)) = 'default group');
 
 -- The class runs on d1's weekday so the lesson dates are real lesson dates.
 -- The location the class sits at (contract: classes.location_id FK).
 INSERT INTO locations (id, tenant_id, name) VALUES
-  ('ab000000-1111-0000-0000-0000000010c1','ab000000-0000-0000-0000-000000000001','OrphanRpt Pool')
+  ('ab000000-1111-0000-0000-0000000010c1','ab000000-0000-0000-7000-000000000001','OrphanRpt Pool')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO classes (id, tenant_id, coach_id, title, day_of_week, start_time,
                      end_time, location_id, price_per_lesson, category_id)
 SELECT
   'ab000000-1111-0000-0000-000000000001',
-  'ab000000-0000-0000-0000-000000000001',
+  'ab000000-0000-0000-7000-000000000001',
   (SELECT c.id FROM coaches c
     WHERE c.profile_id = 'ab100000-0000-0000-0000-0000000000c1'),
   'OrphanRpt Lane',
@@ -81,20 +81,20 @@ SELECT
        - INTERVAL '1 month' + INTERVAL '7 days'))::int + 1]::day_of_week,
   '16:00', '17:00', 'ab000000-1111-0000-0000-0000000010c1', 30,
   (SELECT id FROM class_categories
-    WHERE tenant_id = 'ab000000-0000-0000-0000-000000000001'
+    WHERE tenant_id = 'ab000000-0000-0000-7000-000000000001'
       AND lower(trim(name)) = 'default group')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO students (id, full_name, tenant_id) VALUES
-  ('ab500000-0000-0000-0000-000000000001','OrphanRpt Two Lessons','ab000000-0000-0000-0000-000000000001'),
-  ('ab500000-0000-0000-0000-000000000002','OrphanRpt One Lesson','ab000000-0000-0000-0000-000000000001')
+  ('ab500000-0000-0000-0000-000000000001','OrphanRpt Two Lessons','ab000000-0000-0000-7000-000000000001'),
+  ('ab500000-0000-0000-0000-000000000002','OrphanRpt One Lesson','ab000000-0000-0000-7000-000000000001')
 ON CONFLICT (id) DO NOTHING;
 
 -- Last month, sealed. This is the row that makes the lessons below ORPHANS
 -- rather than month-blockers.
 INSERT INTO billing_periods (billing_month, tenant_id, invoices_issued)
 SELECT to_char((app_now() AT TIME ZONE 'Asia/Singapore') - INTERVAL '1 month', 'YYYY-MM'),
-       'ab000000-0000-0000-0000-000000000001', 0
+       'ab000000-0000-0000-7000-000000000001', 0
 ON CONFLICT (tenant_id, billing_month) DO NOTHING;
 
 -- d1 = 8th-ish of last month, d2 = a week later — both behind the seal.

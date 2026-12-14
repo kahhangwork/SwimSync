@@ -24,12 +24,12 @@ BEGIN
     ON CONFLICT ON CONSTRAINT parent_tenants_parent_id_tenant_id_key DO NOTHING;
 
   INSERT INTO students (id, full_name, assignment_status, tenant_id, is_active) VALUES
-    ('5d000000-0000-0000-0000-000000000001','Ethan Tan','unassigned', v_tenant, TRUE),
-    ('5d000000-0000-0000-0000-000000000002','Maya Tan','unassigned', v_tenant, TRUE)
+    ('5d000000-0000-0000-7000-000000000001','Ethan Tan','unassigned', v_tenant, TRUE),
+    ('5d000000-0000-0000-7000-000000000002','Maya Tan','unassigned', v_tenant, TRUE)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO parent_students (parent_id, student_id) VALUES
-    (v_parent,'5d000000-0000-0000-0000-000000000001'),
-    (v_parent,'5d000000-0000-0000-0000-000000000002')
+    (v_parent,'5d000000-0000-0000-7000-000000000001'),
+    (v_parent,'5d000000-0000-0000-7000-000000000002')
   ON CONFLICT DO NOTHING;
 END $$;

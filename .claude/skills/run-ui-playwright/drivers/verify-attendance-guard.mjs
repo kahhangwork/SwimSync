@@ -70,7 +70,7 @@ const CLASS_ID = sql("SELECT id FROM classes WHERE title='Saturday Beginners'");
 // (2026-08-01). NEW_CLASS's first lesson is still ahead; its sibling
 // 'Guard Waiting' has already had one and was never marked. The id is literal
 // because the fixture creates it literally — no lookup a second class confuses.
-const NEW_CLASS_ID = "d0000000-0000-0000-0000-0000000000e1";
+const NEW_CLASS_ID = "d0000000-0000-0000-7000-0000000000e1";
 const NEW_CLASS_DOW = sql(`SELECT day_of_week::text FROM classes WHERE id='${NEW_CLASS_ID}'`);
 const TODAY = sql("SELECT app_today()");
 const LAST_SAT = sql(

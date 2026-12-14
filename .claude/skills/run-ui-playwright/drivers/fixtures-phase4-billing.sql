@@ -47,7 +47,7 @@ BEGIN
       confirmation_token, recovery_token, email_change_token_new, email_change
     ) VALUES (
       '00000000-0000-0000-0000-000000000000',
-      'f4000000-0000-0000-0000-000000000001',
+      'f4000000-0000-0000-7000-000000000001',
       'authenticated', 'authenticated', 'phase4-parent@test.local',
       crypt('password123', gen_salt('bf')),
       NOW(),  -- clock-real: auth.users stamps are real time
@@ -75,19 +75,34 @@ BEGIN
   INSERT INTO parent_tenants (parent_id, tenant_id) VALUES (v_parent, v_t2)
     ON CONFLICT DO NOTHING;
 
-  INSERT INTO students (full_name, assignment_status, tenant_id)
-  VALUES ('Phase4 KidA', 'assigned', v_t1) RETURNING id INTO v_student1;
-  INSERT INTO students (full_name, assignment_status, tenant_id)
-  VALUES ('Phase4 KidB', 'assigned', v_t2) RETURNING id INTO v_student2;
+  SELECT id INTO v_student1 FROM students
+   WHERE tenant_id = v_t1 AND full_name = 'Phase4 KidA';
+  IF v_student1 IS NULL THEN
+    INSERT INTO students (full_name, assignment_status, tenant_id)
+    VALUES ('Phase4 KidA', 'assigned', v_t1) RETURNING id INTO v_student1;
+  END IF;
+  SELECT id INTO v_student2 FROM students
+   WHERE tenant_id = v_t2 AND full_name = 'Phase4 KidB';
+  IF v_student2 IS NULL THEN
+    INSERT INTO students (full_name, assignment_status, tenant_id)
+    VALUES ('Phase4 KidB', 'assigned', v_t2) RETURNING id INTO v_student2;
+  END IF;
 
   INSERT INTO parent_students (parent_id, student_id) VALUES
-    (v_parent, v_student1), (v_parent, v_student2);
+    (v_parent, v_student1), (v_parent, v_student2)
+  ON CONFLICT (parent_id, student_id) DO NOTHING;
 
   -- One invoice per business, SAME month.
   INSERT INTO invoices (parent_id, tenant_id, billing_month, gross_amount, net_amount)
-  VALUES (v_parent, v_t1, '2026-06', 50.00, 50.00);
+  SELECT v_parent, v_t1, '2026-06', 50.00, 50.00
+   WHERE NOT EXISTS (SELECT 1 FROM invoices i
+                      WHERE i.parent_id = v_parent AND i.tenant_id = v_t1
+                        AND i.billing_month = '2026-06');
   INSERT INTO invoices (parent_id, tenant_id, billing_month, gross_amount, net_amount)
-  VALUES (v_parent, v_t2, '2026-06', 80.00, 80.00);
+  SELECT v_parent, v_t2, '2026-06', 80.00, 80.00
+   WHERE NOT EXISTS (SELECT 1 FROM invoices i
+                      WHERE i.parent_id = v_parent AND i.tenant_id = v_t2
+                        AND i.billing_month = '2026-06');
 
   -- Credit at ONE business only, to prove the home total and the per-business
   -- split are both right.

@@ -10,9 +10,9 @@
 BEGIN;
 
 DELETE FROM parent_packages
- WHERE tenant_id = 'ac300000-0000-0000-0000-000000000001';
+ WHERE tenant_id = 'ac300000-0000-0000-7000-000000000001';
 DELETE FROM package_products
- WHERE tenant_id = 'ac300000-0000-0000-0000-000000000001';
+ WHERE tenant_id = 'ac300000-0000-0000-7000-000000000001';
 
 DELETE FROM payment_records
  WHERE invoice_id = 'ac300000-0000-0000-0000-0000000000c1';
@@ -28,7 +28,7 @@ DELETE FROM students
 DELETE FROM audit_log
  WHERE actor_id = 'ac300000-0000-0000-0000-0000000000b1';
 DELETE FROM parent_tenants
- WHERE tenant_id = 'ac300000-0000-0000-0000-000000000001';
+ WHERE tenant_id = 'ac300000-0000-0000-7000-000000000001';
 DELETE FROM parents
  WHERE profile_id = 'ac300000-0000-0000-0000-0000000000b1';
 DELETE FROM profiles
@@ -37,11 +37,11 @@ DELETE FROM auth.users
  WHERE id = 'ac300000-0000-0000-0000-0000000000b1';
 
 DELETE FROM tenants
- WHERE id = 'ac300000-0000-0000-0000-000000000001';
+ WHERE id = 'ac300000-0000-0000-7000-000000000001';
 
 COMMIT;
 
 SELECT
-  (SELECT count(*) FROM tenants WHERE id = 'ac300000-0000-0000-0000-000000000001') AS fixture_tenant_left, -- 0
+  (SELECT count(*) FROM tenants WHERE id = 'ac300000-0000-0000-7000-000000000001') AS fixture_tenant_left, -- 0
   (SELECT count(*) FROM auth.users WHERE email = 'app-money-parent@swimsync.test') AS fixture_users_left, -- 0
   (SELECT count(*) FROM tenants WHERE id = '70000000-0000-0000-0000-000000000001') AS seed_tenant_kept;   -- 1

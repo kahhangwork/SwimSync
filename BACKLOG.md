@@ -2015,19 +2015,6 @@ never "lint". The plan cites Tan only; no Matt Pocock practice is written into i
 **Notes:** the user expected linting to be the purge's enforcement; reconcile the plan's Goal with what was built
 before Phase 6 retires GOTCHAS. Typed rules (`no-floating-promises`) need `parserOptions.project` and are slower.
 
-### Renumber the 15 fixture ids pgTAP also uses; make 6 fixtures re-loadable — **S** `[raised 2026-12-14, comment purge F13]`
-`check-fixture-ids.sh` refuses a NEW fixture id or join code that a `supabase/tests` file also uses, but 15 existing
-ones are listed in `drivers/fixture-id-collisions.txt` (§7.280). `check-fixture-roundtrip.sh` reports six fixtures
-that refuse a second load on a duplicate key: attendance-guard, packages, paynow-fallback, phase4-billing,
-stale-screen, unmarked-lessons.
-
-**Why:** deferred. A shared id breaks `supabase test db` only while that fixture is left loaded locally; a refused
-re-load is loud and costs one local re-run. CI and the nightly reset first, so neither bites there.
-
-**Notes:** renumbering changes driver code that names the ids: lands after a nightly. Delete each fixed id from
-`fixture-id-collisions.txt` (the check refuses a stale line). For the re-loads, `ON CONFLICT DO UPDATE` or
-`WHERE NOT EXISTS` on the row the error names.
-
 ## Deliberately not doing
 
 Kept so the reasoning doesn't get re-litigated.

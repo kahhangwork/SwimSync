@@ -39,13 +39,13 @@ DELETE FROM package_products WHERE id = 'a6000000-0000-0000-0000-0000000000d1'::
 -- The children (and their enrolment / parent links), BEFORE the levels they
 -- point at — see the note above.
 DELETE FROM student_class_enrolments
- WHERE student_id IN ('a6000000-0000-0000-0000-0000000000a1'::uuid,
+ WHERE student_id IN ('a6000000-0000-0000-7000-0000000000a1'::uuid,
                       'a6000000-0000-0000-0000-0000000000a2'::uuid);
 DELETE FROM parent_students
- WHERE student_id IN ('a6000000-0000-0000-0000-0000000000a1'::uuid,
+ WHERE student_id IN ('a6000000-0000-0000-7000-0000000000a1'::uuid,
                       'a6000000-0000-0000-0000-0000000000a2'::uuid);
 DELETE FROM students
- WHERE id IN ('a6000000-0000-0000-0000-0000000000a1'::uuid,
+ WHERE id IN ('a6000000-0000-0000-7000-0000000000a1'::uuid,
               'a6000000-0000-0000-0000-0000000000a2'::uuid);
 
 DELETE FROM tenant_level_skills

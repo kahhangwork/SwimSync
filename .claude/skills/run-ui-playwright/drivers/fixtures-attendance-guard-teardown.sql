@@ -37,25 +37,25 @@ DELETE FROM lesson_sessions
 DELETE FROM attendance a
  USING lesson_sessions ls
  WHERE a.lesson_session_id = ls.id
-   AND ls.class_id IN ('d0000000-0000-0000-0000-0000000000e1',
+   AND ls.class_id IN ('d0000000-0000-0000-7000-0000000000e1',
                        'd0000000-0000-0000-0000-0000000000e2');
 DELETE FROM lesson_sessions
- WHERE class_id IN ('d0000000-0000-0000-0000-0000000000e1',
+ WHERE class_id IN ('d0000000-0000-0000-7000-0000000000e1',
                     'd0000000-0000-0000-0000-0000000000e2');
 
 -- 3. Enrolments, then the family links, then the children.
 DELETE FROM student_class_enrolments
- WHERE student_id IN ('d0000000-0000-0000-0000-0000000000b1',
+ WHERE student_id IN ('d0000000-0000-0000-7000-0000000000b1',
                       'd0000000-0000-0000-0000-0000000000b2',
                       'd0000000-0000-0000-0000-0000000000b3',
                       'd0000000-0000-0000-0000-0000000000b4');
 DELETE FROM parent_students
- WHERE student_id IN ('d0000000-0000-0000-0000-0000000000b1',
+ WHERE student_id IN ('d0000000-0000-0000-7000-0000000000b1',
                       'd0000000-0000-0000-0000-0000000000b2',
                       'd0000000-0000-0000-0000-0000000000b3',
                       'd0000000-0000-0000-0000-0000000000b4');
 DELETE FROM students
- WHERE id IN ('d0000000-0000-0000-0000-0000000000b1',
+ WHERE id IN ('d0000000-0000-0000-7000-0000000000b1',
               'd0000000-0000-0000-0000-0000000000b2',
               'd0000000-0000-0000-0000-0000000000b3',
               'd0000000-0000-0000-0000-0000000000b4');
@@ -63,9 +63,9 @@ DELETE FROM students
 -- 3b. The class itself, and the effective-dated rate a trigger created with it.
 --     By exact id: 'Guard Newbies' is this fixture's own class, but a title
 --     match would take a real one someone names the same (§8.12).
-DELETE FROM class_rates WHERE class_id IN ('d0000000-0000-0000-0000-0000000000e1',
+DELETE FROM class_rates WHERE class_id IN ('d0000000-0000-0000-7000-0000000000e1',
                                            'd0000000-0000-0000-0000-0000000000e2');
-DELETE FROM classes     WHERE id       IN ('d0000000-0000-0000-0000-0000000000e1',
+DELETE FROM classes     WHERE id       IN ('d0000000-0000-0000-7000-0000000000e1',
                                            'd0000000-0000-0000-0000-0000000000e2');
 -- The location both classes referenced (FK is ON DELETE RESTRICT — after classes).
 DELETE FROM locations   WHERE id       IN ('d0000000-0000-0000-0000-0000000010c1');
@@ -103,7 +103,7 @@ SELECT
   (SELECT count(*) FROM lesson_sessions
     WHERE off_schedule_reason IS NOT NULL)                        AS extra_lessons,
   (SELECT count(*) FROM classes
-    WHERE id IN ('d0000000-0000-0000-0000-0000000000e1',
+    WHERE id IN ('d0000000-0000-0000-7000-0000000000e1',
                  'd0000000-0000-0000-0000-0000000000e2'))             AS guard_classes,
   (SELECT count(*) FROM billing_periods
     WHERE notes = 'fixtures-attendance-guard: seals a month so the floor reaches back')

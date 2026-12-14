@@ -26,10 +26,10 @@ BEGIN;
 CREATE TEMP TABLE _pkg_sessions ON COMMIT DROP AS
 SELECT DISTINCT lesson_session_id AS id
   FROM attendance
- WHERE student_id = 'c5000000-0000-0000-0000-000000000001';
+ WHERE student_id = 'c5000000-0000-0000-7000-000000000001';
 
 DELETE FROM attendance
- WHERE student_id = 'c5000000-0000-0000-0000-000000000001';
+ WHERE student_id = 'c5000000-0000-0000-7000-000000000001';
 
 -- Only sessions that are now unreferenced — never a blanket delete on the class.
 DELETE FROM lesson_sessions ls
@@ -61,14 +61,14 @@ DELETE FROM class_categories
  WHERE id = 'cc100000-0000-0000-0000-000000000001';
 
 DELETE FROM student_class_enrolments
- WHERE student_id IN ('c5000000-0000-0000-0000-000000000001',
-                      'c5000000-0000-0000-0000-000000000002');
+ WHERE student_id IN ('c5000000-0000-0000-7000-000000000001',
+                      'c5000000-0000-0000-7000-000000000002');
 DELETE FROM parent_students
- WHERE student_id IN ('c5000000-0000-0000-0000-000000000001',
-                      'c5000000-0000-0000-0000-000000000002');
+ WHERE student_id IN ('c5000000-0000-0000-7000-000000000001',
+                      'c5000000-0000-0000-7000-000000000002');
 DELETE FROM students
- WHERE id IN ('c5000000-0000-0000-0000-000000000001',
-              'c5000000-0000-0000-0000-000000000002');
+ WHERE id IN ('c5000000-0000-0000-7000-000000000001',
+              'c5000000-0000-0000-7000-000000000002');
 
 -- The discriminating pair's OWN class and category — pinned ids, so no other
 -- fixture's rows can be touched. The class goes before its category
@@ -83,8 +83,8 @@ DELETE FROM locations
 DELETE FROM class_categories
  WHERE id = 'cc100000-0000-0000-0000-000000000002';
 
-DELETE FROM audit_log WHERE actor_id = 'c9000000-0000-0000-0000-000000000001';
-DELETE FROM auth.users WHERE id = 'c9000000-0000-0000-0000-000000000001';
+DELETE FROM audit_log WHERE actor_id = 'c9000000-0000-0000-7000-000000000001';
+DELETE FROM auth.users WHERE id = 'c9000000-0000-0000-7000-000000000001';
 
 COMMIT;
 
@@ -98,6 +98,6 @@ SELECT
   (SELECT count(*) FROM class_categories
     WHERE id::text LIKE 'cc100000-%')                                 AS categories,
   (SELECT count(*) FROM auth.users
-    WHERE id = 'c9000000-0000-0000-0000-000000000001')                AS pkg_parent,
+    WHERE id = 'c9000000-0000-0000-7000-000000000001')                AS pkg_parent,
   (SELECT count(*) FROM classes
     WHERE title = 'Saturday Beginners' AND category_id IS NOT NULL)   AS seed_class_categorised;

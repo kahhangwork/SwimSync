@@ -52,22 +52,28 @@ INSERT INTO auth.users (
   confirmation_token, recovery_token, email_change_token_new, email_change
 ) VALUES (
   '00000000-0000-0000-0000-000000000000',
-  'b0000000-0000-0000-0000-000000000001',
+  'b0000000-0000-0000-7000-000000000001',
   'authenticated', 'authenticated', 'parent@swimsync.test',
   crypt('password123', gen_salt('bf')),
   NOW(),  -- clock-real: auth.users stamps are real time
   '{"provider":"email","providers":["email"]}',
   '{"full_name":"Test Parent","role":"parent"}',
   NOW(), NOW(), '', '', '', ''  -- clock-real: auth.users stamps are real time
-);
+)
+ON CONFLICT (id) DO NOTHING;
 
 -- Two children, linked to the parent, enrolled since 1 July
 WITH p AS (
-  SELECT id FROM parents WHERE profile_id = 'b0000000-0000-0000-0000-000000000001'
+  SELECT id FROM parents WHERE profile_id = 'b0000000-0000-0000-7000-000000000001'
 ), s AS (
   INSERT INTO students (full_name, assignment_status, is_active, tenant_id)
-  VALUES ('Ana Tan', 'assigned', true, '70000000-0000-0000-0000-000000000001'),
-         ('Ben Tan', 'assigned', true, '70000000-0000-0000-0000-000000000001')
+  SELECT v.full_name, 'assigned', true, '70000000-0000-0000-0000-000000000001'
+    FROM (VALUES ('Ana Tan'), ('Ben Tan')) AS v(full_name)
+   WHERE NOT EXISTS (SELECT 1 FROM students st
+                       JOIN parent_students ps ON ps.student_id = st.id
+                       JOIN parents pa ON pa.id = ps.parent_id
+                      WHERE pa.profile_id = 'b0000000-0000-0000-7000-000000000001'
+                        AND st.full_name = v.full_name)
   RETURNING id
 )
 INSERT INTO parent_students (parent_id, student_id)
@@ -94,8 +100,10 @@ JOIN parent_students ps ON ps.student_id = st.id
 JOIN parents pa        ON pa.id = ps.parent_id
 CROSS JOIN classes c
 WHERE c.title = 'Saturday Beginners'
-  AND pa.profile_id = 'b0000000-0000-0000-0000-000000000001'
-  AND st.full_name IN ('Ana Tan', 'Ben Tan');
+  AND pa.profile_id = 'b0000000-0000-0000-7000-000000000001'
+  AND st.full_name IN ('Ana Tan', 'Ben Tan')
+  AND NOT EXISTS (SELECT 1 FROM student_class_enrolments e
+                   WHERE e.student_id = st.id AND e.class_id = c.id AND e.is_active);
 
 -- Saturday 4 July: session exists, both students marked present.
 --
@@ -108,6 +116,7 @@ WITH sess AS (
   INSERT INTO lesson_sessions (class_id, session_date, status)
   SELECT c.id, (SELECT missing_sat FROM fixture_dates) - 7, 'completed'
     FROM classes c WHERE c.title = 'Saturday Beginners'
+  ON CONFLICT (class_id, session_date) DO NOTHING
   RETURNING id
 )
 INSERT INTO attendance (lesson_session_id, student_id, status, marked_by, marked_at)
@@ -116,7 +125,7 @@ FROM sess
 CROSS JOIN students st
 JOIN parent_students ps ON ps.student_id = st.id
 JOIN parents pa        ON pa.id = ps.parent_id
-WHERE pa.profile_id = 'b0000000-0000-0000-0000-000000000001'
+WHERE pa.profile_id = 'b0000000-0000-0000-7000-000000000001'
   AND st.full_name IN ('Ana Tan', 'Ben Tan');
 
 -- missing_sat: DELIBERATELY ABSENT. No lesson_sessions row, no attendance.
@@ -127,10 +136,16 @@ WHERE pa.profile_id = 'b0000000-0000-0000-0000-000000000001'
 -- lessons and is invisible to the coach/admin coverage checks; she exists so the
 -- parent Attendance screen's "not assigned yet" state is reachable.
 WITH p AS (
-  SELECT id FROM parents WHERE profile_id = 'b0000000-0000-0000-0000-000000000001'
+  SELECT id FROM parents WHERE profile_id = 'b0000000-0000-0000-7000-000000000001'
 ), s AS (
   INSERT INTO students (full_name, assignment_status, is_active, tenant_id)
-  VALUES ('Julia Tan', 'unassigned', true, '70000000-0000-0000-0000-000000000001')
+  SELECT v.full_name, 'unassigned', true, '70000000-0000-0000-0000-000000000001'
+    FROM (VALUES ('Julia Tan')) AS v(full_name)
+   WHERE NOT EXISTS (SELECT 1 FROM students st
+                       JOIN parent_students ps ON ps.student_id = st.id
+                       JOIN parents pa ON pa.id = ps.parent_id
+                      WHERE pa.profile_id = 'b0000000-0000-0000-7000-000000000001'
+                        AND st.full_name = v.full_name)
   RETURNING id
 )
 INSERT INTO parent_students (parent_id, student_id)

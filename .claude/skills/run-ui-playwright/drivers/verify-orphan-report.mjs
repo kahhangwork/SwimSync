@@ -22,7 +22,7 @@
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, sgMonthLabel, ADMIN } from "./lib.mjs";
 
-const TENANT = "ab000000-0000-0000-0000-000000000001";
+const TENANT = "ab000000-0000-0000-7000-000000000001";
 const KID_TWO = "OrphanRpt Two Lessons";
 const KID_ONE = "OrphanRpt One Lesson";
 const KID_TWO_ID = "ab500000-0000-0000-0000-000000000001";

@@ -130,8 +130,8 @@ check("coming back resets to Active", (await pill("Active")) === "true" && (awai
 check("coming back resets to Class order", (await classSort()) === "ascending", `${await classSort()}`);
 
 check("only the chosen child was deactivated",
-  sql("SELECT is_active FROM students WHERE id='5d000000-0000-0000-0000-000000000001'") === "f" &&
-  sql("SELECT is_active FROM students WHERE id='5d000000-0000-0000-0000-000000000002'") === "t");
+  sql("SELECT is_active FROM students WHERE id='5d000000-0000-0000-7000-000000000001'") === "f" &&
+  sql("SELECT is_active FROM students WHERE id='5d000000-0000-0000-7000-000000000002'") === "t");
 check("the family stays active while a sibling attends",
   sql(`SELECT pt.is_active FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
        WHERE p.profile_id='a0000000-0000-0000-0000-00000000dddd'`) === "t");
@@ -177,7 +177,7 @@ check("the family is active again",
   sql(`SELECT pt.is_active FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
        WHERE p.profile_id='a0000000-0000-0000-0000-00000000dddd'`) === "t");
 check("and the children are STILL inactive — status only, no guessed roster",
-  sql("SELECT count(*) FROM students WHERE id IN ('5d000000-0000-0000-0000-000000000001','5d000000-0000-0000-0000-000000000002') AND is_active") === "0");
+  sql("SELECT count(*) FROM students WHERE id IN ('5d000000-0000-0000-7000-000000000001','5d000000-0000-0000-7000-000000000002') AND is_active") === "0");
 await page.screenshot({ path: shot("ai-parents-final.png"), fullPage: true });
 
 await browser.close();

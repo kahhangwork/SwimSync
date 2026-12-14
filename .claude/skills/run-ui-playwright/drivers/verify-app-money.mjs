@@ -35,7 +35,7 @@ import { launch, loginExpo, pressByText, EXPO, expectDialog } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-money-${n}.png`;
-const TENANT = "ac300000-0000-0000-0000-000000000001";
+const TENANT = "ac300000-0000-0000-7000-000000000001";
 const INVOICE = "ac300000-0000-0000-0000-0000000000c1";
 const PARENT = "app-money-parent@swimsync.test";
 const AUTH_HEADERS = ["authorization", "apikey", "x-client-info"];

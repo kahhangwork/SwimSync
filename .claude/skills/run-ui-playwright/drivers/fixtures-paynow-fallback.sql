@@ -54,21 +54,24 @@ ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO parent_tenants (parent_id, tenant_id)
 SELECT p.id, '70000000-0000-0000-0000-000000000001'
-FROM parents p WHERE p.profile_id = 'b1000000-0000-0000-0000-0000000000f1';
+FROM parents p WHERE p.profile_id = 'b1000000-0000-0000-0000-0000000000f1'
+ON CONFLICT (parent_id, tenant_id) DO NOTHING;
 
 -- ── The package to pay for ──────────────────────────────────────────────────
 -- Its own category, so stacking beside fixtures-packages.sql cannot collide on
 -- the name 'Group'.
 INSERT INTO class_categories (id, tenant_id, name)
 VALUES ('cf000000-0000-0000-0000-0000000000f1',
-        '70000000-0000-0000-0000-000000000001', 'PnFb Group');
+        '70000000-0000-0000-0000-000000000001', 'PnFb Group')
+ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count,
                               rate_per_lesson, validity_months)
 VALUES ('df000000-0000-0000-0000-0000000000f1',
         '70000000-0000-0000-0000-000000000001',
         'PnFb 4 Lesson Pack', 'cf000000-0000-0000-0000-0000000000f1',
-        4, 45.00, 6);
+        4, 45.00, 6)
+ON CONFLICT (id) DO NOTHING;
 
 -- PENDING, so it renders in the parent's Packages tab with a "Pay now" route
 -- to the PayNow screen. Terms and the reference are both assigned by triggers;
@@ -77,4 +80,6 @@ INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status)
 SELECT 'ef000000-0000-0000-0000-0000000000f1',
        '70000000-0000-0000-0000-000000000001', p.id,
        'df000000-0000-0000-0000-0000000000f1', 'pending'
-FROM parents p WHERE p.profile_id = 'b1000000-0000-0000-0000-0000000000f1';
+FROM parents p WHERE p.profile_id = 'b1000000-0000-0000-0000-0000000000f1'
+  AND NOT EXISTS (SELECT 1 FROM parent_packages pp
+                   WHERE pp.id = 'ef000000-0000-0000-0000-0000000000f1');
