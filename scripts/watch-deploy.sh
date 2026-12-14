@@ -111,11 +111,12 @@ done
 ((WATCH_CI)) || exit 0
 
 # ── Phase 2: CI, reported on its own ───────────────────────────────────────
+ci_start=$(date +%s)
 while :; do
   run="$(gh run list --commit "$SHA" --workflow CI --limit 1 --json status,conclusion,url \
         --jq '.[0] // empty | "\(.status) \(if (.conclusion // "") == "" then "-" else .conclusion end) \(.url)"' 2>/dev/null)"
   if [[ -z "$run" ]]; then
-    (($(elapsed) > CI_GRACE)) && { echo "FAIL  no CI run found for $short after ${CI_GRACE}s — the query matched nothing"; exit 2; }
+    (($(date +%s) - ci_start > CI_GRACE)) && { echo "FAIL  no CI run found for $short after ${CI_GRACE}s — the query matched nothing"; exit 2; }
   else
     read -r status conclusion url <<<"$run"
     if [[ "$status" == completed ]]; then
