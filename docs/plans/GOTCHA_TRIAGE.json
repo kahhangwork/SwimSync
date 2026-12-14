@@ -181,7 +181,7 @@
    "class_id": "rn-web-scrollview-flexgrow",
    "needs_user_yes": false,
    "family": "F14",
-   "note": "Phase 3 F14, 2026-12-14: closed by a source scan. coach-classes + schedule LocationChips lack both but sit inside the screen's vertical ScrollView (inert); exempted by name, and the exemption test fails once either is fixed."
+   "note": "Phase 3 F14, 2026-12-14: closed by a source scan. coach-classes + schedule LocationChips lack both but sit inside the screen's vertical ScrollView (inert); exempted by name (BACKLOG item, user 2026-12-14), and the exemption test fails once either is fixed."
   },
   {
    "section": 10,
@@ -2019,7 +2019,7 @@
    "section": 99,
    "title": "Nested TouchableOpacity does not double-fire on RN-web",
    "area": "rn-web",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 5,
    "proposed_check": "features/<mark-attendance|parent-invoices>.md Gotchas: \"Action row stays a sibling of the card touchable; nesting does not double-fire on RN-web\" — a correction, nothing mechanical to check",
    "past_mistake": "none found",
@@ -2029,7 +2029,7 @@
    "cite_sample": [],
    "class_id": "rn-web-press-propagation",
    "needs_user_yes": false,
-   "note": "A disproven hypothesis, not a trap; candidate to drop outright once user agrees.",
+   "note": "Phase 3 F14, 2026-12-14: retired with the user's yes — a correction of a disproven fear (nested touchables do not double-fire on RN-web); nothing to enforce. Struck in place in GOTCHAS.",
    "family": "F14"
   },
   {
@@ -2693,7 +2693,7 @@
    "class_id": "stale-async-write-target",
    "needs_user_yes": false,
    "family": "F14",
-   "note": "Phase 3 F14, 2026-12-14: closed by a hook test. D4's shared hook + lint not built: useSubstitutes is the only generation counter in the admin (asked the user)."
+   "note": "Phase 3 F14, 2026-12-14: closed by a hook test. D4's shared hook + lint deferred to BACKLOG with the user's word (only one generation counter in the admin today)."
   },
   {
    "section": 134,
@@ -2823,12 +2823,12 @@
    "section": 141,
    "title": "A deep-linked RN-web screen can render and still not be operable",
    "area": "rn-web",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 3,
    "proposed_check": "drivers/check-driver-nav.sh: refuse page.goto(…/attendance?…) in verify-*.mjs — \"✗ deep-linked attendance renders but presses do nothing; navigate via NEEDS MARKING row (§7.141)\"",
    "past_mistake": "none found (2026-08-12 coach attendance deep link)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "gh run view 49139038156 --log | verify-coach-marking (openMarking = page.goto(attendanceUrl), then pressInCard Present + Save)",
+   "evidence_output": "✓ PASS 31/31 (incl. the first save saves via a deep-linked screen)",
    "cite_count": 3,
    "cite_sample": [
     "SwimSyncApp/features/mark-attendance/dao/markAttendance.rpc.ts",
@@ -2837,7 +2837,8 @@
    ],
    "class_id": "rn-web-mounted-screen",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: retired with the user's yes — obsolete since §7.254 made an own-area deep link the visible screen. Struck in place in GOTCHAS."
   },
   {
    "section": 142,
@@ -4835,7 +4836,7 @@
    "section": 252,
    "title": "Stub folded into §7.58 (mounted previous screen)",
    "area": "rn-web",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 5,
    "proposed_check": "per §7.58",
    "past_mistake": "see §7.58",
@@ -4845,7 +4846,7 @@
    "cite_sample": [],
    "class_id": "rn-web-mounted-screen",
    "needs_user_yes": false,
-   "note": "stub → §7.58",
+   "note": "Phase 3 F14, 2026-12-14: retired with the user's yes — a stub of §7.58. Struck in place in GOTCHAS.",
    "family": "F14"
   },
   {

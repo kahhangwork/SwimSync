@@ -427,7 +427,7 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   (`billableStatuses.drift.test.ts` + `billable_statuses.test.sql`: 11 copies across three projects and the DB).
   **Found:** `class_shadow_coaches.test.sql` CASE 13 — the §7.144 case — was a FALSE GREEN: Coach N had a paid
   payout row, so a per-coach seal refused N too; fixed with a payout-less Coach P, a precondition and `throws_like`.
-- *F14 RN-web / Expo screens & routing, 2026-12-14:* 26/29 settled, 134 live → 108, all test-only (no N1). Proven
+- *F14 RN-web / Expo screens & routing, 2026-12-14:* 29/29 settled, 134 live → 105, all test-only (no N1). Proven
   already enforced by existing tests: §7.65, §7.146, §7.390. Closed by new checks, each proven red — most against the
   real past file (`git show <fix>^:…`): `SwimSyncApp/lib/rnWebScreens.drift.test.ts` (§7.9, §7.19, §7.64, §7.80,
   §7.254, §7.274, §7.366, §7.367, §7.383), `useScheduleSections.test.ts` (§7.96), `RequiresTenant.test.tsx` (§7.91,
@@ -437,7 +437,8 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   → `features/drivers.md`: §7.10, §7.98, §7.74, §7.237 (driver half). **Found:** §7.141 looks obsolete —
   `verify-coach-marking` marks through an attendance deep link (nightly `49139038156`, 31/31), fixed by §7.254;
   coach-classes + schedule `LocationChips` lack §7.9's classes but sit inside a vertical ScrollView (inert; exempted
-  by name). *Awaiting the user:* §7.99, §7.141, §7.252 (retire?).
+  by name, BACKLOG). Retired with the user's yes: §7.99 (a disproven fear), §7.141 (obsolete), §7.252 (stub of §7.58).
+  D4's shared reload-guard hook → BACKLOG (one generation counter today; the new test pins the risk).
   **Next: F12 (27 live), then F13 (15), then F11 (60).**
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)

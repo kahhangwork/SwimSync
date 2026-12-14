@@ -987,7 +987,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
       `verify-stale-screen.mjs:437`'s `/today\s*·/i` on Classes was satisfied by the mounted
       Schedule screen's `TODAY · <date>`. (2026-08-08.)
 
-99. **A NESTED `TouchableOpacity` DOES NOT DOUBLE-FIRE ON RN-WEB — THE PRESS STOPS AT THE
+99. **RETIRED 2026-12-14 with the user's yes — a correction, nothing to enforce: nested touchables do not double-fire on RN-web (verify-parent-pay-claim 16/16 re-nested) (`docs/plans/GOTCHA_TRIAGE.md`).** **A NESTED `TouchableOpacity` DOES NOT DOUBLE-FIRE ON RN-WEB — THE PRESS STOPS AT THE
     INNERMOST VIEW.** A correction: plan review predicted PayNow / "I've paid" buttons inside the
     invoice card's touchable would also fire its `router.push` after `confirmAction`'s blocking
     `window.confirm` (`lib/confirm.ts`).
@@ -1391,7 +1391,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     - **Found only by measuring the sabotage signature.** Name the sabotages, run them, paste the scores into the
       header. (2026-08-12.)
 
-141. **A DEEP-LINKED RN-WEB SCREEN CAN RENDER PERFECTLY AND STILL NOT BE OPERABLE.** Coach attendance via
+141. **RETIRED 2026-12-14 with the user's yes — obsolete since §7.254 (2026-09-24): verify-coach-marking marks and saves through an attendance deep link, nightly 49139038156 31/31 (`docs/plans/GOTCHA_TRIAGE.md`).** **A DEEP-LINKED RN-WEB SCREEN CAN RENDER PERFECTLY AND STILL NOT BE OPERABLE.** Coach attendance via
     `page.goto(.../attendance?date=…)` renders, but status presses do nothing (click, forced, `dispatchEvent`). Navigate
     in-app (tap the NEEDS MARKING row), as every marking driver does.
     - **`pressByText`, not a Playwright click** — `getByText` hits the Text CHILD, not the Pressable.
@@ -2240,7 +2240,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     (`is_active = false` without `deactivated_at`). `if (error) throw` on every fixture write, so a refused write can
     never be read as a product one. Shape: `docs/refactor/batch-e-handchecks.mjs`. (Admin L-E, 2026-09-21.)
 
-252. **↪ Folded into §7.58 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
+252. **RETIRED 2026-12-14 with the user's yes — a stub of §7.58 (`docs/plans/GOTCHA_TRIAGE.md`).** **↪ Folded into §7.58 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
 
 253. **`CI=1 npx expo start` serves a FROZEN bundle — Metro does not watch files in CI mode — so every local
     driver run after an edit tests the code as it was at startup, and passes.** Found when a temp log never printed
