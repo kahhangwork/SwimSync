@@ -383,12 +383,12 @@
    "section": 19,
    "title": "A type union is not a code path — route on extension rows, not role enum",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 2,
    "proposed_check": "ESLint rule swimsync/no-role-equality (both apps): `role === \"coach\"`-style comparisons outside lib/landing.ts → 'route on which extension rows exist — use landingFor() in lib/landing.ts'; exhaustive switch with assertNever on Role",
    "past_mistake": "dd8eca2d^ (private coach locked out: login branched on role === \"coach\")",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/rnWebScreens.drift.test.ts (new) §7.19; sabotage A: app/_layout.tsx replaced by its dd8eca2d^ version (the real lock-out); B: useCoachSettings compares role !== \"coach\"",
+   "evidence_output": "A ✕ no file but lib/landing.ts compares a role to coach or parent — + \"app/_layout.tsx\" ×2; B same test, + useCoachSettings.ts; each 1 failed, 10 passed",
    "cite_count": 9,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-platform-admin-scope.mjs",
@@ -399,7 +399,8 @@
    ],
    "class_id": "role-routing-by-enum",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: closed by a source scan over app/features/components/lib/store (App). Admin side is §7.91."
   },
   {
    "section": 20,
@@ -1846,12 +1847,12 @@
    "section": 91,
    "title": "Admin-panel entry is the one deliberate role gate; refuse only resolved coach/parent",
    "area": "other",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncAdmin vitest for components/RequiresTenant / lib/adminNav: 'loading, fetch error and unknown role never refuse; only role coach|parent refuses'",
    "past_mistake": "66669188 (scope admin panel by audience); earlier lock-out of the real coach on production",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin/components/RequiresTenant.test.tsx (new); sabotage A: wrongApp = resolved && role not tenant_admin/platform_admin; B: wrongApp also when profile === null",
+   "evidence_output": "A × unknown role … never refused, × missing profile … never refused (2 failed | 3 passed); B × missing profile (1 failed | 4 passed)",
    "cite_count": 4,
    "cite_sample": [
     "SwimSyncApp/features/coach-settings/ui/AdminPanelCard.tsx",
@@ -1861,7 +1862,7 @@
    ],
    "class_id": "role-gate-shape",
    "needs_user_yes": false,
-   "note": "verify-admins.mjs / verify-tenant-admin.mjs pin it end-to-end; unproven here (drivers prohibited).",
+   "note": "Phase 3 F14, 2026-12-14: closed by a render test of the gate (no test rendered RequiresTenant before).",
    "family": "F14"
   },
   {

@@ -145,3 +145,22 @@ describe("§7.366 — RootLayout renders <Stack/> from the first frame", () => {
     expect(src).not.toMatch(/\buseFonts\b|from "expo-font"/);
   });
 });
+
+describe("§7.19 — the app routes on which extension rows exist, never on the role enum", () => {
+  const ROUTER = "lib/landing.ts";
+  const all = [...SCAN, "lib", "store"].flatMap((d) => sourceFiles(join(ROOT, d))).map((f) => ({
+    path: relative(ROOT, f),
+    src: readFileSync(f, "utf8"),
+  }));
+  const comparisons = all.flatMap(({ path, src }) =>
+    [...src.matchAll(/\brole\s*[!=]==\s*"(coach|parent)"|"(coach|parent)"\s*[!=]==\s*[\w.?]*\brole\b/g)].map(() => path),
+  );
+
+  it("finds the routing it guards in lib/landing.ts", () => {
+    expect(comparisons.filter((p) => p === ROUTER).length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("no file but lib/landing.ts compares a role to coach or parent — use landingFor()", () => {
+    expect(comparisons.filter((p) => p !== ROUTER)).toEqual([]);
+  });
+});
