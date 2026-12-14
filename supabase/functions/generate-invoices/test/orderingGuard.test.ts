@@ -344,3 +344,50 @@ Deno.test("cross-check: an all-cancelled month the engine SEALS never blocks", a
     await s.teardown();
   }
 });
+
+async function cancelInAdvance(s: Scenario, date: string): Promise<string> {
+  const { data, error } = await s.db
+    .from("lesson_sessions")
+    .insert({
+      class_id: s.classId,
+      session_date: date,
+      status: "cancelled",
+      cancelled_at: new Date().toISOString(),
+      cancelled_by: s.coachProfileId,
+      cancellation_reason: `test cancel ${s.tag}`,
+    })
+    .select("id")
+    .single();
+  if (error || !data) throw new Error(`cancelInAdvance: ${error?.message}`);
+  return data.id as string;
+}
+
+Deno.test("§7.415: an advance-cancelled lesson in an earlier unsealed month does not refuse a later month", async () => {
+  const s = await newScenario({ price: 30, enrolledAt: `${M1}-01` });
+  let cancelled: string | null = null;
+  try {
+    await seedBillable(s, M1);
+    await bill(s, M1, { force: true });
+    cancelled = await cancelInAdvance(s, "2027-02-20");
+    await seedAllCancelled(s, M2);
+
+    const engineOnM2 = await bill(s, M2, { force: true });
+    assertEquals(engineOnM2.sealed, true, "control: the engine calls M2 complete");
+    await s.db.from("billing_periods").delete()
+      .eq("tenant_id", s.tenantId).eq("billing_month", M2);
+
+    await seedBillable(s, M3);
+    const res = await bill(s, M3, { force: true });
+    assertEquals(
+      res.status,
+      "complete — billing month sealed",
+      `guard refused ${res.earlier_unbilled_month}: an advance-cancelled lesson read as unmarked (§7.415)`,
+    );
+  } finally {
+    if (cancelled) {
+      await s.db.from("attendance").delete().eq("lesson_session_id", cancelled);
+      await s.db.from("lesson_sessions").delete().eq("id", cancelled);
+    }
+    await s.teardown();
+  }
+});

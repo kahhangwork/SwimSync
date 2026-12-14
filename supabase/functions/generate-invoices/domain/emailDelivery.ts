@@ -221,12 +221,6 @@ export function resendGate(maxPerSecond?: number): Promise<void> {
 // NEVER throws — any failure is logged and swallowed, and one invoice's failure
 // never blocks the rest (a try/catch per invoice). A no-op when there are no
 // invoices; without an apiKey each claim is released again (no_api_key).
-//
-// Student NAMES are resolved LIVE from students.full_name — NOT from the
-// invoice_items.student_name snapshot — so first-send and retried emails render
-// identically (⚠ RISK 7, INVOICE_EMAIL_RETRY_PLAN.md). A rename between two
-// attempts changes the payload under the same key; Resend then answers 409
-// invalid_idempotent_request, which settleActionFor reads as SENT.
 async function emailInvoices(
   supabase: SupabaseClient<Database>,
   invoices: CreatedInvoice[],
@@ -307,7 +301,7 @@ async function emailInvoices(
           dueDate: inv.due_date,
           appUrl,
           items: inv.items.map((i) => ({
-            studentName: studentName[i.student_id] ?? "",
+            studentName: i.student_name ?? studentName[i.student_id] ?? "",
             sessionDate: i.session_date,
             classTitle: i.class_title,
             amount: i.amount,
@@ -407,6 +401,7 @@ async function rebuildInvoices(
   for (const it of itemRows ?? []) {
     (itemsByInvoice[it.invoice_id] ??= []).push({
       student_id: it.student_id,
+      student_name: it.student_name,
       session_date: it.session_date,
       class_title: it.class_title,
       amount: Number(it.amount),

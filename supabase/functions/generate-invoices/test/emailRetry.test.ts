@@ -10,7 +10,7 @@ import {
   assertStringIncludes,
 } from "jsr:@std/assert@1";
 import { generateInvoices } from "../core.ts";
-import { emailCreatedInvoices, retryUnsentInvoiceEmails } from "../domain/emailDelivery.ts";
+import { emailCreatedInvoices, resendInvoiceEmail, retryUnsentInvoiceEmails } from "../domain/emailDelivery.ts";
 import {
   newScenario,
   monthEnded,
@@ -241,5 +241,52 @@ Deno.test("invoice email retry: excludeIds holds this run's invoices out of the 
       await sentAtFor(s.db, inv!.id), null,
       "an excluded invoice must be neither claimed nor sent"
     );
+  } finally { globalThis.fetch = orig; await s.teardown(); }
+});
+
+async function billAndRename(s: Awaited<ReturnType<typeof newScenario>>) {
+  const a = await s.addSession("2026-06-06"); await s.mark(a, "present");
+  await s.completeMonth("2026-06");
+  const res = await generateInvoices(s.db, {
+    tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2026-06", now: s.now,
+  });
+  const inv = await getInvoice(s.db, s.parentId, "2026-06");
+  const { data: items } = await s.db.from("invoice_items").select("student_name").eq("invoice_id", inv!.id);
+  const invoicedAs = items![0].student_name as string;
+  assert(invoicedAs && invoicedAs.startsWith("Kid "), `expected a snapshotted name, got ${invoicedAs}`);
+  await s.db.from("students").update({ full_name: "Renamed Entirely" }).eq("id", s.studentId);
+  return { res, inv: inv!, invoicedAs };
+}
+
+function assertSnapshotName(html: string, invoicedAs: string, path: string) {
+  assert(!html.includes("Renamed Entirely"), `${path} email shows live students.full_name, not the issued snapshot invoice_items.student_name (§7.155)`);
+  assertStringIncludes(html, invoicedAs);
+}
+
+Deno.test("§7.155: the first send, the retry and the Resend all name the child as the invoice does", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2026-06") });
+  const orig = globalThis.fetch;
+  const calls: Record<string, string>[] = [];
+  let status = 500;
+  globalThis.fetch = resendStub(() => status, calls);
+  try {
+    const { res, inv, invoicedAs } = await billAndRename(s);
+
+    await emailCreatedInvoices(s.db, res.created ?? [], { apiKey: "re_test" });
+    assertEquals(calls.length, 1);
+    assertSnapshotName(calls[0].html, invoicedAs, "first-send");
+
+    await s.db.from("invoices")
+      .update({ invoice_email_claimed_at: new Date(Date.now() - 20 * 60_000).toISOString() })
+      .eq("id", inv.id);
+    status = 422; calls.length = 0;
+    await resendInvoiceEmail(s.db, inv.id, { apiKey: "re_test" });
+    assertEquals(calls.length, 1);
+    assertSnapshotName(calls[0].html, invoicedAs, "Resend");
+
+    status = 200; calls.length = 0;
+    await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-06", { apiKey: "re_test" });
+    assertEquals(calls.length, 1);
+    assertSnapshotName(calls[0].html, invoicedAs, "retry");
   } finally { globalThis.fetch = orig; await s.teardown(); }
 });

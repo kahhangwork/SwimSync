@@ -216,6 +216,7 @@ export async function writeInvoices(
       due_date: invoice.due_date as string,
       items: items.map((i) => ({
         student_id: i.student_id,
+        student_name: i.student_name,
         session_date: i.session_date,
         class_title: i.class_title,
         amount: i.amount,

@@ -1073,22 +1073,6 @@ migration** and the bounded loop is correct as it stands. Do it in the same migr
 
 ## Billing and payments
 
-### The ordering guard ignores advance-cancelled lessons — **S** `[raised 2026-12-12, Wave 11 #13 plan-review]`
-`generate-invoices/orderingGuard.ts` ARM 2 (an unmarked expected lesson in an earlier unsealed month) neither
-selects `lesson_sessions.cancelled_at` (`readGuardSessions`) nor subtracts cancelled dates, so an advance-cancelled
-lesson reads as unmarked and the guard refuses a later month with *Bill <month> first* (GOTCHAS §7.415).
-
-**Why:** a business that bills out of order — a month left open, a later one billed — would be told to bill a month
-that is actually complete, with nothing to mark to clear it except the cancellation that is already there. The
-engine (`domain/tally.ts`) already subtracts cancelled dates; the guard is the copy that drifted (§7.18). Wave 11
-#13 widened the guard's projection to closed spans, which enlarges the surface.
-
-**Notes:** unreachable under in-order billing (no candidate months) — prod billed 2026-07 → 11 in order. Mirror the
-engine's `cancelledDates` exactly: subtract from the weekday projection ONLY, never from session or booking dates
-(the NAMED PROHIBITION above `expectedDates` in `tally.ts`). Its fail-skippable contract (an unreadable query lets
-billing proceed) must not change. Test: a cancelled date in M1 with closed-span or active children, billing M2 must
-proceed; proven red on today's guard.
-
 ### ~~A PayNow ID can be saved that no QR can be built from~~ — **S** — **DONE 2026-08-18** (§8.68)
 _Advisory warning at the admin save for the mobile-shape case (`SwimSyncAdmin/lib/paynow.ts`,
 mirroring `buildPayNowPayload`). The UEN "wrong-yet-valid" half remains uncatchable by design
@@ -1118,23 +1102,6 @@ authority instead of adding a second copy of the rule (§7.18). Keep it **adviso
 sgPhone doctrine is deliberate and a blocked save helps nobody. Ideally show the admin
 the QR that would be generated, which makes the failure self-evident. Do **not** add a DB
 `CHECK`. Raised while building Wave 1 Chunk 2, where this was explicitly out of scope.
-
-### An invoice email shows the child's CURRENT name, not the name on the invoice — **S** `[raised 2026-12-13, comment purge triage §7.155]`
-`generate-invoices/domain/emailDelivery.ts` (`emailInvoices`) resolves student names live from `students.full_name`;
-the invoice itself, its page and its credit notes use the `invoice_items.student_name` snapshot. After a rename, a
-**Resend** (`resend-invoice-email`) or an automatic retry emails a name the issued invoice does not carry.
-
-**Why:** a parent who renamed a child (or whose coach corrected a spelling) gets an email that disagrees with the
-invoice they open from it. Low harm — same child, same amounts — but it is the one invoice surface that is not the
-issued document, and `INVOICE_EMAILS=off` today means it only bites through a manual Resend.
-
-**Notes:** two documented rules contradict each other, so read both before building: §7.155 says a resend MUST read
-the snapshot; `INVOICE_EMAIL_RETRY_PLAN.md` RISK 7 says the retry MUST read live, so a first send and its retry
-render identically under one Idempotency-Key. Both hold if **first send, retry and Resend all switch to the
-snapshot in one change** — never one path alone (that reopens RISK 7's 409-read-as-SENT). An invoice claimed
-before the deploy and retried after it renders differently under its key once; accept it or drain retries first.
-Billing path: not before the December run completes (`scripts/billing-freeze.txt`). Pin it with a Deno test that
-renames the student between generate and resend and asserts the snapshot name.
 
 ### Adjustment invoices need an `invoices.kind` before anyone issues one — **M** `[raised 2026-12-13, comment purge triage §7.208]`
 One invoice per parent per month is a UNIQUE constraint (`invoices_parent_tenant_month_key`, `20260718001100`), and the

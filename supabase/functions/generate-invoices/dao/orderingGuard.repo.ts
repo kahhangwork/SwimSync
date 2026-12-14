@@ -12,7 +12,7 @@ type Db = SupabaseClient<Database>;
 export function readGuardSessions(supabase: Db, cls: { id: string }, monthStart: string, monthEnd: string) {
   return supabase
       .from("lesson_sessions")
-      .select("id, session_date")
+      .select("id, session_date, cancelled_at")
       .eq("class_id", cls.id)
       .gte("session_date", monthStart)
       .lte("session_date", monthEnd)

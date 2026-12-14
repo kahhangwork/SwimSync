@@ -149,6 +149,11 @@ async function monthHasUnbilledLessons(
     const sessionByDate = new Map<string, string>(
       (sessions ?? []).map((s) => [s.session_date as string, s.id as string])
     );
+    const cancelledDates = new Set<string>(
+      (sessions ?? [])
+        .filter((s) => s.cancelled_at !== null && s.cancelled_at !== undefined)
+        .map((s) => s.session_date as string)
+    );
 
     // ── Bookings (trial + make-up) for this class, merged like the engine ────
     const { data: trialRows, error: tErr } = await repo.readGuardTrials(supabase, cls, monthStart, monthEnd);
@@ -188,10 +193,11 @@ async function monthHasUnbilledLessons(
         : windowTo;
     // Projected over EVERY span, closed ones included — tally.ts's Wave 11 #13
     // change, mirrored. `activeStudentIds` only feeds the billable set below.
-    const expectedDates =
+    const expectedDates = (
       enrolmentSpans.length && expectedTo !== null
         ? expectedLessonDates(String(cls.day_of_week), windowFrom, expectedTo)
-        : [];
+        : []
+    ).filter((d) => !cancelledDates.has(d));
 
     // Skip guard 1 (domain/tally.ts) — this class has no bearing on the month.
     if (!sessionIds.length && !expectedDates.length && !bookingsByDate.size) {
@@ -255,7 +261,9 @@ async function monthHasUnbilledLessons(
     // definition of "who was expected" — do not inline the union (§7.18).
     for (const date of datesToCheck) {
       if (date < floor) continue; // below the floor: already stranded, not ours
-      const expected = expectedStudentsOn(date, enrolmentSpans, bookingsByDate);
+      const expected = cancelledDates.has(date)
+        ? expectedStudentsOn(date, [], bookingsByDate)
+        : expectedStudentsOn(date, enrolmentSpans, bookingsByDate);
       if (!expected.length) continue;
       const sessId = sessionByDate.get(date);
       const unmarked = sessId

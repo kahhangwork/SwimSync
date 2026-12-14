@@ -37,6 +37,7 @@ export type GenerateOptions = {
 // One billed lesson on a created invoice — enough for an itemized email.
 export type CreatedInvoiceItem = {
   student_id: string;
+  student_name: string | null;
   session_date: string;
   class_title: string;
   amount: number;

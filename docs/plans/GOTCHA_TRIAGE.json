@@ -3089,11 +3089,11 @@
    "section": 155,
    "title": "Invoice email reads live students.full_name; a resend must use snapshot",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/functions/generate-invoices/test (Deno): a resend/retry email for an invoice whose student was renamed renders invoice_items.student_name; fail 'email shows live students.full_name, not the issued snapshot invoice_items.student_name (§7.155)'",
    "past_mistake": "none found (latent; generate-invoices/domain/emailDelivery.ts:225 still reads live names; retry path a0b502c6)",
-   "evidence_command": "",
+   "evidence_command": "test/emailRetry.test.ts '§7.155: the first send, the retry and the Resend all name the child as the invoice does'",
    "evidence_output": "",
    "cite_count": 5,
    "cite_sample": [
@@ -3104,7 +3104,8 @@
    ],
    "class_id": "snapshot-vs-live-name",
    "needs_user_yes": false,
-   "family": "F10"
+   "family": "F10",
+   "note": "Phase 3, 2026-12-14: fixed and closed by a Deno test. All three paths (first send, retry, Resend) now read invoice_items.student_name in one change, so RISK 7's identical-payload rule still holds. Red: sabotage A (first send's item carries no snapshot) and sabotage B (rebuildInvoices drops student_name) each fail the test; green with the fix."
   },
   {
    "section": 156,
@@ -4298,7 +4299,7 @@
    "section": 222,
    "title": "Admin sidebar w-64 at phone width is a boundary by decision",
    "area": "other",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 5,
    "proposed_check": "features/admin-shell.md Gotchas: 'admin panel is desktop/tablet by intent; do not fix per page; test narrow viewport by content-column width'",
    "past_mistake": "none found (decision, not a bug)",
@@ -4308,7 +4309,8 @@
    "cite_sample": [],
    "class_id": "by-design-boundary",
    "needs_user_yes": false,
-   "family": "F19"
+   "family": "F19",
+   "note": "Phase 3, 2026-12-14: obsolete. a9cc4400 (UI restyle 1.6) hides the w-64 sidebar below 800px behind a drawer (Sidebar.tsx data-testid admin-menu-open) and drops main to p-4, so a phone viewport no longer squeezes the content column."
   },
   {
    "section": 223,
@@ -7870,13 +7872,13 @@
    "section": 415,
    "title": "orderingGuard ARM 2 ignores advance-cancelled lessons",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "Deno test generate-invoices/test/orderingGuard.test.ts 'an advance-cancelled lesson in an earlier unsealed month does not refuse a later month' (fix filed in BACKLOG: readGuardSessions selects cancelled_at and subtracts)",
    "past_mistake": "none found (open bug; 218cb913 dao readGuardSessions without cancelled_at)",
-   "evidence_command": "",
+   "evidence_command": "test/orderingGuard.test.ts '§7.415: an advance-cancelled lesson in an earlier unsealed month does not refuse a later month'",
    "evidence_output": "",
-   "note": "Open bug, BACKLOG 'The ordering guard ignores advance-cancelled lessons'.",
+   "note": "Phase 3, 2026-12-14: fixed and closed by a Deno test. readGuardSessions selects cancelled_at; the guard subtracts cancelled dates from the weekday projection only and expects only bookings on them, as tally.ts does. Red on the old guard: earlier_month_unbilled for 2027-02 while the engine sealed it.",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "billing-ordering-guard-cancelled",

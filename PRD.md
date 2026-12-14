@@ -1521,7 +1521,8 @@ override-less underbill as above, arrived at from a different direction. The gua
 the source rather than lowering the floor (which would re-expose already-sealed months to
 editing). Like the two guards above it takes **no `force` bypass**. A month with **nothing left
 to bill** — empty, or fully marked absent — does not block, so a quiet month never deadlocks the
-next one. The check is **fail-open**: any uncertainty resolves to "does not block", because a
+next one. *(implemented 2026-12-14)* A lesson the admin **cancelled in advance** counts as done, exactly as it
+does for the month's own completeness block, so it never makes an earlier month look unfinished. The check is **fail-open**: any uncertainty resolves to "does not block", because a
 missed block is a recoverable late mark (§7.17) while a wrongful block would halt a real
 business's billing. Reasoning and the deploy record: `docs/plans/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`.
 
@@ -1764,6 +1765,10 @@ the admin's **Invoices → Billing months** card shows *"N invoice emails may no
 a per-invoice **Resend** (Billing: Edit). A human resend reuses the email's one key — choosing to resend is
 choosing to risk one duplicate. The same claim now also covers each invoice's first send, so two overlapping
 runs cannot email a parent twice.
+
+*(implemented 2026-12-14)* Every invoice email — the first send, an automatic retry and the admin's **Resend** — names
+each child **as the invoice does** (the name snapshotted when it was issued), so a later rename never makes the
+email disagree with the invoice it links to.
 
 *(implemented 2026-11-19 — off switch)* Invoice emails on a Generate run can be **switched off project-wide** with
 the Edge Function secret **`INVOICE_EMAILS=off`** (`supabase secrets set …`; no deploy). Only the word `off`
