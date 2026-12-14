@@ -71,3 +71,13 @@ describe("CLASS_COLOURS after the UI restyle (RISK 9)", () => {
     }
   });
 });
+
+describe("§7.364 — class colour keys are tenant data in classes.colour", () => {
+  it("the key set is frozen: renaming or removing a key needs a migration that rewrites the rows first", () => {
+    expect(CLASS_COLOURS.map((c) => c.key)).toEqual([
+      "sky", "blue", "indigo", "violet", "fuchsia", "rose",
+      "orange", "amber", "lime", "emerald", "teal", "cyan",
+    ]);
+    expect(NEUTRAL_COLOUR.key).toBe("neutral");
+  });
+});

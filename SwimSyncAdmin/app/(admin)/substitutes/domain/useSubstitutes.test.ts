@@ -1,0 +1,69 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { useSubstitutes } from "./useSubstitutes";
+
+vi.mock("@/lib/lessonDates", async (orig) => ({
+  ...(await orig<typeof import("@/lib/lessonDates")>()),
+  todayInSg: () => "2026-09-09",
+}));
+
+const h = vi.hoisted(() => {
+  type Sessions = { data: { id: string; session_date: string }[]; error: null };
+  const pending: { classId: string; resolve: (v: Sessions) => void }[] = [];
+  return { pending };
+});
+
+const SENTINEL: Record<string, string> = { X: "2026-09-05", Y: "2026-09-06" };
+
+vi.mock("../dao/substitutes.repo", () => ({
+  loadPickerData: async () => ({
+    classRows: [
+      { id: "X", title: "X", day_of_week: 1, coach_id: "k1", is_active: true, coaches: null },
+      { id: "Y", title: "Y", day_of_week: 3, coach_id: "k1", is_active: true, coaches: null },
+    ],
+    coachRows: [{ id: "k2", profiles: { full_name: "Sub" } }],
+    error: null,
+  }),
+  loadMonthSessions: (classId: string) =>
+    new Promise((resolve) => h.pending.push({ classId, resolve })),
+  loadSessionCoaches: async () => ({ data: [], error: null }),
+  assignSessionCoach: async () => null,
+  removeSessionCoach: async () => null,
+}));
+
+function settle(i: number) {
+  const p = h.pending[i];
+  p.resolve({ data: [{ id: `s-${p.classId}`, session_date: SENTINEL[p.classId] }], error: null });
+}
+
+const dates = (r: { current: ReturnType<typeof useSubstitutes> }) =>
+  r.current.lessons.map((l) => l.session_date);
+
+describe("§7.133 — one generation counter covers the effect's load and reload()", () => {
+  it("a post-save reload of class X that lands after the picker moved to Y never repaints X", async () => {
+    const { result } = renderHook(() => useSubstitutes());
+    await waitFor(() => expect(h.pending.length).toBe(1));
+    await act(async () => settle(0));
+    expect(dates(result)).toContain(SENTINEL.X);
+
+    act(() => result.current.setPickedCoach("k2"));
+    let assigning!: Promise<void>;
+    act(() => {
+      assigning = result.current.handleAssign("2026-09-14");
+    });
+    await waitFor(() => expect(h.pending.length).toBe(2));
+
+    act(() => result.current.selectClass("Y"));
+    await waitFor(() => expect(h.pending.length).toBe(3));
+    expect(h.pending.map((p) => p.classId)).toEqual(["X", "X", "Y"]);
+
+    await act(async () => settle(2));
+    await act(async () => {
+      settle(1);
+      await assigning;
+    });
+
+    expect(dates(result)).toContain(SENTINEL.Y);
+    expect(dates(result)).not.toContain(SENTINEL.X);
+  });
+});
