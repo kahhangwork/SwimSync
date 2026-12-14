@@ -178,3 +178,17 @@ describe("§7.254 — a full web load on the user's own screen is not replaced b
     expect(src).toMatch(/const onOwnScreen =[^;]*isInsideLanding\(window\.location\.pathname, landing\.route\)/);
   });
 });
+
+describe("§7.274 — a replace to the auth screen already showing is skipped", () => {
+  const src = FILES.find((f) => f.path === "app/_layout.tsx")!.src;
+  const guard = /function showAuthScreen\([^)]*\)[^{]*\{\s*const path = currentPath\(\);\s*if \(path !== null && [^;]*=== href\.replace\("\/\(auth\)", ""\)\) return;\s*router\.replace\(href\);\s*\}/;
+
+  it("showAuthScreen returns before router.replace when the path is already the target", () => {
+    expect(src).toMatch(guard);
+  });
+
+  it("no direct router.replace to the recovery or invite screen — go through showAuthScreen", () => {
+    expect(src.match(/router\.replace\("\/\(auth\)\/(reset-password|accept-invite)"\)/g) ?? []).toEqual([]);
+    expect((src.match(/showAuthScreen\("\/\(auth\)\/(reset-password|accept-invite)"\)/g) ?? []).length).toBeGreaterThanOrEqual(3);
+  });
+});

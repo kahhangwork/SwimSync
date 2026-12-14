@@ -5236,12 +5236,12 @@
    "section": 274,
    "title": "router.replace to the route already showing re-mounts it and wipes useState",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "SwimSyncApp/app/_layout.test.tsx (jest): showAuthScreen() with pathname === target must not call router.replace: \"showAuthScreen replaced to the current path — re-mount wipes the typed password\"; driver verify-app-auth holdProfilesRead stays",
    "past_mistake": "56fbf818^ (recovery link mounted /reset-password four times; nightlies 36006182210, 36071084202)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncApp/lib/rnWebScreens.drift.test.ts (new) §7.274; sabotage A: app/_layout.tsx replaced by its 56fbf818^ version (the real 4× re-mount); B: the same-path early return deleted from showAuthScreen",
+   "evidence_output": "A ✕ showAuthScreen returns before router.replace…, ✕ no direct router.replace to the recovery or invite screen (2 failed, 13 passed); B ✕ showAuthScreen returns before router.replace… (1 failed, 14 passed)",
    "cite_count": 4,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-app-auth.mjs",
@@ -5249,7 +5249,8 @@
    ],
    "class_id": "router-replace-remount",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: closed by a source scan; verify-app-auth holdProfilesRead stays the runtime proof."
   },
   {
    "section": 275,
@@ -6282,17 +6283,18 @@
    "section": 331,
    "title": "Never decide fetch-or-not from a variable assigned inside a setState updater",
    "area": "rn-web",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 3,
    "proposed_check": "ESLint (both apps) custom rule no-assign-in-setstate-updater: 'a variable assigned inside a setState updater is read before it runs — use a ref (§7.331)'",
    "past_mistake": "none found (Wave 6 lane 2, usePackageUsage.ts f8baad58 era)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "SwimSyncAdmin/lib/setStateUpdaters.drift.test.ts (new, both apps) + SwimSyncApp usePackageUsage.test.ts; sabotage: usePackageUsage.toggle reads `cur` assigned inside a setByPackage updater",
+   "evidence_output": "scan × no updater writes an outer variable — + usePackageUsage.ts: cur (1 failed | 1 passed); jest ✕ first open fetches that package…, ✕ a failed read is said… (2 failed, 1 passed)",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "setstate-updater-side-effect",
    "needs_user_yes": false,
-   "family": "F14"
+   "family": "F14",
+   "note": "Phase 3 F14, 2026-12-14: closed — the hook test already caught it there; the scan covers the 13 block-bodied updaters in both apps (0 offenders today)."
   },
   {
    "section": 332,
