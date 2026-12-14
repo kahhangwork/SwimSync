@@ -25,3 +25,6 @@ push. They run on two shells: macOS bash 3.2 (and zsh for the session's own comm
    it. Expand as `${A[@]+"${A[@]}"}`; there is no `mapfile` and no `declare -A`.
 4. **Tooling keyed by path misreads a moved file (§7.394).** Before moving a file, grep `scripts/` and the tests for
    its old path; for G6, remove the cast rather than moving it.
+5. **A grep narrower than the call form misses the call sites that matter (§7.142).** `supabase.rpc(` missed six
+   calls, including `close_student_enrolment()`. Grep for the method (`\.rpc(`), never the receiver, and check a
+   "complete" result against one call site you already know.

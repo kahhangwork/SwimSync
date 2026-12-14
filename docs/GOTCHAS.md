@@ -1109,7 +1109,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     - **Closed three ways (2026-08-09):** `classes.deactivated_at` **date** clamps expected
       lessons so the unclearable one is never generated (a boolean can't); the RPC refuses the state; admin gained *Show retired*.
 
-110. **A TEST CAN BE MADE VACUOUS BY THE FIX IT WAS WRITTEN TO SURVIVE.** §7.25 pointed
+110. **RETIRED 2026-12-14 — restates §7.25 (Phase 3 D2, the user's choice 2026-12-13; `docs/plans/GOTCHA_TRIAGE.md`).** **A TEST CAN BE MADE VACUOUS BY THE FIX IT WAS WRITTEN TO SURVIVE.** §7.25 pointed
     forward: re-prove a test red after any change to the mechanism it depends on.
     - **Where it bit (2026-08-09):** `makeups.test.ts:370` pinned the `home_class_id` arm of the
       `class_rates` union only because deactivation dropped the class from the scan; after §7.109
@@ -2561,7 +2561,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     `v_revenue` assignment. And assert `net` only on a wages-FINAL month: on `run_payouts` it is NULL, so a net
     check there passes on anything. (§8.132.)
 
-299. **A red-first proof "against the old function" is vacuous when the test reads a column the old function
+299. **RETIRED 2026-12-14 — restates §7.25 (Phase 3 D2, the user's choice 2026-12-13; `docs/plans/GOTCHA_TRIAGE.md`).** **A red-first proof "against the old function" is vacuous when the test reads a column the old function
     lacks** — it errors on the missing column, not on the rule. Prove red by mutating the NEW body, one guard at a
     time, and record each mutation in the test header (§7.25 family). (§8.132.)
 

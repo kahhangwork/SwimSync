@@ -527,7 +527,7 @@
    "section": 26,
    "title": "A guard firing correctly can look like a broken fix — move the test",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "Feature-map Gotchas (class terms): give each pgTAP file its own tenant; optional pgTAP lint: tests must not write to the shared seed tenant",
    "past_mistake": "class_terms.test.sql vs shared fixture's paid Dec 2026 payout",
@@ -537,7 +537,8 @@
    "cite_sample": [],
    "class_id": "test-shared-state-leak",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #2 (rung 5, D2)."
   },
   {
    "section": 27,
@@ -1207,7 +1208,7 @@
    "section": 59,
    "title": "COUNT(*) baseline is role-dependent under RLS",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "Feature-map Gotchas (pgTAP authoring) — no mechanical check distinguishes a role-scoped count; optionally fold into §7.16's check-pgtap-role.sh",
    "past_mistake": "none found by sha",
@@ -1220,7 +1221,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #3 (rung 5, D2)."
   },
   {
    "section": 60,
@@ -2145,7 +2147,7 @@
    "section": 105,
    "title": "A boundary test is only worth the cases where the two answers disagree",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/<testing>.md Gotchas: boundary cases must be red under the bug (e.g. '2026-01-01 00:30+08' for year); enforced only by §7.25 sabotage discipline",
    "past_mistake": "ed05fbe6-era WAVE_1_PLAN RISK 6 case '2025-12-31 23:30:00+08' (passes under to_char(requested_at,'YYYY'))",
@@ -2155,7 +2157,8 @@
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #1 (rung 5, D2)."
   },
   {
    "section": 106,
@@ -2241,7 +2244,7 @@
    "section": 110,
    "title": "A test can be made vacuous by the fix it was written to survive",
    "area": "test-false-green",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 5,
    "proposed_check": "features/billing.md Gotchas: re-prove tests red after changing the mechanism they depend on (§7.25 discipline; no mechanical check)",
    "past_mistake": "02c850eb (makeups.test.ts:370 home_class_id arm passed 12/12 with arm deleted)",
@@ -2253,7 +2256,7 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "note": "Mutation testing (Stryker/deno) would be the rung-4 enforcement if ever adopted.",
+   "note": "Mutation testing (Stryker/deno) would be the rung-4 enforcement if ever adopted. | Phase 3 F11, 2026-12-14: retired — restates §7.25 (D2). Struck in place in GOTCHAS.",
    "family": "F11"
   },
   {
@@ -2360,7 +2363,7 @@
    "section": 116,
    "title": "service_role bypasses RLS, not CHECK constraints; 'planned N ran 0'",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/testing.md Gotchas: 'planned N but ran 0' = fixture died; run file via psql to read first ERROR — diagnostic advice, no mechanical check",
    "past_mistake": "02c850eb (makeup_bookings.test.sql retired class without deactivated_at → 23514)",
@@ -2370,13 +2373,14 @@
    "cite_sample": [],
    "class_id": "pgtap-fixture-dies",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #1 (rung 5, D2)."
   },
   {
    "section": 117,
    "title": "throws_ok/lives_ok pair poisoned by a unique index under sabotage",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/testing.md Gotchas: give the lives_ok partner its own key; record sabotage signature in file header",
    "past_mistake": "1c14ff3d-era booking_class_active.test.sql vs trial_bookings_live_slot_uniq (2026-08-10)",
@@ -2386,7 +2390,8 @@
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #6 (rung 5, D2)."
   },
   {
    "section": 118,
@@ -2571,7 +2576,7 @@
    "section": 127,
    "title": "Before dropping a constraint, ask what relied on it to fail",
    "area": "schema-ripple",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/schema.md Gotchas: re-prove dependent detectors by sabotage (check-fixture-roundtrip.sh delta divergence covers the §7.63 case)",
    "past_mistake": "52ab51c9 (Wave 2 replaced one_active_enrolment_per_student)",
@@ -2581,7 +2586,8 @@
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/driver-fixtures.md Gotchas #4 (rung 5, D2)."
   },
   {
    "section": 128,
@@ -2642,7 +2648,7 @@
    "section": 131,
    "title": "Seed coach is also tenant admin; RLS narrowing not demonstrable on seed",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/coach.md Gotchas: test coach narrowing with a non-admin coach (pgTAP creates one)",
    "past_mistake": "none found",
@@ -2658,7 +2664,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #4 (rung 5, D2)."
   },
   {
    "section": 132,
@@ -2794,7 +2801,7 @@
    "section": 139,
    "title": "Client-side option filter makes the driver check unreachable → PASS",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/admin-lesson-coaches.md Gotchas: assert absence from options; reach the server guard via a stale-tab race",
    "past_mistake": "c4691dcf (assignableShadows drops effective main)",
@@ -2804,13 +2811,14 @@
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #6 (rung 5, D2)."
   },
   {
    "section": 140,
    "title": "Driver absence check can pass for a second reason; order decides",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/coach-roster.md Gotchas: run absence checks while the lesson is unmarked; record sabotage signature in driver header",
    "past_mistake": "c39ab661 (verify-coach-roster absence check green with sessions_i_am_main_on dropped)",
@@ -2822,7 +2830,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #7 (rung 5, D2)."
   },
   {
    "section": 141,
@@ -2849,7 +2858,7 @@
    "section": 142,
    "title": "A grep narrower than the call form misses the call sites that matter",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/README Gotchas: grep for the method (`\\.rpc(`) and sanity-check against a known site — an agent search habit, not checkable",
    "past_mistake": "grep 'supabase.rpc(' missed close_student_enrolment() (2026-08-12)",
@@ -2859,7 +2868,8 @@
    "cite_sample": [],
    "class_id": "source-guard-false-green",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/shell.md Gotchas #5 (rung 5, D2)."
   },
   {
    "section": 143,
@@ -3042,7 +3052,7 @@
    "section": 153,
    "title": "Suite green because it only tests the record the rule cannot reach",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/<admins>.md Gotchas: 'a fixture described by what it lacks needs a twin persona differing in one attribute (adminhistory@ / a005)'; no mechanical check generalises",
    "past_mistake": "ee15814f (pre-20260813000400 pgTAP/verify-admins only deleted a never-acted profile)",
@@ -3052,7 +3062,8 @@
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #5 (rung 5, D2)."
   },
   {
    "section": 154,
@@ -4468,7 +4479,7 @@
    "section": 231,
    "title": "A guard lies both ways; mutate red AND benign-green",
    "area": "source-guards-shell",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "Process rule in Phase 2/3 pre-commit gate: each new check ships a red fixture and a benign-edit green fixture (tests/check-fixtures/<check>/{red,green}) run by scripts/check-repo-invariants.sh — 'check <x> has no green-mutation fixture'",
    "past_mistake": "45568881 authEmailConfig.drift.test.ts false red on inline TOML comment",
@@ -4478,7 +4489,8 @@
    "cite_sample": [],
    "class_id": "source-guard-false-green",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #2 (rung 5, D2)."
   },
   {
    "section": 232,
@@ -4716,7 +4728,7 @@
    "section": 245,
    "title": "Smoke exact-h1 cannot tell refusal from content; not gate evidence",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/platform.md Gotchas: gate is asserted by verify-platform-admin-scope refusal text, not smoke",
    "past_mistake": "none found",
@@ -4726,7 +4738,8 @@
    "cite_sample": [],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #8 (rung 5, D2)."
   },
   {
    "section": 246,
@@ -5392,7 +5405,7 @@
    "section": 281,
    "title": "A fixture must reset every row its driver's after-check counts (audit_log too)",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "features/<driver-harness>.md Gotchas (no mechanical check found): fixture deletes the driver's own writes by entity id; assert a precondition count before every write. Candidate rung 3: drivers/check-precondition.sh pairing each audit_log count assert with a prior precondition assert",
    "past_mistake": "3acd04b6 (verify-coach-remove-student 'one audit row' green on run 1's row)",
@@ -5404,7 +5417,8 @@
    ],
    "class_id": "test-shared-state-leak",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/driver-fixtures.md Gotchas #3 (rung 5, D2)."
   },
   {
    "section": 282,
@@ -5479,7 +5493,7 @@
    "section": 286,
    "title": "RNTL press on nested Text proves nothing about Playwright drivers",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature-map Gotchas (testing): component-test press ≠ driver click on RN-web; drivers use pressByText",
    "past_mistake": "none found",
@@ -5491,7 +5505,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #4 (rung 5, D2)."
   },
   {
    "section": 287,
@@ -5634,7 +5649,7 @@
    "section": 295,
    "title": "pgTAP cannot act as GoTrue's role — session_user branches tested over HTTP",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature-map Gotchas (auth/testing): session_user-branching logic is tested by supabase/tests/http/*.sh, not pgTAP",
    "past_mistake": "none found",
@@ -5644,7 +5659,8 @@
    "cite_sample": [],
    "class_id": "pgtap-cannot-be-gotrue",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #7 (rung 5, D2)."
   },
   {
    "section": 296,
@@ -5709,7 +5725,7 @@
    "section": 299,
    "title": "Red-first proof against old function is vacuous if the test reads a missing column",
    "area": "test-false-green",
-   "status": "live",
+   "status": "fixed-and-obsolete",
    "rung": 5,
    "proposed_check": "feature-map Gotchas (testing method): prove red by mutating the NEW body one guard at a time; record each mutation in the test header",
    "past_mistake": "none found",
@@ -5722,7 +5738,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: retired — restates §7.25 (D2). Struck in place in GOTCHAS."
   },
   {
    "section": 300,
@@ -6286,7 +6303,7 @@
    "section": 330,
    "title": "Check passes vacuously when its precondition never held or was erased",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature-map Gotchas (testing): assert the precondition as its own check; gate 'came back to X' on having left X",
    "past_mistake": "none found (Wave 6, caught by mutation)",
@@ -6298,7 +6315,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #3 (rung 5, D2)."
   },
   {
    "section": 331,
@@ -6502,7 +6520,7 @@
    "section": 341,
    "title": "name::text has collation C; results_eq vs VALUES raises",
    "area": "other",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature-map Gotchas (pgTAP): emit proname::text COLLATE \"default\"; the error is self-announcing so a check adds little",
    "past_mistake": "none found (Wave 7 clock census draft)",
@@ -6512,7 +6530,8 @@
    "cite_sample": [],
    "class_id": "pgtap-name-collation",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/pgtap.md Gotchas #8 (rung 5, D2)."
   },
   {
    "section": 342,
@@ -7162,7 +7181,7 @@
    "section": 377,
    "title": "Whole-tree class-name codemod rewrote tests that pin the old names",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature map Gotchas (refactor playbook): exclude **/*.test.*, __tests__/ and drivers/ from any codemod; no tool runs codemods",
    "past_mistake": "none found (Phase 5 colour codemod on classColours test, reverted before commit)",
@@ -7172,7 +7191,8 @@
    "cite_sample": [],
    "class_id": "codemod-rewrites-tests",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #5 (rung 5, D2)."
   },
   {
    "section": 378,
@@ -7200,7 +7220,7 @@
    "section": 379,
    "title": "Driver 'state resets on return' check passes vacuously through page.goto",
    "area": "test-false-green",
-   "status": "live",
+   "status": "feature-map",
    "rung": 5,
    "proposed_check": "feature map Gotchas for drivers: leave/return via client-side nav with a positive control; attribute helpers return a sentinel. No mechanical signal distinguishes a persistence check",
    "past_mistake": "none found (verify-active-inactive §3c first RED proof, 2026-10-16)",
@@ -7212,7 +7232,8 @@
    ],
    "class_id": "test-green-wrong-reason",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3 F11, 2026-12-14: mapped to features/testing.md Gotchas #9 (rung 5, D2)."
   },
   {
    "section": 380,

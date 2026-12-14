@@ -29,3 +29,11 @@ removes it, both in `.claude/skills/run-ui-playwright/drivers/`. The general dri
    create `lesson_sessions` the fixture never named; an id-keyed teardown left two orphan lessons. When the
    surface under test can create rows, scope the teardown to `(class, month)`. The round trip cannot see it: the
    orphans come from the driver, not the fixture.
+3. **A fixture must reset every row its driver's after-check counts, `audit_log` included (§7.281).**
+   `verify-coach-remove-student`'s "one audit row" stayed green under a mutation that wrote none, on run 1's row.
+   Delete the driver's own writes by entity id (never by a seed `actor_id`), and assert a precondition count before
+   every write.
+4. **Before dropping a constraint, ask what relied on it to fail (§7.127).** `one_active_enrolment_per_student`
+   aborted §7.63's unscoped `CROSS JOIN`; its replacement lets it insert. Re-prove the dependent detector by
+   sabotage: an unscoped `CROSS JOIN` on a class no sibling fixture touches must still fail
+   `check-fixture-roundtrip.sh` on delta divergence.
