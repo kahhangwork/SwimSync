@@ -445,10 +445,11 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 2. **Comment purge Phase 3 — land the last purge branches, then F09 + F14** (`COMMENT_PURGE_PLAN.md`, *Phase 3
-   results*; §8.190). **(a)** `purge/phase3-billing-2` (§7.259 type change): N1 `49120446611` GREEN on `3b4ce701`, but
-   `main` moved, so it no longer fast-forwards — rebase, then the user's call: a fresh N1, or the §8.190 exception
-   (allowed only if `main`'s delta since the fork is non-runtime; `git diff --stat <fork>..origin/main`). Billing path:
-   on `main` **by 2026-12-25**. `purge/phase3-bench` (§7.395, billing path) needs its own N1 — same deadline.
+   results*; §8.190). **(a)** `purge/phase3-billing-2` (§7.259) **LANDED 2026-12-14 WITHOUT a fresh N1 — a SECOND
+   exception, by the user's word:** `main`'s delta since the fork WAS runtime (engine v46, CN002 message), so §8.190's
+   rule did not cover it. Substitute proof: rebase clean, admin typecheck + vitest 1442/1442, `--only
+   package-draw-at-marking` 33/33 (reads the Billing months card). **The next nightly is owed — the user defers it until
+   after their next changes; read it before any further APP unit merges.** `purge/phase3-bench` (§7.395, billing path) needs its own N1 — on `main` **by 2026-12-25**.
    `purge/phase3-runtime` (§7.315 + `5cc92aed` §7.11/§7.24) is rebased LOCALLY: before its N1, force-push it to its
    own remote branch (never `main`), then dispatch. **(b)** Next families: **F09 (10 live)**, **F14 (29 live)**, then
    drivers/tests (F11 60, F12 27, F13 15). Method and proof helpers: *Phase 3 results*.
