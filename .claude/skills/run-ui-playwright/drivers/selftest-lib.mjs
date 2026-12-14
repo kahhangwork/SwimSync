@@ -1,8 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { launch, expectDialog, fieldSelect, pickOption, pressByText } from "./lib.mjs";
+import { launch, expectDialog, fieldSelect, pickOption, pressByText, countSignIn, SIGN_IN_BUDGET } from "./lib.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
+
+if (process.argv[2] === "--sign-ins") {
+  for (let i = 0; i < Number(process.argv[3]); i++) countSignIn();
+  process.exit(0);
+}
 
 if (process.argv[2] === "--dialog") {
   const { browser, page } = await launch();
@@ -64,8 +69,20 @@ expect("expectDialog dismiss", dis.code === 0 && /title=false/.test(dis.out), JS
 const silent = dialog("silent");
 expect("an expected dialog that never appears fails the driver (§7.279)", silent.code === 1 && /never saw a dialog/.test(silent.out), JSON.stringify(silent));
 
+const run = (args) => {
+  try {
+    return { code: 0, out: execFileSync(process.execPath, [SELF, ...args], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] }) };
+  } catch (e) {
+    return { code: e.status, out: String(e.stdout) };
+  }
+};
+const atBudget = run(["--sign-ins", String(SIGN_IN_BUDGET)]);
+expect("sign-ins at the budget pass", atBudget.code === 0, JSON.stringify(atBudget));
+const over = run(["--sign-ins", String(SIGN_IN_BUDGET + 1)]);
+expect("sign-ins over the budget fail the driver (§7.282)", over.code === 1 && /sign-ins in one driver/.test(over.out), JSON.stringify(over));
+
 if (failures.length) {
   for (const f of failures) console.log(`✗ lib.mjs self-test: ${f}`);
   process.exit(1);
 }
-console.log("✓ lib.mjs self-test: fieldSelect, pickOption, pressByText, expectDialog");
+console.log("✓ lib.mjs self-test: fieldSelect, pickOption, pressByText, expectDialog, sign-in budget");

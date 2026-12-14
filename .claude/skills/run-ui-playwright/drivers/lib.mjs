@@ -259,6 +259,7 @@ export async function loginExpo(page, email, password = "password123") {
       console.log(`loginExpo: form not ready on attempt ${attempt}`);
       continue; // not hydrated yet — next attempt reloads
     }
+    countSignIn();
     await page.getByText("Sign In").last().click();
     await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(2500);
@@ -270,6 +271,17 @@ export async function loginExpo(page, email, password = "password123") {
 }
 
 const signedInAs = new WeakMap();
+
+export const SIGN_IN_BUDGET = 12;
+const signIns = { count: 0 };
+export function countSignIn() {
+  signIns.count++;
+}
+process.on("exit", () => {
+  if (signIns.count <= SIGN_IN_BUDGET) return;
+  console.log(`✗ ${signIns.count} sign-ins in one driver (budget ${SIGN_IN_BUDGET}): local GoTrue allows 30 per 5 minutes across the whole batch, so the next driver meets a 429 that reads as a product failure. Prove "password unchanged" from auth.users.encrypted_password, not by signing in again (§7.282).`);
+  process.exitCode = 1;
+});
 
 /** ONE Expo login attempt; true if it STAYED on /login (banned/dead), false if
  *  it left. Returns null when the form never appeared — "cannot say", not a
@@ -299,6 +311,7 @@ export async function appLoginDies(page, email, password = "password123") {
   const token = page
     .waitForResponse((r) => r.url().includes("/auth/v1/token") && r.url().includes("grant_type=password"), { timeout: 30000 })
     .catch(() => null);
+  countSignIn();
   await page.getByText("Sign In").last().click();
   const resp = await token;
   if (!resp || resp.ok()) {
@@ -319,6 +332,7 @@ export async function loginAdmin(page, email = "superadmin@swimsync.test", passw
   await page.goto(`${ADMIN}/login`, { waitUntil: "networkidle" });
   await page.fill('input[type="email"]', email);
   await page.fill('input[type="password"]', password);
+  countSignIn();
   await Promise.all([
     page.waitForURL((u) => !u.pathname.includes("/login"), { timeout: 15000 }).catch(() => {}),
     page.click('button[type="submit"]'),
