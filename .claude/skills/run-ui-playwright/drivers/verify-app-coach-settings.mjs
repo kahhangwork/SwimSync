@@ -21,7 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, expectDialog } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-coach-settings-${n}.png`;
@@ -102,7 +102,8 @@ try {
   await page.screenshot({ path: shot("A-upload") });
 
   // ── B. Sign Out ───────────────────────────────────────────────────────────
-  await pressByText(page, "Sign Out"); // confirmAction → window.confirm, accepted by launch()
+  expectDialog(page, "accept");
+  await pressByText(page, "Sign Out");
   check("B: coach Sign Out lands on /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
   await page.reload({ waitUntil: "domcontentloaded" });
   // The form, not a sleep: a restored session would bounce off /login once hydrated.

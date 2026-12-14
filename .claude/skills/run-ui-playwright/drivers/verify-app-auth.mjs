@@ -39,7 +39,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, EXPO } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, EXPO, expectDialog } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-auth-${n}.png`;
@@ -359,7 +359,8 @@ try {
     await loginExpo(page, PARENT);
     await pressByText(page, "Profile");
     await page.getByText("Sign Out").last().waitFor({ timeout: 20000 });
-    await pressByText(page, "Sign Out"); // confirmAction → window.confirm, accepted by launch()
+    expectDialog(page, "accept");
+    await pressByText(page, "Sign Out");
     check("7: parent Sign Out lands on /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
     await page.reload({ waitUntil: "domcontentloaded" });
     // The form, not a sleep: a restored session would bounce off /login once hydrated.

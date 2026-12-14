@@ -31,7 +31,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, EXPO } from "./lib.mjs";
+import { launch, loginExpo, pressByText, EXPO, expectDialog } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-money-${n}.png`;
@@ -87,6 +87,7 @@ try {
       await page.waitForTimeout(2500);
     };
     await openDetail();
+    expectDialog(page, "accept");
     await pressByText(page, "I've paid");
     await page.getByText(/You've told your coach this is paid/).first().waitFor({ timeout: 15000 }).catch(() => {});
     check("A: exactly one confirm dialog", dialogs.length === 1, JSON.stringify(dialogs));
@@ -170,6 +171,7 @@ try {
         }
       });
       const claimedLine = out.page.getByText(/You've told us this is paid/).first();
+      expectDialog(out.page, "accept");
       check("C2: I've paid is pressed", await pressByText(out.page, "I've paid"));
       check("C2: the claimed line replaces the button", await waitOk(claimedLine.waitFor({ timeout: 15000 })));
       check("C2: exactly one confirm dialog", outDialogs.length === 1, JSON.stringify(outDialogs));
@@ -228,6 +230,7 @@ try {
     // closed 2026-11-11). RECORD ONLY — launch() accepts the dialog.
     const dDialogs = [];
     page.on("dialog", (d) => dDialogs.push(d.message()));
+    expectDialog(page, "accept");
     check("D: the pending request offers Cancel", await pressByText(page, "Cancel"));
     await page.waitForTimeout(3000);
     check("D: Cancel asks first — exactly one Discard confirm",

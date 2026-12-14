@@ -460,6 +460,20 @@ fi
 # 73 product regressions instead of one named line.
 preflight || { echo "✗ preflight failed — fix the line(s) above and re-run" >&2; exit 1; }
 
+if [[ -z "${CI:-}" && -z "${ALLOW_BATTERY:-}" ]] && command -v pmset >/dev/null; then
+  power="$(pmset -g batt 2>/dev/null || true)"
+  if [[ "$power" == *"Battery Power"* ]]; then
+    echo "✗ on battery: a lid-close sleep stalls a driver batch with no error, and caffeinate cannot stop it (§7.370)." >&2
+    echo "  Plug in, or keep the lid open and re-run with ALLOW_BATTERY=1." >&2
+    exit 1
+  fi
+fi
+
+for warm in "$ADMIN_URL/login" "$EXPO_URL/login"; do
+  echo "warming $warm (first compile)"
+  curl -s -o /dev/null --max-time 180 "$warm" || echo "  (no answer within 180 s — the first driver may still meet a cold compile, §7.108)"
+done
+
 echo "run dir: $RUN_DIR"
 echo "running ${#DRIVERS[@]} driver(s), ${TIMEOUT_SECS}s timeout each"
 if [[ -n "$PIN" ]]; then echo "Pinned at: $PIN  (--now '$NOW_IN')"; else echo "Real clock"; fi

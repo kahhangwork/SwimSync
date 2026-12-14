@@ -179,9 +179,39 @@ export async function launch({ mobile = false, headless = true } = {}) {
       : { viewport: { width: 1280, height: 900 } }
   );
   const page = await ctx.newPage();
-  // Alert.alert is a no-op on RN-web, but keep this harmless handler.
-  page.on("dialog", (d) => { console.log("DIALOG:", d.message()); d.accept().catch(() => {}); });
+  page.on("dialog", (d) => {
+    const want = expectedDialogs.get(page)?.shift();
+    if (want) pendingDialogs.count--;
+    console.log("DIALOG:", d.message());
+    if (!want) {
+      unexpectedDialogs.push(d.message());
+      d.accept().catch(() => {});
+      return;
+    }
+    (want === "dismiss" ? d.dismiss() : d.accept()).catch(() => {});
+  });
   return { browser, ctx, page };
+}
+
+const expectedDialogs = new WeakMap();
+const unexpectedDialogs = [];
+const pendingDialogs = { count: 0 };
+process.on("exit", () => {
+  if (pendingDialogs.count > 0) {
+    console.log(`✗ ${pendingDialogs.count} expectDialog() call(s) never saw a dialog — the press no longer asks first, or it never happened (§7.279).`);
+    process.exitCode = 1;
+  }
+  if (unexpectedDialogs.length === 0) return;
+  console.log(`✗ ${unexpectedDialogs.length} unexpected dialog(s): ${JSON.stringify(unexpectedDialogs)}`);
+  console.log("  Call expectDialog(page, \"accept\" | \"dismiss\") before the press that raises it, and pair a dismiss with a check that nothing changed (§7.279).");
+  process.exitCode = 1;
+});
+
+export function expectDialog(page, action = "accept") {
+  if (action !== "accept" && action !== "dismiss") throw new Error(`expectDialog: action must be accept or dismiss, got ${action}`);
+  if (!expectedDialogs.has(page)) expectedDialogs.set(page, []);
+  expectedDialogs.get(page).push(action);
+  pendingDialogs.count++;
 }
 
 /** Force-click an RN-web touchable (overlay siblings intercept normal clicks). */
@@ -208,6 +238,10 @@ export async function loginExpo(page, email, password = "password123") {
     const u = new URL(page.url());
     return u.origin === new URL(EXPO).origin && !u.pathname.endsWith("/login");
   };
+  if (authed() && signedInAs.get(page) !== email) {
+    await page.evaluate(() => window.localStorage.clear());
+    await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
+  }
   for (let attempt = 1; attempt <= 3 && !authed(); attempt++) {
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(7000); // Metro hydrate
@@ -231,8 +265,11 @@ export async function loginExpo(page, email, password = "password123") {
     if (!authed()) console.log(`loginExpo: still on /login after attempt ${attempt}`);
   }
   if (!authed()) throw new Error(`loginExpo: ${email} could not log in after 3 attempts`);
+  signedInAs.set(page, email);
   console.log("loginExpo ->", page.url());
 }
+
+const signedInAs = new WeakMap();
 
 /** ONE Expo login attempt; true if it STAYED on /login (banned/dead), false if
  *  it left. Returns null when the form never appeared — "cannot say", not a

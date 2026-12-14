@@ -38,7 +38,7 @@
 // pay-driver-parent@swimsync.test holding INV-2026-9901 at $88.00, outstanding
 // and unclaimed. run-all-drivers.sh maps it via fixture_for().
 
-import { EXPO, launch, loginExpo, tap, visibleText } from "./lib.mjs";
+import { EXPO, launch, loginExpo, tap, visibleText, expectDialog } from "./lib.mjs";
 
 const results = [];
 const check = (label, pass, detail = "") => {
@@ -112,6 +112,7 @@ try {
 
   dialogs.length = 0;
   const urlBeforeClaim = new URL(page.url()).pathname;
+  expectDialog(page, "accept");
   await tap(page.getByText("I've paid").last(), "i've paid (list card)");
   await page.waitForTimeout(5000);
 
