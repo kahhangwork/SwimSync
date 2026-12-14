@@ -54,4 +54,16 @@ EOF
   exit 1
 fi
 
-echo "✓ all $(ls fixtures-*.sql | grep -vc -- '-teardown.sql') fixtures have a teardown"
+lone=()
+for t in fixtures-*-teardown.sql; do
+  [[ -f "$t" ]] || continue
+  [[ -f "${t%-teardown.sql}.sql" ]] || lone+=("$t")
+done
+if ((${#lone[@]})); then
+  for t in "${lone[@]}"; do
+    echo "✗ $t has no fixture: nothing loads it and the round trip never runs it — add ${t%-teardown.sql}.sql, or undo through the UI (§7.102)"
+  done
+  exit 1
+fi
+
+echo "✓ all $(ls fixtures-*.sql | grep -vc -- '-teardown.sql') fixtures have a teardown, and every teardown its fixture"
