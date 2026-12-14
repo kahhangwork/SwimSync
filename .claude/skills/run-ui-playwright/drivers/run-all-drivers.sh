@@ -475,6 +475,13 @@ node selftest-lib.mjs > "$RUN_DIR/selftest-lib.log" 2>&1 || {
   exit 1
 }
 
+START_SG_DATE="$(TZ=Asia/Singapore date +%F)"
+if [[ -z "$NOW_IN" && -z "${CI:-}" && -z "${ALLOW_MIDNIGHT:-}" && "$(TZ=Asia/Singapore date +%H%M)" > 2344 ]]; then
+  echo "✗ it is $(TZ=Asia/Singapore date +%H:%M) SGT: a real-clock run would straddle midnight, and the fixture's date and the driver's date would disagree (§7.374)." >&2
+  echo "  Pin it: --now '$START_SG_DATE 12:00+08', or wait until after 00:00 (ALLOW_MIDNIGHT=1 to override)." >&2
+  exit 1
+fi
+
 for warm in "$ADMIN_URL/login" "$EXPO_URL/login"; do
   echo "warming $warm (first compile)"
   curl -s -o /dev/null --max-time 180 "$warm" || echo "  (no answer within 180 s — the first driver may still meet a cold compile, §7.108)"
@@ -625,6 +632,10 @@ for name in "${DRIVERS[@]}"; do
 done
 
 echo
+if [[ -z "$PIN" && "$(TZ=Asia/Singapore date +%F)" != "$START_SG_DATE" ]]; then
+  echo "⚠ this real-clock run straddled SGT midnight ($START_SG_DATE → $(TZ=Asia/Singapore date +%F)): a red date check in a driver that ran across it is not a product verdict — re-run it --only (§7.374)."
+  echo "⚠ straddled SGT midnight ($START_SG_DATE → $(TZ=Asia/Singapore date +%F)) — re-run any red date check --only (§7.374)" >> "$SUMMARY"
+fi
 if [[ -n "$PIN" ]]; then
   # A pinned sweep with a skip is never "all passed": the skipped drivers were
   # not tested at this moment at all.
