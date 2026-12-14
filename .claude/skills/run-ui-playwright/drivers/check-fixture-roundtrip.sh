@@ -252,6 +252,7 @@ fail() {
   echo "  ✗ $*"
 }
 
+NO_RELOAD=()
 # ── Pass 1 — each fixture alone, and its teardown must restore the database ──
 echo "── Pass 1: isolated round-trip (${#FIXTURES[@]} fixtures) ──"
 for f in "${FIXTURES[@]}"; do
@@ -276,6 +277,17 @@ for f in "${FIXTURES[@]}"; do
     fail "$f loaded but changed NO rows — it is not seeding what it claims to"
   fi
 
+  if ! psql_file "$f" > "$WORK/reload.log" 2>&1; then
+    NO_RELOAD+=("$f")
+  else
+    snapshot > "$WORK/again"
+    again="$(delta "$after" "$WORK/again")"
+    if [[ -n "$again" ]]; then
+      fail "$f is not idempotent — a second load added rows; ON CONFLICT does not fire on a PARTIAL unique index, so use WHERE NOT EXISTS (§7.53):"
+      echo "$again" | sed 's/^/      /'
+    fi
+  fi
+
   if ! psql_file "$teardown" > "$WORK/teardown.log" 2>&1; then
     fail "$teardown did not run"
     sed 's/^/      /' "$WORK/teardown.log" | tail -15
@@ -290,6 +302,10 @@ for f in "${FIXTURES[@]}"; do
     printf '  ✓ %-40s %s\n' "$f" "$(tr '\n' ' ' < "$WORK/isolated-$f.delta")"
   fi
 done
+
+if ((${#NO_RELOAD[@]})); then
+  echo "  – ${#NO_RELOAD[@]} fixture(s) refuse a second load on a duplicate key (loud, so not §7.53's silent extra rows; BACKLOG): ${NO_RELOAD[*]}"
+fi
 
 # --only selects ONE fixture, which makes pass 2 degenerate: "stacked" on nothing
 # is the same run as pass 1, compared against itself, passing by construction.
