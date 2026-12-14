@@ -1868,6 +1868,31 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-14 — comment purge Phase 3: F12 + F13, UI drivers (§8.192)
+
+- **`drivers/check-driver-locators.sh` (new, CI `repo-invariants`):** 9 rules — `force: true` (§7.58), `.nth(N)`
+  (§7.101 §7.381), `.first()`/`.last()` (§7.75 §7.267), a page-wide `select` (§7.244), a page-wide `tr` lookup
+  (§7.246), `input[value=` (§7.397), a colour-class locator (§7.375), waiting for a NAMED button to detach (§7.240),
+  an admin size pinned in px (§7.193). A RATCHET: today's sites are counted per file in `driver-locator-baseline.tsv`;
+  a new one fails, a fixed one fails until `--write` locks the lower count in (`--write` refuses to raise one).
+  ⚠ Its message offers `// locator-ok:`, but the comment ratchet refuses any rise in opt-out markers, so fix the line.
+- **`drivers/selftest-lib.mjs` (new):** `run-all-drivers.sh` runs it before every batch (~4 s) and refuses to start
+  when it fails — `fieldSelect`, `pickOption`, `pressByText` on a link (§7.382), `expectDialog`, the sign-in budget.
+- **`lib.mjs`:** `fieldSelect(scope, label)` / `pickOption(select, text)` name a dropdown by its label; an undeclared
+  dialog, or an `expectDialog` that never fires, fails the driver at exit (§7.279); `loginExpo` signs in again when
+  the email changes (§7.107); over 12 sign-ins fails the driver (§7.282).
+- **`run-all-drivers.sh`:** compiles admin and Expo `/login` first (§7.108); refuses a local start on battery
+  (`ALLOW_BATTERY=1`, §7.370) or after 23:44 SGT on the real clock (`ALLOW_MIDNIGHT=1` or `--now`, §7.374), and flags
+  a run that crossed SGT midnight in `summary.md`.
+- **Fixture checks:** `check-teardowns.sh` refuses a lone teardown (§7.102); `check-fixture-ids.sh` refuses a fixture
+  id or join code a `supabase/tests` file also uses, over 15 known in `fixture-id-collisions.txt`, and a short
+  `LIKE '<hex>%'` (§7.280); `check-driver-dates.sh` refuses a typed month name and a typed computed month (§7.225
+  §7.234); `check-fixture-roundtrip.sh` loads each fixture twice and fails if the second load adds rows (§7.53) —
+  six fixtures refuse a re-load loudly and are reported (BACKLOG).
+- **Hook:** `block-shell-traps.sh` refuses `mv`/`rm` under an app while a driver batch runs (§7.261).
+- **Driver:** `verify-platform-admin-scope` compares the sidebar to `adminNav.ts`'s tenant rows as a set, not 26.
+- Each proven red against its past mistake or a re-introduction; command and output per row in `GOTCHA_TRIAGE.json`.
+
 ### 2026-12-14 — comment purge Phase 3: F09 + F14 (§8.191)
 
 - **pgTAP:** `billable_statuses` (new — every SQL billable list is `'present','trial_paid'`; coach pay may add

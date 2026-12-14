@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-14 (latest) — **Comment purge: every purge branch on `main` (three without an N1, by the user's
-word); F09 + F14 settled** (§8.191): triage 144 → 105 live; a false-green pgTAP case fixed; the deploy watcher's CI
-grace fixed. Next: F12, F13, F11 (§9 item 2); the owed nightly._
+_Last updated: 2026-12-14 (latest) — **Comment purge F12 + F13 settled (§8.192): live 105 → 63**, all on
+`purge/phase3-drivers` (`main` + 18), waiting for its N1 `49259172498`. The owed `main` nightly passed
+(`49245486080`). Next: land the branch on a green N1 (§9 item 2), then F11._
 
-_Previously (§8.190, 2026-12-13 → 14) — billing branch landed; Phase 3 apps F06 + F07 settled._
+_Previously (§8.191, 2026-12-14) — every purge branch on `main`; F09 + F14 settled, 144 → 105._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,20 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.192 (2026-12-14) — Comment purge F12 + F13: UI drivers, 42 rows settled
+
+**F12 (27) and F13 (15) settled, live 105 → 63**, every row proven red against its past mistake or a re-introduction
+(`GOTCHA_TRIAGE.json`; what each new check covers: TESTING §5). New `check-driver-locators.sh` is a RATCHET — the
+user's call: fix the 26 risky dropdown picks, freeze the rest (~414 → BACKLOG). New maps `features/driver-text.md`,
+`features/driver-fixtures.md`; `features/drivers.md` is full (10). **Not on `main`:** all of it, on
+`purge/phase3-drivers` behind N1 `49259172498` (it tests `cadcb705`; the tip adds this docs-only commit).
+**Found:** 15 fixture ids pgTAP also uses and 6 fixtures that refuse a re-load (BACKLOG); a §7.33 sabotage proof
+leaked a scenario tenant into the local DB — deleted by id (§7.418 held).
+
+- **Deliberately not done:** asserting crushed admin columns (§7.71 — needs a live admin to calibrate, BACKLOG);
+  F11's five driver-code rows (§7.118 §7.263 §7.322 §7.358 §7.365) wait for their own branch and nightly — §7.365
+  (`pressByText` throws on a miss, ~126 calls) is too wide to share a red with F12.
+
 ## 8.191 (2026-12-14) — Comment purge: last purge branches landed; F09 + F14 settled
 
 **All purge branches are on `main`** — `billing-2`, `bench`, `runtime`, each WITHOUT a fresh N1 by the user's word
@@ -364,19 +378,6 @@ rename; §7.141 obsolete since §7.254; `watch-deploy.sh` false-FAILed CI after 
 - **Deliberately not done** (BACKLOG, the user's word): the `LocationChips` §7.9 fix (inert today, exempted by name);
   D4's shared reload-guard hook (one generation counter in the admin).
 - **Not run:** the nightly — owed; the user runs it after their next changes.
-
-## 8.190 (2026-12-13 → 14) — Comment purge: billing branch landed; Phase 3 apps F06 + F07 settled
-
-**`purge/phase3-billing` is live** — rebased without a fresh N1 by the user's exception (`main`'s delta was
-non-runtime), engine v46, CN002 recovery message in both apps (DEPLOYMENT #134). **F06 (15) and F07 (28) settled,
-triage 187 → 144 live**, each proven red against its past mistake (`GOTCHA_TRIAGE.json`); what each new check covers:
-TESTING §5; deploys: DEPLOYMENT #135. Six rows retired with the user's yes; new map `features/migrations.md`.
-**Found:** `add_unclaimed_student` lacks the NULL-safe duplicate probe (BACKLOG); §7.114 obsolete on prod (PostgREST
-14.5); `fixtures-active-inactive.sql` still held §7.73's unordered `LIMIT 1` (fixed). §7.340 bit again → hook rule.
-
-- **Not on `main`** (at close): §7.11/§7.24 (`5cc92aed`) on `purge/phase3-runtime` with §7.315 — landed 2026-12-14 (§9).
-- **Deliberately not done:** ESLint rules where a scan or test pins the past mistake (precedent); `bench/run.ts`'s
-  unchunked reads (benchmark-only).
 
 ## 9. Next steps (pick with the user)
 
@@ -421,9 +422,8 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-14:** manual `49139038156` on `d2f9e43` (= `main`) **GREEN** — the first run over the §7.417 fix
-`d653a5b1` (`app-auth` 29/29) and over §8.190 (engine v46, the `fixtures-active-inactive.sql` fix). Last red:
-scheduled `49084515671` on `cb9f1a11`, `app-auth` only. S1 needs it green before 2026-12-28. A red
+**State on 2026-12-14:** scheduled `49245486080` on `24094d7` (= `main`) **GREEN** — the nightly owed after §8.191's
+three landings. N1 `49259172498` on `purge/phase3-drivers` (`cadcb705`) was running at close: read it first (§9 item 2). S1 needs it green before 2026-12-28. A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -443,11 +443,12 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Comment purge Phase 3 — next families F12 (27 live), F13 (15), F11 (60)** (`COMMENT_PURGE_PLAN.md`, *Phase 3
-   results* — method and proof helpers). All purge branches are on `main` (§8.191). **The next nightly is OWED:** three
-   branches landed 2026-12-14 without one by the user's word — `billing-2` despite a runtime delta (engine v46, CN002;
-   substitute: admin vitest 1442/1442 + `--only package-draw-at-marking` 33/33), `bench` and `runtime` (config only).
-   The user runs it after their next changes; read it before any further APP unit merges, and before 2026-12-28 (S1).
+2. **Land `purge/phase3-drivers` (F12 + F13, §8.192), then F11 (60 live).** Read N1 `49259172498`: its `headSha` must
+   be `cadcb705`. Green → check the tip adds only docs (`git diff --name-only cadcb705 origin/purge/phase3-drivers` is
+   all `*.md`/`*.json` — the user's choice, 2026-12-14), rebase onto `main` if it moved (non-runtime delta only), then
+   `/deploy`. Red → its robot log names the line; fix on the branch, `--only` re-runs with the user's yes. Then F11: 55
+   rows need no nightly; its five driver-code rows (§7.118 §7.263 §7.322 §7.358 §7.365) go on a NEW branch with their
+   own N1. Billing-path pushes stop 2026-12-25 (S1); none of this is billing path.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
