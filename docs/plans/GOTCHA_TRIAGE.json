@@ -84,12 +84,12 @@
    "section": 5,
    "title": "absent is not billable (only present + trial_paid)",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "supabase/functions/generate-invoices/test: Deno test 'absent is not billable' asserting a month of absent marks yields 0 lines; plus a single BILLABLE_STATUSES constant shared by engine + apps (rung 1)",
    "past_mistake": "none found",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "Engine: generate-invoices/test/billing.test.ts 'bills only billable attendance'; sabotage (detached worktree): constants.ts BILLABLE adds \"absent\". Copies: SwimSyncAdmin/lib/billableStatuses.drift.test.ts (new) — every TS array holding present+trial_paid (engine, both creditNoteEmail twins, invite-parent route; full status enumerations skipped) is exactly [present, trial_paid]; supabase/tests/billable_statuses.test.sql (new) — every public SQL function's ('present','trial_paid'…) list is exactly that, session_pays_coach alone adding trial_free (coach pay). Sabotage: (A) engine BILLABLE + absent; (B) SwimSyncApp creditNoteEmail BILLABLE + trial_free; (C) unbilled_sealed_lessons' list + 'absent', prepended inside the pgTAP transaction",
+   "evidence_output": "Deno: FAILED 'bills only billable attendance; gross = sum of billable rates' (4 passed | 1 failed). (A) × supabase/functions/generate-invoices/constants.ts: [present, trial_paid, absent]; (B) × SwimSyncApp/lib/creditNoteEmail.ts: [present, trial_paid, trial_free]; (C) pgTAP Failed test 3 — have: unbilled_sealed_lessons: ('present','trial_paid','absent'). Leak check: live body has no 'absent' (f).",
    "cite_count": 2,
    "cite_sample": [
     "supabase/functions/generate-invoices/test/enrolmentSpans.test.ts",
@@ -97,7 +97,7 @@
    ],
    "class_id": "billable-status-set",
    "needs_user_yes": false,
-   "note": "needs DB proof: Deno suite (orchestrator)",
+   "note": "needs DB proof: Deno suite (orchestrator) | Phase 3 F09, 2026-12-14: CLOSED — engine behaviour was already pinned; the proposed single shared constant became two set-equality scans (TS + SQL) over the 11 copies, since the copies span three npm projects and the database.",
    "family": "F09"
   },
   {
@@ -359,12 +359,12 @@
    "section": 18,
    "title": "Completeness gate blind to untouched lessons; one shared implementation",
    "area": "billing",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 1,
    "proposed_check": "Existing: shared attendanceCompleteness.ts + four Deno tests (one red pre-fix: 'complete — billing month sealed' vs 'incomplete_attendance'); add drift test asserting admin computeClassCoverage imports the shared module",
    "past_mistake": "60140951^ / phase-0 tenanting fix (core.ts checked only existing lesson_sessions)",
-   "evidence_command": "",
-   "evidence_output": "",
+   "evidence_command": "Engine: generate-invoices/test/completeness.test.ts; sabotage in a detached worktree: domain/tally.ts datesToCheck drops ...expectedDates (only dates with a session row are checked — the 60140951^ shape). Admin: SwimSyncAdmin/lib/classCoverage.test.ts; sabotage: classCoverage.ts expectedDates drops ...patternDates. The three copies of attendanceCompleteness.ts stay pinned by lib/attendanceCompleteness.drift.test.ts; admin classCoverage imports the shared expectedStudentsOn/unmarkedDates.",
+   "evidence_output": "Engine: FAILED 'BLOCKS a lesson date that has no session row at all', 'BLOCKS a class whose whole month is unmarked (no sessions at all)', 'marking the missing lesson cancelled clears the block and bills the rest' (2 passed | 3 failed). Admin: × 'catches a Saturday that was never marked at all' + 5 more (T1, T2, T6a…).",
    "cite_count": 49,
    "cite_sample": [
     ".claude/skills/run-ui-playwright/drivers/verify-admin-lesson-detail.mjs",
@@ -375,7 +375,7 @@
    ],
    "class_id": "twin-safety-rule",
    "needs_user_yes": false,
-   "note": "needs DB proof: Deno suite",
+   "note": "needs DB proof: Deno suite | Phase 3 F09, 2026-12-14: proven already enforced on both gates (existing tests, no new code); the proposed import drift test is redundant — the behaviour is pinned on each side.",
    "family": "F09"
   },
   {
