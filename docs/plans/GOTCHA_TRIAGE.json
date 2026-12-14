@@ -6860,17 +6860,18 @@
    "section": 358,
    "title": "Red proof against fake docker/psql proves the shell, never the SQL",
    "area": "test-false-green",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "scripts/check-script-sql.sh: extract each SQL string from scripts/*.sh and drivers/lib.mjs and EXPLAIN it read-only on local Postgres: 'SQL string never executed on real Postgres (§7.358)'",
    "past_mistake": "40372f8a (clock-unpin.sh extract() cast syntax error) → fixed e15246f4",
-   "evidence_command": "",
+   "evidence_command": "supabase/tests/http/script_sql_real.sh (CI backend-tests)",
    "evidence_output": "",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "fake-proof-no-real-sql",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3, 2026-12-14: closed by a real-Postgres test. It pins the stack, runs lib.mjs's clock-state SQL (moved to drivers/clockState.mjs so it runs without playwright), then runs clock-unpin.sh for real. Proven red on both past mistakes: the e15246f4 extract() cast (false 'STACK LEFT PINNED', control copy green) and the boolean-as-text concat (got 'true'). The other script SQL already runs on real Postgres: check-db-overrides.sh and check-fixture-roundtrip.sh in CI; run-all-drivers.sh pin/rpc and simulate-date.sh in the nightly."
   },
   {
    "section": 359,

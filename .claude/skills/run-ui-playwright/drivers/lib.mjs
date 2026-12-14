@@ -2,6 +2,7 @@
 // See ../SKILL.md for the gotchas these encode.
 import { execFileSync } from "node:child_process";
 import { chromium } from "playwright-core";
+import { CLOCK_STATE_SQL, API_ROWS_SQL } from "./clockState.mjs";
 
 // Overridable because Next picks the next free port when 3000 is taken (a
 // stale dev server from another session is the usual cause), and Expo does the
@@ -88,12 +89,8 @@ export const addDaysIso = (iso, n) => {
 {
   let state;
   try {
-    const [setting, epoch, hasTable] = sql(
-      "SELECT coalesce(current_setting('swimsync.now', true), '') || '|' || extract(epoch FROM app_now()) || '|' || " +
-        // A boolean concatenated into text is 'true'/'false', never psql's 't' — spell it.
-        "CASE WHEN to_regclass('private.clock_api_pin_enabled') IS NOT NULL THEN 't' ELSE 'f' END"
-    ).split("|");
-    const apiRows = hasTable === "t" ? Number(sql("SELECT count(*) FROM private.clock_api_pin_enabled")) : 0;
+    const [setting, epoch, hasTable] = sql(CLOCK_STATE_SQL).split("|");
+    const apiRows = hasTable === "t" ? Number(sql(API_ROWS_SQL)) : 0;
     state = { setting, epochMs: Math.round(Number(epoch) * 1000), apiRows };
   } catch (e) {
     throw new Error(`lib.mjs: could not read the stack's clock state (is the local stack up?) — ${e.message}`);
