@@ -12,7 +12,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(52);
+SELECT plan(53);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- Wave 7: literals = the former derivation evaluated at the pinned clock (2026-09-15 10:00+08).
@@ -43,7 +43,8 @@ VALUES
   ('00000000-0000-0000-0000-000000000000','a2000000-0000-0000-0000-000000000001','authenticated','authenticated','s-admin@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}','{"full_name":"S Admin","role":"tenant_admin","tenant_id":"a1111111-0000-0000-0000-000000000001"}', app_now(), app_now(), '','','',''),
   ('00000000-0000-0000-0000-000000000000','a2000000-0000-0000-0000-000000000002','authenticated','authenticated','s-coachA@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}','{"full_name":"Coach A","role":"coach","tenant_id":"a1111111-0000-0000-0000-000000000001"}', app_now(), app_now(), '','','',''),
   ('00000000-0000-0000-0000-000000000000','a2000000-0000-0000-0000-000000000003','authenticated','authenticated','s-coachS@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}','{"full_name":"Coach S","role":"coach","tenant_id":"a1111111-0000-0000-0000-000000000001"}', app_now(), app_now(), '','','',''),
-  ('00000000-0000-0000-0000-000000000000','a2000000-0000-0000-0000-000000000004','authenticated','authenticated','s-coachN@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}','{"full_name":"Coach N","role":"coach","tenant_id":"a1111111-0000-0000-0000-000000000001"}', app_now(), app_now(), '','','','');
+  ('00000000-0000-0000-0000-000000000000','a2000000-0000-0000-0000-000000000004','authenticated','authenticated','s-coachN@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}','{"full_name":"Coach N","role":"coach","tenant_id":"a1111111-0000-0000-0000-000000000001"}', app_now(), app_now(), '','','',''),
+  ('00000000-0000-0000-0000-000000000000','a2000000-0000-0000-0000-000000000005','authenticated','authenticated','s-coachP@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}','{"full_name":"Coach P","role":"coach","tenant_id":"a1111111-0000-0000-0000-000000000001"}', app_now(), app_now(), '','','','');
 
 INSERT INTO class_categories (tenant_id, name)
 SELECT t.id, 'Default Group' FROM tenants t
@@ -446,15 +447,19 @@ SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
 -- CASE 13 — ⚠ THE SEAL IS TENANT-WIDE, AND THIS IS THE CASE A PER-COACH ONE
--- LETS THROUGH. Coach N has NO payout row for July at all, so "is THIS coach's
+-- LETS THROUGH. Coach P has NO payout row for July at all, so "is THIS coach's
 -- July paid?" is false and a per-coach guard would allow the backdate — into a
 -- month Adjustments B considers settled tenant-wide, where nothing would ever
 -- pay them. Two definitions of "settled" in one engine is a hole.
-SELECT throws_ok(
+SELECT is(
+  (SELECT count(*)::int FROM coach_payouts cp JOIN coaches c ON c.id = cp.coach_id
+    WHERE c.profile_id='a2000000-0000-0000-0000-000000000005'),
+  0, 'CASE 13 precondition — Coach P has no payout row in any month (§7.144)');
+SELECT throws_like(
   $$ SELECT assign_class_shadow('a3000000-0000-0000-0000-000000000002',
-       (SELECT id FROM coaches WHERE profile_id='a2000000-0000-0000-0000-000000000004'),
+       (SELECT id FROM coaches WHERE profile_id='a2000000-0000-0000-0000-000000000005'),
        (SELECT j_start FROM td)) $$,
-  NULL, NULL,
+  '%a coach payout for % or later has already been paid%',
   'CASE 13 — backdating into a month sealed for ANOTHER coach is refused');
 
 -- CASE 15 — a tick REMOVED after the month is paid would emit an unguarded
