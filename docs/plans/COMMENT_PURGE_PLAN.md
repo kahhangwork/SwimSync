@@ -453,7 +453,18 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   across SGT midnight (on `purge/phase3-drivers`, rides the same N1). Re-proven: §7.62, §7.63, §7.304, §7.33 (scratch
   worktree; its leaked tenant deleted, §7.418). New map `features/driver-fixtures.md`. → BACKLOG: 15 shared ids, 6
   fixtures that refuse a re-load.
-  **Next: F11 (60 live).**
+- *F11 tests and guards, 2026-12-14:* 55/55 settled (60 live → 5), on `purge/f11`, stacked on `purge/phase3-drivers`
+  (all test/CI/docs: no N1). Batch 1: 20 rows → maps (new `features/pgtap.md`, `features/testing.md`), §7.110 and
+  §7.299 retired as restating §7.25 (D2). Batch 2: `check-pgtap-traps.sh` (8 rules, ratchet) + `recurring_gotchas` #14
+  (§7.258); found and fixed three message-blind probes that caught 42501 on their own temp table. Batch 3:
+  `check-test-traps.sh` (9 rules over every test file — ESLint runs nowhere in CI) + `sgDisplay`/`tierBoundaries`
+  coverage tests; found `app/(admin)/roles` unfenced and `SwimSyncApp/store`, `/constants` unscanned, and a §7.312-shaped
+  assertion in `useMarking.test.ts`. Batch 4: `check-script-traps.sh` (incl. range rules §7.25 red-proof and §7.276),
+  `check-driver-routes.sh` + `driver-routes.tsv`, `scripts/mutate.sh`, a checkout-rev hook rule. Every row proven red
+  (`GOTCHA_TRIAGE.json`). Ratchets frozen, not fixed: 281 message-blind throws_ok, 20 unscoped counts, 18 post-throws
+  state checks, 49 zero-check driver exits, 10 gate-helper names, 7 spy clears, 6 `.parent` walks, 7 guards without a
+  floor, 4 unread cleanup writes.
+  **Still live in F11 (5):** §7.118 §7.263 §7.322 §7.358 §7.365 — driver code, a NEW branch with its own N1.
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:
