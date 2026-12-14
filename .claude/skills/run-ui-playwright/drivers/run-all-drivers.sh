@@ -590,9 +590,9 @@ for name in "${DRIVERS[@]}"; do
   fi
 
   if [[ -n "$PIN" ]]; then
-    run_with_timeout "$log" env DRIVER_NOW="$PIN" node "$driver"
+    run_with_timeout "$log" env DRIVER_RUNNER=1 DRIVER_NOW="$PIN" node "$driver"
   else
-    run_with_timeout "$log" node "$driver"
+    run_with_timeout "$log" env DRIVER_RUNNER=1 node "$driver"
   fi
   rc=$?
   secs=$((SECONDS - started))

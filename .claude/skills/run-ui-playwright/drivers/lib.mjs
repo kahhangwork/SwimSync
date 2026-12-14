@@ -49,6 +49,13 @@ export const sgMonthLabel = (ym) => sgLabel(`${ym.slice(0, 7)}-01`, { month: "sh
 
 const DB_CONTAINER = "supabase_db_SwimSync";
 
+if (/verify-[a-z0-9-]+\.mjs$/.test(process.argv[1] ?? "") && process.env.DRIVER_RUNNER !== "1" && process.env.DRIVER_HAND_RUN !== "1") {
+  throw new Error(
+    "run this driver through run-all-drivers.sh --only <name>: it resets the database first, so a row an earlier " +
+      "run left behind cannot fake a product bug (§7.118). DRIVER_HAND_RUN=1 runs it as-is, on whatever state is there."
+  );
+}
+
 /** Run one SQL statement as postgres on the local stack; trimmed `-At` output.
  *  No shell, so a query needs no quote-escaping. Under --now this session is
  *  pinned by the database-level default: read the time with app_now() /

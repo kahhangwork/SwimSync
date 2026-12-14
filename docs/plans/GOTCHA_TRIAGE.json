@@ -2399,17 +2399,18 @@
    "section": 118,
    "title": "UI driver leaving a row behind breaks its next run; absent-string vacuity",
    "area": "ui-drivers",
-   "status": "live",
+   "status": "already-enforced",
    "rung": 4,
    "proposed_check": "run-all-drivers.sh --only <d> --twice mode: run each driver twice back-to-back in CI roundtrip — \"✗ <driver> passed once and failed on re-run: it leaves rows behind (§7.118)\"",
    "past_mistake": "f7897e88 (verify-trials.mjs never removed its trial; run 2 marked wrong guest)",
-   "evidence_command": "",
+   "evidence_command": "node .claude/skills/run-ui-playwright/drivers/verify-smoke-admin.mjs (refused: '§7.118'); run-all-drivers.sh:540 resets before every driver",
    "evidence_output": "",
    "cite_count": 0,
    "cite_sample": [],
    "class_id": "test-shared-state-leak",
    "needs_user_yes": false,
-   "family": "F11"
+   "family": "F11",
+   "note": "Phase 3, 2026-12-14: closed by architecture, not the proposed --twice mode. run-all-drivers.sh already resets the DB before every driver, sweep and --only, so a leftover row cannot reach a runner-launched run. The one remaining path, a hand 'node verify-*.mjs', is now refused by lib.mjs unless DRIVER_RUNNER=1 (set by the runner) or DRIVER_HAND_RUN=1 (deliberate). Proven: before, a hand run started verify-smoke-admin on the existing state; after, it throws the §7.118 refusal. Drivers that are knowingly not re-runnable stay documented in TESTING §5."
   },
   {
    "section": 119,
