@@ -1868,6 +1868,21 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-14 — comment purge Phase 3 complete; billing fixes, driver batch (§8.194)
+
+- **Deno:** `orderingGuard.test.ts` — an advance-cancelled lesson in an earlier unsealed month does not refuse a later
+  month (§7.415); `emailRetry.test.ts` — first send, retry and Resend all name the child as the invoice does (§7.155).
+- **`supabase/tests/http/script_sql_real.sh` (new, CI `backend-tests`):** pins the stack, runs `lib.mjs`'s clock-state
+  SQL (`drivers/clockState.mjs`) and the real `clock-unpin.sh`, asserts unpinned (§7.358). Restores the stack on exit.
+- **`drivers/selftest-lib.mjs`** adds: `pressByText` throws on a miss, `{ optional: true }` returns false (§7.365);
+  `sidebarLinks` opens collapsed groups (§7.322); `loginExpo` throws when a sign-in lands on `/login` (§7.263, ~40 s).
+- **`drivers/check-sidebar-reads.sh` (new, CI):** refuses a raw `aside a` href read — use `sidebarLinks()` (§7.322).
+- **`lib.mjs` refuses a hand `node verify-*.mjs`** unless `DRIVER_RUNNER=1` (the runner) or `DRIVER_HAND_RUN=1` (§7.118).
+- **`check-click-sleep.sh`** now also covers `tap`, `pressByText`, `pressByTextMatch`, `pressClassButton`; 0 sites left.
+- **`check-fixture-roundtrip.sh`** now FAILS on a fixture that refuses a second load; `fixture-id-collisions.txt` is
+  empty (every fixture id is distinct from `supabase/tests`).
+- **jest:** `rnWebScreens.drift.test.ts` lost its LocationChips exemption (both fixed, §7.9).
+
 ### 2026-12-14 — comment purge Phase 3: F11, tests and guards (§8.193)
 
 - **`scripts/check-pgtap-traps.sh` (new, `repo-invariants`):** over every `supabase/tests` file — `SET LOCAL` before
@@ -1913,10 +1928,10 @@ until a reset, so this caution stands.
   (`ALLOW_BATTERY=1`, §7.370) or after 23:44 SGT on the real clock (`ALLOW_MIDNIGHT=1` or `--now`, §7.374), and flags
   a run that crossed SGT midnight in `summary.md`.
 - **Fixture checks:** `check-teardowns.sh` refuses a lone teardown (§7.102); `check-fixture-ids.sh` refuses a fixture
-  id or join code a `supabase/tests` file also uses, over 15 known in `fixture-id-collisions.txt`, and a short
+  id or join code a `supabase/tests` file also uses, (0 known since §8.194), and a short
   `LIKE '<hex>%'` (§7.280); `check-driver-dates.sh` refuses a typed month name and a typed computed month (§7.225
-  §7.234); `check-fixture-roundtrip.sh` loads each fixture twice and fails if the second load adds rows (§7.53) —
-  six fixtures refuse a re-load loudly and are reported (BACKLOG).
+  §7.234); `check-fixture-roundtrip.sh` loads each fixture twice and fails if the second load adds rows (§7.53) or
+  is refused (since §8.194).
 - **Hook:** `block-shell-traps.sh` refuses `mv`/`rm` under an app while a driver batch runs (§7.261).
 - **Driver:** `verify-platform-admin-scope` compares the sidebar to `adminNav.ts`'s tenant rows as a set, not 26.
 - Each proven red against its past mistake or a re-introduction; command and output per row in `GOTCHA_TRIAGE.json`.

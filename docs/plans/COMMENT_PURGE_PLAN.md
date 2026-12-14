@@ -465,6 +465,11 @@ command and red output, in `GOTCHA_TRIAGE.json` (new statuses `feature-map`, `ba
   state checks, 49 zero-check driver exits, 10 gate-helper names, 7 spy clears, 6 `.parent` walks, 7 guards without a
   floor, 4 unread cleanup writes.
   **Still live in F11 (5):** §7.118 §7.263 §7.322 §7.358 §7.365 — driver code, a NEW branch with its own N1.
+- *Phase 3 COMPLETE, 2026-12-14 (§8.194):* the last 8 rows settled on `purge/billing-fixes` (one N1 for all, user's
+  choice): §7.415 and §7.155 FIXED in the engine (user chose fix over BACKLOG), each with a Deno test proven red;
+  §7.365 §7.322 §7.358 §7.263 §7.118 closed by `lib.mjs` architecture and checks (TESTING §5); §7.222 obsolete
+  (`a9cc4400`'s drawer). **0 live** — 315 enforced, 20 obsolete, 78 mapped, 1 skill-step, 1 backlog. Same branch: the
+  fixture-id and reload BACKLOG items and the click-then-sleep extension (129 sites). Next: Phase 4.
 
 ### Phase 4 — Comment deletion: TS / JS / shell / SQL files (no manual nightly)
 Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase/functions → **supabase/tests last** (R2:

@@ -1519,6 +1519,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     - **Superseded in part (2026-12-13):** a resend and a retry now exist and read LIVE on purpose
       (`INVOICE_EMAIL_RETRY_PLAN.md` RISK 7). Reconciling the two rules is BACKLOG *An invoice email shows the child's
       CURRENT name*.
+    - **Fixed 2026-12-14 (§8.194):** every invoice email path reads `invoice_items.student_name`; Deno `emailRetry.test.ts` pins it.
 
 156. **↪ Folded into §7.38 (2026-09-25)** — a repeat of that lesson; its unique detail now lives there.
 
@@ -1979,6 +1980,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     page-by-page**; **(b)** no horizontal-overflow assertion catches a squeezed layout — to test a narrow viewport,
     assert the content column's width, not `scrollWidth`. `BACKLOG.md` → *Deliberately not doing* holds the decision.
     (2026-08-29, §8.93.)
+    - **Obsolete 2026-12-14 (§8.194):** `a9cc4400` hides the sidebar behind a drawer below 800px.
 
 223. **A UI copy change silently breaks any Playwright driver asserting that string — and PLURALISING A VERB is
     the case a substring regex misses.** "1 child **needs** a level" broke `verify-assessment.mjs`'s `/need a level/i`
@@ -3520,6 +3522,7 @@ into the item that carries the lesson. Built 2026-09-25 from the headlines; an i
     closed spans, which enlarges that surface. Only out-of-order billing can reach it — in-order billing leaves the
     guard no candidates (prod: Kah Hang sealed 2026-07 → 11 contiguously). Fix filed in BACKLOG
     (*The ordering guard ignores advance-cancelled lessons*).
+    - **Fixed 2026-12-14 (§8.194):** the guard reads `cancelled_at` and mirrors `tally.ts`; Deno `orderingGuard.test.ts` pins it.
 
 416. **`git config <key> <value>` inside a `git worktree` writes the SHARED repo config, not the worktree's.** A
     scratch worktree's `git config user.email x@x` (meant for throwaway commits) set it for the root checkout and every

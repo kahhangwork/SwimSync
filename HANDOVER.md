@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-14 (latest) — **Comment purge F11 settled (§8.193): 55 rows, F11 live 60 → 5**, on `purge/f11`
-(local only), stacked on `purge/phase3-drivers`, whose N1 `49259172498` was STILL running at close. Next: read N1,
-land `purge/phase3-drivers`, then rebase and land `purge/f11` (§9 item 2)._
+_Last updated: 2026-12-14 (latest) — **Comment purge Phase 3 COMPLETE (§8.194): 0 live gotchas.** Two engine bug
+fixes + the driver batch on `purge/billing-fixes` (pushed, NOT on `main`), behind N1 `49319741698` on `b0e7df88` —
+running at close. Next: read N1, `/deploy` engine then `main` before 2026-12-25 (§9 item 2)._
 
-_Previously (§8.192, 2026-12-14) — F12 + F13 settled on `purge/phase3-drivers`, 105 → 63._
+_Previously (§8.193, 2026-12-14) — F11 settled; `purge/phase3-drivers` and `purge/f11` landed on `main`._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,12 +352,25 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.194 (2026-12-14) — Comment purge Phase 3 complete; two engine fixes; one N1 for the whole batch
+
+**Phase 3 is done: 0 live gotchas** (`COMMENT_PURGE_PLAN.md` Phase 3 results). Earlier the same day `purge/phase3-drivers`
+(N1 `49259172498` green) and `purge/f11` landed on `main` (`b8f6ca3c`, CI green). Then, by the user's choice, every
+item that needed a nightly went on ONE branch with ONE N1: `purge/billing-fixes`, 10 commits, pushed, **not on `main`**.
+- **Engine (behaviour):** §7.415 ordering guard and §7.155 invoice-email child name FIXED — the user chose fixing over
+  BACKLOG (PRD §7.7 updated). Needs `functions deploy generate-invoices` before 2026-12-25 (S1).
+- **Drivers/tests:** F11's five rows, LocationChips (§7.9), fixture ids + reloads, all 129 press-then-sleep sites
+  (TESTING §5). Four helper agents converted the sleeps; **none of those waits has run live — N1 is their first run.**
+- **Research (user):** Lauren Tan's pstack `/no-comments` is an agent reviewer, not an ESLint rule; Matt Pocock: a lint
+  rule + ratchet. Our gap is Phase 4 (~18,900 JS/TS comments left), then *Run ESLint for real* (BACKLOG).
+- **Deliberately not done:** the locator rewrite (M, own N1 — the user's call); BACKLOG has two new driver follow-ups.
+
 ## 8.193 (2026-12-14) — Comment purge F11: tests and guards, 55 rows settled
 
 **F11 settled 55/55 in four batches (F11 live 60 → 5)**, every row proven red (`GOTCHA_TRIAGE.json`; checks: TESTING
 §5; results and the frozen ratchet counts: `COMMENT_PURGE_PLAN.md` Phase 3). Three new trap scanners, a route map, a
-mutation harness. **Not on `main`, not pushed:** `purge/f11` sits on `purge/phase3-drivers` (`0a0c6f1a`) — test, CI
-and docs only, so it needs no N1 of its own. **Found and fixed:** three pgTAP false greens on cross-tenant / parent
+mutation harness. **Landed on `main`** (`b8f6ca3c`, after `purge/phase3-drivers`) — test, CI and docs only, so no N1
+of its own. **Found and fixed:** three pgTAP false greens on cross-tenant / parent
 guards (the guards were fine), `app/(admin)/roles` outside the tier fence, `SwimSyncApp/store` + `/constants` outside
 the date scan, a §7.312-shaped assertion in `useMarking.test.ts`. **Found:** ESLint is installed but nothing runs it
 (BACKLOG *Run ESLint for real*; the user will bring Matt Pocock's practices to it at the next research session).
@@ -366,20 +379,6 @@ the date scan, a §7.312-shaped assertion in `useMarking.test.ts`. **Found:** ES
   own N1. The ratcheted hits (281 message-blind `throws_ok`, 49 zero-check driver exits, …) are frozen, not fixed.
 - **New rule to know:** `check-script-traps.sh` refuses a commit that ADDS a test unless its message says how it went
   red ("proven red …" / "red on …").
-
-## 8.192 (2026-12-14) — Comment purge F12 + F13: UI drivers, 42 rows settled
-
-**F12 (27) and F13 (15) settled, live 105 → 63**, every row proven red against its past mistake or a re-introduction
-(`GOTCHA_TRIAGE.json`; what each new check covers: TESTING §5). New `check-driver-locators.sh` is a RATCHET — the
-user's call: fix the 26 risky dropdown picks, freeze the rest (~414 → BACKLOG). New maps `features/driver-text.md`,
-`features/driver-fixtures.md`; `features/drivers.md` is full (10). **Not on `main`:** all of it, on
-`purge/phase3-drivers` behind N1 `49259172498` (it tests `cadcb705`; the tip adds this docs-only commit).
-**Found:** 15 fixture ids pgTAP also uses and 6 fixtures that refuse a re-load (BACKLOG); a §7.33 sabotage proof
-leaked a scenario tenant into the local DB — deleted by id (§7.418 held).
-
-- **Deliberately not done:** asserting crushed admin columns (§7.71 — needs a live admin to calibrate, BACKLOG);
-  F11's five driver-code rows (§7.118 §7.263 §7.322 §7.358 §7.365) wait for their own branch and nightly — §7.365
-  (`pressByText` throws on a miss, ~126 calls) is too wide to share a red with F12.
 
 ## 9. Next steps (pick with the user)
 
@@ -425,7 +424,8 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-14:** scheduled `49245486080` on `24094d7` (= `main`) **GREEN** — the nightly owed after §8.191's
-three landings. N1 `49259172498` on `purge/phase3-drivers` (`cadcb705`) was running at close: read it first (§9 item 2). S1 needs it green before 2026-12-28. A red
+three landings. N1 `49259172498` (`purge/phase3-drivers`) GREEN, landed. **N1 `49319741698` on `purge/billing-fixes` (`b0e7df88`) was
+running at close: read it first (§9 item 2).** S1 needs a green scheduled nightly over the engine fix before 2026-12-28. A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -445,14 +445,11 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Land `purge/phase3-drivers` (§8.192), then `purge/f11` (§8.193).** Read N1 `49259172498`: its `headSha` must be
-   `cadcb705`. Green → `git diff --name-only cadcb705 origin/purge/phase3-drivers` is all `*.md`/`*.json` (the user's
-   choice, 2026-12-14), rebase onto `main` if it moved (non-runtime delta only), `/deploy`. Red → its robot log names
-   the line; fix on `purge/phase3-drivers`, `--only` re-runs with the user's yes, then rebase `purge/f11` onto it.
-   Then `purge/f11` (local only — 7 commits: tests, CI, scripts, docs; no N1): rebase onto `main`, re-run
-   `scripts/check-repo-invariants.sh`, pgTAP, both app suites, `/deploy`. After: F11's five driver-code rows (§7.118
-   §7.263 §7.322 §7.358 §7.365) on a NEW branch with their own N1. Billing-path pushes stop 2026-12-25 (S1); none of
-   this is billing path.
+2. **Land `purge/billing-fixes` (§8.194) — engine first, by 2026-12-25 SGT.** Read N1 `49319741698`: `headSha` must be
+   `b0e7df88`; any later commit must be `*.md`/`*.json` only. Green → `/deploy`: `functions deploy generate-invoices`
+   (the §7.415 + §7.155 fix; bundle-grep a string from the change), then the branch to `main`, then a green SCHEDULED
+   nightly before 2026-12-28. Red → most likely one of the 129 new outcome waits: read the screenshot, fix on the
+   branch, `--only` that driver with the user's yes. Then **Phase 4** (delete the comments, `COMMENT_PURGE_PLAN.md`).
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
