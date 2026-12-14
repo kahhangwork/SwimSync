@@ -31,13 +31,14 @@ const check = (ok, label, detail = "") => {
 };
 
 // Remove one location by name: the row's Remove (in its "…" menu since UI
-// restyle 5.23 — rowAction opens it), then the confirm dialog's. Both are
-// "Remove"; the dialog renders after the table, so the last match is the dialog's.
+// restyle 5.23 — rowAction opens it), then the confirm dialog's.
 async function removeLocation(page, name) {
   const row = page.getByRole("row").filter({ hasText: name });
   await (await rowAction(row, "Remove")).click();
   await page.waitForTimeout(500);
-  await page.getByRole("button", { name: /^Remov/ }).last().click();
+  await page.locator("div.rounded-card")
+    .filter({ has: page.getByRole("heading", { name: "Remove this location?", exact: true }) })
+    .getByRole("button", { name: /^Remov/ }).click();
   await page.waitForTimeout(1200);
 }
 

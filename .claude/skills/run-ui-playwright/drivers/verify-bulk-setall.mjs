@@ -89,7 +89,7 @@ await coach.waitForTimeout(3000);
 async function openMissingSaturday() {
   await coach.goto(`${EXPO}/schedule`);
   await coach.waitForTimeout(4000);
-  await tap(coach.getByText(missingLabel).first(), `backlog row → ${missingLabel}`);
+  await tap(coach.getByRole("button").filter({ hasText: "Saturday Beginners" }).filter({ hasText: missingLabel }), `backlog row → ${missingLabel}`);
   await settles(coach, (iso) => location.search.includes(`date=${iso}`)
     && /Ana Tan/.test(document.body.innerText) && /Ben Tan/.test(document.body.innerText), missingIso);
 }
@@ -101,17 +101,17 @@ check(`Attendance opened at ${missingLabel} with both students`, /Ana Tan/.test(
 check("Both students start unmarked", (await unmarkedOnMarking(coach)) === 2);
 
 // mark the first student's row Present manually
-await tap(coach.getByText("Present").first(), "row Present (Ana)");
+await tap(coach.getByTestId("mark-attendance-roster").locator("div").filter({ hasText: "Ana Tan" }).filter({ hasNotText: "Ben Tan" }).getByRole("button", { name: "Present", exact: true }), "row Present (Ana)");
 await coach.waitForTimeout(400);
 
 const beforeConfirm = dialogs.length;
-await tap(coach.getByText("Set all").first(), "Set all button");
+await tap(coach.getByText("Set all", { exact: true }), "Set all button");
 await coach.waitForTimeout(600);
 await coach.screenshot({ path: shot("setall-menu-open.png"), fullPage: true });
 text = await dumpText(coach);
 check("Dropdown menu renders all four options", /Cancelled — Rain/.test(text) && /Cancelled — Coach/.test(text));
 
-await tap(coach.getByText("Cancelled — Coach").first(), "menu → Cancelled — Coach");
+await tap(coach.getByText("Cancelled — Coach", { exact: true }), "menu → Cancelled — Coach");
 await coach.waitForTimeout(700);
 check("Confirm guard fired when a student was already marked", dialogs.length === beforeConfirm + 1,
   dialogs[dialogs.length - 1] ?? "(no dialog)");
@@ -128,9 +128,9 @@ check("Reopened 11 Jul is fresh again (nothing was saved)",
   (await unmarkedOnMarking(coach)) === 2);
 
 const beforeNoConfirm = dialogs.length;
-await tap(coach.getByText("Set all").first(), "Set all button");
+await tap(coach.getByText("Set all", { exact: true }), "Set all button");
 await coach.waitForTimeout(500);
-await tap(coach.getByText("Cancelled — Rain").first(), "menu → Cancelled — Rain");
+await tap(coach.getByText("Cancelled — Rain", { exact: true }), "menu → Cancelled — Rain");
 await coach.waitForTimeout(700);
 check("No confirm dialog on an all-unmarked screen", dialogs.length === beforeNoConfirm);
 text = await dumpText(coach);
@@ -142,7 +142,7 @@ await coach.screenshot({ path: shot("setall-cancelled-rain.png"), fullPage: true
 // (A bulk-cancelled lesson counts as marked — every student has a row — so it
 // clears the Today backlog. Asserting on the backlog avoids gotcha #6, where the
 // mark screen stays mounted under Today and pollutes body.innerText.)
-await tap(coach.getByText(/Save/).first(), "Save Attendance");
+await tap(coach.getByText("Save Attendance", { exact: true }), "Save Attendance");
 await pollUntil(() => sql(`
   SELECT count(*) > 0 FROM attendance a
     JOIN lesson_sessions ls ON ls.id = a.lesson_session_id

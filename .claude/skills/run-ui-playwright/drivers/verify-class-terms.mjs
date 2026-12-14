@@ -15,7 +15,7 @@
 //        cd SwimSyncAdmin && npm run dev
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, ADMIN, rowAction } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, rowIn } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -41,7 +41,7 @@ await page.goto(`${ADMIN}/classes`);
 await page.waitForTimeout(1500);
 
 const openEdit = async () => {
-  const row = page.locator("tr", { hasText: "Saturday Beginners" });
+  const row = await rowIn(page.locator("table"), "Saturday Beginners");
   // Edit sits in the row "…" menu since UI restyle 5.10 — rowAction opens it.
   await (await rowAction(row, /^Edit$/)).click();
   await page.waitForTimeout(600);
@@ -85,7 +85,7 @@ await page.screenshot({ path: shot("class-terms-prompt.png"), fullPage: true });
 // today" query below returns the OLD rate. This driver used to carry the same
 // UTC assumption as the RPC, which is exactly why the two agreed and neither
 // caught the live bug fixed in 20260807000100.
-const changeRadio = page.locator('input[type="radio"]').first();
+const changeRadio = page.getByRole("radio", { name: /^A change from today\./ });
 check("the non-destructive option is preselected", await changeRadio.isChecked());
 
 await page.getByRole("button", { name: /Save Changes/i }).click();
@@ -102,14 +102,14 @@ check("a lesson from 2020 still prices at the ORIGINAL rate", priceThen === "25.
 check("a lesson today prices at the NEW rate", priceNow === "55.00", `got ${priceNow}`);
 check(
   "the displayed price on the class row follows today's rate",
-  /55/.test(await page.locator("tr", { hasText: "Saturday Beginners" }).innerText())
+  /55/.test(await (await rowIn(page.locator("table"), "Saturday Beginners")).innerText())
 );
 
 // ── 4. A correction rewrites history, on purpose ────────────────────────────
 await openEdit();
 await page.getByPlaceholder("40").fill("60");
 await page.waitForTimeout(400);
-await page.locator('input[type="radio"]').nth(1).check(); // "Fixing a mistake"
+await page.getByRole("radio", { name: /^Fixing a mistake\./ }).check();
 await page.getByRole("button", { name: /Save Changes/i }).click();
 await page.waitForTimeout(1500);
 

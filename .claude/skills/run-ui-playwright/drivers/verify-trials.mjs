@@ -57,7 +57,7 @@ await page.screenshot({ path: shot("trials-01-reminder.png"), fullPage: true });
 // Price one category — a new effective-dated row, not an overwrite.
 const rateInput = page.getByLabel(/New trial price for Default Group/i);
 await rateInput.fill("12");
-await tap(page.getByRole("button", { name: /^Save$/ }).first(), "save the trial price");
+await tap(page.getByRole("row").filter({ has: rateInput }).getByRole("button", { name: "Save", exact: true }), "save the trial price");
 await untilText(page, "S$12.00");
 text = await page.evaluate(() => document.body.innerText);
 check("the saved price is shown", /S\$12\.00/.test(text));
@@ -68,7 +68,7 @@ check(
 );
 
 // Book a trial. The seed class is Saturday, so the picker must offer Saturdays.
-await tap(page.getByRole("button", { name: /Book a trial/i }).first(), "open the form");
+await tap(page.getByRole("button", { name: "Book a trial", exact: true }), "open the form");
 await page.waitForTimeout(600);
 const classSelect = fieldSelect(page, "Class");
 const lessonSelect = fieldSelect(page, "Lesson");
@@ -134,7 +134,7 @@ await page.getByPlaceholder("Child's name").fill(KID);
 await page.getByPlaceholder(/Parent's phone/i).fill("91234567");
 // A new child's gender is required, never pre-selected (20261016000100).
 await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
-await tap(page.getByRole("button", { name: /Book the trial/i }).first(), "book");
+await tap(page.getByRole("button", { name: "Book the trial", exact: true }), "book");
 await untilText(page, KID);
 
 // "Listed", not "under Upcoming": the target lesson is the most recent one that
@@ -149,13 +149,8 @@ const bookedDate = `${dateOptions[targetIdx]} (${dateValues[targetIdx]})`;
 // ── COACH: the child is expected on THAT lesson, and only that one ──────────
 await loginExpo(page, "coach@swimsync.test");
 await page.waitForTimeout(1500);
-await tap(page.getByText(/Classes/i).first(), "Classes tab");
+await tap(page.getByText("Classes", { exact: true }), "Classes tab");
 await page.waitForTimeout(1200);
-// pressByText, VISIBLE screen only — never getByText(...).first() + a forced
-// click. The Schedule tab stays mounted underneath and holds its own "Saturday
-// Beginners" (the NEEDS MARKING row); `.first()` resolved to THAT copy and the
-// forced click landed at its coordinates, which happened to sit under this
-// card until the Schedule restyle moved the row (§7.10, §7.58).
 if (!(await pressByText(page, "Saturday Beginners", 0, { optional: true }))) throw new Error("the seed class card was not pressable on the Classes tab");
 await page.waitForTimeout(1500);
 
@@ -197,14 +192,8 @@ await page.screenshot({ path: shot("trials-03-roster.png"), fullPage: true });
 // Press it, and prove it lands on the GUEST'S lesson rather than some other
 // weekday date with nobody on it — the failure a target picked from the
 // unfiltered weekday list would produce.
-// The DATED roster button ("Mark Attendance — Sat, 5 Sept 2026"), never a bare
-// "Mark Attendance": the Schedule tab stays MOUNTED underneath (§7.98) and its
-// TODAY card carries its own plain "Mark Attendance" for a DIFFERENT date with
-// no guest on it. A bare `.first()` picked that one once the booking moved off
-// today, opening the wrong lesson — the exact "some other weekday date with
-// nobody on it" this check exists to catch. The trailing year disambiguates.
 await tap(
-  page.getByText(/Mark Attendance[\s\S]*\d{4}/i).first(),
+  page.getByText(/Mark Attendance[\s\S]*\d{4}/i),
   "roster → Mark Attendance"
 );
 await untilText(page, KID, { visible: true });
@@ -225,7 +214,7 @@ check(
 // the VISIBLE screen and only when it is unique: "Mark" is exact, so neither
 // "Not marked" nor "NEEDS MARKING (1)" nor a TODAY row's "Mark Attendance"
 // collides with it.
-await tap(page.getByText(/^Schedule$/).first(), "Schedule tab");
+await tap(page.getByText("Schedule", { exact: true }), "Schedule tab");
 await untilText(page, "Needs marking (", { visible: true });
 
 // Captured BEFORE marking, because the "it clears" check at the bottom is
@@ -274,15 +263,11 @@ await page.screenshot({ path: shot("trials-04-coach-marking.png"), fullPage: tru
 // product was correct, which is §7.113's shape arriving through a driver rather
 // than a fixture. Set all marks everyone on the lesson in one tap, so the step
 // is independent of how many previous runs left something here.
-//
-// `.last()`, not `.first()`: the dropdown is rendered LAST in the DOM so it
-// stacks above the list (attendance.tsx), so the first `Present` on the page is
-// a student row's own button and the last is the menu item.
-await tap(page.getByText("Set all").first(), "open Set all");
+await tap(page.getByText("Set all", { exact: true }), "open Set all");
 await page.waitForTimeout(700);
-await tap(page.getByText(/^Present$/).last(), "Set all → Present");
+await tap(page.locator("div").filter({ has: page.getByText("Cancelled — Rain", { exact: true }) }).filter({ hasNot: page.getByTestId("mark-attendance-roster") }).getByText("Present", { exact: true }), "Set all → Present");
 await page.waitForTimeout(900);
-await tap(page.getByText(/Save/).first(), "Save attendance");
+await tap(page.getByText("Save Attendance", { exact: true }), "Save attendance");
 await untilText(page, ["Attendance saved", "Please mark attendance"], { visible: true });
 await page.screenshot({ path: shot("trials-05-saved.png"), fullPage: true });
 
@@ -290,7 +275,7 @@ const needsMarkingCount = (t) => {
   const m = /Needs marking \((\d+)\)/.exec(t);
   return m ? Number(m[1]) : 0;
 };
-await tap(page.getByText(/^Schedule$/).first(), "back to Schedule");
+await tap(page.getByText("Schedule", { exact: true }), "back to Schedule");
 await pollUntil(async () => {
   const t = await visibleText(page);
   return /Good (morning|afternoon|evening)/.test(t) && needsMarkingCount(t) < needsMarkingCount(beforeMark);

@@ -29,7 +29,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, visibleText, pressByText, sgLabel, todaySg, ADMIN, EXPO, rowAction, untilText, settles } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, waitForAny, rowIn, dumpText, visibleText, pressByText, sgLabel, todaySg, ADMIN, EXPO, rowAction, untilText, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -48,7 +48,6 @@ const IGNORED_ERRORS = [];
 // Press a visible leaf matching `pattern` that comes AFTER the Schedule's
 // "DONE" heading in document order. Returns how many matched there; presses
 // only when exactly one matched, or the first of them with { first: true }.
-// Never a bare .last(): the count is the safety property (§7.101, §7.100).
 async function pressAfterDone(pg, pattern, { first = false } = {}) {
   const n = await pg.evaluate(({ source, first }) => {
     const re = new RegExp(source);
@@ -95,7 +94,7 @@ try {
 
   // ── 1. Next week's Rose lesson: offered for cancel, not cancelled ──────────
   await page.goto(`${ADMIN}/lessons/${ROSE}/${nextWeek}`, { waitUntil: "networkidle" });
-  await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
   check("a FUTURE lesson offers 'Cancel this lesson' and shows no cancelled banner",
     (await page.getByTestId("cancel-lesson").count()) === 1 && (await page.getByTestId("lesson-cancelled").count()) === 0);
   check("DB: no session row exists yet for that date (rows are lazy)", rowState() === "", rowState());
@@ -121,18 +120,18 @@ try {
 
   // ── 3. The read-only calendar shows it as Cancelled ───────────────────────
   await page.goto(`${ADMIN}/calendar?view=day&date=${nextWeek}`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-card").first().waitFor({ timeout: 15000 });
-  const roseCard = page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).first();
+  await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
+  const roseCard = page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" });
   check("calendar day view: the Rose card carries the Cancelled chip", /Cancelled/.test(await roseCard.innerText()));
   await page.screenshot({ path: shot("cancel-lesson-calendar.png") });
 
   // ── 4. Classes page entry, on a PAST date: the RPC refuses, the page repeats it ──
   await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
-  const roseRow = page.locator("tr", { hasText: "Cal Rose Full" }).first();
+  const roseRow = await rowIn(page.locator("table").filter({ has: page.getByRole("columnheader", { name: /Class Name/ }) }), "Cal Rose Full");
   // "Cancel a lesson" sits in the row "…" menu since UI restyle 5.10.
   await roseRow.getByRole("button", { name: "More actions" }).waitFor({ timeout: 15000 });
   await (await rowAction(roseRow, "Cancel a lesson")).click();
-  const dateInput = page.locator('input[type="date"]').last();
+  const dateInput = page.locator("div.rounded-card").filter({ has: page.getByRole("heading", { name: "Cancel a lesson — Cal Rose Full" }) }).locator('input[type="date"]');
   await dateInput.waitFor({ timeout: 5000 });
   await dateInput.fill(lastWeek);
   await page.getByPlaceholder(/Heavy rain forecast/).fill("Driver: too late");
@@ -159,10 +158,7 @@ try {
   await tap(coach.getByTestId("week-next"), "week-next");
   await untilText(coach, "Next week", { visible: true });
   // COMING UP renders each day COLLAPSED ("Fri, 28 Aug · 2 lessons"); the cards
-  // only enter the DOM once the day header is expanded. Expand the fixture's
-  // own day BY NAME (§7.101 — never `.last()` over a bare day-header regex),
-  // and assert it matched before pressing (a `tap()` on an empty locator
-  // throws and would silently shrink this driver's denominator, §7.100).
+  // only enter the DOM once the day header is expanded.
   const sgOpts = (o) => sgLabel(nextWeek, o); // the app's own formatter (lib.mjs, §7.302)
   // The coach app renders month labels from the BROWSER's CLDR data, which for
   // September is "Sept" (4 letters); Node's en-US short month here WAS "Sep" (3) —

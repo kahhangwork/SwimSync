@@ -22,7 +22,7 @@
 // recorded in the commit body.
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowIn } from "./lib.mjs";
 
 if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   console.error(`refusing to run against a non-local URL: ${ADMIN}`);
@@ -68,7 +68,8 @@ const check = async (name, pass, detail = "") => {
       .catch(() => {});
   }
 };
-const modal = (p) => p.locator("div.fixed.inset-0.z-50").last();
+const modal = (p, title) =>
+  p.locator("div.fixed.inset-0.z-50").filter({ has: p.getByRole("heading", { name: title, exact: true }) });
 const act = (fn) => fn().then(() => "", (e) => `action failed: ${String(e).split("\n")[0].slice(0, 140)}`);
 // The second press (RISK 1) appears only for a start in an earlier, UNBILLED month —
 // whether that applies depends on the seed tenant's billing state, so press again iff asked.
@@ -103,10 +104,10 @@ try {
   // ── 1. Add class with a past start ───────────────────────────────────────
   const e1 = await act(async () => {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-    const r = page.locator("tr", { hasText: "ES Dana" }).first();
+    const r = await rowIn(page.locator("table"), "ES Dana");
     await r.getByRole("button", { name: /^Actions$/ }).click();
     await page.getByRole("button", { name: "+ Add class" }).click({ timeout: 8000 });
-    const m = modal(page);
+    const m = modal(page, "Add a class for ES Dana");
     await m.getByRole("combobox", { name: /^Class/ }).selectOption({ label: "ES Squad" });
     await m.getByLabel("Starts on").fill(D1);
     await pressMaybeTwice(m, "Add class");
@@ -126,11 +127,12 @@ try {
   let refusal = "";
   const e3 = await act(async () => {
     await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
-    await page.locator("tr", { hasText: "ES Squad" }).first().getByRole("button", { name: "See students" }).click();
+    const squad = await rowIn(page.locator("table"), "ES Squad");
+    await squad.getByRole("button", { name: "See students" }).click();
     // Behind the row's "…" menu since 2026-12-11 (Rename / Change start date / Remove).
     await page.getByRole("button", { name: "More actions for ES Dana" }).click({ timeout: 8000 });
     await page.getByRole("button", { name: "Change start date for ES Dana" }).click({ timeout: 8000 });
-    const m = modal(page);
+    const m = modal(page, "Change start date");
     await m.getByLabel("New start date").fill(TODAY);
     await m.getByRole("button", { name: "Save", exact: true }).click();
     refusal = await m.getByText(/already has a mark/i).innerText({ timeout: 8000 });
@@ -142,7 +144,7 @@ try {
 
   // ── 4. Change one week EARLIER ───────────────────────────────────────────
   const e4 = await act(async () => {
-    const m = modal(page);
+    const m = modal(page, "Change start date");
     await m.getByLabel("New start date").fill(D2);
     await pressMaybeTwice(m, "Save");
   });

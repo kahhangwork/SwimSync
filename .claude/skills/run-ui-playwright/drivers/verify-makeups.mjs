@@ -56,7 +56,7 @@ let text = await page.evaluate(() => document.body.innerText);
 check("the Make-ups page renders", /Make-ups/.test(text));
 await page.screenshot({ path: shot("makeups-01-page.png"), fullPage: true });
 
-await tap(page.getByRole("button", { name: /Book a make-up/i }).first(), "open the form");
+await tap(page.getByRole("button", { name: "Book a make-up", exact: true }), "open the form");
 await page.waitForTimeout(600);
 
 // The child picker is a SEARCH, not a dropdown — and the distinctive claim is
@@ -64,7 +64,7 @@ await page.waitForTimeout(600);
 const kidSearch = page.getByPlaceholder("Search by child or class…");
 await kidSearch.fill("makeup home");
 await page.waitForTimeout(400);
-const resultRow = page.getByRole("button", { name: new RegExp(KID) }).first();
+const resultRow = page.getByRole("button", { name: new RegExp(KID) });
 check(
   "searching by the CLASS name finds the child, class shown beside the name",
   await resultRow.isVisible().catch(() => false)
@@ -106,7 +106,7 @@ check(
   `looked for "${BOOK_LABEL}" in: ${dateOptions.slice(1, 5).join(" | ")}`
 );
 await lessonSelect.selectOption({ index: pickIdx });
-await tap(page.getByRole("button", { name: /Book the make-up/i }).first(), "book");
+await tap(page.getByRole("button", { name: "Book the make-up", exact: true }), "book");
 await untilText(page, "Awaiting the lesson");
 
 text = await page.evaluate(() => document.body.innerText);
@@ -116,16 +116,16 @@ await page.screenshot({ path: shot("makeups-02-booked.png"), fullPage: true });
 
 // The duplicate refusal, verbatim from the RPC (§7.32). This second pass
 // searches by the child's NAME — the other half of the one-box contract.
-await tap(page.getByRole("button", { name: /Book a make-up/i }).first(), "reopen the form");
+await tap(page.getByRole("button", { name: "Book a make-up", exact: true }), "reopen the form");
 await page.waitForTimeout(600);
 await page.getByPlaceholder("Search by child or class…").fill("makeupvis");
 await page.waitForTimeout(400);
-await tap(page.getByRole("button", { name: new RegExp(KID) }).first(), "pick by name");
+await tap(page.getByRole("button", { name: new RegExp(KID) }), "pick by name");
 await page.waitForTimeout(400);
 await hostSelect.selectOption({ index: hostIdx });
 await page.waitForTimeout(400);
 await lessonSelect.selectOption({ index: pickIdx });
-await tap(page.getByRole("button", { name: /Book the make-up/i }).first(), "book the same slot again");
+await tap(page.getByRole("button", { name: "Book the make-up", exact: true }), "book the same slot again");
 await untilText(page, "already booked into that lesson");
 text = await page.evaluate(() => document.body.innerText);
 check(

@@ -85,11 +85,11 @@ async function freshLogin(email) {
 async function openPackagePayNow() {
   await page.goto(EXPO, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
+  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
   await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
   await untilText(page, ["has prepared your next package", "to confirm your PayNow payment"], { visible: true });
-  await tap(page.getByText("Pay via PayNow", { exact: true }).first(), "Pay via PayNow");
+  await tap(page.getByText("Pay via PayNow", { exact: true }), "Pay via PayNow");
   await settles(page, () => location.pathname.includes("/paynow"));
   await untilText(
     page,
@@ -174,9 +174,10 @@ try {
   setPayNow({ mobile: "912345678" });
   await freshLogin("coach@swimsync.test");
   await page.waitForTimeout(2500);
-  await tap(page.getByText("Settings", { exact: true }).last(), "Settings tab");
+  await tap(page.getByText("Settings", { exact: true }), "Settings tab");
   await settles(page, () => location.pathname.includes("/settings"));
   await untilText(page, ["Fallback QR image — advanced", "Your PayNow ID is set"], { visible: true });
+  await untilText(page, "Your PayNow ID is set", { visible: true });
   text = await page.evaluate(() => document.body.innerText);
   check(/Fallback QR image — advanced/.test(text),
     "the upload is present (collapsed) even with a PayNow ID stored",
@@ -196,7 +197,7 @@ try {
   console.log("\n[coach] a PLAIN coach must not see the link at all");
   await freshLogin("coach-pnfb@swimsync.test");
   await page.waitForTimeout(2500);
-  await tap(page.getByText("Settings", { exact: true }).last(), "Settings tab");
+  await tap(page.getByText("Settings", { exact: true }), "Settings tab");
   await settles(page, () => location.pathname.includes("/settings"));
   await untilText(page, ["Fallback QR image — advanced", "Your PayNow ID is set"], { visible: true });
   text = await page.evaluate(() => document.body.innerText);

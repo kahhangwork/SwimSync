@@ -25,7 +25,7 @@
 //   Admin dev server on :3000, Expo web on :8081. Teardown before a re-run.
 
 import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount,
-  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText } from "./lib.mjs";
+  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText, waitForAny } from "./lib.mjs";
 
 const T = "da200000-0000-0000-0000-000000000001";
 const ID = (n) => `da200000-0000-0000-0000-0000000000c${n}`;
@@ -87,8 +87,7 @@ try {
   await page.getByRole("button", { name: "Save due date" }).click();
   // Outcome, not a timer (§7.228): the date moved in the DB, then the row refetched.
   await pollUntil(() => dueOf(1) === newDue);
-  await rowOf(page, 1).getByText(label(newDue), { exact: true }).first()
-    .waitFor({ timeout: 30000 }).catch(() => {});
+  await waitForAny(rowOf(page, 1).getByText(label(newDue), { exact: true }), { timeout: 30000 }).catch(() => {});
   check("the DB due date moved", dueOf(1) === newDue, `${dueOf(1)} vs ${newDue}`);
   check("one audit row, old → new, with the reason",
     sql(`SELECT old_due_date || '>' || new_due_date || '|' || reason FROM invoice_due_date_changes
@@ -123,7 +122,7 @@ try {
   // ══ 3. Parent: Billing list ═══════════════════════════════════════════════
   const parent = await browser.newPage({ viewport: { width: 420, height: 900 }, isMobile: true });
   await loginExpo(parent, "overdue-driver-parent@swimsync.test");
-  await tap(parent.getByText("Billing").last(), "billing tab");
+  await tap(parent.getByText("Billing", { exact: true }), "billing tab");
   await untilText(parent, "Overdue — was due", { visible: true });
   check("parent: the Billing tab is actually open", /\/billing/.test(parent.url()), parent.url());
   const body = await visibleText(parent);

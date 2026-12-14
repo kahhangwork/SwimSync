@@ -40,7 +40,7 @@
 //
 // Admin-only — no Expo server, so nothing here contends for port 8081.
 
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowIn } from "./lib.mjs";
 
 const TOLERANCE = 2; // px — see CALIBRATION above
 const EXPECTED_HEADERS = ["Order", "Level", "Skills", "Students", "Actions"];
@@ -137,7 +137,7 @@ try {
   // Expanded explicitly: an unexpanded row proves nothing about its colSpan,
   // and a colSpan that disagrees with the header count is invisible to the
   // row-1 checks above.
-  await page.getByRole("button", { name: /skills? [▸▾]/ }).first().click();
+  await (await rowIn(page.locator("table"), "LvlTbl SwimSafer Silver")).getByRole("button", { name: /skills? [▸▾]/ }).click();
   await page.waitForTimeout(400);
   const span = await page.evaluate(() => {
     const table = document.querySelector("table");

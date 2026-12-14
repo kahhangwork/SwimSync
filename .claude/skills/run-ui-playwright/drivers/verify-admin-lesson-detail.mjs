@@ -27,7 +27,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, todaySg, ADMIN, EXPO, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, todaySg, ADMIN, EXPO, settles, untilText, waitForAny } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -73,14 +73,14 @@ try {
   // fixture lessons' 11:00/11:30 end — no clock flake.)
   await page.goto(`${ADMIN}/lessons`, { waitUntil: "networkidle" });
   await page.getByTestId("needs-marking-toggle").waitFor({ timeout: 15000 });
-  const badgeEl = page.locator('[title*="still need"][title*="marking"]');
+  const badgeEl = page.locator("aside").locator('[title*="still need"][title*="marking"]');
   // The badge is filled by its OWN RPC (tenant_unmarked_lesson_count) in the
   // sidebar, INDEPENDENT of this page's render — networkidle above does not wait
   // for it. Wait for the badge itself before reading, or the count()>0?…:0 read
   // below silently returns 0 while the RPC is still in flight (badge 0 / rows N,
   // the 2026-09-13 nightly flake). Poll the render, don't race it (§7.237).
-  await badgeEl.first().waitFor({ timeout: 15000 });
-  const badgeN = (await badgeEl.count()) > 0 ? parseInt((await badgeEl.first().innerText()).trim(), 10) : 0;
+  await waitForAny(badgeEl, { timeout: 15000 });
+  const badgeN = (await badgeEl.count()) > 0 ? parseInt((await badgeEl.innerText()).trim(), 10) : 0;
   // The tab's count arrives from its own read; poll it rather than race it.
   const tabEl = page.getByTestId("needs-marking-toggle");
   let tabText = "";
@@ -92,7 +92,7 @@ try {
   check(`Lessons week tab "Needs marking (N)" == sidebar badge (S8, one count: tab ${tabN} / badge ${badgeN})`,
     tabN === badgeN && tabN >= 1, tabText);
   await page.goto(`${ADMIN}/lessons?mode=needs`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("lesson-row"), { timeout: 15000 });
   const rowN = await page.getByTestId("lesson-row").count();
   check(
     `Lessons sidebar badge == mode=needs page rows, and >= 1 (§7.18: badge ${badgeN} / rows ${rowN})`,
@@ -101,15 +101,15 @@ try {
 
   // ── Lessons list: Needs marking lists the partial lesson; a row opens it ──
   await page.goto(`${ADMIN}/lessons?mode=needs`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("lesson-row"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-lessons-needs.png") });
   const needsRows = page.getByTestId("lesson-row").filter({ hasText: "Cal Rose Full" });
   check("Lessons · Needs marking lists last week's partly-marked Rose lesson", (await needsRows.count()) >= 1);
   const roseLastWeekRow = page.locator(`a[href="/lessons/${ROSE}/${lastWeek}"]`);
   check("…as a row linking to /lessons/<class>/<date>", (await roseLastWeekRow.count()) === 1);
-  await roseLastWeekRow.first().click();
+  await roseLastWeekRow.click();
   await page.waitForURL(`**/lessons/${ROSE}/${lastWeek}`, { timeout: 10000 });
-  await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
 
   // ── Lesson page, last week's Rose: 3 rows, Alpha present, Bravo absent, Charlie unmarked ──
   await page.screenshot({ path: shot("admin-lesson-rose-lastweek.png"), fullPage: true });
@@ -150,7 +150,7 @@ try {
   // ── The audit page shows the admin's mark ────────────────────────────────
   await page.goto(`${ADMIN}/attendance`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
-  const searchBox = page.locator('input[type="search"], input[placeholder*="earch"]').first();
+  const searchBox = page.getByPlaceholder("Search by student...", { exact: true });
   if ((await searchBox.count()) > 0) {
     await searchBox.fill("Calkid Charlie");
     await page.waitForTimeout(800);
@@ -160,7 +160,7 @@ try {
 
   // ── Below the floor: read-only for new rows; CN001 refusal with the mapped message ──
   await page.goto(`${ADMIN}/lessons/${ROSE}/${cn001Date}`, { waitUntil: "networkidle" });
-  await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
   const mark = await page.getByTestId("markability").innerText().catch(() => "");
   check("a lesson below the floor shows the closed-window banner", /closed/i.test(mark), mark.slice(0, 80));
   // Nobody was enrolled 20 weeks back (the fixture back-dates enrolments 30
@@ -183,7 +183,7 @@ try {
 
   // ── Substitute: assign then remove (Rose, today) ─────────────────────────
   await page.goto(`${ADMIN}/lessons/${ROSE}/${today}`, { waitUntil: "networkidle" });
-  await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
   await page.getByLabel("Substitute coach").selectOption({ label: "Calendar Sub" });
   await page.getByRole("button", { name: "Assign", exact: true }).click();
   await settles(page, () => /\(Sub\)/.test(document.body.innerText));
@@ -239,7 +239,7 @@ try {
   await coach.screenshot({ path: shot("coach-rose-lastweek.png"), fullPage: true });
   check("coach app shows the admin-marked roster", /Calkid Bravo/.test(t) && /Calkid Charlie/.test(t));
   check("coach app shows the admin's holiday mark on Alpha", /holiday/i.test(t), t.match(/.{0,40}holiday.{0,40}/i)?.[0] ?? "(no 'holiday' text)");
-  await tap(coach.getByText(/Save/).first(), "Save Attendance");
+  await tap(coach.getByText("Save Attendance", { exact: true }), "Save Attendance", { includeHidden: true });
   await untilText(coach, ["Attendance saved", "Please mark attendance"], { visible: true });
   const afterCoach = sql(`SELECT a.status FROM attendance a JOIN lesson_sessions ls ON ls.id=a.lesson_session_id WHERE ls.class_id='${ROSE}' AND ls.session_date='${lastWeek}' AND a.student_id='${ALPHA}'`);
   check("DB: the coach's save left the admin's holiday row untouched (RISK 7)", afterCoach === "holiday", afterCoach);

@@ -7,7 +7,7 @@
 // after it shipped — not the families the coach is trying to reach.
 //
 //   node drivers/verify-parent-address.mjs        (needs a clean-ish DB)
-import { launch, tap, EXPO, settles, untilText } from "./lib.mjs";
+import { launch, tap, onTop, EXPO, settles, untilText } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -28,21 +28,17 @@ try {
   await settles(page, () => !!document.querySelector('input[placeholder="Sarah Tan"]'));
 
   await page.getByPlaceholder("Sarah Tan").fill("Address Tester");
-  // .last(): the login screen stays mounted underneath, so its email
-  // field also matches (SKILL.md gotcha 6).
-  await page.getByPlaceholder("you@email.com").last().fill(EMAIL);
+  await onTop(page.getByPlaceholder("you@email.com")).fill(EMAIL);
   await page.getByPlaceholder("9123 4567").fill("+65 9000 0000");
   await page.getByPlaceholder("Blk 123 Clementi Ave 3, #04-56").fill("Blk 9 Test Road");
 
   // A 5-digit code must be refused BEFORE the account is created — otherwise
   // the guard is untestable without leaving a junk auth user behind.
   await page.getByPlaceholder("120123").fill("12345");
-  const pwds = page.locator('input[type="password"]');
-  const nPwd = await pwds.count();
-  // Last two are the register screen's password + confirm.
-  await pwds.nth(nPwd - 2).fill("password123");
-  await pwds.nth(nPwd - 1).fill("password123");
-  await page.getByText("Create Account").last().click({ force: true });
+  const passwordUnder = (label) => onTop(page.getByText(label, { exact: true })).locator("xpath=..").locator('input[type="password"]');
+  await passwordUnder("Password").fill("password123");
+  await passwordUnder("Confirm Password").fill("password123");
+  await tap(page.getByRole("button", { name: "Create Account", exact: true }), "Create Account (5-digit postal)");
   await page.waitForTimeout(1500);
 
   const bad = await page.evaluate(() => document.body.innerText);
@@ -52,7 +48,7 @@ try {
 
   // The real thing, with a LEADING ZERO — the reason the column is TEXT.
   await page.getByPlaceholder("120123").fill("018956");
-  await page.getByText("Create Account").last().click({ force: true });
+  await tap(page.getByRole("button", { name: "Create Account", exact: true }), "Create Account");
   // Outcome, not a timer (§7.228): registration landed in the app.
   await settles(page, () => /Welcome|My Children|Join your coach/i.test(document.body.innerText));
 
@@ -63,7 +59,7 @@ try {
     after.slice(0, 120));
 
   console.log("\n[parent] the saved details come back on the profile screen");
-  await tap(page.getByText("Profile").last(), "Profile tab");
+  await tap(page.getByRole("tab").filter({ has: page.getByText("Profile", { exact: true }) }), "Profile tab");
   await untilText(page, "Contact Details", { visible: true });
   await tap(page.getByText("Contact Details", { exact: true }), "Contact Details");
   await settles(page, () => {
@@ -83,7 +79,7 @@ try {
   await page.getByPlaceholder("120123").fill("120123");
   await tap(page.getByText("Save", { exact: true }), "Save");
   await settles(page, () => {
-    const e = document.querySelector('input[placeholder="Blk 123 Clementi Ave 3, #04-56"]');
+    const e = document.querySelector('input[placeholder*="Blk 123 Clementi Ave 3, #04-56"]');
     return !e || e.getClientRects().length === 0;
   });
 

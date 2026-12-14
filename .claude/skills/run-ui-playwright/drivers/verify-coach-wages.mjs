@@ -7,7 +7,7 @@
 // branch anywhere.
 //
 // Prereqs: supabase start · db reset · admin :3000 · expo web :8081.
-import { launch, loginAdmin, ADMIN, EXPO, tap, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, tap, onTop, rowIn, settles, untilText } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
 const results = [];
@@ -56,13 +56,12 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
     );
 
     // Set a rate: $40 per 60 min from Jan 2026. The seed class is 10:00–11:00.
-    await tap(page.getByText(/Set a rate|Change rate/).first(), "set a rate");
+    const ratesTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Current rate" }) });
+    const rateRow = await rowIn(ratesTable, "Coach Marcus");
+    await rateRow.getByRole("button", { name: /Set a rate|Change rate/ }).click();
     await page.waitForTimeout(800);
-    // Target the RATE amount by its placeholder: the policy card above has a
-    // number input (wage_run_day) that comes first in the DOM, and .first()
-    // silently filled that instead.
-    await page.getByPlaceholder("30.00").fill("40");
-    await page.locator('input[type="date"]').first().fill("2026-01-01");
+    await rateRow.getByPlaceholder("30.00").fill("40");
+    await rateRow.locator('input[type="date"]').fill("2026-01-01");
     await page.getByRole("button", { name: "Save" }).click();
     // Outcomes, not timers, from here on (§7.228).
     await untilText(page, "40.00");
@@ -86,7 +85,8 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
     check("payout starts as a Draft", body.includes("Draft"), "");
 
     // Freeze it.
-    await page.getByText("Mark paid").first().click();
+    const payoutTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Lessons" }) });
+    await (await rowIn(payoutTable, "Coach Marcus")).getByRole("button", { name: "Mark paid" }).click();
     await untilText(page, "Frozen");
     body = await page.evaluate(() => document.body.innerText);
     check("marked paid and frozen", body.includes("Frozen"), "");
@@ -121,9 +121,9 @@ check(
   try {
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await page.waitForTimeout(9000);
-    await page.getByPlaceholder("you@email.com").last().fill("coach@swimsync.test");
-    await page.locator('input[type="password"]').last().fill("password123");
-    await page.getByText("Sign In").last().click({ force: true });
+    await onTop(page.getByPlaceholder("you@email.com")).fill("coach@swimsync.test");
+    await onTop(page.locator('input[type="password"]')).fill("password123");
+    await tap(page.getByRole("button", { name: "Sign In", exact: true }), "sign in");
     // Signed in once the app has left /login and drawn its tabs (My Pay shows,
     // because a paid payout was frozen above).
     await settles(page, () =>
@@ -135,7 +135,7 @@ check(
     // tab is also HIDDEN when a coach has no payouts, which is why this driver
     // freezes a paid payout above before coming here: without one there would
     // be no tab to tap.
-    await tap(page.getByText("My Pay").last(), "my pay tab");
+    await tap(page.locator('a[href="/pay"]'), "my pay tab");
     await untilText(page, "Your pay", { visible: true });
     const body = await page.evaluate(() => document.body.innerText);
     check("coach sees a 'Your pay' section", body.includes("Your pay"), "");

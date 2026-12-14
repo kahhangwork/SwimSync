@@ -8,7 +8,7 @@
 //
 //   docker exec ... < drivers/fixtures-student-identity.sql
 //   node drivers/verify-level-skills.mjs
-import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -46,7 +46,7 @@ try {
   // exact:true throughout — the expand link ("Add skills \u25b8") and the submit
   // button ("Add skill") collide under a substring match, the same family as
   // getByText("Edit") matching "Credit Balance" (SKILL.md gotcha 7).
-  await page.getByRole("button", { name: /^Add skills/ }).first().click();
+  await (await rowIn(page.locator("table"), "Toddler 1")).getByRole("button", { name: /^Add skills/ }).click();
   await page.waitForTimeout(800);
   for (const skill of SKILLS) {
     await page.getByPlaceholder("Aeroplane Kick").fill(skill);
@@ -75,11 +75,11 @@ try {
     dup.match(/".*?" is already[^\n]*/)?.[0]);
 
   // Reorder: move "Rules of the pool" up, and confirm it PERSISTS (two writes).
-  await page.getByLabel("Move up").last().click();
+  await page.getByRole("listitem").filter({ hasText: "Rules of the pool" }).getByRole("button", { name: "Move up" }).click();
   await page.waitForTimeout(1800);
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
-  await page.getByRole("button", { name: /^\d+ skills?/ }).first().click();
+  await (await rowIn(page.locator("table"), "Toddler 1")).getByRole("button", { name: /^\d+ skills?/ }).click();
   await page.waitForTimeout(800);
   const reordered = await page.evaluate(() => document.body.innerText);
   check(reordered.indexOf("Rules of the pool") < reordered.indexOf("Basic bubbles"),
@@ -104,9 +104,9 @@ try {
   const mob = await launch({ mobile: true, headless: true });
   try {
     await loginExpo(mob.page, "coach@swimsync.test");
-    await tap(mob.page.getByText("Classes").last(), "Classes");
+    await tap(mob.page.getByText("Classes", { exact: true }), "Classes");
     await mob.page.waitForTimeout(2000);
-    await tap(mob.page.getByText("View Roster & Sessions").first(), "View Roster");
+    await tap(mob.page.getByTestId("coach-class-card").filter({ has: mob.page.getByText("Saturday Beginners", { exact: true }) }).getByText("View Roster & Sessions", { exact: true }), "View Roster");
     await mob.page.waitForTimeout(3000);
 
     const collapsed = await mob.page.evaluate(() => document.body.innerText);
@@ -127,7 +127,7 @@ try {
     await mob.page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await mob.page.waitForTimeout(2500);
     await loginExpo(mob.page, "identity@test.local");
-    await tap(mob.page.getByText("Maya Tan").first(), "Maya Tan");
+    await tap(mob.page.getByText("Maya Tan", { exact: true }), "Maya Tan");
     await mob.page.waitForTimeout(3000);
 
     const detail = await mob.page.evaluate(() => document.body.innerText);

@@ -67,7 +67,7 @@
 // If sabotage still passes, the reveal guard has gone vacuous — fix that first.
 
 import { execSync } from "node:child_process";
-import { launch, loginExpo, visibleText, tap, settles, sgLabel, sgDayLabel } from "./lib.mjs";
+import { launch, loginExpo, visibleText, tap, onTop, settles, sgLabel, sgDayLabel } from "./lib.mjs";
 
 const results = [];
 const check = (label, pass, detail = "") => {
@@ -110,7 +110,7 @@ const page = await ctx.newPage();
 page.on("dialog", (d) => d.accept().catch(() => {}));
 
 const press = async (testId) => {
-  await page.getByTestId(testId).last().click();
+  await onTop(page.getByTestId(testId)).click();
   await page.waitForTimeout(4000); // sleep-ok: a READ (week offset → refetch), no write to abort; the Schedule renders no loading marker to wait on, and its labels change before the week's lessons arrive
 };
 
@@ -215,13 +215,7 @@ try {
       `title matches ${seenBefore} -> ${seenAfter} after expanding ${NEXT_LABEL}`
     );
     const before = page.url();
-    // `.last()` is correct here ONLY because of section render order in
-    // `schedule/index.tsx`: NEEDS MARKING → TODAY → COMING UP → DONE, and next
-    // week has no DONE group (nothing future is marked). Reorder those sections
-    // or give next week a DONE group and this walks to the wrong row again
-    // while the reveal guard above stays green — they are not locked to the
-    // same element.
-    await tap(page.getByText("Stale Screen Club").last(), "a coming-up lesson");
+    await tap(header.locator("xpath=../..").getByText("Stale Screen Club", { exact: true }), "a coming-up lesson");
     await settles(page, (b) => location.href !== b, before);
     check(
       "a COMING UP row never opens the attendance screen",
@@ -294,7 +288,7 @@ try {
   await press("week-today");
   let last = "";
   for (let i = 0; i < 12; i++) {
-    await page.getByTestId("week-prev").last().click();
+    await onTop(page.getByTestId("week-prev")).click();
     await page.waitForTimeout(1200);
   }
   await page.waitForTimeout(4000);

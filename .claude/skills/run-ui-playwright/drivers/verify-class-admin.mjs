@@ -50,7 +50,7 @@
 // `setShadowError(error.message)`), and the original re-grepped after the revert.)
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, sgLabel, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, sgLabel, ADMIN, EXPO, rowIn } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
@@ -132,7 +132,7 @@ const fromInput = section.locator('input[aria-label="Shadowing from"]');
 const rowTexts = async () => (await rows.allInnerTexts()).map(flat);
 const warnText = async () => (await warning.count()) === 0 ? "(none)" : flat(await warning.innerText());
 async function openDrawer() {
-  await page.locator("tr", { hasText: "ClsAdm Squad" }).getByRole("button", { name: /See students/ }).click();
+  await (await rowIn(page.locator("table"), "ClsAdm Squad")).getByRole("button", { name: /See students/ }).click();
   await drawer.waitFor();
 }
 // Wait until the section shows its assignment rows (or the error line).
@@ -152,7 +152,7 @@ const ongoingQ = `SELECT coalesce(effective_to::text,'∅')||'|'||coalesce(ended
 try {
   await loginAdmin(page, "class-admin-owner@swimsync.test");
   await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
-  await page.locator("tr", { hasText: "ClsAdm Squad" }).waitFor();
+  await rowIn(page.locator("table"), "ClsAdm Squad", { timeout: 30000 });
 
   // ══ 1. A failed shadow load is an ERROR, never "nobody shadows" ════════════
   check("PRECONDITION: two assignments on the class, one ongoing (from ≥7 days ago), nothing ended on it",
@@ -238,7 +238,7 @@ try {
 
   const reloaded = page.waitForResponse((r) => isShadowGet(r.url()) && r.request().method() === "GET" &&
     r.status() === 200, { timeout: 10000 }).catch(() => null);
-  await rows.first().getByRole("button", { name: "End" }).click();
+  await rows.filter({ hasText: "ongoing" }).getByRole("button", { name: "End" }).click();
   const ended = await dbUntil(ongoingQ, (v) => !v.startsWith("∅"));
   check("⚠ End stamps effective_to = the DB's today_sg()", ended.split("|")[0] === TODAY,
     `effective_to ${ended.split("|")[0]} · today_sg ${TODAY}`);

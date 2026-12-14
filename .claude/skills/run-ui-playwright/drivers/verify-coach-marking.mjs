@@ -55,7 +55,7 @@
 // shadowing notice ABOVE a Save button — the notice alone would not have caught it.
 
 import { execFileSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, installDerivedClock, unmarkedOnMarking, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginExpo, pressByText, waitForAny, visibleText, installDerivedClock, unmarkedOnMarking, ADMIN, EXPO } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API_URL = "http://127.0.0.1:54321";
@@ -199,8 +199,7 @@ async function openMarking(page, cls, from, childName) {
 // Press Save and wait for the success toast (it lives 3000 ms, §7.58).
 async function saveAndToast(page) {
   if (!(await pressByText(page, "Save Attendance", 0, { optional: true }))) return false;
-  return page.getByText("Attendance saved.").first()
-    .waitFor({ state: "visible", timeout: 15000 }).then(() => true, () => false);
+  return waitForAny(page.getByText("Attendance saved."), { timeout: 15000 }).then(() => true, () => false);
 }
 
 async function pathUntil(page, ok, ms = 10000) {

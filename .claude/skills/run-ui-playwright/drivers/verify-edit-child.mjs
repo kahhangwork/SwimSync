@@ -11,11 +11,6 @@
 //   node drivers/verify-edit-child.mjs
 import { launch, loginExpo, tap, untilText, settles } from "./lib.mjs";
 
-// NOTE: getByText does SUBSTRING matching, so getByText("Edit") also matches
-// "Credit Balance" — "Cr-edit-". Using .last() silently clicked the balance
-// label and the driver reported "the form did not open". Always { exact: true }
-// for short button labels.
-
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
   if (ok) { pass++; console.log("  PASS", label); }
@@ -28,11 +23,11 @@ await page.clock.install({ time: new Date("2026-07-19T10:00:00+08:00") });
 try {
   console.log("\n[parent] edit a child's profile");
   await loginExpo(page, "identity@test.local");
-  await tap(page.getByText("Noah Lim").first(), "Noah Lim");
+  await tap(page.getByText("Noah Lim", { exact: true }), "Noah Lim");
   await untilText(page, "Date of Birth", { visible: true });
   await tap(page.getByText("Edit", { exact: true }), "Edit");
   await settles(page, () => {
-    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    const input = document.querySelector('input[placeholder*="Emma Tan"]');
     return !!input && input.checkVisibility() && input.value !== "";
   });
 
@@ -50,7 +45,7 @@ try {
   // open with neither segment selected, and refuse to save until one is.
   const male = page.getByRole("button", { name: "Male", exact: true });
   const female = page.getByRole("button", { name: "Female", exact: true });
-  const selected = async (b) => (await b.first().getAttribute("aria-pressed")) === "true";
+  const selected = async (b) => (await b.getAttribute("aria-pressed")) === "true";
   check(!(await selected(male)) && !(await selected(female)),
     "a child with no gender on file opens with no gender selected");
 
@@ -69,10 +64,11 @@ try {
   check(await selected(male), "the chosen gender is shown selected");
   await tap(page.getByText("Save Changes"), "Save Changes");
   await settles(page, () => {
-    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    const input = document.querySelector('input[placeholder*="Emma Tan"]');
     return !input || !input.checkVisibility();
   });
   await untilText(page, "Noah Lim Wei", { visible: true });
+  await untilText(page, "years old", { visible: true });
 
   const stillOnForm = await page.getByPlaceholder("Emma Tan").isVisible().catch(() => false);
   check(!stillOnForm, "a valid edit saves and closes the form");
@@ -87,7 +83,7 @@ try {
   console.log("\n[parent] editing INTO an existing identity is refused");
   await tap(page.getByText("Edit", { exact: true }), "Edit");
   await settles(page, () => {
-    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    const input = document.querySelector('input[placeholder*="Emma Tan"]');
     return !!input && input.checkVisibility() && input.value !== "";
   });
   await page.getByPlaceholder("Emma Tan").fill("Maya Tan");

@@ -19,7 +19,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, todaySg, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, todaySg, ADMIN, waitForAny } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -49,14 +49,14 @@ try {
 
   // ── Day view, today ───────────────────────────────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=day`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-card").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-calendar-day.png") });
 
   // Today in SGT, computed here — the page derives a missing `date` param per
   // render and deliberately does not write it into the URL.
   const today = todaySg();
-  const rose = page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).first();
-  const emerald = page.getByTestId("lesson-card").filter({ hasText: "Cal Emerald Open" }).first();
+  const rose = page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" });
+  const emerald = page.getByTestId("lesson-card").filter({ hasText: "Cal Emerald Open" });
   check("day view shows both fixture classes", (await rose.count()) === 1 && (await emerald.count()) === 1);
 
   const roseBox = await rose.boundingBox();
@@ -126,7 +126,7 @@ try {
 
   // ── Week view: day header jumps to the day view ───────────────────────────
   await page.goto(`${ADMIN}/calendar?view=week&date=${today}`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-card").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-calendar-week.png") });
   const weekCards = await page.getByTestId("lesson-card").count();
   check("week view renders the fixture lessons", weekCards >= 2, `${weekCards} cards`);
@@ -162,7 +162,7 @@ try {
 
   // ── Month view: chips + day number → day view ─────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=month&date=${today}`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-chip").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("lesson-chip"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-calendar-month.png") });
   const todayCell = page.locator(`[data-testid="month-cell"][data-date="${today}"]`);
   check("month view has today's cell with chips", (await todayCell.getByTestId("lesson-chip").count()) >= 2);
@@ -173,14 +173,14 @@ try {
 
   // ── Agenda ───────────────────────────────────────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=agenda&date=${today}`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-card").first().waitFor({ timeout: 15000 });
-  const agendaText = await page.locator("main, body").first().innerText();
+  await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
+  const agendaText = await page.getByRole("main").innerText();
   check("agenda lists the roster beside each lesson", /Calkid Bravo/.test(agendaText) && /Calkid Delta/.test(agendaText));
   await page.screenshot({ path: shot("admin-calendar-agenda.png") });
 
   // ── Filters ──────────────────────────────────────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=day&date=${today}`, { waitUntil: "networkidle" });
-  await page.getByTestId("lesson-card").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
   await page.getByLabel("Coach").selectOption({ label: "Calendar Sub" });
   // The URL first, then the grid re-rendering to it — each a wait, not a timer.
   // A timeout falls through so the checks report what they saw.
@@ -193,10 +193,10 @@ try {
   check("coach filter is in the URL", (new URL(page.url()).searchParams.get("coach") ?? "").length > 0);
   await page.getByLabel("Coach").selectOption({ label: "All coaches" });
   await page.waitForURL((u) => !u.searchParams.get("coach"), { timeout: 10000 }).catch(() => {});
-  await page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).first().waitFor({ timeout: 10000 });
+  await page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).waitFor({ timeout: 10000 });
 
   // ── Double-click → lesson page ───────────────────────────────────────────
-  await page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).first().dblclick();
+  await page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).dblclick();
   await page.waitForURL(/\/lessons\//, { timeout: 10000 }).catch(() => {});
   check(
     "double-click navigates to /lessons/[classId]/[date]",

@@ -18,6 +18,15 @@ BACKLOG item: *Rewrite the ratcheted UI-driver locators* (M, comment purge F12).
 | D9 | Order vs comment purge Phase 4 | **Locators first.** Comments on lines this branch rewrites are deleted now; Phase 4 starts after this lands |
 | D10 | Deep-linked screens (aria-hidden subtree) | **`{ includeHidden: true }`** on `topScreen`/`tap`, mirroring `pressByText` |
 
+## D11 — the user's, 2026-12-15: billing-fixes is folded into this branch
+
+`purge/billing-fixes`' N1 `49319741698` went red (9 drivers; 7 are wait races from `b0e7df88`, fixed here). The user
+chose to **combine**: `purge/billing-fixes` no longer lands on its own. This branch (which already holds every
+billing-fixes commit) gets the ONE N1, then lands engine-first via `/deploy` (`functions deploy generate-invoices`,
+bundle-grep, then the branch to `main`). HANDOVER §9 item 2's "N1 headSha must be `b0e7df88`" is superseded by
+"the `purge/locators` N1 covers both". The billing freeze (`scripts/billing-freeze.txt`, from 2026-12-28) still
+applies to this branch, since it carries the engine fix.
+
 ## The inventory (baseline at `e1255342`)
 
 413 hits in 70 files: `first-last` 328 (68 files) · `page-tr` 45 (18) · `nth` 33 (11) · `force` 4 (3) · `input-value` 3 (1).
@@ -204,80 +213,98 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 
 | driver | base M | score | lib.mjs hash | commit | status |
 |---|---|---|---|---|---|
-| accounting-packages | 6 | | | | rerun |
-| active-inactive | 25 | | | | rerun |
-| admin-calendar | 22 | | | | rerun |
-| admin-lesson-detail | 28 | | | | rerun |
-| admin-lesson-nav | 23 | | | | rerun |
-| admin-reset-password | 19 | | | | rerun |
-| admins | 24 | 24/24 | `c6875785` | canary | canary green |
-| app-auth | 29 | 29/29 | `c6875785` | canary | canary green |
-| app-coach-settings | 6 | | | | rerun |
-| app-home-writes | 10 | 10/10 | `c6875785` | canary | canary green |
-| app-money | 33 | | | | rerun |
-| assessment | 27 | | | | rerun |
-| attendance-guard | 22 | 22/22 | `c6875785` | canary | canary green |
-| bulk-setall | 10 | | | | rerun |
-| cancel-lesson | 29 | | | | rerun |
-| carried-over-package | 20 | | | | rerun |
-| class-admin | 18 | | | | rerun |
-| class-deactivation | 21 | | | | rerun |
-| class-edit | 7 | | | | rerun |
-| class-students | 44 | | | | rerun |
-| class-terms | 10 | | | | rerun |
-| coach-disable | 13 | | | | rerun |
-| coach-marking | 31 | | | | rerun |
-| coach-remove-student | 20 | | | | rerun |
-| coach-roster | 30 | 30/30 | `c6875785` | canary | canary green |
-| coach-wages | 10 | | | | rerun |
-| contact-details | 32 | | | | rerun |
-| edit-child | 10 | | | | rerun |
-| enrolment-start | 10 | | | | rerun |
-| front-desk-role | 11 | | | | rerun |
-| grading-admin | 27 | | | | rerun |
-| invoice-admin | 33 | | | | rerun |
-| invoice-controls | 18 | | | | rerun |
-| invoice-overdue | 28 | | | | rerun |
-| join-code | 7 | | | | rerun |
-| lesson-detail-guests | 29 | | | | rerun |
-| level-skills | 15 | | | | rerun |
-| levels | 9 | | | | rerun |
-| levels-table | 12 | | | | rerun |
-| locations | 6 | | | | rerun |
-| makeups | 15 | | | | rerun |
-| money-admin | 44 | | | | rerun |
-| multi-class | 17 | | | | rerun |
-| package-draw-at-marking | 33 | | | | rerun |
-| package-renewal | 7 | | | | rerun |
-| packages | 22 | | | | rerun |
-| packages-admin | 56 | | | | rerun |
-| parent-address | 6 | | | | rerun |
-| parent-attendance | 9 | | | | rerun |
-| parent-claim | 21 | | | | rerun |
-| parent-pay-claim | 17 | | | | rerun |
-| payment-collection | 20 | | | | rerun |
-| paynow-fallback | 21 | | | | rerun |
-| platform-admin | 6 | | | | rerun |
-| platform-controls | 37 | | | | rerun |
-| referrals | 13 | | | | rerun |
-| roles | 12 | | | | rerun |
-| schedule-week | 21 | | | | rerun |
-| single-child-packages | 19 | | | | rerun |
-| smoke-admin | 64 | | | | rerun |
-| stale-screen | 22 | 22/22 | `c6875785` | canary | canary green |
-| student-identity | 13 | | | | rerun |
-| tenant-admin | 10 | | | | rerun |
-| tenant-branding | 6 | | | | rerun |
-| tenant-provisioning | 15 | | | | rerun |
-| tenant-suspension | 12 | | | | rerun |
-| trial-onboarding | 15 | | | | rerun |
-| trial-visibility | 11 | | | | rerun |
-| trials | 16 | | | | rerun |
-| unmarked-lessons | 12 | | | | rerun |
+| accounting-packages | 6 | 6/6 | `c6875785` | phase 1 | green |
+| active-inactive | 25 | 25/25 | `c6875785` | phase 1 | green |
+| admin-calendar | 22 | 22/22 | `c6875785` | phase 1 | green |
+| admin-lesson-detail | 28 | 28/28 | `c6875785` | phase 1 | green |
+| admin-lesson-nav | 23 | 23/23 | `c6875785` | phase 1 | green |
+| admin-reset-password | 19 | 19/19 | `c6875785` | phase 1 | green |
+| admins | 24 | 24/24 | `c6875785` | phase 1 | green |
+| app-auth | 29 | 29/29 | `c6875785` | phase 1 | green |
+| app-coach-settings | 6 | 6/6 | `c6875785` | phase 1 | green |
+| app-home-writes | 10 | 10/10 | `c6875785` | phase 1 | green |
+| app-money | 33 | 33/33 | `c6875785` | phase 1 | green |
+| assessment | 27 | 27/27 | `c6875785` | phase 1 | green |
+| attendance-guard | 22 | 22/22 | `c6875785` | phase 1 | green |
+| bulk-setall | 10 | 10/10 | `c6875785` | phase 1 | green |
+| cancel-lesson | 29 | 29/29 | `c6875785` | phase 1 | green |
+| carried-over-package | 20 | 20/20 | `c6875785` | phase 1 | green |
+| class-admin | 18 | 18/18 | `c6875785` | phase 1 | green |
+| class-deactivation | 21 | 21/21 | `c6875785` | phase 1 | green |
+| class-edit | 7 | 7/7 | `c6875785` | phase 1 | green |
+| class-students | 44 | 44/44 | `c6875785` | phase 1 | green |
+| class-terms | 10 | 10/10 | `c6875785` | phase 1 | green |
+| coach-disable | 13 | 13/13 | `c6875785` | phase 1 | green |
+| coach-marking | 31 | 31/31 | `c6875785` | phase 1 | green |
+| coach-remove-student | 20 | 20/20 | `c6875785` | phase 1 | green |
+| coach-roster | 30 | 30/30 | `c6875785` | phase 1 | green |
+| coach-wages | 10 | 10/10 | `c6875785` | phase 1 | green |
+| contact-details | 32 | 32/32 | `c6875785` | phase 1 | green |
+| edit-child | 10 | 10/10 | `c6875785` | phase 1 | green |
+| enrolment-start | 10 | 10/10 | `c6875785` | phase 1 | green |
+| front-desk-role | 11 | 11/11 | `c6875785` | phase 1 | green |
+| grading-admin | 27 | 27/27 | `c6875785` | phase 1 | green |
+| invoice-admin | 33 | 33/33 | `c6875785` | phase 1 | green |
+| invoice-controls | 18 | 18/18 | `c6875785` | phase 1 | green |
+| invoice-overdue | 28 | 28/28 | `c6875785` | phase 1 | green |
+| join-code | 7 | 7/7 | `c6875785` | phase 1 | green |
+| lesson-detail-guests | 29 | 29/29 | `c6875785` | phase 1 | green |
+| level-skills | 15 | 15/15 | `c6875785` | phase 1 | green |
+| levels | 9 | 9/9 | `c6875785` | phase 1 | green |
+| levels-table | 12 | 12/12 | `c6875785` | phase 1 | green |
+| locations | 6 | 6/6 | `c6875785` | phase 1 | green |
+| makeups | 15 | 15/15 | `c6875785` | phase 1 | green |
+| money-admin | 44 | 44/44 | `c6875785` | phase 1 | green |
+| multi-class | 17 | 17/17 | `c6875785` | phase 1 | green |
+| package-draw-at-marking | 33 | 33/33 | `c6875785` | phase 1 | green |
+| package-renewal | 7 | 7/7 | `c6875785` | phase 1 | green |
+| packages | 22 | 22/22 | `c6875785` | phase 1 | green |
+| packages-admin | 56 | 56/56 | `c6875785` | phase 1 | green |
+| parent-address | 6 | 6/6 | `c6875785` | phase 1 | green |
+| parent-attendance | 9 | 9/9 | `c6875785` | phase 1 | green |
+| parent-claim | 21 | 21/21 | `c6875785` | phase 1 | green |
+| parent-pay-claim | 17 | 17/17 | `c6875785` | phase 1 | green |
+| payment-collection | 20 | 20/20 | `c6875785` | phase 1 | green |
+| paynow-fallback | 21 | 21/21 | `c6875785` | phase 1 | green |
+| platform-admin | 6 | 6/6 | `c6875785` | phase 1 | green |
+| platform-controls | 37 | 37/37 | `c6875785` | phase 1 | green |
+| referrals | 13 | 13/13 | `c6875785` | phase 1 | green |
+| roles | 12 | 12/12 | `c6875785` | phase 1 | green |
+| schedule-week | 21 | 21/21 | `c6875785` | phase 1 | green |
+| single-child-packages | 19 | 19/19 | `c6875785` | phase 1 | green |
+| smoke-admin | 64 | 64/64 | `c6875785` | phase 1 | green |
+| stale-screen | 22 | 22/22 | `c6875785` | phase 1 | green |
+| student-identity | 13 | 13/13 | `c6875785` | phase 1 | green |
+| tenant-admin | 10 | 10/10 | `c6875785` | phase 1 | green |
+| tenant-branding | 6 | 6/6 | `c6875785` | phase 1 | green |
+| tenant-provisioning | 15 | 15/15 | `c6875785` | phase 1 | green |
+| tenant-suspension | 12 | 12/12 | `c6875785` | phase 1 | green |
+| trial-onboarding | 15 | 15/15 | `c6875785` | phase 1 | green |
+| trial-visibility | 11 | 11/11 | `c6875785` | phase 1 | green |
+| trials | 16 | 16/16 | `c6875785` | phase 1 | green |
+| unmarked-lessons | 12 | 12/12 | `c6875785` | phase 1 | green |
 
 **Canary notes (2026-12-15):**
 - First `app-auth` run was refused by `selftest-lib.mjs` (the runner's own lib self-test): `tap()` dispatched a plain `<button>Sign In</button>` on its PARENT. Fixed — a native control (`a`, `button`, `input`, `select`, `textarea`, a `role` of button/link/tab/menuitem/checkbox/radio/switch) is pressed itself; `check-lib-press.mjs` case 4b pins it (proven red).
 - `stale-screen` went 21/22 on its first run: `purge/billing-fixes`' `b0e7df88` waits for "My Classes", a header that renders before the class list. Fixed HERE, not on billing-fixes (the user's call — a driver commit there would move its head off the N1's `b0e7df88`): the driver also waits for the visible "Today ·" heading. 22/22 after. **Until this branch lands, the race stays on `purge/billing-fixes` / `main`** — a red `stale-screen` "Today heading" check in its N1 or the next scheduled nightly is this race.
+
+**Phase 1 COMPLETE (2026-12-15, 03:10 SGT): all 70 drivers green, N == M == base M; baseline 0 rows.** Earlier: all 69 driver files rewritten (uncommitted, gate clean); runs STOPPED at 00:40 when the billing N1 went red.
+
+- CHECKER GAP: `.nth(<non-literal>)` is not flagged — verify-join-code.mjs `pw.nth(n - 2)` / `pw.nth(n - 1)` (register password + confirm, same placeholder, no linked label). Candidate for Phase 2 rule `nth` widened to any arg; site itself is D7-ish (needs a label/testID in the app to tell apart).
+- B1b: verify-packages `rowIn` misses now abort the driver (was a check FAIL) — score M could drop on a red; judge by M only on green runs.
+- B2 verify-assessment: the grid cell is picked by COLUMN HEADER ("Assess Arms over water") via an xpath that counts preceding cells — keyed by the header's name, not a fixed index, so accepted; cleaner fix = an aria-label with the skill name on the cell button in SwimSyncAdmin/components/AssessmentGrid.tsx (D7 candidate, not billing).
+- B2 verify-assessment: the Students-page "no Actions button" fallback is now unreachable (rowIn throws first) — same check count, different failure shape.
+- B2 verify-grading-admin: the Grade-skills modal cell (was D7 by its agent) now uses the same column-header xpath as verify-assessment ("GradAdm Float"); same aria-label app fix would clean both.
+- B2 verify-app-money: /package/<token> waits now ignore aria-hidden copies; if C2 'survives a reload' goes red, add includeHidden there (reached by goto).
+- B3 verify-tenant-branding keeps `pw.nth(n - 2/1)` (register password pair) — same unflagged gap as join-code; app-home-writes instead used a label-scoped `passwordUnder` helper. Harmonise in Phase 2 when the nth rule widens.
+- Stale app comment: SwimSyncAdmin/app/(admin)/platform/ui/NewBusinessForm.tsx lines 5–8 say tenant-provisioning fills email inputs by position — no longer true (app code, left for the user / Phase 4 comment purge).
+- billing-fixes race #2: verify-edit-child waited for the new name, the derived age renders later (b0e7df88) — 9/10 'age appears'; fixed here (also waits for 'years old').
+- billing-fixes race #3: verify-referrals waited for the family name, the Pays S$ price loads after (b0e7df88) — 12/13; fixed here (settles on 'Pays S$<digit>').
+- verify-unmarked-lessons keeps a `present.nth(i)` loop that presses EVERY Present (iteration, not a pick) — unflagged; Phase 2 nth widening must allow or rewrite it.
+- **billing-fixes N1 49319741698 = RED (9 drivers).** Runs STOPPED per the agreed rule. Races from b0e7df88 (wait for the first text, check reads a later one) — fixed on purge/locators, UNPROVEN until a run: stale-screen ✓proven, edit-child, referrals, join-code ("Join your coach first"), package-draw-at-marking ("W6PD Draw", "W6PD Backdate"), parent-claim ("Waiting for your coach"), paynow-fallback ("Your PayNow ID is set").
+- NOT diagnosed (wait for a form to close — needs a run + screenshot): parent-address "a valid edit saves and closes the form", student-identity "a same-named child with a DIFFERENT birthday still saves".
+- verify-contact-details:237 `.nth(deviCard * 2 + 1)` and verify-platform-controls:390 cell by exclusion filters — unflagged positional, Phase 2.
+- verify-schedule-week: press()/week-prev use onTop(...).click() (native) because they deliberately press disabled bounds.
 
 ### D7 list
 

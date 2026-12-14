@@ -43,12 +43,9 @@ try {
   // ── Coach roster: ages, and the two-Ethan-Tans disambiguation ────────────
   console.log("\n[coach] roster — derived age + duplicate-name disambiguation");
   await loginExpo(page, "coach@swimsync.test");
-  await tap(page.getByText("Classes").last(), "Classes tab");
+  await tap(page.getByText("Classes", { exact: true }), "Classes tab");
   await untilText(page, "View Roster & Sessions", { visible: true });
-  // "Saturday Beginners" also appears in the Unmarked Lessons cards above, and
-  // those are not links — tapping the title silently stays on the list. The
-  // roster opens from this button only.
-  await tap(page.getByText("View Roster & Sessions").first(), "View Roster");
+  await tap(page.getByTestId("coach-class-card").filter({ has: page.getByText("Saturday Beginners", { exact: true }) }).getByText("View Roster & Sessions", { exact: true }), "View Roster");
   await settles(page, () => location.pathname.endsWith("/roster"));
   await untilText(page, "Maya Tan", { visible: true });
 
@@ -102,7 +99,7 @@ try {
   await page.waitForTimeout(2500);
   await loginExpo(page, "identity@test.local");
   await page.waitForTimeout(2000);
-  await tap(page.getByText("Maya Tan").first(), "Maya Tan");
+  await tap(page.getByText("Maya Tan", { exact: true }), "Maya Tan");
   await untilText(page, "Date of Birth", { visible: true });
 
   const detail = await page.evaluate(() => document.body.innerText);
@@ -117,7 +114,7 @@ try {
   console.log("\n[parent] add-child — the duplicate is explained, not dumped");
   await page.goBack();
   await page.waitForTimeout(2000);
-  await tap(page.getByText("Add Child").last(), "Add Child");
+  await tap(page.getByText("Add Child", { exact: true }), "Add Child");
   await untilText(page, "Save Child Profile", { visible: true });
   await page.getByPlaceholder("Emma Tan").fill("Maya Tan");
   await page.getByPlaceholder("YYYY-MM-DD").fill("2020-07-19");
@@ -128,7 +125,7 @@ try {
   // (added 2026-07-26 — the same change that silently killed verify-parent-
   // claim for months, §8.29). Confirm it or the save never happens.
   await page.waitForTimeout(1500);
-  await tap(page.getByText(/Yes, add this child/i).last(), "confirm the details");
+  await tap(page.getByRole("button", { name: "Yes, add this child", exact: true }), "confirm the details");
   await untilText(page, "already registered with this coach or school", { visible: true });
 
   const afterSave = await page.evaluate(() => document.body.innerText);
@@ -147,9 +144,9 @@ try {
   await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
   await tap(page.getByText("Save Child Profile"), "Save (different DOB)");
   await page.waitForTimeout(1500);
-  await tap(page.getByText(/Yes, add this child/i).last(), "confirm the details (different DOB)");
+  await tap(page.getByRole("button", { name: "Yes, add this child", exact: true }), "confirm the details (different DOB)");
   await settles(page, () => {
-    const input = document.querySelector('input[placeholder="Emma Tan"]');
+    const input = document.querySelector('input[placeholder*="Emma Tan"]');
     return !input || !input.checkVisibility();
   });
 

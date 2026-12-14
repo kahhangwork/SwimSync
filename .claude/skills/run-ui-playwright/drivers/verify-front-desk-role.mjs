@@ -44,7 +44,7 @@
 //   | 2 | Operations = Edit, Billing = View, rest None   | 8/11   | PRECONDITION, 1a (/invoices + /credit-notes + Billing group shown), 1b (/invoices renders) — 2–6 stay green |
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, sidebarLinks, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, sidebarLinks, rowIn, ADMIN } from "./lib.mjs";
 
 if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   console.error(`refusing to run against a non-local URL: ${ADMIN}`);
@@ -94,7 +94,8 @@ const check = async (name, pass, detail = "") => {
       .catch(() => {});
   }
 };
-const modal = (page) => page.locator("div.fixed.inset-0.z-50").last();
+const modal = (page, title) =>
+  page.locator("div.fixed.inset-0.z-50").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 const row = (page, sid) => page.locator(`[data-testid="roster-row"][data-student="${sid}"]`);
 const pressed = async (page, sid, status) =>
   (await row(page, sid).locator(`[data-status="${status}"]`).getAttribute("aria-pressed", { timeout: 5000 })
@@ -153,7 +154,7 @@ try {
 
   // ── 2. Calendar: the lesson WITH its coach's name ─────────────────────────
   await page.goto(`${ADMIN}/calendar?view=day&date=${LESSON}`, { waitUntil: "networkidle" });
-  const card = page.getByTestId("lesson-card").filter({ hasText: "FD Monday Squad" }).first();
+  const card = page.getByTestId("lesson-card").filter({ hasText: "FD Monday Squad" });
   const cardText = await card.innerText({ timeout: 15000 }).catch(() => "(no card)");
   await check(`2. the Calendar shows FD Monday Squad on ${LESSON} taught by ${COACH}`,
     cardText.includes(COACH), cardText.replace(/\s+/g, " ").slice(0, 120));
@@ -185,7 +186,7 @@ try {
   await openLesson(page, CLASS2, NEXT);
   const err5 = await act(async () => {
     await page.getByRole("button", { name: "Book a make-up into this lesson" }).click({ timeout: 8000 });
-    await modal(page).getByLabel("Child", { exact: true }).selectOption(ALBA, { timeout: 8000 });
+    await modal(page, "Book a make-up into this lesson").getByLabel("Child", { exact: true }).selectOption(ALBA, { timeout: 8000 });
     await page.getByTestId("book-guest").click({ timeout: 8000 });
   });
   const booked = err5 ? sql(makeupQ) : await dbUntil(makeupQ, (v) => v !== "");
@@ -198,10 +199,10 @@ try {
   // ── 6. Students → add Cara to a class, today's start ──────────────────────
   const err6 = await act(async () => {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-    const caraRow = page.locator("tr", { hasText: "FD Cara" }).first();
+    const caraRow = await rowIn(page.locator("table"), "FD Cara");
     await caraRow.getByRole("button", { name: /^Actions$/ }).click({ timeout: 8000 });
     await page.getByRole("button", { name: "+ Add class" }).click({ timeout: 8000 });
-    const addModal = modal(page).filter({ hasText: "Add a class for FD Cara" });
+    const addModal = modal(page, "Add a class for FD Cara");
     await addModal.getByRole("combobox", { name: /^Class/ }).selectOption({ label: "FD Monday Squad" }, { timeout: 8000 });
     await addModal.getByRole("button", { name: "Add class", exact: true }).click({ timeout: 8000 });
   });

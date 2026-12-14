@@ -93,19 +93,15 @@ try {
     body.includes("Coach Marcus Swim School") && body.includes(RESCUE_NAME));
 
   // ── The rescue: move the child to the other business ─────────────────────
-  await page.getByPlaceholder(/Search a child/).fill("Wrongcode");
-  // .first(): the page has TWO "Search" buttons — the student search and the
-  // family-status search below it — so a bare getByRole is a strict-mode
-  // violation. This driver had been failing on it since family status was
-  // added, which nobody noticed because the driver is run by hand.
-  await page.getByRole("button", { name: "Search" }).first().click();
+  const moveCard = page.locator("[data-platform-card]", {
+    has: page.getByRole("heading", { name: /^Move a student to another business$/ }),
+  });
+  await moveCard.getByPlaceholder(/Search a child/).fill("Wrongcode");
+  await moveCard.getByRole("button", { name: "Search", exact: true }).click();
   await page.waitForTimeout(1500);
   body = await page.evaluate(() => document.body.innerText);
   check("student search finds the child", body.includes("Wrongcode Kid"));
 
-  const moveCard = page.locator("[data-platform-card]", {
-    has: page.getByRole("heading", { name: /^Move a student to another business$/ }),
-  });
   await moveCard.locator("tr", { hasText: "Wrongcode Kid" }).locator("select").selectOption({ label: RESCUE_NAME });
   await page.waitForTimeout(2500);
   body = await page.evaluate(() => document.body.innerText);

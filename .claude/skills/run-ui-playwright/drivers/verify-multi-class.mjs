@@ -59,7 +59,7 @@
 //     < drivers/fixtures-multi-class-teardown.sql
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, ADMIN, EXPO, visibleText } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, ADMIN, EXPO, visibleText, rowIn } from "./lib.mjs";
 
 const AMELIA = "c6000000-0000-0000-0000-00000000000e";
 const BEN = "c6000000-0000-0000-0000-00000000000f";
@@ -153,8 +153,7 @@ function sqlAsExpectError(profileId, q) {
     await page.waitForTimeout(800);
 
     // 1-2. Both classes render, and they render in Amelia's OWN row.
-    const ameliaRow = page.locator("tr", { hasText: "MultiCls Amelia" }).first();
-    await ameliaRow.waitFor({ timeout: 10_000 });
+    const ameliaRow = await rowIn(page.locator("table"), "MultiCls Amelia", { timeout: 10_000 });
     const ameliaRowText = (await ameliaRow.innerText()).replace(/\s+/g, " ");
 
     check(
@@ -173,7 +172,7 @@ function sqlAsExpectError(profileId, q) {
     // drawer (the Class column is view-only), so count them THERE: one per class.
     // Two means Amelia genuinely holds two classes, not that the page happens to
     // contain both strings somewhere.
-    const benRow = page.locator("tr", { hasText: "MultiCls Ben" }).first();
+    const benRow = await rowIn(page.locator("table"), "MultiCls Ben");
     await ameliaRow.getByRole("button", { name: /^Actions$/ }).click();
     await page.waitForTimeout(400);
     const ameliaChips = await page
@@ -358,8 +357,7 @@ function sqlAsExpectError(profileId, q) {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
     await page.waitForTimeout(800);
 
-    const row2 = page.locator("tr", { hasText: "MultiCls Amelia" }).first();
-    await row2.waitFor({ timeout: 10_000 });
+    const row2 = await rowIn(page.locator("table"), "MultiCls Amelia", { timeout: 10_000 });
     // Ending an enrolment now lives in the Actions drawer: open it, click the
     // per-class Remove, then confirm in the modal it opens.
     await row2.getByRole("button", { name: /^Actions$/ }).click();

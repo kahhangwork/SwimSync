@@ -24,7 +24,7 @@
 // Logs in as coach@swimsync.test — the tenant admin. NOT superadmin@, which is
 // the cross-tenant platform admin and is refused every tenant page.
 
-import { launch, loginAdmin, ADMIN, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles, untilText, rowIn } from "./lib.mjs";
 
 const results = [];
 const check = (name, pass, detail = "") => {
@@ -36,6 +36,10 @@ const STALE = "Assess Stale Child";
 const FRESH = "Assess Fresh Child";
 const SECOND = "Assess Second Level Child";
 const UNLEVELLED = "Assess Unlevelled Child";
+const SECOND_FIRST_SKILL = "Assess Arms over water";
+
+const gridRow = (page, name) => rowIn(page.locator("table").filter({ hasText: name }), name);
+const gridRowText = async (page, name) => (await (await gridRow(page, name)).innerText()).replace(/\n/g, " ");
 
 const { browser, ctx, page } = await launch({ headless: true });
 // ⚠ Phone width. See the header — this is the check, not a convenience.
@@ -108,8 +112,7 @@ try {
   // ── 3. ⚠ THE ROUND. Stale must not read as done ───────────────────────────
   // The stale child holds the TOP grade on BOTH skills, 90 days ago. If
   // freshness were ignored they would read 2/2 done. They must read 0/2.
-  const staleRow = page.locator("tr", { hasText: STALE }).first();
-  const staleText = (await staleRow.innerText()).replace(/\n/g, " ");
+  const staleText = await gridRowText(page, STALE);
 
   check(
     "a child graded 90 days ago counts ZERO for this round",
@@ -131,15 +134,13 @@ try {
   );
 
   // The fresh child, graded today on one of two skills.
-  const freshRow = page.locator("tr", { hasText: FRESH }).first();
-  const freshText = (await freshRow.innerText()).replace(/\n/g, " ");
+  const freshText = await gridRowText(page, FRESH);
   check("a child graded today counts toward this round", /\b1\/2\b/.test(freshText), freshText);
 
   // ── 4. ⚠ THE VACUITY GUARD ────────────────────────────────────────────────
   // 0 of 0 is vacuously complete. If this ever reads as assessed, the tool
   // tells the assessor to skip the one child who most needs attention.
-  const unlevelledRow = page.locator("tr", { hasText: UNLEVELLED }).first();
-  const unlevelledText = (await unlevelledRow.innerText()).replace(/\n/g, " ");
+  const unlevelledText = await gridRowText(page, UNLEVELLED);
   check(
     "an unlevelled child is NOT reported as assessed",
     /Needs a level/i.test(unlevelledText) && !/0\/0/.test(unlevelledText),
@@ -152,17 +153,13 @@ try {
   );
 
   // ── 5. Grading actually writes — cycle ────────────────────────────────────
-  const before = (await page.locator("tr", { hasText: SECOND }).first().innerText())
-    .replace(/\n/g, " ");
-  const secondCell = page
-    .locator("tr", { hasText: SECOND })
-    .first()
-    .getByRole("button")
-    .first();
+  const before = await gridRowText(page, SECOND);
+  const secondCell = (await gridRow(page, SECOND)).locator(
+    `xpath=./td[count(preceding-sibling::td) = count(ancestor::table//th[normalize-space()="${SECOND_FIRST_SKILL}"]/preceding-sibling::th)]//button`
+  );
   await secondCell.click();
   await page.waitForTimeout(1200);
-  const afterCycle = (await page.locator("tr", { hasText: SECOND }).first().innerText())
-    .replace(/\n/g, " ");
+  const afterCycle = await gridRowText(page, SECOND);
 
   check(
     "clicking a cell records a grade (cycle)",
@@ -174,8 +171,7 @@ try {
   // look identical until the page is re-read.
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  const afterReload = (await page.locator("tr", { hasText: SECOND }).first().innerText())
-    .replace(/\n/g, " ");
+  const afterReload = await gridRowText(page, SECOND);
   check(
     "the grade survived a reload — it really reached the database",
     /\b1\/2\b/.test(afterReload),
@@ -183,12 +179,15 @@ try {
   );
 
   // ── 6. Paint mode ─────────────────────────────────────────────────────────
-  const paintSwatch = page.getByRole("button", { name: "Mastered", exact: true });
+  const paintSwatch = page
+    .getByText("Paint:", { exact: true })
+    .locator("..")
+    .getByRole("button", { name: "Mastered", exact: true });
   const hasPaint = (await paintSwatch.count()) > 0;
   check("a paint toolbar is offered", hasPaint);
 
   if (hasPaint) {
-    await paintSwatch.first().click();
+    await paintSwatch.click();
     await page.waitForTimeout(400);
     const armedText = await page.evaluate(() => document.body.innerText);
     // An armed mode the assessor cannot see is how a confident click writes the
@@ -215,10 +214,7 @@ try {
     //
     // (The second-level child cannot be used here: Front Crawl is the highest
     // fixture rung, so nextLevel() is correctly null and no promotion is due.)
-    const allBtn = page
-      .locator("tr", { hasText: STALE })
-      .first()
-      .getByRole("button", { name: /^All / });
+    const allBtn = (await gridRow(page, STALE)).getByRole("button", { name: /^All / });
     if ((await allBtn.count()) > 0) {
       // Wait for the stroke's WRITE, not a timer (§7.228): the grid paints
       // optimistically and flushes after STROKE_IDLE_MS (350ms) as ONE upsert —
@@ -227,12 +223,11 @@ try {
         (r) => r.url().includes("/rest/v1/student_skill_progress") && r.request().method() === "POST",
         { timeout: 30000 }
       ).catch(() => {});
-      await allBtn.first().click();
+      await allBtn.click();
       await flushed;
       await page.reload({ waitUntil: "networkidle" });
       await page.waitForTimeout(2000);
-      const painted = (await page.locator("tr", { hasText: STALE }).first().innerText())
-        .replace(/\n/g, " ");
+      const painted = await gridRowText(page, STALE);
       check(
         "painting a whole row persists every cell in one stroke",
         /\b2\/2\b/.test(painted),
@@ -280,12 +275,12 @@ try {
   // ── 8. The single-child drawer on the Students page ───────────────────────
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
-  const actions = page
-    .locator("tr", { hasText: STALE })
-    .first()
-    .getByRole("button", { name: "Actions", exact: true });
+  const studentsTable = page
+    .locator("table")
+    .filter({ has: page.getByRole("columnheader", { name: "Actions", exact: true }) });
+  const actions = (await rowIn(studentsTable, STALE)).getByRole("button", { name: "Actions", exact: true });
   if ((await actions.count()) > 0) {
-    await actions.first().click();
+    await actions.click();
     await page.waitForTimeout(800);
     const drawer = await page.evaluate(() => document.body.innerText);
     check("the Students drawer offers 'Grade skills'", /Grade skills/i.test(drawer));

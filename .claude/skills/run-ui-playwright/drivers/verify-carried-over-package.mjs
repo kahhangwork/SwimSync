@@ -23,7 +23,7 @@
 //   node .claude/skills/run-ui-playwright/drivers/verify-carried-over-package.mjs
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const TENANT = "c0a00000-0000-0000-0000-000000000001";
@@ -47,6 +47,8 @@ const pkgRow = () =>
          FROM parent_packages WHERE tenant_id = '${TENANT}' AND carried_over_start IS NOT NULL`).split("|");
 
 const { browser, page } = await launch({ mobile: true });
+const heldTable = page.locator("table").filter({ has: page.locator("th", { hasText: "Remaining" }) });
+const referralsTable = page.locator("table").filter({ has: page.locator("th", { hasText: "Friend" }) });
 
 try {
   check("precondition: the family holds no package", sql(`SELECT count(*) FROM parent_packages WHERE tenant_id = '${TENANT}'`) === "0");
@@ -59,8 +61,8 @@ try {
   await tap(page.getByRole("button", { name: "Record a sale", exact: true }), "Record a sale");
   const modal = page.locator("div.fixed.inset-0");
   await tap(modal.getByTestId("sale-carried-toggle"), "Existing package toggle");
-  await modal.locator("select").first().selectOption({ label: "COP Parent" });
-  await modal.locator("select").nth(1).selectOption({ label: "COP Ten — S$300.00" });
+  await fieldSelect(modal, "Parent").selectOption({ label: "COP Parent" });
+  await fieldSelect(modal, "Package").selectOption({ label: "COP Ten — S$300.00" });
   await page.waitForTimeout(1000);
   let m = await modal.innerText();
   check("the toggle swaps in Original start + Lessons remaining (of 10), and shows no price",
@@ -77,7 +79,7 @@ try {
 
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  const held = page.locator("tr", { hasText: "COP Parent" }).first();
+  const held = await rowIn(heldTable, "COP Parent");
   const ht = await held.innerText();
   check("the held row says it was brought in, with the lessons left then", /Brought in .*· 6 left then/.test(ht), ht);
 
@@ -92,7 +94,7 @@ try {
   await page.setViewportSize({ width: 390, height: 844 });
   await loginExpo(page, "cop-parent@swimsync.test");
   await page.waitForTimeout(2500);
-  await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
+  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
   await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
   await untilText(page, "lessons remaining", { visible: true });
@@ -107,10 +109,10 @@ try {
   await loginAdmin(page, "cop-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  await tap(await rowAction(page.locator("tr", { hasText: "COP Parent" }).first(), "Cancel"), "Cancel (row)"); // in the "…" menu
+  await tap(await rowAction(await rowIn(heldTable, "COP Parent"), "Cancel"), "Cancel (row)");
   await tap(modal.getByRole("button", { name: "Cancel package", exact: true }), "Cancel package");
   await untilText(page, "Record refund");
-  const refundBtn = page.locator("tr", { hasText: "COP Parent" }).first().getByRole("button", { name: "Record refund", exact: true });
+  const refundBtn = (await rowIn(heldTable, "COP Parent")).getByRole("button", { name: "Record refund", exact: true });
   check("a cancelled carried package offers Record refund (S$0 was paid here)", (await refundBtn.count()) === 1);
   await tap(refundBtn, "Record refund");
   m = await modal.innerText();
@@ -132,8 +134,8 @@ try {
     await page.waitForTimeout(2000);
     await tap(page.getByRole("button", { name: "Record a sale", exact: true }), "Record a sale");
     await tap(modal.getByTestId("sale-carried-toggle"), "Existing package toggle");
-    await modal.locator("select").first().selectOption({ label: family });
-    await modal.locator("select").nth(1).selectOption({ label: "COP Ten — S$300.00" });
+    await fieldSelect(modal, "Parent").selectOption({ label: family });
+    await fieldSelect(modal, "Package").selectOption({ label: "COP Ten — S$300.00" });
     await page.waitForTimeout(800);
     await modal.getByLabel("Original start date").fill(origStart);
     await modal.getByLabel(/Lessons remaining/).fill("4");
@@ -155,7 +157,7 @@ try {
 
   await page.goto(`${ADMIN}/referrals`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  const voidBtn = page.locator("tr", { hasText: "COP Referred" }).getByRole("button", { name: "Void referral", exact: true });
+  const voidBtn = (await rowIn(referralsTable, "COP Referred")).getByRole("button", { name: "Void referral", exact: true });
   check("the pending referral row offers Void referral", (await voidBtn.count()) === 1);
   // §7.279 — launch() auto-accepts every dialog; answer this prompt explicitly instead.
   page.removeAllListeners("dialog");
@@ -170,7 +172,7 @@ try {
   await pollUntil(() => refState().startsWith("void|"));
   await untilText(page, "Void · Existing customer");
   check("accepting voids the referral AND its unused discount, with the reason", refState() === "void|Existing customer|void", refState());
-  const rowText = await page.locator("tr", { hasText: "COP Referred" }).first().innerText();
+  const rowText = await (await rowIn(referralsTable, "COP Referred")).innerText();
   check("the row reads Void · Existing customer, with no Void referral button left",
     /Void · Existing customer/.test(rowText) && !/Void referral/.test(rowText), rowText);
   page.on("dialog", (d) => d.accept().catch(() => {}));

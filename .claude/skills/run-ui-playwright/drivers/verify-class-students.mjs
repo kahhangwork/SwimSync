@@ -30,7 +30,7 @@
 // No Expo server is needed: everything here is admin-side.
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowIn, waitForAny } from "./lib.mjs";
 
 const CLASS_ID = "c5000000-0000-0000-0000-0000000000C1";
 const CLASS_TITLE = "ClsRoster Class";
@@ -136,11 +136,11 @@ function sql(q) {
     await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
 
-    const row = page.locator("tr", { hasText: CLASS_TITLE });
-    await row.first().waitFor({ state: "visible", timeout: 15000 });
+    const classTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Class Name" }) });
+    const row = await rowIn(classTable, CLASS_TITLE);
     check("the fixture class is listed", await row.count() > 0);
 
-    const badge = row.first().getByTitle(/enrolled/);
+    const badge = row.getByTitle(/enrolled/);
     const badgeText = (await badge.innerText()).trim();
     check('the count badge reads "2+1"', badgeText === "2+1", `got "${badgeText}"`);
     // Spelled out individually: each of these is a specific way the rule could
@@ -159,7 +159,7 @@ function sql(q) {
     // seed stack has one class of its own; production has several. Assert the
     // seed class by NAME rather than a row count, so this does not silently
     // weaken into "some rows exist".
-    const otherClass = page.locator("tr", { hasText: "Saturday Beginners" });
+    const otherClass = classTable.locator("tr", { hasText: "Saturday Beginners" });
     check("other classes still render alongside the fixture class",
       (await otherClass.count()) > 0);
     const allRows = await page.locator("tbody tr").count();
@@ -168,7 +168,7 @@ function sql(q) {
 
     // ── 2. Open the drawer ──────────────────────────────────────────────────
     console.log("\n2. The drawer");
-    await row.first().getByRole("button", { name: "See students" }).click();
+    await row.getByRole("button", { name: "See students" }).click();
     const drawer = page.getByRole("dialog");
     await drawer.waitFor({ state: "visible", timeout: 8000 });
     check("the drawer opens", await drawer.isVisible());
@@ -268,7 +268,7 @@ function sql(q) {
     await renameBox.getByLabel("Child's name").fill("ClsRoster Annabel");
     await renameBox.getByRole("button", { name: "Save name" }).click();
     await renameBox.waitFor({ state: "hidden", timeout: 8000 });
-    await drawer.getByText("ClsRoster Annabel").first().waitFor({ timeout: 8000 }).catch(() => {});
+    await waitForAny(drawer.getByText("ClsRoster Annabel"), { timeout: 8000 }).catch(() => {});
     check("the drawer shows the new name",
       (await drawer.innerText()).includes("ClsRoster Annabel"));
     check("rename_student saved it",

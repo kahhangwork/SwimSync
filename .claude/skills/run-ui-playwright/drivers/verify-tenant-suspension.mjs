@@ -26,7 +26,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, appLoginDies as appLoginDiesOn, loginVerdictDetail, rowAction, rowActionCount, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, appLoginDies as appLoginDiesOn, loginVerdictDetail, rowAction, rowActionCount, rowIn, ADMIN } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/tenant-suspension-${n}`;
@@ -59,7 +59,9 @@ async function adminLoginDies(email) {
 // One-shot login, shared in lib.mjs (§7.262, §7.263).
 const appLoginDies = (email) => appLoginDiesOn(page, email);
 
-const row = (text) => page.locator("tr", { hasText: text });
+const businesses = page.locator("[data-platform-card]")
+  .filter({ has: page.getByRole("heading", { name: "Businesses", exact: true }) });
+const row = (text) => rowIn(businesses, text);
 
 try {
   // ── 1. Positive control: the parent sees BOTH businesses' children ────────
@@ -83,9 +85,9 @@ try {
   // Suspend / Unsuspend sit in the row's "…" menu (one inline action per row,
   // 2026-11-18) — counted and pressed through rowAction, never by row text.
   check("the fixture business is listed with a Suspend action",
-    (await rowActionCount(row("SuspendCov School"), "Suspend")) === 1);
+    (await rowActionCount(await row("SuspendCov School"), "Suspend")) === 1);
 
-  await (await rowAction(row("SuspendCov School"), "Suspend")).click();
+  await (await rowAction(await row("SuspendCov School"), "Suspend")).click();
   await page.waitForTimeout(800);
   body = await page.evaluate(() => document.body.innerText);
   check("the dialog carries the accepted-consequence copy (dark app, links keep working)",
@@ -110,8 +112,8 @@ try {
   await page.goto(`${ADMIN}/platform`, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
   check("the row now shows the suspended badge and an Unsuspend action",
-    (await row("SuspendCov School").innerText()).includes("suspended") &&
-    (await rowActionCount(row("SuspendCov School"), "Unsuspend")) === 1);
+    (await (await row("SuspendCov School")).innerText()).includes("suspended") &&
+    (await rowActionCount(await row("SuspendCov School"), "Unsuspend")) === 1);
   await page.screenshot({ path: shot("03-suspended.png"), fullPage: true });
 
   // ── 4. The ban half: staff login dies ─────────────────────────────────────
@@ -138,7 +140,7 @@ try {
   await loginAdmin(page, "superadmin@swimsync.test");
   await page.goto(`${ADMIN}/platform`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
-  await (await rowAction(row("SuspendCov School"), "Unsuspend")).click();
+  await (await rowAction(await row("SuspendCov School"), "Unsuspend")).click();
   await page.waitForTimeout(800);
   // Same de-flake as the suspend path: wait for the /api/unsuspend-tenant
   // response (the confirm button re-labels to "Unsuspending…" and would race a
@@ -151,7 +153,7 @@ try {
   await page.goto(`${ADMIN}/platform`, { waitUntil: "networkidle" });
   await page.waitForTimeout(800);
   check("the suspended badge is gone",
-    !(await row("SuspendCov School").innerText()).includes("suspended"));
+    !(await (await row("SuspendCov School")).innerText()).includes("suspended"));
   await page.screenshot({ path: shot("06-unsuspended.png"), fullPage: true });
 
   // ── 7. Staff return; the pre-disabled coach does NOT (⚠ RISK 3) ───────────

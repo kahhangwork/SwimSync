@@ -33,9 +33,12 @@ const check = (label, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 };
 
+const autoToggle = (page) =>
+  page.getByRole("button", { name: "Automatic monthly invoice generation", exact: true });
+
 /** Track + knob geometry, read from the live DOM. */
 async function toggleBox(page) {
-  return await page.locator("button[aria-pressed]").first().evaluate((btn) => {
+  return await autoToggle(page).evaluate((btn) => {
     const t = btn.getBoundingClientRect();
     const k = btn.querySelector("span").getBoundingClientRect();
     return {
@@ -86,7 +89,7 @@ try {
       ? `${sgToday.getFullYear() - 1}-12`
       : expected;
 
-  const monthInput = page.locator('input[type="month"]').first();
+  const monthInput = page.locator('xpath=//label[normalize-space(.)="Billing month"]/following-sibling::input[@type="month"]');
   const value = await monthInput.inputValue();
   const max = await monthInput.getAttribute("max");
   check("billing month DEFAULTS to the last completed month",
@@ -105,7 +108,7 @@ try {
   // The round trip is what matters — a toggle that animates but does not save
   // is the failure that counts, and geometry alone would not catch it.
   const wasPressed = before.pressed;
-  await page.locator("button[aria-pressed]").first().click();
+  await autoToggle(page).click();
   await page.waitForTimeout(1500);
   const flipped = await toggleBox(page);
   check("clicking FLIPS the toggle", flipped.pressed !== wasPressed,
@@ -122,7 +125,7 @@ try {
     `${flipped.pressed} -> ${persisted.pressed}`);
 
   // Put it back so the driver leaves no trace.
-  await page.locator("button[aria-pressed]").first().click();
+  await autoToggle(page).click();
   await page.waitForTimeout(1500);
   const restored = await toggleBox(page);
   check("restored to the original state", restored.pressed === wasPressed);

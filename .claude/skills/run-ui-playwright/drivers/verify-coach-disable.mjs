@@ -19,7 +19,7 @@
 //   dc-replace@swimsync.test   pure coach who inherits the class
 
 import os from "node:os";
-import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, rowIn, settles, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/coach-disable-${n}`;
@@ -41,7 +41,7 @@ async function freshAdminLogin() {
 // One-shot login, shared in lib.mjs (§7.262, §7.263).
 const appLoginDies = (email) => appLoginDiesOn(page, email);
 
-const row = (text) => page.locator("tr", { hasText: text });
+const row = (text) => rowIn(page.locator("table"), text);
 
 /** Wait (≤30 s) until the row holding `text` does (`want`) or doesn't show `word` —
  *  the action's outcome, not a fixed timer (§7.228). A miss falls through. */
@@ -59,15 +59,15 @@ let body = await page.evaluate(() => document.body.innerText);
 
 check("both fixture coaches are listed with the target teaching their class",
   body.includes("DisableCov Target") && body.includes("DisableCov Replacement") &&
-  (await row("DisableCov Target").innerText()).includes("DisableCov Lane"),
+  (await (await row("DisableCov Target")).innerText()).includes("DisableCov Lane"),
   body.slice(0, 300));
 // Disable sits in the row "…" menu since UI restyle 5.17 — counted inside it.
 check("an active coach's row offers Disable",
-  (await rowActionCount(row("DisableCov Target"), "Disable")) === 1);
+  (await rowActionCount(await row("DisableCov Target"), "Disable")) === 1);
 await page.screenshot({ path: shot("01-before.png"), fullPage: true });
 
 // ── 2. The dialog: replacement demanded, ⚠ RISK 8 list shown ────────────────
-await (await rowAction(row("DisableCov Target"), "Disable")).click();
+await (await rowAction(await row("DisableCov Target"), "Disable")).click();
 // The marking-backlog check loads async — wait for its list, not a timer (§7.228).
 await untilText(page, "Marking these falls to you");
 body = await page.evaluate(() => document.body.innerText);
@@ -90,12 +90,12 @@ await rowSays("DisableCov Target", "Disabled", true);
 body = await page.evaluate(() => document.body.innerText);
 
 check("the target's row now says Disabled",
-  (await row("DisableCov Target").innerText()).includes("Disabled"));
+  (await (await row("DisableCov Target")).innerText()).includes("Disabled"));
 check("the class moved to the replacement's row",
-  (await row("DisableCov Replacement").innerText()).includes("DisableCov Lane"));
+  (await (await row("DisableCov Replacement")).innerText()).includes("DisableCov Lane"));
 check("a disabled row offers Reactivate, not Disable",
-  (await row("DisableCov Target").innerText()).includes("Reactivate") &&
-    (await rowActionCount(row("DisableCov Target"), "Disable")) === 0);
+  (await (await row("DisableCov Target")).innerText()).includes("Reactivate") &&
+    (await rowActionCount(await row("DisableCov Target"), "Disable")) === 0);
 await page.screenshot({ path: shot("03-disabled.png"), fullPage: true });
 
 // ── 4. The ban half, in the real app ────────────────────────────────────────
@@ -116,15 +116,15 @@ await page.screenshot({ path: shot("05-replacement-week.png"), fullPage: true })
 await freshAdminLogin();
 await page.goto(`${ADMIN}/coaches`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
-await row("DisableCov Target").getByText("Reactivate", { exact: true }).click();
+await (await row("DisableCov Target")).getByText("Reactivate", { exact: true }).click();
 await page.waitForTimeout(800);
 await page.getByRole("button", { name: "Reactivate coach", exact: true }).click();
 await rowSays("DisableCov Target", "Disabled", false);
 
 check("the reactivated row no longer says Disabled",
-  !(await row("DisableCov Target").innerText()).includes("Disabled"));
+  !(await (await row("DisableCov Target")).innerText()).includes("Disabled"));
 check("…and the class was NOT handed back — it stays the replacement's",
-  (await row("DisableCov Replacement").innerText()).includes("DisableCov Lane"));
+  (await (await row("DisableCov Replacement")).innerText()).includes("DisableCov Lane"));
 await page.screenshot({ path: shot("06-reactivated.png"), fullPage: true });
 
 const targetDiedNow = await appLoginDies("dc-target@swimsync.test");

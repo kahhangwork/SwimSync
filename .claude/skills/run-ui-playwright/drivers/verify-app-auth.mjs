@@ -39,7 +39,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, untilText, EXPO, expectDialog } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, untilText, onTop, waitForAny, EXPO, expectDialog } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-auth-${n}.png`;
@@ -86,6 +86,7 @@ const setPassword = async (email, password) => {
   if (error) throw error;
 };
 const waitOk = (p) => p.then(() => true).catch(() => false);
+const passwordUnder = (label) => label.locator("xpath=..").locator('input[type="password"]');
 
 /** A generated link whose redirect GoTrue kept. An origin missing from
  *  config.toml's additional_redirect_urls is SILENTLY swapped for site_url
@@ -191,7 +192,7 @@ try {
     await page.locator('input[type="password"]').fill("not-the-password");
     await pressByText(page, "Sign In", 1);
     // The Toast is transient — wait for the message itself, then confirm we never left.
-    const msg = await waitOk(page.getByText("Incorrect email or password.").first().waitFor({ timeout: 10000 }));
+    const msg = await waitOk(waitForAny(page.getByText("Incorrect email or password."), { timeout: 10000 }));
     check("1: a wrong password shows 'Incorrect email or password.'", msg);
     check("1: …and stays on /login", /\/login$/.test(new URL(page.url()).pathname), page.url());
     await browser.close();
@@ -210,11 +211,10 @@ try {
       await untilText(page, "Change Password", { visible: true });
       await pressByText(page, "Change Password");
       await page.locator('text="Update Password" >> visible=true').waitFor({ timeout: 30000 });
-      const pw = page.locator('input[type="password"] >> visible=true');
-      await pw.nth(0).fill("password456");
-      await pw.nth(1).fill("password456");
+      await passwordUnder(onTop(page.getByText("New Password", { exact: true }))).fill("password456");
+      await passwordUnder(onTop(page.getByText("Confirm New Password", { exact: true }))).fill("password456");
       await pressByText(page, "Update Password");
-      const done = await waitOk(page.getByText("Password updated").first().waitFor({ timeout: 15000 }));
+      const done = await waitOk(waitForAny(page.getByText("Password updated"), { timeout: 15000 }));
       check(`2: ${name} Change Password shows "Password updated"`, done);
       check(`2: ${name} can sign in with the new password`, await anonSignIn(email, "password456"));
       check(`2: ${name} can NOT sign in with the old one`, !(await anonSignIn(email, "password123")));
@@ -235,12 +235,12 @@ try {
     const { browser, page } = await fresh();
     // Reached by TAP from /login, as a parent does.
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    await page.getByText("Forgot password?").first().waitFor({ timeout: 45000 });
+    await waitForAny(page.getByText("Forgot password?"), { timeout: 45000 });
     await pressByText(page, "Forgot password?");
     await page.locator('text="Send Reset Link" >> visible=true').waitFor({ timeout: 30000 });
     await page.locator('input[placeholder="you@email.com"] >> visible=true').fill(PARENT);
     await pressByText(page, "Send Reset Link");
-    const sent = await waitOk(page.getByText("Check your email").first().waitFor({ timeout: 15000 }));
+    const sent = await waitOk(waitForAny(page.getByText("Check your email"), { timeout: 15000 }));
     check('3: Forgot Password shows "Check your email"', sent);
     let hit = false;
     for (let i = 0; i < 10 && !hit; i++) {
@@ -271,14 +271,15 @@ try {
       // (§7.274). Fill ONCE; never refill — a refill hides the bug.
       const held = await holdProfilesRead(page);
       await page.goto(actionLink(data, `${EXPO}/reset-password`), { waitUntil: "domcontentloaded" });
-      await page.getByText("Update Password").last().waitFor({ timeout: 45000 });
-      const pw = () => page.locator('input[type="password"]');
-      await pw().nth(0).fill("password789");
-      await pw().nth(1).fill("password789");
+      await waitForAny(page.getByText("Update Password"), { timeout: 45000, includeHidden: true });
+      const newPw = passwordUnder(page.getByText("New Password", { exact: true }));
+      const confirmPw = passwordUnder(page.getByText("Confirm New Password", { exact: true }));
+      await newPw.fill("password789");
+      await confirmPw.fill("password789");
       check("4: the held profiles read returned", await held.returned());
       check(
         "4: the typed passwords survive the late session restore (no re-mount)",
-        (await pw().nth(0).inputValue()) === "password789" && (await pw().nth(1).inputValue()) === "password789"
+        (await newPw.inputValue()) === "password789" && (await confirmPw.inputValue()) === "password789"
       );
       await pressByText(page, "Update Password");
       check("4: Reset Password returns to /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
@@ -312,13 +313,14 @@ try {
       if (form) {
         await page.getByPlaceholder("Sarah Lim").fill("Invited Parent");
         await page.getByPlaceholder("9123 4567").fill("91230000");
-        await page.locator('input[type="password"]').nth(0).fill("password123");
-        await page.locator('input[type="password"]').nth(1).fill("password123");
+        const confirmPw = passwordUnder(page.getByText("Confirm Password", { exact: true }));
+        await passwordUnder(page.getByText("Password", { exact: true })).fill("password123");
+        await confirmPw.fill("password123");
         check("5: the held profiles read returned", await held.returned());
         check(
           "5: the typed form survives the late session restore (no re-mount)",
           (await page.getByPlaceholder("Sarah Lim").inputValue()) === "Invited Parent" &&
-            (await page.locator('input[type="password"]').nth(1).inputValue()) === "password123"
+            (await confirmPw.inputValue()) === "password123"
         );
         await pressByText(page, "Set Password");
         check("5: Set Password returns to /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
@@ -346,7 +348,7 @@ try {
     const { browser, page } = await fresh();
     await loginExpo(page, COACH);
     await page.goto(`${EXPO}/classes/${cid}/grade?studentId=${sid}`, { waitUntil: "domcontentloaded" });
-    await page.getByText(CHILD).first().waitFor({ timeout: 30000 }).catch(() => {});
+    await waitForAny(page.getByText(CHILD), { timeout: 30000, includeHidden: true }).catch(() => {});
     const t = await page.evaluate(() => document.body.innerText);
     check("6: the grade viewer renders the real student", t.includes(CHILD) && !/Could not load this child/.test(t));
     await page.screenshot({ path: shot("6-grade") });
@@ -358,7 +360,7 @@ try {
     const { browser, page } = await fresh();
     await loginExpo(page, PARENT);
     await pressByText(page, "Profile");
-    await page.getByText("Sign Out").last().waitFor({ timeout: 20000 });
+    await waitForAny(page.getByText("Sign Out"), { timeout: 20000 });
     expectDialog(page, "accept");
     await pressByText(page, "Sign Out");
     check("7: parent Sign Out lands on /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());

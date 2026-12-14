@@ -34,7 +34,7 @@ function check(label, pass, detail = "") {
 
 // The value cell that follows a breakdown label (<dt>label</dt><dd>value</dd>).
 async function lineValue(page, label) {
-  const dt = page.locator("dt", { hasText: label }).first();
+  const dt = page.locator(`xpath=//dt[normalize-space(.)="${label}"]`);
   if ((await dt.count()) === 0) return null;
   return (await dt.locator("xpath=following-sibling::dd[1]").innerText()).trim();
 }

@@ -23,7 +23,7 @@
 // strings unique to this screen, or you get false passes.
 import os from "node:os";
 import path from "node:path";
-import { launch, loginExpo, tap, dumpText, untilText } from "./lib.mjs";
+import { launch, loginExpo, tap, onTop, dumpText, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const { browser } = await launch();
@@ -40,7 +40,7 @@ await loginExpo(page, "parent@swimsync.test", "password123");
 await page.waitForTimeout(3000);
 
 // Navigate like a user (deep-linking into a nested stack is unreliable on Expo web).
-await tap(page.locator('a[href="/attendance"]').first(), "Attendance tab");
+await tap(page.locator('a[href="/attendance"]'), "Attendance tab");
 await untilText(page, "Upcoming lessons and history for your children", { visible: true });
 
 const results = [];
@@ -51,7 +51,7 @@ const check = (label, pass, detail = "") => {
 
 // --- chip geometry: the actual bug ---
 async function chipBox(name) {
-  const el = page.getByText(name, { exact: true }).first();
+  const el = onTop(page.getByRole("button", { name, exact: true }).getByText(name, { exact: true }));
   return await el.evaluate((n) => {
     // climb to the touchable (the pill), not the inner text node
     let e = n;
@@ -77,7 +77,7 @@ check("chip is wider than tall (pill, not capsule)", all.w > all.h);
 // The screen defaults to the FIRST child (Ana, assigned), so select Julia explicitly.
 // NOTE: assert only on strings unique to THIS screen — the home screen stays mounted
 // under the stack and renders its own "admin will assign your child soon" copy.
-await tap(page.getByText("Julia", { exact: true }).first(), "Julia chip");
+await tap(page.getByRole("button", { name: "Julia", exact: true }), "Julia chip");
 await untilText(page, ["isn't in a class yet", "isn’t in a class yet"], { visible: true });
 let text = await dumpText(page);
 await page.screenshot({ path: `${SHOT}/attendance-unassigned.png`, fullPage: true });
@@ -86,7 +86,7 @@ check("Does NOT say the misleading 'No records found'", !/No records found/.test
 check("Does NOT show another child's lessons while unassigned selected", !/Saturday Beginners/.test(text));
 
 // --- switch to an assigned child with records ---
-await tap(page.getByText("Ana", { exact: true }).first(), "Ana chip");
+await tap(page.getByRole("button", { name: "Ana", exact: true }), "Ana chip");
 await untilText(page, "Saturday Beginners", { visible: true });
 text = await dumpText(page);
 await page.screenshot({ path: `${SHOT}/attendance-assigned.png`, fullPage: true });
@@ -94,7 +94,7 @@ check("Assigned child shows real lesson records", /Saturday Beginners/.test(text
 check("Assigned child does NOT show the unassigned state", !/isn't in a class yet|isn’t in a class yet/.test(text));
 
 // --- filter with no matches (records exist, none absent) ---
-await tap(page.getByText("Absent", { exact: true }).first(), "Absent filter");
+await tap(page.getByRole("button", { name: "Absent", exact: true }), "Absent filter");
 await page.waitForTimeout(1500);
 text = await dumpText(page);
 await page.screenshot({ path: `${SHOT}/attendance-filter-empty.png`, fullPage: true });

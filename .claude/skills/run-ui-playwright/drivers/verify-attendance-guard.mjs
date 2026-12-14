@@ -38,7 +38,7 @@ import { execSync } from "node:child_process";
 import {
   launch, loginExpo, loginAdmin, tap, dumpText, visibleText, gotoAuthed,
   pressByText as pressByTextShared, pressClassButton, ADMIN, EXPO, rowAction,
-  untilText, settles, pollUntil,
+  untilText, settles, pollUntil, rowIn,
 } from "./lib.mjs";
 
 // ⚠ THIS DRIVER REACHES EVERY SCREEN BY DEEP LINK, so the screen under test is
@@ -140,14 +140,7 @@ try {
   await apage.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
   await apage.waitForTimeout(1500);
 
-  // SCOPED TO THE CLASS'S OWN ROW. This was `getByText("Extra lesson").first()`,
-  // which schedules against whichever class the table happens to list first —
-  // correct only while the fixture had exactly one class. Adding 'Guard Newbies'
-  // (2026-08-01) made it target the wrong class, and three checks below went red
-  // while the "admin can schedule" check kept PASSING, because it only asserted
-  // that *a* confirmation appeared. Same family as §7.73: never index into a
-  // list whose length you do not control.
-  const extraRow = apage.locator("tr", { hasText: "Saturday Beginners" });
+  const extraRow = await rowIn(apage.locator("table"), "Saturday Beginners");
   // Extra lesson sits in the row "…" menu since UI restyle 5.10 — rowAction opens it.
   await tap(await rowAction(extraRow, "Extra lesson"), "Extra lesson button (Saturday Beginners row)");
   await apage.waitForTimeout(800);
@@ -164,7 +157,7 @@ try {
   await apage
     .locator('input[placeholder*="Makeup"]')
     .fill("Makeup for the public holiday");
-  await tap(apage.getByText("Schedule lesson").last(), "Schedule lesson");
+  await tap(apage.getByRole("button", { name: "Schedule lesson", exact: true }), "Schedule lesson");
   await untilText(apage, "Scheduled for");
 
   let at = await dumpText(apage, 400);
@@ -189,7 +182,7 @@ try {
   await apage
     .locator('input[placeholder*="Makeup"]')
     .fill("Makeup for the public holiday");
-  await tap(apage.getByText("Schedule lesson").last(), "Schedule lesson (again)");
+  await tap(apage.getByRole("button", { name: "Schedule lesson", exact: true }), "Schedule lesson (again)");
   await settles(apage, () => {
     const d = document.querySelector('input[type="date"]');
     return !d || d.value === "" || !!document.querySelector(".bg-status-danger-bg");
@@ -352,7 +345,7 @@ try {
   const ppage = await pctx.newPage();
   ppage.on("dialog", (d) => d.accept().catch(() => {}));
   await loginExpo(ppage, "parent-guard@swimsync.test", "password123");
-  await tap(ppage.locator('a[href="/attendance"]').first(), "Attendance tab");
+  await tap(ppage.locator('a[href="/attendance"]'), "Attendance tab");
   await untilText(ppage, ["No lessons marked yet", "No lessons have taken place yet"], { visible: true });
 
   // Neither empty state names the child (the copy is just the sentence plus
@@ -366,7 +359,7 @@ try {
     ["Waiting",   "No lessons marked yet",           "No lessons have taken place yet"],
     ["Newjoiner", "No lessons have taken place yet", "No lessons marked yet"],
   ]) {
-    await tap(ppage.getByText(chip, { exact: true }).last(), `${chip} chip`);
+    await tap(ppage.getByText(chip, { exact: true }), `${chip} chip`);
     await untilText(ppage, expected, { visible: true });
     const pt = await dumpText(ppage);
     panels.push(pt);

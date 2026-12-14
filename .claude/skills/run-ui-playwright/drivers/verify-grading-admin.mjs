@@ -33,7 +33,7 @@
 // (2026-09-26, both reverted; `git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean.)
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, waitForAny, rowIn, inputHolding, fieldSelect, pollUntil } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 for (const u of [ADMIN, EXPO]) {
@@ -79,7 +79,8 @@ const check = (name, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
 // The Modal primitive has no role; its overlay is the fixed z-50 layer.
-const modal = (page) => page.locator("div.fixed.inset-0.z-50").last();
+const modal = (page, title) => page.locator("div.fixed.inset-0.z-50")
+  .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
 const { browser, page } = await launch({ headless: true });
 page.setDefaultTimeout(15000);
@@ -95,14 +96,16 @@ try {
     sql(enrolQ) === "0" && sql(liveQ) === "2", `enrolments ${sql(enrolQ)}, live trials ${sql(liveQ)}`);
 
   await page.goto(`${ADMIN}/trials`, { waitUntil: "networkidle" });
-  await page.getByText("GradAdm Trialkid").first().waitFor({ timeout: 15000 });
-  const pastPanel = page.locator("div", { hasText: /trials? still need marking/ }).last();
-  await pastPanel.getByRole("button", { name: "Convert to enrolled" }).first().click();
-  await modal(page).getByRole("button", { name: "Convert to enrolled" }).click();
-  await modal(page).getByText(/still has a trial booked for/).waitFor({ timeout: 10000 }).catch(() => {});
+  await waitForAny(page.getByText("GradAdm Trialkid"), { timeout: 15000 });
+  const pastPanel = page.locator("div.rounded-card").filter({ hasText: /trials? still need marking/ });
+  await pastPanel.locator("li", { hasText: "GradAdm Trialkid" })
+    .getByRole("button", { name: "Convert to enrolled" }).click();
+  const convert = modal(page, "Convert to enrolled");
+  await convert.getByRole("button", { name: "Convert to enrolled" }).click();
+  await convert.getByText(/still has a trial booked for/).waitFor({ timeout: 10000 }).catch(() => {});
   // A first press that wrongly enrols closes the modal — read "(closed)" and let
   // the two checks below go red by name, rather than crash on a missing modal.
-  const warned = await modal(page).innerText({ timeout: 3000 }).catch(() => "(modal closed)");
+  const warned = await convert.innerText({ timeout: 3000 }).catch(() => "(modal closed)");
   check("the FIRST Convert press warns about the future trial and asks again",
     /still has a trial booked for/.test(warned) && /Convert anyway/.test(warned),
     warned.replace(/\n/g, " | ").slice(0, 220));
@@ -110,7 +113,7 @@ try {
   await page.waitForTimeout(1500);
   check("⚠ the first press wrote NO enrolment", sql(enrolQ) === "0", `enrolments ${sql(enrolQ)}`);
 
-  await modal(page).getByRole("button", { name: "Convert anyway" }).click();
+  await convert.getByRole("button", { name: "Convert anyway" }).click();
   const enrolled = await dbUntil(
     `SELECT count(*) FROM student_class_enrolments WHERE student_id='${TRIALKID}' AND class_id='${CLASS_TUE}' AND is_active`,
     (v) => v === "1");
@@ -120,7 +123,8 @@ try {
 
   // Cancel the FUTURE trial from the Upcoming table.
   await page.waitForTimeout(800);
-  const upcomingRow = page.locator("tr", { hasText: "GradAdm Trialkid" }).last();
+  const upcomingTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Status" }) });
+  const upcomingRow = await rowIn(upcomingTable, "GradAdm Trialkid");
   await upcomingRow.getByRole("button", { name: "Cancel" }).click();
   const futureCancelled = await dbUntil(
     `SELECT count(*) FROM trial_bookings WHERE student_id='${TRIALKID}' AND cancelled_at IS NOT NULL
@@ -134,44 +138,44 @@ try {
 
   await page.goto(`${ADMIN}/makeups`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Book a make-up" }).click();
+  const book = modal(page, "Book a make-up");
   const search = page.getByPlaceholder("Search by child or class…");
   await search.fill("Twoclass");
-  await modal(page).getByRole("button", { name: /GradAdm Twoclass/ }).click();
+  await book.getByRole("button", { name: /GradAdm Twoclass/ }).click();
   const homeSelect = page.getByLabel("Which class is this making up?");
   await homeSelect.waitFor({ timeout: 8000 }).catch(() => {});
   const homeOpts = (await homeSelect.locator("option").allInnerTexts().catch(() => [])).join(",");
-  const askText = await modal(page).innerText();
+  const askText = await book.innerText();
   check("a child in TWO classes is asked which class the make-up replaces",
     /GradAdm Tuesday/.test(homeOpts) && /GradAdm Thursday/.test(homeOpts) && /is in 2 classes/.test(askText),
     homeOpts);
 
-  await modal(page).getByRole("button", { name: "Change" }).click();
+  await book.getByRole("button", { name: "Change" }).click();
   check("Change un-picks the child and re-opens the search",
     await search.isVisible().catch(() => false));
 
   await search.fill("Twoclass");
-  await modal(page).getByRole("button", { name: /GradAdm Twoclass/ }).click();
+  await book.getByRole("button", { name: /GradAdm Twoclass/ }).click();
   await homeSelect.selectOption({ label: "GradAdm Thursday" });
   await page.getByLabel("Class to join").selectOption({ label: "GradAdm Saturday" });
-  // The date select is the modal's last; its label's accessible name also
-  // carries the hint text below it, so it is not addressable as "Lesson".
-  const lesson = modal(page).locator("select").last();
-  await lesson.locator("option").nth(1).waitFor({ state: "attached", timeout: 10000 });
+  const lesson = fieldSelect(book, "Lesson");
   // Strictly AFTER today: a make-up dated today sits under "needs marking", not
   // in the Upcoming table this driver cancels it from. Today comes from the DB.
   const todaySg = sql(`SELECT app_today()`);
-  const dates = await lesson.locator("option").evaluateAll((os) => os.map((o) => o.value));
+  const lessonDates = () => lesson.locator("option").evaluateAll((os) => os.map((o) => o.value));
+  await pollUntil(async () => (await lessonDates()).some((d) => d > todaySg), 10000);
+  const dates = await lessonDates();
   const futureDate = dates.find((d) => d > todaySg);
   if (!futureDate) throw new Error(`no make-up date after ${todaySg} offered: ${dates}`);
   await lesson.selectOption(futureDate);
-  await modal(page).getByRole("button", { name: "Book the make-up" }).click();
+  await book.getByRole("button", { name: "Book the make-up" }).click();
   const booked = await dbUntil(bookQ, (v) => v !== "");
   check("⚠ the booking carries the CHOSEN home class (Thursday), hosted by Saturday",
     booked === `${CLASS_SAT}/${CLASS_THU}`, `class/home = ${booked || "(no booking)"}`);
 
   await page.waitForTimeout(800);
-  await page.locator("tr", { hasText: "GradAdm Twoclass" }).first()
-    .getByRole("button", { name: "Cancel" }).click();
+  const makeupTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Joining" }) });
+  await (await rowIn(makeupTable, "GradAdm Twoclass")).getByRole("button", { name: "Cancel" }).click();
   const mkCancelled = await dbUntil(
     `SELECT count(*) FROM makeup_bookings WHERE student_id='${TWOCLASS}' AND cancelled_at IS NOT NULL`,
     (v) => v === "1");
@@ -183,38 +187,38 @@ try {
 
   await page.goto(`${ADMIN}/levels`, { waitUntil: "networkidle" });
   await page.getByRole("button", { name: "Grading scale" }).click();
+  const scale = modal(page, "Grading scale");
   await page.getByPlaceholder("Expert").fill("GradAdm Elite");
-  await modal(page).getByRole("button", { name: "Add grade" }).click();
+  await scale.getByRole("button", { name: "Add grade" }).click();
   const added = await dbUntil(scaleQ, (v) => v.endsWith(",GradAdm Elite"));
   check("Add grade appends it to the TOP of the scale", added === "Developing,Competent,Mastered,GradAdm Elite", added);
 
-  const eliteInput = modal(page).locator('input[value="GradAdm Elite"]');
-  await eliteInput.waitFor({ timeout: 8000 });
+  const eliteInput = await inputHolding(scale, "GradAdm Elite");
   await eliteInput.fill("GradAdm Supreme");
   await eliteInput.press("Enter");
   const renamed = await dbUntil(scaleQ, (v) => v.includes("GradAdm Supreme"));
   check("renaming a grade (Enter) saves the new label", renamed.endsWith(",GradAdm Supreme"), renamed);
 
-  await modal(page).locator('li:has(input[value="GradAdm Supreme"])')
+  await scale.locator("li").filter({ has: await inputHolding(scale, "GradAdm Supreme") })
     .getByRole("button", { name: "Remove grade" }).click();
   const removed = await dbUntil(scaleQ, (v) => !v.includes("GradAdm"));
   check("Remove grade deletes an unused grade", removed === "Developing,Competent,Mastered", removed);
 
-  await modal(page).locator('li:has(input[value="Developing"])')
+  await scale.locator("li").filter({ has: await inputHolding(scale, "Developing") })
     .getByRole("button", { name: "Remove grade" }).click();
-  await modal(page).getByText(/graded at this level/).waitFor({ timeout: 8000 }).catch(() => {});
-  const refusal = await modal(page).innerText();
+  await scale.getByText(/graded at this level/).waitFor({ timeout: 8000 }).catch(() => {});
+  const refusal = await scale.innerText();
   check("⚠ removing a grade a child HOLDS is refused, and says why",
     /A child has been graded at this level/.test(refusal) && sql(scaleQ) === "Developing,Competent,Mastered",
     `${refusal.match(/A child has been[^\n]*/)?.[0] ?? "(no refusal)"} · scale ${sql(scaleQ)}`);
-  await modal(page).getByRole("button", { name: "Done" }).click();
+  await scale.getByRole("button", { name: "Done" }).click();
 
   // ── 4. Levels: skills and the level form ───────────────────────────────────
   const skillsQ = `SELECT string_agg(label, ',' ORDER BY sort_order) FROM tenant_level_skills WHERE level_id='${LEVEL_THREE}'`;
   check("PRECONDITION: Level Three's skills are Tread, Dive, Scull",
     sql(skillsQ) === "GradAdm Tread,GradAdm Dive,GradAdm Scull", sql(skillsQ));
 
-  await page.locator("tr", { hasText: "GradAdm Level Three" }).first()
+  await (await rowIn(page.locator("table"), "GradAdm Level Three"))
     .getByRole("button", { name: /3 skills/ }).click();
   await page.locator("li", { hasText: "GradAdm Tread" }).getByRole("button", { name: "Move down" }).click();
   const moved = await dbUntil(skillsQ, (v) => v.startsWith("GradAdm Dive"));
@@ -225,10 +229,10 @@ try {
   const pruned = await dbUntil(skillsQ, (v) => !v.includes("Scull"));
   check("Remove skill deletes an ungraded skill", pruned === "GradAdm Dive,GradAdm Tread", pruned);
 
-  await page.locator("tr", { hasText: "GradAdm Level Three" }).first()
+  await (await rowIn(page.locator("table"), "GradAdm Level Three"))
     .getByRole("button", { name: "Edit" }).click();
   await page.getByPlaceholder("Progress to B3 upon completing T4").fill("GradAdm edited note");
-  await modal(page).getByRole("button", { name: "Save" }).click();
+  await modal(page, "Edit level").getByRole("button", { name: "Save" }).click();
   const note = await dbUntil(`SELECT coalesce(note,'') FROM tenant_levels WHERE id='${LEVEL_THREE}'`,
     (v) => v === "GradAdm edited note");
   check("Edit saves a level's note", note === "GradAdm edited note", note);
@@ -236,18 +240,20 @@ try {
   // ── 5. Assessment: Move up without a reload ───────────────────────────────
   await page.goto(`${ADMIN}/assessment`, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "GradAdm Saturday", exact: true }).click();
-  const promoRow = () => page.locator("tr", { hasText: "GradAdm Promo" }).first();
-  await promoRow().waitFor({ timeout: 15000 });
+  const levelOne = page.locator("div.rounded-card")
+    .filter({ has: page.getByRole("heading", { name: "GradAdm Level One", exact: true }) });
+  const promoRow = await rowIn(levelOne.locator("table"), "GradAdm Promo");
   check("PRECONDITION: a child holding 90-day-old top grades is NOT offered Move up",
-    !/Move up/.test(await promoRow().innerText()), (await promoRow().innerText()).replace(/\n/g, " "));
+    !/Move up/.test(await promoRow.innerText()), (await promoRow.innerText()).replace(/\n/g, " "));
 
-  await page.getByRole("button", { name: "Mastered", exact: true }).first().click();
-  await promoRow().getByRole("button", { name: /^All / }).click();
+  await page.locator("div.rounded-card").filter({ hasText: "Paint:" })
+    .getByRole("button", { name: "Mastered", exact: true }).click();
+  await promoRow.getByRole("button", { name: /^All / }).click();
   // No reload: the re-painted row must offer the promotion on its own (6abe8c2).
-  const moveUp = promoRow().getByRole("button", { name: /Move up to GradAdm Level Two/ });
+  const moveUp = promoRow.getByRole("button", { name: /Move up to GradAdm Level Two/ });
   const offered = await moveUp.waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
   check("re-painting today's top grades offers Move up WITHOUT a reload", offered,
-    (await promoRow().innerText()).replace(/\n/g, " "));
+    (await promoRow.innerText()).replace(/\n/g, " "));
 
   await page.keyboard.press("Escape");
   if (offered) await moveUp.click();
@@ -263,12 +269,14 @@ try {
   check("PRECONDITION: the modal child has no grades", sql(modalGradesQ) === "0", sql(modalGradesQ));
 
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-  await page.locator("tr", { hasText: "GradAdm Modalkid" }).first()
+  await (await rowIn(page.locator("table"), "GradAdm Modalkid"))
     .getByRole("button", { name: "Actions", exact: true }).click();
   await page.getByRole("button", { name: "Grade skills", exact: true }).click();
-  await modal(page).getByText("Grade GradAdm Modalkid").waitFor({ timeout: 10000 });
-  await modal(page).locator("tr", { hasText: "GradAdm Modalkid" }).getByRole("button", { name: "—" })
-    .first().click();
+  const gradeModal = modal(page, "Grade GradAdm Modalkid");
+  await gradeModal.getByText("Grade GradAdm Modalkid").waitFor({ timeout: 10000 });
+  await gradeModal.locator("tr", { hasText: "GradAdm Modalkid" }).locator(
+    `xpath=./td[count(preceding-sibling::td) = count(ancestor::table//th[normalize-space()="GradAdm Float"]/preceding-sibling::th)]//button`
+  ).click();
   const graded = await dbUntil(modalGradesQ, (v) => v === "1");
   check("a grade clicked in the Students drawer's modal is written", graded === "1", `grades ${graded}`);
 } catch (err) {

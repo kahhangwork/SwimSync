@@ -154,6 +154,7 @@ try {
   await tap(page.getByRole("button", { name: "Generate renewal offers" }),
     "Generate renewal offers");
   await untilText(page, "Ref Referee");
+  await settles(page, () => /Pays\s*S\$\d/.test(document.body.innerText.replace(/\s+/g, " ")));
   text = await page.evaluate(() => document.body.innerText);
   check(/Ref Referee/.test(text), "the referred family is listed", text.slice(0, 600));
   const previewShows288 = /Pays\s*S\$288\.00/.test(text.replace(/\s+/g, " "));
@@ -193,12 +194,15 @@ try {
 
   // ── Payment received → convert → the REFERRER earns a reward ──────────────
   const done = page.getByRole("button", { name: /^Done$/ });
-  if (await done.count()) await tap(done.first(), "close queue");
+  if (await done.count()) await done.click();
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
-  await tap(page.getByRole("button", { name: "Payment received" }).first(), "Payment received");
+  await page.getByRole("row").filter({ hasText: "Ref Referee" })
+    .getByRole("button", { name: "Payment received", exact: true }).click();
   await page.waitForTimeout(1000);
-  await tap(page.getByRole("button", { name: "Payment received" }).last(), "confirm");
+  await page.locator("div.rounded-card")
+    .filter({ has: page.getByRole("heading", { name: "Confirm payment received?", exact: true }) })
+    .getByRole("button", { name: "Payment received", exact: true }).click();
   await pollUntil(() => sql(`SELECT status FROM referrals WHERE referee_parent_id=${parentId(E)}`) === "converted");
 
   const refStatus = sql(`SELECT status FROM referrals WHERE referee_parent_id=${parentId(E)}`);

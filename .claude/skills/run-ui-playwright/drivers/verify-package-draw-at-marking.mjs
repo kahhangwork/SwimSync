@@ -22,7 +22,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { loginAdmin, loginExpo, tap, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText } from "./lib.mjs";
+import { loginAdmin, loginExpo, tap, rowIn, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(`docker exec -i supabase_db_SwimSync psql -U postgres -tAc ${JSON.stringify(q.replace(/\s+/g, " ").trim())}`,
@@ -80,9 +80,9 @@ const desktop = async () => {
 /** The parent's Packages tab, freshly loaded (the live count is read on load). */
 async function openPackages(page) {
   await gotoAuthed(page, `${EXPO}/`);
-  await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
+  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
   await untilText(page, "Packages", { visible: true });
-  await tap(page.getByText("Packages", { exact: true }).first(), "Packages tab");
+  await tap(page.getByText("Packages", { exact: true }), "Packages tab");
   await untilText(page, "lessons remaining", { visible: true });
   return dumpText(page, 4000);
 }
@@ -130,8 +130,9 @@ await section("1. coach marks → the package draws; absent → it returns", asy
 
 // ── 4a. The parent's usage list ─────────────────────────────────────────────────────────────────────────────
 await section("4a. parent: what the package paid for", async () => {
-  await tap(parentAva.getByText(/^Show lessons used/).first(), "Show lessons used");
+  await tap(parentAva.getByText(/^Show lessons used/), "Show lessons used");
   await untilText(parentAva, "Hide lessons used", { visible: true });
+  await untilText(parentAva, "W6PD Draw", { visible: true });
   const text = await dumpText(parentAva, 5000);
   await parentAva.screenshot({ path: shot("parent-usage"), fullPage: true });
   check("the toggle opened the list", /Hide lessons used/.test(text));
@@ -170,14 +171,17 @@ await section("3. coach: a later lesson is refused while an earlier one would go
 });
 
 // ── 2. Backdated activation (D5) ────────────────────────────────────────────────────────────────────────────
+const pendingTable = admin.locator("table").filter({ has: admin.getByRole("columnheader", { name: "Requested" }) });
+const heldTable = admin.locator("table").filter({ has: admin.getByRole("columnheader", { name: "Remaining" }) });
+const confirmModal = admin.locator("div.fixed.inset-0").filter({ has: admin.getByRole("heading", { name: "Confirm payment received?" }) });
 async function confirmBackdated(parentName) {
   await admin.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  const row = admin.locator("tr", { hasText: parentName });
-  await row.getByRole("button", { name: "Payment received" }).first().click();
+  const row = await rowIn(pendingTable, parentName);
+  await row.getByRole("button", { name: "Payment received" }).click();
   // The modal pre-fills a SUGGESTED start asynchronously; let it land, then set the backdated one.
   await admin.waitForTimeout(1500);
-  await admin.locator('input[type="date"]').last().fill(BACKDATED_START);
-  await admin.getByRole("button", { name: "Payment received" }).last().click();
+  await confirmModal.locator('input[type="date"]').fill(BACKDATED_START);
+  await confirmModal.getByRole("button", { name: "Payment received" }).click();
   await admin.getByText("Lessons already marked").waitFor({ timeout: 15000 });
   return admin.locator("body").innerText();
 }
@@ -200,7 +204,7 @@ await section("2a. admin: confirm a backdated package → Draw from package", as
   // Outcome, not a timer (§7.228): the Held table has refetched Ben's balance.
   await settles(admin, () => [...document.querySelectorAll("tr")]
     .some((r) => r.innerText.includes("W6PD Ben Parent") && /8 lessons/.test(r.innerText)));
-  const held = await admin.locator("tr", { hasText: "W6PD Ben Parent" }).first().innerText();
+  const held = await (await rowIn(heldTable, "W6PD Ben Parent")).innerText();
   check("the Held table shows 8 lessons", /8 lessons/.test(held), held.replace(/\s+/g, " "));
 });
 
@@ -218,8 +222,9 @@ await section("4b. another family's parent sees none of Ava's lessons", async ()
   const other = await mobile();
   await loginExpo(other, "w6pd-parent-ben@swimsync.test");
   await openPackages(other);
-  await tap(other.getByText(/^Show lessons used/).first(), "Show lessons used (Ben)");
+  await tap(other.getByText(/^Show lessons used/), "Show lessons used (Ben)");
   await untilText(other, "Hide lessons used", { visible: true });
+  await untilText(other, "W6PD Backdate", { visible: true });
   const text = await dumpText(other, 5000);
   check("Ben's parent sees Ben's lessons", /Ben W6pd · W6PD Backdate/.test(text));
   check("…and none of Ava's", !/Ava W6pd/.test(text));

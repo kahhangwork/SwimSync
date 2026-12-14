@@ -144,11 +144,11 @@ await page.waitForTimeout(2000);
 // The month picker defaults to the last COMPLETED month (§7.32), which is the
 // month we want: the fixture's lesson is in it. Assert on the reported shape
 // rather than a hardcoded month.
-await tap(page.getByRole("button", { name: /Generate Invoices/i }).first(), "generate");
+await tap(page.getByRole("button", { name: "Generate Invoices", exact: true }), "generate");
 await page.waitForTimeout(1500);
 
 // Pre-flight dialog → confirm.
-const confirmBtn = page.getByRole("button", { name: /Generate|Confirm/i }).last();
+const confirmBtn = page.getByRole("button", { name: "Yes, generate", exact: true });
 if (await confirmBtn.count()) {
   await tap(confirmBtn, "confirm generation");
   await pollUntil(() => sql(`SELECT count(*) FROM billing_runs WHERE tenant_id = '70000000-0000-0000-0000-000000000001' AND billing_month = '${LESSON_DATE.slice(0, 7)}' AND unclaimed_billable > 0`) === "1");
@@ -223,14 +223,14 @@ if (/Paid outside SwimSync/i.test(genText)) {
   // The amount is REQUIRED — student_settlements CHECKs that a paid_outside row
   // carries one, so "money arrived" can never be recorded without saying how
   // much. Asserting the button is disabled until then pins that.
-  const payBtn = page.getByRole("button", { name: /Paid outside SwimSync/i }).first();
+  const payBtn = page.locator("li").filter({ hasText: WALK_IN }).getByRole("button", { name: "Paid outside SwimSync", exact: true });
   check(
     "Paid outside SwimSync is disabled until an amount is entered",
     await payBtn.isDisabled(),
     "an unpriced settlement is exactly what the DB CHECK refuses"
   );
 
-  await page.getByLabel(/Amount received for/i).first().fill("30");
+  await page.getByLabel(`Amount received for ${WALK_IN}`, { exact: true }).fill("30");
   await page.waitForTimeout(300);
   await tap(payBtn, "record the money as settled");
   await untilText(page, ["Recorded for", "Generate again"]);

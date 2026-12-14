@@ -9,7 +9,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowIn } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -18,6 +18,8 @@ const check = (label, pass, detail = "") => {
   results.push({ pass });
   console.log(`${pass ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 };
+const dialog = (title) => page.locator("div.fixed.inset-0.z-50")
+  .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 // Collapsed to one line: psql -c reads embedded newlines as backslash commands.
 const sql = (q) =>
   execSync(
@@ -75,20 +77,20 @@ check("Students opens on the Active filter", (await pill("Active")) === "true" &
 check("Students opens sorted by Class, ascending", (await classSort()) === "ascending", `${await classSort()}`);
 // Set inactive now lives in the per-row Actions drawer (Decision 10): open it,
 // then click the drawer's Set inactive, which opens the confirm modal.
-await page.locator("tr", { hasText: "Ethan Tan" }).getByRole("button", { name: /^Actions$/ }).click();
+await (await rowIn(page.locator("table"), "Ethan Tan")).getByRole("button", { name: /^Actions$/ }).click();
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: /^Set inactive$/ }).click();
 await page.waitForTimeout(1200);
 body = await page.innerText("body");
 check("the sibling is named in the prompt", /Maya Tan is also in this family/.test(body));
 check("'just this child' is the default (non-destructive)",
-  await page.locator('input[type="radio"]').first().isChecked());
+  await dialog("Set Ethan Tan inactive?").getByRole("radio", { name: /^Just Ethan Tan/ }).isChecked());
 check("no family-consequence line yet — a sibling is still attending",
   !/will be marked\s+inactive at this business/.test(body.replace(/\s+/g, " ")));
 await page.screenshot({ path: shot("ai-sibling-prompt.png"), fullPage: true });
 
 // Choosing ALL children must surface the family consequence.
-await page.locator('input[type="radio"]').nth(1).check();
+await dialog("Set Ethan Tan inactive?").getByRole("radio", { name: /^All \d+ children in this family/ }).check();
 await page.waitForTimeout(400);
 body = await page.innerText("body");
 check("choosing all children states the family consequence",
@@ -96,8 +98,8 @@ check("choosing all children states the family consequence",
 await page.screenshot({ path: shot("ai-family-consequence.png"), fullPage: true });
 
 // Back to just-this-child, and apply.
-await page.locator('input[type="radio"]').first().check();
-await page.getByRole("button", { name: /^Set inactive$/ }).last().click();
+await dialog("Set Ethan Tan inactive?").getByRole("radio", { name: /^Just Ethan Tan/ }).check();
+await dialog("Set Ethan Tan inactive?").getByRole("button", { name: /^Set inactive$/ }).click();
 await page.waitForTimeout(1800);
 
 // ── 3b. Under Active the child LEAVES the list, so the page says where to ────
@@ -147,14 +149,14 @@ check("their active sibling is still in it", /Maya Tan/.test(body));
 // ── 5. Deactivating the last child takes the family with it ─────────────────
 await page.goto(`${ADMIN}/students`);
 await page.waitForTimeout(1500);
-await page.locator("tr", { hasText: "Maya Tan" }).getByRole("button", { name: /^Actions$/ }).click();
+await (await rowIn(page.locator("table"), "Maya Tan")).getByRole("button", { name: /^Actions$/ }).click();
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: /^Set inactive$/ }).click();
 await page.waitForTimeout(1200);
 body = await page.innerText("body");
 check("with no siblings left, the consequence is stated immediately",
   /leaves no active children/.test(body));
-await page.getByRole("button", { name: /^Set inactive$/ }).last().click();
+await dialog("Set Maya Tan inactive?").getByRole("button", { name: /^Set inactive$/ }).click();
 await page.waitForTimeout(1800);
 
 check("the family is now inactive at this business",
@@ -166,11 +168,11 @@ await page.goto(`${ADMIN}/parents`);
 await page.waitForTimeout(1800);
 body = await page.innerText("body");
 check("the Parents page shows the family as Inactive", /Tan Family/.test(body) && /Inactive/.test(body));
-await page.locator("tr", { hasText: "Tan Family" }).getByRole("button", { name: /Reactivate/i }).click();
+await (await rowIn(page.locator("table"), "Tan Family")).getByRole("button", { name: /Reactivate/i }).click();
 await page.waitForTimeout(1000);
 body = await page.innerText("body");
 check("reactivating warns that children stay inactive", /children stay inactive/i.test(body));
-await page.getByRole("button", { name: /^Reactivate$/ }).last().click();
+await dialog("Reactivate Tan Family?").getByRole("button", { name: /^Reactivate$/ }).click();
 await page.waitForTimeout(1800);
 
 check("the family is active again",

@@ -26,7 +26,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, tap, sgLabel, ADMIN, fieldSelect, pickOption } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, sgLabel, ADMIN, fieldSelect, pickOption } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -92,12 +92,12 @@ check(
 const coach = await launch({ mobile: true });
 await loginExpo(coach.page, "coach@swimsync.test");
 await coach.page.waitForTimeout(2500);
-await tap(coach.page.getByText("Classes").last(), "Classes tab");
+await tap(coach.page.getByText("Classes", { exact: true }), "Classes tab");
 await coach.page.waitForTimeout(3000);
 // The class CARD is not the link — "View Roster & Sessions" is. Tapping the
 // title left the driver sitting on the class list asserting against it.
 await tap(
-  coach.page.getByText(/View Roster & Sessions/i).first(),
+  coach.page.getByTestId("coach-class-card").filter({ hasText: "Saturday Beginners" }).getByText(/View Roster & Sessions/i),
   "open the roster"
 );
 await coach.page.waitForTimeout(4500);
@@ -177,7 +177,7 @@ sql(`INSERT INTO trial_bookings (tenant_id, student_id, class_id, session_date, 
 console.log("booked a trial for Trialvis Plain WITHOUT reloading the admin page");
 
 await tap(
-  admin.page.getByRole("button", { name: /^Assign/i }).last(),
+  (await rowIn(admin.page.locator("table"), "Trialvis Plain")).getByRole("button", { name: /^Assign/i }),
   "assign the now-booked child from the stale list"
 );
 await admin.page.waitForTimeout(700);
@@ -188,7 +188,7 @@ await admin.page.waitForTimeout(400);
 // so /^Assign$/ re-hit the row and closed the modal, leaving the driver
 // asserting against the list it started from.
 await tap(
-  admin.page.getByRole("button", { name: /Confirm Assignment/i }).first(),
+  admin.page.getByRole("button", { name: "Confirm Assignment", exact: true }),
   "confirm assign (first press)"
 );
 await admin.page.waitForTimeout(2500);

@@ -15,7 +15,7 @@
 // SEVEN checks cannot run — the driver says so and fails rather than skipping.
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, ADMIN, settles } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles, rowIn } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -29,6 +29,10 @@ const STAMP = Date.now(); // clock-real: a unique suffix, not a date
 const BIZ = `Dolphin Academy ${STAMP}`;
 const ADMIN_EMAIL = `owner-${STAMP}@dolphin.test`;
 const NEW_PASSWORD = "dolphin-pass-123";
+const inputUnder = (scope, label, type) =>
+  scope.getByText(label, { exact: true }).locator("xpath=..").locator(`input[type="${type}"]`);
+const tenantsTable = () =>
+  page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Join code" }) });
 
 const { browser, page } = await launch();
 await loginAdmin(page, "superadmin@swimsync.test", "password123");
@@ -42,9 +46,10 @@ await page.getByRole("button", { name: /New business/i }).click();
 await page.waitForTimeout(400);
 await page.getByPlaceholder("Dolphin Swim Academy").fill(BIZ);
 await page.getByPlaceholder("Marcus Tan").fill("Dolphin Owner");
-const emailInputs = page.locator('input[type="email"]');
-await emailInputs.nth(0).fill(ADMIN_EMAIL);
-await emailInputs.nth(1).fill("typo@dolphin.test");
+const adminEmail = inputUnder(page, "Admin's email", "email");
+const confirmEmail = inputUnder(page, "Confirm email", "email");
+await adminEmail.fill(ADMIN_EMAIL);
+await confirmEmail.fill("typo@dolphin.test");
 await page.getByRole("button", { name: /Create & invite/i }).click();
 await page.waitForTimeout(800);
 check(
@@ -54,7 +59,7 @@ check(
 await page.screenshot({ path: shot("prov-email-mismatch.png"), fullPage: true });
 
 // ── 2. Provision for real ────────────────────────────────────────────────────
-await emailInputs.nth(1).fill(ADMIN_EMAIL);
+await confirmEmail.fill(ADMIN_EMAIL);
 await page.getByRole("button", { name: /Create & invite/i }).click();
 
 // ⚠ WAIT FOR THE OUTCOME, NEVER FOR A DURATION. This was `waitForTimeout(2500)`
@@ -114,10 +119,8 @@ await page.screenshot({ path: shot("prov-created.png"), fullPage: true });
 // ── 3. The new business shows its admin as INVITED, not active ───────────────
 await page.reload();
 await page.waitForTimeout(1800);
-const rowText = await page
-  .locator("tr", { hasText: BIZ })
-  .first()
-  .innerText()
+const rowText = await rowIn(tenantsTable(), BIZ)
+  .then((row) => row.innerText())
   .catch(() => "");
 check("the row names the admin", rowText.includes(ADMIN_EMAIL), rowText.slice(0, 120));
 check("its status is 'invited' before they sign in", /invited/i.test(rowText));
@@ -176,8 +179,8 @@ if (inviteLink) {
   check("the page names the business being handed over", acceptBody.includes(BIZ), acceptBody.slice(0, 90));
   await invitee.screenshot({ path: shot("prov-accept-invite.png"), fullPage: true });
 
-  await invitee.locator('input[type="password"]').nth(0).fill(NEW_PASSWORD);
-  await invitee.locator('input[type="password"]').nth(1).fill(NEW_PASSWORD);
+  await inputUnder(invitee, "Choose a Password", "password").fill(NEW_PASSWORD);
+  await inputUnder(invitee, "Confirm Password", "password").fill(NEW_PASSWORD);
   await invitee.getByRole("button", { name: /Set Password & Continue/i }).click();
   // Outcomes, not timers (§7.228).
   await settles(invitee, () => /You're all set/i.test(document.body.innerText));
@@ -215,10 +218,8 @@ if (inviteLink) {
   // ── 6. Their status flips to active ──────────────────────────────────────
   await page.reload();
   await page.waitForTimeout(1800);
-  const rowNow = await page
-    .locator("tr", { hasText: BIZ })
-    .first()
-    .innerText()
+  const rowNow = await rowIn(tenantsTable(), BIZ)
+    .then((row) => row.innerText())
     .catch(() => "");
   check("the platform row now reads 'active'", /active/i.test(rowNow) && !/invited/i.test(rowNow), rowNow.slice(0, 120));
 

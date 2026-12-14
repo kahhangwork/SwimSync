@@ -24,7 +24,7 @@
 //   every run — it resets the invoice a previous run paid.
 
 import os from "node:os";
-import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, tap, sql, pollUntil, untilText } from "./lib.mjs";
+import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText } from "./lib.mjs";
 
 const TOKEN = "da100000c0ffee00da100000c0ffee00";
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -63,7 +63,7 @@ try {
   // fixture row's "…" menu (one inline action per row — Mark Paid), so it is
   // pressed through rowAction, scoped to THAT row: a page-wide match could hit
   // the "WhatsApp reminders" queue button above the table (§7.66's shape).
-  const payRow = page.locator("tbody tr").filter({ hasText: "Pay Driver Parent" }).first();
+  const payRow = await rowIn(page.locator("table"), "Pay Driver Parent");
   const waItem = await rowAction(payRow, "WhatsApp");
   const [popup] = await Promise.all([
     context.waitForEvent("page"),
@@ -120,7 +120,7 @@ try {
   {
     const bad = await anon.newPage();
     await bad.goto(`${EXPO}/invoice/00000000000000000000000000000000`, { waitUntil: "networkidle" });
-    await bad.getByText("Invoice not found").first().waitFor({ timeout: 30000 }).catch(() => {});
+    await waitForAny(bad.getByText("Invoice not found"), { timeout: 30000 }).catch(() => {});
     const badText = await bad.locator("body").innerText();
     check("public page: a bad token reads 'Invoice not found' and offers Sign in",
       badText.includes("Invoice not found") && badText.includes("Sign in to SwimSync"));
@@ -129,7 +129,7 @@ try {
 
   // ══ 3. The claim, sessionless ═════════════════════════════════════════════
   anonPage.on("dialog", (d) => d.accept());
-  await tap(anonPage.getByText("I've paid", { exact: true }).last(), "I've paid");
+  await tap(anonPage.getByText("I've paid", { exact: true }), "I've paid");
   await untilText(anonPage, "your coach will confirm");
   check("claim: the public page acknowledges the claim",
     (await anonPage.locator("body").innerText()).includes("your coach will confirm"));
@@ -155,7 +155,8 @@ try {
   check("admin: the Claimed filter shows the claimed invoice",
     (await page.locator("body").innerText()).includes("Pay Driver Parent"));
 
-  await page.getByRole("button", { name: /Mark Paid/ }).first().click();
+  const claimedRow = await rowIn(page.locator("table"), "Pay Driver Parent");
+  await claimedRow.getByRole("button", { name: /Mark Paid/ }).click();
   // Outcome, not a timer (§7.228): the confirm RPC has marked the invoice paid.
   await pollUntil(() => sql(`SELECT count(*) FROM invoices i JOIN parents p ON p.id = i.parent_id
     JOIN profiles pr ON pr.id = p.profile_id

@@ -29,7 +29,7 @@
 // real children's levels silently, recording nothing. Hence the prefix below:
 // cleanup is scoped to it, and foreign levels make this driver FAIL and say so
 // rather than tidy them away.
-import { launch, loginAdmin, loginExpo, tap, rowAction, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowAction, rowIn, ADMIN, EXPO } from "./lib.mjs";
 
 // Every level this driver creates carries this prefix, and cleanup deletes
 // nothing else. Distinct from fixtures-levels-table.sql's 'LvlTbl '.
@@ -45,13 +45,11 @@ const check = (ok, label, detail = "") => {
 
 // Remove one level by label: the row's Remove (in its "…" menu since the
 // one-inline-action pass, so through rowAction), then the confirm dialog's.
-// Both are called "Remove"; the dialog renders after the table, so the last
-// match is the dialog's.
 async function removeLevel(page, label) {
-  const row = page.getByRole("row").filter({ hasText: label });
-  await (await rowAction(row.first(), "Remove")).click();
+  const row = await rowIn(page.locator("table"), label);
+  await (await rowAction(row, "Remove")).click();
   await page.waitForTimeout(500);
-  await page.getByRole("button", { name: /^Remov/ }).last().click();
+  await page.locator("div.rounded-card").filter({ has: page.getByRole("heading", { name: "Remove this level?" }) }).getByRole("button", { name: /^Remov/ }).click();
   await page.waitForTimeout(1200);
 }
 
@@ -167,9 +165,9 @@ try {
   const mob = await launch({ mobile: true, headless: true });
   try {
     await loginExpo(mob.page, "coach@swimsync.test");
-    await tap(mob.page.getByText("Classes").last(), "Classes");
+    await tap(mob.page.getByText("Classes", { exact: true }), "Classes");
     await mob.page.waitForTimeout(2000);
-    await tap(mob.page.getByText("View Roster & Sessions").first(), "View Roster");
+    await tap(mob.page.getByTestId("coach-class-card").filter({ has: mob.page.getByText("Saturday Beginners", { exact: true }) }).getByText("View Roster & Sessions", { exact: true }), "View Roster");
     await mob.page.waitForTimeout(3000);
     const roster = await mob.page.evaluate(() => document.body.innerText);
     check(roster.includes(DOLPHIN),
@@ -181,7 +179,7 @@ try {
     await mob.page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await mob.page.waitForTimeout(2500);
     await loginExpo(mob.page, "identity@test.local");
-    await tap(mob.page.getByText("Maya Tan").first(), "Maya Tan");
+    await tap(mob.page.getByText("Maya Tan", { exact: true }), "Maya Tan");
     await mob.page.waitForTimeout(3000);
     const detail = await mob.page.evaluate(() => document.body.innerText);
     check(/Date of Birth/.test(detail), "on the child detail screen");

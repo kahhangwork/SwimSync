@@ -52,7 +52,7 @@
 // literal, so proof 2's arrival was grepped as `status: "pending"` in the served chunk instead.)
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount, pollUntil } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount, pollUntil, fieldSelect } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
@@ -104,8 +104,8 @@ const check = (name, pass, detail = "") => {
   results.push({ name, pass, detail });
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
-// The Modal primitive has no role; its overlay is the fixed z-50 layer.
-const modal = (page) => page.locator("div.fixed.inset-0.z-50").last();
+const modal = (page, title) =>
+  page.locator("div.fixed.inset-0.z-50").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 const flat = (s) => s.replace(/\s+/g, " ").trim();
 
 const { browser, ctx, page } = await launch({ headless: true });
@@ -126,7 +126,7 @@ page.on("pageerror", (e) => pageErrors.push(e.message));
 
 // The page's sections, each scoped by its heading.
 const section = (heading) =>
-  page.locator("div.mb-8", { has: page.getByRole("heading", { name: heading, exact: true }) }).last();
+  page.locator("div.mb-8", { has: page.getByRole("heading", { name: heading, exact: true }) });
 const awaiting = () =>
   page.locator("div.mb-8", { has: page.getByRole("heading", { name: /^Awaiting confirmation/ }) });
 const held = () => section("Who holds one");
@@ -182,14 +182,14 @@ try {
                     FROM parent_packages WHERE parent_id='${CEDAR}' AND tenant_id='${TENANT}'`;
   check("PRECONDITION: Cedar holds no package", sql(cedarQ) === "", sql(cedarQ));
   await held().getByRole("button", { name: "Record a sale" }).click();
-  const saleModal = modal(page);
+  const saleModal = modal(page, "Record a sale");
   await saleModal.getByRole("heading", { name: "Record a sale" }).waitFor();
   // Cedar has no child either: without the membership arm she is not an option at all.
-  const parentOptions = flat(await saleModal.locator("select").nth(0).innerText().catch(() => ""));
+  const parentOptions = flat(await fieldSelect(saleModal, "Parent").innerText().catch(() => ""));
   check("⚠ Record a sale's Parent select lists Cedar — a family with no child — by name",
     /PkgAdm Parent Cedar/.test(parentOptions) && !/Unknown/.test(parentOptions), parentOptions.slice(0, 160));
-  await saleModal.locator("select").nth(0).selectOption({ label: "PkgAdm Parent Cedar" });
-  await saleModal.locator("select").nth(1).selectOption({ label: "PkgAdm 10 Group — S$300.00" });
+  await fieldSelect(saleModal, "Parent").selectOption({ label: "PkgAdm Parent Cedar" });
+  await fieldSelect(saleModal, "Package").selectOption({ label: "PkgAdm 10 Group — S$300.00" });
   const preview = await saleModal.getByText("Pays S$300.00").waitFor({ timeout: 8000 })
     .then(() => true).catch(() => false);
   const startField = saleModal.locator('input[type="date"]');
@@ -234,9 +234,9 @@ try {
     sql(extQ) === "0|84|0", sql(extQ));
   const alderRow = held().locator("tr", { hasText: REF_ALDER });
   await alderRow.getByRole("button", { name: "Extend", exact: true }).click();
-  const extModal = modal(page);
+  const extModal = modal(page, "Extend PkgAdm 10 Group");
   await extModal.getByRole("heading", { name: "Extend PkgAdm 10 Group" }).waitFor();
-  const weeks = extModal.locator("input").nth(0);
+  const weeks = extModal.getByText("Extra weeks", { exact: true }).locator("xpath=..").locator("input");
   await weeks.fill("0");
   await extModal.getByRole("button", { name: "Extend package" }).click();
   const refusedExt = await extModal.getByText("Enter a whole number of weeks above zero.")
@@ -266,7 +266,7 @@ try {
   // ══ 5. Cancel an ACTIVE package (Alder) ════════════════════════════════════
   check("PRECONDITION: Alder's package is active", sql(statusQ(PKG_ALDER)) === "active", sql(statusQ(PKG_ALDER)));
   await (await rowAction(alderRow, "Cancel")).click(); // in the "…" menu (one inline action per row)
-  const cxModal = modal(page);
+  const cxModal = modal(page, "Cancel this package?");
   const cxText = flat(await cxModal.innerText({ timeout: 8000 }).catch(() => "(no modal)"));
   check("Cancel on an ACTIVE package asks \"Cancel this package?\" and names what remains (S$300.00)",
     /Cancel this package\?/.test(cxText) && /S\$300\.00 remains on this package/.test(cxText), cxText.slice(0, 200));
@@ -277,7 +277,7 @@ try {
   check("Keep it closes the dialog and cancels nothing (DB still active)",
     keptClosed && sql(statusQ(PKG_ALDER)) === "active", `closed ${keptClosed} · ${sql(statusQ(PKG_ALDER))}`);
   await (await rowAction(alderRow, "Cancel")).click(); // in the "…" menu (one inline action per row)
-  await modal(page).getByRole("button", { name: "Cancel package" }).click();
+  await modal(page, "Cancel this package?").getByRole("button", { name: "Cancel package" }).click();
   const cancelled = await dbUntil(statusQ(PKG_ALDER), (v) => v === "cancelled");
   check("⚠ Cancel package moves the ACTIVE package to cancelled (with cancelled_at)",
     cancelled === "cancelled" &&
@@ -292,18 +292,18 @@ try {
   check("PRECONDITION: Birch's request is pending", sql(statusQ(PKG_REQUEST)) === "pending", sql(statusQ(PKG_REQUEST)));
   const reqRow = awaiting().locator("tr", { hasText: REF_REQUEST });
   await (await rowAction(reqRow, "Decline")).click(); // in the "…" menu
-  const dcText = flat(await modal(page).innerText({ timeout: 8000 }).catch(() => "(no modal)"));
+  const dcText = flat(await modal(page, "Decline this request?").innerText({ timeout: 8000 }).catch(() => "(no modal)"));
   check("Decline on a PENDING request asks \"Decline this request?\" — nothing was charged",
     /Decline this request\?/.test(dcText) && /The request is withdrawn\. Nothing was charged\./.test(dcText),
     dcText.slice(0, 200));
-  await modal(page).getByRole("button", { name: "Keep it" }).click();
+  await modal(page, "Decline this request?").getByRole("button", { name: "Keep it" }).click();
   const dcClosed = await page.getByRole("heading", { name: "Decline this request?" })
     .waitFor({ state: "detached", timeout: 5000 }).then(() => true).catch(() => false);
   await page.waitForTimeout(800);
   check("Keep it declines nothing (DB still pending)",
     dcClosed && sql(statusQ(PKG_REQUEST)) === "pending", `closed ${dcClosed} · ${sql(statusQ(PKG_REQUEST))}`);
   await (await rowAction(reqRow, "Decline")).click(); // in the "…" menu
-  await modal(page).getByRole("button", { name: "Decline", exact: true }).click();
+  await modal(page, "Decline this request?").getByRole("button", { name: "Decline", exact: true }).click();
   const declined = await dbUntil(statusQ(PKG_REQUEST), (v) => v === "cancelled");
   check("Decline moves the PENDING request to cancelled", declined === "cancelled", declined);
   // Oldest first: Alder (−20 d), Birch's offer (−3 d), her request (−1 d), Cedar's sale (now).
@@ -337,19 +337,19 @@ try {
   const month = sql(`SELECT to_char(app_now() AT TIME ZONE 'Asia/Singapore','YYYY-MM')`);
   sql(`INSERT INTO billing_periods (billing_month, tenant_id, invoices_issued) VALUES ('${month}','${TENANT}',1)`);
   await alderHeld.getByRole("button", { name: "Record refund" }).click();
-  await modal(page).getByLabel("Amount refunded (S$)").fill("120");
-  await modal(page).getByRole("button", { name: "Record refund" }).click();
-  const closedMsg = await modal(page).getByTestId("refund-error").innerText({ timeout: 8000 }).catch(() => "(no message)");
+  await modal(page, "Record a refund").getByLabel("Amount refunded (S$)").fill("120");
+  await modal(page, "Record a refund").getByRole("button", { name: "Record refund" }).click();
+  const closedMsg = await modal(page, "Record a refund").getByTestId("refund-error").innerText({ timeout: 8000 }).catch(() => "(no message)");
   check("⚠ a refund dated in a CLOSED month is refused in words, the dialog stays open, nothing is written",
     closedMsg === "That month is closed — refunds can only be dated in an open month." && sql(allRefQ) === "0",
     `${closedMsg} · rows ${sql(allRefQ)}`);
-  await modal(page).getByRole("button", { name: "Cancel", exact: true }).click();
+  await modal(page, "Record a refund").getByRole("button", { name: "Cancel", exact: true }).click();
   sql(`DELETE FROM billing_periods WHERE tenant_id='${TENANT}' AND billing_month='${month}'`);
 
   await alderHeld.getByRole("button", { name: "Record refund" }).click();
-  await modal(page).getByLabel("Amount refunded (S$)").fill("120");
-  await modal(page).getByLabel(/Note/).fill("Driver refund");
-  await modal(page).getByRole("button", { name: "Record refund" }).click();
+  await modal(page, "Record a refund").getByLabel("Amount refunded (S$)").fill("120");
+  await modal(page, "Record a refund").getByLabel(/Note/).fill("Driver refund");
+  await modal(page, "Record a refund").getByRole("button", { name: "Record refund" }).click();
   const refRow = await dbUntil(
     `SELECT amount||'|'||(refunded_on = app_today())::text||'|'||coalesce(note,'-')||'|'||recorded_by
        FROM package_refunds WHERE tenant_id='${TENANT}' AND reversed_at IS NULL`,
@@ -365,11 +365,11 @@ try {
     flat(recText));
 
   await (await rowAction(alderHeld, "Reverse refund")).click();
-  await modal(page).getByRole("button", { name: "Keep it" }).click();
+  await modal(page, "Reverse this refund?").getByRole("button", { name: "Keep it" }).click();
   await page.waitForTimeout(800);
   check("Reverse → Keep it reverses nothing (still one live refund)", sql(liveRefQ) === "1", sql(liveRefQ));
   await (await rowAction(alderHeld, "Reverse refund")).click();
-  await modal(page).getByRole("button", { name: "Reverse refund" }).click();
+  await modal(page, "Reverse this refund?").getByRole("button", { name: "Reverse refund" }).click();
   const liveAfter = await dbUntil(liveRefQ, (v) => v === "0");
   await alderHeld.getByRole("button", { name: "Record refund" }).waitFor({ timeout: 8000 }).catch(() => {});
   check("⚠ Reverse refund keeps the row as reversed (by this admin), and Record refund is offered again",
@@ -403,7 +403,7 @@ try {
   const prodCountQ = `SELECT count(*) FROM package_products WHERE tenant_id='${TENANT}'`;
   check("PRECONDITION: the business sells exactly the fixture's three products", sql(prodCountQ) === "3", sql(prodCountQ));
   await products.getByRole("button", { name: "Add package" }).click();
-  const pm = modal(page);
+  const pm = modal(page, "Add package");
   await pm.getByRole("heading", { name: "Add package" }).waitFor();
   await pm.getByRole("button", { name: "Create package" }).click();
   const noName = await pm.getByText("The package needs a name.").waitFor({ timeout: 5000 })
@@ -412,10 +412,10 @@ try {
   check("Create with no name is refused (\"The package needs a name.\"), nothing written",
     noName && sql(prodCountQ) === "3", `refusal ${noName} · count ${sql(prodCountQ)}`);
   await pm.getByPlaceholder("10 Group Lessons").fill("PkgAdm Created 8");
-  await pm.locator("select").first().selectOption({ label: "PkgAdm Private classes only" });
+  await fieldSelect(pm, "Valid for").selectOption({ label: "PkgAdm Private classes only" });
   await pm.getByPlaceholder("10", { exact: true }).fill("8");
   await pm.getByPlaceholder("40", { exact: true }).fill("45");
-  await pm.locator("input").nth(3).fill("10");
+  await pm.getByText("Weeks valid", { exact: true }).locator("xpath=..").locator("input").fill("10");
   const sells = await pm.getByText("Sells for S$360.00").waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   await pm.getByRole("button", { name: "Create package" }).click();
   const newProdQ = `SELECT coalesce(category_id::text,'-')||'|'||lesson_count||'|'||rate_per_lesson||'|'||validity_weeks||'|'||

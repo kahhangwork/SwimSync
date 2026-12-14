@@ -66,7 +66,7 @@ try {
   // (§7.10/§7.58). The first draft of this driver did exactly that and scored
   // four PASSes reading a screen it was not on, then tapped a child card on
   // /home. Assert the URL before believing any body text.
-  await tap(page.getByText("Billing").last(), "billing tab");
+  await tap(page.getByRole("tab").filter({ has: page.getByText("Billing", { exact: true }) }), "billing tab");
   await settles(page, () => /\/billing/.test(location.pathname));
   await untilText(page, "INV-2026-9901", { visible: true });
   check(
@@ -89,7 +89,7 @@ try {
 
   // ── 1. Pay via PayNow goes to the PayNow screen for THIS invoice ──────────
   const urlBeforePay = page.url();
-  await tap(page.getByText("Pay via PayNow").last(), "pay via paynow");
+  await tap(page.getByText("Pay via PayNow", { exact: true }), "pay via paynow");
   await settles(page, () => /\/billing\/paynow/.test(location.pathname));
   check(
     "Pay via PayNow opens the PayNow screen carrying invoiceId",
@@ -114,7 +114,7 @@ try {
   dialogs.length = 0;
   const urlBeforeClaim = new URL(page.url()).pathname;
   expectDialog(page, "accept");
-  await tap(page.getByText("I've paid").last(), "i've paid (list card)");
+  await tap(page.getByText("I've paid", { exact: true }), "i've paid (list card)");
   await untilText(page, "told your coach", { visible: true });
 
   check(
@@ -160,7 +160,7 @@ try {
   // the driver was no longer on. Exactly the false pass §7.98 is about.
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(8000);
-  await tap(page.getByText("Billing").last(), "billing tab after reload");
+  await tap(page.getByRole("tab").filter({ has: page.getByText("Billing", { exact: true }) }), "billing tab after reload");
   await settles(page, () => /\/billing/.test(location.pathname));
   await untilText(page, "INV-2026-9901", { visible: true });
   check(

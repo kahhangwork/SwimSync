@@ -124,7 +124,7 @@ async function visit(page, route, expectedH1) {
   errors = [];
   await page.goto(`${ADMIN}${route}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1200);
-  const h1 = await page.locator("h1").first().textContent({ timeout: 5000 }).catch(() => null);
+  const h1 = await page.getByRole("heading", { level: 1 }).textContent({ timeout: 5000 }).catch(() => null);
   const seen = (h1 ?? "").trim();
   const name = route.slice(1).replace(/\//g, "_");
   await page.screenshot({ path: `${OUT}/smoke-admin-${name}.png`, fullPage: true });

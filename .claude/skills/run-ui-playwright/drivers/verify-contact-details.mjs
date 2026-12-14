@@ -93,7 +93,7 @@ const openContact = async (page, name) => {
 // paint order, so a backdrop click is intercepted by the backdrop itself. The X
 // in the panel header is the reliable way out.
 const closeModal = async (page) => {
-  await page.locator("div.relative.z-10").getByRole("button").first().click();
+  await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   await page.waitForTimeout(600);
 };
 
@@ -324,7 +324,7 @@ const purgeQuentin = () => {
 };
 purgeQuentin();
 
-await page.getByRole("button", { name: /^Add student$/ }).first().click();
+await page.getByRole("button", { name: "Add student", exact: true }).click();
 await page.waitForTimeout(800);
 
 const modal = page.locator("div.relative.z-10");
@@ -412,7 +412,7 @@ check(
 // ══ 9. The same warning on the Trials booking form ════════════════════════
 await page.goto(`${ADMIN}/trials`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
-await page.getByRole("button", { name: /Book a trial/i }).first().click();
+await page.getByRole("button", { name: "Book a trial", exact: true }).click();
 await page.waitForTimeout(800);
 await page.locator('input[placeholder="Parent\'s phone *"]').fill("964");
 await page.waitForTimeout(400);

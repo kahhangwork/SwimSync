@@ -35,7 +35,7 @@
 // No Expo server is needed: everything here is admin-side.
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, rowAction, pollUntil } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, pollUntil, rowIn, waitForAny, waitForNone } from "./lib.mjs";
 
 const EMPTY = "c9000000-0000-0000-0000-0000000000e1";
 const ENROLLED = "c9000000-0000-0000-0000-0000000000e2";
@@ -71,7 +71,11 @@ function sql(q) {
  *  shared stack nth(n) resolves against whatever fixtures happen to be loaded,
  *  and a write to the wrong row is data corruption, not a flaky selector. */
 function rowFor(page, title) {
-  return page.locator("tr", { hasText: title });
+  return rowIn(page.locator("table"), title);
+}
+
+function rowsFor(page, title) {
+  return page.locator("table").locator("tr", { hasText: title });
 }
 
 (async () => {
@@ -129,8 +133,8 @@ function rowFor(page, title) {
     await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
 
-    await rowFor(page, EMPTY_TITLE).first().waitFor({ state: "visible", timeout: 15000 });
-    check("the fixture classes are listed", await rowFor(page, EMPTY_TITLE).count() > 0);
+    await waitForAny(rowsFor(page, EMPTY_TITLE), { timeout: 15000 });
+    check("the fixture classes are listed", await rowsFor(page, EMPTY_TITLE).count() > 0);
 
     // ── 2. The toggle exists and defaults to HIDDEN ─────────────────────────
     console.log("\n2. The Show retired toggle");
@@ -144,13 +148,13 @@ function rowFor(page, title) {
     // The assertion that catches reading is_active off the enrolment embed.
     // Without it, a page that badges EVERY class retired passes checks 4-7.
     console.log("\n3. §7.28 — the class's own is_active, not the enrolment's");
-    const activeRowText = await rowFor(page, ENROLLED_TITLE).first().innerText();
+    const activeRowText = await (await rowFor(page, ENROLLED_TITLE)).innerText();
     check("a known-ACTIVE class carries NO 'Retired' badge",
       !/retired/i.test(activeRowText), `row read: ${JSON.stringify(activeRowText)}`);
 
     // ── 4-6. Retire the empty class ─────────────────────────────────────────
     console.log("\n4. Retiring the empty class");
-    await (await rowAction(rowFor(page, EMPTY_TITLE).first(), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
+    await (await rowAction(await rowFor(page, EMPTY_TITLE), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
     await page.waitForTimeout(600);
 
     const dialogText = await page.locator("body").innerText();
@@ -169,9 +173,9 @@ function rowFor(page, title) {
 
     // The row must vanish from the default view — otherwise "hidden by default"
     // is not true and the toggle is decoration.
-    await rowFor(page, EMPTY_TITLE).first().waitFor({ state: "detached", timeout: 30000 }).catch(() => {});
+    await waitForNone(rowsFor(page, EMPTY_TITLE), { scope: rowsFor(page, ENROLLED_TITLE), detached: true, timeout: 30000 }).catch(() => {});
     check("it drops out of the default (active-only) list",
-      await rowFor(page, EMPTY_TITLE).count() === 0);
+      await rowsFor(page, EMPTY_TITLE).count() === 0);
 
     // ── 7. THE ROUND TRIP — the deploy gate ─────────────────────────────────
     // Reload first, deliberately: RISK 1 is about a class that is gone AFTER a
@@ -181,19 +185,20 @@ function rowFor(page, title) {
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
 
+    await waitForAny(rowsFor(page, ENROLLED_TITLE), { timeout: 15000 });
     check("after a RELOAD it is still hidden (not just stale state)",
-      await rowFor(page, EMPTY_TITLE).count() === 0);
+      await rowsFor(page, EMPTY_TITLE).count() === 0);
 
     await page.getByLabel(/show retired/i).check();
     await page.waitForTimeout(800);
 
-    const revealed = rowFor(page, EMPTY_TITLE);
+    const revealed = rowsFor(page, EMPTY_TITLE);
     check("ticking 'Show retired' reveals it",
       await revealed.count() > 0);
     check("and it is badged 'Retired' so the state is visible, not inferred",
-      /retired/i.test(await revealed.first().innerText()));
+      /retired/i.test(await (await rowFor(page, EMPTY_TITLE)).innerText()));
 
-    await revealed.first().getByRole("button", { name: /restore/i }).click();
+    await (await rowFor(page, EMPTY_TITLE)).getByRole("button", { name: /restore/i }).click();
     await pollUntil(() => sql(`SELECT is_active FROM classes WHERE id = '${EMPTY}'`) === "t");
 
     const restored = sql(
@@ -207,7 +212,7 @@ function rowFor(page, title) {
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
 
-    await (await rowAction(rowFor(page, ENROLLED_TITLE).first(), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
+    await (await rowAction(await rowFor(page, ENROLLED_TITLE), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: /^retire class$/i }).click();
     await page.waitForTimeout(1800);
@@ -225,7 +230,7 @@ function rowFor(page, title) {
     await page.getByRole("button", { name: /^cancel$/i }).click();
     await page.waitForTimeout(600);
 
-    await (await rowAction(rowFor(page, BOOKED_TITLE).first(), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
+    await (await rowAction(await rowFor(page, BOOKED_TITLE), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: /^retire class$/i }).click();
     await page.waitForTimeout(1800);

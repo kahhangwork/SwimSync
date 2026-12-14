@@ -21,7 +21,7 @@ import os from "node:os";
 import path from "node:path";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, expectDialog } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, expectDialog, waitForAny } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-coach-settings-${n}.png`;
@@ -70,14 +70,14 @@ try {
 
   // ── A. upload the fallback QR ─────────────────────────────────────────────
   await pressByText(page, "Settings");
-  await page.getByText("Fallback QR image — advanced").first().waitFor({ timeout: 20000 });
+  await waitForAny(page.getByText("Fallback QR image — advanced"), { timeout: 20000 });
   await pressByText(page, "Fallback QR image — advanced");
   // The button reads "Loading…" and is disabled until loadCoach settles. The
   // 2026-11-14 nightly red was a click that beat the load: canEditQr was still
   // false, the handler refused with a toast, and no file chooser ever opened.
   // Waiting for the LABEL is waiting for the load — "Upload QR Code" only
   // renders once the button is enabled.
-  await page.getByText("Upload QR Code").last().waitFor({ timeout: 20000 });
+  await waitForAny(page.getByText("Upload QR Code"), { timeout: 20000 });
   const [chooser] = await Promise.all([
     page.waitForEvent("filechooser", { timeout: 15000 }),
     // A TRUSTED click: the web picker is an <input type=file>.click(), which Chrome
@@ -87,7 +87,7 @@ try {
   await chooser.setFiles(PNG);
   check(
     "A: the upload Toast shows",
-    await waitOk(page.getByText("Your PayNow QR code has been updated.").first().waitFor({ timeout: 20000 }))
+    await waitOk(waitForAny(page.getByText("Your PayNow QR code has been updated."), { timeout: 20000 }))
   );
   const url = psql(`SELECT coalesce(paynow_qr_url, '') FROM tenants WHERE id = '${MARCUS}'`);
   check(

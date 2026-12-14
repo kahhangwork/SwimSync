@@ -18,7 +18,7 @@
 //   node drivers/verify-package-renewal.mjs
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, tap, ADMIN, pollUntil } from "./lib.mjs";
+import { launch, loginAdmin, tap, rowIn, ADMIN, pollUntil } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -130,7 +130,7 @@ try {
 
   // Close the WhatsApp queue if it opened.
   const done = page.getByRole("button", { name: /^Done$/ });
-  if (await done.count()) await tap(done.first(), "close queue");
+  if (await done.count()) await tap(done, "close queue");
 
   // ── Payment received → active WITH THE OFFER'S start_date (⚠ RISK 3) ───────
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
@@ -138,13 +138,14 @@ try {
   text = await page.evaluate(() => document.body.innerText);
   check(/Awaiting confirmation/.test(text), "the offer sits in Awaiting confirmation");
 
-  await tap(page.getByRole("button", { name: "Payment received" }).first(),
+  const pendingTable = page.locator("table").filter({ has: page.locator("th", { hasText: "Requested" }) });
+  await tap((await rowIn(pendingTable, "Renewal Parent")).getByRole("button", { name: "Payment received" }),
     "Payment received");
   await page.waitForTimeout(1000);
   text = await page.evaluate(() => document.body.innerText);
   check(new RegExp(`Offered start: ${offerStart}`).test(text),
     "the confirm dialog shows the offered start read-only (RISK 3)", text.slice(0, 400));
-  await tap(page.getByRole("button", { name: "Payment received" }).last(),
+  await tap(page.locator("div.fixed.inset-0").filter({ hasText: "Confirm payment received?" }).getByRole("button", { name: "Payment received" }),
     "confirm Payment received");
   await pollUntil(() => sql(`SELECT status FROM parent_packages WHERE id='${offerId}'`) === "active");
 

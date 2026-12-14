@@ -52,7 +52,7 @@
 // reset-password chunk grepped for the mutated text — present after the edit, absent after the revert.)
 
 import { execFileSync, execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, waitForAny } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API_URL = "http://127.0.0.1:54321";
@@ -120,7 +120,7 @@ const storedSessions = (p) =>
 const settled = async (p) => {
   const expired = p.getByRole("heading", { name: "Link expired" });
   const form = p.getByRole("button", { name: "Update Password" });
-  await expired.or(form).first().waitFor({ timeout: 15000 }).catch(() => {});
+  await waitForAny(expired.or(form), { timeout: 15000 }).catch(() => {});
   if (await expired.isVisible()) return "invalid";
   if (await form.isVisible()) return "valid";
   return `(neither) ${(await p.innerText("body")).replace(/\n/g, " | ").slice(0, 160)}`;
@@ -178,7 +178,10 @@ try {
   const shown = await rp.getByTestId("reset-account").innerText().catch(() => null);
   check("…and names the account it is for (the recovery session's email)", shown === EMAIL, String(shown));
 
-  const pw = rp.locator('input[type="password"]');
+  const pwField = (label) => rp.locator("form > div")
+    .filter({ has: rp.getByText(label, { exact: true }) }).locator('input[type="password"]');
+  const newPw = pwField("New Password");
+  const confirmPw = pwField("Confirm New Password");
   const submit = rp.getByRole("button", { name: "Update Password" });
   // By role, not by colour class: the colour is styling and UI restyle 4.7
   // changed it (p.text-red-600 found nothing → two false FAILs). Next's own
@@ -186,8 +189,8 @@ try {
   const errorText = rp.locator('p[role="alert"]');
 
   // Mismatch → refused, password untouched.
-  await pw.nth(0).fill(NEW_PASSWORD);
-  await pw.nth(1).fill(`${NEW_PASSWORD}x`);
+  await newPw.fill(NEW_PASSWORD);
+  await confirmPw.fill(`${NEW_PASSWORD}x`);
   await submit.click();
   const mismatchMsg = await errorText.innerText({ timeout: 8000 }).catch(() => "(no error shown)");
   check("a mismatched confirmation is refused: \"Passwords do not match.\"",
@@ -198,8 +201,8 @@ try {
 
   // Seven characters: GoTrue's own minimum is 6, so only the page stops it.
   const SHORT = "short7x";
-  await pw.nth(0).fill(SHORT);
-  await pw.nth(1).fill(SHORT);
+  await newPw.fill(SHORT);
+  await confirmPw.fill(SHORT);
   await submit.click();
   const shortMsg = await errorText.filter({ hasText: "8 characters" })
     .innerText({ timeout: 8000 }).catch(async () => (await errorText.innerText().catch(() => "(no error shown)")));
@@ -209,8 +212,8 @@ try {
   check("…the stored password hash is UNCHANGED", hashAfterShort === hash0);
 
   // The real update.
-  await pw.nth(0).fill(NEW_PASSWORD);
-  await pw.nth(1).fill(NEW_PASSWORD);
+  await newPw.fill(NEW_PASSWORD);
+  await confirmPw.fill(NEW_PASSWORD);
   await submit.click();
   const done = await rp.getByRole("heading", { name: "Password updated" })
     .waitFor({ timeout: 15000 }).then(() => true).catch(() => false);

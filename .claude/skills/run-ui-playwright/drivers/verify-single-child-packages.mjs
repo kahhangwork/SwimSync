@@ -22,7 +22,7 @@
 //   node .claude/skills/run-ui-playwright/drivers/verify-single-child-packages.mjs
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const AVA = "a5c00000-0000-0000-0000-0000000005a0";
@@ -64,7 +64,7 @@ try {
   check("home: Ava wears 'Package · 4 left'", /Ava Scp\s*\n\s*Package · 4 left/.test(t), t.slice(0, 500));
   check("home: Ben wears 'Ad-hoc' — his sister's package is not his", /Ben Scp\s*\n\s*Ad-hoc/.test(t));
 
-  await tap(page.getByText("Ava Scp", { exact: true }).first(), "Ava's card");
+  await tap(page.getByText("Ava Scp", { exact: true }), "Ava's card");
   await untilText(page, "Ava's own", { visible: true });
   t = await text(page);
   check("Ava's profile: the package is hers, not 'shared across the family'",
@@ -72,7 +72,7 @@ try {
   await page.goBack();
   await page.waitForTimeout(2000);
 
-  await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
+  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
   await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
   await untilText(page, "For Ava Scp only", { visible: true });
@@ -80,15 +80,15 @@ try {
   check("the held card says whose it is: 'For Ava Scp only'", /For Ava Scp only/.test(t));
   check("a one-child product asks 'Which child is this for?' (two children here)", /Which child is this for\?/.test(t));
 
-  // Products list alphabetically: SCP One Child, then SCP Shared (.last()).
-  await tap(page.getByText("Request & pay").last(), "Request & pay (SCP Shared)");
+  const productCard = (name) => page.getByText(name, { exact: true }).locator("xpath=..");
+  await tap(productCard("SCP Shared").getByText("Request & pay", { exact: true }), "Request & pay (SCP Shared)");
   await untilText(page, "a shared package can be bought once it is used up", { visible: true });
   t = await text(page);
   check("a SHARED request is refused inline with the database's sentence (D11)",
     /This family has a one-child package that is pending or has lessons left — a shared package can be bought once it is used up\./.test(t));
 
-  await tap(page.getByText("Ben Scp", { exact: true }).last(), "Ben (picker)");
-  await tap(page.getByText("Request & pay").first(), "Request & pay (SCP One Child)");
+  await tap(page.getByTestId("child-picker-a5c00000-0000-0000-0000-00000000d0a0").getByRole("radio", { name: "Ben Scp", exact: true }), "Ben (picker)");
+  await tap(productCard("SCP One Child").getByText("Request & pay", { exact: true }), "Request & pay (SCP One Child)");
   await pollUntil(() => sql(`SELECT count(*) FROM parent_packages
                                WHERE tenant_id = '${TENANT}' AND id <> '${AVA_PKG}' AND student_id = '${BEN}'`) !== "0");
   const req = sql(`SELECT status || '|' || COALESCE(student_id::text, 'shared') FROM parent_packages
@@ -107,7 +107,8 @@ try {
   check("held: 'Ava Scp only'; pending: 'Ben Scp only'", /Ava Scp only/.test(t) && /Ben Scp only/.test(t));
 
   // Change child on Ava's USED package → the RPC's refusal, inline (RISK 10).
-  const avaRow = page.locator("tr", { hasText: "Ava Scp only" });
+  const section = (heading) => page.getByRole("heading", { name: heading, exact: true }).locator("xpath=../..");
+  const avaRow = await rowIn(section("Who holds one"), "Ava Scp only");
   await tap(await rowAction(avaRow, "Change child"), "Change child (Ava)"); // in the row's "…" menu
   const modal = page.locator("div.fixed.inset-0");
   await modal.locator("select").selectOption({ label: "Ben Scp" });
@@ -120,8 +121,8 @@ try {
 
   // Record a sale: SCP Solo + SCP One Child → shown, not asked (D7).
   await tap(page.getByRole("button", { name: "Record a sale", exact: true }), "Record a sale");
-  await modal.locator("select").first().selectOption({ label: "SCP Solo Parent" });
-  await modal.locator("select").nth(1).selectOption({ label: "SCP One Child — S$150.00 (one child)" });
+  await fieldSelect(modal, "Parent").selectOption({ label: "SCP Solo Parent" });
+  await fieldSelect(modal, "Package").selectOption({ label: "SCP One Child — S$150.00 (one child)" });
   await page.waitForTimeout(1500);
   check("one child at this business: 'For Cai Scp', not a question",
     /For Cai Scp/.test(await modal.innerText()) && !/Which child is this for\?/.test(await modal.innerText()));
@@ -135,7 +136,7 @@ try {
   if (await keep.count()) await tap(keep, "Keep as ad-hoc");
 
   // Flip a product's kind (D6) — confirmed, new sales only.
-  const sharedRow = page.locator("tr", { hasText: "SCP Shared" });
+  const sharedRow = await rowIn(section("What you sell"), "SCP Shared");
   await tap(sharedRow.getByRole("button", { name: "Change", exact: true }), "Change kind (SCP Shared)");
   check("the flip says it applies to new sales only",
     /Applies to new sales only — packages already sold keep their terms\./.test(await modal.innerText()));

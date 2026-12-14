@@ -45,7 +45,7 @@
 // (2026-09-26, both reverted.)
 
 import { execFileSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, installDerivedClock, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, installDerivedClock, waitForAny, ADMIN, EXPO } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 for (const u of [ADMIN, EXPO]) {
@@ -199,8 +199,7 @@ try {
   pressed = await pressRemoveFor(page, "CoachRm Leaver");
   if (pressed !== "ok") throw new Error(`Remove (accept pass): ${pressed}`);
   check("the second press asks again (a fresh confirm)", dialogs.length === 2, `${dialogs.length} dialog(s)`);
-  const toast = await page.getByText("CoachRm Leaver removed from this class.").first()
-    .waitFor({ state: "visible", timeout: 10000 }).then(() => true, () => false);
+  const toast = await waitForAny(page.getByText("CoachRm Leaver removed from this class."), { timeout: 10000 }).then(() => true, () => false);
   const errToast = await page.getByText("Could not remove CoachRm Leaver.").count();
   check("the success toast 'CoachRm Leaver removed from this class.'", toast, errToast ? "the ERROR toast showed instead" : "");
 

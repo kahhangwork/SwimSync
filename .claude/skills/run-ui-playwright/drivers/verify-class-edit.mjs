@@ -6,7 +6,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, rowAction, fieldSelect, pickOption } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, rowIn, fieldSelect, pickOption } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -40,8 +40,8 @@ await page.screenshot({ path: shot("class-new-day-empty.png"), fullPage: true })
 // Filling everything except the day must be rejected.
 await page.getByPlaceholder("e.g. Saturday Beginners").fill("Temp Class");
 await pickOption(fieldSelect(page, "Coach"), "Coach Marcus");
-await page.locator('input[type="time"]').first().fill("10:00");
-await page.locator('input[type="time"]').last().fill("11:00");
+await page.locator("label", { hasText: /^Start Time$/ }).locator("xpath=following-sibling::input[1]").fill("10:00");
+await page.locator("label", { hasText: /^End Time$/ }).locator("xpath=following-sibling::input[1]").fill("11:00");
 await pickOption(fieldSelect(page, "Location"), "Buona Vista Swimming Complex");
 await page.getByPlaceholder("40").fill("40");
 await page.getByRole("button", { name: /Create Class/i }).click();
@@ -52,7 +52,8 @@ await page.getByRole("button", { name: /^Cancel$/ }).click();
 await page.waitForTimeout(500);
 
 // ── 2. Edit an existing class: Saturday → Sunday, persisted ───────────────────
-const row = page.locator("tr", { hasText: "Saturday Beginners" });
+const classTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: /Class Name/ }) });
+const row = await rowIn(classTable, "Saturday Beginners");
 // Edit sits in the row "…" menu since UI restyle 5.10 — rowAction opens it.
 await (await rowAction(row, /^Edit$/)).click();
 await page.waitForTimeout(600);
@@ -66,7 +67,7 @@ await page.getByRole("button", { name: /Save Changes/i }).click();
 await page.waitForTimeout(1500);
 
 body = await page.innerText("body");
-const beginnerRow = await page.locator("tr", { hasText: "Saturday Beginners" }).innerText();
+const beginnerRow = await (await rowIn(classTable, "Saturday Beginners")).innerText();
 check("Class row now shows Sunday after edit", /Sunday/.test(beginnerRow), beginnerRow.replace(/\s+/g, " "));
 await page.screenshot({ path: shot("class-edited-sunday.png"), fullPage: true });
 
@@ -86,7 +87,7 @@ sql(`INSERT INTO lesson_sessions (class_id, session_date)
 try {
   await page.reload();
   await page.waitForTimeout(1500);
-  await (await rowAction(page.locator("tr", { hasText: "Saturday Beginners" }), /^Edit$/)).click();
+  await (await rowAction(await rowIn(classTable, "Saturday Beginners"), /^Edit$/)).click();
   await page.waitForTimeout(1200);
   const lockedDay = fieldSelect(page, "Day");
   check("Day field is disabled once the class has a lesson", await lockedDay.isDisabled());

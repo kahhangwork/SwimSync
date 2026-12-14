@@ -42,8 +42,7 @@ try {
   // still pointed at the removed global app_settings rows, the run-day input
   // would render empty.
   const runDay = await page
-    .locator('input[type="number"]')
-    .first()
+    .getByLabel("Generate automatic invoices from day", { exact: true })
     .inputValue()
     .catch(() => "");
   check(
@@ -59,15 +58,14 @@ try {
   );
 
   // ── 3. Saving the run day writes to the tenant, not app_settings ─────────
-  const input = page.locator('input[type="number"]').first();
+  const input = page.getByLabel("Generate automatic invoices from day", { exact: true });
   await input.fill("12");
   await input.blur();
   await page.waitForTimeout(1500);
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   const persisted = await page
-    .locator('input[type="number"]')
-    .first()
+    .getByLabel("Generate automatic invoices from day", { exact: true })
     .inputValue()
     .catch(() => "");
   check(

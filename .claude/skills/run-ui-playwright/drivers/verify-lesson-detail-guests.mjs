@@ -99,7 +99,8 @@ const check = (name, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
 // The Modal primitive has no role; its overlay is the fixed z-50 layer.
-const modal = (page) => page.locator("div.fixed.inset-0.z-50").last();
+const modal = (page, title) =>
+  page.locator("div.fixed.inset-0.z-50").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 const row = (page, sid) => page.locator(`[data-testid="roster-row"][data-student="${sid}"]`);
 const pressed = async (page, sid, status) =>
   (await row(page, sid).locator(`[data-status="${status}"]`).getAttribute("aria-pressed", { timeout: 5000 })
@@ -142,11 +143,11 @@ try {
   // ── 2. Book a TRIAL into next week's Host lesson ──────────────────────────
   await openLesson(page, HOST, NEXT);
   await page.getByRole("button", { name: "Book a trial into this lesson" }).click();
-  const trialOpts = (await modal(page).getByLabel("Trial child").locator("option").allInnerTexts()).join(",");
+  const trialOpts = (await modal(page, "Book a trial into this lesson").getByLabel("Trial child").locator("option").allInnerTexts()).join(",");
   check("the trial picker offers exactly the two children not in a class (visible under RLS)",
     /\(2\)/.test(trialOpts) && trialOpts.includes("LGuest Trialkid") && trialOpts.includes("LGuest Pasttrial"),
     trialOpts);
-  await modal(page).getByLabel("Trial child").selectOption(TRIALKID);
+  await modal(page, "Book a trial into this lesson").getByLabel("Trial child").selectOption(TRIALKID);
   await page.getByTestId("book-guest").click();
   const trialQ = `SELECT count(*) FROM trial_bookings WHERE student_id='${TRIALKID}' AND class_id='${HOST}'
                     AND session_date='${NEXT}' AND cancelled_at IS NULL`;
@@ -162,14 +163,14 @@ try {
   const makeupQ = `SELECT coalesce(string_agg(class_id||'/'||home_class_id, ','), '') FROM makeup_bookings
                     WHERE student_id='${TWOHOME}' AND cancelled_at IS NULL`;
   await page.getByRole("button", { name: "Book a make-up into this lesson" }).click();
-  await modal(page).getByLabel("Child", { exact: true }).selectOption(TWOHOME);
-  const homeSel = modal(page).getByLabel("Which class does this make-up replace");
+  await modal(page, "Book a make-up into this lesson").getByLabel("Child", { exact: true }).selectOption(TWOHOME);
+  const homeSel = modal(page, "Book a make-up into this lesson").getByLabel("Which class does this make-up replace");
   const homeOpts = (await homeSel.locator("option").allInnerTexts().catch(() => [])).join(",");
   check("a child in TWO same-category classes is asked which class the make-up replaces",
     homeOpts === "Which class does this make-up replace?,LGuest Early,LGuest Late", homeOpts);
 
   await page.getByTestId("book-guest").click();
-  const refusal = await modal(page).getByText("Choose which class this make-up replaces.")
+  const refusal = await modal(page, "Book a make-up into this lesson").getByText("Choose which class this make-up replaces.")
     .waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   check("pressing Book without choosing is refused on the page, and says why", refusal);
   await page.waitForTimeout(1000); // give a wrongly-sent booking time to land before reading "none"
@@ -232,17 +233,17 @@ try {
   // ── 6. The FULL lesson: the Book modal's full-notice; Keep the lesson ─────
   await openLesson(page, FULL, NEXT);
   await page.getByRole("button", { name: "Book a trial into this lesson" }).click();
-  const notice = await modal(page).getByTestId("full-notice").innerText({ timeout: 5000 }).catch(() => "(no notice)");
+  const notice = await modal(page, "Book a trial into this lesson").getByTestId("full-notice").innerText({ timeout: 5000 }).catch(() => "(no notice)");
   check("the Book modal on a FULL lesson warns before booking, naming the count",
     /This lesson is full \(1\/1\)/.test(notice) && /raise the class's maximum/.test(notice), notice.slice(0, 90));
-  await modal(page).getByRole("button", { name: "Cancel", exact: true }).click();
+  await modal(page, "Book a trial into this lesson").getByRole("button", { name: "Cancel", exact: true }).click();
   await page.getByTestId("full-notice").waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
 
   const fullSessQ = `SELECT count(*) FROM lesson_sessions WHERE class_id='${FULL}' AND session_date='${NEXT}'`;
   check("PRECONDITION: next week's Full lesson has no session row (not cancelled)", sql(fullSessQ) === "0", sql(fullSessQ));
   await page.getByTestId("cancel-lesson").click();
   await page.getByTestId("cancel-reason").fill("LGuest driver: should be kept");
-  await modal(page).getByRole("button", { name: "Keep the lesson" }).click();
+  await modal(page, /^Cancel .+\?$/).getByRole("button", { name: "Keep the lesson" }).click();
   const closed = await page.getByTestId("cancel-reason").waitFor({ state: "detached", timeout: 5000 })
     .then(() => true).catch(() => false);
   await page.waitForTimeout(1000); // a wrongly-sent cancel would land in this window

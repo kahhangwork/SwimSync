@@ -22,7 +22,7 @@
 //   gatecoach@swimsync.test    plain coach — the role gate's persona
 
 import os from "node:os";
-import { launch, loginAdmin, ADMIN, rowAction, rowActionCount, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, rowActionCount, rowIn, settles, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/admins-${n}`;
@@ -58,7 +58,7 @@ async function loginSticks(email) {
   return !new URL(page.url()).pathname.includes("/login");
 }
 
-const row = (email) => page.locator("tr", { hasText: email });
+const row = (email) => rowIn(page.locator("table"), email);
 
 /** Wait (≤30 s) for a Deactivate/Reactivate to SHOW in the row, instead of a fixed
  *  timer. On a cold dev server the API route's first compile outlasts 3 s; the next
@@ -96,11 +96,11 @@ check("both co-admin shapes are listed",
 // Deactivate / Delete sit in each row's "…" menu since UI restyle 5.24 — the
 // levers are the menus, counted, not a word in the page text.
 check("the owner sees the management buttons",
-  body.includes("Invite admin") && (await rowActionCount(row("adminpure@swimsync.test"), "Deactivate")) === 1);
+  body.includes("Invite admin") && (await rowActionCount(await row("adminpure@swimsync.test"), "Deactivate")) === 1);
 await page.screenshot({ path: shot("01-owner-view.png"), fullPage: true });
 
 // ── 2. Invite — locally there is no RESEND key, so the WARNING is the pass ──
-await page.getByText("Invite admin").first().click();
+await page.getByRole("button", { name: "Invite admin", exact: true }).click();
 await page.getByPlaceholder("Priya Nair").fill("Driver Invited");
 await page.getByPlaceholder("admin@example.com").fill("driver-invited@swimsync.test");
 await page.getByRole("button", { name: "Send invite", exact: true }).click();
@@ -110,7 +110,7 @@ body = await page.evaluate(() => document.body.innerText);
 check("invite without an email key surfaces the hand-over link, not a fake success",
   body.includes("could not be sent") && body.includes("/accept-invite"), body.slice(0, 400));
 check("the invited admin appears with status invited",
-  (await row("driver-invited@swimsync.test").innerText()).includes("invited"));
+  (await (await row("driver-invited@swimsync.test")).innerText()).includes("invited"));
 await page.screenshot({ path: shot("02-invited.png"), fullPage: true });
 
 // Dismiss the warning so the resend check below proves a FRESH one.
@@ -118,16 +118,16 @@ await page.getByText("Dismiss").click();
 await page.waitForTimeout(500);
 
 // ── 3. Resend, allowed only before first sign-in ────────────────────────────
-await row("driver-invited@swimsync.test").getByText("Resend invite").click();
+await (await row("driver-invited@swimsync.test")).getByText("Resend invite").click();
 await untilText(page, "could not be sent");
 body = await page.evaluate(() => document.body.innerText);
 check("resend re-issues the link", body.includes("could not be sent"));
 
 // ── 4. Deactivate a PURE admin: pill flips AND the login is banned ──────────
-await (await rowAction(row("adminpure@swimsync.test"), "Deactivate")).click();
+await (await rowAction(await row("adminpure@swimsync.test"), "Deactivate")).click();
 await rowShowsDeactivated("adminpure@swimsync.test", true);
 check("deactivated pure admin's row says so",
-  (await row("adminpure@swimsync.test").innerText()).includes("deactivated"));
+  (await (await row("adminpure@swimsync.test")).innerText()).includes("deactivated"));
 await page.screenshot({ path: shot("03-deactivated.png"), fullPage: true });
 
 check("a deactivated PURE admin cannot log in at all (the ban half)",
@@ -137,10 +137,10 @@ check("a deactivated PURE admin cannot log in at all (the ban half)",
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
-await row("adminpure@swimsync.test").getByText("Reactivate").click();
+await (await row("adminpure@swimsync.test")).getByText("Reactivate").click();
 await rowShowsDeactivated("adminpure@swimsync.test", false);
 check("reactivated admin is no longer marked deactivated",
-  !(await row("adminpure@swimsync.test").innerText()).includes("deactivated"));
+  !(await (await row("adminpure@swimsync.test")).innerText()).includes("deactivated"));
 
 check("…and can log in again (the unban half)",
   await loginSticks("adminpure@swimsync.test"));
@@ -163,7 +163,7 @@ await page.screenshot({ path: shot("04-coadmin-view.png"), fullPage: true });
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
-await (await rowAction(row("admincoach@swimsync.test"), "Deactivate")).click();
+await (await rowAction(await row("admincoach@swimsync.test"), "Deactivate")).click();
 await rowShowsDeactivated("admincoach@swimsync.test", true);
 
 check("a deactivated COACH-admin can still log in (never banned — coaching survives)",
@@ -177,7 +177,7 @@ await page.screenshot({ path: shot("05-suspended.png"), fullPage: true });
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
-await (await rowAction(row("admindelete@swimsync.test"), "Delete")).click();
+await (await rowAction(await row("admindelete@swimsync.test"), "Delete")).click();
 await page.waitForTimeout(800);
 
 const confirmBtn = page.getByText("Delete account", { exact: true });
@@ -215,7 +215,7 @@ check("the deleted admin's login is dead",
 await freshLogin("coach@swimsync.test");
 await page.goto(`${ADMIN}/admins`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
-await (await rowAction(row("adminhistory@swimsync.test"), "Delete")).click();
+await (await rowAction(await row("adminhistory@swimsync.test"), "Delete")).click();
 await page.waitForTimeout(800);
 await page.getByPlaceholder("DELETE").fill("DELETE");
 await page.getByText("Delete account", { exact: true }).click();

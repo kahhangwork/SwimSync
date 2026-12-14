@@ -24,13 +24,14 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, EXPO, pollUntil } from "./lib.mjs";
+import { launch, loginExpo, tap, onTop, waitForAny, EXPO, pollUntil } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-home-writes-${n}.png`;
 const MARCUS = "70000000-0000-0000-0000-000000000001";
 const CLAIM = "ac200000-0000-0000-0000-00000000c1a1";
 const REGISTER = "app-home-register@swimsync.test";
+const CLAIMED = "Zed Claimed";
 
 const results = [];
 const check = (label, pass, detail = "") => {
@@ -59,12 +60,11 @@ try {
     const { browser, page } = await launch();
     browsers.push(browser);
     await loginExpo(page, "app-home-parent@swimsync.test");
-    const notice = page.getByText(/Your coach checked/).first();
-    check("A: Home shows the declined-claim notice", await notice.waitFor({ timeout: 20000 }).then(() => true).catch(() => false));
+    const notice = page.getByText(/Your coach checked/).filter({ hasText: CLAIMED });
+    check("A: Home shows the declined-claim notice", await waitForAny(notice, { timeout: 20000 }).then(() => true).catch(() => false));
     await page.screenshot({ path: shot("A1-notice") });
-    // The ✕ is the only pressable in the notice's header row.
     const row = notice.locator("xpath=ancestor::div[2]");
-    await row.locator('[tabindex="0"]').last().click();
+    await tap(row.getByLabel("Dismiss", { exact: true }), "dismiss the declined claim");
     // Outcome, not a timer (§7.228): the notice hides at once (optimistic), so wait
     // for the RPC's WRITE — poll the row (≤30 s) before the reload below can abort it.
     await pollUntil(() => psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t");
@@ -74,7 +74,7 @@ try {
       psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t"
     );
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByText("Welcome back,").first().waitFor({ timeout: 30000 });
+    await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 });
     await page.waitForTimeout(3000);
     check("A: …and stays gone after a reload", (await page.getByText(/Your coach checked/).count()) === 0);
     await page.screenshot({ path: shot("A2-dismissed") });
@@ -85,25 +85,19 @@ try {
   {
     const { browser, page } = await launch();
     browsers.push(browser);
-    // Reached by TAPPING Register on /login — a deep link leaves the login screen
-    // mounted underneath (§7.254), so every field is scoped to the LAST match.
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    await page.getByText("Register", { exact: true }).last().waitFor({ timeout: 45000 });
-    await page.getByText("Register", { exact: true }).last().click();
-    await page.getByPlaceholder("Sarah Tan").last().waitFor({ timeout: 30000 });
-    await page.getByPlaceholder("Sarah Tan").last().fill("Home Register");
-    await page.getByPlaceholder("you@email.com").last().fill(REGISTER);
-    await page.getByPlaceholder("9123 4567").last().fill("90002222");
-    await page.getByPlaceholder("SWIM-1234 or REF-ABCDE").last().fill("SWIM-TEST");
-    const pw = page.locator('input[type="password"]');
-    const n = await pw.count();
-    await pw.nth(n - 2).fill("password123");
-    await pw.nth(n - 1).fill("password123");
-    await page.getByText("Create Account").last().click();
-    const toasted = await page
-      .getByText(/Joined Coach Marcus Swim School/)
-      .first()
-      .waitFor({ timeout: 30000 })
+    await waitForAny(page.getByText("Register", { exact: true }), { timeout: 45000 });
+    await tap(page.getByText("Register", { exact: true }), "register link");
+    await waitForAny(page.getByPlaceholder("Sarah Tan"), { timeout: 30000 });
+    await onTop(page.getByPlaceholder("Sarah Tan")).fill("Home Register");
+    await onTop(page.getByPlaceholder("you@email.com")).fill(REGISTER);
+    await onTop(page.getByPlaceholder("9123 4567")).fill("90002222");
+    await onTop(page.getByPlaceholder("SWIM-1234 or REF-ABCDE")).fill("SWIM-TEST");
+    const passwordUnder = (label) => onTop(page.getByText(label, { exact: true })).locator("xpath=..").locator('input[type="password"]');
+    await passwordUnder("Password").fill("password123");
+    await passwordUnder("Confirm Password").fill("password123");
+    await tap(page.getByRole("button", { name: "Create Account", exact: true }), "create account");
+    const toasted = await waitForAny(page.getByText(/Joined Coach Marcus Swim School/), { timeout: 30000 })
       .then(() => true)
       .catch(() => false);
     await page.screenshot({ path: shot("B-joined") });
@@ -126,11 +120,8 @@ try {
     }
     // Applied ONCE: a second Home load must neither re-toast nor re-join.
     await page.reload({ waitUntil: "domcontentloaded" });
-    await page.getByText("Welcome back,").first().waitFor({ timeout: 30000 }).catch(() => {});
-    const again = await page
-      .getByText(/Joined Coach Marcus Swim School/)
-      .first()
-      .waitFor({ timeout: 6000 })
+    await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 }).catch(() => {});
+    const again = await waitForAny(page.getByText(/Joined Coach Marcus Swim School/), { timeout: 6000 })
       .then(() => true)
       .catch(() => false);
     check("B: a second Home load does NOT toast the join again", !again);

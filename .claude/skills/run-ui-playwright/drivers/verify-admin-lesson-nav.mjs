@@ -37,7 +37,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, todaySg, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, todaySg, ADMIN, waitForAny } from "./lib.mjs";
 
 // A skipped or added check fails the run, not just a failed one.
 const EXPECTED_CHECKS = 23;
@@ -180,7 +180,7 @@ try {
     const kid = KID_OF[mLessons[i].id];
     if (at !== mLessons[i].id) walkOk = false;
     if (kid) {
-      await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
+      await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
       const ids = await rosterIds();
       if (ids.length !== 1 || ids[0] !== kid) {
         walkOk = false;
@@ -202,7 +202,7 @@ try {
   const l2SessionsBefore = sessionRows(L2.id);
   await page.goto(`${ADMIN}${href(L2.id)}`, { waitUntil: "networkidle" });
   await stripReads(`Lesson 2 of ${mLessons.length}`);
-  await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
   const kid2 = KID_OF[L2.id];
   await page.locator(`[data-testid="roster-row"][data-student="${kid2}"] [data-status="present"]`).click();
 
@@ -233,7 +233,7 @@ try {
   await page.getByTestId("nav-leave-confirm").click();
   await page.waitForURL(`**${href(L3.id)}`, { timeout: 15000 }).catch(() => {});
   await stripReads(`Lesson 3 of ${mLessons.length}`);
-  await page.getByTestId("roster-row").first().waitFor({ timeout: 15000 });
+  await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
   check("Leave anyway: lands on lesson 3", pathNow() === href(L3.id), pathNow());
   check(
     "DB: the abandoned lesson 2 has 0 attendance rows and no new session row",

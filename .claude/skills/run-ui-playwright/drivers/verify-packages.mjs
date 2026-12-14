@@ -14,7 +14,7 @@
 //   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
 //     < drivers/fixtures-packages.sql
 //   node drivers/verify-packages.mjs
-import { launch, loginAdmin, loginExpo, tap, ADMIN, EXPO, untilText, settles } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, settles } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -43,7 +43,7 @@ try {
     "home: PIA (Private-only) wears 'Ad-hoc' — the package cannot pay for her class");
 
   // ── Child profile: the Balances card says how lessons are paid ────────────
-  await tap(page.getByText("Pablo Package", { exact: true }).first(), "Pablo's card");
+  await tap(page.getByText("Pablo Package", { exact: true }), "Pablo's card");
   await untilText(page, ["Package — ", "Mixed — ", "Ad-hoc — billed per lesson"], { visible: true });
   text = await page.evaluate(() => document.body.innerText);
   check(/Package — 9 lessons left · shared across the family/.test(text),
@@ -53,7 +53,7 @@ try {
 
   // In-app navigation, not a deep link — a protected route can bounce to
   // /login while the store rehydrates (lib.mjs gotcha).
-  await tap(page.getByText("Billing", { exact: true }).last(), "Billing tab");
+  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
   await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");
   await untilText(page, "lessons remaining", { visible: true });
@@ -70,10 +70,9 @@ try {
     "…and the live value against the total");
   check(/5 Lesson Starter/.test(text), "the second product is offered");
 
-  // .last(): products list alphabetically ("10 Group Lessons" before
-  // "5 Lesson Starter"), and the first run of this driver bought the wrong
-  // product by tapping .first() — the paynow assertions then read $250.
-  await tap(page.getByText("Request & pay").last(), "Request & pay (5 Lesson Starter)");
+  await tap(
+    page.locator("div").filter({ hasText: "5 Lesson Starter" }).filter({ hasNotText: "10 Group Lessons" }).getByText("Request & pay"),
+    "Request & pay (5 Lesson Starter)");
   await settles(page, () => location.pathname.includes("/paynow"));
   await untilText(page, "Reference:", { visible: true });
   text = await page.evaluate(() => document.body.innerText);
@@ -105,10 +104,11 @@ try {
   check(/9 lessons/.test(text),
     "the held table shows the LIVE remaining (9) for the older package");
 
-  await tap(page.getByRole("button", { name: "Payment received" }).first(),
+  const pendingTable = page.locator("table").filter({ has: page.locator("th", { hasText: "Requested" }) });
+  await tap((await rowIn(pendingTable, "Paula Package")).getByRole("button", { name: "Payment received" }),
     "Payment received (row)");
   await page.waitForTimeout(800);
-  await tap(page.getByRole("button", { name: "Payment received" }).last(),
+  await tap(page.locator("div.fixed.inset-0").filter({ hasText: "Confirm payment received?" }).getByRole("button", { name: "Payment received" }),
     "Payment received (modal)");
   await settles(page, () => {
     const text = document.body.innerText;
@@ -192,11 +192,11 @@ try {
   // The PackageChip moved out of the Parent cell into dedicated Package/Left/
   // Expires columns (Decision 10), so the "Package ·" prefix is gone — the Left
   // column carries the family-sum count on its own.
-  const pabloRow = page.locator("tbody tr", { hasText: "Pablo" }).first();
+  const pabloRow = await rowIn(page.locator("table"), "Pablo Package");
   check(/9 left/.test(await pabloRow.innerText()),
     "students: PABLO's row shows '9 left' in the Left column — the LIVE count, not the future top-up",
     await pabloRow.innerText().catch(() => "row not found"));
-  const piaRow = page.locator("tbody tr", { hasText: "Pia" }).first();
+  const piaRow = await rowIn(page.locator("table"), "Pia Package");
   check(/Ad-hoc/.test(await piaRow.innerText()),
     "students: PIA's row says 'Ad-hoc' — same family, uncovered class",
     await piaRow.innerText().catch(() => "row not found"));

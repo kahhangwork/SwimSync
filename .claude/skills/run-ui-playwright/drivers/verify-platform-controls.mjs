@@ -352,7 +352,7 @@ try {
     /Couldn't check whether PlatCtl Creditkid's family/.test(balText) && !/S\$/.test(balText) && balHits === 1,
     `${balText.slice(0, 100)} · hits ${balHits}`);
   // The OTHER exit: the modal's own close (X) — Modal's onClose path.
-  if (balShown) await creditModal.getByRole("button").first().click();
+  if (balShown) await creditModal.getByRole("button", { name: "Dismiss", exact: true }).click();
   await creditModal.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(800);
   const credPicker1 = await pickerOf("PlatCtl Creditkid").inputValue().catch(() => "(no picker)");
@@ -387,7 +387,9 @@ try {
     sql(bravoMembershipsQ) === "2" && sql(alphaCreditQ) === "137.50",
     `Bravo memberships ${sql(bravoMembershipsQ)} · Alpha credit ${sql(alphaCreditQ)}`);
   // The "Currently with" cell only: the row's picker lists business names too.
-  const movedCell = flat(await moveCard.locator("tr", { hasText: "PlatCtl Creditkid" }).locator("td").nth(1).innerText());
+  const movedCell = flat(await moveCard.locator("tr", { hasText: "PlatCtl Creditkid" }).locator("td")
+    .filter({ hasNotText: "PlatCtl Creditkid" }).filter({ hasNot: page.getByRole("combobox") })
+    .filter({ hasNotText: /^(Active|Inactive)$/ }).innerText());
   check("the refreshed result shows the child with Bravo", movedCell === BRAVO_NAME, movedCell);
 
   // ══ 9. Family status ══════════════════════════════════════════════════════

@@ -52,7 +52,7 @@
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
-import { launch, loginAdmin, sgMonthLabel, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, sgMonthLabel, waitForAny, ADMIN, EXPO } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
@@ -156,7 +156,7 @@ async function exportAndCatch(ms = 4000) {
 try {
   await loginAdmin(page, "invoice-admin-owner@swimsync.test");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-  await page.getByText("InvAdm Stayerkid").first().waitFor();
+  await waitForAny(page.getByText("InvAdm Stayerkid"));
   // The inputs are disabled until loadTenant resolves.
   await runDay.and(page.locator(":enabled")).waitFor();
 

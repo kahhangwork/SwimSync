@@ -25,7 +25,7 @@
 // pre-2026-11-18 page), check 9.
 
 import os from "node:os";
-import { launch, loginAdmin, ADMIN, rowAction } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, waitForAny, waitForNone } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/roles-${n}`;
@@ -70,8 +70,8 @@ await page.getByLabel("Role name").fill("Driver Viewer");
 await page.locator('input[aria-label="Operations: View"]:not([disabled])').check();
 await page.getByRole("button", { name: "Save role", exact: true }).click();
 // Outcome, not a timer (§7.228): the new role's card heading is on the page.
-await page.getByRole("heading", { name: "Driver Viewer", exact: true }).first()
-  .waitFor({ timeout: 30000 }).catch(() => {});
+await waitForAny(page.getByRole("heading", { name: "Driver Viewer", exact: true }), { timeout: 30000 })
+  .catch(() => {});
 body = await page.evaluate(() => document.body.innerText);
 check("the new role appears on the Roles page", body.includes("Driver Viewer"));
 await page.screenshot({ path: shot("01-roles.png"), fullPage: true });
@@ -84,7 +84,7 @@ check("the Admins page shows a Role column with the picker", body.includes("Role
 // ── 4. The co-admin's sidebar follows the role ──────────────────────────────
 await freshLogin("rolesdesk@swimsync.test");
 body = await visit("/lessons");
-const nav = await page.locator("aside, nav").first().innerText().catch(() => "");
+const nav = await page.locator("aside").innerText().catch(() => "");
 check("the sidebar hides pages the role lacks (no Invoices, no Admins)",
   !nav.includes("Invoices") && !nav.includes("Admins"), nav.slice(0, 300));
 
@@ -133,7 +133,11 @@ await (await rowAction(card(), "Delete")).click();
 await page.getByRole("button", { name: "Delete role", exact: true }).click();
 // The card leaves once the delete lands — the visit() below navigates away, which
 // would abort a delete still in flight (§7.228).
-await card().first().waitFor({ state: "detached", timeout: 30000 }).catch(() => {});
+await waitForNone(card(), {
+  scope: page.getByRole("heading", { name: "Front desk", exact: true }),
+  detached: true,
+  timeout: 30000,
+}).catch(() => {});
 body = await visit("/roles");
 check("confirming deletes it", !body.includes("Driver Viewer"), body.slice(0, 300));
 

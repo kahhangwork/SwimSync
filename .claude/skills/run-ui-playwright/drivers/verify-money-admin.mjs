@@ -51,7 +51,7 @@
 // cites `:93` for mutation 2 — the line is `:92` at 3acd04b.)
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, EXPO, rowAction, rowActionCount } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, rowAction, rowActionCount, rowIn, waitForAny } from "./lib.mjs";
 
 // ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
@@ -101,8 +101,8 @@ const check = (name, pass, detail = "") => {
   results.push({ name, pass, detail });
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
-// The Modal primitive has no role; its overlay is the fixed z-50 layer.
-const modal = (page) => page.locator("div.fixed.inset-0.z-50").last();
+const modal = (page) => page.locator("div.fixed.inset-0.z-50")
+  .filter({ has: page.getByRole("heading", { name: "Grant a referral reward" }) });
 
 const { browser, ctx, page } = await launch({ headless: true });
 page.setDefaultTimeout(15000);
@@ -126,9 +126,9 @@ page.on("request", (r) => {
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 
-// The CN- references on the credit-notes table right now, sorted.
+const cnTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Linked Invoice" }) });
 const refsNow = async () =>
-  [...new Set(((await page.locator("tbody").first().innerText().catch(() => "")).match(/CN-MA-\d{4}/g) ?? []))]
+  [...new Set(((await cnTable.locator("tbody").innerText().catch(() => "")).match(/CN-MA-\d{4}/g) ?? []))]
     .sort().join(",");
 async function refsUntil(want, ms = 8000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
@@ -196,7 +196,7 @@ try {
   check("PRECONDITION: CN-MA-0001 is applied, its draw live, INV-MA-0003 at credit 40 / net 20",
     untouched(), `${sql(noteQ)} · draw reversed ${sql(appQ)} · ${sql(invQ)}`);
 
-  const drawnRow = page.locator("tr", { hasText: "CN-MA-0001" });
+  const drawnRow = await rowIn(cnTable, "CN-MA-0001");
   const panel = page.locator("tr", { has: page.getByPlaceholder(/Reason for voiding/) });
   // Void sits in the row "…" menu since UI restyle 5.2 — rowAction opens it.
   await (await rowAction(drawnRow, "Void")).click();
@@ -248,8 +248,8 @@ try {
   const settings = page.locator("section", { hasText: "Programme settings" });
   await settings.getByRole("button", { name: "Save" }).waitFor();
   await settings.locator("select").selectOption("amount");
-  await settings.locator('input[type="number"]').nth(0).fill("12");
-  await settings.locator('input[type="number"]').nth(1).fill("60");
+  await settings.locator('div:has(> div:text-is("Value")) > input[type="number"]').fill("12");
+  await settings.getByPlaceholder("never").fill("60");
   await settings.getByRole("button", { name: "Save" }).click();
   const saved = await dbUntil(settingsQ, (v) => v === "true|amount|12.00|60");
   check("Save writes the type, value and expiry", saved === "true|amount|12.00|60", saved);
@@ -312,7 +312,7 @@ try {
   const policyQ = `SELECT rain_pays_coach||'|'||wage_run_day FROM tenants WHERE id='${TENANT}'`;
   check("PRECONDITION: rain does not pay, pay day 15", sql(policyQ) === "false|15", sql(policyQ));
   const rain = page.getByLabel("Pay coaches for lessons cancelled by rain");
-  await page.getByText("MoneyAdm Coach").first().waitFor(); // the tenant + policy have loaded
+  await waitForAny(page.getByText("MoneyAdm Coach"), { timeout: 15000 });
   await rain.click();
   const rainOn = await dbUntil(policyQ, (v) => v.startsWith("true"));
   check("ticking rain-pays saves it ON", rainOn === "true|15", rainOn);
@@ -336,7 +336,7 @@ try {
   const shadowQ = `SELECT amount||'/'||unit_minutes FROM coach_rates
                     WHERE coach_id='${COACH}' AND role='shadow' AND effective_from='${TODAY}'`;
   check("PRECONDITION: no shadow rate dated today", sql(shadowQ) === "", sql(shadowQ));
-  const rateRow = page.locator("tr", { hasText: "MoneyAdm Coach" });
+  const rateRow = await rowIn(page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Shadow rate" }) }), "MoneyAdm Coach");
   await rateRow.getByRole("button", { name: "Change rate" }).click();
   const amount = rateRow.getByPlaceholder("30.00");
   check("the editor opens on the TEACHING rate (40)", (await amount.inputValue()) === "40", await amount.inputValue());

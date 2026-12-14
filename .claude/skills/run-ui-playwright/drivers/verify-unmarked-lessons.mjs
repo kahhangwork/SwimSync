@@ -142,7 +142,7 @@ check("Backlog names the forgotten Saturday", new RegExp(MISSING).test(text));
 check("Backlog omits the already-marked Saturday", !new RegExp(MARKED_ROW).test(text));
 
 // ── 3. Coach marks it from the backlog (the route that didn't exist before) ──
-await tap(coach.getByText(MISSING).first(), "backlog row");
+await tap(coach.getByRole("button").filter({ hasText: "Saturday Beginners" }).filter({ hasText: MISSING }), "backlog row");
 await settles(coach, (iso) => location.search.includes(`date=${iso}`)
   && /Ana Tan/.test(document.body.innerText) && /Ben Tan/.test(document.body.innerText), missingIso);
 text = await dumpText(coach);
@@ -153,7 +153,7 @@ check("Enrolled students are listed", /Ana Tan/.test(text) && /Ben Tan/.test(tex
 const present = coach.getByText("Present");
 for (let i = 0, n = await present.count(); i < n; i++) await tap(present.nth(i), "Present");
 await coach.waitForTimeout(500);
-await tap(coach.getByText(/Save/).first(), "Save");
+await tap(coach.getByText("Save Attendance", { exact: true }), "Save");
 await pollUntil(() => sql(`
   SELECT count(*) > 0 FROM attendance a
     JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
