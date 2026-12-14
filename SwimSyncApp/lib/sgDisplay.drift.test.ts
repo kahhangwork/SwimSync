@@ -30,6 +30,7 @@
 
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join } from "node:path";
+import { execFileSync } from "node:child_process";
 
 // This file lives in SwimSyncAdmin/lib, so the repo root is two levels up.
 const ROOT = join(__dirname, "..", "..");
@@ -42,7 +43,11 @@ const SCAN_DIRS = [
   "SwimSyncApp/components",
   "SwimSyncApp/lib",
   "SwimSyncApp/features",
+  "SwimSyncApp/store",
+  "SwimSyncApp/constants",
 ];
+
+const NOT_SCANNED = /^Swim(SyncApp|SyncAdmin)\/([^/]+\.config\.ts|[^/]+\.d\.ts)$/;
 
 /**
  * Sites that are allowed to render a date without an Asia/Singapore pin.
@@ -292,10 +297,32 @@ function assertNone(offenders: string[], guidance: string): void {
 const label = (s: Site) => `${s.file}:${s.line}`;
 
 describe("dates are displayed in Singapore, not the viewer's timezone", () => {
+  it("the scanner's own parser: offsets kept, ${} scanned, context bounded to its block (§7.230)", () => {
+    const src = "const a = 1; // x.toLocaleString()\nconst t = `on ${d.toLocaleDateString()} at`;\nconst s = \"y.toLocaleString()\";";
+    const stripped = stripNoise(src);
+    expect(stripped.length).toBe(src.length);
+    expect(stripped.split("\n").length).toBe(src.split("\n").length);
+    expect(stripped.match(new RegExp(CALL.source, "g"))?.length).toBe(1);
+    expect(stripped.indexOf(".toLocaleDateString(")).toBe(src.indexOf(".toLocaleDateString("));
+    const two = "function a() {\n  const sg = 1;\n}\n\nfunction b() {\n  return d.toLocaleString();\n}";
+    const at = two.indexOf(".toLocaleString(");
+    expect(two.slice(blockStart(two, at), at)).not.toContain("const sg");
+    expect(blockStart("x".repeat(1000), 900)).toBe(500);
+  });
+
   it("finds call sites at all (the scanner is not vacuously green)", () => {
     // A stripNoise or paren-balancing bug would empty this list and turn every
     // assertion below into a no-op that passes forever.
     expect(callSites().length).toBeGreaterThan(5);
+  });
+
+  it("scans every .ts/.tsx either app ships, wherever it moves (§7.233)", () => {
+    const tracked = execFileSync("git", ["-C", ROOT, "ls-files", "SwimSyncApp", "SwimSyncAdmin"], { encoding: "utf8" })
+      .split("\n")
+      .filter((f) => /\.tsx?$/.test(f) && !/\.test\.tsx?$/.test(f));
+    expect(tracked.length).toBeGreaterThan(500);
+    const outside = tracked.filter((f) => !NOT_SCANNED.test(f) && !SCAN_DIRS.some((d) => f.startsWith(d + "/")));
+    expect(outside).toEqual([]);
   });
 
   it("has no date rendered without a timeZone", () => {

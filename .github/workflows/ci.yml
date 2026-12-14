@@ -154,6 +154,9 @@ jobs:
           fi
           scripts/check-comment-ratchet.sh
 
+      - name: No test trap beyond its baseline (§7.111 §7.174 §7.248 §7.285 §7.312 §7.317 §7.320 §7.373 §7.401)
+        run: scripts/check-test-traps.sh
+
       - name: Every types(…)/comments(…) commit is proven before the push (local; CI runs runtime-identity)
         run: scripts/check-labelled-commits.sh
 

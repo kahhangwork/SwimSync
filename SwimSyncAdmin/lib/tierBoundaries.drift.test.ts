@@ -214,7 +214,10 @@ const SCOPE_DIRS = [
   "app/accept-invite",
   "app/reset-password",
   "app/forgot-password",
+  "app/(admin)/roles",
 ];
+
+const UNSCOPED_PAGES = ["app/page.tsx"];
 
 // Single shared files outside any route unit, scanned for check 3 ONLY (they
 // are not in ui/, dao/ or PAGES, so checks 1/2/4 skip them by construction).
@@ -659,6 +662,22 @@ const label = (s: Site) => `${s.file}:${s.line}  ${s.text.trim()}`;
 
 describe("admin tier boundaries (page -> ui -> domain -> dao)", () => {
   const srcs = sources();
+
+  it("every page.tsx under app/ is its own SCOPE_DIRS entry or named in UNSCOPED_PAGES (§7.233, §7.247)", () => {
+    const pages: string[] = [];
+    const walkPages = (dir: string) => {
+      for (const name of readdirSync(dir)) {
+        const full = join(dir, name);
+        if (statSync(full).isDirectory()) walkPages(full);
+        else if (name === "page.tsx") pages.push(full.slice(ADMIN.length + 1).split(sep).join("/"));
+      }
+    };
+    walkPages(join(ADMIN, "app"));
+    expect(pages.length).toBeGreaterThan(30);
+    const fenced = new Set([...PAGES, ...UNSCOPED_PAGES]);
+    expect(pages.filter((p) => !fenced.has(p))).toEqual([]);
+    expect(UNSCOPED_PAGES.filter((p) => !pages.includes(p))).toEqual([]);
+  });
 
   it("scans every scoped page at all (not vacuously green)", () => {
     for (const page of PAGES) expect(srcs.map((s) => s.file)).toContain(page);

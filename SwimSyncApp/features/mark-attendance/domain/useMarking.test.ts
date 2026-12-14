@@ -105,7 +105,8 @@ describe("useMarking — Set all and a public-holiday void", () => {
   it("never writes the option onto a holiday row", () => {
     const { result } = setup([ANNA, BEN, HANA], init);
     setAllPresent(result);
-    expect(result.current.attendance.h?.top).not.toBe("present");
+    expect(result.current.attendance.h).toBeDefined();
+    expect(result.current.attendance.h!.top).not.toBe("present");
   });
 
   it("leaves a holiday row's state intact", () => {
