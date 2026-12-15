@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-15 (latest) — **Locator rewrite + billing-fixes LANDED (§8.196): `main` `1490a256`, engine v47,
-CI green.** Second N1 waived (the user). Next: read the 03:17 SGT scheduled nightly on 2026-12-16 — S1 needs it green
-before 2026-12-28 — then Phase 4 (§9 item 2)._
+_Last updated: 2026-12-15 (latest, 2nd) — **Comment purge Phase 4 prerequisites (§8.197): fence guard + rulings, G1–G2
+checks; SwimSyncApp 134 open fences → 57.** Branch `purge/phase4-fences` (5 commits), NOT on main. Manual nightly
+`49477159040` on `a31454b9` GREEN. Next: G3–G7 (§9 item 2)._
 
-_Previously (§8.195, 2026-12-14 → 15) — locator rewrite: 413 sites to 0, no baseline._
+_Previously (§8.196, 2026-12-15) — locator rewrite + billing-fixes landed on `main` `1490a256`, engine v47._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.197 (2026-12-15) — Comment purge Phase 4 prerequisites: open fences can no longer be deleted
+
+**Phase 4 could not start: the fixer had no fence refusal and every FENCE_TRIAGE block was still `open`.** Built and
+proven red: `scripts/lib/fences.mjs`, the fixer's refusal, `scripts/check-fence-guard.sh` in repo-invariants.
+SwimSyncApp 134 open → 57 (199 ruled restates, 77 enforced). Two new checks landed on the branch:
+`lib/fenceRules.drift.test.ts` (12 rules) and non-UTC CI legs for both apps. Results, decisions and the remaining
+G3–G7: `COMMENT_PURGE_PLAN.md` Phase 4 results; TESTING §5; BACKLOG (native smoke test, `Alert.alert` helper).
+- **Deliberately not done:** nothing pushed to `main` (the user: keep it on the branch until SwimSyncApp is ready);
+  no comment deleted yet; the 14 proposed restates + 2 keep await the user's rulings.
+
 ## 8.196 (2026-12-15) — Locator rewrite + billing-fixes LANDED; engine v47
 
 **`purge/locators`, carrying `purge/billing-fixes` (D11), is on `main` at `1490a256` (CI green), and the engine is v47**
@@ -359,19 +369,6 @@ inside a file read at the start of every session.
 - **N1 `49440445589` on `7066b3df`: 75/76.** The red, `unmarked-lessons`, was the driver racing the app's own post-save
   redirect — fixed `3e6ab93f`, `--only` 12/12 (`LOCATOR_REWRITE_PLAN.md` ledger). Its check is a BACKLOG S-item.
 - **Second N1 waived by the user:** the next SCHEDULED nightly is that fix's first CI run (ledger).
-
-## 8.195 (2026-12-14 → 15) — Locator rewrite: 413 sites to 0, no baseline; billing-fixes folded in
-
-**All positional and page-wide driver locators are gone and the checker refuses any hit** (`LOCATOR_REWRITE_PLAN.md`,
-D1–D11, ledger, Phase 1/2 notes; TESTING §5). Branch `purge/locators`, 4 commits on top of `purge/billing-fixes`,
-pushed, **not on `main`**. All 70 drivers green locally at N == M == base M.
-- **Billing-fixes N1 `49319741698` was RED (9 drivers)** — waits added in `b0e7df88` ended on the first text while the
-  check read a later one, or matched `[placeholder="Emma Tan"]` against the app's `"e.g. Emma Tan"`. All 9 fixed and
-  proven on `purge/locators`. **The user chose (D11) to land both as one: billing-fixes never lands alone.**
-- **New in lib:** strict `tap()` (one visible, enabled, stable match), `onTop`, `waitForAny/None`, `rowIn`,
-  `inputHolding`, `inRowOf`; `check-lib-press.mjs` in the runner preflight.
-- **Deliberately not done:** `pressByText(page, label)` on its FIRST match is still unflagged (hundreds of sites); its traps
-  became BACKLOG checks, not gotchas (`/update-docs` Step 4 now says so); BACKLOG's locator item goes at landing.
 
 ## 9. Next steps (pick with the user)
 
@@ -417,8 +414,8 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-15:** N1 `49440445589` (`purge/locators`, `7066b3df`) 75/76 — the red fixed (§8.196) and the branch
-landed on `main` (`1490a256`) without a second N1 (the user). The first SCHEDULED nightly over it runs 03:17 SGT on
-2026-12-16 — S1 needs it green before 2026-12-28. A red
+landed on `main` (`1490a256`) without a second N1 (the user). **The user's manual N1 `49477159040` on `a31454b9`
+(main tip, over `1490a256`) was GREEN** — the per-driver `base M` comparison was NOT done. A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -438,10 +435,11 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Read the first scheduled nightly on `main` after `1490a256`** (03:17 SGT, 2026-12-16; `gh run list
-   --workflow=ui-drivers.yml`). Per driver, M must equal the `LOCATOR_REWRITE_PLAN.md` ledger's `base M`. A red
-   `unmarked-lessons` is the §8.196 race (driver-only fix); any red → screenshot, then `--only`. It must be green before
-   the 2026-12-28 billing freeze (S1). Green → **Phase 4** (delete the comments, `COMMENT_PURGE_PLAN.md`).
+2. **Comment purge Phase 4, on branch `purge/phase4-fences`** (local, NOT on main — keep it there until SwimSyncApp's
+   comments are deleted, the user). Next: G3 → G7 (41 checks, ~9 h), then the user rules the 14 proposed restates +
+   2 keep in `docs/plans/comment-purge-phase4/APP_TRIAGE.tsv`, then the fixer on SwimSyncApp once
+   `node scripts/lib/fence-guard.mjs open SwimSyncApp/` prints 0. Prove every "enforced" claim with the phase4 runners
+   before recording it (7 in 66 were false). Plan: `COMMENT_PURGE_PLAN.md`, *Phase 4 results*.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

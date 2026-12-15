@@ -45,7 +45,21 @@ cd SwimSyncAdmin && npm test                       # 151 tests
 
 # Frontend — Mobile (Expo/RN) unit tests (jest-expo)
 cd SwimSyncApp && npm test                         # 91 tests
+
+# Either frontend suite in another zone — CI runs both apps under these two as well as UTC
+TEST_TZ=Pacific/Auckland npm test                  # ahead of UTC
+TEST_TZ=America/Los_Angeles npm test               # behind UTC
 ```
+
+**Time zones (2026-12-15).** The unit suites pin `TZ=UTC` unless `TEST_TZ` is set; CI's app job runs each suite
+three times (UTC, Auckland, Los Angeles). Each zone catches a different date bug: Auckland a formatter that gained
+an SGT `timeZone`, Los Angeles one that lost its `timeZone: "UTC"`. `lib/testTimezone.drift.test.ts` (both apps)
+asserts the runtime zone is the pinned one.
+
+**Fence rules (2026-12-15).** `SwimSyncApp/lib/fenceRules.drift.test.ts` holds source rules that used to be comments
+(coach app never touches money, `Alert.alert` allowlist, no cross-feature imports, dao repos return the builder, …).
+`scripts/check-fence-guard.sh` (repo-invariants) refuses a push that deletes or edits a fence comment that is not
+closed in `docs/plans/FENCE_RULINGS.tsv` (`COMMENT_PURGE_PLAN.md`, Phase 4 results).
 
 **Full test catalog** (all suites are hermetic — self-seed + roll back / tear down):
 

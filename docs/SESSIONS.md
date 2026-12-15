@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.195** | 2026-12-14 → 15 | Locator rewrite: 413 positional/page-wide driver sites to 0; billing-fixes folded in (landed §8.196) | `LOCATOR_REWRITE_PLAN.md` · TESTING §5 |
 | **8.194** | 2026-12-14 | Comment purge Phase 3 complete; engine §7.415 + §7.155 fixes (landed §8.196) | `COMMENT_PURGE_PLAN.md` Phase 3 results · PRD §7.7 |
 | **8.193** | 2026-12-14 | Comment purge F11: tests and guards, 55 rows settled, landed on main | `COMMENT_PURGE_PLAN.md` Phase 3 results · TESTING §5 |
 | **8.192** | 2026-12-14 | Comment purge F12 + F13: UI drivers (105 → 63), landed on main | `COMMENT_PURGE_PLAN.md` Phase 3 results · TESTING §5 |

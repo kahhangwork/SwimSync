@@ -495,6 +495,32 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
 ⚠ RISK 4 MITIGATION (prohibition).
 - Do NOT run a standalone `functions deploy` for the comment-only engine change before the December run is complete (S1). The proof shows it is identical; it ships with the next behavioural engine deploy through `/deploy`. Comment-only commits under billing-path files still obey the S1 freeze from 2026-12-28.
 
+**Phase 4 results — prerequisites (2026-12-15; branch `purge/phase4-fences`, NOT on main — the user's call).**
+- **The gap found:** the fixer had no refusal and all 2,495 FENCE_TRIAGE blocks were `open`. Built instead of the
+  hash list: `scripts/lib/fences.mjs` recomputes fences from source (regex now case-insensitive, `§7.N` cites), so
+  an edited or new fence is open by default. Fixer offers no fix on an open block; `scripts/check-fence-guard.sh`
+  (CI repo-invariants) fails any push that removes or edits one, for every language (moved text is kept).
+- **Closing rules (the user):** a block citing only closed gotchas is closed by inheritance (D-F1). Uncited blocks
+  close only by a row in `FENCE_RULINGS.tsv`: `restates` (class ruling on 5 samples, PLAIN blocks only — classes mix
+  real rules, so LOUD blocks and small classes go per block), `enforced` (a named check proven red by a mutation),
+  `mapped`. Commands: `node scripts/lib/fence-guard.mjs open|classes|rule|loud|close`.
+- **SwimSyncApp: 134 open → 57.** Ruled restates 199 (null-empty, billing-guard, other); enforced 77, each row's
+  note names its mutation. Sub-agents' "enforced" claims were wrong 7 times in 66 — **prove every claim; never
+  record one unproven.** Runners: `comment-purge-phase4/{mut,pgmut,drvmut}.sh` (jest/vitest · pgTAP in a rolled-back
+  transaction · `--only` driver with the bundle checked for a marker; drivers refuse on battery, §7.370).
+- **The 57 still open:** `comment-purge-phase4/APP_TRIAGE.tsv` — 41 need a check, 14 proposed restates and 2 keep
+  (both await the user). The 41 by group: G3 twin identity (designTokens tests, invoiceTag, lessonDates tests);
+  G4 fixtures that cannot fail (two-week scheduleRows, a second coach's payout, multi_class message, profileHarness,
+  PayNow 1260, three sgDisplay parser cases, SummaryCard net); G5 mocked-client lib helpers (markableFloor ×3,
+  sessionMainCoach ×2, useCoachHasPayouts ×2); G6 hook error paths (11); G7 render checks (9). G1 (12 source rules,
+  `lib/fenceRules.drift.test.ts`) and G2 (non-UTC CI legs) are done.
+- **Decisions (the user, 2026-12-15):** both apps' full unit suites also run under `TEST_TZ=Pacific/Auckland` and
+  `America/Los_Angeles` in CI (native builds are coming; each zone catches what the other misses); the coach app
+  never touches money; `Alert.alert` only in `lib/confirm.ts` + `useCoachSettings.ts`; `packageCoverage`'s two
+  copies are NOT twins (their "MIRROR" line is false — it goes with the purge).
+- **Next, in order:** G3 → G7, then the user's 16 rulings, then delete SwimSyncApp's comments with the fixer
+  (`open SwimSyncApp/` must print 0 first), then the same for SwimSyncAdmin.
+
 ### Phase 6 — Retire the gotcha system
 ⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.
 1. **Change the skills that read or regrow it FIRST**, before any GOTCHAS deletion:
