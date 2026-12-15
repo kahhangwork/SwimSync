@@ -313,10 +313,8 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | file:line | why it cannot be unique | screen | billing-freeze path? | user's decision |
 |---|---|---|---|---|
 
-## GOTCHAS §7 candidates (offered to the user, not yet applied)
+## Traps found → checks (2026-12-15, the user: no new gotchas)
 
-1. Playwright `count()` / `filter({ visible: true })` count the aria-hidden copy of the screen you left (§7.10/§7.98 hit again) — use the `VISIBLE_FN` seam; `getByRole` excludes aria-hidden by default, `getByText` does not.
-2. A one-sample "exactly one match" can be met by the first card of a still-rendering list — require two stable polls.
-3. Dispatched presses skip actionability: a dispatch on a still-disabled control is silently dropped (§7.58 hit again).
-4. The locator checker's regex misses equivalent positional forms (`pressByText(…, n)`, `.all()[i]`, `nth=`, `:nth-*`, `evaluateAll(…[0])`, a split `tr` hasText) (§7.101/§7.381 hit again).
-5. After refactoring a driver, an exit-code green proves nothing if its check total `M` shrank — compare `N/M` against the pre-refactor run.
+Two-poll stability and the checker's missed positional forms are enforced (`check-lib-press.mjs`, the Phase 2 rules).
+The rest are BACKLOG checks: *The runner fails a driver whose check total falls*, *The locator checker flags a raw
+`.count()`…*, *`pressByText` refuses a disabled target*, *A CI check that a driver's `placeholder=` selector matches the app*.

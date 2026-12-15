@@ -498,7 +498,7 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
 ### Phase 6 — Retire the gotcha system
 ⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.
 1. **Change the skills that read or regrow it FIRST**, before any GOTCHAS deletion:
-   - `/update-docs` stops appending gotchas; a repeated mistake becomes a check (her `/correct`).
+   - ✅ 2026-12-15 (`purge/locators`): `/update-docs` stops appending gotchas; a repeated mistake becomes a check (her `/correct`).
    - `/session-start` stops reading GOTCHAS and reads the feature-map index instead.
    - Also `worktree-close`, `worktree-start`, `commit-review`, `session-close`, `plan-review/SKILL.md` and `.claude/agents/plan-reviewer.md` ("Graduate to GOTCHAS §7" → "Promote to a check").
    - ⚠ R2 fix (assertion scoped so it can pass): `grep -rn GOTCHAS .claude/skills .claude/agents CLAUDE.md 01_SESSION_WORKFLOW.md` matches nothing outside the redirect table. The full `.claude` grep (check scripts cite GOTCHAS too) runs after step 5.

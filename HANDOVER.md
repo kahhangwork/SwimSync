@@ -362,8 +362,8 @@ pushed, **not on `main`**. All 70 drivers green locally at N == M == base M.
   proven on `purge/locators`. **The user chose (D11) to land both as one: billing-fixes never lands alone.**
 - **New in lib:** strict `tap()` (one visible, enabled, stable match), `onTop`, `waitForAny/None`, `rowIn`,
   `inputHolding`, `inRowOf`; `check-lib-press.mjs` in the runner preflight.
-- **Deliberately not done:** `pressByText(page, label)` on its FIRST match is still unflagged (hundreds of sites); the
-  GOTCHAS candidates in the plan are offered, not filed; BACKLOG's locator item goes at landing.
+- **Deliberately not done:** `pressByText(page, label)` on its FIRST match is still unflagged (hundreds of sites); its traps
+  became BACKLOG checks, not gotchas (`/update-docs` Step 4 now says so); BACKLOG's locator item goes at landing.
 
 ## 8.194 (2026-12-14) — Comment purge Phase 3 complete; two engine fixes; one N1 for the whole batch
 

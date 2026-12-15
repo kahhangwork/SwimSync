@@ -32,7 +32,7 @@ governs all of them — **Step 4, graduation**:
 
 | Reference document | Holds | Numbering |
 |---|---|---|
-| `docs/GOTCHAS.md` | §7 — traps that already cost time | **Append only. Never renumber.** |
+| `docs/GOTCHAS.md` | §7 — the OLD trap list, being retired (comment purge Phase 6) | **Frozen. Add nothing.** Numbers still resolve. |
 | `docs/ARCHITECTURE.md` | §6 decisions, §10 file map, §12 removed UI | stable |
 | `docs/TESTING.md` | §5 — what each suite and driver covers | stable |
 | `docs/DEPLOYMENT.md` | §11 — what's live and its config traps | stable |
@@ -188,7 +188,7 @@ each one:
 
 | What you found | Where it goes |
 |---|---|
-| A trap that cost real time / could bite again | **`docs/GOTCHAS.md`** — **search it first** (below), then append as the next §7.N |
+| A trap that cost real time / could bite again | **A CHECK** (below) — never a new `docs/GOTCHAS.md` item |
 | A decision a future session could accidentally undo | **`docs/ARCHITECTURE.md`** (§6) |
 | A consequence you accepted deliberately | the feature's plan in **`docs/plans/`**, its "known consequences" section |
 | Something you chose *not* to build | **`BACKLOG.md`** — item, or *Deliberately not doing* |
@@ -197,29 +197,19 @@ each one:
 | A suite/driver added or changed | **`docs/TESTING.md`** (§5) |
 | Something that changed what's live | **`docs/DEPLOYMENT.md`** (§11) |
 
-**Rules for `docs/GOTCHAS.md`:** append as the next number, **never renumber and never
-reuse a number** — 781 references cite these by bare number, including from **applied
-migrations** that can never be corrected. Retire an item by striking it in place. The bar
-is "cost real time or shipped a bug", not "was mildly surprising".
+**A trap becomes a check, not prose** (`CLAUDE.md` Conventions; `COMMENT_PURGE_PLAN.md` Phase 6). `docs/GOTCHAS.md`
+is frozen: **no new §7.N, no "Hit again" bullets.** A note is read on demand, so a trap that recurs gets re-discovered
+— the 2026-09-25 audit found eight lessons filed two or three times, and the 2026-12-15 locator rewrite hit §7.10,
+§7.58 and §7.101 again, each already written down. For each trap the session found:
 
-**Search BEFORE you append — a trap that bit again is a REPEAT, not a new gotcha.** The file
-is read on demand, never in full, so a trap that recurs gets re-discovered and re-filed: on
-2026-09-25 an audit found eight lessons filed two or three times (§7.40/§7.83/§7.115,
-§7.90/§7.176, §7.38/§7.104/§7.156, …), and one filing even called itself "a fold into §7.150"
-and still took a new number.
-
-1. Grep `docs/GOTCHAS.md` for the trap's 2–3 key terms — the function, the Postgres or
-   PostgREST keyword, the error text (`grep -n -i 'second.*foreign\|PGRST201' docs/GOTCHAS.md`).
-   Skim the topic index at the top of the file too.
-2. **If it is already there**, do NOT take a new number. Add a `- **Hit again (YYYY-MM-DD, §8.N):**`
-   bullet to the existing item — what it cost this time, and why the item did not stop it.
-3. **If an item now has a "Hit again" line, the trap has bitten twice and the note has failed:
-   promote it to a CHECK** — a pgTAP scan over the catalog (`supabase/tests/recurring_gotchas.test.sql`), a CI
-   grep (`drivers/check-fixture-ids.sh`), or, if it is a habit no check can see, a line in
-   CLAUDE.md's *Rules that bite*. Record the promotion on the item. If it cannot be done this
-   session, file it in `BACKLOG.md` as an S-item.
-4. **If it is genuinely new**, append the next number AND add it to the right line of the topic
-   index at the top of the file.
+1. **Is something already enforcing it?** A CI grep, a pgTAP scan (`supabase/tests/recurring_gotchas.test.sql`),
+   a lib selftest (`drivers/check-lib-press.mjs`, `selftest-lib.mjs`), a checker rule. Name it. Then nothing to file.
+2. **If not, build the check this session** when it is small — proven red against the mistake (§7.25), and
+   say how in the commit message.
+3. **Otherwise file it in `BACKLOG.md` as an S-item that names the check**: what it scans, what it refuses, the
+   incident that showed the gap. Not "remember to …".
+4. **A habit no check can see** goes in `CLAUDE.md`'s *Rules that bite* — rarely; that file is loaded every session.
+5. **A §7.N you see cited still resolves** in `docs/GOTCHAS.md` — read it, but do not edit or extend it.
 
 **Test 1 — nothing LOST.** After this step, the session log entry you are about to write
 should contain **nothing that would be lost if you deleted it.** If it would, you haven't
@@ -229,7 +219,7 @@ this into a trigger") — the highest-value, easiest-to-lose kind.
 
 **Test 2 — nothing DUPLICATED. This is the one that was missing, and it is why the file
 doubled in nine days.** Test 1 only detects *under*-graduation. A session entry that
-faithfully **re-tells** the gotcha it just filed passes Test 1 perfectly — nothing would be
+faithfully **re-tells** the check or backlog item it just filed passes Test 1 perfectly — nothing would be
 lost, because it is all safely in `docs/` — while duplicating every word of it. That is
 exactly what the 1,400-character ledger rows are.
 
@@ -337,9 +327,9 @@ Quick pass, only if relevant:
 
 - **`CLAUDE.md`** — only if a *command*, a *boundary*, or one of the few always-on rules
   changed. This file is loaded on **every** session, so it is the most expensive place to
-  add a line and the cheapest place to mislead. **Under 200 lines.** A new gotcha goes in
-  `docs/GOTCHAS.md`, not here — promote one up only if a session could plausibly break
-  something expensive *without* having read the gotchas file.
+  add a line and the cheapest place to mislead. **Under 200 lines.** A new trap becomes a
+  check (Step 4), not a line here — add one only for a habit no check can see that could
+  break something expensive.
 - **`README.md`** — only if the document split itself changed, or the stack did.
 - **`LOCAL_DEV_GUIDE.md`** — if run/test commands or seed data changed.
 - **`INVOICE_RUNBOOK.md`** — if anything about invoice generation changed. This one is
