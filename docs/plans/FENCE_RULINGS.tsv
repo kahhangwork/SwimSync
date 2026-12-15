@@ -301,3 +301,11 @@ SwimSyncApp/lib/sessionMainCoach.ts#b8b0821659	enforced	error→false → sessio
 SwimSyncApp/lib/sessionMainCoach.ts#0885ab9319	enforced	coveredOutFrom bypassed → sessionMainCoach.test "routes through coveredOutFrom" red
 SwimSyncApp/lib/useCoachHasPayouts.ts#df3cae5543	enforced	!error dropped → useCoachHasPayouts.test "a query error resolves false" red
 SwimSyncApp/lib/useCoachHasPayouts.ts#43b5d09327	enforced	effect deps [sessionId]→[] → useCoachHasPayouts.test "a session that arrives after mount" red
+SwimSyncApp/app/(coach)/_layout.tsx#84cdff2693	enforced	return null while !hasPayouts → CoachLayout.test "tabs render while useCoachHasPayouts is false or pending" red
+SwimSyncApp/app/(coach)/classes/[id]/attendance.tsx#ca8a43704f	enforced	route reads a sessionId param into resolved → AttendanceRouteParams.test "a sessionId in the URL is ignored" red
+SwimSyncApp/app/package/[token].tsx#b8dbe4c8ad	enforced	pending = status !== "active" → PublicPackagePage.test "a non-pending offer" red (3 statuses)
+SwimSyncApp/features/add-child/ui/CandidatesOverlay.tsx#72e2238abb	enforced	Yes enabled with first candidate preselected → CandidatesOverlay.test "none selected" red; chosen answer gets a primary className → "share one className" red
+SwimSyncApp/features/coach-settings/ui/PayNowQrCard.tsx#d982b11c7a	enforced	fallback upload hidden when hasPaynowId → PayNowQrCard.fallback.test red
+SwimSyncApp/features/parent-attendance/ui/ChildSelector.tsx#fb5ccb0520	enforced	flex-grow-0→flex-grow and items-start dropped → ChildSelector.test both red
+SwimSyncApp/features/parent-home/ui/MoneySummary.tsx#a3952d221f	enforced	warning→danger tint → MoneySummary.tint.test "never red" red
+SwimSyncApp/features/schedule/ui/RoleBadge.tsx#42dce9e004	enforced	status-info tint → RoleBadge.test "not a status tint" red; owner renders <View/> → "role owner renders nothing" red
