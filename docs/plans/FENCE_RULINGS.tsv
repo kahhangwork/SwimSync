@@ -198,3 +198,62 @@ SwimSyncApp/lib/timeOfDay.test.ts#a20b8ab00e	restates	other
 SwimSyncApp/lib/timeOfDay.ts#64ebe47254	restates	other
 SwimSyncApp/lib/useCoachHasPayouts.ts#880451672b	restates	other
 SwimSyncApp/lib/useCoachHasPayouts.ts#6adfb9b975	restates	other
+SwimSyncApp/app/(auth)/accept-invite.tsx#8f531a1864	enforced	placeholder "Full name" → verify-app-auth "5: the invite link opens the Accept Invite form" red
+SwimSyncApp/app/(coach)/_layout.tsx#2bcd88dea8	enforced	synchronous router.replace (no setTimeout) → verify-stale-screen "pressing Classes lands on the class LIST" red
+SwimSyncApp/app/(coach)/classes/[id]/grade.tsx#9145c47581	enforced	INSERT policy WITH CHECK(true) on student_skill_progress → skill_progress "can no longer grade them" red
+SwimSyncApp/components/ui/Button.tsx#d30927ddef	enforced	destructive fires without confirmAction → "destructive asks first" red
+SwimSyncApp/features/accept-invite/domain/useAcceptInvite.ts#c00d202f8b	enforced	drop full_name from the write → verify-app-auth "5: profiles.full_name was written" red
+SwimSyncApp/features/add-child/domain/useAddChild.ts#e2ca6aa0c3	enforced	parent_in_tenant() = true → tenant_suspension "cannot add a child there" red
+SwimSyncApp/features/billing/domain/singleChild.test.ts#18ea206cbe	enforced	drop single_child guard → "requestStudentFor: shared" red
+SwimSyncApp/features/billing/domain/useBilling.singleChild.test.ts#ef0494b33a	enforced	skip the one-child guard → "refused before sending" red; always-generic error → "shown inline" red
+SwimSyncApp/features/billing/domain/useBilling.ts#a6030debdf	enforced	"Cancel the package…" wording → business-prepared test red; confirmAction bypassed → "asks first" red
+SwimSyncApp/features/billing/domain/usePackageUsage.test.ts#61db5d542f	enforced	no re-open cache → "re-open does not fetch again" red; error null → "a failed read is said" red
+SwimSyncApp/features/billing/types.ts#6329467be4	enforced	absent live balance → 0 not null → "joins LIVE balances" red
+SwimSyncApp/features/billing/ui/PackagesTab.test.tsx#3dcefb07f7	enforced	picker shown for a shared product → "RISK 7" red
+SwimSyncApp/features/coach-classes/ui/ClassList.tsx#15ad5271f7	enforced	`${n} students` → "plural-correct" red
+SwimSyncApp/features/coach-settings/ui/Avatar.tsx#4f27a77506	enforced	always `Coach ${name}` → "never doubles" red
+SwimSyncApp/features/coach-settings/ui/SignOutButton.tsx#e610227305	enforced	"Sign" nested in its own Text → verify-app-coach-settings pressByText 'Sign Out' not found
+SwimSyncApp/features/invoice-detail/domain/invoiceFunding.test.ts#1d09c70eff	enforced	drop Array.isArray guard → "returns an empty map for null" red
+SwimSyncApp/features/invoice-detail/domain/invoiceFunding.test.ts#1f02c5dfb3	enforced	drop reversed_at filter → "ignores a reversed application" red
+SwimSyncApp/features/mark-attendance/dao/markAttendance.repo.ts#340550246b	enforced	coach_taught_student() = false → coach_past_pupils "REMOVED from their class" red
+SwimSyncApp/features/mark-attendance/domain/attendanceRows.ts#49e3501265	enforced	cancelledBlock(classTitle…) → "names the LOADED class" red
+SwimSyncApp/features/mark-attendance/domain/useAttendanceLoad.ts#3a2e9b9003	enforced	shadow roster empty (what a direct class_shadow_coaches read returns a substitute) → verify-coach-roster 13c red
+SwimSyncApp/features/mark-attendance/domain/useMarking.ts#c635059509	enforced	Set all without confirm → "already marked: asks first" red
+SwimSyncApp/features/mark-attendance/domain/useSaveAttendance.ts#e7ebadc064	enforced	void (not await) notifyCreditNotes → "AWAITED before leaving" red
+SwimSyncApp/features/mark-attendance/types.ts#d2cdc1a677	enforced	drop holiday filter in useMarking + useSaveAttendance → both holiday tests red
+SwimSyncApp/features/parent-attendance/domain/upcomingLessons.ts#9bda044d12	enforced	extras pushed before cancelled → "RISK 5" red
+SwimSyncApp/features/parent-home/ui/ClaimNotices.tsx#18eef6de85	enforced	old "<name> wasn't on your coach's roster" copy → verify-app-home-writes "A: Home shows the declined-claim notice" red
+SwimSyncApp/features/roster/dao/roster.rpc.ts#203f506f08	enforced	import React in dao → tierBoundaries "dao/ never imports" red
+SwimSyncApp/features/roster/domain/rosterRows.ts#026061b710	enforced	synthesis ignores seen → "exactly one row per date" red
+SwimSyncApp/features/schedule/dao/schedule.rpc.ts#d4b08c7349	enforced	import expo-router in dao → tierBoundaries "dao/ never imports" red
+SwimSyncApp/features/schedule/ui/DaySection.tsx#109ffbb272	enforced	COMING UP row opens attendance → verify-schedule-week "a COMING UP row never opens the attendance screen" red
+SwimSyncApp/features/schedule/ui/NeedsMarkingSection.tsx#e6983dfae8	enforced	heading drops (N) → verify-schedule-week "the straggler is listed under NEEDS MARKING" red
+SwimSyncApp/features/schedule/ui/WeekSelector.tsx#7c59b70103	enforced	accessibilityRole="button" on week-prev → verify-schedule-week click timeout at the bound
+SwimSyncApp/lib/attendanceCompleteness.test.ts#67c34d2760	enforced	no session → false → "is marked when there is no session at all" red
+SwimSyncApp/lib/attendanceSaveError.ts#a4ee2247e0	enforced	every P0001 returns dbMessage → "keeps the generic line for any OTHER P0001" red
+SwimSyncApp/lib/attendanceSummary.ts#0464fe9069	enforced	drop total===0 branch → "an empty roster is no-students" red
+SwimSyncApp/lib/attendanceWindow.ts#48238209e2	enforced	windowFloor wins → "is never STRICTER than the calendar rule" red
+SwimSyncApp/lib/claimCandidates.ts#d68c679853	enforced	find_student_candidates returns sc.full_name → student_claims "the family name never leaves the database" red
+SwimSyncApp/lib/claimCandidates.ts#e59b9b54e7	enforced	own copy for name_only_phone_differs → "does NOT reveal a phone discrepancy" red
+SwimSyncApp/lib/coachRoster.ts#0833b19d82	enforced	skip the mine⊆asked check → "never asked about" red
+SwimSyncApp/lib/coachRoster.ts#34aff54177	enforced	canMark("shadow") = true → scheduleRows "3a. shadowed class" + coachRoster "is false for a shadow" red
+SwimSyncApp/lib/coachRoster.ts#c81b20f95c	enforced	drop askedSet.size > MAX_PROBE → coachRoster.test red
+SwimSyncApp/lib/darkMode.drift.test.ts#6db20294e9	enforced	darkMode: "media" → darkMode.drift.test red
+SwimSyncApp/lib/geistCss.ts#9478bb75f2	enforced	[class*="css-text-"] selector → "reaches RN-web Text" red
+SwimSyncApp/lib/lessonDates.test.ts#94599b3833	enforced	floor = serverFloor ?? prevMonthStart → "IGNORES a server floor later" red
+SwimSyncApp/lib/lessonDates.test.ts#cff071797a	enforced	min(enrolment, floor) → "still respects a later enrolment date" red
+SwimSyncApp/lib/lessonDates.test.ts#f514bb817c	enforced	toSgDate degrades → "degrades to its input" red
+SwimSyncApp/lib/lessonDates.ts#1b33d2dfe9	enforced	toSgDate degrades → "degrades to its input" red
+SwimSyncApp/lib/lessonDates.ts#8489685961	enforced	floor = serverFloor ?? prevMonthStart → "IGNORES a server floor later" red
+SwimSyncApp/lib/packageCoverage.test.ts#8272aace20	enforced	drop Array.isArray guard → packageCoverage.test red
+SwimSyncApp/lib/packageCoverage.ts#66988d2118	enforced	drop Array.isArray guard → packageCoverage.test red
+SwimSyncApp/lib/paynow.ts#21948e5421	enforced	skip amount refusal → "refuses amount %p" red (4)
+SwimSyncApp/lib/payoutBreakdown.ts#cbdd43c9ee	enforced	isAdjustment: false → payoutBreakdown.test red
+SwimSyncApp/lib/scheduleWeek.test.ts#acd639e43e	enforced	weekdayOf rejects month>12 → "rolls an out-of-range date forward" red
+SwimSyncApp/lib/sgDisplay.drift.test.ts#d50e48f9ba	enforced	edit App lessonDates.ts only → "byte-identical" red
+SwimSyncApp/lib/skillProgress.ts#84463faac3	enforced	done = any grade → "tracks the TOP rank" red
+SwimSyncApp/lib/studentStatus.ts#55b288ace0	enforced	family_active_children without tenant filter → active_inactive "NOT the sibling at another business" red
+SwimSyncApp/lib/tierBoundaries.drift.test.ts#1738a2e2d6	enforced	add features/zzprobe/x.ts → "orphaned from PAGES" red
+SwimSyncApp/lib/timeOfDay.test.ts#8b138fef94	enforced	nowMinutesInSg via getHours → "still reads 07:30 SGT" red (4)
+SwimSyncApp/store/useAppStore.ts#a449ca2e85	enforced	Role narrowed (no tenant_admin/superadmin) → npm run typecheck fails (TS2322 ×2); landing.test stays green
+SwimSyncApp/tailwind.config.js#ce8ad66c27	enforced	primary hex changed → designTokens.drift "colour" red
