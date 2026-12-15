@@ -207,7 +207,7 @@ Phase −1 ~20 min · Phase 0 ~1.5 h (selftest included) + canary ~30 min · Pha
 
 ## Run ledger
 
-`base run:` scheduled nightly `49245486080` on `24094d7` (= `main`, all 76 PASS) — re-check against the `purge/billing-fixes` N1 `49319741698` `summary.md` when it finishes; any M that differs takes the N1's value · `BF_SEEN:` `e1255342` · `LIB_0:` `c6875785` (after the canary, 2026-12-15) · `N1:` <sha / run id>
+`base run:` scheduled nightly `49245486080` on `24094d7` (= `main`, all 76 PASS) — re-check against the `purge/billing-fixes` N1 `49319741698` `summary.md` when it finishes; any M that differs takes the N1's value · `BF_SEEN:` `e1255342` · `LIB_0:` `c6875785` (after the canary, 2026-12-15) · `N1:` `7066b3df` / run `49440445589` (dispatched 2026-12-15 09:41 SGT)
 
 Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator-rewrite/static-counts.sh`; totals: `check(` 1434 · outcome waits 179 · `includeHidden` 2 · `optional: true` 13 · `.catch(() =>` 226). 70 drivers to re-run, base M sum 1376.
 

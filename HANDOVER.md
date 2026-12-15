@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-14 (latest) — **Comment purge Phase 3 COMPLETE (§8.194): 0 live gotchas.** Two engine bug
-fixes + the driver batch on `purge/billing-fixes` (pushed, NOT on `main`), behind N1 `49319741698` on `b0e7df88` —
-running at close. Next: read N1, `/deploy` engine then `main` before 2026-12-25 (§9 item 2)._
+_Last updated: 2026-12-15 (latest) — **Locator rewrite DONE on `purge/locators` (§8.195): 0 positional locators, no
+baseline.** It also carries `purge/billing-fixes` (its N1 went red; D11), so it is the one branch to land. N1 `49440445589`
+on `7066b3df` running at close. Next: read it, `/deploy` engine then `main` before 2026-12-25 (§9 item 2)._
 
-_Previously (§8.193, 2026-12-14) — F11 settled; `purge/phase3-drivers` and `purge/f11` landed on `main`._
+_Previously (§8.194, 2026-12-14) — comment purge Phase 3 complete; two engine fixes on `purge/billing-fixes`._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.195 (2026-12-14 → 15) — Locator rewrite: 413 sites to 0, no baseline; billing-fixes folded in
+
+**All positional and page-wide driver locators are gone and the checker refuses any hit** (`LOCATOR_REWRITE_PLAN.md`,
+D1–D11, ledger, Phase 1/2 notes; TESTING §5). Branch `purge/locators`, 4 commits on top of `purge/billing-fixes`,
+pushed, **not on `main`**. All 70 drivers green locally at N == M == base M.
+- **Billing-fixes N1 `49319741698` was RED (9 drivers)** — waits added in `b0e7df88` ended on the first text while the
+  check read a later one, or matched `[placeholder="Emma Tan"]` against the app's `"e.g. Emma Tan"`. All 9 fixed and
+  proven on `purge/locators`. **The user chose (D11) to land both as one: billing-fixes never lands alone.**
+- **New in lib:** strict `tap()` (one visible, enabled, stable match), `onTop`, `waitForAny/None`, `rowIn`,
+  `inputHolding`, `inRowOf`; `check-lib-press.mjs` in the runner preflight.
+- **Deliberately not done:** `pressByText(page, label)` on its FIRST match is still unflagged (hundreds of sites); the
+  GOTCHAS candidates in the plan are offered, not filed; BACKLOG's locator item goes at landing.
+
 ## 8.194 (2026-12-14) — Comment purge Phase 3 complete; two engine fixes; one N1 for the whole batch
 
 **Phase 3 is done: 0 live gotchas** (`COMMENT_PURGE_PLAN.md` Phase 3 results). Earlier the same day `purge/phase3-drivers`
@@ -364,21 +377,6 @@ item that needed a nightly went on ONE branch with ONE N1: `purge/billing-fixes`
 - **Research (user):** Lauren Tan's pstack `/no-comments` is an agent reviewer, not an ESLint rule; Matt Pocock: a lint
   rule + ratchet. Our gap is Phase 4 (~18,900 JS/TS comments left), then *Run ESLint for real* (BACKLOG).
 - **Deliberately not done:** the locator rewrite (M, own N1 — the user's call); BACKLOG has two new driver follow-ups.
-
-## 8.193 (2026-12-14) — Comment purge F11: tests and guards, 55 rows settled
-
-**F11 settled 55/55 in four batches (F11 live 60 → 5)**, every row proven red (`GOTCHA_TRIAGE.json`; checks: TESTING
-§5; results and the frozen ratchet counts: `COMMENT_PURGE_PLAN.md` Phase 3). Three new trap scanners, a route map, a
-mutation harness. **Landed on `main`** (`b8f6ca3c`, after `purge/phase3-drivers`) — test, CI and docs only, so no N1
-of its own. **Found and fixed:** three pgTAP false greens on cross-tenant / parent
-guards (the guards were fine), `app/(admin)/roles` outside the tier fence, `SwimSyncApp/store` + `/constants` outside
-the date scan, a §7.312-shaped assertion in `useMarking.test.ts`. **Found:** ESLint is installed but nothing runs it
-(BACKLOG *Run ESLint for real*; the user will bring Matt Pocock's practices to it at the next research session).
-
-- **Deliberately not done:** F11's five driver-code rows (§7.118 §7.263 §7.322 §7.358 §7.365) — a new branch with its
-  own N1. The ratcheted hits (281 message-blind `throws_ok`, 49 zero-check driver exits, …) are frozen, not fixed.
-- **New rule to know:** `check-script-traps.sh` refuses a commit that ADDS a test unless its message says how it went
-  red ("proven red …" / "red on …").
 
 ## 9. Next steps (pick with the user)
 
@@ -423,9 +421,9 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-14:** scheduled `49245486080` on `24094d7` (= `main`) **GREEN** — the nightly owed after §8.191's
-three landings. N1 `49259172498` (`purge/phase3-drivers`) GREEN, landed. **N1 `49319741698` on `purge/billing-fixes` (`b0e7df88`) was
-running at close: read it first (§9 item 2).** S1 needs a green scheduled nightly over the engine fix before 2026-12-28. A red
+**State on 2026-12-15:** scheduled `49245486080` on `24094d7` (= `main`) **GREEN**. N1 `49319741698` (`purge/billing-fixes`)
+**RED, 9 drivers — all fixed on `purge/locators` (§8.195).** **N1 `49440445589` on `purge/locators` (`7066b3df`) was running at
+close: read it first (§9 item 2).** S1 needs a green scheduled nightly over the engine fix before 2026-12-28.A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -445,11 +443,13 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Land `purge/billing-fixes` (§8.194) — engine first, by 2026-12-25 SGT.** Read N1 `49319741698`: `headSha` must be
-   `b0e7df88`; any later commit must be `*.md`/`*.json` only. Green → `/deploy`: `functions deploy generate-invoices`
-   (the §7.415 + §7.155 fix; bundle-grep a string from the change), then the branch to `main`, then a green SCHEDULED
-   nightly before 2026-12-28. Red → most likely one of the 129 new outcome waits: read the screenshot, fix on the
-   branch, `--only` that driver with the user's yes. Then **Phase 4** (delete the comments, `COMMENT_PURGE_PLAN.md`).
+2. **Land `purge/locators` (§8.195; it contains `purge/billing-fixes`, §8.194) — engine first, by 2026-12-25 SGT.**
+   Read N1 `49440445589`: `headSha` must be `7066b3df`, and per driver M must equal the plan ledger's `base M` (a green with
+   a smaller M is red). Green → `/deploy`: `functions deploy generate-invoices` (the §7.415 + §7.155 fix; bundle-grep a
+   string from the change), then the branch to `main` (Phase 3 checks in `LOCATOR_REWRITE_PLAN.md`), remove BACKLOG's
+   locator item, then a green SCHEDULED nightly before 2026-12-28. Red → read the screenshot, fix on the branch, `--only`
+   that driver; a second N1 only on the user's word. `purge/billing-fixes` is NOT landed on its own (D11). Then
+   **Phase 4** (delete the comments, `COMMENT_PURGE_PLAN.md`).
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

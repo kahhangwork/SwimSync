@@ -1868,6 +1868,19 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-15 — locator rewrite: strict tap, scoped helpers, a checker with no baseline (§8.195)
+
+- **`lib.mjs`:** `tap(locator, label)` presses only when exactly ONE visible, enabled match holds for two polls
+  (throws "has N visible matches" / "disabled" / "not stable"); a native control is pressed itself. `onTop(locator)`
+  drops aria-hidden copies (Playwright `count()` and `filter({ visible })` do not). `waitForAny` / `waitForNone({ scope })`,
+  `rowIn(scope, text)`, `inputHolding(scope, value)` (reads `.value`), `inRowOf(page, name, label)` (a student's
+  Present/Absent by name).
+- **`drivers/check-lib-press.mjs` (new, runner preflight):** ~30 cases on synthetic pages, each guard proven red by mutation.
+- **`check-driver-locators.sh`:** no baseline — any hit fails; `.nth(` with any argument, `pressByText(…, N≠0)`,
+  `.all()[i]`, `nth=`, `:nth-*`, `elementHandles`, `evaluateAll(…)[0]`, a `tr` lookup split across lines; exits 2 under
+  70 drivers. Gap left: `pressByText` on its first match.
+- **Judge a refactored driver by N/M against its pre-refactor M, not its exit code** (`LOCATOR_REWRITE_PLAN.md` ledger).
+
 ### 2026-12-14 — comment purge Phase 3 complete; billing fixes, driver batch (§8.194)
 
 - **Deno:** `orderingGuard.test.ts` — an advance-cancelled lesson in an earlier unsealed month does not refuse a later
