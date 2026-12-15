@@ -87,7 +87,6 @@ beforeEach(() => {
   h.queries = [];
   h.rpcs = [];
   h.counts = {};
-  h.unmarked.mockReset();
   h.unmarked.mockResolvedValue(null);
 });
 
@@ -109,14 +108,17 @@ describe("Sidebar — the unassigned-students count is one business's", () => {
 
 describe("Sidebar — the unmarked-lessons badge", () => {
   it("is never fetched for an account with no business", async () => {
+    const before = h.unmarked.mock.calls.length;
     await mount(null);
-    expect(h.unmarked).not.toHaveBeenCalled();
+    expect(h.unmarked.mock.calls.length - before).toBe(0);
   });
 
   it("is fetched for the business admin's own tenant", async () => {
+    const before = h.unmarked.mock.calls.length;
     await mount("t1");
-    expect(h.unmarked).toHaveBeenCalled();
-    expect(h.unmarked.mock.calls.every(([t]) => t === "t1")).toBe(true);
+    const fetched = h.unmarked.mock.calls.slice(before);
+    expect(fetched.length).toBeGreaterThan(0);
+    expect(fetched.every(([t]) => t === "t1")).toBe(true);
   });
 
   it("an unreadable count (null) renders no badge and never NaN", async () => {

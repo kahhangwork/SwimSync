@@ -68,7 +68,7 @@ beforeEach(() => {
   calls.length = 0;
   state.existingProfile = null;
   state.lastSignInAt = null;
-  send.mockReset().mockResolvedValue({ sent: true });
+  send.mockResolvedValue({ sent: true });
 });
 
 describe("invite-parent: link_invited_parent runs as the caller", () => {
@@ -91,19 +91,21 @@ describe("invite-parent: an existing parent account is re-invited only if they n
   it("a parent who has signed in is linked with no invite and emailed:false", async () => {
     state.existingProfile = { id: "p1", role: "parent" };
     state.lastSignInAt = "2026-07-01T00:00:00Z";
+    const sends = send.mock.calls.length;
     const res = await POST(req());
     const body = await res.json();
     expect(body).toMatchObject({ success: true, emailed: false, alreadyRegistered: true });
     expect(calls).not.toContain("generateLink");
-    expect(send).not.toHaveBeenCalled();
+    expect(send.mock.calls.length - sends).toBe(0);
   });
 
   it("a parent who never signed in gets a fresh invite actually sent", async () => {
     state.existingProfile = { id: "p1", role: "parent" };
+    const sends = send.mock.calls.length;
     const res = await POST(req());
     const body = await res.json();
     expect(body).toMatchObject({ success: true, resent: true, emailed: true });
     expect(calls).toContain("generateLink");
-    expect(send).toHaveBeenCalledTimes(1);
+    expect(send.mock.calls.length - sends).toBe(1);
   });
 });

@@ -37,15 +37,14 @@ const req = (body: unknown) =>
     json: async () => body,
   }) as unknown as NextRequest;
 
-function engineBody() {
-  const init = fetchMock.mock.calls[0][1] as { body: string };
+function engineBody(first: number) {
+  const init = fetchMock.mock.calls[first][1] as { body: string };
   return JSON.parse(init.body);
 }
 
 beforeEach(() => {
   process.env.CRON_SECRET = "secret";
   process.env.NEXT_PUBLIC_SUPABASE_URL = "https://db.example";
-  fetchMock.mockClear();
   vi.stubGlobal("fetch", fetchMock);
   state.profile = { role: "tenant_admin", tenant_id: "tenant-A" };
 });
@@ -53,19 +52,22 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("generate-invoices: the billed tenant", () => {
   it("a tenant admin naming another tenant in the body still bills their own profile's tenant", async () => {
+    const first = fetchMock.mock.calls.length;
     const res = await POST(req({ billing_month: "2026-11", tenant_id: "tenant-B" }));
     expect(res.status).toBe(200);
-    expect(engineBody()).toMatchObject({ mode: "manual", billing_month: "2026-11", tenant_id: "tenant-A", requested_by: "caller" });
+    expect(engineBody(first)).toMatchObject({ mode: "manual", billing_month: "2026-11", tenant_id: "tenant-A", requested_by: "caller" });
   });
 
   it("a platform admin bills the tenant they name", async () => {
     state.profile = { role: "platform_admin", tenant_id: null };
+    const first = fetchMock.mock.calls.length;
     await POST(req({ billing_month: "2026-11", tenant_id: "tenant-B" }));
-    expect(engineBody().tenant_id).toBe("tenant-B");
+    expect(engineBody(first).tenant_id).toBe("tenant-B");
   });
 
   it("never sends force to the engine", async () => {
+    const first = fetchMock.mock.calls.length;
     await POST(req({ billing_month: "2026-11", force: true }));
-    expect(engineBody()).not.toHaveProperty("force");
+    expect(engineBody(first)).not.toHaveProperty("force");
   });
 });

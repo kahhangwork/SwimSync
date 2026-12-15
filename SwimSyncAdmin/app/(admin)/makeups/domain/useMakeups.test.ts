@@ -24,8 +24,6 @@ import { useMakeups } from "./useMakeups";
 const never = () => new Promise<never>(() => {});
 
 beforeEach(() => {
-  Object.values(repo).forEach((f) => f.mockReset());
-  Object.values(rpc).forEach((f) => f.mockReset());
   repo.loadActiveClasses.mockResolvedValue({ data: [], error: null });
   repo.loadBookings.mockResolvedValue({ data: [], error: null });
   repo.loadOffScheduleSessions.mockResolvedValue({ data: [], error: null });
@@ -48,10 +46,13 @@ beforeEach(() => {
 
 describe("useMakeups: the expiry advisory never holds up the page", () => {
   it("with the parent-link and package reads hung, loading ends and a make-up can be booked", async () => {
+    const links = repo.loadParentLinks.mock.calls.length;
+    const balances = rpc.packageLiveBalances.mock.calls.length;
+    const books = rpc.bookMakeup.mock.calls.length;
     const h = renderHook(() => useMakeups());
     await waitFor(() => expect(h.result.current.loading).toBe(false));
-    expect(repo.loadParentLinks).toHaveBeenCalledWith(["s1"]);
-    expect(rpc.packageLiveBalances).toHaveBeenCalled();
+    expect(repo.loadParentLinks.mock.calls.slice(links)).toContainEqual([["s1"]]);
+    expect(rpc.packageLiveBalances.mock.calls.length - balances).toBeGreaterThan(0);
     expect(h.result.current.kidMatches.map((k) => k.id)).toEqual(["s1"]);
     act(() => {
       h.result.current.setBookKid("s1");
@@ -60,12 +61,12 @@ describe("useMakeups: the expiry advisory never holds up the page", () => {
     });
     expect(h.result.current.expiryWarning).toBeNull();
     await act(() => h.result.current.handleBook());
-    expect(rpc.bookMakeup).toHaveBeenCalledWith({
+    expect(rpc.bookMakeup.mock.calls.slice(books)).toContainEqual([{
       p_class_id: "c2",
       p_session_date: "2026-12-20",
       p_student_id: "s1",
       p_home_class_id: "c1",
-    });
+    }]);
     expect(h.result.current.bookError).toBeNull();
   });
 });

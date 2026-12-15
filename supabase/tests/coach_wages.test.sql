@@ -424,7 +424,8 @@ SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"77000000-0000-0000-0000-000000000002","role":"authenticated"}';
 SELECT is((SELECT COUNT(*) FROM coach_payouts WHERE coach_id = current_setting('wages.coach_b')::uuid)::int, 0,
           'a coach cannot see a colleague''s payout');
-SELECT ok((SELECT COUNT(*) FROM coach_payouts) > 0,
+SELECT ok((SELECT COUNT(*) FROM coach_payouts
+            WHERE coach_id = (SELECT id FROM coaches WHERE profile_id = '77000000-0000-0000-0000-000000000002')) > 0,
           'while still seeing their own payouts');
 
 SELECT * FROM finish();

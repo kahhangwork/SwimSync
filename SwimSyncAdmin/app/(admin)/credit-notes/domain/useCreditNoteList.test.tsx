@@ -46,11 +46,10 @@ function authority(rows: CreditNoteRow[], viewer: Viewer) {
 }
 
 beforeEach(() => {
-  Object.values(repo).forEach((f) => f.mockReset());
-  Object.values(rpc).forEach((f) => f.mockReset());
   rpc.studentPackageCoverage.mockResolvedValue({ data: [], error: null });
   repo.getAuthUser.mockResolvedValue({ data: { user: { id: "me" } } });
   repo.loadNotes.mockResolvedValue({ data: [noteRow("1", "tenant-A"), noteRow("2", "tenant-A")], error: null });
+  repo.loadViewerProfile.mockImplementation(() => undefined);
 });
 
 describe("useCreditNoteList viewer authority comes from the viewer's own profile", () => {
@@ -77,9 +76,10 @@ describe("useCreditNoteList viewer authority comes from the viewer's own profile
 
   it("before the profile resolves the viewer is deny-by-default", async () => {
     repo.getAuthUser.mockReturnValue(new Promise(() => {}));
+    const profiles = repo.loadViewerProfile.mock.calls.length;
     const h = renderHook(() => useCreditNoteList());
     await waitFor(() => expect(h.result.current.visible).toHaveLength(2));
     expect(h.result.current.viewer).toEqual({ role: null, tenantId: null, adminDisabled: true });
-    expect(repo.loadViewerProfile).not.toHaveBeenCalled();
+    expect(repo.loadViewerProfile.mock.calls.length - profiles).toBe(0);
   });
 });

@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 import { dayOfWeekOf } from "@/lib/lessonDates";
 import { calls, expectIdNeverSent, resetHarness, when } from "./testing/saveHarness";
 
@@ -64,9 +64,10 @@ describe("Mark Attendance route params", () => {
     render(<MarkAttendanceScreen />);
     await screen.findByText("Save Attendance");
 
-    let card = screen.getByText("Anna Tan").parent;
-    while (card && within(card).queryAllByText("Absent").length === 0) card = card.parent;
-    fireEvent.press(within(card!).getByText("Present"));
+    expect(screen.getAllByText("Anna Tan")).toHaveLength(1);
+    const present = screen.getAllByText("Present");
+    expect(present).toHaveLength(1);
+    fireEvent.press(present[0]);
     fireEvent.press(screen.getByText("Save Attendance"));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(coach)/schedule"));

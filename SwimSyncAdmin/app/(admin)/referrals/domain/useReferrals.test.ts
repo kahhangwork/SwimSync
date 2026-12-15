@@ -31,8 +31,6 @@ const writes: [string, () => ReturnType<typeof vi.fn>, (h: Hook) => Promise<void
 let promptSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
-  Object.values(repo).forEach((f) => f.mockReset());
-  Object.values(rpc).forEach((f) => f.mockReset());
   repo.myTenantId.mockResolvedValue("t1");
   repo.loadSettings.mockResolvedValue({ data: { referral_enabled: true }, error: null });
   repo.loadMemberships.mockResolvedValue({ data: [], error: null });
@@ -55,10 +53,11 @@ async function mounted() {
 
 describe("useReferrals writes re-read from the server", () => {
   it.each(writes)("%s re-reads after a successful write", async (_name, write, run) => {
+    const writesBefore = write().mock.calls.length;
     const h = await mounted();
     const before = repo.loadReferrals.mock.calls.length;
     await act(() => run(h.result.current));
-    expect(write()).toHaveBeenCalledTimes(1);
+    expect(write().mock.calls.length - writesBefore).toBe(1);
     await waitFor(() => expect(repo.loadReferrals.mock.calls.length).toBe(before + 1));
     expect(h.result.current.error).toBeNull();
   });

@@ -39,7 +39,6 @@ const claim: Claim = {
 };
 
 beforeEach(() => {
-  Object.values(rpc).forEach((f) => f.mockReset());
   rpc.listClaims.mockResolvedValue({ data: [claim], error: null });
   rpc.loadLiveBalances.mockResolvedValue({ data: [], error: null });
   rpc.approveClaim.mockResolvedValue({ data: [{ others_declined: 0 }], error: null });
@@ -49,13 +48,14 @@ beforeEach(() => {
 describe("useClaims.approve", () => {
   it("a rename failure after a successful link reads as linked-but-not-renamed and still reloads", async () => {
     rpc.renameStudent.mockResolvedValue({ error: { message: "A student with that name already exists." } });
+    const renames = rpc.renameStudent.mock.calls.length;
     const h = renderHook(() => useClaims());
     await waitFor(() => expect(h.result.current.loading).toBe(false));
     act(() => h.result.current.setConfirming(claim));
     await waitFor(() => expect(h.result.current.nameChoice).toBe("Ben Tan"));
     const listsBefore = rpc.listClaims.mock.calls.length;
     await act(() => h.result.current.approve(claim));
-    expect(rpc.renameStudent).toHaveBeenCalledWith("s1", "Ben Tan");
+    expect(rpc.renameStudent.mock.calls.slice(renames)).toContainEqual(["s1", "Ben Tan"]);
     expect(h.result.current.error).toContain("Benny was linked to Mrs Tan");
     expect(h.result.current.error).toContain("A student with that name already exists.");
     expect(rpc.listClaims.mock.calls.length).toBe(listsBefore + 1);
@@ -65,11 +65,12 @@ describe("useClaims.approve", () => {
 
   it("an approve refusal is shown verbatim and no rename is attempted", async () => {
     rpc.approveClaim.mockResolvedValue({ data: null, error: { message: "Already decided." } });
+    const renames = rpc.renameStudent.mock.calls.length;
     const h = renderHook(() => useClaims());
     await waitFor(() => expect(h.result.current.loading).toBe(false));
     act(() => h.result.current.setConfirming(claim));
     await act(() => h.result.current.approve(claim));
     expect(h.result.current.error).toBe("Already decided.");
-    expect(rpc.renameStudent).not.toHaveBeenCalled();
+    expect(rpc.renameStudent.mock.calls.length - renames).toBe(0);
   });
 });

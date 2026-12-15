@@ -31,7 +31,7 @@ INSERT INTO students (id, full_name, date_of_birth, tenant_id, assignment_status
 SET LOCAL ROLE anon;
 SELECT throws_ok(
   $$ SELECT link_invited_parent('11e00000-0000-0000-0000-0000000000d1','11e99999-0000-0000-0000-000000000001') $$,
-  '42501', NULL, 'anon has no EXECUTE on link_invited_parent');
+  '42501', 'permission denied for function link_invited_parent', 'anon has no EXECUTE on link_invited_parent');
 RESET ROLE;
 
 SET LOCAL ROLE authenticated;

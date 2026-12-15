@@ -41,8 +41,6 @@ const req = () =>
   ({ headers: new Headers({ authorization: "Bearer caller-jwt" }) }) as unknown as NextRequest;
 
 beforeEach(() => {
-  h.callerRpc.mockReset();
-  h.adminRpc.mockReset();
   h.createClientArgs = [];
   h.callerRpc.mockImplementation(async () => h.rpcResult);
   h.adminRpc.mockImplementation(async () => ({ data: true, error: null }));
@@ -51,14 +49,16 @@ beforeEach(() => {
 describe("requireArea — asks has_admin_area as the CALLER and passes only on an explicit true", () => {
   it("calls has_admin_area on the caller's own client with the caller's tenant, area and level", async () => {
     h.rpcResult = { data: true, error: null };
+    const adminCalls = h.adminRpc.mock.calls.length;
+    const callerCalls = h.callerRpc.mock.calls.length;
     const r = await requireArea(req(), "wages", "edit");
     expect(r.ok).toBe(true);
-    expect(h.adminRpc).not.toHaveBeenCalled();
-    expect(h.callerRpc).toHaveBeenCalledWith("has_admin_area", {
+    expect(h.adminRpc.mock.calls.length - adminCalls).toBe(0);
+    expect(h.callerRpc.mock.calls.slice(callerCalls)).toContainEqual(["has_admin_area", {
       p_tenant: "tenant-A",
       p_area: "wages",
       p_level: "edit",
-    });
+    }]);
     expect(JSON.stringify(h.createClientArgs[0])).toContain("Bearer caller-jwt");
   });
 

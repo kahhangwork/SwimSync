@@ -36,9 +36,8 @@ function row(dueDate: string, isOverdue: boolean) {
 }
 
 beforeEach(() => {
-  Object.values(repo).forEach((f) => f.mockReset());
-  Object.values(rpc).forEach((f) => f.mockReset());
   repo.fetchInvoices.mockResolvedValue({ data: [row("2026-12-10", false)], error: null });
+  rpc.changeInvoiceDueDate.mockImplementation(() => undefined);
 });
 
 async function mountedWithTarget() {
@@ -50,24 +49,27 @@ async function mountedWithTarget() {
 
 describe("useInvoiceList.handleChangeDue", () => {
   it("a success refetches and shows the database's due date and overdue flag", async () => {
+    const fetches = repo.fetchInvoices.mock.calls.length;
+    const changes = rpc.changeInvoiceDueDate.mock.calls.length;
     const h = await mountedWithTarget();
     rpc.changeInvoiceDueDate.mockResolvedValue({ error: null });
     repo.fetchInvoices.mockResolvedValue({ data: [row("2026-12-01", true)], error: null });
     await act(() => h.result.current.handleChangeDue("2026-12-31", "Family asked"));
-    expect(rpc.changeInvoiceDueDate).toHaveBeenCalledWith("inv-1", "2026-12-31", "Family asked");
-    expect(repo.fetchInvoices).toHaveBeenCalledTimes(2);
+    expect(rpc.changeInvoiceDueDate.mock.calls.slice(changes)).toContainEqual(["inv-1", "2026-12-31", "Family asked"]);
+    expect(repo.fetchInvoices.mock.calls.length - fetches).toBe(2);
     expect(h.result.current.invoices[0]).toMatchObject({ due_date: "2026-12-01", is_overdue: true });
     expect(h.result.current.dueTarget).toBeNull();
     expect(h.result.current.dueError).toBeNull();
   });
 
   it("a refusal is shown verbatim, the modal stays open and nothing is refetched", async () => {
+    const fetches = repo.fetchInvoices.mock.calls.length;
     const h = await mountedWithTarget();
     rpc.changeInvoiceDueDate.mockResolvedValue({ error: { message: "A paid invoice has no due date to change." } });
     await act(() => h.result.current.handleChangeDue("2026-12-31", "x"));
     expect(h.result.current.dueError).toBe("A paid invoice has no due date to change.");
     expect(h.result.current.dueTarget?.id).toBe("inv-1");
-    expect(repo.fetchInvoices).toHaveBeenCalledTimes(1);
+    expect(repo.fetchInvoices.mock.calls.length - fetches).toBe(1);
     expect(h.result.current.savingDue).toBe(false);
   });
 });

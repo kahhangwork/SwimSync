@@ -48,17 +48,19 @@ const req = (body: unknown) =>
   }) as unknown as NextRequest;
 
 beforeEach(() => {
-  generateLink.mockReset().mockResolvedValue({ data: { properties: { action_link: "https://link" } }, error: null });
-  mint.mockReset().mockResolvedValue({ ok: true, nonce: "n1" });
+  generateLink.mockResolvedValue({ data: { properties: { action_link: "https://link" } }, error: null });
+  mint.mockResolvedValue({ ok: true, nonce: "n1" });
 });
 
 describe("invite-admin: the new admin's tenant is the caller's", () => {
   it("a body naming another tenant still invites into the caller's tenant", async () => {
+    const mints = mint.mock.calls.length;
+    const links = generateLink.mock.calls.length;
     const res = await POST(
       req({ name: "Ada", email: "Ada@Example.com", roleId: "role-1", tenant_id: "tenant-B", tenantId: "tenant-B" }),
     );
     expect(res.status).toBe(200);
-    expect(mint.mock.calls[0][1]).toMatchObject({ tenantId: "tenant-A", role: "tenant_admin", email: "ada@example.com" });
-    expect(generateLink.mock.calls[0][0].options.data).toMatchObject({ tenant_id: "tenant-A", invitation_nonce: "n1" });
+    expect(mint.mock.calls[mints][1]).toMatchObject({ tenantId: "tenant-A", role: "tenant_admin", email: "ada@example.com" });
+    expect(generateLink.mock.calls[links][0].options.data).toMatchObject({ tenant_id: "tenant-A", invitation_nonce: "n1" });
   });
 });

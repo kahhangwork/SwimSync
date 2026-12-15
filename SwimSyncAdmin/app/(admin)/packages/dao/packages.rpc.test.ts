@@ -6,7 +6,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: { rpc: rpcMock } }));
 import { fetchSuggestedStart, fetchPreviewPrice } from "./packages.rpc";
 
 beforeEach(() => {
-  rpcMock.mockReset();
+  rpcMock.mockImplementation(() => undefined);
   vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date("2026-12-14T17:00:00Z"));
 });
@@ -30,8 +30,9 @@ describe("fetchSuggestedStart fails open to today in Singapore", () => {
 
   it("a suggestion is passed through with the one child named", async () => {
     rpcMock.mockResolvedValue({ data: "2027-01-04", error: null });
+    const calls = rpcMock.mock.calls.length;
     await expect(fetchSuggestedStart("p1", "prod1", "s1")).resolves.toBe("2027-01-04");
-    expect(rpcMock).toHaveBeenCalledWith("suggest_package_start", { p_parent_id: "p1", p_product_id: "prod1", p_student_id: "s1" });
+    expect(rpcMock.mock.calls.slice(calls)).toContainEqual(["suggest_package_start", { p_parent_id: "p1", p_product_id: "prod1", p_student_id: "s1" }]);
   });
 });
 

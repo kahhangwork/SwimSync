@@ -44,17 +44,18 @@ const req = () =>
   }) as unknown as NextRequest;
 
 beforeEach(() => {
-  ban.mockReset().mockResolvedValue({ error: null });
+  ban.mockResolvedValue({ error: null });
   state.staff = { data: [{ id: "c1", email: "coach@example.com", role: "coach" }], error: null };
 });
 
 describe("suspend-tenant: the staff ban half", () => {
   it("a failed staff query is a 500 asking to press Suspend again, not a zero-ban success", async () => {
     state.staff = { data: null, error: { message: "timeout" } };
+    const bans = ban.mock.calls.length;
     const res = await POST(req());
     expect(res.status).toBe(500);
     expect((await res.json()).error).toMatch(/press Suspend again/);
-    expect(ban).not.toHaveBeenCalled();
+    expect(ban.mock.calls.length - bans).toBe(0);
   });
 
   it("a readable staff list is banned and counted", async () => {
