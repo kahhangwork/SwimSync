@@ -1,48 +1,8 @@
 // clock: pinnable
-// verify-levels-table.mjs — the Swimming Levels table's COLUMN GEOMETRY.
-//
-// WHY GEOMETRY AND NOT TEXT. levels/page.tsx wrapped its <Th>s in a <Tr> while
-// <Thead> already emits its own, producing <tr> inside <tr>. The five headers
-// collapsed into a single anonymous cell in column 1, which then absorbed the
-// table's slack width — so the headers clustered at the left and the data sat
-// hundreds of pixels away from the header naming it.
-//
-// EVERY TEXT ASSERTION PASSES ON THAT PAGE. The labels are all present, in the
-// right order, with the right values; they are simply in the wrong place. The
-// page shipped visibly broken to production for a week for exactly this
-// reason. So this driver MEASURES rects from the DOM — the same
-// measure-don't-eyeball approach verify-invoice-controls.mjs uses for the
-// toggle knob (`docs/GOTCHAS.md` §7.34).
-//
-// CALIBRATION — measured, not guessed (1280px viewport, this machine):
-//   broken  → worst header/data offset  488 px   (Level 316, Skills 449,
-//                                                 Students 488, Actions 432)
-//   fixed   → worst header/data offset    0 px
-// TOLERANCE is 2px: a ~244x margin against the broken value, while still
-// absorbing sub-pixel layout and font rounding. Do not raise it without
-// re-measuring the broken case — a tolerance that no longer separates the two
-// states is a check that has quietly stopped checking.
-//
-// ⚠ REACT'S OWN NESTING WARNING IS USELESS HERE, AND THIS WAS TESTED.
-// The obvious check is "did React log validateDOMNesting?". Run against the
-// known-broken page it logged NOTHING and the check passed — a green tick on
-// a page that was visibly wrong. It is therefore not a check in this file at
-// all; the structural assertion is `thead tr tr` counted straight off the DOM,
-// which did catch it. A check that passes on known-broken code is worse than
-// no check, because it manufactures confidence.
-//
-// Prereqs:
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
-//     < drivers/fixtures-levels-table.sql
-//   cd SwimSyncAdmin && npm run dev -- -p 3100
-// Run:
-//   ADMIN_URL=http://localhost:3100 node drivers/verify-levels-table.mjs
-//
-// Admin-only — no Expo server, so nothing here contends for port 8081.
 
 import { launch, loginAdmin, ADMIN, rowIn } from "./lib.mjs";
 
-const TOLERANCE = 2; // px — see CALIBRATION above
+const TOLERANCE = 2;
 const EXPECTED_HEADERS = ["Order", "Level", "Skills", "Students", "Actions"];
 
 let pass = 0;
@@ -59,9 +19,6 @@ const check = (label, ok, detail = "") => {
 
 const { browser, page } = await launch();
 
-// React reports invalid table nesting through console.error in DEVELOPMENT
-// only. Against a production build this list is always empty, so it is a
-// bonus signal — the geometry above is the actual proof.
 const consoleErrors = [];
 page.on("console", (m) => {
   if (m.type() === "error") consoleErrors.push(m.text());
@@ -72,8 +29,6 @@ try {
   await loginAdmin(page, "coach@swimsync.test");
   await page.goto(`${ADMIN}/levels`, { waitUntil: "networkidle" });
   await page.waitForSelector("tbody tr", { timeout: 15000 });
-  // A webfont landing between layout and measurement is the likeliest source
-  // of drift in every number below.
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(300);
 
@@ -109,9 +64,6 @@ try {
     shape.tdCount === shape.thCount,
     `header ${shape.thCount} vs row ${shape.tdCount}`
   );
-  // Case-insensitive: the headers carry Tailwind's `uppercase`, and innerText
-  // returns TRANSFORMED text — an exact-case match would be testing the
-  // stylesheet, not the markup.
   check(
     `headers read ${EXPECTED_HEADERS.join(" · ")}`,
     shape.headerTexts.join("|").toLowerCase() ===
@@ -134,9 +86,6 @@ try {
   console.log(`  → worst offset across all columns: ${worst}px (tolerance ${TOLERANCE}px)`);
 
   console.log("\n4. The expanded skills row spans the whole table");
-  // Expanded explicitly: an unexpanded row proves nothing about its colSpan,
-  // and a colSpan that disagrees with the header count is invisible to the
-  // row-1 checks above.
   await (await rowIn(page.locator("table"), "LvlTbl SwimSafer Silver")).getByRole("button", { name: /skills? [▸▾]/ }).click();
   await page.waitForTimeout(400);
   const span = await page.evaluate(() => {
@@ -161,9 +110,6 @@ try {
     );
   }
 
-  // Reported, never asserted — see the header comment. On the known-broken
-  // page React logged nothing at all, so a green here means nothing. Printed
-  // only because an unexpected console error is worth a human noticing.
   const nesting = consoleErrors.filter((e) =>
     /validateDOMNesting|cannot appear as a child/i.test(e)
   );

@@ -1,46 +1,9 @@
 #!/usr/bin/env bash
-# G2 — a NEW migration may not read a raw clock. Wave 7
-# (docs/plans/WAVE7_DB_CLOCK_PLAN.md, "CI guards", RISK 6).
-#
-# WHY. Wave 7 moved every date DECISION in the database onto app_now()/app_today(),
-# which a pgTAP transaction can pin. A function written later with a raw now()
-# is on the real clock again, and its tests expire again (§7.302–§7.305). This
-# is the early warning; the frozen clock census in supabase/tests/app_clock.test.sql
-# is the backstop that no route can bypass.
-#
-# THE RULE. In supabase/migrations/<ts>_*.sql with <ts> NEWER than CUTOFF, no
-# line may contain a raw clock token (case-insensitive, comments stripped):
-#   now()  CURRENT_DATE  CURRENT_TIMESTAMP  CURRENT_TIME  LOCALTIMESTAMP
-#   clock_timestamp  statement_timestamp  transaction_timestamp  'now'  'today'
-# — the same list as the pgTAP clock census. app_now()/app_today() never match.
-# A line may keep a raw clock if it says why:
-#   `-- clock: stamp`         a pure audit stamp, never read back to decide a date
-#   `-- clock-real: <why>`    a security/delivery window (invitation expiry, email claim)
-#
-# BLIND SPOTS — a text scan: a `--` inside a string hides the rest of its line;
-# /* block comments */ are scanned as code; a clock built by EXECUTE format().
-#
-# Usage:
-#   scripts/check-migration-clock.sh           # CI: every migration newer than CUTOFF
-#   scripts/check-migration-clock.sh FILE...   # just these (CUTOFF still applies by name)
-# Exit: 0 clean · 1 a raw clock in a new migration · 2 the check itself is broken.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
-# ⚠ THE ONE CONSTANT. Migrations with a timestamp > CUTOFF are checked.
-# Set to M3 (20261006000500_clock_stamp_feeds) — the LAST migration of Wave 7, which
-# re-bodied functions mechanically and kept their audit-stamp now() calls verbatim.
-# M4 turned out to need no migration (every billing guard already read the helpers),
-# so "M4's timestamp" in the plan is M3's. Raised at T5, when G2 went required. Never
-# raise it again: a later migration marks its stamps `-- clock: stamp` instead.
 CUTOFF=20261006000500
-# EXEMPT — exact file:line pairs, never whole files. Each is an applied migration that
-# re-bodied functions from pg_get_functiondef() (the M3 case) and so carried pre-Wave-7
-# audit stamps verbatim, unmarked; it can never be edited now. Every entry is a pure
-# stamp, never read back to decide a date. A NEW migration marks its stamps instead.
-#   20261009000100 (Sept date labels, §7.302): cancel_lesson's lesson_sessions insert
-#   and cancelled_at stamp, set_enrolment_start's updated_at. Exempted 2026-10-09 (user).
 EXEMPT=(
   "supabase/migrations/20261009000100_sept_date_labels.sql:722"
   "supabase/migrations/20261009000100_sept_date_labels.sql:726"
@@ -61,7 +24,6 @@ for probe in "(x AT TIME ZONE 'Asia/Singapore')::date" "app_today()" "p_at::date
   fi
 done
 
-# Self-test on every run: a guard that cannot see its own tokens is not one.
 for probe in "now()" "NOW ( )" "current_date" "Current_Timestamp" "CURRENT_TIME" "localtimestamp" \
              "clock_timestamp()" "statement_timestamp()" "transaction_timestamp()" "'now'" "'TODAY'"; do
   grep -qiE -- "$TOKENS_RE" <<< "x := $probe;" \

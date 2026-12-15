@@ -1,26 +1,4 @@
 // clock: pinnable
-// Make-ups as bookings, end to end through both real UIs.
-//
-// THE LOAD-BEARING ASSERTIONS mirror verify-trials.mjs: the booked guest
-// appears where the lesson is handled (the host class's "Make-ups coming up"
-// panel and, when the booking is for today, its marking screen) and does NOT
-// appear as a member of the host class. The guest's NAME rendering is itself
-// an assertion: coach_serves_student() had to be widened for guests, and
-// RN-web's .filter(Boolean) silently drops an RLS-hidden name.
-//
-// Also pinned via the real UI: the booking form's structural guards (the class
-// list excludes the child's own class; the date list is the host's real lesson
-// days) and one RPC refusal surfaced verbatim (the duplicate slot) — a limit
-// only the admin screen applies is not a limit (§7.32).
-//
-// Coach screens are reached by fixed-id DEEP LINKS (the verify-attendance-guard
-// pattern): tab-bar taps force-click whatever screen physically overlays
-// (§7.58), and both fixture classes carry fixed ids for exactly this.
-//
-// Setup: supabase running + seed; fixtures-makeups.sql loaded (RE-LOAD the
-// fixture between runs — the driver books through the UI, so a second run
-// against the same state hits its own duplicate-slot refusal);
-// SwimSyncAdmin npm run dev; SwimSyncApp expo web.
 import os from "node:os";
 import path from "node:path";
 import { launch, loginAdmin, loginExpo, gotoAuthed, tap, sgLabel, todaySg, ADMIN, EXPO, fieldSelect, untilText } from "./lib.mjs";
@@ -34,20 +12,15 @@ const check = (l, p, d = "") => {
 };
 
 const KID = "Makeupvis Kid";
-const HOST_ID = "7e0c1a55-0000-0000-0000-000000000002"; // Makeup Host Saturday
+const HOST_ID = "7e0c1a55-0000-0000-0000-000000000002";
 const HOST_TITLE = "Makeup Host Saturday";
 const HOME_TITLE = "Makeup Home Sunday";
 
-// The booking is always for TODAY (SGT): the fixture schedules an
-// off-schedule host session on today's date, which the picker offers and
-// book_makeup() accepts — so the coach marking-screen checks run on every
-// run, whatever the weekday.
-const BOOK_ISO = todaySg(); // the fixture's app_today(): the same day, pinned or not
+const BOOK_ISO = todaySg();
 const BOOK_LABEL = sgLabel(BOOK_ISO);
 
 const { browser, page } = await launch();
 
-// ── ADMIN: book the guest ───────────────────────────────────────────────────
 await loginAdmin(page, "coach@swimsync.test");
 await page.goto(`${ADMIN}/makeups`);
 await page.waitForTimeout(2500);
@@ -59,8 +32,6 @@ await page.screenshot({ path: shot("makeups-01-page.png"), fullPage: true });
 await tap(page.getByRole("button", { name: "Book a make-up", exact: true }), "open the form");
 await page.waitForTimeout(600);
 
-// The child picker is a SEARCH, not a dropdown — and the distinctive claim is
-// that it matches the CLASS name too, so search by the home class's title.
 const kidSearch = page.getByPlaceholder("Search by child or class…");
 await kidSearch.fill("makeup home");
 await page.waitForTimeout(400);
@@ -114,8 +85,6 @@ check("the booking appears under Upcoming", text.includes(KID));
 check("and reads Awaiting the lesson", /Awaiting the lesson/.test(text));
 await page.screenshot({ path: shot("makeups-02-booked.png"), fullPage: true });
 
-// The duplicate refusal, verbatim from the RPC (§7.32). This second pass
-// searches by the child's NAME — the other half of the one-box contract.
 await tap(page.getByRole("button", { name: "Book a make-up", exact: true }), "reopen the form");
 await page.waitForTimeout(600);
 await page.getByPlaceholder("Search by child or class…").fill("makeupvis");
@@ -133,7 +102,6 @@ check(
   /already booked into that lesson/i.test(text)
 );
 
-// ── COACH: the guest is visible where the lesson is handled ────────────────
 await loginExpo(page, "coach@swimsync.test");
 await gotoAuthed(page, `${EXPO}/(coach)/classes/${HOST_ID}/roster`);
 await page.waitForTimeout(1500);
@@ -164,8 +132,6 @@ await page.screenshot({ path: shot("makeups-04-coach-marking.png"), fullPage: tr
 
 await browser.close();
 
-// ── PARENT: a FRESH browser (loginExpo expects the login form, and an authed
-// session redirects straight past it) ───────────────────────────────────────
 const second = await launch();
 await loginExpo(second.page, "makeupvis-parent@swimsync.test");
 await second.page.waitForTimeout(1500);

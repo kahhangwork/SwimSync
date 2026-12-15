@@ -1,14 +1,3 @@
--- Teardown for fixtures-invoice-admin.sql — removes the InvAdm business and
--- everything in it, including what the DRIVER wrote (the PayNow values and run
--- day live on the tenant row; the write-off stamps the credit application and
--- writes an audit row).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-invoice-admin-teardown.sql
---
--- Scoped by the tenant id and the full 'd3000000-' block, never a 2-char
--- prefix (§7.280). Order is FK order: applications before notes, notes before
--- invoice items / invoices / sessions, parents and coaches before profiles.
 
 \set ON_ERROR_STOP on
 BEGIN;
@@ -45,7 +34,6 @@ DELETE FROM tenants                WHERE id = 'd3000000-0000-0000-0000-000000000
 
 COMMIT;
 
--- Expect 0, 0, 0.
 SELECT (SELECT count(*) FROM tenants    WHERE id = 'd3000000-0000-0000-0000-000000000001') AS tenant,
        (SELECT count(*) FROM students   WHERE id::text LIKE 'd3000000-%')                   AS students,
        (SELECT count(*) FROM auth.users WHERE id::text LIKE 'd3000000-%')                   AS users;

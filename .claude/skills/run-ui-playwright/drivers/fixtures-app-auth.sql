@@ -1,17 +1,3 @@
--- Fixture for verify-app-auth.mjs (the app's auth paths — promoted from the
--- App L-F/G/H fence hand-check, docs/refactor/app-fgh-handchecks-fence.mjs).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-app-auth.sql
---
--- One parent of the SEED tenant (Coach Marcus) with one child ENROLLED in the
--- seed coach's "Saturday Beginners" — the child is what the coach's grade
--- viewer opens, so coach@swimsync.test needs no fixture of its own.
---
--- Idempotent, and RESETS the driver's side effects: the parent's password
--- back to password123 (change/reset password rewrite it; the driver restores
--- it in a finally, this is the belt to that brace) and the invited user the
--- Accept Invite check creates.
 
 BEGIN;
 
@@ -26,8 +12,6 @@ VALUES
    now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- recovery_sent_at too: GoTrue refuses a second recovery mail inside
--- max_frequency, and a re-run's Forgot Password must actually send.
 UPDATE auth.users SET encrypted_password = crypt('password123', gen_salt('bf')),
                       recovery_sent_at = NULL
  WHERE id = 'ac100000-0000-0000-0000-0000000000b1';
@@ -47,8 +31,6 @@ SELECT p.id, 'ac100000-0000-0000-0000-0000000000d1'
   FROM parents p WHERE p.profile_id = 'ac100000-0000-0000-0000-0000000000b1'
 ON CONFLICT DO NOTHING;
 
--- Class resolved by title AND the seed coach, so a same-titled class another
--- fixture might add can never be picked (§7.73). Loud if the seed is missing.
 DO $$
 DECLARE v_class UUID;
 BEGIN
@@ -66,8 +48,6 @@ BEGIN
   END IF;
 END $$;
 
--- The Accept Invite check invites this exact address; a previous run's user
--- must go or generateLink refuses ("already registered").
 DELETE FROM audit_log WHERE actor_id IN
   (SELECT id FROM auth.users WHERE email = 'app-auth-invite@swimsync.test');
 DELETE FROM parent_tenants WHERE parent_id IN

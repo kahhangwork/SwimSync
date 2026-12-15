@@ -1,6 +1,4 @@
 #!/usr/bin/env bash
-# Table test for require-deploy-skill.sh, run in a scratch clone so the real checkout's marker is never touched.
-#   bash .claude/hooks/test-require-deploy-skill.sh      (RDS_HOOK=<path> tests another copy of the hook)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 H="${RDS_HOOK:-$ROOT/.claude/hooks/require-deploy-skill.sh}"
@@ -19,7 +17,6 @@ t() {
   if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %-55s want %s got %s\n' "$1" "$2" "$got"; cat "$S/err"; fi
 }
 rm -f "$M"
-# no marker
 t 'git push origin chore/x:main' BLOCK
 t 'git push origin main' BLOCK
 t 'git push origin HEAD:refs/heads/main' BLOCK
@@ -44,7 +41,6 @@ t 'supabase functions deploy --help' allow
 t 'echo supabase functions deploy x' allow
 t 'ls -la' allow
 t 'cd SwimSyncAdmin && npm test' allow
-# marker on HEAD
 bash "$H" mark HEAD >/dev/null
 t 'git push origin HEAD:main' allow
 t 'git push origin HEAD~1:main' allow
@@ -52,13 +48,10 @@ t 'supabase functions deploy package-emails --yes' allow
 t 'supabase db push --yes --remote' allow
 t 'git push origin :main' BLOCK
 t 'git push origin :refs/heads/main' BLOCK
-# marker on an older commit: pushing a newer one is refused
 bash "$H" mark HEAD~1 >/dev/null
 t 'git push origin HEAD:main' BLOCK
-# stale marker
 read -r s ts <"$M"; printf '%s %s\n' "$s" "$((ts-7300))" >"$M"
 t 'supabase functions deploy x --yes' BLOCK
-# corrupt marker never unlocks (and never errors open)
 printf 'garbage notanumber\n' >"$M"
 t 'supabase functions deploy x --yes' BLOCK
 t 'git push origin HEAD:main' BLOCK

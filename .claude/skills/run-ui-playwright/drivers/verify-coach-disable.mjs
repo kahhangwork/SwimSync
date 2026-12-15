@@ -1,22 +1,4 @@
 // clock: pinnable
-// Drive coach disable/reactivate end to end (Wave 5 chunk 2, 20260813000200).
-//
-// What only THIS driver can prove (pgTAP owns the RLS/RPC layer): the BAN half
-// — bans live in auth, not the database — in a real browser against the real
-// Expo login, plus the dialog's replacement requirement and its ⚠ RISK 8
-// marking-backlog list, in the real admin UI.
-//
-// Setup/Prereqs:
-//   supabase start; admin panel on :3000 (or ADMIN_URL); Expo web on :8081
-//   (or EXPO_URL). fixture: fixtures-coach-disable.sql — and NOTE the driver
-//   consumes state (moves DisableCov Lane to the replacement; reactivation
-//   deliberately does NOT hand it back), so a re-run needs
-//   fixtures-coach-disable-teardown.sql (or a db reset) first.
-//
-// Personas (all password123):
-//   coach@swimsync.test        seed OWNER (tenant_admin + coach) — the actor
-//   dc-target@swimsync.test    pure coach to disable (must be BANNED)
-//   dc-replace@swimsync.test   pure coach who inherits the class
 
 import os from "node:os";
 import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, rowIn, settles, untilText } from "./lib.mjs";
@@ -38,20 +20,16 @@ async function freshAdminLogin() {
   await loginAdmin(page, "coach@swimsync.test");
 }
 
-// One-shot login, shared in lib.mjs (§7.262, §7.263).
 const appLoginDies = (email) => appLoginDiesOn(page, email);
 
 const row = (text) => rowIn(page.locator("table"), text);
 
-/** Wait (≤30 s) until the row holding `text` does (`want`) or doesn't show `word` —
- *  the action's outcome, not a fixed timer (§7.228). A miss falls through. */
 const rowSays = (text, word, want) =>
   settles(page, ([t, w, on]) => {
     const tr = [...document.querySelectorAll("tr")].find((r) => r.innerText.includes(t));
     return !!tr && tr.innerText.includes(w) === on;
   }, [text, word, want]);
 
-// ── 1. The Coaches page, before ─────────────────────────────────────────────
 await freshAdminLogin();
 await page.goto(`${ADMIN}/coaches`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
@@ -61,14 +39,11 @@ check("both fixture coaches are listed with the target teaching their class",
   body.includes("DisableCov Target") && body.includes("DisableCov Replacement") &&
   (await (await row("DisableCov Target")).innerText()).includes("DisableCov Lane"),
   body.slice(0, 300));
-// Disable sits in the row "…" menu since UI restyle 5.17 — counted inside it.
 check("an active coach's row offers Disable",
   (await rowActionCount(await row("DisableCov Target"), "Disable")) === 1);
 await page.screenshot({ path: shot("01-before.png"), fullPage: true });
 
-// ── 2. The dialog: replacement demanded, ⚠ RISK 8 list shown ────────────────
 await (await rowAction(await row("DisableCov Target"), "Disable")).click();
-// The marking-backlog check loads async — wait for its list, not a timer (§7.228).
 await untilText(page, "Marking these falls to you");
 body = await page.evaluate(() => document.body.innerText);
 
@@ -83,7 +58,6 @@ check("the confirm button is dead until a replacement is chosen",
   await confirmDisable.isDisabled());
 await page.screenshot({ path: shot("02-dialog.png"), fullPage: true });
 
-// ── 3. Disable, with the replacement chosen ─────────────────────────────────
 await page.locator("div.relative.z-10", { has: confirmDisable }).locator("select").selectOption({ label: "DisableCov Replacement" });
 await confirmDisable.click();
 await rowSays("DisableCov Target", "Disabled", true);
@@ -98,13 +72,11 @@ check("a disabled row offers Reactivate, not Disable",
     (await rowActionCount(await row("DisableCov Target"), "Disable")) === 0);
 await page.screenshot({ path: shot("03-disabled.png"), fullPage: true });
 
-// ── 4. The ban half, in the real app ────────────────────────────────────────
 const targetDied = await appLoginDies("dc-target@swimsync.test");
 check("the disabled coach's app login DIES (the ban half)",
   targetDied === true, loginVerdictDetail(targetDied));
 await page.screenshot({ path: shot("04-login-dead.png"), fullPage: true });
 
-// ── 5. The replacement sees the inherited class ─────────────────────────────
 await loginExpo(page, "dc-replace@swimsync.test");
 await page.waitForTimeout(2500);
 body = await page.evaluate(() => document.body.innerText);
@@ -112,7 +84,6 @@ check("the replacement's week shows the inherited class",
   body.includes("DisableCov Lane"), body.slice(0, 400));
 await page.screenshot({ path: shot("05-replacement-week.png"), fullPage: true });
 
-// ── 6. Reactivate: authority and login return; the class does NOT ───────────
 await freshAdminLogin();
 await page.goto(`${ADMIN}/coaches`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);

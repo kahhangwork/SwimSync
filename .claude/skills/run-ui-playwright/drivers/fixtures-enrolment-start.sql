@@ -1,23 +1,3 @@
--- Fixture for verify-enrolment-start.mjs — "Starts on" and "Change start date".
--- Plan: docs/plans/WAVE4_START_DATE_FRONT_DESK_PLAN.md §1.5 (migration 20261005000100).
---
--- NAMED fixtures-enrolment-start.sql ON PURPOSE: run-all-drivers.sh's fixture_for()
--- maps verify-enrolment-start.mjs to this name (§7.102). Renaming it silently
--- drops it from the nightly.
---
--- Fixture-owned rows (uuid block e5e50000-…; 0 hits on `git grep e5e50000-` when written, §7.280):
---   ES Coach Ana   a coach of the seed tenant; paid coach of the class.
---   ES Squad       runs on TODAY's weekday (SGT) at 06:00, nobody enrolled.
---   ES Dana        active, in no class. The driver adds her with Starts on = D1
---                  (7 days ago), marks D1, tries to move the start past the mark
---                  (refused), then moves it one week EARLIER to D2 and marks D2 —
---                  so the run leaves no unmarked lesson behind (§7.103, RISK 12).
---
--- Dates are derived (no literals, §7.305). D2 = today − 14 is always ≥ the 1st of
--- last month (session_window_start), so both lessons are markable.
---
--- Load:  docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 < this
--- Re-run: teardown first.
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
@@ -52,7 +32,6 @@ INSERT INTO students (id, full_name, tenant_id, assignment_status, is_active) VA
   ('e5e50000-0000-0000-0000-00000000d001','ES Dana','70000000-0000-0000-0000-000000000001','unassigned',TRUE)
 ON CONFLICT (id) DO NOTHING;
 
--- ---- Self-check: a half-worked fixture fails HERE, not in the driver (§7.251) ----
 DO $$
 DECLARE
   t  uuid := '70000000-0000-0000-0000-000000000001';

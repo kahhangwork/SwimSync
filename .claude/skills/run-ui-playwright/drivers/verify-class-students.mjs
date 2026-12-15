@@ -1,33 +1,4 @@
 // clock: pinnable
-// verify-class-students.mjs — the admin Classes page's "See students" drawer
-// and its "2+1" count badge.
-//
-// (2026-12-11: step 3b adds the one write — Remove on an enrolled child.)
-// WHY A DRIVER AND NOT JUST UNIT TESTS. This change is ENTIRELY a read path,
-// and a read path is exactly what unit tests cannot reach: §7.48 has fired
-// three times in this project, each time a policy gap that made a working
-// feature indistinguishable from one nobody wrote. The enrolment → students →
-// tenant_levels join is new for the tenant-admin role, so the only thing that
-// can prove it is a real login against real RLS.
-//
-// Two rules this driver holds itself to:
-//   1. It authenticates as the TENANT ADMIN through the login form. It never
-//      reads through the service-role key anything it then asserts on — that
-//      would bypass the very policies under test.
-//   2. Every "X must not be on screen" check is preceded by a database check
-//      that X EXISTS. An absence assertion against a row that was never
-//      created passes while proving nothing.
-//
-// Prereqs:
-//   docker Supabase stack up; fixture applied:
-//     docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
-//       < drivers/fixtures-class-students.sql
-//   admin dev server on 3100 (NOT 3000 — other worktrees may hold it):
-//     cd SwimSyncAdmin && npm run dev -- -p 3100
-// Run:
-//   ADMIN_URL=http://localhost:3100 node drivers/verify-class-students.mjs
-//
-// No Expo server is needed: everything here is admin-side.
 
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, rowIn, waitForAny } from "./lib.mjs";
@@ -35,15 +6,10 @@ import { launch, loginAdmin, ADMIN, rowIn, waitForAny } from "./lib.mjs";
 const CLASS_ID = "c5000000-0000-0000-0000-0000000000C1";
 const CLASS_TITLE = "ClsRoster Class";
 const BEN_ID = "c5000000-0000-0000-0000-0000000000B1";
-// Step 3b removes Ben; `finally` puts him back so the fixture stays re-runnable
-// (its insert is NOT EXISTS-guarded and would not re-open the enrolment).
 let benRemoved = false;
 let benStatusBefore = null;
-// 3a / 3a' set Ben's level and rename Anna; `finally` undoes both.
 const ANNA_ID = "c5000000-0000-0000-0000-0000000000A1";
 let levelChanged = false;
-// When the run began, by the database's clock — the audit rows it writes are
-// deleted from here on, so a re-run starts from the fixture's own state.
 let runStart = null;
 let renamed = false;
 
@@ -70,10 +36,6 @@ function sql(q) {
 }
 
 (async () => {
-  // ── 0. The fixture is real ────────────────────────────────────────────────
-  // Runs FIRST and hard-exits on failure. Everything below is either an
-  // assertion about these rows or an assertion about their absence from the
-  // screen; if they are not here, the run is vacuous rather than green.
   runStart = sql("SELECT clock_timestamp()"); // clock-real: audit_log.created_at is stamped by the real now(), not app_now()
   console.log("\n0. Fixture exists in the database (guards against vacuous checks)");
 
@@ -126,12 +88,9 @@ function sql(q) {
     process.exit(1);
   }
 
-  // ── 1. Sign in as the TENANT ADMIN and open Classes ───────────────────────
   const { browser, page } = await launch();
   try {
     console.log("\n1. Classes page as the tenant admin");
-    // coach@swimsync.test is the tenant admin AND a coach — the shape
-    // production has (a private coach is a tenant of one).
     await loginAdmin(page, "coach@swimsync.test");
     await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
@@ -143,8 +102,6 @@ function sql(q) {
     const badge = row.getByTitle(/enrolled/);
     const badgeText = (await badge.innerText()).trim();
     check('the count badge reads "2+1"', badgeText === "2+1", `got "${badgeText}"`);
-    // Spelled out individually: each of these is a specific way the rule could
-    // have been got wrong, and "not 2+1" alone would not say which.
     check('  … and NOT "3" (trials merged into the enrolled count)', badgeText !== "3");
     check('  … and NOT "2+3" (past + cancelled trials counted)', badgeText !== "2+3");
     check('  … and NOT "2+2" (one of past/cancelled counted)', badgeText !== "2+2");
@@ -154,11 +111,6 @@ function sql(q) {
     check('the badge tooltip spells the split out in words',
       tip === "2 enrolled + 1 trial booked", `got "${tip}"`);
 
-    // The Risk-1 guard, from the UI side: the roster is fetched by its own
-    // query precisely so that a failure there cannot blank this table. The
-    // seed stack has one class of its own; production has several. Assert the
-    // seed class by NAME rather than a row count, so this does not silently
-    // weaken into "some rows exist".
     const otherClass = classTable.locator("tr", { hasText: "Saturday Beginners" });
     check("other classes still render alongside the fixture class",
       (await otherClass.count()) > 0);
@@ -166,7 +118,6 @@ function sql(q) {
     check("the class table has every class it should (≥ 2 here)", allRows >= 2,
       `got ${allRows} rows`);
 
-    // ── 2. Open the drawer ──────────────────────────────────────────────────
     console.log("\n2. The drawer");
     await row.getByRole("button", { name: "See students" }).click();
     const drawer = page.getByRole("dialog");
@@ -176,29 +127,19 @@ function sql(q) {
     const text = await drawer.innerText();
 
     check("headed with the class name", text.includes(CLASS_TITLE));
-    // Case-insensitive: the headings carry Tailwind's `uppercase`, and
-    // innerText returns TRANSFORMED text, so an exact-case match would test
-    // the stylesheet rather than the count.
     check('the "Enrolled (2)" heading is right', /Enrolled \(2\)/i.test(text),
       `drawer text: ${text.slice(0, 200)}`);
     check('the "Trials coming up (1)" heading is right',
       /Trials coming up \(1\)/i.test(text));
 
-    // PRESENCE — by name. An empty drawer must fail, not pass quietly: this is
-    // the assertion that catches an RLS gap (§7.48).
     check("Anna is listed", text.includes("ClsRoster Anna"));
     check("Ben is listed", text.includes("ClsRoster Ben"));
     check("Dev is listed under trials", text.includes("ClsRoster Dev"));
 
-    // ABSENCE — safe to assert now that step 0 proved all three exist.
     check("Chloe (closed enrolment) is NOT listed", !text.includes("ClsRoster Chloe"));
     check("Eve (past trial) is NOT listed", !text.includes("ClsRoster Eve"));
     check("Finn (cancelled trial) is NOT listed", !text.includes("ClsRoster Finn"));
 
-    // Level + dates. A failed tenant_levels embed would render "No level set"
-    // for everyone, which looks like data rather than a bug.
-    // Level is an inline picker since 2026-12-11, so read what each child's
-    // picker SHOWS selected — the option list itself names every level.
     const shown = (who) => drawer
       .getByRole("combobox", { name: `Level for ClsRoster ${who}` })
       .evaluate((el) => el.options[el.selectedIndex]?.text ?? "");
@@ -210,15 +151,6 @@ function sql(q) {
     check("Dev's row is labelled as a trial with a date",
       /Trial on\s+\w/.test(text), `drawer text: ${text.slice(0, 400)}`);
 
-    // ── 3. Nothing ADDS a child; enrolled children have a "…" menu ─────────
-    // The one action an admin might reach for here is assigning the trial
-    // child to the class — and that is precisely what breaks billing
-    // (PRD §7.17). The check is on CONTROLS, not on the text: the warning
-    // prose deliberately talks about not adding them to the class, so a bare
-    // string search would flag the mitigation as the problem.
-    // Since 2026-12-11 each ENROLLED child has a level picker and a "…" menu
-    // (Rename… / Change start date… / Remove from this class…); a trial row
-    // still carries nothing.
     console.log("\n3. No add control; a menu on enrolled children only");
     const controls = await drawer.locator("button, a").allInnerTexts();
     const adders = controls.filter((t) => /assign|enroll?|delete/i.test(t));
@@ -242,9 +174,8 @@ function sql(q) {
     check("the trials panel states the consequence of enrolling them",
       /expected every week/i.test(text) && /invoiced/i.test(text));
 
-    // ── 3a. Set Ben's level from the picker ──────────────────────────────────
     console.log("\n3a. Set Ben's level inline");
-    levelChanged = true; // before the write: a crash after it must still restore
+    levelChanged = true;
     await drawer.getByRole("combobox", { name: "Level for ClsRoster Ben" })
       .selectOption({ label: "ClsRoster Otter" });
     let benLevel = "";
@@ -256,7 +187,6 @@ function sql(q) {
     check("Ben's level is saved as ClsRoster Otter", benLevel === "ClsRoster Otter",
       `got "${benLevel}"`);
 
-    // ── 3a'. Rename Anna through the menu ────────────────────────────────────
     console.log("\n3a'. Rename Anna");
     renamed = true;
     await drawer.getByRole("button", { name: "More actions for ClsRoster Anna" }).click();
@@ -274,15 +204,12 @@ function sql(q) {
     check("rename_student saved it",
       sql(`SELECT full_name FROM students WHERE id = '${ANNA_ID}'`) === "ClsRoster Annabel");
 
-    // ── 3b. Remove Ben ──────────────────────────────────────────────────────
     console.log("\n3b. Remove Ben from the class");
     benStatusBefore = sql(`SELECT assignment_status FROM students WHERE id = '${BEN_ID}'`);
     await drawer.getByRole("button", { name: "More actions for ClsRoster Ben" }).click();
     await page.locator("[data-row-menu]").getByRole("button", {
       name: "Remove ClsRoster Ben from this class",
     }).click();
-    // components/Modal has no dialog role — found the way verify-enrolment-start
-    // finds it, narrowed by its title.
     const confirm = page.locator("div.fixed.inset-0.z-50", {
       has: page.getByRole("heading", { name: `Remove ClsRoster Ben from ${CLASS_TITLE}?` }),
     });
@@ -290,7 +217,7 @@ function sql(q) {
     check("the confirm dialog names Ben and the class", await confirm.isVisible());
     check("it says Ben returns to Unassigned (his only class)",
       /return to Unassigned/.test(await confirm.innerText()));
-    benRemoved = true; // before the click: a crash after the write must still restore
+    benRemoved = true;
     await confirm.getByRole("button", { name: "Remove", exact: true }).click();
     await confirm.waitFor({ state: "hidden", timeout: 8000 });
     await page.waitForFunction(
@@ -307,7 +234,6 @@ function sql(q) {
     check("Ben's enrolment is CLOSED, not deleted", benRow === "false,true",
       `got "${benRow}"`);
 
-    // ── 4. Close ────────────────────────────────────────────────────────────
     console.log("\n4. Closing");
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
@@ -326,7 +252,6 @@ function sql(q) {
       sql(`UPDATE students SET assignment_status = '${benStatusBefore}'
             WHERE id = '${BEN_ID}'`);
     }
-    // Every audit row this run wrote about Anna or Ben, the restores' included.
     if (runStart && (levelChanged || renamed || benRemoved)) {
       sql(`DELETE FROM audit_log WHERE entity_id IN ('${ANNA_ID}', '${BEN_ID}')
             AND created_at >= '${runStart}'`);

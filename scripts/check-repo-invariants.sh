@@ -1,23 +1,8 @@
 #!/usr/bin/env bash
-# Run every `run:` step of CI's `repo-invariants` job locally, read from ci.yml
-# itself — so a step added to CI is run here with no second list to update.
-#
-#   scripts/check-repo-invariants.sh            # exit 0 = every step passed
-#
-# WHY (§7.411, hit twice in two days): CI runs these only AFTER the push, and a
-# push to main is already the app deploy — so a red here means `main` sits red
-# with the apps live, and a second push to fix it. /deploy Step 0 runs this on
-# EVERY push, whatever the deploy class (app-only and driver-only included).
-#
-# G6 (check-db-any.sh) compares against $G6_BASE; CI uses the push's `before`
-# sha. Locally that is origin/main — what this push will fast-forward from.
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
 export G6_BASE="${G6_BASE:-origin/main}" FREEZE_BASE="${FREEZE_BASE:-origin/main}" RATCHET_BASE="${RATCHET_BASE:-origin/main}"
 
-# Extract the job's steps without a YAML library (none is installed): the block
-# from `  repo-invariants:` to the next 2-space job key; a `run: X` is one step,
-# a `run: |` is the more-indented lines under it.
 steps_file="$(mktemp)"
 trap 'rm -f "$steps_file"' EXIT
 python3 - "$steps_file" <<'PY'

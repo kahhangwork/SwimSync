@@ -1,10 +1,3 @@
--- Teardown for fixtures-carried-over-package.sql (carried-over packages, prefix cop / ids c0a00000-).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-carried-over-package-teardown.sql
---
--- Everything lives in ONE business (c0a00000-…0001). ATTENDANCE FIRST (a delete returns its draw to the package,
--- which must still exist); refunds before packages; referral rows before packages (a reserved reward points at one); parent_packages before students. The fixture runs this block.
 
 \set ON_ERROR_STOP on
 BEGIN;
@@ -38,7 +31,6 @@ DELETE FROM tenants               WHERE id::text LIKE 'c0a00000-%';
 
 COMMIT;
 
--- Expect 0 in every column.
 SELECT (SELECT count(*) FROM tenants         WHERE id::text LIKE 'c0a00000-%')        AS tenants,
        (SELECT count(*) FROM auth.users      WHERE id::text LIKE 'c0a00000-%')        AS users,
        (SELECT count(*) FROM students        WHERE id::text LIKE 'c0a00000-%')        AS students,

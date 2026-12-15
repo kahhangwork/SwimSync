@@ -1,13 +1,4 @@
 // clock: pinnable
-// Drives level skills: the admin enters a curriculum, the coach and parent read it.
-//
-// Uses REAL curriculum text from the user's own level table (Toddler 1), because
-// the properties that matter are order-preservation and that a progression note
-// ("Progress to B3 upon completing T4") has somewhere to live that is not a
-// fake skill row.
-//
-//   docker exec ... < drivers/fixtures-student-identity.sql
-//   node drivers/verify-level-skills.mjs
 import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO } from "./lib.mjs";
 
 let pass = 0, fail = 0;
@@ -16,7 +7,6 @@ const check = (ok, label, detail = "") => {
   else { fail++; console.log("  FAIL", label, detail ? `\n        ${detail}` : ""); }
 };
 
-// Deliberately NOT alphabetical — "Rules of the pool" would sort first.
 const SKILLS = ["Aeroplane Kick", "Basic bubbles", "Rules of the pool"];
 const NOTE = "Progress to B3 upon completing T4";
 
@@ -28,7 +18,6 @@ try {
   await page.goto(`${ADMIN}/levels`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
 
-  // A level to hang the curriculum on, carrying the progression note.
   await page.getByRole("button", { name: "Add level" }).click();
   await page.waitForTimeout(600);
   await page.getByPlaceholder("Seahorse").fill("Toddler 1");
@@ -42,10 +31,6 @@ try {
   check(new RegExp(NOTE).test(listed),
     "a progression note lives on the level, not as a fake skill");
 
-  // Expand and add the skills in teaching order.
-  // exact:true throughout — the expand link ("Add skills \u25b8") and the submit
-  // button ("Add skill") collide under a substring match, the same family as
-  // getByText("Edit") matching "Credit Balance" (SKILL.md gotcha 7).
   await (await rowIn(page.locator("table"), "Toddler 1")).getByRole("button", { name: /^Add skills/ }).click();
   await page.waitForTimeout(800);
   for (const skill of SKILLS) {
@@ -58,14 +43,10 @@ try {
   check(SKILLS.every((s) => withSkills.includes(s)), "all three skills were added");
   check(/3 skills/.test(withSkills), "the level reports its skill count");
 
-  // ORDER IS THE POINT. Alphabetically "Aeroplane Kick" < "Basic bubbles" <
-  // "Rules of the pool" happens to match, so assert the REVERSE case too by
-  // moving the last skill to the top.
   const idxA = withSkills.indexOf("Aeroplane Kick");
   const idxR = withSkills.indexOf("Rules of the pool");
   check(idxA < idxR, "skills render in teaching order");
 
-  // Duplicate, ignoring case/whitespace.
   await page.getByPlaceholder("Aeroplane Kick").fill("  aeroplane kick  ");
   await page.getByRole("button", { name: "Add skill", exact: true }).click();
   await page.waitForTimeout(1400);
@@ -74,7 +55,6 @@ try {
     "the same skill twice at one level is refused, in English",
     dup.match(/".*?" is already[^\n]*/)?.[0]);
 
-  // Reorder: move "Rules of the pool" up, and confirm it PERSISTS (two writes).
   await page.getByRole("listitem").filter({ hasText: "Rules of the pool" }).getByRole("button", { name: "Move up" }).click();
   await page.waitForTimeout(1800);
   await page.reload({ waitUntil: "networkidle" });
@@ -85,14 +65,8 @@ try {
   check(reordered.indexOf("Rules of the pool") < reordered.indexOf("Basic bubbles"),
     "reordering persists across a reload — not just local state");
 
-  // Place a student on the level so the app screens have something to show.
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
-  // ⚠ MAYA'S ROW BY NAME, NEVER BY POSITION (§7.101). This was
-  // `table select` nth(2) — "the third child" — which stayed on Maya only
-  // because the fixture children happened to sort that way; the Students page
-  // opening in class order (2026-10-16) is exactly the kind of change that
-  // writes the level onto somebody else's child instead.
   const mayaSelect = page.getByRole("row").filter({ hasText: "Maya Tan" }).locator("select");
   check(await mayaSelect.count() === 1,
     "the students table has a level picker on Maya Tan's row",

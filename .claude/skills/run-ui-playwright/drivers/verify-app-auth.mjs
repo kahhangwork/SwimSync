@@ -1,41 +1,4 @@
 // clock: pinnable
-// verify-app-auth.mjs — the app's auth paths a driver either hides or never reaches.
-//
-// WHY THIS EXISTS. Promoted from the App L-F/G/H fence hand-check
-// (docs/refactor/app-fgh-handchecks-fence.mjs), which passed on the pre-refactor
-// AND the refactored code, so every check here is proven, not drafted. Before it,
-// none of these ran in the nightly:
-//   1. ONE-SHOT login, parent and coach — fresh context, ONE press, no reload.
-//      loginExpo retries three times, which is exactly what hides a login
-//      regression; this and appLoginDies are the only one-shot logins (§7.263).
-//      A wrong password shows the friendlyAuthError copy and stays on /login.
-//   2. Change Password, both roles (the shared features/change-password screen).
-//   3. Forgot Password: the send → "Check your email", and Mailpit receives it.
-//   4. Reset Password through a REAL recovery link → /login → the new password works.
-//   5. Accept Invite through a REAL invite link → name + password → /login → it
-//      works, and profiles.full_name is written.
-//   6. The coach grade viewer on a real student (read-only since 20260829000100).
-//   7. Parent Sign Out: confirm → /login, and a reload stays signed out.
-// Links come from auth.admin.generateLink — the call the admin panel's own
-// invite-parent route makes — so the browser walks GoTrue's real redirect.
-//
-// ⚠ PASSWORDS ARE RESTORED IN `finally`. Checks 2 and 4 change real passwords,
-// one of them the SEED coach's; a run that dies between the change and the
-// restore would otherwise leave coach@swimsync.test unable to log in, and every
-// later driver on the shared DB would red on login.
-//
-// Setup:
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
-//     < .claude/skills/run-ui-playwright/drivers/fixtures-app-auth.sql
-//   Expo web on :8081 (or EXPO_URL). Mailpit on :54324 (part of `supabase start`).
-//   ⚠ Checks 4–5 need Expo on EXACTLY localhost:8081 — the only app origin in
-//   supabase/config.toml additional_redirect_urls. On any other port (a worktree's
-//   8082) GoTrue swaps the link's redirect for site_url and actionLink() throws.
-//
-// Personas (all password123):
-//   app-auth-parent@swimsync.test   fixture parent, one child enrolled in Saturday Beginners
-//   coach@swimsync.test             seed tenant admin + coach of Saturday Beginners
-//   app-auth-invite@swimsync.test   created by check 5 (the fixture + teardown remove it)
 
 import os from "node:os";
 import { execSync } from "node:child_process";
@@ -62,14 +25,12 @@ const psql = (sql) =>
     .toString()
     .trim();
 
-// run-all-drivers.sh exports both keys; a solo run reads them off the stack.
 let statusEnv = null;
 const key = (k) => {
   if (process.env[k]) return process.env[k];
   statusEnv ??= execSync("supabase status -o env", { encoding: "utf8" });
   return statusEnv.match(new RegExp(`^${k}="?([^"\\n]+)"?$`, "m"))[1];
 };
-// Resolved relative to this file — the checkout lives elsewhere on the CI runner.
 const { createClient } = await import(
   new URL("../../../../SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs", import.meta.url).href
 );
@@ -88,10 +49,6 @@ const setPassword = async (email, password) => {
 const waitOk = (p) => p.then(() => true).catch(() => false);
 const passwordUnder = (label) => label.locator("xpath=..").locator('input[type="password"]');
 
-/** A generated link whose redirect GoTrue kept. An origin missing from
- *  config.toml's additional_redirect_urls is SILENTLY swapped for site_url
- *  (§7.41) — the link then lands on the admin panel, and the check dies on a
- *  connection error that reads like an app bug. Say what it really is. */
 const actionLink = (data, want) => {
   const link = data.properties.action_link;
   const got = new URL(link).searchParams.get("redirect_to");
@@ -104,18 +61,11 @@ const actionLink = (data, want) => {
   return link;
 };
 
-// The fixture is the precondition; a half-loaded one must not read as a product red.
 if (psql(`SELECT count(*) FROM auth.users WHERE email = '${PARENT}'`) !== "1") {
   console.error(`✗ ${PARENT} is missing — load fixtures-app-auth.sql first`);
   process.exit(1);
 }
 
-/** Hold the page's profiles READ 4 s. The layout's routeForSession replaces to
- *  the recovery / invite screen only after that read, and a replace to the route
- *  already showing re-mounted it, wiping what was typed (§7.274). Locally the read
- *  beats the form; CI and slow phones don't — this makes every run the slow one.
- *  GETs only: accept-invite's own submit PATCHes profiles. `returned()` resolves
- *  once the held read is answered, plus 1.5 s for any replace it triggers. */
 const holdProfilesRead = async (page) => {
   const PROFILES = /\/rest\/v1\/profiles/;
   await page.route(PROFILES, async (r) => {
@@ -161,15 +111,12 @@ const diagnose = async (page, step, steps, link, err) => {
 };
 
 try {
-  // ── 1. one-shot login ─────────────────────────────────────────────────────
   for (const [email, landing, name] of [
     [PARENT, /\/home$/, "parent"],
     [COACH, /\/schedule$/, "coach"],
   ]) {
     const { browser, page } = await fresh();
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    // Wait for the FORM, not a fixed hydrate sleep — a slow cold load is not a
-    // login failure (the §7.262 lesson). A form that never came is its own FAIL.
     const form = await waitOk(page.getByPlaceholder("you@email.com").waitFor({ timeout: 45000 }));
     check(`1: ${name} login form rendered`, form);
     if (form) {
@@ -191,19 +138,16 @@ try {
     await page.getByPlaceholder("you@email.com").fill(PARENT);
     await page.locator('input[type="password"]').fill("not-the-password");
     await tap(page.getByRole("button", { name: "Sign In", exact: true }), "Sign In");
-    // The Toast is transient — wait for the message itself, then confirm we never left.
     const msg = await waitOk(waitForAny(page.getByText("Incorrect email or password."), { timeout: 10000 }));
     check("1: a wrong password shows 'Incorrect email or password.'", msg);
     check("1: …and stays on /login", /\/login$/.test(new URL(page.url()).pathname), page.url());
     await browser.close();
   }
 
-  // ── 2. change password, both roles ────────────────────────────────────────
   for (const [email, tab, name] of [
     [PARENT, "Profile", "parent"],
     [COACH, "Settings", "coach"],
   ]) {
-    // Reached by TAP (tab → Change Password): a deep link leaves it hidden (§7.254).
     const { browser, page } = await fresh();
     try {
       await loginExpo(page, email);
@@ -225,15 +169,9 @@ try {
     }
   }
 
-  // ── 3. forgot password → Mailpit ──────────────────────────────────────────
   {
-    // No DELETE on the inbox — it is shared with every sibling on the stack.
-    // Count only mail to this parent that arrived after the press. The slack
-    // absorbs clock skew between the host and the Docker VM that stamps
-    // `Created`; a previous run's mail is older than any sane skew.
     const since = Date.now() - 30000; // clock-real: compared with Inbucket's real delivery stamps
     const { browser, page } = await fresh();
-    // Reached by TAP from /login, as a parent does.
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText("Forgot password?"), { timeout: 45000 });
     await pressByText(page, "Forgot password?");
@@ -255,7 +193,6 @@ try {
     await browser.close();
   }
 
-  // ── 4. reset password through a real recovery link ────────────────────────
   {
     const { data, error } = await admin.auth.admin.generateLink({
       type: "recovery",
@@ -267,8 +204,6 @@ try {
     const steps = trail(page);
     const link = data.properties.action_link;
     try {
-      // Nightlies 36006182210 / 36071084202 found the fields EMPTY after a fill
-      // (§7.274). Fill ONCE; never refill — a refill hides the bug.
       const held = await holdProfilesRead(page);
       await page.goto(actionLink(data, `${EXPO}/reset-password`), { waitUntil: "domcontentloaded" });
       await waitForAny(page.getByText("Update Password"), { timeout: 45000, includeHidden: true });
@@ -294,7 +229,6 @@ try {
     }
   }
 
-  // ── 5. accept invite through a real invite link ───────────────────────────
   {
     const { data, error } = await admin.auth.admin.generateLink({
       type: "invite",
@@ -306,7 +240,7 @@ try {
     const steps = trail(page);
     const link = data.properties.action_link;
     try {
-      const held = await holdProfilesRead(page); // same late replace, to /accept-invite (§7.274)
+      const held = await holdProfilesRead(page);
       await page.goto(actionLink(data, `${EXPO}/accept-invite`), { waitUntil: "domcontentloaded" });
       const form = await waitOk(page.getByPlaceholder("Sarah Lim").waitFor({ timeout: 45000 }));
       check("5: the invite link opens the Accept Invite form", form, page.url());
@@ -336,7 +270,6 @@ try {
     await browser.close();
   }
 
-  // ── 6. the coach grade viewer on a real student ───────────────────────────
   {
     const row = psql(
       `SELECT s.id || '|' || e.class_id FROM students s
@@ -355,7 +288,6 @@ try {
     await browser.close();
   }
 
-  // ── 7. parent Sign Out ─────────────────────────────────────────────────────
   {
     const { browser, page } = await fresh();
     await loginExpo(page, PARENT);
@@ -365,7 +297,6 @@ try {
     await pressByText(page, "Sign Out");
     check("7: parent Sign Out lands on /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
     await page.reload({ waitUntil: "domcontentloaded" });
-    // The form, not a sleep: a restored session would bounce off /login once hydrated.
     await page.getByPlaceholder("you@email.com").waitFor({ timeout: 45000 }).catch(() => {});
     await page.waitForTimeout(3000);
     check("7: …and a reload stays signed out", /\/login/.test(page.url()), page.url());
@@ -376,7 +307,6 @@ try {
 } catch (e) {
   check("driver completed without throwing", false, String(e));
 } finally {
-  // Belt and braces: whatever threw, the seed coach and fixture parent log in again.
   for (const email of [COACH, PARENT]) {
     await setPassword(email, "password123").catch((e) => console.error(`✗ could not restore ${email}: ${e.message}`));
   }

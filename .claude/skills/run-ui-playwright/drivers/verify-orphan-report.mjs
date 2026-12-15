@@ -1,23 +1,4 @@
 // clock: pinnable
-// verify-orphan-report.mjs — the standing "recorded after billing" report
-// (Wave 4): its sidebar badge, its per-line persistence, and both settle paths.
-//
-// Prereqs: stack + admin dev server up, fixtures-orphan-report.sql applied.
-// ⚠ NOT RE-RUNNABLE BY HAND: the driver records settlements, which is exactly
-// what empties the report. Apply fixtures-orphan-report-teardown.sql (then the
-// fixture) between runs. The fixture guard below detects the leftover
-// settlements and says so rather than failing checks one by one.
-//
-// What it proves, in order:
-//   1–2   fixture is in place, report has exactly 2 lines server-side
-//   3     the Invoices sidebar item carries the badge, count 2
-//   4–6   the section renders: heading, both lines, counts + month label
-//   7–8   Write off clears ONE line; the settlement row says written_off/NULL
-//   9     the other line SURVIVES — the report is per line, not per screenful
-//   10–11 Paid outside (amount) clears the last line; row says 60.00, dated
-//         at the line's LATEST lesson (never today)
-//   12    the section unmounts when empty — no empty amber box
-//   13    the badge is gone after navigation
 
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, sgMonthLabel, ADMIN } from "./lib.mjs";
@@ -52,10 +33,6 @@ function sql(q) {
   ).trim();
 }
 
-/** Run one statement AS the fixture admin. The RPC refuses a caller with no
- *  JWT — including psql's superuser — which check 3 of the pgTAP file pins.
- *  So the driver's own probes impersonate the way pgTAP does: claims GUC +
- *  SET ROLE, one psql invocation, and the SET tags filtered off the output. */
 function sqlAs(uid, q) {
   const script = `SET request.jwt.claims = '{"sub":"${uid}","role":"authenticated"}'; SET ROLE authenticated; ${q.replace(/\n/g, " ")}`;
   return execSync(
@@ -69,7 +46,6 @@ function sqlAs(uid, q) {
 }
 
 (async () => {
-  // ── Fixture guard: rows exist AND no settlement has consumed them yet.
   const marks = Number(
     sql(`SELECT count(*) FROM attendance WHERE student_id::text LIKE 'ab500000-%'`)
   );
@@ -86,9 +62,6 @@ function sqlAs(uid, q) {
   }
   check("fixture in place", true, "3 marks, 0 settlements");
 
-  // The report, server-side, before any UI is involved: 2 lines, read as the
-  // fixture admin (the RPC refuses an unauthenticated caller — pgTAP checks
-  // 3–4 pin that; this driver only needs the predicate's answer).
   const lines = sqlAs(
     ADMIN_UID,
     `SELECT student_id::text || ':' || lessons FROM unbilled_sealed_lessons('${TENANT}') ORDER BY 1`
@@ -103,11 +76,6 @@ function sqlAs(uid, q) {
   try {
     await loginAdmin(page, ADMIN_EMAIL);
 
-    // ── The badge, from a page that is NOT /invoices.
-    // Since 2026-08-17 Invoices lives inside the collapsed "Billing" group, so
-    // from the dashboard its count BUBBLES to the group header pill — the whole
-    // point of §3's requirement that a collapsed group never hides a stuck-family
-    // signal. The badge must be readable without expanding anything.
     const badge = page.locator('[data-testid="navgroup-billing-badge"]');
     await badge.waitFor({ timeout: 10000 }).catch(() => {});
     check(
@@ -116,8 +84,6 @@ function sqlAs(uid, q) {
       `count=${await badge.count()}`
     );
 
-    // ── The standing section. Navigating to /invoices auto-expands Billing, so
-    // the child link's own badge is now visible — assert that too.
     await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
     const childBadge = page.locator('a[href="/invoices"] span');
     await childBadge.waitFor({ timeout: 10000 }).catch(() => {});
@@ -138,9 +104,6 @@ function sqlAs(uid, q) {
         text.includes("1 billable lesson"),
       ""
     );
-    // The month label — "Sept 2026" style. The MONTH comes from the DB (last
-    // month in SGT, the fixture's sealed month); the LABEL from lib.mjs, never
-    // to_char — 'Mon' said "Sep" against the page's "Sept" (§7.302).
     const monthLabel = sgMonthLabel(
       sql(`SELECT to_char((app_now() AT TIME ZONE 'Asia/Singapore') - INTERVAL '1 month', 'YYYY-MM')`)
     );
@@ -150,7 +113,6 @@ function sqlAs(uid, q) {
       ""
     );
 
-    // ── Write off the one-lesson line.
     const oneLine = report.locator("li", { hasText: KID_ONE });
     await oneLine.getByRole("button", { name: "Write off", exact: true }).click();
     await oneLine.waitFor({ state: "detached", timeout: 10000 });
@@ -164,7 +126,6 @@ function sqlAs(uid, q) {
       (await report.locator("li", { hasText: KID_TWO }).count()) === 1
     );
 
-    // ── Pay the two-lesson line outside SwimSync.
     const twoLine = report.locator("li", { hasText: KID_TWO });
     await twoLine.locator("input").fill("60");
     await twoLine
@@ -189,13 +150,10 @@ function sqlAs(uid, q) {
       sqlAs(ADMIN_UID, `SELECT count(*) FROM unbilled_sealed_lessons('${TENANT}')`) === "0"
     );
 
-    // ── The badge is gone after navigating (it re-reads per navigation).
     await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
     await page.waitForTimeout(2000);
     check(
       "sidebar badge is gone once everything is settled",
-      // Robust to Billing being either expanded (no child span) or collapsed
-      // (no header pill) — the count is 0 either way once settled.
       (await page.locator('a[href="/invoices"] span').count()) === 0 &&
         (await page.locator('[data-testid="navgroup-billing-badge"]').count()) === 0
     );

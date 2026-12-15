@@ -1,34 +1,4 @@
 #!/usr/bin/env bash
-# G3 — no edge function takes the UTC date of a timestamp. §7.7, promoted from a
-# note to a check (BACKLOG "Promote §7.7 to a check over supabase/functions",
-# folded into Wave 7 — docs/plans/WAVE7_DB_CLOCK_PLAN.md, "CI guards").
-#
-# WHY. `x.toISOString().slice(0, 10)` / `.split("T")[0]` is the UTC date, a day
-# behind SGT before 08:00. It shipped in the engine until 41d9676 (core.ts:699 —
-# earliest enrolment floored as a UTC day) after being written down as §7.7.
-#
-# THE RULE. In supabase/functions/**/*.ts (not tests), no
-# code line may `slice(0, 10)` or `split("T")[0]` (any spacing, either quote).
-# Comments are stripped first.
-#
-# ALLOWED, exactly (RISK 9 — file AND function, never a whole file):
-#   generate-invoices/dates.ts   formatDate          pure UTC-midnight arithmetic
-#   public-package/core.ts       validUntilPreview   pure UTC-midnight arithmetic
-# Each entry allows ONE hit. A hit in any other function of those files is
-# red — including a second slice inside the allowed function, or a new helper
-# written right beside formatDate. A nested function inside an allowed one is
-# attributed to the nested name, so it is red too.
-# Or, per line:  // utc-date-ok: <why this value is already a UTC calendar date>
-#
-# BLIND SPOTS — a text scan: function extents are tracked by brace depth (braces
-# inside strings/template literals can mis-scope a hit); class methods are
-# attributed to the enclosing declaration; a `//` inside a string hides the rest
-# of its line; `.substring(0, 10)` and Intl formatting are not looked for.
-#
-# Usage:
-#   scripts/check-functions-sg-date.sh           # CI: every non-test .ts under supabase/functions
-#   scripts/check-functions-sg-date.sh FILE...   # just these (proofs; path must contain supabase/functions/)
-# Exit: 0 clean · 1 a UTC-date slice · 2 the check itself is broken.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -46,8 +16,6 @@ else
       ! -path '*/tests/*' | sort)
 fi
 
-# Prints "LINE:FUNCTION:code" for every UTC-date slice in a TypeScript file.
-# FUNCTION is the innermost named declaration around the line, or "-".
 scan() {
   awk '
     function count(s, c,   n) { n = gsub(c, "", s); return n }
@@ -104,7 +72,6 @@ for f in "${FILES[@]}"; do
   while IFS= read -r m; do
     [[ -z "$m" ]] && continue
     n=${m%%:*}; rest=${m#*:}; fn=${rest%%:*}; code=${rest#*:}
-    # Allowed once per entry: a second slice inside formatDate is a new one.
     if grep -qxF -- "$rel:$fn" <<< "$ALLOW" && ! grep -qxF -- "$rel:$fn" <<< "$allowed_seen"; then
       allowed_seen+="$rel:$fn"$'\n'; continue
     fi
@@ -120,8 +87,6 @@ if ((DEFAULT_SCAN)); then
     echo "✗ scanned too little (need ≥15 files) — the check is broken" >&2
     exit 2
   fi
-  # Each allowlist entry must still match a hit: proves the function scoping
-  # works on this runner, and that a stale entry cannot linger.
   while IFS= read -r a; do
     grep -qxF -- "$a" <<< "$allowed_seen" || {
       echo "✗ allowlist entry '$a' matched nothing — stale, or function scoping is broken" >&2

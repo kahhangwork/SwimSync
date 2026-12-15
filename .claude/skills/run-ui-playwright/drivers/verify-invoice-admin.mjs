@@ -1,60 +1,9 @@
 // clock: pinnable
-// verify-invoice-admin.mjs — the four Invoices-page actions no other driver
-// presses: the PayNow UEN / mobile save (on blur) and its 8-digit advisory,
-// the run-day save, its 1–28 clamp and a REFUSED save, the CSV export (a real download, then
-// the cap banner at 1000 rows), and a pending debit's Write off (Cancel, the
-// blank-reason refusal, then a real reason through write_off_parent_balance).
-//
-// Fixture: fixtures-invoice-admin.sql   Teardown: fixtures-invoice-admin-teardown.sql
-// Plan: docs/plans/DRIVER_BACKLOG_PLAN.md U6. BACKLOG item: "A verify-invoice-admin driver…".
-//
-// Logs in as invoice-admin-owner@swimsync.test — the owner-admin of the
-// fixture's OWN business. PayNow and the run day are tenant settings the seed
-// tenant's billing drivers read (plan rule 12).
-//
-// WHY THESE. A mistyped PayNow mobile saves clean and the parent's screen then
-// shows no QR — the advisory is the only thing that says so. The run day is
-// clamped to 28 because 29–31 never fire in February (and the column's CHECK
-// refuses them — a save the page would swallow). The CSV cap refuses an export
-// of a capped list, because a truncated file SUMS WRONG with no warning. Write
-// off forgives money: a blank reason must be refused, and the write must land
-// as the RPC's effects (debit 0, the application stamped, an audit row) —
-// asserted in the DATABASE, before and after (plan rule 5).
-//
-// THE CAP WITHOUT 1000 ROWS (plan U6 ✎ / RISK 5). The invoices list GET is
-// page.route'd — method GET, only the list query (it embeds invoice_items and
-// orders by generated_at), hit-counted, unrouted straight after — and fulfilled
-// with the REAL response's rows repeated to 1000 with distinct ids. The page's
-// own exportCsv then refuses on `sourceCount >= CSV_DEFAULT_CAP`. Zero DB footprint.
-//
-// Dialogs: Write off is a window.prompt. launch() auto-accepts every dialog
-// (lib.mjs), so its listener is removed first and each prompt is answered by
-// a once-handler that records the message (rule 8). No screen here buckets by
-// time of day, so no clock pin (rule 13). Every Supabase call is held to
-// http://127.0.0.1:54321; anything else is ABORTED and fails the run (rule 14).
-//
-// RE-RUN: re-load the fixture first (it RESETS every write this driver makes).
-// A re-run on a dirty DB fails on its first PRECONDITION, by design (rule 5).
-//
-// MUTATION PROOFS (§7.25) — each made on app code, run, seen red, reverted
-// (`git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean after):
-//
-//   | # | mutation                                                   | result | red checks |
-//   |---|------------------------------------------------------------|--------|------------|
-//   | 1 | invoices/domain/paynow.ts:20 → `/^\d{7,8}$/` (a 7-digit mobile passes) | 30/31 | "⚠ …but warns it isn't 8 digits, so no QR can be built" (read "PayNow details saved.") |
-//   | 2 | invoices/domain/useTenantBilling.ts:87 → `Math.min(31, …)` | 30/31 | "⚠ run day 31 is clamped to 28 and saved" (DB still 7, input 31 — the column's CHECK 1..28 refused the write and the page said nothing) |
-//   | 3 | invoices/domain/useTenantBilling.ts handleSaveRunDay → the pre-fix body (`if (!error) setRunDay(clamped)`, no re-read, no message) | 31/33 | "⚠ a save the DB refuses with an error says so…" (msg "", input 20, DB 15), "⚠ a save that returns no error but changed nothing…" (msg "", input 21, DB 15) |
-//
-// (Proof 3: 2026-09-27, reverted from a copy; served chunk grepped for the mutation both ways; 33/33 after.)
-// (Proofs 1-2: 2026-09-26, both reverted; `git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean. Each mutation's
-// arrival was grepped in the served chunk `/_next/static/chunks/app/(admin)/invoices/page.js` as the
-// changed CODE (`d{7,8}`, `Math.min(31, Math.max`), and its absence re-grepped after the revert.)
 
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { launch, loginAdmin, sgMonthLabel, waitForAny, ADMIN, EXPO } from "./lib.mjs";
 
-// ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
@@ -71,7 +20,6 @@ if (!DB) throw new Error("no running supabase_db_* container — `supabase start
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();
-// Poll until the DB value satisfies `ok` — a UI write lands asynchronously.
 async function dbUntil(q, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let v = sql(q);
@@ -88,8 +36,6 @@ const APPLICATION = "d3000000-0000-0000-0000-0000000002b1";
 const LEAVER = sql(`SELECT id FROM parents WHERE profile_id='d3000000-0000-0000-0000-0000000000f1'`);
 if (!LEAVER) throw new Error("fixture not loaded — load fixtures-invoice-admin.sql first");
 const REFS = "INV-IA-0001,INV-IA-0002,INV-IA-0003";
-// The three rows as the table renders them: months FROM the DB (§7.225), LABELLED
-// by lib.mjs — a to_char 'Mon' here said "Sep" against the page's "Sept" (§7.302).
 const MONTHS = sql(`SELECT string_agg(billing_month, ',' ORDER BY reference_number)
                       FROM invoices WHERE tenant_id='d3000000-0000-0000-0000-000000000001'`).split(",").map(sgMonthLabel);
 const ROWS = [`InvAdm Leaver|${MONTHS[0]}|Paid`, `InvAdm Leaver|${MONTHS[1]}|Paid`,
@@ -106,7 +52,6 @@ const { browser, ctx, page } = await launch({ headless: true });
 page.setDefaultTimeout(15000);
 if (process.env.SHOT_DIR) console.log("shots:", process.env.SHOT_DIR);
 
-// ── Network guard over the WHOLE run ────────────────────────────────────────
 const offLocal = [];
 let localApiCalls = 0;
 await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
@@ -118,13 +63,11 @@ await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 
-// ── Page handles ────────────────────────────────────────────────────────────
 const settingsQ = `SELECT coalesce(paynow_uen,'∅')||'/'||coalesce(paynow_mobile,'∅')||'/'||invoice_run_day
                      FROM tenants WHERE id='${TENANT}'`;
 const uen = page.locator("#paynow-uen");
 const mobile = page.locator("#paynow-mobile");
 const runDay = page.locator("#run-day");
-// The one line handleSavePaynow writes (saved / saved-with-warning / error).
 const payMsg = page.locator("p", { hasText: /^(PayNow details saved\.|Saved — ⚠|Error: )/ });
 async function payMsgUntil(re, ms = 8000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
@@ -138,12 +81,9 @@ async function payMsgUntil(re, ms = 8000) {
 const exportBtn = page.getByRole("button", { name: "Export CSV" });
 const capBanner = page.getByText(/^Too many invoices to export at once/);
 const cappedNote = page.getByText(/^Showing the first 1000 invoices\./);
-// The table shows no reference, so a row is read as "parent|month|status".
-// Status is cell 8 since the Due column (cell 7) landed (OVERDUE_INVOICES_PLAN.md).
 const rowSig = async () => (await page.locator("tbody tr", { hasText: "InvAdm" }).evaluateAll((trs) =>
   trs.map((tr) => [...tr.querySelectorAll("td")].map((td) => td.innerText.trim()))
     .map((c) => `${c[0]}|${c[2]}|${c[8]}`))).sort().join(",");
-// Press Export CSV and report the download (or its absence) within `ms`.
 async function exportAndCatch(ms = 4000) {
   const dl = page.waitForEvent("download", { timeout: ms }).catch(() => null);
   await exportBtn.click();
@@ -157,10 +97,8 @@ try {
   await loginAdmin(page, "invoice-admin-owner@swimsync.test");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
   await waitForAny(page.getByText("InvAdm Stayerkid"));
-  // The inputs are disabled until loadTenant resolves.
   await runDay.and(page.locator(":enabled")).waitFor();
 
-  // ══ 1. PayNow — saved on blur, advisory only ═══════════════════════════════
   check("PRECONDITION: no PayNow proxy, run day 7", sql(settingsQ) === "∅/∅/7", sql(settingsQ));
   check("PRECONDITION: the inputs read the tenant's values (blank, blank, 7)",
     (await uen.inputValue()) === "" && (await mobile.inputValue()) === "" && (await runDay.inputValue()) === "7",
@@ -205,7 +143,6 @@ try {
     cleared === "∅/91234567/7" && (await payMsgUntil(/^PayNow details saved\.$/)) === "PayNow details saved.",
     cleared);
 
-  // ══ 2. Run day — saved on blur, clamped 1–28 ═══════════════════════════════
   await runDay.fill("31");
   await runDay.blur();
   const clampHi = await dbUntil(settingsQ, (v) => !v.endsWith("/7"));
@@ -228,10 +165,6 @@ try {
   check("run day 15 saves, and the schedule line says so", day15 === "∅/91234567/15" && runsFrom,
     `DB ${day15} · line ${runsFrom}`);
 
-  // A save the database REFUSES (rule 9: page.route the PATCH — the 1–28 clamp
-  // means no real input can reach the CHECK). Two shapes: an error response,
-  // and a 204 that changed nothing (what an RLS-filtered update looks like).
-  // Either way the input must fall back to the STORED 15 and say so.
   const runDayMsg = page.locator("#run-day-message");
   const isTenantPatch = (url) => {
     const u = new URL(url);
@@ -246,8 +179,6 @@ try {
           json: { code: "23514", message: "forced refusal", details: null, hint: null } })
       : route.fulfill({ status: 204, body: "" });
   };
-  // Polls for the EXPECTED line: the previous refusal's message is still on
-  // screen until the next save clears it, so "first visible text" would race.
   async function refusedSave(shape, typed, want) {
     const handler = refuse(shape);
     await page.route(isTenantPatch, handler);
@@ -274,7 +205,6 @@ try {
       refusedSilent.db === "∅/91234567/15" && patches === 2,
     `msg "${refusedSilent.msg}" · input ${refusedSilent.input} · DB ${refusedSilent.db} · patches ${patches}`);
 
-  // ══ 3. CSV export — a real download, then the cap ══════════════════════════
   const invCountQ = `SELECT count(*) FROM invoices WHERE tenant_id='${TENANT}'`;
   check("PRECONDITION: the list shows this business's three invoices, uncapped",
     (await rowSig()) === ROWS && !(await cappedNote.isVisible()) && sql(invCountQ) === "3",
@@ -288,7 +218,6 @@ try {
     file ? `${file.name} · ${fileRefs}` : "(no download)");
   check("…with no cap banner", !(await capBanner.isVisible()));
 
-  // The list GET, fulfilled with the real rows repeated to 1000 (distinct ids).
   let hits = 0;
   const isListGet = (url) => {
     const u = new URL(url);
@@ -308,7 +237,6 @@ try {
     return route.fulfill({ response: real, json: many });
   };
   await page.route(isListGet, handler);
-  // Re-scoping the search re-runs load() exactly once — no page reload.
   await page.getByLabel("Search by").selectOption("student");
   const cappedShown = await cappedNote.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
   check("the 1000-row list lands (the page's own 'Showing the first 1000' note)", cappedShown && hits === 1,
@@ -324,9 +252,6 @@ try {
   check("the route matched exactly the one list GET", hits === 1, `hits ${hits}`);
 
   await page.getByLabel("Search by").selectOption("parent");
-  // Wait for the REAL three rows, not for the note to hide: load() sets
-  // loading=true first, which hides the note while the 1000 rows still stand
-  // — an Export pressed then is (rightly) refused.
   const endReal = Date.now() + 10000; // clock-real: a poll deadline (elapsed time, not a date)
   while ((await rowSig()) !== ROWS && Date.now() < endReal) await page.waitForTimeout(250); // clock-real: a poll deadline (elapsed time, not a date)
   const uncapped = (await rowSig()) === ROWS && !(await cappedNote.isVisible());
@@ -336,7 +261,6 @@ try {
     `uncapped ${uncapped} · ${again ? again.name : "(no download)"} · rows ${await rowSig()}`);
   check("the export wrote nothing (invoices still 3)", sql(invCountQ) === "3", sql(invCountQ));
 
-  // ══ 4. Write off a pending debit ═══════════════════════════════════════════
   const debitQ = `SELECT debit_balance FROM parent_tenant_balances WHERE parent_id='${LEAVER}' AND tenant_id='${TENANT}'`;
   const appQ = `SELECT (written_off_at IS NOT NULL)||'|'||coalesce(written_off_by::text,'-')
                   FROM credit_applications WHERE id='${APPLICATION}'`;
@@ -361,7 +285,6 @@ try {
   });
   const errLine = page.getByTestId("pending-debit-error");
 
-  // Cancel the prompt.
   let asked = answer(null);
   await leaverLine.getByRole("button", { name: "Write off" }).click();
   let msg = await Promise.race([asked, page.waitForTimeout(5000).then(() => "(no dialog)")]);
@@ -371,7 +294,6 @@ try {
       untouched() && !(await errLine.isVisible()),
     `${flat(msg).slice(0, 60)} · ${dbState()}`);
 
-  // A blank reason.
   asked = answer("   ");
   await leaverLine.getByRole("button", { name: "Write off" }).click();
   msg = await Promise.race([asked, page.waitForTimeout(5000).then(() => "(no dialog)")]);
@@ -381,7 +303,6 @@ try {
     /^Write off S\$40\.00/.test(msg) && refusal === "A reason is required to write off a balance." && untouched(),
     `${refusal} · ${dbState()}`);
 
-  // A real reason.
   asked = answer("InvAdm leaving — collected by PayNow");
   await leaverLine.getByRole("button", { name: "Write off" }).click();
   msg = await Promise.race([asked, page.waitForTimeout(5000).then(() => "(no dialog)")]);
@@ -396,7 +317,6 @@ try {
   check("the Pending charges section empties, and the refusal clears", gone && !(await errLine.isVisible()),
     `section gone ${gone} · error visible ${await errLine.isVisible()}`);
 
-  // ══ 5. Run-wide guards ═════════════════════════════════════════════════════
   check("every Supabase call went to the local stack", offLocal.length === 0 && localApiCalls > 0,
     `local ${localApiCalls} · off-local ${offLocal.slice(0, 2).join(", ")}`);
   check("no uncaught page errors", pageErrors.length === 0, pageErrors.join(" || ").slice(0, 200));

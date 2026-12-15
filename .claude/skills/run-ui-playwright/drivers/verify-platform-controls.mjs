@@ -1,55 +1,8 @@
 // clock: pinnable
-// verify-platform-controls.mjs — the five Platform surfaces no other driver
-// opens: the stranded-parents panel ("Signed up but not in any business"), the
-// `N unpaid` staff_without_rate chip, the Change / Set owner modal AND its
-// stale-response guard, the "Credit stays with the old business" advisory
-// (both exits, and BOTH checkFailed sites), and the Family status search.
-//
-// Fixture: fixtures-platform-controls.sql   Teardown: fixtures-platform-controls-teardown.sql
-// Plan: docs/plans/DRIVER_BACKLOG_PLAN.md U8. BACKLOG item: "A verify-platform-controls driver…".
-//
-// Logs in as the seed PLATFORM admin (superadmin@swimsync.test). Every write
-// lands on the fixture's own two businesses ("PlatCtl Alpha Swim", "PlatCtl
-// Bravo Swim") — owners and one moved child — never on a seed row (plan rule 12).
-//
-// ⚠ CROSS-TENANT SURFACES. The Businesses table, the stranded panel, the move
-// search and family status list EVERY business's rows, seed and sibling
-// fixtures included. So this driver asserts its OWN rows by name, scoped to
-// the card they live in (§7.246: tenant names appear in several tables), and
-// never counts rows.
-//
-// ⚠ THE STALE-RESPONSE GUARD (useOwnerTransfer.ts:45/53/68) is driven with a
-// PROMISE GATE, not a delay: Alpha's admin-list response is fetched and then
-// HELD in the route handler until the driver has opened Bravo's modal and seen
-// a Bravo-only admin rendered; only then is Alpha's released, and the driver
-// waits for that request to FINISH before re-reading Bravo's modal. No timing
-// window exists for a slow 04:00 runner to lose.
-//
-// ⚠ FORCED FAILURES (plan rule 9): the parent-link read (the first checkFailed
-// site) and the balance read (the second) are each page.route'd → 500
-// {"message":"forced by driver"}, GET only, scoped to ONE student's / one
-// business's query, hit-counted and unrouted straight after.
-//
-// MUTATION PROOFS (§7.25) — each made on app code, run, seen red, reverted
-// (`git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean after):
-//
-//   | # | mutation | result | red checks |
-//   |---|----------|--------|------------|
-//   | 1 | platform/domain/useStudentMove.ts:115 → `if (credit > 0) {` (checkFailed no longer prompts) | 20/37 | "⚠ a FAILED parent-link read still prompts…" (read "(no advisory)"), "Cancel moves nothing…" (Checkkid silently MOVED to Bravo), "a FAILED balance read also prompts…" and "closing the advisory (×) moves nothing…" (Creditkid moved too); the run then crashed — Creditkid's picker no longer offers Bravo |
-//   | 2 | platform/ui/TenantsTable.tsx:175 → `t.staff_without_rate > 1 &&` (the chip hides a single unpaid coach) | 36/37 | "⚠ Alpha's Coaches cell flags its ONE rate-less staff coach: '1 unpaid'" (read "(no chip)") |
-//   | 3 | platform/domain/useOwnerTransfer.ts:68 → `if (false && ownerModalTenantRef.current !== t.tenant_id) return;` (the stale guard off) | 10/37 | "⚠ Alpha's LATE admin list does not land in Bravo's modal (the ref guard)" (Bravo's modal read "PlatCtl Alpha Coadmin \| PlatCtl Alpha Owner — current owner"); the run then crashed — Bravo's admins were gone |
-//
-// (2026-09-26, all three reverted; `git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean. Each mutation's
-// arrival was grepped in the served chunk `/_next/static/chunks/app/(admin)/platform/page.js` as the changed
-// CODE — `if (credit > 0) {` with `credit > 0 || checkFailed` absent; `staff_without_rate > 1`; for #3 the
-// compiler drops the `false &&` line, so the proof is `ownerModalTenantRef.current !== t.tenant_id` ABSENT —
-// and each original re-grepped present after the revert.) Proof 3 is beyond the plan's two: the guard is the
-// plan's named timing risk, and a promise-gated check that could not redden would be the vacuous kind.
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, rowAction, ADMIN, EXPO } from "./lib.mjs";
 
-// ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
@@ -66,7 +19,6 @@ if (!DB) throw new Error("no running supabase_db_* container — `supabase start
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();
-// Poll until the DB value satisfies `ok` — a UI write lands asynchronously.
 async function dbUntil(q, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let v = sql(q);
@@ -106,7 +58,6 @@ const { browser, ctx, page } = await launch({ headless: true });
 page.setDefaultTimeout(15000);
 if (process.env.SHOT_DIR) console.log("shots:", process.env.SHOT_DIR);
 
-// ── Network guard over the WHOLE run ────────────────────────────────────────
 const offLocal = [];
 let localApiCalls = 0;
 await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
@@ -118,17 +69,13 @@ await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 
-// ── Page handles (each card scoped by its own heading) ──────────────────────
 const card = (heading) =>
-  // A data marker, not a radius class — UI restyle 5.29 changed rounded-2xl (§7.375).
   page.locator("[data-platform-card]", { has: page.getByRole("heading", { name: heading }) });
 const bizCard = card(/^Businesses$/);
 const strandedCard = card(/^Signed up but not in any business/);
 const moveCard = card(/^Move a student to another business$/);
 const famCard = card(/^Family status$/);
 const bizRow = (name) => bizCard.locator("tr", { hasText: name });
-// The Modal primitive renders null when closed; an open one is the fixed z-50
-// layer, told apart by its title.
 const modalTitled = (title) =>
   page.locator("div.fixed.inset-0.z-50", { has: page.getByRole("heading", { name: title, exact: true }) });
 const ownerModal = (tenant) => modalTitled(`Change owner — ${tenant}`);
@@ -159,7 +106,6 @@ try {
   await page.goto(`${ADMIN}/platform`, { waitUntil: "networkidle" });
   await bizRow(ALPHA_NAME).waitFor();
 
-  // ══ 1. Stranded parents ═══════════════════════════════════════════════════
   check("PRECONDITION: the stranded parent has ZERO memberships; the credit parent has one",
     sql(`SELECT count(*) FROM parent_tenants pt JOIN parents p ON p.id = pt.parent_id WHERE p.profile_id='${STRANDED}'`) === "0" &&
     sql(`SELECT count(*) FROM parent_tenants pt JOIN parents p ON p.id = pt.parent_id
@@ -171,7 +117,6 @@ try {
   check("…and does NOT list a parent who belongs to a business",
     (await strandedCard.locator("tr", { hasText: "PlatCtl Credit Mum" }).count()) === 0);
 
-  // ══ 2. The `N unpaid` chip ════════════════════════════════════════════════
   const ratelessStaff = sql(`SELECT count(*) FROM coaches co JOIN profiles pr ON pr.id = co.profile_id
      WHERE co.tenant_id='${ALPHA}' AND pr.role <> 'tenant_admin'
        AND NOT EXISTS (SELECT 1 FROM coach_rates r WHERE r.coach_id = co.id)`);
@@ -186,7 +131,6 @@ try {
   check("Bravo (a rate-less ADMIN coach only) carries no chip — the owner/admin is excluded in SQL (§7.131)",
     (await unpaidChip(bizRow(BRAVO_NAME)).count()) === 0, flat(await bizRow(BRAVO_NAME).innerText()));
 
-  // ══ 3. Owner modal: the stale-response guard ══════════════════════════════
   check("PRECONDITION: Alpha is owned by its owner-admin, Bravo has NO owner, no transfer audited",
     ownerOf(ALPHA) === A_OWNER && ownerOf(BRAVO) === "NULL" &&
       sql(auditQ(ALPHA)) === "0" && sql(auditQ(BRAVO)) === "0",
@@ -205,16 +149,15 @@ try {
     const req = route.request();
     if (req.method() !== "POST" || !(req.postData() ?? "").includes(ALPHA)) return route.fallback();
     alphaHits++;
-    const response = await route.fetch();   // the server has answered…
+    const response = await route.fetch();
     alphaArrived();
-    await alphaGate;                        // …but the page does not see it yet
+    await alphaGate;
     return route.fulfill({ response });
   };
   await page.route(isAdminsRpc, holdAlpha);
 
-  await (await rowAction(bizRow(ALPHA_NAME), "Change owner")).click(); // in the row's "…" menu
+  await (await rowAction(bizRow(ALPHA_NAME), "Change owner")).click();
   await ownerModal(ALPHA_NAME).waitFor();
-  // Wait until the handler HOLDS Alpha's answer — never a sleep.
   await Promise.race([alphaHeld, new Promise((r) => setTimeout(r, 10000))]);
   const alphaLoading = await ownerModal(ALPHA_NAME).getByText("Loading admins…").isVisible();
   check("Alpha's modal is still loading while its admin list is HELD (the gate is live)",
@@ -232,7 +175,6 @@ try {
       BRAVO_ADMINS.every((n) => bravoBefore.includes(n)) && !ALPHA_ADMINS.some((n) => bravoBefore.includes(n)),
     bravoBefore);
 
-  // Release Alpha's response only now, and wait for it to be DELIVERED.
   const alphaDone = page.waitForEvent("requestfinished", {
     predicate: (r) => isAdminsRpc(r.url()) && (r.postData() ?? "").includes(ALPHA),
     timeout: 15000,
@@ -242,8 +184,6 @@ try {
   check("Alpha's held response was released and delivered to the page, exactly once",
     delivered && alphaHits === 1, `delivered ${delivered} · hits ${alphaHits}`);
   await page.unroute(isAdminsRpc, holdAlpha);
-  // The stale response has landed; poll Bravo's modal so a leak that paints a
-  // beat late is still caught.
   let leaked = "";
   for (let i = 0; i < 8 && !leaked; i++) {
     const opts = await optionTexts(bravoModal);
@@ -254,7 +194,6 @@ try {
   check("⚠ Alpha's LATE admin list does not land in Bravo's modal (the ref guard)",
     !leaked && (await bravoModal.count()) === 1, leaked || bravoAfter);
 
-  // ══ 4. Set owner — the write ══════════════════════════════════════════════
   await bravoModal.locator("select").selectOption({ label: "PlatCtl Bravo Lead" });
   await bravoModal.getByRole("button", { name: "Make PlatCtl Bravo Lead the owner" }).click();
   const bravoOwner = await dbUntil(`SELECT coalesce(owner_profile_id::text,'NULL') FROM tenants WHERE id='${BRAVO}'`,
@@ -269,9 +208,8 @@ try {
     setMsg && bravoRowNow.includes("platform-ctl-b-lead@swimsync.test") && !bravoRowNow.includes("no admin"),
     `message ${setMsg} · ${bravoRowNow.slice(0, 120)}`);
 
-  // ══ 5. Change owner — the write ═══════════════════════════════════════════
   check("PRECONDITION: the cancelled Alpha modal changed nothing", ownerOf(ALPHA) === A_OWNER, ownerOf(ALPHA));
-  await (await rowAction(bizRow(ALPHA_NAME), "Change owner")).click(); // in the row's "…" menu
+  await (await rowAction(bizRow(ALPHA_NAME), "Change owner")).click();
   const alphaModal = ownerModal(ALPHA_NAME);
   await alphaModal.locator("option", { hasText: "PlatCtl Alpha Coadmin" }).waitFor({ state: "attached" });
   const ownerOpt = alphaModal.locator("option", { hasText: "PlatCtl Alpha Owner" });
@@ -295,7 +233,6 @@ try {
     alphaRowNow.includes("platform-ctl-a-coadmin@swimsync.test") && !alphaRowNow.includes("platform-ctl-a-owner@"),
     alphaRowNow.slice(0, 120));
 
-  // ══ 6. Credit advisory — checkFailed at the PARENT-LINK read ══════════════
   check("PRECONDITION: Checkkid (no parents) is at Alpha", tenantOf(CHECKKID) === ALPHA, tenantOf(CHECKKID));
   await searchChild("PlatCtl Checkkid");
   let linkHits = 0;
@@ -321,13 +258,11 @@ try {
   check("the route matched exactly the one parent_students GET", linkHits === 1, `hits ${linkHits}`);
   if (failedShown) await creditModal.getByRole("button", { name: "Cancel" }).click();
   await creditModal.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
-  // Give a (mutated) silent move-through time to land before reading "unmoved".
   await page.waitForTimeout(1000);
   const checkPicker = await pickerOf("PlatCtl Checkkid").inputValue().catch(() => "(no picker)");
   check("Cancel moves nothing and resets the picker to 'Choose…'",
     tenantOf(CHECKKID) === ALPHA && checkPicker === "", `tenant ${tenantOf(CHECKKID)} · picker '${checkPicker}'`);
 
-  // ══ 7. Credit advisory — checkFailed at the BALANCE read ══════════════════
   check("PRECONDITION: Creditkid is at Alpha, its two parents hold S$137.50 there and no Bravo membership",
     tenantOf(CREDITKID) === ALPHA && sql(alphaCreditQ) === "137.50" && sql(bravoMembershipsQ) === "0",
     `tenant ${tenantOf(CREDITKID)} · credit ${sql(alphaCreditQ)} · Bravo memberships ${sql(bravoMembershipsQ)}`);
@@ -351,7 +286,6 @@ try {
   check("a FAILED balance read also prompts with the couldn't-check copy (the second site), route hit once",
     /Couldn't check whether PlatCtl Creditkid's family/.test(balText) && !/S\$/.test(balText) && balHits === 1,
     `${balText.slice(0, 100)} · hits ${balHits}`);
-  // The OTHER exit: the modal's own close (X) — Modal's onClose path.
   if (balShown) await creditModal.getByRole("button", { name: "Dismiss", exact: true }).click();
   await creditModal.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
   await page.waitForTimeout(800);
@@ -360,7 +294,6 @@ try {
     (await creditModal.count()) === 0 && tenantOf(CREDITKID) === ALPHA && credPicker1 === "",
     `open ${await creditModal.count()} · tenant ${tenantOf(CREDITKID)} · picker '${credPicker1}'`);
 
-  // ══ 8. Credit advisory — the real balance, both exits ═════════════════════
   await pickerOf("PlatCtl Creditkid").selectOption({ label: BRAVO_NAME });
   await creditModal.waitFor({ timeout: 8000 });
   const creditText = flat(await creditModal.innerText());
@@ -386,21 +319,17 @@ try {
   check("both parents now belong to Bravo, and the credit STAYS at Alpha (PRD §5.6)",
     sql(bravoMembershipsQ) === "2" && sql(alphaCreditQ) === "137.50",
     `Bravo memberships ${sql(bravoMembershipsQ)} · Alpha credit ${sql(alphaCreditQ)}`);
-  // The "Currently with" cell only: the row's picker lists business names too.
   const movedCell = flat(await moveCard.locator("tr", { hasText: "PlatCtl Creditkid" }).locator("td")
     .filter({ hasNotText: "PlatCtl Creditkid" }).filter({ hasNot: page.getByRole("combobox") })
     .filter({ hasNotText: /^(Active|Inactive)$/ }).innerText());
   check("the refreshed result shows the child with Bravo", movedCell === BRAVO_NAME, movedCell);
 
-  // ══ 9. Family status ══════════════════════════════════════════════════════
   check("PRECONDITION: the two-business parent is active at Alpha, INACTIVE at Bravo, one child at each",
     sql(`SELECT string_agg(t.display_name||':'||pt.is_active, ',' ORDER BY t.display_name)
            FROM parent_tenants pt JOIN parents p ON p.id = pt.parent_id JOIN tenants t ON t.id = pt.tenant_id
           WHERE p.profile_id='${TWOFAM}'`) === `${ALPHA_NAME}:true,${BRAVO_NAME}:false`);
   const famSearch = async (term) => {
     await famCard.getByPlaceholder("Search a parent's name or email").fill(term);
-    // Two "Search" buttons on the page (§7.244) — scoped to this card, and it
-    // is the LAST one in DOM order.
     await famCard.getByRole("button", { name: "Search", exact: true }).click();
   };
   await famSearch("PlatCtl Twofam");

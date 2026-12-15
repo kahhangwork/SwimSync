@@ -1,25 +1,4 @@
 // clock: pinnable
-// verify-enrolment-start.mjs — "Starts on" on add-to-class, and "Change start date"
-// on the class roster (Wave 4; migration 20261005000100; plan
-// docs/plans/WAVE4_START_DATE_FRONT_DESK_PLAN.md §1.5).
-//
-// WHY. On 04 Oct 2026 a child swam the day BEFORE the admin assigned them; the lesson
-// had no roster to mark and the only fix was SQL on production (DEPLOYMENT #62). This
-// drives the fix end to end, as the admin:
-//   1. Students → Actions → + Add class, Starts on = D1 (7 days ago) → the enrolment
-//      starts on D1 (12:00 SGT) and is audited.
-//   2. The D1 lesson page lists the child → mark present.
-//   3. Classes → See students → Change: moving the start to TODAY (past the D1 mark)
-//      is refused with the database's sentence, and the start does not move.
-//   4. Change to D2 (one week EARLIER) → saved; the roster's Joined date moves.
-//   5. Mark D2 → the class is left with NO unmarked lesson (RISK 12, §7.103).
-//
-// Setup: supabase start; admin on :3000 (or ADMIN_URL); fixture fixtures-enrolment-start.sql.
-// RE-RUN: teardown, then fixture. A dirty DB fails the PRECONDITION check, by design.
-// Persona: coach@swimsync.test — the seed tenant's OWNER (superadmin@ is the platform admin).
-//
-// PROVEN RED (§7.25): against main BEFORE this branch (no Starts on field) check 1 fails —
-// recorded in the commit body.
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, rowIn } from "./lib.mjs";
@@ -71,8 +50,6 @@ const check = async (name, pass, detail = "") => {
 const modal = (p, title) =>
   p.locator("div.fixed.inset-0.z-50").filter({ has: p.getByRole("heading", { name: title, exact: true }) });
 const act = (fn) => fn().then(() => "", (e) => `action failed: ${String(e).split("\n")[0].slice(0, 140)}`);
-// The second press (RISK 1) appears only for a start in an earlier, UNBILLED month —
-// whether that applies depends on the seed tenant's billing state, so press again iff asked.
 async function pressMaybeTwice(m, name) {
   await m.getByRole("button", { name, exact: true }).click({ timeout: 8000 });
   await page.waitForTimeout(600);
@@ -101,7 +78,6 @@ try {
 
   await loginAdmin(page, "coach@swimsync.test");
 
-  // ── 1. Add class with a past start ───────────────────────────────────────
   const e1 = await act(async () => {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
     const r = await rowIn(page.locator("table"), "ES Dana");
@@ -118,18 +94,15 @@ try {
   const a1 = sql(`SELECT count(*) FROM audit_log WHERE entity_id='${DANA}' AND action='enrolment_added'`);
   await check("1b. …and it is audited (enrolment_added)", a1 === "1", a1);
 
-  // ── 2. The D1 lesson now lists her ───────────────────────────────────────
   const e2 = await act(() => mark(D1));
   const m1 = await dbUntil(markQ(D1), (v) => v !== "-");
   await check("2. the D1 lesson page lists ES Dana and her mark saves", m1 === "present", e2 || m1);
 
-  // ── 3. Change to today — past the D1 mark — is refused ───────────────────
   let refusal = "";
   const e3 = await act(async () => {
     await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
     const squad = await rowIn(page.locator("table"), "ES Squad");
     await squad.getByRole("button", { name: "See students" }).click();
-    // Behind the row's "…" menu since 2026-12-11 (Rename / Change start date / Remove).
     await page.getByRole("button", { name: "More actions for ES Dana" }).click({ timeout: 8000 });
     await page.getByRole("button", { name: "Change start date for ES Dana" }).click({ timeout: 8000 });
     const m = modal(page, "Change start date");
@@ -142,7 +115,6 @@ try {
   const s3 = sql(startQ);
   await check("3b. …and the start did not move", s3 === `${D1}/${D1}`, s3);
 
-  // ── 4. Change one week EARLIER ───────────────────────────────────────────
   const e4 = await act(async () => {
     const m = modal(page, "Change start date");
     await m.getByLabel("New start date").fill(D2);
@@ -153,16 +125,10 @@ try {
   const a4 = sql(`SELECT count(*) FROM audit_log WHERE entity_id='${DANA}' AND action='enrolment_start_changed'`);
   await check("4b. …and audited (enrolment_start_changed)", a4 === "1", a4);
 
-  // ── 5. Mark D2 — leave nothing unmarked (RISK 12) ────────────────────────
   const e5 = await act(() => mark(D2));
   const m2 = await dbUntil(markQ(D2), (v) => v !== "-");
-  // Today's own lesson is legitimately expected (the class runs on today's weekday and
-  // she is enrolled through today); the teardown removes it. What must be empty is
-  // everything the BACKDATE created — every unmarked date before today.
   const unmarked = sql(`SELECT coalesce(string_agg(d::text, ','), '') FROM unnest(class_unmarked_lesson_dates('${CLASS}')) d
                          WHERE d < '${TODAY}'`);
-  // NOT vacuous: requires both marks AND the enrolment, so "nobody enrolled, so
-  // nothing unmarked" cannot pass it (it did, in the first run).
   await check("5. D1 and D2 both marked — the backdate left NO unmarked lesson before today",
     m2 === "present" && sql(markQ(D1)) === "present" && sql(startQ) === `${D2}/${D2}` && unmarked === "",
     e5 || `D2 mark ${m2}; unmarked: ${unmarked || "none"}`);

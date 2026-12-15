@@ -1,25 +1,4 @@
 // clock: pinnable
-//
-// SINGLE-CHILD PACKAGES — docs/plans/SINGLE_CHILD_PACKAGES_PLAN.md (20261010000100).
-// Fixture: fixtures-single-child-packages.sql (prefix scp / ids a5c00000-).
-//
-// What it proves, end to end in both apps:
-//   • ⚠ RISK 11 — the PRECONDITIONS first, as their own checks: Ava's package is active and covers the T−8
-//     lesson; Ben's T−8 lesson is inside that window. Only then: Ava's draw came from her package and Ben's
-//     did not (D3) — a "Ben is ad-hoc" check is meaningless unless the package COULD have paid.
-//   • Parent app: Ava's chip "Package · 4 left", Ben's "Ad-hoc"; Ava's profile says the package is hers;
-//     the card says "For Ava Scp only"; a SHARED request is refused inline with the database's sentence
-//     (D11 — one kind per family); "Which child is this for?" → Ben → the pending row is tied to Ben.
-//   • Admin: the catalogue's "Who can use it"; "Ava Scp only" / "Ben Scp only" labels; Change child on a
-//     USED package shows the RPC's refusal inline (RISK 10); a one-child sale to a one-child family is shown,
-//     not asked (D7) and is tied to Cai; flipping a product's kind is confirmed "Applies to new sales only".
-//
-// Setup:
-//   cd SwimSyncAdmin && npm run dev            # :3000
-//   cd SwimSyncApp && npx expo start --web     # :8081
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
-//     < .claude/skills/run-ui-playwright/drivers/fixtures-single-child-packages.sql
-//   node .claude/skills/run-ui-playwright/drivers/verify-single-child-packages.mjs
 
 import os from "node:os";
 import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
@@ -44,7 +23,6 @@ const t8 = addDaysIso(today, -8);
 const { browser, page } = await launch({ mobile: true });
 
 try {
-  // ── RISK 11: preconditions, each its own check ─────────────────────────────────────────────────────────────
   const pkg = sql(`SELECT status || '|' || start_date || '|' || expires_on || '|' || value_remaining
                      FROM parent_packages WHERE id = '${AVA_PKG}'`).split("|");
   check("precondition: Ava's own package is active", pkg[0] === "active", pkg.join("|"));
@@ -57,7 +35,6 @@ try {
                       WHERE parent_package_id = '${AVA_PKG}' AND reversed_at IS NULL`);
   check("Ava's lesson drew from her package, Ben's did not (D3)", drawn === AVA, drawn);
 
-  // ── Parent app ─────────────────────────────────────────────────────────────────────────────────────────────
   await loginExpo(page, "scp-parent@swimsync.test");
   await page.waitForTimeout(2500);
   let t = await text(page);
@@ -96,7 +73,6 @@ try {
   check("the request is a pending package tied to Ben", req === `pending|${BEN}`, req);
   await page.screenshot({ path: `${SHOT}/scp-parent.png`, fullPage: true });
 
-  // ── Admin ──────────────────────────────────────────────────────────────────────────────────────────────────
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "scp-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
@@ -106,10 +82,9 @@ try {
     /Who can use it/i.test(t) && /One child only/.test(t) && /Shared across siblings/.test(t));
   check("held: 'Ava Scp only'; pending: 'Ben Scp only'", /Ava Scp only/.test(t) && /Ben Scp only/.test(t));
 
-  // Change child on Ava's USED package → the RPC's refusal, inline (RISK 10).
   const section = (heading) => page.getByRole("heading", { name: heading, exact: true }).locator("xpath=../..");
   const avaRow = await rowIn(section("Who holds one"), "Ava Scp only");
-  await tap(await rowAction(avaRow, "Change child"), "Change child (Ava)"); // in the row's "…" menu
+  await tap(await rowAction(avaRow, "Change child"), "Change child (Ava)");
   const modal = page.locator("div.fixed.inset-0");
   await modal.locator("select").selectOption({ label: "Ben Scp" });
   await tap(modal.getByRole("button", { name: "Change child", exact: true }), "confirm Change child");
@@ -119,7 +94,6 @@ try {
   check("…and nothing moved", sql(`SELECT student_id FROM parent_packages WHERE id = '${AVA_PKG}'`) === AVA);
   await tap(modal.getByRole("button", { name: "Cancel", exact: true }), "close Change child");
 
-  // Record a sale: SCP Solo + SCP One Child → shown, not asked (D7).
   await tap(page.getByRole("button", { name: "Record a sale", exact: true }), "Record a sale");
   await fieldSelect(modal, "Parent").selectOption({ label: "SCP Solo Parent" });
   await fieldSelect(modal, "Package").selectOption({ label: "SCP One Child — S$150.00 (one child)" });
@@ -131,11 +105,9 @@ try {
   await page.waitForTimeout(1500);
   const sale = sql(`SELECT status || '|' || student_id FROM parent_packages WHERE tenant_id = '${TENANT}' AND student_id = '${CAI}'`);
   check("the sale is an active package tied to Cai", sale === `active|${CAI}`, sale);
-  // A backdated sale may ask the D5 question; dismiss it if it did.
   const keep = page.getByRole("button", { name: "Keep as ad-hoc" });
   if (await keep.count()) await tap(keep, "Keep as ad-hoc");
 
-  // Flip a product's kind (D6) — confirmed, new sales only.
   const sharedRow = await rowIn(section("What you sell"), "SCP Shared");
   await tap(sharedRow.getByRole("button", { name: "Change", exact: true }), "Change kind (SCP Shared)");
   check("the flip says it applies to new sales only",
@@ -146,7 +118,6 @@ try {
     sql(`SELECT single_child FROM package_products WHERE id = 'a5c00000-0000-0000-0000-00000000d0b0'`) === "t");
   await page.screenshot({ path: `${SHOT}/scp-admin.png`, fullPage: true });
 } catch (e) {
-  // §7.79 — a crash is a failed check, so it goes through the same tally.
   check(`the driver ran to completion — it crashed: ${e.message}`, false, String(e.stack ?? e).slice(0, 400));
 } finally {
   await browser.close();

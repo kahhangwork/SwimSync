@@ -1,41 +1,8 @@
 // clock: pinnable
-// verify-grading-admin.mjs — the admin grading actions no other driver presses:
-// Trials (Convert's two-press guard, Cancel), Make-ups (the multi-class "which
-// class is this making up?" select, Change, Cancel), Levels (grading-scale
-// add / rename / remove + the held-grade refusal, skill Move down / Remove,
-// level Edit), Assessment (Move up offered WITHOUT a reload once re-painted —
-// the 6abe8c2 fix — and pressed), and a grade written from the Students drawer.
-//
-// Fixture: fixtures-grading-admin.sql   Teardown: fixtures-grading-admin-teardown.sql
-// Plan: docs/plans/DRIVER_BACKLOG_PLAN.md U1. BACKLOG item: "A verify-grading-admin driver…".
-//
-// Logs in as grading-admin-owner@swimsync.test — the owner-admin of the
-// fixture's OWN business. The grading scale is per business and every grading
-// surface reads it, so editing the seed tenant's scale would move "the top
-// grade" under verify-assessment (plan rule 12).
-//
-// WHY THESE, AND WHICH ONES ARE BILLING-ADJACENT. Convert stacks a permanent
-// enrolment on a child; if they still hold a future trial, that unmarked
-// booking blocks the month's invoicing — the guard makes the admin press twice.
-// A multi-class child's make-up snapshots its HOME class onto the booking and
-// that class prices the invoice line; the RPC refuses to guess. Both fail
-// silently until an invoice run, which is why every write here is asserted in
-// the DATABASE, before AND after (plan rule 5), not only on screen.
-//
-// MUTATION PROOFS (§7.25) — each made on app code, run, seen red, reverted
-// (`git diff --exit-code -- SwimSyncAdmin` clean after):
-//
-//   | # | mutation                                                        | result | red checks |
-//   |---|-----------------------------------------------------------------|--------|------------|
-//   | 1 | trials/domain/trialConvert.ts:25 → `return false;`              | 1/27   | "the FIRST Convert press warns…" (modal closed), "the first press wrote NO enrolment" (enrolments 1) |
-//   | 2 | makeups/domain/useMakeups.ts:153 → `p_home_class_id: null`      | 10/27  | "the booking carries the CHOSEN home class" (no booking — the RPC refuses to guess) |
-//
-// (2026-09-26, both reverted; `git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean.)
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, EXPO, waitForAny, rowIn, inputHolding, fieldSelect, pollUntil } from "./lib.mjs";
 
-// ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
     console.error(`refusing to run against a non-local URL: ${u}`);
@@ -51,7 +18,6 @@ if (!DB) throw new Error("no running supabase_db_* container — `supabase start
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();
-// Poll until the DB value satisfies `ok` — a UI write lands asynchronously.
 async function dbUntil(q, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let v = sql(q);
@@ -78,7 +44,6 @@ const check = (name, pass, detail = "") => {
   results.push({ name, pass, detail });
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
-// The Modal primitive has no role; its overlay is the fixed z-50 layer.
 const modal = (page, title) => page.locator("div.fixed.inset-0.z-50")
   .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
@@ -89,7 +54,6 @@ if (process.env.SHOT_DIR) console.log("shots:", process.env.SHOT_DIR);
 try {
   await loginAdmin(page, "grading-admin-owner@swimsync.test");
 
-  // ── 1. Trials: Convert's two-press guard ───────────────────────────────────
   const enrolQ = `SELECT count(*) FROM student_class_enrolments WHERE student_id='${TRIALKID}' AND is_active`;
   const liveQ = `SELECT count(*) FROM trial_bookings WHERE student_id='${TRIALKID}' AND cancelled_at IS NULL`;
   check("PRECONDITION: the trial child has 0 enrolments and 2 live trials (one past, one future)",
@@ -103,13 +67,10 @@ try {
   const convert = modal(page, "Convert to enrolled");
   await convert.getByRole("button", { name: "Convert to enrolled" }).click();
   await convert.getByText(/still has a trial booked for/).waitFor({ timeout: 10000 }).catch(() => {});
-  // A first press that wrongly enrols closes the modal — read "(closed)" and let
-  // the two checks below go red by name, rather than crash on a missing modal.
   const warned = await convert.innerText({ timeout: 3000 }).catch(() => "(modal closed)");
   check("the FIRST Convert press warns about the future trial and asks again",
     /still has a trial booked for/.test(warned) && /Convert anyway/.test(warned),
     warned.replace(/\n/g, " | ").slice(0, 220));
-  // Give a wrongly-enrolling first press time to land before reading "still 0".
   await page.waitForTimeout(1500);
   check("⚠ the first press wrote NO enrolment", sql(enrolQ) === "0", `enrolments ${sql(enrolQ)}`);
 
@@ -121,7 +82,6 @@ try {
   check("and marks them assigned",
     sql(`SELECT assignment_status FROM students WHERE id='${TRIALKID}'`) === "assigned");
 
-  // Cancel the FUTURE trial from the Upcoming table.
   await page.waitForTimeout(800);
   const upcomingTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Status" }) });
   const upcomingRow = await rowIn(upcomingTable, "GradAdm Trialkid");
@@ -132,7 +92,6 @@ try {
   check("Cancel on the upcoming trial cancels THAT booking", futureCancelled === "1", `cancelled future ${futureCancelled}`);
   check("…and leaves the past trial live (it still needs marking)", sql(liveQ) === "1", `live ${sql(liveQ)}`);
 
-  // ── 2. Make-ups: a multi-class child ───────────────────────────────────────
   const bookQ = `SELECT class_id||'/'||home_class_id FROM makeup_bookings WHERE student_id='${TWOCLASS}' AND cancelled_at IS NULL`;
   check("PRECONDITION: the two-class child has no live make-up", sql(bookQ) === "", sql(bookQ));
 
@@ -159,8 +118,6 @@ try {
   await homeSelect.selectOption({ label: "GradAdm Thursday" });
   await page.getByLabel("Class to join").selectOption({ label: "GradAdm Saturday" });
   const lesson = fieldSelect(book, "Lesson");
-  // Strictly AFTER today: a make-up dated today sits under "needs marking", not
-  // in the Upcoming table this driver cancels it from. Today comes from the DB.
   const todaySg = sql(`SELECT app_today()`);
   const lessonDates = () => lesson.locator("option").evaluateAll((os) => os.map((o) => o.value));
   await pollUntil(async () => (await lessonDates()).some((d) => d > todaySg), 10000);
@@ -181,7 +138,6 @@ try {
     (v) => v === "1");
   check("Cancel on an upcoming make-up cancels it", mkCancelled === "1", `cancelled ${mkCancelled}`);
 
-  // ── 3. Levels: the grading scale ───────────────────────────────────────────
   const scaleQ = `SELECT string_agg(label, ',' ORDER BY rank) FROM skill_grade_levels WHERE tenant_id='${TENANT}'`;
   check("PRECONDITION: the scale is the seeded three", sql(scaleQ) === "Developing,Competent,Mastered", sql(scaleQ));
 
@@ -213,7 +169,6 @@ try {
     `${refusal.match(/A child has been[^\n]*/)?.[0] ?? "(no refusal)"} · scale ${sql(scaleQ)}`);
   await scale.getByRole("button", { name: "Done" }).click();
 
-  // ── 4. Levels: skills and the level form ───────────────────────────────────
   const skillsQ = `SELECT string_agg(label, ',' ORDER BY sort_order) FROM tenant_level_skills WHERE level_id='${LEVEL_THREE}'`;
   check("PRECONDITION: Level Three's skills are Tread, Dive, Scull",
     sql(skillsQ) === "GradAdm Tread,GradAdm Dive,GradAdm Scull", sql(skillsQ));
@@ -237,7 +192,6 @@ try {
     (v) => v === "GradAdm edited note");
   check("Edit saves a level's note", note === "GradAdm edited note", note);
 
-  // ── 5. Assessment: Move up without a reload ───────────────────────────────
   await page.goto(`${ADMIN}/assessment`, { waitUntil: "networkidle" });
   await page.getByRole("link", { name: "GradAdm Saturday", exact: true }).click();
   const levelOne = page.locator("div.rounded-card")
@@ -249,7 +203,6 @@ try {
   await page.locator("div.rounded-card").filter({ hasText: "Paint:" })
     .getByRole("button", { name: "Mastered", exact: true }).click();
   await promoRow.getByRole("button", { name: /^All / }).click();
-  // No reload: the re-painted row must offer the promotion on its own (6abe8c2).
   const moveUp = promoRow.getByRole("button", { name: /Move up to GradAdm Level Two/ });
   const offered = await moveUp.waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
   check("re-painting today's top grades offers Move up WITHOUT a reload", offered,
@@ -264,7 +217,6 @@ try {
     .waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
   check("and says so (the message survives the re-read)", flash);
 
-  // ── 6. Students drawer → Grade skills ─────────────────────────────────────
   const modalGradesQ = `SELECT count(*) FROM student_skill_progress WHERE student_id='${MODALKID}'`;
   check("PRECONDITION: the modal child has no grades", sql(modalGradesQ) === "0", sql(modalGradesQ));
 

@@ -1,45 +1,7 @@
--- Fixture for verify-packages-admin.mjs — the ten Packages admin actions no
--- other driver presses (BACKLOG → Foundations; docs/plans/DRIVER_BACKLOG_PLAN.md U5).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-packages-admin.sql
---
--- ITS OWN BUSINESS ("PkgAdm Swim", prefix c8000000-). Categories, their
--- Default / Max, the products and the all-classes default are TENANT-level:
--- editing the seed tenant's would move what verify-packages / verify-package-
--- renewal read (plan rule 12). Nothing here is shared with fixtures-packages.sql
--- (whose Pablo Package child id collides with makeup_bookings.test.sql, §7.272).
---
--- The shapes, each for one check:
---   PkgAdm Owner          tenant admin (owner), NOT a coach — the login.
---   PkgAdm Group          category; the Default / Max target.
---   PkgAdm Private        category; carries the Retiree product.
---   PkgAdm 10 Group       product, Group, 10 x S$30, 12 weeks — held by Alder,
---                         sold to Cedar by the driver.
---   PkgAdm 5 Any          product, all classes, 5 x S$40, 6 weeks.
---   PkgAdm Retiree        product, Private, 4 x S$50, 8 weeks — Retire/Reoffer.
---   PkgAdm Parent Alder   holds an ACTIVE PkgAdm 10 Group (started 14 days ago,
---                         SGT) — Extend, then Cancel.
---   PkgAdm Parent Birch   an admin OFFER (pending, offered_by set) that her own
---                         later PENDING request SUPERSEDED (the real trigger,
---                         supersede_open_package_offer, does the cancelling) —
---                         the pending row is Declined; the offer is what
---                         "Show superseded" reveals.
---   PkgAdm Parent Cedar   holds nothing — the Record-a-sale target.
---   Only Alder has a child: Birch and Cedar are the joined-but-childless
---   families whose names the admin must still read (20260926000100).
---
--- IDEMPOTENT AND RESETTING: re-loading deletes every package in the business
--- and re-inserts the three above (a cancelled package cannot be un-cancelled —
--- the lifecycle trigger refuses — so a reset is a delete + insert), resets the
--- reference counter, drops what the driver added (a category, a product),
--- re-activates every product and clears every Default / Max.
--- Teardown: fixtures-packages-admin-teardown.sql.
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ── The business and its people ─────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES ('c8000000-0000-0000-0000-000000000001','packages-admin','PkgAdm Swim','SWIM-PKAD')
 ON CONFLICT (id) DO NOTHING;
@@ -74,8 +36,6 @@ VALUES
   now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- ── Reset the driver's side effects FIRST ───────────────────────────────────
--- Every package (fixture + a recorded sale); extension events cascade.
 DELETE FROM package_refunds  WHERE tenant_id = 'c8000000-0000-0000-0000-000000000001';
 DELETE FROM billing_periods  WHERE tenant_id = 'c8000000-0000-0000-0000-000000000001';
 DELETE FROM parent_packages  WHERE tenant_id = 'c8000000-0000-0000-0000-000000000001';
@@ -88,7 +48,6 @@ UPDATE tenants
        referral_enabled = FALSE
  WHERE id = 'c8000000-0000-0000-0000-000000000001';
 
--- ── Catalogue: two categories, three products ───────────────────────────────
 INSERT INTO class_categories (id, tenant_id, name)
 VALUES ('c8000000-0000-0000-0000-00000000cc01','c8000000-0000-0000-0000-000000000001','PkgAdm Group'),
        ('c8000000-0000-0000-0000-00000000cc02','c8000000-0000-0000-0000-000000000001','PkgAdm Private')
@@ -106,14 +65,12 @@ VALUES ('c8000000-0000-0000-0000-0000000002a1','c8000000-0000-0000-0000-00000000
         'PkgAdm Retiree','c8000000-0000-0000-0000-00000000cc02',4,50.00,8)
 ON CONFLICT (id) DO UPDATE SET is_active = TRUE;
 
--- What the driver ADDED (a product, a category) — after the packages are gone.
 DELETE FROM package_products WHERE tenant_id = 'c8000000-0000-0000-0000-000000000001'
   AND id NOT IN ('c8000000-0000-0000-0000-0000000002a1','c8000000-0000-0000-0000-0000000002a2',
                  'c8000000-0000-0000-0000-0000000002a3');
 DELETE FROM class_categories WHERE tenant_id = 'c8000000-0000-0000-0000-000000000001'
   AND id NOT IN ('c8000000-0000-0000-0000-00000000cc01','c8000000-0000-0000-0000-00000000cc02');
 
--- ── Families (keyed on the random parents.id) and their packages ────────────
 DO $$
 DECLARE
   t     CONSTANT uuid := 'c8000000-0000-0000-0000-000000000001';
@@ -130,12 +87,6 @@ BEGIN
   VALUES (v_a, t), (v_b, t), (v_c, t)
   ON CONFLICT (parent_id, tenant_id) DO UPDATE SET is_active = TRUE;
 
-  -- ONLY ALDER HAS A CHILD, deliberately. Birch (on the Awaiting panel) and
-  -- Cedar (the Record-a-sale target) have none: an admin must read a parent's
-  -- name from the membership alone (20260926000100). Until then this fixture
-  -- gave every family a child to hide the gap. Alder's child is what the
-  -- Who-holds-one row names. The DELETE makes a re-load over the older
-  -- fixture (which gave Birch and Cedar a child) childless again.
   DELETE FROM parent_students WHERE student_id IN
     ('c8000000-0000-0000-0000-0000000000d2','c8000000-0000-0000-0000-0000000000d3');
   DELETE FROM students WHERE id IN
@@ -149,15 +100,12 @@ BEGIN
                       WHERE ps.parent_id = v_a
                         AND ps.student_id = 'c8000000-0000-0000-0000-0000000000d1');
 
-  -- 1. Alder's ACTIVE package, started 14 days ago (SGT). The lifecycle
-  --    trigger snapshots the terms and dates expires_on = start + 84.
   INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status,
                                requested_at, confirmed_at, start_date)
   VALUES ('c8000000-0000-0000-0000-0000000003a1', t, v_a,
           'c8000000-0000-0000-0000-0000000002a1', 'active',
           app_now() - interval '20 days', app_now() - interval '14 days', v_sg - 14);
 
-  -- 2. Birch's admin OFFER (pending, offered_by set, unclaimed)…
   INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status,
                                requested_at, offered_by, offered_at, start_date)
   VALUES ('c8000000-0000-0000-0000-0000000003a2', t, v_b,
@@ -165,14 +113,11 @@ BEGIN
           app_now() - interval '3 days', 'c8000000-0000-0000-0000-0000000000a1',
           now() - interval '3 days', v_sg);  -- clock-real: offered_at is a real stamp (create_package_offer writes now())
 
-  -- 3. …then her OWN pending request, whose AFTER INSERT trigger
-  --    (supersede_open_package_offer) cancels the offer with superseded_by = 3.
   INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status, requested_at)
   VALUES ('c8000000-0000-0000-0000-0000000003a3', t, v_b,
           'c8000000-0000-0000-0000-0000000002a1', 'pending', app_now() - interval '1 day');
 END $$;
 
--- ── Postconditions — fail at load time, not twenty checks later ────────────
 DO $$
 DECLARE v_pk text; v_prod text; v_cat text; v_pt int; v_kids text;
 BEGIN

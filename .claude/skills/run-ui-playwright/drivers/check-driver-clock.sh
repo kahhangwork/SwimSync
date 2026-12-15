@@ -1,53 +1,4 @@
 #!/usr/bin/env bash
-# Fails if a UI driver or fixture reads "now" any way but through the pinnable
-# clock — lib.mjs's nowSg()/todaySg() and the DB's app_now()/app_today().
-# (docs/plans/PIN_DRIVER_CLOCK_PLAN.md, "CI guards" 2 and "Future drivers".)
-#
-# WHY THIS IS A CI GUARD AND NOT A NOTE. `run-all-drivers.sh --now <ts>` replays a
-# past moment across the browser, PostgREST, the drivers' SQL, the fixtures and
-# the engine. ONE stray `new Date()` or `now()` puts that driver back on the real
-# clock while the rest is pinned — a world that never existed, and a PASS that
-# means nothing. The rule is mechanical, so a failing build holds it.
-#
-# THE RULES (comment lines ignored; exit 1 on any):
-#   M  every verify-*.mjs carries, in its first 40 lines, EXACTLY one of
-#        // clock: pinnable      reads now only through lib.mjs
-#        // clock: own-literal   pins its own literal world, ignores DRIVER_NOW
-#      — matched exactly, so a typo is "no marker", and no marker is red. (The
-#      2026-10-09 sweep converted all 73 drivers; there is no unmarked state.)
-#   O  own-literal is a CLOSED list of three (OWN_LITERAL). A fourth is red until
-#      this file is edited — which shows in review.
-#   P  in a pinnable driver (and _TEMPLATE.mjs):
-#        P1 no `new Date()` with no arguments      → nowSg()
-#        P2 no `Date.now()`                        → nowSg().getTime()
-#        P3 no `clock.install` / `setFixedTime` / `setSystemTime` → lib.mjs pins the browser
-#        P4 no raw SQL clock (now(), CURRENT_DATE, 'today', … — G2's list) → app_now()/app_today()
-#   L  in EVERY marked driver: no `chromium.launch(` and no `playwright` import —
-#      every browser is launch()'s wrapped one, so every context on it is pinned.
-#   F  in every fixtures-*.sql (teardowns too) and _TEMPLATE-fixture.sql: no raw
-#      SQL clock token (P4's list).
-#   R  prod reach — the local-only API pin can never ship:
-#        R1 in supabase/migrations, supabase/seed.sql, scripts/: only
-#           <ts>_api_clock_pin.sql (at most one) and scripts/clock-unpin.sh name
-#           clock_api_pin_enabled;
-#        R2 nothing there INSERTs into it;
-#        R3 nothing there writes a database/role/system-level swimsync.now
-#           (clock-unpin.sh may only RESET it), nothing GRANTs ON PARAMETER, and no
-#           migration or seed.sql calls set_config('swimsync.now', …).
-#
-# The per-line opt-out is `// clock-real: <why>` (driver) / `-- clock-real: <why>`
-# (fixture). Inside a SQL string in a driver use `/* clock-real: <why> */`: a
-# `//` would become part of the SQL, and several drivers' sql() helpers collapse
-# newlines, so a `--` comment would swallow the rest of the query — e.g. elapsed timing, or a REAL-TIME window (§6af) — argued once per
-# line, in review.
-#
-# BLIND SPOTS — a text scan: a clock read split across lines; a `--` inside a SQL
-# string hides the rest of its line; a clock built at run time (eval, a helper in
-# another file — only lib.mjs is trusted, and lib.mjs is not scanned).
-#
-# Run locally:  .claude/skills/run-ui-playwright/drivers/check-driver-clock.sh
-# Exit: 0 clean · 1 a rule is broken · 2 the check itself is broken.
-# Bash, run with bash (§7.340); no `cmd | grep -q` under pipefail (§7.339).
 
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -55,8 +6,6 @@ ROOT="$(cd ../../../.. && pwd)"
 
 OWN_LITERAL=(verify-edit-child.mjs verify-student-identity.mjs verify-tz-saturday.mjs)
 
-# The rules' patterns. SQL_RE is G2's token list (scripts/check-migration-clock.sh)
-# and the pgTAP census's; app_now()/app_today() never match.
 SQL_RE="(^|[^a-z0-9_])now[[:space:]]*\([[:space:]]*\)|(^|[^a-z0-9_])current_date([^a-z0-9_]|$)|(^|[^a-z0-9_])current_timestamp([^a-z0-9_]|$)|(^|[^a-z0-9_])current_time([^a-z0-9_]|$)|(^|[^a-z0-9_])localtimestamp([^a-z0-9_]|$)|(^|[^a-z0-9_])clock_timestamp([^a-z0-9_]|$)|(^|[^a-z0-9_])statement_timestamp([^a-z0-9_]|$)|(^|[^a-z0-9_])transaction_timestamp([^a-z0-9_]|$)|'now'|'today'"
 P1_RE='new[[:space:]]+Date[[:space:]]*\([[:space:]]*\)'
 P2_RE='Date\.now[[:space:]]*\('
@@ -71,8 +20,7 @@ R3_ALTER_RE='alter[[:space:]]+(database|role|user|system)[^;]*swimsync\.now'
 R3_GRANT_RE='on[[:space:]]+parameter[^;]*swimsync\.now'
 R3_SETCFG_RE="set_config[[:space:]]*\([[:space:]]*'swimsync\.now'"
 
-# ── Self-test on every run: a guard that cannot see its own tokens is not one. ──
-st() { # st <hit|miss> <ERE> <flags: -E|-iE> <probe>
+st() {
   local want=$1 re=$2 fl=$3 probe=$4 got=miss
   if grep -q $fl -- "$re" <<< "$probe"; then got=hit; fi
   [[ $got == "$want" ]] || { echo "✗ check-driver-clock self-test: want $want, got $got — /$re/ on: $probe" >&2; exit 2; }
@@ -106,44 +54,39 @@ st hit "$R3_ALTER_RE" -iE "alter role authenticator set swimsync.now to 'x'"
 st hit "$R3_GRANT_RE" -iE "GRANT SET ON PARAMETER swimsync.now TO postgres;"
 st hit "$R3_SETCFG_RE" -iE "SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);"
 
-# ── helpers ──
 in_list() { local x=$1; shift; local e; for e in "$@"; do [[ $e == "$x" ]] && return 0; done; return 1; }
 FAIL=""
 flag() { FAIL+="    [$1] $2"$'\n'; }
-# Numbered non-comment lines of a .mjs matching ERE $2 (-E) and not opted out.
 mjs_hits() {
   grep -n '' -- "$1" | grep -E -- "^[0-9]+:.*($2)" \
     | grep -vE '^[0-9]+:[[:space:]]*(//|\*|/\*)' | grep -vE -- "$OPT_MJS" || true
 }
-# Same, for raw SQL clock tokens (case-insensitive; Date.now() is P2's, not P4's).
 mjs_sql_hits() {
   grep -n '' -- "$1" | sed -E 's/Date\.now[[:space:]]*\([[:space:]]*\)//g' | grep -iE -- "^[0-9]+:.*($SQL_RE)" \
     | grep -vE '^[0-9]+:[[:space:]]*(//|\*|/\*)' | grep -vE -- "$OPT_MJS" || true
 }
-# Numbered raw-clock lines of a .sql, -- comments stripped, opted-out lines dropped.
 sql_hits() {
   grep -vnE -- "$OPT_SQL" "$1" | sed -E 's/--.*$//' | grep -iE -- "^[0-9]+:.*($SQL_RE)" || true
 }
-report() { # report <rule> <file> <hits>
+report() {
   local l
   while IFS= read -r l; do
     if [[ -n $l ]]; then flag "$1" "$2:${l%%:*}: $(sed -E 's/^[0-9]+:[[:space:]]*//' <<< "$l" | cut -c1-100)"; fi
   done <<< "$3"
 }
-check_pinnable_rules() { # P1–P4 on one file
+check_pinnable_rules() {
   report P1 "$1" "$(mjs_hits "$1" "$P1_RE")"
   report P2 "$1" "$(mjs_hits "$1" "$P2_RE")"
   report P3 "$1" "$(mjs_hits "$1" "$P3_RE")"
   report P4 "$1" "$(mjs_sql_hits "$1")"
 }
-marker_of() { # prints pinnable | own-literal | none | many
+marker_of() {
   local m n
   m=$(head -n 40 -- "$1" | grep -E -- "$MARK_RE" || true)
   n=$(grep -c . <<< "$m" || true)
   if ((n == 0)); then echo none; elif ((n > 1)); then echo many; else echo "${m#// clock: }"; fi
 }
 
-# ── canary: a scanner that sees too little is broken, not green (§7.283) ──
 shopt -s nullglob
 DRIVERS=(verify-*.mjs)
 FIXTURES=(fixtures-*.sql)
@@ -154,7 +97,6 @@ for t in _TEMPLATE.mjs _TEMPLATE-fixture.sql; do
   [[ -f $t ]] || { echo "✗ $t is missing — the template a new driver copies must exist" >&2; exit 2; }
 done
 
-# ── M, O, P, L: the drivers ──
 NP=0; NO=0
 for f in "${DRIVERS[@]}"; do
   m=$(marker_of "$f")
@@ -172,18 +114,14 @@ for f in "${DRIVERS[@]}"; do
   report L "$f" "$(mjs_hits "$f" "$L_RE")"
 done
 
-# The template a future author copies must itself pass every driver rule.
 [[ $(marker_of _TEMPLATE.mjs) == pinnable ]] || flag M "_TEMPLATE.mjs must carry exactly '// clock: pinnable'"
 check_pinnable_rules _TEMPLATE.mjs
 report L _TEMPLATE.mjs "$(mjs_hits _TEMPLATE.mjs "$L_RE")"
 
-# ── F: the fixtures (teardowns too) ──
 for f in "${FIXTURES[@]}" _TEMPLATE-fixture.sql; do
   report F "$f" "$(sql_hits "$f")"
 done
 
-# ── R: prod reach — the local-only API pin can never ship ──
-# Code lines only: .sql loses `--` comments, everything else loses `#` comment lines.
 code_lines() {
   if [[ $1 == *.sql ]]; then grep -n '' -- "$1" | sed -E 's/--.*$//' || true
   else grep -n '' -- "$1" | grep -vE '^[0-9]+:[[:space:]]*#' || true; fi
@@ -194,7 +132,6 @@ while IFS= read -r f; do REACH+=("$f"); done < <(find "$ROOT/scripts" -type f | 
 NMIG=0
 for f in "${REACH[@]}"; do
   rel=${f#"$ROOT"/}
-  # Every R pattern names the table or swimsync.now — one grep skips the other ~190 files.
   grep -qiE -- "$API_TABLE|swimsync\.now" "$f" || continue
   if grep -q -- "$API_TABLE" "$f"; then
     if [[ $rel =~ ^supabase/migrations/[0-9]{14}_api_clock_pin\.sql$ ]]; then NMIG=$((NMIG + 1))

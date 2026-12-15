@@ -1,36 +1,4 @@
 // clock: pinnable
-// The parent's contact details, from the admin Students page.
-//
-// WHY THIS EXISTS. `provisional_contact_phone` and `_email` are the top two
-// ranked signals in find_student_candidates(), and until now nothing could
-// change them: a child added with a wrong number could never be matched to
-// their parent, and the only remedy was SQL. Production carries `964` on a real
-// child for exactly that reason.
-//
-// THE LOAD-BEARING ASSERTIONS, in the order they'd hurt if they broke:
-//   • a child with a PENDING claim is LOCKED. student_claims.match_reason is a
-//     snapshot, so editing the phone underneath a pending claim leaves the
-//     Claims queue asserting a reason that is no longer true — and the admin
-//     approves a parent–child link on it. Unlinking afterwards is refused
-//     once that parent has been billed for the child (20261118000100).
-//   • the claimed branch shows the parent's REAL details, asserted as exact
-//     strings. The join runs through an `any`-typed select where the wrong
-//     nesting level typechecks and renders blank (§7.28), and two sessions
-//     running shipped exactly that class of invisible read-path bug (§7.48).
-//   • Yolanda has a parent of her own and NO enrolment. If tenant_serves_parent()
-//     keyed off enrolment rather than students.tenant_id, her details would be
-//     invisible to her own business — and routing the check through Xavier
-//     instead would pass vacuously.
-//   • the `964` warning renders AND the save still succeeds. A validator that
-//     blocks is a regression, not a feature.
-//   • the Students table still lists every row it listed before. The contact
-//     data is fetched when the modal opens, NOT added to the page's one big
-//     select, precisely so a mistake here cannot empty the admin's main screen.
-//
-// Setup:
-//   psql -f drivers/fixtures-contact-details.sql
-//   cd SwimSyncAdmin && npm run dev
-//   node drivers/verify-contact-details.mjs
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -55,33 +23,22 @@ const sql = (q) =>
 const WANDA = "cd000000-0000-0000-0000-000000000011";
 const XAVIER = "cd000000-0000-0000-0000-000000000022";
 const DEVI_PROFILE = "cd000000-0000-0000-0000-0000000000c1";
-// innerText does not include an <input>'s value, and the claimed branch is a form since 2026-11-18.
 const modalValues = (page) =>
   page.locator("div.relative.z-10 input").evaluateAll((els) => els.map((e) => e.value));
 
-// ⚠ THE DRIVER RESETS WHAT THE DRIVER EDITS. This run rewrites Wanda's three
-// fields, so a second run without re-applying the fixture would assert against
-// whatever the first run typed and fail on checks 2 and 3 — a failure that
-// looks exactly like a real regression. Structural, so nobody has to remember.
 sql(`UPDATE students SET provisional_contact_name  = 'Old Contact Name',
                         provisional_contact_phone = '964',
                         provisional_contact_email = 'old@example.com'
       WHERE id = '${WANDA}'`);
-// …and her gender, which section 8b sets (a re-run must start from "not recorded").
 sql(`UPDATE students SET gender = NULL WHERE id = '${WANDA}'`);
-// …and what 5b, 5c and 8c change (20261118000100): Wanda's DOB, Devi's phone, and Devi's link to Xavier.
 sql(`UPDATE students SET date_of_birth = '2017-03-04' WHERE id = '${WANDA}'`);
 sql(`UPDATE profiles SET full_name = 'Devi Raman', phone = '8222 3333' WHERE id = '${DEVI_PROFILE}'`);
 sql(`INSERT INTO parent_students (parent_id, student_id)
      SELECT p.id, '${XAVIER}' FROM parents p WHERE p.profile_id = '${DEVI_PROFILE}' ON CONFLICT DO NOTHING`);
 
-// The row whose "Contact details" button we want. Scoping by row keeps this
-// honest on a page that lists every child in the business.
 const rowFor = (page, name) =>
   page.locator("tbody tr").filter({ hasText: name });
 
-// Contact details now lives in the per-row Actions drawer (Decision 10): open
-// the drawer for the row, then click its Contact details button.
 const openContact = async (page, name) => {
   await rowFor(page, name).getByRole("button", { name: /^Actions$/ }).click();
   await page.waitForTimeout(400);
@@ -89,23 +46,16 @@ const openContact = async (page, name) => {
   await page.waitForTimeout(1200);
 };
 
-// The Modal has no Escape handler, and its backdrop sits ABOVE the panel in
-// paint order, so a backdrop click is intercepted by the backdrop itself. The X
-// in the panel header is the reliable way out.
 const closeModal = async (page) => {
   await page.getByRole("button", { name: "Dismiss", exact: true }).click();
   await page.waitForTimeout(600);
 };
 
-// The tenant ADMIN, not the platform admin: superadmin@ is refused on the
-// eleven single-business pages by design, so driving this as them would
-// measure nothing.
 const { browser, page } = await launch();
 await loginAdmin(page, "coach@swimsync.test", "password123");
 await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
 await page.waitForTimeout(2000);
 
-// ══ Risk 3: the page still lists what it listed before ════════════════════
 const rowCount = await page.locator("tbody tr").count();
 const dbCount = Number(
   sql(`SELECT count(*) FROM students
@@ -117,7 +67,6 @@ check(
   `table ${rowCount} vs db ${dbCount} — a mismatch means the page's one big select broke`
 );
 
-// ══ 1. UNCLAIMED — editable, and the production number is called out ══════
 await openContact(page, "Wanda Unclaimed");
 await page.screenshot({ path: shot("cd-01-unclaimed.png"), fullPage: true });
 let text = await page.evaluate(() => document.body.innerText);
@@ -139,7 +88,6 @@ check(
   "this is the whole reason the number was worth checking"
 );
 
-// ══ 2. The warning does not block the save ════════════════════════════════
 const saveBtn = page.getByRole("button", { name: /Save contact details/i });
 check(
   "Save is OFFERED while the warning is showing",
@@ -147,7 +95,6 @@ check(
   "a validator that blocks would be a regression — the admin may only have that number"
 );
 
-// ══ 3. Edit all three and persist ═════════════════════════════════════════
 await nameInput.fill("Sarah Lim");
 await phoneInput.fill("+65 9123 4567");
 await emailInput.fill("sarah.lim@example.com");
@@ -179,7 +126,6 @@ check(
   (await page.locator('input[placeholder="Sarah Lim"]').inputValue()) === "Sarah Lim"
 );
 
-// ══ 4. A cleared field becomes NULL, not '' ═══════════════════════════════
 await page.locator('input[placeholder="sarah@example.com"]').fill("");
 await page.getByRole("button", { name: /Save contact details/i }).click();
 await page.waitForTimeout(1500);
@@ -193,10 +139,6 @@ check(
   `IS NULL returned '${isNull}' — '' here would differ from every row add_unclaimed_student made`
 );
 
-// ══ 5. CLAIMED + ENROLLED — the parent's own row, name + phone editable ═══
-// Read-only until 2026-11-18. User feedback: "once a parent is linked to a child, if key information is entered
-// wrongly, we may need to delete the whole child record and recreate it." The user's decision: name + phone are
-// editable (set_parent_contact), the email is NOT (it is the login), and a wrong parent can be unlinked.
 await page.reload({ waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
 await openContact(page, "Xavier Claimedkid");
@@ -231,7 +173,6 @@ check(
   "'the mother's number rather than the father's' is the reason this screen exists"
 );
 
-// ══ 5b. Correct a linked parent's phone ═══════════════════════════════════
 const deviCard = (await inputHolding(page.locator("div.relative.z-10"), "Devi Raman"))
   .locator("xpath=ancestor::div[.//button[normalize-space()='Save parent details']][1]");
 await deviCard.getByPlaceholder("9123 4567").fill("8222 4444");
@@ -250,12 +191,10 @@ check(
         AND tenant_id = '70000000-0000-0000-0000-000000000001'`) !== "0"
 );
 
-// ══ 5c. Unlink a wrong parent ═════════════════════════════════════════════
 await deviCard.getByRole("button", { name: /Wrong parent\? Unlink/ }).click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: shot("cd-02b-unlink-confirm.png"), fullPage: true });
 await page.getByRole("button", { name: "Yes, unlink" }).click();
-// Outcome, not a timer (§7.228): the link is gone in the database, then the modal re-reads.
 await pollUntil(() => sql(`SELECT count(*) FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
         WHERE ps.student_id = '${XAVIER}' AND p.profile_id = '${DEVI_PROFILE}'`) === "0");
 await settles(page, () => ![...document.querySelectorAll("div.relative.z-10 input")]
@@ -273,7 +212,6 @@ check(
   values.includes("Priya Raman") && !values.includes("Devi Raman")
 );
 
-// ══ 6. CLAIMED, NO ENROLMENT — the RLS case ═══════════════════════════════
 await closeModal(page);
 await openContact(page, "Yolanda Noclass");
 text = await page.evaluate(() => document.body.innerText);
@@ -284,7 +222,6 @@ check(
   "her parent has no other children, so nothing else could make them readable"
 );
 
-// ══ 7. PENDING CLAIM — locked ═════════════════════════════════════════════
 await closeModal(page);
 await openContact(page, "Zane Pendingclaim");
 await page.screenshot({ path: shot("cd-03-pending.png"), fullPage: true });
@@ -309,14 +246,8 @@ check(
   (await page.getByRole("link", { name: /Parent claims/i }).count()) > 0
 );
 
-// ══ 8. The create forms warn WITHOUT blocking ═════════════════════════════
-// Risk 4: these are live paths that already worked. The phone stays REQUIRED —
-// that guard is untouched — but its SHAPE must never gate submit, or an admin
-// holding an unusual number can no longer add the child at all.
 await closeModal(page);
 
-// Enrolments are FK-RESTRICTed on purpose (history must survive, PRD §11.5),
-// so the child cannot be removed without their enrolment going first.
 const purgeQuentin = () => {
   sql(`DELETE FROM student_class_enrolments WHERE student_id IN
          (SELECT id FROM students WHERE full_name = 'Quentin Newkid')`);
@@ -342,7 +273,6 @@ check(
 );
 
 const addBtn = modal.getByRole("button", { name: /^Add student$/ });
-// Gender is required and never pre-selected (20261016000100, user 2026-10-16): no gender, no Add.
 check(
   "Add is disabled until a gender is chosen — none is pre-selected",
   !(await addBtn.isEnabled()) &&
@@ -368,9 +298,6 @@ check(
 );
 purgeQuentin();
 
-// ══ 8b. Set a gender on a child who has none (20261016000100) ═════════════
-// Every admin-added child before this had no gender and no screen could set one. The drawer says so, the modal
-// opens with NOTHING selected, Save waits for a choice, and the choice is stored.
 await rowFor(page, "Wanda Unclaimed").getByRole("button", { name: /^Actions$/ }).click();
 await page.waitForTimeout(400);
 const setGender = page.getByRole("button", { name: "Set gender (not recorded)" });
@@ -393,8 +320,6 @@ check(
   sql(`SELECT gender FROM students WHERE id = '${WANDA}'`) === "female"
 );
 
-// ══ 8c. Correct a child's date of birth (20261118000100) ═══════════════════
-// No admin screen could change a DOB after the child was added — one more reason to delete and recreate a child.
 await rowFor(page, "Wanda Unclaimed").getByRole("button", { name: /^Actions$/ }).click();
 await page.waitForTimeout(400);
 await page.getByRole("button", { name: "Date of birth", exact: true }).click();
@@ -409,7 +334,6 @@ check(
   sql(`SELECT date_of_birth FROM students WHERE id = '${WANDA}'`) === "2017-03-05"
 );
 
-// ══ 9. The same warning on the Trials booking form ════════════════════════
 await page.goto(`${ADMIN}/trials`, { waitUntil: "networkidle" });
 await page.waitForTimeout(1500);
 await page.getByRole("button", { name: "Book a trial", exact: true }).click();

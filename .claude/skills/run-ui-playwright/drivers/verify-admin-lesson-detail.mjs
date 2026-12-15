@@ -1,29 +1,4 @@
 // clock: pinnable
-// The admin lesson page (/lessons/[classId]/[date]) and the Lessons list
-// (/lessons), end to end through the real UI — plus the coach-app round trip.
-//
-// THE LOAD-BEARING ASSERTIONS:
-//   • the admin's save lands as attendance rows AND an audit_log row with
-//     action='attendance_saved' (the 20260819000100 policy arm — RISK 1), read
-//     back through psql, not the page;
-//   • a per-lesson Holiday goes through a confirm that names the count (RISK 4)
-//     and is then LEFT UNTOUCHED by the coach app's own save (RISK 7);
-//   • a lesson below the marking floor opens read-only for new rows, and
-//     re-marking a row whose credit is already applied is refused with the
-//     mapped CN001 message (RISK 2) — no retry, no override;
-//   • an off-weekday date with no session is "not a lesson": no Save at all;
-//   • assign / remove a substitute; a make-up into a FULL lesson is REFUSED by
-//     the database (capacity is a HARD limit since 20260820000200 — no
-//     "Book anyway"); after raising the class's maximum the guest appears x+1/cap;
-//   • the Lessons list's Needs-marking mode lists the partial lesson and a row
-//     click lands on the lesson page.
-//
-// Setup: supabase + seed; fixtures-admin-calendar.sql loaded; admin dev on :3000;
-// Expo web on :8081 for the coach round trip. A RE-RUN NEEDS A FULL db reset, not
-// just a fixture re-load: this driver books Delta into Rose and writes attendance
-// through the UI, and the fixture's ON CONFLICT does not remove those. The
-// capacity it raises IS restored in finally (and the fixture re-asserts it), so a
-// sibling verify-admin-calendar after a fixture re-load reads Rose at 3/3 again.
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -63,25 +38,11 @@ page.on("pageerror", (e) => pageErrors.push(e.message));
 try {
   await loginAdmin(page, "coach@swimsync.test");
 
-  // ── Badge parity (§7.18, RISK 5): the sidebar Lessons badge (RPC
-  // tenant_unmarked_lesson_count, the FULL markable-window backlog) MUST equal
-  // the page's mode=needs row count (same backlog). Read BEFORE any marking
-  // below changes N. Since UI restyle 5.7 (BACKLOG S8: "one count with the
-  // sidebar") the week-mode "Needs marking (N)" tab reads the SAME function as
-  // the badge, so it is compared too — before 5.7 it counted the visible week
-  // only (the audit's badge 20 / tab 2). (Nightly runs ~04:30 SGT, before the
-  // fixture lessons' 11:00/11:30 end — no clock flake.)
   await page.goto(`${ADMIN}/lessons`, { waitUntil: "networkidle" });
   await page.getByTestId("needs-marking-toggle").waitFor({ timeout: 15000 });
   const badgeEl = page.locator("aside").locator('[title*="still need"][title*="marking"]');
-  // The badge is filled by its OWN RPC (tenant_unmarked_lesson_count) in the
-  // sidebar, INDEPENDENT of this page's render — networkidle above does not wait
-  // for it. Wait for the badge itself before reading, or the count()>0?…:0 read
-  // below silently returns 0 while the RPC is still in flight (badge 0 / rows N,
-  // the 2026-09-13 nightly flake). Poll the render, don't race it (§7.237).
   await waitForAny(badgeEl, { timeout: 15000 });
   const badgeN = (await badgeEl.count()) > 0 ? parseInt((await badgeEl.innerText()).trim(), 10) : 0;
-  // The tab's count arrives from its own read; poll it rather than race it.
   const tabEl = page.getByTestId("needs-marking-toggle");
   let tabText = "";
   for (let i = 0; i < 40 && !/\(\d+\)/.test(tabText); i++) { // clock-real: a poll bound (elapsed time, not a date)
@@ -99,7 +60,6 @@ try {
     badgeN === rowN && rowN >= 1,
   );
 
-  // ── Lessons list: Needs marking lists the partial lesson; a row opens it ──
   await page.goto(`${ADMIN}/lessons?mode=needs`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("lesson-row"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-lessons-needs.png") });
@@ -111,13 +71,10 @@ try {
   await page.waitForURL(`**/lessons/${ROSE}/${lastWeek}`, { timeout: 10000 });
   await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
 
-  // ── Lesson page, last week's Rose: 3 rows, Alpha present, Bravo absent, Charlie unmarked ──
   await page.screenshot({ path: shot("admin-lesson-rose-lastweek.png"), fullPage: true });
-  // Statuses are BUTTONS (the coach app's shape): the pressed one carries the value.
   const statusOf = async (sid) => {
     const pressed = page.locator(`[data-testid="roster-row"][data-student="${sid}"] [data-status][aria-pressed="true"]`);
     if ((await pressed.count()) === 0) return "";
-    // The most specific pressed button (a reason like cancelled_rain beats "cancelled")
     const vals = await pressed.evaluateAll((els) => els.map((e) => e.getAttribute("data-status")));
     return vals.find((v) => v.includes("_")) ?? vals[0];
   };
@@ -127,7 +84,6 @@ try {
   check("Alpha present, Bravo absent, Charlie unmarked (as loaded)", (await statusOf(ALPHA)) === "present" && (await statusOf(BRAVO)) === "absent" && (await statusOf(CHARLIE)) === "");
   check("Save is disabled until something changes", await page.getByTestId("save-attendance").isDisabled());
 
-  // Mark: Bravo → present, Charlie → present, Alpha → holiday (confirm)
   await setStatus(BRAVO, "present");
   await setStatus(CHARLIE, "present");
   await setStatus(ALPHA, "holiday");
@@ -147,7 +103,6 @@ try {
   const auditRows = sql(`SELECT count(*) FROM audit_log al JOIN lesson_sessions ls ON ls.id=al.entity_id WHERE al.entity_type='lesson_session' AND al.action='attendance_saved' AND ls.class_id='${ROSE}' AND ls.session_date='${lastWeek}' AND al.new_value->>'actor_role'='admin'`);
   check("DB: an audit_log attendance_saved row exists for the admin's save (RISK 1)", auditRows === "1", `rows=${auditRows}`);
 
-  // ── The audit page shows the admin's mark ────────────────────────────────
   await page.goto(`${ADMIN}/attendance`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   const searchBox = page.getByPlaceholder("Search by student...", { exact: true });
@@ -158,14 +113,10 @@ try {
   const auditText = await page.locator("body").innerText();
   check("/attendance audit page lists the admin-marked row", /Calkid Charlie/.test(auditText));
 
-  // ── Below the floor: read-only for new rows; CN001 refusal with the mapped message ──
   await page.goto(`${ADMIN}/lessons/${ROSE}/${cn001Date}`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
   const mark = await page.getByTestId("markability").innerText().catch(() => "");
   check("a lesson below the floor shows the closed-window banner", /closed/i.test(mark), mark.slice(0, 80));
-  // Nobody was enrolled 20 weeks back (the fixture back-dates enrolments 30
-  // days), so the only row is Bravo's billed mark — shown because a marked row
-  // is a correction, and corrections stay editable below the floor.
   check("the billed row (Bravo, absent) is shown and editable as a correction", (await page.getByTestId("roster-row").count()) === 1 && !(await statusDisabled(BRAVO)));
   await setStatus(BRAVO, "present");
   await page.getByTestId("save-attendance").click();
@@ -176,12 +127,10 @@ try {
   check("DB: the refused row is unchanged (absent)", bravoStill === "absent", bravoStill);
   await page.screenshot({ path: shot("admin-lesson-cn001.png"), fullPage: true });
 
-  // ── Not a lesson: off-weekday date with no session ───────────────────────
   await page.goto(`${ADMIN}/lessons/${ROSE}/${tomorrow}`, { waitUntil: "networkidle" });
   await page.getByTestId("not-a-lesson").waitFor({ timeout: 15000 });
   check("an off-weekday date with no session is refused as not a lesson, with no Save", (await page.getByTestId("save-attendance").count()) === 0);
 
-  // ── Substitute: assign then remove (Rose, today) ─────────────────────────
   await page.goto(`${ADMIN}/lessons/${ROSE}/${today}`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
   await page.getByLabel("Substitute coach").selectOption({ label: "Calendar Sub" });
@@ -194,8 +143,6 @@ try {
   body = await page.locator("body").innerText();
   check("removing it returns to the class's own coach", /Teaching:\s*Coach Marcus/.test(body));
 
-  // ── Book a make-up into the FULL Rose lesson: the DATABASE refuses ────────
-  // Capacity is a hard limit (20260820000200); there is no "Book anyway".
   check("Rose today reads 3/3 · FULL", /3\/3/.test(await page.getByTestId("lesson-count").innerText()));
   await page.getByRole("button", { name: /Book a make-up into this lesson/ }).click();
   await page.getByLabel("Child", { exact: true }).waitFor({ timeout: 5000 });
@@ -211,7 +158,6 @@ try {
       /3\/3/.test(await page.getByTestId("lesson-count").innerText()),
     bookBody.replace(/\s+/g, " ").slice(0, 160),
   );
-  // Raise Rose's maximum; the booking now succeeds -> 3+1/4 (the always-open exit).
   sql(`UPDATE classes SET capacity = 4 WHERE id='${ROSE}'`);
   await page.reload({ waitUntil: "networkidle" });
   await page.getByRole("button", { name: /Book a make-up into this lesson/ }).click();
@@ -226,9 +172,6 @@ try {
 
   check("no uncaught page errors (admin)", pageErrors.length === 0, pageErrors.join(" || "));
 
-  // ══════════════ COACH ROUND TRIP (RISK 7) ══════════════
-  // The class's own coach opens last week's Rose lesson in the coach app: the
-  // admin's marks show, the coach saves, and the admin's HOLIDAY row survives.
   const cctx = await browser.newContext({ viewport: { width: 420, height: 900 } });
   const coach = await cctx.newPage();
   coach.on("dialog", (d) => d.accept().catch(() => {}));
@@ -245,9 +188,6 @@ try {
   check("DB: the coach's save left the admin's holiday row untouched (RISK 7)", afterCoach === "holiday", afterCoach);
   await cctx.close();
 } finally {
-  // Restore Rose to its fixture state (RISK 4): capacity 3 and no driver-booked
-  // Delta guest, so a sibling verify-admin-calendar after a fixture re-load reads
-  // 3/3 · FULL even if this run crashed mid-way.
   try {
     sql(`UPDATE classes SET capacity = 3 WHERE id='${ROSE}'`);
     sql(`DELETE FROM makeup_bookings WHERE class_id='${ROSE}' AND student_id='${DELTA}'`);

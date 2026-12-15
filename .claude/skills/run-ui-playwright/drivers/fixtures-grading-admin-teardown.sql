@@ -1,13 +1,3 @@
--- Teardown for fixtures-grading-admin.sql — removes the GradAdm business and
--- everything in it, including what the DRIVER wrote (a converted enrolment, a
--- booked make-up, grades, a scale grade, an audit trail).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-grading-admin-teardown.sql
---
--- Scoped by the tenant id and the full 'c3000000-' block, never a 2-char
--- prefix (§7.280). Order is FK order: progress restricts on skills and grades,
--- bookings restrict on classes.
 
 \set ON_ERROR_STOP on
 BEGIN;
@@ -35,7 +25,6 @@ DELETE FROM tenants                WHERE id = 'c3000000-0000-0000-0000-000000000
 
 COMMIT;
 
--- Expect 0, 0, 0.
 SELECT (SELECT count(*) FROM tenants  WHERE id = 'c3000000-0000-0000-0000-000000000001') AS tenant,
        (SELECT count(*) FROM students WHERE id::text LIKE 'c3000000-%')                   AS students,
        (SELECT count(*) FROM auth.users WHERE id = 'c3000000-0000-0000-0000-0000000000a1') AS owner;

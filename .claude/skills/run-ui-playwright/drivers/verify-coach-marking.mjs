@@ -1,63 +1,8 @@
 // clock: pinnable
-// verify-coach-marking.mjs — the coach marking screen,
-// (coach)/classes/[id]/attendance, on the three things no driver asserted:
-//
-//   1. A Present → Absent CORRECTION on an INVOICED lesson issues exactly one
-//      credit note (handle_attendance_update) AND the screen sends exactly ONE
-//      credit-note-emails request for that lesson — while a NO-CHANGE re-save
-//      issues nothing and sends ZERO (the `mayHaveIssuedCreditNote` guard,
-//      features/mark-attendance/domain/useSaveAttendance.ts:235).
-//   2. The FIRST save of a lesson with no lesson_sessions row creates exactly
-//      one, the attendance attaches to it, and one attendance_saved audit row
-//      names it.
-//   3. The title: a class SHADOW gets the read-only "Lesson Attendance" (no
-//      Save button, the shadowing notice); the main coach gets "Mark
-//      Attendance" on the SAME class (features/mark-attendance/ui/
-//      AttendanceHeader.tsx:30, decided by lib/coachRoster.ts canMark).
-//
-// Fixture: fixtures-coach-marking.sql   Teardown: fixtures-coach-marking-teardown.sql
-// Plan: docs/plans/DRIVER_BACKLOG_PLAN.md U10 (promotes the old docs/refactor
-// coach-attendance hand-check). BACKLOG item: "A driver for the coach marking
-// screen's credit-note email and read-only title".
-//
-// OWN BUSINESS (CoachMark Swim), own PLAIN coach and own shadow coach — never
-// the seed coach, who is also the seed tenant's admin (§7.131). The billed
-// lesson sits on D = 5 days before the 1st of this month, i.e. inside LAST
-// month (§7.226); its invoice is unsealed (the tenant has no billing_periods).
-// D is READ from the DB, never recomputed here (plan rule 4). Every DB count is
-// scoped to the fixture's ids (rule 5); the credit-note count is by the
-// fixture's invoice item, not a global count(*).
-//
-// Reached by DEEP LINK after an in-app login. Since §7.254's product fix the
-// requested coach screen is the VISIBLE one; this driver still reads only
-// visibleText() and presses only on the visible screen (§7.10/§7.58), and every
-// text assertion is on a string unique to the marking screen. The browser
-// clock is pinned to today 12:00 SGT (rule 13). No dialog is involved; the
-// auto-accept listener is removed anyway so a surprise confirm cannot be
-// silently accepted (§7.279) — a dialog here is recorded and fails a check.
-//
-// supabase/functions/.env has no RESEND_API_KEY, so the local credit-note-emails
-// function answers "no_api_key" and no mail leaves the machine. The driver
-// counts the REQUEST the app makes (POST /functions/v1/credit-note-emails),
-// which is what the guard decides.
-//
-// MUTATION PROOFS (§7.25) — each made on app code, the served Expo bundle
-// grepped for the mutated code (present) and after the revert (absent)
-// (§7.253), run, seen red, reverted (`git diff --exit-code -- SwimSyncApp` clean):
-//
-//   | # | mutation | result | red checks |
-//   |---|----------|--------|------------|
-//   | 1 | useSaveAttendance.ts:235 → `if (true \|\| mayHaveIssuedCreditNote(…))` | 29/31 | "⚠ no-change re-save: ZERO credit-note-emails requests" (1), "a first Present save sends NO credit-note-emails request" (1) |
-//   | 2 | lib/coachRoster.ts:172 → `… \|\| role === "shadow"` (a shadow may mark)  | 29/31 | "⚠ the shadow's screen is titled 'Lesson Attendance'" (it read Mark Attendance), "…with NO Save button" |
-//
-// (2026-09-26, both reverted; the served bundle held `if (true || (0, _creditNoteEmail…` /
-// `role === "shadow";` after each edit and neither after each revert.) Mutation 2 also shows the
-// shadowing notice ABOVE a Save button — the notice alone would not have caught it.
 
 import { execFileSync } from "node:child_process";
 import { launch, loginExpo, pressByText, waitForAny, visibleText, installDerivedClock, unmarkedOnMarking, ADMIN, EXPO } from "./lib.mjs";
 
-// ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API_URL = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
@@ -74,7 +19,6 @@ if (!DB) throw new Error("no running supabase_db_* container — `supabase start
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();
-// Poll until the DB value satisfies `ok` — a UI write lands asynchronously.
 async function dbUntil(q, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let v = sql(q);
@@ -84,7 +28,6 @@ async function dbUntil(q, ok, ms = 10000) {
   }
   return v;
 }
-// Poll the VISIBLE screen's text until `ok` — never a bare sleep (rule 13).
 async function screenUntil(page, ok, ms = 20000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let t = await visibleText(page);
@@ -111,10 +54,6 @@ const check = (name, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
 
-// Press the status button `label` inside the card that names `childName`, on
-// the visible screen. Walks up from the name and presses only when the subtree
-// holds exactly ONE visible `label` and one copy of the name — more means the
-// walk has left the card and would press a classmate's button.
 const pressInCard = (page, childName, label) =>
   page.evaluate(([name, label]) => {
     const vis = (e) => !e.closest('[aria-hidden="true"]') && e.getClientRects().length > 0;
@@ -143,7 +82,6 @@ const todaySg = sql(`SELECT today_sg()`);
 const attendanceUrl = (cls, from) =>
   `${EXPO}/classes/${cls}/attendance?date=${D}${from ? `&from=${from}` : ""}`;
 
-// ── Scoped queries ──────────────────────────────────────────────────────────
 const billedQ = `SELECT coalesce(string_agg(s.full_name || ':' || a.status, ',' ORDER BY s.full_name), '')
                    FROM attendance a JOIN students s ON s.id = a.student_id
                   WHERE a.lesson_session_id = '${BILLED_SESSION}'`;
@@ -160,15 +98,13 @@ const freshSessionsQ = `SELECT coalesce(string_agg(id::text || '@' || session_da
                           FROM lesson_sessions WHERE class_id = '${FRESH}'`;
 const shadowSessionsQ = `SELECT count(*) FROM lesson_sessions WHERE class_id = '${SHADOWED}'`;
 
-// Every browser this driver opens: rule-14 origin guard, dialog recorder, and
-// the credit-note-emails request log.
 const cnRequests = [];
 const dialogs = [];
 const apiOrigins = new Set();
 async function openCoach(email) {
   const { browser, ctx, page } = await launch({ mobile: true });
   page.setDefaultTimeout(15000);
-  await installDerivedClock(ctx, new Date(`${todaySg}T12:00:00+08:00`)); // DB today (follows --now), noon SGT
+  await installDerivedClock(ctx, new Date(`${todaySg}T12:00:00+08:00`));
   page.removeAllListeners("dialog");
   page.on("dialog", (d) => { dialogs.push(d.message()); d.dismiss().catch(() => {}); });
   page.on("request", (r) => {
@@ -179,8 +115,6 @@ async function openCoach(email) {
     }
   });
   await loginExpo(page, email);
-  // Rule 14, the API half: the app must be talking to the LOCAL stack before
-  // this driver lets it write anything.
   const foreign = [...apiOrigins].filter((o) => o !== API_URL);
   if (apiOrigins.size === 0 || foreign.length) {
     console.error(`refusing: the app's API origin is not ${API_URL} (${[...apiOrigins].join(", ") || "none seen"})`);
@@ -190,13 +124,11 @@ async function openCoach(email) {
   return { browser, page };
 }
 
-// Open a marking screen by deep link and wait for the named child's card.
 async function openMarking(page, cls, from, childName) {
   await page.goto(attendanceUrl(cls, from), { waitUntil: "domcontentloaded" });
   return screenUntil(page, (t) => t.includes(childName) && /(Save Attendance|You're shadowing)/.test(t), 30000);
 }
 
-// Press Save and wait for the success toast (it lives 3000 ms, §7.58).
 async function saveAndToast(page) {
   if (!(await pressByText(page, "Save Attendance", 0, { optional: true }))) return false;
   return waitForAny(page.getByText("Attendance saved."), { timeout: 15000 }).then(() => true, () => false);
@@ -215,7 +147,6 @@ async function pathUntil(page, ok, ms = 10000) {
 let coach = null;
 let shadow = null;
 try {
-  // ── 0. Preconditions: the fixture is freshly loaded ────────────────────────
   const pre = [billedQ, notesQ, balanceQ, auditQ(BILLED_SESSION), freshSessionsQ, shadowSessionsQ,
     `SELECT count(*) FROM billing_periods WHERE tenant_id='${TENANT}'`].map(sql);
   check("PRECONDITION: Billed lesson both present, 0 notes, no balance, 0 audit, no Fresh/Shadowed session, month unsealed",
@@ -232,7 +163,6 @@ try {
   coach = await openCoach("coach-marking-coach@swimsync.test");
   const page = coach.page;
 
-  // ── 1. The correction: Present → Absent on the INVOICED lesson ─────────────
   let t = await openMarking(page, BILLED, "roster", "CoachMark Billedkid");
   check("the main coach's screen is titled 'Mark Attendance' with a Save button",
     /(^|\n)Mark Attendance\n/.test(t) && !/Lesson Attendance/.test(t) && /Save Attendance/.test(t)
@@ -265,7 +195,6 @@ try {
   let path = await pathUntil(page, (p) => p.endsWith(`/classes/${BILLED}/roster`));
   check("the save leaves to the roster (from=roster)", path.endsWith(`/classes/${BILLED}/roster`), path);
 
-  // ── 2. A NO-CHANGE re-save: no note, NO request ────────────────────────────
   t = await openMarking(page, BILLED, "roster", "CoachMark Billedkid");
   check("the re-opened screen loads the lesson (Billedkid + Otherkid, Save offered)",
     /CoachMark Billedkid/.test(t) && /CoachMark Otherkid/.test(t) && /Save Attendance/.test(t));
@@ -282,7 +211,6 @@ try {
   check("…and the attendance is unchanged (Billedkid absent, Otherkid present)",
     sql(billedQ) === "CoachMark Billedkid:absent,CoachMark Otherkid:present", sql(billedQ));
 
-  // ── 3. The FIRST save of a lesson with no session row ─────────────────────
   check("PRECONDITION: the Fresh class has no lesson_sessions row", sql(freshSessionsQ) === "", sql(freshSessionsQ));
   t = await openMarking(page, FRESH, null, "CoachMark Freshkid");
   check("the Fresh screen shows Freshkid unmarked (the 'Not marked' tag)",
@@ -306,7 +234,6 @@ try {
   path = await pathUntil(page, (p) => p === "/schedule");
   check("the save leaves to Schedule (no from)", path === "/schedule", path);
 
-  // ── 4. The main coach on the SHADOWED class: markable ──────────────────────
   t = await openMarking(page, SHADOWED, "roster", "CoachMark Shadowkid");
   check("the main coach sees the Shadowed class as 'Mark Attendance' with Save",
     /(^|\n)Mark Attendance\n/.test(t) && !/Lesson Attendance/.test(t) && /Save Attendance/.test(t)
@@ -315,7 +242,6 @@ try {
   await coach.browser.close();
   coach = null;
 
-  // ── 5. The SHADOW on the same class: read-only ─────────────────────────────
   shadow = await openCoach("coach-marking-shadow@swimsync.test");
   t = await openMarking(shadow.page, SHADOWED, "roster", "CoachMark Shadowkid");
   check("⚠ the shadow's screen is titled 'Lesson Attendance' (not 'Mark Attendance')",

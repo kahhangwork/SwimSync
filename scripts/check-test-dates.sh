@@ -1,62 +1,10 @@
 #!/usr/bin/env bash
-# Fails if a pgTAP test or UI fixture holds a LITERAL date (or billing month) that
-# the marking floor has not yet passed — a date that will expire.
-#
-# WHY THIS IS A CI GUARD AND NOT A NOTE. On 2026-10-01 main went red with no code
-# change: three pgTAP files wrote '2026-08-…' through guarded paths, and the floor
-# (markable_floor() ≤ session_window_start() = the 1st of LAST month, SGT) passed
-# them that morning (§7.303). The lesson of §7.302 is that a trap which recurs
-# after being written down is a missing guard. This is that guard. The real fix is
-# an injected clock (BACKLOG → "Inject the database clock"); this narrows the risk
-# until then. Plan: docs/plans/TEST_DATE_EXPIRY_ALARM_PLAN.md. GOTCHAS §7.305.
-#
-# THE RULE. Compute the floor exactly as the database does — the 1st of last month
-# in Asia/Singapore. For every quoted literal date ('YYYY-MM-DD', also with a
-# ' hh:mm…' or 'T…' timestamp tail) and month ('YYYY-MM', read as its 1st):
-#   literal <  floor → ignored. Had it gone through the floor guard, the test would
-#                      already be red; it passes, so it does not.
-#   literal >= floor → FAIL, unless that same line carries
-#                      `-- date-literal-ok: <non-empty reason>`.
-# The floor only moves forward, so a literal only ever LEAVES the flagged zone:
-# this fires on the push that adds one, never on its own mid-month.
-#
-# THE MARKER is per line, never per file or block, and an empty reason is a hit.
-# Give the gate that makes it safe ("superuser insert; guard skips
-# non-authenticated", "pure function"). It is a claim about ONE clock: the alarm
-# models only the floor, not today_sg()/now() horizons ("has not happened yet",
-# future-booking checks), so an annotation must come from reading every function
-# on the path with pg_get_functiondef (§7.40), not from an experiment alone.
-#
-# PINNED pgTAP FILES ARE SKIPPED (Wave 7, G4). A file that pins the clock with
-# set_config('swimsync.now', …) reads app_now()/app_today(), so its literals are
-# relative to the pin and cannot expire. "Pinned" is decided by G1's predicate,
-# pgtap_pinned in scripts/lib/pgtap-pin.sh, and by nothing else (plan RISK 9): a
-# pin in a comment, with `false`, before BEGIN, or without the 'clock pinned'
-# assertion does not pass it, so such a file is still scanned here.
-#
-# BLIND SPOTS — it is a text scan:
-#   - dates built by concatenation ('2026-' || '09') or make_date();
-#   - dates in double quotes inside a single-quoted JSON string;
-#   - a `--` inside a string literal hides the rest of that line (comments are
-#     stripped from the first `--`);
-#   - seed.sql, and SQL inside driver .mjs files (out of scope);
-#   - Deno tests (they already inject the clock — BillingScenario, test-helpers.ts);
-#   - today_sg()-relative horizons (above).
-#
-# Usage:
-#   scripts/check-test-dates.sh               # CI: every pgTAP file + UI fixture
-#   scripts/check-test-dates.sh FILE...       # just these files (proofs)
-#   CHECK_TEST_DATES_FLOOR=2026-07-01 scripts/check-test-dates.sh FILE...
-#       # pretend the floor is that date — local proofs only; refused under CI.
-# Exit: 0 clean · 1 a literal will expire · 2 the check itself is broken.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 # shellcheck source=lib/pgtap-pin.sh
 source "$ROOT/scripts/lib/pgtap-pin.sh"
 
-# The 1st of the month before YYYY-MM. 10# because "08"/"09" are invalid octal —
-# without it bash errors in August and September only.
 floor_of() {
   local y m
   y=$((10#${1%%-*})); m=$((10#${1#*-}))
@@ -65,7 +13,6 @@ floor_of() {
   printf '%04d-%02d-01' "$y" "$m"
 }
 
-# Self-test on every run: a guard that cannot do its own arithmetic is not one.
 for pair in 2026-01:2025-12-01 2026-08:2026-07-01 2026-09:2026-08-01 \
             2026-10:2026-09-01 2027-01:2026-12-01; do
   got=$(floor_of "${pair%%:*}")
@@ -87,8 +34,6 @@ if [[ -n "${CHECK_TEST_DATES_FLOOR:-}" ]]; then
   FLOOR="$CHECK_TEST_DATES_FLOOR"
   echo "FLOOR OVERRIDDEN → $FLOOR"
 else
-  # A missing zoneinfo makes TZ=Asia/Singapore silently mean UTC — a floor up to
-  # a month wrong on the 1st. Refuse rather than guess.
   if [[ "$(TZ=Asia/Singapore date +%z)" != "+0800" ]]; then
     echo "✗ TZ=Asia/Singapore does not resolve to +0800 here — install tzdata" >&2
     exit 2
@@ -112,16 +57,14 @@ for f in "${FILES[@]}"; do
       if pgtap_pinned "$f"; then K=$((K + 1)); continue; fi ;;
     *) F=$((F + 1)) ;;
   esac
-  # Lines carrying a marker WITH a reason.
   ok_lines=" $(grep -nE -- '-- date-literal-ok:[[:space:]]*[^[:space:]]' "$f" | cut -d: -f1 | tr '\n' ' ' || true) "
-  # Comments stripped, line numbers kept; then every literal as "line:'YYYY-MM…".
   matches=$(sed 's/--.*$//' "$f" | grep -noE "'[0-9]{4}-[0-9]{2}(-[0-9]{2}['T ]|')" || true)
   [[ -z "$matches" ]] && continue
   while IFS= read -r m; do
-    n=${m%%:*}; lit=${m#*:}; lit=${lit:1}; lit=${lit%?}   # drop the quote and the closing char
+    n=${m%%:*}; lit=${m#*:}; lit=${lit:1}; lit=${lit%?}
     case "$lit" in
       ????-??-??) d=$lit ;;
-      *) d="${lit:0:7}-01" ;;   # 'YYYY-MM' → its 1st
+      *) d="${lit:0:7}-01" ;;
     esac
     L=$((L + 1))
     [[ "$d" < "$FLOOR" ]] && continue
@@ -134,8 +77,6 @@ done
 
 echo "scanned $P pgTAP ($K clock-pinned, skipped) + $F fixture files, $L literals, $E exemptions, floor $FLOOR"
 
-# A guard that scanned nothing passes vacuously — refuse that (a broken glob,
-# path or regex on the CI runner must fail, not go green).
 if ((DEFAULT_SCAN)) && { ((P < 80)) || ((F < 40)) || ((L == 0)); }; then
   echo "✗ scanned too little (need ≥80 pgTAP, ≥40 fixtures, >0 literals) — the check is broken" >&2
   exit 2

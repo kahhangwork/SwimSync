@@ -1,6 +1,3 @@
--- Teardown for fixtures-enrolment-start.sql. Deletes every row the fixture
--- OR the driver created under e5e50000-… — including the enrolment, marks, lesson
--- sessions and audit rows the UI wrote (RISK 12: leave no unmarked lesson behind).
 BEGIN;
 CREATE TEMP TABLE es_sessions AS
   SELECT id FROM lesson_sessions WHERE class_id::text LIKE 'e5e50000-%';

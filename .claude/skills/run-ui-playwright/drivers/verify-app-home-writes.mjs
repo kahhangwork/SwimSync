@@ -1,26 +1,4 @@
 // clock: pinnable
-// verify-app-home-writes.mjs — the two parent Home writes no other driver reaches.
-//
-// WHY THIS EXISTS. Promoted from the App L-F hand-check
-// (docs/refactor/app-fgh-handchecks-F.mjs), proven on the pre-refactor AND the
-// refactored Home. A regression in either write was invisible until a parent
-// reported it:
-//   A. Dismiss a DECLINED claim (dismiss_student_claim) — the card goes at once,
-//      the row is stamped, and it stays gone after a reload.
-//   B. Register WITH a join code, then the first Home load applies it ONCE
-//      (useSignupJoinCode): the "Joined …" Toast, parents.signup_join_code
-//      cleared, exactly one parent_tenants row for the business.
-//
-// Setup:
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
-//     < .claude/skills/run-ui-playwright/drivers/fixtures-app-home-writes.sql
-//   Expo web on :8081 (or EXPO_URL).
-//
-// Personas (all password123):
-//   app-home-parent@swimsync.test     fixture parent holding the declined claim
-//   app-home-register@swimsync.test   registered through the UI by check B, with
-//                                     the SEED join code SWIM-TEST (the fixture
-//                                     and teardown both remove it)
 
 import os from "node:os";
 import { execSync } from "node:child_process";
@@ -43,7 +21,6 @@ const psql = (sql) =>
     .toString()
     .trim();
 
-// Preconditions: a vacuous pass on a half-loaded fixture is worse than a loud stop.
 const pre = psql(
   `SELECT (SELECT count(*) FROM student_claims WHERE id = '${CLAIM}' AND status = 'declined' AND dismissed_at IS NULL)
      || '|' || (SELECT count(*) FROM auth.users WHERE email = '${REGISTER}')`
@@ -55,7 +32,6 @@ if (pre !== "1|0") {
 
 const browsers = [];
 try {
-  // ── A. dismiss the declined claim ─────────────────────────────────────────
   {
     const { browser, page } = await launch();
     browsers.push(browser);
@@ -65,8 +41,6 @@ try {
     await page.screenshot({ path: shot("A1-notice") });
     const row = notice.locator("xpath=ancestor::div[2]");
     await tap(row.getByLabel("Dismiss", { exact: true }), "dismiss the declined claim");
-    // Outcome, not a timer (§7.228): the notice hides at once (optimistic), so wait
-    // for the RPC's WRITE — poll the row (≤30 s) before the reload below can abort it.
     await pollUntil(() => psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t");
     check("A: the notice is gone at once (optimistic)", (await page.getByText(/Your coach checked/).count()) === 0);
     check(
@@ -81,7 +55,6 @@ try {
     await browser.close();
   }
 
-  // ── B. register with a join code → the first Home load applies it ─────────
   {
     const { browser, page } = await launch();
     browsers.push(browser);
@@ -118,7 +91,6 @@ try {
         psql(`SELECT count(*) FROM parent_tenants WHERE parent_id = '${pid}' AND tenant_id = '${MARCUS}'`) === "1"
       );
     }
-    // Applied ONCE: a second Home load must neither re-toast nor re-join.
     await page.reload({ waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 }).catch(() => {});
     const again = await waitForAny(page.getByText(/Joined Coach Marcus Swim School/), { timeout: 6000 })

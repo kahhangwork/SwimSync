@@ -1,11 +1,4 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash) hook: refuse the stash command — the stash stack is shared across every
-# worktree, so a bare pop can take a sibling's work (session-close rule; §8.139). Use a WIP commit.
-#
-# Matches only a REAL invocation: `git [-C <path>] stash …` in command position (start of the
-# command, or after ; && || | ( or a newline). Text that merely MENTIONS it — inside '…' / "…"
-# quotes or a heredoc body (commit messages, greps, echoes) — is stripped first and never blocks.
-# Known gap, accepted: a stash hidden inside a quoted string run by `bash -c "…"` is not caught.
 set -euo pipefail
 
 cmd="$(jq -r '.tool_input.command // empty')"

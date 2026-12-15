@@ -1,47 +1,4 @@
 // clock: pinnable
-// verify-front-desk-role.mjs — the Front-desk hire's day, done AS the hire.
-//
-// Fixture: fixtures-front-desk-role.sql   Teardown: fixtures-front-desk-role-teardown.sql
-// Plan: docs/plans/WAVE4_START_DATE_FRONT_DESK_PLAN.md, Lane 2 (§2.2). BACKLOG: "A co-admin
-// without pricing access may see NO teaching coach anywhere".
-//
-// Logs in as frontdesk@swimsync.test — a pure co-admin of the seed tenant on its STANDARD
-// Front desk role (Operations = Edit; Profile, Admins, Pricing, Billing, Packages, Wages,
-// Accounting = None). The fixture RAISEs unless the role is exactly that, so a green run
-// here is a statement about THAT role.
-//
-//   1. the sidebar shows the operations pages and no money page; a typed /invoices gets
-//      the role refusal, not a half page
-//   2. the Calendar shows yesterday's lesson WITH its coach's name
-//   3. the lesson page says "Teaching: <coach>" and the prev/next strip groups the lesson
-//      under that coach, not "Unassigned"
-//   4. mark both children on the lesson page → saved, and read back after a reload
-//   5. book a make-up into another class → it is on that lesson's roster as a guest
-//      (make-ups touch packages; Front desk has Packages = None)
-//   6. Students → Actions → + Add class, today's start → enrolled
-//
-// WEEKDAY- AND HOUR-INDEPENDENT. Class 1 runs on yesterday's weekday (SGT), class 2 on
-// today's; every date is read from the DB, never JS local time (§7.7).
-//
-// Check 6 touches ONLY the class picker and the Add class button, by role and name, and
-// leaves any other field (lane 1's "Starts on") at its default — no selector assumes the
-// modal holds exactly one input (plan RISK 11).
-//
-// RE-RUN: teardown, then fixture. A dirty DB fails the PRECONDITION check, by design.
-//
-// FIRST RUN (2026-10-05, before the fix): 8/11 — checks 2, 3a, 3b RED. The persona reads 0
-// class_rates rows (policy class_rates_admin_select needs pricing:view), so every "who taught"
-// reader resolves no paid coach. Fix: migration 20261005000200_who_taught_for_operations.
-//
-// After the fix (main @ ccc0e4a): 11/11.
-//
-// MUTATION PROOFS (§7.25, plan §2.2) — the persona moved by SQL onto a temporary role after
-// the fixture loads, run, teardown, role dropped (2026-10-05):
-//
-//   | # | persona's role                                 | result | red checks                              |
-//   |---|------------------------------------------------|--------|-----------------------------------------|
-//   | 1 | Operations = None, every other area None       | 2/11   | PRECONDITION, 1a (no ops page), 2, 3a, 3b, 4a, 4b, 5, 6 — each with its own detail (1b stays green: still refused) |
-//   | 2 | Operations = Edit, Billing = View, rest None   | 8/11   | PRECONDITION, 1a (/invoices + /credit-notes + Billing group shown), 1b (/invoices renders) — 2–6 stay green |
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, sidebarLinks, rowIn, ADMIN } from "./lib.mjs";
@@ -69,8 +26,8 @@ async function dbUntil(q, ok, ms = 10000) {
   return v;
 }
 
-const CLASS1 = "f0de0000-0000-0000-0000-000000000001"; // FD Monday Squad — yesterday's weekday
-const CLASS2 = "f0de0000-0000-0000-0000-000000000002"; // FD Guest Lane — today's weekday
+const CLASS1 = "f0de0000-0000-0000-0000-000000000001";
+const CLASS2 = "f0de0000-0000-0000-0000-000000000002";
 const ALBA = "f0de0000-0000-0000-0000-00000000a001";
 const BRUNO = "f0de0000-0000-0000-0000-00000000a002";
 const CARA = "f0de0000-0000-0000-0000-00000000a003";
@@ -82,7 +39,6 @@ const [TODAY, LESSON, NEXT] = sql(
 console.log(`today ${TODAY}, marked lesson ${LESSON}, make-up lesson ${NEXT}`);
 
 const OPS_PAGES = ["/calendar", "/lessons", "/students", "/classes", "/makeups", "/trials", "/unassigned"];
-// Admins/Roles are the `admins` area — None on Front desk, like every money area.
 const MONEY_PAGES = ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles"];
 
 const results = [];
@@ -105,8 +61,6 @@ async function openLesson(page, classId, date) {
   await page.getByTestId("save-attendance").waitFor({ timeout: 15000 }).catch(() => {});
 }
 const bodyText = (page) => page.evaluate(() => document.body.innerText);
-// Run one section's UI actions; a failure becomes that section's FAIL detail, not an abort,
-// so a refused role still reports every check it breaks (the §2.2 red-proofs rely on it).
 const act = (fn) => fn().then(() => "", (e) => `action failed: ${String(e).split("\n")[0].slice(0, 120)}`);
 
 const { browser, page } = await launch({ headless: true });
@@ -116,7 +70,6 @@ page.on("pageerror", (e) => pageErrors.push(e.message));
 if (process.env.SHOT_DIR) console.log("shots:", process.env.SHOT_DIR);
 
 try {
-  // ── 0. The fixture is as loaded ───────────────────────────────────────────
   const marksQ = `SELECT coalesce(string_agg(a.student_id||':'||a.status, ',' ORDER BY a.student_id), '')
                     FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
                    WHERE ls.class_id='${CLASS1}' AND ls.session_date='${LESSON}'`;
@@ -132,11 +85,8 @@ try {
 
   await loginAdmin(page, "frontdesk@swimsync.test");
 
-  // ── 1. The sidebar, and a typed money URL ─────────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=day&date=${LESSON}`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1000);
-  // A collapsed group renders no links, so open every group before reading hrefs.
-  // An EMPTY group is dropped (groupedNavFor), so Front desk has no Billing header at all.
   const hrefs = await sidebarLinks(page);
   const missingOps = OPS_PAGES.filter((p) => !hrefs.includes(p));
   const shownMoney = MONEY_PAGES.filter((p) => hrefs.includes(p));
@@ -152,14 +102,12 @@ try {
     inv.includes("Your role doesn") && inv.includes("Billing") && !/INV-\d{4}-/.test(inv),
     inv.replace(/\s+/g, " ").slice(0, 200));
 
-  // ── 2. Calendar: the lesson WITH its coach's name ─────────────────────────
   await page.goto(`${ADMIN}/calendar?view=day&date=${LESSON}`, { waitUntil: "networkidle" });
   const card = page.getByTestId("lesson-card").filter({ hasText: "FD Monday Squad" });
   const cardText = await card.innerText({ timeout: 15000 }).catch(() => "(no card)");
   await check(`2. the Calendar shows FD Monday Squad on ${LESSON} taught by ${COACH}`,
     cardText.includes(COACH), cardText.replace(/\s+/g, " ").slice(0, 120));
 
-  // ── 3. Lesson page: Teaching + the prev/next coach strip ──────────────────
   await openLesson(page, CLASS1, LESSON);
   const lessonBody = await bodyText(page);
   const teaching = (lessonBody.match(/Teaching:\s*([^\n]*)/) ?? [])[1] ?? "(no Teaching line)";
@@ -168,7 +116,6 @@ try {
   await check(`3b. the prev/next strip groups the lesson under ${COACH}, not Unassigned`,
     strip.startsWith(COACH) && !strip.includes("Unassigned"), strip);
 
-  // ── 4. Mark both children; saved; read back ───────────────────────────────
   const err4 = await act(async () => {
     await row(page, ALBA).locator('[data-status="present"]').click({ timeout: 8000 });
     await row(page, BRUNO).locator('[data-status="absent"]').click({ timeout: 8000 });
@@ -182,7 +129,6 @@ try {
   await check("4b. …and after a reload the page reads the marks back",
     (await pressed(page, ALBA, "present")) && (await pressed(page, BRUNO, "absent")));
 
-  // ── 5. A make-up into class 2 (Packages = None) ───────────────────────────
   await openLesson(page, CLASS2, NEXT);
   const err5 = await act(async () => {
     await page.getByRole("button", { name: "Book a make-up into this lesson" }).click({ timeout: 8000 });
@@ -196,7 +142,6 @@ try {
     booked === `${CLASS2}/${CLASS1}/${NEXT}` && /Make-up/i.test(mkRow),
     `${err5 ? `${err5} · ` : ""}${booked || "(no booking)"} · ${mkRow.replace(/\s+/g, " ").slice(0, 60)}`);
 
-  // ── 6. Students → add Cara to a class, today's start ──────────────────────
   const err6 = await act(async () => {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
     const caraRow = await rowIn(page.locator("table"), "FD Cara");

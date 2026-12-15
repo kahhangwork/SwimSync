@@ -1,59 +1,8 @@
 // clock: pinnable
-// verify-money-admin.mjs — the admin money actions no other driver presses:
-// Credit Notes (Void — the drawn-note warning, Cancel, the blank-reason
-// refusal, the confirmed void that REOPENS the drawn invoice; the scoped
-// Student / Parent / Reference search; the status filter; Export CSV),
-// Referrals (Save settings, Disable / Enable a family code, Grant a reward,
-// Void a reward through its window.prompt — dismissed, then answered), and
-// Wages (the rain-pays toggle, the pay-day clamp to 1–28, the Shadow-rate
-// re-prefill saved WITHOUT retyping the amount, a payout's breakdown expand).
-//
-// Fixture: fixtures-money-admin.sql   Teardown: fixtures-money-admin-teardown.sql
-// Plan: docs/plans/DRIVER_BACKLOG_PLAN.md U4. BACKLOG item: "A verify-money-admin driver…".
-//
-// Logs in as money-admin-owner@swimsync.test — the owner-admin of the
-// fixture's OWN business. The rain toggle, the pay day and the referral
-// programme are TENANT settings the seed tenant's drivers read (plan rule 12).
-//
-// WHY THESE. Void on a DRAWN credit note reopens the invoice it was spent on
-// (credit_applied back to 0, net back up) — asserted on the invoice row, not
-// the badge. The Shadow re-prefill is what stops a trainee being saved at the
-// full teaching rate: the check selects Shadow and saves WITHOUT retyping the
-// amount, the only path on which the prefill decides what is written. Every
-// write is a before/after pair on a query scoped to the fixture's ids (rule 5).
-//
-// NEVER PRESSES RESEND. CN-MA-0002 is deliberately un-emailed, so a Resend
-// button sits on the page; every request is watched and the run fails on ANY
-// call to /functions/v1/credit-note-emails (plan ⚠ RISK 7). Every Supabase
-// call is also held to http://127.0.0.1:54321 — anything else is ABORTED
-// before it leaves the browser and fails the run (rule 14).
-//
-// Referrals' Void is a window.prompt; launch() auto-accepts dialogs, so the
-// listener is removed and each prompt answered here, and the dismissed prompt
-// is paired with a DB-unchanged assert (rule 8, §7.279). Credit Notes' Cancel
-// is an inline button — also paired with a DB-unchanged assert.
-//
-// No screen here buckets by time of day, so no clock pin (rule 13). Months and
-// "today" come from the DB, never JS local time (§7.7, rule 4).
-//
-// RE-RUN: re-load the fixture first (it RESETS every write this driver makes).
-// A re-run on a dirty DB fails on its first PRECONDITION, by design (rule 5).
-//
-// MUTATION PROOFS (§7.25) — each made on app code, run, seen red, reverted
-// (`git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean after):
-//
-//   | # | mutation                                                              | result | red checks |
-//   |---|-----------------------------------------------------------------------|--------|------------|
-//   | 1 | wages/ui/RatesCard.tsx:87 → delete `setRateAmount(r ? String(r.amount) : "")` | 42/44 | "switching to Shadow re-prefills the SHADOW rate (15)" (field kept 40), "⚠ Save writes role=shadow at the SHADOW amount" (DB 40.00/60 — a trainee saved at the teaching rate) |
-//   | 2 | credit-notes/domain/useCreditNoteList.ts:92 → the SECOND `===` (`label === statusFilter`) → `label !== statusFilter` | 41/44 | "⚠ the Available filter shows ONLY the available note", "the Applied filter…", "the Reversed filter…" (each showed the OTHER note) |
-//
-// (2026-09-26, both reverted; `git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean. The plan
-// cites `:93` for mutation 2 — the line is `:92` at 3acd04b.)
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, EXPO, rowAction, rowActionCount, rowIn, waitForAny } from "./lib.mjs";
 
-// ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
@@ -70,7 +19,6 @@ if (!DB) throw new Error("no running supabase_db_* container — `supabase start
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();
-// Poll until the DB value satisfies `ok` — a UI write lands asynchronously.
 async function dbUntil(q, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let v = sql(q);
@@ -108,7 +56,6 @@ const { browser, ctx, page } = await launch({ headless: true });
 page.setDefaultTimeout(15000);
 if (process.env.SHOT_DIR) console.log("shots:", process.env.SHOT_DIR);
 
-// ── Network guards over the WHOLE run ───────────────────────────────────────
 const offLocal = [];
 let localApiCalls = 0;
 await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
@@ -140,9 +87,7 @@ async function refsUntil(want, ms = 8000) {
 try {
   await loginAdmin(page, "money-admin-owner@swimsync.test");
 
-  // ══ 1. Credit Notes ════════════════════════════════════════════════════════
   await page.goto(`${ADMIN}/credit-notes`, { waitUntil: "networkidle" });
-  // The DB half matters on a re-run: a previous run's void leaves both rows listed.
   const statusesQ = `SELECT string_agg(reference_number||':'||status, ',' ORDER BY reference_number)
                        FROM credit_notes WHERE tenant_id='${TENANT}'`;
   check("PRECONDITION: the list shows exactly the fixture's two notes, CN-MA-0001 applied and CN-MA-0002 available",
@@ -150,7 +95,6 @@ try {
       sql(statusesQ) === "CN-MA-0001:applied,CN-MA-0002:available",
     `${await refsNow()} · ${sql(statusesQ)}`);
 
-  // Scoped search — pushed into the DB query, per column.
   const searchBy = page.getByLabel("Search by");
   const searchBox = page.getByPlaceholder(/^Search (student name|parent name|reference)…$/);
   await searchBox.fill("Availkid");
@@ -169,7 +113,6 @@ try {
   await searchBox.fill("");
   await refsUntil("CN-MA-0001,CN-MA-0002");
 
-  // Status filter — refines the fetched set client-side.
   const filterBtn = (name) => page.getByRole("button", { name, exact: true });
   await filterBtn("Available").click();
   const avail = await refsUntil("CN-MA-0002");
@@ -180,7 +123,6 @@ try {
   await filterBtn("All").click();
   check("All shows both again", (await refsUntil("CN-MA-0001,CN-MA-0002")) === "CN-MA-0001,CN-MA-0002", await refsNow());
 
-  // Export CSV — the download event and its name only (plan).
   const [dl] = await Promise.all([
     page.waitForEvent("download", { timeout: 10000 }).catch(() => null),
     page.getByRole("button", { name: "Export CSV" }).click(),
@@ -188,7 +130,6 @@ try {
   check("Export CSV downloads credit-notes-<today SGT>.csv",
     dl?.suggestedFilename() === `credit-notes-${TODAY}.csv`, dl?.suggestedFilename() ?? "(no download)");
 
-  // Void the DRAWN note.
   const noteQ = `SELECT status FROM credit_notes WHERE id='${NOTE_DRAWN}'`;
   const appQ = `SELECT (reversed_at IS NOT NULL)::text FROM credit_applications WHERE id='${APPLICATION}'`;
   const invQ = `SELECT credit_applied||'/'||net_amount||'/'||status FROM invoices WHERE id='${DRAWN_INVOICE}'`;
@@ -198,7 +139,6 @@ try {
 
   const drawnRow = await rowIn(cnTable, "CN-MA-0001");
   const panel = page.locator("tr", { has: page.getByPlaceholder(/Reason for voiding/) });
-  // Void sits in the row "…" menu since UI restyle 5.2 — rowAction opens it.
   await (await rowAction(drawnRow, "Void")).click();
   const warn = await panel.innerText({ timeout: 8000 }).catch(() => "(no panel)");
   check("Void on a DRAWN note warns the invoice goes OUTSTANDING again",
@@ -239,7 +179,6 @@ try {
   const rev = await refsUntil("CN-MA-0001");
   check("the Reversed filter now shows the voided note", rev === "CN-MA-0001", rev);
 
-  // ══ 2. Referrals ═══════════════════════════════════════════════════════════
   await page.goto(`${ADMIN}/referrals`, { waitUntil: "networkidle" });
   const settingsQ = `SELECT referral_enabled||'|'||coalesce(referral_discount_type,'')||'|'||
     coalesce(referral_discount_value::text,'')||'|'||coalesce(referral_reward_expiry_days::text,'')
@@ -286,7 +225,7 @@ try {
   check("PRECONDITION: Parent Two's friend's-first reward is available", sql(rewardQ) === "available|", sql(rewardQ));
   const rewards = page.locator("section", { hasText: "Beneficiary" });
   const p2Reward = rewards.locator("tr", { hasText: "MoneyAdm Parent Two" });
-  page.removeAllListeners("dialog"); // launch() auto-ACCEPTS; answer each prompt here (§7.279)
+  page.removeAllListeners("dialog");
   const answer = (reply) => new Promise((resolve) => page.once("dialog", async (d) => {
     const msg = `${d.type()}: ${d.message()}`;
     if (reply === null) await d.dismiss(); else await d.accept(reply);
@@ -307,7 +246,6 @@ try {
     rewardVoided === "void|MoneyAdm driver void" &&
       sql(`SELECT voided_by FROM referral_rewards WHERE id='${FRIEND_REWARD}'`) === OWNER, rewardVoided);
 
-  // ══ 3. Wages ═══════════════════════════════════════════════════════════════
   await page.goto(`${ADMIN}/wages`, { waitUntil: "networkidle" });
   const policyQ = `SELECT rain_pays_coach||'|'||wage_run_day FROM tenants WHERE id='${TENANT}'`;
   check("PRECONDITION: rain does not pay, pay day 15", sql(policyQ) === "false|15", sql(policyQ));
@@ -332,7 +270,6 @@ try {
   check("pay day 0 CLAMPS to 1 (field and DB)", low === "false|1" && (await payDay.inputValue()) === "1",
     `${low} · field ${await payDay.inputValue()}`);
 
-  // The Shadow re-prefill — saved WITHOUT retyping the amount.
   const shadowQ = `SELECT amount||'/'||unit_minutes FROM coach_rates
                     WHERE coach_id='${COACH}' AND role='shadow' AND effective_from='${TODAY}'`;
   check("PRECONDITION: no shadow rate dated today", sql(shadowQ) === "", sql(shadowQ));
@@ -349,7 +286,6 @@ try {
   check("⚠ Save writes role=shadow at the SHADOW amount (15.00/60), not the teaching 40",
     shadowSaved === "15.00/60", shadowSaved || "(no row)");
 
-  // The payout breakdown, for LAST month's attended lesson.
   const payoutQ = `SELECT cp.status||'|'||cp.gross_amount||'|'||count(i.id) FROM coach_payouts cp
                      LEFT JOIN coach_payout_items i ON i.payout_id = cp.id
                     WHERE cp.tenant_id='${TENANT}' AND cp.coach_id='${COACH}' AND cp.period_month='${LAST_MONTH}'
@@ -368,7 +304,6 @@ try {
     (await coachBtn.getAttribute("aria-expanded")) === "true" && /MoneyAdm Squad/.test(bdText) && /S\$40\.00/.test(bdText),
     bdText.replace(/\s+/g, " ").slice(0, 160));
 
-  // ══ 4. Run-wide guards ═════════════════════════════════════════════════════
   check("⚠ Resend was NEVER pressed (0 calls to credit-note-emails)", resendCalls.length === 0,
     resendCalls.join(" || ").slice(0, 160));
   check("every Supabase call went to the local stack", offLocal.length === 0 && localApiCalls > 0,

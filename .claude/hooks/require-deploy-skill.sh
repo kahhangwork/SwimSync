@@ -1,29 +1,4 @@
 #!/usr/bin/env bash
-# PreToolUse(Bash) hook: a push to `main` IS the app deploy, and `functions deploy` /
-# `db push --remote` change prod — so Claude may run them only from inside the /deploy
-# skill. (User's rule, 2026-12-11: a CLI-upgrade session shipped by mirroring /deploy's
-# steps instead of invoking it.)
-#
-# HOW: /deploy runs `require-deploy-skill.sh mark` once its plan is printed (Step 3).
-# That writes <git-dir>/swimsync-deploy-ok = "<sha> <epoch>" for the commit being
-# deployed. This hook then allows, for 2 hours:
-#   • git push to main          — only of the marked commit or an ANCESTOR of it
-#                                 (the skill lands a migration commit first, then the rest)
-#   • supabase functions deploy — always prod (hosted-only command)
-#   • supabase db push          — when aimed at prod (--remote / --linked / --db-url),
-#                                 not --dry-run; a bare v3 `db push` is LOCAL (§7.405)
-# Everything else passes untouched. The marker lives in THIS checkout's git dir, so a
-# sibling worktree's /deploy run does not unlock this one.
-#
-# Not a security boundary: Claude could run `mark` by hand. It is a forcing function —
-# the block message names /deploy, and running `mark` outside the skill breaks the rule
-# this hook exists for. The user's own `!` commands are never seen by hooks.
-#
-# Matches only REAL invocations in command position, like block-git-stash.sh: quoted
-# text and heredoc bodies (commit messages, greps, echoes) are stripped first.
-# Known gaps, accepted: a command hidden inside a quoted `bash -c "…"` is not seen, and
-# `cd <dir> && git push …` resolves the pushed ref from the session's cwd, not <dir>
-# (`git -C <dir> push` IS handled).
 set -euo pipefail
 
 TTL_SECS=7200
@@ -49,8 +24,6 @@ stripped="$(printf '%s' "$cmd" | perl -0777 -pe '
   s/"(?:[^"\\]|\\.)*"//g;                                             # double-quoted text
 ')"
 
-# Split into simple commands on ; && || | ( ) and newlines; keep those in command position.
-# (bash 3.2 on macOS: no mapfile, and an empty "${arr[@]}" trips set -u — hence the guards)
 segs=()
 while IFS= read -r line || [[ -n "$line" ]]; do segs+=("$line"); done < <(printf '%s' "$stripped" | perl -pe 's/(\|\||&&|[;|()\n])/\n/g' | sed -E 's/^[[:space:]]+//')
 
@@ -59,11 +32,11 @@ block() {
   exit 2
 }
 
-marker_ok() { # $1 = sha being pushed, or empty for "any"
+marker_ok() {
   local m; m="$(marker_path)"
   [[ -f "$m" ]] || return 1
   local msha mts; read -r msha mts <"$m" || return 1
-  [[ "$mts" =~ ^[0-9]+$ && "$msha" =~ ^[0-9a-f]{40}$ ]] || return 1   # corrupt marker → no unlock (never fail open)
+  [[ "$mts" =~ ^[0-9]+$ && "$msha" =~ ^[0-9a-f]{40}$ ]] || return 1
   (( $(date +%s) - mts <= TTL_SECS )) || return 1
   [[ -z "${1:-}" ]] && return 0
   [[ "$1" == "$msha" ]] && return 0
@@ -73,11 +46,9 @@ marker_ok() { # $1 = sha being pushed, or empty for "any"
 for seg in ${segs[@]+"${segs[@]}"}; do
   [[ -z "$seg" ]] && continue
   read -r -a w <<<"$seg"
-  # skip leading env assignments (FOO=bar cmd …)
   i=0; while [[ $i -lt ${#w[@]} && "${w[$i]}" == *=* && "${w[$i]}" != -* ]]; do i=$((i+1)); done
   [[ $i -ge ${#w[@]} ]] && continue
 
-  # ---- git push … main ----
   if [[ "${w[$i]}" == "git" ]]; then
     j=$((i+1)); gitc=()
     while [[ $j -lt ${#w[@]} && "${w[$j]}" == -* ]]; do
@@ -89,8 +60,8 @@ for seg in ${segs[@]+"${segs[@]}"}; do
       case "$a" in --all|--mirror|--branches) allref=1 ;; -*) ;; *) args+=("$a") ;; esac
     done
     src=""; tomain=0
-    (( allref )) && { tomain=1; src=main; }   # --all / --mirror push main as well
-    if [[ ${#args[@]} -le 1 ]]; then   # `git push` / `git push origin` → the current branch
+    (( allref )) && { tomain=1; src=main; }
+    if [[ ${#args[@]} -le 1 ]]; then
       [[ "$(git ${gitc[@]+"${gitc[@]}"} rev-parse --abbrev-ref HEAD 2>/dev/null)" == "main" ]] && { tomain=1; src=HEAD; }
     else
       for r in ${args[@]+"${args[@]:1}"}; do
@@ -98,7 +69,7 @@ for seg in ${segs[@]+"${segs[@]}"}; do
         if [[ "$r" == *:* ]]; then
           dst="${r##*:}"
           if [[ "$dst" == "main" || "$dst" == "refs/heads/main" ]]; then
-            [[ -z "${r%%:*}" ]] && block "git push that DELETES main"   # `:main` — never unlockable
+            [[ -z "${r%%:*}" ]] && block "git push that DELETES main"
             tomain=1; src="${r%%:*}"
           fi
         elif [[ "$r" == "main" || "$r" == "refs/heads/main" ]]; then tomain=1; src=main
@@ -112,7 +83,6 @@ for seg in ${segs[@]+"${segs[@]}"}; do
     continue
   fi
 
-  # ---- supabase functions deploy / db push (prod) ----
   if [[ "${w[$i]}" == "supabase" || "${w[$i]}" == */supabase ]]; then
     rest=" ${w[*]:$((i+1))} "
     [[ "$rest" == *" --help "* || "$rest" == *" -h "* ]] && continue

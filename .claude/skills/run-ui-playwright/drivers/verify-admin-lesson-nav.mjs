@@ -1,45 +1,9 @@
 // clock: pinnable
-// The admin lesson page's prev/next strip — prev/next lesson (same teaching
-// coach, same date) and prev/next coach — driven IN-APP, which is the only way
-// to exercise it: a deep link always mounts a fresh page, and the bug this
-// guards against (§7.64, admin side) only exists when the page navigates to
-// another lesson in place.
-//
-// THE LOAD-BEARING ASSERTIONS:
-//   • Next walks the coach's lessons in time order, each exactly once, landing
-//     on THAT lesson's roster — including two classes at the same time with the
-//     same title, whose order must not flip (plan RISK 4);
-//   • with unsaved marks, Next opens a confirm; Stay and a backdrop click keep
-//     the page and the marks; Leave drops them — and psql proves the abandoned
-//     lesson got NO attendance row and NO session row (plan RISK 1/2);
-//   • marks saved after navigating land on the NEW lesson's session only (psql);
-//   • Next/Prev coach land on that coach's earliest lesson, disabled at the ends;
-//     a covered lesson sits in the substitute's sequence;
-//   • assigning / removing a substitute on the page regroups the strip to match
-//     the Coaches panel's "Teaching:" line (plan RISK 3);
-//   • an off-weekday date with no session ("not a lesson") shows no strip.
-//
-// Expected sequences are DERIVED FROM psql, never hardcoded: on a Saturday the
-// seed's "Saturday Beginners" joins Coach Marcus's day.
-//
-// The body's remount `key` is pinned by page.test.tsx (vitest), not here: if
-// Next's router already remounts on a param change, no driver can isolate it.
-//
-// §7.25 (2026-10-05): making `go()` push even with unsaved marks failed the
-// leave-confirm check (the run then aborted — it had already navigated away);
-// freezing the strip's load key after its first value, so a cover change does
-// not reload it, failed the cover-change check (strip empty, panel "Nav Sub").
-// Both breakers reverted; 23/23 green.
-//
-// Setup: supabase + seed; fixtures-admin-lesson-nav.sql loaded; admin dev on
-// :3000. A re-run needs a db reset (it writes attendance and a substitute
-// through the UI); the teardown sweeps every row it can make.
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, todaySg, ADMIN, waitForAny } from "./lib.mjs";
 
-// A skipped or added check fails the run, not just a failed one.
 const EXPECTED_CHECKS = 23;
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -66,15 +30,10 @@ const shift = (d, n) => {
   return new Date(Date.UTC(y, m - 1, dd + n)).toISOString().slice(0, 10);
 };
 const DRIVE = shift(today, -7);
-// The class weekday enum value for DRIVE — computed here, not with Postgres
-// to_char (check-driver-dates.sh bans SQL-built day/month names).
 const DRIVE_DOW = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"][
   new Date(`${DRIVE}T00:00:00Z`).getUTCDay()
 ];
 
-// ── The expected day, from the database ─────────────────────────────────────
-// Teaching coach = the lesson's substitute, else the class rate in force (the
-// same rule as lib/lessonAttribution). One row per class running on DRIVE.
 const dayRows = () =>
   sql(`
     WITH cl AS (
@@ -99,7 +58,6 @@ const dayRows = () =>
       return { id, title, start: Number(hhmm), coach, coachName };
     });
 
-/** Coaches A→Z (tie → id), each with its lessons by time (tie → title → id) — lessonNav's order. */
 function expectedDay() {
   const byCoach = new Map();
   for (const r of dayRows()) {
@@ -120,7 +78,6 @@ const { browser, page } = await launch();
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 
-/** Wait for the strip to show the given lesson counter (it loads after the page). */
 async function stripReads(lessonText) {
   await page.getByTestId("lesson-nav").waitFor({ timeout: 20000 });
   await page.waitForFunction(
@@ -156,7 +113,6 @@ try {
 
   await loginAdmin(page, "coach@swimsync.test");
 
-  // ── 1. First lesson of Marcus's day ───────────────────────────────────────
   await page.goto(`${ADMIN}${href(mLessons[0].id)}`, { waitUntil: "networkidle" });
   await stripReads(`Lesson 1 of ${mLessons.length}`);
   await page.screenshot({ path: shot("admin-lesson-nav-first.png"), fullPage: true });
@@ -168,7 +124,6 @@ try {
     await text("nav-coach-counter")
   );
 
-  // ── 2. Walk Next through the whole day ────────────────────────────────────
   const visited = [mLessons[0].id];
   let walkOk = true;
   for (let i = 1; i < mLessons.length; i++) {
@@ -195,7 +150,6 @@ try {
   );
   check("…and Next is disabled on the last lesson", await page.getByTestId("nav-next-lesson").isDisabled());
 
-  // ── 3. Unsaved marks: Stay keeps them, Leave drops them (psql) ────────────
   const L2 = mLessons[1];
   const L3 = mLessons[2];
   check("lessons 2 and 3 are the fixture's Nav Tie pair (the stale-state check needs their rosters)", !!KID_OF[L2.id] && !!KID_OF[L3.id], `${L2.title} / ${L3.title}`);
@@ -220,7 +174,7 @@ try {
 
   await page.getByTestId("nav-next-lesson").click();
   await page.waitForTimeout(500);
-  await page.mouse.click(8, 8); // the backdrop, outside the panel
+  await page.mouse.click(8, 8);
   await page.waitForTimeout(800);
   check(
     "a backdrop click also stays: same URL, modal closed, mark kept",
@@ -260,11 +214,9 @@ try {
     `L3=${l3Rows} L1=${attendanceRows(mLessons[0].id)} L2=${attendanceRows(L2.id)}`
   );
 
-  // ── 4. Coach navigation ────────────────────────────────────────────────────
   await page.goto(`${ADMIN}${href(mLessons[0].id)}`, { waitUntil: "networkidle" });
   await stripReads(`Lesson 1 of ${mLessons.length}`);
   const coachWalk = [];
-  // Rewind to the first coach, then walk forward.
   for (let i = marcusPos; i > 1; i--) {
     await page.getByTestId("nav-prev-coach").click();
     await page.waitForURL(`**${href(day[i - 2].lessons[0].id)}`, { timeout: 15000 }).catch(() => {});
@@ -293,7 +245,6 @@ try {
     await text("nav-coach-counter")
   );
 
-  // ── 5. Cover change regroups the strip to match the Coaches panel ─────────
   await page.goto(`${ADMIN}${href(NAV_EARLY)}`, { waitUntil: "networkidle" });
   await stripReads(`Lesson 1 of ${mLessons.length}`);
   await page.getByLabel("Substitute coach").selectOption({ label: "Nav Sub" });
@@ -323,10 +274,9 @@ try {
     `${await text("nav-coach-counter")} / ${body.match(/Teaching:[^\n]*/)?.[0] ?? "(no Teaching line)"}`
   );
 
-  // ── 6. Not a lesson: no strip ─────────────────────────────────────────────
   await page.goto(`${ADMIN}/lessons/${NAV_EARLY}/${shift(DRIVE, 1)}`, { waitUntil: "networkidle" });
   await page.getByTestId("not-a-lesson").waitFor({ timeout: 15000 });
-  await page.waitForTimeout(2500); // give the strip's own load time to (not) appear
+  await page.waitForTimeout(2500);
   check("an off-weekday date with no session shows no strip", (await page.getByTestId("lesson-nav").count()) === 0);
 
   check("no uncaught page errors", pageErrors.length === 0, pageErrors.join(" || "));

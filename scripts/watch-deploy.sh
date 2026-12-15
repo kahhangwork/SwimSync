@@ -1,37 +1,13 @@
 #!/usr/bin/env bash
-# watch-deploy — after `git push … :main`, report the web-app deploy and CI as
-# two SEPARATE results, each the moment it is known.
-#
-# WHY. On 2026-11-16 two hand-written watcher loops failed silently:
-#   1. one waited for CI before it checked Vercel — the apps were live in
-#      minutes, the report came only after CI;
-#   2. one passed a SHORT sha to `gh run list --commit`, which matches nothing
-#      and returns [] with exit 0 — the loop read "empty" as "not done yet" and
-#      would never have fired.
-# A broken query and a slow build look identical from inside a loop. So this
-# script never treats "nothing found" as "still waiting" past a short grace
-# period, resolves the full sha itself, and has a deadline on every phase.
-#
-# Run it under Monitor (each stdout line is one event), not a silent
-# background loop:  Monitor  command: scripts/watch-deploy.sh <sha> …
-#
-# Usage:  scripts/watch-deploy.sh <sha> [--expect <url> <string>]... [--no-ci]
-#   --expect  after Vercel succeeds, fetch <url> and every script it loads, and
-#             require <string> in them (§7.31 — a 200 proves nothing). Repeatable.
-#             Pick a string ONLY the new build has.
-#   --no-ci   report the deploy and stop (CI is not watched).
-# Output lines start with  DEPLOY · LIVE · CI · FAIL  — every exit prints one.
-# Exit:   0 everything asked for passed · 1 a real failure · 2 the watch itself
-#         is broken (bad sha, query matched nothing, deadline hit).
 
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 POLL=20
-VERCEL_GRACE=120     # no Vercel status at all after this → the query is wrong
+VERCEL_GRACE=120
 VERCEL_DEADLINE=900
-CI_GRACE=180         # no CI run at all after this → the query is wrong
+CI_GRACE=180
 CI_DEADLINE=2400
 CONTEXTS=("Vercel – swimsync-app" "Vercel – swimsync-admin")
 
@@ -60,9 +36,7 @@ short="${SHA:0:7}"
 start=$(date +%s)
 elapsed() { echo $(( $(date +%s) - start )); }
 
-# ── Phase 1: Vercel ────────────────────────────────────────────────────────
-# The combined-status endpoint gives the LATEST state per context.
-done_ctx="|"   # contexts already reported (bash 3.2 has no assoc arrays)
+done_ctx="|"
 ndone=0
 while :; do
   json="$(gh api "repos/{owner}/{repo}/commits/$SHA/status" 2>/dev/null)" || json=""
@@ -84,18 +58,15 @@ while :; do
   sleep "$POLL"
 done
 
-# ── Phase 1b: the served bundle carries the change (§7.31) ─────────────────
 for ((i = 0; i < ${#EXPECT[@]}; i += 2)); do
   url="${EXPECT[i]}"; want="${EXPECT[i+1]}"
   origin="$(sed -E 's#^(https?://[^/]+).*#\1#' <<<"$url")"
   found=0
-  for attempt in 1 2 3; do   # the CDN can serve the old build for a moment
+  for attempt in 1 2 3; do
     html="$(curl -fsSL "$url" 2>/dev/null)" || html=""
     if grep -qF -- "$want" <<<"$html"; then found=1; break; fi
     for src in $(grep -oE 'src="[^"]+\.js[^"]*"' <<<"$html" | sed -E 's/^src="//; s/"$//' | sort -u); do
       [[ "$src" == http* ]] || src="$origin$src"
-      # Download FIRST, then grep: `curl | grep -q` under pipefail reports a MATCH
-      # as a failure (grep -q exits early, curl dies of SIGPIPE) — found 2026-11-16.
       js="$(curl -fsSL "$src" 2>/dev/null)" || js=""
       if grep -qF -- "$want" <<<"$js"; then found=1; break 2; fi
     done
@@ -110,7 +81,6 @@ done
 
 ((WATCH_CI)) || exit 0
 
-# ── Phase 2: CI, reported on its own ───────────────────────────────────────
 ci_start=$(date +%s)
 while :; do
   run="$(gh run list --commit "$SHA" --workflow CI --limit 1 --json status,conclusion,url \

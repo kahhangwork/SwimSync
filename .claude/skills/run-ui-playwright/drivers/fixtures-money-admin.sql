@@ -1,44 +1,7 @@
--- Fixture for verify-money-admin.mjs — the Credit Notes / Referrals / Wages
--- actions no other driver presses (BACKLOG → Foundations;
--- docs/plans/DRIVER_BACKLOG_PLAN.md U4).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-money-admin.sql
---
--- ITS OWN BUSINESS ("MoneyAdm Swim", prefix c4000000-). The driver flips the
--- rain-pays toggle, clamps the wage run day and rewrites the referral
--- programme — all TENANT-level settings that the seed tenant's drivers read
--- (plan rule 12). Everything here is owned, so nothing a sibling reads moves.
---
--- The shapes, each for one check:
---   MoneyAdm Owner        tenant admin, NOT a coach — the login.
---   MoneyAdm Coach        a staff coach with a TEACHING rate (S$40/60) AND a
---                         SHADOW rate (S$15/60), both from 2000-01-01 — the
---                         only shape on which the Shadow re-prefill is visible.
---   MoneyAdm Squad        60-min class taught by the coach, one ATTENDED lesson
---                         in LAST month (§7.226) — Calculate payroll for that
---                         month gives a one-line payout to expand.
---   MoneyAdm Parent One   note CN-MA-0001 (S$40, on last month's invoice)
---                         DRAWN in full onto this month's outstanding invoice
---                         INV-MA-0003 (gross 60, credit 40, net 20) — Void must
---                         reopen it (credit 0, net 60). Status 'applied'.
---   MoneyAdm Parent Two   note CN-MA-0002 (S$40) AVAILABLE, not emailed (so a
---                         Resend button is ON the page — the driver asserts it
---                         is never pressed); balance S$40. Referred by Parent
---                         One; holds an AVAILABLE "friend's first" reward.
---   Programme             referrals ON, percent 10, reward expiry 30 days.
---   Policy                rain_pays_coach FALSE, wage_run_day 15.
---
--- IDEMPOTENT AND RESETTING: re-loading undoes every write the driver makes
--- (the void, code toggles, a granted reward, a voided reward, a saved shadow
--- rate, a payroll run, the settings), so a re-run without `supabase db reset`
--- starts from the same state.
--- Teardown: fixtures-money-admin-teardown.sql.
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ── The business and its people ─────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES ('c4000000-0000-0000-0000-000000000001','money-admin','MoneyAdm Swim','SWIM-MNYA')
 ON CONFLICT (id) DO NOTHING;
@@ -73,7 +36,6 @@ VALUES
   now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- Reset the tenant-level settings the driver writes (rule 12: these are ours).
 UPDATE tenants
    SET owner_profile_id = 'c4000000-0000-0000-0000-0000000000a1',
        rain_pays_coach = FALSE, wage_run_day = 15,
@@ -89,7 +51,6 @@ INSERT INTO locations (id, tenant_id, name)
 VALUES ('c4000000-0000-0000-0000-0000000010c1','c4000000-0000-0000-0000-000000000001','MoneyAdm Pool')
 ON CONFLICT (id) DO NOTHING;
 
--- ── Reset the driver's side effects FIRST ───────────────────────────────────
 DELETE FROM coach_payouts   WHERE tenant_id = 'c4000000-0000-0000-0000-000000000001';
 DELETE FROM referral_rewards WHERE tenant_id = 'c4000000-0000-0000-0000-000000000001'
                                AND id <> 'c4000000-0000-0000-0000-0000000004b1';
@@ -98,7 +59,6 @@ DELETE FROM coach_rates     WHERE coach_id IN
   AND id NOT IN ('c4000000-0000-0000-0000-0000000003a1','c4000000-0000-0000-0000-0000000003a2');
 DELETE FROM audit_log       WHERE tenant_id = 'c4000000-0000-0000-0000-000000000001';
 
--- ── Everything keyed on a random parents.id / coaches.id ────────────────────
 DO $$
 DECLARE
   t      CONSTANT uuid := 'c4000000-0000-0000-0000-000000000001';
@@ -106,9 +66,9 @@ DECLARE
   v_p2   uuid;
   v_co   uuid;
   v_sg   date := app_today();
-  v_last date;      -- the lesson: the 10th of LAST month (SGT)
-  v_lm   char(7);   -- last month, YYYY-MM
-  v_tm   char(7);   -- this month, YYYY-MM
+  v_last date;
+  v_lm   char(7);
+  v_tm   char(7);
   v_code text;
 BEGIN
   SELECT id INTO v_p1 FROM parents WHERE profile_id = 'c4000000-0000-0000-0000-0000000000f1';
@@ -118,13 +78,11 @@ BEGIN
   v_lm   := to_char(v_last, 'YYYY-MM');
   v_tm   := to_char(v_sg, 'YYYY-MM');
 
-  -- Rates: teaching S$40/60 and shadow S$15/60, both long in force.
   INSERT INTO coach_rates (id, coach_id, amount, unit_minutes, effective_from, role)
   VALUES ('c4000000-0000-0000-0000-0000000003a1', v_co, 40.00, 60, DATE '2000-01-01', 'main'),
          ('c4000000-0000-0000-0000-0000000003a2', v_co, 15.00, 60, DATE '2000-01-01', 'shadow')
   ON CONFLICT (id) DO UPDATE SET amount = EXCLUDED.amount, unit_minutes = EXCLUDED.unit_minutes;
 
-  -- The class runs on the lesson's weekday (re-asserted: the date moves monthly).
   INSERT INTO classes (id, tenant_id, coach_id, title, day_of_week, start_time,
                        end_time, location_id, price_per_lesson, category_id, is_active)
   VALUES ('c4000000-0000-0000-0000-0000000000c1', t, v_co, 'MoneyAdm Squad',
@@ -151,7 +109,6 @@ BEGIN
                       WHERE e.student_id = v.s AND e.class_id = 'c4000000-0000-0000-0000-0000000000c1'
                         AND e.is_active);
 
-  -- LAST month's lesson, both children present — the payroll line.
   INSERT INTO lesson_sessions (id, class_id, session_date, start_time, end_time, status)
   VALUES ('c4000000-0000-0000-0000-0000000000e1', 'c4000000-0000-0000-0000-0000000000c1',
           v_last, '10:00', '11:00', 'completed')
@@ -164,7 +121,6 @@ BEGIN
           'c4000000-0000-0000-0000-0000000000d2','present','c4000000-0000-0000-0000-0000000000a2')
   ON CONFLICT (id) DO NOTHING;
 
-  -- ── Invoices: last month's (one per family, paid) and this month's drawn one
   INSERT INTO invoices (id, parent_id, tenant_id, billing_month, gross_amount,
                         credit_applied, net_amount, status, reference_number)
   VALUES ('c4000000-0000-0000-0000-0000000000b1', v_p1, t, v_lm, 40.00, 0, 40.00, 'paid',        'INV-MA-0001'),
@@ -187,7 +143,6 @@ BEGIN
           'present', 40.00, 'MoneyAdm Squad', v_last, 'MoneyAdm Availkid')
   ON CONFLICT (id) DO UPDATE SET session_date = EXCLUDED.session_date;
 
-  -- ── Credit notes: one DRAWN (applied to INV-MA-0003), one AVAILABLE ──────
   INSERT INTO credit_notes (id, reference_number, parent_id, student_id, invoice_id,
                             invoice_item_id, lesson_session_id, amount, original_status,
                             corrected_status, reason, tenant_id, student_name, status,
@@ -219,7 +174,6 @@ BEGIN
   ON CONFLICT (parent_id, tenant_id) DO UPDATE
     SET credit_balance = EXCLUDED.credit_balance, debit_balance = 0;
 
-  -- ── Referrals: both families are members (codes minted by the trigger) ────
   INSERT INTO parent_tenants (parent_id, tenant_id)
   VALUES (v_p1, t), (v_p2, t)
   ON CONFLICT (parent_id, tenant_id) DO UPDATE
@@ -237,7 +191,6 @@ BEGIN
                                  voided_at = NULL, void_reason = NULL;
 END $$;
 
--- ── Postconditions — fail at load time, not twenty checks later ────────────
 DO $$
 DECLARE v_notes text; v_inv text; v_rates int; v_codes int; v_rw text; v_set text;
 BEGIN

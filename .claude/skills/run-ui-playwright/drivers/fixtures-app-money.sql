@@ -1,20 +1,3 @@
--- Fixture for verify-app-money.mjs (the parent money actions no other driver
--- presses — promoted from docs/refactor/app-fgh-handchecks-G.mjs).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-app-money.sql
---
--- Its OWN tenant, so the driver never rewrites a seed row (the hand-check set
--- the seed tenant's paynow_mobile and needed two sibling fixtures loaded):
---   • a PayNow MOBILE proxy — the package page builds a dynamic QR from it
---   • one parent + child, the parent's membership carrying a KNOWN referral
---     code (the insert trigger mints a random one; this overwrites it)
---   • one OUTSTANDING, UNCLAIMED invoice with explicit reference + token, so
---     the tenant's invoice counter is never touched
---   • one active package product, for "Request & pay"
---
--- Idempotent, and RESETS the driver's side effects: the invoice back to
--- outstanding/unclaimed and every package request the parent made removed.
 
 BEGIN;
 
@@ -60,13 +43,11 @@ SELECT 'ac300000-0000-0000-0000-0000000000c1', p.id,
   FROM parents p WHERE p.profile_id = 'ac300000-0000-0000-0000-0000000000b1'
 ON CONFLICT (id) DO NOTHING;
 
--- category NULL = valid for all the business's classes (the private-coach shape).
 INSERT INTO package_products (id, tenant_id, name, lesson_count, rate_per_lesson, validity_weeks)
 VALUES ('ac300000-0000-0000-0000-0000000000e1','ac300000-0000-0000-7000-000000000001',
         'App Money 4-Pack', 4, 30.00, 8)
 ON CONFLICT (id) DO NOTHING;
 
--- Reset a previous run's side effects.
 DELETE FROM payment_records
  WHERE invoice_id = 'ac300000-0000-0000-0000-0000000000c1';
 UPDATE invoices

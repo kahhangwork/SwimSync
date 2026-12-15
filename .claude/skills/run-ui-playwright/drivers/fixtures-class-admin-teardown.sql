@@ -1,13 +1,3 @@
--- Teardown for fixtures-class-admin.sql — removes the ClsAdm business and
--- everything in it, including what the DRIVER wrote (End stamps the ongoing
--- class_shadow_coaches row, which lives on the fixture's class).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-class-admin-teardown.sql
---
--- Scoped by the tenant id and the full 'd4000000-' block, never a 2-char
--- prefix (§7.280). Order is FK order: assignments before classes and coaches,
--- coaches before profiles.
 
 \set ON_ERROR_STOP on
 BEGIN;
@@ -31,7 +21,6 @@ DELETE FROM tenants                WHERE id = 'd4000000-0000-0000-0000-000000000
 
 COMMIT;
 
--- Expect 0, 0, 0.
 SELECT (SELECT count(*) FROM tenants    WHERE id = 'd4000000-0000-0000-0000-000000000001') AS tenant,
        (SELECT count(*) FROM classes    WHERE id::text LIKE 'd4000000-%')                   AS classes,
        (SELECT count(*) FROM auth.users WHERE id::text LIKE 'd4000000-%')                   AS users;

@@ -1,28 +1,4 @@
 // clock: pinnable
-// verify-invoice-overdue.mjs — due dates and Overdue, end to end
-// (docs/plans/OVERDUE_INVOICES_PLAN.md Unit 5, migration 20261112000100).
-//
-// WHAT THIS PROVES:
-//   • Admin Invoices: the Due column, and the tag from the DATABASE's verdict —
-//     Overdue (c1, c4), Claimed beats Overdue (c2, D4), due-today is NOT overdue
-//     (c3, the boundary at the UI layer).
-//   • Days to pay saves through the REAL tenants PATCH (guard_tenant_columns maps
-//     it to billing — ⚠ RISK 4), and survives a reload.
-//   • Change due date: row menu → modal → change_invoice_due_date; the row
-//     re-reads as Outstanding after the refetch, the DB moved, one audit row.
-//   • The moved row names the move ("moved from … by …"), for the editor and
-//     for a billing-VIEW admin alike.
-//   • A billing-VIEW admin is offered no Change due date.
-//   • Dashboard: the Outstanding card counts overdue-and-not-claimed.
-//   • Parent Billing list and the sessionless public payment page show the due
-//     line; Claimed reads as Due there too.
-//   • NOT proven here: the "Please pay by" email line (Deno: email.test.ts,
-//     core.test.ts) or the WhatsApp wording (vitest: waMessage.test.ts).
-//
-// Setup (run-all-drivers.sh --only invoice-overdue does all of it):
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
-//     < .claude/skills/run-ui-playwright/drivers/fixtures-invoice-overdue.sql
-//   Admin dev server on :3000, Expo web on :8081. Teardown before a re-run.
 
 import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount,
   sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText, waitForAny } from "./lib.mjs";
@@ -45,10 +21,8 @@ const rowOf = (p, n) => p.locator("tbody tr").filter({ hasText: sgMonthLabel(MON
 const tagIn = async (row, word) => (await row.getByText(word, { exact: true }).count()) > 0;
 
 try {
-  // ══ 0. The fixture's states, from the database itself ═════════════════════
   check("fixture: c3 is due today", dueOf(3) === todaySg(), `${dueOf(3)} vs ${todaySg()}`);
 
-  // ══ 1. Admin (billing edit): Invoices ═════════════════════════════════════
   await loginAdmin(page, "overdue-driver-admin@swimsync.test");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
@@ -62,7 +36,6 @@ try {
   check("the Due column shows c1's stored date",
     (await rowOf(page, 1).getByText(label(dueOf(1)), { exact: true }).count()) === 1, label(dueOf(1)));
 
-  // ── Days to pay, through the real PATCH ────────────────────────────────────
   const days = page.locator("#payment-days");
   check("Days to pay shows the default 14", (await days.inputValue()) === "14", await days.inputValue());
   await days.fill("21");
@@ -76,7 +49,6 @@ try {
   check("Days to pay: 21 survives a reload", (await page.locator("#payment-days").inputValue()) === "21");
   check("Days to pay: existing due dates did not move (D2)", dueOf(3) === todaySg());
 
-  // ── Change due date on c1 ──────────────────────────────────────────────────
   const newDue = addDaysIso(todaySg(), 30);
   const oldDue = dueOf(1);
   await (await rowAction(rowOf(page, 1), "Change due date")).click();
@@ -85,7 +57,6 @@ try {
   await page.locator("#new-due-date").fill(newDue);
   await page.locator("#due-date-reason").fill("driver: family asked");
   await page.getByRole("button", { name: "Save due date" }).click();
-  // Outcome, not a timer (§7.228): the date moved in the DB, then the row refetched.
   await pollUntil(() => dueOf(1) === newDue);
   await waitForAny(rowOf(page, 1).getByText(label(newDue), { exact: true }), { timeout: 30000 }).catch(() => {});
   check("the DB due date moved", dueOf(1) === newDue, `${dueOf(1)} vs ${newDue}`);
@@ -96,18 +67,14 @@ try {
     (await tagIn(rowOf(page, 1), "Outstanding")) && !(await tagIn(rowOf(page, 1), "Overdue")));
   check("…and its Due cell shows the new date",
     (await rowOf(page, 1).getByText(label(newDue), { exact: true }).count()) === 1, label(newDue));
-  // The trail (BACKLOG "Show an invoice's due-date change history"): the embed
-  // of invoice_due_date_changes resolves, the mover's name comes through RLS.
   const trail = `moved from ${label(oldDue)} by Overdue Driver Admin`;
   check("…with the move named under it", (await rowOf(page, 1).getByText(trail, { exact: true }).count()) === 1, trail);
 
-  // ── Dashboard: overdue and not claimed = c4 only now ───────────────────────
   await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2500);
   check("dashboard: the Outstanding card says 1 overdue",
     await page.getByText("Unpaid · 1 overdue", { exact: true }).isVisible());
 
-  // ══ 2. Admin (billing VIEW): no Change due date ═══════════════════════════
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await loginAdmin(viewer, "overdue-driver-viewer@swimsync.test");
   await viewer.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
@@ -119,7 +86,6 @@ try {
     (await rowActionCount(rowOf(viewer, 4), "Change due date")) === 0);
   await viewer.close();
 
-  // ══ 3. Parent: Billing list ═══════════════════════════════════════════════
   const parent = await browser.newPage({ viewport: { width: 420, height: 900 }, isMobile: true });
   await loginExpo(parent, "overdue-driver-parent@swimsync.test");
   await tap(parent.getByText("Billing", { exact: true }), "billing tab");
@@ -133,9 +99,6 @@ try {
     body.split("Overdue — was due").length - 1 === 1);
   await parent.close();
 
-  // ══ 4. The sessionless public payment page ════════════════════════════════
-  // One fresh sessionless page per token: a second goto on the same page can
-  // keep the first invoice's render on screen (§7.10).
   const publicText = async (n) => {
     const pub = await browser.newPage({ viewport: { width: 420, height: 900 }, isMobile: true });
     await pub.goto(`${EXPO}/invoice/${TOKEN(n)}`, { waitUntil: "domcontentloaded" });
@@ -148,7 +111,6 @@ try {
   check("public: an overdue invoice says so", text.includes(`Overdue — was due ${label(dueOf(4))}`));
   text = await publicText(2);
   check("public: a claimed invoice reads Due, never Overdue",
-    // "was due", not "Overdue": the fixture business is named "Overdue Driver Swim".
     text.includes(`Due ${label(dueOf(2))}`) && !text.includes("was due"),
     text.replace(/\s+/g, " ").slice(0, 300));
 } catch (e) {

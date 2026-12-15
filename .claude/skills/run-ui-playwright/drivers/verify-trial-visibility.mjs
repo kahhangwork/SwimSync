@@ -1,28 +1,4 @@
 // clock: pinnable
-// A booked trial, seen from all three sides — parent, coach, admin.
-//
-// WHY THIS EXISTS. A trial is a BOOKING, not an enrolment, so a booked child
-// sits at assignment_status = 'unassigned' with no enrolment row. Every screen
-// that reads that field described them as "waiting to be placed in a class",
-// which is false — and the admin's Unassigned page then offered Assign, which
-// inserts an ACTIVE ENROLMENT and makes the child expected EVERY week. A child
-// who tries one lesson and never returns would then silently block that
-// class's month from being billed, because unmarked attendance stops
-// generation outright with no override.
-//
-// THE LOAD-BEARING ASSERTIONS are the two that protect money and the one that
-// answers the family's actual question:
-//   • an upcoming trial is ABSENT from Unassigned Children (no prompt, no
-//     accidental enrolment);
-//   • a PAST trial is still PRESENT there (that is the real decision point —
-//     did they convert? — and hiding it would lose the child entirely);
-//   • the parent is told WHEN their trial is, which the app knew all along and
-//     never said.
-//
-// Setup:
-//   supabase db reset && docker restart supabase_kong_SwimSync
-//   psql -f drivers/fixtures-trial-visibility.sql
-//   SwimSyncAdmin npm run dev; SwimSyncApp npx expo start --web
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -36,8 +12,6 @@ const check = (l, p, d = "") => {
   console.log(`${p ? "PASS" : "FAIL"}  ${l}${d ? ` — ${d}` : ""}`);
 };
 
-// Newlines are collapsed: JSON.stringify emits a literal \n, which psql parses
-// as SQL rather than as whitespace and rejects.
 const sql = (q) =>
   execSync(
     `docker exec -i supabase_db_SwimSync psql -U postgres -tAc ${JSON.stringify(
@@ -46,7 +20,6 @@ const sql = (q) =>
     { encoding: "utf8" }
   ).trim();
 
-// ══ PARENT: "when is my trial?" ═══════════════════════════════════════════
 const { browser, page } = await launch({ mobile: true });
 await loginExpo(page, "trialvis-parent@swimsync.test");
 await page.waitForTimeout(3000);
@@ -59,15 +32,6 @@ check(
   /Trial lesson booked/i.test(text),
   "before this the card said the admin would assign them soon — which was false"
 );
-// ⚠ NEVER HARDCODE THE MONTH HERE. The fixture books the strictly-NEXT
-// Saturday in SGT, so in the last week of most months that Saturday falls in
-// the NEXT month. This assertion read /\d{1,2}\s+Aug/ and went red on
-// 2026-08-30 — a Sunday, whose next Saturday is 5 Sep. "August" was never the
-// fact being tested; "whatever month the fixture landed in" was. So ASK THE
-// DATABASE what it inserted rather than restating its date maths here: two
-// copies of the same calculation is the thing that drifts (§7.225).
-// The DATE comes from the DB, the LABEL from lib.mjs (§7.302); the \w* stays as
-// belt-and-braces for §8.90's ICU trap.
 const trialDayIso = sql(`
   SELECT session_date::text
     FROM trial_bookings
@@ -88,14 +52,11 @@ check(
   "their lesson is booked; nothing is pending"
 );
 
-// ══ COACH: "who is turning up?" ═══════════════════════════════════════════
 const coach = await launch({ mobile: true });
 await loginExpo(coach.page, "coach@swimsync.test");
 await coach.page.waitForTimeout(2500);
 await tap(coach.page.getByText("Classes", { exact: true }), "Classes tab");
 await coach.page.waitForTimeout(3000);
-// The class CARD is not the link — "View Roster & Sessions" is. Tapping the
-// title left the driver sitting on the class list asserting against it.
 await tap(
   coach.page.getByTestId("coach-class-card").filter({ hasText: "Saturday Beginners" }).getByText(/View Roster & Sessions/i),
   "open the roster"
@@ -110,12 +71,6 @@ check(
   /Trials? coming up/i.test(text),
   "both coach screens already queried trial_bookings — nothing was ever rendered"
 );
-// SAME FIX AS THE PARENT SIDE ABOVE — this copy was missed on 2026-08-30 and
-// kept a hardcoded /Aug/. The guest is student ...0002, booked the strictly-next
-// Saturday, so its month drifts exactly like the parent's child's. Asking the DB
-// is the only non-drifting form (§7.225); the frozen "Aug" passed only because an
-// unrelated August session date still showed in the roster list — a green for the
-// wrong reason, which would have masked the guest's date vanishing entirely.
 const guestDayIso = sql(`
   SELECT session_date::text
     FROM trial_bookings
@@ -135,7 +90,6 @@ check(
   "a guest for one lesson must not read as a weekly student"
 );
 
-// ══ ADMIN: who actually needs a decision ══════════════════════════════════
 const admin = await launch();
 await loginAdmin(admin.page, "coach@swimsync.test");
 await admin.page.goto(`${ADMIN}/unassigned`);
@@ -160,10 +114,6 @@ check(
   "the control — this page must not start hiding ordinary children"
 );
 
-// ══ THE GUARD: a stale page still holding the old list ════════════════════
-// The filter above makes this unreachable from a fresh load, which is exactly
-// why the guard exists: a page opened BEFORE the trial was booked still offers
-// Assign, and the cost of being wrong is a blocked billing month.
 const before = sql("SELECT count(*) FROM student_class_enrolments");
 
 sql(`INSERT INTO trial_bookings (tenant_id, student_id, class_id, session_date, category_id, booked_by)
@@ -184,9 +134,6 @@ await admin.page.waitForTimeout(700);
 await pickOption(fieldSelect(admin.page, "Select Coach"), "Coach Marcus");
 await pickOption(fieldSelect(admin.page, "Select Class"), "Saturday Beginners");
 await admin.page.waitForTimeout(400);
-// "Confirm Assignment", NOT "Assign" — the row button is also called Assign,
-// so /^Assign$/ re-hit the row and closed the modal, leaving the driver
-// asserting against the list it started from.
 await tap(
   admin.page.getByRole("button", { name: "Confirm Assignment", exact: true }),
   "confirm assign (first press)"

@@ -1,21 +1,4 @@
 // clock: pinnable
-// The admin Calendar (/calendar), end to end through the real UI.
-//
-// THE LOAD-BEARING ASSERTIONS:
-//   • the day view lays two overlapping fixture classes into two lanes and shows
-//     each card's `enrolled+guests/capacity` count ("3/3" + FULL, "1+1/6");
-//   • the substitute reads "(Sub)" on the card (money axis, §7.152);
-//   • hover lists the roster incl. the MAKE-UP guest by name; click pins it;
-//   • Today / ‹ / › move the URL `date` (no date in component state, §7.95);
-//   • the time gutter stays at x=0 after the grid scrolls sideways;
-//   • month "+N more"/day-number and week day-header jump to that day's day view;
-//   • double-click lands on /lessons/[classId]/[date];
-//   • THE CALENDAR WRITES NOTHING: the fixture's lesson_sessions count is the
-//     same after the whole run (ADMIN_CALENDAR_PLAN RISK 4). Checked through
-//     psql so it is the database's word, not the page's.
-//
-// Setup: supabase running + seed; fixtures-admin-calendar.sql loaded; admin dev
-// server on :3000 (ADMIN_URL to override).
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -47,13 +30,10 @@ page.on("pageerror", (e) => pageErrors.push(e.message));
 try {
   await loginAdmin(page, "coach@swimsync.test");
 
-  // ── Day view, today ───────────────────────────────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=day`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-calendar-day.png") });
 
-  // Today in SGT, computed here — the page derives a missing `date` param per
-  // render and deliberately does not write it into the URL.
   const today = todaySg();
   const rose = page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" });
   const emerald = page.getByTestId("lesson-card").filter({ hasText: "Cal Emerald Open" });
@@ -73,7 +53,6 @@ try {
   check("open class reads 1+1/6 (enrolled + make-up guest / capacity)", /1\+1\/6/.test(emeraldText), emeraldText.replace(/\n/g, " | "));
   check("substitute shows as (Sub) with the sub's name", /Calendar Sub/.test(emeraldText) && /\(Sub\)/.test(emeraldText));
 
-  // ── Hover → roster incl. the make-up guest; click pins it ──────────────
   await emerald.hover();
   const tip = page.getByTestId("lesson-tooltip");
   await tip.waitFor({ timeout: 5000 });
@@ -89,10 +68,6 @@ try {
   await page.waitForTimeout(200);
   check("Escape unpins", (await tip.count()) === 0);
 
-  // ── Navigation moves the URL date ─────────────────────────────────────────
-  // Wait for the URL itself, not a fixed 400 ms: the fixed wait read page.url()
-  // before the router landed and went 20/21 in a full local sweep on unchanged
-  // code (2026-09-24). A timeout falls through so the check reports the URL it saw.
   const urlDate = (u) => u.searchParams.get("date");
   await page.getByRole("button", { name: "Next", exact: true }).click();
   await page.waitForURL((u) => urlDate(u) !== null && urlDate(u) > today, { timeout: 10000 }).catch(() => {});
@@ -102,10 +77,6 @@ try {
   await page.waitForURL((u) => urlDate(u) === today, { timeout: 10000 }).catch(() => {});
   check("Today returns the URL date to today", urlDate(new URL(page.url())) === today, page.url());
 
-  // ── Sticky gutter: scroll the grid sideways (force a wide grid via a narrow
-  // viewport) ── 420px, not 700: below 800px the admin sidebar is a drawer (UI
-  // restyle 1.6), so at 700 the day grid FIT and there was nothing to scroll —
-  // the old width only overflowed because the 256px sidebar ate the room.
   await page.setViewportSize({ width: 420, height: 800 });
   await page.waitForTimeout(300);
   const scroller = page.getByTestId("time-grid-scroll");
@@ -124,23 +95,12 @@ try {
   await page.screenshot({ path: shot("admin-calendar-day-scrolled.png") });
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // ── Week view: day header jumps to the day view ───────────────────────────
   await page.goto(`${ADMIN}/calendar?view=week&date=${today}`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-calendar-week.png") });
   const weekCards = await page.getByTestId("lesson-card").count();
   check("week view renders the fixture lessons", weekCards >= 2, `${weekCards} cards`);
 
-  // ── Week view at 1440px fills the grid: no blank band on the right ─────────
-  // The seven columns once stopped ~180px short of the grid's right edge (BACKLOG
-  // UI restyle leftovers, 2026-11-18). Measured against the scroller's CONTENT box
-  // (clientWidth excludes a scrollbar).
-  // A day with 3+ concurrent lessons widens past the viewport BY DESIGN (lanes keep a
-  // minimum width; the grid scrolls both ways, PRD). On a SATURDAY the seed's
-  // "Saturday Beginners" joins the two fixture classes on "today" → 3 lanes → the week
-  // overflows, and measuring at scrollLeft 0 read band=-78 and failed every Saturday
-  // (nightly 44846098512). So an overflowing week is measured scrolled fully right:
-  // the last column must then end exactly at the grid's right edge.
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(300);
   const fill = await page.getByTestId("time-grid-scroll").evaluate((el) => {
@@ -160,7 +120,6 @@ try {
   await page.screenshot({ path: shot("admin-calendar-week-1440.png") });
   await page.setViewportSize({ width: 1280, height: 900 });
 
-  // ── Month view: chips + day number → day view ─────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=month&date=${today}`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("lesson-chip"), { timeout: 15000 });
   await page.screenshot({ path: shot("admin-calendar-month.png") });
@@ -171,19 +130,15 @@ try {
   const u = new URL(page.url());
   check("day number jumps to the day view of that date", u.searchParams.get("view") === "day" && u.searchParams.get("date") === today);
 
-  // ── Agenda ───────────────────────────────────────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=agenda&date=${today}`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
   const agendaText = await page.getByRole("main").innerText();
   check("agenda lists the roster beside each lesson", /Calkid Bravo/.test(agendaText) && /Calkid Delta/.test(agendaText));
   await page.screenshot({ path: shot("admin-calendar-agenda.png") });
 
-  // ── Filters ──────────────────────────────────────────────────────────────
   await page.goto(`${ADMIN}/calendar?view=day&date=${today}`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("lesson-card"), { timeout: 15000 });
   await page.getByLabel("Coach").selectOption({ label: "Calendar Sub" });
-  // The URL first, then the grid re-rendering to it — each a wait, not a timer.
-  // A timeout falls through so the checks report what they saw.
   await page.waitForURL((u) => !!u.searchParams.get("coach"), { timeout: 10000 }).catch(() => {});
   await page.waitForFunction(
     () => document.querySelectorAll('[data-testid="lesson-card"]').length === 1, null, { timeout: 10000 }
@@ -195,7 +150,6 @@ try {
   await page.waitForURL((u) => !u.searchParams.get("coach"), { timeout: 10000 }).catch(() => {});
   await page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).waitFor({ timeout: 10000 });
 
-  // ── Double-click → lesson page ───────────────────────────────────────────
   await page.getByTestId("lesson-card").filter({ hasText: "Cal Rose Full" }).dblclick();
   await page.waitForURL(/\/lessons\//, { timeout: 10000 }).catch(() => {});
   check(

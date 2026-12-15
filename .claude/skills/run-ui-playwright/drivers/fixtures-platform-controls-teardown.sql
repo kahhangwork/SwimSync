@@ -1,14 +1,3 @@
--- Teardown for fixtures-platform-controls.sql — removes both PlatCtl businesses
--- and everything in them, including what the DRIVER wrote (owner transfers, the
--- moved child's new memberships at Bravo, the audit trail of both) and what the
--- tenant INSERT triggers seeded (trg_seed_skill_grade_levels).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-platform-controls-teardown.sql
---
--- Scoped by the two tenant ids and the full 'd5000000-' block, never a 2-char
--- prefix (§7.280). audit_log goes by ENTITY / TENANT id, never by actor: the
--- actor is the SEED platform admin, whose other rows are not ours (§7.50).
 
 \set ON_ERROR_STOP on
 BEGIN;
@@ -42,7 +31,6 @@ DELETE FROM tenants
 
 COMMIT;
 
--- Expect 0, 0, 0, 0; and 1 — the seed platform admin survived.
 SELECT (SELECT count(*) FROM tenants  WHERE id::text LIKE 'd5000000-%')   AS tenants,
        (SELECT count(*) FROM students WHERE id::text LIKE 'd5000000-%')   AS students,
        (SELECT count(*) FROM profiles WHERE id::text LIKE 'd5000000-%')   AS profiles,

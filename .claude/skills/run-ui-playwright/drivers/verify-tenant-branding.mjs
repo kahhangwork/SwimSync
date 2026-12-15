@@ -1,13 +1,4 @@
 // clock: pinnable
-// Phase 4: does a parent dealing with TWO businesses see whose bill is whose,
-// and get the right payee?
-//
-// This is the case the old UNIQUE (parent_id, billing_month) forbade outright,
-// and the one the user expects to be common. The failure it guards against is
-// specific and expensive: paying the wrong business because the PayNow QR came
-// from the coach who taught the lesson rather than the business that billed it.
-//
-// Prereqs: supabase start · db reset · expo web on :8081.
 import { launch, tap, onTop, EXPO, untilText, settles } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
@@ -21,7 +12,6 @@ const EMAIL = "phase4-parent@test.local";
 const { browser, page } = await launch({ mobile: true, headless: true });
 
 try {
-  // Register the parent through the real UI, then attach the fixture to them.
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(9000);
   await tap(page.getByText("Register", { exact: true }), "register link");
@@ -41,13 +31,11 @@ try {
     { stdio: "pipe", shell: "/bin/bash" }
   );
 
-  // ── Home: credit is the TOTAL the family holds across businesses ─────────
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForTimeout(7000);
   let body = await page.evaluate(() => document.body.innerText);
   check("home shows the summed credit balance", body.includes("15.00"), "");
 
-  // ── Billing: each invoice says WHICH business it is from ─────────────────
   await tap(page.getByText("Billing", { exact: true }), "billing tab");
   await settles(page, () => {
     const text = document.body.innerText;
@@ -62,21 +50,12 @@ try {
   );
   check("both amounts present", body.includes("50.00") && body.includes("80.00"));
 
-  // ── PayNow: the payee is the BUSINESS that billed, not the coach ─────────
-  // Open the Harbour invoice specifically; if the QR were resolved from the
-  // coach, this would show the seed business's payee instead.
   await tap(page.getByText("Harbour Swim Club", { exact: true }), "harbour invoice");
   await untilText(page, "Pay via PayNow QR", { visible: true });
   body = await page.evaluate(() => document.body.innerText);
   const onInvoice = body.includes("Harbour Swim Club");
   check("invoice detail opens for the right business", onInvoice, "");
 
-  // ⚠ TARGET THE DETAIL SCREEN'S LABEL EXACTLY — `/PayNow/i` IS NO LONGER SAFE.
-  // Since the invoice LIST gained its own "Pay via PayNow" button, a loose
-  // match hits both screens: the list stays mounted underneath the detail
-  // The detail screen's label is "Pay via PayNow QR" and the list's is
-  // "Pay via PayNow" — searching for the longer string can only match the
-  // detail, because Playwright's text match is containment.
   const payNow = page.getByRole("button", { name: "Pay via PayNow QR", exact: true });
   if (await payNow.count()) {
     await tap(payNow, "paynow");

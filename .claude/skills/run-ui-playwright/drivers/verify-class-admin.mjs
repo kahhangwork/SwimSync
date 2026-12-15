@@ -1,58 +1,8 @@
 // clock: pinnable
-// verify-class-admin.mjs — the Classes-page shadow-coach actions no other driver
-// presses: the roster drawer's failed shadow load (an error, never an empty
-// list), the rate-less-coach warning (and its "late rate" sibling, and the
-// assignment date that clears it), and End on an ongoing shadow through
-// end_class_shadow.
-//
-// Fixture: fixtures-class-admin.sql   Teardown: fixtures-class-admin-teardown.sql
-// Plan: docs/plans/DRIVER_BACKLOG_PLAN.md U7. BACKLOG item: "A verify-class-admin driver for
-// the uncovered shadow-coach actions". verify-coach-roster already covers Add.
-//
-// Logs in as class-admin-owner@swimsync.test — the owner-admin of the fixture's
-// OWN business. A shadow's end date changes pay and shadow rates are per coach;
-// neither may move under the seed tenant's wages drivers (plan rule 12).
-//
-// WHY THESE. End must END, never DELETE: an assignment that vanishes claws back
-// wages already paid for the lessons it covered, so the row COUNT is asserted
-// unchanged and the stamp (effective_to = the DB's today_sg(), ended_by = this
-// admin) is read from the DATABASE, before and after (plan rule 5). A failed
-// shadow load that renders as "nobody shadows this class" invites the admin to
-// add the coach again — refused by the unique index in a way that reads as a
-// bug — so the error must reach the screen. A shadow with no shadow rate blocks
-// the WHOLE business's payroll months later; the warning is the only place that
-// costs one sentence instead.
-//
-// THE FAILED LOAD (rule 9). The drawer's class_shadow_coaches GET for THIS class
-// is page.route'd → 500 {"message":"forced by driver","code":"P0001"}, method
-// GET only, hit-counted, and UNROUTED before End is pressed — loadShadows after
-// End hits the same URL, and a lingering route would turn the End check into an
-// error-branch check (plan U7 ⚠ RISK 4).
-//
-// No dialogs on this page (End is a plain button). No screen here buckets by
-// time of day, so no clock pin (rule 13). Every Supabase call is held to
-// http://127.0.0.1:54321; anything else is ABORTED and fails the run (rule 14).
-//
-// RE-RUN: re-load the fixture first (it RESETS the End). A re-run on a dirty DB
-// fails on its first PRECONDITION, by design (rule 5).
-//
-// MUTATION PROOFS (§7.25) — each made on app code, run, seen red, reverted
-// (`git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean after):
-//
-//   | # | mutation                                                   | result | red checks |
-//   |---|------------------------------------------------------------|--------|------------|
-//   | 1 | classes/domain/classRows.ts:100 → `if (!shadowRateFrom) return null;` (no-rate coach draws no warning) | 17/18 | "⚠ picking a coach with a TEACHING rate but no shadow rate warns 'no shadow rate yet'" (read "(none)"; the "late" warning stayed green — only the none branch moved) |
-//   | 2 | classes/domain/useClassDrawer.ts:51 → delete `setShadowError(error.message)` | 17/18 | "⚠ a failed shadow load shows the error, not an empty 'nobody shadows' list" (read "(no error line) · rows 0" — the exact state the comment there forbids) |
-//
-// (2026-09-26, both reverted; `git diff --exit-code -- SwimSyncAdmin SwimSyncApp` clean. Each mutation's
-// arrival was grepped in the served chunk `/_next/static/chunks/app/(admin)/classes/page.js` as the
-// changed CODE (`if (!shadowRateFrom) return null`; the loadShadows error block without
-// `setShadowError(error.message)`), and the original re-grepped after the revert.)
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, sgLabel, ADMIN, EXPO, rowIn } from "./lib.mjs";
 
-// ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 const API = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
@@ -69,7 +19,6 @@ if (!DB) throw new Error("no running supabase_db_* container — `supabase start
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();
-// Poll until the DB value satisfies `ok` — a UI write lands asynchronously.
 async function dbUntil(q, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let v = sql(q);
@@ -88,13 +37,11 @@ const HISTORY = "d4000000-0000-0000-0000-0000000005a1";
 if (sql(`SELECT count(*) FROM classes WHERE id='${CLASS}'`) !== "1") {
   throw new Error("fixture not loaded — load fixtures-class-admin.sql first");
 }
-// Every date from the DB (§7.225, §7.7) — never a JS clock.
 const TODAY = sql(`SELECT today_sg()`);
 const LATE_FROM = sql(`SELECT r.effective_from FROM coach_rates r JOIN coaches c ON c.id = r.coach_id
                         WHERE c.profile_id='d4000000-0000-0000-0000-0000000000a4' AND r.role='shadow'`);
 const ONGOING_FROM = sql(`SELECT effective_from FROM class_shadow_coaches WHERE id='${ONGOING}'`);
 const [HIST_FROM, HIST_TO] = sql(`SELECT effective_from||'|'||effective_to FROM class_shadow_coaches WHERE id='${HISTORY}'`).split("|");
-// The drawer's display format (lib/lessonDates.formatSgDate's default), applied to DB dates.
 const fmt = (d) => sgLabel(d);
 
 const results = [];
@@ -108,7 +55,6 @@ const { browser, ctx, page } = await launch({ headless: true });
 page.setDefaultTimeout(15000);
 if (process.env.SHOT_DIR) console.log("shots:", process.env.SHOT_DIR);
 
-// ── Network guard over the WHOLE run ────────────────────────────────────────
 const offLocal = [];
 let localApiCalls = 0;
 await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
@@ -120,11 +66,9 @@ await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 
-// ── Page handles ────────────────────────────────────────────────────────────
 const drawer = page.getByRole("dialog", { name: "ClsAdm Squad" });
 const section = drawer.locator("section", { hasText: "Shadow coaches" });
 const rows = section.locator("li");
-// By role, not colour class (UI restyle 5.10 — the class is styling, §7.375).
 const errLine = section.locator('p[role="alert"]');
 const warning = section.locator('p[role="status"]');
 const pick = section.locator("select");
@@ -135,7 +79,6 @@ async function openDrawer() {
   await (await rowIn(page.locator("table"), "ClsAdm Squad")).getByRole("button", { name: /See students/ }).click();
   await drawer.waitFor();
 }
-// Wait until the section shows its assignment rows (or the error line).
 async function sectionSettled(ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   while (Date.now() < end) { // clock-real: a poll deadline (elapsed time, not a date)
@@ -154,7 +97,6 @@ try {
   await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
   await rowIn(page.locator("table"), "ClsAdm Squad", { timeout: 30000 });
 
-  // ══ 1. A failed shadow load is an ERROR, never "nobody shadows" ════════════
   check("PRECONDITION: two assignments on the class, one ongoing (from ≥7 days ago), nothing ended on it",
     sql(shadowQ) === "2/1" && sql(ongoingQ) === "∅|∅|false" &&
       sql(`SELECT '${ONGOING_FROM}'::date <= today_sg() - 7`) === "t",
@@ -175,7 +117,6 @@ try {
   await page.route(isShadowGet, fail500);
   await openDrawer();
   await sectionSettled();
-  // Give a (mutated) silent failure time to render nothing at all.
   await page.waitForTimeout(800);
   const errShown = (await errLine.count()) ? flat(await errLine.innerText()) : "(no error line)";
   check("⚠ a failed shadow load shows the error, not an empty 'nobody shadows' list",
@@ -189,7 +130,6 @@ try {
   await openDrawer();
   await sectionSettled();
 
-  // ══ 2. The list: ongoing AND ended history, both shown ═════════════════════
   const listed = await rowTexts();
   check("unrouted, the drawer lists the ongoing assignment AND the ended one (history is shown, not hidden)",
     listed.length === 2 &&
@@ -202,7 +142,6 @@ try {
   check("Add a shadow offers the two free coaches — not the ongoing shadow, not the class's own coach",
     offered.join(",") === "Add a shadow…,ClsAdm Norate,ClsAdm Late", offered.join(","));
 
-  // ══ 3. The rate warning — keyed on the PICKED coach's shadow rate ══════════
   check("PRECONDITION: no warning with nobody picked", (await warnText()) === "(none)", await warnText());
 
   const TAIL = "Set one on Wages before payroll — without a rate in force the whole business's payroll run will refuse rather than pay the wrong rate.";
@@ -230,7 +169,6 @@ try {
     sql(shadowQ) === "2/1" && sql(ongoingQ) === "∅|∅|false" && (await warnText()) === "(none)",
     `${sql(shadowQ)} · ${sql(ongoingQ)} · ${await warnText()}`);
 
-  // ══ 4. End — stamped, never deleted ════════════════════════════════════════
   const histQ = `SELECT effective_from||'|'||effective_to FROM class_shadow_coaches WHERE id='${HISTORY}'`;
   check("PRECONDITION (before End): 2 rows, the ongoing one unstamped, the history row as loaded",
     sql(shadowQ) === "2/1" && sql(ongoingQ) === "∅|∅|false" && sql(histQ) === `${HIST_FROM}|${HIST_TO}`,
@@ -265,7 +203,6 @@ try {
     offeredAfter.includes("ClsAdm Shadow") && (await pick.inputValue()) !== "" && (await warnText()) === "(none)",
     `${offeredAfter.join(",")} · picked ${(await pick.inputValue()) !== ""} · ${await warnText()}`);
 
-  // ══ 5. Run-wide guards ═════════════════════════════════════════════════════
   check("every Supabase call went to the local stack", offLocal.length === 0 && localApiCalls > 0,
     `local ${localApiCalls} · off-local ${offLocal.slice(0, 2).join(", ")}`);
   check("no uncaught page errors", pageErrors.length === 0, pageErrors.join(" || ").slice(0, 200));

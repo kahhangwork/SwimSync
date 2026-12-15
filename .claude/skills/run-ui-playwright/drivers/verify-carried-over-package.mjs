@@ -1,26 +1,4 @@
 // clock: pinnable
-//
-// CARRIED-OVER PACKAGES — docs/plans/CARRIED_OVER_PACKAGES_PLAN.md (20261118000200), Step 5.
-// Fixture: fixtures-carried-over-package.sql (prefix cop / ids c0a00000-).
-//
-// What it proves, end to end in both apps:
-//   • Admin → Record a sale → "Existing package (bought before SwimSync)": Original start T−42, 6 of 10 left →
-//     an active package, S$180 left, S$0 paid, coverage from TODAY, expiry = T−42 + 70 (D1/D2/D3);
-//   • the held row shows the ORIGINAL start and "Brought in … · 6 left then";
-//   • a lesson marked TODAY draws from it (6 → 5);
-//   • Parent app → Billing → Packages: "5 lessons remaining", "S$150.00 of S$300.00" — an ordinary card (D4);
-//   • Admin cancels it → Refund is offered (RISK 6), the ceiling is the value left, and a S$150 refund records.
-//   • A family that joined with a REF- code (COP Referred, PENDING referral) is REFUSED, inline in the modal; the admin
-//     voids the referral on /referrals (prompt answered explicitly: dismiss = nothing, accept = void + its discount);
-//     the bring-in then succeeds (CARRIED_OVER_REFERRAL_BLOCK_PLAN, 20261118000400). COP Parent — the REFERRER — was
-//     brought in above without a refusal (decision 3).
-//
-// Setup:
-//   cd SwimSyncAdmin && npm run dev            # :3000
-//   cd SwimSyncApp && npx expo start --web     # :8081
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
-//     < .claude/skills/run-ui-playwright/drivers/fixtures-carried-over-package.sql
-//   node .claude/skills/run-ui-playwright/drivers/verify-carried-over-package.mjs
 
 import os from "node:os";
 import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
@@ -53,7 +31,6 @@ const referralsTable = page.locator("table").filter({ has: page.locator("th", { 
 try {
   check("precondition: the family holds no package", sql(`SELECT count(*) FROM parent_packages WHERE tenant_id = '${TENANT}'`) === "0");
 
-  // ── Admin: bring the package in ────────────────────────────────────────────────────────────────────────────
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "cop-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
@@ -83,14 +60,12 @@ try {
   const ht = await held.innerText();
   check("the held row says it was brought in, with the lessons left then", /Brought in .*· 6 left then/.test(ht), ht);
 
-  // ── A lesson marked TODAY draws from it ───────────────────────────────────────────────────────────────────
   sql(`INSERT INTO lesson_sessions (class_id, session_date, start_time, end_time) VALUES ('${CLASS}', '${today}', '06:00', '06:45')`);
   sql(`INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
        SELECT id, '${AVA}', 'present', '${OWNER}' FROM lesson_sessions WHERE class_id = '${CLASS}' AND session_date = '${today}'`);
   r = pkgRow();
   check("today's lesson drew one lesson (S$180 → S$150)", r[2] === "150.00", r.join("|"));
 
-  // ── Parent app: an ordinary package card ──────────────────────────────────────────────────────────────────
   await page.setViewportSize({ width: 390, height: 844 });
   await loginExpo(page, "cop-parent@swimsync.test");
   await page.waitForTimeout(2500);
@@ -104,7 +79,6 @@ try {
   check("parent card: no 'carried over' label (D4)", !/carried|brought in/i.test(t));
   await page.screenshot({ path: `${SHOT}/cop-parent.png`, fullPage: true });
 
-  // ── Admin: cancel → Refund up to the value left ───────────────────────────────────────────────────────────
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "cop-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
@@ -124,7 +98,6 @@ try {
     sql(`SELECT count(*) || '|' || COALESCE(sum(amount), 0) FROM package_refunds WHERE tenant_id = '${TENANT}' AND reversed_at IS NULL`) === "1|150.00");
   await page.screenshot({ path: `${SHOT}/cop-admin.png`, fullPage: true });
 
-  // ── A referred family is refused, the admin voids the referral, the bring-in then succeeds ──────────────────────
   const REF = "c0a00000-0000-0000-0000-0000000004e1";
   const refState = () =>
     sql(`SELECT r.status || '|' || COALESCE(r.void_reason, '') || '|' || rr.status
@@ -159,7 +132,6 @@ try {
   await page.waitForTimeout(2000);
   const voidBtn = (await rowIn(referralsTable, "COP Referred")).getByRole("button", { name: "Void referral", exact: true });
   check("the pending referral row offers Void referral", (await voidBtn.count()) === 1);
-  // §7.279 — launch() auto-accepts every dialog; answer this prompt explicitly instead.
   page.removeAllListeners("dialog");
   let promptText = "";
   page.once("dialog", (d) => { promptText = d.message(); d.dismiss().catch(() => {}); });
@@ -181,7 +153,6 @@ try {
   check("after the void, the same bring-in succeeds", referredPkgs() === "1", referredPkgs());
   await page.screenshot({ path: `${SHOT}/cop-referred.png`, fullPage: true });
 } catch (e) {
-  // §7.79 — a crash is a failed check, so it goes through the same tally.
   check(`the driver ran to completion — it crashed: ${e.message}`, false, String(e.stack ?? e).slice(0, 400));
 } finally {
   await browser.close();

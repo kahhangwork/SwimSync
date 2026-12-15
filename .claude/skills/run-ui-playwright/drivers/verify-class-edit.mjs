@@ -1,8 +1,4 @@
 // clock: pinnable
-// Admin class create/edit — day is now a required explicit choice (no silent
-// Saturday default), and existing classes can be edited in-app (no dashboard SQL).
-//
-// Setup: supabase running + seed ("Saturday Beginners"); cd SwimSyncAdmin && npm run dev
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -23,13 +19,10 @@ const check = (label, pass, detail = "") => {
 };
 
 const { browser, page } = await launch();
-// coach@swimsync.test is the TENANT admin (superadmin@ became the cross-tenant
-// platform admin on 2026-07-19 and has no Classes page — §8.7).
 await loginAdmin(page, "coach@swimsync.test", "password123");
 await page.goto(`${ADMIN}/classes`);
 await page.waitForTimeout(1500);
 
-// ── 1. New-class form no longer defaults the day to Saturday ──────────────────
 await page.getByRole("button", { name: /New Class/i }).click();
 await page.waitForTimeout(500);
 const daySelect = fieldSelect(page, "Day");
@@ -37,7 +30,6 @@ const dayValue = await daySelect.inputValue();
 check("New-class day defaults to empty (no silent Saturday)", dayValue === "", `value="${dayValue}"`);
 await page.screenshot({ path: shot("class-new-day-empty.png"), fullPage: true });
 
-// Filling everything except the day must be rejected.
 await page.getByPlaceholder("e.g. Saturday Beginners").fill("Temp Class");
 await pickOption(fieldSelect(page, "Coach"), "Coach Marcus");
 await page.locator("label", { hasText: /^Start Time$/ }).locator("xpath=following-sibling::input[1]").fill("10:00");
@@ -47,14 +39,11 @@ await page.getByPlaceholder("40").fill("40");
 await page.getByRole("button", { name: /Create Class/i }).click();
 await page.waitForTimeout(800);
 check("Create with no day chosen is blocked", /Please fill in all fields/i.test(await page.innerText("body")));
-// close modal
 await page.getByRole("button", { name: /^Cancel$/ }).click();
 await page.waitForTimeout(500);
 
-// ── 2. Edit an existing class: Saturday → Sunday, persisted ───────────────────
 const classTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: /Class Name/ }) });
 const row = await rowIn(classTable, "Saturday Beginners");
-// Edit sits in the row "…" menu since UI restyle 5.10 — rowAction opens it.
 await (await rowAction(row, /^Edit$/)).click();
 await page.waitForTimeout(600);
 let body = await page.innerText("body");
@@ -71,13 +60,6 @@ const beginnerRow = await (await rowIn(classTable, "Saturday Beginners")).innerT
 check("Class row now shows Sunday after edit", /Sunday/.test(beginnerRow), beginnerRow.replace(/\s+/g, " "));
 await page.screenshot({ path: shot("class-edited-sunday.png"), fullPage: true });
 
-// ── 3. Once the class has a lesson, the Day field is greyed and says why ─────
-// The database refuses the change (trg_class_weekday_locked, 20261212000200);
-// the form only stops the admin trying. Section 2 above is the "no lessons →
-// still editable" half. The lesson is dated on the class's own weekday a week
-// or so back, relative to the (possibly pinned) app_today(). The weekday is
-// matched by number (the enum runs monday..sunday = ISO 1..7), never by a
-// to_char name — check-driver-dates.sh refuses those (§7.302).
 const CLS = `(SELECT id FROM classes WHERE title = 'Saturday Beginners')`;
 sql(`INSERT INTO lesson_sessions (class_id, session_date)
      SELECT c.id, d::date FROM classes c,

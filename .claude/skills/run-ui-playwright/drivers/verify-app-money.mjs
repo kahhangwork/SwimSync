@@ -1,33 +1,4 @@
 // clock: pinnable
-// verify-app-money.mjs — the parent money actions no other driver presses.
-//
-// WHY THIS EXISTS. Promoted from the App L-G hand-check
-// (docs/refactor/app-fgh-handchecks-G.mjs), proven on the pre-refactor AND the
-// refactored Billing. verify-parent-pay-claim claims from the invoice LIST; these
-// are the other doors:
-//   A. Invoice Detail's own "I've paid" (claim_invoice_paid) — ONE confirm, the
-//      claimed line, status stays outstanding, survives a reload.
-//   B. Billing → Packages: the referral card shows the code, and Copy fires.
-//   C. "Request & pay" → one PENDING package → its tokenized /package/<token>
-//      page renders price + a data:image QR + "I've paid", logged IN and logged
-//      OUT, and no request to public-package carries an auth header (§7.264 —
-//      a non-safelisted header forces a CORS preflight the function refuses).
-//   C2. That page's own "I've paid", logged OUT (postPublicPackageClaim) — ONE
-//      confirm, one bare POST, paid_claimed_at stamped, status stays pending,
-//      the claimed line survives a reload.
-//   C3. "Prefer a different package?" links to Billing → Packages: signed out → Sign In,
-//      signed in → Billing on the Packages segment.
-//   D. Billing → Packages → Cancel on that request (cancelRequest) → ONE Discard
-//      confirm → cancelled.
-//
-// Setup:
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
-//     < .claude/skills/run-ui-playwright/drivers/fixtures-app-money.sql
-//   Expo web on :8081 (or EXPO_URL); `supabase functions serve` (public-package).
-//
-// Persona: app-money-parent@swimsync.test (password123) — sole parent of the
-// fixture's own tenant "App Money Swim", one outstanding invoice INV-2026-9931,
-// referral code REF-APPM1, one product "App Money 4-Pack".
 
 import os from "node:os";
 import { execSync } from "node:child_process";
@@ -50,7 +21,6 @@ const psql = (sql) =>
     .toString()
     .trim();
 const waitOk = (p) => p.then(() => true).catch(() => false);
-/** Record the header NAMES of every public-package request the page makes. */
 const recordPublicPackage = (page, into) =>
   page.on("request", (r) => {
     if (r.url().includes("/functions/v1/public-package")) into.push(Object.keys(r.headers()).map((h) => h.toLowerCase()));
@@ -68,17 +38,12 @@ if (pre !== "1|0|1") {
 
 const browsers = [];
 try {
-  // ── A. Invoice Detail "I've paid" ─────────────────────────────────────────
   {
     const { browser, page } = await launch();
     browsers.push(browser);
-    // ⚠ RECORD ONLY — launch() already accepts every dialog; a second accepting
-    // handler throws "already handled" (see verify-parent-pay-claim.mjs).
     const dialogs = [];
     page.on("dialog", (d) => dialogs.push(d.message()));
     await loginExpo(page, PARENT);
-    // Reached by TAP — a deep link leaves the target hidden under Home (§7.254),
-    // and pressByText only presses what is visible.
     const openDetail = async () => {
       await pressByText(page, "Billing");
       await untilText(page, "View Details", { visible: true });
@@ -106,7 +71,6 @@ try {
     await browser.close();
   }
 
-  // ── B + C + D ─────────────────────────────────────────────────────────────
   {
     const { browser, page } = await launch();
     browsers.push(browser);
@@ -117,12 +81,10 @@ try {
     await waitForAny(page.getByText("Your referral code"), { timeout: 20000 }).catch(() => {});
     check("B: the referral card shows the code", (await page.getByText("REF-APPM1").count()) > 0);
     await pressByText(page, "Copy");
-    // Headless Chrome may refuse the clipboard; either Toast proves the press ran.
     const copied = page.getByText(/Referral code copied\.|Long-press the code to copy it\./);
     check("B: Copy fires its Toast", await waitOk(waitForAny(copied, { timeout: 8000 })));
     await page.screenshot({ path: shot("B-referral") });
 
-    // ── C. request → the PayNow screen ──
     await pressByText(page, "Request & pay");
     await page.waitForURL(/paynow\?packageId=/, { timeout: 20000 }).catch(() => {});
     check("C: Request & pay lands on the PayNow screen", /paynow\?packageId=/.test(page.url()), page.url());
@@ -133,7 +95,6 @@ try {
     );
     check("C: the request carries a public token", /^[0-9a-f]{32}$/.test(token), token);
 
-    // ── C. the tokenized page, logged IN ──
     const inHeaders = [];
     recordPublicPackage(page, inHeaders);
     await page.goto(`${EXPO}/package/${token}`, { waitUntil: "domcontentloaded" });
@@ -144,7 +105,6 @@ try {
     check("C (logged in): I've paid is offered", /I've paid/.test(inText));
     await page.screenshot({ path: shot("C-in") });
 
-    // ── C. the tokenized page, logged OUT — a second, fresh browser, while the offer is still pending
     {
       const out = await launch();
       browsers.push(out.browser);
@@ -159,11 +119,8 @@ try {
       check("C (logged out): public-package requests carry no auth header", outHeaders.length > 0 && extra.length === 0, `${outHeaders.length} req, extra: ${extra.join(",") || "none"}`);
       await out.page.screenshot({ path: shot("C-out") });
 
-      // ── C2. the page's own "I've paid", logged OUT — how a parent with no
-      // session tells the business they paid (postPublicPackageClaim). It is a
-      // CLAIM: paid_claimed_at is stamped, the request stays pending.
       const outDialogs = [];
-      out.page.on("dialog", (d) => outDialogs.push(d.message())); // record only — launch() accepts
+      out.page.on("dialog", (d) => outDialogs.push(d.message()));
       const claimPosts = [];
       out.page.on("request", (r) => {
         if (r.method() === "POST" && r.url().includes("/functions/v1/public-package")) {
@@ -192,22 +149,17 @@ try {
       await out.page.reload({ waitUntil: "domcontentloaded" });
       check("C2: …and survives a reload", await waitOk(waitForAny(claimedLine, { timeout: 30000 })));
       check("C2: no I've paid button after the reload", (await out.page.getByText("I've paid", { exact: true }).count()) === 0);
-      // C3. "Prefer a different package?" is no dead end (BACKLOG *UI restyle leftovers*, closed
-      // 2026-11-11): signed OUT, its link reaches Sign In.
-      // A real click on the LINK role (what a user does); pressByText handles an <a> leaf too since 2026-11-19 (§7.382).
       check("C3 (logged out): the different-package link is offered",
         await out.page.getByRole("link", { name: "Sign in to choose another in Billing → Packages" }).click({ timeout: 10000 }).then(() => true, () => false));
       await out.page.waitForURL(/\/login/, { timeout: 20000 }).catch(() => {});
       check("C3 (logged out): …and it opens Sign In", /\/login/.test(out.page.url()), out.page.url());
       await out.browser.close();
     }
-    // Logged in is the case that matters: the app HAS a session to leak into the call.
     {
       const extra = inHeaders.flat().filter((h) => AUTH_HEADERS.includes(h));
       check("C (logged in): public-package requests carry no auth header", inHeaders.length > 0 && extra.length === 0, `${inHeaders.length} req, extra: ${extra.join(",") || "none"}`);
     }
 
-    // ── C3. the same link, signed IN — lands on Billing with the Packages segment chosen ──
     await page.goto(`${EXPO}/package/${token}`, { waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText(/Reference: PKG-/), { timeout: 30000 }).catch(() => {});
     check("C3 (logged in): the different-package link is offered",
@@ -218,7 +170,6 @@ try {
     check("C3 (logged in): …on the Packages segment",
       (await page.locator('[aria-pressed="true"]').filter({ hasText: /^Packages$/ }).count()) === 1);
 
-    // ── D. cancel the request from Billing ──
     await page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 });
     await page.waitForTimeout(2000);
@@ -226,8 +177,6 @@ try {
     await untilText(page, "Credit Notes", { visible: true });
     await pressByText(page, "Packages");
     await untilText(page, "Cancel", { visible: true });
-    // Cancel ASKS first (BACKLOG *Cancelling a package request has no confirmation*,
-    // closed 2026-11-11). RECORD ONLY — launch() accepts the dialog.
     const dDialogs = [];
     page.on("dialog", (d) => dDialogs.push(d.message()));
     expectDialog(page, "accept");

@@ -1,27 +1,3 @@
--- Fixture for verify-invoice-overdue.mjs — due dates and Overdue end to end
--- (docs/plans/OVERDUE_INVOICES_PLAN.md Unit 5, migration 20261112000100).
---
--- NAMED fixtures-invoice-overdue.sql ON PURPOSE: run-all-drivers.sh resolves
--- `fixtures-<driver>.sql` by name (§7.102).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-invoice-overdue.sql
---
--- One business (14 days to pay, the default), a billing-EDIT admin (the
--- trusted-superuser path puts them on "Co-admin (as before)"), a billing-VIEW
--- admin on a fixture-owned role, one parent with a phone, and four outstanding
--- invoices. Overdue comes from the FIXTURE, never from a pinned future clock
--- (--now replays only the past, §7.360): each invoice's generated_at is
--- BACKDATED from app_now(), and the insert trigger derives its due date.
---
---   c1  INV-2026-9921  generated 20 days ago → due 6 days ago   → OVERDUE (the admin moves it)
---   c2  INV-2026-9922  generated 20 days ago, claimed           → CLAIMED (beats Overdue, D4)
---   c3  INV-2026-9923  generated 14 days ago → due TODAY        → OUTSTANDING (the boundary)
---   c4  INV-2026-9924  generated 30 days ago → due 16 days ago  → OVERDUE (parent + public page)
---
--- uuid block da200000-… (0 hits on `git grep da200000-` when written, §7.280).
--- Reference and token are supplied explicitly so the tenant counter is never
--- touched. Re-run: teardown first (the driver moves c1's due date).
 
 BEGIN;
 
@@ -51,8 +27,6 @@ VALUES
    now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- A billing-VIEW role (no standard role is view-only on billing): Operations
--- view (the grid rule) + Billing view, every other area none.
 INSERT INTO tenant_roles (id, tenant_id, name)
 VALUES ('da200000-0000-0000-0000-0000000000e1', 'da200000-0000-0000-0000-000000000001', 'Billing viewer')
 ON CONFLICT (id) DO NOTHING;
@@ -82,7 +56,6 @@ SELECT p.id, 'da200000-0000-0000-0000-0000000000d1'
   FROM parents p WHERE p.profile_id = 'da200000-0000-0000-0000-0000000000b1'
 ON CONFLICT DO NOTHING;
 
--- due_date is NOT given: the insert trigger derives it from generated_at.
 INSERT INTO invoices (id, parent_id, tenant_id, billing_month, gross_amount, net_amount,
                       reference_number, public_token, generated_at, paid_claimed_at)
 SELECT v.id::uuid, p.id, 'da200000-0000-0000-0000-000000000001', v.month, v.amt, v.amt,
@@ -97,7 +70,6 @@ SELECT v.id::uuid, p.id, 'da200000-0000-0000-0000-000000000001', v.month, v.amt,
  WHERE p.profile_id = 'da200000-0000-0000-0000-0000000000b1'
 ON CONFLICT (id) DO NOTHING;
 
--- Self-check: the four states the driver claims to test, from the database's own verdict.
 DO $$
 DECLARE v TEXT;
 BEGIN

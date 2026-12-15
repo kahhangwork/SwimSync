@@ -1,38 +1,4 @@
 // clock: pinnable
-// verify-class-deactivation.mjs — retiring and restoring a class from the admin
-// Classes page (Wave 1 item #6, Chunk 4).
-//
-// ⚠ CHECK 7 IS THE ONE THIS DRIVER EXISTS FOR, AND IT IS A DEPLOY GATE.
-// The invoice engine no longer skips inactive classes, so a retired class can
-// BLOCK a billing month — and the coach class list and the coach Schedule tab
-// both still filter `is_active`, which leaves this page as the only screen in
-// the product that can show one. RISK 1's mitigation is precisely that the
-// retire → reload → restore round trip completes THROUGH THE UI ALONE, touching
-// no SQL. If check 7 cannot be made green, 4.1 must not deploy: the alternative
-// is a month that blocks on a class nobody can see, with no override by design.
-//
-// WHY THE REFUSALS ARE DRIVEN TOO. A page that could retire anything would pass
-// the round trip while having lost all three guards. Checks 8-11 prove the
-// refusal reaches the screen AND names what is in the way — an error the admin
-// cannot act on is the dead end the guard was supposed to prevent.
-//
-// §7.28 — `is_active` exists on `students`, on `student_class_enrolments` AND on
-// `classes`, and this page embeds `student_class_enrolments(id, is_active)`.
-// Read off the wrong nesting level it typechecks clean and renders EVERY class
-// retired. Check 3 asserts a KNOWN-ACTIVE class is not badged, which is the only
-// assertion here that catches that; asserting only on the retired one would go
-// green against exactly that bug.
-//
-// Prereqs:
-//   docker Supabase stack up; fixture applied:
-//     docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
-//       < drivers/fixtures-class-deactivation.sql
-//   admin dev server on 3100 (NOT 3000 — other worktrees may hold it):
-//     cd SwimSyncAdmin && npm run dev -- -p 3100
-// Run:
-//   ADMIN_URL=http://localhost:3100 node drivers/verify-class-deactivation.mjs
-//
-// No Expo server is needed: everything here is admin-side.
 
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, rowAction, pollUntil, rowIn, waitForAny, waitForNone } from "./lib.mjs";
@@ -67,9 +33,6 @@ function sql(q) {
   ).trim();
 }
 
-/** The row for a class, by its visible title. Never by ordinal position: on a
- *  shared stack nth(n) resolves against whatever fixtures happen to be loaded,
- *  and a write to the wrong row is data corruption, not a flaky selector. */
 function rowFor(page, title) {
   return rowIn(page.locator("table"), title);
 }
@@ -79,9 +42,6 @@ function rowsFor(page, title) {
 }
 
 (async () => {
-  // ── 0. The fixture is real ────────────────────────────────────────────────
-  // Runs FIRST and hard-exits. Every check below is either about these rows or
-  // about their absence; if they are not here the run is vacuous, not green.
   console.log("\n0. Fixture exists in the database (guards against vacuous checks)");
 
   const titles = sql(`
@@ -125,10 +85,7 @@ function rowsFor(page, title) {
 
   const { browser, page } = await launch();
   try {
-    // ── 1. Classes page as the tenant admin ─────────────────────────────────
     console.log("\n1. Classes page as the tenant admin");
-    // coach@swimsync.test is the tenant admin AND a coach — the shape
-    // production has (a private coach is a tenant of one).
     await loginAdmin(page, "coach@swimsync.test");
     await page.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
@@ -136,7 +93,6 @@ function rowsFor(page, title) {
     await waitForAny(rowsFor(page, EMPTY_TITLE), { timeout: 15000 });
     check("the fixture classes are listed", await rowsFor(page, EMPTY_TITLE).count() > 0);
 
-    // ── 2. The toggle exists and defaults to HIDDEN ─────────────────────────
     console.log("\n2. The Show retired toggle");
     const toggle = page.getByLabel(/show retired/i);
     check("a 'Show retired classes' toggle is on the page",
@@ -144,17 +100,13 @@ function rowsFor(page, title) {
     check("and it starts UNCHECKED — retired classes are clutter until they block",
       (await toggle.isChecked()) === false);
 
-    // ── 3. §7.28: an ACTIVE class must NOT be badged retired ────────────────
-    // The assertion that catches reading is_active off the enrolment embed.
-    // Without it, a page that badges EVERY class retired passes checks 4-7.
     console.log("\n3. §7.28 — the class's own is_active, not the enrolment's");
     const activeRowText = await (await rowFor(page, ENROLLED_TITLE)).innerText();
     check("a known-ACTIVE class carries NO 'Retired' badge",
       !/retired/i.test(activeRowText), `row read: ${JSON.stringify(activeRowText)}`);
 
-    // ── 4-6. Retire the empty class ─────────────────────────────────────────
     console.log("\n4. Retiring the empty class");
-    await (await rowAction(await rowFor(page, EMPTY_TITLE), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
+    await (await rowAction(await rowFor(page, EMPTY_TITLE), /^retire$/i)).click();
     await page.waitForTimeout(600);
 
     const dialogText = await page.locator("body").innerText();
@@ -162,7 +114,6 @@ function rowsFor(page, title) {
       /still bill/i.test(dialogText));
 
     await page.getByRole("button", { name: /^retire class$/i }).click();
-    // Outcome, not a timer (§7.228): the retire has landed in the database.
     await pollUntil(() => sql(`SELECT is_active FROM classes WHERE id = '${EMPTY}'`) === "f");
 
     const retiredInDb = sql(
@@ -171,16 +122,10 @@ function rowsFor(page, title) {
     check("the class is retired in the database, WITH a date",
       retiredInDb === "false,true", `got "${retiredInDb}"`);
 
-    // The row must vanish from the default view — otherwise "hidden by default"
-    // is not true and the toggle is decoration.
     await waitForNone(rowsFor(page, EMPTY_TITLE), { scope: rowsFor(page, ENROLLED_TITLE), detached: true, timeout: 30000 }).catch(() => {});
     check("it drops out of the default (active-only) list",
       await rowsFor(page, EMPTY_TITLE).count() === 0);
 
-    // ── 7. THE ROUND TRIP — the deploy gate ─────────────────────────────────
-    // Reload first, deliberately: RISK 1 is about a class that is gone AFTER a
-    // fresh page load, which is when `loadClasses()` runs again. Restoring from
-    // a row still sitting in React state from before would prove nothing.
     console.log("\n5. Reload, reveal, restore — RISK 1's round trip, no SQL");
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
@@ -207,12 +152,11 @@ function rowsFor(page, title) {
     check("⚠ ROUND TRIP COMPLETE: restored through the UI alone, date cleared",
       restored === "true,true", `got "${restored}"`);
 
-    // ── 8-11. The refusals reach the screen and NAME the obstruction ────────
     console.log("\n6. The refusals are rendered, not swallowed");
     await page.reload({ waitUntil: "networkidle" });
     await page.waitForTimeout(1500);
 
-    await (await rowAction(await rowFor(page, ENROLLED_TITLE), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
+    await (await rowAction(await rowFor(page, ENROLLED_TITLE), /^retire$/i)).click();
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: /^retire class$/i }).click();
     await page.waitForTimeout(1800);
@@ -230,7 +174,7 @@ function rowsFor(page, title) {
     await page.getByRole("button", { name: /^cancel$/i }).click();
     await page.waitForTimeout(600);
 
-    await (await rowAction(await rowFor(page, BOOKED_TITLE), /^retire$/i)).click(); // the row "…" menu (UI restyle 5.10)
+    await (await rowAction(await rowFor(page, BOOKED_TITLE), /^retire$/i)).click();
     await page.waitForTimeout(500);
     await page.getByRole("button", { name: /^retire class$/i }).click();
     await page.waitForTimeout(1800);

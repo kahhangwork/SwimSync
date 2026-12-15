@@ -1,53 +1,8 @@
 // clock: pinnable
-// verify-coach-remove-student.mjs — the coach roster's Remove (cancel AND
-// accept, proved in the DATABASE) and the level curriculum's Hide, on
-// (coach)/classes/[id]/roster. Before this driver neither was pressed by
-// anything: verify-student-identity only reads Remove's label, and
-// verify-level-skills only expands the curriculum.
-//
-// Fixture: fixtures-coach-remove-student.sql   Teardown: fixtures-coach-remove-student-teardown.sql
-// Plan: docs/plans/DRIVER_BACKLOG_PLAN.md U3 (promotes the old docs/refactor
-// coach-roster hand-check). BACKLOG item: "A driver for the coach roster's Remove".
-//
-// Logs in as coach-remove-coach@swimsync.test — a PLAIN coach (not an admin) of
-// the fixture's OWN business, so close_student_enrolment() authorises through
-// coach_owns_class(<this class>) and not the admin branch (§7.131).
-//
-// WHY. Remove is the coach's only way to stop a child who has left from
-// keeping a class "incomplete" and blocking the month's invoicing. A regression
-// fails silently: the confirm on RN-web is window.confirm, and a child in TWO
-// classes must lose only THIS one. So the driver asserts, in the DB: this
-// enrolment closed, the other class's enrolment still open, the child still
-// active and still 'assigned', the classmate untouched, and the audit row names
-// THIS class. The Cancel path asserts the dialog fired with its text AND the
-// DB is unchanged — launch() auto-accepts dialogs, so this driver removes that
-// listener and answers every dialog itself (§7.279).
-//
-// Navigation is by in-app taps (Classes tab → the class card), pressed by DOM
-// on the VISIBLE screen only (§7.10/§7.58); screen text is read with
-// visibleText(), never body.innerText. The browser clock is installed at
-// today 12:00 SGT (plan rule 13) — nothing asserted here buckets by hour, but
-// the Schedule landing does. The Toast lives 3000 ms: waited for right after
-// the press.
-//
-// MUTATION PROOFS (§7.25) — each made on app code, the served Expo bundle
-// grepped for the mutated text (present) and after the revert (absent)
-// (§7.253), run, seen red, reverted (`git diff --exit-code -- SwimSyncApp` clean):
-//
-//   | # | mutation                                                                 | result | red checks |
-//   |---|--------------------------------------------------------------------------|--------|------------|
-//   | 1 | useRemoveStudent.ts:32 → `removeStudentFromClass(student.id, student.id)` | 15/20  | the success toast; "⚠ THIS class's enrolment is closed" (true/false); "one audit row… naming THIS class" (0); "Students (1)"; "Leaver no longer listed" — the RPC refuses a class the coach does not own |
-//   | 2 | useRemoveStudent.ts:39 → `loadData();` deleted                            | 18/20  | "the roster re-reads: Students (1)" (still 2), "…and CoachRm Leaver is no longer listed" |
-//
-// Proof 1's first run had the PRECONDITION red and the audit check GREEN: the
-// fixture did not delete the previous run's audit row, so a stale row
-// satisfied it. The fixture now resets it; the re-measure above has it red.
-// (2026-09-26, both reverted.)
 
 import { execFileSync } from "node:child_process";
 import { launch, loginExpo, pressByText, visibleText, installDerivedClock, waitForAny, ADMIN, EXPO } from "./lib.mjs";
 
-// ── Refuse anything but the local stack (plan rule 14) ──────────────────────
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
     console.error(`refusing to run against a non-local URL: ${u}`);
@@ -63,7 +18,6 @@ if (!DB) throw new Error("no running supabase_db_* container — `supabase start
 const sql = (q) =>
   execFileSync("docker", ["exec", "-i", DB, "psql", "-U", "postgres", "-d", "postgres",
     "-v", "ON_ERROR_STOP=1", "-Atc", q], { encoding: "utf8" }).trim();
-// Poll until the DB value satisfies `ok` — a UI write lands asynchronously.
 async function dbUntil(q, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let v = sql(q);
@@ -73,7 +27,6 @@ async function dbUntil(q, ok, ms = 10000) {
   }
   return v;
 }
-// Poll the VISIBLE screen's text until `ok` — never a bare sleep (rule 13).
 async function screenUntil(page, ok, ms = 10000) {
   const end = Date.now() + ms; // clock-real: a poll deadline (elapsed time, not a date)
   let t = await visibleText(page);
@@ -96,12 +49,6 @@ const check = (name, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
 
-// Press the "Remove" in the card that holds `childName`, on the visible screen.
-// Walks up from the name and presses only when the subtree holds exactly ONE
-// visible "Remove" and no second copy of the name — more means the walk has left the
-// card and would press a classmate's button (same guard as pressClassButton).
-// window.confirm blocks the page, so this evaluate resolves only once the
-// dialog listener below has answered it — `dialogs` is filled by then.
 const pressRemoveFor = (page, childName) =>
   page.evaluate((name) => {
     const vis = (e) => !e.closest('[aria-hidden="true"]') && e.getClientRects().length > 0;
@@ -128,9 +75,8 @@ const pressRemoveFor = (page, childName) =>
 const todaySg = sql(`SELECT app_today()`);
 const { browser, ctx, page } = await launch({ mobile: true });
 page.setDefaultTimeout(15000);
-await installDerivedClock(ctx, new Date(`${todaySg}T12:00:00+08:00`)); // DB today (follows --now), noon SGT
+await installDerivedClock(ctx, new Date(`${todaySg}T12:00:00+08:00`));
 
-// Answer every dialog ourselves: `mode` says how, `dialogs` records what fired.
 page.removeAllListeners("dialog");
 let mode = "dismiss";
 const dialogs = [];
@@ -148,12 +94,10 @@ const auditQ = `SELECT count(*) FROM audit_log WHERE entity_id='${LEAVER}'
                   AND old_value->>'removed_from_class_id' = '${MONDAY}'`;
 
 try {
-  // ── 0. Preconditions: the fixture is freshly loaded ────────────────────────
   const pre = [enrolQ(LEAVER, MONDAY), enrolQ(LEAVER, WEDNESDAY), enrolQ(STAYER, MONDAY), childQ, auditQ].map(sql);
   check("PRECONDITION: Leaver open in Monday AND Wednesday, Stayer open in Monday, Leaver active+assigned, no removal audit",
     pre.join(" | ") === "true/false | true/false | true/false | true/assigned | 0", pre.join(" | "));
 
-  // ── 1. Reach THIS class's roster by in-app taps ────────────────────────────
   await loginExpo(page, "coach-remove-coach@swimsync.test");
   await screenUntil(page, (t) => /\bClasses\b/.test(t));
   await pressByText(page, "Classes");
@@ -164,7 +108,6 @@ try {
     /Students \(2\)/.test(t) && /CoachRm Leaver/.test(t) && /CoachRm Stayer/.test(t) && /Monday · 9:00/.test(t),
     t.slice(0, 200).replace(/\n/g, " "));
 
-  // ── 2. The level curriculum: expand, then Hide ─────────────────────────────
   check("collapsed: 'What CoachRm Level covers' is offered, no skills shown",
     /What CoachRm Level covers/.test(t) && !/CoachRm Blow bubbles/.test(t));
   await pressByText(page, "What CoachRm Level covers");
@@ -178,7 +121,6 @@ try {
   t = await screenUntil(page, (s) => !/CoachRm Blow bubbles/.test(s));
   check("Hide collapses it again", /What CoachRm Level covers/.test(t) && !/CoachRm Blow bubbles|CoachRm Float/.test(t));
 
-  // ── 3. Remove → Cancel: the dialog fires, NOTHING changes ──────────────────
   mode = "dismiss";
   let pressed = await pressRemoveFor(page, "CoachRm Leaver");
   if (pressed !== "ok") throw new Error(`Remove (cancel pass): ${pressed}`);
@@ -186,7 +128,6 @@ try {
   check("the confirm names the child and THIS class",
     dialogs.length === 1 && /^CoachRm Leaver will be removed from THIS class\. Any other class they attend is untouched/.test(cancelMsg),
     `${dialogs.length} dialog(s): ${cancelMsg.slice(0, 80)}`);
-  // Give a wrongly-proceeding write time to land before reading "unchanged".
   await page.waitForTimeout(1500);
   const afterCancel = [enrolQ(LEAVER, MONDAY), enrolQ(LEAVER, WEDNESDAY), childQ].map(sql);
   check("Cancel: the database is unchanged (both enrolments open, child active+assigned)",
@@ -194,7 +135,6 @@ try {
   t = await visibleText(page);
   check("Cancel: the roster still lists 2 students", /Students \(2\)/.test(t) && /CoachRm Leaver/.test(t));
 
-  // ── 4. Remove → OK ─────────────────────────────────────────────────────────
   mode = "accept";
   pressed = await pressRemoveFor(page, "CoachRm Leaver");
   if (pressed !== "ok") throw new Error(`Remove (accept pass): ${pressed}`);

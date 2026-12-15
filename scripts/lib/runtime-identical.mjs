@@ -1,27 +1,3 @@
-// Engine of scripts/check-runtime-identical.sh — read that file's header first.
-//
-//   node runtime-identical.mjs <root> <base> <head> <path>...
-//
-// Each <path> is a .ts/.tsx file under SwimSyncApp/, SwimSyncAdmin/ or supabase/functions/ that exists at
-// both <base> and <head>. Both versions are transpiled with the app's OWN TypeScript
-// (`transpileModule`: removeComments, jsx Preserve, target/module ESNext — the same
-// erasure Babel/SWC perform), re-parsed, and compared as SYNTAX TREES: whitespace and
-// formatting are invisible, every string/template/JSX text is compared exactly.
-//
-// Two normalisations, both semantics-preserving and both stated so nobody widens them:
-//   1. A ParenthesizedExpression is compared as its inner expression. Precedence lives
-//      in the tree shape, so `(a + b) * c` and `a + b * c` still differ; `(a?.b).c` and
-//      `a?.b.c` still differ (the optional-chain flag is compared).
-//   2. `fromJson(x, "<sql_fn>")`, where `fromJson` is imported from a specifier that
-//      RESOLVES to that app's lib/database.overrides (and no other binding of the name
-//      exists in the file), is compared as `x`, and that import specifier is ignored —
-//      ONLY after this run has proven `fromJson` is the identity (`return value;`) in
-//      the head version of that app's lib/database.overrides.ts. It is the plan's single
-//      permitted narrowing of a `Json` RPC result (Wave 8 RISK 8); without this, every
-//      such site would read as a runtime change.
-//
-// Exit: 0 identical · 1 a difference (a unified diff of the transpiled JS is printed) ·
-//       2 broken.
 
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -36,9 +12,6 @@ if (!root || !base || !head) {
   process.exit(2);
 }
 
-// A "unit" is an app (SwimSyncApp, SwimSyncAdmin) or supabase/functions. The functions have
-// no node_modules of their own: they are transpiled with SwimSyncAdmin's TypeScript, and
-// their overrides live at _shared/ (EDGE_FUNCTIONS_REFACTOR_PLAN.md P3).
 const FUNCTIONS = "supabase/functions";
 const unitOf = (path) => (path.startsWith(FUNCTIONS + "/") ? FUNCTIONS : path.split("/")[0]);
 const tsHome = (app) => (app === "SwimSyncApp" ? "SwimSyncApp" : "SwimSyncAdmin");
@@ -85,7 +58,6 @@ function transpile(ts, text, path) {
   }).outputText;
 }
 
-// Is `fromJson` in this app's overrides (at head) exactly `function fromJson(v, …) { return v; }`?
 const identityByApp = new Map();
 function fromJsonIsIdentity(app) {
   if (identityByApp.has(app)) return identityByApp.get(app);
@@ -93,7 +65,6 @@ function fromJsonIsIdentity(app) {
   const p = `${overridesOf(app)}.ts`;
   const text = show(head, p);
   let ok = false;
-  // Metro resolves a platform variant FIRST on that platform; only the .ts is proven.
   const variant = ["web", "native", "ios", "android"].some((pl) =>
     ["ts", "tsx", "js"].some((ext) => show(head, `${overridesOf(app)}.${pl}.${ext}`) != null));
   if (variant) {
@@ -124,10 +95,7 @@ function serialise(ts, js, path, app) {
     path.replace(/\.tsx?$/, path.endsWith("x") ? ".jsx" : ".js"),
     js, ts.ScriptTarget.ESNext, true, path.endsWith("x") ? ts.ScriptKind.JSX : ts.ScriptKind.JS);
 
-  // Local names bound to fromJson by an import from …database.overrides.
   const fromJsonNames = new Set();
-  // The specifier must RESOLVE to this app's lib/database.overrides — not merely end
-  // in that name (a sibling `./database.overrides` would carry its own fromJson).
   const target = overridesOf(app);
   const isOverrides = (s) => {
     if (!ts.isStringLiteral(s)) return false;
@@ -145,9 +113,6 @@ function serialise(ts, js, path, app) {
       }
     }
   }
-  // Any OTHER binding of the same name anywhere in the file (a local function, a
-  // parameter, a variable, a catch binding…) could shadow the import: no scope
-  // analysis here, so normalisation is simply off for that file.
   let shadowed = false;
   const isBindingName = (id) => {
     const p = id.parent;
@@ -171,8 +136,6 @@ function serialise(ts, js, path, app) {
     ts.NodeFlags.Using | ts.NodeFlags.AwaitUsing;
   const out = [];
   const walk = (node) => {
-    // Unwrap parens, EXCEPT a whole expression statement: `("use client");` is not a
-    // directive, `"use client";` is.
     if (ts.isParenthesizedExpression(node) && !ts.isExpressionStatement(node.parent)) {
       return walk(node.expression);
     }
@@ -185,7 +148,7 @@ function serialise(ts, js, path, app) {
       const nb = node.importClause?.namedBindings;
       const rest = nb && ts.isNamedImports(nb)
         ? nb.elements.filter((el) => !fromJsonNames.has(el.name.text)) : null;
-      if (rest && rest.length === 0 && !node.importClause.name) return; // only fromJson: ignore
+      if (rest && rest.length === 0 && !node.importClause.name) return;
       out.push("(ImportDeclaration", node.moduleSpecifier.text,
         ...(node.importClause?.name ? ["default", node.importClause.name.text] : []),
         ...(rest ?? []).map((el) => `${el.propertyName?.text ?? ""}:${el.name.text}`), ")");
@@ -201,7 +164,7 @@ function serialise(ts, js, path, app) {
         ts.isTemplateLiteralLike?.(node) || ts.isTemplateMiddleOrTemplateTail?.(node) ||
         ts.isTemplateHead?.(node) || ts.isJsxText(node)) {
       out.push(JSON.stringify(node.text));
-      if (typeof node.rawText === "string") out.push(JSON.stringify(node.rawText)); // String.raw sees it
+      if (typeof node.rawText === "string") out.push(JSON.stringify(node.rawText));
     }
     ts.forEachChild(node, walk);
     out.push(")");

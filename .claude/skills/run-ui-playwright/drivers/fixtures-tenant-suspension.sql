@@ -1,33 +1,3 @@
--- Fixture for verify-tenant-suspension.mjs — Wave 5 chunk 3 (20260813000300).
---
--- ⚠ THE DRIVER SUSPENDS A FIXTURE TENANT, NEVER THE SEED ONE (⚠ RISK 9): a
--- suspended seed tenant breaks every sibling driver that logs in as its
--- staff. The driver's finally-block AND the teardown both unsuspend, so a
--- crashed run cannot leave the (fixture) tenant dark either.
---
--- What the driver needs:
---   SuspendCov School (fixture tenant) — the tenant to suspend:
---     ts-admin@swimsync.test   its owner-admin. Login must DIE on suspend and
---                              RETURN on unsuspend.
---     ts-coach@swimsync.test   a pure coach, INDIVIDUALLY DISABLED (and
---                              banned) BEFORE the suspension — the ⚠ RISK 3
---                              subject: the unsuspend must NOT resurrect
---                              them. The ban is written here directly, the
---                              same auth-layer state /api/disable-coach
---                              leaves behind.
---   ts-parent@swimsync.test    a TWO-TENANT parent: one child in the fixture
---                              tenant ("SuspendCov Gone Kid"), one in the
---                              SEED tenant ("SuspendCov Keep Kid"). Parents
---                              are never banned; after the suspend they must
---                              still see Keep Kid and no longer see Gone Kid.
---
--- Idempotent per fixture protocol. The DRIVER is re-runnable after the
--- teardown (it unsuspends on its way out, but the unbans and audit rows need
--- the teardown).
---
--- Load (from repo root):
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-tenant-suspension.sql
 
 \set ON_ERROR_STOP on
 
@@ -39,7 +9,6 @@ SELECT
   )[EXTRACT(DOW FROM today)::int + 1]::day_of_week AS class_dow
 FROM t;
 
--- ── The tenant to suspend ───────────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES ('e6aa0000-0000-0000-0000-000000000001','suspendcov','SuspendCov School','SWIM-TSCV')
 ON CONFLICT (id) DO NOTHING;
@@ -49,7 +18,6 @@ VALUES ('e6aa0000-0000-0000-0000-00000000cc01',
         'e6aa0000-0000-0000-0000-000000000001','Default Group')
 ON CONFLICT (id) DO NOTHING;
 
--- ── The people ──────────────────────────────────────────────────────────────
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
@@ -76,30 +44,16 @@ INSERT INTO auth.users (
    NOW(), NOW(), '', '', '', '')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- The fixture tenant was created directly above, so handle_new_user's
--- first-admin ownership claim may or may not have fired depending on
--- insertion order across re-runs — pin it.
 UPDATE tenants SET owner_profile_id = 'e6aa0000-0000-0000-0000-000000000001'
  WHERE id = 'e6aa0000-0000-0000-0000-000000000001'
    AND owner_profile_id IS DISTINCT FROM 'e6aa0000-0000-0000-0000-000000000001';
 
--- ── The ⚠ RISK 3 subject: ts-coach individually disabled AND banned ─────────
--- The same end-state /api/disable-coach leaves: coaches.disabled_at set (the
--- RLS half) and the auth account banned (the login half). Written directly —
--- postgres passes the coaches guard, exactly as the SECURITY DEFINER RPC does.
 UPDATE coaches SET disabled_at = COALESCE(disabled_at, NOW())  -- clock-real: disabled_at is a real stamp (disable_coach writes NOW())
  WHERE profile_id = 'e6aa0000-0000-0000-0000-000000000002';
 UPDATE auth.users SET banned_until = NOW() + INTERVAL '100 years'  -- clock-real: an auth ban is a REAL-TIME window (§6af)
  WHERE id = 'e6aa0000-0000-0000-0000-000000000002'
    AND (banned_until IS NULL OR banned_until <= NOW());  -- clock-real: the same real ban window
 
--- ── One class + child per tenant for the parent ─────────────────────────────
--- The fixture-tenant class keeps the disabled coach as its (historical)
--- coach — visibility for the parent flows through the child's enrolment, not
--- the coach. The seed-tenant class borrows the seed coach, same as
--- fixtures-coach-disable adds classes to the seed tenant.
--- A location per tenant these classes span (contract: classes.location_id FK):
--- one in the suspended tenant, one in the seed tenant the Keep Lane lives in.
 INSERT INTO locations (id, tenant_id, name) VALUES
   ('e6aa0000-0000-0000-0000-0000000010c1','e6aa0000-0000-0000-0000-000000000001','SuspendCov Gone Pool'),
   ('e6aa0000-0000-0000-0000-0000000010c2','70000000-0000-0000-0000-000000000001','SuspendCov Keep Pool')
@@ -163,7 +117,6 @@ SELECT v.sid, v.cid, TRUE
    SELECT 1 FROM student_class_enrolments e
     WHERE e.student_id = v.sid AND e.class_id = v.cid);
 
--- ── Postconditions — fail at APPLY time, not twenty minutes later ───────────
 DO $$
 DECLARE
   v_susp TIMESTAMPTZ; v_dis INT; v_ban INT; v_memb INT; v_kids INT;

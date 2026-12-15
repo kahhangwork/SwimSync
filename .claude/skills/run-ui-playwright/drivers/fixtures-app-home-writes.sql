@@ -1,15 +1,3 @@
--- Fixture for verify-app-home-writes.mjs (the parent Home writes no other
--- driver reaches — promoted from docs/refactor/app-fgh-handchecks-F.mjs).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-app-home-writes.sql
---
--- One parent of the SEED tenant with one child, plus a DECLINED claim that
--- parent filed on a different child of the same business — the card Home
--- shows until the parent dismisses it (dismiss_student_claim).
---
--- Idempotent, and RESETS the driver's side effects: the claim is un-dismissed
--- and the parent the Register check creates (app-home-register@) is removed.
 
 BEGIN;
 
@@ -32,7 +20,6 @@ ON CONFLICT DO NOTHING;
 INSERT INTO students (id, full_name, date_of_birth, assignment_status, is_active, tenant_id) VALUES
   ('ac200000-0000-0000-0000-0000000000d1','Home Driver Kid','2018-06-06',
    'assigned', TRUE, '70000000-0000-0000-0000-000000000001'),
-  -- The child the parent CLAIMED and the coach declined — not theirs.
   ('ac200000-0000-0000-0000-0000000000d2','Zed Claimed','2019-02-02',
    'assigned', TRUE, '70000000-0000-0000-0000-000000000001')
 ON CONFLICT (id) DO NOTHING;
@@ -53,7 +40,6 @@ ON CONFLICT (id) DO NOTHING;
 UPDATE student_claims SET dismissed_at = NULL
  WHERE id = 'ac200000-0000-0000-0000-00000000c1a1';
 
--- The Register check signs up this exact address with the seed join code.
 DELETE FROM audit_log WHERE actor_id IN
   (SELECT id FROM auth.users WHERE email = 'app-home-register@swimsync.test');
 DELETE FROM parent_tenants WHERE parent_id IN

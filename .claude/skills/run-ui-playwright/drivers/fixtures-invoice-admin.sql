@@ -1,40 +1,7 @@
--- Fixture for verify-invoice-admin.mjs — the Invoices-page settings actions no
--- other driver presses (BACKLOG → Foundations; docs/plans/DRIVER_BACKLOG_PLAN.md U6).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-invoice-admin.sql
---
--- ITS OWN BUSINESS ("InvAdm Swim", prefix d3000000-). The driver rewrites the
--- PayNow UEN / mobile and the invoice run day — TENANT-level settings the seed
--- tenant's billing drivers read (plan rule 12). Everything here is owned.
---
--- The shapes, each for one check:
---   InvAdm Owner    tenant admin (also coaches the class) — the login.
---   InvAdm Leaver   parent with a PENDING DEBIT of S$40.00: credit note
---                   CN-IA-0001 (a rain correction on INV-IA-0001) was drawn in
---                   full onto INV-IA-0002, then reversed after that invoice
---                   was PAID — so the S$40 came back as a debit
---                   (credit_applications.debited_at set, not folded, not
---                   written off). write_off_parent_balance reconciles the
---                   stamped applications against debit_balance, so the two
---                   must agree: they do, 40 = 40.
---   InvAdm Stayer   parent with one OUTSTANDING invoice (INV-IA-0003).
---   Three invoices  INV-IA-0001 (two months ago, paid), -0002 (last month,
---                   paid, credit 40), -0003 (last month, outstanding) — the
---                   real rows the driver's page.route repeats to 1000 for the
---                   CSV cap banner (NO 1000 seeded rows: plan RISK 5).
---   Settings        paynow_uen / paynow_mobile NULL, invoice_run_day 7,
---                   auto_invoice_enabled TRUE.
---
--- IDEMPOTENT AND RESETTING: re-loading undoes every write the driver makes
--- (the PayNow values, the run day, the write-off and its audit row), so a
--- re-run without `supabase db reset` starts from the same state.
--- Teardown: fixtures-invoice-admin-teardown.sql.
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ── The business and its people ─────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES ('d3000000-0000-0000-0000-000000000001','invoice-admin','InvAdm Swim','SWIM-INVA')
 ON CONFLICT (id) DO NOTHING;
@@ -63,7 +30,6 @@ VALUES
   now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- Reset the tenant-level settings the driver writes (rule 12: these are ours).
 UPDATE tenants
    SET owner_profile_id = 'd3000000-0000-0000-0000-0000000000a1',
        paynow_uen = NULL, paynow_mobile = NULL,
@@ -78,10 +44,8 @@ INSERT INTO locations (id, tenant_id, name)
 VALUES ('d3000000-0000-0000-0000-0000000010c1','d3000000-0000-0000-0000-000000000001','InvAdm Pool')
 ON CONFLICT (id) DO NOTHING;
 
--- ── Reset the driver's side effects FIRST ───────────────────────────────────
 DELETE FROM audit_log WHERE tenant_id = 'd3000000-0000-0000-0000-000000000001';
 
--- ── Everything keyed on a random parents.id / coaches.id ────────────────────
 DO $$
 DECLARE
   t      CONSTANT uuid := 'd3000000-0000-0000-0000-000000000001';
@@ -89,8 +53,8 @@ DECLARE
   v_p2   uuid;
   v_co   uuid;
   v_sg   date := app_today();
-  v_last date;      -- the 10th of LAST month (SGT)
-  v_prev date;      -- four weeks earlier: same weekday, the month before
+  v_last date;
+  v_prev date;
 BEGIN
   SELECT id INTO v_p1 FROM parents WHERE profile_id = 'd3000000-0000-0000-0000-0000000000f1';
   SELECT id INTO v_p2 FROM parents WHERE profile_id = 'd3000000-0000-0000-0000-0000000000f2';
@@ -101,7 +65,6 @@ BEGIN
   v_last := (date_trunc('month', v_sg) - interval '1 month')::date + 9;
   v_prev := v_last - 28;
 
-  -- The class runs on the lessons' weekday (re-asserted: the date moves monthly).
   INSERT INTO classes (id, tenant_id, coach_id, title, day_of_week, start_time,
                        end_time, location_id, price_per_lesson, category_id, is_active)
   VALUES ('d3000000-0000-0000-0000-0000000000c1', t, v_co, 'InvAdm Squad',
@@ -132,7 +95,6 @@ BEGIN
                       WHERE e.student_id = v.s AND e.class_id = 'd3000000-0000-0000-0000-0000000000c1'
                         AND e.is_active);
 
-  -- Two MARKED lessons: two months ago (Leaverkid) and last month (both).
   INSERT INTO lesson_sessions (id, class_id, session_date, start_time, end_time, status)
   VALUES ('d3000000-0000-0000-0000-0000000000e1','d3000000-0000-0000-0000-0000000000c1',
           v_prev, '10:00', '11:00', 'completed'),
@@ -149,7 +111,6 @@ BEGIN
           'd3000000-0000-0000-0000-0000000000d2','present','d3000000-0000-0000-0000-0000000000a1')
   ON CONFLICT (id) DO NOTHING;
 
-  -- ── Three invoices ───────────────────────────────────────────────────────
   INSERT INTO invoices (id, parent_id, tenant_id, billing_month, gross_amount,
                         credit_applied, net_amount, status, reference_number)
   VALUES ('d3000000-0000-0000-0000-0000000000b1', v_p1, t, to_char(v_prev, 'YYYY-MM'), 40.00, 0,     40.00, 'paid',        'INV-IA-0001'),
@@ -175,8 +136,6 @@ BEGIN
           'present', 40.00, 'InvAdm Squad', v_last, 'InvAdm Stayerkid')
   ON CONFLICT (id) DO UPDATE SET session_date = EXCLUDED.session_date;
 
-  -- ── The pending debit: CN-IA-0001 drawn onto INV-IA-0002, reversed after it
-  -- was paid, so the application is DEBITED (not folded, not written off).
   INSERT INTO credit_notes (id, reference_number, parent_id, student_id, invoice_id,
                             invoice_item_id, lesson_session_id, amount, original_status,
                             corrected_status, reason, tenant_id, student_name, status,
@@ -205,7 +164,6 @@ BEGIN
     SET credit_balance = EXCLUDED.credit_balance, debit_balance = EXCLUDED.debit_balance;
 END $$;
 
--- ── Postconditions — fail at load time, not twenty checks later ────────────
 DO $$
 DECLARE v_inv int; v_debit numeric; v_open numeric; v_set text;
 BEGIN

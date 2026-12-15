@@ -1,38 +1,6 @@
 // clock: pinnable
-// Drives per-business swimming levels: the admin defines a ladder, places a
-// student on it, and the coach + parent see the label.
-//
-// The tenant properties are covered by pgTAP (tenant_levels.test.sql); this
-// exists for the parts pgTAP cannot see — that the ladder renders in
-// sort_order rather than alphabetically, and that the label actually reaches
-// the coach's roster and the parent's child detail through nested selects,
-// which is where §7.28 bugs typecheck cleanly and render nothing.
-//
-//   docker exec ... < drivers/fixtures-student-identity.sql
-//   node drivers/verify-levels.mjs
-//
-// ⚠ HERMETIC SINCE 2026-08-09, AND IT WAS NOT BEFORE. Check 1 asserts the
-// business has NO ladder, then the driver builds one — so a second run in the
-// same day used to fail on the first run's data. It failed badly: the create
-// hit "you already have a level called…", the modal stayed open, and its
-// backdrop then intercepted every later click until a 30s timeout killed the
-// run. One check reported, eight never ran, exit 1 for the wrong reason.
-//
-// The fix is structural, not a note: the driver REMOVES ITS OWN LEVELS through
-// the admin UI before check 1 and again on exit, so the empty state it asserts
-// is one it created. There is no SQL teardown to remember, and a crashed run
-// self-heals on the next one.
-//
-// ⚠ IT MUST NEVER DELETE A LEVEL IT DID NOT CREATE. tenant_levels is shared
-// with fixtures-levels-table.sql ('LvlTbl ') on this same tenant, and
-// students.level_id is ON DELETE SET NULL (§7.69) — an unscoped delete blanks
-// real children's levels silently, recording nothing. Hence the prefix below:
-// cleanup is scoped to it, and foreign levels make this driver FAIL and say so
-// rather than tidy them away.
 import { launch, loginAdmin, loginExpo, tap, rowAction, rowIn, ADMIN, EXPO } from "./lib.mjs";
 
-// Every level this driver creates carries this prefix, and cleanup deletes
-// nothing else. Distinct from fixtures-levels-table.sql's 'LvlTbl '.
 const PREFIX = "LvlDrv ";
 const SEAHORSE = `${PREFIX}Seahorse`;
 const DOLPHIN = `${PREFIX}Dolphin`;
@@ -43,8 +11,6 @@ const check = (ok, label, detail = "") => {
   else { fail++; console.log("  FAIL", label, detail ? `\n        ${detail}` : ""); }
 };
 
-// Remove one level by label: the row's Remove (in its "…" menu since the
-// one-inline-action pass, so through rowAction), then the confirm dialog's.
 async function removeLevel(page, label) {
   const row = await rowIn(page.locator("table"), label);
   await (await rowAction(row, "Remove")).click();
@@ -53,8 +19,6 @@ async function removeLevel(page, label) {
   await page.waitForTimeout(1200);
 }
 
-// Delete every LvlDrv level currently on the ladder. Returns how many went.
-// Bounded, so a page that stops updating fails the run instead of spinning.
 async function cleanupOwnLevels(page) {
   await page.goto(`${ADMIN}/levels`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1200);
@@ -76,11 +40,8 @@ const { browser, page } = await launch({ headless: true });
 
 try {
   console.log("\n[admin] define the ladder");
-  // The seed coach is the tenant admin (a private coach is a tenant of one).
   await loginAdmin(page, "coach@swimsync.test");
 
-  // Setup: clear this driver's own leftovers, so the empty state below is one
-  // we created rather than one we hope to inherit.
   const swept = await cleanupOwnLevels(page);
   if (swept) console.log(`  (setup) swept ${swept} ${PREFIX}level(s) left by an earlier run`);
 
@@ -91,9 +52,6 @@ try {
     `This driver deliberately will NOT delete it — students.level_id is ON DELETE SET NULL and the ` +
     `blanking is silent (§7.69). Tear that fixture down, or supabase db reset.`);
 
-  // Added out of order ON PURPOSE: Dolphin is created first with order 2. If
-  // the page sorted by label, Dolphin would render above Seahorse — the prefix
-  // is shared, so it still sorts before Seahorse alphabetically.
   for (const [label, order] of [[DOLPHIN, "2"], [SEAHORSE, "1"]]) {
     await page.getByRole("button", { name: "Add level" }).click();
     await page.waitForTimeout(600);
@@ -103,9 +61,6 @@ try {
     await page.getByRole("button", { name: "Save" }).click();
     await page.waitForTimeout(1500);
 
-    // A refused save leaves the modal OPEN, and its backdrop then intercepts
-    // every later click — the 30s timeout that used to end this driver with
-    // one check reported. Fail here instead, naming the reason.
     const afterSave = await page.evaluate(() => document.body.innerText);
     const refused = afterSave.match(/(You already have a level called[^\n]*|Could not save[^\n]*)/)?.[0];
     if (refused) {
@@ -123,7 +78,6 @@ try {
     "the ladder renders in sort_order, NOT alphabetically",
     `${SEAHORSE}@${listed.indexOf(SEAHORSE)} ${DOLPHIN}@${listed.indexOf(DOLPHIN)}`);
 
-  // A business cannot define the same rung twice.
   await page.getByRole("button", { name: "Add level" }).click();
   await page.waitForTimeout(600);
   await page.getByPlaceholder("Seahorse").fill(SEAHORSE);
@@ -140,15 +94,6 @@ try {
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
   await page.waitForTimeout(2000);
 
-  // ⚠ SELECT MAYA'S ROW BY NAME, NEVER BY POSITION. This was
-  // `page.locator("select").nth(2)`, commented "Maya Tan is the 3rd student
-  // alphabetically" — true only of the seed. Load any fixture that adds a
-  // student sorting before her (fixtures-levels-table.sql seeds three
-  // 'LvlTbl Child …' rows) and nth(2) is somebody ELSE'S child: the driver
-  // writes its level onto them, and teardown then blanks it via ON DELETE SET
-  // NULL, silently (§7.69). Measured 2026-08-09 — LvlTbl children with a level
-  // went 3 → 2. A row-scoped locator cannot do that no matter what else is on
-  // the page.
   const mayaRow = page.getByRole("row").filter({ hasText: "Maya Tan" });
   const mayaSelect = mayaRow.locator("select");
   check(await mayaSelect.count() === 1,
@@ -197,10 +142,6 @@ try {
   await page.screenshot({ path: "/tmp/levels-error.png" });
   process.exitCode = 1;
 } finally {
-  // Leave nothing behind. Runs even on failure — a crashed run that keeps its
-  // levels is what made the NEXT run fail for an unrelated-looking reason.
-  // Failing to clean up is itself a failure: leftovers make a sibling's test
-  // pass or fail for reasons nobody can see (check-teardowns.sh's argument).
   try {
     const left = await cleanupOwnLevels(page);
     console.log(`[teardown] removed ${left} ${PREFIX}level(s)`);

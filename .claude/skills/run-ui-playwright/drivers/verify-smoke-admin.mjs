@@ -1,44 +1,7 @@
 // clock: pinnable
-// SMOKE: open EVERY admin route once and prove it rendered — the right page,
-// not a refusal, not a crash. Nothing else.
-//
-// WHY THIS EXISTS. The route → driver map taken on 2026-09-12 (playbook §7.3)
-// showed seven admin pages that NO driver opens at all — credit-notes,
-// holidays, accounting, history and the three auth pages — and the feature-tier
-// rollout is about to move every one of them into ui/domain/dao tiers in
-// batches, with the driver run deferred to the end of each batch. A batch whose
-// net is "none" has no net. This is the cheapest possible one, and it is also
-// the check that would have caught a page crashing on mount for every role at
-// once, which the specialised drivers only notice for the page they own.
-//
-// WHAT IT ASSERTS, PER ROUTE:
-//   1. the page's <h1> is EXACTLY the heading that page renders — an exact match
-//      is what makes a wrong-page render, a RequiresTenant refusal ("Not this
-//      app" / "Access suspended" / "Not this account") or a blank shell all
-//      read as FAIL rather than "some heading was present";
-//   2. no uncaught exception (pageerror) and no console.error was logged while
-//      it loaded. Next's dev overlay swallows neither, and a render crash on
-//      the deployed build is exactly a pageerror here.
-//
-// WHAT IT DOES NOT ASSERT. Content. The specialised drivers own that; this one
-// must stay cheap enough that adding a page to it is a one-line edit.
-//
-// Supersedes smoke-admin-screens.mjs (four routes, hardcoded port, no exit
-// code — it could not fail, so it never ran in the nightly).
-//
-// Runs on bare seed data — no fixture. Logs in as the seed private coach, who is
-// the tenant admin, for the tenant pages; as the platform admin for /platform;
-// and logged OUT for the auth pages.
-//
-//   node drivers/verify-smoke-admin.mjs
-//
-// SERVICE_ROLE_KEY is read from the env (run-all-drivers.sh exports it) and
-// falls back to `supabase status`, so a hand run needs no exported secret.
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, nowSg, ADMIN } from "./lib.mjs";
 
-// Resolved relative to this file, not an absolute path — the checkout lives
-// somewhere else on the CI runner (same as verify-platform-admin.mjs).
 const { createClient } = await import(
   new URL(
     "../../../../SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs",
@@ -57,10 +20,6 @@ function serviceKey() {
   return m[1];
 }
 
-// ── The routes, with the EXACT <h1> each renders ─────────────────────────────
-// One entry per page file under app/. A new page is a new line here; a page
-// whose heading changes is a one-line edit. Keep the list in NAV order
-// (lib/adminNav.ts) so a diff against the sidebar is a visual check.
 const TENANT_ROUTES = [
   ["/dashboard",    "Dashboard"],
   ["/unassigned",   "Unassigned Children"],
@@ -96,8 +55,6 @@ const AUTH_ROUTES = [
   ["/accept-invite",   "Welcome to SwimSync"],
 ];
 
-// The seed class, for the two dynamic routes. Its NEXT lesson date, so the
-// lesson page renders a real lesson rather than the "runs on Saturdays" notice.
 const DOW = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
 function nextDateFor(dayOfWeek) {
   const sg = new Date(nowSg().toLocaleString("en-US", { timeZone: "Asia/Singapore" })); // date-label-ok: SGT clock → ISO
@@ -113,7 +70,6 @@ const check = (ok, label, detail = "") => {
   else { fail++; console.log("  FAIL", label, detail ? `\n        ${detail}` : ""); }
 };
 
-// Errors are collected per route: cleared before each goto, read after settle.
 let errors = [];
 function watch(page) {
   page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
@@ -147,10 +103,6 @@ try {
   console.log("\n[tenant admin] every business page");
   await loginAdmin(page, "coach@swimsync.test");
   for (const [route, h1] of TENANT_ROUTES) await visit(page, route, h1);
-  // Both detail pages title themselves after the class once it loads ("Lesson"
-  // / "Assess class" are their loading states), so the exact match here also
-  // proves the class row resolved — first run read "Lesson" as the heading and
-  // the exact-match rule caught it.
   await visit(page, `/lessons/${cls.id}/${lessonDate}`, "Saturday Beginners");
   await visit(page, `/assessment/${cls.id}`, "Saturday Beginners");
 

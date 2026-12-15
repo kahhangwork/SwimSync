@@ -1,24 +1,4 @@
 #!/usr/bin/env bash
-# G5 — the committed `Database` types match the schema. Wave 8
-# (docs/plans/WAVE8_GENERATED_TYPES_PLAN.md, F0 step 3).
-#
-# WHY. Generated types are only true while they match the migrations. A migration
-# that changes the public schema without a regen leaves the apps compiling against
-# a schema that no longer exists — the exact lie (§7.76) the types were added to end.
-#
-# THE RULE. Regenerate from the local DB into a temp file and diff it against EVERY
-# committed copy (SwimSyncApp/ and SwimSyncAdmin/lib/database.types.ts, and
-# supabase/functions/_shared/database.types.ts). Any difference fails. Then checks the
-# functions' overrides copy against the admin's, and runs scripts/check-db-overrides.sh
-# (it needs the same DB).
-#
-# Runs in CI's backend-tests job right after `supabase start`. CI's G5 runs AFTER
-# Vercel has deployed a push, so run it LOCALLY before every push to main — that is
-# the real gate. Safe from a worktree (it writes nothing), but it refuses when the
-# shared DB's migrations ≠ this checkout's.
-#
-# Usage: scripts/check-db-types.sh
-# Exit: 0 in sync · 1 stale/refused · 2 the check itself is broken.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -56,8 +36,6 @@ if ((stale)); then
 fi
 echo "✓ G5: all ${#DB_TYPES_TARGETS[@]} database.types.ts match the local schema"
 
-# The Edge Functions' overrides = the admin's, with exactly the one import line made
-# Deno-resolvable (EDGE_FUNCTIONS_REFACTOR_PLAN.md A0). Any other difference fails.
 src="$ROOT/$DB_OVERRIDES_SOURCE"; fn="$ROOT/$DB_OVERRIDES_FUNCTIONS"
 [[ -f "$fn" ]] || { echo "✗ G5: $DB_OVERRIDES_FUNCTIONS is missing" >&2; exit 1; }
 [[ $(grep -cF "$DB_OVERRIDES_IMPORT_FROM" "$src") == 1 ]] ||

@@ -1,34 +1,4 @@
 #!/usr/bin/env bash
-# G-Sept — September is "Sept" everywhere a person reads a date (§7.302).
-#
-# WHY. The apps format dates through en-SG Intl, whose short September is
-# "Sept". Everything that spelled a month any other way said "Sep": 13 DB
-# functions (Postgres to_char 'Mon'), three email templates and two app
-# formatters, each with its own hand-typed month list. Fixed 2026-10-09
-# (migration 20261009000100 + the lists). This keeps it fixed.
-#
-# THE RULES.
-#   1. Source (every git-tracked non-test .ts/.tsx/.js/.jsx/.mjs/.cjs under
-#      SwimSyncApp/, SwimSyncAdmin/, supabase/functions/): no code line holds the
-#      word "Sep", and none asks Intl for "en-US" (whose short month is "Sep").
-#      Lines that are only a comment are skipped.
-#   2. Migrations from 20261009000100 on: no code line calls to_char with a
-#      format holding the word Mon — use sg_date_label(date, format). Earlier
-#      migrations are applied and can never change; the LIVE functions they
-#      defined are covered by supabase/tests/sg_date_label.test.sql, which
-#      scans pg_proc (that census is the DB half of this check).
-#
-# ALLOWED, per line only:  // sept-ok: <why>   (or  -- sept-ok: <why>  in SQL)
-#
-# BLIND SPOTS — a text scan: a month built by computation (a month list typed
-# in another casing, or sliced from "September"), to_char split across lines,
-# a format held in a variable. Display formatting with an en-SG/en-GB locale is
-# correct by construction.
-#
-# Usage:
-#   scripts/check-sept.sh           # CI: the default scan
-#   scripts/check-sept.sh FILE...   # just these (proofs; .sql files get rule 2)
-# Exit: 0 clean · 1 a "Sep" · 2 the check itself is broken.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -50,7 +20,6 @@ else
   done < <(git -C "$ROOT" ls-files -- 'supabase/migrations/*.sql' | sort)
 fi
 
-# Prints "LINE:code" for every hit in one file.
 scan_source() {
   perl -ne '
     next if /sept-ok:/;
@@ -67,8 +36,6 @@ scan_sql() {
 }
 scan() { if [[ "$1" == *.sql ]]; then scan_sql "$1"; else scan_source "$1"; fi; }
 
-# CANARY — a scanner that matches nothing passes every file (§7.230: a vacuous
-# guard is silent). Each sample must hit exactly the lines it should.
 src_canary=$(scan_source <(printf '%s\n' \
   'const M = ["Aug", "Sep", "Oct"];' \
   '// "Sep" in a comment is fine' \

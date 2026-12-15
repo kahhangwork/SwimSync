@@ -1,15 +1,3 @@
--- Teardown for fixtures-coach-schedule-roles.sql — removes the CoachSched
--- business and everything in it. The driver's only write is the clamp step's
--- `UPDATE classes SET is_active=false` on the fixture's own Covered class
--- (restored in its `finally`); deleting the classes here covers a crash
--- between the two regardless.
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-coach-schedule-roles-teardown.sql
---
--- Scoped by the tenant id, exact ids and the full 'd8000000-' block, never a
--- 2-char prefix (§7.280). FK order: audit_log (actor_id → profile) before the
--- profiles (§7.50); session_coaches / attendance before sessions.
 
 \set ON_ERROR_STOP on
 BEGIN;
@@ -43,7 +31,6 @@ DELETE FROM tenants  WHERE id = 'd8000000-0000-0000-0000-000000000001';
 
 COMMIT;
 
--- Expect 0, 0, 0, 0, 0, then 1 (the seed tenant survived).
 SELECT (SELECT count(*) FROM tenants WHERE id = 'd8000000-0000-0000-0000-000000000001')           AS tenant,
        (SELECT count(*) FROM classes WHERE id::text LIKE 'd8000000-%')                           AS classes,
        (SELECT count(*) FROM lesson_sessions WHERE class_id::text LIKE 'd8000000-%')             AS sessions,

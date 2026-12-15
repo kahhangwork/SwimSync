@@ -1,49 +1,11 @@
--- Fixture for verify-coach-marking.mjs — the coach marking screen's credit-note
--- email request, its first-save session row, and its read-only title
--- (BACKLOG → Foundations; docs/plans/DRIVER_BACKLOG_PLAN.md U10). Promotes the
--- old docs/refactor coach-attendance hand-check, whose SQL wrote into the SEED
--- tenant as the seed coach (who is also its admin, §7.131) and billed a month
--- that depended on the day of the month — this owns everything.
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-coach-marking.sql
---
--- ITS OWN BUSINESS ("CoachMark Swim", prefix d7000000-), never billed: no
--- billing_periods row, so the invoice below is UNSEALED and the attendance on
--- it may be corrected. Its own PLAIN coach (role 'coach', not an admin) and its
--- own SHADOW coach.
---
--- THE LESSON DATE D = 5 days before the 1st of THIS month (SGT) — always inside
--- LAST month (§7.226: a billable lesson must sit in a month that has ENDED, and
--- inside markable_floor = the 1st of last month). All three classes run on D's
--- weekday, re-asserted on every load because D moves monthly.
---
--- The shapes:
---   CoachMark Billed    lesson D EXISTS, Billedkid + Otherkid both 'present';
---                       Billedkid's lesson is on invoice INV-CM-0001 (last
---                       month, outstanding). Present → Absent issues a credit
---                       note (handle_attendance_update) and the screen must
---                       send ONE credit-note-emails request.
---   CoachMark Fresh     lesson D has NO lesson_sessions row — the first save
---                       creates exactly one, plus one attendance_saved audit row.
---   CoachMark Shadowed  CoachMark Shadow is its ACTIVE class shadow — the
---                       screen is read-only for them ("Lesson Attendance").
---
--- IDEMPOTENT AND RESETTING: re-loading deletes what the driver wrote (the credit
--- note, the balance it credited, the counter it bumped, the Fresh session and
--- its attendance, the audit rows) and puts Billedkid back to 'present', so a
--- re-run without `supabase db reset` starts from the same state.
--- Teardown: fixtures-coach-marking-teardown.sql.
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ── The business and its people ─────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES ('d7000000-0000-0000-0000-000000000001','coach-marking','CoachMark Swim','SWIM-CMRK')
 ON CONFLICT (id) DO NOTHING;
 
--- handle_new_user builds profiles + coaches / parents from raw_user_meta_data.
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
   updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -76,26 +38,18 @@ INSERT INTO locations (id, tenant_id, name)
 VALUES ('d7000000-0000-0000-0000-0000000010c1','d7000000-0000-0000-0000-000000000001','CoachMark Pool')
 ON CONFLICT (id) DO NOTHING;
 
--- ── Reset the driver's side effects FIRST ───────────────────────────────────
--- The credit note the correction issued, and the balance it credited (both
--- keyed on this tenant). The note before the attendance reset, so putting
--- Billedkid back to 'present' below meets no note to un-correct.
 DELETE FROM credit_notes           WHERE tenant_id = 'd7000000-0000-0000-0000-000000000001';
 DELETE FROM parent_tenant_balances WHERE tenant_id = 'd7000000-0000-0000-0000-000000000001';
 UPDATE tenants SET credit_note_counter = 0 WHERE id = 'd7000000-0000-0000-0000-000000000001';
--- attendance_saved rows, BY ENTITY ID (the fixture's sessions), and by tenant.
 DELETE FROM audit_log
  WHERE tenant_id = 'd7000000-0000-0000-0000-000000000001'
     OR entity_id IN (SELECT id FROM lesson_sessions WHERE class_id::text LIKE 'd7000000-%');
--- Every attendance row on the fixture's classes, and every session the driver
--- created (all but the Billed lesson, which the fixture owns by id).
 DELETE FROM attendance
  WHERE lesson_session_id IN (SELECT id FROM lesson_sessions WHERE class_id::text LIKE 'd7000000-%');
 DELETE FROM lesson_sessions
  WHERE class_id::text LIKE 'd7000000-%'
    AND id <> 'd7000000-0000-0000-0000-0000000000e1';
 
--- ── Everything keyed on a random coaches.id / parents.id, or on D ───────────
 DO $$
 DECLARE
   t      CONSTANT uuid := 'd7000000-0000-0000-0000-000000000001';
@@ -143,7 +97,6 @@ BEGIN
    WHERE NOT EXISTS (SELECT 1 FROM parent_students
                       WHERE parent_id = v_par AND student_id = 'd7000000-0000-0000-0000-0000000000d1');
 
-  -- Enrolled just before D (§7.226: a back-dated enrolment drags extra lessons in).
   DELETE FROM student_class_enrolments WHERE student_id::text LIKE 'd7000000-%';
   INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at)
   VALUES ('d7000000-0000-0000-0000-0000000000d1','d7000000-0000-0000-0000-0000000000c1', TRUE, v_d - 10),
@@ -151,7 +104,6 @@ BEGIN
          ('d7000000-0000-0000-0000-0000000000d3','d7000000-0000-0000-0000-0000000000c2', TRUE, v_d - 10),
          ('d7000000-0000-0000-0000-0000000000d4','d7000000-0000-0000-0000-0000000000c3', TRUE, v_d - 10);
 
-  -- The Billed lesson on D, both children present (as the coach marked it).
   INSERT INTO lesson_sessions (id, class_id, session_date, start_time, end_time, status)
   VALUES ('d7000000-0000-0000-0000-0000000000e1','d7000000-0000-0000-0000-0000000000c1',
           v_d, '07:00', '07:45', 'completed')
@@ -163,7 +115,6 @@ BEGIN
          ('d7000000-0000-0000-0000-0000000000f6','d7000000-0000-0000-0000-0000000000e1',
           'd7000000-0000-0000-0000-0000000000d2','present','d7000000-0000-0000-0000-0000000000a1');
 
-  -- Billedkid's lesson is INVOICED (last month, outstanding, unsealed).
   INSERT INTO invoices (id, parent_id, tenant_id, billing_month, gross_amount,
                         credit_applied, net_amount, status, reference_number)
   VALUES ('d7000000-0000-0000-0000-0000000000b1', v_par, t, to_char(v_d, 'YYYY-MM'),
@@ -180,7 +131,6 @@ BEGIN
           'present', 30.00, 'CoachMark Billed', v_d, 'CoachMark Billedkid')
   ON CONFLICT (id) DO UPDATE SET session_date = EXCLUDED.session_date, attendance_status = 'present';
 
-  -- The shadow: ACTIVE on the Shadowed class from well before D, open-ended.
   INSERT INTO class_shadow_coaches (id, tenant_id, class_id, coach_id, effective_from,
                                     effective_to, assigned_by)
   VALUES ('d7000000-0000-0000-0000-0000000005a1', t, 'd7000000-0000-0000-0000-0000000000c3',
@@ -189,14 +139,12 @@ BEGIN
                                  effective_to = NULL, ended_by = NULL, ended_at = NULL;
 END $$;
 
--- ── Postconditions — fail at load time, not ten checks later ──────────────
 DO $$
 DECLARE
   v_d date; v_admins int; v_present int; v_notes int; v_fresh int; v_sealed int;
   v_shadow int; v_floor date; v_dow_ok int;
 BEGIN
   SELECT session_date INTO v_d FROM lesson_sessions WHERE id = 'd7000000-0000-0000-0000-0000000000e1';
-  -- §7.131: both logins must authorise as coaches, never through an admin branch.
   SELECT count(*) INTO v_admins FROM profiles
    WHERE id IN ('d7000000-0000-0000-0000-0000000000a1','d7000000-0000-0000-0000-0000000000a2')
      AND role <> 'coach';

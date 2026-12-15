@@ -1,38 +1,4 @@
 // clock: pinnable
-// A parent claiming the child their coach already added — end to end, both UIs.
-//
-// WHAT THIS PROVES, AND WHAT IT DELIBERATELY DOES NOT.
-// It drives the real flow: parent types a child their coach already has →
-// popup → "yes that's my child" → BLOCKED from re-adding → admin sees the
-// badge → approves → the child appears in the parent's app WITH the lesson
-// already marked. Then the other branch: "no, different child" → duplicate
-// created → the admin's Students page flags the pair → merge → one row
-// survives holding the attendance.
-//
-// THE LOAD-BEARING ASSERTIONS are the two that no unit test can reach:
-//   • the popup actually OPENS. Slice 1 shipped a correct server refusal that
-//     rendered through a fail-safe branch, so the modal never appeared and the
-//     feature was invisible while every test passed (§8.10).
-//   • the parent is genuinely BLOCKED afterwards. The block lives in the RPC,
-//     but a screen that swallows the outcome would leave a parent tapping Save
-//     forever.
-//
-// It does NOT prove masking (pgTAP does, at the source) and it does not prove
-// the merge's row-preservation invariant (student_merge.test.sql does).
-//
-// Setup:
-//   supabase db reset && docker restart supabase_kong_SwimSync
-//   psql -f drivers/fixtures-parent-claim.sql
-//   SwimSyncAdmin npm run dev; SwimSyncApp npx expo start --web
-//
-// ⚠ THE `db reset` IS NOT OPTIONAL, AND SKIPPING IT LOOKS EXACTLY LIKE A BROKEN
-//   DRIVER. This run files a claim, approves it and merges a duplicate; those
-//   rows are not undone by re-loading the fixture, so a second run without a
-//   reset fails at check 1 with the popup never opening — character for
-//   character the same output as a genuinely stale driver. Cost a diagnostic
-//   round on 2026-08-04, immediately after fixing a real staleness bug in this
-//   same file, which is the worst possible moment to be handed a false positive.
-//   If you see 0/5 here, reset FIRST and re-run before believing anything.
 import os from "node:os";
 import path from "node:path";
 import { launch, loginAdmin, loginExpo, tap, pressByText, waitForAny, untilText, ADMIN, EXPO } from "./lib.mjs";
@@ -47,35 +13,23 @@ const check = (l, p, d = "") => {
 
 const PARENT = "claimparent@swimsync.test";
 
-// ══ PARENT: add the child the coach already has ═══════════════════════════
 const { browser, page } = await launch({ mobile: true });
 await loginExpo(page, PARENT);
 
-// In-app navigation, NOT a deep link: expo-router bounces a direct goto of a
-// protected route straight back to /home, so the form never mounts and the
-// failure reads as "the name field does not exist".
 await tap(page.getByText("Add Child", { exact: true }), "open Add Child");
 await untilText(page, "Save Child Profile", { visible: true });
 
 await page.getByPlaceholder("Emma Tan").fill("Ethan");
 await page.getByPlaceholder("YYYY-MM-DD").fill("2019-01-01");
-// Gender is required and never pre-selected (2026-10-15) — choose one or Save is refused.
 await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
 await tap(page.getByText("Save Child Profile"), "save (first attempt)");
 
-// "Save Child Profile" no longer reaches the server. `handleSave()` opens an
-// "Is this right?" review modal first — added 2026-07-26 01:59, FIFTY-EIGHT
-// MINUTES after this driver was written (0cf8036 01:01, bad1294 01:59), which
-// is how it came to fail its very first check for months without anyone
-// noticing. Confirming here is what actually calls add_child_or_claim('check').
 await tap(page.getByText(/Yes, add this child/i), "confirm the details (first attempt)");
 await untilText(page, "Is this your child?", { visible: true });
 
 let text = await page.evaluate(() => document.body.innerText);
 await page.screenshot({ path: shot("claim-01-popup.png"), fullPage: true });
 
-// ⚠ THE ONE THAT CATCHES A DEAD FEATURE. A server that answers perfectly is
-// worth nothing if the screen never renders the answer.
 check(
   "the 'is this your child?' popup OPENS",
   /Is this your child\?/i.test(text),
@@ -104,7 +58,6 @@ check(
   /that.s my child/i.test(text) && /not sure/i.test(text) && /add .* as a new child/i.test(text)
 );
 
-// Nothing is pre-selected, so Confirm must be inert until a candidate is picked.
 await waitForAny(page.locator('[aria-disabled="true"]').filter({ hasText: /that.s my child/i }));
 await pressByText(page, "Yes, that\u2019s my child");
 await page.waitForTimeout(1500);
@@ -128,11 +81,6 @@ check(
 );
 await page.screenshot({ path: shot("claim-02-pending.png"), fullPage: true });
 
-// ⚠ THE BLOCK. Re-adding the same child must be refused while it is pending,
-// or tapping Save again is a way straight round the popup.
-// In-app navigation, NOT a deep link: expo-router bounces a direct goto of a
-// protected route straight back to /home, so the form never mounts and the
-// failure reads as "the name field does not exist".
 await tap(page.getByText("Add Child", { exact: true }), "open Add Child");
 await untilText(page, "Save Child Profile", { visible: true });
 await page.getByPlaceholder("Emma Tan").fill("Ethan");
@@ -143,16 +91,12 @@ await tap(page.getByText(/Yes, add this child/i), "confirm the details (second a
 await untilText(page, "No children added yet", { visible: true });
 await untilText(page, "Waiting for your coach", { visible: true });
 text = await page.evaluate(() => document.body.innerText);
-// Asserted on STATE, not on the toast: the toast fades, and a driver that
-// races it reports a failure that is not one. What must be true is that the
-// second attempt created nothing.
 check(
   "⚠ the parent is BLOCKED from re-adding that child while it is pending",
   /Waiting for your coach/i.test(text) && /No children added yet/i.test(text),
   "the second Save created nothing — without this the popup is merely advisory"
 );
 
-// ══ ADMIN: the badge, then approve ════════════════════════════════════════
 const admin = await launch();
 await loginAdmin(admin.page, "coach@swimsync.test");
 await admin.page.goto(`${ADMIN}/claims`);
@@ -186,9 +130,6 @@ check(
 await admin.page.getByRole("button", { name: /Yes, link them/i }).click();
 await admin.page.waitForTimeout(3000);
 
-// ⚠ THE WAY BACK. Nothing else in the product can unlink a parent from a
-// child, so this button existing is the difference between a recoverable
-// mistake and an SQL session against production.
 await admin.page.getByRole("button", { name: /Show decided requests/i }).click();
 await admin.page.waitForTimeout(800);
 text = await admin.page.evaluate(() => document.body.innerText);
@@ -198,23 +139,9 @@ check(
   "parent_students_delete covers the parent and the platform admin — never this admin"
 );
 
-// ══ PARENT: the child arrives, with the lesson already marked ═════════════
 await page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
 await page.waitForTimeout(7000);
 text = await page.evaluate(() => document.body.innerText);
-// ⚠ THE NAME CHANGES HERE, AND THAT IS THE PRODUCT WORKING. Since c009945 the
-// admin's approval also applies a name, and defaultClaimName() makes the
-// default certainty-dependent: a CONFIRMED claim (which is what this driver
-// files — it picks the candidate and confirms) pre-fills the PARENT's typed
-// name, so 'Ethan Tan Wei Ming' becomes 'Ethan'. An `unsure` claim would keep
-// the roster name instead, so a blind Approve cannot overwrite a coach's name
-// with a guess.
-//
-// This assertion read /Ethan Tan Wei Ming/ until 2026-08-17 and went red on the
-// 2026-08-14 nightly, three nights before anyone looked. Do NOT weaken it back
-// to a bare /Ethan/ — that is a SUBSTRING of the old roster name, so it would
-// pass under both behaviours and prove nothing. The `!/Wei Ming/` half is what
-// pins the rename, and it is the same idiom the masking check above uses.
 check(
   "the claimed child now appears in the parent's app, under the name the PARENT typed",
   /Ethan/.test(text) && !/Wei Ming/.test(text),
@@ -226,17 +153,9 @@ check(
 );
 await page.screenshot({ path: shot("claim-04-arrived.png"), fullPage: true });
 
-// ══ THE OTHER BRANCH: "no, different child" → duplicate → merge ═══════════
-// In-app navigation, NOT a deep link: expo-router bounces a direct goto of a
-// protected route straight back to /home, so the form never mounts and the
-// failure reads as "the name field does not exist".
 await tap(page.getByText("Add Child", { exact: true }), "open Add Child");
 await untilText(page, "Save Child Profile", { visible: true });
 await page.getByPlaceholder("Emma Tan").fill("Ethan Tan");
-// ⚠ THE SAME date of birth. A different one makes these two a NAMESAKE, not a
-// duplicate, and the detector correctly ignores it — which is what the first
-// draft of this driver got wrong, asserting a pair would be flagged after
-// deliberately making it un-flaggable.
 await page.getByPlaceholder("YYYY-MM-DD").fill("2019-01-01");
 await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
 await tap(page.getByText("Save Child Profile"), "save (a genuinely different child)");
@@ -244,7 +163,6 @@ await tap(page.getByText(/Yes, add this child/i), "confirm the details (differen
 await untilText(page, ["Is this your child?", "profile has been created", "already registered"], { visible: true });
 text = await page.evaluate(() => document.body.innerText);
 
-// The claimed child is no longer a candidate, so this may create directly.
 if (/Is this your child\?/i.test(text)) {
   await tap(page.getByText(/add .* as a new child/i), "no, a different child");
   await untilText(page, ["profile has been created", "already registered"], { visible: true });

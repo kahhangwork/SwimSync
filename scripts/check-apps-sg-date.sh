@@ -1,38 +1,4 @@
 #!/usr/bin/env bash
-# G3-apps — neither app takes the UTC date of a timestamp. §7.7, extended from
-# G3 (scripts/check-functions-sg-date.sh, edge functions only) to SwimSyncApp/
-# and SwimSyncAdmin/ (BACKLOG "Extend G3 to the apps").
-#
-# WHY. PostgREST returns every timestamptz in UTC, so `issued_at.slice(0, 10)` /
-# `.split("T")[0]` is the UTC date — a day behind SGT before 08:00. It shipped in
-# three app screens at once (§8.141, Wave 8 Bug ledger #3–#5: Credit Notes + CSV
-# 7e0469e, admin Claims 8530b86, the parent's "Waiting since" dc99646), and a
-# `+08:00` test fixture hides it (§7.25).
-#
-# THE RULE. In every git-tracked .ts/.tsx/.js/.jsx/.mjs/.cjs under the two apps
-# (not tests, not mocks, not e2e), no code may `slice(0, 10)`, `substring(0, 10)`
-# or `substr(0, 10)`, or `split("T")` at all (any spacing, any quote). Matching
-# is on ANY receiver, not just `*_at` names — dc99646's bug read `createdAtIso`,
-# which a suffix match misses. Comments are stripped first, by a lexer that
-# knows strings, template literals (`${…}` is code) and regex literals (§7.230).
-#
-# ALLOWED, per line only:  // sg-date-ok: <why this is not a UTC-cut timestamp>
-# e.g. `rows.slice(0, 10) // sg-date-ok: first ten rows, not a date`, or a
-# value that is already a bare YYYY-MM-DD (`date` column). There is no
-# file-level allowlist (RISK 9 of the Wave 7 plan).
-#
-# The safe forms: toSgDate(x) for logic (guard a nullable first — toSgDate(null)
-# is "1970-01-01", §7.229) and formatSgStamp(x, opts) for display.
-#
-# BLIND SPOTS — a text scan: a cut split across lines (`.slice(\n0, 10)`), a
-# computed length (`.slice(0, n)`), Intl/toLocale* formatting without a timeZone
-# (sgDisplay.drift.test.ts covers display), and a regex literal the lexer takes
-# for a division (it guesses from the preceding character).
-#
-# Usage:
-#   scripts/check-apps-sg-date.sh           # CI: every tracked non-test source file in both apps
-#   scripts/check-apps-sg-date.sh FILE...   # just these (proofs; any path)
-# Exit: 0 clean · 1 a UTC-date cut · 2 the check itself is broken.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -49,11 +15,6 @@ else
       grep -vE '\.(test|spec)\.[a-z]+$|(^|/)(__tests__|__mocks__|e2e)/|\.d\.ts$' | sort)
 fi
 
-# Prints "LINE:code" for every UTC-date cut in a file. Each line is matched
-# after its comments are blanked to spaces (lengths preserved, §7.230);
-# strings, template literals and regex literals are kept verbatim. With
-# SG_DATE_STRIP=1 it prints the blanked file instead (to diff the lexer
-# against TypeScript's scanner — it agreed on all 815 files, 2026-10-06).
 scan() {
   awk -v strip="${SG_DATE_STRIP:-0}" '
     BEGIN { mode = "code"; sp = 0 }
@@ -117,9 +78,6 @@ scan() {
     }' "$1"
 }
 
-# Canary: a broken awk prints nothing inside `< <(scan …)`, its exit status is
-# lost, and every file reads clean (§7.230 — a vacuous guard is silent). One cut
-# after a "//" inside a string must hit; a cut inside a comment must not.
 canary=$(scan <(printf '%s\n' 'const u = "https://a"; const d = s.slice(0, 10);' '// s.split("T")[0]' '/* x.slice(0, 10) */') || true)
 [[ "$canary" == "1:"* && "$canary" != *$'\n'* ]] || {
   echo "✗ the scanner failed its canary (got: ${canary:-nothing}) — the check is broken" >&2

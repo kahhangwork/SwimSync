@@ -1,11 +1,3 @@
--- Teardown for fixtures-invoice-overdue.sql.
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-invoice-overdue-teardown.sql
---
--- The driver's own writes: c1's due date (on the invoice) + its
--- invoice_due_date_changes row (ON DELETE CASCADE with the invoice), reminded_at
--- if a chat was opened, and the tenant's invoice_payment_days (on the tenant).
 
 BEGIN;
 

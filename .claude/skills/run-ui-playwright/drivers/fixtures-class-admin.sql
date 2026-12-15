@@ -1,44 +1,7 @@
--- Fixture for verify-class-admin.mjs — the Classes-page shadow-coach actions no
--- other driver presses (BACKLOG → Foundations; docs/plans/DRIVER_BACKLOG_PLAN.md U7).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-class-admin.sql
---
--- ITS OWN BUSINESS ("ClsAdm Swim", prefix d4000000-). Ending a shadow changes
--- PAY for every lesson after the end date, and shadow rates are per coach — on
--- the seed tenant that would move what verify-coach-roster / the wages drivers
--- read (plan rule 12). Everything here is owned.
---
--- The shapes, each for one check:
---   ClsAdm Owner    tenant admin (also coaches) — the login, and the class's
---                   own coach (so never offered as its shadow).
---   ClsAdm Shadow   staff coach with a teaching AND a shadow rate (both 60
---                   days old), an ONGOING shadow on ClsAdm Squad from 14 days
---                   ago, and an EARLIER assignment that already ended — the
---                   history row the drawer must show, not hide. The driver
---                   presses End on the ongoing one.
---   ClsAdm Norate   staff coach with a TEACHING rate only — "has a rate
---                   somewhere" is the wrong question, so picking them must
---                   warn "no shadow rate yet".
---   ClsAdm Late     staff coach whose shadow rate starts 30 days from today —
---                   picking them warns "only starts on …" until the
---                   assignment's own start date reaches the rate's.
---   ClsAdm Squad    one Wednesday class taught by the owner. No lessons, no
---                   children, no invoices: the drawer's shadow section is the
---                   only thing under test.
---
--- All dates are relative to today_sg() (§7.225) — the driver asks the DB for them.
---
--- IDEMPOTENT AND RESETTING: re-loading undoes the one write the driver makes
--- (End: effective_to / ended_by / ended_at on the ongoing row) and deletes any
--- other assignment on the class, so a re-run without `supabase db reset`
--- starts from the same state.
--- Teardown: fixtures-class-admin-teardown.sql.
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ── The business and its people ─────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES ('d4000000-0000-0000-0000-000000000001','class-admin','ClsAdm Swim','SWIM-CLSA')
 ON CONFLICT (id) DO NOTHING;
@@ -85,8 +48,6 @@ INSERT INTO locations (id, tenant_id, name)
 VALUES ('d4000000-0000-0000-0000-0000000010c1','d4000000-0000-0000-0000-000000000001','ClsAdm Pool')
 ON CONFLICT (id) DO NOTHING;
 
--- ── Reset the driver's side effects FIRST ───────────────────────────────────
--- Any assignment on the class the fixture did not write (a hand-pressed Add).
 DELETE FROM class_shadow_coaches
  WHERE class_id = 'd4000000-0000-0000-0000-0000000000c1'
    AND id NOT IN ('d4000000-0000-0000-0000-0000000005a1','d4000000-0000-0000-0000-0000000005a2');
@@ -95,7 +56,6 @@ DELETE FROM coach_rates WHERE coach_id IN
   AND id NOT IN ('d4000000-0000-0000-0000-0000000003a1','d4000000-0000-0000-0000-0000000003a2',
                  'd4000000-0000-0000-0000-0000000003a3','d4000000-0000-0000-0000-0000000003a4');
 
--- ── Everything keyed on a random coaches.id ─────────────────────────────────
 DO $$
 DECLARE
   t       CONSTANT uuid := 'd4000000-0000-0000-0000-000000000001';
@@ -113,8 +73,6 @@ BEGIN
     RAISE EXCEPTION 'fixture: coach rows were not created by the auth trigger';
   END IF;
 
-  -- Rates. Shadow: teaching + shadow, 60 days old. Norate: teaching ONLY.
-  -- Late: a shadow rate that starts 30 days from today. Dates re-asserted.
   INSERT INTO coach_rates (id, coach_id, amount, unit_minutes, effective_from, role)
   VALUES ('d4000000-0000-0000-0000-0000000003a1', v_sh,   40.00, 60, v_sg - 60, 'main'),
          ('d4000000-0000-0000-0000-0000000003a2', v_sh,   15.00, 60, v_sg - 60, 'shadow'),
@@ -131,8 +89,6 @@ BEGIN
   ON CONFLICT (id) DO UPDATE SET coach_id = EXCLUDED.coach_id, is_active = TRUE,
                                  deactivated_at = NULL;
 
-  -- The ENDED history row (120 → 60 days ago), then the ONGOING one (14 days
-  -- ago → open). Both reset on every load: End stamps the ongoing row.
   INSERT INTO class_shadow_coaches (id, tenant_id, class_id, coach_id, effective_from,
                                     effective_to, assigned_by, ended_by, ended_at)
   VALUES ('d4000000-0000-0000-0000-0000000005a1', t, 'd4000000-0000-0000-0000-0000000000c1',
@@ -146,7 +102,6 @@ BEGIN
                                  ended_at = EXCLUDED.ended_at;
 END $$;
 
--- ── Postconditions — fail at load time, not ten checks later ───────────────
 DO $$
 DECLARE v_rows int; v_open int; v_from date; v_shadow_rates int;
 BEGIN

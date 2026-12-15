@@ -1,48 +1,13 @@
 #!/usr/bin/env bash
-# G6 — the `any` ratchet. Wave 8 (docs/plans/WAVE8_GENERATED_TYPES_PLAN.md, F0 step 7).
-#
-# WHY. With generated `Database` types, a database value typed `any` is the one place
-# the compiler still cannot see a renamed column (§7.76). Wave 8 removes those casts
-# folder by folder; without a ratchet they grow back.
-#
-# THE RULE, over every tracked-or-new non-test .ts/.tsx under SwimSyncApp/, SwimSyncAdmin/
-# and supabase/functions/ (not lib/ or _shared/database.types.ts; tests = *.test.ts[x],
-# */testing/*, and in the functions each function's test/ and generate-invoices/bench/):
-#   1. Count, outside comments and string contents: `as any`, `: any`, `any[]`,
-#      `any` as a generic or union member (`<any>`, `Map<string, any>`, `| any`),
-#      `type X = any`, `Record<string, any>`, `as unknown as`, `@ts-ignore`,
-#      `@ts-expect-error`, `@ts-nocheck`.
-#      EXEMPT: one line per lib/ (or _shared/) database.overrides.ts carrying `// g6-exempt: fromJson`
-#      (the single permitted cast, RISK 8). A second marked line in a file fails.
-#   2. Each file's count must EQUAL its line in <app>/.db-any-allowance (`path count`,
-#      path relative to the app; absent = 0). Above it: you added an `any`. Below it:
-#      you removed one — lower the allowance (`--update`) in the same commit, so the
-#      slack cannot be refilled.
-#   3. No allowance may be HIGHER than in the base commit's version of the file
-#      (G6_BASE, default HEAD~1; CI passes the push's base) — it can only go down.
-#   4. `database.types` is imported or re-exported ONLY with `import type`/`export type`
-#      — it exports a runtime `Constants` object a value import would bundle.
-#   Surviving non-database anys carry an inline `// db-any-ok: <reason>`; this check
-#   counts them like any other (they are the closing census, not an exemption).
-#
-# Usage:
-#   scripts/check-db-any.sh            # check (CI: repo-invariants)
-#   scripts/check-db-any.sh --update   # rewrite both allowances to the current counts;
-#                                      # refuses if any count would rise (creates a missing file)
-#   G6_LIST=1 scripts/check-db-any.sh  # also print every file's count
-# Exit: 0 clean · 1 a violation · 2 the check itself is broken.
 
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
-# supabase/functions joined 2026-11-17 (EDGE_FUNCTIONS_REFACTOR_PLAN.md P4): its tests,
-# generate-invoices/bench/ and _shared/database.types.ts are not counted.
 APPS=(SwimSyncApp SwimSyncAdmin supabase/functions)
 BASE=${G6_BASE:-HEAD~1}
 UPDATE=0
 [[ "${1:-}" == "--update" ]] && UPDATE=1
 
-# path<TAB>count<TAB>exempt-lines<TAB>bad-imports for each file of $1 (paths relative to the app).
 count_app() {
   local app=$1
   (cd "$app" && git ls-files --cached --others --exclude-standard -- '*.ts' '*.tsx') |
@@ -78,7 +43,7 @@ count_app() {
     ')
 }
 
-allowance_of() { # $1 = allowance text (stdin), prints "path count" lines without comments
+allowance_of() {
   sed -e 's/#.*//' -e '/^[[:space:]]*$/d'
 }
 
@@ -89,14 +54,12 @@ for app in "${APPS[@]}"; do
   [[ -n "$counts" ]] || { echo "✗ G6: no files found under $app" >&2; exit 2; }
   cur=""; [[ -f "$af" ]] && cur=$(allowance_of <"$af")
 
-  # Rule 4 + the exemption limit.
   while IFS=$'\t' read -r f n ex bad; do
     if [[ -n "$bad" ]]; then echo "✗ G6: $app/$f imports database.types as a VALUE — use \`import type\`: $bad"; fail=1; fi
     if ((ex > 1)); then echo "✗ G6: $app/$f has $ex '// g6-exempt: fromJson' lines — exactly one is allowed"; fail=1; fi
   done <<<"$counts"
 
   if ((UPDATE)); then
-    # First creation has nothing to raise; after that, rule 3 (vs the base commit) guards too.
     [[ -f "$af" ]] && raised=$(awk -F'\t' 'NR==FNR { if ($0 != "") { split($0, a, " "); allow[a[1]] = a[2] }; next }
                         $2 > (allow[$1] + 0) { print "    " $1 ": " (allow[$1] + 0) " → " $2 }' \
              <(echo "$cur") <(echo "$counts")) || raised=""
@@ -114,7 +77,6 @@ for app in "${APPS[@]}"; do
 
   [[ -f "$af" ]] || { echo "✗ G6: $af is missing — run scripts/check-db-any.sh --update"; fail=1; continue; }
 
-  # Rule 2: count == allowance, both directions; and entries for files that no longer exist.
   out=$(awk -F'\t' 'NR==FNR { if ($0 != "") { split($0, a, " "); allow[a[1]] = a[2] }; next }
     { seen[$1] = 1; al = allow[$1] + 0
       if ($2 > al) print "✗ G6: " app "/" $1 " has " $2 " (allowance " al ") — you added an `any`; type it instead"
@@ -123,7 +85,6 @@ for app in "${APPS[@]}"; do
     app="$app" <(echo "$cur") <(echo "$counts"))
   [[ -n "$out" ]] && { echo "$out"; fail=1; }
 
-  # Rule 3: never higher than the base commit's allowance.
   if base_txt=$(git show "$BASE:$af" 2>/dev/null); then
     up=$(awk 'NR==FNR { if ($0 != "") { split($0, a, " "); was[a[1]] = a[2] }; next }
               $0 != "" { split($0, a, " "); if (a[2] > was[a[1]] + 0) print "✗ G6: " af " raises " a[1] ": " (was[a[1]] + 0) " → " a[2] " (vs " base ") — the allowance only goes down" }' \

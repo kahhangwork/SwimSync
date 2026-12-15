@@ -1,38 +1,4 @@
 // clock: pinnable
-// The attendance window as a RULE, and the roster as it was ON THE DAY.
-//
-// Guards four things no unit test can reach, because all four are what the
-// coach's browser actually does with a URL:
-//
-//  1. THE ROSTER FOR A PAST LESSON IS THE ROSTER AS IT WAS THEN. A child who
-//     joined last week must not appear on a lesson from three weeks ago. This
-//     is the one the user spotted: because the save refuses until every student
-//     on screen has a status, showing them FORCED the coach to record
-//     attendance for a child who was not there — and, once the window guard
-//     existed, the database would then refuse the save, so the coach could not
-//     correct that lesson at all.
-//  2. AN OUT-OF-WINDOW DATE IS REFUSED, in English, before a roster is offered.
-//  3. SO IS A DAY THE CLASS DOES NOT RUN — the phantom lesson that could be
-//     created and billed by typing a URL.
-//  4. AN ADMIN-SCHEDULED EXTRA LESSON REACHES THE COACH. It is not derivable
-//     from the class's weekday, so nothing else would surface it — while the
-//     billing engine DOES block the month on it (core.ts datesToCheck unions
-//     existing session dates). Invisible-but-blocking is the §7.18 shape.
-//
-// Setup (from repo root):
-//   supabase db reset && docker restart supabase_db_SwimSync   # §7.44
-//   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
-//     < .claude/skills/run-ui-playwright/drivers/fixtures-attendance-guard.sql
-//   cd SwimSyncApp && npx expo start --web    # :8081
-//   cd SwimSyncAdmin && npm run dev           # :3000
-//   node .claude/skills/run-ui-playwright/drivers/verify-attendance-guard.mjs
-//
-// The fixture PRINTS the dates it derived; this driver re-derives them from the
-// database rather than from its own clock, so the two cannot disagree at a
-// month boundary.
-//
-// GOTCHA (#6): the previous stack screen stays mounted under the current one,
-// so assert on strings unique to the target screen.
 import os from "node:os";
 import { execSync } from "node:child_process";
 import {
@@ -41,12 +7,6 @@ import {
   untilText, settles, pollUntil, rowIn,
 } from "./lib.mjs";
 
-// ⚠ THIS DRIVER REACHES EVERY SCREEN BY DEEP LINK, so the screen under test is
-// mounted INSIDE an aria-hidden subtree while the coach's landing tab is the
-// "visible" one (the root layout's session restore replaces the route after
-// page.goto). The shared pressByText filters to the visible screen by default,
-// which presses nothing here. Opt out once, at the top, rather than at each of
-// the call sites below.
 const pressByText = (page, label, index = 0) =>
   pressByTextShared(page, label, index, { includeHidden: true });
 
@@ -58,7 +18,6 @@ const check = (label, pass, detail = "") => {
 };
 
 
-/** Ask the database for the fixture's anchor dates. One source of truth. */
 function sql(q) {
   return execSync(
     `docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -tAc ${JSON.stringify(q)}`,
@@ -67,10 +26,6 @@ function sql(q) {
 }
 
 const CLASS_ID = sql("SELECT id FROM classes WHERE title='Saturday Beginners'");
-// The two classes folded in from the retired verify-attendance-window.mjs
-// (2026-08-01). NEW_CLASS's first lesson is still ahead; its sibling
-// 'Guard Waiting' has already had one and was never marked. The id is literal
-// because the fixture creates it literally — no lookup a second class confuses.
 const NEW_CLASS_ID = "d0000000-0000-0000-7000-0000000000e1";
 const NEW_CLASS_DOW = sql(`SELECT day_of_week::text FROM classes WHERE id='${NEW_CLASS_ID}'`);
 const TODAY = sql("SELECT app_today()");
@@ -78,9 +33,6 @@ const LAST_SAT = sql(
   "SELECT (app_today() - ((EXTRACT(DOW FROM app_today())::int + 1) % 7))"
 );
 const D_PAST = sql(`SELECT '${LAST_SAT}'::date - 21`);
-// Below the CALENDAR rule but above this business's own floor, because the
-// fixture sealed a billing month four back (20260806000200). Ten whole weeks,
-// so it is still a Saturday and only the floor can decide it.
 const D_REOPEN = sql(`SELECT '${LAST_SAT}'::date - 70`);
 const D_CLOSED = sql(`SELECT '${LAST_SAT}'::date - 140`);
 const CALENDAR_FLOOR = sql("SELECT session_window_start()");
@@ -97,11 +49,6 @@ const D_EXTRA = sql(
 console.log({ CLASS_ID, TODAY, LAST_SAT, D_PAST, D_REOPEN, D_CLOSED, D_WRONGDAY,
               D_EXTRA, CALENDAR_FLOOR, BUSINESS_FLOOR });
 
-// ⚠ THE PREMISE, ASSERTED RATHER THAN ASSUMED. D_REOPEN only tests anything if
-// it sits in the gap between the two floors. If the fixture's seal did not
-// load, both floors are equal, D_REOPEN is simply out of window, and the check
-// below would fail while looking like a product regression. Fail here instead,
-// naming the actual cause.
 if (!(BUSINESS_FLOOR < CALENDAR_FLOOR)) {
   console.error(
     `FIXTURE NOT LOADED: business floor ${BUSINESS_FLOOR} is not earlier than the ` +
@@ -129,25 +76,16 @@ const mobile = {
 const { browser } = await launch();
 
 try {
-  // ══════════════ ADMIN: schedule an extra lesson ══════════════
-  // Done first so the coach app below can see it. The admin panel has no
-  // attendance writing at all — it ARRANGES the lesson, the coach OBSERVES it.
   const actx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
   const apage = await actx.newPage();
-  // The seed coach is also their tenant's admin — a private coach is a tenant
-  // of one (§6). The platform admin is refused the single-business pages.
   await loginAdmin(apage, "coach@swimsync.test", "password123");
   await apage.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
   await apage.waitForTimeout(1500);
 
   const extraRow = await rowIn(apage.locator("table"), "Saturday Beginners");
-  // Extra lesson sits in the row "…" menu since UI restyle 5.10 — rowAction opens it.
   await tap(await rowAction(extraRow, "Extra lesson"), "Extra lesson button (Saturday Beginners row)");
   await apage.waitForTimeout(800);
 
-  // The modal titles itself `Extra lesson — <class>`, so this is the cheap
-  // structural proof that the row scoping worked. Without it the checks below
-  // can only say "something was scheduled", not "the right class was".
   const modalTitle = await dumpText(apage, 200);
   check("the extra-lesson dialog is for the class under test, not another one",
     /Extra lesson — Saturday Beginners/.test(modalTitle),
@@ -171,9 +109,6 @@ try {
   check("the reason is recorded on the session",
     storedReason === "Makeup for the public holiday", storedReason);
 
-  // A second identical press must not create a second row: a duplicate
-  // (class, date) double-bills the whole class (§7.7).
-  // Re-open from the same scoped row — the modal closes on success.
   if (!(await apage.locator('input[type="date"]').count())) {
     await tap(await rowAction(extraRow, "Extra lesson"), "Extra lesson button (re-open)");
     await apage.waitForTimeout(800);
@@ -192,13 +127,11 @@ try {
   );
   check("scheduling it twice leaves exactly ONE session", extraCount === "1", `count=${extraCount}`);
 
-  // ══════════════ COACH ══════════════
   const cctx = await browser.newContext(mobile);
   const page = await cctx.newPage();
   page.on("dialog", (d) => d.accept().catch(() => {}));
   await loginExpo(page, "coach@swimsync.test", "password123");
 
-  // ── 1. The roster for a past lesson ──────────────────────────────────────
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
   await page.waitForTimeout(3000);
   let t = await dumpText(page);
@@ -210,14 +143,6 @@ try {
     !/Late Joiner/.test(t),
     /Late Joiner/.test(t) ? "Late Joiner wrongly shown" : "correctly absent");
 
-  // ── 1b. A month the CALENDAR rule would have closed, but this business has
-  //        never sealed ──────────────────────────────────────────────────────
-  // THE CASE THE WHOLE CHANGE EXISTS FOR (20260806000200). Before it, the floor
-  // was the 1st of last month full stop, so billing a month LATE named an
-  // unmarked lesson nobody could ever record and the month could never bill
-  // (ATTENDANCE_WINDOW_PLAN §10.1). The database half was never the hard part —
-  // the coach's screen simply never OFFERED the date, which is why this lives in
-  // a driver and not only in pgTAP.
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_REOPEN}`);
   await page.waitForTimeout(3000);
   t = await dumpText(page);
@@ -229,9 +154,6 @@ try {
     /Ana Guard/.test(t) && /Save Attendance/.test(t),
     `roster=${/Ana Guard/.test(t)} save=${/Save Attendance/.test(t)}`);
 
-  // ── 2. Out of window ─────────────────────────────────────────────────────
-  // Below BOTH floors, so the window still exists — a floor that opened
-  // everything would pass 1b and fail here.
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_CLOSED}`);
   await page.waitForTimeout(3000);
   t = await dumpText(page);
@@ -241,7 +163,6 @@ try {
   check("…and no markable roster is offered",
     !/Save Attendance/.test(t) && !/Set all/.test(t));
 
-  // ── 3. A day the class does not run ──────────────────────────────────────
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_WRONGDAY}`);
   await page.waitForTimeout(3000);
   t = await dumpText(page);
@@ -252,10 +173,6 @@ try {
   check("…and it points at the remedy rather than dead-ending",
     /extra lesson/.test(t));
 
-  // ── 4. The admin's extra lesson reaches the coach ────────────────────────
-  // Straight to the roster rather than via the tab bar: the blocked screen
-  // above renders its own header, and the tab links are not reliably resolvable
-  // from it.
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/roster`);
   await page.waitForTimeout(3500);
   t = await dumpText(page);
@@ -265,16 +182,6 @@ try {
   check("…with the admin's reason, so it is not a mystery",
     /Makeup for the public holiday/.test(t));
 
-  // ── 5. THE SAVE PATH, WHICH IS WHERE THE UPSERT LIVES ────────────────────
-  // The coach's save is .upsert(..., { onConflict }), which PostgREST emits as
-  // INSERT … ON CONFLICT DO UPDATE — and Postgres fires BEFORE INSERT triggers
-  // for rows that resolve to an UPDATE. A guard written naively as "INSERT
-  // only" therefore refuses every correction, and because the save sends every
-  // student in ONE statement, one refused row fails the whole class's save.
-  // pgTAP pins this at the SQL level; this is the same path through the real
-  // screen, which is the one production actually walks.
-  // One line: the query is passed through `docker exec ... -c`, and an embedded
-  // newline arrives as a literal \n rather than whitespace.
   const markedStatus = () => sql(
     `SELECT COALESCE(a.status::text,'(none)') FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id WHERE ls.class_id='${CLASS_ID}' AND ls.session_date='${D_PAST}'`
   );
@@ -288,8 +195,6 @@ try {
   let saved = markedStatus();
   check("a first save on an in-window lesson persists", saved === "present", saved);
 
-  // Now the CORRECTION — the second save over the same row, which is the
-  // upsert-that-is-really-an-update.
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
   await page.waitForTimeout(3000);
   await pressByText(page, "Absent");
@@ -301,7 +206,6 @@ try {
   check("a correction to that lesson saves — the upsert is not refused as an insert",
     saved === "absent", saved);
 
-  // The future extra lesson must NOT be markable yet.
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_EXTRA}`);
   await page.waitForTimeout(3000);
   t = await dumpText(page);
@@ -309,18 +213,7 @@ try {
     /hasn't happened yet/.test(t) || /hasn’t happened yet/.test(t),
     t.match(/That lesson.{0,25}/)?.[0] ?? "(no message)");
 
-  // ══════════ 6. THE EMPTY STATES, folded in from verify-attendance-window.mjs
-  // That driver was deleted 2026-08-01: its fixture hard-coded 2026-07-16 and
-  // needed "no Sunday since", true for three days in July 2026, so it rotted to
-  // 2/5 with the PRODUCT correct in every case. The three checks below are the
-  // half of it nothing else guarded, rebuilt on this fixture's anchor.
 
-  // Risk-3 assertion: 'Guard Newbies' must not share a weekday with
-  // 'Saturday Beginners'. If it did, a Saturday could already have fallen due
-  // and "nothing has happened yet" would be false — silently, and only on
-  // Fridays. Fail loudly instead.
-  // The emptiness test is deliberate: an unloaded fixture makes sql() return "",
-  // and `"" !== "saturday"` would pass this check while proving nothing.
   check("the not-yet-started class does not collide with the Saturday class",
     NEW_CLASS_DOW.length > 0 && NEW_CLASS_DOW !== "saturday",
     `day_of_week=${NEW_CLASS_DOW || "(class not found — is the fixture loaded?)"}`);
@@ -333,14 +226,6 @@ try {
     /No lessons to mark yet/.test(t) && /first lesson hasn't taken place yet/.test(t),
     t.match(/No lessons to mark yet/)?.[0] ?? "(no placeholder)");
 
-  // ── The parent's two empty states, which are DIFFERENT SENTENCES ─────────
-  // "No lessons marked yet"          → a lesson happened, the coach is behind
-  // "No lessons have taken place yet" → nothing has happened; nobody is behind
-  // Telling a family the second thing in the first words accuses their coach of
-  // being late when they are not (PRD §5.1). Each check therefore asserts the
-  // expected sentence is present AND THE SIBLING IS ABSENT: a prior screen stays
-  // mounted under the current one (§7.10, §7.58), so a present-only assertion
-  // can pass on the other child's panel and prove nothing.
   const pctx = await browser.newContext(mobile);
   const ppage = await pctx.newPage();
   ppage.on("dialog", (d) => d.accept().catch(() => {}));
@@ -348,12 +233,6 @@ try {
   await tap(ppage.locator('a[href="/attendance"]'), "Attendance tab");
   await untilText(ppage, ["No lessons marked yet", "No lessons have taken place yet"], { visible: true });
 
-  // Neither empty state names the child (the copy is just the sentence plus
-  // "Lessons appear here once the coach marks attendance"), so there is no name
-  // to assert on. The available proof that the tap actually MOVED the selection
-  // is that the two panels differ: 'Late Joiner' is also unmarked with lessons
-  // due, so a chip tap that silently did nothing could otherwise satisfy the
-  // first check on the wrong child's panel.
   const panels = [];
   for (const [chip, expected, sibling] of [
     ["Waiting",   "No lessons marked yet",           "No lessons have taken place yet"],
@@ -374,9 +253,6 @@ try {
     panels.length === 2 && panels[0] !== panels[1],
     panels[0] === panels[1] ? "identical panels — the chip tap did nothing" : "ok");
 } catch (err) {
-  // Without this the process.exit() below swallows the stack trace, and a run
-  // that died half way through prints a tidy "9/9 passed" — which reads as a
-  // clean pass rather than a truncated run.
   console.error("\nDRIVER ABORTED:", err?.message ?? err);
   results.push(false);
 } finally {

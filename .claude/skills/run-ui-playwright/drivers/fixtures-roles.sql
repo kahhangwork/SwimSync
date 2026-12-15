@@ -1,14 +1,3 @@
--- Fixture for verify-roles.mjs — owner-defined roles (ROLES_PERMISSIONS_PLAN.md
--- step 7, migrations 20260927000300–000600).
---
--- One persona: rolesdesk@swimsync.test, a PURE co-admin of the seed tenant
--- (whose owner is coach@swimsync.test). Created with no role in metadata, so
--- handle_new_user puts them on "Co-admin (as before)" — exactly where every
--- pre-roles co-admin landed. The DRIVER then creates a "Driver Viewer" role
--- through the UI and moves them onto it, then onto Full admin.
---
--- Idempotent per fixture protocol; the driver is not (it creates a role), so a
--- re-run needs fixtures-roles-teardown.sql (or the sweep's per-driver reset).
 
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,

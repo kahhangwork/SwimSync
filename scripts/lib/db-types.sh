@@ -1,27 +1,11 @@
-# Shared by scripts/gen-db-types.sh and scripts/check-db-types.sh (G5). Wave 8
-# (docs/plans/WAVE8_GENERATED_TYPES_PLAN.md, F0 steps 1 + 3). Sourced, not run.
-#
-# The two preconditions that make `supabase gen types` (local DB) trustworthy. CLI v3
-# reads the LOCAL stack by default and warns on `--local`, so the call names no target.
-#   (a) the local DB has applied EXACTLY this checkout's migrations — the DB is
-#       shared by every worktree, so a sibling's db/… migration can be applied
-#       locally and land in the output while prod lacks it (§7.347);
-#   (b) the local CLI is the version CI pins — gen output changes between CLI
-#       versions, so a mismatch is a diff with no schema change.
-# Never fork these; both scripts must refuse on the same conditions.
 
-# supabase/functions/_shared/ joined 2026-11-17 (EDGE_FUNCTIONS_REFACTOR_PLAN.md A0): the Edge
-# Functions import the same generated file, byte-identical.
 DB_TYPES_TARGETS=(SwimSyncApp/lib/database.types.ts SwimSyncAdmin/lib/database.types.ts supabase/functions/_shared/database.types.ts)
 
-# The functions' overrides are the admin's file with ONE line changed: Deno needs the
-# `.ts` extension on the relative import. G5 checks they agree on everything else.
 DB_OVERRIDES_SOURCE=SwimSyncAdmin/lib/database.overrides.ts
 DB_OVERRIDES_FUNCTIONS=supabase/functions/_shared/database.overrides.ts
 DB_OVERRIDES_IMPORT_FROM='from "./database.types";'
 DB_OVERRIDES_IMPORT_TO='from "./database.types.ts";'
 
-# The version pinned in ci.yml's `supabase/setup-cli` step (and ui-drivers.yml must agree).
 db_types_pinned_cli() {
   local root=$1 f v
   local seen=""
@@ -38,7 +22,6 @@ db_types_pinned_cli() {
 
 db_types_local_cli() { supabase --version 2>/dev/null | tr -d '[:space:]'; }
 
-# Exit 1 with both versions printed when the local CLI is not the pinned one.
 db_types_require_cli() {
   local root=$1 pinned local_v
   pinned=$(db_types_pinned_cli "$root") || return 2
@@ -57,7 +40,6 @@ db_types_container() {
   echo "supabase_db_${id}"
 }
 
-# Exit 1 when the stack is down, or the applied migration set ≠ this checkout's.
 db_types_require_migration_sync() {
   local root=$1 container applied ours
   container=$(db_types_container "$root")
@@ -78,7 +60,6 @@ db_types_require_migration_sync() {
   fi
 }
 
-# Writes the generated file to $2. The header is part of generation, not an edit.
 db_types_generate() {
   local root=$1 out=$2 err
   err=$(mktemp)

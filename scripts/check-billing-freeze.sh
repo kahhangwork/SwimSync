@@ -1,5 +1,4 @@
 #!/usr/bin/env bash
-# Usage: FREEZE_BASE=<rev> scripts/check-billing-freeze.sh   (default base origin/main; exit 0 ok · 1 frozen · 2 broken)
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FILE="$ROOT/scripts/billing-freeze.txt"

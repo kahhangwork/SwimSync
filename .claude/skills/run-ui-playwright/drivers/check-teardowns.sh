@@ -1,20 +1,4 @@
 #!/usr/bin/env bash
-# Fails if any fixtures-*.sql has no sibling fixtures-*-teardown.sql.
-#
-# WHY THIS IS A CI GUARD AND NOT A NOTE. The rule is mechanical and it kept being
-# forgotten: on 2026-07-26 NINE of the thirteen fixtures had no teardown, and two
-# of the four that did (`-attendance-guard`, `-contact-details`) were written a
-# session LATE, after the fixture had already shipped. A note in a document does
-# not catch that; a failing build does.
-#
-# What it costs to skip: one Postgres serves every worktree on the machine
-# (docs/GOTCHAS.md §7.55), and /session-close forbids `supabase db reset` as
-# cleanup because it rebuilds that database from whichever branch happens to be
-# running. Without a teardown a session has no third option — it either leaves
-# rows behind, or destroys a sibling's state. Rows left behind are not merely
-# untidy: a sibling's test can PASS BECAUSE OF THEM.
-#
-# Run locally:  .claude/skills/run-ui-playwright/drivers/check-teardowns.sh
 
 set -euo pipefail
 cd "$(dirname "$0")"

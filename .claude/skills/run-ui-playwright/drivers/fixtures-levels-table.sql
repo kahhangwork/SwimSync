@@ -1,24 +1,4 @@
--- Fixture for verify-levels-table.mjs — the Swimming Levels table's column
--- geometry.
---
--- ⚠ THE LABELS ARE LONG ON PURPOSE. Two short rungs can align perfectly while
--- production's real ladder still pushes columns around: the page in the bug
--- report has 'SwimSafer Silver' beside '5 skills' beside two buttons. A
--- fixture that seeds 'A' and 'B' would prove the header sits above the data
--- and nothing about whether the table survives real content. So this mirrors
--- the shape of the live ladder — a long label, a multi-skill rung, a
--- single-skill rung, and non-zero student counts.
---
--- ⚠ SHARED STACK. Namespaced 'LvlTbl', fixed UUIDs, guarded inserts. Do NOT
--- add a TRUNCATE and do NOT run `supabase db reset` — other worktrees are on
--- this database. Teardown: fixtures-levels-table-teardown.sql.
---
--- Idempotency note: tenant_levels' uniqueness is an EXPRESSION index
--- (tenant_id, lower(trim(label))), which `ON CONFLICT (tenant_id, label)` does
--- not match — Postgres rejects the statement outright. Conflict on the primary
--- key instead. See `docs/GOTCHAS.md` §7.53 for the partial-index version of this trap.
 
--- ---- Three rungs, mirroring the live ladder's shape ----
 INSERT INTO tenant_levels (id, tenant_id, label, sort_order)
 VALUES
   ('11000000-0000-0000-0000-000000000001'::uuid,
@@ -29,10 +9,6 @@ VALUES
    '70000000-0000-0000-0000-000000000001', 'LvlTbl FrontCrawl', 3)
 ON CONFLICT (id) DO NOTHING;
 
--- ---- Skills: 5 on the first rung, 1 on the second, none on the third ----
--- The three states the Skills cell can render ("5 skills", "1 skill",
--- "Add skills"), so the column is measured against its widest realistic
--- content rather than its narrowest.
 INSERT INTO tenant_level_skills (level_id, label, sort_order)
 SELECT v.level_id, v.label, v.sort_order
   FROM (VALUES
@@ -48,7 +24,6 @@ SELECT v.level_id, v.label, v.sort_order
     WHERE s.level_id = v.level_id AND s.label = v.label
  );
 
--- ---- Students, so the Students column is not uniformly "0" ----
 INSERT INTO students (id, full_name, tenant_id, assignment_status, is_active, level_id)
 VALUES
   ('11000000-0000-0000-0000-0000000000a1'::uuid,'LvlTbl Child One',

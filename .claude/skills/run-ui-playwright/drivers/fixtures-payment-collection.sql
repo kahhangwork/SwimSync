@@ -1,18 +1,3 @@
--- Fixture for verify-payment-collection.mjs (payment collection, PRD §7.21).
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-payment-collection.sql
---
--- One tenant with a PayNow MOBILE proxy (the production shape — a private
--- coach on a personal number), one admin, one parent WITH a phone number,
--- and one outstanding invoice with a KNOWN reference + public token so the
--- driver can deep-link the tokenized page. Reference and token are supplied
--- explicitly — the assign trigger only fills NULLs — so the tenant's
--- invoice_counter is never touched and the round-trip footprint stays clean.
---
--- Idempotent, and RESETS driver side effects: a previous run leaves the
--- invoice paid/claimed with a payment_records row; reloading this fixture
--- puts it back to outstanding.
 
 BEGIN;
 
@@ -37,8 +22,6 @@ VALUES
    now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- The parent's phone is what the WhatsApp button dials — set it on the
--- trigger-created profile.
 UPDATE profiles SET phone = '91112222'
  WHERE id = 'da100000-0000-0000-0000-0000000000b1';
 
@@ -47,11 +30,6 @@ SELECT p.id, 'da100000-0000-0000-0000-000000000001'
   FROM parents p WHERE p.profile_id = 'da100000-0000-0000-0000-0000000000b1'
 ON CONFLICT DO NOTHING;
 
--- A child in the tenant. Before 20260926000100 it was the admin's ONLY read
--- path to the parent's profile (name, PHONE — what the WhatsApp button
--- dials). Membership now opens the profile row to an admin too, but a screen
--- that reaches the parent through parent_students still needs the child — and
--- a billed family has one anyway. Keep it.
 INSERT INTO students (id, full_name, assignment_status, tenant_id)
 VALUES ('da100000-0000-0000-0000-0000000000d1','Pay Driver Kid','assigned',
         'da100000-0000-0000-0000-000000000001')
@@ -70,7 +48,6 @@ SELECT 'da100000-0000-0000-0000-0000000000c1', p.id,
   FROM parents p WHERE p.profile_id = 'da100000-0000-0000-0000-0000000000b1'
 ON CONFLICT (id) DO NOTHING;
 
--- Reset a previous run's side effects (paid/claimed/reminded + audit row).
 DELETE FROM payment_records
  WHERE invoice_id = 'da100000-0000-0000-0000-0000000000c1';
 UPDATE invoices

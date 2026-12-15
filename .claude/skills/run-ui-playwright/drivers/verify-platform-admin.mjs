@@ -1,13 +1,4 @@
 // clock: pinnable
-// Drives the platform-admin surfaces: the cross-tenant business list and the
-// student rescue tool (moving a child who joined with the wrong code).
-//
-// Also checks the NEGATIVE case, which is the one that matters: a TENANT admin
-// must not see the Platform nav item, and must be refused if they reach the URL
-// directly. The page's own gate is a UX affordance — the real boundary is
-// reassign_student_tenant(), which is platform-admin-only in the database.
-//
-// Prereqs: supabase start · db reset · admin on :3000.
 import { launch, loginAdmin, ADMIN } from "./lib.mjs";
 
 const results = [];
@@ -16,10 +7,6 @@ const check = (name, ok, detail = "") => {
   console.log(`${ok ? "PASS" : "FAIL"}  ${name}${detail ? " — " + detail : ""}`);
 };
 
-// A second tenant + a student to move, seeded through the service role so the
-// UI has something cross-tenant to act on.
-// Resolved relative to this file, not an absolute path — the checkout lives
-// somewhere else on the CI runner.
 const { createClient } = await import(
   new URL(
     "../../../../SwimSyncAdmin/node_modules/@supabase/supabase-js/dist/index.mjs",
@@ -31,10 +18,6 @@ const svc = createClient(
   process.env.SERVICE_ROLE_KEY
 );
 
-// UNIQUE display name per run. A stale tenant from an earlier run would
-// otherwise share the label, and selectOption({ label }) picks the FIRST match
-// — which silently moved the child into the wrong (old) tenant and made the
-// database assertion fail while the UI reported success.
 const RESCUE_NAME = `Rescue Swim Academy ${String(Date.now()).slice(-5)}`; // clock-real: a unique suffix, not a date
 
 const { data: t2 } = await svc
@@ -66,7 +49,6 @@ const { data: kid } = await svc
 const { browser, page } = await launch({ headless: true });
 
 try {
-  // ── A TENANT admin must not get the platform surface ──────────────────────
   await loginAdmin(page, "coach@swimsync.test", "password123");
   await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
@@ -81,7 +63,6 @@ try {
     body.includes("for the SwimSync platform admin")
   );
 
-  // ── The PLATFORM admin gets it ────────────────────────────────────────────
   await page.goto(`${ADMIN}/login`, { waitUntil: "networkidle" });
   await page.evaluate(() => window.localStorage.clear());
   await loginAdmin(page, "superadmin@swimsync.test", "password123");
@@ -92,7 +73,6 @@ try {
   check("platform admin sees both businesses",
     body.includes("Coach Marcus Swim School") && body.includes(RESCUE_NAME));
 
-  // ── The rescue: move the child to the other business ─────────────────────
   const moveCard = page.locator("[data-platform-card]", {
     has: page.getByRole("heading", { name: /^Move a student to another business$/ }),
   });
@@ -107,7 +87,6 @@ try {
   body = await page.evaluate(() => document.body.innerText);
   check("move reports success", body.includes("Moved."), "");
 
-  // The DB is the check that matters, not the toast.
   const { data: after } = await svc
     .from("students")
     .select("tenant_id")
@@ -122,10 +101,6 @@ try {
   check("driver completed without throwing", false, String(e));
 } finally {
   await browser.close();
-  // Clean up so the suite leaves the DB as it found it.
-  // reassign_student_tenant() writes an audit_log row against the NEW tenant,
-  // whose FK blocks the tenant delete. Missing this is why a tenant leaked from
-  // the previous run in the first place.
   await svc.from("audit_log").delete().eq("tenant_id", t2.id);
   await svc.from("students").delete().eq("id", kid.id);
   const { error: cErr } = await svc.from("tenants").delete().eq("id", t2.id);

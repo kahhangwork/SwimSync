@@ -1,30 +1,4 @@
--- Fixture for verify-admin-lesson-nav.mjs — the admin lesson page's prev/next
--- strip (same coach, same date) and prev/next coach.
---
--- One coach's MORNING on today's weekday (SGT), plus one lesson a substitute
--- covers. The driver drives LAST WEEK's date (today − 7): every lesson has
--- ended and sits inside the marking window whatever hour the nightly runs.
---
---   07:00 Nav Early    Coach Marcus   Nav Pool A
---   08:00 Nav Tie      Coach Marcus   Nav Pool A  ─┐ same time AND title: the
---   08:00 Nav Tie      Coach Marcus   Nav Pool B  ─┘ order must not flip (RISK 4)
---   09:00 Nav Covered  Coach Marcus   Nav Pool A  → covered by Nav Sub on the drive
---                                                   date, so it sits in Nav Sub's
---                                                   sequence, not Marcus's
---
--- One enrolled child per class, back-dated 30 days, so each roster is exactly
--- that child — the driver uses it to prove a navigation landed on the right
--- lesson's data.
---
--- UUID prefix e9 (0 hits on `git grep -nE 'e9[0-9a-f]{6}-0000'` when written —
--- §7.280). Separate from fixtures-admin-calendar.sql on purpose: the calendar,
--- lesson-detail and cancel drivers count that fixture's lanes and lessons.
---
--- Load:
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-admin-lesson-nav.sql
 
--- ---- The substitute coach ----
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -38,15 +12,11 @@ INSERT INTO auth.users (
   NOW(), NOW(), '', '', '', ''  -- clock-real: auth.users stamps are real time
 ) ON CONFLICT (id) DO NOTHING;
 
--- ---- Two pools, so the two "Nav Tie" classes differ only by place ----
 INSERT INTO locations (id, tenant_id, name) VALUES
   ('e9000000-0000-0000-0000-0000000010c1','70000000-0000-0000-0000-000000000001','Nav Pool A'),
   ('e9000000-0000-0000-0000-0000000010c2','70000000-0000-0000-0000-000000000001','Nav Pool B')
 ON CONFLICT (id) DO NOTHING;
 
--- ---- Four classes on TODAY's weekday (SGT), all Coach Marcus ----
--- The class trigger seeds each one's class_rates row from 2000-01-01, so the
--- drive date resolves a teaching coach; the self-check below proves it.
 INSERT INTO classes (
   id, coach_id, title, day_of_week, start_time, end_time,
   location_id, price_per_lesson, category_id, capacity, colour
@@ -65,7 +35,6 @@ FROM coaches co,
 WHERE co.profile_id = 'c0000000-0000-0000-0000-000000000001'
 ON CONFLICT (id) DO NOTHING;
 
--- ---- One child per class ----
 INSERT INTO students (id, full_name, tenant_id, assignment_status, is_active) VALUES
   ('e9000000-0000-0000-0000-00000000a001','Navkid One','70000000-0000-0000-0000-000000000001','assigned', TRUE),
   ('e9000000-0000-0000-0000-00000000a002','Navkid Two','70000000-0000-0000-0000-000000000001','assigned', TRUE),
@@ -85,7 +54,6 @@ WHERE NOT EXISTS (
   SELECT 1 FROM student_class_enrolments e WHERE e.student_id = v.sid AND e.class_id = v.cid
 );
 
--- ---- The drive date's Nav Covered lesson, covered by Nav Sub ----
 INSERT INTO lesson_sessions (id, class_id, session_date)
 VALUES ('e9000000-0000-0000-0000-0000000005e4','e9000000-0000-0000-0000-000000000004',
         app_today() - 7)
@@ -99,8 +67,6 @@ WHERE ls.class_id = 'e9000000-0000-0000-0000-000000000004'
   AND co.profile_id = 'e9000000-0000-0000-0000-0000000000c2'
 ON CONFLICT (lesson_session_id, coach_id) DO NOTHING;
 
--- ---- Self-check: a fixture that half-worked must fail HERE, not read as a
--- product regression in the driver (§7.251, §7.62) ----
 DO $$
 DECLARE
   drive date := app_today() - 7;
@@ -122,7 +88,6 @@ BEGIN
   IF n <> 4 THEN RAISE EXCEPTION 'lesson-nav fixture: expected 4 enrolments, got %', n; END IF;
 END $$;
 
--- Expect: classes = 4, kids = 4, enrolments = 4, sessions = 1, sub = 1.
 SELECT
   (SELECT count(*) FROM classes WHERE id::text LIKE 'e9000000-%')                        AS classes,
   (SELECT count(*) FROM students WHERE id::text LIKE 'e9000000-%')                       AS kids,

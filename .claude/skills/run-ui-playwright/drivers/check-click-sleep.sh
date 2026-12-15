@@ -1,35 +1,8 @@
 #!/usr/bin/env bash
-# check-click-sleep — no UI driver clicks and then sleeps a fixed ≥2 s for the outcome (§7.228).
-#
-# WHY THIS IS A CI GUARD AND NOT A NOTE. A fixed sleep after an action that
-# round-trips an API route turns a slower machine into a fake PRODUCT failure:
-# the cold route outlasts the sleep, the next `goto` aborts the request, and the
-# write never lands. §7.228 was written 2026-08-30 and bit again on 2026-11-24
-# (`verify-admins`, nightly 45325262634) with 28 such sites still in the drivers.
-# The note did not stop it; a failing build does.
-#
-# THE RULE. A `.click(…);` followed by `await <page>.waitForTimeout(N)` with
-# N ≥ 2000 is refused (only blank or `//` comment lines may sit between them).
-# Wait for the OUTCOME instead — lib.mjs `untilText` / `settles` (the page) or
-# `pollUntil` (the database): ≤30 s, never throwing, so the check below reports
-# what it saw.
-# Don't raise timeouts in lib.mjs to compensate (§7.108).
-# A deliberate sleep (an outcome with nothing to see) keeps it if the sleep line
-# says why:  `// sleep-ok: <why>`
-#
-# BLIND SPOTS — a text scan: a duration held in a variable/constant is not seen;
-# the press helpers (`tap`, `pressByText`, `pressByTextMatch`, `pressClassButton`) count as clicks; a sleep
-# below 2 s is allowed (settling a render, not waiting on a server).
-#
-# Usage:  .claude/skills/run-ui-playwright/drivers/check-click-sleep.sh          # every *.mjs here
-#         .claude/skills/run-ui-playwright/drivers/check-click-sleep.sh FILE...  # just these
-# Exit:   0 clean · 1 a click-then-sleep · 2 the check itself is broken.
 
 set -euo pipefail
 cd "$(dirname "$0")"
 
-# scan — read one file on stdin, print "<lineno>\t<ms>" for each offending sleep.
-# The self-test below drives this same function, so it tests the matcher CI runs.
 scan() {
   perl -0777 -ne '
     while (/(?:\.click\(|\btap\(|\bpressByText\(|\bpressByTextMatch\(|\bpressClassButton\()[^;]*\);(?:[ \t]*(?:\/\/[^\n]*)?\n)*[ \t]*await [A-Za-z_][A-Za-z0-9_]*\.waitForTimeout\(([0-9_]+)\)[^\n]*/g) {
@@ -44,8 +17,6 @@ scan() {
   '
 }
 
-# Self-test on every run: a guard that cannot see its own target is not one.
-# Probes are fed to scan() directly; none of them lives in a scanned *.mjs.
 MUST_FLAG=(
   $'await page.getByText("Save").click();\nawait page.waitForTimeout(2500);'
   $'await btn.click({ force: true });\n  await ap.waitForTimeout(3000);'

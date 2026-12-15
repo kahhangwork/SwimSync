@@ -1,7 +1,3 @@
--- Fixture for verify-active-inactive.mjs: one family, two children, at the
--- seed business. Both start ACTIVE and UNASSIGNED, so the Unassigned queue is
--- a meaningful check (the regression is that an inactive child looks like a
--- new signup once 'inactive' leaves the assignment enum).
 DO $$
 DECLARE v_tenant UUID; v_parent UUID;
 BEGIN

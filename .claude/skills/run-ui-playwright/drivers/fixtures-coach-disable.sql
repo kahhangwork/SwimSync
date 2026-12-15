@@ -1,31 +1,3 @@
--- Fixture for verify-coach-disable.mjs — Wave 5 chunk 2 (20260813000200).
---
--- ⚠ TWO NON-ADMIN COACHES, for the same §7.131 reason as fixtures-coach-roster:
--- the seed coach@swimsync.test is ALSO the tenant admin, so no coach-side
--- narrowing is observable on that account — and the sole-coach guard would
--- refuse to disable them anyway. The postcondition block refuses to apply if
--- either fixture coach has become an admin.
---
--- What the driver needs:
---   dc-target@swimsync.test   the coach to DISABLE. Teaches an ACTIVE class
---                             (so the dialog demands a replacement) and is the
---                             SUBSTITUTE on an unmarked PAST lesson of the
---                             other coach's class (so the ⚠ RISK 8 list has a
---                             row to show).
---   dc-replace@swimsync.test  the replacement. Owns the other class; after the
---                             disable they own both.
---
--- The class runs on TODAY's weekday so the replacement's landing WEEK shows it
--- (fixtures-coach-roster's reasoning); the override lesson is LAST week's so
--- it has ended whatever the clock says (§7.122).
---
--- Idempotent per fixture protocol. The DRIVER is not re-runnable without the
--- teardown: it disables/reactivates dc-target and moves the class to
--- dc-replace, and reactivation deliberately does NOT hand it back.
---
--- Load (from repo root):
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-coach-disable.sql
 
 \set ON_ERROR_STOP on
 
@@ -38,7 +10,6 @@ SELECT
   )[EXTRACT(DOW FROM today)::int + 1]::day_of_week AS class_dow
 FROM t;
 
--- ── The two coaches ─────────────────────────────────────────────────────────
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
@@ -59,8 +30,6 @@ INSERT INTO auth.users (
    NOW(), NOW(), '', '', '', '')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
--- Rates for both — generate_coach_payouts skips a coach with none, and a
--- fixture whose coaches are unpayable quietly misleads whoever reaches for it.
 INSERT INTO coach_rates (coach_id, amount, unit_minutes, effective_from, role)
 SELECT c.id, v.amt, 60, '2026-01-01', 'main'::coach_rate_role
   FROM (VALUES ('dcaa0000-0000-0000-0000-000000000001'::uuid, 50.00),
@@ -71,8 +40,6 @@ SELECT c.id, v.amt, 60, '2026-01-01', 'main'::coach_rate_role
    SELECT 1 FROM coach_rates r
     WHERE r.coach_id = c.id AND r.role = 'main');
 
--- ── The classes: target's (to be handed over) and the replacement's ─────────
--- The location both classes sit at (contract: classes.location_id FK).
 INSERT INTO locations (id, tenant_id, name) VALUES
   ('dcaa0000-0000-0000-0000-0000000010c1','70000000-0000-0000-0000-000000000001','DisableCov Pool')
 ON CONFLICT (id) DO NOTHING;
@@ -94,7 +61,6 @@ SELECT v.id, co.id, v.title, dc.class_dow, v.st::time, v.et::time,
   JOIN coaches co ON co.profile_id = v.coach_pid
 ON CONFLICT (id) DO NOTHING;
 
--- ── The children ────────────────────────────────────────────────────────────
 INSERT INTO students (id, full_name, assignment_status, is_active, tenant_id)
 VALUES
   ('dcaa0000-0000-0000-0000-0000000000e1','DisableCov Kid', 'assigned', TRUE,'70000000-0000-0000-0000-000000000001'),
@@ -111,12 +77,6 @@ SELECT v.sid, v.cid, (dc.override_date - 3)::timestamptz, TRUE
    SELECT 1 FROM student_class_enrolments e
     WHERE e.student_id = v.sid AND e.class_id = v.cid);
 
--- ── The ⚠ RISK 8 subject: an unmarked PAST lesson of the REPLACEMENT's class
--- ── on which the TARGET is the substitute ───────────────────────────────────
--- After the disable only an admin can mark it; the dialog must name it under
--- "marking these falls to you". Unmarked, deliberately — a marked lesson
--- leaves the list. (guard_session_date returns early for a superuser, which is
--- how a past-dated insert is permitted at all.)
 INSERT INTO lesson_sessions (id, class_id, session_date, status)
 SELECT 'dcaa0000-0000-0000-0000-0000000000d1','dcaa0000-0000-0000-0000-0000000000ab',
        dc.override_date, 'scheduled'
@@ -133,7 +93,6 @@ SELECT '70000000-0000-0000-0000-000000000001',
      SELECT 1 FROM session_coaches sc
       WHERE sc.lesson_session_id = 'dcaa0000-0000-0000-0000-0000000000d1');
 
--- ── Postconditions — fail at APPLY time, not twenty minutes later ───────────
 DO $$
 DECLARE
   v_coaches INT; v_admins INT; v_ovr INT;

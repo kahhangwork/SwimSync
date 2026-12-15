@@ -1,25 +1,4 @@
--- Fixture for verify-trial-visibility.mjs.
---
--- The situation: a trial is a BOOKING, not an enrolment, so a booked child
--- sits at assignment_status = 'unassigned' with no enrolment row. Three
--- screens used to describe that child as "waiting to be placed in a class",
--- which is false and led the admin straight to Assign — the one action that
--- must not be taken, since an enrolment makes the child expected EVERY week
--- and an unmarked lesson blocks invoicing outright.
---
--- Four children, each pinning a different branch:
---   TRIAL UPCOMING  — the parent's own child. Card must say WHEN.
---   GUEST UPCOMING  — unclaimed, booked ahead. Coach must see them; the admin's
---                     Unassigned list must NOT.
---   TRIAL PAST      — booked, date gone. Must STILL be in Unassigned: that is
---                     the real decision point (did they convert?).
---   PLAIN UNASSIGNED— no trial at all. The control: must always be listed.
---
--- Dates are derived in SGT, never CURRENT_DATE — the server runs UTC and
--- between 00:00 and 08:00 SGT those are different days (the bug that made the
--- package suite fail for eight hours a day).
 
--- ---- The parent ----
 INSERT INTO auth.users (
   instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
   raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
@@ -38,7 +17,6 @@ SELECT p.id, '70000000-0000-0000-0000-000000000001'
   FROM parents p WHERE p.profile_id = '7d000000-0000-0000-0000-0000000000d1'
 ON CONFLICT ON CONSTRAINT parent_tenants_parent_id_tenant_id_key DO NOTHING;
 
--- ---- The four children ----
 INSERT INTO students (id, full_name, tenant_id, assignment_status, is_active,
                       provisional_contact_phone)
 VALUES
@@ -52,15 +30,11 @@ VALUES
    '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '91110004')
 ON CONFLICT (id) DO NOTHING;
 
--- Only the first is the parent's.
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, '7d099999-0000-0000-0000-000000000001'
   FROM parents p WHERE p.profile_id = '7d000000-0000-0000-0000-0000000000d1'
 ON CONFLICT (parent_id, student_id) DO NOTHING;
 
--- ---- The bookings ----
--- The seed class runs on SATURDAY. Next Saturday strictly AFTER today, and the
--- most recent Saturday strictly BEFORE it, both derived in SGT.
 INSERT INTO trial_bookings (tenant_id, student_id, class_id, session_date,
                             category_id, booked_by)
 SELECT '70000000-0000-0000-0000-000000000001', v.student_id, c.id, v.d,

@@ -1,24 +1,7 @@
--- Fixture for verify-carried-over-package.mjs — carried-over packages (docs/plans/CARRIED_OVER_PACKAGES_PLAN.md,
--- 20261118000200). Prefix cop / ids c0a00000-.
---
---   docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 \
---     < .claude/skills/run-ui-playwright/drivers/fixtures-carried-over-package.sql
---
--- ONE business, "COP Swim", owner cop-owner@swimsync.test (tenant admin AND coach).
---   Product "COP Ten" — shared, 10 × $30, 10 weeks.
---   COP Parent — Ava Cop, in "COP Dolphins" (TODAY's weekday) from T−42. NO package: the driver brings one in.
---   COP Referred — no child, no package; joined with COP Parent's REF- code: a PENDING referral + its unused
---     referee_first reward. Bringing in their package is REFUSED until the admin voids the referral
---     (docs/plans/CARRIED_OVER_REFERRAL_BLOCK_PLAN.md, 20261118000400). COP Parent is then a REFERRER — still allowed.
---
--- Dates: every one derived from app_today() (§7.94, §7.305). T−42 is an enrolment/package start only — no lesson
--- before today is marked, so markable_floor never matters here.
--- IDEMPOTENT: it begins with the teardown's own block. Teardown: fixtures-carried-over-package-teardown.sql.
 
 \set ON_ERROR_STOP on
 BEGIN;
 
--- ── Clean slate (same block as the teardown) ────────────────────────────────────────────────────────────────
 DELETE FROM attendance            WHERE student_id::text LIKE 'c0a00000-%';
 DELETE FROM package_applications  WHERE parent_package_id IN (SELECT id FROM parent_packages WHERE tenant_id::text LIKE 'c0a00000-%');
 DELETE FROM package_refunds       WHERE tenant_id::text LIKE 'c0a00000-%';
@@ -55,7 +38,6 @@ CREATE FUNCTION pg_temp.sgt(d date) RETURNS timestamptz LANGUAGE sql IMMUTABLE A
   SELECT d::timestamp AT TIME ZONE 'Asia/Singapore'
 $$;
 
--- ── The business and its people ─────────────────────────────────────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('c0a00000-0000-0000-0000-000000000001', 'cop-swim', 'COP Swim', 'SWIM-COPS');
 
@@ -99,7 +81,6 @@ INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, ra
                               validity_months, validity_weeks, single_child) VALUES
   ('c0a00000-0000-0000-0000-00000000d0a0', 'c0a00000-0000-0000-0000-000000000001', 'COP Ten', NULL, 10, 30.00, 3, 10, false);
 
--- ── The starting state the driver relies on — refuse to load anything else ──────────────────────────────────
 DO $$
 BEGIN
   IF EXISTS (SELECT 1 FROM parent_packages WHERE tenant_id = 'c0a00000-0000-0000-0000-000000000001') THEN
@@ -107,7 +88,6 @@ BEGIN
   END IF;
 END $$;
 
--- COP Referred joined with COP Parent's code → a PENDING referral + the unused first-package reward.
 INSERT INTO referrals (id, tenant_id, referrer_parent_id, referee_parent_id, code_used)
 SELECT 'c0a00000-0000-0000-0000-0000000004e1', 'c0a00000-0000-0000-0000-000000000001', r.id, e.id, 'REF-COPXX'
   FROM parents r, parents e
