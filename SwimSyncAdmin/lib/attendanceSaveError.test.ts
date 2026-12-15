@@ -1,12 +1,8 @@
-// The mapper is a byte-identical copy of the coach app's (attendanceSave.drift.test.ts),
-// but the admin build runs it — so its behaviour is pinned here too, not only the bytes.
 
 import { describe, expect, it } from "vitest";
 import { ATTENDANCE_GUARD_SQLSTATES, attendanceSaveErrorMessage } from "./attendanceSaveError";
 
 describe("attendanceSaveErrorMessage (admin copy)", () => {
-  // Wave 6 D6: the package out-of-order guard refuses with PK001; its message
-  // names the date, child and class, and it is the only route forward (§7.67).
   it("returns the DB message verbatim for a PK001 (package out-of-order guard)", () => {
     const db = "Mark 3 Oct first — the package has 1 lesson left. (Ava · Dolphins Fri 4pm)";
     expect(attendanceSaveErrorMessage("PK001", db)).toBe(db);

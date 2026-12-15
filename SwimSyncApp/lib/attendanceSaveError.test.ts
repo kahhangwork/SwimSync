@@ -3,7 +3,6 @@ import { ATTENDANCE_GUARD_SQLSTATES, attendanceSaveErrorMessage } from "./attend
 describe("attendanceSaveErrorMessage", () => {
   it("names the refusal + recovery for a CN001 (spent-credit) rollback", () => {
     const msg = attendanceSaveErrorMessage("CN001");
-    // Item 3: the recovery is the admin VOID action, not "contact support".
     expect(msg).toMatch(/void/i);
     expect(msg).toMatch(/admin/i);
     expect(msg).toMatch(/credit notes page/i);
@@ -11,10 +10,6 @@ describe("attendanceSaveErrorMessage", () => {
     expect(msg).not.toMatch(/contact support/i);
   });
 
-  // Wave 6 D6: the package out-of-order guard refuses with PK001 and a message
-  // naming the date, the child and the class. One refused row rolls the whole
-  // batch back (§7.67) and the coach app won't save a roster with a child left
-  // unmarked, so the DB's own words are the coach's ONLY route forward.
   it("returns the DB message verbatim for a PK001 (package out-of-order guard)", () => {
     const db = "Mark 3 Oct first — the package has 1 lesson left. (Ava · Dolphins Fri 4pm)";
     expect(attendanceSaveErrorMessage("PK001", db)).toBe(db);
@@ -29,10 +24,6 @@ describe("attendanceSaveErrorMessage", () => {
     }
   });
 
-  // BACKLOG "Coach app shows the window guard's own words": a mark outside the
-  // window (guard_attendance_date → assert_markable_date) refuses with the
-  // generic P0001 and a message naming the date. Retrying cannot work, so the
-  // DB's words are the toast — but only those messages: P0001 is any RAISE.
   it("returns the marking-window guard's message verbatim (P0001)", () => {
     for (const db of [
       "That lesson (06 Sept 2026) is closed. Attendance can be marked back to 01 Oct 2026; an earlier lesson sits behind an invoice already sent, so it needs a credit note rather than a late mark.",
@@ -50,7 +41,6 @@ describe("attendanceSaveErrorMessage", () => {
     expect(attendanceSaveErrorMessage("P0001", "")).toBe(
       "Failed to save attendance. Please try again."
     );
-    // The guard's shape under a different code is not the guard.
     expect(attendanceSaveErrorMessage("23514", "That lesson (06 Sept 2026) is closed.")).toBe(
       "Failed to save attendance. Please try again."
     );

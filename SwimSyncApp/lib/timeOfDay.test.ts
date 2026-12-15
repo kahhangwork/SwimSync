@@ -7,14 +7,9 @@ import {
   greetingFor,
 } from "./timeOfDay";
 
-// The instant that proves the point: 23:30 UTC is 07:30 the NEXT DAY in
-// Singapore. The expression this replaced — `now.getHours() * 60 +
-// now.getMinutes()` — returns 1410 under TZ=UTC and 450 under TZ=Asia/Singapore
-// for the same moment. 1410 is past every class's end time, so every lesson
-// would have read as already finished. §7.7.
-const LATE_UTC = new Date("2026-07-26T23:30:00Z"); // 07:30 SGT, 27 Jul
-const MIDDAY_SG = new Date("2026-07-26T04:00:00Z"); // 12:00 SGT
-const MIDNIGHT_SG = new Date("2026-07-26T16:00:00Z"); // 00:00 SGT, 27 Jul
+const LATE_UTC = new Date("2026-07-26T23:30:00Z");
+const MIDDAY_SG = new Date("2026-07-26T04:00:00Z");
+const MIDNIGHT_SG = new Date("2026-07-26T16:00:00Z");
 
 describe("nowMinutesInSg", () => {
   it("reads an ICU that prints midnight as hour 24 as minute 0 of the day, not 1440", () => {
@@ -38,15 +33,10 @@ describe("nowMinutesInSg", () => {
     expect(nowMinutesInSg(MIDDAY_SG)).toBe(12 * 60);
   });
 
-  // An ICU build that renders midnight as hour "24" would yield 1440 here —
-  // past every class end time, so every lesson would read as ended and the
-  // "Upcoming" state would never appear.
   it("normalises SGT midnight to 0, not 1440", () => {
     expect(nowMinutesInSg(MIDNIGHT_SG)).toBe(0);
   });
 
-  // THE REGRESSION GUARD. The device's timezone must not be able to leak in.
-  // Each of these would return a different number from `getHours()`.
   describe.each(["UTC", "America/New_York", "Asia/Singapore", "Pacific/Auckland"])(
     "with the process in %s",
     (tz) => {
@@ -88,8 +78,6 @@ describe("isNowInRange", () => {
     expect(isNowInRange("08:45", "09:30", toMinutes("09:00"))).toBe(true);
   });
 
-  // Inclusive at both ends, matching the expression this replaced — a coach
-  // opening the app exactly on the hour must still see the "Now" badge.
   it("is true exactly on the start and end minutes", () => {
     expect(isNowInRange("08:45", "09:30", toMinutes("08:45"))).toBe(true);
     expect(isNowInRange("08:45", "09:30", toMinutes("09:30"))).toBe(true);
@@ -102,8 +90,6 @@ describe("isNowInRange", () => {
 });
 
 describe("hasEndedInSg", () => {
-  // Keyed to the END of the class deliberately: a coach marks at the end, so a
-  // lesson in progress is not yet overdue.
   it("is false while the lesson is still running", () => {
     expect(hasEndedInSg("09:30", toMinutes("09:29"))).toBe(false);
   });
@@ -117,9 +103,6 @@ describe("hasEndedInSg", () => {
   });
 
   it("a morning class HAS ended when read at 07:30 SGT the next day", () => {
-    // Ties the two halves together: the 23:30-UTC instant is 07:30 SGT, so a
-    // class that ended at 09:30 yesterday is NOT what this asks about — this is
-    // today's 06:00 class, which has ended.
     expect(hasEndedInSg("06:00", nowMinutesInSg(LATE_UTC))).toBe(true);
     expect(hasEndedInSg("09:30", nowMinutesInSg(LATE_UTC))).toBe(false);
   });
@@ -135,9 +118,6 @@ describe("hasLessonEnded — the dated generalisation", () => {
   });
 
   it("a FUTURE lesson never has — this is what stops a week view nagging", () => {
-    // The one that matters: without it, tomorrow's 09:00 class reads
-    // "Not marked" at midday today, i.e. the screen demands attendance for a
-    // lesson that has not happened.
     expect(hasLessonEnded("2026-08-09", TODAY, "09:00", MIDDAY)).toBe(false);
     expect(hasLessonEnded("2026-08-09", TODAY, "00:01", MIDDAY)).toBe(false);
   });
@@ -178,7 +158,6 @@ describe("greetingFor", () => {
     expect(greetingFor(toMinutes("23:59"))).toBe("Good evening");
   });
 
-  // The bug this replaced: a hardcoded "Good morning" at 22:06 SGT.
   it("reads the SINGAPORE hour — 14:06 UTC is 22:06 in Singapore, evening", () => {
     expect(greetingFor(nowMinutesInSg(new Date("2026-09-24T14:06:00Z")))).toBe("Good evening");
   });

@@ -1,6 +1,3 @@
-// DESIGN.md → Status scale, the parent/coach side: the word → tone mapping in
-// lib/statusTone.ts, as the badge renders it through components/ui/Tag. The admin
-// twin's statusTone.test.ts pins both copies identical.
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 import StatusBadge from "./StatusBadge";

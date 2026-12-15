@@ -53,9 +53,6 @@ describe("coverageByStudent", () => {
     expect(map.get("s3")?.low).toBe(false);
   });
 
-  // ⚠ FAIL-SAFE IS "NO CHIP", NEVER A CRASH. Every page passes the RPC's
-  // data straight in; on the day the RPC errors this function is what stands
-  // between "chips absent" and twelve broken screens.
   it("returns an empty map for null / undefined / non-array input", () => {
     expect(coverageByStudent(null).size).toBe(0);
     expect(coverageByStudent(undefined).size).toBe(0);
@@ -67,8 +64,8 @@ describe("coverageByStudent", () => {
     const map = coverageByStudent([
       null,
       42,
-      row({ coverage: "yes" }), // unknown verdict
-      row({ student_id: 7 }), // wrong type
+      row({ coverage: "yes" }),
+      row({ student_id: 7 }),
       row({ student_id: "ok" }),
     ]);
     expect([...map.keys()]).toEqual(["ok"]);
@@ -80,9 +77,6 @@ describe("coverageByStudent", () => {
   });
 });
 
-// ⚠ RISK 10 — isRunningLow() was DELETED (one definition of "low", in SQL). Its
-// former tests are gone with it; the Students filter now reads coverage.low,
-// pinned by coverageByStudent above and by verify-packages.mjs end-to-end.
 
 describe("familyLessonsByParent (family-grain surfaces)", () => {
   const live = (over: Record<string, unknown> = {}) => ({
@@ -97,8 +91,6 @@ describe("familyLessonsByParent (family-grain surfaces)", () => {
     expect(map.get("p1")).toBe(8);
   });
 
-  // package_live_balances() returns date-expired rows whose status is still
-  // 'active' — the same server-side filter the RPC applies must apply here.
   it("excludes a date-expired package", () => {
     const map = familyLessonsByParent(
       [live({ expires_on: "2026-07-31" })],

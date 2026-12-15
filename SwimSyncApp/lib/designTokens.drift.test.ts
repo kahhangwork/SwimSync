@@ -1,15 +1,3 @@
-// TWIN FILE: SwimSyncAdmin/lib/designTokens.drift.test.ts is identical except that it
-// imports the test API from vitest, loads that app's tailwind.config.ts and scans that
-// app's source folders (SCAN). Keep in sync.
-//
-// DESIGN.md's front matter is the source of the visual tokens; each app's Tailwind
-// config holds a hand copy (two deploy roots — neither can import from the repo
-// root on Vercel). This fails when the copy and the source disagree, in either
-// direction: a hex changed in DESIGN.md and not here, or here and not there.
-//
-// The front matter is read with a small line parser, not a YAML library: neither
-// app depends on one, and the shape (`  key: "value"` under a top-level key) is
-// what DESIGN.md's format fixes.
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
@@ -18,7 +6,6 @@ const config = require("../tailwind.config.js");
 
 const ROOT = join(__dirname, "..", "..");
 
-/** `section` → { key: value } for the flat `  key: "value"` lines under it. */
 function frontMatter(section: string): Record<string, string> {
   const fm = readFileSync(join(ROOT, "DESIGN.md"), "utf8").split(/^---$/m)[1];
   const out: Record<string, string> = {};
@@ -33,7 +20,6 @@ function frontMatter(section: string): Record<string, string> {
   return out;
 }
 
-/** typography → { name: fontSize } (nested one level deeper than colors). */
 function fontSizes(): Record<string, string> {
   const fm = readFileSync(join(ROOT, "DESIGN.md"), "utf8").split(/^---$/m)[1];
   const out: Record<string, string> = {};
@@ -54,7 +40,6 @@ function fontSizes(): Record<string, string> {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ext = (config as any).theme.extend;
 
-/** DESIGN.md colour name → where this config keeps it. */
 function configColour(name: string): string | undefined {
   const c = ext.colors;
   const status = name.match(/^status-(\w+)-(\w+)$/);
@@ -90,16 +75,6 @@ describe("DESIGN.md tokens ↔ tailwind config", () => {
   });
 });
 
-// UI restyle 7.1 (⚠ RISK 10): only DESIGN.md's token classes may colour the UI. Tailwind
-// drops an unknown class SILENTLY, so nothing else would notice one reappearing: this
-// fails on any Tailwind DEFAULT-PALETTE colour class (`bg-sky-500`, `text-gray-900`,
-// `border-red-200`, …) and on any `-primary-<shade>` (the deleted legacy sky shades).
-// White / black / transparent / current carry no shade and are not matched.
-// ALLOWLIST — extend only with a one-line reason here and in UI_RESTYLE_PLAN.md §7:
-//   lib/classColours.ts — the class colour palette is TENANT DATA (`classes.colour`
-//   keys), never restyled (⚠ RISK 9). Admin only.
-// TWIN: SwimSyncAdmin/lib/designTokens.drift.test.ts holds the same guard.
-// MUTATION PROOF (§7.25): add `bg-sky-500` to any components/ file → RED.
 const SCAN = ["app", "components", "features", "lib"];
 const ALLOW = new Set(["lib/classColours.ts"]);
 const PALETTE =

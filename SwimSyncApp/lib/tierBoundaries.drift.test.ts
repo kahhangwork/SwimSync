@@ -1,152 +1,28 @@
-// TWIN FILE: SwimSyncAdmin/lib/tierBoundaries.drift.test.ts is the admin fence.
-// This is the COACH/PARENT APP's, and it is deliberately NOT a byte-for-byte twin
-// (unlike sgDisplay.drift.test.ts) — three checks had to be rewritten for Expo:
-//
-//   page (app/…)  →  ui  →  domain  →  dao  →  (PostgREST | rpc)
-//
-// Tier folders live OUTSIDE app/, in `features/<screen>/{ui,domain,dao}` —
-// Expo Router makes every file under app/ a route (playbook §1). So the route
-// files are listed in PAGES explicitly rather than derived from SCOPE_DIRS.
-//
-// Four checks:
-//
-//   1. No file in `ui/` imports from `dao/`.
-//   2. No file in `dao/` imports React, react-native, expo-router, `ui/` or
-//      `@/components`. (The admin's `^react(-dom)?` does NOT match
-//      `react-native`; a dao that renders or navigates is wrong either way.)
-//   3. No file outside `dao/` reaches the network: the supabase client, a
-//      `fetch(` — OR an import of a `lib/` module that holds the client ITSELF
-//      (`markableFloor`, `sessionMainCoach`, …). ⚠ That third leg is the app-
-//      specific one: `fetchMarkableFloor()` imports `./supabase` inside lib/, so
-//      a plain twin of the admin regex could never see a domain/ hook calling
-//      it. The set is DERIVED at test time (every non-test lib/*.ts importing
-//      `./supabase` or `@/lib/supabase`), so a new client-holding helper is
-//      fenced the day it is written, not the day someone remembers to list it.
-//      One level only — a lib/ helper importing another client-holding helper
-//      is not followed.
-//   4. A route file is composition: it imports its own feature's tiers, React,
-//      react-native, expo-router, @expo/vector-icons and `@/components/*` —
-//      never `@/lib/*`, never `@/store/*` (the store is read in domain/ only,
-//      settled 2026-09-21 at /plan-with-confidence), never `…/dao`.
-//
-// THE ALLOWLIST IS A DEBT LEDGER, NOT AN EXEMPTION — same rule as the admin
-// file: pinned by file AND content snippet, never file-level; the "unused
-// entries" test fails on any entry that no longer matches, so it only shrinks.
-// Never add an entry after the unit's Stage 0b.
-//
-// SCOPE: the coach roster screen (full track, docs/refactor/
-// COACH_ROSTER_REFACTOR_PLAN.md), 2026-09-21 Stage 0b — the first app unit.
-// + the coach attendance MARKING screen (full track, docs/refactor/
-// COACH_ATTENDANCE_REFACTOR_PLAN.md), 2026-09-22 Stage 0b.
-// + the coach SCHEDULE landing tab (full track, docs/refactor/
-// COACH_SCHEDULE_REFACTOR_PLAN.md), 2026-09-22 Stage 0b — the last app giant.
-// + EVERY remaining route file — App L-F / L-G / L-H (13 lite screens) and the
-// app fence track (11 routes), 2026-09-23 L0 (docs/refactor/BATCH_FGH_PLAN.md).
-// After that batch lands, every route file in the app is in PAGES.
-//
-// §7.25: every check was proven RED by breaking the rule on purpose, then
-// reverted. Roster Stage 0b, 2026-09-21: with the ledgers emptied, checks 3
-// and 4 went red on exactly the 9 + 9 violations pre-agreed at plan-review.
-// Then, ledgers pinned: features/roster/ui/Break importing ../dao (check 1);
-// dao/break importing react, react-native AND expo-router (check 2, all three
-// named); domain/break importing @/lib/markableFloor and calling fetch( (check
-// 3, both named — the helper leg is live); unpinned @/lib/timeOfDay and
-// @/store/other on the route (check 4). The same run proved the infra lines:
-// domain/zz.test.ts failing proves jest's testMatch reaches features/, and a
-// toLocaleDateString() in domain/break went red in BOTH sgDisplay twins. A
-// typo'd PAGES path turned the scan test red (not a TypeError), and
-// corrupting the makeup_bookings pin turned the shrink test AND check 3 red.
-// Breakers removed, 7/7 green.
-//
-// Schedule Stage 0b, 2026-09-22: with the new pins emptied, checks 3 and 4
-// went red on exactly 12 + 12 sites (the plan's prediction, confirmed by
-// plan-review's simulation). Then, pinned: schedule/ui/Break importing
-// ../dao (1); dao/break importing expo-router (2); domain/break importing
-// @/lib/markableFloor AND calling fetch( (3, both named); an unpinned
-// @/lib/confirm on the route (4 — timeOfDay is already imported there); a
-// failing domain/zz.test.ts ran; a toLocaleDateString() in domain/break went
-// red in BOTH sgDisplay twins; a corrupted trial_bookings pin turned the
-// shrink test AND check 3 red; a typo'd PAGES path and a SCOPE_DIRS/PAGES
-// length mismatch each turned the scan test red. And EACH of the 24 pins,
-// removed alone, left exactly ONE offender — no pin covers two sites.
-// Breakers removed, 7/7 green.
-//
-// Attendance Stage 0b, 2026-09-22: with the new pins emptied, checks 3 and 4
-// went red on exactly 20 + 14 sites (the plan-review's corrected count). Then,
-// pinned: mark-attendance/ui/Break importing ../dao (1); dao/break importing
-// react-native (2); domain/break importing @/lib/sessionMainCoach AND calling
-// fetch( (3, both named); an unpinned @/lib/timeOfDay on the route (4); a
-// failing domain/zz.test.ts ran (testMatch reaches the folder); a
-// toLocaleDateString() in domain/break went red in BOTH sgDisplay twins; a
-// corrupted trial_bookings pin turned the shrink test AND check 3 red; a
-// typo'd PAGES path and a SCOPE_DIRS/PAGES length mismatch each turned the
-// scan test red (not a TypeError). Breakers removed, 7/7 green.
-//
-// App L-F/G/H L0, 2026-09-23: PAGES restructured from two index-paired lists
-// into {page, feature|null} (two routes may share a feature; `null` = no
-// tiers), SCOPE_DIRS derived as the SET of features, and a new test that no
-// features/ folder is orphaned from PAGES. BEFORE any new route was added,
-// with the three giants only, every check re-proved red: ui/Break -> ../dao
-// (1); dao/break -> react-native (2); domain/break importing
-// @/lib/markableFloor AND calling fetch( (3, both lines named); an unpinned
-// @/lib/confirm on the schedule route (4); the roster route importing
-// @/features/schedule/ui (4 — another feature's tier); a features/zzorphan
-// folder (orphan test); a PAGES feature with no folder, and the STRING "null"
-// (scan test); welcome as feature:null went green, then red on importing
-// @/features/schedule/ui (4 — the null branch has no features/ leg); a
-// toLocaleDateString() in domain/break red in BOTH sgDisplay twins; a failing
-// features/roster/domain/zz.test.ts ran. (The old length-mismatch proof no
-// longer exists — the lists are no longer paired.) Then the 24 routes were
-// added with empty ledgers: checks 3 and 4 went red on exactly 107 + 76 sites,
-// the plan's prediction. Pinned as 99 + 76 entries: 7 check-3 entries each
-// cover several sites whose text contains the snippet (named in each `why`);
-// every entry, removed alone, left exactly its named sites. Breakers removed,
-// 8/8 green.
-//
-// Both ledgers EMPTIED by the fence commit, 2026-09-23: every route file in the
-// app now composes its own feature (or, for welcome, nothing) with no exception
-// listed. The playbook's §7.5 "both ledgers empty" holds for the app. A new
-// violation from here on is a new violation — there is nothing to pin it beside.
 
 import { readFileSync, readdirSync, existsSync, statSync } from "node:fs";
 import { join, sep } from "node:path";
 
-// This file lives in SwimSyncApp/lib, so the app root is one level up.
 const APP = join(__dirname, "..");
 
-// The route files, each with the features/<name> it composes. Check 4 runs
-// against each; check 3 scans them too. Two routes MAY share a feature (both
-// change-password routes compose features/change-password); `feature: null`
-// is a route with no tiers at all (welcome) — check 4 then allows only React,
-// RN, expo-router, icons and @/components. Restructured from two index-paired
-// lists at App L-F/G/H L0, 2026-09-23 (docs/refactor/BATCH_FGH_PLAN.md).
 type Page = { page: string; feature: string | null };
 
 const PAGES: Page[] = [
-  // Coach roster (full track), 2026-09-21.
   { page: "app/(coach)/classes/[id]/roster.tsx", feature: "roster" },
-  // Coach attendance marking (full track), 2026-09-22.
   { page: "app/(coach)/classes/[id]/attendance.tsx", feature: "mark-attendance" },
-  // Coach Schedule, the landing tab (full track), 2026-09-22.
   { page: "app/(coach)/schedule/index.tsx", feature: "schedule" },
-  // App L-F/G/H + the app fence, 2026-09-23 L0 (docs/refactor/BATCH_FGH_PLAN.md).
-  // Sub-batch F — parent home.
   { page: "app/(parent)/home/index.tsx", feature: "parent-home" },
   { page: "app/(parent)/home/add-child.tsx", feature: "add-child" },
   { page: "app/(parent)/home/child/[id].tsx", feature: "child-profile" },
   { page: "app/(parent)/home/edit-child.tsx", feature: "edit-child" },
-  // Sub-batch G — parent money.
   { page: "app/(parent)/billing/index.tsx", feature: "billing" },
   { page: "app/(parent)/billing/invoice/[id].tsx", feature: "invoice-detail" },
   { page: "app/(parent)/billing/paynow.tsx", feature: "paynow" },
   { page: "app/invoice/[token].tsx", feature: "public-invoice" },
   { page: "app/package/[token].tsx", feature: "public-package" },
-  // Sub-batch H — the rest.
   { page: "app/(parent)/attendance/index.tsx", feature: "parent-attendance" },
   { page: "app/(coach)/settings/index.tsx", feature: "coach-settings" },
   { page: "app/(coach)/classes/index.tsx", feature: "coach-classes" },
   { page: "app/(auth)/register.tsx", feature: "register" },
-  // The fence sub-batch.
   { page: "app/(auth)/login.tsx", feature: "login" },
   { page: "app/(auth)/accept-invite.tsx", feature: "accept-invite" },
   { page: "app/(auth)/reset-password.tsx", feature: "reset-password" },
@@ -161,66 +37,18 @@ const PAGES: Page[] = [
   { page: "app/welcome.tsx", feature: null },
 ];
 
-// The folders checks 1-3 walk: the SET of named features, so a shared one is
-// walked once. ⚠ Derived from PAGES — so a features/<x> folder no route names
-// would never be scanned. The scan test asserts there is no such folder.
 const FEATURES = [...new Set(PAGES.flatMap((p) => (p.feature === null ? [] : [p.feature])))];
 const SCOPE_DIRS = FEATURES.map((f) => `features/${f}`);
 
 type Allowed = { file: string; contains: string; why: string };
 
-// (F_ROSTER was deleted with its last ledger entry, roster Stage 5, 2026-09-21.)
-// (F_ATT was deleted with its last ledger entry, attendance Stage 6, 2026-09-22.)
-// (F_SCHED was deleted with its last ledger entry, schedule Stage 5, 2026-09-22.)
 
-/**
- * Check 3 — network reaches outside `dao/`. APP L-F/G/H L0 (2026-09-23)
- * pinned 107 sites with 99 entries across the 24 routes; each `why` named the
- * sub-batch commit that removed it. The fence commit removed the last — EMPTY.
- *
- * SCHEDULE Stage 0b pinned 12: the
- * client import, two client-holding helper imports and nine `.from()`
- * builders — one pin each, no pin shared. All leave at Stage 3.
- *
- * ATTENDANCE Stage 0b pinned 20
- * sites with 19 entries: the client import, two client-holding helper
- * imports, 14 `.from()` builders, 2 `.rpc()` and `notifyCreditNoteEmails(
- * supabase, …)`. ⚠ ONE entry covers TWO lines — :314 (load) and :629 (save)
- * render identically once joined; see its `why`. Stage 3 removes the load's,
- * Stage 4 the save's and the client import.
- *
- * Roster Stage 0b pinned 9: the
- * client import, the six `.from()` builders, `removeFromClass(supabase, …)`,
- * and the `@/lib/markableFloor` import (a client-holding helper). Stage 3
- * removes the six `.from()` pins and the markableFloor import; Stage 4 the
- * client import and `removeFromClass`.
- */
 const ALLOWED_DATA_ACCESS: Allowed[] = [
 ];
 
-/**
- * Check 4 — route-file imports outside its own tiers. APP L-F/G/H L0
- * (2026-09-23) pinned 76 — `@/lib/*`, `@/store/useAppStore`, and three
- * third-party packages (`qrcode`, `expo-image-picker`, `expo-linking`), which
- * moved into domain/ (plan R2: the QR build keeps its `try`). All gone by the
- * fence commit — EMPTY.
- *
- * SCHEDULE Stage 0b
- * pinned 12: eleven `@/lib/*` modules and `@/store/useAppStore`; all gone at
- * Stage 5.
- *
- * ATTENDANCE Stage 0b
- * pinned 14: thirteen `@/lib/*` modules and `@/store/useAppStore`; all gone at
- * Stage 6.
- *
- * Roster Stage 0b pinned
- * 9: eight `@/lib/*` modules and `@/store/useAppStore`. Each leaves as its
- * symbols move into domain/ or ui/; all nine are gone at Stage 5.
- */
 const ALLOWED_PAGE_IMPORTS: Allowed[] = [
 ];
 
-/** Blank comments in place, preserving newlines, so line numbers stay true. */
 function stripComments(src: string): string {
   const out = src.split("");
   const blank = (from: number, to: number) => {
@@ -264,8 +92,6 @@ function sources(): Src[] {
     }
   };
   for (const dir of SCOPE_DIRS) walk(join(APP, dir));
-  // A missing route file is NOT read (it would throw ENOENT and read as a broken
-  // test); the "scans every scoped page" test below goes red on it instead.
   for (const { page } of PAGES) if (existsSync(join(APP, page))) found.push(read(join(APP, page)));
   return found;
 }
@@ -275,7 +101,6 @@ const inTier = (file: string, tier: "ui" | "domain" | "dao") =>
 
 type Site = { file: string; line: number; text: string };
 
-/** Every static import specifier, with its line. */
 function imports(s: Src): Site[] {
   const out: Site[] = [];
   const re = /(?:\bfrom\s*|^\s*import\s*)["']([^"'\n<>]+)["']/gm;
@@ -290,7 +115,6 @@ function imports(s: Src): Site[] {
   return out;
 }
 
-/** lib/ modules that import the supabase client themselves (one level). */
 function clientHelpers(): string[] {
   const lib = join(APP, "lib");
   return readdirSync(lib)
@@ -308,12 +132,6 @@ const helperImport = new RegExp(
   `from\\s*["']@\\/lib\\/(${HELPERS.join("|") || "(?!)"})["']`
 );
 
-/**
- * Lines that reach the network: a supabase client use, a `fetch(` call, or an
- * import of a client-holding lib/ helper. A builder chain that opens with a
- * bare `supabase` at end-of-line is joined with the next line, so it can be
- * pinned by the table it reads (`supabase .from("students")`).
- */
 function dataAccess(s: Src): Site[] {
   const out: Site[] = [];
   s.lines.forEach((l, i) => {
@@ -342,18 +160,11 @@ describe("app tier boundaries (route -> ui -> domain -> dao)", () => {
 
   it("scans every scoped route file at all (not vacuously green)", () => {
     for (const { page } of PAGES) expect(srcs.map((s) => s.file)).toContain(page);
-    // A scoped dir that does not exist makes checks 1-3 vacuous for it (the
-    // walk skips a missing dir). Added at roster Stage 1, when features/roster
-    // first existed.
     for (const dir of SCOPE_DIRS) expect(existsSync(join(APP, dir))).toBe(true);
-    // `null` means "no tiers"; the STRING "null" would quietly allow a
-    // features/null folder through check 4's regex.
     for (const { feature } of PAGES) expect(feature).not.toBe("null");
   });
 
   it("scans every features/ folder (none is orphaned from PAGES)", () => {
-    // SCOPE_DIRS is derived from PAGES, so a folder no route names is walked by
-    // nothing — checks 1-3 would be vacuous for it (§7.233's shape).
     const onDisk = readdirSync(join(APP, "features")).filter((d) =>
       statSync(join(APP, "features", d)).isDirectory()
     );
@@ -361,8 +172,6 @@ describe("app tier boundaries (route -> ui -> domain -> dao)", () => {
   });
 
   it("derives the client-holding lib/ helpers (check 3 is not blind to them)", () => {
-    // markableFloor is the one the roster imports; if this list is empty the
-    // derivation broke and check 3 silently lost its third leg.
     expect(HELPERS).toContain("markableFloor");
   });
 
@@ -404,8 +213,6 @@ describe("app tier boundaries (route -> ui -> domain -> dao)", () => {
       const page = srcs.find((s) => s.file === p);
       if (!page) return [`${p}  (route file not found — see the scan test)`];
       const base = `^(react$|react-native$|expo-router$|@expo\\/vector-icons$|@\\/components\\/`;
-      // A tier-less route (feature: null) gets NO @/features branch at all —
-      // never an interpolated "null".
       const ok = new RegExp(
         feature === null
           ? `${base})`

@@ -1,9 +1,3 @@
-// DESIGN.md's status tag (UI restyle step 1.3): the five-step status scale, always
-// a WORD — colour is never the only signal. Which status gets which tone is step
-// 1.4's map, not this file's: a Tag only knows tones.
-//
-// Full literal class strings per tone, never `bg-status-${tone}-bg` — Tailwind
-// purges what it cannot read whole (§7.191). lib/uiPrimitives.drift.test.ts holds it.
 import React from "react";
 import { View, Text } from "react-native";
 

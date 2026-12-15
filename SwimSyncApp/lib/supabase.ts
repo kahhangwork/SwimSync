@@ -11,9 +11,6 @@ export const supabase = createClient<Database>(supabaseUrl, supabaseAnonKey, {
     storage: AsyncStorage,
     autoRefreshToken: true,
     persistSession: true,
-    // On web, let supabase-js parse the recovery/OAuth token from the URL hash
-    // (drives the password-reset landing). On native we handle the deep link
-    // ourselves in app/_layout.tsx.
     detectSessionInUrl: Platform.OS === "web",
   },
 });

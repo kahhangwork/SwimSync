@@ -29,9 +29,6 @@ describe("coverageByStudent", () => {
     expect(map.get("s2")?.coverage).toBe("ad_hoc");
   });
 
-  // ⚠ FAIL-SAFE IS "NO BADGE", NEVER A CRASH. The home screen and the child
-  // profile pass the RPC's data straight in; on the day the RPC errors this
-  // is what keeps those screens rendering.
   it("returns an empty map for null / undefined / non-array input", () => {
     expect(coverageByStudent(null).size).toBe(0);
     expect(coverageByStudent(undefined).size).toBe(0);
@@ -68,7 +65,6 @@ describe("describeCoverage (the child profile's Balances line)", () => {
     );
   });
 
-  // Single-child packages: "shared across the family" only when it IS shared.
   it("a child's own one-child package reads as theirs, not the family's", () => {
     expect(describeCoverage({ ...cov("package", 8), own: true }, "Ava")).toBe("Package — 8 lessons left · Ava's own");
     expect(describeCoverage({ ...cov("package", 8), own: true })).toBe("Package — 8 lessons left · this child's own");
@@ -83,7 +79,6 @@ describe("describeCoverage (the child profile's Balances line)", () => {
     );
   });
 
-  // ⚠ Exhausted ≠ ad hoc: 0 left is a package family needing a top-up.
   it("an exhausted package still reads as a package", () => {
     expect(describeCoverage(cov("package", 0))).toBe(
       "Package — 0 lessons left · shared across the family"

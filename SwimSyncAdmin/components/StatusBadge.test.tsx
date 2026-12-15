@@ -2,8 +2,6 @@ import { describe, it, expect } from "vitest";
 import { render, screen } from "@testing-library/react";
 import { StatusBadge } from "@/components/StatusBadge";
 
-// DESIGN.md → Status scale. The tone a WORD takes is lib/statusTone.ts's job
-// (statusTone.test.ts); this pins that the badge renders it, as a bordered tag.
 describe("StatusBadge", () => {
   it("renders the status label", () => {
     render(<StatusBadge status="Paid" />);

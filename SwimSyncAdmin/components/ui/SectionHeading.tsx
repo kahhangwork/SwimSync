@@ -1,9 +1,3 @@
-// DESIGN.md's card / section title on the admin (UI restyle step 1.3): Headline,
-// 600 16px Ink, with an optional Body Secondary line under it and an action on
-// the right. The page title is PageHeader's job, not this.
-//
-// The app's SectionHeading is the small muted group label ("Coming up") — a
-// phone screen groups cards; an admin page titles its sections.
 import { cn } from "@/lib/utils";
 
 interface Props {

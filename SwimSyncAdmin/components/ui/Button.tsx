@@ -1,17 +1,6 @@
-// DESIGN.md's buttons (UI restyle step 1.3). Beside the legacy
-// components/Button until Phase 7 retires it — screens move one at a time.
-//
-// Every class string is a FULL literal in a Record: Tailwind keeps only a class
-// it can read whole in the source, so `bg-${x}` is purged with no error (§7.191).
-// lib/uiPrimitives.drift.test.ts reads this file and holds that.
-//
-// `destructive` is a LOOK, not a guard: the confirmation step is the caller's
-// (a Modal — DESIGN.md: always behind a confirmation). The app's twin wires
-// confirmAction in because RN has no modal of its own here.
 import { cn } from "@/lib/utils";
 
 export type ButtonVariant = "primary" | "secondary" | "destructive" | "link";
-/** 36px admin control; `row` is the 30px button inside a table row. */
 export type ButtonSize = "md" | "row";
 
 const VARIANT: Record<ButtonVariant, string> = {

@@ -9,7 +9,6 @@ import {
   type EnrolmentSpan,
 } from "./attendanceCompleteness";
 
-/** Open-ended enrolment from `from`. */
 const open = (studentId: string, from: string): EnrolmentSpan => ({
   studentId,
   from,
@@ -22,8 +21,6 @@ describe("isLessonFullyMarked", () => {
     expect(isLessonFullyMarked(["a", "b"], new Set(["a"]))).toBe(false);
   });
 
-  // The regression this whole module exists for: no session row is what a
-  // forgotten lesson looks like, so it must read as UNMARKED, not as "fine".
   it("treats a missing session as unmarked", () => {
     expect(isLessonFullyMarked(["a"], undefined)).toBe(false);
   });
@@ -57,14 +54,12 @@ describe("unmarkedStudents", () => {
 
 describe("studentsEnrolledOn", () => {
   it("excludes a student who had not joined yet", () => {
-    // The Aisha case: enrolled in June, asked about a lesson in March.
     const spans = [open("aisha", "2026-06-20")];
     expect(studentsEnrolledOn("2026-03-14", spans)).toEqual([]);
     expect(studentsEnrolledOn("2026-06-27", spans)).toEqual(["aisha"]);
   });
 
   it("includes a student on the day they joined and the day they left", () => {
-    // Both ends INCLUSIVE. Load-bearing for the trial walk-in below.
     const spans = [{ studentId: "a", from: "2026-05-02", until: "2026-05-16" }];
     expect(studentsEnrolledOn("2026-05-02", spans)).toEqual(["a"]);
     expect(studentsEnrolledOn("2026-05-16", spans)).toEqual(["a"]);
@@ -73,9 +68,6 @@ describe("studentsEnrolledOn", () => {
   });
 
   it("includes a trial walk-in on their single day", () => {
-    // add_unclaimed_student opens AND closes the enrolment on one date. An
-    // exclusive end would expect them at no lesson at all, and the coach could
-    // not review the entry they had just made.
     const spans = [
       { studentId: "walkin", from: "2026-05-09", until: "2026-05-09" },
     ];
@@ -84,7 +76,6 @@ describe("studentsEnrolledOn", () => {
   });
 
   it("dedupes a student who unenrolled and re-enrolled", () => {
-    // Re-enrolling keeps history (PRD §11.5), so two rows can both match.
     const spans = [
       { studentId: "a", from: "2026-01-01", until: "2026-03-01" },
       { studentId: "a", from: "2026-03-01", until: null },
@@ -135,10 +126,6 @@ describe("unmarkedDates", () => {
     expect(unmarkedDates(["2026-01-03"], marked, spans)).toEqual(["2026-01-03"]);
   });
 
-  // THE BILLING BLOCKER. Before enrolments were spans, 'b' was expected at
-  // every lesson in the window including the one before they joined, so this
-  // returned ["2026-01-03"] — and an unmarked lesson blocks invoice generation
-  // outright, with no override (§8a).
   it("does NOT report a lesson from before a student joined", () => {
     const marked = new Map([
       ["2026-01-03", new Set(["a"])],

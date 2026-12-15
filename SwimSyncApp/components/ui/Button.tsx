@@ -1,9 +1,3 @@
-// DESIGN.md's buttons (UI restyle step 1.3). The legacy
-// components/PrimaryButton went in 7.1.
-//
-// Every class string below is a FULL literal in a Record: Tailwind keeps only a
-// class it can read whole in the source, so `bg-${x}` is purged with no error
-// (§7.191). lib/uiPrimitives.drift.test.ts reads this file and holds that.
 import React from "react";
 import { TouchableOpacity, Text, type TouchableOpacityProps } from "react-native";
 import { confirmAction } from "@/lib/confirm";
@@ -33,17 +27,14 @@ const DISABLED_BOX: Record<ButtonVariant, string> = {
 
 const DISABLED_LABEL = "text-body font-semibold text-ink-muted";
 
-/** With an icon the box lays its two children out in a row. */
 const WITH_ICON = "flex-row gap-2";
 
 type Common = Omit<TouchableOpacityProps, "onPress" | "children"> & {
   label: string;
-  /** Rendered BESIDE the label, never around it — see the note on the Text. */
   icon?: React.ReactNode;
   onPress?: () => void;
 };
 
-/** A destructive button cannot be built without its confirmation step. */
 type Props =
   | (Common & { variant?: "primary" | "secondary" | "link" })
   | (Common & {
@@ -54,7 +45,6 @@ type Props =
 export function Button(props: Props) {
   const { label, icon, onPress, className = "", disabled, ...rest } = props;
   const variant = props.variant ?? "primary";
-  // Strip the non-DOM props so they never reach the host element.
   const passThrough = { ...rest } as Record<string, unknown>;
   delete passThrough.variant;
   delete passThrough.confirm;
@@ -63,14 +53,10 @@ export function Button(props: Props) {
     props.variant === "destructive"
       ? () => {
           const { title, message, confirmLabel } = props.confirm;
-          // confirmAction, never Alert.alert — that is a no-op on RN-web.
           confirmAction(title, message, () => onPress?.(), confirmLabel);
         }
       : onPress;
 
-  // ⚠ With the button role, a disabled Button is a real <button disabled> on
-  // RN-web and a driver cannot click it at all (§7.367) — check a control's
-  // drivers before moving it onto this component with `disabled`.
   const box = disabled ? DISABLED_BOX[variant] : BOX[variant];
   const text = disabled ? DISABLED_LABEL : LABEL[variant];
 
@@ -85,9 +71,6 @@ export function Button(props: Props) {
       {...passThrough}
     >
       {icon}
-      {/* The label is the pressable's DIRECT child: the UI drivers' pressByText
-          dispatches on the matched text's parent, so a wrapping View would
-          swallow every press (§7.365). */}
       <Text className={text}>{label}</Text>
     </TouchableOpacity>
   );

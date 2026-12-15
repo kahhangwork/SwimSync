@@ -1,8 +1,3 @@
-// The admin-side twin of SwimSyncApp/lib/skillProgress.test.ts. The SOURCE file
-// is pinned byte-identical by skillProgress.drift.test.ts; these test files are
-// deliberately NOT pinned, because they must differ here — the test API is
-// imported explicitly so the file stays tsc-clean for `next build`, which
-// type-checks **/*.tsx (see vitest.config.ts).
 import { describe, it, expect } from "vitest";
 import {
   summariseSkillProgress,
@@ -41,8 +36,8 @@ describe("topGrade", () => {
 describe("summariseSkillProgress", () => {
   it("pairs skills with grades and counts those at the top rank", () => {
     const progress: ProgressRow[] = [
-      { skill_id: "s1", grade_level_id: "g3" }, // Mastered — done
-      { skill_id: "s2", grade_level_id: "g1" }, // Developing — not done
+      { skill_id: "s1", grade_level_id: "g3" },
+      { skill_id: "s2", grade_level_id: "g1" },
     ];
     const r = summariseSkillProgress(SKILLS, progress, SCALE);
     expect(r.total).toBe(3);
@@ -68,15 +63,13 @@ describe("summariseSkillProgress", () => {
 
   it('"done" tracks the TOP rank — adding a higher grade re-opens a skill', () => {
     const progress: ProgressRow[] = [{ skill_id: "s1", grade_level_id: "g3" }];
-    // With g3 as top, s1 is done.
     expect(summariseSkillProgress(SKILLS, progress, SCALE).doneCount).toBe(1);
-    // Add a rank-4 grade: g3 is no longer the top, so s1 re-opens.
     const bigger = [...SCALE, { id: "g4", rank: 4, label: "Expert" }];
     const r = summariseSkillProgress(SKILLS, progress, bigger);
     expect(r.topGradeLabel).toBe("Expert");
     expect(r.doneCount).toBe(0);
     expect(r.skills[0].done).toBe(false);
-    expect(r.skills[0].grade?.label).toBe("Mastered"); // still graded, just not done
+    expect(r.skills[0].grade?.label).toBe("Mastered");
   });
 
   it("ignores a progress row for a skill not on the level", () => {
