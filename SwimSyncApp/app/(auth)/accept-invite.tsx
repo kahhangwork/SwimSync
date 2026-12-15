@@ -12,27 +12,6 @@ import { Surface } from "@/components/ui/Surface";
 import Logo from "@/components/Logo";
 import { useAcceptInvite } from "@/features/accept-invite/domain/useAcceptInvite";
 
-/**
- * First-password screen for a parent whose coach set their account up for them
- * (TRIAL_ONBOARDING_PLAN.md phase 6).
- *
- * WHY THIS IS NOT reset-password.tsx, which does the same mechanical job. Its
- * copy is wrong in every particular for someone who has never had an account:
- * it says "reset link", offers to "request a new one", and on an invalid
- * session sends them to /forgot-password — a dead end for a person with no
- * password to forget. It also cannot explain the thing this screen exists to
- * explain: their child is already here. Same reasoning as the admin panel's
- * own /accept-invite (TENANT_PROVISIONING_PLAN.md phase 5).
- *
- * The markup stays here (docs/refactor/BATCH_FGH_PLAN.md, app fence); the state,
- * the invite check and the first-password sequence live in
- * features/accept-invite/domain/useAcceptInvite.
- *
- * UI restyle step 4.4 (DESIGN.md): Ground, a flat card, DESIGN.md inputs, the
- * required mark in Ink Muted (red is for stuck), the error in Danger text. The
- * placeholders "Sarah Lim" / "9123 4567" are how verify-app-auth finds the
- * fields, so they stay as written.
- */
 export default function AcceptInviteScreen() {
   const {
     fullName,
@@ -80,9 +59,6 @@ export default function AcceptInviteScreen() {
         </View>
 
         <Surface className="gap-4">
-          {/* Asked BEFORE the password, because it is about them rather than
-              about security, and because a blank name is what made an invited
-              family look like no family at all on the coach's roster. */}
           <View>
             <Text className="text-body font-medium text-ink mb-1.5">
               Your name <Text className="text-ink-muted">*</Text>

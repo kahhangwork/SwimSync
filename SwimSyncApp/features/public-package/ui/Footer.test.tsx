@@ -1,9 +1,6 @@
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 
-// "Prefer a different package?" is no dead end: signed in → Billing → Packages;
-// signed out → Sign In (an in-app push to /billing without a session is not
-// redirected anywhere — the driver found it, verify-app-money C3).
 let mockSession: object | null = null;
 jest.mock("@/store/useAppStore", () => ({
   useAppStore: (sel: (s: object) => unknown) => sel({ session: mockSession }),

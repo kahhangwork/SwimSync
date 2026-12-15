@@ -1,8 +1,3 @@
-// One last look before the record exists.
-// Moved from app/(parent)/home/add-child.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F). UI restyle step 3.6: a floating card (the one shadow DESIGN.md allows),
-// the date of birth in the One Date Style ("1 Jan 2019") so the parent checks a
-// date, not a code. The value saved is still `dob` itself.
 import React from "react";
 import { View, Text } from "react-native";
 import { Button } from "@/components/ui/Button";
@@ -15,7 +10,6 @@ export function ReviewOverlay(p: Pick<AddChild, "reviewing" | "candidates" | "na
   const { reviewing, candidates, name, dob, gender, notes, loading, submit, setReviewing } = p;
   return (
     <>
-      {/* ── One last look before the record exists ──────────────────────── */}
       {reviewing && candidates === null && (
         <View className="absolute inset-0 bg-black/40 items-center justify-center px-5">
           <View className="bg-surface border border-border rounded-card shadow-float p-5 w-full max-w-md">

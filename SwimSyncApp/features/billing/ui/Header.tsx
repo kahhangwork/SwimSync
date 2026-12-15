@@ -1,6 +1,3 @@
-// The Billing title.
-// Moved from app/(parent)/billing/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-G);
-// DESIGN.md type in UI restyle step 3.1.
 import React from "react";
 import { View, Text } from "react-native";
 

@@ -1,7 +1,3 @@
-// A collapsed day under COMING UP or DONE, expandable.
-// Moved VERBATIM from app/(coach)/schedule/index.tsx (COACH_SCHEDULE_REFACTOR_PLAN.md,
-// Stage 5); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
@@ -13,16 +9,6 @@ import { formatTime, dayHeading } from "../domain/scheduleFormat";
 import { ProgressChip } from "./ProgressChip";
 import { RoleBadge } from "./RoleBadge";
 
-/**
- * A collapsed day under COMING UP or DONE.
- *
- * ⚠ MODULE SCOPE, NOT NESTED IN THE SCREEN. Declared inside the component body
- * this is a NEW component type on every render, so React unmounts and remounts
- * every COMING UP / DONE subtree on each one — including every expand press and
- * every `loading` flip. It survives that today only because it holds no state
- * of its own, and it stops surviving the moment anyone adds any. `ProgressChip`
- * is at module scope for the same reason.
- */
 export function DaySection({
   group,
   tappable,
@@ -70,11 +56,7 @@ export function DaySection({
               onPress={() =>
                 tappable
                   ? onOpenLesson(l)
-                  : // ⚠ A FUTURE LESSON MUST NOT REACH THE ATTENDANCE SCREEN.
-                    // checkMarkableDate refuses `date > today` outright, and
-                    // refuses a booking on a non-weekday date too, so the only
-                    // exit from there is a `replace` back here — a dead tap.
-                    // The roster is the honest destination for "who is coming".
+                  :
                     router.push(`/(coach)/classes/${l.classId}/roster`)
               }
             >

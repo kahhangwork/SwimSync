@@ -1,23 +1,3 @@
-// MoneySummary — the parent home's Outstanding Payment and Credit Balance cards.
-// Pinned: each card renders only when its amount is > 0, shows exactly its own
-// amount (distinct fixture values so a swapped amount cannot pass), and the
-// outstanding subline says the figure is FAMILY-WIDE — the home card sums every
-// child at every business on purpose (WAVE3_RENDER_TESTS_PLAN.md D5; the child
-// profile card is the per-business one).
-//
-// MUTATION PROOFS (§7.25) — each applied to MoneySummary.tsx through mutate.sh
-// (restores from HEAD on exit):
-//   1. `{totalOutstanding > 0 && (` → `{totalOutstanding >= 0 && (`
-//      → RED: "zero outstanding and zero credit render neither card"
-//      → RED: "credit only: the outstanding card is absent"
-//   2. `{creditBalance > 0 && (` → `{creditBalance >= 0 && (`
-//      → RED: "outstanding only: the credit card is absent"
-//   3. `formatSgd(totalOutstanding)` → `formatSgd(creditBalance)`
-//      → RED: "outstanding card shows exactly its amount and says it is family-wide"
-//   4. `formatSgd(creditBalance)` → `formatSgd(totalOutstanding)`
-//      → RED: "credit card shows exactly its amount"
-//   5. `Across all children — tap an invoice to pay` → `For this child — tap an invoice to pay`
-//      → RED: "outstanding card shows exactly its amount and says it is family-wide"
 import React from "react";
 import { render, screen, within } from "@testing-library/react-native";
 import { MoneySummary } from "./MoneySummary";
@@ -29,7 +9,6 @@ jest.mock("@expo/vector-icons", () => {
   return { Ionicons: (p: { name: string }) => <Text>{`icon:${p.name}`}</Text> };
 });
 
-/** The n-th HOST ancestor of an element (composite wrappers skipped). */
 function hostAncestor(el: ReactTestInstance, n: number): ReactTestInstance {
   let node = el;
   while (n > 0) {
@@ -39,7 +18,6 @@ function hostAncestor(el: ReactTestInstance, n: number): ReactTestInstance {
   return node;
 }
 
-/** The Card a title sits in: title Text → its icon row → the Card. */
 function cardOf(title: string) {
   return hostAncestor(screen.getByText(title), 2);
 }

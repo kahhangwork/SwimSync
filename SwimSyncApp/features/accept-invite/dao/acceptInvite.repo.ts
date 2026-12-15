@@ -1,7 +1,3 @@
-// The Accept Invite screen's two PostgREST calls (docs/refactor/BATCH_FGH_PLAN.md,
-// app fence). Raw builders, byte-identical to the chains they replaced.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 
 export const fetchInvitedChildName = () =>

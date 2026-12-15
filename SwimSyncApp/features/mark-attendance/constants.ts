@@ -1,5 +1,3 @@
-// The marking screen's status buttons (COACH_ATTENDANCE_REFACTOR_PLAN.md, Stage 1) —
-// moved verbatim from app/(coach)/classes/[id]/attendance.tsx.
 import type { TopStatus } from "./types";
 import type { BulkTop } from "@/lib/attendanceBulk";
 import type { StatusTone } from "@/lib/statusTone";
@@ -14,13 +12,6 @@ export const TOP_STATUSES: {
   { key: "trial",     label: "Trial"     },
 ];
 
-// UI restyle step 2.2: the CHOSEN status reads as a tag — its own tone's tint, a
-// border in the tone's text colour, the word in that colour — and an unchosen one
-// is a plain outlined control. Labels are 13px: four buttons share a 318px card
-// row at 390px, and "Cancelled" at 14px semibold does not fit its quarter. Which
-// word takes which tone is lib/statusTone.ts's; these are only the classes, written whole so Tailwind keeps them (§7.191) —
-// never `bg-status-${tone}-bg`. They live here, not in lib/: the app's Tailwind
-// does not scan lib/ and would purge them with no error.
 const SEGMENT = "flex-1 min-h-11 rounded-control border items-center justify-center";
 
 export const SEGMENT_BOX: Record<StatusTone | "idle", string> = {
@@ -41,7 +32,6 @@ export const SEGMENT_LABEL: Record<StatusTone | "idle", string> = {
   success: "text-body-secondary font-semibold text-status-success-text",
 };
 
-/** The Set-all menu's 8px dot beside each word, by the status it writes. */
 export const BULK_DOT: Record<BulkTop, string> = {
   present: "h-2 w-2 rounded-full bg-status-success-text",
   absent: "h-2 w-2 rounded-full bg-status-neutral-text",

@@ -1,13 +1,3 @@
-// Amount due, the reference, the QR (or the paid / manual state) and "I've paid".
-// Moved VERBATIM from app/invoice/[token].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
-//
-// UI restyle step 4.5 (DESIGN.md): a flat card; the amount written S$88.00 in
-// tabular figures (it was a bare "$88.00" — Aligned Money); Pay-First — "Save QR
-// image" is the one primary and "I've paid" a text link beneath it, never an
-// equal button; after a claim the line is Info, and Paid is Success. No figure is
-// recomputed and no condition changed — paid / claimed / qrDataUrl are the page's.
 import React from "react";
 import { Image, Text, View } from "react-native";
 import { Button } from "@/components/ui/Button";
@@ -33,7 +23,6 @@ export function AmountCard(p: { invoice: PublicInvoice; paid: boolean; qrDataUrl
           Reference: {invoice.reference}
         </Text>
         {(() => {
-          // Claimed beats Overdue (D4); a paid invoice has no due line.
           const due = dueLine(invoice);
           return due ? (
             <Text

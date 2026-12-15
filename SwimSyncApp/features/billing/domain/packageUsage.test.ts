@@ -1,10 +1,5 @@
 import { usageLines, usageToggleLabel, type PackageUsageRow } from "./packageUsage";
 
-// D3: the parent sees what the package paid for. Load-bearing:
-//   • legacy invoice-time rows are lines too (history complete, RISK 12);
-//   • a returned lesson is LABELLED, not hidden, and not counted as used;
-//   • a re-draw after a return is its own line (distinct key);
-//   • the date is the SGT lesson date as given, never shifted by the viewer's zone.
 
 const ROW = (over: Partial<PackageUsageRow> = {}): PackageUsageRow => ({
   lesson_date: "2026-10-03",

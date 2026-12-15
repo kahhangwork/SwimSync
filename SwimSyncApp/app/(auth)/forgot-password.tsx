@@ -14,13 +14,6 @@ import { Surface } from "@/components/ui/Surface";
 import Logo from "@/components/Logo";
 import { useForgotPassword } from "@/features/forgot-password/domain/useForgotPassword";
 
-// Forgot password (docs/refactor/BATCH_FGH_PLAN.md, app fence): the markup stays
-// here; the send lives in features/forgot-password/domain/useForgotPassword, the
-// redirect target in …/resetRedirectTo.
-//
-// UI restyle step 4.4 (DESIGN.md): Ground, a flat card, DESIGN.md input, the
-// shared Button, the back link a 44px Lane Blue link. Words unchanged; what Send
-// does (and where the email's link points) is useForgotPassword's.
 
 export default function ForgotPasswordScreen() {
   const {
@@ -40,7 +33,6 @@ export default function ForgotPasswordScreen() {
         contentContainerClassName="flex-grow justify-center px-5 py-12 max-w-xl w-full mx-auto"
         keyboardShouldPersistTaps="handled"
       >
-        {/* Header */}
         <TouchableOpacity
           onPress={() => router.replace("/(auth)/login")}
           className="min-h-11 justify-center self-start mb-4"
@@ -56,7 +48,6 @@ export default function ForgotPasswordScreen() {
           </Text>
         </View>
 
-        {/* Form card */}
         <Surface>
           {sent ? (
             <View>

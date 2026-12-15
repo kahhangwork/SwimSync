@@ -1,12 +1,3 @@
-// The parent Home tab's spine: the load, the claim dismissal and the state they
-// write (docs/refactor/BATCH_FGH_PLAN.md, App L-F). `loadData` is moved VERBATIM
-// from app/(parent)/home/index.tsx — its builders are dao calls now, its pure
-// half is domain/homeRows; nothing else changed.
-//
-// ⚠ `loadData` KEEPS ITS useCallback AND ITS DEPS ([session]), BYTE-IDENTICAL.
-// The route's useFocusEffect AND the signup-join-code effect are both keyed on
-// its identity — a churning loadData would refetch in a loop and re-fire
-// join_tenant_by_code (plan ⚠ R4).
 import { useState, useCallback } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import {
@@ -41,10 +32,8 @@ export function useParentHome() {
   const [loading, setLoading] = useState(true);
   const [claims, setClaims] = useState<PendingClaim[]>([]);
 
-  /** Clear a decided notice. Only ever offered on a DECLINED claim — a pending
-   *  one is what explains why this parent cannot re-add that child. */
   async function dismissClaim(id: string) {
-    setClaims((cs) => cs.filter((c) => c.id !== id)); // optimistic
+    setClaims((cs) => cs.filter((c) => c.id !== id));
     await dismissStudentClaim(id);
   }
 
@@ -52,31 +41,20 @@ export function useParentHome() {
     if (!session) return;
     setLoading(true);
 
-    // Payment-method badges. Fire-and-forget: a failed RPC only means no
-    // badges, never a broken home screen. RLS scopes the rows to this family.
     fetchPackageCoverage()
       .then(({ data: cov }) => setCovMap(coverageByStudent(cov ?? [])));
 
-    // Fetch parent record with children and their enrolments
     const { data: parent } = await fetchParentHome(session);
 
     if (parent) {
-      // Credit is held PER BUSINESS (domain/homeRows totalCredit says why).
       setCreditBalance(totalCredit(parent));
 
       const mapped: Child[] = mapChildren(parent);
 
-      // ⚠ A TRIAL IS NOT AN ENROLMENT, so a child who only has one booked reads
-      // as "unassigned" — and the card then told the family "the admin will
-      // assign your child soon", which is false and unhelpful: their lesson is
-      // already booked, at a known class on a known date, and the app was the
-      // only thing that knew. Reported from production 2026-07-26.
       const ids = mapped.map((c) => c.id);
       if (ids.length > 0) {
         const [{ data: trials }, { data: makeups }] = await Promise.all([
           fetchUpcomingTrials(ids),
-          // Make-ups too: an enrolled child guesting one lesson in another
-          // class. WHEN and WHERE is the whole question the family has.
           fetchUpcomingMakeups(ids),
         ]);
 
@@ -89,18 +67,11 @@ export function useParentHome() {
 
       setChildren(mapped);
 
-      // Fetch total outstanding invoices for this parent
       const { data: invoices } = await fetchOutstandingInvoices(parent.id);
 
       const outstanding = totalOutstandingOf(invoices);
       setTotalOutstanding(outstanding);
 
-      // Claims this family is waiting on. A parent who tapped "that's my
-      // child" is BLOCKED from adding that child again until the coach
-      // decides, so without this card they are left with a toast they saw once
-      // and an app that appears to have done nothing. There is deliberately no
-      // email chasing the admin (PARENT_CLAIM_PLAN decision 7), which makes
-      // this the only thing managing the wait.
       const { data: claims } = await fetchOpenClaims(parent.id);
 
       setClaims((claims ?? []) as PendingClaim[]);

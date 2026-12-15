@@ -1,7 +1,3 @@
-// The classes, grouped under a weekday header, today first.
-// Moved from app/(coach)/classes/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-H);
-// restyled in UI restyle step 2.3: flat cards, the student count as plain text
-// ("1 student", never "1 students"), sentence-case weekday headings.
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { router } from "expo-router";
@@ -32,10 +28,6 @@ export function ClassList(p: Pick<Classes, "loading" | "classes" | "groups">) {
         <View className="gap-5">
           {groups.map((group) => (
             <View key={group.day}>
-              {/* The weekday is a SECTION HEADER, not a line on every card —
-                  it reads once per group, and today is findable without
-                  reading any of them. Today's heading is Ink; the rest muted.
-                  verify-stale-screen matches it case-insensitively. */}
               <View className="flex-row items-center gap-2 mb-2">
                 <Text
                   accessibilityRole="header"
@@ -53,10 +45,6 @@ export function ClassList(p: Pick<Classes, "loading" | "classes" | "groups">) {
               </View>
               <View className="gap-2">
                 {group.items.map((cls) => (
-                  // The pressable IS the card (SURFACE), so a press anywhere on
-                  // it — the title included, which is how the drivers press it
-                  // (pressByText dispatches on the leaf's parent) — opens the
-                  // roster.
                   <TouchableOpacity
                     key={cls.id}
                     testID="coach-class-card"
@@ -68,7 +56,6 @@ export function ClassList(p: Pick<Classes, "loading" | "classes" | "groups">) {
                       <Text className="flex-1 text-headline font-semibold text-ink">
                         {cls.title}
                       </Text>
-                      {/* A count, not a status: plain text, never a pill. */}
                       <Text className="text-body-secondary text-ink-secondary">
                         {formatAttendees(cls.student_count, 0)}
                       </Text>

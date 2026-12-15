@@ -1,11 +1,6 @@
 import { create } from "zustand";
 import type { UserRole } from "@/lib/database.overrides";
 
-// `tenant_admin` appears here because a PRIVATE COACH holds it: they administer
-// their own tenant AND teach in it. The app routes on the `coaches` row
-// existing, not on this value alone. Every value `profiles.role` can hold
-// (the generated enum, incl. the retired `superadmin`) — widened, never narrowed
-// (Wave 8 RISK 4): landingFor() refuses the roles with no mobile home.
 type Role = UserRole | null;
 
 interface UserSession {
@@ -27,8 +22,6 @@ interface AppStore {
   session: UserSession | null;
   setSession: (session: UserSession | null) => void;
   clearSession: () => void;
-  // Global toast — used for user feedback that works on web too (Alert.alert is
-  // a no-op on react-native-web). See components/Toast.tsx.
   toast: ToastState | null;
   showToast: (message: string, type?: ToastType) => void;
   hideToast: () => void;

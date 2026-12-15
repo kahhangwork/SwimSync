@@ -1,7 +1,3 @@
-// What this level teaches, and the child's grades against it.
-// Moved from app/(parent)/home/child/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F). UI restyle step 3.5: each grade is a tag — the top grade Success,
-// any other neutral (as on the coach's Grade screen, step 2.5).
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";
@@ -13,12 +9,8 @@ export function LevelCard(p: { child: ChildDetail }) {
   const { child } = p;
   return (
     <>
-      {/* What this level teaches — the clearest answer the app has to
-          "what is my child working towards?", which it could not answer at
-          all before. Read-only: the business's admin owns the curriculum. */}
       {child.level_label && (child.level_skills.length > 0 || child.level_note) ? (
         (() => {
-          // The child's progress against the current level, paired and counted.
           const summary = summariseSkillProgress(
             child.level_skills,
             Object.entries(child.skill_grades).map(([skill_id, grade_level_id]) => ({
@@ -33,8 +25,6 @@ export function LevelCard(p: { child: ChildDetail }) {
                 <Text className="text-headline font-semibold text-ink flex-1">
                   {child.level_label}
                 </Text>
-                {/* The headline: how many skills are at the top grade. Only
-                    shown once a scale exists and there is something to count. */}
                 {summary.total > 0 && summary.topGradeLabel ? (
                   <Text className="text-label font-medium text-ink-secondary" style={{ fontVariant: ["tabular-nums"] }}>
                     {summary.doneCount} of {summary.total} at {summary.topGradeLabel}
@@ -56,7 +46,6 @@ export function LevelCard(p: { child: ChildDetail }) {
                         {i + 1}
                       </Text>
                       <Text className="text-body text-ink flex-1">{sk.label}</Text>
-                      {/* The grade the coach recorded, or nothing yet. */}
                       {sk.grade ? (
                         <Tag label={sk.grade.label} tone={sk.done ? "success" : "neutral"} />
                       ) : (

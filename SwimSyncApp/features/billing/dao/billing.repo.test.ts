@@ -1,12 +1,3 @@
-// billing.repo — the exact PostgREST chains of the parent Billing tab's money reads
-// (Wave 8, RISK 4 / §7.314). A dropped filter here shows a parent someone else's
-// invoices, or a voided credit note as "Available", and no hook test can see it.
-// `toEqual` on the WHOLE recorded list (select strings compared whitespace-free).
-//
-// MUTATION PROOFS (applied by hand, restored from HEAD, 2026-10-06):
-//   1. delete `.eq("parent_id", parentId)` from fetchInvoices → RED "invoices …"
-//   2. delete `.neq("status", "reversed")` from fetchCreditNotes → RED "credit notes …"
-//   3. `["pending", "active"]` → `["pending"]` in fetchPackages → RED "packages …"
 import {
   fetchCreditNotes,
   fetchInvoices,

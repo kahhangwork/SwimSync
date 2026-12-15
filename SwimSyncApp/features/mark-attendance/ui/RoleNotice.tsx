@@ -1,6 +1,3 @@
-// Whose lesson this is (shadow / covered), or the plain instruction.
-// Moved from app/(coach)/classes/[id]/attendance.tsx
-// (COACH_ATTENDANCE_REFACTOR_PLAN.md, Stage 6); restyled in UI restyle step 2.2.
 import React from "react";
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -11,10 +8,6 @@ export default function RoleNotice(p: { notice: ReturnType<typeof roleNotice> })
   return (
     <>
       {notice ? (
-        // Said where the work would have happened, exactly like `blocked`
-        // above — and unlike `blocked` the roster still follows it, because
-        // seeing who is expected is the whole reason a shadow is here.
-        // Info: waiting on someone else — the main coach records it.
         <View className="rounded-card border border-status-info-border bg-status-info-bg p-4">
           <View className="flex-row items-center gap-2">
             <Ionicons name="eye-outline" size={16} color="#1e40af" />

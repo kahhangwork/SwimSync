@@ -1,6 +1,3 @@
-// The shadows' presence ticks — pre-ticked; a row in session_coach_absences means ABSENT.
-// Moved from app/(coach)/classes/[id]/attendance.tsx
-// (COACH_ATTENDANCE_REFACTOR_PLAN.md, Stage 6); restyled in UI restyle step 2.2.
 import React from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
@@ -14,14 +11,6 @@ export default function CoachesPresent(p: {
   const { readOnly, shadowsHere, setShadowsHere } = p;
   return (
     <>
-      {/* ── Coaches present ────────────────────────────────────────────
-          Renders NOTHING when the class has no shadows, so a business that
-          has never assigned one gains no new furniture on its screens.
-
-          Pre-ticked on purpose. The failure mode of a blank list is a coach
-          who forgets and silently costs a trainee their pay, which appears
-          nowhere; the failure mode of a pre-ticked one is an overpayment,
-          which appears as a line on the Wages page and can be seen. */}
       {!readOnly && shadowsHere.length > 0 && (
         <Surface className="mt-2">
           <Text className="text-headline font-semibold text-ink">
@@ -56,13 +45,6 @@ export default function CoachesPresent(p: {
                   <Text className="text-label font-semibold text-white">✓</Text>
                 )}
               </View>
-              {/* ⚠ THE NAME IS ITS OWN LEAF <Text>, DIRECTLY INSIDE THE
-                  TOUCHABLE. RN-web puts the press handler on the Pressable and
-                  a click on a nested Text child is swallowed silently — the
-                  same trap every marking driver in this repo works around. A
-                  name wrapped in an outer Text with a sibling span is not a
-                  leaf at all, so it cannot be pressed by text and the tick
-                  becomes untestable. */}
               <Text
                 className={
                   sh.present ? "ml-2.5 text-body text-ink" : "ml-2.5 text-body text-ink-muted"

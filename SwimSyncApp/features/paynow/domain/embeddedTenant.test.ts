@@ -1,5 +1,3 @@
-// CHARACTERISATION test (docs/refactor/BATCH_FGH_PLAN.md, App L-G) — a move, not a
-// fix, so §7.25 does not apply.
 import { embeddedTenant } from "./embeddedTenant";
 
 describe("embeddedTenant (characterisation)", () => {

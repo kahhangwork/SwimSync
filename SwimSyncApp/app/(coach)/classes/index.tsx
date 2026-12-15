@@ -6,10 +6,6 @@ import { Heading } from "@/features/coach-classes/ui/Heading";
 import { LocationChips } from "@/features/coach-classes/ui/LocationChips";
 import { ClassList } from "@/features/coach-classes/ui/ClassList";
 
-// The coach Classes tab — composition only (docs/refactor/BATCH_FGH_PLAN.md, App L-H).
-// State, the location filter, the weekday grouping and the load live in
-// features/coach-classes/domain/useCoachClasses, markup in …/ui. The one effect is
-// here, keyed on loadClasses' identity.
 export default function ClassesScreen() {
   const {
     classes,

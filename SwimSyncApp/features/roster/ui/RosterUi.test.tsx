@@ -1,20 +1,3 @@
-// The coach roster's UI (UI restyle step 2.4). Pinned:
-//   • ONE empty state for an empty class — StudentList's card, with neither the
-//     mark panel's nor Past Sessions' empty card beside it;
-//   • Remove reaches the screen's handleRemove for THAT child (its confirm is
-//     useRemoveStudent's confirmAction — never Alert.alert), and reads as
-//     destructive (Danger text);
-//   • a past lesson's state is a tag on the status scale.
-//
-// MUTATION PROOFS (§7.25) — each applied, run, reverted, `git diff --exit-code` clean:
-//   1. MarkTargetPanel: deleted `if (!markTarget && students.length === 0) return null;`
-//      → RED: "an empty class shows ONE empty state"
-//   2. PastSessions: `if (sessions.length === 0 && nothingToMark) return null;` → deleted
-//      → RED: "an empty class shows ONE empty state"
-//   3. StudentList: `onPress={() => handleRemove(student)}` → `onPress={() => {}}`
-//      → RED: "Remove reaches handleRemove for that child, in Danger text"
-//   4. PastSessions: PROGRESS_TONE unmarked "warning" → "neutral"
-//      → RED: "a past lesson's state is a status tag"
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { MarkTargetPanel } from "./MarkTargetPanel";

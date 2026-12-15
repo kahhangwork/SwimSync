@@ -2,8 +2,6 @@ import fs from "node:fs";
 import path from "node:path";
 import { landingFor, isInsideLanding, LANDING_SEGMENTS, type Landing } from "./landing";
 
-/** Narrows the union so `reason` is reachable, and fails loudly if the call
- *  unexpectedly produced a route instead. */
 function refusal(r: Landing): string {
   if (r.route !== null) {
     throw new Error(`expected a refusal, got route ${r.route}`);
@@ -20,9 +18,6 @@ describe("landingFor", () => {
     expect(landingFor("coach", true)).toEqual({ route: "/(coach)/schedule" });
   });
 
-  // THE PRODUCTION REGRESSION. The tenancy backfill made the only real coach a
-  // tenant_admin (they own their business and teach in it). Routing on the role
-  // enum alone locked them out with "Unrecognised role".
   it("sends a PRIVATE COACH (tenant_admin with a coaches row) to the coach app", () => {
     expect(landingFor("tenant_admin", true)).toEqual({
       route: "/(coach)/schedule",
@@ -41,9 +36,6 @@ describe("landingFor", () => {
     );
   });
 
-  // Wave 8 (RISK 4): the store's role widened to the generated `user_role` enum,
-  // which still carries the retired `superadmin`. No mobile home for it — the
-  // same refusal as any unknown role, pinned before the widening and after.
   it("refuses the retired superadmin role like any unknown role", () => {
     expect(refusal(landingFor("superadmin", false))).toContain("Unrecognised");
   });
@@ -61,8 +53,6 @@ describe("landingFor", () => {
   });
 });
 
-// The session restore leaves a user on their OWN screens (a refresh, a
-// bookmark, a shared link) and redirects everything else (§7.254).
 describe("isInsideLanding", () => {
   const COACH = "/(coach)/schedule" as const;
   const PARENT = "/(parent)/home" as const;
@@ -96,8 +86,6 @@ describe("isInsideLanding", () => {
     expect(isInsideLanding("/homework", PARENT)).toBe(false);
   });
 
-  // A tab added under app/(coach) or app/(parent) but not listed would fall
-  // outside its own area and bounce again on every refresh.
   it.each([
     ["/(coach)/schedule", "(coach)"],
     ["/(parent)/home", "(parent)"],

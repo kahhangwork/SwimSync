@@ -1,6 +1,3 @@
-// CHARACTERISATION test (COACH_ATTENDANCE_REFACTOR_PLAN.md, Stage 6): roleView returns
-// exactly what the route computed inline — readOnly = !canMark(role), notice =
-// roleNotice(role). §7.25 does not apply — a move, not a fix.
 import { canMark, roleNotice, type LessonRole } from "@/lib/coachRoster";
 import { isShowingDate, roleView } from "./screenState";
 import { isShowingDate as libIsShowingDate } from "@/lib/attendanceSession";

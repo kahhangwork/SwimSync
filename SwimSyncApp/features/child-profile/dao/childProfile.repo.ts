@@ -1,8 +1,3 @@
-// Every PostgREST read the Child Profile screen makes (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F). Each returns the RAW builder — no mapping, no error handling, no
-// await — byte-identical to the chain it replaced in app/(parent)/home/child/[id].tsx.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
@@ -35,7 +30,6 @@ export const fetchStudentProfile = (id: string) =>
     .eq("id", id)
     .single();
 
-// Whose is the covering package? (single-child packages) — RLS: the parent's own.
 export const fetchPackageOwner = (packageId: string) =>
   supabase
     .from("parent_packages")
@@ -43,7 +37,6 @@ export const fetchPackageOwner = (packageId: string) =>
     .eq("id", packageId)
     .maybeSingle();
 
-// Fetch outstanding invoices for the parent linked to this student
 export const fetchParentLink = (id: string) =>
   supabase
     .from("parent_students")
@@ -51,9 +44,6 @@ export const fetchParentLink = (id: string) =>
     .eq("student_id", id)
     .single();
 
-// Both money reads are scoped to ONE business — the child's. A family with
-// children at two businesses must not see business B's bill on a business-A
-// child's card (WAVE3_RENDER_TESTS_PLAN.md D5). Home's total stays family-wide.
 export const fetchOutstandingInvoices = (parentId: string, tenantId: string) =>
   supabase
     .from("invoices")
@@ -62,9 +52,6 @@ export const fetchOutstandingInvoices = (parentId: string, tenantId: string) =>
     .eq("status", "outstanding")
     .eq("tenant_id", tenantId);
 
-// The embed filter narrows the EMBEDDED balances, never the parents row, so
-// `.single()` still holds when the parent has no balance row at this business
-// (creditOf then reads 0).
 export const fetchParentBalances = (parentId: string, tenantId: string) =>
   supabase
     .from("parents")
@@ -86,9 +73,6 @@ export const fetchSkillProgress = (id: string) =>
     .select("skill_id, grade_level_id")
     .eq("student_id", id);
 
-// ── Row types, derived from the selects above (Wave 8) ──────────────────────
-// Every to-one embed here is a LEFT join RLS can null (§7.344): tenant_levels,
-// an enrolment's classes, the class's locations and coaches, the coach's profiles.
 type StudentData = DataOf<typeof fetchStudentProfile>;
 type EnrolmentData = StudentData["student_class_enrolments"][number];
 type ClassData = NonNullable<EnrolmentData["classes"]>;

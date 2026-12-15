@@ -8,14 +8,6 @@ import { FilterChips } from "@/features/parent-attendance/ui/FilterChips";
 import { UpcomingSection } from "@/features/parent-attendance/ui/UpcomingSection";
 import { HistoryList } from "@/features/parent-attendance/ui/HistoryList";
 
-// The parent Attendance tab — composition only (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H). State and both loads live in
-// features/parent-attendance/domain/useParentAttendance (queries in …/dao, the row
-// mappings in …/attendanceFormat, the projection in …/upcomingLessons), markup in
-// …/ui.
-//
-// ⚠ TWO FOCUS EFFECTS, IN THE ORIGINAL ORDER — children first, then attendance —
-// each keyed on its loader's identity (plan ⚠ R4).
 export default function AttendanceScreen() {
   const {
     children,
@@ -34,14 +26,12 @@ export default function AttendanceScreen() {
     filtered,
   } = useParentAttendance();
 
-  // Load the parent's children once on focus
   useFocusEffect(
     useCallback(() => {
       loadChildren();
     }, [loadChildren])
   );
 
-  // Load attendance whenever selected child changes
   useFocusEffect(
     useCallback(() => {
       loadAttendance();
@@ -56,7 +46,6 @@ export default function AttendanceScreen() {
 
       <FilterChips filter={filter} setFilter={setFilter} />
 
-      {/* Attendance list */}
       <ScrollView
         contentContainerClassName="px-5 pb-10 gap-2"
         showsVerticalScrollIndicator={false}

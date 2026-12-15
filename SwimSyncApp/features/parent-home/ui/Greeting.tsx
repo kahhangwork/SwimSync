@@ -1,7 +1,3 @@
-// The greeting.
-// Moved from app/(parent)/home/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-F).
-// UI restyle step 3.4: Display name, no initial circle (DESIGN.md: no fully
-// rounded shapes but status dots).
 import React from "react";
 import { View, Text } from "react-native";
 import type { useParentHome } from "../domain/useParentHome";

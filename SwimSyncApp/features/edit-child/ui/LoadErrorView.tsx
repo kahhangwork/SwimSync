@@ -1,6 +1,3 @@
-// The child could not be loaded.
-// Moved from app/(parent)/home/edit-child.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F); DESIGN.md in UI restyle step 3.6.
 import React from "react";
 import { Text, SafeAreaView } from "react-native";
 import { router } from "expo-router";

@@ -1,16 +1,3 @@
-// "Your referral code" — one card PER BUSINESS the family belongs to (⚠ RISK 9:
-// a family at a school AND a private coach has two codes; one shared card would
-// send friends to the wrong business). Each card carries the code, Copy + Share
-// on WhatsApp, the family's waiting rewards, and the friends they've brought
-// (first names only — my_referrals(), RISK 5).
-//
-// Moved VERBATIM from components/ReferralSection.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G) — it had one importer, the Billing tab. Still a self-contained section:
-// it calls useReferral itself, so its load runs when the Packages tab mounts it,
-// exactly as before (plan ⚠ R4).
-//
-// UI restyle step 3.8: flat cards, Copy and Share both secondary (one blue — no
-// WhatsApp green button), the reward line in Ink.
 
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";

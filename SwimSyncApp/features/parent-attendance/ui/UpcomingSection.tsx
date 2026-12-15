@@ -1,8 +1,3 @@
-// Upcoming lessons — derived, above the history, outside the status filter.
-// Moved from app/(parent)/attendance/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H). UI restyle step 3.7: flat cards; a lesson's kind is a tag in the status
-// scale — Make-up and Extra lesson Info (booked for the child), Cancelled neutral —
-// and the section labels are sentence case.
 import React from "react";
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,8 +13,6 @@ export function UpcomingSection(p: Pick<Att, "loadingRecords" | "selectedChild" 
   const { loadingRecords, selectedChild, upcoming, records } = p;
   return (
     <>
-      {/* Upcoming lessons — derived, shown above the marked history and outside
-          the status filter (it applies only to what has already happened). */}
       {!loadingRecords &&
         selectedChild?.assignment_status === "assigned" &&
         upcoming.length > 0 && (

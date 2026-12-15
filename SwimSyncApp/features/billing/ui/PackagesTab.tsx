@@ -1,10 +1,3 @@
-// The Packages tab: the family's packages, the ones for sale, and the referral card.
-// Moved from app/(parent)/billing/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-G).
-// UI restyle step 3.8: flat cards, money and counts in Ink (tabular), a pending
-// package Info. Pay-First on a pending package (Pay via PayNow the primary, Cancel a
-// link under it); the products for sale are equal choices, so each "Request & pay"
-// is a secondary button, not a row of primaries. Every figure, condition and
-// handler is the one this file already had — nothing is recomputed (plan ⚠ RISK 2).
 import React, { useState } from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
@@ -26,7 +19,6 @@ const TABULAR = { fontVariant: ["tabular-nums" as const] };
 export function PackagesTab(p: Pick<Billing, "packageError" | "packages" | "products" | "requestingId" | "requestPackage" | "cancelRequest" | "familyChildren">) {
   const { packageError, packages, products, requestingId, requestPackage, cancelRequest, familyChildren } = p;
   const usage = usePackageUsage();
-  // Single-child packages (D7): the child chosen per one-child product.
   const [childChoice, setChildChoice] = useState<Record<string, string>>({});
   return (
     <>
@@ -84,8 +76,6 @@ export function PackagesTab(p: Pick<Billing, "packageError" | "packages" | "prod
                     of {formatSgd(pkg.total_value)}
                   </Text>
                 </View>
-                {/* Lessons your child has attended show here the same
-                    day; the money itself moves on the monthly invoice. */}
                 {pkg.expires_on && (
                   <View className="flex-row justify-between pt-2 border-t border-divider">
                     <Text className="text-body-secondary text-ink-secondary">Valid until</Text>
@@ -145,9 +135,6 @@ export function PackagesTab(p: Pick<Billing, "packageError" | "packages" | "prod
                       Pay via PayNow
                     </Text>
                   </TouchableOpacity>
-                  {/* Cancelling a request is the second decision, not an equal
-                      one (Pay-First). cancelRequest asks first (confirmAction in
-                      useBilling); the link still keeps a clear gap below Pay. */}
                   <TouchableOpacity
                     onPress={() => cancelRequest(pkg)}
                     className="mt-3 min-h-11 items-center justify-center"
@@ -168,8 +155,6 @@ export function PackagesTab(p: Pick<Billing, "packageError" | "packages" | "prod
               Buy a package
             </SectionHeading>
             {products.map((p) => {
-              // D7 — which child a one-child product is for: shown when there is
-              // one child at this business, asked when several, refused when none.
               const eligible = p.single_child ? childrenForProduct(familyChildren, p) : [];
               const studentId = requestStudentFor(p, eligible, childChoice[p.id]);
               const blocked = p.single_child && (eligible.length === 0 || !studentId);

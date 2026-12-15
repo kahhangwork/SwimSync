@@ -1,8 +1,3 @@
-// The summary card: month, business, reference, dates and the money lines.
-// Moved from app/(parent)/billing/invoice/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G). UI restyle step 3.2 — Plain Words ("N lessons / Credit / To pay", never
-// Gross / Net) and money in Ink with tabular figures. Every amount is the
-// invoice's own field, printed as-is: nothing is recomputed here (plan ⚠ RISK 2).
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";
@@ -38,10 +33,6 @@ export function SummaryCard(p: { invoice: InvoiceDetail }) {
       <Text className="text-body-secondary text-ink-secondary mt-0.5">
         From {invoice.business_name}
       </Text>
-      {/* The reference the parent will actually quote — it is what the QR
-          locks in, what the WhatsApp reminder says, and what lands on their
-          bank statement. Selectable so it can be copied into a transfer
-          made outside the QR. */}
       <Text selectable className="text-body-secondary font-semibold text-ink mt-2">
         {invoiceLabel(invoice)}
       </Text>
@@ -51,8 +42,6 @@ export function SummaryCard(p: { invoice: InvoiceDetail }) {
       </Text>
 
       <View className="gap-2 mt-4 pt-3 border-t border-divider">
-        {/* The count is the lines on this invoice; the amount is the invoice's
-            gross. A line-less invoice says "Lessons", never "0 lessons". */}
         <MoneyRow
           label={n > 0 ? `${n} ${n === 1 ? "lesson" : "lessons"}` : "Lessons"}
           amount={formatSgd(invoice.gross_amount)}

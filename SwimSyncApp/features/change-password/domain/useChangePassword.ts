@@ -1,6 +1,3 @@
-// The Change Password screen's state and save (docs/refactor/BATCH_FGH_PLAN.md, app
-// fence) — moved VERBATIM from components/ChangePasswordScreen.tsx; the auth call is
-// a dao call. No verify-* driver submits it — L4-Fence hand-checks both roles.
 import { useState } from "react";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { updatePassword } from "../dao/changePassword.auth";

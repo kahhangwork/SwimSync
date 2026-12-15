@@ -1,6 +1,3 @@
-// UpcomingGuests — the roster screen's trials / make-ups / extra lessons coming up (COACH_ROSTER_REFACTOR_PLAN.md, Stage 5).
-// Restyled in UI restyle step 2.4: three flat cards, one look — none of them is a
-// status, so none of them takes a status colour. Nothing here may import dao/.
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";
@@ -30,11 +27,6 @@ export function UpcomingGuests(p: {
   const { upcomingTrials, upcomingMakeups, upcomingExtras } = p;
   return (
     <>
-      {/* ── Trials coming up ─────────────────────────────────────────────
-          Listed ABOVE the roster because it is the thing the coach does not
-          already know. They are guests for one lesson, not members, so they
-          are deliberately a separate list rather than mixed into the roster —
-          mixing them would imply a weekly student. */}
       {upcomingTrials.length > 0 && (
         <Panel
           title={`Trial${upcomingTrials.length === 1 ? "" : "s"} coming up`}
@@ -47,11 +39,6 @@ export function UpcomingGuests(p: {
         />
       )}
 
-      {/* ── Make-ups coming up ───────────────────────────────────────────
-          An enrolled child from another class of the same kind, guesting
-          for one lesson. Separate from trials because the coach's job
-          differs: a make-up child is not new to the business, and the
-          ordinary statuses apply — there is nothing to sell. */}
       {upcomingMakeups.length > 0 && (
         <Panel
           title={`Make-up${upcomingMakeups.length === 1 ? "" : "s"} coming up`}
@@ -64,11 +51,6 @@ export function UpcomingGuests(p: {
         />
       )}
 
-      {/* ── Extra lessons coming up ──────────────────────────────────────
-          A lesson on a day this class does not normally run, arranged by the
-          business's admin. Shown here for the same reason trials are: it is
-          the thing the coach does not already know, and their weekday-based
-          expectation of this class will not produce it. */}
       {upcomingExtras.length > 0 && (
         <Panel
           title={`Extra lesson${upcomingExtras.length === 1 ? "" : "s"} coming up`}

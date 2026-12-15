@@ -1,7 +1,3 @@
-// The marked history and its five empty states (PRD §5.1).
-// Moved from app/(parent)/attendance/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H); DESIGN.md in UI restyle step 3.7 — flat cards, Ink text, the status a
-// word beside its icon. Which state shows when is unchanged.
 import React from "react";
 import { View, Text, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -26,8 +22,6 @@ export function HistoryList(p: Pick<Att, "loadingRecords" | "children" | "select
           <Text className="text-body text-ink-secondary mt-3">No children added yet</Text>
         </View>
       ) : selectedChild?.assignment_status === "unassigned" ? (
-        // PRD §5.1: before assignment the attendance section shows a
-        // "not assigned yet" state — not an empty list, which reads as broken.
         <View className="items-center py-16 px-4">
           <Ionicons name="hourglass-outline" size={40} color="#6b6b6b" />
           <Text className="text-body font-semibold text-ink mt-3">
@@ -40,8 +34,6 @@ export function HistoryList(p: Pick<Att, "loadingRecords" | "children" | "select
         </View>
       ) : records.length === 0 ? (
         hasExpectedLesson ? (
-          // A lesson has already fallen due but nothing is recorded — the ball
-          // is in the coach's court.
           <View className="items-center py-16 px-4">
             <Ionicons name="calendar-outline" size={40} color="#6b6b6b" />
             <Text className="text-body font-semibold text-ink mt-3 text-center">
@@ -52,8 +44,6 @@ export function HistoryList(p: Pick<Att, "loadingRecords" | "children" | "select
             </Text>
           </View>
         ) : (
-          // No lesson has happened since this child joined — nothing is late,
-          // so don't imply the coach is behind.
           <View className="items-center py-16 px-4">
             <Ionicons name="hourglass-outline" size={40} color="#6b6b6b" />
             <Text className="text-body font-semibold text-ink mt-3 text-center">

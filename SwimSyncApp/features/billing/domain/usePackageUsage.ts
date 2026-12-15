@@ -1,7 +1,3 @@
-// The Packages tab's per-package usage list (Wave 6 D3). Loaded on the FIRST
-// expand of a package, not with the tab: most parents never open it, and one
-// RPC per package on every Billing visit would be N reads for nothing.
-// A failed read is said under that package and retried on the next expand.
 
 import { useCallback, useRef, useState } from "react";
 import { fetchPackageUsage } from "../dao/billing.rpc";
@@ -18,8 +14,6 @@ const CLOSED: UsageState = { open: false, loading: false, rows: null, error: nul
 
 export function usePackageUsage() {
   const [byPackage, setByPackage] = useState<Record<string, UsageState>>({});
-  // The decision "fetch or not" reads THIS, never a setState updater's side
-  // effect — React may run an updater later than the line after it.
   const latest = useRef(byPackage);
 
   const put = useCallback((packageId: string, patch: Partial<UsageState>) => {

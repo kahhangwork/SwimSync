@@ -1,8 +1,3 @@
-// Every PostgREST read and write the Edit Child screen makes
-// (docs/refactor/BATCH_FGH_PLAN.md, App L-F). Raw builders, byte-identical to the
-// chains they replaced in app/(parent)/home/edit-child.tsx.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 import type { Enums } from "@/lib/database.overrides";
 

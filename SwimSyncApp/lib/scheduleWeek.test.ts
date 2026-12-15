@@ -1,16 +1,3 @@
-// ⚠ THE PROPERTY SWEEPS ARE THE POINT OF THIS FILE, NOT THE EXAMPLES.
-//
-// A new week-arithmetic module plus a test written from the same mental model
-// is §7.94's exact shape: the RPC, its pgTAP file and its driver all made the
-// same UTC assumption and therefore AGREED, so a 14-test file sat green over a
-// live bug for three weeks. An off-by-one `startOfWeek` — Sunday landing on the
-// FOLLOWING Monday, the classic — would be encoded identically in hand-written
-// examples and in the implementation.
-//
-// So the sweeps below derive their truth from lib/lessonDates.ts, which is
-// independently trusted: it is byte-identical to a twin in SwimSyncAdmin, has
-// its own test file, and predates this work. Both sweeps were confirmed RED
-// against a deliberately off-by-one startOfWeek before being accepted (§7.25).
 
 import { dayOfWeekOf, expectedLessonDates, type DayOfWeek } from "./lessonDates";
 import {
@@ -37,7 +24,6 @@ const ALL_DAYS: DayOfWeek[] = [
   "sunday",
 ];
 
-/** 400 consecutive dates from a Thursday, spanning leap day and year ends. */
 function sweepDates(n = 400, from = "2026-01-01"): string[] {
   const out: string[] = [];
   for (let i = 0; i < n; i++) out.push(addDays(from, i));
@@ -75,11 +61,9 @@ describe("startOfWeek — property sweep against lessonDates.dayOfWeekOf", () =>
     expect(wrong).toEqual([]);
   });
 
-  // Sunday is the case an off-by-one gets wrong, and the only one, so it is
-  // asserted on its own rather than left inside a sweep that could pass 6/7.
   it("takes SUNDAY back six days, not forward one", () => {
-    expect(startOfWeek("2026-08-09")).toBe("2026-08-03"); // Sun -> prev Mon
-    expect(dayOfWeekOf("2026-08-09")).toBe("sunday"); // the premise
+    expect(startOfWeek("2026-08-09")).toBe("2026-08-03");
+    expect(dayOfWeekOf("2026-08-09")).toBe("sunday");
   });
 
   it("leaves a Monday alone", () => {
@@ -93,7 +77,7 @@ describe("lessonDatesInRange — proven EQUAL to expectedLessonDates, not merely
     const mismatches: string[] = [];
     for (const dow of ALL_DAYS) {
       for (let w = 0; w < 60; w++) {
-        const monday = addDays("2026-01-05", w * 7); // a Monday
+        const monday = addDays("2026-01-05", w * 7);
         const { start, end } = weekBounds(monday);
         const mine = lessonDatesInRange(dow, start, end);
         const theirs = expectedLessonDates(dow, start, end);
@@ -113,7 +97,6 @@ describe("lessonDatesInRange — proven EQUAL to expectedLessonDates, not merely
   });
 
   it("adds a booking on a date the weekday would never produce", () => {
-    // A trial booked on Wednesday for a Saturday class.
     const dates = lessonDatesInRange(
       "saturday",
       "2026-08-03",
@@ -174,16 +157,11 @@ describe("mondayForOffset — the frozen-clock mitigation", () => {
     expect(mondayForOffset("2026-08-08", 1)).toBe("2026-08-10");
   });
 
-  // The bug an ABSOLUTE stored Monday would have: mounted on Sunday, still
-  // running on Monday. With an offset the answer moves with the day, so the
-  // TODAY section never silently disappears.
   it("offset 0 self-corrects across a Sunday->Monday boundary", () => {
     const sunday = "2026-08-09";
     const monday = "2026-08-10";
     expect(mondayForOffset(sunday, 0)).toBe("2026-08-03");
     expect(mondayForOffset(monday, 0)).toBe("2026-08-10");
-    // An absolute Monday captured on Sunday would still read 2026-08-03 here,
-    // putting "today" outside the shown week.
     expect(mondayForOffset(monday, 0)).not.toBe(mondayForOffset(sunday, 0));
   });
 });
@@ -194,8 +172,6 @@ describe("selectableWeekOffsets", () => {
   });
 
   it("reaches back to the week CONTAINING the floor", () => {
-    // Floor 2026-07-01 is a Wednesday; its Monday is 2026-06-29.
-    // Today 2026-08-08 -> this Monday 2026-08-03. That is 5 weeks.
     const { min } = selectableWeekOffsets("2026-08-08", "2026-07-01");
     expect(min).toBe(-5);
     expect(mondayForOffset("2026-08-08", min)).toBe("2026-06-29");
@@ -206,7 +182,6 @@ describe("selectableWeekOffsets", () => {
   });
 
   it("never allows travel FORWARD past today via min", () => {
-    // A floor in the future must not produce a positive min.
     expect(selectableWeekOffsets("2026-08-08", "2026-09-01").min).toBe(0);
   });
 
@@ -247,9 +222,6 @@ describe("addDays", () => {
     expect(addDays("2028-02-28", 1)).toBe("2028-02-29");
   });
   it("is independent of the ambient timezone", () => {
-    // The whole file runs under whatever TZ the runner has; UTC-midnight
-    // parsing is what makes this stable. A local-time implementation drifts
-    // by a day west of Greenwich (§7.7).
     expect(addDays("2026-08-08", 0)).toBe("2026-08-08");
     expect(addDays("2026-08-08", 7)).toBe("2026-08-15");
   });
@@ -267,16 +239,9 @@ describe("degraded inputs — never throw, never invent a date", () => {
     expect(weekdayOf("2026/08/08")).toBeNull();
   });
 
-  // Out-of-RANGE components are a different case from an out-of-shape string,
-  // and this file deliberately does not claim to reject them: "2026-13-40"
-  // matches the \d{4}-\d{2}-\d{2} shape and Date.UTC rolls it forward to
-  // 2027-02-09. That is EXACTLY what lib/lessonDates.ts does with the same
-  // input — the two must agree, and agreeing is worth more here than being
-  // stricter alone would be. It is also not a live path: these strings come
-  // from Postgres `date` columns and from todayInSg(), never from typing.
   it("rolls an out-of-range date forward, IDENTICALLY to lessonDates", () => {
     expect(weekdayOf("2026-13-40")).toBe(dayOfWeekOf("2026-13-40"));
-    expect(weekdayOf("2026-13-40")).toBe("tuesday"); // 2027-02-09
+    expect(weekdayOf("2026-13-40")).toBe("tuesday");
   });
 });
 

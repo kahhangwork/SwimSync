@@ -1,7 +1,3 @@
-// The row-limit warning.
-// Moved VERBATIM from app/(coach)/schedule/index.tsx (COACH_SCHEDULE_REFACTOR_PLAN.md,
-// Stage 5); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
 import React from "react";
 import { View, Text } from "react-native";
 import type { useScheduleLoad } from "../domain/useScheduleLoad";

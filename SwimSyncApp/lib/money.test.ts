@@ -1,11 +1,3 @@
-// formatSgd — the app's one money formatter.
-//
-// MUTATION PROOFS (§7.25) — each applied to money.ts by hand, restored after:
-//   1. drop the grouping replace          → RED: "groups thousands with commas" (+2 more)
-//   2. `n < 0 ? "−"` → `n < 0 ? "-"`      → RED: "marks negatives with a minus sign, not a hyphen"
-//   3. `Math.abs(n)` → `n`                → RED: "marks negatives…" (prints "−S$-40.00")
-// `Number(amount)` → `amount as number` stays GREEN: Math.abs and `<` coerce a string
-// anyway. The string test pins the CONTRACT (callers may pass one), not that line.
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { formatSgd } from "./money";

@@ -1,6 +1,3 @@
-// No business joined yet — send them to the join screen.
-// Moved from app/(parent)/home/add-child.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F); DESIGN.md in UI restyle step 3.6.
 import React from "react";
 import { Text } from "react-native";
 import { router, useSegments } from "expo-router";
@@ -14,9 +11,6 @@ type AddChild = ReturnType<typeof useAddChild>;
 export function JoinFirstPrompt(p: Pick<AddChild, "tenants">) {
   const joinHref = joinTenantHref(useSegments());
   const { tenants } = p;
-  // No business joined yet: the form is useless until there is one, so
-  // send them to the join screen rather than letting them fill it in and
-  // fail on save.
   if (!(tenants !== null && tenants.length === 0)) return null;
   return (
     <Surface className="mb-3">

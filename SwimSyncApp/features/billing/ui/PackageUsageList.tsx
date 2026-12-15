@@ -1,6 +1,3 @@
-// The "lessons used" list under an active package (Wave 6 D3). Dated lines,
-// legacy invoice-time ones included; a returned lesson is labelled, not hidden.
-// DESIGN.md in UI restyle step 3.8: Lane Blue toggle, Ink lines, nothing under 12px.
 import React from "react";
 import { View, Text, TouchableOpacity, ActivityIndicator } from "react-native";
 import { Ionicons } from "@expo/vector-icons";

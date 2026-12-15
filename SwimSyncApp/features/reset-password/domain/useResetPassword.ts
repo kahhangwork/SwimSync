@@ -1,7 +1,3 @@
-// The Reset Password screen's state, the recovery-session check and the reset
-// (docs/refactor/BATCH_FGH_PLAN.md, app fence). Moved VERBATIM from
-// app/(auth)/reset-password.tsx; the three auth calls are dao calls. The mount
-// effect ([] deps) is unchanged.
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { friendlyAuthError } from "@/lib/authErrors";
@@ -16,8 +12,6 @@ export function useResetPassword() {
   const [error, setError] = useState<string | null>(null);
   const showToast = useAppStore((s) => s.showToast);
 
-  // This screen is only valid inside a recovery session (opened via the email
-  // link). If there's no session, the link is invalid or expired.
   useEffect(() => {
     getSession().then(({ data: { session } }) => {
       if (!session) {
@@ -57,7 +51,6 @@ export function useResetPassword() {
       return;
     }
 
-    // Force a clean re-login with the new password.
     await signOut();
     setLoading(false);
 

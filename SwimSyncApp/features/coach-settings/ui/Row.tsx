@@ -1,6 +1,3 @@
-// One labelled row of the Account Details card.
-// Moved from app/(coach)/settings/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H), where it was a module-level component below the screen.
 import React from "react";
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";

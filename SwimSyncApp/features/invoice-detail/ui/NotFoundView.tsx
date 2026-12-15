@@ -1,6 +1,3 @@
-// The invoice could not be loaded.
-// Moved from app/(parent)/billing/invoice/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); DESIGN.md in UI restyle step 3.2.
 import React from "react";
 import { Text, SafeAreaView } from "react-native";
 import { router } from "expo-router";

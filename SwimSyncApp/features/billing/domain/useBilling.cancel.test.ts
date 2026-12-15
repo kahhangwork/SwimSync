@@ -1,8 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
 
-// BACKLOG *Cancelling a package request has no confirmation*: Cancel must ASK
-// before it sends (confirmAction — never Alert.alert, a no-op on RN-web), and a
-// business-prepared offer (`offered_by`) says what declining costs.
 
 const mockCancel = jest.fn();
 const mockConfirm = jest.fn();

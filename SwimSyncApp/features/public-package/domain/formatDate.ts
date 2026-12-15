@@ -1,6 +1,3 @@
-// Moved VERBATIM from app/package/[token].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); pinned by formatDate.test.ts. String parsing only — no Date object,
-// so no timezone drift.
 import { MONTHS_SHORT } from "../constants";
 
 export function formatDate(dateStr: string | null): string | null {

@@ -1,7 +1,3 @@
-// The Invoices / Packages / Credit Notes switcher.
-// Moved from app/(parent)/billing/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-G).
-// UI restyle step 3.1: a segmented control — the chosen segment is the Selected
-// fill with Ink 600 text (DESIGN.md), never a shadow; each segment is 44px.
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import type { Tab } from "../types";

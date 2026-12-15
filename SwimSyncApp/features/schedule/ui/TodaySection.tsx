@@ -1,7 +1,3 @@
-// TODAY — only in the current week.
-// Moved VERBATIM from app/(coach)/schedule/index.tsx (COACH_SCHEDULE_REFACTOR_PLAN.md,
-// Stage 5); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
 import React from "react";
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -20,29 +16,16 @@ type Week = ReturnType<typeof useWeek>;
 type Sections = ReturnType<typeof useScheduleSections>;
 
 export function TodaySection(p: Pick<Week, "showsTodaySection" | "todayDate" | "nowMins"> & Pick<Sections, "todayLessons" | "todayStudents" | "todayGuests" | "openAttendance"> & {
-  /** Needs marking is showing — its button is the screen's one primary, so a
-   *  routine lesson here does not outrank it (DESIGN.md, Blocker-Outranks-Routine). */
   blockerShown: boolean;
 }) {
   const { showsTodaySection, todayDate, nowMins, todayLessons, todayStudents, todayGuests, openAttendance, blockerShown } = p;
   return (
     <>
-      {/* ── TODAY — only in the current week ───────────────────────── */}
       {showsTodaySection && (
         <View className="mb-5">
-          {/* "Today · <day>" then the count on the NEXT line: a driver reads the
-              count with /Today · [^\n]*\n(\d+ lessons?|No lessons today\.)/.
-              Match it case-SENSITIVELY: Coach Classes' "Today · <weekday>" group
-              heading is `uppercase`, so innerText reads it "TODAY · …" (§7.362)
-              and only this heading matches "Today ·". */}
           <Text className="text-label font-semibold text-ink-muted">
             Today · {dayHeading(todayDate)}
           </Text>
-          {/* The three tiles this replaced (Classes / Students / Guests
-              Today) are folded in here — every number kept, the vertical
-              space reclaimed, because this screen is far denser than the
-              one-day screen it replaces. Guests stay counted APART from
-              students: a guest at one lesson is not a weekly student. */}
           <Text className="text-body-secondary text-ink-secondary mb-2">
             {todayLessons.length === 0
               ? "No lessons today."
@@ -55,8 +38,6 @@ export function TodaySection(p: Pick<Week, "showsTodaySection" | "todayDate" | "
               return (
                 <View
                   key={`${l.classId}:${l.date}`}
-                  // On now: a stronger edge, not a tint — the One Blue Rule keeps
-                  // blue for actions, and the "Now" word carries the meaning.
                   className={`${SURFACE} ${isActive ? "border-border-strong" : ""}`}
                 >
                   {isActive && (
@@ -104,19 +85,6 @@ export function TodaySection(p: Pick<Week, "showsTodaySection" | "todayDate" | "
                     {l.summary ? ` · ${l.summary}` : ""}
                   </Text>
 
-                  {/* isFinished, NOT `kind !== "unmarked"`. A card that
-                      stops asking for marks it still needs is a lesson
-                      that never gets marked, and that blocks the month
-                      with no override (§8a). Any state added later
-                      inherits the loud button.
-
-                      A lesson I am shadowing, or one another coach was
-                      rostered to cover, is the ONE case where the loud
-                      button is wrong: the database refuses my write, so
-                      "Mark Attendance" could only ever end in an error
-                      toast. The screen behind it still opens, read-only,
-                      because knowing who is expected is the reason a
-                      trainee is there at all. */}
                   <Button
                     label={
                       !canMark(l.role)

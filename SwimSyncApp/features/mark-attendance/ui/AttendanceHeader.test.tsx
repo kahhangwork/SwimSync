@@ -1,14 +1,3 @@
-// AttendanceHeader — title and lesson line. Pinned: a read-only lesson is titled
-// "Lesson Attendance", an editable one "Mark Attendance" (verify-coach-marking reads
-// the title as a whole line). "Set all" moved to AttendanceActions in UI restyle
-// step 2.2 — its tests moved with it.
-//
-// MUTATION PROOFS (§7.25) — each applied to AttendanceHeader.tsx, run, reverted,
-// `git diff --exit-code` clean after:
-//   1. `readOnly ? "Lesson Attendance" : "Mark Attendance"` → `"Mark Attendance"`
-//      → RED: "read-only says 'Lesson Attendance'"
-//   2. `onPress={() => leaveScreen()}` → `onPress={() => {}}`
-//      → RED: "the back chevron leaves the screen"
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import AttendanceHeader from "./AttendanceHeader";
@@ -36,7 +25,6 @@ describe("AttendanceHeader", () => {
     renderHeader();
     expect(screen.getByText("Mark Attendance")).toBeTruthy();
     expect(screen.getByText(/^Tadpoles · /)).toBeTruthy();
-    // Set all is no longer up here — it is in the bottom action area.
     expect(screen.queryByText("Set all")).toBeNull();
   });
 

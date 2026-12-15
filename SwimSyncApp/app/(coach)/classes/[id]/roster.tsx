@@ -10,10 +10,6 @@ import { UpcomingGuests } from "@/features/roster/ui/UpcomingGuests";
 import { StudentList } from "@/features/roster/ui/StudentList";
 import { PastSessions } from "@/features/roster/ui/PastSessions";
 
-// The coach's class roster: composition only (COACH_ROSTER_REFACTOR_PLAN.md).
-// State and load live in features/roster/domain, queries in …/dao, markup in
-// …/ui. The one effect is here: useFocusEffect re-runs the load on every focus,
-// keyed on loadData's identity — which is why the hook returns it unwrapped.
 export default function ClassRosterScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const {

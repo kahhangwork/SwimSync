@@ -1,6 +1,3 @@
-// One tappable menu row.
-// Moved from app/(coach)/settings/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H), where it was a module-level component below the screen.
 import React from "react";
 import { Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";

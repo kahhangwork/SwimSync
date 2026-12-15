@@ -1,6 +1,3 @@
-// The back chevron and title.
-// Moved from app/(parent)/billing/paynow.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); DESIGN.md in UI restyle step 3.3.
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";

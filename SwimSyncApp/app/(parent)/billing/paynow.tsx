@@ -6,10 +6,6 @@ import { AmountBanner } from "@/features/paynow/ui/AmountBanner";
 import { QrCard } from "@/features/paynow/ui/QrCard";
 import { Instructions } from "@/features/paynow/ui/Instructions";
 
-// The parent PayNow screen — composition only (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G). The load, the dynamic QR (built inside its original try — plan ⚠ R2)
-// and the three derived flags live in features/paynow/domain/usePayNow, markup
-// in …/ui.
 export default function PayNowScreen() {
   const {
     netAmount,

@@ -1,8 +1,3 @@
-// Every PostgREST read the parent Invoice Detail screen makes
-// (docs/refactor/BATCH_FGH_PLAN.md, App L-G). Raw builders, byte-identical to the
-// chains they replaced in app/(parent)/billing/invoice/[id].tsx.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
@@ -39,22 +34,18 @@ export const fetchInvoiceDetail = (id: string) =>
     .eq("id", id)
     .single();
 
-// Fetch credit notes applied to this invoice
 export const fetchAppliedCreditNotes = (id: string) =>
   supabase
     .from("credit_notes")
     .select("id, reference_number, amount, reason")
     .eq("applied_to_invoice_id", id);
 
-// Which lines the package funded. RLS scopes the ledger to the parent's own
-// packages.
 export const fetchPackageApplications = (itemIds: string[]) =>
   supabase
     .from("package_applications")
     .select("invoice_item_id, reversed_at, parent_packages(name)")
     .in("invoice_item_id", itemIds);
 
-// NB: by lesson_session_id (not the invoice_item id).
 export const fetchSessionCoach = (lessonSessionId: string) =>
   supabase
     .from("lesson_sessions")
@@ -62,10 +53,6 @@ export const fetchSessionCoach = (lessonSessionId: string) =>
     .eq("id", lessonSessionId)
     .single();
 
-// ── Row types, derived from the selects above (Wave 8) ──────────────────────
-// `tenants`, `students` and `classes` are LEFT to-one embeds: RLS nulls them (§7.344).
-// Recorded 2026-10-06 (parent JWT, real PostgREST): `tenants` is an OBJECT, or `null`
-// when RLS hides it — never an array (the screen's Array.isArray normaliser stays).
 type InvoiceDetailData = DataOf<typeof fetchInvoiceDetail>;
 export type InvoiceItemRow = RlsNullable<InvoiceDetailData["invoice_items"][number], "students">;
 export type InvoiceRow = Omit<RlsNullable<InvoiceDetailData, "tenants">, "invoice_items"> & {

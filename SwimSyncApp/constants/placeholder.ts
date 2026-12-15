@@ -1,4 +1,3 @@
-// ─── Placeholder data for SwimSync frontend prototype ───────────────────────
 
 export const PLACEHOLDER_PARENT = {
   id: "parent-1",
@@ -15,7 +14,7 @@ export const PLACEHOLDER_CHILDREN = [
     gender: "Female",
     ability: "Beginner",
     notes: "Afraid of deep water",
-    status: "Assigned", // Unassigned | Assigned | Inactive
+    status: "Assigned",
     coach: "Coach Marcus Lim",
     classDay: "Saturday",
     classTime: "10:00 AM – 11:00 AM",
@@ -58,7 +57,7 @@ export const PLACEHOLDER_INVOICES = [
     gross: 160,
     creditApplied: 40,
     net: 120,
-    status: "Outstanding", // Outstanding | Paid
+    status: "Outstanding",
     lineItems: [
       { date: "2026-02-22", description: "Lesson 8 — Absent",   amount: 0 },
       { date: "2026-02-15", description: "Lesson 7 — Present",  amount: 40 },
@@ -98,7 +97,6 @@ export const PLACEHOLDER_CREDIT_NOTES = [
   },
 ];
 
-// ─── Coach placeholder data ───────────────────────────────────────────────────
 
 export const PLACEHOLDER_COACH = {
   id: "coach-1",

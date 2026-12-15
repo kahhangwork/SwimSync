@@ -8,11 +8,7 @@ import { ChildForm } from "@/features/add-child/ui/ChildForm";
 import { ReviewOverlay } from "@/features/add-child/ui/ReviewOverlay";
 import { CandidatesOverlay } from "@/features/add-child/ui/CandidatesOverlay";
 
-// Add Child — composition only (docs/refactor/BATCH_FGH_PLAN.md, App L-F). State,
-// the tenant load (a focus effect) and the one write path (`add_child_or_claim`)
-// live in features/add-child/domain/useAddChild; markup in …/ui.
 export default function AddChildScreen() {
-  // Which business this child is being added to — see useAddChild.
   const {
     tenants,
     tenantId,

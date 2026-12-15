@@ -1,8 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-// ⚠ RISK 8 — the request's refusals are INLINE text (never Alert.alert, a no-op on
-// RN-web): a one-child product with no child is refused before sending, and the
-// database's own sentence (23514) is shown as-is.
 
 const mockInsert = jest.fn();
 jest.mock("@/store/useAppStore", () => ({

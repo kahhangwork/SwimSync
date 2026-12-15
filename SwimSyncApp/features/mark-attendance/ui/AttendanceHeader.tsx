@@ -1,7 +1,3 @@
-// The marking screen's header: back chevron, title, and the lesson line.
-// Moved from app/(coach)/classes/[id]/attendance.tsx (COACH_ATTENDANCE_REFACTOR_PLAN.md,
-// Stage 6). UI restyle step 2.2 moved "Set all" out of here to the bottom action
-// area (AttendanceActions), within a thumb's reach beside Save.
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -24,8 +20,6 @@ export default function AttendanceHeader(p: {
         <Ionicons name="chevron-back" size={24} color="#0a0a0a" />
       </TouchableOpacity>
       <View className="flex-1">
-        {/* The title is its own leaf: verify-coach-marking reads it as a whole
-            line (`(^|\n)Mark Attendance\n`). */}
         <Text className="text-display font-semibold text-ink">
           {readOnly ? "Lesson Attendance" : "Mark Attendance"}
         </Text>

@@ -1,10 +1,3 @@
-// ⚠ RISK 9 (docs/plans/CREDIT_NOTE_EMAIL_PLAN.md) — the credit-note email request
-// must be HELD by the save path, not fired into an unmounting screen.
-//
-// PROVEN RED: replacing the awaited notifyCreditNoteEmails call with a
-// fire-and-forget `.catch(() => {})` makes "resolves only once the invoke settles"
-// pass vacuously but "does not resolve before the invoke settles" fail — that second
-// test is the one that pins the ordering, and it is why both exist.
 
 import {
   CREDIT_NOTE_EMAIL_TIMEOUT_MS,
@@ -12,7 +5,6 @@ import {
   notifyCreditNoteEmails,
 } from "./creditNoteEmail";
 
-/** A client whose invoke resolves only when the test says so. */
 function deferredClient() {
   let release: (v?: unknown) => void = () => {};
   const calls: { name: string; body: unknown }[] = [];
@@ -29,10 +21,6 @@ function deferredClient() {
   return { client, calls, release: () => release() };
 }
 
-// notifyCreditNoteEmails reaches `invoke` inside a microtask, so `release` is not
-// captured until that has run. Tests that release immediately must drain first —
-// otherwise they release the no-op default and hang for the full jest timeout,
-// which is what the first draft of this file did.
 async function drainMicrotasks() {
   await Promise.resolve();
   await Promise.resolve();
@@ -59,8 +47,6 @@ describe("notifyCreditNoteEmails", () => {
     });
   });
 
-  // The ordering assertion. If this passes with a fire-and-forget implementation,
-  // the mitigation is gone.
   it("⚠ RISK 9: does NOT resolve before the invoke settles", async () => {
     const { client, release } = deferredClient();
     let settled = false;
@@ -69,8 +55,6 @@ describe("notifyCreditNoteEmails", () => {
       settled = true;
     });
 
-    // Let every already-queued microtask drain. A fire-and-forget implementation
-    // resolves here; an awaiting one does not.
     await Promise.resolve();
     await Promise.resolve();
     expect(settled).toBe(false);
@@ -85,16 +69,13 @@ describe("notifyCreditNoteEmails", () => {
     const pending = notifyCreditNoteEmails(client, "session-1", 60_000);
     await drainMicrotasks();
     release();
-    // Would hang for 60s if the race were not honouring the invoke's resolution.
     await expect(pending).resolves.toBeUndefined();
   });
 
-  // The save must complete even when the backend is unreachable. This is the whole
-  // reason the request is bounded rather than simply awaited.
   it("⚠ RISK 9: gives up after the timeout rather than blocking the save", async () => {
     jest.useFakeTimers();
     try {
-      const { client } = deferredClient(); // never released
+      const { client } = deferredClient();
       let settled = false;
       const pending = notifyCreditNoteEmails(client, "session-1", 3000).then(() => {
         settled = true;
@@ -135,10 +116,6 @@ describe("notifyCreditNoteEmails", () => {
     ).resolves.toBeUndefined();
   });
 
-  // Measures the PROPERTY (nothing left pending), not the mechanism. Spying on
-  // clearTimeout only proved *someone* called it — under fake timers the spy sees
-  // every call in the process, and the assertion never checked the argument, so it
-  // was one unrelated internal call away from being permanently green.
   it("leaves no pending timer once the invoke settles", async () => {
     jest.useFakeTimers();
     try {
@@ -159,8 +136,6 @@ describe("notifyCreditNoteEmails", () => {
   });
 });
 
-// The guard that keeps the COMMON save free. Without it the coach waits on an edge
-// function cold start after every attendance save, to be told there was nothing to do.
 describe("mayHaveIssuedCreditNote", () => {
   it("true when a student leaves present for a non-billable status", () => {
     expect(mayHaveIssuedCreditNote({ s1: "present" }, { s1: "absent" })).toBe(true);
@@ -173,7 +148,6 @@ describe("mayHaveIssuedCreditNote", () => {
     expect(mayHaveIssuedCreditNote({ s1: "trial_paid" }, { s1: "absent" })).toBe(true);
   });
 
-  // The trigger's own carve-out: no note within the same billing category.
   it("false for a move BETWEEN billable statuses", () => {
     expect(mayHaveIssuedCreditNote({ s1: "present" }, { s1: "trial_paid" })).toBe(false);
     expect(mayHaveIssuedCreditNote({ s1: "trial_paid" }, { s1: "present" })).toBe(false);
@@ -206,7 +180,6 @@ describe("mayHaveIssuedCreditNote", () => {
     ).toBe(true);
   });
 
-  // The rained-off lesson: every student flips at once.
   it("true for a whole lesson cancelled after invoicing", () => {
     expect(
       mayHaveIssuedCreditNote(
@@ -217,7 +190,6 @@ describe("mayHaveIssuedCreditNote", () => {
   });
 
   it("ignores students absent from the save payload", () => {
-    // A student dropped from the roster cannot produce a note on this save.
     expect(mayHaveIssuedCreditNote({ s1: "present" }, {})).toBe(false);
   });
 });

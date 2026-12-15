@@ -1,7 +1,3 @@
-// The empty-week card.
-// Moved VERBATIM from app/(coach)/schedule/index.tsx (COACH_SCHEDULE_REFACTOR_PLAN.md,
-// Stage 5); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
 import React from "react";
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -18,9 +14,6 @@ export function EmptyWeek(p: Pick<Load, "weekLessons"> & Pick<Sections, "visible
   const { weekLessons, visibleNeedsMarking, showsTodaySection } = p;
   return (
     <>
-      {/* Only when there is no TODAY section to carry its own
-          "No lessons today." line — otherwise an empty current week
-          printed two empty states one above the other. */}
       {weekLessons.length === 0 &&
         visibleNeedsMarking.length === 0 &&
         !showsTodaySection && (

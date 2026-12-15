@@ -1,6 +1,3 @@
-// The Attendance title.
-// Moved from app/(parent)/attendance/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H); DESIGN.md type in UI restyle step 3.7.
 import React from "react";
 import { View, Text } from "react-native";
 

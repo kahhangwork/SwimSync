@@ -1,7 +1,3 @@
-// The Credit Notes tab: the empty state, or one card per note.
-// Moved from app/(parent)/billing/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-G).
-// UI restyle step 3.9: flat cards; the credit in Ink as a reduction — a true minus,
-// never link-blue (BACKLOG fold-in). The amount is the note's own.
 import React from "react";
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";

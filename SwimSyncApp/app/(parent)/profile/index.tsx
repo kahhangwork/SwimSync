@@ -11,13 +11,6 @@ import { Ionicons } from "@expo/vector-icons";
 import { Surface } from "@/components/ui/Surface";
 import { useParentProfile } from "@/features/profile/domain/useParentProfile";
 
-// The parent Profile tab (docs/refactor/BATCH_FGH_PLAN.md, app fence): the markup
-// stays here; the session read and Sign Out live in
-// features/profile/domain/useParentProfile.
-//
-// UI restyle step 3.10 — the same shape as the coach's Settings (step 2.7): no
-// avatar circle, flat cards, 44px menu rows, Sign Out a destructive control behind
-// confirmLogout's confirmation.
 
 export default function ParentProfileScreen() {
   const { session, confirmLogout } = useParentProfile();
@@ -35,7 +28,6 @@ export default function ParentProfileScreen() {
           <Text className="text-body-secondary text-ink-secondary mt-0.5">{session?.email ?? "—"}</Text>
         </View>
 
-        {/* Account info */}
         <Surface className="mb-3">
           <Text className="text-headline font-semibold text-ink mb-2">
             Account Details
@@ -46,7 +38,6 @@ export default function ParentProfileScreen() {
           </View>
         </Surface>
 
-        {/* Menu items */}
         <Surface className="mb-4 py-1">
           <MenuItem
             icon="person-add-outline"
@@ -66,10 +57,6 @@ export default function ParentProfileScreen() {
           />
         </Surface>
 
-        {/* Logout — DESIGN.md's destructive control: secondary shape, Danger
-            text, behind confirmLogout's confirmation. The word is the
-            pressable's direct child (pressByText dispatches on the leaf's
-            parent). */}
         <TouchableOpacity
           onPress={confirmLogout}
           className="min-h-11 flex-row items-center justify-center gap-2 rounded-control border border-border-strong bg-surface"

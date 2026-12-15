@@ -1,6 +1,3 @@
-// CHARACTERISATION test (COACH_ROSTER_REFACTOR_PLAN.md, Stage 1): pins what the
-// roster screen's formatters already did when they moved out of the route file.
-// §7.25's prove-it-red rule does not apply — there is no fix, only a move.
 import { formatTime, formatDate, capitalize } from "./rosterFormat";
 
 describe("rosterFormat (characterisation)", () => {
@@ -12,9 +9,7 @@ describe("rosterFormat (characterisation)", () => {
   });
 
   it("formatTime: the header's empty-string fallback renders '12:undefined AM', as it always has", () => {
-    // classInfo?.start_time ?? "" — only while classInfo is null, which the
-    // spinner hides. Pinned so a "fix" is a deliberate behaviour change.
-    expect(formatTime("")).toBe("12:undefined AM"); // NaN % 12 is falsy -> 12
+    expect(formatTime("")).toBe("12:undefined AM");
   });
 
   it("formatDate: weekday + day + month + YEAR, SG calendar date", () => {

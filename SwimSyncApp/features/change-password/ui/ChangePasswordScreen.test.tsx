@@ -1,14 +1,3 @@
-// The shared Change Password screen (coach Settings + parent Profile), with its one
-// hook mocked. Pinned (UI restyle step 2.8): Update Password is the hook's
-// handleSave and stays pressable while it says "Updating..." (the hook's guard is
-// the save's business); an error reads in Danger text under the fields; both
-// fields are labelled above and masked.
-//
-// MUTATION PROOFS (§7.25) — each applied to ChangePasswordScreen.tsx, run, reverted:
-//   1. `onPress={handleSave}` → `onPress={() => {}}`
-//      → RED: "Update Password is handleSave, pressable while updating"
-//   2. Error `text-status-danger-text` → `text-ink`
-//      → RED: "an error reads in Danger text"
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 

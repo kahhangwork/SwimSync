@@ -1,6 +1,3 @@
-// This date cannot be marked — shown INSTEAD of the roster.
-// Moved from app/(coach)/classes/[id]/attendance.tsx (COACH_ATTENDANCE_REFACTOR_PLAN.md,
-// Stage 6); restyled in UI restyle step 2.2.
 import React from "react";
 import { View, Text, TouchableOpacity, SafeAreaView } from "react-native";
 import { Ionicons } from "@expo/vector-icons";

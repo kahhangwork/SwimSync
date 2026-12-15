@@ -1,6 +1,3 @@
-// Class Assignment — one group of rows per class.
-// Moved from app/(parent)/home/child/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F); DESIGN.md in UI restyle step 3.5 — flat Ground panels, no yellow.
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";
@@ -16,9 +13,6 @@ export function ClassAssignmentCard(p: { child: ChildDetail }) {
         Class Assignment
       </Text>
       {child.is_active && child.assignment_status === "assigned" ? (
-        /* One group of rows per class, separated by a rule so two classes
-           cannot read as one muddled set of details. A child with a single
-           class renders exactly as before — no divider, no heading. */
         <View>
           {child.classes.map((c, i) => (
             <View

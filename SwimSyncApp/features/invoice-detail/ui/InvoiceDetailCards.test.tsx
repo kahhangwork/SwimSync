@@ -1,15 +1,3 @@
-// The parent Invoice Detail cards after UI restyle step 3.2. Pinned: the lesson
-// line counts the invoice's lines ("3 lessons", "1 lesson", and "Lessons" — never
-// "0 lessons" — for a line-less invoice); every amount is its own field; an invoice
-// with no lines says so (BACKLOG S6: the breakdown used to render an empty card).
-//
-// MUTATION PROOFS (§7.25) — each applied to the named file and run red:
-//   1. SummaryCard: `n === 1 ? "lesson" : "lessons"` → `"lessons"`
-//      → RED: "one line reads 1 lesson"
-//   2. SummaryCard: `n > 0 ? … : "Lessons"` → `${n} lessons` unconditionally
-//      → RED: "a line-less invoice says so, and never 0 lessons"
-//   3. LineItemsCard: the empty-state Text removed (`invoice.items.length === 0 ? null`)
-//      → RED: "a line-less invoice says so, and never 0 lessons"
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 import { SummaryCard } from "./SummaryCard";

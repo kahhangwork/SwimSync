@@ -1,6 +1,3 @@
-// CHARACTERISATION test (COACH_SCHEDULE_REFACTOR_PLAN.md, Stage 2): pins the maps
-// and flags loadData builds from its raw rows, as they were before the move.
-// §7.25's prove-it-red rule does not apply — there is no fix, only a move.
 import {
   coveredClassIdsOf,
   shadowClassIdsOf,

@@ -1,10 +1,3 @@
-// The Edit Child screen's state, its load and its save (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F). Moved VERBATIM from app/(parent)/home/edit-child.tsx — the route's
-// header comment (why this is a sibling route, what is NOT editable, why a rename
-// is safe for billing) stays on the route.
-//
-// ⚠ THE FOCUS EFFECT'S DEPS ARE BYTE-IDENTICAL ([id]) — loading once per focus
-// is deliberate (the comment inside says why), and plan ⚠ R4.
 import { useCallback, useState } from "react";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
@@ -15,9 +8,6 @@ export function useEditChild() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [name, setName] = useState("");
   const [dob, setDob] = useState("");
-  // "" = not chosen. A child with no gender on file (27 of 41 on prod, 2026-10-15)
-  // must open with NOTHING selected: a pre-selected "Male" was saved on any edit,
-  // silently recording a gender the parent never chose. Gender is required.
   const [gender, setGender] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
@@ -48,8 +38,6 @@ export function useEditChild() {
       return () => {
         cancelled = true;
       };
-      // Loading once per focus is deliberate: re-running on every keystroke
-      // would stomp the fields the parent is editing.
     }, [id])
   );
 
@@ -76,18 +64,12 @@ export function useEditChild() {
     const { error } = await updateChild(id, {
       full_name: name.trim(),
       date_of_birth: dob.trim(),
-      // census: ui-cast (Wave 8) — the picker offers only GENDER_OPTIONS, a loaded
-      // value is the enum capitalised, and "" (not chosen) is refused above, so
-      // lower-cased it is always a `gender_type`.
       gender: gender.toLowerCase() as Enums<"gender_type">,
       notes: notes.trim() || null,
     });
     setLoading(false);
 
     if (error) {
-      // A child is identified by name + date of birth within a business
-      // (students_identity_uniq). Editing into an existing pair almost always
-      // means this child is already on file twice.
       if (error.code === "23505") {
         showToast(
           `Another child called ${name.trim()} with that date of birth is already registered here.`,
@@ -95,9 +77,6 @@ export function useEditChild() {
         );
         return;
       }
-      // 23514 is the tenant/created_by pin. Unreachable from this form, which
-      // sends neither — but if it ever fires, say something true rather than
-      // "please try again", which would invite exactly the retry that cannot work.
       if (error.code === "23514") {
         showToast(
           "That change isn't allowed here. Please contact your coach or school.",

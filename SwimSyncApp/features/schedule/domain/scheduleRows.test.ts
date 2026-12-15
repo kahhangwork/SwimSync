@@ -1,14 +1,3 @@
-// CHARACTERISATION test (COACH_SCHEDULE_REFACTOR_PLAN.md, Stage 2): pins what the
-// Schedule tab's per-class loop already did when it moved out of loadData —
-// the week's cards, the floor-scoped NEEDS MARKING set (which feeds billing,
-// §8i) and the covered-out probe list. §7.25's prove-it-red rule does not
-// apply — there is no fix, only a move.
-//
-// Every timestamp spells its offset (§7.227): toSgDate runs INSIDE
-// buildSchedule, so a bare `Z` near midnight would be the next SG day and a
-// case could pass for the wrong reason.
-//
-// Calendar used: 2026-09-21 is a Monday.
 import { buildSchedule, applyCoveredOut, type ScheduleInput } from "./scheduleRows";
 import { sessionIndex, bookedIndex, type CoachClass } from "./scheduleIndex";
 import type { BacklogItem, WeekLesson } from "../types";
@@ -105,13 +94,12 @@ describe("buildSchedule (characterisation)", () => {
     const r = buildSchedule(
       input({
         coachClasses: [shadowed(cls("c3", "monday", ["s1"]))],
-        // An unfinished session in the week: an OWNED class would probe it.
         sessions: [{ id: "sess21", class_id: "c3", session_date: "2026-09-21", cancelled_at: null, attendance: [] }],
       })
     );
     expect(dates(r.lessons)).toEqual(["2026-09-21"]);
     expect(r.lessons[0].role).toBe("shadow");
-    expect(r.backlogItems).toEqual([]); // 7 and 14 Sep are unmarked, but not mine to clear
+    expect(r.backlogItems).toEqual([]);
     expect(r.probeIds).toEqual([]);
   });
 
@@ -125,7 +113,7 @@ describe("buildSchedule (characterisation)", () => {
       })
     );
     expect(dates(r.backlogItems)).toEqual(["2026-09-14"]);
-    expect(r.probeIds).toEqual([]); // `owned` is false
+    expect(r.probeIds).toEqual([]);
   });
 
   it("4. backlog: unmarked past lessons in, fully marked out, today's out until it ENDS", () => {
@@ -174,7 +162,6 @@ describe("buildSchedule (characterisation)", () => {
     );
     const trial = r.backlogItems.find((b) => b.date === "2026-07-15");
     expect(trial?.progress).toEqual({ kind: "unmarked" });
-    // No other July Wednesday: nobody was expected (the expected.length === 0 suppression).
     expect(dates(r.backlogItems).filter((d) => d.startsWith("2026-07"))).toEqual(["2026-07-15"]);
     expect(dates(r.backlogItems)).toEqual(["2026-07-15", "2026-08-05", "2026-08-12", "2026-08-19"]);
   });
@@ -182,7 +169,7 @@ describe("buildSchedule (characterisation)", () => {
   it("6. an admin-cancelled lesson owes enrolled students nothing — but a guest on it is still owed a mark", () => {
     const sessions = [{ id: "c14", class_id: "c1", session_date: "2026-09-14", cancelled_at: "2026-09-10T10:00:00+08:00", attendance: [] }];
     const plain = buildSchedule(input({ coachClasses: [owned(cls("c1", "monday", ["s1"]))], sessions }));
-    expect(dates(plain.backlogItems)).toEqual(["2026-09-07", "2026-09-21"]); // 14th: cancelled, nobody owed
+    expect(dates(plain.backlogItems)).toEqual(["2026-09-07", "2026-09-21"]);
 
     const withGuest = buildSchedule(
       input({

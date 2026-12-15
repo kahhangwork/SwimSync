@@ -1,5 +1,3 @@
-// CHARACTERISATION test (COACH_ATTENDANCE_REFACTOR_PLAN.md, Stage 1): pins the §7.65
-// exit rule as it was inline on the route. §7.25 does not apply — a move, not a fix.
 import { exitHrefOf } from "./exitHref";
 
 describe("exitHrefOf (characterisation)", () => {

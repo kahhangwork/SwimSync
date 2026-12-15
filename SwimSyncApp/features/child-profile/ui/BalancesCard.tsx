@@ -1,10 +1,3 @@
-// Balances — outstanding, credit, and how this child's lessons are paid.
-// Moved from app/(parent)/home/child/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-F).
-// UI restyle step 3.5: amounts in Ink, tabular. Nothing owed is not an alarm — the
-// Outstanding box is a Warning tint only while something is owed (it was red even
-// at S$0.00), never red (DESIGN.md: Red Means Stuck). The figures are the child's
-// own, printed as-is. BalancesCard.test reads each amount from inside the box its
-// label sits in — keep label → box.
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";
@@ -47,8 +40,6 @@ export function BalancesCard(p: { child: ChildDetail; coverage: StudentCoverage 
           </Text>
         </View>
       </View>
-      {/* How this child's lessons are paid — package (with the family's
-          live count) or ad-hoc invoice. Absent only if the RPC failed. */}
       {describeCoverage(coverage, firstName) && (
         <View className="mt-3 rounded-control border border-border bg-ground p-3">
           <Text className="text-body-secondary text-ink">

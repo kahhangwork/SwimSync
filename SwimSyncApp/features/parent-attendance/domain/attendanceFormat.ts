@@ -1,7 +1,3 @@
-// The parent Attendance tab's pure half (docs/refactor/BATCH_FGH_PLAN.md, App L-H):
-// the filter, the formatters and every row mapping loadAttendance / loadChildren
-// did inline — moved VERBATIM out of app/(parent)/attendance/index.tsx and pinned
-// by attendanceFormat.test.ts. No clock (`today` is always passed in), no client.
 import {
   toSgDate,
   expectedLessonDates,
@@ -35,7 +31,6 @@ export function formatDate(dateStr: string): string {
   });
 }
 
-// 24h "17:00:00" → "5:00 PM". Same shape the parent home screen uses.
 export function formatTime(time: string | null): string | null {
   if (!time) return null;
   const [h, m] = time.split(":");
@@ -52,9 +47,6 @@ export function timeLabel(start: string | null, end: string | null): string {
   return s ?? "";
 }
 
-// `students!` names its guard (Wave 8): parent_students_select shows a parent a link
-// row only when parent_owns_student(student_id) — the same predicate students_select
-// grants — so a link this read returns always embeds its student.
 export function childrenOf(links: ChildLinkRow[] | null): Child[] {
   return (links ?? []).map((l) => ({
     id: l.students!.id,
@@ -77,7 +69,6 @@ export function recordsOf(data: ChildAttendanceRow[] | null): AttendanceRecord[]
     );
 }
 
-/** Each active enrolment paired with its (to-one) class, normalised. */
 export type ActiveClass = { enr: ActiveEnrolmentRow; cls: ActiveEnrolmentRow["classes"] };
 
 export function activeClassesOf(enrolments: ActiveEnrolmentRow[] | null): ActiveClass[] {
@@ -87,7 +78,6 @@ export function activeClassesOf(enrolments: ActiveEnrolmentRow[] | null): Active
   }));
 }
 
-/** Has any lesson fallen due since this child joined (ANY active enrolment)? */
 export function hasExpectedLessonOf(activeClasses: ActiveClass[], today: string): boolean {
   return activeClasses.some(({ enr, cls }) => {
     const day = cls?.day_of_week as DayOfWeek | undefined;
@@ -102,7 +92,6 @@ export function hasExpectedLessonOf(activeClasses: ActiveClass[], today: string)
 export function enrolmentInputsOf(activeClasses: ActiveClass[]) {
   return activeClasses
     .filter(({ cls }) => cls?.day_of_week && cls?.title)
-    // census: ui-cast (Wave 8) — `cls!`: the filter above keeps only rows WITH a class.
     .map(({ cls }, i) => ({
       class_id: (cls!.id as string) ?? `enr-${i}`,
       day_of_week: cls!.day_of_week as DayOfWeek,
@@ -115,9 +104,6 @@ export function makeupInputsOf(makeupRows: MakeupRow[] | null) {
   return (makeupRows ?? []).map((m) => {
     const c = Array.isArray(m.classes) ? m.classes[0] : m.classes;
     return {
-      // Fall back to the booking id (never null) rather than a shared literal,
-      // so two same-date make-ups with an unreadable host class do not collapse
-      // to one dedup key.
       class_id: (c?.id as string) ?? `makeup:${m.id}`,
       class_title: (c?.title as string) ?? "another class",
       session_date: m.session_date as string,

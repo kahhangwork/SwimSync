@@ -1,7 +1,3 @@
-// The Set-all dropdown. The ROUTE renders it LAST so it stacks above the list.
-// Moved from app/(coach)/classes/[id]/attendance.tsx (COACH_ATTENDANCE_REFACTOR_PLAN.md,
-// Stage 6). Since UI restyle step 2.2 its toggle is in the bottom action area, so the
-// menu opens UPWARD from there (bottom-20 clears the 68px footer).
 import React from "react";
 import { View, Text, TouchableOpacity, Pressable } from "react-native";
 import { SET_ALL_OPTIONS, type BulkOption } from "@/lib/attendanceBulk";

@@ -1,8 +1,3 @@
-// The status filter chips.
-// Moved from app/(parent)/attendance/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H). UI restyle step 3.7: 44px touch targets (were ~28px), 6px corners,
-// the chosen filter the Selected fill. verify-parent-attendance holds a chip
-// under 60px tall and wider than tall.
 import React from "react";
 import { Text, ScrollView, TouchableOpacity } from "react-native";
 import { FILTER_OPTIONS } from "../constants";
@@ -14,7 +9,6 @@ export function FilterChips(p: Pick<Att, "filter" | "setFilter">) {
   const { filter, setFilter } = p;
   return (
     <>
-      {/* Filter chips */}
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}

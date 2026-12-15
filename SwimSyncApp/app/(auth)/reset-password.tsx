@@ -12,13 +12,6 @@ import { Surface } from "@/components/ui/Surface";
 import Logo from "@/components/Logo";
 import { useResetPassword } from "@/features/reset-password/domain/useResetPassword";
 
-// Reset password (docs/refactor/BATCH_FGH_PLAN.md, app fence): the markup stays
-// here; the recovery-session check and the reset live in
-// features/reset-password/domain/useResetPassword.
-//
-// UI restyle step 4.4 (DESIGN.md): Ground, a flat card, DESIGN.md inputs, the
-// error in Danger text under the fields (the 2.8 Change Password shape). Words
-// unchanged; the recovery check and the reset are useResetPassword's.
 
 export default function ResetPasswordScreen() {
   const {
@@ -59,7 +52,6 @@ export default function ResetPasswordScreen() {
           </Text>
         </View>
 
-        {/* Form card */}
         <Surface className="gap-4">
           <View>
             <Text className="text-body font-medium text-ink mb-1.5">

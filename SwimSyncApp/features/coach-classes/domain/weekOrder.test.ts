@@ -11,17 +11,11 @@ type Cls = { id: string; day_of_week: string };
 const cls = (id: string, day: string): Cls => ({ id, day_of_week: day });
 const dayOf = (c: Cls) => c.day_of_week;
 
-/** One class on every day of the week, so a rotation is fully observable. */
 const ONE_PER_DAY: Cls[] = WEEK_ORDER.map((d) => cls(d, d));
 
 const days = (groups: WeekdayGroup<Cls>[]) => groups.map((g) => g.day);
 
 describe("groupByWeekday — rotation", () => {
-  // ⚠ THE POINT OF THIS FILE. `day_of_week` is a string, and the obvious
-  // implementations of "sort the week" — Array.sort(), or trusting a Map's
-  // insertion order — give ALPHABETICAL order: friday, monday, saturday,
-  // sunday, thursday, tuesday, wednesday. A coach reading that believes their
-  // Friday class is next when it is five days away.
   it.each(WEEK_ORDER)("today=%s leads, and the week wraps from there", (today) => {
     const result = days(groupByWeekday(ONE_PER_DAY, dayOf, today));
 
@@ -47,7 +41,6 @@ describe("groupByWeekday — rotation", () => {
       "friday",
       "saturday",
     ]);
-    // The failure this guards against, spelled out.
     expect(result).not.toEqual([...WEEK_ORDER].sort());
     expect(result[1]).not.toBe("friday");
   });
@@ -65,7 +58,6 @@ describe("groupByWeekday — rotation", () => {
       "sunday"
     );
     expect(groups.some((g) => g.isToday)).toBe(false);
-    // Still rotated: Tuesday is nearer to Sunday than Saturday going forward.
     expect(days(groups)).toEqual(["tuesday", "saturday"]);
   });
 });
@@ -81,8 +73,6 @@ describe("groupByWeekday — grouping", () => {
     expect(groups[0].items.map((c) => c.id)).toEqual(["a", "b"]);
   });
 
-  // The query orders by start_time; regrouping must not disturb that, or the
-  // 8:45 class renders under the 9:30 one.
   it("preserves input order within a day", () => {
     const groups = groupByWeekday(
       [cls("845", "saturday"), cls("930", "saturday"), cls("1100", "saturday")],
@@ -98,8 +88,6 @@ describe("groupByWeekday — grouping", () => {
 });
 
 describe("groupByWeekday — degraded inputs must not lose a class", () => {
-  // A class is the coach's livelihood. Dropping one because its weekday failed
-  // a string match would be silent, and the coach would simply never see it.
   it("keeps a class whose weekday is not recognised, sorting it last", () => {
     const groups = groupByWeekday(
       [cls("good", "monday"), cls("odd", "someday")],
@@ -121,10 +109,6 @@ describe("groupByWeekday — degraded inputs must not lose a class", () => {
 });
 
 describe("WEEK_ORDER", () => {
-  // Pins the agreement with the Postgres enum's declaration order
-  // (20260309000100_initial_schema.sql:15). The classes query depends on
-  // `.order("day_of_week")` sorting this way; if the enum is ever redeclared,
-  // this test is the thing that should fail.
   it("is monday-first, matching the day_of_week enum", () => {
     expect(WEEK_ORDER).toEqual([
       "monday",

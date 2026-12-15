@@ -1,6 +1,3 @@
-// Sign Out (confirmed first).
-// Moved from app/(coach)/settings/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H); restyled in UI restyle step 2.7.
 import React from "react";
 import { Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -12,12 +9,6 @@ export function SignOutButton(p: Pick<Settings, "confirmLogout">) {
   const { confirmLogout } = p;
   return (
     <>
-      {/* Logout */}
-      {/* DESIGN.md's destructive button: secondary shape, Danger text, behind a
-          confirmation (confirmLogout → confirmAction, never Alert.alert). Not
-          the shared Button's destructive variant: that would add a SECOND
-          confirm on top of confirmLogout's. The word is the pressable's direct
-          child (pressByText dispatches on the leaf's parent). */}
       <TouchableOpacity
         onPress={confirmLogout}
         className="min-h-11 flex-row items-center justify-center gap-2 rounded-control border border-border-strong bg-surface"

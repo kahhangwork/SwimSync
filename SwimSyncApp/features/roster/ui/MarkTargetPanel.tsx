@@ -1,5 +1,3 @@
-// MarkTargetPanel — the roster screen's primary Mark Attendance action (COACH_ROSTER_REFACTOR_PLAN.md, Stage 5).
-// Restyled in UI restyle step 2.4. Nothing here may import dao/ (fence check 1).
 import React from "react";
 import { View, Text } from "react-native";
 import { router } from "expo-router";
@@ -17,12 +15,8 @@ export function MarkTargetPanel(p: {
   students: Student[];
 }) {
   const { id, markTarget, todayDate, windowStart, students } = p;
-  // ONE empty state (UI restyle 2.4): with nobody enrolled, StudentList's card
-  // says so — this panel adds nothing, and Past Sessions stays quiet too.
   if (!markTarget && students.length === 0) return null;
   return (
-    // Mark attendance — the most recent expected lesson within the window.
-    // No target = no lesson has fallen due yet (e.g. a brand-new class).
     <View className="mb-5">
       {markTarget ? (
         <>

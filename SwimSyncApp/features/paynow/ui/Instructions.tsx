@@ -1,6 +1,3 @@
-// The numbered payment instructions.
-// Moved from app/(parent)/billing/paynow.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); DESIGN.md in UI restyle step 3.3.
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";

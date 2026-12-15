@@ -1,20 +1,3 @@
-// Coach Settings UI (UI restyle step 2.7). Pinned:
-//   • the PayNow card says whether a PayNow ID is set — Success when set, Warning
-//     when not (it needs doing) — and the fallback upload stays reachable behind
-//     its toggle (it is the only writer of tenants.paynow_qr_url);
-//   • Sign Out goes through the screen's confirmLogout (confirmAction), in Danger text.
-//
-// MUTATION PROOFS (§7.25) — each applied, run, reverted:
-//   1. PayNowQrCard: `border-status-warning-border bg-status-warning-bg` → the success pair
-//      → RED: "no PayNow ID → a Warning panel; set → Success"
-//   2. PayNowQrCard: `onPress={() => setShowQrUpload((v) => !v)}` → `onPress={() => {}}`
-//      → RED: "the fallback toggle flips, and the expanded card offers the upload"
-//   3. SignOutButton: `onPress={confirmLogout}` → `onPress={() => {}}`
-//      → RED: "Sign Out is confirmLogout, in Danger text"
-//   4. Avatar: `{coachTitle(session?.fullName)}` → `Coach {session?.fullName ?? "—"}`
-//      → RED: "the title never doubles 'Coach'"
-//   5. PayNowQrCard: `disabled={!qrReady}` → `disabled={false}`
-//      → RED: "until the load settles the upload reads Loading… and cannot be pressed"
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { PayNowQrCard } from "./PayNowQrCard";
@@ -43,8 +26,6 @@ function renderCard(over: Partial<{ hasPaynowId: boolean; showQrUpload: boolean;
   return { setShowQrUpload, handleUploadQR };
 }
 
-/** The class string of the bordered panel holding `text` (the nearest ancestor
- *  whose className carries a border — the Text's own parent is a composite). */
 function panelOf(text: RegExp): string {
   let node = screen.getByText(text).parent;
   while (node && !/\bborder\b/.test(node.props.className ?? "")) node = node.parent;

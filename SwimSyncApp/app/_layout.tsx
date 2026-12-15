@@ -11,15 +11,6 @@ import { useAppStore } from "@/store/useAppStore";
 import Toast from "@/components/Toast";
 import GeistFonts from "@/components/GeistFonts";
 
-// Pull the tokens out of a Supabase deep link
-// (swimsync://reset-password#access_token=…&refresh_token=…&type=recovery, or
-// swimsync://accept-invite#…&type=invite).
-//
-// BOTH kinds land here and both carry a real session, but they go to DIFFERENT
-// screens: a recovery is someone who forgot a password, an invite is a parent
-// whose coach created their account and who has never had one. Routing an
-// invite to /reset-password would offer them "request a new reset link" and,
-// on failure, a /forgot-password dead end.
 function parseAuthTokens(
   url: string | null
 ): { access_token: string; refresh_token: string; type: "recovery" | "invite" } | null {
@@ -47,27 +38,19 @@ function parseAuthTokens(
   return null;
 }
 
-// The auth gate's session-less allowances live in lib/publicRoutes.ts, pinned
-// by its test. ⚠ Widening them widens the auth gate.
 function currentPath(): string | null {
   return Platform.OS === "web" && typeof window !== "undefined"
     ? window.location.pathname
     : null;
 }
-// A session-less load may stay here (a public page, or /register etc.).
 function allowedWithoutSession(): boolean {
   const path = currentPath();
   return path !== null && allowsNoSession(path);
 }
-// A signed-in user opening this page stays on it.
 function onPublicRoute(): boolean {
   const path = currentPath();
   return path !== null && isPublicPage(path);
 }
-// Send a recovery/invite session to its screen — unless it is ALREADY showing.
-// A replace to the same route mounts a fresh instance and wipes its useState,
-// and routeForSession's replace lands only after a profiles read: on a slow
-// phone (or CI) that is after the parent has typed the new password (§7.274).
 function showAuthScreen(href: "/(auth)/reset-password" | "/(auth)/accept-invite") {
   const path = currentPath();
   if (path !== null && path.replace(/\/+$/, "") === href.replace("/(auth)", "")) return;
@@ -87,9 +70,6 @@ export default function RootLayout() {
   const clearSession = useAppStore((s) => s.clearSession);
 
   useEffect(() => {
-    // Shared flag: once we know this launch is a password-recovery or invite
-    // flow, the session-restore below must land on the matching screen rather
-    // than the home tab.
     const recovery = { current: launchAuthType === "recovery" };
     const invite = { current: launchAuthType === "invite" };
 
@@ -121,39 +101,24 @@ export default function RootLayout() {
         fullName: profile.full_name,
       });
 
-      // A recovery session must go to the reset screen regardless of role.
       if (recovery.current) {
         showAuthScreen("/(auth)/reset-password");
         return;
       }
 
-      // An invited parent has a session but no password of their own yet.
-      // Landing them on the home tab would leave an account nobody can sign
-      // back into once this one-time session expires.
       if (invite.current) {
         showAuthScreen("/(auth)/accept-invite");
         return;
       }
 
-      // Same rule as login: a private coach holds tenant_admin AND a coaches
-      // row, so route on the row, not the enum.
       const { data: coachRow } = await supabase
         .from("coaches")
         .select("id")
         .eq("profile_id", session.user.id)
         .maybeSingle();
 
-      // A signed-in user opening a public page (e.g. their own invoice link
-      // from WhatsApp) stays on it — the session is restored above, but the
-      // redirect-to-home must not steal the page they asked for.
       if (onPublicRoute()) return;
 
-      // Already on one of this user's own screens (a refresh, a bookmark, a
-      // shared link)? Stay there — replacing it with the landing tab lost the
-      // coach's place and left the screen they asked for mounted hidden
-      // beneath Schedule (§7.254). /login, the bare / and the other role's
-      // screens still redirect. Web only: native keeps the old always-replace
-      // (its deep links are the auth ones handled above).
       const landing = landingFor(profile.role, !!coachRow);
       if (!landing.route) return;
       const onOwnScreen =
@@ -163,12 +128,10 @@ export default function RootLayout() {
       if (!onOwnScreen) router.replace(landing.route);
     }
 
-    // Restore session on app launch
     supabase.auth.getSession().then(({ data: { session } }) => {
       routeForSession(session);
     });
 
-    // Listen for auth state changes (login, logout, token expiry, recovery)
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (event === "PASSWORD_RECOVERY") {
@@ -183,9 +146,6 @@ export default function RootLayout() {
       }
     );
 
-    // Native: handle the recovery deep link ourselves (the client has
-    // detectSessionInUrl off on native). setSession fires SIGNED_IN, not
-    // PASSWORD_RECOVERY, so route to the reset screen explicitly.
     async function handleDeepLink(url: string | null) {
       const tokens = parseAuthTokens(url);
       if (!tokens) return;

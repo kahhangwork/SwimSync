@@ -48,9 +48,6 @@ describe("breakdownByPayout", () => {
     expect(b.adjustments).toEqual([]);
   });
 
-  // §1.6's silent-money case, seen from the coach's phone: B covered a July
-  // lesson that was recorded after July was paid, so the money arrives in
-  // August's payout carrying the month it belongs to.
   it("separates a correction for an earlier month from this month's lessons", () => {
     const b = breakdownFor(
       breakdownByPayout(
@@ -80,7 +77,6 @@ describe("breakdownByPayout", () => {
       ),
       "p1"
     );
-    // 55 − 40 nets to 15, and one line says so rather than two that need adding.
     expect(b.adjustments).toEqual([{ period: "2026-07", amount: 15 }]);
   });
 
@@ -126,8 +122,6 @@ describe("breakdownByPayout", () => {
     });
   });
 
-  // An adjustment counted as a lesson would report the coach teaching it twice
-  // AND make the lesson total disagree with the payout's own gross.
   it("never counts an adjustment as a lesson", () => {
     const b = breakdownFor(
       breakdownByPayout(

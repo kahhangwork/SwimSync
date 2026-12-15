@@ -1,18 +1,3 @@
-// PayoutCards — the coach's own pay (UI restyle step 2.6). Pinned: every figure is
-// the payout's / the breakdown's own, printed as-is (plan 2.6 RISK 2: never a
-// total recomputed in the UI); the amount is Ink, never green; the state is a
-// tag — Paid = Success, Draft = neutral; a correction to a paid month still shows.
-//
-// MUTATION PROOFS (§7.25) — each applied to PayoutCards.tsx, run, reverted:
-//   1. `formatSgd(p.gross_amount)` → `formatSgd(b.lessonTotal)`
-//      → RED: "prints each payout's own figures"
-//   2. `tone={paid ? "success" : "neutral"}` → `tone="neutral"`
-//      → RED: "Paid is a Success tag, Draft a neutral one; money is Ink"
-//   3. Deleted the `b.adjustments.map(…)` block
-//      → RED: "a correction to an already-paid month is shown"
-//   4. RED FIRST against the pre-lib/money.ts `S${….toFixed(2)}` (BACKLOG *UI restyle
-//      leftovers*): "a four-figure month has a thousands separator"
-//      → Unable to find an element with text: S$1,260.00
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 import { PayoutCards } from "./PayoutCards";

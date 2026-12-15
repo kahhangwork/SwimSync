@@ -1,19 +1,8 @@
-// Toast — the global feedback banner. Pinned: every fill is a DESIGN.md token
-// (tailwind.config.js), and white text on it meets WCAG AA (4.5:1). The 7.2 audit
-// (BACKLOG *UI restyle leftovers*) found Tailwind defaults here, with white on the
-// success green at 3.3:1.
-//
-// RED FIRST (§7.25) — against the pre-fix colours (#16a34a / #dc2626 / #334155):
-//   "success is status.success.text"        → Expected "#166534", Received "#16a34a"
-//   "error is status.danger.text"           → Expected "#b91c1c", Received "#dc2626"
-//   "info is ink"                           → Expected "#0a0a0a", Received "#334155"
-//   "white on success meets AA"             → 3.30 < 4.5
 const config = require("../tailwind.config.js");
 import { TOAST_COLORS } from "./Toast";
 
 const colors = config.theme.extend.colors;
 
-/** WCAG 2 relative luminance of a #rrggbb colour. */
 function luminance(hex: string): number {
   const [r, g, b] = [1, 3, 5].map((i) => {
     const c = parseInt(hex.slice(i, i + 2), 16) / 255;

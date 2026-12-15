@@ -1,12 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-// useAddChild — gender is required and never pre-selected (BACKLOG *UI restyle
-// leftovers*; user decision 2026-10-15). A default is a value the parent did not
-// choose, and a child's profile cannot be deleted afterwards (PRD §7.14).
-//
-// RED FIRST (§7.25) — against the pre-fix hook (state defaulted to "Male"):
-//   "the form starts with no gender selected"          → Expected: "", Received: "Male"
-//   "Save without a gender is refused before the review" → reviewing was true
 
 const mockFetchTenants = jest.fn();
 const mockAddChild = jest.fn();

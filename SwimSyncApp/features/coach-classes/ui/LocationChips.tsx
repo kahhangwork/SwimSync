@@ -1,6 +1,3 @@
-// The location filter chips — only when the coach teaches at more than one.
-// Moved from app/(coach)/classes/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-H);
-// restyled in UI restyle step 2.3 to match the Schedule tab's chips.
 import React from "react";
 import { Text, ScrollView, TouchableOpacity } from "react-native";
 import type { useCoachClasses } from "../domain/useCoachClasses";
@@ -28,8 +25,6 @@ export function LocationChips(p: Pick<Classes, "locationOpts" | "effLocationFilt
                 accessibilityRole="button"
                 accessibilityState={{ selected: active }}
                 aria-pressed={active}
-                // DESIGN.md: the selected segment is the Selected fill — not a
-                // second blue — and words, not shade alone, carry the choice.
                 className={`min-h-11 justify-center rounded-control border px-3.5 ${
                   active ? "bg-selected border-border-strong" : "bg-surface border-border"
                 }`}

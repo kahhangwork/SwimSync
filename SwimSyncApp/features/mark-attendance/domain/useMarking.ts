@@ -1,9 +1,3 @@
-// The marking screen's per-row and Set-all marking (COACH_ATTENDANCE_REFACTOR_PLAN.md,
-// Stage 5) — setTop / setSub / onSetAll and the Set-all menu's open state, moved verbatim
-// from app/(coach)/classes/[id]/attendance.tsx. `attendance` stays owned by the spine
-// (useAttendanceLoad); this hook takes its setter. onSetAll reads THIS render's
-// students/attendance for `anyMarked` and the count, and confirms with confirmAction
-// (never Alert.alert — a no-op on RN-web).
 import { useState } from "react";
 import type { Dispatch, SetStateAction } from "react";
 import { useAppStore } from "@/store/useAppStore";
@@ -38,8 +32,6 @@ export function useMarking(
     const apply = () => {
       setAttendance((prev) =>
         applyBulkStatus(
-          // Never re-mark a holiday row — the guard refuses a coach clearing one,
-          // and a single refused row fails the whole batch save (§7.67).
           students.filter((s) => prev[s.id]?.top !== "holiday").map((s) => s.id),
           prev,
           { top: opt.top, sub: opt.sub }

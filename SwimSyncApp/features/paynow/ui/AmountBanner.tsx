@@ -1,8 +1,3 @@
-// The amount to pay, with the billing month or package name.
-// Moved from app/(parent)/billing/paynow.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G). UI restyle step 3.3: a plain card, the amount in Ink — an amount to
-// pay is not an alarm (DESIGN.md's Red Means Stuck Rule). The figure is the
-// hook's, printed as-is.
 import React from "react";
 import { Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";

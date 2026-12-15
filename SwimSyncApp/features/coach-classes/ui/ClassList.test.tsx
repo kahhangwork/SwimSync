@@ -1,14 +1,3 @@
-// ClassList — the coach Classes tab's cards. Pinned (UI restyle step 2.3): the
-// student count reads as a plural-correct plain count — "1 student", "2 students",
-// "0 students" — never the audit's "1 students"; and a press on the card's title
-// opens that class's roster (the drivers press the title).
-//
-// MUTATION PROOFS (§7.25) — each applied to ClassList.tsx, run, reverted,
-// `git diff --exit-code` clean after:
-//   1. `formatAttendees(cls.student_count, 0)` → `` `${cls.student_count} students` ``
-//      → RED: "the count is plural-correct plain text"
-//   2. `/(coach)/classes/${cls.id}/roster` → `/(coach)/classes`
-//      → RED: "pressing a card's title opens that class's roster"
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { router } from "expo-router";

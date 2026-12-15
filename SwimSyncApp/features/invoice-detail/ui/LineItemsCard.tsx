@@ -1,9 +1,3 @@
-// Lesson Breakdown — one line per lesson, marked when a package paid it.
-// Moved from app/(parent)/billing/invoice/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G). UI restyle step 3.2: amounts in Ink, tabular; an invoice with no lines
-// says so instead of rendering an empty card (BACKLOG S6 — checked first: the
-// fixture invoices carry no invoice_items rows, so this is the empty state, not a
-// query bug).
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";

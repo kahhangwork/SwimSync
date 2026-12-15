@@ -1,18 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
 
-// The nightly's coach-settings red (run 43533390943, 2026-11-14): the upload
-// button was pressable before loadCoach settled. canEditQr starts false, so an
-// early press told a private coach "your school manages the payment QR code"
-// and opened no picker — the driver timed out waiting for the file chooser.
-//
-// MUTATION PROOFS (§7.25) — each applied, run, reverted:
-//   1. handleUploadQR: `if (uploading || !qrReady) return;` → `if (uploading) return;`
-//      → RED: "a press before the load settles does nothing — no wrong-reason toast, no picker"
-//   2. loadCoach: drop `setQrReady(true)` from the finally
-//      → RED: four tests — every one that presses after the load, plus the first's
-//        closing `qrReady` assertion (the button would never enable)
-//   3. handleUploadQR: put the canEditQr guard back above the tenantId guard
-//      → RED: "a failed load still settles, and says the business was not found"
 
 const mockFetchCoach = jest.fn();
 const mockFetchTenantPaynow = jest.fn();

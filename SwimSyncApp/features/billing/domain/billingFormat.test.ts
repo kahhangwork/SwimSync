@@ -1,12 +1,6 @@
-// CHARACTERISATION test (docs/refactor/BATCH_FGH_PLAN.md, App L-G): pins what the
-// Billing tab's mappings already did when they moved out of the route file.
-// §7.25's prove-it-red rule does not apply — there is no fix, only a move. Each
-// guarded line was mutated once and a named case went red (playbook §5).
 import { formatBillingMonth, formatDate, capitalize } from "./billingFormat";
 import * as F from "./billingFormat";
 
-// Loose fixtures on purpose (Wave 8): string amounts, null/array embeds pin every
-// Number() and normaliser the typed rows no longer admit.
 const loose = <A extends unknown[], R>(fn: (...a: A) => R) => fn as unknown as (...a: any[]) => R;
 const invoicesOf = loose(F.invoicesOf);
 const packagesOf = loose(F.packagesOf);
@@ -32,7 +26,7 @@ describe("billingFormat (characterisation)", () => {
     expect(b.package_applied).toBe(2);
     expect(b.business_name).toBe("Harbour");
     expect(c.business_name).toBe("Your coach");
-    expect(c.package_applied).toBe(0); // absent (pre-package rows), not NaN
+    expect(c.package_applied).toBe(0);
     expect(invoicesOf(null)).toEqual([]);
   });
 

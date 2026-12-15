@@ -1,7 +1,3 @@
-// Claims awaiting the coach, and ones they turned down.
-// Moved from app/(parent)/home/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-F).
-// UI restyle step 3.4: a pending claim is Info (waiting on someone else); a
-// declined one is a plain card with its way forward as a Lane Blue link.
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
@@ -16,12 +12,6 @@ export function ClaimNotices(p: Pick<Home, "claims" | "dismissClaim">) {
   const { claims, dismissClaim } = p;
   return (
     <>
-      {/* ── Claims awaiting the coach, and ones they turned down ─────────
-          A parent who claimed a child cannot re-add that child until this is
-          decided, so the wait has to be visible and it has to say what to do
-          about it. A declined claim explains itself and offers the way
-          forward, because "nothing happened" is what makes a parent call the
-          coach. */}
       {claims.map((c) =>
         c.status === "pending" ? (
           <View
@@ -47,13 +37,6 @@ export function ClaimNotices(p: Pick<Home, "claims" | "dismissClaim">) {
           </View>
         ) : (
           <Surface key={c.id} className="mb-3">
-            {/* ⚠ THE CLAIM WAS ABOUT A RECORD ALREADY ON THE ROSTER, NOT
-                ABOUT THE NAME THEY TYPED. The old copy said
-                "<typed name> wasn't on your coach's roster", which
-                conflated the two: the typed name was never on the roster —
-                it is what they want to CREATE. What the coach actually
-                decided is that the existing record they pointed at is not
-                their child. Reported from production 2026-07-26. */}
             <View className="flex-row items-start justify-between gap-2">
               <View className="flex-row items-center gap-2 flex-1">
                 <Ionicons
@@ -67,9 +50,6 @@ export function ClaimNotices(p: Pick<Home, "claims" | "dismissClaim">) {
               </View>
               <TouchableOpacity
                 onPress={() => dismissClaim(c.id)}
-                // No accessibilityRole="button": on RN-web it renders a real
-                // <button>, which has no tabindex — verify-app-home-writes
-                // finds this ✕ as the header row's [tabindex="0"].
                 accessibilityLabel="Dismiss"
                 hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
               >

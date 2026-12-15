@@ -1,21 +1,14 @@
 import { buildPayNowPayload, crc16, selectPayNowProxy } from "./paynow";
 
-// ⚠ RISK 2: the expected strings below come from INDEPENDENT sources, never
-// from this lib's own output — a self-generated expectation proves nothing.
 
 describe("crc16", () => {
   it("matches the canonical CRC-16/CCITT-FALSE check vector", () => {
-    // The standard check input for this CRC family; expected value 0x29B1 is
-    // published in every CRC catalogue (e.g. reveng's CRC-16/CCITT-FALSE).
     expect(crc16("123456789")).toBe("29B1");
   });
 });
 
 describe("buildPayNowPayload", () => {
   it("reproduces the VirgilZhao/paynow published example byte-for-byte", () => {
-    // https://github.com/VirgilZhao/paynow README: UEN "12345678",
-    // not editable, expiry 20260304, "testcompany", 0.99,
-    // ref "testordernumber12345678" — full expected output incl. CRC 0047.
     expect(
       buildPayNowPayload({
         proxyType: "uen",
@@ -40,15 +33,12 @@ describe("buildPayNowPayload", () => {
       merchantName: "Swim School",
       reference: "INV-2026-0001",
     });
-    // Tag 26 sub-fields: SG.PAYNOW, type 0, +65 number, editable 0.
     expect(p).toContain("0009SG.PAYNOW");
     expect(p).toContain("01010");
     expect(p).toContain("0211+6591234567");
-    expect(p).toContain("03010"); // sub-tag 03, len 01, "0" — not editable
-    // Amount is two-decimal fixed; reference rides in Tag 62 sub-01.
+    expect(p).toContain("03010");
     expect(p).toContain("5406300.00");
     expect(p).toContain("62170113INV-2026-0001");
-    // CRC self-consistency: last 4 chars re-derive from everything before them.
     expect(p.slice(-4)).toBe(crc16(p.slice(0, -4)));
   });
 
@@ -63,8 +53,6 @@ describe("buildPayNowPayload", () => {
     expect(p).toContain("540525.50");
   });
 
-  // ⚠ The refusals are the feature: a wrong-but-valid QR pays the wrong
-  // amount silently, so anything dubious throws instead of encoding.
   it.each([0, -5, NaN, Infinity])("refuses amount %p", (amount) => {
     expect(() =>
       buildPayNowPayload({

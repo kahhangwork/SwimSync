@@ -15,12 +15,6 @@ import { ComingUpSection } from "@/features/schedule/ui/ComingUpSection";
 import { DoneSection } from "@/features/schedule/ui/DoneSection";
 import { EmptyWeek } from "@/features/schedule/ui/EmptyWeek";
 
-// The coach's Schedule tab — the landing tab: composition only
-// (COACH_SCHEDULE_REFACTOR_PLAN.md). The week lives in features/schedule/domain/useWeek,
-// the load in …/useScheduleLoad (queries in …/dao, the pure per-class loop in
-// …/scheduleRows), the sections in …/useScheduleSections, markup in …/ui. The one
-// effect is here: useFocusEffect re-runs the load on every focus, keyed on
-// loadData's identity — which is why the hook returns its useCallback unwrapped.
 export default function ScheduleScreen() {
   const {
     weekOffset,
@@ -51,11 +45,6 @@ export default function ScheduleScreen() {
     openAttendance,
   } = useScheduleSections({ todayDate, showsTodaySection, needsMarking, weekLessons, floor });
 
-  // ⚠ ONE EFFECT, NOT TWO. `useFocusEffect` re-runs whenever its callback
-  // identity changes WHILE FOCUSED, and `loadData` is rebuilt on every
-  // `weekOffset` change — so it already covers pressing an arrow. An extra
-  // `useEffect(..., [loadData])` beside it is not a safety net, it is a second
-  // full four-query round on every mount and every arrow press.
   useFocusEffect(
     useCallback(() => {
       loadData();

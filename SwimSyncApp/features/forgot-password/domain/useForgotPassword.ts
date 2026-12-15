@@ -1,6 +1,3 @@
-// The Forgot Password screen's state and send (docs/refactor/BATCH_FGH_PLAN.md, app
-// fence). Moved VERBATIM from app/(auth)/forgot-password.tsx; the auth call is a dao
-// call, the redirect target domain/resetRedirectTo.
 import { useState } from "react";
 import { friendlyAuthError } from "@/lib/authErrors";
 import { useAppStore } from "@/store/useAppStore";

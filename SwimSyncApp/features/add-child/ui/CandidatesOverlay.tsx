@@ -1,8 +1,3 @@
-// "Has your coach already added your child?" — the masked candidate popup.
-// Moved from app/(parent)/home/add-child.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F). UI restyle step 3.6: DESIGN.md tokens only — the three answers stay
-// equal-weight secondary buttons (see the ⚠ below), the chosen card is the
-// Selected fill. Every disabled condition and press handler is unchanged.
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { describeCandidate, matchReasonLabel } from "@/lib/claimCandidates";
@@ -14,19 +9,6 @@ export function CandidatesOverlay(p: Pick<AddChild, "candidates" | "chosen" | "s
   const { candidates, chosen, setChosen, loading, submit, name, setCandidates } = p;
   return (
     <>
-      {/* ── "Has your coach already added your child?" ──────────────────────
-          An overlay rather than RN's Modal: no screen in this app uses Modal,
-          and Alert.alert is a NO-OP on the web build (§12a) — which is the
-          build parents actually use.
-
-          ⚠ THE THREE BUTTONS CARRY EQUAL WEIGHT, DELIBERATELY. This popup
-          appears while a parent is trying to finish a task, offering a card
-          that looks like the answer — and a wrong "Yes" is what hands a
-          stranger a family's attendance and billing history. So there is no
-          primary/ghost hierarchy, nothing is pre-selected, and a single
-          candidate does NOT auto-advance (that is the case most likely to be
-          accepted without reading). The heading asks a QUESTION; it never
-          announces that we found their child. */}
       {candidates !== null && (
         <View className="absolute inset-0 bg-black/40 items-center justify-center px-5">
           <View className="bg-surface border border-border rounded-card shadow-float p-5 w-full max-w-md">
@@ -96,7 +78,6 @@ export function CandidatesOverlay(p: Pick<AddChild, "candidates" | "chosen" | "s
                 </Text>
               </TouchableOpacity>
 
-              {/* "No" needs no selection — it is a statement about all of them. */}
               <TouchableOpacity
                 disabled={loading}
                 onPress={() => submit("create_anyway")}

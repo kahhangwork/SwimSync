@@ -1,13 +1,3 @@
-// invoiceDetail.repo — the exact PostgREST chains of the invoice-detail money read
-// (Wave 8, RISK 4 / §7.314). The hook test cannot see a filter added or dropped
-// INSIDE the dao, and a broken read shows the parent a blank invoice, not an error.
-// `toEqual` on the WHOLE recorded list (select strings compared whitespace-free), so
-// an added, dropped or reordered call goes red — never a partial match.
-//
-// MUTATION PROOFS (applied by hand, restored from HEAD, 2026-10-06):
-//   1. delete `.eq("id", id)` from fetchInvoiceDetail → RED "the invoice: by id, one row"
-//   2. `.eq("applied_to_invoice_id", id)` → `.eq("invoice_id", id)` → RED "credit notes …"
-//   3. drop `reversed_at` from the package-applications select → RED "package lines …"
 import {
   fetchAppliedCreditNotes,
   fetchInvoiceDetail,
@@ -15,7 +5,6 @@ import {
   fetchSessionCoach,
 } from "./invoiceDetail.repo";
 
-// A chain RECORDER standing in for the client (the childProfile.repo.test.ts pattern).
 const mockChain: unknown[][] = [];
 jest.mock("@/lib/supabase", () => {
   const proxy: any = new Proxy(
@@ -33,7 +22,6 @@ jest.mock("@/lib/supabase", () => {
   return { supabase: proxy };
 });
 
-/** The recorded chain with every select string's whitespace removed. */
 const recorded = () =>
   mockChain.map((c) => (c[0] === "select" ? ["select", String(c[1]).replace(/\s+/g, "")] : c));
 

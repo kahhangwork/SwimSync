@@ -17,7 +17,6 @@ describe("geistCss", () => {
 
   it("reaches RN-web Text and TextInput through `dir`, never a dev-only class name", () => {
     expect(css).toContain(`html [dir]{font-family:${GEIST_STACK}}`);
-    // RN-web's class is css-text-<hash> in dev but css-<hash> in production.
     expect(css).not.toMatch(/css-text/);
   });
 });

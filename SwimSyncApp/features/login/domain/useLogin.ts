@@ -1,12 +1,3 @@
-// The Login screen's form state and sign-in (docs/refactor/BATCH_FGH_PLAN.md, app
-// fence). Moved VERBATIM from app/(auth)/login.tsx; the three builders are dao calls.
-//
-// ⚠ plan R1 — THIS SEQUENCE IS ON EVERY APP DRIVER'S PATH, and a break in it is
-// HIDDEN by loginExpo's 3-try retry (the stored session is restored by
-// _layout.tsx on the next /login load). Byte-identical order: signIn → error
-// check → profile + coach reads → setLoading(false) → profile error check →
-// setSession → landingFor → router.replace. L4-Fence proves it with a one-shot
-// login, no reload.
 import { useState } from "react";
 import { router } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
@@ -41,8 +32,6 @@ export function useLogin() {
       return;
     }
 
-    // Profile + whether they actually teach. A PRIVATE COACH is a tenant_admin
-    // with a coaches row, so the role alone cannot decide where they land.
     const [{ data: profile, error: profileError }, { data: coachRow }] =
       await Promise.all([
         fetchLoginProfile(data.user.id),

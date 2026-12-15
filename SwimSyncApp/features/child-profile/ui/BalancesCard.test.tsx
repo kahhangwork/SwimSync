@@ -1,27 +1,3 @@
-// BalancesCard — the child profile's Outstanding / Credit Balance boxes and the
-// "how this child's lessons are paid" coverage line. Pinned: each box shows
-// exactly its own amount (distinct fixture values, read from inside the box its
-// label sits in), both boxes render even at S$0.00, and the coverage line is
-// describeCoverage's exact copy for every verdict — absent when coverage is
-// unknown (the RPC failed).
-//
-// MUTATION PROOFS (§7.25) — applied through mutate.sh (restores from HEAD on exit):
-//   BalancesCard.tsx
-//   1. `formatSgd(child.outstanding_amount)` → `formatSgd(child.credit_balance)`
-//      → RED: "each box shows exactly its own amount"
-//   2. `formatSgd(child.credit_balance)` → `formatSgd(child.outstanding_amount)`
-//      → RED: "each box shows exactly its own amount"
-//   3. Outstanding amount hidden at zero (`{child.outstanding_amount > 0 ? … : null}`)
-//      → RED: "S$0.00 outstanding still renders both boxes"
-//   lib/packageCoverage.ts (describeCoverage — the copy this card shows)
-//   4. `shared across the family` → `shared with the family`
-//      → RED: "package coverage with 1 lesson left"
-//   5. `some classes bill per lesson` → `some classes billed per lesson`
-//      → RED: "mixed coverage with 3 lessons left"
-//   6. `"Ad-hoc — billed per lesson"` → `"Ad hoc — billed per lesson"`
-//      → RED: "ad-hoc coverage"
-//   7. `if (!c) return null;` → `if (!c) return "Ad-hoc — billed per lesson";`
-//      → RED: "unknown coverage renders no coverage line"
 import React from "react";
 import { render, screen, within } from "@testing-library/react-native";
 import { BalancesCard } from "./BalancesCard";
@@ -55,7 +31,6 @@ function cov(coverage: StudentCoverage["coverage"], lessonsRemaining: number | n
   return { parentId: "parent-1", tenantId: "tA", coverage, lessonsRemaining, packageId: null };
 }
 
-/** The n-th HOST ancestor of an element (composite wrappers skipped). */
 function hostAncestor(el: ReactTestInstance, n: number): ReactTestInstance {
   let node = el;
   while (n > 0) {
@@ -65,7 +40,6 @@ function hostAncestor(el: ReactTestInstance, n: number): ReactTestInstance {
   return node;
 }
 
-/** The box a label sits in: label Text → its box View. */
 function boxOf(label: string) {
   return within(hostAncestor(screen.getByText(label), 1));
 }

@@ -2,17 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Animated, Platform, Text, View } from "react-native";
 import { useAppStore } from "@/store/useAppStore";
 
-// Global toast rendered once at the root layout. Feedback shown via
-// useAppStore.showToast(message, type) appears here — it works on the web build,
-// unlike Alert.alert (a no-op on react-native-web). Auto-dismisses after 3s.
-//
-// The fills are DESIGN.md tokens (tailwind.config.js), not Tailwind defaults: the
-// status scale's TEXT colours, because white sits on them at ≥ 4.5:1 (AA). The
-// old `#16a34a` success green was 3.3:1. Toast.test.tsx pins both facts.
 export const TOAST_COLORS: Record<string, string> = {
-  success: "#166534", // status.success.text
-  error: "#b91c1c", // status.danger.text
-  info: "#0a0a0a", // ink
+  success: "#166534",
+  error: "#b91c1c",
+  info: "#0a0a0a",
 };
 
 export default function Toast() {
@@ -43,7 +36,6 @@ export default function Toast() {
     }, 3000);
 
     return () => clearTimeout(timer);
-    // Re-run whenever a new toast is pushed (id changes).
   }, [toast?.id]);
 
   if (!toast || !rendered) return null;

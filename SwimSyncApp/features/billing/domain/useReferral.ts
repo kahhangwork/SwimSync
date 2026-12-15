@@ -1,11 +1,3 @@
-// The referral card's load, Copy and Share (docs/refactor/BATCH_FGH_PLAN.md, App L-G)
-// — moved VERBATIM from components/ReferralSection.tsx, whose builders are dao
-// calls now.
-//
-// ⚠ CALLED INSIDE ReferralSection, NEVER HOISTED INTO THE ROUTE (plan ⚠ R4). The
-// section mounts only on the Packages tab, so this mount-only effect ([] deps)
-// runs on each switch to that tab — exactly as it did as a component. Hoisting it
-// would change when it fetches.
 import { useCallback, useEffect, useState } from "react";
 import { Linking, Platform } from "react-native";
 import { useAppStore } from "@/store/useAppStore";
@@ -68,16 +60,12 @@ export function useReferral() {
 
   const copy = useCallback(
     async (code: string) => {
-      // Web only (the deployed surface). navigator.clipboard is the admin
-      // precedent; no expo-clipboard for one button. Native: the code is
-      // selectable text, so long-press copies.
       if (Platform.OS === "web" && typeof navigator !== "undefined" && navigator.clipboard) {
         try {
           await navigator.clipboard.writeText(code);
           showToast("Referral code copied.", "success");
           return;
         } catch {
-          // fall through
         }
       }
       showToast("Long-press the code to copy it.", "info");

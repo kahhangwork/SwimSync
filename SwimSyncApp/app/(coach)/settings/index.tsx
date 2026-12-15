@@ -8,10 +8,6 @@ import { AccountCard } from "@/features/coach-settings/ui/AccountCard";
 import { MenuCard } from "@/features/coach-settings/ui/MenuCard";
 import { SignOutButton } from "@/features/coach-settings/ui/SignOutButton";
 
-// The coach Settings tab — composition only (docs/refactor/BATCH_FGH_PLAN.md, App L-H).
-// State, the load, the fallback-QR upload and Sign Out live in
-// features/coach-settings/domain/useCoachSettings (Storage + queries in …/dao),
-// markup in …/ui. The one effect is here, keyed on loadCoach's identity.
 export default function CoachSettingsScreen() {
   const {
     session,

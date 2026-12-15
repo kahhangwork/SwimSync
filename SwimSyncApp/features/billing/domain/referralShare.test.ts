@@ -17,7 +17,6 @@ describe("buildWhatsAppUrl", () => {
   it("URL-encodes the message into a wa.me link", () => {
     const url = buildWhatsAppUrl(buildReferralShareText("A & B Swim", "REF-XY2ZQ"));
     expect(url.startsWith("https://wa.me/?text=")).toBe(true);
-    // spaces and & are encoded, so the raw text never leaks into the query
     expect(url).not.toContain(" ");
     expect(url).toContain("REF-XY2ZQ");
     expect(decodeURIComponent(url.split("text=")[1])).toContain("A & B Swim");
@@ -32,8 +31,6 @@ describe("rewardSummary", () => {
   });
 });
 
-// RISK 9 — a family in two businesses keeps two DISTINCT codes; the card list
-// is one per membership that has a code (the component filters on that).
 describe("per-business card shape (RISK 9)", () => {
   const memberships = [
     { referral_code: "REF-AAAAA", business_name: "School A" },

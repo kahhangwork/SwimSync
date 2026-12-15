@@ -1,15 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-// useEditChild — gender is required and never pre-selected (BACKLOG *UI restyle
-// leftovers*; user decision 2026-10-15). A child with no gender on file used to load
-// as "Male", so ANY edit — fixing a typo in the name — silently saved them as male.
-// 27 of 41 children on prod had no gender when this was found.
-//
-// RED FIRST (§7.25) — against the pre-fix hook (state defaulted to "Male"):
-//   "a child with no gender on file loads with nothing selected"
-//     → Expected: "", Received: "Male"
-//   "Save without a gender is refused — nothing is written"
-//     → updateChild called with { gender: "male", … }
 
 const mockFetch = jest.fn();
 const mockUpdate = jest.fn();

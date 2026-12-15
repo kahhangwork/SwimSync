@@ -8,7 +8,6 @@ const L = (id: string, date: string, startTime: string): L => ({
   startTime,
 });
 
-// Week of Mon 3 Aug 2026 – Sun 9 Aug 2026. Today is Saturday 8 Aug.
 const TODAY = "2026-08-08";
 const WEEK: L[] = [
   L("mon-late", "2026-08-03", "17:00"),
@@ -63,9 +62,6 @@ describe("bucketWeek — the three calendar sections", () => {
 });
 
 describe("bucketWeek — a week that is not the current one", () => {
-  // The case the marking-state model exists for: on another week there is no
-  // TODAY section at all, and the sections must still be meaningful rather
-  // than collapsing into one undifferentiated list.
   it("a PAST week is entirely DONE, with no today and nothing coming up", () => {
     const past = [
       L("a", "2026-07-27", "09:00"),
@@ -89,9 +85,6 @@ describe("bucketWeek — a week that is not the current one", () => {
   });
 
   it("today's own lessons never leak into another week's buckets", () => {
-    // bucketWeek is given only the selected week's lessons, so a today-dated
-    // row simply is not present. Asserting the shape anyway: passing one in
-    // would put it in `today`, never silently into done.
     const b = bucketWeek([L("stray", TODAY, "10:00")], TODAY);
     expect(ids(b.today)).toEqual(["stray"]);
     expect(b.done).toEqual([]);

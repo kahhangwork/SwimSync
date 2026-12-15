@@ -1,10 +1,3 @@
-// The coach grade viewer's load (docs/refactor/BATCH_FGH_PLAN.md, app fence) — moved
-// VERBATIM from app/(coach)/classes/[id]/grade.tsx, builders now dao calls. loadData
-// keeps its deps ([studentId]); the route's useFocusEffect is keyed on it.
-//
-// `summary` was computed on the route after its loading guard; it is a pure
-// function of skills / grades / scale, so computing it here every render gives the
-// same value wherever it is read.
 import { useState, useCallback } from "react";
 import { useLocalSearchParams } from "expo-router";
 import {
@@ -23,7 +16,6 @@ export function useStudentGrades() {
   const [student, setStudent] = useState<StudentInfo | null>(null);
   const [skills, setSkills] = useState<LevelSkill[]>([]);
   const [scale, setScale] = useState<GradeLevel[]>([]);
-  // skill_id → grade_level_id for every graded skill.
   const [grades, setGrades] = useState<Record<string, string>>({});
 
   const loadData = useCallback(async () => {
@@ -37,8 +29,6 @@ export function useStudentGrades() {
       return;
     }
 
-    // PostgREST returns the to-one tenant_levels embed as an object (or null).
-    // Typed from the select since Wave 8 (StudentLevelRow) — the §7.28 cast is gone.
     const level: StudentLevelRow["tenant_levels"] = s.tenant_levels;
     setStudent({
       full_name: s.full_name,
@@ -54,9 +44,6 @@ export function useStudentGrades() {
       }))
     );
 
-    // The tenant's grade scale, and this child's existing grades. Both scoped
-    // by RLS to the coach's own business already; the tenant filter is belt-and-
-    // braces and makes the query self-documenting.
     const [{ data: scaleRows }, { data: progressRows }] = await Promise.all([
       fetchGradeScale(s.tenant_id),
       fetchSkillProgress(studentId),

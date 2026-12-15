@@ -1,12 +1,3 @@
-// The parent Invoice Detail screen's load and its "I've paid" claim
-// (docs/refactor/BATCH_FGH_PLAN.md, App L-G). Moved VERBATIM from
-// app/(parent)/billing/invoice/[id].tsx — builders are dao calls, the mapping is
-// domain/invoiceDetailFormat, the funding tags domain/invoiceFunding (moved from
-// lib/, this screen was its one importer).
-//
-// ⚠ plan R8: `setClaiming(false)` stays BEFORE the error check, no try/finally;
-// the load effect keeps its deps ([id]). No verify-* driver presses THIS screen's
-// "I've paid" — L4-G hand-checks it (plan ⚠ R5).
 import { useState, useEffect } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { confirmAction } from "@/lib/confirm";
@@ -62,20 +53,14 @@ export function useInvoiceDetail() {
         return;
       }
 
-      // Fetch credit notes applied to this invoice
       const { data: cns } = await fetchAppliedCreditNotes(id);
 
-      // Which lines the package funded — the "Package Applied" total,
-      // itemised. RLS scopes the ledger to the parent's own packages; a
-      // failed read just means no tags (fundingByItem is null-tolerant).
       const itemIds = (inv.invoice_items ?? []).map((it) => it.id);
       const { data: apps } = itemIds.length
         ? await fetchPackageApplications(itemIds)
         : { data: [] };
       const funded = fundingByItem(apps ?? []);
 
-      // Get coach id via first invoice item's lesson session.
-      // NB: look up by lesson_session_id (not the invoice_item id).
       let coachId: string | null = null;
       if (inv.invoice_items?.length > 0) {
         const firstItem = inv.invoice_items[0];

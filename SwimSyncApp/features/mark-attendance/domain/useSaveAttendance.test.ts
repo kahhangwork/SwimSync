@@ -1,39 +1,3 @@
-// useSaveAttendance — the marking screen's SAVE PATH. A wrong mark is a wrong invoice,
-// so what is pinned is every way this hook decides WHAT is written, WHERE, and WHEN:
-//   • guards: nothing is written while a child is unmarked or lacks a sub-type; a
-//     public-holiday void needs no mark and is never in the payload; every row has
-//     the same keys (§7.67);
-//   • the right lesson (§7.64): a session id resolved for ANOTHER date is never sent;
-//     the lesson is re-resolved from (class, date), or created;
-//   • failure paths: CN001 says so and stops; a failed coaches-present write is
-//     named but the attendance still counts as saved;
-//   • credit-note + order: the email is asked for only when a lesson LEFT a billable
-//     status, AFTER the upsert, and AWAITED before the screen is left (RISK 9 of
-//     CREDIT_NOTE_EMAIL_PLAN).
-//
-// Every case is ONE change away from the happy fixture, which is tested first — a
-// "not called" assertion on a fixture that never reaches the branch passes for free
-// (§7.111). Dao calls, toasts and leaveScreen land in ONE ordered log (saveHarness).
-//
-// MUTATION PROOFS (§7.25) — each applied to useSaveAttendance.ts by mutate.sh
-// (scratchpad; restores from HEAD on exit), each RED on the named test:
-//   M1  delete `if (state?.top === "holiday") continue;`        → "a holiday row needs no mark"
-//   M2  holiday payload filter → `.filter(() => true)`           → "a holiday row needs no mark"
-//   M3  `resolveSessionForDate(resolved, date)` → `(resolved, resolved?.date ?? date)`
-//                                                                 → "a session resolved for ANOTHER date is never sent"
-//       (the plan's M3, `use ? id : null` → `resolved?.sessionId ?? null`, is an
-//        EQUIVALENT mutant: the stale branch overwrites it on every path. Replaced.)
-//   M4  `if (decision.kind === "stale") {` → `if (false) {`      → "a session resolved for ANOTHER date is never sent"
-//   M5  `await notifyCreditNotes(` → `notifyCreditNotes(`        → "the credit-note request is AWAITED before leaving"
-//   M6  `mayHaveIssuedCreditNote(loadedStatuses.current,` → `({},` → "a lesson that LEFT present asks for the credit-note email"
-//   M7  `(upsertError as { code?: string }).code` → `undefined`  → "CN001 says so and stops"
-//   M8  drop the `return;` after the CN001 setSaving(false)      → "CN001 says so and stops"
-//   M9  `if (delRes.error || insRes.error) {` → `if (false) {`   → "a failed coaches-present write is named"
-//   M10 `deleteAbsences(finalSessionId,` → `deleteAbsences(id,`  → "absences are written on the final session id"
-//   M11 `if (!coach) {` → `if (false) {`                         → "no coach record"
-//   M12 drop setSaving(false) in the createSession-error branch   → "createSession failing says so"
-//   M13 `setResolved({ date, sessionId: finalSessionId })` → `sessionId: null`
-//                                                                 → "stale with no lesson yet creates it"
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 import type { MutableRefObject } from "react";
 import { attendanceSaveErrorMessage } from "@/lib/attendanceSaveError";
@@ -79,7 +43,6 @@ const BEN = student("s2", "Ben Lim");
 
 type Props = Parameters<typeof useSaveAttendance>[0];
 
-/** The happy fixture: two children marked present on this date's known lesson. */
 function props(over: Partial<Props> = {}): Props {
   return {
     id: CLASS,
@@ -100,7 +63,6 @@ function setup(p: Props = props()) {
   return { ...hook, p };
 }
 
-/** Run a whole save. No try/catch anywhere: a throw must turn the test red. */
 async function runSave(result: { current: ReturnType<typeof useSaveAttendance> }) {
   await act(async () => {
     await result.current.handleSave();
@@ -239,11 +201,9 @@ describe("useSaveAttendance — the right lesson (§7.64)", () => {
 
     expect(repoMock.loadSessionId).toHaveBeenCalledWith(CLASS, DATE);
     expect(upsertedRows().every((r) => r.lesson_session_id === "sess-1")).toBe(true);
-    // Upsert, absences, audit AND the credit-note call all reached the log…
     expect(calledFns()).toEqual(
       expect.arrayContaining(["upsertAttendance", "upsertAbsences", "insertAuditLog", "notifyCreditNotes"])
     );
-    // …and not one of them carried the stale id.
     expectIdNeverSent("sess-stale");
   });
 
@@ -290,7 +250,7 @@ describe("useSaveAttendance — failure paths", () => {
     for (const fn of ["upsertAbsences", "deleteAbsences", "insertAuditLog", "notifyCreditNotes", "leaveScreen"]) {
       expect(calledFns()).not.toContain(fn);
     }
-    expect(calls.filter((c) => c.fn === "upsertAttendance")).toHaveLength(1); // no retry, no per-row split
+    expect(calls.filter((c) => c.fn === "upsertAttendance")).toHaveLength(1);
     expect(result.current.saving).toBe(false);
   });
 
@@ -360,8 +320,6 @@ describe("useSaveAttendance — coaches present", () => {
 describe("useSaveAttendance — credit-note email and order", () => {
   it("a lesson that LEFT present asks for the credit-note email on this lesson", async () => {
     const { result, p } = setup(props({ attendance: { s1: att("absent"), s2: att("present") } }));
-    // Filled AFTER first render, as load() does — the hook must read the ref at
-    // save time, not a snapshot.
     p.loadedStatuses.current = { s1: "present", s2: "present" };
     await runSave(result);
 
@@ -396,7 +354,6 @@ describe("useSaveAttendance — credit-note email and order", () => {
       saved,
       firstIndex("leaveScreen"),
     ];
-    // Strictly increasing; a -1 (the toast never shown) also breaks the sort.
     expect(order).toEqual([...order].sort((a, b) => a - b));
     expect(new Set(order).size).toBe(order.length);
   });

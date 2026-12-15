@@ -1,6 +1,3 @@
-// The coach Classes tab's pure half (docs/refactor/BATCH_FGH_PLAN.md, App L-H): the
-// time formatter and the class-row mapping, moved VERBATIM out of
-// app/(coach)/classes/index.tsx and pinned by classesFormat.test.ts.
 import type { CoachClass } from "../types";
 import type { CoachClassRow } from "../dao/coachClasses.repo";
 

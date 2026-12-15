@@ -8,15 +8,6 @@ import { MoneySummary } from "@/features/parent-home/ui/MoneySummary";
 import { ClaimNotices } from "@/features/parent-home/ui/ClaimNotices";
 import { ChildrenSection } from "@/features/parent-home/ui/ChildrenSection";
 
-// The parent Home tab — composition only (docs/refactor/BATCH_FGH_PLAN.md, App L-F).
-// The load lives in features/parent-home/domain/useParentHome (queries in …/dao,
-// the pure mapping in …/homeRows), the signup-join-code effect in
-// …/useSignupJoinCode, markup in …/ui.
-//
-// ⚠ EFFECT ORDER IS THE ROUTE'S ORIGINAL ORDER: the join-code effect is declared
-// before the focus reload, exactly as it was when both lived here. Both are keyed
-// on loadData's identity, which is why useParentHome returns its useCallback
-// unwrapped (plan ⚠ R4).
 export default function ParentHomeScreen() {
   const {
     session,
@@ -31,7 +22,6 @@ export default function ParentHomeScreen() {
     loadData,
   } = useParentHome();
 
-  // Reload every time the screen comes into focus (e.g. after adding a child)
   useSignupJoinCode(session, showToast, loadData);
 
   useFocusEffect(

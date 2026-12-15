@@ -11,8 +11,6 @@ import {
   type RosterAssignment,
 } from "./coachRoster";
 
-/** The shape PostgREST returns for
- *  `select("role, lesson_session_id, lesson_sessions!inner(id, class_id, session_date)")`. */
 const row = (
   classId: string,
   date: string,
@@ -52,9 +50,6 @@ describe("parseAssignments", () => {
   });
 
   it("drops a row whose embed came back without a class id", () => {
-    // The role check this replaced is gone with the column. The malformed-embed
-    // guard is what is left, and it is the one that matters: a row that cannot
-    // be PLACED must be dropped, never guessed onto a date (§7.64's shape).
     expect(
       parseAssignments([
         {
@@ -83,8 +78,6 @@ describe("rosteredDatesByClass", () => {
     expect(byClass.get("c2")).toEqual(["2026-08-12"]);
   });
 
-  // A class I do not own must contribute ONLY the lessons I was assigned to.
-  // Every other date of that class is somebody else's lesson.
   it("knows nothing about a class I have no roster row on", () => {
     expect(rosteredDatesByClass(assignments).get("c3")).toBeUndefined();
   });
@@ -133,12 +126,6 @@ describe("lessonRole — the absence rule first", () => {
     expect(lessonRole({ ownsClass: true, isSubstitute: true })).toBe("owner");
   });
 
-  // ⚠ SUBSTITUTE BEATS SHADOW, mirroring coach_attribution_kind() exactly.
-  // One coach can be both — they shadow the class all term and cover one lesson
-  // of it. The database PAYS them the substitute rate for that lesson and lets
-  // them MARK it, so resolving to "shadow" here would show a read-only screen
-  // for a lesson they are required to mark: unmarkable AND un-nagged, the exact
-  // shape this whole wave removed.
   it("is a COVER, not a shadow, when I am both on the same lesson", () => {
     expect(
       lessonRole({ ownsClass: false, isSubstitute: true, isClassShadow: true })
@@ -153,26 +140,10 @@ describe("lessonRole — the absence rule first", () => {
     ).toBe(true);
   });
 
-  // The class's own coach shadowing their own class is refused by
-  // assign_class_shadow(), so this input is unbuildable. Kept as an
-  // unreachable-state test: if the guard is ever relaxed, the screen must still
-  // hand the write to the person the database says is main.
   it("prefers SHADOW over a claimed ownership, because only one of them is trustworthy", () => {
-    // ⚠ THIS TEST'S TITLE ONCE SAID "keeps the OWNER role" WHILE ASSERTING
-    // "shadow" — pinning the opposite of what it claimed, which is worse than
-    // either answer. The honest version: `ownsClass` is a client-side guess
-    // that fails OPEN when the session has not hydrated (`!me?.id ||`), so on a
-    // deep link every coach "owns" every class; `isClassShadow` is answered
-    // server-side and cannot lie. Trusting the guess first showed a shadow a
-    // marking screen the database then refused — measured red on
-    // verify-coach-roster check 18. The pair is unbuildable anyway:
-    // trg_class_shadow_guard refuses a shadow assignment on the class's own
-    // coach at the table, not just in the RPC.
     expect(lessonRole({ ownsClass: true, isClassShadow: true })).toBe("shadow");
   });
 
-  // Not reachable from the Schedule tab, which only builds cards for classes it
-  // owns or is rostered on — but the attendance screen can be opened by URL.
   it("fails closed on a class I neither own nor am rostered on", () => {
     expect(lessonRole({ ownsClass: false })).toBe("covered");
   });
@@ -184,8 +155,6 @@ describe("canMark", () => {
     expect(canMark("cover")).toBe(true);
   });
 
-  // A trainee who is nagged to mark a lesson the database refuses has a
-  // straggler they can never clear — and the month blocks with no override.
   it("is false for a shadow", () => {
     expect(canMark("shadow")).toBe(false);
   });
@@ -212,24 +181,6 @@ describe("roleBadge / roleNotice", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// coveredOutFrom — the SUBTRACTION, and why its failure direction is the
-// expensive one.
-//
-// covered out = asked minus mine. Under a subtraction, every way the server's
-// answer can be short or reshaped reads as "somebody else is teaching these",
-// which REMOVES lessons from the coach's NEEDS MARKING list. Unmarked
-// attendance blocks the billing month with no override (§8i) and nothing on any
-// screen says why, so an answer that cannot be vouched for must produce the
-// EMPTY set — "nobody else has any of these" — not a confident wrong one.
-//
-// The four hardening cases were each proven red against the naive
-// implementation they replaced —
-//   asked.filter((id) => !mine.includes(id))
-// — before they counted as coverage (§7.25). The one that changes behaviour
-// rather than merely covering it is "an id we never asked about": under
-// `.includes()` an unasked id is harmlessly ignored, which is exactly how a
-// wrong-SHAPED response becomes a confident "you are main on nothing".
 
 const CO_A = "aaaaaaaa-0000-0000-0000-000000000001";
 const CO_B = "bbbbbbbb-0000-0000-0000-000000000002";
@@ -263,9 +214,6 @@ describe("coveredOutFrom — the ordinary answers", () => {
 
 describe("coveredOutFrom — an answer it cannot vouch for is NOT an answer", () => {
   it("refuses a response of objects rather than ids, instead of hiding everything", () => {
-    // What `RETURNS TABLE(id uuid)` would produce. Measured 2026-08-12: the
-    // real function returns bare strings — this is what happens if that ever
-    // changes underneath us.
     expect(coveredOut([CO_A, CO_B], [{ sessions_i_am_main_on: CO_A }])).toEqual(
       []
     );
@@ -285,8 +233,6 @@ describe("coveredOutFrom — an answer it cannot vouch for is NOT an answer", ()
       (_, i) => `dddddddd-0000-0000-0000-${String(i).padStart(12, "0")}`
     );
     expect(coveredOutFrom(many, many.slice(0, 100)).size).toBe(0);
-    // …and one under the cap still answers normally, so the cap is a cap and
-    // not an off-by-one that disables the feature.
     expect(coveredOutFrom(many.slice(0, 200), many.slice(0, 199)).size).toBe(1);
   });
 });

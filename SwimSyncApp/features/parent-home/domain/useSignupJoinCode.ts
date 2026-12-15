@@ -1,11 +1,3 @@
-// Apply a join/referral code entered at registration, ONCE
-// (docs/refactor/BATCH_FGH_PLAN.md, App L-F) — the effect moved VERBATIM from
-// app/(parent)/home/index.tsx, its builders now dao calls.
-//
-// ⚠ THE DEPS ARRAY IS BYTE-IDENTICAL: [session, showToast, loadData]. The route
-// calls this hook BEFORE its useFocusEffect, so the two effects run in the order
-// they were declared on the route (plan ⚠ R4). No verify-* driver fills a join
-// code on register — L4-F hand-checks it (plan ⚠ R5).
 import { useEffect } from "react";
 import type { useParentHome } from "./useParentHome";
 import { fetchSignupJoinCode, clearSignupJoinCode } from "../dao/parentHome.repo";
@@ -18,10 +10,6 @@ export function useSignupJoinCode(
   showToast: Home["showToast"],
   loadData: Home["loadData"]
 ) {
-  // Apply a join/referral code entered at registration, ONCE. Email
-  // confirmation defers any session, so it could not be applied at signup;
-  // handle_new_user parked it on parents.signup_join_code. We clear it whatever
-  // the outcome, so a bad code never retries forever.
   useEffect(() => {
     if (!session) return;
     let cancelled = false;

@@ -13,8 +13,6 @@ describe("fundingByItem", () => {
     expect(map.get("i1")).toBe("10 Group Lessons");
   });
 
-  // ⚠ A reversed draw is NOT funding — the correction path restored that
-  // money to the package, so the line must not claim a package paid for it.
   it("ignores a reversed application", () => {
     const map = fundingByItem([row({ reversed_at: "2026-08-01T00:00:00Z" })]);
     expect(map.size).toBe(0);
@@ -36,8 +34,6 @@ describe("fundingByItem", () => {
     );
   });
 
-  // ⚠ FAIL-SAFE IS "NO TAGS", NEVER A CRASH — the invoice screen passes the
-  // query result straight in.
   it("returns an empty map for null / undefined / garbage input", () => {
     expect(fundingByItem(null).size).toBe(0);
     expect(fundingByItem(undefined).size).toBe(0);

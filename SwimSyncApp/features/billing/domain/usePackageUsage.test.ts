@@ -1,7 +1,5 @@
 import { act, renderHook } from "@testing-library/react-native";
 
-// Load-bearing: fetched on the FIRST expand only (never with the tab, never
-// again on re-open); a failed read is said and retried on the next expand.
 
 const mockFetch = jest.fn();
 jest.mock("../dao/billing.rpc", () => ({
@@ -38,7 +36,7 @@ it("first open fetches that package; close + re-open does not fetch again", asyn
   expect(result.current.stateOf("pkg-1").open).toBe(true);
   expect(mockFetch).toHaveBeenCalledTimes(1);
 
-  expect(result.current.stateOf("pkg-2").open).toBe(false); // packages are independent
+  expect(result.current.stateOf("pkg-2").open).toBe(false);
 });
 
 it("a failed read is said, and the next open retries", async () => {
@@ -49,8 +47,8 @@ it("a failed read is said, and the next open retries", async () => {
   expect(result.current.stateOf("pkg-1").rows).toBeNull();
 
   mockFetch.mockResolvedValueOnce({ data: [ROW], error: null });
-  await act(() => result.current.toggle("pkg-1")); // close
-  await act(() => result.current.toggle("pkg-1")); // re-open → retry
+  await act(() => result.current.toggle("pkg-1"));
+  await act(() => result.current.toggle("pkg-1"));
   expect(mockFetch).toHaveBeenCalledTimes(2);
   expect(result.current.stateOf("pkg-1")).toMatchObject({ error: null, loading: false });
 });

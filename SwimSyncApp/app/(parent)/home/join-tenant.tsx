@@ -13,25 +13,6 @@ import { Surface } from "@/components/ui/Surface";
 import { Button } from "@/components/ui/Button";
 import { useJoinTenant } from "@/features/join-tenant/domain/useJoinTenant";
 
-/**
- * Join a coach or swim school with the code they gave you.
- *
- * A parent cannot browse businesses — there is deliberately no directory, since
- * that would publish every coach and school on the platform and let a mis-tap
- * put a child on a stranger's roster. POSSESSION OF THE CODE is the proof that
- * this family actually deals with this business.
- *
- * The code is redeemed through the `join_tenant_by_code` RPC rather than a
- * direct query: the parent has no read access to a tenant they have not joined,
- * so resolving the code has to happen with policies bypassed, server-side.
- *
- * The markup stays here (docs/refactor/BATCH_FGH_PLAN.md, app fence); the code and
- * the redeem live in features/join-tenant/domain/useJoinTenant.
- *
- * UI restyle step 3.10: Ground and Ink in place of slate, a sentence-case field
- * label, DESIGN.md's input and button. The code field, the Join press and its
- * loading state are unchanged.
- */
 export default function JoinTenantScreen() {
   const {
     code,

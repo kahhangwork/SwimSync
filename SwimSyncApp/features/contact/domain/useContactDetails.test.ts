@@ -1,14 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react-native";
 
-// Wave 8 Bug-ledger row #1 (docs/plans/WAVE8_GENERATED_TYPES_PLAN.md): the generated
-// types flagged that every contact.repo call may receive `session?.id` = undefined
-// (`.eq("profile_id", undefined)` sends `eq.undefined` → PostgREST 400). Written
-// against the UNFIXED code to answer what a parent actually sees:
-//   - the LOAD never runs without an id (the focus-effect guard), so `ready` stays
-//     false — and contact.tsx renders only a spinner until `ready`, so the form and
-//     its Save button never exist without an id;
-//   - Save, if it were ever reached without an id, is a visible failure toast,
-//     never a silent "saved".
 
 const mockFetchAddress = jest.fn();
 const mockFetchContact = jest.fn();
@@ -34,7 +25,6 @@ jest.mock("@/store/useAppStore", () => ({
 const mockBack = jest.fn();
 jest.mock("expo-router", () => ({
   router: { back: () => mockBack() },
-  // Run the focus effect like a mount effect, re-running when the callback changes.
   useFocusEffect: (cb: () => void | (() => void)) => require("react").useEffect(cb, [cb]),
 }));
 
@@ -65,7 +55,6 @@ it("with a session id the load runs with THAT id and the form becomes ready", as
 });
 
 it("a Save reached without an id (unreachable through contact.tsx) fails VISIBLY — never a silent success", async () => {
-  // What PostgREST answers `profile_id=eq.undefined` / `id=eq.undefined` with.
   const bad = { error: { code: "22P02", message: 'invalid input syntax for type uuid: "undefined"' } };
   mockUpdateAddress.mockResolvedValue(bad);
   mockUpdateContact.mockResolvedValue(bad);

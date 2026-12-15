@@ -1,9 +1,6 @@
 import { childrenForProduct, requestStudentFor, packagesOf, childrenOf } from "./billingFormat";
 import type { ChildOption } from "../types";
 
-// Single-child packages — the parent's request. Load-bearing (⚠ RISK 7): a shared
-// product sends null even with a child chosen; the picker lists only ACTIVE
-// children at the PRODUCT's business; one eligible child is used without asking.
 
 const kid = (id: string, tenant_id = "tA", active = true): ChildOption => ({ id, name: id.toUpperCase(), tenant_id, active });
 const ONE = { single_child: true, tenant_id: "tA" };
@@ -19,7 +16,7 @@ it("requestStudentFor: shared → null even with a choice; one eligible → that
   expect(requestStudentFor(ONE, [kid("ava")], undefined)).toBe("ava");
   expect(requestStudentFor(ONE, [kid("ava"), kid("ben")], undefined)).toBeNull();
   expect(requestStudentFor(ONE, [kid("ava"), kid("ben")], "ben")).toBe("ben");
-  expect(requestStudentFor(ONE, [kid("ava"), kid("ben")], "zed")).toBeNull(); // not eligible
+  expect(requestStudentFor(ONE, [kid("ava"), kid("ben")], "zed")).toBeNull();
   expect(requestStudentFor(ONE, [], undefined)).toBeNull();
 });
 

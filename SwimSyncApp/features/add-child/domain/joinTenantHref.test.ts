@@ -1,7 +1,5 @@
 import { joinTenantHref } from "./joinTenantHref";
 
-// Profile → Add Child Profile → "+ Add another coach or school" must stay in the
-// Profile stack, so the tab bar keeps Profile highlighted.
 it("from the Profile stack, opens the Profile copy", () => {
   expect(joinTenantHref(["(parent)", "profile", "add-child"])).toBe("/(parent)/profile/join-tenant");
 });

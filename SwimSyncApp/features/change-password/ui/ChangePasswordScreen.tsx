@@ -15,16 +15,6 @@ import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import { useChangePassword } from "../domain/useChangePassword";
 
-// Shared Change Password screen for the logged-in coach and parent. The user is
-// already authenticated, so updateUser({ password }) is enough (no recovery
-// session needed). Uses inline error/success state instead of Alert.alert,
-// which is a no-op on the web build.
-//
-// Moved from components/ChangePasswordScreen.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// app fence): both change-password routes compose this feature. State and the save
-// live in ../domain/useChangePassword. Restyled in UI restyle step 2.8 (DESIGN.md
-// inputs: visible label above, white, Border Strong, 6px corners, 44px; the error in
-// Danger text under the fields) — what Save does is unchanged.
 export default function ChangePasswordScreen() {
   const {
     password,
@@ -39,7 +29,6 @@ export default function ChangePasswordScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-ground">
-      {/* Header */}
       <View className="flex-row items-center px-5 pt-4 pb-3">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -109,9 +98,6 @@ export default function ChangePasswordScreen() {
                   </Text>
                 )}
 
-                {/* Not `disabled` while loading — the save's own guard is
-                    useChangePassword's, unchanged (and a disabled Button is a
-                    real <button disabled> the drivers cannot press, §7.367). */}
                 <Button
                   label={loading ? "Updating..." : "Update Password"}
                   onPress={handleSave}

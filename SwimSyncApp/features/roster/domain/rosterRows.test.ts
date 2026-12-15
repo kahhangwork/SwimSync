@@ -1,13 +1,6 @@
-// CHARACTERISATION tests (COACH_ROSTER_REFACTOR_PLAN.md, Stage 2): they pin what
-// the roster screen's load already computed when its mapping moved out of the
-// route file. §7.25's prove-it-red rule does not apply — there is no fix, only a
-// move. Each case is named for the plan's §6 Stage 2 assertion it pins (1-11);
-// the billing-gate cases (1-6) are the ones that matter: this list is what the
-// coach sees as unmarked, and it must agree with what generate-invoices blocks on.
 import { duplicateNameKeys } from "./rosterRows";
 import * as F from "./rosterRows";
 
-// Loose fixtures on purpose (Wave 8): partial rows pin the fallbacks the typed rows no longer admit.
 const loose = <A extends unknown[], R>(fn: (...a: A) => R) => fn as unknown as (...a: any[]) => R;
 const toActiveStudents = loose(F.toActiveStudents);
 const toEnrolmentSpans = loose(F.toEnrolmentSpans);
@@ -21,7 +14,6 @@ const bookedByDateOf = loose(F.bookedByDateOf);
 const buildSessions = loose(F.buildSessions);
 import type { EnrolmentSpan } from "@/lib/attendanceCompleteness";
 
-// A Saturday class; the window holds four Saturdays: 1, 8, 15, 22 Aug 2026.
 const WIN = "2026-08-01";
 const TODAY = "2026-08-22";
 
@@ -104,7 +96,6 @@ describe("buildSessions — the billing gate's union (characterisation)", () => 
     });
     expect(target).toEqual({ date: "2026-08-22" });
     const r22 = rows.find((r) => r.session_date === "2026-08-22")!;
-    // Only the guest is expected (A is substituted out), and nobody is marked.
     expect(r22.progress).toEqual({ kind: "unmarked" });
     const partial = build({
       sessionData: [session("s22", "2026-08-22", [["G", "present"]], "2026-08-20T02:00:00Z")],
@@ -120,7 +111,6 @@ describe("buildSessions — the billing gate's union (characterisation)", () => 
     expect(rows.map((r) => r.session_date)).toEqual(["2026-08-22", "2026-08-15"]);
     expect(target).toEqual({ date: "2026-08-22" });
     const empty = build({ spans: [span("A", "2026-08-01", "2026-08-05")] });
-    // A only covered the 1st; nothing after is synthesised, and the target stays there.
     expect(empty.rows.map((r) => r.session_date)).toEqual(["2026-08-01"]);
     expect(empty.target).toEqual({ date: "2026-08-01" });
   });
@@ -139,7 +129,7 @@ describe("buildSessions — the billing gate's union (characterisation)", () => 
   it("5b. an off-weekday booking date inside the window is unioned in", () => {
     const { rows, target } = build({
       spans: [],
-      booked: new Map([["2026-08-12", ["G"]]]), // a Wednesday
+      booked: new Map([["2026-08-12", ["G"]]]),
     });
     expect(rows.map((r) => r.session_date)).toEqual(["2026-08-12"]);
     expect(target).toEqual({ date: "2026-08-12" });
@@ -188,7 +178,7 @@ describe("the class row (characterisation)", () => {
     student_class_enrolments: [
       {
         is_active: true,
-        enrolled_at: "2026-07-31T17:00:00Z", // 01:00 SGT on 1 Aug
+        enrolled_at: "2026-07-31T17:00:00Z",
         unenrolled_at: null,
         student_id: "A",
         students: {
@@ -208,7 +198,7 @@ describe("the class row (characterisation)", () => {
       {
         is_active: false,
         enrolled_at: "2026-06-01T02:00:00Z",
-        unenrolled_at: "2026-08-09T20:00:00Z", // 04:00 SGT on 10 Aug
+        unenrolled_at: "2026-08-09T20:00:00Z",
         student_id: null,
         students: { id: "L", full_name: "Leo Lim", date_of_birth: null, tenant_levels: null },
       },
@@ -218,7 +208,6 @@ describe("the class row (characterisation)", () => {
   it("7. spans come from EVERY enrolment (a child who left still counts); students are is_active only", () => {
     expect(toEnrolmentSpans(cls)).toEqual([
       { studentId: "A", from: "2026-08-01", until: null },
-      // student_id null -> falls back to students.id; dates are SG calendar dates
       { studentId: "L", from: "2026-06-01", until: "2026-08-10" },
     ]);
     expect(toActiveStudents(cls).map((s) => s.id)).toEqual(["A"]);

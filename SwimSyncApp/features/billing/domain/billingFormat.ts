@@ -1,12 +1,3 @@
-// The parent Billing tab's pure half (docs/refactor/BATCH_FGH_PLAN.md, App L-G): the
-// formatters and the three row mappings, moved VERBATIM out of
-// app/(parent)/billing/index.tsx and pinned by billingFormat.test.ts. No clock, no
-// client.
-//
-// ⚠ formatBillingMonth builds a LOCAL Date from its parts and formats month+year
-// with no timeZone — pinned by path in BOTH sgDisplay.drift.test.ts twins
-// ("parseInt(month) - 1"), repointed here from the route (plan ⚠ R6). Do NOT
-// "fix" it with a timeZone option: it is correct in every zone.
 import { formatSgStamp } from "@/lib/lessonDates";
 import type { ChildOption, Invoice, ParentPackage, PackageProduct } from "../types";
 import type { ChildLinkRow, InvoiceListRow, PackageListRow, ProductListRow } from "../dao/billing.repo";
@@ -45,8 +36,6 @@ export function invoicesOf(rows: InvoiceListRow[] | null): Invoice[] {
   });
 }
 
-/** LIVE numbers come from package_live_balances(), keyed by package id — never
- *  recomputed here (the RPC is the single derivation). */
 export function packagesOf(
   rows: PackageListRow[] | null,
   liveRows: LiveBalanceRow[] | null,
@@ -71,8 +60,6 @@ export function packagesOf(
       total_value: Number(p.total_value),
       amount_payable: Number(p.amount_payable),
       discount_amount: Number(p.discount_amount),
-      // census: ui-cast (Wave 8) — the column is `text`, but CHECK (status = ANY
-      // ('pending','active','cancelled')) holds it to exactly ParentPackage's union.
       status: p.status as ParentPackage["status"],
       offered_by: p.offered_by ?? null,
       expires_on: p.expires_on,
@@ -88,8 +75,6 @@ export function packagesOf(
   });
 }
 
-/** The parent's children (inactive ones included — a held package may name one);
- *  rows RLS hides are dropped. */
 export function childrenOf(rows: ChildLinkRow[] | null): ChildOption[] {
   const out: ChildOption[] = [];
   for (const r of rows ?? []) {
@@ -100,8 +85,6 @@ export function childrenOf(rows: ChildLinkRow[] | null): ChildOption[] {
   return out;
 }
 
-/** ⚠ RISK 7 — the children a one-child product can be for: the parent's ACTIVE
- *  children at the product's business. */
 export function childrenForProduct(
   children: ChildOption[],
   product: Pick<PackageProduct, "tenant_id">
@@ -109,9 +92,6 @@ export function childrenForProduct(
   return children.filter((k) => k.active && k.tenant_id === product.tenant_id);
 }
 
-/** ⚠ RISK 7 — what a request sends as student_id: a shared product always null;
- *  a one-child product the single eligible child (D7 — shown, not asked), else the
- *  parent's choice, else null (the caller refuses before sending). */
 export function requestStudentFor(
   product: Pick<PackageProduct, "single_child">,
   eligible: ChildOption[],

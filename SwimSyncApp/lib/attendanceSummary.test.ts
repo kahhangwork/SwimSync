@@ -14,15 +14,9 @@ const ENDED = { hasEnded: true };
 const RUNNING = { hasEnded: false };
 
 describe("lessonProgress", () => {
-  // ⚠ THE HIGHEST-VALUE TEST IN THIS FILE. The billing gate treats an empty
-  // expected set as fully marked, correctly — there is nothing to collect, so it
-  // must not block a month. Showing that as a green "Marked" would tell the
-  // coach a class was done when nobody had touched it. The branch order is what
-  // stops it, so this pins the branch order.
   it("an empty roster is no-students, NEVER complete", () => {
     expect(lessonProgress([], undefined, ENDED)).toEqual({ kind: "no-students" });
     expect(lessonProgress([], new Set(), ENDED)).toEqual({ kind: "no-students" });
-    // Even if the lesson somehow has rows for people nobody expected.
     expect(lessonProgress([], new Set(["ghost"]), ENDED)).toEqual({
       kind: "no-students",
     });
@@ -40,8 +34,6 @@ describe("lessonProgress", () => {
     });
   });
 
-  // One mark before the class finishes means show progress, not "Upcoming" —
-  // otherwise a coach marking as they go sees no evidence of their own work.
   it("shows progress mid-lesson rather than upcoming, once anything is marked", () => {
     expect(lessonProgress(["a", "b"], new Set(["a"]), RUNNING)).toEqual({
       kind: "partial",
@@ -57,10 +49,6 @@ describe("lessonProgress", () => {
     });
   });
 
-  // A child removed from the class keeps their attendance row (it still bills),
-  // but they are no longer expected. Counting them would push a genuinely
-  // incomplete lesson to "complete" and stop the screen asking for the marks it
-  // still needs.
   it("a departed student's row cannot complete a lesson they left", () => {
     expect(
       lessonProgress(["a", "b"], new Set(["a", "departed"]), ENDED)
@@ -74,9 +62,6 @@ describe("lessonProgress", () => {
 });
 
 describe("isFinished — the button's only escape hatch", () => {
-  // The prohibition, as a test. Only `complete` may quiet the CTA; a card that
-  // stops asking for marks it still needs is a lesson that never gets marked,
-  // and that blocks the month with no override (§8a).
   const ALL: LessonProgress[] = [
     { kind: "no-students" },
     { kind: "upcoming" },
@@ -90,8 +75,6 @@ describe("isFinished — the button's only escape hatch", () => {
     expect(finished).toEqual(["complete"]);
   });
 
-  // If someone adds a state to the union, this fails until they decide where it
-  // belongs — rather than silently inheriting the quiet button.
   it("covers every kind the union can produce", () => {
     const kinds = ALL.map((p) => p.kind).sort();
     expect(kinds).toEqual([
@@ -128,8 +111,6 @@ describe("summariseStatuses", () => {
     expect(out).toEqual([{ status: "present", count: 1 }]);
   });
 
-  // Rain and coach bill differently. Collapsing them would hide the one fact
-  // that decides whether the lesson is chargeable.
   it("keeps cancelled-rain and cancelled-coach apart", () => {
     expect(
       summariseStatuses(
@@ -145,8 +126,6 @@ describe("summariseStatuses", () => {
     ]);
   });
 
-  // Scoped to the expected set so the breakdown always sums to the `marked`
-  // figure shown beside it.
   it("ignores rows for students who are not expected", () => {
     expect(
       summariseStatuses(
@@ -190,8 +169,6 @@ describe("formatSummary", () => {
     expect(formatSummary([{ status: "present", count: 2 }])).toBe("2 present");
   });
 
-  // The caller omits the whole line on empty, so this must not produce a
-  // dangling separator or a placeholder.
   it("is an empty string when nothing is recorded", () => {
     expect(formatSummary([])).toBe("");
   });
@@ -225,12 +202,6 @@ describe("progressLabel", () => {
 });
 
 describe("splitExpected", () => {
-  // ⚠ THE HIGHEST-VALUE TEST IN THIS BLOCK, and the reason splitExpected is a
-  // function rather than two subtractions on a screen. The card's head-count
-  // and the chip's denominator MUST describe the same set of people. When they
-  // disagreed, a card read "4 students" beside "3 of 5 marked" — and a coach
-  // who trusts the head-count leaves a lesson unmarked, which blocks the whole
-  // billing month with no override (§8a).
   it("students + guests always equals the chip's denominator", () => {
     const cases: { expected: string[]; booked: string[] }[] = [
       { expected: ["a", "b", "c"], booked: [] },
@@ -238,7 +209,6 @@ describe("splitExpected", () => {
       { expected: ["a", "g1", "g2"], booked: ["g1", "g2"] },
       { expected: ["g1"], booked: ["g1"] },
       { expected: [], booked: [] },
-      // A booking for someone who is not expected today must not be counted.
       { expected: ["a", "b"], booked: ["someone-else"] },
     ];
 
@@ -246,7 +216,6 @@ describe("splitExpected", () => {
       const { students, guests } = splitExpected(expected, booked);
       expect(students + guests).toBe(expected.length);
 
-      // And the same number the chip would print.
       const progress = lessonProgress(expected, new Set<string>(), ENDED);
       const denominator =
         progress.kind === "partial" || progress.kind === "complete"
@@ -281,9 +250,6 @@ describe("splitExpected", () => {
     });
   });
 
-  // A make-up guest is enrolled in ANOTHER class, so this should be
-  // unreachable — but if it ever happens, counting them twice would make the
-  // card disagree with the chip, which is the whole failure being prevented.
   it("counts a child who is both booked and expected exactly once", () => {
     const { students, guests } = splitExpected(["a", "g1"], ["g1", "g1"]);
     expect(students + guests).toBe(2);
@@ -302,8 +268,6 @@ describe("formatAttendees", () => {
     expect(formatAttendees(1, 0)).toBe("1 student");
   });
 
-  // Separate, never merged — a guest at one lesson is not a weekly student
-  // (PRD §7.3, §7.17: a class reads `2+1`, never `3`).
   it("names guests separately from students", () => {
     expect(formatAttendees(4, 1)).toBe("4 students + 1 guest");
     expect(formatAttendees(2, 3)).toBe("2 students + 3 guests");

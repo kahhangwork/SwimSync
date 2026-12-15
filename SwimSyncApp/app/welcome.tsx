@@ -4,9 +4,6 @@ import { Button } from "@/components/ui/Button";
 import { Surface } from "@/components/ui/Surface";
 import Logo from "@/components/Logo";
 
-// UI restyle step 4.1 (DESIGN.md): Ground, one flat card, square neutral step
-// numbers (the 3.3 PayNow shape), one Lane Blue primary — "I already have an
-// account" is the secondary beside it. Words and both routes are unchanged.
 
 const STEPS: { title: string; body: string }[] = [
   {
@@ -47,7 +44,6 @@ export default function Welcome() {
       className="flex-1 bg-ground"
       contentContainerClassName="flex-grow px-5 py-12 max-w-xl w-full mx-auto"
     >
-      {/* Header */}
       <View className="items-center mb-8">
         <Logo size="lg" className="mb-4" />
         <Text className="text-display font-semibold text-ink text-center">Welcome to SwimSync</Text>
@@ -57,14 +53,12 @@ export default function Welcome() {
         </Text>
       </View>
 
-      {/* Steps card */}
       <Surface className="gap-5 mb-8">
         {STEPS.map((s, i) => (
           <Step key={s.title} n={i + 1} title={s.title} body={s.body} />
         ))}
       </Surface>
 
-      {/* Actions */}
       <View className="gap-3">
         <Button
           label="Get Started"

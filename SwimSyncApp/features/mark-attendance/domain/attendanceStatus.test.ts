@@ -1,7 +1,3 @@
-// CHARACTERISATION test (COACH_ATTENDANCE_REFACTOR_PLAN.md, Stage 1): pins what the
-// marking screen's status mapping and date formatter already did when they moved
-// out of the route file. §7.25's prove-it-red rule does not apply — there is no
-// fix, only a move.
 import { formatDate, fromDBStatus, toDBStatus } from "./attendanceStatus";
 import type { DBStatus } from "../types";
 

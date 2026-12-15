@@ -1,7 +1,3 @@
-// Which business: a read-only line for one, a picker for several.
-// Moved from app/(parent)/home/add-child.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F); DESIGN.md in UI restyle step 3.6 — the chosen business is the
-// Selected fill, not a blue.
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router, useSegments } from "expo-router";
@@ -14,9 +10,6 @@ type AddChild = ReturnType<typeof useAddChild>;
 export function TenantPicker(p: Pick<AddChild, "tenants" | "tenantId" | "setTenantId">) {
   const joinHref = joinTenantHref(useSegments());
   const { tenants, tenantId, setTenantId } = p;
-  // Which business. Shown as a read-only line when there is only one, a
-  // picker when the family deals with several — the expected case for a
-  // parent with children under different coaches.
   if (!(tenants !== null && tenants.length > 0)) return null;
   return (
     <Surface className="mb-3">

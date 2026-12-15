@@ -1,8 +1,3 @@
-// The ONE write path for adding a child — `add_child_or_claim`
-// (docs/refactor/BATCH_FGH_PLAN.md, App L-F). The argument object is built at
-// the call site in domain/useAddChild exactly as before; this only sends it.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 
 export type AddChildArgs = {

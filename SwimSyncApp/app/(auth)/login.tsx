@@ -14,14 +14,6 @@ import { Surface } from "@/components/ui/Surface";
 import Logo from "@/components/Logo";
 import { useLogin } from "@/features/login/domain/useLogin";
 
-// Sign-in (docs/refactor/BATCH_FGH_PLAN.md, app fence): the markup stays here; the
-// form state and the sign-in sequence live in features/login/domain/useLogin.
-//
-// UI restyle step 4.2 (DESIGN.md): Ground, a flat card, DESIGN.md inputs (white,
-// Border Strong, 6px, 44px, label above), the shared Button. Every word a driver
-// reads is kept — "Sign In" is both the heading and the button (drivers press
-// .last()), and the placeholder "you@email.com" is how lib.mjs finds the field.
-// What Sign In does is useLogin's, unchanged.
 
 export default function LoginScreen() {
   const {
@@ -42,14 +34,12 @@ export default function LoginScreen() {
         contentContainerClassName="flex-grow justify-center px-5 py-12 max-w-xl w-full mx-auto"
         keyboardShouldPersistTaps="handled"
       >
-        {/* Logo / brand */}
         <View className="items-center mb-8">
           <Logo size="lg" className="mb-3" />
           <Text className="text-display font-semibold text-ink">SwimSync</Text>
           <Text className="text-body text-ink-secondary mt-1">Swim Coach Attendance & Billing</Text>
         </View>
 
-        {/* Form card */}
         <Surface className="gap-4">
           <Text className="text-headline font-semibold text-ink">Sign In</Text>
 
@@ -84,15 +74,12 @@ export default function LoginScreen() {
             </TouchableOpacity>
           </View>
 
-          {/* Not `disabled` while signing in — useLogin's own guard is unchanged,
-              and a disabled Button is a real <button disabled> (§7.367). */}
           <Button
             label={loading ? "Signing in..." : "Sign In"}
             onPress={handleLogin}
           />
         </Surface>
 
-        {/* Register link */}
         <View className="flex-row justify-center items-center mt-4">
           <Text className="text-body text-ink-secondary">Don't have an account? </Text>
           <TouchableOpacity onPress={() => router.push("/(auth)/register")}>

@@ -1,7 +1,3 @@
-// PastSessions — the roster screen's past sessions list (COACH_ROSTER_REFACTOR_PLAN.md, Stage 5).
-// Restyled in UI restyle step 2.4: the row's state is a status TAG on the five-step
-// scale (same words and tones as the Schedule tab's chip), the row is the card.
-// Nothing here may import dao/ (fence check 1).
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
@@ -12,8 +8,6 @@ import { progressLabel, isFinished, type LessonProgress } from "@/lib/attendance
 import type { Session } from "@/features/roster/types";
 import { formatDate } from "@/features/roster/domain/rosterFormat";
 
-/** Nothing to mark → neutral; not or partly marked → warning; marked → success
- *  (DESIGN.md's scale; mirrors features/schedule/ui/ProgressChip). */
 const PROGRESS_TONE: Record<LessonProgress["kind"], Tone> = {
   "no-students": "neutral",
   upcoming: "neutral",
@@ -25,8 +19,6 @@ const PROGRESS_TONE: Record<LessonProgress["kind"], Tone> = {
 export function PastSessions(p: {
   id: string;
   sessions: Session[];
-  /** No lesson has fallen due — MarkTargetPanel (or the empty roster) already
-   *  says so, so an empty list here says nothing a second time. */
   nothingToMark: boolean;
 }) {
   const { id, sessions, nothingToMark } = p;
@@ -80,9 +72,6 @@ export function PastSessions(p: {
                       tone={PROGRESS_TONE[session.progress.kind]}
                     />
                   )}
-                  {/* Omitted entirely when nothing is recorded — never a
-                      dangling separator. A cancelled lesson shows its
-                      reason instead, so the coach knows why it is struck. */}
                   {session.summary ? (
                     <Text className="text-body-secondary text-ink-secondary">
                       {session.summary}

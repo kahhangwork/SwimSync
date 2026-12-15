@@ -33,10 +33,6 @@ describe("describeCandidate", () => {
     ).toBe("Ethan T. W. M. — no lessons recorded yet");
   });
 
-  // The guard that matters: this helper must never receive, or emit, a full
-  // name. Masking is done in SQL so nothing here can leak one — if a future
-  // change starts sending full names, this is the assertion that should be
-  // updated only with a very good reason.
   it("emits exactly what the server sent, never a fuller name", () => {
     expect(describeCandidate(base)).toContain("Ethan T. W. M.");
     expect(describeCandidate(base)).not.toContain("Wei Ming");
@@ -63,8 +59,6 @@ describe("matchReasonLabel", () => {
     expect(matchReasonLabel("name_only")).toBe("The name is similar.");
   });
 
-  // The parent sees an ordinary name match. Telling them the number on file
-  // differs would disclose another family's record to someone unapproved.
   it("does NOT reveal a phone discrepancy to the parent", () => {
     expect(matchReasonLabel("name_only_phone_differs")).toBe(
       matchReasonLabel("name_only")
@@ -100,12 +94,6 @@ describe("waitingSince", () => {
     );
   });
 
-  // Wave 8 Bug-ledger row #4. The case above passes for the WRONG reason (§7.25): it
-  // writes the offset as +08:00, but PostgREST returns every timestamptz in UTC
-  // (`…+00:00`, recorded on the credit-notes probe 2026-10-06). A claim filed at
-  // 01:15 SGT on Sun 26 Jul arrives as "2026-07-25T17:15:00+00:00", and slicing its
-  // first 10 characters said "Sat, 25 Jul" — a day early, for every claim filed
-  // 00:00–07:59 SGT. RED on the unfixed `createdAtIso.slice(0, 10)`.
   it("reads the SGT date off the UTC string PostgREST actually returns", () => {
     expect(waitingSince("2026-07-25T17:15:00+00:00")).toBe(
       "Waiting since Sun, 26 Jul"

@@ -1,10 +1,3 @@
-// Every PostgREST read and write the parent Billing tab makes, including its
-// referral card (docs/refactor/BATCH_FGH_PLAN.md, App L-G). Each returns the RAW
-// builder — no mapping, no error handling, no await — byte-identical to the chain
-// it replaced in app/(parent)/billing/index.tsx or components/ReferralSection.tsx.
-// The hooks' Promise.all shapes and `.data` / `.error` reads are unchanged.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
@@ -28,15 +21,10 @@ export const fetchCreditNotes = (parentId: string) =>
   supabase
     .from("credit_notes")
     .select("id, reference_number, amount, issued_at, original_status, corrected_status, reason, applied_to_invoice_id")
-    // A 'reversed' note was voided (the lesson was un-corrected back to
-    // billable, 20260818000100). It is no longer real credit, so it must
-    // never render as "Available" here — filter it out (the badge below
-    // then only ever sees available/applied).
     .eq("parent_id", parentId)
     .neq("status", "reversed")
     .order("issued_at", { ascending: false });
 
-// RLS scopes these to this parent's own packages.
 export const fetchPackages = () =>
   supabase
     .from("parent_packages")
@@ -44,21 +32,6 @@ export const fetchPackages = () =>
     .in("status", ["pending", "active"])
     .order("requested_at", { ascending: false });
 
-// Products of every business this parent has joined (RLS).
-//
-// ⚠ BOTH FKs ARE NAMED ON PURPOSE. Bare `class_categories(name)` and
-// bare `tenants(display_name)` are each AMBIGUOUS from
-// package_products, and PostgREST answers PGRST201 — refusing the WHOLE
-// query, not the one embed. 20260815000600_default_packages added a
-// reverse FK on each side (class_categories.default_product_id and
-// tenants.default_package_product_id, both → package_products.id) next
-// to the forward ones used here. The bare form worked until that
-// migration and then silently returned NOTHING, so every parent's
-// "Buy a package" list was empty from 2026-08-15.
-//
-// Fixing only the first one still fails on the second — check the whole
-// query, not the first error. `pg_constraint` is the fact; four pairs
-// involving these two tables are ambiguous today (§7.176).
 export const fetchProducts = () =>
   supabase
     .from("package_products")
@@ -66,16 +39,12 @@ export const fetchProducts = () =>
     .eq("is_active", true)
     .order("name");
 
-// The family's children (single-child packages): the "Which child is this for?"
-// picker and the "For Ava only" label. RLS shows this parent's own links.
 export const fetchChildren = (parentId: string) =>
   supabase
     .from("parent_students")
     .select("students(id, full_name, is_active, tenant_id)")
     .eq("parent_id", parentId);
 
-// studentId: the one child of a one-child product; null for a shared one (the
-// trigger refuses a mismatch either way).
 export const insertPackageRequest = (parentId: string, productId: string, studentId: string | null) =>
   supabase
     .from("parent_packages")
@@ -90,7 +59,6 @@ export const cancelPackageRequest = (pkgId: string) =>
     .eq("id", pkgId)
     .eq("status", "pending");
 
-// ── The referral card (moved from components/ReferralSection.tsx) ──────────
 export const fetchReferralMemberships = () =>
   supabase
     .from("parent_tenants")
@@ -100,10 +68,6 @@ export const fetchReferralMemberships = () =>
 export const fetchReferralRewards = () =>
   supabase.from("referral_rewards").select("tenant_id, status");
 
-// ── Row types, derived from the selects above (Wave 8) ──────────────────────
-// `tenants` / `class_categories` are LEFT to-one embeds: an object, or null when RLS
-// hides it or the FK is empty (§7.344). The Array.isArray normalisers in
-// domain/billingFormat stay (R2).
 export type InvoiceListRow = RlsNullable<DataOf<typeof fetchInvoices>[number], "tenants">;
 export type PackageListRow = RlsNullable<DataOf<typeof fetchPackages>[number], "tenants" | "class_categories">;
 export type ProductListRow = RlsNullable<DataOf<typeof fetchProducts>[number], "tenants" | "class_categories">;

@@ -3,9 +3,6 @@ import { render, screen } from "@testing-library/react-native";
 import { AmountCard } from "./AmountCard";
 import type { PublicInvoice } from "../types";
 
-// The public payment page (OVERDUE_INVOICES_PLAN.md Unit 4): the due line comes
-// from public-invoice's due_date / is_overdue through lib/invoiceTag — Claimed
-// beats Overdue (D4), a paid invoice shows none.
 jest.mock("@/lib/supabase", () => {
   throw new Error("tripwire: AmountCard test reached the real supabase client");
 });

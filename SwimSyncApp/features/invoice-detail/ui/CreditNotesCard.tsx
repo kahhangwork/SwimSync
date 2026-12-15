@@ -1,6 +1,3 @@
-// Credit Notes Applied, when there are any.
-// Moved from app/(parent)/billing/invoice/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G). UI restyle step 3.2: a credit is Ink with a true minus, never link-blue.
 import React from "react";
 import { View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";

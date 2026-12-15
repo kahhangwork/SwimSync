@@ -1,7 +1,3 @@
-// The logo, the business and the invoice's month + children.
-// Moved VERBATIM from app/invoice/[token].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside). Restyled in UI restyle step 4.5 (Display title).
 import React from "react";
 import { Text, View } from "react-native";
 import Logo from "@/components/Logo";

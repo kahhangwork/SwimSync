@@ -1,12 +1,3 @@
-// coachPay.repo — the exact PostgREST chains of the coach's My Pay money read (Wave 8,
-// RISK 4 / §7.314). RLS scopes payouts to the coach; these chains carry the order, the
-// limits and the item filter — drop one and a coach's month silently misreads.
-// `toEqual` on the WHOLE recorded list.
-//
-// MUTATION PROOFS (applied by hand, restored from HEAD, 2026-10-06):
-//   1. `.limit(12)` → `.limit(6)` in fetchMyPayouts → RED "payouts …"
-//   2. drop `is_adjustment` from fetchPayoutItems' select → RED "payout items …"
-//   3. `.in("payout_id", …)` → `.in("id", …)` → RED "payout items …"
 import { fetchMyPayouts, fetchPayoutItems } from "./coachPay.repo";
 import { ITEM_LIMIT } from "../constants";
 

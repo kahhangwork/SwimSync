@@ -9,11 +9,6 @@ import { InvoicesTab } from "@/features/billing/ui/InvoicesTab";
 import { PackagesTab } from "@/features/billing/ui/PackagesTab";
 import { CreditNotesTab } from "@/features/billing/ui/CreditNotesTab";
 
-// The parent Billing tab — composition only (docs/refactor/BATCH_FGH_PLAN.md, App L-G).
-// The load, the list-card claim and the package request / cancel live in
-// features/billing/domain/useBilling (queries in …/dao, the row mappings in
-// …/billingFormat), markup in …/ui. The referral card is mounted by the Packages
-// tab and loads itself (…/useReferral) — never hoisted here (plan ⚠ R4).
 export default function BillingScreen() {
   const {
     activeTab,
@@ -32,7 +27,6 @@ export default function BillingScreen() {
     cancelRequest,
     familyChildren,
   } = useBilling();
-  // `?tab=packages` — the public package page's "choose another package" link.
   useTabParam(setActiveTab);
 
   useFocusEffect(

@@ -1,9 +1,3 @@
-// Every PostgREST read the parent Attendance tab makes (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H). Each returns the RAW builder — byte-identical to the chain it replaced
-// in app/(parent)/attendance/index.tsx; the hook's awaits, its Promise.all shape
-// and its per-result `error` reads are unchanged.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
@@ -60,10 +54,6 @@ export const fetchUpcomingMakeups = (childId: string, today: string, horizon: st
     .gte("session_date", today)
     .lte("session_date", horizon);
 
-// Extra lessons that are still ON. `cancelled_at` is the flag the admin's
-// cancel_lesson() sets (20260821000700); a cancelled extra is read by the
-// query below and rendered struck, never as a live "Extra lesson"
-// (plan RISK 5 — the Phase A forward-debt, paid here).
 export const fetchUpcomingExtras = (classIds: string[], today: string, horizon: string) =>
   supabase
     .from("lesson_sessions")
@@ -74,8 +64,6 @@ export const fetchUpcomingExtras = (classIds: string[], today: string, horizon: 
     .gte("session_date", today)
     .lte("session_date", horizon);
 
-// Lessons the admin cancelled in advance, in any of the child's classes —
-// shown struck "Cancelled" so the parent sees WHY there is no lesson.
 export const fetchUpcomingCancelled = (classIds: string[], today: string, horizon: string) =>
   supabase
     .from("lesson_sessions")
@@ -85,8 +73,6 @@ export const fetchUpcomingCancelled = (classIds: string[], today: string, horizo
     .gte("session_date", today)
     .lte("session_date", horizon);
 
-// ── Row types, derived from the selects above (Wave 8) ──────────────────────
-// Every to-one embed is a LEFT join RLS can null (§7.344) and is widened `| null`.
 type AttendanceData = DataOf<typeof fetchAttendance>[number];
 type LessonData = NonNullable<AttendanceData["lesson_sessions"]>;
 export type ChildLinkRow = RlsNullable<DataOf<typeof fetchChildLinks>[number], "students">;

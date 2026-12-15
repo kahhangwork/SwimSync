@@ -1,8 +1,3 @@
-// Every PostgREST read and write the coach Settings tab makes
-// (docs/refactor/BATCH_FGH_PLAN.md, App L-H). Raw builders, byte-identical to the
-// chains they replaced in app/(coach)/settings/index.tsx.
-//
-// dao/ is transport only (fence check 2).
 import { supabase } from "@/lib/supabase";
 
 type Session = { id: string };
@@ -28,9 +23,6 @@ export const fetchProfileRole = (session: Session) =>
     .eq("id", session.id)
     .maybeSingle();
 
-// Roles (20260927000500): the PayNow QR is Billing: Edit. Asked of the database
-// as this user — false for a coach, a deactivated admin, a suspended business,
-// and a co-admin whose role lacks billing.
 export const fetchCanEditBilling = (tenantId: string) =>
   supabase.rpc("has_admin_area", { p_tenant: tenantId, p_area: "billing", p_level: "edit" });
 

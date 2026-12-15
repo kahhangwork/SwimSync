@@ -10,11 +10,6 @@ describe("applyBulkStatus", () => {
     }
   });
 
-  // These three used to assert that `existingId` — the attendance row's primary
-  // key — was carried through. It has been removed: the save matches an
-  // existing row on (lesson_session_id, student_id), and sending the PK is what
-  // broke every partially-marked lesson (§7.67). What matters now is that the
-  // result carries STATUS ONLY, so no per-student key can differ.
   it("emits status fields only, never a row id", () => {
     const current = { a: { top: "present", sub: null } };
     const result = applyBulkStatus(["a", "b"], current, { top: "present", sub: null });
@@ -35,11 +30,6 @@ describe("applyBulkStatus", () => {
     expect(JSON.stringify(current)).toBe(snapshot);
   });
 
-  // A student NOT in the id list keeps their entry, untouched. useMarking leaves a
-  // public-holiday void out of the list (a coach may not re-mark it, §7.67) — and
-  // until 2026-10-02 this returned ONLY the listed ids, so the holiday row was
-  // DELETED from the map: the screen showed it "Not yet marked" and Save refused
-  // the whole lesson until it was reopened.
   it("keeps every student it was not asked to set, exactly as they were", () => {
     const current = {
       a: { top: "unmarked", sub: null },

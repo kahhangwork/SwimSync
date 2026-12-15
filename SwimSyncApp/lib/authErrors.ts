@@ -1,9 +1,5 @@
 import type { AuthError } from "@supabase/supabase-js";
 
-/**
- * Maps raw Supabase auth error messages to friendly, user-facing copy.
- * Falls back to the original message for anything we don't recognise.
- */
 export function friendlyAuthError(
   error: AuthError | { message?: string } | null | undefined,
   fallback = "Something went wrong. Please try again."

@@ -6,9 +6,6 @@ import { Heading } from "@/features/register/ui/Heading";
 import { FormCard } from "@/features/register/ui/FormCard";
 import { SignInLink } from "@/features/register/ui/SignInLink";
 
-// Register — composition only (docs/refactor/BATCH_FGH_PLAN.md, App L-H). The form
-// state and the submit (whose order is the contract — plan ⚠ R10) live in
-// features/register/domain/useRegister, markup in …/ui.
 export default function RegisterScreen() {
   const {
     name,

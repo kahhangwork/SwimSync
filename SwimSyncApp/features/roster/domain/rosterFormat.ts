@@ -1,5 +1,3 @@
-// The roster screen's display formatters (COACH_ROSTER_REFACTOR_PLAN.md,
-// Stage 1) — moved verbatim from app/(coach)/classes/[id]/roster.tsx.
 import { formatSgDate } from "@/lib/lessonDates";
 
 export function formatTime(time: string): string {

@@ -7,8 +7,6 @@ import {
 const SESSION = "ac1aebcb-0bf3-42f4-9566-116400adcf5f";
 const COACH = "c0000000-0000-0000-0000-000000000001";
 
-// The production shape that broke: a lesson where two of five children had
-// already been marked and three had not. §7.67.
 const PARTIALLY_MARKED: AttendanceRowInput[] = [
   { studentId: "aayra", status: "present" },
   { studentId: "swan", status: "present" },
@@ -18,10 +16,6 @@ const PARTIALLY_MARKED: AttendanceRowInput[] = [
 ];
 
 describe("buildAttendanceRows", () => {
-  // THE REGRESSION. supabase-js derives `columns=` from the union of keys
-  // across all rows, and PostgREST gives a row that omits a key NULL rather
-  // than the column default. A single `id` on one row therefore inserted NULL
-  // ids for every other row and Postgres refused the whole statement.
   it("never sends `id` — onConflict identifies the row, the PK would only add NULLs", () => {
     const rows = buildAttendanceRows(SESSION, COACH, PARTIALLY_MARKED);
     expect(rows.some((r) => "id" in r)).toBe(false);

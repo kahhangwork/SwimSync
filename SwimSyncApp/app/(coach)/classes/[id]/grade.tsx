@@ -1,21 +1,3 @@
-// The coach VIEWS one child's grades against the skills of their CURRENT level.
-//
-// READ-ONLY SINCE 20260829000100, AND THAT IS THE POINT OF THE SCREEN.
-// Grading moved to the admin panel's Assessment tab: it is an administrative
-// record the business controls, not a per-coach act. The database enforces it —
-// student_skill_progress' write policy is admin-only — so this screen could not
-// write even if it tried. What remains is genuinely useful: a coach mid-lesson
-// wants to know where a child is, and that answer lives here.
-//
-// The screen is therefore a pure reader. There is deliberately no tap handler,
-// no optimistic state and no Toast, because there is no write that could fail.
-// If grading ever returns to the coach app, restore the write path from git
-// history rather than re-deriving it — the upsert carried an onConflict key
-// (student_id, skill_id) that is easy to get wrong.
-//
-// The n-of-m summary is pure (lib/skillProgress.ts, tested in jest). "Done" =
-// the top grade, computed every render, never stored — adding a higher grade
-// re-opens a skill (mirrors the migration).
 
 import React, { useCallback } from "react";
 import {
@@ -32,8 +14,6 @@ import { Surface } from "@/components/ui/Surface";
 import { Tag } from "@/components/ui/Tag";
 import { useStudentGrades } from "@/features/grade/domain/useStudentGrades";
 
-// The load and the n-of-m summary live in features/grade/domain/useStudentGrades
-// (docs/refactor/BATCH_FGH_PLAN.md, app fence); the markup stays here.
 
 export default function StudentSkillsScreen() {
   const { loading, student, skills, scale, loadData, summary } = useStudentGrades();
@@ -54,7 +34,6 @@ export default function StudentSkillsScreen() {
 
   return (
     <SafeAreaView className="flex-1 bg-ground">
-      {/* Header */}
       <View className="flex-row items-center px-5 pt-4 pb-3">
         <TouchableOpacity
           onPress={() => router.back()}
@@ -87,9 +66,6 @@ export default function StudentSkillsScreen() {
             <Text className="text-body text-ink-secondary mt-2">Could not load this child.</Text>
           </Surface>
         ) : !student.level_label ? (
-          // Unlevelled children are common — a deleted level SET-NULLs the child,
-          // and a cross-business move nulls it too. Say so plainly; there is
-          // nothing to grade until an admin sets a level.
           <Surface className="items-center py-8">
             <Ionicons name="school-outline" size={32} color="#6b6b6b" />
             <Text className="text-body font-semibold text-ink mt-2">No level set</Text>
@@ -114,8 +90,6 @@ export default function StudentSkillsScreen() {
             {student.level_note ? (
               <Text className="text-body-secondary italic text-ink-secondary mb-3">{student.level_note}</Text>
             ) : null}
-            {/* Says WHY there is nothing to tap. Without this the screen reads
-                as broken to a coach who graded here last month. */}
             <Text className="text-body-secondary text-ink-secondary mb-3">
               Grades are set by an admin
               {scale.length > 0 ? ` (${scale.map((g) => g.label).join(" → ")})` : ""}.
@@ -126,8 +100,6 @@ export default function StudentSkillsScreen() {
                   <View className="flex-row items-center gap-3">
                     <Text className="text-body-secondary font-semibold text-ink-muted w-4">{i + 1}</Text>
                     <Text className="text-body text-ink flex-1">{sk.label}</Text>
-                    {/* The grade as a tag: the top grade is done (success); any
-                        other grade, or none yet, is neutral — the word says which. */}
                     <Tag
                       label={sk.grade ? sk.grade.label : "Not yet graded"}
                       tone={sk.done ? "success" : "neutral"}

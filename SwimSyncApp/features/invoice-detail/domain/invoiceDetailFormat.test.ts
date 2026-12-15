@@ -1,6 +1,3 @@
-// CHARACTERISATION test (docs/refactor/BATCH_FGH_PLAN.md, App L-G): pins what the
-// Invoice Detail screen's mapping already did when it moved out of the route file.
-// §7.25's prove-it-red rule does not apply — there is no fix, only a move.
 import { formatBillingMonth, invoiceDetailOf } from "./invoiceDetailFormat";
 
 describe("invoiceDetailFormat (characterisation)", () => {

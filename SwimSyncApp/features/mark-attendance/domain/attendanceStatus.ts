@@ -1,5 +1,3 @@
-// TopStatus/sub <-> DBStatus, and the header's date (COACH_ATTENDANCE_REFACTOR_PLAN.md,
-// Stage 1) — moved verbatim from app/(coach)/classes/[id]/attendance.tsx.
 import { formatSgStamp } from "@/lib/lessonDates";
 import type { DBStatus, TopStatus } from "../types";
 

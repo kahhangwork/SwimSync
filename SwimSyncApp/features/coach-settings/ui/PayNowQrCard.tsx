@@ -1,7 +1,3 @@
-// PayNow QR: the PayNow-ID status and the always-reachable fallback-image upload.
-// Moved from app/(coach)/settings/index.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H); restyled in UI restyle step 2.7: a set PayNow ID is Success, a missing
-// one Warning (it needs doing), and the fallback upload is a secondary button.
 import React from "react";
 import { View, Text, TouchableOpacity, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -15,7 +11,6 @@ export function PayNowQrCard(p: Pick<Settings, "hasPaynowId" | "showQrUpload" | 
   const { hasPaynowId, showQrUpload, setShowQrUpload, paynowUrl, uploading, qrReady, handleUploadQR } = p;
   return (
     <>
-      {/* PayNow QR Management */}
       <Surface className="mb-4">
         <View className="flex-row items-center gap-2 mb-3">
           <Ionicons name="qr-code-outline" size={20} color="#0a0a0a" />
@@ -42,11 +37,6 @@ export function PayNowQrCard(p: Pick<Settings, "hasPaynowId" | "showQrUpload" | 
           </View>
         )}
 
-        {/* The uploaded image. ALWAYS present, never conditionally removed —
-            it is the only writer of tenants.paynow_qr_url anywhere in the
-            product, and it is the last resort for native builds and for a
-            PayNow ID that cannot be encoded. Collapsed, so it stops being
-            the primary affordance without becoming unreachable. */}
         <TouchableOpacity
           onPress={() => setShowQrUpload((v) => !v)}
           className="min-h-11 flex-row items-center gap-1"
@@ -83,9 +73,6 @@ export function PayNowQrCard(p: Pick<Settings, "hasPaynowId" | "showQrUpload" | 
               </View>
             ) : null}
 
-            {/* Disabled until the coach's billing permission has loaded — a
-                press before then would refuse with the wrong reason. Until
-                then paynowUrl is unknown too, so Upload vs Replace is a guess. */}
             <Button
               variant="secondary"
               disabled={!qrReady}

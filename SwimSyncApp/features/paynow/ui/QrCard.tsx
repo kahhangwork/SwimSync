@@ -1,6 +1,3 @@
-// The QR (dynamic, uploaded, or the PayNow ID to type), the reference and the hint line.
-// Moved from app/(parent)/billing/paynow.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); DESIGN.md in UI restyle step 3.3 — flat card, Ink and greys.
 import React from "react";
 import { View, Text, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -31,9 +28,6 @@ export function QrCard(p: Pick<PayNow, "businessName" | "dynamicQr" | "payee" | 
           resizeMode="contain"
         />
       ) : showPayableId ? (
-        /* No QR of either kind, but the business HAS a PayNow ID — so
-           the parent can pay by hand. Selectable, because they are going
-           to retype it into a banking app. */
         <View className="w-full bg-ground border border-border rounded-card p-4 mb-4">
           <Text className="text-label text-ink-muted mb-1">
             Transfer to this PayNow ID

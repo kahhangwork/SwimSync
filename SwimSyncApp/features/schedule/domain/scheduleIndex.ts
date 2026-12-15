@@ -1,7 +1,3 @@
-// The maps and flags the Schedule tab's load builds from its raw rows — the pure
-// half of loadData (COACH_SCHEDULE_REFACTOR_PLAN.md, Stage 2). Every body is
-// moved VERBATIM from app/(coach)/schedule/index.tsx; only the signatures and
-// the returns are new. NO CLOCK here: nothing reads the date or the time.
 import type { DbStatus } from "@/lib/attendanceSummary";
 import { ROW_LIMIT } from "../constants";
 import type {
@@ -12,7 +8,6 @@ import type {
   WindowSessionRow,
 } from "../dao/schedule.repo";
 
-/** The classes I am covering INTO — see the covered-classes read in loadData. */
 export function coveredClassIdsOf(
   rosteredDates: Map<string, string[]>,
   ownedClassIds: Set<string>
@@ -22,7 +17,6 @@ export function coveredClassIdsOf(
   );
 }
 
-/** The classes I shadow, minus any I own or cover (a class appears once). */
 export function shadowClassIdsOf(
   shadowRows: ShadowAssignmentRow[] | null,
   ownedClassIds: Set<string>,
@@ -41,9 +35,6 @@ export function coachClassesOf(
   shadowRes: { data: ScheduleClassRow[] | null },
   shadowedClassIds: Set<string>
 ): CoachClass[] {
-  /** Every class a card can come from, each carrying whether it is mine and
-   *  whether I merely shadow it. The two flags are never both true — the
-   *  database refuses a shadow assignment on a class the coach owns. */
   const coachClasses: { cls: ScheduleClassRow; owned: boolean; shadowed: boolean }[] = [
     ...ownedClasses.map((cls) => ({ cls, owned: true, shadowed: false })),
     ...(coveredRes.data ?? []).map((cls) => ({
@@ -62,8 +53,6 @@ export function coachClassesOf(
 
 export type SessionInfo = {
   id: string;
-  /** Cancelled in advance by the admin (cancel_lesson): expects nobody
-   *  enrolled, takes no marks (the DB trigger refuses — this is cosmetic). */
   cancelled: boolean;
   markedStudentIds: Set<string>;
   statusByStudent: Map<string, DbStatus>;
@@ -73,24 +62,15 @@ export function sessionIndex(windowSessions: WindowSessionRow[]): {
   sessionByClassDate: Map<string, SessionInfo>;
   sessionDatesByClass: Map<string, string[]>;
 } {
-  // key: "<class_id>:<session_date>"
   const sessionByClassDate = new Map<
     string,
     {
       id: string;
-      /** Cancelled in advance by the admin (cancel_lesson): expects nobody
-       *  enrolled, takes no marks (the DB trigger refuses — this is cosmetic). */
       cancelled: boolean;
       markedStudentIds: Set<string>;
       statusByStudent: Map<string, DbStatus>;
     }
   >();
-  // Dates that HAVE a session, per class. Needed because a lesson can exist
-  // without being derivable from the class's weekday — an off-schedule lesson
-  // scheduled by the admin (schedule_extra_lesson) is exactly that. Without
-  // this the coach would never see it, while the billing engine's gate DOES
-  // (its datesToCheck unions existing session dates), so the month would
-  // stall with nothing anywhere saying why.
   const sessionDatesByClass = new Map<string, string[]>();
   windowSessions.forEach((s) => {
     sessionByClassDate.set(`${s.class_id}:${s.session_date}`, {
@@ -126,9 +106,6 @@ export function bookedIndex(
   return bookedByClassDate;
 }
 
-// A result that exactly fills its limit is indistinguishable from a
-// truncated one, so treat it as truncated and SAY SO on screen rather than
-// rendering a quietly short list that reads as "you are up to date".
 export function isTruncated({
   windowSessions,
   bookingRows,
@@ -144,11 +121,6 @@ export function isTruncated({
     windowSessions.length >= ROW_LIMIT ||
       bookingRows.length >= ROW_LIMIT ||
       makeupRows.length >= ROW_LIMIT ||
-      // The roster fetch is capped like the others, and a truncated one drops
-      // lessons a substitute is expected to mark — the same silent shortfall,
-      // one table further on. Counted on the RAW rows, not the parsed ones:
-      // parsing drops a row whose lesson did not come back, which would hide
-      // a response that really did fill its limit.
       (rosterRes.data?.length ?? 0) >= ROW_LIMIT
   );
 }

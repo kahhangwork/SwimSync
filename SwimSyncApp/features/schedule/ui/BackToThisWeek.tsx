@@ -1,7 +1,3 @@
-// The one-tap return to this week.
-// Moved VERBATIM from app/(coach)/schedule/index.tsx (COACH_SCHEDULE_REFACTOR_PLAN.md,
-// Stage 5); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
 import React from "react";
 import { Text, TouchableOpacity } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -13,9 +9,6 @@ export function BackToThisWeek(p: Pick<Week, "weekOffset" | "setWeekOffset">) {
   const { weekOffset, setWeekOffset } = p;
   return (
     <>
-      {/* One tap back to the present. Marking a straggler correctly returns
-          the coach to that past week, which is right for the straggler and
-          wrong as a resting state. */}
       {weekOffset !== 0 && (
         <TouchableOpacity
           testID="week-today"

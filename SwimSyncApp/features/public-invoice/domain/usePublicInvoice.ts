@@ -1,11 +1,3 @@
-// The public tokenized invoice page's state, its load, Save QR and the sessionless
-// "I've paid" (docs/refactor/BATCH_FGH_PLAN.md, App L-G). Moved VERBATIM from
-// app/invoice/[token].tsx — hooks in their original order (the claiming state is
-// still declared AFTER the two effects); the two fetch( calls are dao/ now.
-//
-// ⚠ plan R2: the QR build stays INSIDE the load's try, after the fetch — a
-// throwing payload still renders "Invoice not found", exactly as before. Do not
-// move it to ui/ or out of the try. The claim keeps its try/finally.
 import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { useLocalSearchParams } from "expo-router";
@@ -21,8 +13,6 @@ export function usePublicInvoice() {
   const [invoice, setInvoice] = useState<PublicInvoice | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
 
-  // A leaked URL should never end up in a search index; the token in the
-  // address bar is the secret. Best-effort (SPA — no server-side headers).
   useEffect(() => {
     if (Platform.OS !== "web" || typeof document === "undefined") return;
     const meta = document.createElement("meta");
@@ -48,11 +38,8 @@ export function usePublicInvoice() {
         setInvoice(inv);
         setState("ready");
 
-        // QR only when there is something to pay and someone to pay it to.
         const proxy = selectPayNowProxy(inv);
         if (inv.status === "outstanding" && inv.amount > 0 && proxy) {
-          // buildPayNowPayload throws on anything dubious (RISK 2) — a
-          // failed build means NO QR, never a wrong one.
           const payload = buildPayNowPayload({
             proxyType: proxy.type,
             proxyValue: proxy.value,
@@ -86,8 +73,6 @@ export function usePublicInvoice() {
 
   const [claiming, setClaiming] = useState(false);
 
-  // The sessionless "I've paid" — a timestamped CLAIM the coach confirms
-  // against their bank, never a status change. Web-safe confirm (§7.10).
   function claimPaid() {
     if (!invoice || claiming) return;
     confirmAction(

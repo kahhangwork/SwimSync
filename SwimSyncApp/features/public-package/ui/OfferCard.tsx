@@ -1,14 +1,3 @@
-// The amount, terms and reference; the QR only while PENDING (RISK 5); "I've paid".
-// Moved VERBATIM from app/package/[token].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-G); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
-//
-// UI restyle step 4.6 (DESIGN.md): a flat card; every amount written S$ in
-// tabular figures (they were bare "$" — Aligned Money), the discount in Ink
-// Secondary rather than green; Pay-First — "Save QR image" the one primary, "I've
-// paid" a text link beneath it; Active is Success, a stale offer Neutral, a claim
-// Info. No figure is recomputed and no condition changed — active / pending /
-// claimed / qrDataUrl are the page's.
 import React from "react";
 import { Image, Text, View } from "react-native";
 import { Button } from "@/components/ui/Button";

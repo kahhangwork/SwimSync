@@ -1,5 +1,3 @@
-// RosterHeader — the roster screen's header (back + title) (COACH_ROSTER_REFACTOR_PLAN.md, Stage 5).
-// Restyled in UI restyle step 2.4. Nothing here may import dao/ (fence check 1).
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";

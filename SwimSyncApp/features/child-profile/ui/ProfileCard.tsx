@@ -1,7 +1,3 @@
-// The profile card: name, status, Edit, and the detail rows.
-// Moved from app/(parent)/home/child/[id].tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-F). UI restyle step 3.5: no initial circle; the status is a tag only when
-// it is not routine (as on Home — an active, assigned child needs no tag).
 import React from "react";
 import { View, Text, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
@@ -28,10 +24,6 @@ export function ProfileCard(p: { child: ChildDetail; age: number | null }) {
             />
           )}
         </View>
-        {/* Editing is the parent's, per PRD §7.4 — which claimed it long
-            before anything implemented it. Only the profile fields: the
-            business, the class assignment and activity all belong to the
-            business's admin. */}
         <TouchableOpacity
           onPress={() => router.push(`/(parent)/home/edit-child?id=${child.id}`)}
           className="min-h-11 px-4 rounded-control items-center justify-center bg-surface border border-border-strong"
@@ -42,15 +34,10 @@ export function ProfileCard(p: { child: ChildDetail; age: number | null }) {
 
       <View>
         <Row label="Date of Birth" value={formatDate(child.date_of_birth)} />
-        {/* Derived, never stored — see ageFromDob. Omitted rather than
-            shown as 0 when the DOB is missing or unparseable. */}
         {age !== null ? (
           <Row label="Age" value={`${age} ${age === 1 ? "year" : "years"} old`} />
         ) : null}
         <Row label="Gender"        value={capitalize(child.gender)} />
-        {/* Set by the business's admin; read-only to the parent. Omitted
-            rather than shown as "—" when unset — a business that does not
-            use levels should not have an empty row on every child. */}
         {child.level_label ? (
           <Row label="Level" value={child.level_label} />
         ) : null}

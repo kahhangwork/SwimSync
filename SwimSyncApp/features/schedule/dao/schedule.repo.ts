@@ -1,15 +1,3 @@
-// Every PostgREST read the coach Schedule tab makes (COACH_SCHEDULE_REFACTOR_PLAN.md,
-// Stage 3). Each returns the RAW builder — no mapping, no error handling, no
-// await — so the hook's Promise.all / await sites and its `data`-only reads are
-// exactly what they were. Every chain is byte-identical to the one it replaced
-// in app/(coach)/schedule/index.tsx, terminal included; the parameters carry
-// the names the chains already used, so not one character inside them changed.
-//
-// ⚠ THE RANGE ARGUMENTS ARE THE CALLER'S. The hook passes [rangeStart, rangeEnd]
-// — the UNION of the floor-scoped backlog and the visible week — and NEVER the
-// week alone (the ⚠ BOUND THESE comment at the call site says why: §7.18).
-//
-// dao/ is transport only (fence check 2).
 
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
@@ -28,10 +16,6 @@ export const fetchOwnedClasses = (coach: Coach) =>
     .eq("is_active", true)
     .order("start_time", { ascending: true });
 
-// ⚠ BOUNDED BY THE SESSION'S DATE, THROUGH THE EMBED. `!inner` is what
-// makes a filter on the embedded table narrow the parent rows rather than
-// just the embed, and without it every assignment a coach has ever had
-// comes back to be discarded on the device.
 export const fetchRosterRows = (coach: Coach, rangeStart: string, rangeEnd: string) =>
   supabase
     .from("session_coaches")
@@ -41,12 +25,9 @@ export const fetchRosterRows = (coach: Coach, rangeStart: string, rangeEnd: stri
     .lte("lesson_sessions.session_date", rangeEnd)
     .limit(ROW_LIMIT);
 
-// The classes I am covering INTO — same columns as my own, and deliberately
-// WITHOUT `.eq("is_active", true)` (the call site's comment says why, §8i).
 export const fetchCoveredClasses = (coveredClassIds: string[]) =>
   supabase.from("classes").select(CLASS_SELECT).in("id", coveredClassIds);
 
-// ⚠ ACTIVE TODAY, not "on the lesson's date" — see the call site (20260812000200 §4).
 export const fetchShadowAssignments = (coach: Coach, todayDate: string) =>
   supabase
     .from("class_shadow_coaches")
@@ -88,9 +69,6 @@ export const fetchMakeupBookings = (classIds: string[], rangeStart: string, rang
     .lte("session_date", rangeEnd)
     .limit(ROW_LIMIT);
 
-// ── Row types, derived from the selects above (Wave 8) ──────────────────────
-// `locations` is a LEFT to-one embed: RLS can null it (§7.344). `lesson_sessions`
-// in the roster read is `!inner`, so it is never null — the row is dropped instead.
 export type ScheduleClassRow = RlsNullable<DataOf<typeof fetchOwnedClasses>[number], "locations">;
 export type RosterRow = DataOf<typeof fetchRosterRows>[number];
 export type ShadowAssignmentRow = DataOf<typeof fetchShadowAssignments>[number];

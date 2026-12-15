@@ -1,6 +1,3 @@
-// The roster screen's entity types (COACH_ROSTER_REFACTOR_PLAN.md, Stage 1) —
-// moved verbatim from app/(coach)/classes/[id]/roster.tsx. `Guest` / `Extra`
-// name the two inline shapes the screen's useState generics spelled out.
 import type { LessonProgress } from "@/lib/attendanceSummary";
 
 export type Student = {
@@ -13,12 +10,10 @@ export type Student = {
 };
 
 export type Session = {
-  id: string | null; // null = the lesson should have happened but was never marked
+  id: string | null;
   session_date: string;
   progress: LessonProgress;
-  /** "3 present · 2 cancelled (rain)", or "" when nothing is recorded. */
   summary: string;
-  /** Cancelled in advance by the admin (cancel_lesson) — nothing to mark. */
   cancelled?: boolean;
   cancelReason?: string | null;
 };

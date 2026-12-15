@@ -1,10 +1,3 @@
-// The coach's read-only skills screen — app/(coach)/classes/[id]/grade.tsx — with its
-// one hook mocked. Pinned (UI restyle step 2.5): each skill's grade is a status TAG,
-// the top grade (done) in Success and anything short of it — or no grade yet —
-// neutral, the word saying which.
-//
-// MUTATION PROOF (§7.25): `tone={sk.done ? "success" : "neutral"}` → `tone="neutral"`
-// → RED: "the top grade is a Success tag; the rest are neutral".
 import React from "react";
 import { render, screen } from "@testing-library/react-native";
 

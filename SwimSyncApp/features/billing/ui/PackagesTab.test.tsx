@@ -3,10 +3,6 @@ import { fireEvent, render, screen } from "@testing-library/react-native";
 import { PackagesTab } from "./PackagesTab";
 import type { ChildOption, PackageProduct, ParentPackage } from "../types";
 
-// Single-child packages (D7, ⚠ RISK 7/8). Load-bearing: "Which child is this for?"
-// with several children (Request disabled until one is picked); "For Ava" with one
-// (sent without asking); "Add your child at this business first" with none
-// (disabled); a shared product sends null; a held one-child card says whose it is.
 
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
@@ -37,7 +33,7 @@ it("several children: asks, and sends the one picked", () => {
   const request = setup([product({})], [kid("ava", "Ava"), kid("ben", "Ben")]);
   expect(screen.getByText("Which child is this for?")).toBeTruthy();
   fireEvent.press(screen.getByText("Request & pay"));
-  expect(request).not.toHaveBeenCalled(); // disabled until a child is chosen
+  expect(request).not.toHaveBeenCalled();
   fireEvent.press(screen.getByText("Ben"));
   fireEvent.press(screen.getByText("Request & pay"));
   expect(request).toHaveBeenCalledWith(expect.objectContaining({ id: "oc5" }), "ben");

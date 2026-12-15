@@ -1,14 +1,3 @@
-// The registration form, or the check-your-email state.
-// Moved VERBATIM from app/(auth)/register.tsx (docs/refactor/BATCH_FGH_PLAN.md,
-// App L-H); props destructured on the first line so the JSX is byte-identical
-// (whitespace aside).
-//
-// UI restyle step 4.3 (DESIGN.md): a flat card, DESIGN.md inputs (white, Border
-// Strong, 6px, 44px, label above), "(optional)" in Ink Muted, the error in
-// Danger text, the shared Button. The drivers find the fields by placeholder
-// (Sarah Tan, you@email.com, 9123 4567, Blk 123, 120123, SWIM-1234) — a
-// SUBSTRING match, so phone and address read "e.g. …" like Profile → Contact
-// (restyle leftover, 2026-11-18) and still resolve. What Create Account does is useRegister's, unchanged.
 import React from "react";
 import { View, Text, TextInput } from "react-native";
 import { router } from "expo-router";
@@ -22,7 +11,6 @@ export function FormCard(p: Pick<Register, "emailSent" | "email" | "setEmail" | 
   const { emailSent, email, setEmail, name, setName, phone, setPhone, address, setAddress, postal, setPostal, joinCode, setJoinCode, password, setPassword, confirm, setConfirm, error, loading, handleRegister } = p;
   return (
     <>
-      {/* Form card */}
       <Surface className="gap-4">
         {emailSent ? (
           <View>
@@ -78,11 +66,6 @@ export function FormCard(p: Pick<Register, "emailSent" | "email" | "setEmail" | 
           />
         </View>
 
-        {/* Optional, and labelled so. The coach uses the postal code to
-            answer "is this family near a pool I teach at?" — but a signup
-            form that refuses to submit without an address would block the
-            onboarding it exists to help. Parents can add it later from their
-            profile. */}
         <View>
           <Text className="text-body font-medium text-ink mb-1.5">
             Address <Text className="text-ink-muted">(optional)</Text>

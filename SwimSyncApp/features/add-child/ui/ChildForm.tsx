@@ -1,8 +1,3 @@
-// The child's details and the Save / Cancel buttons.
-// Moved from app/(parent)/home/add-child.tsx (docs/refactor/BATCH_FGH_PLAN.md, App L-F).
-// UI restyle step 3.6: DESIGN.md inputs (white, Border Strong, 44px, label above),
-// Date of Birth a picker (components/ui/DateField — same YYYY-MM-DD value), the
-// gender choice a segmented control, placeholders that read as examples.
 import React from "react";
 import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
@@ -21,13 +16,10 @@ export function ChildForm(p: Pick<AddChild, "name" | "setName" | "dob" | "setDob
   const { name, setName, dob, setDob, gender, setGender, notes, setNotes, loading, handleSave } = p;
   return (
     <Surface className="gap-4">
-      {/* Name */}
       <View>
         <Text className={LABEL}>
           Full Name <Text className="text-ink-muted">*</Text>
         </Text>
-        {/* "e.g." so the example never reads as a value already entered.
-            The UI drivers find the field by the "Emma Tan" in it. */}
         <TextInput
           value={name}
           onChangeText={setName}
@@ -37,7 +29,6 @@ export function ChildForm(p: Pick<AddChild, "name" | "setName" | "dob" | "setDob
         />
       </View>
 
-      {/* Date of Birth */}
       <View>
         <Text className={LABEL}>
           Date of Birth <Text className="text-ink-muted">*</Text>
@@ -45,7 +36,6 @@ export function ChildForm(p: Pick<AddChild, "name" | "setName" | "dob" | "setDob
         <DateField value={dob} onChange={setDob} accessibilityLabel="Date of Birth" />
       </View>
 
-      {/* Gender */}
       <View>
         <Text className={LABEL}>
           Gender <Text className="text-ink-muted">*</Text>
@@ -57,12 +47,7 @@ export function ChildForm(p: Pick<AddChild, "name" | "setName" | "dob" | "setDob
               onPress={() => setGender(g)}
               accessibilityRole="button"
               accessibilityState={{ selected: gender === g }}
-              // RN-web drops accessibilityState; only aria-* reaches the DOM, so
-              // without this no screen reader (or driver) can tell which gender is
-              // chosen — or that none is. aria-pressed: the state ARIA defines for
-              // a button (aria-selected is only announced on tabs/options).
               aria-pressed={gender === g}
-              // DESIGN.md: the chosen segment is the Selected fill, not a blue.
               className={`flex-1 min-h-11 rounded-control border items-center justify-center ${
                 gender === g ? "bg-selected border-border-strong" : "bg-surface border-border"
               }`}
@@ -79,7 +64,6 @@ export function ChildForm(p: Pick<AddChild, "name" | "setName" | "dob" | "setDob
         </View>
       </View>
 
-      {/* Notes */}
       <View>
         <Text className={LABEL}>
           Additional Notes

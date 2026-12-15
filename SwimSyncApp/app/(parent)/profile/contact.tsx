@@ -14,23 +14,6 @@ import { Surface } from "@/components/ui/Surface";
 import { Button } from "@/components/ui/Button";
 import { useContactDetails } from "@/features/contact/domain/useContactDetails";
 
-// Where a family lives — editable after signup.
-//
-// This screen exists because the fields are OPTIONAL at registration and every
-// parent who signed up before they existed has neither. Without somewhere to
-// supply them later, the feature would only ever hold data for families who
-// joined after it shipped — which is not the families the coach is trying to
-// reach.
-//
-// Address lives on `parents`, not `profiles`: profiles is shared with coaches
-// and admins, and a home address is a parent-shaped fact.
-//
-// The markup stays here (docs/refactor/BATCH_FGH_PLAN.md, app fence); the state, the
-// load and the save live in features/contact/domain/useContactDetails.
-//
-// UI restyle step 3.10: DESIGN.md inputs (white, Border Strong, 44px, label
-// above); placeholders read as examples ("e.g. …") so none looks like a value
-// already entered — the UI drivers still find each field by the example in it.
 export default function ContactDetailsScreen() {
   const {
     fullName,

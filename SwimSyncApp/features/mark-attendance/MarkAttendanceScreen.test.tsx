@@ -1,25 +1,3 @@
-// The coach's Mark Attendance SCREEN, whole — app/(coach)/classes/[id]/attendance.tsx
-// rendered with only its network seam (the two dao modules) and expo-router mocked.
-// The hooks have their own tests; this pins that the route WIRES them: a press on a
-// card reaches the attendance that Save writes, Save is the hook's handleSave, Set all
-// reaches the map, and a finished save leaves for the exit the route computed.
-//   1. happy save — each child's mark is the row written, then the screen is left;
-//   2. incomplete — the unmarked child is named, nothing is written, the screen stays;
-//   3. Set all → save — every child written, a public-holiday void left out (d45e84d).
-//
-// ⚠ THE CLOCK IS PINNED. load() asks checkMarkableDate whether DATE has happened yet
-// via todayInSg(); a literal date against the real clock renders the blocked screen
-// one day and expires the next (§7.303, in jest — check-test-dates.sh does not scan
-// jest). No fake timers: they fight RNTL's findBy/waitFor.
-// ⚠ Wait on "Save Attendance", never the class title: the header is ONE Text,
-// "{title} · {date}", and BlockedLesson shows the title too.
-// A green press here says nothing about the drivers (§7.286).
-//
-// MUTATION PROOFS (§7.25) — applied to the ROUTE by mutate.sh, each RED as named:
-//   S1 `onPress={handleSave}` → `onPress={() => {}}`  → "happy save" + "incomplete"
-//   S2 `router.replace(exitHref as any);` → `void exitHref;` → "happy save"
-//   S3 `setTop={setTop}` → `setTop={() => {}}`        → "happy save"
-//   S4 `onSetAll={onSetAll}` → `onSetAll={() => {}}`  → "Set all → save"
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { dayOfWeekOf } from "@/lib/lessonDates";
@@ -32,7 +10,6 @@ jest.mock("@/lib/lessonDates", () => ({
   todayInSg: () => "2026-09-05",
 }));
 
-// The house stub (AttendanceHeader.test.tsx): the real icon font loader throws under jest.
 jest.mock("@expo/vector-icons", () => {
   const { Text } = jest.requireActual("react-native");
   return { Ionicons: (p: { name: string }) => <Text>{`icon:${p.name}`}</Text> };
@@ -64,7 +41,6 @@ const enrol = (id: string, full_name: string) => ({
   students: { id, full_name },
 });
 
-/** An existing, uncancelled lesson on the class's own weekday, owned by me. */
 function lesson(roster: { id: string; name: string }[], attendance: unknown[] = []) {
   when("loadClass", async () => ({
     data: {
@@ -90,7 +66,6 @@ async function renderMarkable() {
   ).toBeNull();
 }
 
-/** The card for one child — the nearest ancestor holding its status row. */
 function card(name: string) {
   let node = screen.getByText(name).parent;
   while (node && within(node).queryAllByText("Absent").length === 0) {
@@ -162,9 +137,7 @@ describe("Mark Attendance screen", () => {
 
     fireEvent.press(screen.getByText("Set all"));
     const options = screen.getAllByText("Present");
-    // SetAllMenu renders last, so its "Present" is the last one on screen.
     fireEvent.press(options[options.length - 1]);
-    // The holiday row is not "unmarked", so Set all asks first.
     expect(confirms).toHaveLength(1);
     act(() => confirms[0].onConfirm());
 

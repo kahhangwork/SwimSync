@@ -1,10 +1,3 @@
-// One card per payout: its period, status and total, the lesson count, and any
-// correction to an already-paid month.
-// Moved from app/(coach)/pay/index.tsx (docs/refactor/BATCH_FGH_PLAN.md, app fence) —
-// the one block of the route that reads lib/payoutBreakdown, which a fenced route may
-// not import. Restyled in UI restyle step 2.6: amounts in Ink with tabular figures,
-// the payout's state a status tag. Every figure is the breakdown's — nothing is
-// recomputed here.
 import React from "react";
 import { View, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -49,21 +42,12 @@ export function PayoutCards(p: Pick<Pay, "myPayouts" | "breakdowns">) {
               </Text>
             )}
 
-            {/* The lesson count is not decoration: it is the fact a
-                coach checks the total against. A month that gained a
-                covered lesson shows one more than the month before. */}
             {b.lessons > 0 && (
               <Text className="text-body-secondary text-ink-secondary mt-2" style={TABULAR}>
                 {describeLessons(b.lessons)} · {formatSgd(b.lessonTotal)}
               </Text>
             )}
 
-            {/* ⚠ A CORRECTION IS THE ONE LINE THIS SCREEN CANNOT LEAVE
-                OUT. It is money for a month that has already been paid
-                — the coach cannot reconcile it against the lessons they
-                remember teaching THIS month, and until Wave 3 nothing
-                anywhere told them it existed. Info: it explains, it asks
-                nothing of the coach. */}
             {b.adjustments.map((a) => (
               <View
                 key={a.period ?? "unknown"}

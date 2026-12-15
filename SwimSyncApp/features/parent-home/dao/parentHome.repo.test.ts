@@ -1,12 +1,3 @@
-// parentHome.repo — the exact PostgREST chains of the parent Home money reads (Wave 8,
-// RISK 4 / §7.314). `totalOutstandingOf(null)` and `totalCredit` of an empty read are
-// 0, so a broken chain shows every parent a clean S$0.00 — no hook test can see it.
-// `toEqual` on the WHOLE recorded list (select strings compared whitespace-free).
-//
-// MUTATION PROOFS (applied by hand, restored from HEAD, 2026-10-06):
-//   1. delete `.eq("status", "outstanding")` → RED "outstanding invoices …"
-//   2. delete `.eq("parent_id", parentId)` → RED "outstanding invoices …"
-//   3. drop `parent_tenant_balances(credit_balance),` from the home select → RED "the home read …"
 import { fetchOutstandingInvoices, fetchParentHome } from "./parentHome.repo";
 
 const mockChain: unknown[][] = [];
