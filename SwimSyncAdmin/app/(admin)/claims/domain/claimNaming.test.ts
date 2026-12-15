@@ -13,8 +13,6 @@ describe("defaultClaimName — RISK 1, the certainty-dependent default", () => {
   });
 
   it("keeps the CURRENT roster name when the claim is unsure", () => {
-    // The core of RISK 1: a blind Approve on an unsure claim must NOT overwrite
-    // the coach's name with an unverified guess.
     expect(defaultClaimName("unsure", "Anya Rahman", "Anya (big)")).toBe(
       "Anya (big)"
     );
@@ -47,7 +45,6 @@ describe("approveNotes — RISK 3, a rename failure never reads as an approval f
     expect(notes).toHaveLength(1);
     expect(notes[0]).toContain("was linked to Sarah Lim");
     expect(notes[0]).toContain("Rename them from the Students list");
-    // It must NOT read as a failure to link.
     expect(notes[0]).not.toMatch(/could not link|approval failed/i);
   });
 

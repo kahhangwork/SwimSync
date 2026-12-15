@@ -6,8 +6,6 @@ import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { formatBillingMonth } from "../domain/invoiceRows";
 
-/** Confirm attendance before generating. Runs the client-side coverage
- *  pre-flight; the engine still re-checks and is the authority. */
 export function ConfirmGenerateModal({
   open,
   genMonth,
@@ -102,10 +100,6 @@ export function ConfirmGenerateModal({
           <Button variant="outline" className="flex-1" onClick={onClose}>
             Cancel
           </Button>
-          {/* No "Generate anyway". A lesson that genuinely didn't run is
-              marked cancelled (non-billable), which clears the gap — so
-              there is no legitimate case that needs a bypass, and the
-              server refuses regardless. */}
           <Button
             className="flex-1"
             disabled={checkingCoverage || hasGaps}

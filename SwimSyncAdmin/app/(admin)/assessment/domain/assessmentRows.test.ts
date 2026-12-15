@@ -3,8 +3,6 @@ import { buildClassRows, studentIdsOf, toLevels } from "./assessmentRows";
 import type { ClassRowIn } from "../dao/assessment.repo";
 import type { GradeLevel } from "@/lib/assessment";
 
-// Characterisation: pins what the page's load() computed before it moved here
-// (Admin L-D). A change to any of these is a behaviour change, not a refactor.
 
 const SCALE: GradeLevel[] = [
   { id: "g1", rank: 1, label: "Learning" },
@@ -12,7 +10,7 @@ const SCALE: GradeLevel[] = [
 ];
 const LEVELS = toLevels([
   { id: "L1", label: "Seahorse", sort_order: 1, tenant_level_skills: [{ id: "k1", label: "Kick", sort_order: 1 }] },
-  { id: "L2", label: "Dolphin", sort_order: 2, tenant_level_skills: null as any }, // pins the kept `?? []`
+  { id: "L2", label: "Dolphin", sort_order: 2, tenant_level_skills: null as any },
 ]);
 
 const classes: ClassRowIn[] = [
@@ -24,7 +22,7 @@ const enrolments = [
   { class_id: "c-mon", students: { id: "s1", full_name: "Fresh", level_id: "L1" } },
   { class_id: "c-mon", students: { id: "s2", full_name: "Stale", level_id: "L1" } },
   { class_id: "c-mon", students: { id: "s3", full_name: "No level", level_id: null } },
-  { class_id: "c-mon", students: null }, // an embed RLS hid: skipped, never a crash
+  { class_id: "c-mon", students: null },
   { class_id: "c-sat-late", students: { id: "s1", full_name: "Fresh", level_id: "L1" } },
 ];
 const progress = [
@@ -52,15 +50,12 @@ describe("studentIdsOf", () => {
 describe("buildClassRows", () => {
   const rows = buildClassRows(classes, enrolments, progress, LEVELS, SCALE, "2026-09-01", "saturday");
 
-  // total INCLUDES the unlevelled child (roundProgress: "including those with
-  // nothing to grade"); blocked reports them apart.
   it("counts assessed / total / blocked per class against `since`", () => {
     const mon = rows.find((r) => r.id === "c-mon")!;
     expect(mon).toEqual({
       id: "c-mon", title: "Mon 9am", day_of_week: "monday", start_time: "09:00:00",
       location: "Pool A", coach: "Coach K", assessed: 1, total: 3, blocked: 1,
     });
-    // An empty class is 0 of 0, and reads as such.
     expect(rows.find((r) => r.id === "c-sat-early")).toMatchObject({ assessed: 0, total: 0, blocked: 0, location: null, coach: null });
   });
 

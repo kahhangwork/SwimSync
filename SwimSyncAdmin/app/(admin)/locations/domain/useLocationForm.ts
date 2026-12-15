@@ -55,8 +55,6 @@ export function useLocationForm({ locations, setBusy, setError, load }: Deps) {
       setError("A location needs a name.");
       return;
     }
-    // Check for empty BEFORE coercing: Number("") is 0, which has silently
-    // saved a $0 wage rate and a run day of 1 elsewhere in this codebase.
     if (sortOrder.trim() === "" || !Number.isFinite(Number(sortOrder))) {
       setError("Order must be a number.");
       return;
@@ -72,15 +70,11 @@ export function useLocationForm({ locations, setBusy, setError, load }: Deps) {
       updated_at: new Date().toISOString(),
     };
 
-    // The auth → profile → write order is the page's own; the lookups only run
-    // on the insert path, exactly as when they were nested inside the call.
     let err;
     if (editing) {
       ({ error: err } = await updateLocation(editing.id, payload));
     } else {
       const { data: auth } = await getAuthUser();
-      // Signed out, or a profile with no business: say so and send nothing —
-      // never a NULL tenant for RLS to refuse (Wave 8).
       const profile = auth.user ? (await loadProfileTenantId(auth.user.id)).data : null;
       if (!profile?.tenant_id) {
         setBusy(false);

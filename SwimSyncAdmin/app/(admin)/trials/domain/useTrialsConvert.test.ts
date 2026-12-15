@@ -1,11 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useTrials.handleConvert → set_enrolment_start (Wave 4).
-// ⚠ RISK 13: the future-live-trial read and its two-press guard stay BEFORE the
-// RPC. A future trial on the first press must send NOTHING; the second press sends
-// ONE atomic call (mode "add") — there is no separate status update any more.
-// No beforeEach clear — see components/StartsOnField.test.tsx; counts are deltas.
 
 const { repo, rpc, start } = vi.hoisted(() => {
   const ok = (data: unknown = []) => vi.fn(() => Promise.resolve({ data, error: null }));

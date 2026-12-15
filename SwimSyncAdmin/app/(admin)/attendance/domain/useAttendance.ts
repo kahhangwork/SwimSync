@@ -27,9 +27,6 @@ import { canBookMakeupFromRow, makeupHostChoices } from "./makeupFromAttendance"
 import { STATUS_LABELS, ROW_LIMIT } from "../constants";
 import type { AttendanceRow, MakeupClass } from "../types";
 
-// All Attendance state, loads (range applied in the DB), money-axis attribution
-// and the make-up entry point. The `cancelled` guard and the attribution cap
-// checks are LOAD-BEARING — see the inline notes.
 export function useAttendance() {
   const [rows, setRows] = useState<AttendanceRow[]>([]);
   const [coaches, setCoaches] = useState<{ id: string; full_name: string }[]>([]);
@@ -53,17 +50,13 @@ export function useAttendance() {
   const [dateTo, setDateTo] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
-  // Kept apart from loadError: an attribution failure leaves the trail COMPLETE
-  // — only the Coach column is unavailable (RISK 7).
   const [attribError, setAttribError] = useState<string | null>(null);
   const [covMap, setCovMap] = useState<Map<string, StudentCoverage>>(new Map());
 
-  // Payment-method chips. A failed RPC means no chips, never an empty trail.
   useEffect(() => {
     loadPackageCoverage().then((cov) => setCovMap(coverageByStudent(cov)));
   }, []);
 
-  // Names looked up at render from the coach list — the rows carry ids.
   const coachNameById = new Map(coaches.map((c) => [c.id, c.full_name]));
 
   const sort = useTableSort<AttendanceRow>({
@@ -75,7 +68,6 @@ export function useAttendance() {
     },
   });
 
-  // The dropdown contents don't change with the date range, so they load once.
   useEffect(() => {
     async function loadFilters() {
       const { coachRows, classRows, error } = await loadFilterOptions();
@@ -95,7 +87,6 @@ export function useAttendance() {
     setOwnClassesByStudent(mapped.ownClassesByStudent);
   }
 
-  // Re-queries when the range moves — the range is applied in the DATABASE.
   useEffect(() => {
     let cancelled = false;
 
@@ -125,12 +116,6 @@ export function useAttendance() {
       setLoading(false);
     }
 
-    /**
-     * Resolve who was PAID for each lesson. Each load is checked two ways: a
-     * query error, and a result at the cap (max_rows = 1000, truncated SILENTLY
-     * — RISK 6). Either returns a null attribution, so the Coach column degrades
-     * to "—" rather than attributing from half the data.
-     */
     async function loadAttribution(
       lessons: ReturnType<typeof buildLessonRefs>["lessons"],
       classIds: string[]
@@ -151,7 +136,6 @@ export function useAttendance() {
         };
       }
 
-      // Absences only matter for shadowing coaches, so key on that handful.
       const shadowCoachIds = [...new Set(shadows.map((s) => s.coach_id))];
       let absences: Awaited<ReturnType<typeof loadShadowAbsences>>["data"] = [];
       if (shadowCoachIds.length > 0) {
@@ -199,7 +183,6 @@ export function useAttendance() {
   }
 
   function handleExportCsv() {
-    // Coach text mirrors the on-screen cell.
     const coachText = (a: AttendanceRow): string => {
       if (!a.main_coach_id) return "";
       let s = coachNameById.get(a.main_coach_id) ?? "Unknown coach";
@@ -223,13 +206,10 @@ export function useAttendance() {
     );
   }
 
-  // ⚠ RISK 6 — only a row that is the child's OWN enrolled class can seed a
-  // make-up. Gate the button here.
   function canBookMakeup(a: AttendanceRow): boolean {
     return canBookMakeupFromRow(a.status, enrolmentSet.has(`${a.student_id}:${a.class_id}`));
   }
 
-  // Same-category classes minus EVERY class the child is in.
   const makeupHosts: MakeupClass[] = makeupRow
     ? makeupHostChoices(
         makeupClasses,
@@ -238,7 +218,6 @@ export function useAttendance() {
       )
     : [];
 
-  /** Real lesson dates for the host class. An affordance — book_makeup() is the guard. */
   function makeupDatesFor(classId: string): string[] {
     const c = makeupClasses.find((x) => x.id === classId);
     if (!c) return [];
@@ -264,7 +243,6 @@ export function useAttendance() {
     if (!makeupRow || !mkHost || !mkDate) return;
     setMkBusy(true);
     setMkError(null);
-    // The missed lesson's class IS the home class this make-up replaces.
     const error = await bookMakeup({
       classId: mkHost,
       date: mkDate,
@@ -314,7 +292,6 @@ export function useAttendance() {
     handleExportCsv,
     setExportNotice,
     setMkSuccess,
-    // make-up modal
     makeupRow,
     makeupHosts,
     mkHost,

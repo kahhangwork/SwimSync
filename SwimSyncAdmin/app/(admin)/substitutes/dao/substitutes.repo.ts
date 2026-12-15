@@ -1,17 +1,6 @@
-// dao/ — data access for the Substitutes page. Transport only (no React, no
-// presentation — tierBoundaries check 2). The client is bound here; the page
-// and hook never import @/lib/supabase (check 4).
-//
-// The three load-bearing rules (see the page header) live in HOW these are
-// written: the main coach is ALWAYS written through assign_session_coach()
-// (never insert/upsert — the partial unique index), and no lesson_session_id is
-// ever handled on the write path (the RPC resolves-or-creates from class+date).
 import { supabase } from "@/lib/supabase";
 import type { SessionCoachRow } from "@/lib/sessionRoster";
 
-// The picker rows, typed from each select. `coaches` / `profiles` are to-one
-// embeds RLS can null (§7.344), typed `| X[]` too because
-// domain/substituteRows.ts keeps its Array.isArray normalisers.
 type PickerData = Awaited<ReturnType<typeof loadPickerData>>;
 type ClassSelected = PickerData["classRows"][number];
 type CoachEmbedSelected = NonNullable<ClassSelected["coaches"]>;
@@ -27,8 +16,6 @@ export type PickerCoachRow = Omit<CoachSelected, "profiles"> & {
   profiles: ProfileSelected | ProfileSelected[] | null;
 };
 
-/** Class + coach pickers. Inactive classes are included and labelled.
- *  Return type inferred, so each row is typed from its select (Wave 8). */
 export async function loadPickerData() {
   const [{ data: classData, error: classErr }, { data: coachData, error: coachErr }] =
     await Promise.all([
@@ -45,7 +32,6 @@ export async function loadPickerData() {
   };
 }
 
-/** The month's existing session rows (the only source of an off-pattern extra). */
 export async function loadMonthSessions(
   classId: string,
   start: string,
@@ -60,7 +46,6 @@ export async function loadMonthSessions(
   return { data: data as { id: string; session_date: string }[] | null, error: error?.message ?? null };
 }
 
-/** Roster rows for the given sessions. */
 export async function loadSessionCoaches(
   sessionIds: string[]
 ): Promise<{ data: SessionCoachRow[] | null; error: string | null }> {
@@ -71,7 +56,6 @@ export async function loadSessionCoaches(
   return { data: (data ?? null) as SessionCoachRow[] | null, error: error?.message ?? null };
 }
 
-/** Assign (or change) the main coach for a lesson. Resolves-or-creates the session. */
 export async function assignSessionCoach(
   classId: string,
   date: string,
@@ -85,7 +69,6 @@ export async function assignSessionCoach(
   return error?.message ?? null;
 }
 
-/** Clear an assigned roster row by its own id (an existing row always has one). */
 export async function removeSessionCoach(rowId: string): Promise<string | null> {
   const { error } = await supabase.from("session_coaches").delete().eq("id", rowId);
   return error?.message ?? null;

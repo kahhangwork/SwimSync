@@ -61,7 +61,6 @@ export function CreditNotesTable({
         <Th sort={sort} sortKey="created_at" firstDir="desc">Date</Th>
         <Th sort={sort} sortKey="status">Status</Th>
         <Th>Parent notified</Th>
-        {/* The row "…" menu (Void) — DESIGN.md: one inline action per row. */}
         <Th>{""}</Th>
       </Thead>
       <Tbody>
@@ -91,8 +90,6 @@ export function CreditNotesTable({
                 </span>
               </Td>
               <Td className="text-ink-muted">{cn.parent_name}</Td>
-              {/* A credit is a reduction: Ink, a true minus, right-aligned
-                  (DESIGN.md's Aligned Money Rule; UI restyle 5.2). */}
               <Td className="text-right tabular-nums font-semibold text-ink">
                 −S${cn.amount.toFixed(2)}
               </Td>
@@ -105,8 +102,6 @@ export function CreditNotesTable({
                   : "—"}
               </Td>
               <Td className="text-ink-secondary">
-                {/* DISPLAY only — `created_at` stays the YYYY-MM-DD the sort
-                    and the CSV read (plan RISK 13). */}
                 {cn.created_at === "—"
                   ? "—"
                   : formatSgStamp(cn.created_at, { day: "numeric", month: "short", year: "numeric" })}

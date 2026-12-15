@@ -2,13 +2,6 @@ import { describe, it, expect } from "vitest";
 import type { BillingMonthRow, BillingRun } from "@/lib/billingMonths";
 import { generateBlockedReason } from "./generateBlockedReason";
 
-// The reason shown beside Generate (BACKLOG S4) reads the picked month's LAST
-// run, and only while that month is still open — a closed month's old refusal
-// is history, not a reason.
-//
-// MUTATION PROOFS (§7.25) — each applied to generateBlockedReason.ts, run, reverted:
-//   1. `row.state !== "open"` → `false`            → RED: "a closed month says nothing…"
-//   2. `row.recentRuns[0]` → `row.recentRuns.at(-1)` → RED: "reads the newest run only"
 
 const lesson = (d: string) => ({ class_id: "c1", class_title: "Squad", session_date: d, unmarked_student_count: 2 });
 const run = (blocking: BillingRun["blocking"]): BillingRun => ({

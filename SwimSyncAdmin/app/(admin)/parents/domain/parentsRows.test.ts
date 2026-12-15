@@ -1,6 +1,3 @@
-// CHARACTERISATION test (playbook §0): pins the behaviour the Parents page
-// ALREADY had before the refactor — it is not a new rule, so §7.25's prove-it-
-// red-first does not apply. If any of these change, a behaviour changed.
 
 import { describe, expect, it } from "vitest";
 import { activeChildCount, filterFamilies, toFamilyRows } from "./parentsRows";
@@ -11,18 +8,18 @@ describe("parents domain — pure mapping", () => {
     const rows = [
       { parent_id: "p1", tenant_id: "t1", is_active: true, inactivated_at: null, parents: { profiles: { full_name: "Amy", email: "a@x.sg", phone: "9" } } },
       { parent_id: "p2", tenant_id: "t1", is_active: false, inactivated_at: "2026-01-01", parents: { profiles: {} } },
-    ] as any; // an empty profile: pins the `?? {}` / "—" / null defaults
+    ] as any;
     const fams = toFamilyRows(rows, []);
     expect(fams[0]).toMatchObject({ full_name: "Amy", email: "a@x.sg", phone: "9", is_active: true });
     expect(fams[1]).toMatchObject({ full_name: "—", email: "—", phone: null, inactivated_at: "2026-01-01" });
   });
 
   it("keeps only children at the same business as the parent's membership", () => {
-    const rows = [{ parent_id: "p1", tenant_id: "t1", is_active: true, inactivated_at: null, parents: { profiles: { full_name: "Amy" } } }] as any; // partial profile
+    const rows = [{ parent_id: "p1", tenant_id: "t1", is_active: true, inactivated_at: null, parents: { profiles: { full_name: "Amy" } } }] as any;
     const kids = [
       { parent_id: "p1", students: { id: "s1", full_name: "Kid A", is_active: true, tenant_id: "t1" } },
-      { parent_id: "p1", students: { id: "s2", full_name: "Kid B", is_active: true, tenant_id: "t2" } }, // other business
-      { parent_id: "pX", students: { id: "s3", full_name: "Other", is_active: true, tenant_id: "t1" } }, // other parent
+      { parent_id: "p1", students: { id: "s2", full_name: "Kid B", is_active: true, tenant_id: "t2" } },
+      { parent_id: "pX", students: { id: "s3", full_name: "Other", is_active: true, tenant_id: "t1" } },
     ];
     const fams = toFamilyRows(rows, kids);
     expect(fams[0].children.map((c) => c.id)).toEqual(["s1"]);
@@ -40,7 +37,7 @@ describe("parents domain — pure mapping", () => {
     ] as unknown as FamilyRow[];
     expect(filterFamilies(fams, "AMY", true).map((f) => f.full_name)).toEqual(["Amy Tan"]);
     expect(filterFamilies(fams, "ben@", true).map((f) => f.full_name)).toEqual(["Ben Lee"]);
-    expect(filterFamilies(fams, "", false).map((f) => f.full_name)).toEqual(["Amy Tan"]); // inactive hidden
+    expect(filterFamilies(fams, "", false).map((f) => f.full_name)).toEqual(["Amy Tan"]);
     expect(filterFamilies(fams, "", true)).toHaveLength(2);
   });
 });

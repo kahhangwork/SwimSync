@@ -1,13 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea, refuseOwnerTarget, isPureAdmin } from "@/lib/adminManagementGate";
 
-/**
- * Reactivate a deactivated co-admin: clear the suspension (idempotent RPC, as
- * the caller) and lift the login ban a pure admin got on deactivation. Same
- * retry-is-recovery contract as deactivate-admin: the unban half always runs
- * and is read back, so a half-applied pair is finished by pressing the button
- * again.
- */
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "admins", "edit");
   if (!gate.ok) return gate.response;

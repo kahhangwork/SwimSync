@@ -1,10 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { autoChildFor, candidateKey, offerStudentFor, productFitsRow, saleStudentFor } from "./singleChild";
 
-// Single-child packages: the app must never SEND a mismatch (the DB refuses one).
-// Load-bearing: a shared product sends null even with a child selected (RISK 7);
-// a renewal row's child is sent only for a one-child product (RISK 4); rows are
-// keyed per child so one parent's family row and child row never collide.
 
 const SHARED = { single_child: false };
 const ONE = { single_child: true };

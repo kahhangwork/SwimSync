@@ -1,26 +1,3 @@
-// The Businesses table. Stage 5 of docs/refactor/PLATFORM_REFACTOR_PLAN.md,
-// markup verbatim from page.tsx lines 726-893.
-//
-// ⚠ DRIVER CONTRACT — verify-tenant-suspension and verify-tenant-provisioning
-// both find a business with `page.locator("tr", { hasText })` and then read the
-// row's TEXT. So the name, the admin email, the invited/active badge and
-// `Resend` must all stay INSIDE that one <Tr>, and so must the "…" menu: its
-// items (Change owner, Suspend/Unsuspend) render inside the row once open, and
-// the drivers press and count them through lib.mjs rowAction / rowActionCount.
-// Splitting any of them into a second row, or into a detail panel, breaks both
-// drivers even though every element still exists on the page.
-//
-// ONE INLINE ACTION PER ROW (DESIGN.md → Tables; 2026-11-18): the admin
-// state's own remedy stays inline — Resend while invited, Set owner while
-// there is no admin (exclusive states). Change owner and Suspend/Unsuspend
-// moved into the row menu; their HANDLERS are the page's, unchanged (plan
-// 5.29 ⚠ RISK 4 — the cross-tenant suspend path is not touched, only the
-// element that calls it).
-//
-// ⚠ The sort lives HERE, with the table it sorts. Its `admin_status` accessor
-// puts "no admin" FIRST when ascending: a business with no admin is joinable by
-// parents but operable by nobody, which is the fault this page exists to
-// surface — so it sorts to the top, not into alphabetical order.
 
 import { Tag } from "@/components/ui/Tag";
 import {
@@ -53,16 +30,9 @@ export function TenantsTable({
   onChangeOwner,
   onSuspend,
 }: Props) {
-  // All four sorts used to be declared above the page's two conditional returns
-  // — "a hook after a conditional return is a hook that sometimes does not run".
-  // Inside a ui/ component that constraint dissolves: this component only mounts
-  // on the allowed branch, so its hook always runs.
   const tenantSort = useTableSort<TenantRow>({
     key: "display_name",
     accessors: {
-      // "no admin" first when ascending. A business with no admin is joinable
-      // by parents but operable by nobody, which is the fault this page exists
-      // to surface — so it sorts to the top, not into alphabetical order.
       admin_status: (t) =>
         t.admin_status === "none" ? 0 : t.admin_status === "invited" ? 1 : 2,
     },
@@ -101,17 +71,9 @@ export function TenantsTable({
                     </div>
                   </Td>
                   <Td>
-                    {/* A business with NO admin is the bad intermediate state of
-                        provisioning: its join code works, so parents can join it,
-                        but nobody can operate it. The route compensates by
-                        deleting the tenant when an invite fails — this cell is the
-                        backstop for any orphan that escapes that. */}
                     {t.admin_status === "none" ? (
                       <div className="flex items-center gap-2">
                         <Tag tone="danger">no admin</Tag>
-                        {/* The LOST-OWNER case: "no admin" means no OWNER — the
-                            business may still hold live co-admins to promote,
-                            and this button is the only remedy that isn't SQL. */}
                         <button
                           onClick={() => onChangeOwner(t)}
                           className="text-label font-medium text-primary underline-offset-2 hover:underline"
@@ -149,15 +111,6 @@ export function TenantsTable({
                   <Td>{t.active_classes}</Td>
                   <Td>
                     {t.coaches}
-                    {/* Only STAFF are flagged. A coach who owns the business has
-                        no rate by design — their income is their parents'
-                        invoices (PRD §7.13) — so warning about it would be noise
-                        on every private coach's row forever. A coach who does NOT
-                        own it and has no rate will be paid nothing by payroll,
-                        which is the case worth catching before month end.
-                        The owner is excluded IN SQL — see the type above for why
-                        the browser scan that briefly replaced this column was
-                        based on a backwards reading of the RPC. */}
                     {t.staff_without_rate > 0 && (
                       <span className="ml-2 rounded bg-status-warning-bg px-1.5 py-0.5 text-label font-medium text-status-warning-text">
                         {t.staff_without_rate} unpaid
@@ -165,9 +118,6 @@ export function TenantsTable({
                     )}
                   </Td>
                   <Td>
-                    {/* NEVER must be visually distinct from a date and from a
-                        zero. This is the cell that shows a business has not
-                        started using SwimSync at all — or has stopped. */}
                     {t.last_attendance_date ? (
                       formatSgDate(t.last_attendance_date)
                     ) : (
@@ -177,11 +127,6 @@ export function TenantsTable({
                     )}
                   </Td>
                   <Td>
-                    {/* Sessions RECORDED, and how many are fully marked. This
-                        deliberately does NOT claim to count lessons that were
-                        never recorded — a lesson nobody touched has no session
-                        row at all (PRD §7.5), and the rule that derives those
-                        lives in lessonDates.ts. See the migration header. */}
                     {t.sessions_this_month === 0 ? (
                       <span className="text-ink-muted">none recorded</span>
                     ) : (
@@ -197,8 +142,6 @@ export function TenantsTable({
                     )}
                   </Td>
                   <Td>
-                    {/* "never run" and "open" mean different things to an
-                        operator and must not collapse into one word. */}
                     {t.last_month_billing === "sealed" && (
                       <span className="text-status-success-text">sealed</span>
                     )}

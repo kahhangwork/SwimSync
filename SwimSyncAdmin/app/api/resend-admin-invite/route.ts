@@ -2,12 +2,6 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireArea, refuseOwnerTarget } from "@/lib/adminManagementGate";
 import { sendCoAdminInviteEmail } from "@/lib/coAdminInviteEmail";
 
-/**
- * The owner re-sends a co-admin's invite. Same refusal as the platform-level
- * resend-invite route: once the account has signed in it owns its password,
- * and a fresh invite link to a live account is a password-reset vector
- * wearing onboarding clothes.
- */
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "admins", "edit");
   if (!gate.ok) return gate.response;
@@ -20,9 +14,6 @@ export async function POST(req: NextRequest) {
   const ownerRefusal = refuseOwnerTarget(gate, profileId);
   if (ownerRefusal) return ownerRefusal;
 
-  // A resend restores the invitee's role, so it runs the escalation guard: a
-  // non-owner may only resend for a role no stronger than their own. Asked of
-  // the database as the caller (can_restore_admin, 20260927000600).
   const { data: mayRestore } = await callerClient.rpc("can_restore_admin", {
     p_profile_id: profileId,
   });

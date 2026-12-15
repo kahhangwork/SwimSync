@@ -1,14 +1,5 @@
 "use client";
 
-// Credit Notes — auto-issued when attendance is corrected post-invoice; amounts
-// are immutable, the parent's notification can be resent, a note can be voided.
-//
-// Composition only (Admin L-C): the list + scoped search + export in
-// domain/useCreditNoteList, resend in domain/useResend, void in
-// domain/useVoidNote, row mapping + labels + CSV columns in
-// domain/creditNoteRows, the email/void authority views in
-// domain/creditNote{Email,Void}State (moved from @/lib — sole importer), data in
-// dao/creditNotes.{repo,rpc}, markup in ui/. See docs/refactor/BATCH_C_PLAN.md.
 
 import { PageHeader } from "@/components/PageHeader";
 import { ROW_LIMIT } from "./constants";

@@ -1,5 +1,3 @@
-// "Decline this request?" / "Cancel this package?" dialog (slice 6). Stage 5 of
-// PACKAGES_REFACTOR_PLAN.md — markup verbatim; state + handlers as props.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

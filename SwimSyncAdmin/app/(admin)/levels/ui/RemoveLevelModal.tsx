@@ -11,7 +11,6 @@ export function RemoveLevelModal(p: { l: LevelsState }) {
       title="Remove this level?"
     >
       <p className="text-body text-ink-secondary">
-        {/* Counts EVERYONE, not just the active — see Level.inactive_count. */}
         {p.l.removing
           ? describeLevelRemoval(p.l.removing.student_count, p.l.removing.inactive_count)
           : null}

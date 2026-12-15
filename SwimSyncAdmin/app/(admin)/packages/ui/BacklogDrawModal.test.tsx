@@ -4,9 +4,6 @@ import { BacklogDrawModal } from "./BacklogDrawModal";
 import type { BacklogDraw } from "../domain/useBacklogDraw";
 import type { BacklogRow } from "../domain/backlogDraw";
 
-// The D5 question. Load-bearing: both answers are offered and neither is a
-// default; each row says who pays it; after a draw only Close remains, with
-// the DRAW's count; a refusal shows the DB's words.
 
 const ROW = (over: Partial<BacklogRow> = {}): BacklogRow => ({
   session_date: "2026-09-04",

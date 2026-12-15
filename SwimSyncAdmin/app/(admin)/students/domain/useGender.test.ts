@@ -1,13 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useGender — the Students page's "Set gender" (20261016000100). Pinned: a child with NO recorded gender opens
-// with nothing selected (never a default — user, 2026-10-16); a recorded one opens selected; Save goes through
-// set_student_gender and nothing else; a refusal is shown verbatim.
-//
-// MUTATION PROOFS (§7.25), each applied to useGender.ts and reverted:
-//   1. pickerValue returns "male" for null        → RED "…opens with nothing selected", "…shows none", "Save with nothing…"
-//   2. `if (!genderFor || !gender) return;` → `if (!genderFor) return;` → RED "Save with nothing chosen sends nothing"
 
 const { rpc } = vi.hoisted(() => ({
   rpc: { setStudentGender: vi.fn(() => Promise.resolve({ data: null, error: null })) },

@@ -1,7 +1,5 @@
 import { todayInSg } from "@/lib/lessonDates";
 
-// "Assessing since" — the round start. Chosen here and carried into each class
-// link (see the page header for why it lives on the index).
 export function SinceControl(p: { since: string; setSince: (v: string) => void }) {
   return (
     <div className="mb-6 rounded-card border border-border bg-surface p-4">

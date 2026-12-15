@@ -14,9 +14,6 @@ import {
 } from "./payoutItems";
 import { currentMonth, toPayoutItems } from "./wageRows";
 
-// The payroll run: the month, its payouts (with per-lesson breakdown and cover
-// labels), Calculate payroll, Mark paid. Takes the spine's tenantId + coaches
-// (for names) and the shared busy/message setters.
 export function usePayroll(
   tenantId: string | null,
   coaches: CoachRow[],
@@ -27,29 +24,15 @@ export function usePayroll(
   const [payouts, setPayouts] = useState<PayoutRow[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadingPayouts, setLoadingPayouts] = useState(false);
-  /** Which payout's per-lesson breakdown is open. One at a time. */
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  /**
-   * `isStale` is how a superseded load declines to publish. This is now a
-   * TWO-ROUND-TRIP load (payouts + items, then the roster), so the window in
-   * which the period can change under it is twice what it was — and the row it
-   * would repaint carries a "Mark paid" button. `mark_payout_paid` freezes a
-   * month deliberately and irreversibly, so a stale row here is not a cosmetic
-   * problem: it is the wrong month frozen with one click.
-   */
   async function loadPayouts(isStale: () => boolean = () => false) {
     if (!tenantId) return;
 
-    // The ITEMS, not a count of them. A lesson's amount for a coach is the sum
-    // of a set now, and the count of items is not the count of lessons.
     const { data, error } = await repo.loadPayouts(tenantId, period);
 
     if (isStale()) return;
 
-    // Surfaced rather than swallowed. An unchecked failure here empties the
-    // table, and an empty payroll table reads as "payroll has not been run
-    // this month" — which invites running it, not investigating it.
     if (error) {
       setLoadError(error.message);
       setPayouts([]);
@@ -60,16 +43,6 @@ export function usePayroll(
       (data ?? []).map((p) => [p.id, toPayoutItems(p)])
     );
 
-    // One roster query for the whole month. This is what makes a cover legible:
-    // without it a reassignment is just a number that changed.
-    //
-    // ⚠ FETCHED BY TENANT AND FILTERED HERE, NOT `.in(sessionIds)`. That list
-    // is every distinct lesson across every coach's payout for the month, and
-    // PostgREST sends it in the URL — a few hundred lessons is ~12 KB of query
-    // string, past the usual 8 KB header buffer, and the 414 would surface as
-    // "could not label covers" on the page whose entire job is labelling
-    // covers. `session_coaches` is near-empty by the absence rule, so the whole
-    // tenant's roster is the smaller and unbounded-safe request.
     const sessionIds = new Set(
       [...itemsByPayout.values()].flat().map((i) => i.lesson_session_id)
     );
@@ -81,10 +54,6 @@ export function usePayroll(
 
       if (isStale()) return;
 
-      // A failed roster load must NOT fall through to "no covers". Every line
-      // would render as an ordinary lesson, which is exactly the silence this
-      // page exists to break — so the amounts are still shown and the missing
-      // labels are declared.
       if (rosterErr) rosterError = `Could not label covers: ${rosterErr.message}`;
       else
         rosterRows = ((roster ?? []) as SessionRosterRow[]).filter((r) =>
@@ -92,13 +61,6 @@ export function usePayroll(
         );
     }
 
-    // ── Which lessons was each coach an assigned CLASS SHADOW on? ───────────
-    // A shadow holds no per-lesson row, so this cannot be read off the roster.
-    // The dated, absence-aware resolution — coach_attribution_kind()'s shadow
-    // arm (20260812000200 §7) — is NOT rebuilt here: it lives once in
-    // `lib/lessonAttribution.ts` (`resolveShadows`), which the Attendance page
-    // shares. That the SUBSTITUTE wins is applied downstream by
-    // buildLessonLines(), so resolveShadows deliberately does not filter it.
     let shadowedByCoach = new Map<string, Set<string>>();
     if (sessionIds.size > 0) {
       const [
@@ -111,13 +73,6 @@ export function usePayroll(
 
       if (isStale()) return;
 
-      // ⚠ SCOPED TO THE SHADOWED CLASSES, NOT `.in(sessionIds)`. The rule is
-      // stated 40 lines above for this same set and this code broke it: that
-      // list is every distinct lesson across every coach's payout for the
-      // month, PostgREST puts it in the URL, and a few hundred lessons is past
-      // the header buffer — a 414 on the query whose whole job is labelling.
-      // The shadowed classes are a far smaller and unbounded-safe key, and they
-      // are the only classes whose lessons can possibly matter here.
       const shadowClassIds = [
         ...new Set((assigns ?? []).map((a) => a.class_id as string)),
       ];
@@ -128,11 +83,6 @@ export function usePayroll(
 
       if (isStale()) return;
 
-      // ⚠ DECLARED, NOT SWALLOWED — the same reason the roster load above says
-      // so. A failed load here leaves shadowedByCoach empty, and every shadow's
-      // line then falls through lineKind() to "ordinary", or to "reassigned"
-      // when the lesson also has a substitute: a CLAWBACK label on a positive
-      // payment.
       const shadowErr = assignErr ?? absErr ?? lessonErr;
       if (shadowErr) {
         rosterError = [rosterError, `Could not label shadow lessons: ${shadowErr.message}`]
@@ -180,8 +130,6 @@ export function usePayroll(
   useEffect(() => {
     if (!tenantId || !coaches.length) return;
     let cancelled = false;
-    // Collapse any open breakdown: it is keyed by payout id, and the payouts
-    // are about to be replaced by another month's.
     setExpanded(null);
     setLoadingPayouts(true);
     loadPayouts(() => cancelled).finally(() => {
@@ -206,8 +154,6 @@ export function usePayroll(
       setMessage(`Could not run payroll: ${error.message}`);
       return;
     }
-    // Reload BEFORE releasing the buttons — re-enabling them for the duration
-    // of the refetch invites a second run against rows about to be replaced.
     await loadPayouts();
     setBusy(false);
     setMessage("Payroll calculated. Draft payouts recalculate every run.");
@@ -232,8 +178,6 @@ export function usePayroll(
     key: "coach_name",
     accessors: {
       status: (p) => (p.status === "paid" ? "Paid" : "Draft"),
-      // DISTINCT lessons. Sorting by a raw item count would order a coach with
-      // one corrected lesson above a coach with two real ones.
       lessons: (p) => p.summary.lessons,
     },
   });

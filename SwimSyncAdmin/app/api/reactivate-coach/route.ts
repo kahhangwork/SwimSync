@@ -1,14 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea } from "@/lib/adminManagementGate";
 
-/**
- * Reactivate a disabled coach: clear the disable (idempotent RPC, as the
- * caller — it takes no refusals beyond the gate and does NOT hand classes
- * back) and lift the login ban a pure coach got on disabling. Same
- * retry-is-recovery contract as disable-coach: the unban half always runs and
- * is read back, so a half-applied pair is finished by pressing the button
- * again.
- */
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "operations", "edit");
   if (!gate.ok) return gate.response;
@@ -26,9 +18,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: rpcErr.message }, { status: 400 });
   }
 
-  // Same two plain queries as disable-coach, for the same reason: an embedded
-  // join whose shape surprises us would fail silently as "not pure" and leave
-  // the ban in place after a reactivation.
   const { data: coach } = await adminClient
     .from("coaches")
     .select("profile_id")

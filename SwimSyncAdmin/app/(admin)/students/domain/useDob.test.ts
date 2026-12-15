@@ -1,13 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useDob — the Students page's "Date of birth" (20261118000100). Pinned: opens with the recorded DOB; an emptied field
-// CLEARS it (sends null, never ""); Save goes through set_student_date_of_birth and nothing else; a refusal is shown
-// verbatim and the modal stays open.
-//
-// MUTATION PROOFS (§7.25), each applied to useDob.ts and reverted:
-//   1. `dob === "" ? null : dob` → `dob`                → RED "an emptied field clears the DOB"
-//   2. `setDob(student.date_of_birth ?? "")` → `setDob("")` → RED "opens with the recorded DOB"
 
 const { rpc } = vi.hoisted(() => ({
   rpc: { setStudentDateOfBirth: vi.fn(() => Promise.resolve({ data: null, error: null })) },

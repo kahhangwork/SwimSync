@@ -5,10 +5,6 @@ import { Button } from "@/components/Button";
 import type { OrphanLine } from "../types";
 import { formatBillingMonth } from "../domain/invoiceRows";
 
-/** Lessons recorded into an already-BILLED month (Wave 4). A STANDING section,
- *  deliberately not a modal or a one-time warning: the failure mode is silence,
- *  and a message that can be dismissed is gone. Each line persists until a
- *  settlement covers it. No bulk action — settling is a decision about money. */
 export function OrphanReport({
   orphans,
   orphanAmount,

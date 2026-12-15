@@ -14,8 +14,6 @@ describe("normalizeSgPhone", () => {
     expect(normalizeSgPhone("0065 9123 4567")).toBe("91234567");
   });
 
-  // The regression the length gate exists for: a landline whose own first two
-  // digits are the country code. Stripping unconditionally leaves "123456".
   it("does NOT strip a leading 65 from an 8-digit local number", () => {
     expect(normalizeSgPhone("6512 3456")).toBe("65123456");
   });
@@ -41,8 +39,6 @@ describe("checkSgPhone", () => {
     expect(checkSgPhone("")).not.toHaveProperty("message");
   });
 
-  // THE PRODUCTION CASE. A real child carries `964`; normalize_phone() refuses
-  // it, so that child cannot be matched by phone and nobody was ever told.
   it("warns that a too-short number cannot match at all", () => {
     const r = checkSgPhone("964");
     expect(r.level).toBe("warn");
@@ -60,8 +56,6 @@ describe("checkSgPhone", () => {
     expect(checkSgPhone("31234567").level).toBe("note");
   });
 
-  // Eight digits, so the DATABASE would happily match on it — which is exactly
-  // why the warning is worth having: it is not a Singapore number.
   it("warns on 8 digits with a prefix the numbering plan does not use", () => {
     expect(checkSgPhone("12345678").level).toBe("warn");
     expect(checkSgPhone("71234567").level).toBe("warn");

@@ -14,9 +14,6 @@ import {
   toCreditNoteRow,
 } from "./creditNoteRows";
 
-// The list slice: the notes, the scoped DB search, the status filter + sort, the
-// coverage chips, the viewer's own authority, and the CSV export. `setNotes` is
-// returned so the resend/void hooks can apply their optimistic row updates.
 export function useCreditNoteList() {
   const [notes, setNotes] = useState<CreditNoteRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -24,28 +21,21 @@ export function useCreditNoteList() {
   const [searchField, setSearchField] = useState<SearchField>("student");
   const debouncedSearch = useDebouncedValue(search);
   const [capped, setCapped] = useState(false);
-  // Only the newest loadNotes() may write — an old term's slow response must not
-  // overwrite a newer one.
   const noteSeq = useRef(0);
   const [statusFilter, setStatusFilter] = useState("All");
   const [covMap, setCovMap] = useState<Map<string, StudentCoverage>>(
     new Map()
   );
-  // ⚠ RISK 4 — the viewer's OWN role and tenant, never a value off a row. The
-  // select below is unfiltered and leans on RLS, which hands a platform admin every
-  // business's notes; only a TENANT admin of a note's own business may email it.
   const [viewer, setViewer] = useState<Viewer>(
     { role: null, tenantId: null, adminDisabled: true }
-  ); // deny-by-default until loaded
+  );
   const [loadError, setLoadError] = useState<string | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    // Payment-method chips: fire-and-forget, a failed RPC only means no chips.
     rpc
       .studentPackageCoverage()
       .then(({ data: cov }) => setCovMap(coverageByStudent(cov ?? [])));
-    // The viewer's OWN role/tenant, loaded once — email authority keys on it.
     (async () => {
       const { data: auth } = await repo.getAuthUser();
       if (auth?.user) {
@@ -59,7 +49,6 @@ export function useCreditNoteList() {
     })();
   }, []);
 
-  // Runs on mount, and again whenever the scoped search changes.
   useEffect(() => {
     loadNotes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -73,7 +62,6 @@ export function useCreditNoteList() {
     if (seq !== noteSeq.current) return;
 
     if (error) {
-      // Surfaced, not defaulted to "nothing is applied" — see ⚠ RISK 2 in dao.
       setLoadError(`Could not load credit notes: ${error.message}`);
       setLoading(false);
       return;
@@ -85,8 +73,6 @@ export function useCreditNoteList() {
     setLoading(false);
   }
 
-  // Search moved into the DB (scoped, past the 1000-row cap); the status filter
-  // refines the fetched set here.
   const filtered = notes.filter((cn) => {
     const label = creditNoteStatusLabel(cn.status);
     return statusFilter === "All" || label === statusFilter;

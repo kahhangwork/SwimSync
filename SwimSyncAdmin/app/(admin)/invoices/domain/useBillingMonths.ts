@@ -21,23 +21,13 @@ import {
   type UndeliveredEmail,
 } from "./undeliveredEmails";
 
-/** The Billing months card: which months are closed, which are open and why
- *  (docs/plans/BILLING_MONTHS_PLAN.md). The page reloads it after a generate —
- *  INCLUDING a failed one, because a client-side timeout can hide a run that
- *  completed on the server — and after a settlement. */
 export function useBillingMonths() {
   const [rows, setRows] = useState<BillingMonthRow[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
-  // A note under one month's row when its stored unclaimed list cannot be
-  // offered: fully stale (everyone claimed or settled since the run), or the
-  // check itself failed. Cleared on every load — a new run is a new list.
   const [staleNote, setStaleNote] = useState<{ month: string; text: string } | null>(null);
-  // Invoice emails whose outcome is unknown after 24 h (CRASH_SAFE_EMAIL_CLAIM_PLAN.md
-  // §3.3). Loaded beside the months but failing on its own: a failed read here
-  // must not blank the card, so it carries its own error.
   const [undelivered, setUndelivered] = useState<UndeliveredEmail[]>([]);
   const [undeliveredError, setUndeliveredError] = useState<string | null>(null);
   const [resendingInvoice, setResendingInvoice] = useState<Set<string>>(new Set());
@@ -53,8 +43,6 @@ export function useBillingMonths() {
     setUndelivered((data ?? []).map(toUndeliveredEmail));
   }
 
-  /** The human Resend for one MAY_HAVE_SENT invoice email. The engine claims
-   *  it first, so a double press (or two admins) still sends once. */
   async function resendInvoice(invoiceId: string) {
     setResendingInvoice((prev) => new Set(prev).add(invoiceId));
     setResendInvoiceError((prev) => {
@@ -87,7 +75,6 @@ export function useBillingMonths() {
     }
     done();
 
-    // Sent now, or already sent by someone else: either way it has left this list.
     if (json.sent || json.reason === "nothing to send") {
       setUndelivered((prev) => prev.filter((u) => u.invoiceId !== invoiceId));
       return;
@@ -98,9 +85,6 @@ export function useBillingMonths() {
     }));
   }
 
-  /** Reads its own run day rather than taking it from useTenantBilling: the
-   *  page calls this before that hook's state has settled (loadTenant returns
-   *  only the id), and a stale default would flip D6's amber on the wrong day. */
   async function load(tenantId: string) {
     setStaleNote(null);
     void loadUndelivered(tenantId);
@@ -117,8 +101,6 @@ export function useBillingMonths() {
     ]);
     const error = tenant.error ?? periods.error ?? runs.error ?? invoices.error;
     if (error) {
-      // Said plainly rather than rendering an empty card, which would read as
-      // "every month is fine".
       setLoadError(error.message);
       setLoaded(true);
       return;
@@ -133,21 +115,13 @@ export function useBillingMonths() {
         ],
         latestBillableMonth,
         todaySg: todayInSg(),
-        // Same default and clamp as useTenantBilling's display of it.
         runDay: runDayOf(tenant.data?.invoice_run_day),
-        // Wave 6 D2: deliberately NOT in the error chain above. A failed read
-        // here only means no month can read "Nothing to bill" — fail CLOSED to
-        // today's text, never blank the card over an optional nicety.
         funding: funding.error ? [] : ((funding.data ?? []) as MonthFunding[]),
       })
     );
     setLoaded(true);
   }
 
-  /** ⚠ RISK 6: the stored run's unclaimed students minus anyone claimed or
-   *  settled since.
-   *  Returns [] when the snapshot is fully stale — the card then says
-   *  "Generate again to refresh" instead of opening the modal. */
   async function currentUnclaimed(
     students: RunUnclaimedStudent[] | null
   ): Promise<RunUnclaimedStudent[] | null> {
@@ -157,8 +131,6 @@ export function useBillingMonths() {
       repo.fetchClaimedStudentIds(ids),
       repo.fetchLiveSettlements(ids),
     ]);
-    // Fail CLOSED: if we cannot tell who is still unclaimed, offer nothing to
-    // settle rather than a list that may be stale (null = could not check).
     if (claimed.error || settled.error) return null;
     const through = new Map<string, string>();
     for (const r of settled.data ?? []) {
@@ -173,9 +145,6 @@ export function useBillingMonths() {
     );
   }
 
-  /** D4: open the existing Unclaimed modal from a stored run. Cross-slice
-   *  setters are passed at call time by the page's compose layer (the same
-   *  pattern as useUnclaimed.handleSettle), which keeps the slices acyclic. */
   async function openUnclaimed(
     row: BillingMonthRow,
     setGenMonth: (m: string) => void,

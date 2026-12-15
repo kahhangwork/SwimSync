@@ -1,20 +1,3 @@
-// The admin calendar's pure core: turn raw rows into one described lesson per
-// (class, date) for a date range, lay overlapping lessons into lanes, and turn a
-// view + anchor date into a range. No Supabase, no clock — `today` and
-// `nowMinutes` are passed in so every rule here is unit-testable and the page
-// never holds a date in state (§7.95).
-//
-// ⚠ THE CALENDAR NEVER WRITES. Nothing in this file, `calendarData.ts` or any
-// calendar component creates a `lesson_sessions` row: a session row is the
-// billing engine's "a lesson happened here" signal, and a phantom row on a date
-// the class never ran is a billable lesson. The only writer is the lesson page.
-//
-// THE COUNT IS THE BILLING GATE'S EXPECTED SET, BY CONSTRUCTION. `enrolled` is
-// `studentsEnrolledOn` (enrolment SPANS — never `is_active`), `guests` is
-// `expectedStudentsOn(...) − enrolled` (uncancelled trial + make-up bookings by
-// HOST class, deduped against enrolment). A make-up slot judged on a number the
-// gate disagrees with is how a child is over-slotted; so the number is not
-// re-derived here, it is the shared function (§7.18).
 
 import {
   expectedStudentsOn,
@@ -36,7 +19,6 @@ import {
   type DayOfWeek,
 } from "./lessonDates";
 
-// ── Date arithmetic on "YYYY-MM-DD" (UTC-noon anchored, DST-free) ───────────
 
 const DAY_MS = 86_400_000;
 
@@ -51,30 +33,26 @@ function fmt(ms: number): string {
   return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
 }
 
-/** `date` + n days (n may be negative). Malformed input → "" . */
 export function addDays(date: string, n: number): string {
   const ms = parse(date);
   if (Number.isNaN(ms)) return "";
   return fmt(ms + n * DAY_MS);
 }
 
-/** The Monday on or before `date` (Monday-first weeks, like the coach app). */
 export function mondayOf(date: string): string {
   const ms = parse(date);
   if (Number.isNaN(ms)) return "";
-  const dow = new Date(ms).getUTCDay(); // 0 = Sunday
+  const dow = new Date(ms).getUTCDay();
   const back = (dow + 6) % 7;
   return fmt(ms - back * DAY_MS);
 }
 
-/** "HH:MM" or "HH:MM:SS" → minutes since midnight. Malformed → 0. */
 export function timeToMinutes(t: string): number {
   const m = /^(\d{1,2}):(\d{2})/.exec(t);
   if (!m) return 0;
   return Number(m[1]) * 60 + Number(m[2]);
 }
 
-// ── Views and ranges ────────────────────────────────────────────────────────
 
 export type CalendarView = "day" | "week" | "month" | "agenda";
 
@@ -86,13 +64,6 @@ export function isCalendarView(v: string | null | undefined): v is CalendarView 
 
 export type DateRange = { from: string; to: string };
 
-/**
- * The inclusive date range a view shows around `anchor`.
- *   day    — the day
- *   week   — Monday..Sunday containing it
- *   month  — the 6×7 Monday-first grid holding the month (leading/trailing days included)
- *   agenda — 7 days from the anchor
- */
 export function rangeForView(view: CalendarView, anchor: string): DateRange {
   switch (view) {
     case "day":
@@ -110,7 +81,6 @@ export function rangeForView(view: CalendarView, anchor: string): DateRange {
   }
 }
 
-/** The 42 dates of the Monday-first month grid containing `anchor`. */
 export function monthGridDates(anchor: string): string[] {
   const ms = parse(anchor);
   if (Number.isNaN(ms)) return [];
@@ -122,7 +92,6 @@ export function monthGridDates(anchor: string): string[] {
   return out;
 }
 
-/** The anchor one step forward (+1) or back (−1) for a view. */
 export function shiftAnchor(view: CalendarView, anchor: string, dir: 1 | -1): string {
   switch (view) {
     case "day":
@@ -134,13 +103,11 @@ export function shiftAnchor(view: CalendarView, anchor: string, dir: 1 | -1): st
       const ms = parse(anchor);
       if (Number.isNaN(ms)) return anchor;
       const d = new Date(ms);
-      // Day 1 of the target month — never "the 31st of a 30-day month".
       return fmt(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + dir, 1));
     }
   }
 }
 
-// ── Inputs ──────────────────────────────────────────────────────────────────
 
 export type CalendarClass = {
   id: string;
@@ -154,8 +121,6 @@ export type CalendarClass = {
   capacity: number | null;
   category_default_capacity: number | null;
   is_active: boolean;
-  /** ISO timestamp. Lessons on/after its SGT date are not shown (the engine's
-   *  cut-off — `toSgDate`, never `::date`, §7.7). */
   deactivated_at: string | null;
 };
 
@@ -164,9 +129,6 @@ export type CalendarSession = {
   class_id: string;
   session_date: string;
   off_schedule_reason: string | null;
-  /** Set when the admin cancelled the lesson in advance (cancel_lesson,
-   *  20260821000700). A cancelled lesson expects nobody enrolled and is shown
-   *  faded + "Cancelled", like a holiday void. */
   cancelled_at?: string | null;
   cancellation_reason?: string | null;
 };
@@ -174,7 +136,6 @@ export type CalendarSession = {
 export type CalendarEnrolment = {
   student_id: string;
   class_id: string;
-  /** ISO timestamps. Converted to SGT dates here, inclusive both ends. */
   enrolled_at: string;
   unenrolled_at: string | null;
   full_name: string;
@@ -183,7 +144,6 @@ export type CalendarEnrolment = {
 export type CalendarBooking = {
   kind: "trial" | "makeup";
   student_id: string;
-  /** The HOST class — the lesson the child is expected at. Never home_class_id. */
   class_id: string;
   session_date: string;
   cancelled_at: string | null;
@@ -204,16 +164,13 @@ export type CalendarStudent = {
   id: string;
   name: string;
   kind: "enrolled" | "trial" | "makeup";
-  /** The attendance status, or null when unmarked. */
   status: string | null;
 };
 
 export type CalendarLesson = {
-  /** `${classId}|${date}` — stable without a session row. */
   key: string;
   classId: string;
   date: string;
-  /** Null until the first mark creates it. */
   sessionId: string | null;
   start: string;
   end: string;
@@ -226,14 +183,12 @@ export type CalendarLesson = {
   enrolled: number;
   guests: number;
   mainCoach: { id: string | null; name: string; isCover: boolean };
-  /** The named substitute when it is a cover — shown in red beside the coach. */
   subName: string | null;
   shadowNames: string[];
   progress: LessonProgress;
   marked: number;
   offPattern: boolean;
   holidayName: string | null;
-  /** The admin's reason when `progress === "cancelled"`; null otherwise. */
   cancellationReason: string | null;
   students: CalendarStudent[];
 };
@@ -241,7 +196,6 @@ export type CalendarLesson = {
 export type BuildInput = {
   range: DateRange;
   today: string;
-  /** Minutes since midnight in SGT; decides whether TODAY's lesson has ended. */
   nowMinutes: number;
   classes: readonly CalendarClass[];
   sessions: readonly CalendarSession[];
@@ -256,7 +210,6 @@ export type BuildInput = {
   holidays: readonly CalendarHoliday[];
 };
 
-/** Effective capacity: the class's own, else its category's, else null. */
 export function effectiveCapacity(c: {
   capacity: number | null;
   category_default_capacity: number | null;
@@ -264,7 +217,6 @@ export function effectiveCapacity(c: {
   return c.capacity ?? c.category_default_capacity ?? null;
 }
 
-/** "4+1/6" — the roster convention (PRD §7.3); "4/6" with no guests; "4+1" unlimited. */
 export function formatCount(enrolled: number, guests: number, capacity: number | null): string {
   const head = guests > 0 ? `${enrolled}+${guests}` : `${enrolled}`;
   return capacity == null ? head : `${head}/${capacity}`;
@@ -274,13 +226,6 @@ export function isFull(enrolled: number, guests: number, capacity: number | null
   return capacity != null && enrolled + guests >= capacity;
 }
 
-/**
- * Every lesson of every class inside `range`, described.
- *
- * Dates per class = the weekday pattern ∪ existing session rows (both halves
- * load-bearing — see `lessonDatesInMonth` in sessionRoster.ts), minus any date
- * on/after the class's SGT retirement date.
- */
 export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
   const { range, today, nowMinutes } = input;
 
@@ -292,7 +237,6 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
     else sessionsByClass.set(s.class_id, [s]);
   }
 
-  // Enrolment spans per class, SGT dates, inclusive.
   const spansByClass = new Map<string, EnrolmentSpan[]>();
   const studentName = new Map<string, string>();
   for (const e of input.enrolments) {
@@ -307,9 +251,8 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
     else spansByClass.set(e.class_id, [span]);
   }
 
-  // Live bookings per (host class, date), for expectedStudentsOn's bookedByDate.
   const bookedByClassDate = new Map<string, Map<string, string[]>>();
-  const bookingKind = new Map<string, "trial" | "makeup">(); // `${classId}|${date}|${studentId}`
+  const bookingKind = new Map<string, "trial" | "makeup">();
   for (const b of input.bookings) {
     if (b.cancelled_at) continue;
     if (b.session_date < range.from || b.session_date > range.to) continue;
@@ -337,7 +280,6 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
 
   const holidayByDate = new Map(input.holidays.map((h) => [h.holiday_date, h.name]));
 
-  // First pass: the (class, date) grid, so attribution can run once for all.
   type Draft = { cls: CalendarClass; date: string; session: CalendarSession | null };
   const drafts: Draft[] = [];
   for (const cls of input.classes) {
@@ -347,9 +289,6 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
     for (const s of rows) dates.add(s.session_date);
     const sessionByDate = new Map(rows.map((s) => [s.session_date, s]));
     for (const date of [...dates].sort()) {
-      // Retired: the engine stops expecting lessons ON the SGT retirement date
-      // and after — but an EXISTING session row on such a date is a lesson that
-      // happened (or was voided) and still shows.
       const session = sessionByDate.get(date) ?? null;
       if (cutoff && date >= cutoff && !session) continue;
       drafts.push({ cls, date, session });
@@ -376,10 +315,6 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
     const key = `${cls.id}|${date}`;
     const spans = spansByClass.get(cls.id) ?? [];
     const bookedByDate = bookedByClassDate.get(cls.id) ?? new Map<string, string[]>();
-    // A lesson the admin cancelled in advance expects nobody ENROLLED — the
-    // same substitution the engine's gate makes (core.ts `unmarkedOn`): spans
-    // withheld, bookings kept (none can exist on a cancelled date; if one did
-    // it must still show as an expected, unmarked guest).
     const cancelled = session?.cancelled_at != null;
     const enrolledIds = cancelled ? [] : studentsEnrolledOn(date, spans);
     const expectedIds = cancelled
@@ -451,15 +386,9 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
   return out;
 }
 
-// ── Lanes (day / week columns) ──────────────────────────────────────────────
 
 export type LanePlacement = { lane: number; lanes: number };
 
-/**
- * Interval packing: lessons that overlap in time share a cluster; within a
- * cluster each takes the lowest free lane, and `lanes` is the cluster's width.
- * Input is assumed to be ONE day's lessons (the caller groups by date).
- */
 export function layoutLanes(
   lessons: readonly Pick<CalendarLesson, "key" | "startMin" | "endMin">[]
 ): Map<string, LanePlacement> {
@@ -495,14 +424,12 @@ export function layoutLanes(
   return out;
 }
 
-/** Split ids into ≤size chunks for `.in(...)` (PostgREST URL length). */
 export function chunk<T>(items: readonly T[], size = 200): T[][] {
   const out: T[][] = [];
   for (let i = 0; i < items.length; i += size) out.push(items.slice(i, i + size));
   return out;
 }
 
-/** The time axis: 30-min rows from min(start)−30 … max(end)+30, at least 08:00–20:00. */
 export function timeAxis(lessons: readonly Pick<CalendarLesson, "startMin" | "endMin">[]): {
   startMin: number;
   endMin: number;
@@ -516,7 +443,6 @@ export function timeAxis(lessons: readonly Pick<CalendarLesson, "startMin" | "en
   return { startMin: Math.max(0, start), endMin: Math.min(24 * 60, end) };
 }
 
-/** Distinct, sorted location names (the Location filter's options). */
 export function locationOptions(classes: readonly { location_name: string }[]): string[] {
   return [...new Set(classes.map((c) => c.location_name.trim()).filter(Boolean))].sort();
 }

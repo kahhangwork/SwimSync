@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { buildVoidCounts, clampExtDays } from "./holidayRows";
 
-// Characterisation test (playbook §2 stage 4): pins the void-count tally and the
-// extension-days clamp lifted from the Holidays page.
 
 describe("buildVoidCounts", () => {
   it("tallies rows per session_date and skips null joins", () => {

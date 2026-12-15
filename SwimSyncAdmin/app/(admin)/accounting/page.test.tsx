@@ -2,9 +2,6 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 import AccountingPage from "./page";
 
-// Mutable fixture + spy-able supabase mock. `state` drives who the caller is and
-// what the RPCs return; `rpcMock` lets us assert the ⚠ RISK 6 rule — no
-// accounting RPC fires for a non-owner.
 const { state, rpcMock } = vi.hoisted(() => {
   const state = {
     myId: "me",
@@ -23,8 +20,6 @@ const { state, rpcMock } = vi.hoisted(() => {
   return { state, rpcMock };
 });
 
-// The signed-in admin's role (components/PermissionsProvider). Default: no
-// accounting — so a non-owner is refused unless a test grants it.
 const permState = vi.hoisted(() => ({
   status: "ready" as "ready" | "loading",
   tenantId: "t1",
@@ -78,12 +73,10 @@ beforeEach(() => {
 
 describe("AccountingPage owner gate", () => {
   it("shows the owner-only notice to a co-admin and fires NO accounting RPC", async () => {
-    state.ownerId = "someone-else"; // caller is not the owner
+    state.ownerId = "someone-else";
     render(<AccountingPage />);
     await screen.findByTestId("owner-only-notice");
-    // The security property: a non-owner sees no figures...
     expect(screen.queryByTestId("tile-revenue")).toBeNull();
-    // ...and the page never even asked the server for them (⚠ RISK 6).
     await waitFor(() => expect(rpcMock).not.toHaveBeenCalled());
   });
 
@@ -117,7 +110,6 @@ describe("AccountingPage wages withholding", () => {
     const wages = await screen.findByTestId("tile-wages");
     const net = await screen.findByTestId("tile-net");
     expect(wages.textContent).toContain("Run coach payouts to see");
-    // The load-bearing assertion: no dollar figure leaks into a withheld tile.
     expect(wages.textContent).not.toContain("S$");
     expect(net.textContent).not.toContain("S$");
   });
@@ -140,7 +132,6 @@ describe("AccountingPage package revenue (Wave 2 U1)", () => {
     expect(revenue.textContent).toContain("packages S$270.00");
     const sold = screen.getByText("+ Packages sold (paid this month)");
     expect(sold.nextElementSibling?.textContent).toBe("S$270.00");
-    // W2: the invoice deduction keeps its own label, explained, never merged.
     const applied = screen.getByText("− Packages applied");
     expect(applied.getAttribute("title")).toMatch(/counted when sold/);
     expect(applied.nextElementSibling?.textContent).toBe("S$10.00");

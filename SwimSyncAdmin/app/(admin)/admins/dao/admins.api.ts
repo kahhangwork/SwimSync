@@ -1,5 +1,3 @@
-// Admins page — app/api/* routes. These carry the bearer token from the current
-// session; the owner-gating lives server-side.
 
 import { supabase } from "@/lib/supabase";
 
@@ -17,9 +15,6 @@ export async function authedFetch(path: string, body?: unknown) {
   return { ok: res.ok, json };
 }
 
-// Phase 2 of the load: the auth-layer half (auth.users.last_sign_in_at), behind
-// a serverless cold start. On failure the caller quietly keeps the "—" pills, so
-// this returns null rather than throwing.
 export async function listAdmins() {
   const { data: session } = await supabase.auth.getSession();
   const res = await fetch("/api/list-admins", {

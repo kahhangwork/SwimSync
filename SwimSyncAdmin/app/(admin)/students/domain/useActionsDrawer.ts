@@ -1,9 +1,3 @@
-// Slice 9 — the per-row Actions drawer (Decision 10) and its read-only
-// referral summary. Stage 10 of docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md.
-// Lifted from page.tsx intact.
-//
-// One button holds Invite/Contact/Rename/Inactive so the row keeps only the
-// inline glance-and-set controls.
 
 import { useEffect, useState } from "react";
 import * as repo from "../dao/students.repo";
@@ -13,7 +7,6 @@ export type ReferralSummary = { referred: boolean; brought: number };
 
 export function useActionsDrawer() {
   const [drawerFor, setDrawerFor] = useState<StudentRow | null>(null);
-  // Read-only referral summary for the drawer's parent (link to /referrals).
   const [drawerReferral, setDrawerReferral] = useState<ReferralSummary | null>(null);
 
   useEffect(() => {

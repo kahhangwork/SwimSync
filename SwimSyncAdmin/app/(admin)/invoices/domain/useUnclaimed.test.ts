@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useUnclaimed's settle when the caller is signed out, or the child's row cannot
-// be read (Wave 8, NOT-A-GUARD site 4). The old code sent `tenantId:
-// student?.tenant_id!` / `recordedBy: user?.id!` — undefined, so the keys were
-// dropped, the database refused, and the modal showed Postgres's own words. Now
-// the settlement is never sent and the modal says why.
 
 const { repo } = vi.hoisted(() => ({
   repo: { getUser: vi.fn(), fetchStudentTenant: vi.fn(), insertSettlement: vi.fn() },

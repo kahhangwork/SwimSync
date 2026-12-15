@@ -3,16 +3,6 @@ import { ROW_LIMIT } from "../constants";
 
 type LocationOption = { id: string; name: string };
 
-/**
- * The list toolbar: search, the location filter (shown only at >1 location),
- * the show-retired toggle, and the two standing banners — the top-level restore
- * error and the cap notice.
- *
- * ⚠ RISK 9 — the top-level retire banner is guarded `retireError && retireFor
- * === null` VERBATIM: it carries a RESTORE failure (reactivate_class cannot
- * refuse, so this is a network/permission error) and must never show at the
- * same time as a RETIRE refusal, which renders inside the retire modal.
- */
 export function ClassToolbar({
   search,
   onSearch,
@@ -65,8 +55,6 @@ export function ClassToolbar({
             ))}
           </select>
         )}
-        {/* Always offered, even at zero, so the answer to "where did that class
-            go?" is on the page rather than in someone's memory. */}
         <label className="inline-flex items-center gap-2 text-body text-ink-secondary">
           <input
             type="checkbox"
@@ -81,9 +69,6 @@ export function ClassToolbar({
         </label>
       </div>
 
-      {/* reactivate_class() cannot refuse, so this only ever carries a network
-          or permission failure — but a restore that silently did nothing is
-          exactly the dead end this page exists to prevent. */}
       {retireError && retireFor === null && (
         <div className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
           {retireError}

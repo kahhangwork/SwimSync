@@ -3,20 +3,6 @@ import { requireArea } from "@/lib/adminManagementGate";
 import { sendCoAdminInviteEmail } from "@/lib/coAdminInviteEmail";
 import { mintStaffInvitation } from "@/lib/staffInvitation";
 
-/**
- * An admin with Admins & roles: Edit invites a co-admin into their own
- * business, on a ROLE (P4). Owner-only until 2026-09-27; since roles, a
- * co-admin may invite too, but only onto a role no stronger than their own
- * (can_assign_role) — so inviting allies cannot out-rank the inviter, and the
- * owner is never reachable (owner-target rule, 20260927000600).
- *
- * Mechanically this is provision-tenant's step 2 without the tenant creation:
- * generateLink({type:'invite'}) with the role metadata the auth trigger reads
- * (it builds the profiles row, and the coaches row when isCoach), then our own
- * email via Resend. The tenant_id in the metadata is the CALLER's, never the
- * body's. A co-admin invited this way does NOT become the owner —
- * handle_new_user's ownership claim is guarded on owner_profile_id IS NULL.
- */
 export async function POST(req: NextRequest) {
   const gate = await requireArea(req, "admins", "edit");
   if (!gate.ok) return gate.response;
@@ -31,9 +17,6 @@ export async function POST(req: NextRequest) {
   }
   const email = String(rawEmail).trim().toLowerCase();
 
-  // P4: every invite names a role, and the caller must be allowed to give it —
-  // the owner any role, a co-admin with admins:edit only one no stronger than
-  // their own. Asked of the database as the caller (can_assign_role).
   if (!roleId) {
     return NextResponse.json({ error: "Choose a role for the new admin." }, { status: 400 });
   }
@@ -45,8 +28,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // "The invite didn't arrive, try again" must route to Resend, not mint a
-  // second account (provision-tenant's rule).
   const { data: existing } = await adminClient
     .from("profiles")
     .select("id, role, tenant_id")
@@ -71,8 +52,6 @@ export async function POST(req: NextRequest) {
     .eq("id", tenantId)
     .single();
 
-  // The auth trigger grants tenant_admin ONLY against this row, not from
-  // the metadata below (20260927000200 — a public signUp sets metadata too).
   const invitation = await mintStaffInvitation(adminClient, {
     email,
     role: "tenant_admin",
@@ -90,9 +69,6 @@ export async function POST(req: NextRequest) {
       type: "invite",
       email,
       options: {
-        // The auth trigger builds profiles (+ coaches when is_coach) from
-        // the invitation row; role / tenant_id / is_coach here are kept for
-        // display and for the trusted direct-SQL path only.
         data: {
           invitation_nonce: invitation.nonce,
           role: "tenant_admin",
@@ -111,9 +87,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // The trigger already made the profile; phone is the one field it doesn't
-  // carry. Service-role write; the guard trigger pins role/tenant/disabled,
-  // not phone.
   if (phone?.trim()) {
     await adminClient
       .from("profiles")
@@ -129,8 +102,6 @@ export async function POST(req: NextRequest) {
     actionLink: link.properties.action_link,
   });
 
-  // A failed email is a warning, not a failure: the account exists and the
-  // owner can pass the link on by hand (provision-tenant's convention).
   return NextResponse.json({
     success: true,
     adminEmail: email,

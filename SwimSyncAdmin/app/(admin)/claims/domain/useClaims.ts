@@ -1,5 +1,3 @@
-// Parent Requests (claims) — all state and orchestration. The page composes
-// this hook and renders.
 
 import { useEffect, useState } from "react";
 import { todayInSg } from "@/lib/lessonDates";
@@ -15,17 +13,10 @@ export function useClaims() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Claim | null>(null);
-  // The name the child will carry after linking. Applied via rename_student()
-  // AFTER a successful approve — see approve().
   const [nameChoice, setNameChoice] = useState("");
   const [showDecided, setShowDecided] = useState(false);
   const [pkgByParent, setPkgByParent] = useState<Map<string, number>>(new Map());
 
-  // ⚠ RISK 1: the default is CERTAINTY-DEPENDENT. Pre-fill the parent's typed
-  // name only when they CONFIRMED the child is theirs. On an `unsure` claim,
-  // defaulting to the parent's string would let a blind Approve overwrite the
-  // coach's roster name with an unverified guess. So `unsure` defaults to the
-  // current roster name; applying the parent's name takes an explicit act.
   useEffect(() => {
     if (!confirming) return;
     setNameChoice(
@@ -70,12 +61,6 @@ export function useClaims() {
       return;
     }
 
-    // ⚠ RISK 3: the LINK is now made — the irreversible half. Applying the
-    // chosen name is a SEPARATE, retryable step, and a failure here must NOT
-    // read as an approval failure: re-clicking Approve would throw "already
-    // decided" and look like a deeper bug. approve_student_claim also fills a
-    // missing DOB first, which can make this rename newly collide — so a clean
-    // "linked, but name not applied" message is the correct outcome, not a stall.
     let renameError: string | null = null;
     if (shouldApplyName(nameChoice, claim.student_name)) {
       const { error: renameErr } = await rpc.renameStudent(

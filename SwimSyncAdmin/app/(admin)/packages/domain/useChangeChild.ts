@@ -1,8 +1,3 @@
-// Change child (single-child packages, D4). The admin moves a one-child package
-// to a sibling while it is unused. reassign_package_child() is the authority on
-// "unused" — a reversed draw restores the balance, so nothing here can tell —
-// and its refusals are sentences for the admin, shown inline in the dialog
-// (⚠ RISK 10: never a silent failure, never Alert/console only).
 
 import { useState } from "react";
 import * as rpc from "../dao/packages.rpc";
@@ -19,7 +14,6 @@ export function useChangeChild({ setBusy, reload, childOptions }: Shared) {
   const [childId, setChildId] = useState("");
   const [changeError, setChangeError] = useState<string | null>(null);
 
-  // The family's other active children at this business.
   const options: ChildOption[] = target
     ? (childOptions.get(target.parent_id) ?? []).filter((c) => c.id !== target.student_id)
     : [];

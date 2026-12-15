@@ -1,5 +1,3 @@
-// Unassigned page — pure mapping, filtering, and display formatters. No React,
-// no network. Carries the page's unit tests (unassignedRows.test.ts).
 
 import type { ClassOption, Coach, Student } from "../types";
 import type { ClassOptionRow, CoachSelectRow, UnassignedStudentRow } from "../dao/unassigned.repo";
@@ -14,8 +12,6 @@ export function capitalize(s: string) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-// Map the students query, dropping any child with an upcoming trial (a booking
-// is not an enrolment — see the dao comment on loadUpcomingTrials).
 export function toStudents(data: UnassignedStudentRow[], awaitingTrial: Set<string>): Student[] {
   return (data ?? [])
     .filter((s) => !awaitingTrial.has(s.id))

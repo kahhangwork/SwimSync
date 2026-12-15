@@ -1,19 +1,7 @@
-// Data access for assessing one class — every PostgREST read and write, as thin
-// functions returning the raw builder ({ data, error } awaited by the caller).
-// No mapping, no logic: the roster is built in domain/assessClassRows.ts,
-// orchestration (Promise.all, the error bail-outs) in domain/useAssessClass.ts.
-//
-// The three WRITES are the grid's (components/AssessmentGrid.tsx), injected
-// into it as `writes` so the shared component holds no client (Admin L-D,
-// BATCH_D_PLAN.md). Each is the grid's query verbatim; the grid keeps every
-// piece of orchestration around them (dedupe, snapshot, rollback, reload).
 import { supabase } from "@/lib/supabase";
 import type { StrokeCell } from "@/lib/assessment";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
-// The rows each read returns. Every to-one embed is widened to `| null` — RLS nulls
-// a hidden embed whatever the generated type says (§7.344) — and the domain keeps
-// its `?.` / `??` / filter on each.
 export type ClassInfoRow = RlsNullable<DataOf<typeof loadClass>, "locations">;
 export type LevelRow = DataOf<typeof loadLevels>[number];
 export type EnrolmentRow = RlsNullable<DataOf<typeof loadEnrolments>[number], "students">;
@@ -54,7 +42,6 @@ export function loadProgress(studentIds: string[]) {
     .in("student_id", studentIds);
 }
 
-// ── The grid's writes ────────────────────────────────────────────────────────
 
 export function upsertGrades(cells: StrokeCell[]) {
   return supabase

@@ -7,10 +7,6 @@ interface Props {
   subtitle?: string;
 }
 
-// A Dashboard figure (UI restyle 5.8): a flat card, the number in Ink with
-// tabular figures, the icon a quiet Ink Muted glyph. Colour is NOT used to tell
-// tiles apart — DESIGN.md keeps colour for status, and a red "Outstanding
-// Invoices" tile said "stuck" about a count that is often just Due.
 export function MetricCard({ title, value, icon: Icon, subtitle }: Props) {
   return (
     <div className="rounded-card border border-border bg-surface p-4">

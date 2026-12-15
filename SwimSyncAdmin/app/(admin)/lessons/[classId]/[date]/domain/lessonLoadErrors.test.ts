@@ -16,8 +16,6 @@ describe("firstLoadError", () => {
     expect(firstLoadError([ok, bad("classes down"), bad("students down")])).toBe("classes down");
   });
 
-  // The bug: a failed attendance read rendered every row "Not marked", and a
-  // re-mark + save then overwrote the real statuses.
   it("fails the page on an attendance read error — it is never an empty result", () => {
     expect(firstLoadError([bad("permission denied for table attendance"), ok, ok])).toBe(
       "permission denied for table attendance"
@@ -25,9 +23,6 @@ describe("firstLoadError", () => {
   });
 });
 
-// The rule only holds if the hook hands EVERY read to it. These pin the call
-// sites: a read added to the Promise.all but left out of the check would
-// quietly re-open the hole.
 describe("useLessonDetail checks every read", () => {
   const src = readFileSync(join(__dirname, "useLessonDetail.ts"), "utf8");
 

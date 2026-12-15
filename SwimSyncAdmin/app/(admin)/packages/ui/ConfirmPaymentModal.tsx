@@ -1,5 +1,3 @@
-// "Confirm payment received?" dialog (slice 5). Stage 5 of
-// PACKAGES_REFACTOR_PLAN.md — markup verbatim; state + handlers as props.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
@@ -47,8 +45,6 @@ export function ConfirmPaymentModal({
         <label className="mb-1 block text-body font-medium text-ink-secondary">
           Start date
         </label>
-        {/* ⚠ RISK 3 — for an OFFER the parent already paid against this date;
-            show it so the admin does not silently move the validity window. */}
         {confirming?.offered_by && confirming?.start_date && (
           <p className="mb-1 text-label font-medium text-primary">
             Offered start: {confirming.start_date}

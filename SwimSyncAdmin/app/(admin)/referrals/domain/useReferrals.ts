@@ -4,8 +4,6 @@ import * as repo from "../dao/referrals.repo";
 import * as rpc from "../dao/referrals.rpc";
 import type { Membership, Referral, Reward, Settings } from "../types";
 
-// All Referrals state, loads and writes. load() re-reads after every write so
-// the tables never drift from the server.
 export function useReferrals() {
   const [tenant, setTenant] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -102,19 +100,15 @@ export function useReferrals() {
       p_reason: reason.trim() || "Voided",
     });
     setBusy(false);
-    // RISK 6 — a reward on a paid package cannot be voided; surface that message.
     if (error) setError(error.message);
     else load();
   }
 
-  // Void a PENDING referral — the exit from the Packages page's "Bring in package"
-  // refusal (CARRIED_OVER_REFERRAL_BLOCK_PLAN). The prompt names both consequences:
-  // the family's unused first-package discount goes with it, and it cannot be undone.
   async function voidReferral(id: string) {
     const reason = window.prompt(
       "Reason for voiding this referral? This also voids their unused first-package discount and cannot be undone.",
     );
-    if (reason === null) return; // cancelled — send nothing
+    if (reason === null) return;
     setBusy(true);
     setError(null);
     const { error } = await rpc.voidReferral({ p_referral_id: id, p_reason: reason.trim() });

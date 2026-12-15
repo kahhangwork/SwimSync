@@ -100,9 +100,6 @@ export function SubstitutesTable({
                         className="rounded-control border border-border-strong px-2 py-1 text-body"
                       >
                         <option value="">Who taught it?</option>
-                        {/* Exclude the class's own coach: they teach it anyway,
-                            so assigning them records no cover and the DB refuses
-                            it (20260821000100). A substitute is a DIFFERENT coach. */}
                         {coaches
                           .filter((c) => c.id !== selected?.coach_id)
                           .map((c) => (
@@ -135,9 +132,6 @@ export function SubstitutesTable({
                       >
                         {lesson.main.assigned ? "Change" : "Assign a substitute"}
                       </button>
-                      {/* Only offered for an ASSIGNED main — there is
-                          nothing to clear on a lesson whose teacher is the
-                          class's coach by the absence rule. */}
                       {lesson.main.assigned && lesson.main.row_id && (
                         <button
                           type="button"

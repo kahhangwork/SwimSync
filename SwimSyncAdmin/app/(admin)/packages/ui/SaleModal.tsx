@@ -1,5 +1,3 @@
-// "Record a sale" modal (slice 4). Stage 8 of PACKAGES_REFACTOR_PLAN.md —
-// markup verbatim; state/handlers come as one `form` prop (useSale).
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
@@ -19,7 +17,6 @@ export function SaleModal({
   parents: ParentOption[];
   activeProducts: Product[];
   busy: boolean;
-  /** Pending purchases — to warn that a bring-in supersedes an open offer (RISK 12). */
   pending?: Purchase[];
 }) {
   const {
@@ -48,8 +45,6 @@ export function SaleModal({
     recordCarried,
   } = form;
 
-  // RISK 12 — supersede_open_package_offer cancels the family's open offer for
-  // the same audience (the family, or this one child) when a package goes active.
   const audience = needsChild ? saleChild || null : null;
   const openOffer = pending.find(
     (p) =>
@@ -127,8 +122,6 @@ export function SaleModal({
             Made a product just for this? Retire it afterwards so families can&rsquo;t buy it.
           </p>
         )}
-        {/* Single-child packages (D7): which child a one-child package is for.
-            With one active child here it is shown, not asked. */}
         {needsChild && saleParent && (
           <div>
             {saleChildren.length === 0 ? (
@@ -223,8 +216,6 @@ export function SaleModal({
             adjust it freely.
           </p>
         </div>
-        {/* ⚠ RISK 7 — the price the family pays, from preview_package_price,
-            so a referral discount is visible before recording the sale. */}
         {salePreview && (
           <div className="rounded-control bg-ground px-3 py-2 text-body">
             {salePreview.discount > 0 ? (

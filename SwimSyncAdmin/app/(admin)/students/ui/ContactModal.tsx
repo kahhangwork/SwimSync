@@ -1,8 +1,3 @@
-// Slice 8a — the parent contact details modal. Stage 8 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup verbatim from page.tsx.
-// Two modes off ONE fresh read — see useContact. Unclaimed: the details taken
-// when the child was added. Claimed: each linked parent's own name + phone
-// (editable, 2026-11-18), their email (read-only — it is their login), and Unlink.
 
 import Link from "next/link";
 import { Modal } from "@/components/Modal";
@@ -14,8 +9,6 @@ import type { ContactState } from "../domain/useContact";
 export function ContactModal({ contact: c }: { contact: ContactState }) {
   return (
     <Modal
-      // Not "…'s parent": a child can have two, and the claimed branch shows
-      // every one of them.
       title={`${c.contactFor?.full_name ?? ""} — parent contact details`}
       open={c.contactFor !== null}
       onClose={c.close}
@@ -23,8 +16,6 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
       {c.contactLoading ? (
         <p className="text-body text-ink-muted">Loading…</p>
       ) : c.contactLoadFailed ? (
-        // The error and NOTHING ELSE — see contactLoadFailed. An empty form
-        // here is a loaded gun pointed at real contact details.
         <p className="rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">
           {c.contactError}
         </p>
@@ -90,10 +81,6 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
                   {busy && !confirming ? "Saving…" : "Save parent details"}
                 </Button>
 
-                {/* ⚠ TWO STEPS, INLINE — never window.confirm. The server refuses
-                    once this parent has been billed for this child (invoice or
-                    package draw), so the worst a slip can do is an unbilled link,
-                    which the family can re-claim. */}
                 {confirming ? (
                   <div className="space-y-2 rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2">
                     <p className="text-label text-status-warning-text">
@@ -130,20 +117,12 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
         <div className="space-y-4">
           <p className="text-body text-ink-secondary">
             {c.pendingClaims > 0
-              ? // "Nobody has claimed this child yet" is true of the JOIN
-                // TABLE and false to a reader looking at a pending request —
-                // the two sentences contradicted each other on screen.
+              ?
                 "These are the details taken when this child was added. They are what the parent below was matched on."
               : "Nobody has claimed this child yet, so these are the details taken when they were added. The phone and email are what match this child to their parent's account when the family registers."}
           </p>
 
           {c.pendingClaims > 0 ? (
-            // ⚠ REFUSED, NOT WARNED. See useContact — the Claims queue
-            // shows a SNAPSHOT of why the candidate was offered, so editing
-            // these underneath it makes the admin approve on a reason that is
-            // no longer true. Do NOT add a bypass, and do NOT "fix" this by
-            // rewriting student_claims.match_reason: it is a record of a past
-            // act, not a live lookup (§6).
             <div className="space-y-3">
               <p className="rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-label text-status-warning-text">
                 {c.pendingClaims === 1
@@ -227,8 +206,6 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
                 </p>
               )}
 
-              {/* Disabled ONLY while the write is in flight. The hints above
-                  never gate this — see ContactHint. */}
               <Button
                 className="w-full"
                 disabled={c.contactBusy}

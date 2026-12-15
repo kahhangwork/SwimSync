@@ -1,5 +1,3 @@
-// Coaches page — disable modal: replacement handover + the ⚠ RISK 8 unmarked-
-// lessons list. Both the handover and the disable happen in one step, or not.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -65,9 +63,6 @@ export function DisableCoachModal(p: Props) {
           </div>
         )}
 
-        {/* ⚠ RISK 8: unmarked lessons whose substitute override names this
-            coach. After the disable only an admin can mark them, and an
-            unmarked lesson blocks billing with no override. */}
         {p.impactError ? (
           <p className="text-body text-status-danger-text bg-status-danger-bg rounded-card px-3 py-2">
             Could not check their unmarked lessons: {p.impactError}

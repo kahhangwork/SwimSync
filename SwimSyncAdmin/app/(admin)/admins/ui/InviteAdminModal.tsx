@@ -1,4 +1,3 @@
-// Admins page — invite-an-admin modal.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -16,7 +15,6 @@ type Props = {
   setPhone: (v: string) => void;
   isCoachInvite: boolean;
   setIsCoachInvite: (v: boolean) => void;
-  /** P4: every invite names a role — only ones the inviter may give. */
   assignable: RoleOption[];
   roleId: string | null;
   setRoleId: (v: string) => void;

@@ -1,13 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, render, screen, waitFor } from "@testing-library/react";
 
-// Single-child packages — the admin flows. Load-bearing:
-//   • Record a sale: a one-child product needs a child (refused before sending),
-//     sends that child; a shared product sends null (RISK 7); the DB's refusal
-//     sentence (23514 — which child, one kind per family) shows in the modal;
-//   • Change child: the RPC's refusal renders inline in the dialog (RISK 10);
-//   • Generate offers: a family row and a child's row of ONE parent select, price
-//     and send independently, each with its own p_student_id (RISK 4).
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: {
@@ -64,7 +57,7 @@ describe("Record a sale", () => {
     const { result } = setup();
     act(() => { result.current.setSaleModal(true); result.current.setSaleParent("p1"); result.current.setSaleProduct("one"); });
     expect(result.current.needsChild).toBe(true);
-    expect(result.current.saleChild).toBe(""); // two children → asked, not guessed
+    expect(result.current.saleChild).toBe("");
     await act(async () => { await result.current.recordSale(); });
     expect(repo.insertPurchase).not.toHaveBeenCalled();
     expect(result.current.saleError).toBe("Choose which child this package is for.");
@@ -110,7 +103,7 @@ describe("Change child (RISK 10)", () => {
     });
     const { result } = renderHook(() => useChangeChild({ setBusy: vi.fn(), reload: vi.fn(), childOptions: KIDS }));
     act(() => result.current.openChangeChild(pkg));
-    expect(result.current.childId).toBe("ben"); // the only OTHER child
+    expect(result.current.childId).toBe("ben");
     await act(async () => { await result.current.saveChangeChild(); });
     expect(rpc.reassignPackageChild).toHaveBeenCalledWith({ p_package: "pkg-1", p_student: "ben" });
     render(<ChangeChildModal form={result.current} busy={false} />);
@@ -136,7 +129,6 @@ describe("Generate offers (RISK 4)", () => {
     const keys = result.current.candidates.map(candidateKey);
     expect(keys).toEqual(["p1:family", "p1:ava"]);
     expect(result.current.candidates.map((c) => c.previewPayable)).toEqual([300, 150]);
-    // The child's suggestion sequenced against that child.
     expect(rpc.fetchSuggestedStart).toHaveBeenCalledWith("p1", "one", "ava");
     expect(rpc.fetchSuggestedStart).toHaveBeenCalledWith("p1", "shared", null);
 

@@ -1,4 +1,3 @@
-// Parent Requests — two-step confirm, naming BOTH parties, with the name picker.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -40,9 +39,6 @@ export function ApproveClaimModal(p: Props) {
             this from the decided list, until the child has been invoiced.
           </p>
 
-          {/* ⚠ RISK 1: the name picker. Default is parent-name for a
-              confirmed claim, current name for an unsure one (see the nameChoice
-              useEffect in useClaims). Applied via rename_student() after the link. */}
           <div className="rounded-card border border-border bg-ground p-3">
             <p className="text-label font-semibold text-ink-secondary">
               Name on your roster after linking

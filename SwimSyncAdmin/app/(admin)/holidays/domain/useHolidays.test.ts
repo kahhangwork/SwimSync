@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-// useHolidays' two writes when the caller has NO business (Wave 8, NOT-A-GUARD
-// sites 1–2). The old code sent `tenant_id: null`; the database refused it and
-// the page said "Could not add that holiday." / "Could not import that file." —
-// a message that pointed nowhere. Now the write is never sent and the page
-// says why.
 
 const { dao } = vi.hoisted(() => ({
   dao: {
@@ -32,7 +27,7 @@ import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 
 beforeEach(() => {
   vi.clearAllMocks();
-  dao.myTenantId.mockResolvedValue(null); // signed out / no business
+  dao.myTenantId.mockResolvedValue(null);
   dao.loadHolidays.mockResolvedValue([]);
   dao.insertHoliday.mockResolvedValue({ code: "23502", error: "null value in column tenant_id" });
   dao.upsertHolidays.mockResolvedValue({ count: null, error: "null value in column tenant_id" });

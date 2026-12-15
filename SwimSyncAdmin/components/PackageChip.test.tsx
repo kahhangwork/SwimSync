@@ -19,8 +19,6 @@ describe("PackageChip", () => {
     expect(chip.className).toContain("bg-status-success-bg");
   });
 
-  // Explicit BOTH ways: absence of a package is a positive label, never
-  // just a missing chip.
   it('says "Ad-hoc" for an uncovered child', () => {
     render(
       <PackageChip coverage={{ coverage: "ad_hoc", lessonsRemaining: null }} />
@@ -36,16 +34,11 @@ describe("PackageChip", () => {
     expect(screen.queryByText("Mixed · 4 left")).not.toBeNull();
   });
 
-  // ⚠ "Package · 0 left" — an exhausted package must read as an empty pool, NEVER
-  // as ad-hoc. It is still a package label.
   it("renders an exhausted package as 0 left, not ad-hoc", () => {
     render(<PackageChip coverage={pkg(0)} />);
     expect(screen.queryByText("Package · 0 left")).not.toBeNull();
   });
 
-  // ⚠ RISK 10 — the chip no longer has amber "low" styling (that verdict lives
-  // on the Students columns now). It is always the Success tag for a covered
-  // child (emerald until UI restyle Phase 5 put it on the status scale).
   it("is always Success-toned — no threshold styling remains", () => {
     render(<PackageChip coverage={pkg(1)} />);
     expect(screen.getByText("Package · 1 left").className).toContain(

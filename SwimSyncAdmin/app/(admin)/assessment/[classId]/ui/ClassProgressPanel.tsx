@@ -1,8 +1,6 @@
 import type { RoundProgress } from "@/lib/assessment";
 import { todayInSg } from "@/lib/lessonDates";
 
-// "Assessing since" + this round's progress for the class. Editing the date
-// regroups what is already loaded; it does not refetch (see domain/useAssessClass).
 export function ClassProgressPanel(p: {
   since: string;
   setSince: (v: string) => void;
@@ -34,10 +32,6 @@ export function ClassProgressPanel(p: {
               {p.progress.assessedStudents} of {p.progress.totalStudents}
             </span>{" "}
             children done
-            {/* Counted apart, never folded into either bucket: a child with
-                no level is work for whoever sets levels, not for the
-                assessor, and hiding them in "outstanding" or "done" is how
-                they get skipped. */}
             {p.progress.blockedStudents > 0 ? (
               <>
                 {" · "}

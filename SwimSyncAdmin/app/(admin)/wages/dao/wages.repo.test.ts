@@ -1,24 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// The Wages page's MONEY reads and its two irreversible-ish writes, pinned
-// query-by-query (§7.314; Wave 8 RISK 4). usePayroll and useWages read only
-// `data`, and every amount goes through Number(…): a dropped tenant or period
-// filter shows another tenant's or another month's payroll — beside a "Mark
-// paid" button — and a malformed select shows S$0. A hook test with the dao
-// mocked cannot see a filter inside the dao; this can.
-//
-// The supabase client is replaced by a CHAIN RECORDER: every builder method
-// appends [name, ...args] to one log and returns the same proxy. The assertion is
-// `toEqual` on the WHOLE log — a partial match would survive an added, dropped or
-// reordered filter.
-//
-// MUTATION PROOFS (§7.25) — each applied by hand, seen red, reverted:
-//   1. `.eq("period_month", period)` deleted from loadPayouts
-//      → RED: "loadPayouts reads one tenant's month, with its items"
-//   2. `role` deleted from loadCoaches' coach_rates embed
-//      → RED: "loadCoaches reads one tenant's coaches with every rate and its role"
-//   3. `p_payout_id` → `p_id` in markPayoutPaid
-//      → RED: "markPayoutPaid passes its args through untouched"
 
 const { log } = vi.hoisted(() => ({ log: [] as unknown[][] }));
 
@@ -27,7 +8,6 @@ vi.mock("@/lib/supabase", () => {
     {},
     {
       get(_t, prop) {
-        // Not a thenable — the test inspects the builder, it never awaits it.
         if (prop === "then") return undefined;
         return (...args: unknown[]) => {
           log.push([String(prop), ...args]);

@@ -1,5 +1,3 @@
-// Slice 8b — the Invite-parent modal. Stage 8 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup verbatim from page.tsx.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
@@ -45,12 +43,6 @@ export function InviteModal({ invite }: { invite: InviteState }) {
           </p>
         )}
 
-        {/* ⚠ ONCE IT HAS GONE, "SEND INVITE" IS NO LONGER THE PRIMARY ACTION.
-            Leaving it as the big blue button invites a second press — and the
-            second press used to send NOTHING while reporting success, because
-            the first one had created the auth user and the route then took
-            the "already has an account" branch. Done is now the primary act;
-            Resend is deliberately secondary, and genuinely re-sends. */}
         {inviteSent ? (
           <div className="flex gap-2">
             <Button className="flex-1" onClick={invite.close}>

@@ -1,8 +1,6 @@
 import { useState } from "react";
 import * as repo from "../dao/wages.repo";
 
-// The inline rate editor on the Rates table. Takes the spine's tenantId,
-// loadCoaches (a save is proven by a reload) and the shared busy/message setters.
 export function useRateEditor(
   tenantId: string | null,
   loadCoaches: (tid: string) => Promise<void>,
@@ -13,13 +11,9 @@ export function useRateEditor(
   const [rateAmount, setRateAmount] = useState("");
   const [rateUnit, setRateUnit] = useState("60");
   const [rateFrom, setRateFrom] = useState("");
-  /** Which rate the editor is writing. Sent explicitly on the insert. */
   const [rateRole, setRateRole] = useState<"main" | "shadow">("main");
 
   async function handleSaveRate(coachId: string) {
-    // An EMPTY amount must not save. Number("") is 0, which is finite and >= 0,
-    // so a blank field would silently create a $0 rate — and a $0 rate is worse
-    // than no rate: the coach reads as "on payroll" and earns nothing.
     if (rateAmount.trim() === "" || !rateFrom) {
       setMessage("Enter a rate amount and the date it takes effect.");
       return;
@@ -31,11 +25,6 @@ export function useRateEditor(
       return;
     }
     setBusy(true);
-    // INSERT, never UPDATE — a new effective-dated row. Editing the old one in
-    // place would reprice every month it had already covered.
-    // ⚠ role IS SENT EXPLICITLY, never left to the column default. The default
-    // is 'main', so a shadow rate saved without it becomes a second main rate
-    // and the two race on effective_from.
     const { error } = await repo.insertCoachRate({
       coach_id: coachId,
       amount,

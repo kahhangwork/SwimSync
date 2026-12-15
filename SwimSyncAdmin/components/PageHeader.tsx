@@ -1,5 +1,3 @@
-// DESIGN.md: admin page titles are 26px (UI restyle 5.0); the line under is Body
-// in Ink Secondary.
 interface Props {
   title: React.ReactNode;
   subtitle?: string;

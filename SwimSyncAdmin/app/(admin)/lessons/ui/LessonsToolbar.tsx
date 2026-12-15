@@ -8,7 +8,6 @@ type Props = {
   mode: LessonsMode;
   anchor: string;
   range: DateRange;
-  /** The floor-to-now backlog — the sidebar badge's own count (S8). null = unknown. */
   backlogCount: number | null;
   location: string;
   coach: string;

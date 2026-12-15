@@ -1,13 +1,6 @@
-// Data access for the Wages page — every PostgREST read/write, as thin
-// functions returning the raw builder ({ data, error } awaited by the caller).
-// No mapping, no logic, ONE QUERY EACH: domain/usePayroll keeps the multi-round-
-// trip orchestration, because its isStale() checks sit BETWEEN the awaits and
-// are load-bearing (a stale row carries an irreversible "Mark paid").
 import { supabase } from "@/lib/supabase";
 import type { DataOf } from "@/lib/database.overrides";
 
-// The rows each read returns. `profiles` is a to-one embed RLS can null (§7.344),
-// typed `| P[]` too because domain/wageRows.ts keeps its Array.isArray normaliser.
 type CoachSelected = DataOf<typeof loadCoaches>[number];
 type CoachProfile = NonNullable<CoachSelected["profiles"]>;
 export type CoachSelectRow = Omit<CoachSelected, "profiles"> & {
@@ -47,8 +40,6 @@ export function loadCoaches(tid: string) {
     .eq("tenant_id", tid);
 }
 
-// The ITEMS, not a count of them. A lesson's amount for a coach is the sum
-// of a set now, and the count of items is not the count of lessons.
 export function loadPayouts(tenantId: string, period: string) {
   return supabase
     .from("coach_payouts")
@@ -59,8 +50,6 @@ export function loadPayouts(tenantId: string, period: string) {
     .eq("period_month", period);
 }
 
-// ⚠ BY TENANT, NOT `.in(sessionIds)` — see the note at the call site in
-// domain/usePayroll (a 414 on the query whose job is labelling covers).
 export function loadSessionCoaches(tenantId: string) {
   return supabase
     .from("session_coaches")
@@ -82,7 +71,6 @@ export function loadSessionCoachAbsences(tenantId: string) {
     .eq("tenant_id", tenantId);
 }
 
-// Scoped to the SHADOWED classes — see the call site in domain/usePayroll.
 export function loadLessonSessionsForClasses(classIds: string[]) {
   return supabase
     .from("lesson_sessions")
@@ -90,11 +78,6 @@ export function loadLessonSessionsForClasses(classIds: string[]) {
     .in("class_id", classIds);
 }
 
-// INSERT, never UPDATE — a new effective-dated row. Editing the old one in
-// place would reprice every month it had already covered.
-// ⚠ role IS REQUIRED, never left to the column default. The default is 'main',
-// so a shadow rate saved without it becomes a second main rate and the two race
-// on effective_from.
 export type CoachRateInsert = {
   coach_id: string;
   amount: number;

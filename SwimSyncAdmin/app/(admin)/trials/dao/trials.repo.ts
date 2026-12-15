@@ -1,14 +1,6 @@
-// Data access for the Trials page — every PostgREST read/write, as thin
-// functions returning the raw builder ({ data, error } awaited by the caller).
-// No mapping, no logic: rows are built in domain/trialRows.ts, and every await
-// boundary of the multi-round-trip load and of the Convert flow (RISK 2 — the
-// two-press guard's order) stays in domain/useTrials.ts.
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
-// The rows each read returns. Every to-one embed is widened to `| null` — RLS
-// nulls a hidden embed whatever the generated type says (§7.344) — and
-// domain/trialRows.ts keeps its `?.` / `??` on each.
 export type CategorySelectRow = DataOf<typeof loadCategories>[number];
 export type TrialRateRow = DataOf<typeof loadTrialRates>[number];
 export type TrialBookingRow = RlsNullable<DataOf<typeof loadBookings>[number], "students" | "classes">;
@@ -70,10 +62,7 @@ export function loadStudents() {
     .order("full_name");
 }
 
-// ── Convert ─────────────────────────────────────────────────────────────────
 
-/** The child's next uncancelled trial on or after `todaySg`. Same query
- *  Unassigned Children runs. */
 export function loadFutureLiveTrial(studentId: string, todaySg: string) {
   return supabase
     .from("trial_bookings")
@@ -85,12 +74,8 @@ export function loadFutureLiveTrial(studentId: string, todaySg: string) {
     .limit(1);
 }
 
-// Enrolling goes through set_enrolment_start (lib/enrolmentStart.rpc.ts) —
-// one atomic, audited call (20261005000100). No direct insert here.
 
-// ── Rates ───────────────────────────────────────────────────────────────────
 
-/** A new effective-dated ROW, never an update (§7.3). */
 export function insertTrialRate(row: {
   tenant_id: string;
   category_id: string;

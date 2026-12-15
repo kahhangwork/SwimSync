@@ -30,7 +30,6 @@ describe("buildInviteEmailHtml", () => {
     const html = buildInviteEmailHtml(base);
     expect(html).toContain("Dolphin Swim Academy");
     expect(html).toContain("Set your password");
-    // The & in the query string must be escaped inside the href attribute.
     expect(html).toContain(
       'href="https://example.test/verify?token=abc&amp;type=invite"'
     );
@@ -63,8 +62,6 @@ describe("buildInviteEmailHtml", () => {
   });
 
   it("is SwimSync-branded, not business-branded", () => {
-    // Deliberately the inverse of the invoice email (PRD §7.10): the platform
-    // is inviting someone to a business they do not know yet.
     const html = buildInviteEmailHtml(base);
     expect(html).toContain(">SwimSync<");
     expect(html).toContain("Sent by SwimSync");
@@ -140,10 +137,6 @@ describe("sendInviteEmail", () => {
   });
 });
 
-// ── Email-safe rendering (UI restyle Phase 6, ⚠ RISK 7) ────────────────────
-// The invite IS the deliverable: every variant carries the link and the business
-// name, in inline CSS only, with a Geist family that falls back to a system font
-// (mail clients never load Geist).
 const BANNED_IN_EMAIL = ["var(", "display:flex", "display:grid", "<link", "@font-face", "@import", "<style"];
 
 function expectEmailSafe(html: string, mustContain: string[]) {

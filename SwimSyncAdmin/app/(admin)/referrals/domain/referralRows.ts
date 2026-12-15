@@ -39,8 +39,6 @@ export function toRewards(rows: RewardSelectRow[] | null, nameById: Map<string, 
   }));
 }
 
-/** A reward is usable only while available AND unexpired; the admin table shows
- *  "expired" derived here, without any write (RISK 14). */
 export function displayStatus(r: Reward): string {
   if (r.status === "available" && r.expires_at && new Date(r.expires_at) <= new Date()) {
     return "expired";
@@ -48,8 +46,6 @@ export function displayStatus(r: Reward): string {
   return r.status;
 }
 
-/** Only a PENDING referral can be voided (void_referral refuses the rest). The
- *  UI reads only this — CARRIED_OVER_REFERRAL_BLOCK_PLAN Step 2. */
 export function canVoidReferral(r: Pick<Referral, "status">): boolean {
   return r.status === "pending";
 }

@@ -1,6 +1,3 @@
-// Slice 1 — the table itself. Stage 11 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup verbatim from page.tsx;
-// the sort moved with the header row it drives.
 
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
@@ -14,7 +11,6 @@ import { LevelSelect } from "./LevelSelect";
 import { capitalizeDay } from "./dayLabel";
 
 export type StudentTableProps = {
-  /** Already filtered; sorted here. */
   students: StudentRow[];
   loading: boolean;
   levels: { id: string; label: string }[];
@@ -23,22 +19,14 @@ export type StudentTableProps = {
   covMap: Map<string, StudentCoverage>;
   busyId: string | null;
   onActions: (s: StudentRow) => void;
-  /** The selected pill — an empty list under anything but All says so. */
   statusFilter: string;
 };
 
 export function StudentTable(p: StudentTableProps) {
   const sort = useTableSort<StudentRow>({
-    // Opens in class order — weekday, start time, name (`classSortKey`). Plain
-    // state: every visit starts here again (user, 2026-10-16).
     key: "class_sort_key",
     accessors: {
-      // The badge, not the enum: what the Status column shows is
-      // Assigned/Unassigned/Inactive, so that is what A→Z has to order.
       status: (s) => statusLabel(s),
-      // An unclaimed child's cell reads "No parent account" rather than a name.
-      // Sorting the literal text keeps those rows together — they are the ones
-      // holding a billing month open, so grouping them is the useful behaviour.
       parent_name: (s) => (isUnclaimed(s) ? "No parent account" : s.parent_name),
     },
   });
@@ -69,8 +57,6 @@ export function StudentTable(p: StudentTableProps) {
           <Tr>
             <Td className="text-center text-ink-muted py-8" colSpan={7}>
               No students found.
-              {/* The list opens on Active, so a missing child is usually an
-                  inactive one — say which filter hid them. */}
               {p.statusFilter !== "All" && ` Showing ${p.statusFilter} only — try All.`}
             </Td>
           </Tr>
@@ -98,10 +84,6 @@ export function StudentTable(p: StudentTableProps) {
                   s.parent_name
                 )}
               </Td>
-              {/* Package / Left / Expires — the coverage columns replace the
-                  old Parent-cell chip (one truth per row). Amber when the
-                  family is running low (SQL `low`); blank/"Ad-hoc" when the
-                  child's class is not package-covered. */}
               {(() => {
                 const cov = p.covMap.get(s.id);
                 const adHoc = !cov || cov.coverage === "ad_hoc";
@@ -125,18 +107,12 @@ export function StudentTable(p: StudentTableProps) {
                 );
               })()}
               <Td>
-                {/* Tag only what is not routine (BACKLOG fold-in): an Assigned
-                    child is the normal case — a plain word, not a green tag that
-                    says nothing (and said "Assigned" on children with no class). */}
                 {statusLabel(s) === "Assigned" ? (
                   <span className="text-ink-secondary">Assigned</span>
                 ) : (
                   <StatusBadge status={statusLabel(s)} />
                 )}
               </Td>
-              {/* VIEW-ONLY chips — one per class, showing that a child is in
-                  more than one class. Adding a class and ending one both live
-                  in the Actions drawer now. */}
               <Td className="text-ink-muted">
                 {s.classes.length === 0 ? (
                   "—"
@@ -156,15 +132,10 @@ export function StudentTable(p: StudentTableProps) {
                 )}
               </Td>
               <Td className="text-ink-muted">
-                {/* DISTINCT coaches. Two classes with the same coach must not
-                    print the name twice. */}
                 {[...new Set(s.classes.map((c) => c.coach_name).filter(Boolean))].join(
                   ", "
                 ) || "—"}
               </Td>
-              {/* One Actions button opens the right-hand Drawer. The
-                  glance-and-set controls (Level dropdown, class chips + Add
-                  class) stay inline in their own columns — Decision 10. */}
               <Td>
                 <Button size="sm" variant="outline" onClick={() => p.onActions(s)} disabled={p.busyId === s.id}>
                   Actions

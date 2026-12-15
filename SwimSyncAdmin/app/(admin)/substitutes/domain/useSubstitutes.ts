@@ -16,23 +16,17 @@ import {
 } from "../dao/substitutes.repo";
 import { mapClasses, mapCoaches, type ClassRow, type Coach } from "./substituteRows";
 
-/** Which row's picker is open. One at a time, like the rate editor. */
 export type Picking = { date: string } | null;
 
-// All Substitutes state, loads and writes. The generation counter (loadGen) and
-// the loading gate are LOAD-BEARING — see the inline notes and the page header.
 export function useSubstitutes() {
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [classId, setClassId] = useState("");
-  // todayInSg(), never new Date().getMonth() (§7.7).
   const [month, setMonth] = useState(() => todayInSg().slice(0, 7));
 
   const [lessons, setLessons] = useState<LessonRoster[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  // Kept SEPARATE from loadError: the two have different lifetimes, and the
-  // lesson load clears its own.
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,7 +36,6 @@ export function useSubstitutes() {
 
   const selected = classes.find((c) => c.id === classId) ?? null;
 
-  // The pickers load once — neither changes with the class or the month.
   useEffect(() => {
     async function loadPickers() {
       const { classRows, coachRows, error } = await loadPickerData();
@@ -61,7 +54,6 @@ export function useSubstitutes() {
     forMonth: string,
     isStale: () => boolean = () => false
   ) {
-    // monthBounds(), never `${forMonth}-31`.
     const { start, end } = monthBounds(forMonth);
     if (!start || !end) {
       setLessons([]);
@@ -88,7 +80,6 @@ export function useSubstitutes() {
       );
       if (isStale()) return;
       if (rosterErr) {
-        // A failed roster load must NOT fall through to the absence rule.
         setLoadError(rosterErr);
         setLessons([]);
         return;
@@ -110,12 +101,11 @@ export function useSubstitutes() {
     );
   }
 
-  // ⚠ ONE generation counter for EVERY load, the effect's and reload()'s alike.
   const loadGen = useRef(0);
 
   useEffect(() => {
     if (!selected || !month) {
-      loadGen.current++; // supersede anything in flight
+      loadGen.current++;
       setLessons([]);
       return;
     }
@@ -159,7 +149,6 @@ export function useSubstitutes() {
     const who = coaches.find((c) => c.id === pickedCoach)?.name ?? "That coach";
     setPicking(null);
     setPickedCoach("");
-    // Reload before releasing the buttons.
     await reload();
     setBusy(false);
     setMessage(

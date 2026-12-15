@@ -1,9 +1,3 @@
-// Characterisation tests (playbook §0) — they pin the behaviour the page
-// already had before the Stage-4 extraction. The four mapClassRow cases are the
-// ⚠ RISK 2 / §7.28 pin: the class flag and the enrolment flag are one character
-// apart, and reading the wrong one renders every class retired. This is the
-// structural mitigation that turns that slip from a nightly-day surprise into a
-// red unit test in seconds.
 import { describe, expect, it } from "vitest";
 import {
   mapClassRow,
@@ -30,7 +24,7 @@ const base = {
   class_categories: { default_capacity: 6 },
   colour: null,
   deactivated_at: null,
-} as any; // partial rows, price as a string, flags absent: pin Number(), `!== false` and `?? []`
+} as any;
 
 describe("mapClassRow — §7.28: c.is_active is the CLASS flag, not the enrolment's", () => {
   it("active class with a CLOSED enrolment → is_active true, student_count 0", () => {
@@ -44,9 +38,6 @@ describe("mapClassRow — §7.28: c.is_active is the CLASS flag, not the enrolme
   });
 
   it("RETIRED class with a LIVE enrolment → is_active false, student_count 1", () => {
-    // The deactivation driver's fixture shape. If the map read the enrolment
-    // flag as the class flag, this class would render active and Restore would
-    // be offered on a live class.
     const row = mapClassRow({
       ...base,
       is_active: false,
@@ -57,8 +48,6 @@ describe("mapClassRow — §7.28: c.is_active is the CLASS flag, not the enrolme
   });
 
   it("legacy row with is_active ABSENT → active (the !== false default)", () => {
-    // Pre-deactivate_class() rows have no is_active. Boolean(undefined) would
-    // retire every one of them; `!== false` keeps them active.
     const { is_active: _omit, ...noFlag } = { ...base, is_active: undefined };
     const row = mapClassRow({ ...noFlag, student_class_enrolments: [] });
     expect(row.is_active).toBe(true);
@@ -123,7 +112,6 @@ describe("filterClasses", () => {
     expect(
       filterClasses([active, retired], { search: "", locationFilter: "l1", showRetired: true })
     ).toEqual([active]);
-    // l9 matches no class → clamp to all rather than hide everything.
     expect(
       filterClasses([active, retired], { search: "", locationFilter: "l9", showRetired: true })
     ).toHaveLength(2);

@@ -1,7 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { unmarkedOverrideLessons } from "./coachDisableImpact";
 
-// Timestamps chosen so their SGT date is unambiguous (midday SGT = 04:00 UTC).
 const ts = (d: string) => `${d}T04:00:00+00:00`;
 
 const TODAY = "2026-08-13";

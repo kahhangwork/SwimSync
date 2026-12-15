@@ -1,21 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, render, screen, fireEvent } from "@testing-library/react";
 
-// Carried-over packages — the admin half (docs/plans/CARRIED_OVER_PACKAGES_PLAN.md, Step 3). Load-bearing:
-//   • the toggle swaps the sale form for Original start + Lessons remaining, hides the price, relabels the button;
-//   • the bring-in calls record_carried_over_package with the ORIGINAL start (its own state — changing product
-//     never overwrites it, ⚠ RISK 8), the lessons, and p_student null for a shared product (RISK 7);
-//   • never an insertPurchase and never a package email (D5); the backlog question IS asked — coverage starts
-//     today, so it can only list a lesson already marked today (RISK 5);
-//   • a 23514 refusal shows its sentence in the modal;
-//   • refundCap / refundState: a cancelled carried row (S$0 paid) is refundable up to the value left (RISK 6);
-//   • the open-offer warning (RISK 12).
-//
-// MUTATION PROOFS (§7.25) — each applied, run red, reverted:
-//   1. useSale recordCarried: `p_original_start: carriedStart` → `saleStart`       → RED "sends the ORIGINAL start…"
-//   2. packageRows refundCap: carried branch → `p.amount_payable`                   → RED "a cancelled carried…"
-//   3. useSale recordCarried: remove `onActivated?.(…)`                             → RED "asks the backlog question…"
-//   4. SaleModal: drop the `{openOffer && …}` block                                 → RED "warns that an open offer…"
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: { insertPurchase: vi.fn() },
@@ -68,7 +53,7 @@ describe("Bring in a package bought before SwimSync", () => {
       result.current.setSaleProduct("n5");
     });
     act(() => { result.current.setCarriedStart("2026-10-07"); result.current.setCarriedLessons("6"); });
-    act(() => result.current.setSaleProduct("c10")); // the suggest effect rewrites saleStart, never carriedStart
+    act(() => result.current.setSaleProduct("c10"));
     await act(async () => { await result.current.recordCarried(); });
     expect(rpc.recordCarriedOverPackage).toHaveBeenCalledWith({
       p_parent: "p1", p_product: "c10", p_original_start: "2026-10-07", p_lessons_remaining: 6, p_student: null,

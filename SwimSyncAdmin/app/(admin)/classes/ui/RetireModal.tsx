@@ -2,13 +2,6 @@ import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import type { ClassRow } from "../types";
 
-/**
- * Retire a class. The three refusals are enforced in deactivate_class() and
- * their messages are shown verbatim below — they name the children, the booked
- * guests or the unmarked dates in the way. This is an ordinary React dialog,
- * not Alert.alert: this is the Next.js panel, and the RN-web no-op does not
- * apply here.
- */
 export function RetireModal({
   retireFor,
   onClose,

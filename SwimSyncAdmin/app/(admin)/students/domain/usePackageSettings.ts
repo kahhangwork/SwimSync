@@ -1,13 +1,3 @@
-// The per-child coverage verdict, and the business's "running low" thresholds
-// READ for display beside the filter. Stage 10 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md.
-//
-// The thresholds are EDITED on the Packages page since 2026-09-24 (plan §10's
-// BACKLOG item: tenant package configuration does not belong on Students).
-// Nothing here writes them.
-//
-// `tenantId` is read here as a by-product of the settings fetch and is also
-// what the grading grid and the add-student duplicate check key on.
 
 import { useState } from "react";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
@@ -23,9 +13,6 @@ export function usePackageSettings() {
 
   async function loadPackages() {
     const { data: userRes } = await repo.getCurrentUser();
-    // Signed out: skip the settings read (it was an `id=eq.undefined` 400) and
-    // keep the defaults, with no message — the page is unpersonalised, not
-    // broken (Wave 8, lane1's decision). Coverage still loads below.
     const userId = userRes.user?.id;
     const prof = userId ? (await repo.fetchTenantPackageSettings(userId)).data : null;
     setTenantId(prof?.tenant_id ?? null);
@@ -35,17 +22,10 @@ export function usePackageSettings() {
     if (storedDays !== null && storedDays !== undefined)
       setExpiryDays(String(storedDays));
 
-    // Per-child verdict, category- and expiry-aware, computed in SQL. The old
-    // code summed package_live_balances() by parent here, which said "10 left"
-    // beside a child whose class the package could never pay for, and counted
-    // date-expired packages too.
     const { data: cov } = await rpc.fetchPackageCoverage();
     setCovMap(coverageByStudent(cov ?? []));
   }
 
-  // ⚠ RISK 10 — "running low" is now the SQL `low` verdict (lessons OR expiry,
-  // minus families with an open row), so this filter AGREES with Generate-all's
-  // candidate list. No TS re-derivation.
   const runningLow = (s: StudentRow) => covMap.get(s.id)?.low === true;
 
   return {

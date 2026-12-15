@@ -5,8 +5,6 @@ import type { Location } from "../types";
 
 type Props = {
   visible: Location[];
-  // ⚠ The sort STATE lives in domain/useLocations (RISK 4, §7.249). This
-  // component only renders it.
   sort: TableSort<Location>;
   openEdit: (l: Location) => void;
   setRemoving: (l: Location) => void;
@@ -15,7 +13,6 @@ type Props = {
 export function LocationsTable({ visible, sort, openEdit, setRemoving }: Props) {
   return (
     <Table>
-      {/* No <Tr> here — Thead emits its own (components/Table.test.tsx). */}
       <Thead>
         <Th sort={sort} sortKey="sort_order">Order</Th>
         <Th sort={sort} sortKey="name">Location</Th>
@@ -53,8 +50,6 @@ export function LocationsTable({ visible, sort, openEdit, setRemoving }: Props) 
               </span>
             </Td>
             <Td>
-              {/* Edit inline; Remove (it archives the place) in the row menu —
-                  DESIGN.md → Tables, UI restyle 5.23. Same handlers. */}
               <div className="flex items-center gap-1.5">
                 <Button size="sm" variant="outline" onClick={() => openEdit(l)}>
                   Edit

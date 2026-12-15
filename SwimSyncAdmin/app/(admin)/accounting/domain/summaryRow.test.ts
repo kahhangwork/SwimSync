@@ -1,11 +1,6 @@
-// Characterisation test (Admin L-C, BATCH_C_PLAN.md): pins the summary-row
-// mapping as it was inline on accounting/page.tsx. It pins existing behaviour,
-// so §7.25's prove-it-red rule does not apply (playbook §0).
 import { describe, it, expect } from "vitest";
 import { toSummary } from "./summaryRow";
 
-// Partial rows with numeric STRINGS (as an older PostgREST sent them) and absent
-// keys: pin num()'s coercion and the withheld-stays-null rule.
 const loose = (row: object) => toSummary(row as any);
 
 describe("toSummary", () => {
@@ -33,6 +28,6 @@ describe("toSummary", () => {
   it("a withheld figure (null / missing) stays null, never 0", () => {
     const s = loose({ wages: null, wages_state: "run_payouts" })!;
     expect(s.wages).toBeNull();
-    expect(s.net).toBeNull(); // key absent on the row
+    expect(s.net).toBeNull();
   });
 });

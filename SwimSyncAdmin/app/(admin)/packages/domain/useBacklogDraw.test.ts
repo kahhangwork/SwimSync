@@ -1,16 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// Backdated activation (Wave 6 D5). Load-bearing:
-//   • BOTH activation paths in the census (Confirm payment, Record a sale) ask
-//     — and only AFTER their write succeeded, with the activated package's id;
-//     a failed activation asks nothing;
-//   • the dialog opens only when the preview returned rows;
-//   • Draw calls draw_package_backlog with the package id ALONE (⚠ RISK 8: it
-//     re-derives; the preview rows are never sent back), once, and shows the
-//     DRAW's count; a refusal shows the DB's words;
-//   • Keep as ad-hoc writes nothing;
-//   • a failed preview is SAID on the page, never swallowed.
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: {
@@ -115,10 +105,10 @@ describe("useBacklogDraw", () => {
     const { result, reload } = setup();
     await act(() => result.current.offer("pkg-1", "10 lessons"));
     await act(() => result.current.draw());
-    await act(() => result.current.draw()); // a second press after the result
+    await act(() => result.current.draw());
     expect(rpc.drawPackageBacklog).toHaveBeenCalledTimes(1);
     expect(rpc.drawPackageBacklog).toHaveBeenCalledWith("pkg-1");
-    expect(result.current.backlog!.drawn).toBe(1); // the draw's 1, not the preview's 2
+    expect(result.current.backlog!.drawn).toBe(1);
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
@@ -155,10 +145,6 @@ describe("useBacklogDraw", () => {
   });
 });
 
-// PRD §7.16: the Held table's "Check marked lessons".
-// The same preview and the same Draw; an empty answer opens the dialog to SAY so
-// (the admin asked), a failed read says so on the page, and nothing is drawn
-// until the admin presses Draw.
 describe("useBacklogDraw.check — the question asked again", () => {
   const setup = () => {
     const setError = vi.fn();

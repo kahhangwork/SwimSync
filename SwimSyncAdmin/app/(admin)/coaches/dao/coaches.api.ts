@@ -1,5 +1,3 @@
-// Coaches page — app/api/* routes, each carrying the session bearer token.
-// The owner/authority gating lives server-side.
 
 import { supabase } from "@/lib/supabase";
 

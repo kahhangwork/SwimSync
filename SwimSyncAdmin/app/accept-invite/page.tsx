@@ -1,23 +1,10 @@
 "use client";
 
-// UI restyle step 4.7 (DESIGN.md): Ground, a flat 8px card, 36px inputs (Border
-// Strong, Lane Blue focus), the shared Button, the error in Danger text. Words,
-// the submit button and what it does are unchanged.
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { Button } from "@/components/ui/Button";
 import { useAcceptInvite } from "./domain/useAcceptInvite";
 
-/**
- * Where an invited business owner lands to set their FIRST password.
- *
- * Deliberately separate from /reset-password even though the mechanics are
- * nearly identical. That page's copy is all wrong here — it says "reset", which
- * implies a password they never had, and its failure state points at
- * /forgot-password, which an invitee cannot use: there is no account to recover
- * until they have set one. This is a business owner's very first contact with
- * SwimSync, and it names the business they are being handed.
- */
 export default function AcceptInvitePage() {
   const {
     status,

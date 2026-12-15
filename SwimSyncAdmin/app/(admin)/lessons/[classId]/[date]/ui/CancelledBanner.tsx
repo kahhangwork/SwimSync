@@ -1,6 +1,3 @@
-// The cancelled-lesson banner — the admin lesson page (lessons/[classId]/[date]). Markup moved
-// verbatim from page.tsx at Stage 7 of docs/refactor/LESSON_DETAIL_REFACTOR_PLAN.md;
-// the hook state is destructured at the top so the JSX is byte-identical.
 
 export function CancelledBanner({ cancelled }: { cancelled: { reason: string | null } }) {
   return (

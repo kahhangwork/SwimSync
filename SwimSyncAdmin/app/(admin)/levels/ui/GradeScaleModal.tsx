@@ -2,12 +2,6 @@ import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import type { LevelsState } from "../domain/useLevels";
 
-// ── Grade scale editor ──────────────────────────────────────────────────────
-// Hosted on /levels rather than on a new route, deliberately: same audience,
-// same data family, and a new page would trip verify-platform-admin-
-// scope.mjs's 24-page pin. Minimal by design — rename freely, add a
-// grade; a grade a child holds cannot be deleted (the FK refuses, and
-// removeGrade surfaces that as a friendly line).
 export function GradeScaleModal(p: { l: LevelsState }) {
   return (
     <Modal open={p.l.scaleOpen} onClose={() => p.l.setScaleOpen(false)} title="Grading scale">
@@ -26,8 +20,6 @@ export function GradeScaleModal(p: { l: LevelsState }) {
             {p.l.gradeScale.map((g, i) => (
               <li key={g.id} className="flex items-center gap-2">
                 <span className="w-5 text-right text-label text-ink-muted">{i + 1}.</span>
-                {/* Rename on blur or Enter — a curriculum's grade names are
-                    edited rarely, so an explicit save button is overkill. */}
                 <input
                   defaultValue={g.label}
                   onBlur={(e) => p.l.renameGrade(g, e.target.value)}

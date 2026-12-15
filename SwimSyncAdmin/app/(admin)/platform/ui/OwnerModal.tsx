@@ -1,17 +1,3 @@
-// The Change-owner modal. Stage 7 of docs/refactor/PLATFORM_REFACTOR_PLAN.md,
-// markup verbatim from page.tsx lines 464-531.
-//
-// Driven by verify-platform-controls. See domain/useOwnerTransfer.ts for the
-// stale-response guard that decides WHICH business's admins this list belongs to.
-//
-// ⚠ `disabled={a.is_owner || a.is_disabled}` on the <option> is not decoration:
-// the RPC refuses a deactivated target and the current owner too, so the
-// disabled option saves a round trip to a refusal the operator cannot act on.
-// Do NOT drop it.
-//
-// ⚠ The empty-list branch ("No admin accounts to choose from") is the LOST-OWNER
-// case's honest answer: a business whose Admin cell reads "no admin" may still
-// hold live co-admins to promote, and when it does not, this text is what says so.
 
 import { Modal } from "@/components/Modal";
 import type { TenantAdminOption } from "../types";

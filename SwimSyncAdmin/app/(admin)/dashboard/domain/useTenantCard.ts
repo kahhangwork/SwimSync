@@ -15,15 +15,6 @@ export function useTenantCard() {
   const [nameDraft, setNameDraft] = useState("");
   const [savingName, setSavingName] = useState(false);
 
-  /**
-   * Rename the business.
-   *
-   * The tenant's name is seeded from the COACH's name by the migration that
-   * created it, which is right for a private coach and wrong for anyone who
-   * trades under a different name ("Coach Kah Hang" vs "Coach Kah Hang Swimming
-   * Lessons"). It also appears on invoices and invoice emails, so it needs to
-   * be the business's own name, not an operator's.
-   */
   async function handleSaveName() {
     if (!tenant) return;
     const next = nameDraft.trim();
@@ -37,11 +28,6 @@ export function useTenantCard() {
     }
   }
 
-  /**
-   * Rotate the join code. Existing families keep their access — the code is an
-   * invitation, not an ongoing credential — so this is safe to offer without a
-   * scary confirmation.
-   */
   async function handleRegenerate() {
     if (!tenant) return;
     setRegenerating(true);
@@ -51,11 +37,6 @@ export function useTenantCard() {
   }
 
   useEffect(() => {
-    // The admin's own business. A platform admin has no tenant, so the card
-    // simply does not render for them.
-    //
-    // Its own effect, never awaited into the metrics load (BATCH_E_PLAN.md
-    // RISK 5): the card must not wait on the counts, nor the counts on it.
     (async () => {
       const { data: auth } = await getAuthUser();
       if (!auth.user) return;

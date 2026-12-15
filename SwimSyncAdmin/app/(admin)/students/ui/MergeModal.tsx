@@ -1,6 +1,3 @@
-// Slice 2 — the merge confirmation, the one action that repoints a child's
-// records. Stage 6 of docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup
-// verbatim from page.tsx.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

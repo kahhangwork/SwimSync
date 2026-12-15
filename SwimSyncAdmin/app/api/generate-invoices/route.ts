@@ -3,19 +3,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.overrides";
 
-// Manual, on-demand invoice generation triggered from the admin panel.
-// Verifies the caller administers a tenant, then invokes the generate-invoices
-// Edge Function server-side (so the CRON_SECRET is never exposed to the
-// browser). Runs the function in "manual" mode for a chosen month.
-//
-// `force` is deliberately NOT sent. It used to be hardcoded true, which meant
-// the engine's attendance-completeness gate never fired on the only path that
-// actually runs — so a forgotten lesson was billed around silently. The gate
-// now blocks generation until every lesson is marked (or marked cancelled).
-// `force` retains its other meaning, skipping the sealed-month guard, which is
-// the documented reopen path and not something this button should do.
 export async function POST(req: NextRequest) {
-  // ── Verify caller is an authenticated superadmin ──────────────────────────
   const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
   const callerClient = createClient<Database>(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -33,18 +21,12 @@ export async function POST(req: NextRequest) {
     .eq("id", userData.user.id)
     .single();
 
-  // A TENANT admin bills their own business. The PLATFORM admin has no tenant
-  // of their own, so they must name one — billing "everything" from a support
-  // account is not a button anyone should have.
   const isTenantAdmin = profile?.role === "tenant_admin";
   const isPlatformAdmin = profile?.role === "platform_admin";
   if (!isTenantAdmin && !isPlatformAdmin) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }
 
-  // P9 (roles, 2026-09-27): a tenant admin also needs Billing: Edit — asked of
-  // the database as the caller. This closes the gap where the role check alone
-  // admitted a DEACTIVATED admin: has_admin_area() is false for one.
   if (isTenantAdmin) {
     const asCaller = createClient<Database>(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -61,7 +43,6 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // ── Parse + validate billing month ────────────────────────────────────────
   const body = await req.json();
   const billing_month = body?.billing_month;
   if (!billing_month || !/^\d{4}-\d{2}$/.test(billing_month)) {
@@ -71,11 +52,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // ── Resolve the tenant to bill ────────────────────────────────────────────
-  // NEVER taken from the request for a tenant admin: it comes from their own
-  // profile, so a crafted body cannot make one business bill another's
-  // families. The engine runs as service_role and bypasses RLS, so this is the
-  // only thing standing between the two.
   const tenantId = isTenantAdmin ? profile!.tenant_id : body?.tenant_id;
   if (!tenantId) {
     return NextResponse.json(
@@ -96,7 +72,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // ── Invoke the Edge Function (same code path as the cron) ─────────────────
   const functionsUrl = `${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/generate-invoices`;
   let fnRes: Response;
   try {
@@ -106,8 +81,6 @@ export async function POST(req: NextRequest) {
         Authorization: `Bearer ${cronSecret}`,
         "Content-Type": "application/json",
       },
-      // requested_by is for the run log only (billing_runs.ran_by) — the engine
-      // never authorises on it; the caller was verified above.
       body: JSON.stringify({
         mode: "manual",
         billing_month,

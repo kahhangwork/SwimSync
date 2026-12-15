@@ -1,14 +1,6 @@
-// Data access for the Make-ups page — every PostgREST read, as thin functions
-// returning the raw builder ({ data, error } awaited — or `.then`-ed — by the
-// caller). No mapping, no logic: rows are built in domain/makeupRows.ts, and the
-// orchestration (Promise.all, the two fire-and-forget advisory loads) stays in
-// domain/useMakeups.ts exactly as the page had it.
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
-// The rows each read returns. Every to-one embed is widened to `| null` — RLS nulls
-// a hidden embed whatever the generated type says (§7.344) — and domain/
-// makeupRows.ts keeps its `?.` / `??` / filter on each.
 export type BookingSelectRow = RlsNullable<DataOf<typeof loadBookings>[number], "students" | "classes">;
 type StudentSelected = DataOf<typeof loadStudents>[number];
 export type StudentSelectRow = Omit<StudentSelected, "student_class_enrolments"> & {
@@ -45,7 +37,6 @@ export function loadStudents() {
     .order("full_name");
 }
 
-/** `today` is todayInSg(), passed in — this file reads no clock. */
 export function loadOffScheduleSessions(today: string) {
   return supabase
     .from("lesson_sessions")
@@ -68,8 +59,6 @@ export function loadParentLinks(studentIds: string[]) {
     .in("student_id", studentIds);
 }
 
-// One-child packages' children (single-child packages, 20261010000100), for the
-// expiry advisory: a sibling's own package never covers this child.
 export function loadPackageChildren() {
   return supabase.from("parent_packages").select("id, student_id").not("student_id", "is", null);
 }

@@ -5,7 +5,6 @@ export type Metrics = {
   inactiveStudents: number;
   unassignedCount: number;
   outstandingInvoices: number;
-  /** Overdue and not claimed (D4) — a part of outstandingInvoices. */
   overdueInvoices: number;
   totalCreditNotes: number;
   totalCoaches: number;

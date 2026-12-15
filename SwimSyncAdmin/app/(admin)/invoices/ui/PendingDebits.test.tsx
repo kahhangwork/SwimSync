@@ -4,23 +4,6 @@ import type { ComponentProps } from "react";
 import { PendingDebits } from "./PendingDebits";
 import type { PendingDebit } from "../types";
 
-// PendingDebits — the "Pending charges — not yet invoiced" panel
-// (WAVE3_RENDER_TESTS_PLAN.md 1.2.3). Pure props. What is load-bearing:
-//   • a row is a (parent, TENANT) pair — the same parent owing at two
-//     businesses is two rows, two keys, and busy-ness never bleeds across;
-//   • Write off acts on THAT row;
-//   • an error is shown; an empty list shows no panel at all.
-// Money values are distinct per row (RISK 8).
-//
-// MUTATION PROOFS (§7.25) — each applied to ui/PendingDebits.tsx via mutate.sh:
-//   1. `const key = \`${row.parent_id}:${row.tenant_id}\`;` → `const key = row.parent_id;`
-//      → RED: "the same parent at two businesses is two rows, and only one is busy"
-//   2. `onClick={() => onWriteOff(row)}` → `onClick={() => onWriteOff(pendingDebits[0])}`
-//      → RED: "Write off acts on THAT row"
-//   3. `{pendingDebitError && (` → `{false && (`
-//      → RED: "an error is shown"
-//   4. `{pendingDebits.length > 0 && (` → `{true && (`
-//      → RED: "no pending charges, no panel"
 
 type Props = ComponentProps<typeof PendingDebits>;
 
@@ -55,7 +38,6 @@ describe("PendingDebits", () => {
     expect(items.map((li) => li.querySelector("p")?.firstChild?.textContent)).toEqual(["Dan Ong", "Dan Ong"]);
     const buttons = items.map((li) => within(li).getByRole("button") as HTMLButtonElement);
     expect(buttons.map((b) => b.disabled)).toEqual([false, true]);
-    // React reports a duplicate key through console.error.
     expect(errors).toHaveBeenCalledTimes(0);
   });
 

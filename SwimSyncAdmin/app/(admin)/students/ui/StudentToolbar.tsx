@@ -1,10 +1,3 @@
-// Slice 1 — the search box, status pills, and the two toggles. Stage 4 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup lifted verbatim from
-// page.tsx; every value and handler arrives as a prop.
-//
-// The "running low" thresholds are TENANT PACKAGE SETTINGS, edited on the
-// Packages page since 2026-09-24. They are shown here READ-ONLY beside the
-// filter, because the filter means nothing without them.
 
 import Link from "next/link";
 import { STATUS_FILTERS } from "../constants";
@@ -29,9 +22,6 @@ export type StudentToolbarProps = {
 export function StudentToolbar(p: StudentToolbarProps) {
   return (
     <div className="flex flex-wrap items-center gap-3 mb-4">
-      {/* Scoped search: the dropdown picks the ONE column the term is pushed
-          into, so it reaches the whole table in the DB instead of filtering
-          the first 1000 rows in the browser (⚠ RISK 3). */}
       <div className="flex overflow-hidden rounded-control border border-border bg-surface focus-within:ring-2 focus-within:ring-primary">
         <select
           value={p.searchField}
@@ -88,9 +78,6 @@ export function StudentToolbar(p: StudentToolbarProps) {
             </Link>
           </span>
         )}
-        {/* Far right (user, 2026-10-16). Only offered when there ARE any active
-            ones: a permanently-visible filter that always returns nothing reads
-            as a broken feature. */}
         {p.unclaimedCount > 0 && (
           <button
             onClick={p.onToggleUnclaimed}

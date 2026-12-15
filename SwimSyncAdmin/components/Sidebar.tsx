@@ -17,15 +17,8 @@ import {
   type NavItem,
 } from "@/lib/adminNav";
 
-// Persisted open-group set. Multi-open (not accordion) — the real workflows hop
-// between groups (approve a claim → check the invoice run), and slamming one
-// drawer shut when another opens punishes exactly that.
 const NAV_OPEN_KEY = "swimsync-admin-nav-open";
 
-// The amber badges are, per the code below, "the only thing that tells them a
-// family is stuck" — nothing emails the admin. When a badged page is hidden
-// inside a collapsed group its count MUST bubble to the group header, or the
-// signal is lost. Titles carry the magnitude the tooltip has always shown.
 function badgeTitle(href: string, count: number): string {
   if (href === "/invoices") {
     return `${count} lesson line${count === 1 ? "" : "s"} recorded after billing — nobody has been billed for them`;
@@ -42,8 +35,6 @@ function badgeTitle(href: string, count: number): string {
   return `${count}`;
 }
 
-// DESIGN.md: a count badge takes the status colour of what it counts. Unmarked
-// past lessons block billing — Danger. The rest need doing soon — Warning.
 const BADGE_TONE: Record<string, Tone> = {
   "/lessons": "danger",
   "/invoices": "warning",
@@ -51,7 +42,6 @@ const BADGE_TONE: Record<string, Tone> = {
   "/unassigned": "warning",
 };
 const SEVERITY: Tone[] = ["neutral", "info", "warning", "danger"];
-/** A collapsed group header shows its loudest child's tone. */
 function loudest(hrefs: string[]): Tone {
   return hrefs.reduce<Tone>((t, h) => {
     const c = BADGE_TONE[h] ?? "warning";
@@ -66,35 +56,10 @@ export function Sidebar() {
   const router = useRouter();
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
-  // undefined = not resolved yet. Distinct from null (= no business, i.e. a
-  // platform admin): rendering the business nav while we still don't know
-  // flashes eleven links at a platform admin before removing them.
   const [tenantId, setTenantId] = useState<string | null | undefined>(undefined);
-  // Claims waiting on this business. A parent who files one is BLOCKED from
-  // adding that child until it is decided, and nothing emails the admin about
-  // it (PARENT_CLAIM_PLAN decision 7) — so this count is the only thing that
-  // tells them a family is stuck. Re-read on navigation, since deciding a
-  // claim should drop the badge without a page reload.
   const [pendingClaims, setPendingClaims] = useState(0);
-  // Lessons recorded into an already-BILLED month, waiting to be settled
-  // (Wave 4). Same reasoning as the claims badge: nothing emails the admin
-  // about these, the report only renders on the Invoices page, and an admin
-  // who isn't billing right now may not open that page for weeks — this count
-  // is what makes the silence visible from anywhere. Re-read on navigation so
-  // settling a line drops it without a reload.
   const [orphanLines, setOrphanLines] = useState(0);
-  // Lessons below today still needing a mark (the /lessons?mode=needs count).
-  // Same reasoning as the two badges above: nothing emails the admin, the list
-  // only renders on the Lessons page, and unmarked attendance silently blocks
-  // billing (§8i) — this count makes the backlog visible from anywhere. Re-read
-  // on navigation so marking a lesson drops it without a reload.
   const [needsMarking, setNeedsMarking] = useState(0);
-  // Active children on this business's roster with no class yet
-  // (assignment_status = 'unassigned'). Same reasoning as the badges above:
-  // nothing emails the admin, the list only renders on the Unassigned page, and
-  // a child nobody assigns is a child nobody marks or bills — this count makes
-  // that visible from anywhere. Re-read on navigation so assigning one drops it
-  // without a reload.
   const [unassignedStudents, setUnassignedStudents] = useState(0);
 
   useEffect(() => {
@@ -112,7 +77,6 @@ export function Sidebar() {
   }, []);
 
   useEffect(() => {
-    // The RPC authorises per tenant (platform admins have none — skip).
     if (!tenantId) return;
     supabase
       .rpc("unbilled_sealed_lessons", { p_tenant: tenantId })
@@ -120,18 +84,11 @@ export function Sidebar() {
   }, [pathname, tenantId]);
 
   useEffect(() => {
-    // The RPC authorises per tenant (platform admins have none — skip). A RAISE
-    // (e.g. a stale tenant_id) renders no badge, never a crash or NaN.
     if (!tenantId) return;
-    // The same function the Lessons page's "Needs marking (N)" tab reads — one
-    // count, one source (lib/unmarkedLessonCount.ts, BACKLOG S8).
     fetchUnmarkedLessonCount(tenantId).then((n) => setNeedsMarking(n ?? 0));
   }, [pathname, tenantId]);
 
   useEffect(() => {
-    // No tenant filter needed: student_claims_select already scopes this to the
-    // caller's own business, and adding a second copy of that rule here would
-    // be one more place for it to drift.
     supabase
       .from("student_claims")
       .select("id", { count: "exact", head: true })
@@ -140,9 +97,6 @@ export function Sidebar() {
   }, [pathname]);
 
   useEffect(() => {
-    // Gate on tenantId (a platform admin has none, and the students RLS would
-    // otherwise count across every business). Explicit tenant filter too, so the
-    // count never depends on RLS alone — mirrors the Unassigned page's query.
     if (!tenantId) return;
     supabase
       .from("students")
@@ -153,9 +107,6 @@ export function Sidebar() {
       .then(({ count }) => setUnassignedStudents(count ?? 0));
   }, [pathname, tenantId]);
 
-  // Which groups are expanded. Starts empty (all collapsed — the whole point),
-  // then hydrated from localStorage in an effect (SSR-safe, same shape as the
-  // session read above). Unknown/stale ids are filtered against the live groups.
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -166,13 +117,9 @@ export function Sidebar() {
       const ids = (JSON.parse(raw) as string[]).filter((id) => known.has(id));
       setOpenGroups(new Set(ids));
     } catch {
-      /* malformed storage — start collapsed */
     }
   }, []);
 
-  // Auto-expand the group holding the active page, on every navigation. A manual
-  // collapse is respected until the route changes (pathname is the dependency),
-  // so toggling a group shut while staying on the page sticks.
   useEffect(() => {
     const id = groupIdForPath(pathname);
     if (!id) return;
@@ -182,7 +129,6 @@ export function Sidebar() {
       try {
         localStorage.setItem(NAV_OPEN_KEY, JSON.stringify([...next]));
       } catch {
-        /* ignore */
       }
       return next;
     });
@@ -196,15 +142,11 @@ export function Sidebar() {
       try {
         localStorage.setItem(NAV_OPEN_KEY, JSON.stringify([...next]));
       } catch {
-        /* ignore */
       }
       return next;
     });
   }
 
-  // Below 800px the sidebar is a drawer behind a top bar (DESIGN.md → Layout).
-  // It closes on every navigation, so a tapped link never leaves it covering the
-  // page it opened.
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [pathname]);
   useEffect(() => {
@@ -223,8 +165,6 @@ export function Sidebar() {
 
   const initial = (userName ?? userEmail ?? "A").charAt(0).toUpperCase();
 
-  // Badge counts keyed by href, so a link and a collapsed group header read the
-  // same source. Extend this map (not the JSX) if another badge is ever added.
   const badges: Record<string, number> = {
     "/invoices": orphanLines,
     "/claims": pendingClaims,
@@ -232,8 +172,6 @@ export function Sidebar() {
     "/unassigned": unassignedStudents,
   };
 
-  // The role decides which links show (an affordance — pages and the server
-  // refuse on their own). Nothing renders until the role is known.
   const { status: permsStatus, perms } = usePermissions();
   const grouped =
     tenantId === undefined || permsStatus === "loading"
@@ -266,8 +204,6 @@ export function Sidebar() {
             active ? "text-ink" : "text-ink-muted"
           )}
         />
-        {/* The label stays a bare text node: the badge is this link's ONLY
-            span (verify-orphan-report reads `a[href] span`). */}
         {item.label}
         {count > 0 && (
           <Tag
@@ -292,25 +228,15 @@ export function Sidebar() {
     </div>
   );
 
-  // One panel, two shells: the fixed sidebar at ≥800px, the drawer below it.
-  // Only one is ever on screen (the drawer is not rendered while closed, and is
-  // hidden at ≥800px), so a driver's `getByRole("link")` never sees two. While
-  // the drawer is open the hidden aside's copy is still in the DOM (display:none,
-  // duplicate ids) — choosing one shell in JS would need matchMedia and an SSR
-  // mismatch, which costs more than it fixes.
   const panel = (
     <>
 
-      {/* Navigation — top-level daily pages, then collapsible task groups. */}
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
         {grouped.topLevel.map(renderLink)}
 
         {grouped.groups.map(({ group, items }) => {
           const open = openGroups.has(group.id);
           const containsActive = items.some((it) => isActive(it.href));
-          // Sum the children's badges onto the collapsed header. The "Families"
-          // group holds TWO badged pages (Parent Requests + Unassigned), so this
-          // header can show their combined count; the tooltip below lists each.
           const badged = items.filter((it) => (badges[it.href] ?? 0) > 0);
           const groupCount = badged.reduce((n, it) => n + badges[it.href], 0);
           return (
@@ -363,7 +289,6 @@ export function Sidebar() {
         })}
       </nav>
 
-      {/* Footer */}
       <div className="border-t border-border p-4">
         <div className="flex items-center gap-3 mb-3">
           <div className="flex h-8 w-8 items-center justify-center rounded-full bg-selected text-ink text-body font-semibold">
@@ -391,13 +316,11 @@ export function Sidebar() {
 
   return (
     <>
-      {/* ≥800px: the sidebar, on Ground. */}
       <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-ground min-[800px]:flex">
         <div className="px-6 py-5 border-b border-border">{brand}</div>
         {panel}
       </aside>
 
-      {/* <800px: a top bar; the same panel opens as a drawer from the left. */}
       <header className="flex items-center justify-between border-b border-border bg-ground px-4 py-3 min-[800px]:hidden">
         {brand}
         <button

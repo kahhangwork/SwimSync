@@ -3,14 +3,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ReferralsSection } from "./ReferralsSection";
 import type { Referral } from "../types";
 
-// ReferralsSection — the Void referral action (CARRIED_OVER_REFERRAL_BLOCK_PLAN Step 2).
-// Load-bearing: the button appears on PENDING rows only, is labelled "Void referral"
-// (never bare "Void" — the Rewards table's Void is a different action, plan RISK 7),
-// passes the ROW's id, and is disabled while busy.
-//
-// MUTATION PROOFS (§7.25) — each applied, run, reverted:
-//   1. canVoidReferral → `r.status !== "converted"`  → RED: "exactly one Void referral button…"
-//   2. onClick → onVoid(referrals[0].id)              → RED: "passes the row's own id"
 
 const row = (id: string, status: string): Referral => ({
   id, referrer: "Ann", referee: `Friend ${id}`, status, void_reason: status === "void" ? "same_household" : null,

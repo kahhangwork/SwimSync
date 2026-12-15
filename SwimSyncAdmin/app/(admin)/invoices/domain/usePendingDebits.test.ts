@@ -1,33 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// usePendingDebits — the Pending charges slice (WAVE3_RENDER_TESTS_PLAN.md 1.2.2).
-// What is load-bearing:
-//   • it reads with the tenant it is GIVEN (RISK 6 — the page passes its own);
-//   • a write-off forgives THE ROW's (parent, tenant) — the RPC's arguments — but
-//     the reload afterwards is the HOOK's tenant, never the row's. The fixture row
-//     sits at tB while the hook is tenant-A, so the two cannot be confused by
-//     accident (asserted below, so a fixture edit cannot make the proof vacuous);
-//   • a write-off is a decision about money: cancel or a blank reason sends
-//     NOTHING; the busy key is exactly `${parent}:${tenant}`, the format the
-//     panel disables on;
-//   • a failed read clears the list rather than leaving a stale one standing.
-// jsdom does not implement window.prompt: every test stubs it, and the default
-// stub THROWS so an unstubbed path fails loudly (RISK 9).
-//
-// MUTATION PROOFS (§7.25) — each applied to domain/usePendingDebits.ts via mutate.sh:
-//   1. `if (tenantId) await loadPendingDebits(tenantId);` → `await loadPendingDebits(row.tenant_id);`
-//      → RED: "a write-off forgives THE ROW's balance, then reloads the HOOK's tenant"
-//   2. `if (reason.trim() === "") {` → `if (false) {`
-//      → RED: "a blank reason sends nothing and says a reason is required"
-//   3. `if (reason === null) return; // cancelled` → removed
-//      → RED: "cancelling the prompt sends nothing"
-//   4. `setPendingDebits([]); // don't leave a stale list` → removed
-//      → RED: "a failed read clears the list and says why"
-//   5. `const key = \`${row.parent_id}:${row.tenant_id}\`;` → `const key = row.parent_id;`
-//      → RED: "the busy key is parent:tenant while the write-off is in flight"
-//   6. `parent_name: row.parents?.profiles?.full_name ?? "—"` → `?? ""`
-//      → RED: "maps a row exactly, and names a missing parent with a dash"
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: { fetchPendingDebits: vi.fn() },
@@ -58,7 +31,6 @@ beforeEach(() => {
   rpc.writeOffParentBalance.mockReset();
   repo.fetchPendingDebits.mockResolvedValue({ data: [ROW_RAW], error: null });
   rpc.writeOffParentBalance.mockResolvedValue({ error: null });
-  // A test that reaches the prompt without saying what it returns fails.
   promptSpy = vi.spyOn(window, "prompt").mockImplementation(() => {
     throw new Error("unstubbed prompt");
   });
@@ -104,7 +76,6 @@ describe("usePendingDebits", () => {
   });
 
   it("a write-off forgives THE ROW's balance, then reloads the HOOK's tenant", async () => {
-    // The proof below is only real while these differ.
     expect(ROW.tenant_id).not.toEqual(HOOK_TENANT);
     const { result } = await loaded();
     promptSpy.mockImplementation(() => "  family left  ");

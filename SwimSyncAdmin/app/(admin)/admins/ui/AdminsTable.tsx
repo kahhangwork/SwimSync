@@ -1,4 +1,3 @@
-// Admins page — the roster table. Owns its own useTableSort.
 
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
@@ -11,10 +10,8 @@ import { STATUS_TONE } from "../constants";
 type Props = {
   admins: AdminRow[];
   loading: boolean;
-  /** Admins & roles: Edit — shows the levers. The server decides each one. */
   isOwner: boolean;
   roles: RoleOption[];
-  /** The roles this admin may give (display only — the RPC is the boundary). */
   assignable: RoleOption[];
   changeRole: (row: AdminRow, roleId: string) => void;
   busyRow: string | null;
@@ -85,8 +82,6 @@ export function AdminsTable(p: Props) {
                     disabled={p.busyRow === admin.id}
                     onChange={(e) => p.changeRole(admin, e.target.value)}
                   >
-                    {/* The current role stays listed even if it is stronger
-                        than the viewer's — they may move someone DOWN (D9). */}
                     {p.roles
                       .filter((r) => r.id === admin.roleId || p.assignable.some((a) => a.id === r.id))
                       .map((r) => (
@@ -111,13 +106,6 @@ export function AdminsTable(p: Props) {
                 )}
               </Td>
               <Td>
-                {/* No actions on the owner's row — the owner cannot be
-                    deactivated or deleted, so offering the buttons would
-                    only manufacture an error. */}
-                {/* One inline action — the one the row's state calls for (an
-                    invite to resend, a deactivated admin to bring back); the
-                    rest in the row "…" menu (DESIGN.md → Tables; UI restyle
-                    5.24). Every handler is the one it was. */}
                 {p.isOwner && !admin.isOwner && (
                   <div className="flex items-center gap-1.5">
                     {admin.status === "invited" && (

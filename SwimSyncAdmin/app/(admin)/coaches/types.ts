@@ -1,4 +1,3 @@
-// Coaches page entity type (feature root).
 
 export type CoachRow = {
   id: string;

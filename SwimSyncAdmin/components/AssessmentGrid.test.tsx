@@ -3,17 +3,6 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { AssessmentGrid } from "./AssessmentGrid";
 import type { GradeLevel, GradeWrites, Level, RosterStudent, StrokeCell } from "@/lib/assessment";
 
-/**
- * THE GRID'S WRITES, THROUGH THE INJECTED `writes` PROP (Admin L-D,
- * docs/refactor/BATCH_D_PLAN.md RISK 1).
- *
- * Until the writes were injected the grid held the supabase client, so nothing
- * but a Playwright driver could see what it sent. These pin the contract the
- * two callers (assessment/[classId] and the Students grading modal) rely on:
- * which write fires for which gesture, that a paint stroke is ONE deduped
- * request (§7.221 — a re-crossed cell otherwise fails the whole statement),
- * and that a failed stroke rolls back and re-reads.
- */
 
 const T = "tenant-1";
 const LEARNING: GradeLevel = { id: "g1", rank: 1, label: "Learning" };
@@ -33,7 +22,6 @@ const LEVELS: Level[] = [
   { id: "L2", label: "Dolphin", sort_order: 2, skills: [] },
 ];
 
-// Everything counts as this round, so freshness never hides a button.
 const SINCE = "2000-01-01";
 const NOW = "2026-09-18T02:00:00.000Z";
 
@@ -62,8 +50,6 @@ function mount(roster: RosterStudent[], writes: GradeWrites, onReload = vi.fn(),
       writes={writes}
     />
   );
-  // The skill cells, in column order (k1, k2). Captured once: React keeps the
-  // same DOM nodes across re-renders, so they stay valid after a paint.
   const cells = Array.from(view.container.querySelectorAll("tbody td button")).slice(0, 2);
   return { ...view, cells, onReload };
 }
@@ -112,8 +98,8 @@ describe("AssessmentGrid — injected writes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Learning" }));
     fireEvent.click(cells[0]);
     fireEvent.click(cells[1]);
-    fireEvent.click(cells[0]); // re-cross
-    expect(w.upsertGrades).not.toHaveBeenCalled(); // still collecting
+    fireEvent.click(cells[0]);
+    expect(w.upsertGrades).not.toHaveBeenCalled();
 
     await act(async () => {
       vi.advanceTimersByTime(350);
@@ -134,7 +120,7 @@ describe("AssessmentGrid — injected writes", () => {
     fireEvent.click(screen.getByRole("button", { name: "Learning" }));
     fireEvent.click(cells[0]);
     fireEvent.click(cells[1]);
-    expect(cells[0].textContent).toContain("Learning"); // optimistic
+    expect(cells[0].textContent).toContain("Learning");
 
     await act(async () => {
       vi.advanceTimersByTime(350);
@@ -170,9 +156,6 @@ describe("AssessmentGrid — injected writes", () => {
 });
 
 describe("AssessmentGrid — a re-confirmed grade reads fresh at once", () => {
-  // The bug: painting a cell with the grade it ALREADY holds kept the old
-  // graded_at in the optimistic roster, so a child graded last round stayed
-  // stale — no "Move up" — until a reload, though the server had advanced it.
   it("re-painting last round's Mastered offers Move up without a reload", async () => {
     vi.useFakeTimers();
     const w = fakeWrites();
@@ -186,7 +169,7 @@ describe("AssessmentGrid — a re-confirmed grade reads fresh at once", () => {
       vi.fn(),
       "2026-09-01"
     );
-    expect(screen.queryByRole("button", { name: /Move up to Dolphin/ })).toBeNull(); // stale
+    expect(screen.queryByRole("button", { name: /Move up to Dolphin/ })).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Mastered" }));
     const cells = Array.from(document.querySelectorAll("tbody td button")).slice(0, 2);

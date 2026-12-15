@@ -1,11 +1,3 @@
-// CHARACTERISATION tests (playbook §0): every case here pins behaviour that
-// already existed inline in platform/page.tsx's handleFamilySearch before Stage
-// 10 moved it. §7.25's prove-it-red rule therefore does not apply — these
-// describe the status quo so the move can be shown not to have changed it.
-//
-// The case that earns its keep is "a parent at two businesses": it is the only
-// thing standing between the tenant-narrowing and a silent wrong answer that
-// looks exactly like data.
 
 import { describe, expect, it } from "vitest";
 import { buildFamilyRows, familyMessage } from "./familyRows";
@@ -38,8 +30,8 @@ describe("buildFamilyRows", () => {
     const rows = buildFamilyRows(
       [membership()],
       [
-        kid(), // matches both
-        kid({ parent_id: "p2" }), // right tenant, wrong parent
+        kid(),
+        kid({ parent_id: "p2" }),
         kid({ students: { full_name: "Other Tenant Kid", is_active: true, tenant_id: "t2" } }),
       ]
     );
@@ -112,11 +104,6 @@ describe("familyMessage", () => {
   });
 
   it("lets the EMPTY-result message win over the failure message", () => {
-    // Copied precedence, not chosen: inline, the kidsErr message was assigned
-    // first and then overwritten by the count branches. Writing it the other way
-    // round reads as more correct and is a behaviour change — this case is the
-    // reason that mistake cannot land silently. (It was in fact made and caught
-    // here while Stage 10 was being written.)
     expect(familyMessage(0, true)).toBe("No families matched.");
   });
 

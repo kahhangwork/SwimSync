@@ -1,7 +1,3 @@
-// Characterisation tests (Admin L-C, BATCH_C_PLAN.md): pin the row mapping, the
-// status label and the resend-reason copy as they were inline on
-// credit-notes/page.tsx. They pin existing behaviour, so §7.25's prove-it-red
-// rule does not apply (playbook §0).
 import { describe, it, expect } from "vitest";
 import {
   CREDIT_NOTE_CSV_COLUMNS,
@@ -26,7 +22,7 @@ describe("toCreditNoteRow", () => {
     student_name: null, email_sent_at: null, credit_note_email_state: "RETRYABLE", tenant_id: "t1",
     credit_applications: [], students: { id: "s1", full_name: "Kid" },
     parents: { profiles: { full_name: "Mum" } },
-  } as any; // amount as a string, fields set to null/undefined below: pin Number() and the fallbacks
+  } as any;
 
   it("maps the embeds, the date prefix and the numeric amount", () => {
     expect(toCreditNoteRow(base)).toEqual({
@@ -38,14 +34,10 @@ describe("toCreditNoteRow", () => {
   });
 
   it("the email state is the SQL computed column, not derived from the timestamps", () => {
-    // email_sent_at null would fall back to UNSENT — the SQL answer must win.
     expect(toCreditNoteRow(base).email_state).toBe("RETRYABLE");
     expect(toCreditNoteRow({ ...base, credit_note_email_state: undefined }).email_state).toBe("UNSENT");
   });
 
-  // Bug ledger #3 (Wave 8): PostgREST returns issued_at in UTC, so the old
-  // `.split("T")[0]` showed — and exported to CSV — the PREVIOUS day for any note
-  // issued 00:00–07:59 SGT. Probe: 07:30 SGT on 6 Oct came back as below.
   it("created_at is the SINGAPORE date of issued_at, not its UTC date", () => {
     expect(toCreditNoteRow({ ...base, issued_at: "2026-10-05T23:30:00+00:00" }).created_at).toBe("2026-10-06");
     expect(toCreditNoteRow({ ...base, issued_at: "2026-10-06T00:30:00+00:00" }).created_at).toBe("2026-10-06");
@@ -79,7 +71,7 @@ describe("CREDIT_NOTE_CSV_COLUMNS", () => {
     expect(CREDIT_NOTE_CSV_COLUMNS.map((c) => c.header)).toEqual([
       "Reference", "Student", "Parent", "Amount", "Reason", "Linked Invoice", "Date", "Status", "Emailed",
     ]);
-    const row = toCreditNoteRow({ id: "x", status: "reversed", email_sent_at: "2026-09-01", amount: 1 } as any); // partial row
+    const row = toCreditNoteRow({ id: "x", status: "reversed", email_sent_at: "2026-09-01", amount: 1 } as any);
     expect(CREDIT_NOTE_CSV_COLUMNS[7].value(row)).toBe("Reversed");
     expect(CREDIT_NOTE_CSV_COLUMNS[8].value(row)).toBe("yes");
   });

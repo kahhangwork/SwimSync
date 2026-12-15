@@ -1,4 +1,3 @@
-// Unassigned page — assign-to-class modal (coach then class, guarded confirm).
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";

@@ -1,15 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useContact — the CLAIMED mode, editable since 2026-11-18 (user feedback: a wrong detail on a linked family meant
-// deleting and recreating the child). Pinned: a linked parent's name + phone load into an edit keyed by parents.id;
-// Save sends set_parent_contact with a blank phone as NULL and never the email; Unlink sends
-// unlink_parent_from_student for THAT parent and this child, then re-reads the contact (the child may now be
-// unclaimed); a refusal lands on the parent it names, verbatim.
-//
-// MUTATION PROOFS (§7.25), each applied to useContact.ts and reverted:
-//   1. saveParent's `blankToNull(edit.phone)` → `edit.phone`   → RED "Save sends set_parent_contact…"
-//   2. unlinkParent's `await openContact(student)` removed      → RED "Unlink … re-reads the contact"
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: {

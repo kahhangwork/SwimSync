@@ -1,16 +1,3 @@
-// Creating a business, and re-sending its admin's invite. Stage 6 of
-// docs/refactor/PLATFORM_REFACTOR_PLAN.md.
-//
-// ⚠ THIS MINTS AN INVITE THAT GRANTS tenant_admin OF A NEW BUSINESS. Whoever
-// opens the link becomes the admin, so a mistyped address is a cross-tenant data
-// exposure, not a bounced email — which is why the address is typed twice and
-// compared before anything is created. The comparison trims and lower-cases
-// BOTH sides; weakening either half re-opens the exposure.
-//
-// ⚠ THE EMAIL IS THE DELIVERABLE. Unlike an invoice email, a missing invite
-// means the new owner has no way in at all. So a send failure must never read as
-// a plain success: `provisioned.emailSent === false` drives an amber panel
-// carrying the one-time link for the operator to pass on by hand.
 
 import { useState } from "react";
 import { postAs } from "../dao/platform.api";
@@ -21,9 +8,6 @@ const BLANK = {
   businessName: "",
   adminName: "",
   adminEmail: "",
-  // Typed twice on purpose: this invite grants tenant_admin to whoever opens
-  // it, so a mistyped address is a cross-tenant data exposure, not a bounced
-  // email.
   adminEmailConfirm: "",
   isCoach: true,
 };
@@ -70,8 +54,6 @@ export function useProvisioning(
     setCreating(true);
     const { res, json } = await postAs<ProvisionTenantResponse>("/api/provision-tenant", {
       businessName: newBiz.businessName.trim(),
-      // No `kind`: the column is gone (20260804000100). A business's shape is
-      // derived from its data, never declared (PRD §4.4).
       adminName: newBiz.adminName.trim(),
       adminEmail: newBiz.adminEmail.trim(),
       isCoach: newBiz.isCoach,

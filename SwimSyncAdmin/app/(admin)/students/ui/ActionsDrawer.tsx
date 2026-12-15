@@ -1,9 +1,3 @@
-// Slice 9 — the per-row Actions drawer (Decision 10). Stage 10 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup verbatim from page.tsx.
-//
-// Each button opens the SAME modal the column opened before — no logic moved,
-// only the trigger. The drawer closes FIRST so the modal is never launched
-// behind it (RISK 8 / §7.10, §7.58); `act` below is that order, once.
 
 import { Drawer } from "@/components/Drawer";
 import type { ActionsDrawerState } from "../domain/useActionsDrawer";
@@ -85,8 +79,6 @@ export function ActionsDrawer(p: ActionsDrawerProps) {
               >
                 Rename
               </button>
-              {/* Says when none is recorded, so the 27 admin-added children without one (2026-10-16) are found by
-                  opening the row, not by a report. */}
               <button
                 onClick={act(p.onGender)}
                 className="w-full rounded-control border border-border px-3 py-2 text-left text-body font-semibold text-ink-secondary hover:bg-ground"
@@ -99,11 +91,6 @@ export function ActionsDrawer(p: ActionsDrawerProps) {
               >
                 {drawerFor.date_of_birth === null ? "Set date of birth (not recorded)" : "Date of birth"}
               </button>
-              {/* The one-off correction. Whole classes are graded on the
-                  Assessment tab; this is for the child who joined late or was
-                  mis-graded. The drawer closes FIRST so the modal is never
-                  stacked on top of it — the order every other action here
-                  uses. */}
               <button
                 onClick={act(p.onGrade)}
                 className="w-full rounded-control border border-border px-3 py-2 text-left text-body font-semibold text-ink-secondary hover:bg-ground"
@@ -120,9 +107,6 @@ export function ActionsDrawer(p: ActionsDrawerProps) {
               )}
             </div>
           </div>
-          {/* Classes — the add / end-enrolment controls moved here from the
-              table; the Class column is now view-only. Active students only,
-              as the inline controls were. */}
           {drawerFor.is_active && (
             <div>
               <h3 className="mb-2 text-label font-semibold uppercase tracking-wide text-ink-muted">

@@ -9,9 +9,6 @@ export function lessonHref(lesson: Pick<CalendarLesson, "classId" | "date">): st
   return `/lessons/${lesson.classId}/${lesson.date}`;
 }
 
-/** One glyph per attendance state — the legend the user asked for on hover.
- *  Tones follow lib/statusTone.ts: Present success, Trial info, the rest neutral
- *  (an absence is not a fault; UI restyle 5.11). */
 export function statusGlyph(s: CalendarStudent): { glyph: string; label: string; className: string } {
   switch (s.status) {
     case "present":
@@ -35,7 +32,6 @@ export function statusGlyph(s: CalendarStudent): { glyph: string; label: string;
 
 type Props = {
   lesson: CalendarLesson;
-  /** Viewport coordinates of the pointer (fixed positioning). */
   x: number;
   y: number;
   pinned: boolean;
@@ -45,8 +41,6 @@ type Props = {
 const WIDTH = 280;
 
 export function LessonTooltip({ lesson, x, y, pinned, onClose }: Props) {
-  // Keep it on screen: flip left of the pointer near the right edge, and clamp
-  // the bottom.
   const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
   const vh = typeof window !== "undefined" ? window.innerHeight : 800;
   const left = Math.max(8, Math.min(x + 12, vw - WIDTH - 8));

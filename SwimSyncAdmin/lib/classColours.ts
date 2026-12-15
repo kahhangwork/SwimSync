@@ -1,24 +1,9 @@
-// The class colour palette — the ONLY place a `classes.colour` key is given a
-// meaning.
-//
-// `classes.colour` stores a palette KEY ("sky", "rose", …), never a hex value
-// (20260819000100: CHECK `^[a-z]{3,12}$`). Twelve fixed swatches, chosen so
-// the card text stays readable on every one; a free colour picker was refused
-// for exactly that reason. An unknown or NULL key renders NEUTRAL — a class
-// whose colour was set under a palette this build no longer has must still be
-// visible on the calendar, not invisible or crashed.
-//
-// Tailwind class strings are written out in full (no template interpolation):
-// the content scanner only keeps literal class names it can see.
 
 export type ClassColour = {
   key: string;
   label: string;
-  /** Card background + left border + text, for a calendar card. */
   card: string;
-  /** A small solid dot / swatch. */
   dot: string;
-  /** Ring shown on the selected swatch in the picker. */
   ring: string;
 };
 
@@ -47,13 +32,11 @@ export const CLASS_COLOURS: readonly ClassColour[] = [
 
 const BY_KEY = new Map(CLASS_COLOURS.map((c) => [c.key, c]));
 
-/** The swatch for a stored key. NULL / unknown → NEUTRAL, never undefined. */
 export function colourFor(key: string | null | undefined): ClassColour {
   if (!key) return NEUTRAL_COLOUR;
   return BY_KEY.get(key) ?? NEUTRAL_COLOUR;
 }
 
-/** True when `key` is one this build can render — what the picker may offer. */
 export function isKnownColourKey(key: string): boolean {
   return BY_KEY.has(key);
 }

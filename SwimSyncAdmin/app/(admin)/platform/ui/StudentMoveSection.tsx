@@ -1,24 +1,3 @@
-// The "Move a student to another business" card. Stage 9 of
-// docs/refactor/PLATFORM_REFACTOR_PLAN.md, markup verbatim from page.tsx
-// lines 400-481.
-//
-// ⚠ TWO DRIVER CONTRACTS LIVE IN THIS DOM, and neither is visible in the markup:
-//
-//   1. verify-platform-admin does `page.selectOption("select", …)` with a BARE
-//      "select" locator. That only works while exactly ONE <select> is on the
-//      page — true today because Modal renders null when closed. Do NOT add a
-//      second <select> that renders with no modal open.
-//   2. The page has TWO "Search" buttons (this one and family status below), so
-//      the driver uses .first(). This card must therefore stay ABOVE the family
-//      status card in DOM order.
-//
-// ⚠ THE PICKER IS UNCONTROLLED — defaultValue="" with
-// key={`move-${s.id}-${moveNonce}`}. The key string is a contract with
-// domain/useStudentMove: bumping the nonce is the only thing that returns it to
-// "Choose…" after a move or a cancel. Do NOT make it controlled.
-//
-// ⚠ The notice banner renders HERE, inside this card, exactly where it did on
-// the page. Moving it is a behaviour change, not a tidy-up.
 
 import {
   Table,
@@ -59,8 +38,6 @@ export function StudentMoveSection({
   const studentSort = useTableSort<StudentRow>({
     key: "full_name",
     accessors: {
-      // The business NAME, which is what the cell shows — the row holds only an
-      // id, and sorting by a uuid would look like no sort at all.
       tenant: (s) =>
         tenants.find((t) => t.tenant_id === s.tenant_id)?.display_name ?? null,
       is_active: (s) => !s.is_active,

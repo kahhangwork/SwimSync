@@ -1,6 +1,3 @@
-// Parents page — all state and orchestration. The page composes this hook and
-// renders; it holds no useState of its own. Data access goes through dao/; the
-// pure mapping/filter is parentsRows.ts.
 
 import { useEffect, useState } from "react";
 import { familyLessonsByParent } from "@/lib/packageCoverage";
@@ -14,9 +11,6 @@ export function useParents() {
   const [families, setFamilies] = useState<FamilyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  // Defaults to SHOWING everything. A hide-by-default filter that is subtly
-  // wrong looks exactly like data loss to the admin, so the safe default ships
-  // first and the default flips once this page has been seen against real data.
   const [showInactive, setShowInactive] = useState(true);
   const [pending, setPending] = useState<FamilyRow | null>(null);
   const [pkgByParent, setPkgByParent] = useState<Map<string, number>>(new Map());
@@ -35,9 +29,6 @@ export function useParents() {
     const rows = data ?? [];
     const parentIds = rows.map((r) => r.parent_id);
 
-    // Family-grain payment method: this page's rows are parents, so the
-    // question is "does this family hold a live package here", not the
-    // per-child category match (that is the Students page's chip).
     const { data: live } = await loadLiveBalances();
     setPkgByParent(familyLessonsByParent(live ?? [], todayInSg()));
 
@@ -62,8 +53,6 @@ export function useParents() {
       pending.parent_id,
       pending.tenant_id,
       !pending.is_active,
-      // Reactivating never touches children: status only, and the admin places
-      // them deliberately. Deactivating cascades to the children shown.
       pending.is_active && takeChildren ? activeKids : []
     );
     setBusy(false);

@@ -4,31 +4,14 @@ import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.overrides";
 import { sendInviteEmail } from "@/lib/inviteEmail";
 
-// The SUCCESS body of this route, asserted below by `NextResponse.json<ResendInviteResponse>`
-// and read by the client through `postAs<ResendInviteResponse>` (platform/dao/platform.api.ts),
-// so the two cannot drift (Wave 8). A type export is erased at build.
 export type ResendInviteResponse = {
   success: true;
   adminEmail: string;
   emailSent: boolean;
   emailReason: string | null;
-  /** Set only when the email was NOT sent — the operator passes it on by hand. */
   inviteLink: string | null;
 };
 
-/**
- * Re-send the set-your-password invite to a business's admin. Platform admin only.
- *
- * Exists because an invite that never arrives leaves a business LIVE and
- * JOINABLE with nobody able to operate it, and the remedy must not be
- * "provision it again" — that would mint a second business with a second join
- * code (the provision route returns 409 for exactly this reason).
- *
- * Refuses once the admin has actually signed in: at that point they own their
- * password and the correct route is the ordinary forgot-password flow. Sending a
- * fresh invite link to a live account would be a password-reset vector wearing
- * onboarding clothes.
- */
 export async function POST(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
   const token = authHeader?.replace("Bearer ", "") ?? "";
@@ -71,9 +54,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "No such business" }, { status: 404 });
   }
 
-  // The OWNER, by column — not "earliest created" (which is who the column was
-  // backfilled from, but co-admins exist now and this route must never mail
-  // one of them the owner's onboarding invite). 20260806000100.
   const { data: admin } = tenant.owner_profile_id
     ? await adminClient
         .from("profiles")
@@ -92,8 +72,6 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  // Has this account ever actually been used? A profiles row only proves an
-  // invite was issued.
   const { data: authUser } = await adminClient.auth.admin.getUserById(admin.id);
   if (authUser?.user?.last_sign_in_at) {
     return NextResponse.json(

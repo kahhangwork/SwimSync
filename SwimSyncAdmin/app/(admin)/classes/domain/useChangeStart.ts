@@ -9,19 +9,9 @@ export interface ChangeStartTarget {
   fullName: string;
   classId: string;
   classTitle: string;
-  /** The enrolment's current enrolled_at (timestamptz). */
   enrolledAt: string;
 }
 
-/**
- * "Change start date" on the class roster (Wave 4, D2/D9). The 04 Oct 2026 case
- * was found AFTER the child was added; until this, the only fix was SQL on
- * production (DEPLOYMENT #62). set_enrolment_start(mode 'change') owns every
- * rule — a later start past a marked lesson is refused there, verbatim here.
- *
- * ⚠ RISK 6: a LATER start makes lessons stop being expected. `dropped` lists
- * them so the dialog says so — it is not a way to clear unmarked lessons.
- */
 export function useChangeStart(onDone: () => Promise<void> | void) {
   const [target, setTarget] = useState<ChangeStartTarget | null>(null);
   const [busy, setBusy] = useState(false);
@@ -42,8 +32,6 @@ export function useChangeStart(onDone: () => Promise<void> | void) {
 
   async function save() {
     if (!target || start.value === current) return;
-    // RISK 1's second press is for a start that ADDS expected lessons in an
-    // unbilled month. A later start only removes them (listed in `dropped`).
     if (start.value < current && start.holdForConfirmation()) return;
     setBusy(true);
     setError(null);

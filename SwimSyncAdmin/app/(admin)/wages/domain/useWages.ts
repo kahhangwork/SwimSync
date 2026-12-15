@@ -4,10 +4,6 @@ import * as repo from "../dao/wages.repo";
 import type { CoachRow } from "../types";
 import { toCoachRow } from "./wageRows";
 
-// The Wages spine: the admin's tenant, the pay policy, the coaches + their
-// rates, and the busy/message pair every write on the page shares. usePayroll
-// and useRateEditor take tenantId / coaches / loadCoaches / setBusy / setMessage
-// from here.
 export function useWages() {
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [rainPays, setRainPays] = useState(false);
@@ -46,9 +42,6 @@ export function useWages() {
   const rateSort = useTableSort<CoachRow>({
     key: "name",
     accessors: {
-      // The rate itself, so "Not on payroll" is blank and sorts last in both
-      // directions — a coach with no rate is the row to notice, not to bury in
-      // the middle of the alphabet.
       rate: (c) => c.rate?.amount ?? null,
       effective_from: (c) => c.rate?.effective_from ?? null,
     },

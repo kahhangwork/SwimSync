@@ -8,12 +8,6 @@ import type { useClassForm } from "../domain/useClassForm";
 import type { Coach } from "../types";
 import type { Enums } from "@/lib/database.overrides";
 
-/**
- * Create / edit a class. Takes the useClassForm hook's state as one prop
- * (playbook §2) plus the shared `coaches` spine for the coach dropdown. Markup
- * verbatim; the money-moved correction/change radio is the load-bearing intent
- * split (§ moneyChanged).
- */
 export function ClassFormModal({
   form,
   coaches,
@@ -96,7 +90,6 @@ export function ClassFormModal({
           </label>
           <select
             value={day}
-            // census: ui-cast (Wave 8) — the options are DAYS (the day_of_week enum) and the "" placeholder.
             onChange={(e) => setDay(e.target.value as Enums<"day_of_week"> | "")}
             disabled={dayLock !== "open"}
             aria-describedby={dayLock === "locked" ? "class-day-locked" : undefined}
@@ -109,9 +102,6 @@ export function ClassFormModal({
               </option>
             ))}
           </select>
-          {/* The database refuses a weekday change once a lesson exists
-              (20261212000200): moving a class in place would re-project every
-              expected date onto the new day. Say why, and the way out. */}
           {dayLock === "locked" && (
             <p id="class-day-locked" className="mt-1 text-label text-ink-muted">
               Fixed — this class already has lessons on {capitalize(day)}. For a
@@ -121,9 +111,6 @@ export function ClassFormModal({
         </div>
         </div>
 
-        {/* Rendered unconditionally now: a category is REQUIRED, so hiding
-            the field when a business has none would leave no way to satisfy
-            it. Every business has at least the two defaults. */}
         <div>
           <label className="block text-body font-medium text-ink-secondary mb-1.5">
             Category <span className="text-status-danger-text">*</span>
@@ -133,11 +120,6 @@ export function ClassFormModal({
             onChange={(e) => setCategoryId(e.target.value)}
             className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary"
           >
-            {/* No "— None —": classes.category_id is NOT NULL
-                (20260725000400), and an option the database refuses is not
-                an option. The empty value is an unmade choice, not a
-                selectable one — the same reason the day-of-week picker
-                stopped defaulting (§8e). */}
             <option value="">Choose a category…</option>
             {categories.map((c) => (
               <option key={c.id} value={c.id}>
@@ -262,12 +244,6 @@ export function ClassFormModal({
           </div>
         </div>
 
-        {/* Only asked when the money actually moved. These are genuinely
-            different intents and the wrong one is expensive either way: a
-            correction rewrites what past lessons were worth, while a change
-            leaves them alone. Defaulting silently would make every typo
-            permanent fictional history, or every price rise reach backwards
-            into months already taught. */}
         {moneyChanged && (
           <div className="rounded-card border border-status-warning-border bg-status-warning-bg p-3 space-y-2">
             <p className="text-body font-medium text-status-warning-text">

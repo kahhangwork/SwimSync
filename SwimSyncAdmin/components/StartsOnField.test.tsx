@@ -1,12 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act, waitFor, render, screen } from "@testing-library/react";
 
-// useStartsOn / StartsOnField (WAVE4_START_DATE_FRONT_DESK_PLAN.md §1.4).
-//   • RISK 14: a bounds failure (rejected promise OR an error result) leaves the
-//     field TODAY-ONLY — the Add works exactly as before, never disabled;
-//   • RISK 1: a start in an earlier, unbilled month holds the FIRST press and
-//     lets the second through; changing the date re-arms it;
-//   • today is sent as null (the database keeps NOW()).
 
 const { rpc } = vi.hoisted(() => ({ rpc: { fetchStartBounds: vi.fn() } }));
 vi.mock("@/lib/enrolmentStart.rpc", () => rpc);
@@ -23,16 +17,10 @@ const minus = (days: number) => {
   d.setUTCDate(d.getUTCDate() - days);
   return todayInSg(d);
 };
-// A date in an EARLIER month, on today's weekday, 5–9 weeks back.
 const earlier = minus(42);
 const floor = minus(120);
 const good = { floor, today, last_sealed_month: null, day_of_week: dayOfWeekOf(today) };
 
-// NO beforeEach clear/reset: under vitest 4, clearing a spy whose earlier call
-// returned a REJECTED promise re-raises that rejection from vitest's own result
-// tracking — even though the hook handled it (bisected 2026-10-05). Each test sets
-// its own implementation; the one that counts calls measures a delta.
-// Let a rejected bounds call reach the hook's handler INSIDE the test.
 const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
 
 describe("useStartsOn", () => {

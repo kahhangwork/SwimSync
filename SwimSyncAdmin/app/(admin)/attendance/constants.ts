@@ -12,9 +12,4 @@ export const STATUS_LABELS: Record<string, string> = {
   holiday: "Public Holiday",
 };
 
-/**
- * The date range is what keeps this page bounded, so the cap is only a backstop
- * — but it is a visible one: when a load comes back full we say so, rather than
- * showing a truncated audit trail that looks complete.
- */
 export const ROW_LIMIT = 1000;

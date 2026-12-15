@@ -1,7 +1,3 @@
-// Pure list-slice helpers for the Invoices page: the raw-row → InvoiceRow
-// mapping, the month label, the client-side filter, the payment link, and the
-// outstanding total. No React, no state, no client. domain/ may import @/lib
-// pure helpers.
 
 import { toWaNumber } from "@/lib/waMessage";
 import { dayMonthLabel } from "@/lib/invoiceTag";
@@ -18,9 +14,6 @@ export function formatBillingMonth(ym: string): string {
   );
 }
 
-/** Map one PostgREST invoice row (with its `parents`/`invoice_items` embeds) to
- *  the flat InvoiceRow the UI renders. Student names are de-duplicated and
- *  preferred from the item's snapshot, falling back to the live student name. */
 export function mapInvoiceRow(inv: InvoiceSelectRow): InvoiceRow {
   const nameList: string[] = [
     ...new Set(
@@ -61,10 +54,6 @@ export function mapInvoiceRow(inv: InvoiceSelectRow): InvoiceRow {
   };
 }
 
-/** The Due cell's trail (BACKLOG "Show an invoice's due-date change history"):
- *  a line naming the LATEST move — "moved from 6 Nov by Sam", plus how many
- *  moves when there were several — and the full history, one move per line,
- *  for the cell's hover title. Null when the date was never moved. */
 export function dueDateTrail(
   changes: DueDateChange[]
 ): { line: string; history: string } | null {
@@ -84,10 +73,6 @@ export function dueDateTrail(
   return { line, history };
 }
 
-// Parent search runs in the DB (past the cap). STUDENT search runs HERE, over
-// the fetched set, because pushing it would corrupt the multi-child item list
-// (see dao/invoices.repo.ts) — bounded by the cap banner. The status filter also
-// refines here: "Claimed" is a derived state reading two columns.
 export function filterInvoices(
   invoices: InvoiceRow[],
   searchField: SearchField,
@@ -108,8 +93,6 @@ export function filterInvoices(
   });
 }
 
-/** The tokenized public page for an invoice — what the WhatsApp message links to
- *  (the QR rides on the page; wa.me links cannot carry images). */
 export function invoiceLink(inv: InvoiceRow): string {
   const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://swimsync.sg";
   return `${base}/invoice/${inv.public_token}`;

@@ -1,11 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useAddClass → set_enrolment_start (Wave 4, WAVE4_START_DATE_FRONT_DESK_PLAN.md §1.4):
-//   • ONE call, mode "add" — never "change" from an Add screen (RISK 2);
-//   • the default start is today, sent as null (the database keeps NOW());
-//   • a start in an earlier, unbilled month holds the first press (RISK 1).
-// No beforeEach clear — see components/StartsOnField.test.tsx; counts are deltas.
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: { fetchActiveClasses: vi.fn(() => Promise.resolve({ data: [{ id: "c1", title: "Mon 9am" }], error: null })) },

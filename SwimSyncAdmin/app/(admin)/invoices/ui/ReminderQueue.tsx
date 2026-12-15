@@ -1,13 +1,5 @@
 "use client";
 
-// The invoice payment-reminder queue — now a thin wrapper over the shared
-// WhatsAppQueue (components/WhatsAppQueue.tsx). It maps outstanding-invoice
-// rows to the generic shape and keeps its own title + copy; the queue
-// mechanics (ordering, "open next", the round counter, unreachable numbers)
-// live in the shared component. The page still owns onOpenChat, which opens
-// the pre-filled chat AND persists reminded_at (the durable stamp offers lack).
-//
-// ⚠ RISK 7: the stamp means "chat opened", never "sent". Copy below says so.
 
 import { WhatsAppQueue, type WaQueueRow } from "@/components/WhatsAppQueue";
 import { dayMonthLabel } from "@/lib/invoiceTag";
@@ -20,10 +12,8 @@ export interface QueueRow {
   reference_number: string;
   reminded_at: string | null;
   wa_number: string | null;
-  /** What the parent typed, for the advisory note on unusable numbers. */
   raw_phone: string | null;
   due_date: string;
-  /** The database's verdict; overdue rows are offered first. */
   is_overdue: boolean;
 }
 
@@ -35,9 +25,7 @@ export function ReminderQueue({
 }: {
   open: boolean;
   onClose: () => void;
-  /** Outstanding invoices only — the caller filters. */
   rows: QueueRow[];
-  /** Opens the pre-filled chat + stamps the row (the page owns that logic). */
   onOpenChat: (id: string) => void;
 }) {
   const waRows: WaQueueRow[] = rows.map((r) => ({

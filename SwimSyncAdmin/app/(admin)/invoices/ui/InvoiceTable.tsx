@@ -44,7 +44,6 @@ export function InvoiceTable({
   sort: TableSort<InvoiceRow>;
   markingPaid: string | null;
   copiedLink: string | null;
-  /** Billing EDIT only — the RPC refuses anyone else; this keeps the page honest. */
   canChangeDue: boolean;
   onMarkPaid: (id: string) => void;
   onWhatsApp: (inv: InvoiceRow) => void;
@@ -113,18 +112,11 @@ export function InvoiceTable({
                     ? `−S$${inv.credit_applied.toFixed(2)}`
                     : "—"}
                 </Td>
-                {/* Money in Ink, the status in its tag (DESIGN.md's Aligned
-                    Money Rule; UI restyle 5.1) — no longer red/green. */}
                 <Td className="text-right tabular-nums font-semibold text-ink">
                   S${inv.net_amount.toFixed(2)}
                 </Td>
-                {/* A calendar DATE, not a moment — no timezone to pin. */}
                 <Td className="whitespace-nowrap tabular-nums">
-                  {/* Its own element, so the date stays an exact text match
-                      with the trail line beneath it. */}
                   <span>{dayMonthLabel(inv.due_date)}</span>
-                  {/* The trail: who moved the date, from what (BACKLOG "Show an
-                      invoice's due-date change history"); every move on hover. */}
                   {(() => {
                     const trail = dueDateTrail(inv.due_date_changes);
                     return trail ? (
@@ -135,11 +127,6 @@ export function InvoiceTable({
                   })()}
                 </Td>
                 <Td>
-                  {/* Claimed is its own state, not a footnote under Outstanding
-                      (DESIGN.md's Claimed Is Its Own State Rule). The stored
-                      status stays outstanding until Mark Paid (PRD §7.21).
-                      Overdue is the database's verdict; the precedence (Claimed
-                      beats Overdue, D4) is lib/invoiceTag's, nowhere else. */}
                   <StatusBadge status={invoiceTag(inv)} />
                   {inv.status === "outstanding" && inv.paid_claimed_at && (
                     <div
@@ -163,14 +150,7 @@ export function InvoiceTable({
                         <CheckCircle className="h-3.5 w-3.5" />
                         {markingPaid === inv.id ? "Saving…" : "Mark Paid"}
                       </Button>
-                      {/* One inline action — Mark Paid, the one a Due row's
-                          state calls for (DESIGN.md → Tables); the rest in the
-                          "…" menu. Same handlers. */}
                       <RowMenu>
-                        {/* Stays offered after the stamp — opening a chat is
-                            not sending a message, so re-opening must always
-                            be possible. "No number" is a visible state, never
-                            a broken link. */}
                         {inv.wa_number ? (
                           <RowMenuItem
                             onClick={() => onWhatsApp(inv)}
@@ -204,7 +184,6 @@ export function InvoiceTable({
                       </RowMenu>
                     </div>
                   )}
-                  {/* The menu closes on the press, so the copy confirms here. */}
                   {copiedLink === inv.id && (
                     <div className="text-label text-status-success-text mt-0.5" role="status">
                       link copied

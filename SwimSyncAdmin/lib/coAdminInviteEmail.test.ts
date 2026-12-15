@@ -30,7 +30,6 @@ describe("buildCoAdminInviteEmailHtml", () => {
     const html = buildCoAdminInviteEmailHtml(base);
     expect(html).toContain("Dolphin Swim Academy");
     expect(html).toContain("Set your password");
-    // The & in the query string must be escaped inside the href attribute.
     expect(html).toContain(
       'href="https://example.test/verify?token=abc&amp;type=invite"'
     );
@@ -43,9 +42,6 @@ describe("buildCoAdminInviteEmailHtml", () => {
   });
 
   it("carries NO join-code copy — that is credential custody, and it belongs to the owner", () => {
-    // The owner invite shows the code with "you can find and change it any
-    // time" — proprietor language. A co-admin sees the code on the dashboard
-    // once they are in; it is deliberately not mailed to them.
     const html = buildCoAdminInviteEmailHtml(base);
     expect(html).not.toContain("join code");
     expect(html).not.toContain("Your join code is");
@@ -67,8 +63,6 @@ describe("buildCoAdminInviteEmailHtml", () => {
   });
 
   it("points an expired link at the business owner, not at SwimSync", () => {
-    // The owner's invite says "ask your SwimSync contact"; a co-admin's
-    // re-invite button is on the OWNER's Admins page.
     const html = buildCoAdminInviteEmailHtml(base).replace(/\s+/g, " ");
     expect(html).toContain("ask the business owner");
     expect(html).not.toContain("SwimSync contact");
@@ -144,10 +138,6 @@ describe("sendCoAdminInviteEmail", () => {
   });
 });
 
-// ── Email-safe rendering (UI restyle Phase 6, ⚠ RISK 7) ────────────────────
-// The invite IS the deliverable: every variant carries the link and the business
-// name, in inline CSS only, with a Geist family that falls back to a system font
-// (mail clients never load Geist).
 const BANNED_IN_EMAIL = ["var(", "display:flex", "display:grid", "<link", "@font-face", "@import", "<style"];
 
 function expectEmailSafe(html: string, mustContain: string[]) {

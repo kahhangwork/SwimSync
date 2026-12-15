@@ -18,9 +18,6 @@ export function useResetPassword() {
   const [done, setDone] = useState(false);
   const [email, setEmail] = useState<string | null>(null);
 
-  // The recovery link lands here with the session token in the URL hash.
-  // supabase-js (detectSessionInUrl, on by default in the browser) parses it and
-  // fires PASSWORD_RECOVERY. Wait for that session; fail if the link is expired.
   useEffect(() => {
     let settled = false;
     const settle = (ok: boolean, session?: unknown) => {
@@ -31,8 +28,6 @@ export function useResetPassword() {
       }
     };
 
-    // An expired/invalid link comes back with an error in the URL hash.
-    // ⚠ STAYS FIRST, before any client call (BATCH_E_PLAN.md RISK 2).
     if (
       typeof window !== "undefined" &&
       /error=/.test(window.location.hash)
@@ -51,7 +46,6 @@ export function useResetPassword() {
     });
     const timer = setTimeout(() => settle(false), 3000);
 
-    // ⚠ Both halves of this cleanup are load-bearing (RISK 2).
     return () => {
       clearTimeout(timer);
       subscription.unsubscribe();
@@ -80,7 +74,6 @@ export function useResetPassword() {
       setError(updErr.message);
       return;
     }
-    // Force a clean re-login with the new password.
     await signOut();
     setLoading(false);
     setDone(true);

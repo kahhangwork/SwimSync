@@ -1,8 +1,6 @@
 import type { AuditDiff } from "./auditDiff";
 
 export function formatWhen(ts: string): string {
-  // Display only — never fed back into date logic. Explicit SGT so the row
-  // reads in the admin's own timezone regardless of the browser's.
   return new Date(ts).toLocaleString("en-SG", {
     timeZone: "Asia/Singapore",
     day: "numeric",

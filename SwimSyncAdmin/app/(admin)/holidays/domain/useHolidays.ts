@@ -16,8 +16,6 @@ import {
   type Holiday,
 } from "../dao/holidays.repo";
 
-// All Holidays state, loads and writes. load() re-reads after every mutation so
-// the void-count column and the package-extension figure never drift.
 export function useHolidays() {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,16 +24,13 @@ export function useHolidays() {
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [extDays, setExtDays] = useState<number>(7);
   const [voidMsg, setVoidMsg] = useState<string | null>(null);
-  // holiday_date -> how many lessons are currently voided on it (0 = not voided).
   const [voidCounts, setVoidCounts] = useState<Record<string, number>>({});
 
-  // Add form
   const [addModal, setAddModal] = useState(false);
   const [newDate, setNewDate] = useState("");
   const [newName, setNewName] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
 
-  // CSV import feedback
   const [importResult, setImportResult] = useState<{ added: number; errors: string[] } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -49,18 +44,16 @@ export function useHolidays() {
     setTenantId(tenant);
     if (tenant) {
       const ext = await loadExtensionDays(tenant);
-      if (ext !== null) setExtDays(ext); // null = no tenant row -> leave as-is
+      if (ext !== null) setExtDays(ext);
     }
     setHolidays(await loadHolidays());
 
-    // How many lessons are currently voided on each date. Few holidays, few rows.
     if (tenant) {
       setVoidCounts(buildVoidCounts(await loadVoidedRows(tenant)));
     }
     setLoading(false);
   }
 
-  // Void every lesson scheduled on a holiday. Undoing it restores the day.
   async function voidDay(h: Holiday) {
     if (!tenantId) return;
     setBusy(true);
@@ -89,13 +82,11 @@ export function useHolidays() {
     load();
   }
 
-  // The tenant's extension length, saved on change (mirrors invoice_run_day).
   async function saveExtDays(next: number) {
     if (!tenantId) return;
     const clamped = clampExtDays(next);
     setExtDays(clamped);
     const err = await saveExtensionDays(tenantId, clamped);
-    // This number decides what every future void grants.
     if (err) setError("Could not save the extension days. Please try again.");
   }
 
@@ -105,13 +96,10 @@ export function useHolidays() {
     setBusy(true);
     setFormError(null);
     const tenant_id = await myTenantId();
-    // No business (signed out; no CHECK ties tenant_admin to a tenant_id): say so
-    // and send nothing — never a NULL tenant the database refuses (Wave 8).
     if (!tenant_id) {
       setBusy(false);
       return setFormError(NO_TENANT_MESSAGE);
     }
-    // Pass the date string straight through — never a re-formatted Date (§7.7).
     const { code, error: err } = await insertHoliday(tenant_id, newDate, newName.trim());
     setBusy(false);
     if (err) {
@@ -134,7 +122,6 @@ export function useHolidays() {
 
   async function onCsvChosen(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
-    // Reset the input so choosing the same file again re-fires onChange.
     if (fileInput.current) fileInput.current.value = "";
     if (!file) return;
 
@@ -147,7 +134,6 @@ export function useHolidays() {
     let added = 0;
     if (rows.length > 0) {
       const tenant_id = await myTenantId();
-      // No business: say so and send nothing (Wave 8 — was a NULL-tenant upsert).
       if (!tenant_id) {
         setBusy(false);
         setError(NO_TENANT_MESSAGE);

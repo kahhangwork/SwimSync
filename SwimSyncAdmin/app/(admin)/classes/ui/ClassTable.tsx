@@ -36,8 +36,6 @@ export function ClassTable({
   onRestore: (cls: ClassRow) => void;
 }) {
   const sort = useTableSort<ClassRow>({
-    // Time of day first; the sort is stable, so classes at the same time keep
-    // the repo's day_of_week order (Sun→Sat).
     key: "start_time",
     accessors: classSortAccessors,
   });
@@ -84,9 +82,6 @@ export function ClassTable({
                     className="ml-2 align-middle"
                     title={
                       cls.deactivated_at
-                        // toSgDate takes the ISO string and converts in SGT.
-                        // new Date(...).toISOString().split("T")[0] here would
-                        // be the UTC date — a day early before 08:00 (§7.7).
                         ? `Retired on ${formatSgDate(toSgDate(cls.deactivated_at), {
                             day: "numeric",
                             month: "short",
@@ -109,11 +104,6 @@ export function ClassTable({
                 S${cls.price_per_lesson.toFixed(2)}
               </Td>
               <Td>
-                {/* "2+1", never "3". The enrolled half comes from the class
-                    query's own embed, so this number survives even if the
-                    roster query failed; the "+1" is trials, and it is a
-                    separate number because a guest at one lesson is not a
-                    weekly student (PRD §7.17). */}
                 <button
                   onClick={() => onSeeStudents(cls)}
                   title={describeStudentCount(
@@ -127,8 +117,6 @@ export function ClassTable({
                     rosterByClass.get(cls.id)?.trials.length ?? 0
                   )}
                 </button>
-                {/* "/ 6" = the class's own capacity, else its category's
-                    default; nothing when both are unlimited. */}
                 {(cls.capacity ?? cls.category_default_capacity) != null && (
                   <span
                     className="ml-1 text-label text-ink-muted"
@@ -143,9 +131,6 @@ export function ClassTable({
                 )}
               </Td>
               <Td>
-                {/* One inline action per row (DESIGN.md → Tables; UI restyle
-                    5.10): See students — or Restore on a retired class, the
-                    row's state action. Everything else is in the "…" menu. */}
                 <div className="flex items-center gap-1.5">
                   {cls.is_active ? (
                     <Button size="sm" variant="outline" onClick={() => onSeeStudents(cls)} className="whitespace-nowrap">
@@ -153,9 +138,6 @@ export function ClassTable({
                       See students
                     </Button>
                   ) : (
-                    // No confirm on the way back. This is the exit from a
-                    // class that can block a billing month while being
-                    // invisible to every other screen.
                     <Button
                       size="sm"
                       variant="outline"
@@ -172,16 +154,6 @@ export function ClassTable({
                       <RowMenuItem onClick={() => onSeeStudents(cls)}>See students</RowMenuItem>
                     )}
                     <RowMenuItem onClick={() => onEdit(cls)}>Edit</RowMenuItem>
-                    {/* NOT offered on a retired class. schedule_extra_lesson()
-                        has no is_active guard of its own, so this would write a
-                        lesson_sessions row on a class the coach's class list and
-                        Schedule tab both filter out: a lesson that exists, can
-                        never be marked, and can never bill. It would not even
-                        block the month — the engine bails on an empty billable
-                        set — so it fails silently in both directions. Hiding the
-                        entry is the UI half; §7.32 says a limit only the admin
-                        screen applies is not a limit, and the server-side half
-                        is filed rather than fixed here. Restore first. */}
                     {cls.is_active && (
                       <RowMenuItem
                         onClick={() => onExtra(cls)}

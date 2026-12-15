@@ -3,25 +3,6 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.overrides";
 
-// Re-send ONE invoice email, from the Billing months card's "may not have
-// arrived" list (docs/plans/CRASH_SAFE_EMAIL_CLAIM_PLAN.md §2, §3.2).
-//
-// The email code lives in the generate-invoices Edge Function, which only
-// accepts CRON_SECRET — so, like /api/generate-invoices, this route authorises
-// the caller and then invokes it server-side, never exposing the secret. The
-// function bills nothing on this path; it claims, sends and settles one email.
-//
-// AUTHORITY: has_admin_area(<the invoice's tenant>, 'billing', 'edit'),
-// evaluated AS THE CALLER (their JWT) — under the service role it would run
-// against a superuser and always pass (§7.8). Like is_tenant_admin before it
-// (re-pointed by Roles, the lane that landed second), it is false for a
-// platform admin — who must not send mail in a business's name (the
-// credit-note Resend's ⚠ RISK 4) — a suspended business and a disabled admin.
-//
-// A human resend of an email whose outcome is unknown after 24 h
-// (MAY_HAVE_SENT) is a choice to risk one duplicate. It goes out under the
-// invoice's one Idempotency-Key, which has lapsed by then, so Resend sends it
-// fresh. The function handles that; nothing here does.
 export async function POST(req: NextRequest) {
   const token = req.headers.get("authorization")?.replace("Bearer ", "") ?? "";
   const anonClient = createClient<Database>(
@@ -39,8 +20,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "invoice_id is required" }, { status: 400 });
   }
 
-  // The tenant comes from the INVOICE, read with the service role — never from
-  // the request. The engine runs as service_role, so this check is the boundary.
   const { data: invoice } = await createAdminClient()
     .from("invoices")
     .select("tenant_id")
@@ -55,8 +34,6 @@ export async function POST(req: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     { global: { headers: { Authorization: `Bearer ${token}` } } }
   );
-  // Roles (20260927000500): Billing: Edit, not merely "an admin". Like
-  // is_tenant_admin before it, has_admin_area is false for a platform admin.
   const { data: isTenantAdmin } = await callerClient.rpc("has_admin_area", {
     p_tenant: invoice.tenant_id,
     p_area: "billing",
@@ -104,7 +81,5 @@ export async function POST(req: NextRequest) {
       { status: 502 }
     );
   }
-  // { sent: true } or { sent: false, reason } — a failed send is not an HTTP
-  // error; the card shows the reason inline.
   return NextResponse.json(result);
 }

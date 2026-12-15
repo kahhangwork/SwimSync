@@ -15,10 +15,6 @@ export function useForgotPassword() {
       return;
     }
     setLoading(true);
-    // ⚠ `window.location.origin` is read HERE, at call time, never at module
-    // scope (BATCH_E_PLAN.md RISK 2): this page prerenders at `next build`.
-    // The value itself must not change — Supabase's allow-list is exact-match
-    // and a substituted URL still "works" while landing nowhere useful (§7.41).
     const { error: resetError } = await sendResetEmail(
       email.trim(),
       `${window.location.origin}/reset-password`

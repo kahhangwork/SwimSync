@@ -68,9 +68,6 @@ export default function ClassesPage() {
     <div>
       <PageHeader
         title="Classes"
-        // Counted, not `classes.length` — that array now carries retired classes
-        // too, and this line would have quietly started overstating the number
-        // of classes the business actually runs.
         subtitle={`${
           retiredCount > 0
             ? `${activeCount} active · ${retiredCount} retired`

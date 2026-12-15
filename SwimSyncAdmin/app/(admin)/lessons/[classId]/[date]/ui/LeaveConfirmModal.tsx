@@ -1,10 +1,3 @@
-// Confirm: leave this lesson with unsaved marks — the admin lesson page
-// (lessons/[classId]/[date]). Opened by the prev/next strip; state lives in
-// domain/useLessonNav.
-//
-// ⚠ DISMISSING NEVER NAVIGATES. The backdrop, the X and "Stay" all call stay();
-// only the confirm button leaves. A Modal, never window.confirm — drivers
-// auto-accept browser dialogs (§7.279).
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";

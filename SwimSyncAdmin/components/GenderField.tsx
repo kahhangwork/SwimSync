@@ -1,11 +1,5 @@
 "use client";
 
-// The admin's gender picker — REQUIRED and NEVER pre-selected (user, 2026-10-16). A pre-selected value is one the
-// admin did not choose, and it is saved if they don't notice it — the parent app's Edit Child silently recorded
-// "Male" that way. Options and type: lib/gender.ts.
-//
-// The pressed state is `aria-pressed` (a toggle button), so a screen reader — and a driver — can tell which is
-// chosen, or that none is (§7.378).
 
 import { useId } from "react";
 import { GENDER_OPTIONS, type Gender } from "@/lib/gender";

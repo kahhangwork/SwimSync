@@ -21,23 +21,6 @@ import { ProvisionedBanner } from "./ui/ProvisionedBanner";
 import { StrandedPanel } from "./ui/StrandedPanel";
 import { TenantsTable } from "./ui/TenantsTable";
 
-/**
- * Platform admin — cross-tenant operations, for SwimSync itself.
- *
- * Distinct from a TENANT admin, who administers one business and must never see
- * another's data. The platform admin exists for support: seeing which
- * businesses are on the platform, and fixing a student who ended up in the
- * wrong one (the realistic error — a parent entering the wrong join code).
- *
- * NOT a "view as tenant" impersonation mode. That would mean scoping every
- * admin page to a chosen tenant rather than the caller's own, which is a much
- * larger change than the rescue capability this page is for. Deliberately
- * out of scope.
- *
- * Every write here goes through reassign_student_tenant(), which enforces
- * platform-admin-only ITSELF: this page's own gate is a UX affordance, not the
- * security boundary.
- */
 
 export default function PlatformPage() {
   const { allowed, check } = usePlatformAccess();
@@ -92,30 +75,13 @@ export default function PlatformPage() {
   const { famSearch, setFamSearch, families, famMessage, handleFamilySearch } =
     useFamilyStatus();
 
-  // The page owns the ONE mount effect; usePlatformAccess holds no effect of its
-  // own, so `check()` RETURNS the verdict and loadTenants() chains off the return
-  // value rather than racing the state update (playbook §5).
   useEffect(() => {
     (async () => {
       if (await check()) await loadTenants();
     })();
   }, []);
 
-  // ⚠ EVERY HOOK ABOVE IS CALLED BEFORE THE TWO RETURNS BELOW, and that is not
-  // formatting — a hook after a conditional return is a hook that sometimes does
-  // not run. The page used to hold four useTableSort calls up here for the same
-  // reason; they now live in the ui/ components they sort, which only mount on
-  // the allowed branch, so the constraint moved rather than disappeared.
-  //
-  // ⚠ THE ORDER OF THE HOOKS IS A DEPENDENCY ORDER. useNotice and useTenants are
-  // created FIRST because the four writer slices take `setMessage` and
-  // `loadTenants` as creation arguments; useStudentMove takes `tenants`. Every
-  // arrow points at an earlier hook, which is what keeps this a DAG and avoids
-  // the call-time-argument trick the invoices refactor needed (playbook §5).
 
-  // `allowed === null` is a THIRD state, not a falsy boolean. Collapsing these
-  // two returns into one `if (!allowed)` flashes the refusal card at the platform
-  // admin on every load, while the gate is still deciding.
   if (allowed === null) return <div className="p-6 text-ink-muted">Loading…</div>;
 
   if (!allowed) return <NotPlatformAdmin />;
@@ -133,9 +99,6 @@ export default function PlatformPage() {
         </div>
       )}
 
-      {/* A tenant admin asks "how is MY business doing?"; a platform admin asks
-          "WHICH business needs me?" — so this is one row per business with the
-          signals that answer that, not a set of platform-wide totals. */}
       {provisioned && (
         <ProvisionedBanner
           provisioned={provisioned}

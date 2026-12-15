@@ -3,29 +3,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { GenerationPanel } from "./GenerationPanel";
 
-// GenerationPanel — month picker + Generate. Pure props; the run lives in the
-// page's hooks. What is load-bearing here:
-//   • the month picker is capped at the last COMPLETED month (an affordance —
-//     the engine refuses too — but the first thing an admin meets);
-//   • Generate cannot be pressed twice while a run is in flight;
-//   • the last run's refusal is SHOWN beside Generate and never disables it
-//     (plan UI_RESTYLE 5.1 ⚠ RISK 2 — the engine is the authority);
-//   • an "Error…" result reads in Danger, anything else in Success.
-// The settings that shared this card until UI restyle 5.1 are
-// BillingSettingsCard.test.tsx's.
-//
-// MUTATION PROOFS (§7.25) — each applied to GenerationPanel.tsx, run, reverted,
-// `git diff --exit-code` clean after:
-//   1. `max={latestBillableMonth}` → removed
-//      → RED: "caps the month picker at the last completed month"
-//   2. `disabled={generating}` → `disabled={false}`
-//      → RED: "Generate is disabled while a run is in flight"
-//   6. `genResult.startsWith("Error") ? "text-status-danger-text"` → `"text-status-success-text"`
-//      → RED: "an Error result reads red, a success reads green"
-//   9. `disabled={generating}` → `disabled={generating || !!blockedReason}`
-//      → RED: "a refused last run is shown beside Generate, which stays pressable"
-//  10. `onClick={blockedReason.onReview}` → removed
-//      → RED: "a refused last run is shown beside Generate, which stays pressable"
 
 type Props = ComponentProps<typeof GenerationPanel>;
 

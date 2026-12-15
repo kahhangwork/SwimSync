@@ -24,7 +24,6 @@ type Props = {
   coaches: readonly { id: string; name: string }[];
   coach: string;
   onCoach: (v: string) => void;
-  /** A short status line on the right of the filters (e.g. "12 lessons"). */
   summary?: string;
 };
 

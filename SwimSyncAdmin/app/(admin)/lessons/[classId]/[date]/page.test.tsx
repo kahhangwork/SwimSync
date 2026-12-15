@@ -3,12 +3,6 @@ import { useState } from "react";
 import { render } from "@testing-library/react";
 import LessonPage from "./page";
 
-// ⚠ THE PAGE BODY MUST REMOUNT WHEN THE URL NAMES ANOTHER LESSON (plan RISK 1,
-// §7.64 admin side). The prev/next strip navigates in place; if the body
-// survived, Save could pair the new lesson's classId/date with the old lesson's
-// roster and draft and write one lesson's marks onto another. This pins the
-// `key` on LessonBody, independent of whether Next's router happens to remount.
-// §7.25: proven red with the key removed (mounts stayed at 1).
 
 const { params, counter } = vi.hoisted(() => ({
   params: { classId: "A", date: "2026-08-17" },
@@ -20,7 +14,6 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn() }),
 }));
 
-// Each mount of the body runs this initialiser exactly once.
 vi.mock("./domain/useLessonDetail", () => ({
   useLessonDetail: () => {
     useState(() => ++counter.mounts);
@@ -38,14 +31,14 @@ describe("LessonPage — lesson identity", () => {
     const { rerender } = render(<LessonPage />);
     expect(counter.mounts).toBe(1);
 
-    rerender(<LessonPage />); // same lesson — no remount
+    rerender(<LessonPage />);
     expect(counter.mounts).toBe(1);
 
-    params.classId = "B"; // the strip's Next: another class, same date
+    params.classId = "B";
     rerender(<LessonPage />);
     expect(counter.mounts).toBe(2);
 
-    params.date = "2026-08-24"; // same class, another date
+    params.date = "2026-08-24";
     rerender(<LessonPage />);
     expect(counter.mounts).toBe(3);
   });

@@ -1,6 +1,3 @@
-// Coaches page — pure mapping and derivations. No React, no network. Carries
-// unit tests (coachesRows.test.ts). (coachDisableImpact.ts, the completeness
-// rule, lives beside this — moved here from lib/ as this is its sole importer.)
 
 import type { CoachRow } from "../types";
 import type { OverrideSession } from "./coachDisableImpact";
@@ -20,8 +17,6 @@ export function toCoachRows(data: CoachSelectRow[]): CoachRow[] {
   }));
 }
 
-// The ⚠ RISK 8 candidate set: the coach's override sessions on or before today
-// (only PAST/TODAY lessons can be unmarked and fall to the admin after disable).
 export function toOverrideSessions(scData: SessionCoachRow[], today: string): OverrideSession[] {
   return (scData ?? [])
     .map((r) => {
@@ -41,7 +36,6 @@ export function toOverrideSessions(scData: SessionCoachRow[], today: string): Ov
     .filter((s) => s.session_date <= today);
 }
 
-// Active coaches other than the one being disabled — the handover targets.
 export function replacementOptions(
   coaches: CoachRow[],
   disableId: string | undefined

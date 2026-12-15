@@ -2,8 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { GenderField } from "./GenderField";
 
-// GenderField — nothing pressed until chosen (never pre-selected), the choice is exposed as aria-pressed (§7.378),
-// and buttons are type="button" so a press inside a form never submits it.
 
 describe("GenderField", () => {
   it("with no value, neither option is pressed", () => {

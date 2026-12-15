@@ -12,8 +12,6 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
         <div>
           <span className="text-label font-semibold text-ink-secondary">Child</span>
           {p.m.kid ? (
-            // Chosen. One line naming child + class, and a Change control —
-            // re-opening the search is how you un-pick.
             <div className="mt-1 flex items-center justify-between rounded-card border border-status-info-border bg-status-info-bg px-3 py-2">
               <span className="text-body text-status-info-text">
                 <span className="font-semibold">{p.m.kid.full_name}</span>
@@ -84,11 +82,6 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
           )}
         </div>
 
-        {/* WHICH class this replaces. Only asked when the answer is not forced
-            — a child with one class sees nothing here, exactly as before.
-            book_makeup() refuses to guess for a multi-class child, and it is
-            right to: the class chosen here is snapshotted onto the booking and
-            prices the invoice line. */}
         {p.m.kid && p.m.kid.home_classes.length > 1 && (
           <label className="block">
             <span className="text-label font-semibold text-ink-secondary">
@@ -98,9 +91,6 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
               value={p.m.bookHome}
               onChange={(e) => {
                 p.m.setBookHome(e.target.value);
-                // The host list and the package advisory are both derived from
-                // this, so a stale host choice would silently belong to the
-                // wrong category.
                 p.m.setBookClass("");
                 p.m.setBookDate("");
               }}
@@ -122,10 +112,6 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
             they missed and the rest of the form will follow.
           </p>
         ) : p.m.kid && p.m.homeClass && p.m.hostChoices.length === 0 ? (
-          // No other class in this category to guest into. Two shapes reach
-          // here: the private-coach one (only one class of its kind exists),
-          // and — since Wave 2 — a child who is already in EVERY class of
-          // their kind. Both have the same answer.
           <div className="rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2.5">
             <p className="text-label font-semibold text-status-warning-text">
               No other class of the same kind to join.

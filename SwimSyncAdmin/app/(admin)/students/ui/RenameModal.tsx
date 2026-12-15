@@ -1,6 +1,3 @@
-// Slice 3 — the Rename modal. Stage 5 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup verbatim from page.tsx.
-// Not frozen under a pending claim — see useRename's note.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

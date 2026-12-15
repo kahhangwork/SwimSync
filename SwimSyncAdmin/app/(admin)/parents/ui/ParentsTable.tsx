@@ -1,4 +1,3 @@
-// Parents page — the families table. Owns its own useTableSort.
 
 import { Button } from "@/components/Button";
 import { Tag } from "@/components/ui/Tag";
@@ -21,10 +20,7 @@ export function ParentsTable(p: Props) {
   const sort = useTableSort<FamilyRow>({
     key: "full_name",
     accessors: {
-      // Sort by the count, not by "1 of 1 active" — as text, 10 sorts before 2.
       children: (f) => activeChildCount(f),
-      // Active first when ascending: `true` sorts after `false`, and the rows
-      // an admin acts on are the active ones.
       is_active: (f) => !f.is_active,
     },
   });
@@ -81,10 +77,6 @@ export function ParentsTable(p: Props) {
                 ) : (
                   <span>
                     {activeChildCount(f)} of {f.children.length} active
-                    {/* An active family with no active children is the state
-                        the prompted cascade can legitimately create. Surfaced
-                        rather than prevented — a trigger enforcing it would
-                        undo join-code reactivation. */}
                     {f.is_active && activeChildCount(f) === 0 && (
                       <Tag tone="warning" className="ml-2">
                         none active
@@ -94,9 +86,6 @@ export function ParentsTable(p: Props) {
                 )}
               </Td>
               <Td>
-                {/* Reactivate is the inactive family's state action, inline; Set
-                    inactive is destructive, so it sits in the row menu (DESIGN.md
-                    → Tables; UI restyle 5.16). Both open the same confirm modal. */}
                 {f.is_active ? (
                   <RowMenu>
                     <RowMenuItem destructive onClick={() => p.openModal(f)}>

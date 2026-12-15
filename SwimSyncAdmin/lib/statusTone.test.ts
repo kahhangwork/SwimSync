@@ -3,7 +3,6 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { statusTone } from "@/lib/statusTone";
 
-// DESIGN.md → Status scale: one meaning per colour, in all three apps.
 describe("statusTone", () => {
   it.each([
     ["Paid", "success"], ["Present", "success"], ["Assigned", "success"], ["Closed", "success"],
@@ -31,8 +30,6 @@ describe("statusTone", () => {
   });
 });
 
-// TWIN FILE rule: SwimSyncApp/lib/statusTone.ts must say the same thing, or a
-// parent and an admin see one invoice in two colours.
 describe("statusTone twin", () => {
   it("both apps' copies are identical apart from line 3 (the pointer)", () => {
     const ROOT = join(__dirname, "..", "..");
@@ -47,17 +44,6 @@ describe("statusTone twin", () => {
   });
 });
 
-// Every status word either app renders has a DECIDED tone — an explicit key (or
-// its head word's), never the neutral fallback by default. A later rewording
-// ("Not Marked" → "Not marked") then fails here instead of silently going grey.
-//
-// The words come from where they are made: the generated enums (invoice,
-// assignment, claim), the admin's attendance labels, the CHECK lists below (read
-// from the live constraints 2026-10-13 — pg_constraint, §7.40), and every
-// literal `status="…"` passed to a StatusBadge in either app's source.
-//
-// MUTATION PROOF (§7.25): delete `Reversed: "neutral",` from both twins
-// → RED: "every rendered status word has a decided tone" (run 2026-10-13).
 import { readdirSync } from "node:fs";
 import { knownTone } from "@/lib/statusTone";
 import { STATUS_LABELS } from "@/app/(admin)/attendance/constants";
@@ -70,7 +56,6 @@ function enumValues(name: string): string[] {
   return m ? [...m[1].matchAll(/"([^"]*)"/g)].map((x) => x[1]) : [];
 }
 
-/** CHECK (status IN …) lists — text columns, so not in the generated enums. */
 const CHECKS = {
   credit_notes: ["available", "applied", "reversed"],
   parent_packages: ["pending", "active", "cancelled"],
@@ -90,8 +75,6 @@ function badgeLiterals(): string[] {
   return files.flatMap((f) => {
     const src = readFileSync(f, "utf8");
     if (!src.includes("StatusBadge")) return [];
-    // `<StatusBadge status="Disabled"` and the string literals inside a
-    // `status={…}` expression ("Outstanding" : "Paid", "Claimed", …).
     const direct = [...src.matchAll(/<StatusBadge\s+status="([^"]+)"/g)].map((m) => m[1]);
     const inExpr = [...src.matchAll(/<StatusBadge\s+status=\{([\s\S]*?)\}\s*(?:size|tone|\/>)/g)].flatMap((m) =>
       [...m[1].matchAll(/"([A-Z][^"]*)"/g)].map((x) => x[1]),
@@ -100,9 +83,6 @@ function badgeLiterals(): string[] {
   });
 }
 
-/** Every word lib/invoiceTag can return — both apps render invoice tags through
- *  `status={invoiceTag(…)}`, which holds no literal for the scan above to see
- *  (OVERDUE_INVOICES_PLAN.md). Read from BOTH twins' `export type InvoiceTag`. */
 function invoiceTagWords(): string[] {
   const ROOT = join(__dirname, "..", "..");
   return ["SwimSyncAdmin/lib/invoiceTag.ts", "SwimSyncApp/lib/invoiceTag.ts"].flatMap((f) => {
@@ -118,9 +98,7 @@ describe("every rendered status word has a decided tone", () => {
   it("found the sources (guards a silent zero-row pass)", () => {
     for (const [n, v] of enums) expect([n, v.length >= 2]).toEqual([n, true]);
     expect(Object.keys(STATUS_LABELS).length).toBeGreaterThanOrEqual(7);
-    // Outstanding, Paid, Claimed, Disabled, Active, Inactive, Applied, Available, Converted, Pending …
     expect(new Set(literals).size).toBeGreaterThanOrEqual(10);
-    // Both twins read, four words each — Overdue among them.
     expect(invoiceTagWords().filter((w) => w === "Overdue").length).toBe(2);
   });
 
@@ -129,9 +107,7 @@ describe("every rendered status word has a decided tone", () => {
     ...Object.values(STATUS_LABELS),
     ...Object.values(CHECKS).flat().map(cap),
     ...literals,
-    // Billing months (BillingMonthsCard passes its own tone, but the word still has one).
     "Closed", "Open", "Not billed yet", "Not run yet", "Nothing to bill",
-    // The parent app's attendance dash, and the coach marking card's tag (UI restyle 2.2).
     "Not Marked", "Not marked",
   ]);
 

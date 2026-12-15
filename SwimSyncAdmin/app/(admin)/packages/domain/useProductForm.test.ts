@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useProductForm's insert when the caller has NO business (Wave 8, NOT-A-GUARD
-// site 9). The old code sent `tenant_id: (await rpc.myTenantId())!` — NULL; the
-// database refused it and the form said "Could not create the package." Now
-// nothing is sent and the form says why.
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: { insertProduct: vi.fn() },
@@ -24,7 +20,7 @@ const shared = { setBusy: vi.fn(), reload: vi.fn() };
 
 beforeEach(() => {
   vi.clearAllMocks();
-  rpc.myTenantId.mockResolvedValue(null); // signed out / no business
+  rpc.myTenantId.mockResolvedValue(null);
   repo.insertProduct.mockResolvedValue({ error: { code: "23502", message: "null tenant_id" } });
 });
 

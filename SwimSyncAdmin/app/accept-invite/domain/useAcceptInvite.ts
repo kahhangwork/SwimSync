@@ -18,9 +18,6 @@ export function useAcceptInvite() {
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
 
-  // The invite link lands here with the session token in the URL hash;
-  // supabase-js (detectSessionInUrl) parses it. Same settling logic as
-  // /reset-password: wait for a session, fail on an error hash or a timeout.
   useEffect(() => {
     let settled = false;
     const settle = (ok: boolean) => {
@@ -30,15 +27,11 @@ export function useAcceptInvite() {
       }
     };
 
-    // ⚠ STAYS FIRST, before any client call (BATCH_E_PLAN.md RISK 2): an
-    // expired link must settle invalid without opening a session.
     if (typeof window !== "undefined" && /error=/.test(window.location.hash)) {
       settle(false);
       return;
     }
 
-    // Name the business they're being given, so the page proves it is about
-    // them and not a generic password form.
     const loadBusiness = async () => {
       const { data } = await loadBusinessName();
       const t = Array.isArray(data?.tenants) ? data?.tenants[0] : data?.tenants;
@@ -61,7 +54,6 @@ export function useAcceptInvite() {
     });
     const timer = setTimeout(() => settle(false), 3000);
 
-    // ⚠ Both halves of this cleanup are load-bearing (RISK 2).
     return () => {
       clearTimeout(timer);
       subscription.unsubscribe();
@@ -90,7 +82,6 @@ export function useAcceptInvite() {
       setError(updErr.message);
       return;
     }
-    // Force a clean sign-in with the new password, same as /reset-password.
     await signOut();
     setLoading(false);
     setDone(true);

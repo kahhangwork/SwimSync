@@ -1,10 +1,3 @@
-// Postgres function calls for the Referrals page. ⚠ ORCHESTRATE, NEVER REPLACE:
-// each wrapper passes its argument object THROUGH to supabase.rpc and computes
-// nothing. The RPCs enforce the real rules (admin-gating; void refused on a
-// claimed package — RISK 6; void_referral voids a pending referral + its
-// unused first-package discount, atomically); this layer must not pre-empt, default, or reshape
-// them. Every args type is hand-written with all keys REQUIRED, and asserted
-// against the generated Args so a renamed param is a compile error (§7.345).
 import { supabase } from "@/lib/supabase";
 import type { Assert, Extends, Rpc } from "@/lib/database.overrides";
 

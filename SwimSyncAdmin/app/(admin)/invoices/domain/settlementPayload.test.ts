@@ -1,10 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { settlementPayload } from "./settlementPayload";
 
-// Pins the payload against the DB CHECK `settlement_amount_matches_kind`
-// (20260725000100): paid_outside must carry an amount, written_off must not.
-// Two screens build this row (the unclaimed modal and the orphan-lesson
-// report); this file is what keeps them from drifting apart.
 
 const base = {
   tenantId: "t-1",
@@ -29,7 +25,6 @@ describe("settlementPayload", () => {
   });
 
   it("written_off strips amount AND method, even when an amount was passed", () => {
-    // The CHECK refuses a written_off row with an amount; the kind decides.
     const row = settlementPayload({ ...base, kind: "written_off", amount: 60 });
     expect(row.amount).toBeNull();
     expect(row.method).toBeNull();

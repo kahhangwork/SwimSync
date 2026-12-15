@@ -6,12 +6,6 @@ export interface RenameTarget {
   fullName: string;
 }
 
-/**
- * "Rename…" in the roster drawer's row menu (2026-12-11). rename_student()
- * owns every rule — a duplicate (name + DOB) is refused there and its message
- * is shown verbatim. Invoices already issued keep the name they were billed
- * under (the name is snapshotted onto the document, PRD §7.4).
- */
 export function useRenameChild(onDone: () => Promise<void> | void) {
   const [target, setTarget] = useState<RenameTarget | null>(null);
   const [name, setName] = useState("");

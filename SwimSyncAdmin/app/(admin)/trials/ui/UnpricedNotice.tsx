@@ -1,9 +1,5 @@
 import type { TrialsState } from "../domain/useTrials";
 
-// The reminder. Shown while any category has no trial price, gone when they all
-// do. No dismiss control and no "seen" flag: the data IS the state, so it
-// cannot get out of sync, and it correctly returns if a new category is added
-// later and left unpriced.
 export function UnpricedNotice(p: { t: TrialsState }) {
   return (
     <>

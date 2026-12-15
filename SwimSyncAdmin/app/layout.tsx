@@ -11,8 +11,6 @@ export const metadata: Metadata = {
   },
 };
 
-// DESIGN.md's three weights (400 body, 500 label, 600 headings/buttons). next/font
-// self-hosts the files at build time; tailwind's `sans` reads the variable.
 const geist = Geist({
   subsets: ["latin"],
   weight: ["400", "500", "600"],

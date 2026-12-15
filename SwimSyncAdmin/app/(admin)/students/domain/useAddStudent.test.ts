@@ -1,11 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useAddStudent — gender is required, never pre-selected (20261016000100; user 2026-10-16). Every admin-added
-// child before this had no gender: add_unclaimed_student took none.
-//
-// RED FIRST (§7.25) against useAddStudent before this change: "a student without a gender…" → the rpc was
-// called; "the gender chosen is sent" → p_gender missing.
 
 const { rpc, start } = vi.hoisted(() => ({
   rpc: {

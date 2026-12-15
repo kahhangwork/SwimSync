@@ -73,12 +73,6 @@ export function RatesCard({
               <Td>
                 {rateFor === c.id ? (
                   <div className="flex flex-wrap items-center gap-2">
-                    {/* ⚠ SWITCHING THE ROLE RE-PREFILLS THE AMOUNT. The
-                        editor opens on the coach's TEACHING rate, so leaving
-                        the number alone when the role changes means the
-                        default action for "Shadow rate" is to save the full
-                        teaching rate — handing a trainee a coach's pay, which
-                        is the one thing the shadow rate exists to prevent. */}
                     <select
                       value={rateRole}
                       onChange={(e) => {

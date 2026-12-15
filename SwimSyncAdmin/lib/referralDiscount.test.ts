@@ -5,9 +5,6 @@ import {
   discountLabel,
 } from "./referralDiscount";
 
-// The SAME fixtures the pgTAP uses (supabase/tests/referrals.test.sql): tenant A
-// is percent 10; P1 inherits, PA overrides to $25, P0 overrides to $0. An 8×$40
-// package is worth $320.
 const tenantOn = {
   referral_enabled: true,
   referral_discount_type: "percent" as const,

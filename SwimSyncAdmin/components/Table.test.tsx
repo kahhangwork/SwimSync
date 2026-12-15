@@ -4,23 +4,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "./Table";
 
-/**
- * THE CONTRACT: <Thead> OWNS ITS <tr>. CALLERS PASS <Th> DIRECTLY.
- *
- * This file exists because prose could not enforce that. Commit 42803db made
- * Thead emit its own <tr>, swept the call sites, MISSED ONE, and left a
- * docblock claiming the broken form was now "unrepresentable". It was not:
- * levels/page.tsx kept its <Tr>, rendered a <tr> inside a <tr>, and shipped a
- * visibly broken table to production for a week with nothing going red.
- *
- * A comment describing a call-site contract is a wish. This is the contract.
- * See `docs/GOTCHAS.md` §7.54.
- */
 
-// Every .tsx under app/(admin), not just page.tsx. The feature-tier refactor
-// (docs/refactor/FEATURE_TIER_REFACTOR_PLAYBOOK.md) moves each page's tables
-// into <page>/ui/*.tsx — a page.tsx-only walk silently lost every table the
-// refactor moved (found at Admin L-D, 2026-09-18). Tests are skipped.
 function adminPages(dir: string): string[] {
   const out: string[] = [];
   for (const entry of readdirSync(dir)) {
@@ -35,9 +19,6 @@ describe("Thead owns its <tr> — call-site scan", () => {
   it("no admin page or its ui/ wraps its <Th>s in a <Tr>", () => {
     const pages = adminPages(join(process.cwd(), "app", "(admin)"));
 
-    // Guards the guard: if the walk ever returns nothing — a moved directory,
-    // a renamed route group — every assertion below passes vacuously and the
-    // contract quietly stops being enforced.
     expect(pages.length).toBeGreaterThan(10);
 
     const offenders: string[] = [];
@@ -45,8 +26,6 @@ describe("Thead owns its <tr> — call-site scan", () => {
       const src = readFileSync(file, "utf8");
       const blocks = src.match(/<Thead>[\s\S]*?<\/Thead>/g) ?? [];
       blocks.forEach((block, i) => {
-        // `<Tr` and not `<Tr>` on purpose — `<Tr className="…">` is the same
-        // bug wearing a prop, and matching the closing bracket would miss it.
         if (block.includes("<Tr")) {
           const rel = file.slice(file.indexOf("app/"));
           offenders.push(
@@ -107,9 +86,6 @@ describe("a sortable column", () => {
     );
 
   it("leaves the page's own order alone until a column is clicked", () => {
-    // The pages already order their queries — newest invoice, oldest request
-    // first. A table that re-sorted itself on mount would silently override the
-    // order the page deliberately asked the database for.
     render(<Harness />);
     expect(names()).toEqual(["Ruhaan", "aadi", "Neel"]);
   });
@@ -128,15 +104,13 @@ describe("a sortable column", () => {
   it("honours firstDir, so a count column opens on its largest value", () => {
     render(<Harness />);
     fireEvent.click(screen.getByRole("button", { name: /Lessons/ }));
-    expect(names()).toEqual(["aadi", "Neel", "Ruhaan"]); // counts 3, 2, 1
+    expect(names()).toEqual(["aadi", "Neel", "Ruhaan"]);
   });
 
   it("reports direction to screen readers via aria-sort", () => {
     render(<Harness />);
     const th = () => screen.getByRole("columnheader", { name: /Student/ });
 
-    // Sortable but inactive is "none", NOT absent — absent means "not sortable",
-    // and the arrow is the only other signal that the column can be clicked.
     expect(th().getAttribute("aria-sort")).toBe("none");
 
     fireEvent.click(screen.getByRole("button", { name: /Student/ }));
@@ -167,9 +141,6 @@ describe("a sortable column", () => {
 
   it("makes every column hug its content", () => {
     render(<Harness />);
-    // `w-px` + `nowrap` is the mechanism: a width that small cannot be honoured,
-    // so the column falls back to min-content — and with no wrapping allowed,
-    // min-content IS the full text.
     for (const th of Array.from(document.querySelectorAll("thead th"))) {
       expect(th.className).toContain("w-px");
       expect(th.className).toContain("whitespace-nowrap");
@@ -177,10 +148,6 @@ describe("a sortable column", () => {
   });
 
   it("gives the last column the leftover width, from the table itself", () => {
-    // The rule is one descendant selector on the <table>, not a prop each table
-    // has to remember — so it cannot be forgotten, and there is no call-site
-    // scan to keep honest. A `grow` prop version needed one, and still put the
-    // gap mid-table on Attendance.
     render(<Harness />);
     const table = document.querySelector("table") as HTMLElement;
     expect(table.className).toContain("[&_th:last-child]:w-full");

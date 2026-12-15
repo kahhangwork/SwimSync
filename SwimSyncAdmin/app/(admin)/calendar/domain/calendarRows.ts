@@ -7,10 +7,7 @@ import {
 } from "@/lib/calendarLessons";
 import { formatSgDate } from "@/lib/lessonDates";
 
-// Pure derivations for the admin Calendar, lifted verbatim from the page so the
-// L-B extraction is provably a no-op.
 
-/** Narrow the built lessons to the active location/coach filters. */
 export function visibleLessons(
   allLessons: CalendarLesson[],
   location: string,
@@ -21,20 +18,17 @@ export function visibleLessons(
   );
 }
 
-/** Every date in the range, inclusive. */
 export function expandDays(range: DateRange): string[] {
   const out: string[] = [];
   for (let d = range.from; d && d <= range.to; d = addDays(d, 1)) out.push(d);
   return out;
 }
 
-/** "N lessons" or "N lessons of M" when a filter is hiding some. */
 export function calendarSummary(loading: boolean, visible: number, total: number): string {
   if (loading) return "Loading…";
   return `${visible} lesson${visible === 1 ? "" : "s"}${visible !== total ? ` of ${total}` : ""}`;
 }
 
-/** The toolbar's range label for the active view. */
 export function rangeLabel(view: CalendarView, anchor: string): string {
   const { from, to } = rangeForView(view, anchor);
   switch (view) {

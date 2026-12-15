@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { accountEmailOf } from "./accountEmail";
 
-// The reset page names the account the recovery link is for (BACKLOG *UI restyle
-// leftovers*). Display only: anything unexpected falls back to the generic copy.
 describe("accountEmailOf", () => {
   it("reads the recovery session's email", () => {
     expect(accountEmailOf({ user: { email: "owner@swim.test" } })).toBe("owner@swim.test");

@@ -1,6 +1,3 @@
-// Coaches page — a labelled text input used in the create-coach modal.
-// (Feature-scoped by design — see the playbook on not lifting to @/components
-// prematurely; a later consolidation is a separate, deliberate move.)
 
 export function Field({
   label,

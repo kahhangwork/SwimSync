@@ -1,21 +1,3 @@
-// Slice 3 — rename a child. Stage 5 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Lifted from page.tsx intact.
-//
-// The admin's only sanctioned way to set a child's name. It goes through
-// rename_student(), NEVER a raw `.update({ full_name })` (see
-// updateStudentContact's three-key-payload note: a stray full_name rewrites a
-// child's identity or trips students_identity_uniq). The RPC derives the
-// tenant from the row, and refuses a name that would duplicate an active
-// child's (name + DOB) — including the NULL-DOB case the unique index cannot
-// see — surfacing a friendly message either way.
-//
-// ⚠ DELIBERATELY NOT FROZEN UNDER A PENDING CLAIM, unlike the contact modal.
-// A contact edit is frozen because `student_claims.match_reason` was
-// snapshotted against those details; a NAME change does not invalidate
-// match_reason, so a pending claim has nothing to be made stale by. Two
-// writers to full_name now exist (this and the parent's own app edit,
-// PRD §7.4) — that is fine: both pass the uniqueness index and both are
-// audited, so last-writer-wins is legible, not corrupting. Do not add a lock.
 
 import { useState } from "react";
 import * as rpc from "../dao/students.rpc";
@@ -45,8 +27,6 @@ export function useRename(reload: () => Promise<void>) {
     const { error } = await rpc.renameStudent(renameFor.id, name);
     setRenameBusy(false);
     if (error) {
-      // The RPC's messages are written for the admin (empty name, a name that
-      // is already registered) — surfaced verbatim, not reworded.
       setRenameError(error.message);
       return;
     }

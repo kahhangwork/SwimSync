@@ -2,9 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { CalendarLesson } from "@/lib/calendarLessons";
 import { lessonView } from "./lessonRows";
 
-// Characterisation test (playbook §2 stage 4): pins the filter/group/count
-// behaviour lifted verbatim from the Lessons page's useMemo chain, so the L-B
-// extraction is provably a no-op.
 
 const lesson = (over: Partial<CalendarLesson>): CalendarLesson => ({
   key: over.key ?? `${over.classId ?? "c"}|${over.date ?? "2026-09-14"}`,

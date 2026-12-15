@@ -3,16 +3,6 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import { TenantsTable } from "./TenantsTable";
 import type { TenantRow } from "../types";
 
-// TenantsTable — one inline action per row (DESIGN.md → Tables, 2026-11-18):
-// the admin state's remedy inline (Resend while invited, Set owner while there
-// is no admin); Change owner and Suspend/Unsuspend in the row's "…" menu, with
-// the page's own handlers.
-//
-// MUTATION PROOFS (§7.25) — applied to TenantsTable.tsx, seen red, reverted:
-//   1. menu Suspend's `tenantId: t.tenant_id` → `tenantId: tenants[0].tenant_id`
-//      → RED: "Change owner and Suspend sit in THAT row's menu …"
-//   2. `{t.admin_status !== "none" && (` (Change owner) → `{true && (`
-//      → RED: "an ownerless business offers Set owner inline and no Change owner"
 
 function tenant(over: Partial<TenantRow>): TenantRow {
   return {

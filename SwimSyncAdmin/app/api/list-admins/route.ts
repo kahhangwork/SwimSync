@@ -1,16 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea } from "@/lib/adminManagementGate";
 
-/**
- * The Admins page's data: every tenant_admin of the caller's business, with
- * the one field the browser cannot read — invited-vs-active, which lives in
- * auth.users.last_sign_in_at. Everything else (names, admin_disabled_at,
- * owner_profile_id) is client-readable under RLS; this route exists for the
- * auth-layer lookup, and returns the whole row set so the page has one source.
- *
- * Any ACTIVE admin of the tenant may look — seeing who runs the business is
- * not a privilege. Mutating anything is (see the owner-gated routes).
- */
 export async function GET(req: NextRequest) {
   const gate = await requireArea(req, "admins", "view");
   if (!gate.ok) return gate.response;

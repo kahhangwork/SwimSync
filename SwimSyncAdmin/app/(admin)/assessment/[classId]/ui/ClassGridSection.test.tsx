@@ -3,9 +3,6 @@ import { render, screen, fireEvent, act } from "@testing-library/react";
 import { ClassGridSection } from "./ClassGridSection";
 import type { AssessClassState } from "../domain/useAssessClass";
 
-// The bug: Move up flashed "X moved up to Y." and then called onReload, which
-// flipped this section to "Loading…" — UNMOUNTING the grid, and the message
-// with it. The child vanished from one sub-table with no word about it.
 describe("ClassGridSection — a reload of the same class keeps the grid mounted", () => {
   const NOW = "2026-09-24T02:00:00.000Z";
   const base = {
@@ -45,11 +42,9 @@ describe("ClassGridSection — a reload of the same class keeps the grid mounted
     await act(async () => {});
     expect(screen.getByText("Maya moved up to Dolphin.")).toBeTruthy();
 
-    // The page re-reads: loading, same class.
     view.rerender(<ClassGridSection s={state({ loading: true })} />);
     expect(screen.queryByText("Loading…")).toBeNull();
     expect(screen.getByText("Maya moved up to Dolphin.")).toBeTruthy();
-    // …but takes no clicks until the re-read lands.
     expect(view.container.querySelector('[aria-busy="true"]')).toBeTruthy();
   });
 

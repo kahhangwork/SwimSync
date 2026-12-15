@@ -1,5 +1,3 @@
-// CHARACTERISATION test (playbook §0): pins behaviour the Coaches page already
-// had. Not a new rule, so §7.25's prove-red-first does not apply.
 
 import { describe, expect, it } from "vitest";
 import { replacementOptions, toCoachRows, toOverrideSessions } from "./coachesRows";

@@ -1,4 +1,3 @@
-// Admins page — a labelled text input used in the invite modal.
 
 export function Field({
   label,

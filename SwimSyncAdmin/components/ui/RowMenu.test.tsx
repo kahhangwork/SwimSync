@@ -2,19 +2,6 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RowMenu, RowMenuItem } from "./RowMenu";
 
-// RowMenu — the row "…" menu (DESIGN.md → Tables). What the drivers rely on:
-// items are plain role="button"s that exist only while open, an item's press
-// runs its handler and closes the menu, and a menu with no items renders nothing.
-//
-// MUTATION PROOFS (§7.25) — each applied to RowMenu.tsx, run, reverted:
-//   1. `if (items.length === 0) return null;` → removed → RED: "no items, no trigger"
-//   2. the panel's `onClick={() => setPos(null)}` → removed → RED: "an item runs its handler and closes the menu"
-//   4. `Children.toArray(children)` → the old `Array.isArray(children) ? children.filter(Boolean) …`
-//      → RED: "an empty map or a false child is no item — no trigger"
-//   5. `trigger.current?.focus()` on Escape → removed → RED: "Escape returns focus to the trigger"
-//   6. `e.stopPropagation()` on Escape → removed → RED: "Escape closes the menu, not the drawer around it"
-//   3. scroll listener `follow` → `close` (the first version) → RED: "a scroll keeps it open…" —
-//      and verify-money-admin timed out on Void, 9/44, the run that found it.
 
 describe("RowMenu", () => {
   it("items appear only once the trigger is pressed", () => {

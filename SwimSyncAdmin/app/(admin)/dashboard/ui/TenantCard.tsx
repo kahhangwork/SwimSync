@@ -10,15 +10,9 @@ type Props = {
   handleSaveName: () => void;
   regenerating: boolean;
   handleRegenerate: () => void;
-  /** Business profile: Edit (roles). Without it the card is read-only — the
-   *  tenants column guard and regenerate_join_code refuse server-side anyway. */
   canEdit?: boolean;
 };
 
-/* The join code is how families reach this business. There is no public
-   directory of coaches, so without the code a parent cannot add a child
-   here at all — which makes this the most operationally important thing
-   on the page for a new school. */
 export function TenantCard({
   tenant,
   editingName,

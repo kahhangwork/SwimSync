@@ -4,24 +4,6 @@ import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.overrides";
 import type { AdminArea } from "@/lib/permissions";
 
-/**
- * The shared gate for the admin-management routes (invite / resend /
- * deactivate / reactivate / delete / list). Five routes need the identical
- * opening — bearer token → caller identity → caller profile → tenant — and a
- * gate this security-relevant should exist once, not five slightly-different
- * times.
- *
- * Two levels:
- *   requireActiveAdmin — any ACTIVE tenant_admin of a business (list-admins).
- *   requireOwner       — the tenant's owner_profile_id holder (everything
- *                        that mutates).
- *
- * The caller's tenant always comes from THEIR OWN profile, never the request
- * body (create-coach's rule). callerClient carries the caller's Authorization
- * header so RPCs run AS THE CALLER — called with the service role, the
- * is_tenant_owner() gate inside each RPC evaluates against a superuser and
- * always passes (provision-tenant's warning; §7.8).
- */
 
 export type GateResult =
   | { ok: false; response: NextResponse }
@@ -121,14 +103,6 @@ export async function requireOwner(req: NextRequest): Promise<GateResult> {
   return result;
 }
 
-/** ~100 years. Supabase has no permanent ban flag; this is the idiom. */
-/**
- * An ACTIVE admin whose role holds `level` on `area` (ROLES_PERMISSIONS_PLAN.md
- * §5.4). Asked of the database as the CALLER — has_admin_area() via their own
- * JWT — so the route never re-implements the rule in TypeScript. The owner
- * passes every area there (D1); a platform admin never reaches this (gate()
- * refuses an account with no business first).
- */
 export async function requireArea(
   req: NextRequest,
   area: AdminArea,
@@ -153,13 +127,6 @@ export async function requireArea(
   return result;
 }
 
-/**
- * Refuse a request that targets the business OWNER, before any auth side
- * effect (ban, delete, invite link). The database refuses it too — every
- * management RPC carries the owner-target rule since 20260927000600 — but
- * delete-admin BANS before its RPC, so without this a co-admin could briefly
- * lock the owner out. Returns a response to send, or null to proceed.
- */
 export function refuseOwnerTarget(
   gate: Extract<GateResult, { ok: true }>,
   profileId: string
@@ -175,8 +142,6 @@ export function refuseOwnerTarget(
 
 export const BAN_FOREVER = "876000h";
 
-/** Is this profile a PURE admin (no coaches row)? Pure admins are the only
- *  ones banned on deactivation and the only ones hard-deletable. */
 export async function isPureAdmin(
   adminClient: SupabaseClient<Database>,
   profileId: string

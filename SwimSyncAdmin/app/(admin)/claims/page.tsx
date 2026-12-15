@@ -6,28 +6,6 @@ import { PendingClaimCard } from "./ui/PendingClaimCard";
 import { DecidedClaims } from "./ui/DecidedClaims";
 import { ApproveClaimModal } from "./ui/ApproveClaimModal";
 
-/**
- * Parent Requests — a parent saying "I think that child on your roster is mine".
- *
- * ⚠ APPROVING IS THE HIGHEST-BLAST-RADIUS ACTION IN THE ADMIN PANEL.
- * It attaches a parent account to a child, which hands them that child's
- * attendance, invoices and payment history. So this page is built around
- * giving the admin enough to actually decide, rather than around making the
- * decision fast:
- *
- *   • the parent's own words are shown NEXT TO the roster record, because the
- *     question is "are these the same child?" and one of the two alone cannot
- *     answer it;
- *   • the full name and date of birth are shown here — unlike the parent's
- *     side, which sees a masked version. The admin is entitled to their own
- *     business's data; the parent is not, until this is approved;
- *   • the lesson count is shown, because it is what makes the decision matter;
- *   • Approve is a two-step confirm naming BOTH parties.
- *
- * A parent with a pending request is BLOCKED from adding that child, so an
- * undecided queue is a family stuck at the door. Nothing emails the admin
- * about it — the sidebar badge is the whole notification.
- */
 export default function ClaimsPage() {
   const p = useClaims();
 

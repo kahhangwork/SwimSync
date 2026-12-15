@@ -5,10 +5,6 @@ import {
   resendBlockedLabel,
 } from "./creditNoteEmailState";
 
-// Plan: docs/plans/CREDIT_NOTE_EMAIL_PLAN.md — ⚠ RISK 2 and ⚠ RISK 4.
-// PROVEN RED: dropping the hasApplications term makes the partly-applied test fail;
-// swapping isTenantAdminOfNote for a can_admin_tenant-shaped check (platform admin
-// allowed) makes the platform-admin test fail.
 
 const TENANT_A = "99999999-0000-0000-0000-00000000000a";
 const TENANT_B = "99999999-0000-0000-0000-00000000000b";
@@ -42,19 +38,16 @@ describe("creditNoteEmailView", () => {
     });
   });
 
-  // ── ⚠ RISK 4 ──────────────────────────────────────────────────────────────
 
   it("⚠ RISK 4: a PLATFORM admin gets no Resend button, on any tenant's note", () => {
     const platform = { role: "platform_admin", tenantId: null, adminDisabled: false };
     const view = creditNoteEmailView(virgin, platform);
     expect(view.canResend).toBe(false);
     expect(view.blockedReason).toBe("not-your-business");
-    // They still see that it was never emailed — visibility is not the problem.
     expect(view.pill).toBe("not-emailed");
   });
 
   it("⚠ RISK 4: a platform admin who also carries a tenant_id is still refused", () => {
-    // Defensive: the role is what decides, not the presence of a tenant.
     const view = creditNoteEmailView(virgin, {
       role: "platform_admin",
       tenantId: TENANT_A,
@@ -84,10 +77,6 @@ describe("creditNoteEmailView", () => {
     expect(view.blockedReason).toBe("not-your-business");
   });
 
-  // The two the old tenant-id-only check let through. is_tenant_admin() requires
-  // role='tenant_admin' AND admin_disabled_at IS NULL, so both of these 403 server
-  // side — and a 403 renders as "Edge Function returned a non-2xx status code",
-  // which is why the button must be absent instead.
   it("⚠ RISK 4: a COACH whose tenant_id matches is refused", () => {
     const view = creditNoteEmailView(virgin, {
       role: "coach",
@@ -108,7 +97,6 @@ describe("creditNoteEmailView", () => {
     expect(view.blockedReason).toBe("not-your-business");
   });
 
-  // ── ⚠ RISK 2 ──────────────────────────────────────────────────────────────
 
   it("⚠ RISK 2: an applied note is not resendable", () => {
     const view = creditNoteEmailView(
@@ -119,8 +107,6 @@ describe("creditNoteEmailView", () => {
     expect(view.blockedReason).toBe("already-applied");
   });
 
-  // The case `status` alone would miss. This is the test that goes red if the
-  // hasApplications term is ever dropped as redundant.
   it("⚠ RISK 2: a PARTLY applied note is refused though status is 'available'", () => {
     const view = creditNoteEmailView(
       { ...virgin, status: "available", appliedToInvoiceId: null, hasApplications: true },
@@ -154,8 +140,6 @@ describe("creditNoteEmailView", () => {
     expect(view.blockedReason).toBe("reversed");
   });
 
-  // Authority is decided BEFORE note state, so a platform admin never learns
-  // whether someone else's note happens to be resendable.
   it("permission outranks note state in the reported reason", () => {
     const view = creditNoteEmailView(
       { ...virgin, hasApplications: true },
@@ -164,7 +148,6 @@ describe("creditNoteEmailView", () => {
     expect(view.blockedReason).toBe("not-your-business");
   });
 
-  // ── The four SQL states (CRASH_SAFE_EMAIL_CLAIM_PLAN.md §3.3) ───────────────
 
   it("SENDING: 'Sending…' pill and NO button — for the note's own admin too", () => {
     const view = creditNoteEmailView({ ...virgin, emailState: "SENDING" }, adminOfA);

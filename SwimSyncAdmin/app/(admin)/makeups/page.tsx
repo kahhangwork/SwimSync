@@ -7,24 +7,6 @@ import { PastUnmarkedPanel } from "./ui/PastUnmarkedPanel";
 import { UpcomingTable } from "./ui/UpcomingTable";
 import { BookMakeupModal } from "./ui/BookMakeupModal";
 
-/**
- * Make-ups — an ENROLLED child guesting into one lesson of ANOTHER class in
- * the same category, to make up a missed lesson (rain, illness, a parent
- * cancellation). The mirror of Trials: a trial is for a child not yet in a
- * class; a make-up is for a child already in one.
- *
- * A make-up is NOT an enrolment and NOT attendance. Booking says only "this
- * child is expected at this one lesson"; the coach marks them like anyone
- * else. A package family's attended make-up draws from the package; an ad-hoc
- * family pays their OWN class's price for it, not the host's.
- *
- * WHY A PAGE rather than a button on Students: a booking you cannot see is a
- * booking you forget, and a forgotten one HOLDS THE BILLING MONTH OPEN. The
- * "Past — needs marking" list is the important half of this screen. *
- * Composition only (Admin L-D): state + loads + writes in domain/useMakeups,
- * the row mapping and the form's derived values in domain/makeupRows, data in
- * dao/makeups.{repo,rpc}, markup in ui/. See docs/refactor/BATCH_D_PLAN.md.
- */
 
 export default function MakeupsPage() {
   const m = useMakeups();
@@ -41,7 +23,6 @@ export default function MakeupsPage() {
         action={<Button onClick={() => m.setBookOpen(true)}>Book a make-up</Button>}
       />
 
-      {/* ── Past and unmarked: the half that matters ───────────────────────── */}
       <PastUnmarkedPanel m={m} />
 
       <UpcomingTable m={m} />
@@ -58,7 +39,6 @@ export default function MakeupsPage() {
         page instead.
       </p>
 
-      {/* ── Book ───────────────────────────────────────────────────────────── */}
       <BookMakeupModal m={m} />
     </div>
   );

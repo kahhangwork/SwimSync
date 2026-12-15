@@ -5,12 +5,6 @@ import { PACKAGE_FUNDED_REASON, type BillingMonthRow } from "@/lib/billingMonths
 import type { UndeliveredEmail } from "../domain/undeliveredEmails";
 import { BillingMonthsCard } from "./BillingMonthsCard";
 
-// The "may not have arrived" count on the Billing months card
-// (docs/plans/CRASH_SAFE_EMAIL_CLAIM_PLAN.md §3.3). Load-bearing:
-//   • the count shows on a month only when N > 0, and is absent otherwise;
-//   • it shows on a CLOSED month too (a sealed month can still hold one);
-//   • opening it lists each email with its own Resend, wired to that invoice;
-//   • an invoice email in a month the card is not showing is still counted.
 
 const month = (m: string, state: BillingMonthRow["state"] = "closed"): BillingMonthRow => ({
   month: m,

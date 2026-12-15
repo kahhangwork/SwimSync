@@ -7,9 +7,6 @@ import { shiftAnchor } from "@/lib/calendarLessons";
 import { todayInSg } from "@/lib/lessonDates";
 import type { CalendarState } from "../domain/useCalendar";
 
-// Presentation for the admin Calendar: toolbar, the view grids, the pinned/hover
-// tooltip and the legend. All data + handlers come from useCalendar; the grids
-// are the shared @/components/calendar primitives.
 export function CalendarBody(c: CalendarState) {
   const { view, anchor, location, coach, setParams } = c;
 
@@ -61,8 +58,6 @@ export function CalendarBody(c: CalendarState) {
           days={c.days}
           lessons={c.lessons}
           today={c.today}
-          // Week lanes 128px (were 150): seven days fit a 1440px screen beside
-          // the sidebar unless a day double-books (BACKLOG: Week hid Sunday).
           laneMinPx={view === "day" ? 220 : 128}
           dayMinPx={view === "day" ? 320 : 128}
           selectedKey={c.pinned?.lesson.key ?? null}

@@ -3,8 +3,6 @@ import { Modal } from "@/components/Modal";
 import { StartsOnField } from "@/components/StartsOnField";
 import type { TrialsState } from "../domain/useTrials";
 
-// Convert a trial to an enrolment. The two-press guard lives in
-// domain/useTrials (handleConvert) and domain/trialConvert — this only shows it.
 export function ConvertTrialModal(p: { t: TrialsState }) {
   return (
     <Modal

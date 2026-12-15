@@ -3,10 +3,6 @@
 import { Button } from "@/components/Button";
 import type { PendingDebit } from "../types";
 
-/** A parent's pending charge — money owed from a correction to an already-paid
- *  invoice, folded onto their next invoice automatically. Shown here so a LEAVER
- *  with no next invoice can be written off and offboarded. No bulk action —
- *  settling is a decision about money. */
 export function PendingDebits({
   pendingDebits,
   writingOff,

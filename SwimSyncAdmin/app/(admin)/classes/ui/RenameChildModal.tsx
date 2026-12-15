@@ -2,7 +2,6 @@ import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import type { RenameChildState } from "../domain/useRenameChild";
 
-// The roster drawer's Rename — same words as the Students page's RenameModal.
 export function RenameChildModal({ r }: { r: RenameChildState }) {
   const t = r.target;
   return (

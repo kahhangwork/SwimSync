@@ -6,8 +6,6 @@ import type { Metrics } from "../types";
 type Props = {
   metrics: Metrics | null;
   loading: boolean;
-  /** Billing: View (roles). Without it the two money tiles are absent, not
-   *  zero — RLS would return no rows and "0 outstanding" would be a lie. */
   showBilling?: boolean;
 };
 
@@ -18,9 +16,6 @@ export function MetricGrid({ metrics, loading, showBilling = true }: Props) {
         title="Active Students"
         value={loading ? "—" : metrics?.activeStudents ?? 0}
         icon={Users}
-        // "Across all coaches" is kept because it is real information — the
-        // count is business-wide, not per-coach. The inactive note APPENDS to
-        // it rather than replacing it, and is empty at zero.
         subtitle={`Across all coaches${inactiveNote(metrics?.inactiveStudents ?? 0)}`}
       />
       <MetricCard

@@ -5,12 +5,6 @@ import { useRefund } from "../domain/useRefund";
 import { RefundModal, ReverseRefundModal } from "./RefundModal";
 import type { Purchase } from "../types";
 
-// RefundModal + useRefund (PACKAGE_REVENUE_REFUNDS_PLAN.md U2). The RPC is the
-// guard; the modal must (a) suggest NO amount, (b) show the server's refusal
-// verbatim and STAY OPEN, (c) close and reload only on success, and (d) Reverse
-// only through its own "Keep it / Reverse refund" dialog.
-// Proven red: `setRefundError(error.message …)` → `setRefunding(null)` fails (b);
-// `setAmount("")` → `setAmount(String(p.amount_payable))` fails (a).
 
 const rpc = vi.hoisted(() => ({
   recordPackageRefund: vi.fn(),
@@ -18,8 +12,6 @@ const rpc = vi.hoisted(() => ({
 }));
 vi.mock("../dao/packages.rpc", () => rpc);
 
-// The signed-in admin's role. canEdit must be false until permissions are
-// KNOWN (fail closed) — proven red by dropping the `permsStatus === "ready"` term.
 const permState = vi.hoisted(() => ({
   status: "ready" as "ready" | "loading",
   tenantId: "t1",

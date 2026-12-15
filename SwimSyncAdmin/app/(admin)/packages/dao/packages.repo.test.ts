@@ -1,21 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// The Packages page's MONEY reads, pinned query-by-query (§7.314; Wave 8 RISK 4).
-// usePackageList reads only `data`, and every money cell of the page goes through
-// Number(…) — a malformed select or a dropped filter renders as a clean S$0 or an
-// empty list, never an error. A hook test with the dao mocked cannot see a filter
-// inside the dao; this can.
-//
-// The supabase client is replaced by a CHAIN RECORDER: every builder method
-// appends [name, ...args] to one log and returns the same proxy. The assertion is
-// `toEqual` on the WHOLE log — a partial match would survive an added, dropped or
-// reordered filter.
-//
-// MUTATION PROOFS (§7.25) — each applied by hand, seen red, reverted:
-//   1. `.is("reversed_at", null)` deleted from loadRefunds
-//      → RED: "loadRefunds reads live (non-reversed) refunds only"
-//   2. `amount_payable` deleted from loadPurchases' select
-//      → RED: "loadPurchases reads every money column, newest first, capped"
 
 const { log } = vi.hoisted(() => ({ log: [] as unknown[][] }));
 
@@ -24,7 +8,6 @@ vi.mock("@/lib/supabase", () => {
     {},
     {
       get(_t, prop) {
-        // Not a thenable — the test inspects the builder, it never awaits it.
         if (prop === "then") return undefined;
         return (...args: unknown[]) => {
           log.push([String(prop), ...args]);

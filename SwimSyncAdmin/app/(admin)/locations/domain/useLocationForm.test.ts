@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useLocationForm's insert when the caller has NO business (Wave 8, NOT-A-GUARD
-// site 7). The old code sent `loadProfileTenantId(auth.user?.id!)` then
-// `insertLocation(payload, profile?.tenant_id!)`: signed out, both were
-// undefined, the database refused, and the form said "Could not save. Please try
-// again." Now nothing is sent and the form says why.
 
 const { dao } = vi.hoisted(() => ({
   dao: {
@@ -28,7 +23,7 @@ const deps = { locations: [], setBusy: vi.fn(), setError: vi.fn(), load: vi.fn()
 
 beforeEach(() => {
   vi.clearAllMocks();
-  dao.getAuthUser.mockResolvedValue({ data: { user: null } }); // signed out
+  dao.getAuthUser.mockResolvedValue({ data: { user: null } });
   dao.loadProfileTenantId.mockResolvedValue({ data: null, error: { message: "400" } });
   dao.insertLocation.mockResolvedValue({ error: { code: "42501", message: "RLS" } });
 });

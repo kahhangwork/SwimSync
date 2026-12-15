@@ -1,12 +1,8 @@
-// dao/ — data access for the Holidays page. Transport only (no React, no
-// presentation — tierBoundaries check 2). The client is bound here; the page
-// and hook never import @/lib/supabase (check 4).
 import { supabase } from "@/lib/supabase";
 import type { Holiday } from "../types";
 
 export type { Holiday };
 
-/** The signed-in admin's tenant (getUser -> profiles). */
 export async function myTenantId(): Promise<string | null> {
   const { data: user } = await supabase.auth.getUser();
   if (!user.user) return null;
@@ -18,9 +14,6 @@ export async function myTenantId(): Promise<string | null> {
   return (data?.tenant_id as string | null) ?? null;
 }
 
-/** The tenant's holiday_extension_days. null means "no tenant row — leave the
- *  input alone"; a found row yields its value, or 7 when the column is null
- *  (matches the page's original `if (t) setExtDays(value ?? 7)`). */
 export async function loadExtensionDays(tenant: string): Promise<number | null> {
   const { data } = await supabase
     .from("tenants")
@@ -39,7 +32,6 @@ export async function loadHolidays(): Promise<Holiday[]> {
   return (data ?? []) as Holiday[];
 }
 
-/** Raw 'holiday'-status attendance rows for the tenant, for the void-count map. */
 export async function loadVoidedRows(
   tenant: string
 ): Promise<{ lesson_sessions: { session_date: string } | null }[]> {
@@ -51,7 +43,6 @@ export async function loadVoidedRows(
   return data ?? [];
 }
 
-/** Void every lesson on the date. Returns [count, errorMessage]. */
 export async function markDayHoliday(
   tenant: string,
   date: string
@@ -76,7 +67,6 @@ export async function saveExtensionDays(tenant: string, clamped: number): Promis
   return error?.message ?? null;
 }
 
-/** Insert one holiday. Returns the error code (for the 23505 message) or null. */
 export async function insertHoliday(
   tenant: string,
   date: string,
@@ -93,7 +83,6 @@ export async function deleteHoliday(id: string): Promise<string | null> {
   return error?.message ?? null;
 }
 
-/** Upsert imported rows. Returns [added, errorMessage]. */
 export async function upsertHolidays(
   rows: { tenant_id: string; holiday_date: string; name: string }[]
 ): Promise<{ count: number | null; error: string | null }> {

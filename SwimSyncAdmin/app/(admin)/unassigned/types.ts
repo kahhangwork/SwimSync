@@ -1,4 +1,3 @@
-// Unassigned page entity types (feature root).
 
 export type Student = {
   id: string;

@@ -1,17 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-// useReferrals.voidReferral (CARRIED_OVER_REFERRAL_BLOCK_PLAN Step 2). Load-bearing:
-//   • cancelling the prompt sends NOTHING — the void is irreversible;
-//   • the reason is trimmed (blank → the server's "Voided by admin");
-//   • the RPC's refusal (e.g. a discount the family has already paid) is shown, and
-//     no reload hides it.
-// jsdom does not implement window.prompt: every test stubs it.
-//
-// MUTATION PROOFS (§7.25) — each applied to domain/useReferrals.ts, run, reverted:
-//   1. `if (reason === null) return;` removed            → RED: "cancelling the prompt sends nothing"
-//   2. `p_referral_id: id, p_reason: reason.trim()` → `…: reason` → RED: "sends the referral id and the trimmed reason"
-//   3. `if (error) setError(error.message);` → `if (error) load();` → RED: "a refusal is shown"
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: {

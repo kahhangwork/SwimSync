@@ -1,14 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { suspensionUnbanSet, type StaffProfile } from "./suspensionUnbanSet";
 
-/**
- * ⚠ RISK 3 (WAVE_5_PLAN.md chunk 3): the unban set is (staff) MINUS
- * (individually disabled). Proven red by replacing the function body with
- * the naive mirror `return staff` — 3/6 fail (the deactivated admin, the
- * disabled pure coach, and the deactivated admin-who-coaches all get
- * resurrected). The cases that survive the sabotage are the inclusion pins:
- * they prove the exclusion never over-reaches.
- */
 
 const admin = (id: string, disabledAt: string | null = null): StaffProfile => ({
   id,
@@ -40,9 +32,6 @@ describe("suspensionUnbanSet (⚠ RISK 3)", () => {
   });
 
   it("an admin-who-coaches follows their ADMIN half, not their coach row", () => {
-    // Their coach half may be disabled (coaches.disabled_at set) while the
-    // admin login must return — chunk 2's rule: the login belongs to the
-    // admin role, and only deactivate-admin kills it.
     const out = suspensionUnbanSet([admin("aw1")], ["aw1"]);
     expect(out.map((s) => s.id)).toEqual(["aw1"]);
   });

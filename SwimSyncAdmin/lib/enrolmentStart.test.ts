@@ -9,11 +9,6 @@ import {
   type StartBounds,
 } from "./enrolmentStart";
 
-// "Starts on" — the pure half (WAVE4_START_DATE_FRONT_DESK_PLAN.md §1.4).
-// Fixed dates: these functions take `today` from their input and read no clock.
-// 2026-10-05 is a Monday; the class runs on Mondays.
-//
-// MUTATION PROOFS (§7.25) — recorded in the commit body.
 
 const B = (over: Partial<StartBounds> = {}): StartBounds => ({
   floor: "2026-08-03",
@@ -55,7 +50,7 @@ describe("bucketStart — RISK 1: every past month, not only sealed ones", () =>
   });
 
   it("a start earlier this month → current only", () => {
-    expect(bucketStart(B(), "2026-10-01").current).toEqual([]); // no Monday between 1 and 5 Oct, exclusive of today
+    expect(bucketStart(B(), "2026-10-01").current).toEqual([]);
     expect(bucketStart(B({ today: "2026-10-13" }), "2026-10-05").current).toEqual(["2026-10-05", "2026-10-12"]);
   });
 

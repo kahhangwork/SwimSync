@@ -4,8 +4,6 @@ import { LINE_LABELS, LINE_TONES } from "../constants";
 import { lineDetail, money } from "../domain/wageRows";
 import type { PayoutRow } from "../types";
 
-// One payout's per-lesson breakdown (the expanded row). A cover is shown as a
-// decision — a labelled line — never as a silently different number.
 export function PayoutBreakdown({ p }: { p: PayoutRow }) {
   return p.lines.length === 0 ? (
     <p className="py-2 text-body text-ink-muted">
@@ -35,8 +33,6 @@ export function PayoutBreakdown({ p }: { p: PayoutRow }) {
                 {lineDetail(line)}
               </td>
               <td
-                // A clawback is a reduction, not a fault: Ink with money()'s
-                // true minus (DESIGN.md's Aligned Money Rule).
                 className="py-1.5 text-right font-medium tabular-nums whitespace-nowrap text-ink"
               >
                 {money(line.amount)}

@@ -1,22 +1,3 @@
-// "Credit stays with the old business" — the advisory before a cross-business
-// move. Stage 9 of docs/refactor/PLATFORM_REFACTOR_PLAN.md, markup verbatim.
-//
-// Driven by verify-platform-controls (a nightly driver, added 2026-09-26): both exits and
-// both checkFailed sites. DORMANT on production — no cross-business move has
-// happened since the RPC shipped (HANDOVER §3, §8.91).
-//
-// ⚠ BOTH EXITS CALL THE SAME onCancel. The dialog's onClose (backdrop/escape)
-// and the Cancel button are two separate paths, and each must reset the
-// uncontrolled picker — domain/useStudentMove.cancelMove() does both halves, so
-// neither path can drift from the other.
-//
-// ⚠ Credit NEVER crosses businesses (PRD §5.6). This is a courtesy prompt so the
-// operator can settle or spend it first, NOT a guard — "Move anyway" is a real
-// and expected choice, which is why it is the primary button.
-//
-// ⚠ The checkFailed branch is not an error state to hide. It fires when the
-// balance could not be READ, and it must still warn: an advisory that silently
-// skips in exactly the case we cannot verify is worse than one shown twice.
 
 import { Modal } from "@/components/Modal";
 

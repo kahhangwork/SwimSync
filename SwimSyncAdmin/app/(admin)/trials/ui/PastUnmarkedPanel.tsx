@@ -1,8 +1,6 @@
 import { formatSgDate } from "@/lib/lessonDates";
 import type { TrialsState } from "../domain/useTrials";
 
-// Past and unmarked: the half that matters. A forgotten trial HOLDS THE
-// BILLING MONTH OPEN (see the page header).
 export function PastUnmarkedPanel(p: { t: TrialsState }) {
   return (
     <>

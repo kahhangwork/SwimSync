@@ -1,10 +1,3 @@
-// "Who holds one" — held packages + the client-side search + Record-a-sale
-// trigger + per-row Extend/Cancel (display half of slices 1/4/7). Stage 11 of
-// PACKAGES_REFACTOR_PLAN.md.
-//
-// ⚠ RISK 3 — heldSort is declared here, ABOVE the `loading ? … : <Table>`
-// branch, and the page renders <HeldTable/> unconditionally, so a Retire/
-// Confirm/Extend reload does not reset the user's sort.
 
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
@@ -46,17 +39,12 @@ export function HeldTable({
   openExtend: (p: Purchase) => void;
   setCancelling: (p: Purchase | null) => void;
   setSaleModal: (open: boolean) => void;
-  /** Live refunds by package id; null = they could not be loaded (controls hide). */
   refunds: Map<string, LiveRefund> | null;
-  /** packages:edit, known (false while permissions load — fail closed). */
   canEdit: boolean;
   openRefund: (p: Purchase) => void;
   openReverse: (p: Purchase, r: LiveRefund) => void;
-  /** Re-ask the backdated-draw question for this package (packages:edit). */
   checkBacklog: (p: Purchase) => void;
-  /** The package id being checked, else null — locks every row's Check. */
   checking: string | null;
-  /** Change child (D4) — one-child, non-cancelled packages, packages:edit. */
   openChangeChild?: (p: Purchase) => void;
 }) {
   const heldSort = useTableSort<Purchase>({
@@ -114,8 +102,6 @@ export function HeldTable({
           </Thead>
           <Tbody>
             {visibleHeld.map((p) => {
-              // todayInSg(), never toISOString().slice — the UTC date is
-              // yesterday in SGT before 08:00 (§7.7).
               const expired =
                 p.status === "active" &&
                 p.expires_on !== null &&
@@ -142,8 +128,6 @@ export function HeldTable({
                       </span>
                     )}
                   </Td>
-                  {/* Kept here too so a payment can still be reconciled
-                      after the request has been confirmed. */}
                   <Td className="font-mono text-label text-ink-secondary">
                     {p.reference_number ?? "—"}
                   </Td>
@@ -166,10 +150,7 @@ export function HeldTable({
                       </span>
                     )}
                   </Td>
-                  {/* DISPLAY only (S9): the raw dates stay what `expired` and the sort read. */}
                   <Td className="text-ink-muted">
-                    {/* A carried-over package shows its ORIGINAL start (expiry is
-                        counted from it); coverage began the day it was brought in. */}
                     {p.carried_over_start
                       ? formatSgStamp(p.carried_over_start, DMY)
                       : p.start_date ? formatSgStamp(p.start_date, DMY) : "—"}
@@ -220,11 +201,6 @@ export function HeldTable({
                       busy={busy}
                       openRefund={openRefund}
                     />
-                    {/* One inline action per row (DESIGN.md → Tables): Extend on
-                        an active package, Record refund on a cancelled paid one
-                        (RefundCell); everything else in the "…" menu — Check
-                        marked lessons, Change child, Reverse a refund, and
-                        Cancel (destructive, behind its confirm). Same handlers. */}
                     <div className="flex items-center gap-1.5">
                       {p.status === "active" && (
                         <Button
@@ -237,9 +213,6 @@ export function HeldTable({
                         </Button>
                       )}
                       <RowMenu>
-                        {/* The backdated-draw question again (Wave 6 D5 is
-                            asked once, at activation). Draw needs
-                            packages:edit, so the item does too. */}
                         {p.status === "active" && canEdit && (
                           <RowMenuItem
                             onClick={() => checkBacklog(p)}
@@ -248,8 +221,6 @@ export function HeldTable({
                             {checking === p.id ? "Checking…" : "Check marked lessons"}
                           </RowMenuItem>
                         )}
-                        {/* Change child (D4): the RPC decides "unused" — offered
-                            for every one-child package that is not cancelled. */}
                         {canEdit && openChangeChild && p.student_id && p.status !== "cancelled" && (
                           <RowMenuItem onClick={() => openChangeChild(p)} disabled={busy}>
                             Change child
@@ -287,8 +258,6 @@ export function HeldTable({
   );
 }
 
-// The refund slot of a cancelled row (PACKAGE_REVENUE_REFUNDS_PLAN.md U2). What
-// it shows is decided by refundState() alone, so the rules live in one tested place.
 function RefundCell({
   p,
   refunds,

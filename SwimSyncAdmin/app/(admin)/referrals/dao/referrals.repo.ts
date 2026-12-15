@@ -1,14 +1,7 @@
-// Data access for the Referrals page — every PostgREST read/write, as thin
-// functions returning the raw builder ({ data, error } awaited by the caller).
-// No mapping, no logic: row -> entity mapping lives in domain/referralRows.ts,
-// orchestration (Promise.all, reload after a write) in domain/useReferrals.ts.
 import { supabase } from "@/lib/supabase";
 import type { Settings } from "../types";
 import type { DataOf } from "@/lib/database.overrides";
 
-// The rows each read returns. `parents` / `profiles` are to-one embeds RLS can
-// null (§7.344), typed `| X[]` too because domain/referralRows.ts keeps its
-// Array.isArray normalisers.
 type MembershipSelected = DataOf<typeof loadMemberships>[number];
 type ParentSelected = NonNullable<MembershipSelected["parents"]>;
 type ProfileSelected = NonNullable<ParentSelected["profiles"]>;
@@ -53,9 +46,6 @@ export function loadRewards(t: string) {
     .eq("tenant_id", t).order("earned_at", { ascending: false });
 }
 
-/** Every key REQUIRED — the update payload's generated type makes every column
- *  optional, so a dropped key would typecheck and silently leave a setting
- *  unsaved. */
 export function saveSettings(tenant: string, settings: Settings) {
   return supabase.from("tenants").update({
     referral_enabled: settings.referral_enabled,

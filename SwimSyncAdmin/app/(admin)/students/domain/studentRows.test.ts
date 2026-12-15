@@ -1,15 +1,3 @@
-// CHARACTERISATION TESTS, not proofs (plan §8). Every expectation here
-// describes behaviour that already existed inline in page.tsx before Stage 4
-// lifted it out; there is no fix for §7.25 to prove them red against. Their
-// job is to pin the mapping so a later slice cannot quietly change what the
-// table shows. The §7.28 nesting reads are the ones worth having.
-//
-// EXCEPT the blocks marked PROOF (2026-10-16, Active default + class-time sort).
-// MUTATION PROOFS (§7.25), each applied to studentRows.ts and reverted:
-//   1. chip sort on formatted `start` instead of `start_time` → RED "orders two classes on one day…"
-//   2. drop the `"Active" ? s.is_active` branch                → RED both "Active …" tests
-//   3. drop classSortKey's null guard                         → RED "is null — never a '-1' …"
-//   4. drop the name from the key                             → RED "ascending: …" + "uses the FIRST class…"
 
 import { describe, it, expect } from "vitest";
 import { sortRows } from "@/lib/tableSort";
@@ -80,7 +68,7 @@ describe("toStudentRow", () => {
         classes: { id: "c-mon", title: "Mon 9am", day_of_week: "monday", start_time: "09:00:00", coaches: null },
       },
     ],
-  } as any; // partial rows (c-old has no coaches key): pin the `?.` fallbacks
+  } as any;
 
   it("reads level and parent off the JOINED rows (§7.28)", () => {
     const r = toStudentRow(row, new Map());
@@ -114,8 +102,6 @@ describe("toStudentRow", () => {
     expect(r.coach_name).toBeNull();
   });
 
-  // PROOF — the old chip sort compared the FORMATTED start, so "10:15 AM"
-  // came before "9:30 AM" (and "12:00 PM" before "9:00 AM").
   it("orders two classes on one day by real time, not by the formatted text", () => {
     const cls = (id: string, start_time: string) => ({
       is_active: true,
@@ -143,10 +129,6 @@ describe("toStudentRow", () => {
   });
 });
 
-// PROOF — the default sort (user, 2026-10-16): earliest class by weekday
-// Mon→Sun, then start time, then name; no class last in BOTH directions.
-// Ordered THROUGH sortRows (localeCompare, numeric, base) — the comparator the
-// table really uses — never by comparing key strings with `<`.
 describe("classSortKey", () => {
   const ec = (day: string, start_time: string) =>
     ({ id: day + start_time, title: "", coach_name: null, day, start: null, start_time });
@@ -202,7 +184,6 @@ describe("matchesFilters", () => {
     expect(matchesFilters(base({ is_active: true }), f, never)).toBe(false);
   });
 
-  // PROOF — "Active" is not a badge label, so the old label compare matched nobody.
   it("Active keeps every active child, assigned or not, and no inactive one", () => {
     const f = { statusFilter: "Active", lowOnly: false, unclaimedOnly: false };
     expect(matchesFilters(base({ is_active: true, assignment_status: "assigned" }), f, never)).toBe(true);

@@ -1,11 +1,3 @@
-// The admin lesson page saves attendance through the SAME path as the coach
-// app (ADMIN_CALENDAR_PLAN C.1), and it does so by carrying byte-identical
-// copies of the coach app's save helpers. Two writers of the attendance table
-// with two subtly different payload builders, error maps or credit-note email
-// rules is the §7.18 shape again — so the copies are enforced, not remembered.
-//
-// Same mechanism as attendanceCompleteness.drift.test.ts. Edit the coach app's
-// file, copy it over; never patch the admin copy independently.
 
 import { describe, expect, it } from "vitest";
 import { readFileSync } from "node:fs";

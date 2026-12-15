@@ -16,7 +16,6 @@ type Props = {
   onOpen: (lesson: CalendarLesson) => void;
   onHover: (lesson: CalendarLesson | null, e: React.MouseEvent) => void;
   onPin: (lesson: CalendarLesson, e: React.MouseEvent) => void;
-  /** "+N more" and the day number both jump to that day's day view. */
   onDayOpen: (date: string) => void;
 };
 

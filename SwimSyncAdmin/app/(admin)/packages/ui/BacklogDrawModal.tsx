@@ -1,9 +1,3 @@
-// "Lessons already marked" — the backdated-activation question (Wave 6 D5).
-// Opens only when package_backlog_preview returned rows, after the package is
-// already active. Two answers, and neither is a default: Draw from package /
-// Keep as ad-hoc. After a draw it shows the DRAW's own count, not the preview's.
-// Also opened by the Held table's "Check marked lessons" (source "check"), which
-// can come back empty — then it says so, with Close only.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

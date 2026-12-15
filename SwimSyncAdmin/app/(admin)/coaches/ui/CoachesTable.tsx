@@ -1,4 +1,3 @@
-// Coaches page — the roster table. Owns its own useTableSort.
 
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
@@ -98,9 +97,6 @@ export function CoachesTable(p: Props) {
                       Reactivate
                     </Button>
                   ) : (
-                    // Disable is destructive (it hands the classes over and
-                    // bans the login) — the row menu, never an inline red
-                    // button (DESIGN.md → Tables; UI restyle 5.17).
                     <RowMenu>
                       <RowMenuItem destructive onClick={() => p.openDisable(coach)}>
                         Disable

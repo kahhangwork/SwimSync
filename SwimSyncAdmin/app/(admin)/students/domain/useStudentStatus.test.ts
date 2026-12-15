@@ -1,12 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useStudentStatus — the confirmation after Set inactive (user, 2026-10-16).
-// The list opens on Active now, so a child set inactive LEAVES the table; the
-// old "Inactive" badge was the only confirmation and it no longer shows. The
-// hook names who was set inactive and where to find them.
-// PROOF (§7.25): run against the hook before this change and recorded RED there
-// (it returned no `flash`).
 
 const { rpc } = vi.hoisted(() => ({
   rpc: {

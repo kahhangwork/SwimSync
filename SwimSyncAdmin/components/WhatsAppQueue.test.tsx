@@ -2,9 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { WhatsAppQueue, type WaQueueRow } from "@/components/WhatsAppQueue";
 
-// The queue is shared by invoice reminders and package offers. `priority`
-// (overdue invoices first, OVERDUE_INVOICES_PLAN.md) must leave a caller that
-// passes none — package offers — in exactly the order it had.
 function nextName(rows: WaQueueRow[]): string | null {
   render(
     <WhatsAppQueue open onClose={() => {}} title="Q" intro="i" rows={rows} onOpenChat={() => {}} />

@@ -1,30 +1,11 @@
-// Transactional invite email — the OWNER of a business asking someone to help
-// administer it (a co-admin). Sibling of lib/inviteEmail.ts, which invites the
-// business's OWNER; the two differ in exactly the ways ownership differs:
-//
-//   - the copy says "help manage", not "run" — this person is staff, not the
-//     proprietor being handed a new business;
-//   - there is NO join-code paragraph. The owner email says "you can find and
-//     change it any time", which is custody language; a co-admin can see the
-//     code on the dashboard once they're in, and mailing credentials people
-//     don't own around is how codes leak.
-//
-// SwimSync-branded for the same reason as the owner invite: SwimSync itself is
-// the sender of record for account onboarding, and the business is named in
-// the body. Same non-throwing SendResult contract, same generateLink-then-
-// send-ourselves mechanism (the template lives in code, unit-tested, no
-// dashboard paste to drift).
 
 const DEFAULT_FROM = "SwimSync <noreply@swimsync.sg>";
 
 export type SendResult = { sent: boolean; reason?: string };
 
 export type CoAdminInviteEmailData = {
-  /** The person being invited. */
   adminName: string;
-  /** The business they will help administer. */
   businessName: string;
-  /** The one-time link from auth.admin.generateLink({ type: 'invite' }). */
   actionLink: string;
 };
 
@@ -50,7 +31,6 @@ export function buildCoAdminInviteEmailHtml(
 ): string {
   const name = escapeHtml(data.adminName?.trim() || "there");
   const biz = escapeHtml(data.businessName?.trim() || "the business");
-  // The link is href-embedded; escaping it protects the attribute context.
   const link = escapeHtml(data.actionLink);
 
   return `<!doctype html>
@@ -105,12 +85,6 @@ export function buildCoAdminInviteEmailHtml(
 </html>`;
 }
 
-/**
- * Send the co-admin invite via the Resend HTTP API. NEVER throws — it reports.
- * { sent: false, reason: 'no_api_key' } when RESEND_API_KEY is unset (local
- * dev, tests, CI). The caller surfaces failure as a warning with the raw link,
- * never as success — an invite nobody receives is an admin with no way in.
- */
 export async function sendCoAdminInviteEmail(
   opts: CoAdminInviteEmailData & {
     apiKey: string | undefined;

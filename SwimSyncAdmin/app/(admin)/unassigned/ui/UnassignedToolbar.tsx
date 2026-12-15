@@ -1,4 +1,3 @@
-// Unassigned page — search box.
 
 type Props = {
   search: string;

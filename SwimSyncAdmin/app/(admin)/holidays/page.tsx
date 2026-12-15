@@ -1,12 +1,5 @@
 "use client";
 
-// Holidays — public-holiday dates, and voiding a day's lessons so nobody is
-// charged and every covering package extends by holiday_extension_days.
-//
-// Composition only (Admin L-B): state + loads + writes in domain/useHolidays,
-// the void-count tally + ext-days clamp in domain/holidayRows, the CSV parser in
-// domain/holidaysCsv (moved from @/lib — sole importer), data in
-// dao/holidays.repo, markup in ui/. See docs/refactor/BATCH_B_PLAN.md.
 
 import { PageHeader } from "@/components/PageHeader";
 import { useHolidays } from "./domain/useHolidays";

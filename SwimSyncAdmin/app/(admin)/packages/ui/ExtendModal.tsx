@@ -1,5 +1,3 @@
-// "Extend {package}" modal (slice 7). Stage 7 of PACKAGES_REFACTOR_PLAN.md —
-// markup verbatim; state/handlers come as one `form` prop (useExtend).
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

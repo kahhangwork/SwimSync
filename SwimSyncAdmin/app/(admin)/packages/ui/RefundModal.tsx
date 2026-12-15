@@ -1,6 +1,3 @@
-// "Record a refund" + "Reverse this refund?" dialogs (PACKAGE_REVENUE_REFUNDS_PLAN.md
-// U2). State/handlers come as one `form` prop (useRefund). The Reverse confirm is
-// a Modal — never window.confirm (drivers auto-accept it, §7.279) nor Alert.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
@@ -42,7 +39,6 @@ export function RefundModal({ form, busy }: { form: RefundForm; busy: boolean })
           <label htmlFor="refund-amount" className="mb-1 block text-body font-medium text-ink-secondary">
             Amount refunded (S$)
           </label>
-          {/* No figure in the placeholder — nothing is suggested (decided 2026-09-27). */}
           <input
             id="refund-amount"
             value={amount}

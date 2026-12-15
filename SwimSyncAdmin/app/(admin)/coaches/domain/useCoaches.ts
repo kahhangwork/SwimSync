@@ -1,4 +1,3 @@
-// Coaches page — all state and orchestration. The page composes this hook.
 
 import { useEffect, useRef, useState } from "react";
 import { todayInSg } from "@/lib/lessonDates";
@@ -16,8 +15,6 @@ export function useCoaches() {
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
 
-  // Disable / reactivate (Wave 5 chunk 2). The RPC is the boundary — these
-  // dialogs are the UX affordance, surfacing its refusals PLAINLY.
   const [disableModal, setDisableModal] = useState<CoachRow | null>(null);
   const [replacementId, setReplacementId] = useState("");
   const [impact, setImpact] = useState<UnmarkedOverrideLesson[] | null>(null);
@@ -27,7 +24,6 @@ export function useCoaches() {
   const [actionBusy, setActionBusy] = useState(false);
   const impactCoachRef = useRef<string | null>(null);
 
-  // Create form
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -79,10 +75,6 @@ export function useCoaches() {
     loadImpact(coach);
   }
 
-  // The ⚠ RISK 8 list: PAST/TODAY lessons whose substitute override names this
-  // coach and which are not fully marked. After the disable, only an ADMIN can
-  // mark them — and an unmarked lesson blocks the whole invoice run, with no
-  // override (PRD §7.7).
   async function loadImpact(coach: CoachRow) {
     impactCoachRef.current = coach.id;
     const isStale = () => impactCoachRef.current !== coach.id;
@@ -125,8 +117,6 @@ export function useCoaches() {
       );
     } catch (e) {
       if (isStale()) return;
-      // An unreadable list must not read as an empty one — the admin would
-      // disable believing nothing falls to them.
       setImpactError(
         e instanceof Error ? e.message : "could not read the marking backlog"
       );

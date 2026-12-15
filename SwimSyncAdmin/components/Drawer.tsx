@@ -3,16 +3,6 @@
 import { useEffect } from "react";
 import { X } from "lucide-react";
 
-/**
- * A right-hand slide-over. Deliberately the same prop shape as Modal.tsx
- * (title / open / onClose / children) so the two read as siblings, and
- * deliberately no richer than it: no portal, no focus-trap library, no
- * animation framework. A new shared component's risk is what it invents.
- *
- * The one thing it adds over Modal is Esc-to-close, because a panel that
- * covers the right third of the screen with no visible page controls under it
- * is easy to get stuck in.
- */
 interface Props {
   title: string;
   subtitle?: string;
@@ -35,12 +25,10 @@ export function Drawer({ title, subtitle, open, onClose, children }: Props) {
 
   return (
     <div className="fixed inset-0 z-50">
-      {/* Backdrop */}
       <div
         className="absolute inset-0 bg-black/40"
         onClick={onClose}
       />
-      {/* Panel — pinned right, full height, its own scroll */}
       <div
         role="dialog"
         aria-modal="true"

@@ -10,7 +10,6 @@ export function useHistory() {
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
 
-  // Re-queries when a filter moves, because both are applied in the DATABASE.
   useEffect(() => {
     let cancelled = false;
 

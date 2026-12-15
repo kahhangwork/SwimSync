@@ -1,4 +1,3 @@
-// Coaches page — reactivate modal.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";

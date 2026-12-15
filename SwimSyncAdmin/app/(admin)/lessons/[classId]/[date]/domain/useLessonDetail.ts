@@ -1,19 +1,5 @@
 "use client";
 
-// The admin lesson page's SPINE: the one load effect, every value it loads, the
-// attendance draft it seeds, and the values derived from them. Stage 2 of
-// docs/refactor/LESSON_DETAIL_REFACTOR_PLAN.md — the effect body moved verbatim.
-//
-// ⚠ Plan §5 RISK 2 — keep all of these exactly as they are:
-//   • fetchMarkableFloor() starts BEFORE the Promise.all and is awaited LAST;
-//   • `stale` is checked after each of the three awaits;
-//   • the error chain checks the original EIGHT results first, in this order —
-//     then, since 2026-09-24, getSession, tenants, students and the three
-//     session-scoped reads too (domain/lessonLoadErrors.ts says why);
-//   • setLoading(true) on EVERY reload — the page unmounts everything below its
-//     loading switch (§7.249), so no state may move into a ui/ component;
-//   • `today` / `validDate` are plain per-render expressions — never memoised
-//     (a frozen `today` would freeze isFuture/markability across SGT midnight).
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { dayOfWeekOf, todayInSg } from "@/lib/lessonDates";
@@ -30,7 +16,6 @@ export function useLessonDetail(classId: string, date: string) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [cls, setCls] = useState<ClassInfo | null>(null);
   const [sessionId, setSessionId] = useState<string | null>(null);
-  /** Set when the admin cancelled this lesson in advance (cancel_lesson). */
   const [cancelled, setCancelled] = useState<{ reason: string | null } | null>(null);
   const [roster, setRoster] = useState<RosterRow[]>([]);
   const [draft, setDraft] = useState<Record<string, DbStatus | null>>({});
@@ -47,7 +32,6 @@ export function useLessonDetail(classId: string, date: string) {
   const today = todayInSg();
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
 
-  // ── Load ────────────────────────────────────────────────────────────────
   useEffect(() => {
     if (!validDate) {
       setLoading(false);
@@ -77,9 +61,6 @@ export function useLessonDetail(classId: string, date: string) {
         setLoading(false);
         return;
       }
-      // No signed-in user leaves actorId null, and a null actorId makes Save a
-      // silent no-op (useAttendanceSave). Say so instead of rendering a page
-      // whose Save does nothing.
       const sess = sessRes.data;
       if (!sess.session) {
         setLoadError(SIGNED_OUT_MESSAGE);
@@ -100,7 +81,6 @@ export function useLessonDetail(classId: string, date: string) {
       const coachList: CoachOpt[] = coachListFrom(coachesRes.data ?? []);
       setCoaches(coachList);
 
-      // Attendance + substitute only exist when the session does.
       let marks = new Map<string, DbStatus>();
       let subs: SubstituteRow[] = [];
       let subRowId: string | null = null;
@@ -108,9 +88,6 @@ export function useLessonDetail(classId: string, date: string) {
       if (sid) {
         const [attRes, subRes, absRes] = await loadSessionReads(sid);
         if (stale) return;
-        // A failed attendance read must not render as "nothing marked" (see
-        // lessonLoadErrors.ts) — and a failed session_coaches read hides a live
-        // substitute. Fail the page instead.
         const sessionErr = firstLoadError([attRes, subRes, absRes]);
         if (sessionErr) {
           setLoadError(sessionErr);
@@ -123,7 +100,6 @@ export function useLessonDetail(classId: string, date: string) {
         absences = (absRes.data ?? []) as AbsenceRow[];
       }
 
-      // Who is expected: the SAME union the billing gate uses.
       const rows: RosterRow[] = buildRoster({
         date,
         enrolments: enrolRes.data ?? [],
@@ -159,7 +135,6 @@ export function useLessonDetail(classId: string, date: string) {
 
   const reload = useCallback(() => setReloadTick((t) => t + 1), []);
 
-  // ── Derived ─────────────────────────────────────────────────────────────
   const markability = useMemo(
     () =>
       cls
@@ -208,5 +183,4 @@ export function useLessonDetail(classId: string, date: string) {
   };
 }
 
-/** What the page hands its ui/ components (they destructure it, so the JSX moved verbatim). */
 export type LessonDetail = ReturnType<typeof useLessonDetail>;

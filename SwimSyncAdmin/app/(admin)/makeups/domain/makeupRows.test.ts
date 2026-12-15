@@ -12,8 +12,6 @@ import {
 } from "./makeupRows";
 import type { ClassRow, EligibleKid, LivePackage } from "../types";
 
-// Characterisation: pins what page.tsx computed before it moved here (Admin
-// L-D). A change to any of these is a behaviour change, not a refactor.
 
 const GROUP = "cat-group";
 const PRIVATE = "cat-private";
@@ -39,7 +37,7 @@ describe("toBookings", () => {
     const books = [
       { id: "b1", session_date: "2026-09-12", student_id: "s1", students: { full_name: "Ann" }, classes: { title: "Sat B" } },
       { id: "b2", session_date: "2026-09-19", student_id: null, students: null, classes: null },
-    ] as any; // a null student_id: pins the kept `?? ""`
+    ] as any;
     const att = [{ student_id: "s1", lesson_sessions: { session_date: "2026-09-12" } }];
     expect(toBookings(books, att)).toEqual([
       { id: "b1", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", class_title: "Sat B", marked: true },
@@ -61,7 +59,7 @@ describe("toEligible", () => {
         { is_active: true, classes: { id: "sat-a", title: "Sat A", category_id: GROUP } },
       ] },
       { id: "c", full_name: "Unenrolled", is_active: true, student_class_enrolments: null },
-    ] as any; // pins the kept `?? []`
+    ] as any;
     expect(toEligible(kids)).toEqual([
       { id: "a", full_name: "Active", home_classes: [{ id: "sat-a", title: "Sat A", category_id: GROUP }] },
     ]);
@@ -86,7 +84,6 @@ describe("toExtraMap / toParentsOf / toLivePackages", () => {
   });
 
   it("drops packages expired before today (string compare), defaults the rest", () => {
-    // Partial / null / string rows: pin the String(), Number() and `?? 0` handling.
     expect(toLivePackages([
       { parent_id: "p1", category_id: null, expires_on: "2026-09-18", live_lessons_remaining: "3" },
       { parent_id: "p1", category_id: GROUP, expires_on: "2026-09-17", live_lessons_remaining: 5 },
@@ -110,16 +107,10 @@ describe("hostChoicesFor", () => {
   it("same category as the CHOSEN home, minus EVERY class the child is in", () => {
     expect(hostChoicesFor(oneClassKid, oneClassKid.home_classes[0], classes).map((c) => c.id))
       .toEqual(["sat-b", "sun-a"]);
-    // Two-class child choosing the group home: their private class is not a host,
-    // and neither is Sat A (their own).
     expect(hostChoicesFor(twoClassKid, twoClassKid.home_classes[0], classes).map((c) => c.id))
       .toEqual(["sat-b", "sun-a"]);
-    // Choosing the private home: the only private class is their own — nothing.
     expect(hostChoicesFor(twoClassKid, twoClassKid.home_classes[1], classes)).toEqual([]);
     expect(hostChoicesFor(twoClassKid, undefined, classes)).toEqual([]);
-    // ⚠ THE LOAD-BEARING CASE: both classes in ONE category. Excluding only the
-    // chosen home would offer Sat B — the lesson the child already attends,
-    // which silently voids the make-up.
     const sameCategoryKid: EligibleKid = {
       id: "k3", full_name: "Three",
       home_classes: [
@@ -136,10 +127,10 @@ describe("datesForClass", () => {
   it("weekday pattern from 21 days back to 70 ahead, plus off-schedule extras, sorted and deduped", () => {
     const extras = new Map([["sat-b", ["2026-09-30", "2026-09-19"]]]);
     const dates = datesForClass(classes, extras, "sat-b", "2026-09-18");
-    expect(dates[0]).toBe("2026-08-29"); // first Saturday on/after 2026-08-28
-    expect(dates.at(-1)).toBe("2026-11-21"); // last Saturday on/before 2026-11-27
-    expect(dates).toContain("2026-09-30"); // a Wednesday extra lesson
-    expect(dates.filter((d) => d === "2026-09-19")).toHaveLength(1); // deduped
+    expect(dates[0]).toBe("2026-08-29");
+    expect(dates.at(-1)).toBe("2026-11-21");
+    expect(dates).toContain("2026-09-30");
+    expect(dates.filter((d) => d === "2026-09-19")).toHaveLength(1);
     expect([...dates].sort()).toEqual(dates);
     expect(datesForClass(classes, extras, "nope", "2026-09-18")).toEqual([]);
   });
@@ -164,15 +155,12 @@ describe("expiryWarningFor", () => {
     expect(expiryWarningFor(oneClassKid, "2026-10-10", parentsOf, pkgs("2026-10-01", PRIVATE), home)).toBeNull();
   });
 
-  // Single-child packages (RISK 13): a sibling's one-child package is not this
-  // child's cover. Ben (k1) books after AVA's own package expired.
   it("a sibling's one-child package never warns; the child's own does", () => {
     const ava = { ...oneClassKid, id: "kAva" };
     const avasOwn: LivePackage[] = [
       { parent_id: "p1", student_id: "kAva", category_id: GROUP, expires_on: "2026-10-01", live_lessons_remaining: 2 },
     ];
     const both = new Map([["k1", ["p1"]], ["kAva", ["p1"]]]);
-    // Control: the same package SHARED does warn Ben (the case above).
     expect(expiryWarningFor(oneClassKid, "2026-10-10", both, pkgs("2026-10-01"), home)).not.toBeNull();
     expect(expiryWarningFor(oneClassKid, "2026-10-10", both, avasOwn, home)).toBeNull();
     expect(expiryWarningFor(ava, "2026-10-10", both, avasOwn, home)).toBe(

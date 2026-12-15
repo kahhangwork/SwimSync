@@ -1,5 +1,3 @@
-// Pure: raw rows -> the checklist. Lifted verbatim from the page's load()
-// (Admin L-D, BATCH_D_PLAN.md) so it gets the page's first unit tests.
 import {
   groupRosterByLevel,
   roundProgress,
@@ -27,11 +25,9 @@ export function toLevels(data: LevelRow[] | null): Level[] {
 export function studentIdsOf(enrolments: EnrolmentRow[] | null): string[] {
   return Array.from(
     new Set((enrolments ?? []).map((e) => e.students?.id).filter(Boolean))
-  ) as string[]; // census: ui-cast (Wave 8) — `.filter(Boolean)` drops the undefined ids; TS does not narrow through it
+  ) as string[];
 }
 
-/** `today` is the SGT day of week (dayOfWeekOf(todayInSg())), passed in so this
- *  never reads a clock (§7.7). */
 export function buildClassRows(
   classes: ClassRowIn[],
   enrolments: EnrolmentRow[] | null,
@@ -78,8 +74,6 @@ export function buildClassRows(
     };
   });
 
-  // Today's classes lead — assessment usually follows a lesson. Everything
-  // else keeps the query's day/time order beneath them.
   built.sort((a, b) => {
     const at = a.day_of_week === today ? 0 : 1;
     const bt = b.day_of_week === today ? 0 : 1;

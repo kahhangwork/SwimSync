@@ -32,9 +32,6 @@ export function useLocations() {
     setLoading(false);
   }
 
-  // "Delete" = archive. The pre-check gives a friendly message; the database
-  // trigger is the real guard (a location an active class uses cannot be
-  // archived), so a raced UPDATE cannot slip past.
   async function remove(l: Location) {
     if (l.active_class_count > 0) {
       setError(
@@ -60,10 +57,6 @@ export function useLocations() {
     load();
   }
 
-  // ⚠ The sort lives HERE, not in ui/LocationsTable (BATCH_E_PLAN.md RISK 4,
-  // §7.249): load() flips `loading` on every reload, and the table renders
-  // below that switch — so a sort held in the table would be destroyed after
-  // every Save and every Remove.
   const sort = useTableSort<Location>({ key: "sort_order" });
   const visible = sort.apply(locations);
 

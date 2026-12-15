@@ -1,4 +1,3 @@
-// Parent Requests (claims) entity type (feature root).
 
 export type Claim = {
   id: string;

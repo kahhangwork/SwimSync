@@ -3,10 +3,6 @@
 import { checkSgPhone } from "@/lib/sgPhone";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
-/** The business's billing SETTINGS — the automatic-generation toggle, its run
- *  day and the PayNow proxy (tenant-billing slice). Moved off the Generate card
- *  in UI restyle 5.1 (BACKLOG S10: settings out of working pages) — a MOVE: every
- *  handler and the field it writes is exactly what GenerationPanel had. */
 export function BillingSettingsCard({
   autoEnabled,
   togglingAuto,
@@ -53,16 +49,6 @@ export function BillingSettingsCard({
       <SectionHeading>Billing settings</SectionHeading>
 
       <div className="mt-3 flex items-center gap-3">
-        {/* Auto-generation toggle.
-            `autoEnabled === null` means UNKNOWN, not off — a platform admin
-            has no tenant, so loadTenant() returns before reading any setting.
-            Rendering null as "off" (and `runDay ?? 7` as "day 7") presented
-            invented values as this business's configuration; it only ever
-            looked right because production happens to be false/7. */}
-        {/* shrink-0: this is a flex item next to a two-line label, and w-11
-            is a flex BASIS, not a floor — without it the track squashes
-            while the absolutely-positioned knob keeps its 20px offset, so
-            the knob rides the edge or overhangs it. */}
         <button
           type="button"
           onClick={onToggleAuto}
@@ -95,8 +81,6 @@ export function BillingSettingsCard({
         </div>
       </div>
 
-      {/* Run day. Only affects the automatic path, so it is greyed out (but
-          still editable) when automatic generation is switched off. */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label
           htmlFor="run-day"
@@ -106,8 +90,6 @@ export function BillingSettingsCard({
         >
           Generate automatic invoices from day
         </label>
-        {/* Blank rather than "7" when unknown — see the toggle above. A
-            number shown here reads as this business's configured run day. */}
         <input
           id="run-day"
           type="number"
@@ -125,16 +107,12 @@ export function BillingSettingsCard({
           {!autoEnabled && " — no effect while automatic generation is off"}
         </span>
       </div>
-      {/* A refused save is said out loud; the input already shows the STORED
-          day (useTenantBilling re-reads it), not the rejected one. */}
       {runDayMessage && (
         <p id="run-day-message" className="mt-1 text-body font-medium text-status-danger-text">
           {runDayMessage}
         </p>
       )}
 
-      {/* Days to pay (OVERDUE_INVOICES_PLAN.md D2). Applies to every invoice,
-          automatic or manual — so, unlike the run day, never greyed out. */}
       <div className="mt-3 flex flex-wrap items-center gap-2">
         <label htmlFor="payment-days" className="text-body text-ink-secondary">
           Days to pay
@@ -161,11 +139,6 @@ export function BillingSettingsCard({
         </p>
       )}
 
-      {/* PayNow proxy. The invoice QR is computed from these — no QR image
-          is uploaded anywhere. UEN wins when both are set (a corporate
-          account is guaranteed to get the reference on its statement; a
-          personal mobile proxy is best-effort, and mobile-only is a fully
-          supported setup — production's private coach runs on one). */}
       <div className="mt-4 border-t border-divider pt-3">
         <div className="text-body font-medium text-ink mb-1">
           PayNow details for invoice QR codes

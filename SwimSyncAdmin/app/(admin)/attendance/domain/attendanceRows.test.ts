@@ -10,8 +10,6 @@ import {
 } from "./attendanceRows";
 import type { AttendanceRow, RawAttendanceRow } from "../types";
 
-// Characterisation test (playbook §2 stage 4): pins the embed-flattening, lesson
-// de-dup, money-axis fold and client filters lifted from the Attendance page.
 
 describe("mapAttendanceRows", () => {
   it("flattens the students/lesson_sessions/classes embed with fallbacks", () => {
@@ -19,7 +17,7 @@ describe("mapAttendanceRows", () => {
       { id: "a1", status: "present", students: { id: "s1", full_name: "Amy" }, lesson_sessions: { id: "L1", session_date: "2026-08-01", classes: { id: "c1", title: "Dolphins" } } },
       { id: "a2", status: "absent", students: null, lesson_sessions: null },
     ];
-    const out = mapAttendanceRows(data as any); // fixture rows include hidden (null) embeds: pin the `?.` fallbacks
+    const out = mapAttendanceRows(data as any);
     expect(out[0]).toEqual({ id: "a1", student_id: "s1", student_name: "Amy", class_id: "c1", class_title: "Dolphins", session_date: "2026-08-01", status: "present", lesson_session_id: "L1" });
     expect(out[1].student_name).toBe("—");
     expect(out[1].class_title).toBe("—");

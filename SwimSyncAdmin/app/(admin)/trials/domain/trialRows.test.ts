@@ -2,17 +2,14 @@ import { describe, it, expect } from "vitest";
 import { datesForClass, toBookings, toCategories, toEligible } from "./trialRows";
 import type { ClassRow } from "../types";
 
-// Characterisation: pins what page.tsx computed before it moved here (Admin
-// L-D). A change to any of these is a behaviour change, not a refactor.
 
 describe("toCategories", () => {
-  // `rates` arrive newest-first, as the query orders them.
   const rates = [
-    { category_id: "grp", rate: "30", effective_from: "2026-10-01" }, // future: ignored
-    { category_id: "grp", rate: "25", effective_from: "2026-09-01" }, // current
-    { category_id: "grp", rate: "20", effective_from: "2026-01-01" }, // older: shadowed
-    { category_id: "pvt", rate: 60, effective_from: "2026-09-18" }, // effective TODAY counts
-  ] as any; // rates as strings: pin the Number() coercion
+    { category_id: "grp", rate: "30", effective_from: "2026-10-01" },
+    { category_id: "grp", rate: "25", effective_from: "2026-09-01" },
+    { category_id: "grp", rate: "20", effective_from: "2026-01-01" },
+    { category_id: "pvt", rate: 60, effective_from: "2026-09-18" },
+  ] as any;
   const cats = [
     { id: "grp", name: "Group" },
     { id: "pvt", name: "Private" },
@@ -37,7 +34,7 @@ describe("toBookings", () => {
     const books = [
       { id: "b1", session_date: "2026-09-12", student_id: "s1", class_id: "c1", students: { full_name: "Ann" }, classes: { title: "Sat" } },
       { id: "b2", session_date: "2026-09-19", student_id: null, class_id: null, students: null, classes: null },
-    ] as any; // null ids: pin the kept `?? ""`
+    ] as any;
     const att = [{ student_id: "s1", lesson_sessions: { session_date: "2026-09-12" } }];
     expect(toBookings(books, att)).toEqual([
       { id: "b1", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", class_id: "c1", class_title: "Sat", marked: true },
@@ -53,7 +50,7 @@ describe("toEligible", () => {
       { id: "b", full_name: "Enrolled", is_active: true, student_class_enrolments: [{ is_active: true }] },
       { id: "c", full_name: "Left", is_active: false, student_class_enrolments: [] },
       { id: "d", full_name: "Never", is_active: true, student_class_enrolments: null },
-    ] as any)).toEqual([ // `as any`: the null enrolments pin the kept `?? []`
+    ] as any)).toEqual([
       { id: "a", full_name: "Free" },
       { id: "d", full_name: "Never" },
     ]);

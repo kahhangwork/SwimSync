@@ -1,12 +1,5 @@
 "use client";
 
-// Book a make-up or trial INTO this lesson, and cancel a guest's booking. Stage 5
-// of docs/refactor/LESSON_DETAIL_REFACTOR_PLAN.md — state, derived values and
-// handlers verbatim.
-//
-// cancelBooking reports into the attendance bar's `saveMsg` (the SAVE slice's
-// state), which arrives as a creation dep (playbook §5). The two open buttons
-// clear bookError in their own onClick — that stays in the markup, not here.
 
 import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { filterEligibleKids } from "@/lib/makeupSearch";
@@ -29,13 +22,10 @@ export function useGuestBooking(input: {
   const [bookBusy, setBookBusy] = useState(false);
   const [bookError, setBookError] = useState<string | null>(null);
 
-  // ── Guests ──────────────────────────────────────────────────────────────
   const bookKidRow = kids.find((k) => k.id === bookKid);
   const homeClass =
     bookKidRow?.home_classes.find((c) => c.id === bookHome) ??
     (bookKidRow?.home_classes.length === 1 ? bookKidRow.home_classes[0] : undefined);
-  // Eligible for a make-up INTO this lesson: active, enrolled somewhere in the
-  // same category, and NOT in this class. The RPC re-checks all of it (§7.32).
   const makeupCandidates = useMemo(() => {
     if (!cls) return [];
     return filterEligibleKids(
@@ -104,5 +94,4 @@ export function useGuestBooking(input: {
   };
 }
 
-/** What the page hands its ui/ components (they destructure it, so the JSX moved verbatim). */
 export type GuestBookingState = ReturnType<typeof useGuestBooking>;

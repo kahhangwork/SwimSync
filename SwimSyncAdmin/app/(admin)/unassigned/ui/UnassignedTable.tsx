@@ -1,4 +1,3 @@
-// Unassigned page — the children table. Owns its own useTableSort.
 
 import { UserCheck } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";

@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 
-// countMetrics() is destructured POSITIONALLY ("ORDER IS THE CONTRACT",
-// dao/dashboard.repo.ts). Each position gets a distinct count, so a query
-// inserted in the middle — or the overdue count read from the wrong slot —
-// moves a number into the wrong metric and fails here
-// (OVERDUE_INVOICES_PLAN.md Unit 3, ⚠ RISK 6).
 vi.mock("../dao/dashboard.repo", () => ({
   countMetrics: () =>
     Promise.resolve([11, 12, 13, 14, 15, 16, 17, 18].map((count) => ({ count }))),

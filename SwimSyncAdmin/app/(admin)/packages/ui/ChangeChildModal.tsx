@@ -1,5 +1,3 @@
-// "Change child" dialog (single-child packages, D4). State and the RPC call come
-// from useChangeChild; the database's refusal renders inline (⚠ RISK 10).
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

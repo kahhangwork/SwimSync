@@ -1,12 +1,8 @@
-// The per-row status control — moved verbatim from page.tsx at Stage 7 of
-// docs/refactor/LESSON_DETAIL_REFACTOR_PLAN.md. Holds NO state (§7.249: the page
-// unmounts everything below its loading switch on every reload).
 
 import { cn } from "@/lib/utils";
 import { Tag } from "@/components/ui/Tag";
 import { optionsForKind, type DbStatus, type RosterKind } from "../domain/lessonMarking";
 
-// ── Status buttons — the coach app's shape (top status + a reason), not a dropdown ──
 type Top = "present" | "absent" | "cancelled" | "trial" | "holiday";
 function topOf(s: DbStatus | null): Top | null {
   if (!s) return null;
@@ -15,10 +11,6 @@ function topOf(s: DbStatus | null): Top | null {
   return s;
 }
 const TOP_LABEL: Record<Top, string> = { present: "Present", absent: "Absent", cancelled: "Cancelled", trial: "Trial", holiday: "Holiday" };
-// The CHOSEN status reads as a tag, as on the coach app (UI restyle 2.2 / 5.27):
-// its tone's tint, a border in the tone's text colour, the word in that colour.
-// Tones follow lib/statusTone.ts (Present success, Trial info, the rest neutral);
-// whole literals so Tailwind keeps them (§7.191).
 const TOP_ACTIVE: Record<Top, string> = {
   present: "bg-status-success-bg text-status-success-text border-status-success-text font-semibold",
   absent: "bg-status-neutral-bg text-status-neutral-text border-status-neutral-text font-semibold",

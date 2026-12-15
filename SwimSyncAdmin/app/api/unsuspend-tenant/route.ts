@@ -7,26 +7,12 @@ import {
   type StaffProfile,
 } from "@/lib/suspensionUnbanSet";
 
-// The SUCCESS body of this route, asserted below by `NextResponse.json<UnsuspendTenantResponse>`
-// and read by the client through `postAs<UnsuspendTenantResponse>` (platform/dao/platform.api.ts),
-// so the two cannot drift (Wave 8). A type export is erased at build.
 export type UnsuspendTenantResponse = {
   success: true;
   unbanned: number;
-  /** Individually disabled staff stay disabled. */
   keptBanned: number;
 };
 
-/**
- * Unsuspend a business. Platform admin only (WAVE_5_PLAN.md chunk 3).
- *
- * ⚠ RISK 3 — THE PROHIBITION THIS ROUTE EXISTS AROUND: the unban set is
- * (staff of tenant) MINUS (individually disabled). A naive mirror of the
- * suspend route would permanently resurrect logins that deactivate-admin or
- * disable-coach killed: an admin with admin_disabled_at set, or a pure coach
- * whose coaches.disabled_at is set, stays BANNED through the unsuspend.
- * verify-tenant-suspension proves this in a real browser.
- */
 export async function POST(req: NextRequest) {
   const authHeader = req.headers.get("authorization");
   const token = authHeader?.replace("Bearer ", "") ?? "";
@@ -67,10 +53,6 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: rpcErr.message }, { status: 400 });
   }
 
-  // The unban set, ⚠ RISK 3: start from the staff, EXCLUDE the individually
-  // disabled. Two plain queries, not an embedded join — a join whose shape
-  // surprises us here would fail silently and resurrect a killed login
-  // (the disable-coach route's lesson, found in ITS review).
   const { data: staff, error: staffErr } = await adminClient
     .from("profiles")
     .select("id, email, role, admin_disabled_at")
@@ -82,8 +64,6 @@ export async function POST(req: NextRequest) {
     .eq("tenant_id", tenantId)
     .not("disabled_at", "is", null);
   if (staffErr || coachErr) {
-    // ⚠ RISK 3: unbanning from an incomplete exclusion list could resurrect
-    // a killed login. A failed read means DO NOTHING and say so.
     return NextResponse.json(
       {
         error:

@@ -6,9 +6,6 @@ import type { ChangeStartState } from "../domain/useChangeStart";
 
 const DAY = { day: "numeric", month: "short" } as const;
 
-// Change when a child started in a class. Rules live in set_enrolment_start;
-// this shows the date, the warnings, and — for a LATER start — exactly which
-// lessons stop being expected (RISK 6).
 export function ChangeStartModal({ c }: { c: ChangeStartState }) {
   const t = c.target;
   return (

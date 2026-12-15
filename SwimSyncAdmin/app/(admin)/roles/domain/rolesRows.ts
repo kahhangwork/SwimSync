@@ -1,4 +1,3 @@
-// Roles page — pure mapping. No React, no network. Carries unit tests.
 
 import { ADMIN_AREAS, NO_ACCESS, type Grid } from "@/lib/permissions";
 
@@ -33,7 +32,6 @@ export function toRoleRows(
   }));
 }
 
-/** The four seeded roles, with a one-line purpose each (D5). */
 export const STANDARD_BLURB: Record<string, string> = {
   full_admin: "Everything, including money and admin management.",
   operations_assistant: "Runs lessons and families, and the business profile. No money.",

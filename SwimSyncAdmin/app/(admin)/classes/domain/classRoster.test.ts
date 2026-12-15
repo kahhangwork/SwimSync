@@ -76,10 +76,6 @@ describe("buildClassRoster — enrolled", () => {
 });
 
 describe("buildClassRoster — the upcoming-trial boundary", () => {
-  // ⚠ The two boundary cases below move `today` against the SAME booking,
-  // rather than moving the booking against a fixed today. That is what proves
-  // the comparison is against the date passed IN — a module that secretly read
-  // a clock would pass a test that moved the booking, and fail these.
   const SAME_BOOKING = [booking({ student_id: "d", session_date: "2026-07-26" })];
 
   it("counts a trial dated EXACTLY today — the lesson has not happened yet", () => {

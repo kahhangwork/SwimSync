@@ -17,7 +17,6 @@ describe("parseHolidaysCsv", () => {
   });
 
   it("keeps the date string verbatim — no timezone reformatting (§7.7)", () => {
-    // A date that a UTC round-trip would shift a day either way.
     const { holidays } = parseHolidaysCsv("date,day,holiday\n2026-12-31,Thursday,New Year's Eve");
     expect(holidays[0].date).toBe("2026-12-31");
   });

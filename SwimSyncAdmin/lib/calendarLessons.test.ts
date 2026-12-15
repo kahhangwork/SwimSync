@@ -20,7 +20,6 @@ import {
 import { expectedStudentsOn, type EnrolmentSpan } from "./attendanceCompleteness";
 import { toSgDate } from "./lessonDates";
 
-// ── dates ────────────────────────────────────────────────────────────────────
 
 describe("date helpers", () => {
   it("addDays crosses month and year ends", () => {
@@ -31,9 +30,9 @@ describe("date helpers", () => {
   });
 
   it("mondayOf is Monday-first (a Sunday belongs to the week before it)", () => {
-    expect(mondayOf("2026-08-19")).toBe("2026-08-17"); // Wed
-    expect(mondayOf("2026-08-17")).toBe("2026-08-17"); // Mon
-    expect(mondayOf("2026-08-23")).toBe("2026-08-17"); // Sun
+    expect(mondayOf("2026-08-19")).toBe("2026-08-17");
+    expect(mondayOf("2026-08-17")).toBe("2026-08-17");
+    expect(mondayOf("2026-08-23")).toBe("2026-08-17");
   });
 
   it("timeToMinutes reads HH:MM and HH:MM:SS", () => {
@@ -53,10 +52,9 @@ describe("rangeForView / shiftAnchor / monthGridDates", () => {
   it("month grid is 42 days starting the Monday on/before the 1st", () => {
     const g = monthGridDates("2026-08-19");
     expect(g).toHaveLength(42);
-    expect(g[0]).toBe("2026-07-27"); // 1 Aug 2026 is a Saturday
+    expect(g[0]).toBe("2026-07-27");
     expect(g[41]).toBe("2026-09-06");
     expect(rangeForView("month", "2026-08-19")).toEqual({ from: "2026-07-27", to: "2026-09-06" });
-    // A month starting on Monday starts the grid on the 1st
     expect(monthGridDates("2026-06-15")[0]).toBe("2026-06-01");
   });
 
@@ -69,7 +67,6 @@ describe("rangeForView / shiftAnchor / monthGridDates", () => {
   });
 });
 
-// ── buildCalendarLessons ─────────────────────────────────────────────────────
 
 const MON_CLASS: CalendarClass = {
   id: "c1",
@@ -93,7 +90,6 @@ const BASE: BuildInput = {
   classes: [MON_CLASS],
   sessions: [],
   enrolments: [
-    // SGT-dated spans: 2026-07-31T16:00Z = 2026-08-01 00:00 SGT
     { student_id: "s1", class_id: "c1", enrolled_at: "2026-07-31T16:00:00Z", unenrolled_at: null, full_name: "S One" },
     { student_id: "s2", class_id: "c1", enrolled_at: "2026-07-31T16:00:00Z", unenrolled_at: null, full_name: "S Two" },
   ],
@@ -130,8 +126,6 @@ describe("buildCalendarLessons — dates", () => {
     expect(out.find((l) => l.date === "2026-08-10")!.offPattern).toBe(false);
   });
 
-  // Advance-cancel (20260821000700): the same substitution the engine makes —
-  // a cancelled session expects nobody ENROLLED, its live guests still count.
   it("a cancelled session is progress 'cancelled', expects nobody enrolled, and carries the reason", () => {
     const out = build({
       sessions: [{ id: "sc", class_id: "c1", session_date: "2026-08-10", off_schedule_reason: null, cancelled_at: "2026-08-01T02:00:00Z", cancellation_reason: "Pool closed" }],
@@ -141,7 +135,6 @@ describe("buildCalendarLessons — dates", () => {
     expect(c.enrolled).toBe(0);
     expect(c.students).toEqual([]);
     expect(c.cancellationReason).toBe("Pool closed");
-    // The neighbouring Monday is untouched (past, nothing marked → unmarked).
     const n = out.find((l) => l.date === "2026-08-17")!;
     expect(n.progress).toBe("unmarked");
     expect(n.enrolled).toBe(2);
@@ -166,13 +159,9 @@ describe("buildCalendarLessons — dates", () => {
     expect(out.map((l) => l.date)).not.toContain("2026-09-12");
   });
 
-  // ⚠ RISK 6: the retirement cut-off is the SGT date, like the engine (core.ts),
-  // not `::date` (UTC) as in mark_day_holiday.
   it("retired class: cut-off is the SGT date of deactivated_at", () => {
-    // 2026-08-10T16:30Z = 2026-08-11 00:30 SGT → the Monday 10th still shows, the 17th does not
     const a = build({ classes: [{ ...MON_CLASS, is_active: false, deactivated_at: "2026-08-10T16:30:00Z" }] });
     expect(a.map((l) => l.date)).toEqual(["2026-08-03", "2026-08-10"]);
-    // 2026-08-10T15:30Z = 2026-08-10 23:30 SGT → cut-off IS the 10th: neither shows
     const b = build({ classes: [{ ...MON_CLASS, is_active: false, deactivated_at: "2026-08-10T15:30:00Z" }] });
     expect(b.map((l) => l.date)).toEqual(["2026-08-03"]);
   });
@@ -191,25 +180,21 @@ describe("buildCalendarLessons — the count IS the billing gate's expected set 
     ...BASE,
     enrolments: [
       ...BASE.enrolments,
-      // (a) left before the date: unenrolled 2026-08-09 23:00 SGT
       { student_id: "s3", class_id: "c1", enrolled_at: "2026-07-31T16:00:00Z", unenrolled_at: "2026-08-09T15:00:00Z", full_name: "S Three" },
-      // (b) enrolled AND trial-booked the same day (booking never cancelled)
       { student_id: "s4", class_id: "c1", enrolled_at: "2026-08-09T16:00:00Z", unenrolled_at: null, full_name: "S Four" },
     ],
     bookings: [
       { kind: "trial", student_id: "s4", class_id: "c1", session_date: "2026-08-10", cancelled_at: null, full_name: "S Four" },
       { kind: "makeup", student_id: "g1", class_id: "c1", session_date: "2026-08-10", cancelled_at: null, full_name: "Guest One" },
-      // (c) cancelled make-up
       { kind: "makeup", student_id: "g2", class_id: "c1", session_date: "2026-08-10", cancelled_at: "2026-08-09T00:00:00Z", full_name: "Guest Two" },
-      // a booking on another host class does not count here
       { kind: "trial", student_id: "g3", class_id: "cOther", session_date: "2026-08-10", cancelled_at: null, full_name: "Elsewhere" },
     ],
   };
 
   it("(a) excluded, (b) once, (c) excluded — enrolled 3, guests 1 on the 10th", () => {
     const l = build(spansInput).find((x) => x.date === "2026-08-10")!;
-    expect(l.enrolled).toBe(3); // s1, s2, s4 (s3 left the day before)
-    expect(l.guests).toBe(1); // g1 only
+    expect(l.enrolled).toBe(3);
+    expect(l.guests).toBe(1);
     expect(l.students.map((s) => s.id).sort()).toEqual(["g1", "s1", "s2", "s4"]);
     expect(l.students.find((s) => s.id === "g1")!.kind).toBe("makeup");
     expect(l.students.find((s) => s.id === "s4")!.kind).toBe("enrolled");
@@ -234,7 +219,7 @@ describe("buildCalendarLessons — the count IS the billing gate's expected set 
 
   it("s3's old enrolment still counts on the 3rd (span, not is_active)", () => {
     const l = build(spansInput).find((x) => x.date === "2026-08-03")!;
-    expect(l.enrolled).toBe(3); // s1, s2, s3
+    expect(l.enrolled).toBe(3);
   });
 });
 
@@ -359,7 +344,6 @@ describe("layoutLanes", () => {
 
   it("three overlapping → three lanes; disjoint → one lane each", () => {
     const m = layoutLanes([L("a", 600, 660), L("b", 600, 645), L("c", 630, 690), L("d", 700, 760)]);
-    // same start → the shorter one is placed first (deterministic ordering)
     expect(m.get("b")).toEqual({ lane: 0, lanes: 3 });
     expect(m.get("a")).toEqual({ lane: 1, lanes: 3 });
     expect(m.get("c")).toEqual({ lane: 2, lanes: 3 });
@@ -373,7 +357,6 @@ describe("layoutLanes", () => {
   });
 
   it("a chained overlap forms one cluster with the cluster's width on every card", () => {
-    // a 9-10, b 9:30-10:30, c 10-11 → a and c do not overlap but share the cluster via b
     const m = layoutLanes([L("a", 540, 600), L("b", 570, 630), L("c", 600, 660)]);
     expect(m.get("a")).toEqual({ lane: 0, lanes: 2 });
     expect(m.get("b")).toEqual({ lane: 1, lanes: 2 });

@@ -1,10 +1,3 @@
-// "Awaiting confirmation" panel — pending requests + superseded offers (the
-// display half of slices 5/6). Stage 11 of PACKAGES_REFACTOR_PLAN.md.
-//
-// ⚠ RISK 3 — pendingSort lives here, and the page renders <PendingPanel/>
-// UNCONDITIONALLY (this component returns null when empty), so the sort hook is
-// always mounted and survives a load() reload, exactly as the page-level sort
-// did before.
 
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
@@ -32,12 +25,9 @@ export function PendingPanel({
   busy: boolean;
   setConfirming: (p: Purchase | null) => void;
   setCancelling: (p: Purchase | null) => void;
-  /** Change child (D4) — packages:edit only; the RPC is the authority. */
   canEdit?: boolean;
   openChangeChild?: (p: Purchase) => void;
 }) {
-  // Oldest request first: this queue is work waiting on the admin, and the
-  // parent who has been waiting longest is the one to serve next.
   const pendingSort = useTableSort<Purchase>({ key: "requested_at" });
   const visiblePending = pendingSort.apply(pending);
 
@@ -82,7 +72,6 @@ export function PendingPanel({
                   </Tag>
                 )}
                 {p.paid_claimed_at && (
-                  // Claimed is its own state, Info (DESIGN.md) — never green.
                   <Tag tone="info" className="ml-1">
                     Claimed
                   </Tag>
@@ -100,9 +89,6 @@ export function PendingPanel({
                   </span>
                 )}
               </Td>
-              {/* The whole point of the column: this string is what
-                  appears on the bank statement, so it must be readable
-                  and copyable, not summarised. */}
               <Td className="font-mono text-label text-ink-secondary">
                 {p.reference_number ?? "—"}
               </Td>
@@ -119,11 +105,6 @@ export function PendingPanel({
               </Td>
               <Td>
                 <div className="flex items-center gap-1.5">
-                  {/* One inline action — Payment received, the one a request
-                      calls for; Change child and Decline (destructive, behind
-                      its confirm) in the "…" menu (DESIGN.md → Tables). Per-row
-                      buttons stay secondary — a primary per ROW would be many
-                      per section (DESIGN.md: one per section). */}
                   <Button variant="outline" size="sm" onClick={() => setConfirming(p)} disabled={busy}>
                     Payment received
                   </Button>

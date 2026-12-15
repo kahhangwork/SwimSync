@@ -1,4 +1,3 @@
-// Coaches page — the PageHeader action.
 
 import { Plus } from "lucide-react";
 import { Button } from "@/components/Button";

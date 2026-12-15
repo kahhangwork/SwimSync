@@ -1,11 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-// useLevels' two inserts when the caller has NO business (Wave 8, NOT-A-GUARD
-// sites 5–6). The old code resolved the tenant inline with two `!`s: signed out,
-// profileTenant got `undefined` (an `id=eq.undefined` 400), the tenant_id key was
-// dropped, the database refused, and the page said "Could not save. Please try
-// again." / "Could not add that grade." Now nothing is sent and the page says why.
 
 const { repo } = vi.hoisted(() => ({
   repo: {
@@ -31,7 +26,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   repo.loadLevels.mockResolvedValue({ data: [] });
   repo.loadGradeScale.mockResolvedValue({ data: [] });
-  repo.getAuthUser.mockResolvedValue({ data: { user: null } }); // signed out
+  repo.getAuthUser.mockResolvedValue({ data: { user: null } });
   repo.profileTenant.mockResolvedValue({ data: null, error: { message: "400" } });
   repo.insertLevel.mockResolvedValue({ error: { code: "23502", message: "null tenant_id" } });
   repo.insertGrade.mockResolvedValue({ error: { code: "23502", message: "null tenant_id" } });

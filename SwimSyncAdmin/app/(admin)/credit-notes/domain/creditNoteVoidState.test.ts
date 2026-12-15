@@ -1,11 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { creditNoteVoidView, voidConfirmMessage } from "./creditNoteVoidState";
 
-// Plan: docs/plans/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md (Item 3).
-// PROVEN RED: allowing status 'reversed' through makes the "already voided" test
-// fail; swapping isTenantAdminOfNote for a tenant-id-only check makes the coach and
-// platform-admin tests fail; dropping the isDrawn term makes the drawn-consequence
-// test fail.
 
 const TENANT_A = "99999999-0000-0000-0000-00000000000a";
 const TENANT_B = "99999999-0000-0000-0000-00000000000b";
@@ -56,7 +51,6 @@ describe("creditNoteVoidView", () => {
   });
 
   it("a platform admin (or any other business's admin) cannot void this note", () => {
-    // role !== 'tenant_admin' OR a different tenant_id — both blocked.
     expect(
       creditNoteVoidView(available, { role: "platform_admin", tenantId: null, adminDisabled: false })
         .canVoid,

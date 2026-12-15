@@ -1,9 +1,5 @@
 import { addDays, type CalendarLesson, type DateRange } from "@/lib/calendarLessons";
 
-// Pure view-model for the Lessons list: filter the built lessons by the active
-// location/coach and (in NEEDS-MARKING mode) to the unfinished ones, count the
-// outstanding, expand the visible days and group the survivors by date. Extracted
-// verbatim from the page's useMemo chain so it can be characterised in isolation.
 export type LessonView = {
   lessons: CalendarLesson[];
   needsCount: number;

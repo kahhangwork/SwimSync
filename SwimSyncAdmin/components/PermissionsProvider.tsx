@@ -4,20 +4,6 @@ import { createContext, useContext, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { NO_ACCESS, permissionsFromRows, type Permissions } from "@/lib/permissions";
 
-/**
- * The signed-in admin's role, loaded ONCE for the whole admin panel
- * (ROLES_PERMISSIONS_PLAN.md §5.5 — before this, each component loaded its own
- * profile). The sidebar filters on it, RequiresTenant refuses on it, pages hide
- * edit controls on it.
- *
- * It is an AFFORDANCE: every policy and RPC asks has_admin_area() itself. So
- * this reads the server's answer (my_admin_permissions) and never re-derives
- * the rule — the owner arrives as all-edit because the RPC says so.
- *
- * `status: "loading"` is distinct from "no access": RequiresTenant renders its
- * loader, never the refusal, until this resolves (the §7.19 lesson — refusing
- * on "not yet known" is how a real admin got locked out once).
- */
 export type PermissionsState = {
   status: "loading" | "ready";
   tenantId: string | null;
@@ -41,7 +27,7 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
     let cancelled = false;
     (async () => {
       const { data: auth } = await supabase.auth.getUser();
-      if (!auth.user) return; // AuthGuard owns the signed-out case.
+      if (!auth.user) return;
       const { data: profile } = await supabase
         .from("profiles")
         .select("tenant_id")

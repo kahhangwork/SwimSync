@@ -12,9 +12,6 @@ export function loadProfileRole(userId: string) {
     .single();
 }
 
-// ⚠ Called ONLY from the role-refusal branch in domain/useLogin (RISK 1).
-// Dropping it, or hoisting it out of that branch, leaves a coach's or parent's
-// session live inside the admin panel.
 export function signOut() {
   return supabase.auth.signOut();
 }

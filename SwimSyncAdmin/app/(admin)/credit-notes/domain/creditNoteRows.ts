@@ -3,18 +3,12 @@ import { toSgDate } from "@/lib/lessonDates";
 import type { CreditNoteRow, EmailDeliveryState } from "../types";
 import type { NoteSelectRow } from "../dao/creditNotes.repo";
 
-// A note voided by an un-correction (status 'reversed', 20260818000100) must NOT
-// read as "Available" — it is no longer live credit. One helper so the label, the
-// filter, the sort and the CSV all agree.
 export function creditNoteStatusLabel(status: string): string {
   if (status === "applied") return "Applied";
   if (status === "reversed") return "Reversed";
   return "Available";
 }
 
-// CSV export — what's on screen (post-filter/sort). Amounts raw for summing;
-// the linked invoice is exported as the full id (the table truncates it), date
-// is the raw YYYY-MM-DD, and "Emailed" reflects whether the parent was notified.
 export const CREDIT_NOTE_CSV_COLUMNS: CsvColumn<CreditNoteRow>[] = [
   { header: "Reference", value: (r) => r.reference_number },
   { header: "Student", value: (r) => r.student_name },
@@ -27,7 +21,6 @@ export const CREDIT_NOTE_CSV_COLUMNS: CsvColumn<CreditNoteRow>[] = [
   { header: "Emailed", value: (r) => (r.email_sent_at ? "yes" : "no") },
 ];
 
-/** One credit_notes row (with its embeds) -> the table's row. */
 export function toCreditNoteRow(cn: NoteSelectRow): CreditNoteRow {
   return {
     id: cn.id,
@@ -38,17 +31,10 @@ export function toCreditNoteRow(cn: NoteSelectRow): CreditNoteRow {
     amount: Number(cn.amount),
     reason: cn.reason,
     linked_invoice_id: cn.applied_to_invoice_id,
-    // The SINGAPORE date of the timestamptz — `.split("T")[0]` was its UTC date,
-    // a day early for anything issued 00:00–07:59 SGT (Bug ledger #3, §7.7).
-    // Guarded: toSgDate(null) is "1970-01-01" and an empty value throws.
     created_at: cn.issued_at ? toSgDate(cn.issued_at) : "—",
     status: cn.status,
     email_sent_at: cn.email_sent_at ?? null,
-    // The computed column is always selected; the fallback only guards a row
-    // shaped by hand (tests, or a select that forgot it).
     email_state:
-      // census: ui-cast (Wave 8) — the computed column types as `string`; its SQL,
-      // email_delivery_state(), returns exactly the EmailDeliveryState values.
       (cn.credit_note_email_state as EmailDeliveryState | null) ??
       (cn.email_sent_at ? "SENT" : "UNSENT"),
     tenant_id: cn.tenant_id,
@@ -59,9 +45,6 @@ export function toCreditNoteRow(cn: NoteSelectRow): CreditNoteRow {
   };
 }
 
-// Resend one note's notification. The edge function re-checks authority and
-// refuses an applied note on its own; this only stops a doomed press.
-/** Human copy for the reasons the function can return. */
 export function resendReasonLabel(reason: string): string {
   switch (reason) {
     case "already-applied":

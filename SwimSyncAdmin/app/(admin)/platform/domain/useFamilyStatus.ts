@@ -1,20 +1,3 @@
-// Family status across businesses. Stage 10 of
-// docs/refactor/PLATFORM_REFACTOR_PLAN.md.
-//
-// Platform-admin view of a family ACROSS businesses — the one place that exists.
-// A tenant admin can only ever see their own side of this.
-//
-// Deliberately shows activity but NOT assigned/unassigned: which class a child is
-// in is the business's operational concern, and putting it here would invite the
-// platform admin to reason about it.
-//
-// Driven by verify-platform-controls (a nightly driver, added 2026-09-26) — not by
-// verify-platform-admin, which mentions "Family status" only in a comment.
-// domain/familyRows.test.ts is the net for the mapping.
-//
-// ⚠ The query's shape lives in dao/platform.repo.ts and is load-bearing there
-// (both embeds !inner, the orIlike sanitisation, the .in() sentinel). Read that
-// file before changing anything about what comes back here.
 
 import { useState } from "react";
 import { childrenOfParents, searchFamilyMemberships } from "../dao/platform.repo";

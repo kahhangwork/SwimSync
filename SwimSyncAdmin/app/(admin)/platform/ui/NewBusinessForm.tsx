@@ -1,15 +1,3 @@
-// The "Create a business" form. Stage 6 of
-// docs/refactor/PLATFORM_REFACTOR_PLAN.md, markup verbatim from page.tsx
-// lines 556-683.
-//
-// ⚠ THE TWO EMAIL INPUTS STAY IN THIS DOM ORDER — admin email, then confirm.
-// verify-tenant-provisioning fills them positionally by `input[type="email"]`,
-// so swapping them makes the driver type the confirmation into the address and
-// the guard would pass on a mistyped invite.
-//
-// ⚠ There is NO "Type" field, and that is deliberate (2026-08-01) — see the
-// comment on the form itself. The one checkbox is the only thing here that
-// changes what gets created.
 
 import type { Dispatch, SetStateAction } from "react";
 
@@ -77,17 +65,6 @@ export function NewBusinessForm({
                   className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-body"
                 />
               </div>
-              {/* THERE IS NO "TYPE" FIELD, and that is deliberate (2026-08-01).
-                  This asked "Private coach or Swim school?" and then discarded
-                  the answer: nothing in SwimSync branches on it. Worse, it
-                  cannot be answered — a one-coach school that pays its owner a
-                  wage and a private coach who takes none are IDENTICAL in the
-                  data; the difference is intent, which no column can see and no
-                  query can derive.
-                  The question people actually have is "will anyone here be paid
-                  nothing by mistake?", and that needs no type: an owner without
-                  a rate is a choice, a STAFF coach without one is the mistake.
-                  See PRD §7.13 — the distinction is data, not a rule. */}
               <div>
                 <label className="block text-label font-medium text-ink-secondary mb-1">
                   Admin&apos;s email
@@ -121,13 +98,6 @@ export function NewBusinessForm({
               </div>
             </div>
 
-            {/* This checkbox is the ONLY thing here that changes what is
-                created: it decides whether a coaches row exists. A private coach
-                is a tenant of ONE — they administer the business and teach in
-                it — and a school's owner may teach too, so this is a real
-                question with a real consequence, unlike the "Type" field that
-                used to sit above it (removed 2026-08-01: nothing branched on it
-                and no query could derive it). */}
             <label className="mt-3 flex items-center gap-2 text-body text-ink-secondary">
               <input
                 type="checkbox"

@@ -1,8 +1,6 @@
 import { formatSgDate } from "@/lib/lessonDates";
 import type { MakeupsState } from "../domain/useMakeups";
 
-// Past and unmarked: the half that matters. A forgotten make-up HOLDS THE
-// BILLING MONTH OPEN (see the page header).
 export function PastUnmarkedPanel(p: { m: MakeupsState }) {
   return (
     <>

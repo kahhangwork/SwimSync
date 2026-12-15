@@ -1,15 +1,5 @@
 "use client";
 
-// "Starts on" — one field for all four add-to-class screens and the roster's
-// Change (Wave 4, docs/plans/WAVE4_START_DATE_FRONT_DESK_PLAN.md §1.4).
-//
-// The rules are the database's (set_enrolment_start); the bounds come from
-// enrolment_start_bounds; the warnings are lib/enrolmentStart.ts. This file only
-// wires them to a date input.
-//
-// ⚠ RISK 14: if the bounds cannot be loaded, the field degrades to TODAY ONLY and
-// the Add proceeds exactly as it did before this feature. A bounds failure never
-// disables Save.
 
 import { useEffect, useState } from "react";
 import {
@@ -26,16 +16,9 @@ export interface StartsOnState {
   bounds: StartBounds;
   value: string;
   setValue: (v: string) => void;
-  /** True after the first press on a start that needs confirming (RISK 1). */
   confirmPending: boolean;
-  /**
-   * Call at the top of Save. Returns true when the press must STOP here — the
-   * first press on a start in an earlier, unbilled month — and arms the second.
-   */
   holdForConfirmation: () => boolean;
-  /** What to send as p_starts_on: null means today (the database keeps NOW()). */
   startsOnParam: () => string | null;
-  /** Reset to today, e.g. when the dialog opens. */
   reset: (initial?: string) => void;
 }
 
@@ -104,7 +87,6 @@ export function StartsOnField({
   start: StartsOnState;
   childName: string;
   label?: string;
-  /** The button the second press is on, named in the confirm line. */
   saveLabel?: string;
 }) {
   const { bounds } = start;

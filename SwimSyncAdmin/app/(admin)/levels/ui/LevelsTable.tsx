@@ -20,10 +20,6 @@ export function LevelsTable(p: { l: LevelsState }) {
         </div>
       ) : (
         <Table>
-          {/* No <Tr> here — Thead emits its own. Wrapping these in one
-              renders <tr> inside <tr>, which collapses all five headers into a
-              single cell in column 1 and pushes every column out of line with
-              the header naming it. Enforced by components/Table.test.tsx. */}
           <Thead>
             <Th sort={p.l.sort} sortKey="sort_order">Order</Th>
             <Th sort={p.l.sort} sortKey="label">Level</Th>
@@ -60,13 +56,6 @@ export function LevelsTable(p: { l: LevelsState }) {
                     </button>
                   </Td>
                   <Td className="text-ink-muted">
-                    {/* The number is ACTIVE children. A level can read 0 while
-                        departed children still hold it, and the Remove dialog
-                        will then say so — this title closes that gap on the page
-                        itself, so the two numbers never look like they disagree.
-                        On a <span> rather than a `title` prop on <Td>: widening
-                        a shared table primitive for one cell's tooltip would put
-                        the prop on all 22 tables. */}
                     <span
                       title={
                         l.inactive_count > 0
@@ -80,9 +69,6 @@ export function LevelsTable(p: { l: LevelsState }) {
                     </span>
                   </Td>
                   <Td>
-                    {/* One inline action — Edit; Remove (destructive, behind
-                        its own confirmation) sits in the "…" menu (DESIGN.md →
-                        Tables). Same handlers. */}
                     <div className="flex items-center gap-1.5">
                       <Button variant="outline" onClick={() => p.l.openEdit(l)}>
                         Edit

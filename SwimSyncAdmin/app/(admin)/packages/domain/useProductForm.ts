@@ -1,7 +1,3 @@
-// The "Add package" product form (slice 3). Stage 6 of
-// PACKAGES_REFACTOR_PLAN.md. Owns its own formError; busy/reload come from
-// usePackageList (⚠ RISK 2). Validations run BEFORE coercing (Number("")===0
-// has saved a $0 rate here before — §7.22/§7.14).
 
 import { useState } from "react";
 import * as repo from "../dao/packages.repo";
@@ -20,10 +16,7 @@ export function useProductForm({ setBusy, reload }: Shared) {
   const [pLessons, setPLessons] = useState("");
   const [pRate, setPRate] = useState("");
   const [pWeeks, setPWeeks] = useState("12");
-  // Who can use it (single-child packages, D1): false = shared across siblings.
   const [pSingleChild, setPSingleChild] = useState(false);
-  // Per-product referral override (D4): off = inherit the tenant default; on =
-  // this product's own type + value (a 0 is an explicit "no referral discount").
   const [pRefOverride, setPRefOverride] = useState(false);
   const [pRefType, setPRefType] = useState<"percent" | "amount">("percent");
   const [pRefValue, setPRefValue] = useState("");
@@ -45,9 +38,6 @@ export function useProductForm({ setBusy, reload }: Shared) {
 
   async function saveProduct() {
     const name = pName.trim();
-    // Empty BEFORE coercing — Number("") is 0, which has saved a $0 wage rate
-    // and an invoice run day of 1 in this codebase (§7.22, §7.14). The DB
-    // CHECKs would refuse anyway; validating here gives a usable message.
     if (!name) return setFormError("The package needs a name.");
     if (pLessons.trim() === "" || !Number.isInteger(Number(pLessons)) || Number(pLessons) <= 0)
       return setFormError("Lessons must be a whole number above zero.");
@@ -64,7 +54,6 @@ export function useProductForm({ setBusy, reload }: Shared) {
 
     setBusy(true);
     setFormError(null);
-    // No business: say so and send nothing — never a NULL tenant (Wave 8).
     const tenant_id = await rpc.myTenantId();
     if (!tenant_id) {
       setBusy(false);
@@ -77,7 +66,6 @@ export function useProductForm({ setBusy, reload }: Shared) {
       rate_per_lesson: Number(pRate),
       validity_weeks: Number(pWeeks),
       single_child: pSingleChild,
-      // Override present ⇒ its own type + value; absent ⇒ NULL/NULL = inherit.
       referral_discount_type: pRefOverride ? pRefType : null,
       referral_discount_value: pRefOverride ? Number(pRefValue) : null,
       tenant_id,

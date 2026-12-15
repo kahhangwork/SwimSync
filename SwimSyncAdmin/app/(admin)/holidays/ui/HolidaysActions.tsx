@@ -9,7 +9,6 @@ type Props = {
   onAdd: () => void;
 };
 
-// The PageHeader action cluster: Import CSV (hidden file input) + Add holiday.
 export function HolidaysActions({ fileInput, busy, onCsvChosen, onAdd }: Props) {
   return (
     <div className="flex gap-2">

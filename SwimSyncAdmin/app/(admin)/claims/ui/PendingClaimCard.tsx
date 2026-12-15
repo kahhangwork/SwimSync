@@ -1,5 +1,3 @@
-// Parent Requests — one pending claim: the parent's words beside the roster
-// record, so the admin can answer "are these the same child?".
 
 import { Button } from "@/components/Button";
 import { PackageChip } from "@/components/PackageChip";
@@ -29,7 +27,6 @@ export function PendingClaimCard(p: Props) {
       )}
 
       <div className="grid gap-5 md:grid-cols-2">
-        {/* What the parent typed */}
         <div>
           <p className="text-label font-medium text-ink-muted">
             The parent says
@@ -70,7 +67,6 @@ export function PendingClaimCard(p: Props) {
           </p>
         </div>
 
-        {/* What is actually on the roster */}
         <div>
           <p className="text-label font-medium text-ink-muted">
             On your roster

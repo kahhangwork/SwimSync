@@ -1,5 +1,3 @@
-// Admins page — typed-confirmation delete / demote modal. Deletion is refused
-// for an admin with any audit history; Deactivate is the route (see the copy).
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";

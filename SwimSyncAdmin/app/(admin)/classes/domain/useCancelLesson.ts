@@ -2,12 +2,6 @@ import { useState } from "react";
 import * as rpc from "../dao/classes.rpc";
 import type { ClassRow } from "../types";
 
-/**
- * Cancelling a lesson in advance — the second home for cancel_lesson() (the
- * first is the lesson page reached from the Calendar). Class + future date +
- * reason; every refusal (today/past, guests booked, already marked) is the
- * RPC's own and is rendered verbatim.
- */
 export function useCancelLesson() {
   const [cancelFor, setCancelFor] = useState<ClassRow | null>(null);
   const [cancelDate, setCancelDate] = useState("");

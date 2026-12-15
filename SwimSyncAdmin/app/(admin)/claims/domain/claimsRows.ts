@@ -1,6 +1,3 @@
-// Parent Requests (claims) — pure derivations and labels. No React, no network.
-// Carries unit tests (claimsRows.test.ts). (claimNaming.ts, the naming rules,
-// lives beside this — moved here from lib/ as this is its sole importer.)
 
 import { formatSgDate, toSgDate } from "@/lib/lessonDates";
 import type { Claim } from "../types";
@@ -32,8 +29,6 @@ export function partitionClaims(claims: Claim[]): {
   };
 }
 
-// Two pending requests on ONE child is a conflict the admin must see BEFORE
-// choosing, not after — approving either one closes the other.
 export function contestedStudentIds(pending: Claim[]): Set<string> {
   return new Set(
     pending
@@ -42,10 +37,6 @@ export function contestedStudentIds(pending: Claim[]): Set<string> {
   );
 }
 
-/** The day a claim was asked or decided, as "26 Jul" — from its timestamptz.
- *  The SINGAPORE day: `stamp.slice(0, 10)` was the UTC day, a day early for
- *  anything 00:00–07:59 SGT (Bug ledger #5, §7.7). Callers pass a non-null stamp
- *  (created_at is NOT NULL; decided_at is checked before the call). */
 export function claimDayLabel(stamp: string): string {
   return formatSgDate(toSgDate(stamp), { day: "numeric", month: "short" });
 }

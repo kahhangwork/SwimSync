@@ -1,12 +1,3 @@
-// Slice 4 — the Add-a-class modal. Stage 5 of
-// docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup verbatim from page.tsx.
-//
-// Deliberately thin. Every rule about WHICH classes may be combined lives in
-// enforce_enrolment_schedule(), so this form does not pre-filter by weekday or
-// time: a filtered list that disagreed with the trigger would be a second,
-// quieter rule (§7.32 — the picker is an affordance, the trigger is the
-// guard). What it does do is show the refusal verbatim, because those
-// sentences name the clashing class.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

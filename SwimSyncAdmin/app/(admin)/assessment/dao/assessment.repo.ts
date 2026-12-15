@@ -1,13 +1,6 @@
-// Data access for the Assessment index — every PostgREST read, as thin
-// functions returning the raw builder ({ data, error } awaited by the caller).
-// No mapping, no logic: the checklist rows are built in domain/assessmentRows.ts,
-// orchestration (Promise.all, the error bail-outs) in domain/useAssessmentIndex.ts.
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
-// The rows each read returns. Every to-one embed is widened to `| null` — RLS nulls
-// a hidden embed whatever the generated type says (§7.344) — and the domain keeps
-// its `?.` / `??` on each.
 export type LevelRow = DataOf<typeof loadLevels>[number];
 type ClassSelected = DataOf<typeof loadActiveClasses>[number];
 export type ClassRowIn = RlsNullable<
@@ -36,8 +29,6 @@ export function loadActiveClasses() {
     .select(
       "id, title, day_of_week, start_time, is_active, coaches(profiles(full_name)), locations(name)"
     )
-    // ACTIVE classes only — a retired class has nobody left to assess, and
-    // listing it would put permanent unfinishable work on the checklist.
     .eq("is_active", true)
     .order("day_of_week")
     .order("start_time");

@@ -1,7 +1,5 @@
 import { formatMonth } from "../domain/accounting";
 
-// The PageHeader action: the closed-month picker. The page renders it only when
-// there are months (PageHeader wraps any non-null action in a <div>).
 export function MonthPicker({
   months,
   selected,

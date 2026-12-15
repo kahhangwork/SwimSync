@@ -6,12 +6,6 @@ import { Modal } from "@/components/Modal";
 import type { UnclaimedStudent } from "../types";
 import { formatBillingMonth } from "../domain/invoiceRows";
 
-/** ── Billable lessons with nobody to bill ────────────────────────────
- *  These hold the month OPEN (the engine's fifth seal condition). The remedy is
- *  offered INLINE rather than as a link elsewhere: this is the one screen where
- *  the admin is already thinking about closing the month, and a single forgotten
- *  walk-in stalls every family's invoice. There is deliberately no bulk "settle
- *  all" — that would turn a deliberate decision about money into one careless tap. */
 export function UnclaimedModal({
   unclaimed,
   genMonth,

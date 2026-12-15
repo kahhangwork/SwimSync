@@ -1,4 +1,3 @@
-// Roles page — PostgREST reads + the owner-only role RPCs. Thin wrappers.
 
 import { supabase } from "@/lib/supabase";
 
@@ -10,7 +9,6 @@ export function loadRolePermissions() {
   return supabase.from("tenant_role_permissions").select("role_id, area, level");
 }
 
-/** Who holds each role — co-admins of this business (profiles RLS scopes it). */
 export function loadHolders() {
   return supabase
     .from("profiles")

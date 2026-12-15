@@ -1,18 +1,5 @@
 "use client";
 
-// This business's swim-school locations.
-//
-// Replaces the free-text location that used to live on every class. A location
-// is now an ENTITY (name, address, notes) the admin manages here, and each class
-// points at one — so the list is picked from, filtered by, and shown to parents
-// consistently, instead of a typo becoming a new "location".
-//
-// DELETE MEANS ARCHIVE. A location an ACTIVE class still uses cannot be removed
-// (the database refuses it — this page's pre-check is only a friendlier
-// message). Removing one that only RETIRED classes hold ARCHIVES it: it vanishes
-// from this list and every picker, but the row is kept so those retired classes
-// keep a valid location and reactivating one never breaks. The name frees up for
-// reuse. See docs/plans/LOCATION_ENTITY_PLAN.md.
 
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";

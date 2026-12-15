@@ -1,21 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, waitFor } from "@testing-library/react";
 
-// InvoicesPage — the tenant WIRING of the Pending charges read
-// (WAVE3_RENDER_TESTS_PLAN.md 1.2.4; PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md RISK 6).
-// The page resolves its own tenant and must load pending debits for THAT tenant
-// — on first load and again after a generation run — and for no tenant at all
-// when it resolves none (a platform admin). Every domain hook is mocked and every
-// child component renders nothing: this pins the compose layer only, the way
-// lessons/[classId]/[date]/page.test.tsx does.
-//
-// MUTATION PROOFS (§7.25) — each applied to page.tsx via mutate.sh:
-//   1. `debits.loadPendingDebits(tid);` → `debits.loadPendingDebits("other");`
-//      → RED: "loads pending debits for the tenant it resolved"
-//   2. `if (tenantId) await debits.loadPendingDebits(tenantId);` → removed
-//      → RED: "reloads them for the same tenant after a generation run"
-//   3. `if (tid) {` → `if (true) {`
-//      → RED: "loads none when it resolves no tenant"
 
 const { h } = vi.hoisted(() => ({
   h: {
@@ -27,7 +12,6 @@ const { h } = vi.hoisted(() => ({
   },
 }));
 
-/** Any property not named is a no-op function — the children are mocked away. */
 const stub = (named: Record<string, unknown>) =>
   new Proxy(named, { get: (t, p) => (p in t ? (t as any)[p] : () => {}) });
 
@@ -51,7 +35,6 @@ vi.mock("./domain/useGenerate", () => ({
     return stub({});
   },
 }));
-// vi.mock is hoisted only when written out literally — not from a loop.
 vi.mock("./ui/InvoiceToolbar", () => ({ InvoiceToolbar: () => null }));
 vi.mock("./ui/InvoiceTable", () => ({ InvoiceTable: () => null }));
 vi.mock("./ui/UnclaimedModal", () => ({ UnclaimedModal: () => null }));

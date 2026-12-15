@@ -1,7 +1,3 @@
-// Slice 1 — the notices above the table: a failed load, the 1000-row cap, and
-// the confirmation after Set inactive (the child leaves the Active list).
-// Stage 4 of docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md. Markup lifted
-// verbatim from page.tsx.
 
 import { ROW_LIMIT } from "../constants";
 
@@ -16,8 +12,6 @@ export function ListNotices(p: {
   return (
     <>
       {p.flash && (
-        // role="status": announced, and how a driver finds it. The banner shape
-        // is AssessmentGrid's — the admin has no toast.
         <div
           role="status"
           className="mb-3 flex items-center justify-between rounded-card border border-status-success-border bg-status-success-bg px-4 py-3 text-body text-status-success-text"

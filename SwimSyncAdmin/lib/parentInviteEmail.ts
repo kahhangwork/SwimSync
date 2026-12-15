@@ -1,33 +1,12 @@
-// Transactional invite email — a swim school or coach asking a parent to set up
-// the SwimSync account that already holds their child.
-//
-// WHY THIS IS BUSINESS-BRANDED, unlike lib/inviteEmail.ts. That one is SwimSync
-// inviting a new operator to run a business they do not yet have a relationship
-// with. This one is the ordinary case PRD §7.10 governs: the parent knows their
-// coach, not SwimSync, and an email headed "SwimSync" gives no clue who is
-// asking — worse here than on an invoice, because the recipient has never even
-// heard of the platform. SwimSync appears only in the footer, as the sender.
-//
-// LIKE the admin invite and UNLIKE an invoice email, delivery failure is NOT
-// swallowed: an invoice email that does not arrive costs a reminder, whereas an
-// invite that does not arrive means the parent never gets an account and their
-// child's lessons keep holding the billing month open. The caller must surface
-// { sent: false } rather than reporting success.
 
 const DEFAULT_FROM = "SwimSync <noreply@swimsync.sg>";
 
 export type SendResult = { sent: boolean; reason?: string };
 
 export type ParentInviteEmailData = {
-  /** The business doing the inviting — whose name heads the email. */
   businessName: string;
-  /** The child already on their roster. Named because it is the proof this is
-   *  not spam: the parent recognises their own child. */
   studentName: string;
-  /** The one-time link from auth.admin.generateLink({ type: 'invite' }). */
   actionLink: string;
-  /** How many lessons are already recorded, if any. Sets the expectation that
-   *  a first invoice may cover lessons already taught. */
   lessonsRecorded?: number;
 };
 
@@ -111,7 +90,6 @@ export function buildParentInviteHtml(data: ParentInviteEmailData): string {
 </html>`;
 }
 
-/** Send via the Resend HTTP API. NEVER throws — it reports. */
 export async function sendParentInviteEmail(
   opts: ParentInviteEmailData & {
     apiKey: string | undefined;

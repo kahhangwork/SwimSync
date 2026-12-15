@@ -6,7 +6,6 @@ import {
   toUndeliveredEmail,
 } from "./undeliveredEmails";
 
-// docs/plans/CRASH_SAFE_EMAIL_CLAIM_PLAN.md §3.3 — the "may not have arrived" list.
 
 describe("toUndeliveredEmail", () => {
   it("maps the row and its parent embed (object or 1-element array)", () => {
@@ -28,7 +27,7 @@ describe("toUndeliveredEmail", () => {
   });
 
   it("a missing parent reads —, a missing reference is null", () => {
-    const u = toUndeliveredEmail({ id: "i", billing_month: "2026-08", invoice_email_claimed_at: "x", parents: null } as any); // no reference_number: pins `?? null`
+    const u = toUndeliveredEmail({ id: "i", billing_month: "2026-08", invoice_email_claimed_at: "x", parents: null } as any);
     expect(u.parentName).toBe("—");
     expect(u.reference).toBeNull();
   });

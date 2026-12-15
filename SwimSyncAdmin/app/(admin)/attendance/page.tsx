@@ -1,13 +1,5 @@
 "use client";
 
-// Attendance — read-only audit trail of every lesson record, with a make-up
-// entry point from a missed lesson.
-//
-// Composition only (Admin L-B): all state + the DB-scoped loads + the money-axis
-// attribution (RISK 6/7 cap checks) live in domain/useAttendance; the pure
-// mappings/filters in domain/attendanceRows (characterised); the make-up gating
-// helper in domain/makeupFromAttendance (moved from @/lib — sole importer); data
-// in dao/attendance.repo; markup in ui/. See docs/refactor/BATCH_B_PLAN.md.
 
 import { PageHeader } from "@/components/PageHeader";
 import { useAttendance } from "./domain/useAttendance";

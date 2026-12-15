@@ -6,14 +6,6 @@ import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import { nextRank, describeDeleteError, type GradeLevel } from "./skillScale";
 import type { Level, Skill } from "../types";
 
-// All Levels state, loads and writes (Admin L-D, BATCH_D_PLAN.md).
-//
-// ⚠ The caller's tenant is resolved INSIDE each insert's payload, after the
-// validation and immediately before the write — exactly where the page did it
-// (RISK 6). Do not hoist it into load(): a tenant read at mount would be one
-// more request on every visit, and a failed one would surface at the wrong time.
-// useTableSort lives here too: load() flips `loading`, which unmounts the table
-// (it renders under `loading ? … :`), so a ui/-held sort would reset on every write.
 export function useLevels() {
   const [levels, setLevels] = useState<Level[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,7 +23,6 @@ export function useLevels() {
   const [skillBusy, setSkillBusy] = useState(false);
   const [skillError, setSkillError] = useState<string | null>(null);
 
-  // ── The tenant's grade scale (skill_grade_levels) ────────────────────────
   const [gradeScale, setGradeScale] = useState<GradeLevel[]>([]);
   const [scaleOpen, setScaleOpen] = useState(false);
   const [newGrade, setNewGrade] = useState("");
@@ -43,10 +34,6 @@ export function useLevels() {
     loadScale();
   }, []);
 
-  /** The caller's business, resolved immediately before a write (RISK 6).
-   *  null when signed out or the profile has no tenant — the caller then says
-   *  so and sends nothing (Wave 8: this was two `!`s that guarded nothing, and
-   *  a signed-out press sent profileTenant an `id=eq.undefined`). */
   async function myTenantId(): Promise<string | null> {
     const userId = (await repo.getAuthUser()).data.user?.id;
     if (!userId) return null;
@@ -55,7 +42,6 @@ export function useLevels() {
 
   async function load() {
     setLoading(true);
-    // RLS scopes this to the caller's own business, so no tenant filter here.
     const { data } = await repo.loadLevels();
 
     setLevels(toLevels(data));
@@ -66,8 +52,6 @@ export function useLevels() {
     setEditing(null);
     setCreating(true);
     setLabel("");
-    // Default to the end of the ladder — a new level is far more often the next
-    // rung than the first one.
     setSortOrder(String((levels.at(-1)?.sort_order ?? 0) + 1));
     setNote("");
     setError(null);
@@ -94,8 +78,6 @@ export function useLevels() {
       setError("A level needs a name.");
       return;
     }
-    // Check for empty BEFORE coercing: Number("") is 0, which has silently
-    // saved a $0 wage rate and an invoice run day of 1 in this codebase.
     if (sortOrder.trim() === "" || !Number.isFinite(Number(sortOrder))) {
       setError("Order must be a number.");
       return;
@@ -109,8 +91,6 @@ export function useLevels() {
     if (editing) {
       ({ error: err } = await repo.updateLevel(editing.id, payload));
     } else {
-      // The caller's own business. RLS refuses any other value anyway; this is
-      // what makes the insert satisfy the WITH CHECK in the first place.
       const tenant_id = await myTenantId();
       if (!tenant_id) {
         setBusy(false);
@@ -140,9 +120,6 @@ export function useLevels() {
     const { error: err } = await repo.deleteLevel(l.id);
     setBusy(false);
     if (err) {
-      // Keep the dialog OPEN so the reason is visible — a level a child has
-      // been graded against is refused by the database (FK 23503), and that is
-      // the keep-records feature, not a fault.
       setRemoveError(describeDeleteError(err, "level"));
       return;
     }
@@ -150,9 +127,7 @@ export function useLevels() {
     load();
   }
 
-  // ── Grade scale (skill_grade_levels) ────────────────────────────────────────
   async function loadScale() {
-    // RLS scopes this to the caller's own business.
     const { data } = await repo.loadGradeScale();
     setGradeScale((data ?? []) as GradeLevel[]);
   }
@@ -162,8 +137,6 @@ export function useLevels() {
     if (!trimmed) return;
     setScaleBusy(true);
     setScaleError(null);
-    // The caller's own business — RLS refuses any other value; this is what
-    // satisfies the WITH CHECK (same pattern as the level insert).
     const tenant_id = await myTenantId();
     if (!tenant_id) {
       setScaleBusy(false);
@@ -218,7 +191,6 @@ export function useLevels() {
     loadScale();
   }
 
-  // ── Skills ────────────────────────────────────────────────────────────────
   async function addSkill(level: Level) {
     const trimmed = newSkill.trim();
     if (!trimmed) return;
@@ -228,9 +200,6 @@ export function useLevels() {
     const { error: err } = await repo.insertSkill({
       level_id: level.id,
       label: trimmed,
-      // Append to the end. A curriculum is written in teaching order, so a new
-      // skill is far more often the next one than an insertion in the middle
-      // — and the order can be nudged afterwards.
       sort_order: (level.skills.at(-1)?.sort_order ?? 0) + 1,
     });
     setSkillBusy(false);
@@ -253,17 +222,12 @@ export function useLevels() {
     const { error: err } = await repo.deleteSkill(skill);
     setSkillBusy(false);
     if (err) {
-      // 23503 = a child has been graded on this skill; the record is kept and
-      // the delete is refused. Any other error is a generic failure.
       setSkillError(describeDeleteError(err, "skill"));
       return;
     }
     load();
   }
 
-  // Swap sort_order with the neighbour. Two writes rather than a drag-and-drop
-  // library: the lists are 3-6 items and reordering is rare once a curriculum
-  // is entered.
   async function moveSkill(level: Level, index: number, delta: number) {
     const a = level.skills[index];
     const b = level.skills[index + delta];
@@ -276,10 +240,6 @@ export function useLevels() {
     load();
   }
 
-  // Defaults to `sort_order`, which is the order the ladder is already in — a
-  // level ladder means something in sequence, so the first render must not
-  // reshuffle it. Sorting by name is there to FIND a rung, not to reorder one:
-  // the ladder's real order is edited through the Order field.
   const sort = useTableSort<Level>({
     key: "sort_order",
     accessors: { skills: (l) => l.skills.length },

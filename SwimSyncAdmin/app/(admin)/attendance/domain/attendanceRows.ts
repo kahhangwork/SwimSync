@@ -8,9 +8,6 @@ import type {
   MakeupEnrolRow,
 } from "../dao/attendance.repo";
 
-// Pure mappings for the Attendance page, lifted verbatim from the page's loaders
-// so the embed-flattening, lesson de-duplication, money-axis fold and client
-// filters can be characterised alone.
 
 export function mapFilterCoaches(rows: FilterCoachRow[]): { id: string; full_name: string }[] {
   return rows.map((c) => ({ id: c.id, full_name: c.profiles?.full_name ?? "Unknown" }));
@@ -23,7 +20,6 @@ export function mapFilterClasses(rows: FilterClassRow[]): { id: string; label: s
   }));
 }
 
-/** Flatten the make-up seed data into the class list + enrolment lookups. */
 export function mapMakeupData(
   classRows: MakeupClassRow[],
   enrolRows: MakeupEnrolRow[]
@@ -45,7 +41,6 @@ export function mapMakeupData(
   return { makeupClasses: (classRows ?? []) as MakeupClass[], enrolmentSet: set, ownClassesByStudent: byStudent };
 }
 
-/** Flatten the attendance embed into raw rows (pre-attribution). */
 export function mapAttendanceRows(data: AttendanceSelectRow[]): RawAttendanceRow[] {
   return data.map((a) => ({
     id: a.id,
@@ -59,7 +54,6 @@ export function mapAttendanceRows(data: AttendanceSelectRow[]): RawAttendanceRow
   }));
 }
 
-/** The distinct lessons behind the rows — one attribution per lesson. */
 export function buildLessonRefs(rawRows: RawAttendanceRow[]): {
   lessons: LessonRef[];
   classIds: string[];
@@ -79,8 +73,6 @@ export function buildLessonRefs(rawRows: RawAttendanceRow[]): {
   return { lessons, classIds };
 }
 
-/** Fold the money-axis attribution into each row. A null map (load failed) shows
- *  "—" in every Coach cell rather than a name we could not stand behind (RISK 7). */
 export function applyAttribution(
   rawRows: RawAttendanceRow[],
   attribution: Map<string, LessonAttribution> | null
@@ -102,8 +94,6 @@ export function applyAttribution(
   });
 }
 
-/** Client-side refinements over the DB fetch: coach (id, main OR shadow),
- *  status, class (id). Student search already ran in the DB. */
 export function filterRows(
   rows: AttendanceRow[],
   opts: { coachFilter: string; statusFilter: string; classFilter: string }

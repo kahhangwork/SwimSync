@@ -1,12 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act, render, screen, fireEvent } from "@testing-library/react";
 
-// The class roster drawer's per-child edits (2026-12-11): an inline level
-// picker and a "…" menu — Rename… / Change start date… / Remove from this class….
-//   • every menu item is a FULL verb (a bare "Change" beside "Remove" was unclear);
-//   • trial rows carry no menu and no picker — the drawer never adds a child;
-//   • Rename trims, skips an unchanged name, and shows the RPC's refusal verbatim;
-//   • a level refusal from another business is named, not "try again".
 
 const { rpc, repo } = vi.hoisted(() => ({
   rpc: { renameStudent: vi.fn(), removeFromClass: vi.fn() },

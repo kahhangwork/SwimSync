@@ -1,16 +1,8 @@
-// Prev/next lesson (same coach, same date) and prev/next coach — the admin
-// lesson page (lessons/[classId]/[date]). State lives in domain/useLessonNav.
-//
-// ⚠ BUTTONS, NEVER <Link>. A Link navigates on its own and would skip `go`,
-// which is the only thing standing between unsaved marks (or a running save)
-// and a navigation that silently drops them (plan RISK 2).
 
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Button } from "@/components/Button";
 import type { LessonNavState } from "../domain/useLessonNav";
 
-// The strip's own height, reserved while it loads so the attendance panel does
-// not jump under the admin's cursor when it arrives (plan RISK 7).
 const STRIP_HEIGHT = "min-h-[4.5rem]";
 
 export function LessonNavStrip({ nav: n }: { nav: LessonNavState }) {

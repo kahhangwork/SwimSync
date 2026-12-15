@@ -1,4 +1,3 @@
-// Coaches page — create-coach-account modal.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";

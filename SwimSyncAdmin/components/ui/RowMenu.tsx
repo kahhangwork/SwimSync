@@ -1,19 +1,5 @@
 "use client";
 
-// DESIGN.md → Tables (admin): at most ONE inline action per row — the one the
-// row's state calls for — and everything else in a row "…" menu (UI restyle
-// Phase 5, first used by Credit notes in 5.2).
-//
-// Three things are deliberate, all for the UI drivers and the table box:
-//  • Items are plain <button>s (role "button", NOT "menuitem") rendered INSIDE
-//    the row's DOM, so a driver's `row.getByRole("button", { name: "Void" })`
-//    still finds them once the menu is open — drivers open it through lib.mjs
-//    `rowAction()`.
-//  • The panel is `position: fixed`, placed from the trigger's rect: every
-//    <Table> scrolls inside an `overflow-x-auto` box, which would clip an
-//    absolutely-positioned panel on the last rows.
-//  • Nothing renders when there are no items — callers pass only the actions
-//    that apply, and an empty menu is not a menu.
 import { Children, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { MoreHorizontal } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -31,10 +17,6 @@ export function RowMenu({
   const panelId = useId();
   const open = pos !== null;
 
-  // Where the panel goes: under the trigger, or ABOVE it when there is not room
-  // below (the last rows of a long table sit at the bottom of the scroll area —
-  // a downward-only panel put their items off-screen, unreachable). Measured
-  // against clientWidth / clientHeight so a scrollbar never shifts it.
   const place = () => {
     const r = trigger.current?.getBoundingClientRect();
     if (!r) return;
@@ -46,7 +28,6 @@ export function RowMenu({
     setPos((p) => (p && p.top === top && p.right === vw - r.right ? p : { top, right: vw - r.right }));
   };
 
-  // Once the panel exists it has a height: place it again, before paint.
   useLayoutEffect(() => {
     if (open) place();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -62,17 +43,11 @@ export function RowMenu({
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        // Listened on document, so stopping it here keeps it from reaching a
-        // window listener — the Drawer's — which would close the drawer this
-        // menu sits in along with the menu (class roster drawer, 2026-12-11).
         e.stopPropagation();
         close();
-        trigger.current?.focus(); // never strand keyboard focus on <body>
+        trigger.current?.focus();
       }
     };
-    // A scroll or resize MOVES the panel with its trigger rather than closing
-    // it: scrolling an item into view to press it (a browser, a screen reader,
-    // a UI driver all do) must not make the item disappear first.
     const follow = place;
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
@@ -86,9 +61,6 @@ export function RowMenu({
     };
   }, [open]);
 
-  // Children.toArray drops false / null / undefined and flattens arrays, so a
-  // caller's `{cond && <RowMenuItem/>}` or an empty `.map()` never yields a
-  // trigger that opens an empty panel.
   const items = Children.toArray(children);
   if (items.length === 0) return null;
 
@@ -115,7 +87,6 @@ export function RowMenu({
           id={panelId}
           data-row-menu
           style={{ top: pos.top, right: pos.right }}
-          // Any press inside closes it — the item's own onClick has already run.
           onClick={() => setPos(null)}
           className="fixed z-40 flex min-w-[10rem] flex-col rounded-card border border-border bg-surface py-1 shadow-float"
         >
@@ -126,8 +97,6 @@ export function RowMenu({
   );
 }
 
-/** One entry in a RowMenu. `destructive` draws it in Danger text — the
- *  confirmation step stays the caller's (DESIGN.md: always behind one). */
 export function RowMenuItem({
   destructive,
   className,

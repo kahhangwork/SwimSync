@@ -1,5 +1,3 @@
-// "Add package" modal (slice 3). Stage 6 of PACKAGES_REFACTOR_PLAN.md — markup
-// verbatim; the form state/handlers come as one `form` prop (useProductForm).
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
@@ -125,7 +123,6 @@ export function ProductModal({
           </p>
         )}
 
-        {/* Single-child packages (D1): shared across siblings, or one child only. */}
         <fieldset>
           <legend className="mb-1 block text-body font-medium text-ink-secondary">
             Who can use it
@@ -157,7 +154,6 @@ export function ProductModal({
           </p>
         </fieldset>
 
-        {/* Referral discount override (D4). Off = inherit the tenant default. */}
         <div className="rounded-card border border-border p-3">
           <label className="flex items-center gap-2 text-body font-medium text-ink-secondary">
             <input

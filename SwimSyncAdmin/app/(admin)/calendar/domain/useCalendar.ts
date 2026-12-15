@@ -20,8 +20,6 @@ export type SetParams = (
   next: Partial<{ view: CalendarView; date: string; location: string; coach: string }>
 ) => void;
 
-// All admin-Calendar state, effects and derivations. NO DATE IN STATE (§7.95):
-// view/anchor/filters live in the URL; today/now are read per render.
 export function useCalendar() {
   const router = useRouter();
   const params = useSearchParams();
@@ -70,8 +68,6 @@ export function useCalendar() {
     };
   }, [range.from, range.to, reloadTick]);
 
-  // Read per render so a long-lived tab is never stale; inputs to the pure
-  // builder, never state.
   const today = todayInSg();
   const nowMinutes = nowMinutesInSg();
 
@@ -110,7 +106,6 @@ export function useCalendar() {
     return () => window.removeEventListener("keydown", onKey);
   }, [pinned]);
 
-  // If the pinned lesson vanished (filter/range change), drop the pin.
   useEffect(() => {
     if (pinned && !lessons.some((l) => l.key === pinned.lesson.key)) setPinned(null);
   }, [lessons, pinned]);

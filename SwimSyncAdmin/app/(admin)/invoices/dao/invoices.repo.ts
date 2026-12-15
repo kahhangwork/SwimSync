@@ -1,8 +1,3 @@
-// Data access for the Invoices page — every PostgREST `.from()` and the auth
-// reads, as thin wrappers returning the raw `{ data, error }`. No mapping, no
-// state, no logic beyond the query itself (the callers own error handling and
-// row → entity mapping). Tier rule: dao/ imports the client and @/lib pure
-// helpers only — never React, never ui/, never @/components.
 
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable, TablesInsert } from "@/lib/database.overrides";
@@ -10,11 +5,6 @@ import { ilikeContains } from "@/lib/tableSearch";
 import { ROW_LIMIT } from "../constants";
 import type { SearchField } from "../types";
 
-// ── The rows the mapped reads return ─────────────────────────────────────────
-// Every LEFT to-one embed is widened to `| null` — RLS nulls a hidden embed
-// whatever the generated type says (§7.344) — and domain/ keeps its `?.` / `??`
-// / normaliser on each. (fetchInvoices interpolates one of two literal parent
-// embeds, so supabase-js still parses it: a union of literals.)
 type InvoiceSelected = DataOf<typeof fetchInvoices>[number];
 type InvoiceParent = NonNullable<InvoiceSelected["parents"]>;
 type InvoiceItem = InvoiceSelected["invoice_items"][number];
@@ -30,8 +20,6 @@ type UndeliveredProfile = NonNullable<UndeliveredParent["profiles"]>;
 type UndeliveredParentEmbed = Omit<UndeliveredParent, "profiles"> & {
   profiles: UndeliveredProfile | UndeliveredProfile[] | null;
 };
-/** `parents` / `profiles` also typed as arrays: toUndeliveredEmail keeps its
- *  Array.isArray normalisers. */
 export type UndeliveredSelectRow = Omit<UndeliveredSelected, "parents"> & {
   parents: UndeliveredParentEmbed | UndeliveredParentEmbed[] | null;
 };
@@ -60,17 +48,6 @@ export const updateTenant = (
   patch: Record<string, unknown>
 ) => supabase.from("tenants").update(patch).eq("id", tenantId);
 
-// ── Coverage pre-flight (loadCoverage) ──────────────────────────────────────
-// ⚠ NO `is_active` FILTER, DELIBERATELY — and `deactivated_at` comes with it.
-// The ENGINE bills every class, active or not, and keeps a retired class's
-// recorded sessions in its completeness gate (core.ts). While this query
-// filtered `is_active`, a retired class holding an unmarked lesson blocked
-// generation and was invisible to the dialog: the admin read "all marked",
-// pressed Generate, and got a refusal naming a class on no screen they could
-// reach — §8.32's deadlock on a visibility axis. computeClassCoverage() clamps
-// a retired class's WEEKLY expectation at `deactivated_at` (a DATE, §7.109)
-// while still reporting sessions that genuinely ran, which is the engine's rule
-// exactly. §7.18.
 export const fetchCoverageClasses = (tenantId: string) =>
   supabase
     .from("classes")
@@ -80,9 +57,6 @@ export const fetchCoverageClasses = (tenantId: string) =>
 export const fetchEnrolments = (classIds: string[]) =>
   supabase
     .from("student_class_enrolments")
-    // unenrolled_at is needed as well as enrolled_at: who must be marked is a
-    // question about the LESSON'S date, so an enrolment is a span, not a flag.
-    // See EnrolmentSpan in lib/attendanceCompleteness.ts.
     .select("class_id, student_id, is_active, enrolled_at, unenrolled_at")
     .in("class_id", classIds);
 
@@ -94,11 +68,6 @@ export const fetchSessions = (classIds: string[], start: string, end: string) =>
     .gte("session_date", start)
     .lte("session_date", end);
 
-// Trial AND make-up bookings. Without these this check and the ENGINE disagree:
-// the engine expects a booked child on their lesson and refuses to seal, while
-// the dialog would report the month all clear. §7.18 is exactly that divergence,
-// and it cost a live underbill. Both kinds satisfy the same "expected at one
-// lesson" contract, so the caller merges them into one bookings list.
 export const fetchTrialBookings = (
   classIds: string[],
   start: string,
@@ -125,8 +94,6 @@ export const fetchMakeupBookings = (
     .gte("session_date", start)
     .lte("session_date", end);
 
-// NB the attendance select is by SESSION, not by student, so a booked child's
-// row is already included — no second query needed.
 export const fetchAttendance = (sessionIds: string[]) =>
   supabase
     .from("attendance")
@@ -146,16 +113,6 @@ export const fetchPendingDebits = (tenantId: string) =>
     .eq("tenant_id", tenantId)
     .gt("debit_balance", 0);
 
-// The invoices list. PARENT search is a clean DB pushdown (invoice → ONE parent,
-// so !inner narrows nothing wrong). STUDENT search is deliberately NOT pushed:
-// an invoice has MANY items, and a `.ilike` on the invoice_items embed filters
-// the returned items too — collapsing a multi-child invoice's student list to
-// just the searched child, which would then misstate the WhatsApp reminder and
-// CSV (a financial communication). So the items embed stays plain and student
-// search runs client-side over the fetched set (bounded by the cap banner).
-// Every due-date move rides along (invoice_due_date_changes, SELECT for
-// Billing: View — the same area that reads the invoice), for the Due cell's
-// "moved from … by …" line. Rare and tiny: most invoices carry none.
 export const fetchInvoices = (term: string, searchField: SearchField) => {
   const parentEmbed =
     term !== "" && searchField === "parent"
@@ -171,7 +128,6 @@ export const fetchInvoices = (term: string, searchField: SearchField) => {
     .limit(ROW_LIMIT);
 
   if (term !== "" && searchField === "parent") {
-    // Bound `.ilike`, so punctuation in a name is literal.
     query = query.ilike("parents.profiles.full_name", ilikeContains(term));
   }
 
@@ -181,17 +137,12 @@ export const fetchInvoices = (term: string, searchField: SearchField) => {
 export const updateInvoiceReminded = (invoiceId: string, stamp: string) =>
   supabase.from("invoices").update({ reminded_at: stamp }).eq("id", invoiceId);
 
-// ── Billing months card (docs/plans/BILLING_MONTHS_PLAN.md §6) ──────────────
-// The seal per month. RLS (billing_periods_select) already scopes to the
-// admin's business; the tenant filter is explicit anyway, as everywhere here.
 export const fetchBillingPeriods = (tenantId: string) =>
   supabase
     .from("billing_periods")
     .select("billing_month, completed_at")
     .eq("tenant_id", tenantId);
 
-// The run log, newest first. 200 is far above any real need (≈1–5 runs a
-// month, and refusals-to-attempt are never logged — runLog.ts ⚠ RISK 3).
 export const fetchBillingRuns = (tenantId: string) =>
   supabase
     .from("billing_runs")
@@ -202,14 +153,6 @@ export const fetchBillingRuns = (tenantId: string) =>
     .order("ran_at", { ascending: false })
     .limit(200);
 
-// Which months have ANY invoice — an open month whose runs predate the run log
-// shows up through this. ⚠ RISK 10: PostgREST caps a read at 1,000 rows, so the
-// read is bounded to recent months and ordered newest-first; an older month is
-// either sealed or visible through a run row.
-// Invoice emails whose outcome is unknown after 24 h — the Billing months card's
-// "may not have arrived" list (CRASH_SAFE_EMAIL_CLAIM_PLAN.md §3.3). Filtered on
-// the invoice_email_state COMPUTED COLUMN, so the lease maths stays in SQL and
-// the browser's clock is never compared to invoice_email_claimed_at.
 export const fetchMayNotHaveArrived = (tenantId: string) =>
   supabase
     .from("invoices")
@@ -228,15 +171,12 @@ export const fetchInvoiceMonths = (tenantId: string, fromMonth: string) =>
     .gte("billing_month", fromMonth)
     .order("billing_month", { ascending: false });
 
-// ⚠ RISK 6: which of a stored run's unclaimed students have since been claimed
-// (a parent registered). Read at the moment the admin opens the modal.
 export const fetchClaimedStudentIds = (studentIds: string[]) =>
   supabase
     .from("parent_students")
     .select("student_id")
     .in("student_id", studentIds);
 
-// …and which have a LIVE settlement (a reversed one no longer settles anything).
 export const fetchLiveSettlements = (studentIds: string[]) =>
   supabase
     .from("student_settlements")

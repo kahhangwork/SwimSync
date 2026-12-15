@@ -1,17 +1,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useTrials.handleSaveRate when the caller has NO business (Wave 8, NOT-A-GUARD
-// site 11). loadAll() stores whatever tenant it found — null included — and the
-// old code then sent `tenant_id: tenantId!`: NULL, which the database refused,
-// and the rate row showed Postgres's own words. Now nothing is sent and the row
-// says why.
 
 const { repo, rpc, start } = vi.hoisted(() => {
   const ok = (data: unknown = []) => vi.fn(() => Promise.resolve({ data, error: null }));
   return {
     repo: {
-      getAuthUser: ok({ user: null }), // signed out
+      getAuthUser: ok({ user: null }),
       profileTenant: ok(null),
       loadActiveClasses: ok(),
       loadCategories: ok(),

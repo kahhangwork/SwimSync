@@ -2,7 +2,6 @@ import { moneyOrDash } from "../domain/accounting";
 import type { Summary } from "../types";
 import { Tile } from "./Tile";
 
-// The owner's figures for one month: the four tiles and the revenue breakdown.
 export function Figures({ summary }: { summary: Summary }) {
   const wagesRun = summary?.wages_state === "run_payouts";
   const wagesDraft = summary?.wages_state === "draft";
@@ -44,9 +43,6 @@ export function Figures({ summary }: { summary: Summary }) {
         />
       </div>
 
-      {/* Revenue breakdown — so a surprising figure is auditable without SQL.
-          balance_adjustment is a prior month's debit folded onto this
-          month's invoices; it is subtracted OUT of revenue. */}
       <div className="mt-6 rounded-card border border-border bg-surface p-4">
         <p className="text-headline font-semibold text-ink">
           Revenue breakdown
@@ -66,8 +62,6 @@ export function Figures({ summary }: { summary: Summary }) {
           <Line label="− Package refunds (paid out this month)" v={moneyOrDash(summary.revenue_package_refunds)} />
           <Line label="= Revenue" v={moneyOrDash(summary.revenue)} strong />
         </dl>
-        {/* Two bases on one page (PACKAGE_REVENUE_REFUNDS_PLAN.md U1) — say so,
-            or a surprising Revenue is unexplainable. */}
         <p className="mt-3 text-label text-ink-muted" data-testid="revenue-basis-note">
           Invoices count the month they bill; packages count the month they were paid.
           A package paid this month appears once the month closes.

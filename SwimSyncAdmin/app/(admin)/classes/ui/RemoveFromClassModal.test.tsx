@@ -1,10 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act, render, screen } from "@testing-library/react";
 
-// "Remove" on the class roster drawer (2026-12-11).
-//   • Remove closes THIS class's enrolment — the class id is passed, never dropped;
-//   • the dialog says when the child returns to Unassigned;
-//   • a refusal is shown, and the dialog stays open.
 
 const { rpc } = vi.hoisted(() => ({
   rpc: { removeFromClass: vi.fn() },

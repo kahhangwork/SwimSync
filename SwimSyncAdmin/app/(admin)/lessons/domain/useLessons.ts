@@ -23,9 +23,6 @@ export type SetParams = (
   next: Partial<{ mode: LessonsMode; date: string; location: string; coach: string }>
 ) => void;
 
-// All Lessons-list state, effects and derivations. The page reads the URL for
-// mode/anchor/location/coach; the floor is re-read on every load (never cached
-// at mount, §7.95).
 export function useLessons() {
   const router = useRouter();
   const params = useSearchParams();
@@ -50,7 +47,6 @@ export function useLessons() {
   const today = todayInSg();
   const nowMinutes = nowMinutesInSg();
 
-  // The floor is re-read on every load (never cached at mount).
   const [floor, setFloor] = useState<string | null>(null);
   const [floorTick, setFloorTick] = useState(0);
   useEffect(() => {
@@ -86,9 +82,6 @@ export function useLessons() {
     };
   }, [range.from, range.to]);
 
-  // The floor-to-now backlog for the "Needs marking (N)" tab — the SAME function
-  // the sidebar badge reads (S8: one count), re-read whenever the lessons reload
-  // so a mark made elsewhere moves both together. Never the week's own count.
   const { tenantId } = usePermissions();
   const [backlogCount, setBacklogCount] = useState<number | null>(null);
   useEffect(() => {

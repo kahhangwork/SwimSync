@@ -6,19 +6,9 @@ export interface RemoveTarget {
   fullName: string;
   classId: string;
   classTitle: string;
-  /** Active enrolments in OTHER classes — 0 means they return to Unassigned. */
   otherClasses: number;
 }
 
-/**
- * "Remove" beside an ENROLLED child in the class roster drawer (2026-12-11 —
- * the user went to the class to remove a child, not to the child). It closes
- * the enrolment through close_student_enrolment, exactly as the Students page
- * does; every rule stays in the RPC and a refusal is shown verbatim.
- *
- * Enrolled children only: a trial guest is not on the class, and the drawer
- * still offers no way to ADD anyone (PRD §7.17).
- */
 export function useRemoveFromClass(onDone: () => Promise<void> | void) {
   const [target, setTarget] = useState<RemoveTarget | null>(null);
   const [busy, setBusy] = useState(false);

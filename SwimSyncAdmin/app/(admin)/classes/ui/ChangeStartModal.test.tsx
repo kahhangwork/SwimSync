@@ -1,12 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act, render, screen } from "@testing-library/react";
 
-// "Change start date" on the class roster (Wave 4, D2/D9).
-//   • Save sends mode "change" — never "add" (RISK 2);
-//   • a LATER start lists the lessons that stop being expected (RISK 6); an
-//     earlier one does not;
-//   • an unchanged date sends nothing.
-// No beforeEach clear — see components/StartsOnField.test.tsx; counts are deltas.
 
 const { rpc } = vi.hoisted(() => ({
   rpc: {
@@ -30,7 +24,6 @@ const back = (days: number) => {
   return todayInSg(d);
 };
 const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
-// Current start: 3 weeks back, on the class's weekday (today's), stored at noon SGT.
 const current = back(21);
 const target = {
   studentId: "s1",

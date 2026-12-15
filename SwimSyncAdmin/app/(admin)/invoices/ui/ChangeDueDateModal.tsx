@@ -6,9 +6,6 @@ import { Button } from "@/components/Button";
 import { dayMonthLabel, nextSgDay } from "@/lib/invoiceTag";
 import type { InvoiceRow } from "../types";
 
-/** Move ONE outstanding invoice's due date later (OVERDUE_INVOICES_PLAN.md D5).
- *  change_invoice_due_date() is the authority — later only, at most a year, billing
- *  edit — and its refusal is shown here verbatim. The parent is not told (D6). */
 export function ChangeDueDateModal({
   invoice,
   saving,
@@ -25,7 +22,6 @@ export function ChangeDueDateModal({
   const [date, setDate] = useState("");
   const [reason, setReason] = useState("");
 
-  // A fresh form for each invoice opened.
   useEffect(() => {
     setDate(invoice ? nextSgDay(invoice.due_date) : "");
     setReason("");

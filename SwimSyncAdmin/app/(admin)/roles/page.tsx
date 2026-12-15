@@ -9,14 +9,6 @@ import { STANDARD_BLURB } from "./domain/rolesRows";
 import { RoleGrid } from "./ui/RoleGrid";
 import { DeleteRoleModal } from "./ui/DeleteRoleModal";
 
-/**
- * Roles (ROLES_PERMISSIONS_PLAN.md §5.5): what each co-admin role may see and
- * change, as 8 areas × None / View / Edit. Everyone with Admins & roles access
- * reads it — a co-admin must see the grid of the roles they may hand out —
- * but only the OWNER creates, edits, renames or deletes (D9); the role RPCs
- * refuse anyone else. The owner is never on a role and can always do
- * everything (D1). A role somebody holds cannot be deleted (P3).
- */
 export default function RolesPage() {
   const p = useRoles();
 
@@ -46,9 +38,6 @@ export default function RolesPage() {
                   </p>
                 </div>
                 {p.canEdit && (
-                  // Edit inline; Delete (only offered while nobody holds the
-                  // role) in the "…" menu — no inline destructive button
-                  // (DESIGN.md; UI restyle 5.25). Same handlers.
                   <div className="flex items-center gap-1.5">
                     <Button size="sm" variant="outline" onClick={() => p.openEdit(role)}>Edit</Button>
                     <RowMenu>

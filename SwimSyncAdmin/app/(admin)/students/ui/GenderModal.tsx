@@ -1,5 +1,3 @@
-// Set a child's gender (20261016000100). See domain/useGender for why it opens with nothing selected when none is
-// recorded.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

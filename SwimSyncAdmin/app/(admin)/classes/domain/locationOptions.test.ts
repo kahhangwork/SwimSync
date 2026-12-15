@@ -6,7 +6,7 @@ describe("locationFilterOptions", () => {
     const opts = locationFilterOptions([
       { location_id: "b", location_name: "Bishan" },
       { location_id: "a", location_name: "Aljunied" },
-      { location_id: "b", location_name: "Bishan" }, // dupe collapses
+      { location_id: "b", location_name: "Bishan" },
     ]);
     expect(opts).toEqual([
       { id: "a", name: "Aljunied" },
@@ -15,8 +15,6 @@ describe("locationFilterOptions", () => {
   });
 
   it("includes an archived location while a (retired) class still sits on it", () => {
-    // The whole point of deriving from the class list, not the locations table:
-    // a retired class on an archived location must stay filterable.
     const opts = locationFilterOptions([
       { location_id: "arch", location_name: "Old Pool" },
     ]);
@@ -43,8 +41,6 @@ describe("formLocationOptions", () => {
   });
 
   it("adds the selected archived location, first, so a reactivated class shows its value", () => {
-    // RISK 6: reactivate_class() cannot refuse, so a class whose location was
-    // archived must still be representable in the picker.
     expect(formLocationOptions([active, active2, archived], "z")).toEqual([
       archived,
       active,

@@ -1,4 +1,3 @@
-// Parent Requests — the already-decided list, including the way back (Undo).
 
 import { Button } from "@/components/Button";
 import { claimDayLabel } from "../domain/claimsRows";
@@ -44,11 +43,6 @@ export function DecidedClaims(p: Props) {
                 </p>
               </div>
 
-              {/* ⚠ THE WAY BACK. A tenant admin cannot unlink a parent from
-                  a child by any other route — parent_students_delete covers
-                  the parent and the platform admin only — so without this
-                  button a mis-approval is permanent short of SQL. It
-                  refuses once an invoice covers that child. */}
               {c.status === "approved" && (
                 <Button
                   variant="outline"

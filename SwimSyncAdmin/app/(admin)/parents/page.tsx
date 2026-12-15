@@ -1,16 +1,5 @@
 "use client";
 
-// Families at this business.
-//
-// There was no admin Parents page at all before this — ten admin pages and none
-// of them listed the people who actually pay. That is why marking a family
-// inactive needed a screen rather than a button.
-//
-// "Inactive" here means inactive AT THIS BUSINESS, not globally: parents are
-// deliberately global (a family may have one child at a school and another with
-// a private coach), so activity lives on parent_tenants. Nothing here can lock
-// anyone out of the app — that is a platform power and this page does not have
-// it.
 
 import { PageHeader } from "@/components/PageHeader";
 import { useParents } from "./domain/useParents";

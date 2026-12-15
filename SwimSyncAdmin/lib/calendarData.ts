@@ -1,15 +1,3 @@
-// Loads everything the admin calendar needs for a date range, as READS ONLY.
-//
-// ⚠ NO WRITE OF ANY KIND LIVES IN THIS FILE, and none may be added. The
-// calendar never creates a `lesson_sessions` row — that row is the billing
-// engine's "a lesson happened here" signal (pattern ∪ rows), so a phantom row
-// on a date the class never ran is a billable lesson. The only writer is the
-// lesson detail page's Save.
-//
-// Tenant scoping is RLS (every table here has a tenant-admin SELECT policy); no
-// query carries a tenant_id filter. The money axis (who taught a lesson) is
-// resolved from `session_coaches` + `class_rates` + `class_shadow_coaches` +
-// `session_coach_absences`, exactly as the Attendance page does (§7.152).
 
 import { supabase } from "./supabase";
 import {
@@ -23,7 +11,6 @@ import type { SubstituteRow } from "./lessonAttribution";
 import type { DayOfWeek } from "./lessonDates";
 
 export type CalendarData = Omit<BuildInput, "range" | "today" | "nowMinutes"> & {
-  /** `coaches.id → name` (already in BuildInput) plus the list for the filter. */
   coachOptions: { id: string; name: string }[];
 };
 
@@ -31,7 +18,7 @@ export type CalendarLoad =
   | { ok: true; data: CalendarData }
   | { ok: false; error: string };
 
-const ROW_LIMIT = 1000; // PostgREST's default page; hitting it means we are blind past it
+const ROW_LIMIT = 1000;
 
 export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> {
   const [classesRes, coachesRes, ratesRes, sessionsRes, enrolRes, trialsRes, makeupsRes, shadowsRes, holidaysRes] =
@@ -42,17 +29,12 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
           "id, title, day_of_week, start_time, end_time, location_id, locations(name), coach_id, colour, capacity, is_active, deactivated_at, class_categories(default_capacity)"
         ),
       supabase.from("coaches").select("id, profiles(full_name)"),
-      // Who-taught terms via class_coach_terms, NOT class_rates: an operations-only
-      // co-admin (Front desk) reads no class_rates rows, which left every lesson
-      // coachless (20261005000200). The RPC never returns the price.
       supabase.rpc("class_coach_terms", { p_class_ids: null }),
       supabase
         .from("lesson_sessions")
         .select("id, class_id, session_date, off_schedule_reason, cancelled_at, cancellation_reason")
         .gte("session_date", range.from)
         .lte("session_date", range.to),
-      // No is_active filter: the SPAN decides who was expected on a date
-      // (the engine loads enrolments the same way, core.ts).
       supabase
         .from("student_class_enrolments")
         .select("student_id, class_id, enrolled_at, unenrolled_at, students(full_name)"),
@@ -92,7 +74,6 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
     };
   }
 
-  // Attendance + substitutes by session id, in ≤200-id chunks (URL length).
   const sessionIds = sessions.map((s) => s.id);
   const attendance: CalendarAttendance[] = [];
   const substitutes: SubstituteRow[] = [];
@@ -107,8 +88,6 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
     substitutes.push(...((subRes.data ?? []) as SubstituteRow[]));
   }
 
-  // Absences only matter for coaches who shadow a class — keyed on that
-  // handful, never on the lesson ids (same reasoning as the Attendance page).
   const shadows = (shadowsRes.data ?? []) as BuildInput["shadows"];
   let absences: BuildInput["absences"] = [];
   const shadowCoachIds = [...new Set(shadows.map((s) => s.coach_id))];

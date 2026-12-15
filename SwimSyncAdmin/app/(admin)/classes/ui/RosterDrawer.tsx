@@ -12,26 +12,6 @@ import type { ClassRow, Coach, ShadowAssignment } from "../types";
 
 type OpenRoster = ReturnType<typeof buildClassRoster>;
 
-/**
- * Who is in this class — two groups, never merged.
- * NOTHING HERE ADDS OR MOVES A CHILD. Not an oversight: the one action an admin
- * might reach for here is putting a trial child onto the class roster, and that
- * is precisely the action that breaks billing (PRD §7.17). Trial rows carry no
- * control at all, and this drawer takes no class-list refresh prop — the shadow
- * Add/End are payroll facts, not roster edits.
- *
- * Per ENROLLED child (2026-12-11): an inline level picker, and a "…" menu with
- * Rename / Change start date / Remove from this class. *Remove* closes
- * that enrolment through close_student_enrolment — the same call as the
- * Students page's Remove. The user came to the class to remove a child, and
- * found no way to; closing an enrolment cannot create an expected lesson.
- *
- * And one roster EDIT (Wave 4, 20261005000100): *Change* beside
- * "Joined" moves WHEN an enrolled child started — it adds, drops and moves
- * nobody. It exists because the 04 Oct 2026 case (a child who swam before
- * being assigned) was found after the add, and the only fix was SQL on
- * production. set_enrolment_start owns its rules and audits it.
- */
 export function RosterDrawer({
   drawerClass,
   onClose,
@@ -58,13 +38,9 @@ export function RosterDrawer({
 }: {
   drawerClass: ClassRow | null;
   onClose: () => void;
-  /** Open "Change start date" for an enrolled child of the open class. */
   onChangeStart: (s: { student_id: string; full_name: string; enrolled_at: string }) => void;
-  /** Open "Remove from class?" for an enrolled child of the open class. */
   onRemove: (s: { student_id: string; full_name: string }) => void;
-  /** Open "Rename" for an enrolled child. */
   onRename: (s: { student_id: string; full_name: string }) => void;
-  /** The business's level ladder; empty → the level shows as text, no picker. */
   levels: { id: string; label: string }[];
   savingLevelFor: string | null;
   levelError: string | null;
@@ -115,9 +91,6 @@ export function RosterDrawer({
               <span className="font-medium">Substitutes</span>.
             </p>
 
-            {/* role="alert" / role="status" are how verify-class-admin finds
-                these two lines — never their colour classes (UI restyle 5.10,
-                §7.375). */}
             {shadowError && (
               <p role="alert" className="mt-2 rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">
                 {shadowError}
@@ -196,18 +169,10 @@ export function RosterDrawer({
               </span>
             </div>
 
-            {/* Met HERE rather than at payroll, deliberately. A shadow with no
-                shadow rate makes generate_coach_payouts refuse for the WHOLE
-                business, months later, with the run blocked until somebody
-                works out why. Here it costs one sentence. The predicate is
-                domain/classRows.shadowRateWarning (⚠ A DATE, NOT A BOOLEAN). */}
             {(() => {
               if (!shadowPick) return null;
               const from =
                 coaches.find((c) => c.id === shadowPick)?.shadowRateFrom ?? null;
-              // Compared against the date the ASSIGNMENT starts, because that is
-              // the earliest lesson payroll will price for them. Clock read in
-              // the ui, never the dao (§7.7).
               const startsOn = shadowFrom || todayInSg();
               const warn = shadowRateWarning(from, startsOn);
               if (warn === null) return null;
@@ -249,9 +214,6 @@ export function RosterDrawer({
                         </span>
                       </p>
                       <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-ink-muted">
-                        {/* Level is the one INLINE control: set per child after
-                            an assessment, so a dialog per child would be a
-                            chore. Same picker shape as the Students table. */}
                         {levels.length === 0 ? (
                           <span>{s.level_label ?? "No level set"}</span>
                         ) : (
@@ -283,10 +245,6 @@ export function RosterDrawer({
                         </span>
                       </p>
                     </div>
-                    {/* Everything else behind "…", each a FULL verb — a bare
-                        "Change" beside "Remove" did not say what it changed
-                        (user, 2026-12-11). Remove last, in Danger, behind its
-                        own confirmation (DESIGN.md → Tables). */}
                     <RowMenu label={`More actions for ${s.full_name}`}>
                       <RowMenuItem onClick={() => onRename(s)}>Rename…</RowMenuItem>
                       <RowMenuItem
@@ -331,9 +289,6 @@ export function RosterDrawer({
                   </li>
                 ))}
               </ul>
-              {/* The consequence, in words. A reader who takes the "+1" for
-                  class membership is one click from breaking a billing
-                  month, so the screen says what would happen. */}
               <p className="mt-3 rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-label text-status-warning-text">
                 A guest for this one lesson — not part of the class. Adding
                 them to it would make them expected every week, and a lesson

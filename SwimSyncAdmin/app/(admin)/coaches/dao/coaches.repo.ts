@@ -1,13 +1,7 @@
-// Coaches page — PostgREST table access. Thin wrappers returning raw
-// { data, error }; no logic, no mapping (that lives in domain/).
 
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
-// The rows the mapped reads return. Every to-one embed is widened to `| null` —
-// RLS nulls a hidden embed whatever the generated type says (§7.344) — and the
-// session_coaches embeds are typed `| X[]` too because domain/coachesRows.ts
-// keeps its Array.isArray normalisers.
 export type CoachSelectRow = RlsNullable<DataOf<typeof loadCoaches>[number], "profiles">;
 type SessionSelected = NonNullable<DataOf<typeof loadSessionCoaches>[number]["lesson_sessions"]>;
 type ClassSelected = NonNullable<SessionSelected["classes"]>;
@@ -25,9 +19,6 @@ export function loadCoaches() {
     .order("id");
 }
 
-// ⚠ RISK 8 pre-flight — the same query shapes as the invoice run. The
-// completeness rule itself comes from domain/coachDisableImpact (§7.18: one
-// definition, never re-derived).
 export function loadSessionCoaches(coachId: string) {
   return supabase
     .from("session_coaches")

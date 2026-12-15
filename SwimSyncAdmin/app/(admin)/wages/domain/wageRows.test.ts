@@ -1,7 +1,3 @@
-// Characterisation tests (Admin L-C, BATCH_C_PLAN.md): pin the rate/item row
-// mapping and the money + line-detail labels as they were inline on
-// wages/page.tsx. They pin existing behaviour, so §7.25's prove-it-red rule does
-// not apply (playbook §0).
 import { describe, it, expect } from "vitest";
 import { lineDetail, money, toCoachRow, toPayoutItems, rateFromLabel } from "./wageRows";
 import type { LessonLine } from "./payoutItems";
@@ -16,7 +12,7 @@ describe("money", () => {
 
 describe("toCoachRow", () => {
   const rate = (amount: string, from: string, role?: string) =>
-    ({ amount, unit_minutes: 60, effective_from: from, ...(role ? { role } : {}) }) as any; // amount as a string, role optional: pins Number() and `?? "main"`
+    ({ amount, unit_minutes: 60, effective_from: from, ...(role ? { role } : {}) }) as any;
 
   it("⚠ the MAIN rate ignores a later-dated SHADOW rate; each takes its own latest", () => {
     const c = toCoachRow({
@@ -24,7 +20,7 @@ describe("toCoachRow", () => {
       profiles: [{ full_name: "Coach A" }],
       coach_rates: [
         rate("40", "2026-01-01", "main"),
-        rate("45", "2026-06-01"), // role missing reads as main
+        rate("45", "2026-06-01"),
         rate("20", "2026-08-01", "shadow"),
         rate("15", "2026-02-01", "shadow"),
       ],
@@ -35,7 +31,7 @@ describe("toCoachRow", () => {
   });
 
   it("no rates is 'not on payroll' (null), and a missing profile reads —", () => {
-    const c = toCoachRow({ id: "c2", profiles: null, coach_rates: null as any }); // pins the kept `?? []`
+    const c = toCoachRow({ id: "c2", profiles: null, coach_rates: null as any });
     expect(c).toEqual({ id: "c2", name: "—", rate: null, shadowRate: null });
   });
 });
@@ -47,7 +43,7 @@ describe("toPayoutItems", () => {
       is_adjustment: false, original_period: null }] } as any)).toEqual([{ id: "i", lesson_session_id: "l",
       class_title: "T", session_date: "2026-09-01", basis: "per_minute", minutes: 45, amount: 30,
       is_adjustment: false, original_period: null }]);
-    expect(toPayoutItems({} as any)).toEqual([]); // pins the kept `?? []`
+    expect(toPayoutItems({} as any)).toEqual([]);
   });
 });
 

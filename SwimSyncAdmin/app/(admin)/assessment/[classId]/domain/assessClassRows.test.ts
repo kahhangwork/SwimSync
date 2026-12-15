@@ -2,8 +2,6 @@ import { describe, it, expect } from "vitest";
 import { percentGraded, studentsOf, toClassInfo, toLevels, toRoster } from "./assessClassRows";
 import type { ClassInfoRow } from "../dao/assessClass.repo";
 
-// Characterisation: pins what the page's load() and render computed before
-// they moved here (Admin L-D). A change is a behaviour change, not a refactor.
 
 describe("toClassInfo", () => {
   it("flattens the location embed, null when absent", () => {
@@ -15,7 +13,7 @@ describe("toClassInfo", () => {
 
 describe("toLevels", () => {
   it("maps tenant_level_skills to skills, null to []", () => {
-    expect(toLevels([{ id: "L1", label: "A", sort_order: 1, tenant_level_skills: null as any /* pins the kept `?? []` */ }])).toEqual([
+    expect(toLevels([{ id: "L1", label: "A", sort_order: 1, tenant_level_skills: null as any  }])).toEqual([
       { id: "L1", label: "A", sort_order: 1, skills: [] },
     ]);
     expect(toLevels(null)).toEqual([]);

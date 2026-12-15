@@ -18,7 +18,7 @@ function mockDeps(over: Partial<SaveDeps> = {}) {
 const ENTRIES: SaveEntry[] = [
   { studentId: "s1", status: "present", prevStatus: null },
   { studentId: "s2", status: "absent", prevStatus: "present" },
-  { studentId: "s3", status: "present", prevStatus: "present" }, // unchanged
+  { studentId: "s3", status: "present", prevStatus: "present" },
   { studentId: "s4", status: "holiday", prevStatus: null },
 ];
 
@@ -59,7 +59,6 @@ describe("saveAdminAttendance", () => {
       lesson_session_id: "sess-new", student_id: "s4", status: "holiday",
       marked_by: "admin-1", last_edited_by: "admin-1",
     });
-    // holiday rows are KEPT (the admin may write them; the coach path filters them)
     expect(rows.some((x: any) => x.status === "holiday")).toBe(true);
 
     const audit = (calls.insertAudit[0] as any[])[0];
@@ -139,7 +138,7 @@ describe("saveAdminAttendance", () => {
     });
     const r = await saveAdminAttendance({ deps, classId: "c1", date: "d", actorProfileId: "a", knownSessionId: "s", entries: ENTRIES });
     expect(r).toEqual({ ok: false, step: "upsert", message: db });
-    expect(calls.upsertAttendance).toHaveLength(1); // no retry, no per-row split (§7.67)
+    expect(calls.upsertAttendance).toHaveLength(1);
     expect(calls.insertAudit).toHaveLength(0);
     expect(calls.notifyCreditNote).toHaveLength(0);
   });
@@ -164,7 +163,6 @@ describe("saveAdminAttendance", () => {
       expect(r.message).toMatch(/row-level security/);
     }
     expect(calls.upsertAttendance).toHaveLength(1);
-    // the email still went (the marks ARE committed)
     expect(calls.notifyCreditNote).toHaveLength(1);
   });
 

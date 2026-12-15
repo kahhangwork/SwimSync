@@ -7,7 +7,6 @@ import {
   type CoverageAttendance,
 } from "./classCoverage";
 
-// July 2026's Saturdays: 4th, 11th, 18th, 25th.
 const SATURDAY_CLASS: CoverageClass = {
   id: "c1",
   title: "Saturday Beginners",
@@ -31,7 +30,6 @@ const TWO_STUDENTS: CoverageEnrolment[] = [
   },
 ];
 
-/** Sessions + full attendance for the given July Saturdays. */
 function fullyMarked(days: number[]): {
   sessions: CoverageSession[];
   attendance: CoverageAttendance[];
@@ -67,7 +65,6 @@ describe("computeClassCoverage", () => {
   });
 
   it("catches a Saturday that was never marked at all", () => {
-    // The whole point: session row absent entirely, not merely incomplete.
     const { sessions, attendance } = fullyMarked([4, 11, 25]);
     const [cov] = computeClassCoverage(
       [SATURDAY_CLASS],
@@ -107,7 +104,7 @@ describe("computeClassCoverage", () => {
       sessions,
       attendance,
       "2026-07",
-      "2026-07-15" // mid-month: the 18th and 25th haven't happened yet
+      "2026-07-15"
     );
     expect(cov.expected).toBe(2);
     expect(cov.marked).toBe(2);
@@ -140,16 +137,11 @@ describe("computeClassCoverage", () => {
       "2026-07",
       AFTER_JULY
     );
-    // The 4th and 11th predate the enrolment and must not be reported.
     expect(cov.expected).toBe(2);
     expect(cov.missingDates).toEqual([]);
   });
 
   it("bounds enrolment dates in Singapore time", () => {
-    // 2026-07-03T18:00Z is 2026-07-04T02:00 SGT — the student WAS enrolled on
-    // the 4th, so that Saturday is expected. Reading the UTC date would say the
-    // 3rd, which happens to give the same answer here; the case that matters is
-    // that the SG date never lands before the enrolment's real local day.
     const enrolment: CoverageEnrolment[] = [
       {
         class_id: "c1",
@@ -221,19 +213,12 @@ describe("computeClassCoverage", () => {
   });
 
   it("omits a class with no active students rather than calling it complete", () => {
-    // Guards a vacuous truth: 'every active student marked' is trivially true
-    // for an empty student set, which would report a green all-clear.
     const unenrolled: CoverageEnrolment[] = [
       {
         class_id: "c1",
         student_id: "s1",
         is_active: false,
         enrolled_at: "2026-06-01T02:00:00Z",
-        // ENDED before July. Until 20261212000400 this fixture was
-        // `is_active: false` with no end date — a shape the database now
-        // refuses, and one every span reader treats as STILL enrolled (an open
-        // span), which would owe every July lesson. A pre-July end date is
-        // what "no active students" means.
         unenrolled_at: "2026-06-20T04:00:00Z",
       },
     ];
@@ -276,7 +261,6 @@ describe("computeClassCoverage", () => {
     );
     expect(result).toHaveLength(2);
     expect(result[0].missingDates).toEqual([]);
-    // July 2026's Sundays — none marked.
     expect(result[1].expected).toBe(4);
     expect(result[1].marked).toBe(0);
   });
@@ -288,11 +272,6 @@ describe("computeClassCoverage", () => {
   });
 });
 
-// ⚠ RISK N. The engine and this check compute the same rule separately, and
-// they diverged once before — the client became the only effective gate and it
-// cost a live underbill (§7.18). A booked-but-unmarked trial is the newest way
-// they could disagree: the engine expects the child on their lesson and refuses
-// to seal, so this dialog must name the same lesson rather than report all clear.
 describe("trial bookings", () => {
   const cls = [{ id: "c1", title: "Sat Group", day_of_week: "saturday" as const }];
   const enrolled = [
@@ -306,7 +285,6 @@ describe("trial bookings", () => {
   it("reports a booked-but-unmarked trial as a missing lesson", () => {
     const out = computeClassCoverage(
       cls, enrolled, [sess1],
-      // The enrolled student IS marked; the booked child is not.
       [{ lesson_session_id: "sess1", student_id: "s1" }],
       "2026-08", "2026-08-31", booking
     );
@@ -325,8 +303,6 @@ describe("trial bookings", () => {
     expect(out[0].missingDates).not.toContain("2026-08-01");
   });
 
-  // A trial is expected at ONE lesson. Expecting them weekly would make every
-  // other Saturday of the month report as missing.
   it("does not expect a booked child at the class's other lessons", () => {
     const out = computeClassCoverage(
       cls, enrolled,
@@ -341,7 +317,6 @@ describe("trial bookings", () => {
     expect(out[0].missingDates).not.toContain("2026-08-08");
   });
 
-  // Passing no bookings at all must behave exactly as before this existed.
   it("is unchanged when a business has no bookings", () => {
     const out = computeClassCoverage(
       cls, enrolled, [sess1],
@@ -351,10 +326,6 @@ describe("trial bookings", () => {
     expect(out[0].missingDates).not.toContain("2026-08-01");
   });
 
-  // MAKE-UP bookings ride the same parameter — the invoices page concatenates
-  // trial and make-up rows into one list. This pins that a booked-but-unmarked
-  // make-up guest names the same missing lesson the engine's blocking list
-  // does (§7.18: the pre-flight and the gate must tell one story).
   it("reports a booked-but-unmarked MAKE-UP guest as a missing lesson", () => {
     const makeup = [
       { class_id: "c1", student_id: "guest1", session_date: "2026-08-01" },
@@ -381,19 +352,7 @@ describe("trial bookings", () => {
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// THE PRE-FLIGHT AND THE ENGINE MUST NAME THE SAME LESSONS (§7.18).
-//
-// classCoverage.ts and generate-invoices/core.ts are two copies of one rule, and
-// on 2026-08-10 they were brought into line in ONE direction only: the engine
-// unions `sessionByDate.keys()` into datesToCheck, this file unioned only
-// `bookedByDate.keys()`. So an unmarked off-schedule EXTRA lesson blocked the
-// engine while this dialog reported the month complete — over-reporting
-// readiness, and worse, denying the admin the list of dates to act on.
-// ─────────────────────────────────────────────────────────────────────────────
 describe("sessions that exist join the expected set", () => {
-  // 2026-07-08 is a WEDNESDAY: an extra lesson scheduled off the class's
-  // weekday, which therefore appears in NO weekly series.
   const EXTRA = { id: "sess-extra", class_id: "c1", session_date: "2026-07-08" };
 
   it("reports an unmarked OFF-PATTERN extra lesson", () => {
@@ -402,7 +361,7 @@ describe("sessions that exist join the expected set", () => {
       [SATURDAY_CLASS],
       TWO_STUDENTS,
       [...sessions, EXTRA],
-      attendance, // nobody marked on the extra
+      attendance,
       "2026-07",
       AFTER_JULY
     );
@@ -426,16 +385,12 @@ describe("sessions that exist join the expected set", () => {
     expect(cov.missingDates).not.toContain("2026-07-08");
   });
 
-  // The same bug one level up, and the more complete failure: not a missing
-  // DATE but an entire missing CLASS. Guarding on the pattern dates before the
-  // union dropped any class whose only lesson that month was off-pattern.
   it("does not skip a class whose ONLY lesson that month is an extra", () => {
     const lateJoiner: CoverageEnrolment[] = [
       {
         class_id: "c1",
         student_id: "s1",
         is_active: true,
-        // After the last Saturday (25th), so the weekly series is EMPTY.
         enrolled_at: "2026-07-27T02:00:00Z",
         unenrolled_at: null,
       },
@@ -452,16 +407,11 @@ describe("sessions that exist join the expected set", () => {
     expect(out[0].missingDates).toEqual(["2026-07-29"]);
   });
 
-  // Position A of the clamp disagreement, settled by measurement rather than
-  // argument. For an ENDED month `to` IS bounds.end, so clamping session dates
-  // to `to` removes nothing and this file agrees with the engine exactly — an
-  // ended month is the only kind the engine can bill.
   it("clamping session dates is a no-op on an ended month", () => {
     const { sessions, attendance } = fullyMarked([4, 11, 18, 25]);
     const [cov] = computeClassCoverage(
       [SATURDAY_CLASS],
       TWO_STUDENTS,
-      // The last possible day of the month, off-pattern (a Friday).
       [...sessions, { id: "s-last", class_id: "c1", session_date: "2026-07-31" }],
       attendance,
       "2026-07",
@@ -470,10 +420,6 @@ describe("sessions that exist join the expected set", () => {
     expect(cov.missingDates).toContain("2026-07-31");
   });
 
-  // ...and what the clamp is FOR. assign_session_coach() creates a
-  // lesson_sessions row when an admin arranges cover in advance, so a future
-  // lesson has a session row and no attendance. Reporting it as a gap invites
-  // someone to mark a lesson that has not happened.
   it("does not report a FUTURE session in the current month", () => {
     const [cov] = computeClassCoverage(
       [SATURDAY_CLASS],
@@ -481,29 +427,24 @@ describe("sessions that exist join the expected set", () => {
       [{ id: "s-future", class_id: "c1", session_date: "2026-07-18" }],
       [],
       "2026-07",
-      "2026-07-10" // today: the 18th has not happened yet
+      "2026-07-10"
     );
     expect(cov?.missingDates ?? []).not.toContain("2026-07-18");
   });
 
-  // The count is what the admin reads: "{marked} of {expected} lessons marked".
-  // A session on a date nobody was expected at is filtered out of missingDates
-  // by the rule itself, so counting it would increment BOTH numbers and inflate
-  // the line while leaving it apparently consistent.
   it("does not count a session from before anyone was enrolled", () => {
     const lateJoiner: CoverageEnrolment[] = [
       {
         class_id: "c1",
         student_id: "s1",
         is_active: true,
-        enrolled_at: "2026-07-20T02:00:00Z", // after the 4th, 11th and 18th
+        enrolled_at: "2026-07-20T02:00:00Z",
         unenrolled_at: null,
       },
     ];
     const [cov] = computeClassCoverage(
       [SATURDAY_CLASS],
       lateJoiner,
-      // A lesson the class genuinely ran, before this child existed to it.
       [
         { id: "s-early", class_id: "c1", session_date: "2026-07-04" },
         { id: "s-25", class_id: "c1", session_date: "2026-07-25" },
@@ -512,24 +453,12 @@ describe("sessions that exist join the expected set", () => {
       "2026-07",
       AFTER_JULY
     );
-    // Only the 25th was ever owed a mark by this class's roster.
     expect(cov.expected).toBe(1);
     expect(cov.marked).toBe(1);
     expect(cov.missingDates).toEqual([]);
   });
 });
 
-// ─────────────────────────────────────────────────────────────────────────────
-// INACTIVE CLASSES — the SECOND half of the same divergence.
-//
-// The engine bills every class, active or not, and keeps recorded sessions for
-// an inactive one in datesToCheck. The invoices page filtered `is_active` before
-// this, so a RETIRED class holding an unmarked lesson blocked the engine and was
-// invisible to the dialog — §8.32's deadlock on a visibility axis.
-//
-// `deactivated_at` is a DATE and a boolean cannot replace it (§7.109): the date
-// answers "was this class running on the 13th?".
-// ─────────────────────────────────────────────────────────────────────────────
 describe("a retired class is checked, but only up to its deactivation", () => {
   const RETIRED: CoverageClass = {
     ...SATURDAY_CLASS,
@@ -547,8 +476,6 @@ describe("a retired class is checked, but only up to its deactivation", () => {
       "2026-07",
       AFTER_JULY
     );
-    // Only the 4th. The 11th, 18th and 25th fell after deactivation and must
-    // not be demanded — there is no screen that could ever clear them.
     expect(cov.missingDates).toEqual([]);
     expect(cov.expected).toBe(1);
   });
@@ -563,13 +490,10 @@ describe("a retired class is checked, but only up to its deactivation", () => {
       "2026-07",
       AFTER_JULY
     );
-    // Evidence beats the schedule: the session exists, so somebody must mark it.
     expect(cov.missingDates).toEqual(["2026-07-18"]);
   });
 
   it("an inactive class with NO recorded date expects nothing", () => {
-    // Predates deactivate_class(); nothing is known about when it stopped, so
-    // the conservative side of the deadlock is to demand no lesson at all.
     const [cov] = computeClassCoverage(
       [{ ...SATURDAY_CLASS, is_active: false, deactivated_at: null }],
       TWO_STUDENTS,
@@ -582,13 +506,6 @@ describe("a retired class is checked, but only up to its deactivation", () => {
   });
 });
 
-// ── Wave 11 #13 — a span that has ENDED still owes its lessons a mark ────────
-// docs/plans/WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md (Commit B). The pre-check
-// skipped any class with nobody enrolled TODAY, so a class whose last child left
-// mid-month — or a retired one — reported nothing while the engine blocked on
-// the untouched lesson inside the departed child's span. Each case below except
-// "ended before the month" is RED with the old `activeStudentIds` skip.
-// July 2026 Saturdays: 4, 11, 18, 25.
 describe("computeClassCoverage — ended enrolment spans", () => {
   const leftOn = (unenrolled_at: string): CoverageEnrolment[] => [
     {
@@ -607,7 +524,7 @@ describe("computeClassCoverage — ended enrolment spans", () => {
   it("T1: names the untouched lesson inside a departed child's span (active class)", () => {
     const [cov] = computeClassCoverage(
       [SATURDAY_CLASS],
-      leftOn("2026-07-14T04:00:00Z"), // the 14th SGT — after the 11th
+      leftOn("2026-07-14T04:00:00Z"),
       markedOn4th.sessions,
       markedOn4th.attendance,
       "2026-07",
@@ -646,7 +563,6 @@ describe("computeClassCoverage — ended enrolment spans", () => {
   it("T6a: a child who left at 07:30 SGT ON a lesson day is still expected that day", () => {
     const [cov] = computeClassCoverage(
       [SATURDAY_CLASS],
-      // 07:30 SGT on the 11th = 23:30 UTC on the 10th.
       leftOn("2026-07-10T23:30:00Z"),
       markedOn4th.sessions,
       markedOn4th.attendance,
@@ -659,7 +575,6 @@ describe("computeClassCoverage — ended enrolment spans", () => {
   it("T6b: a child who left the evening BEFORE a lesson day is not expected at it", () => {
     const [cov] = computeClassCoverage(
       [SATURDAY_CLASS],
-      // 23:00 SGT on the 10th.
       leftOn("2026-07-10T15:00:00Z"),
       markedOn4th.sessions,
       markedOn4th.attendance,

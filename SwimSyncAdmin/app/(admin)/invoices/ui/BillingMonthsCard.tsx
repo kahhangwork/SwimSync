@@ -19,7 +19,6 @@ import {
   type UndeliveredEmail,
 } from "../domain/undeliveredEmails";
 
-/** The "may not have arrived" list's wiring (CRASH_SAFE_EMAIL_CLAIM_PLAN.md §3.3). */
 type UndeliveredProps = {
   undelivered: UndeliveredEmail[];
   undeliveredError: string | null;
@@ -28,12 +27,6 @@ type UndeliveredProps = {
   onResendInvoice: (invoiceId: string) => void;
 };
 
-/** ── Billing months ──────────────────────────────────────────────────
- *  Which months are closed, which are still open and WHY, as of the last run
- *  (docs/plans/BILLING_MONTHS_PLAN.md). A STANDING card, directly above the
- *  Generate panel: the failure mode it fixes is a month sitting open with
- *  nobody knowing. Every open month always shows; only the newest three closed
- *  months do, so the card stays a few rows tall (D2). */
 export function BillingMonthsCard({
   rows,
   loaded,
@@ -63,8 +56,6 @@ export function BillingMonthsCard({
   if (!loaded) return null;
   const { visible, hiddenCount } = visibleMonths(rows, showAll);
   const byMonth = groupByMonth(undeliveredProps.undelivered);
-  // A closed month beyond the newest three is hidden (D2), and so would be its
-  // count — which is exactly the kind of quiet failure this list exists to end.
   const shown = new Set(visible.map((r) => r.month));
   const offscreen = undeliveredProps.undelivered.filter((u) => !shown.has(u.billingMonth)).length;
 
@@ -137,7 +128,6 @@ export function BillingMonthsCard({
   );
 }
 
-// The words. The colour is monthTone()'s — red only when the last run refused.
 const STATE_LABEL: Record<BillingMonthRow["state"], string> = {
   closed: "Closed",
   open: "Open",
@@ -162,12 +152,10 @@ function MonthRow({
   row: BillingMonthRow;
   isExpanded: boolean;
   onToggle: () => void;
-  /** Why the Unclaimed button is withheld (⚠ RISK 6), or null. */
   note: string | null;
   onSelectMonth: (month: string) => void;
   onOpenUnclaimed: (row: BillingMonthRow) => void;
   onOpenBlocked: (row: BillingMonthRow) => void;
-  /** This month's MAY_HAVE_SENT invoice emails. */
   undelivered: UndeliveredEmail[];
   resendingInvoice: Set<string>;
   resendInvoiceError: Record<string, string>;
@@ -192,9 +180,6 @@ function MonthRow({
         <StatusBadge status={STATE_LABEL[row.state]} tone={monthTone(row)} />
 
         <span className="text-label text-ink-secondary">
-          {/* The close date only — NOT billing_periods.invoices_issued, which
-              counts just the SEALING run's invoices (Aug 2026 sealed with 0
-              while 9 existed from an earlier run). */}
           {row.state === "closed" && row.period
             ? `Closed on ${formatSgStamp(row.period.completed_at, {
                 day: "numeric",
@@ -210,8 +195,6 @@ function MonthRow({
         )}
 
         <span className="ml-auto flex items-center gap-2">
-          {/* Any state, closed months included: a sealed month can still hold
-              an email whose delivery is unknown. Hidden when there are none. */}
           {undelivered.length > 0 && (
             <Button
               size="sm"
@@ -250,7 +233,6 @@ function MonthRow({
         </span>
       </div>
 
-      {/* RISK 6: the stored list is stale, or could not be checked. */}
       {note && <p className="mt-1 text-label text-status-warning-text">{note}</p>}
 
       {showUndelivered && undelivered.length > 0 && (

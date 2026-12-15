@@ -1,18 +1,3 @@
-// Family status across businesses. Stage 10 of
-// docs/refactor/PLATFORM_REFACTOR_PLAN.md, markup verbatim from page.tsx.
-//
-// Read-only ON PURPOSE. Whether a family is a customer of a business is THAT
-// business's call, so this shows the answer without offering to change it. There
-// is no login-blocking control here either: that is a platform power over an
-// ACCOUNT and is filed separately.
-//
-// ⚠ THIS CARD MUST STAY BELOW ui/StudentMoveSection IN DOM ORDER. The page has
-// two "Search" buttons and verify-platform-admin clicks `.first()` — swapping
-// the two cards would silently point that driver at family status, where its
-// subsequent assertions about a child would fail for the wrong reason.
-//
-// Driven by verify-platform-controls (the search); the mapping's net is
-// domain/familyRows.test.ts.
 
 import {
   Table,

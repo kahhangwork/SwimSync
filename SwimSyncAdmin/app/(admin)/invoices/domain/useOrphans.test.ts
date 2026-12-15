@@ -1,10 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useOrphans' settle with NO signed-in user (Wave 8, NOT-A-GUARD site 3). The old
-// code sent `recordedBy: user?.id!` — undefined, so the key was dropped, the
-// database refused the NOT NULL column, and the panel showed Postgres's own
-// words. Now the settlement is never sent and the panel says why.
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: { getUser: vi.fn(), insertSettlement: vi.fn() },
@@ -25,7 +21,7 @@ const LINE = { student_id: "s1", billing_month: "2026-08", latest_session_date: 
 
 beforeEach(() => {
   vi.clearAllMocks();
-  repo.getUser.mockResolvedValue({ data: { user: null } }); // signed out
+  repo.getUser.mockResolvedValue({ data: { user: null } });
   repo.insertSettlement.mockResolvedValue({ error: { message: 'null value in column "recorded_by"' } });
   rpc.unbilledSealedLessons.mockResolvedValue({ data: [], error: null });
 });

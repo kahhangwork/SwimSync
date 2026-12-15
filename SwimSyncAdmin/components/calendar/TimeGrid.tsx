@@ -6,17 +6,14 @@ import { formatSgDate } from "@/lib/lessonDates";
 import { cn } from "@/lib/utils";
 import { LessonCard } from "./LessonCard";
 
-export const ROW_PX = 44; // one 30-minute row
-export const GUTTER_PX = 64; // the sticky time column
+export const ROW_PX = 44;
+export const GUTTER_PX = 64;
 
 type Props = {
-  /** The day columns, ascending. One for the day view, seven for the week. */
   days: readonly string[];
   lessons: readonly CalendarLesson[];
   today: string;
-  /** Minimum width of ONE lane — 220 in the day view, 150 in the week view. */
   laneMinPx: number;
-  /** Minimum width of a day column even when empty. */
   dayMinPx: number;
   selectedKey: string | null;
   onOpen: (lesson: CalendarLesson) => void;
@@ -32,20 +29,10 @@ function fmtAxis(min: number): string {
   return `${hh}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
 }
 
-/** A day column's flex: never narrower than its computed width (lanes × laneMinPx),
- *  and growing to share any room left over, so a week that fits the screen fills
- *  it instead of leaving a blank band on the right (BACKLOG UI restyle leftovers,
- *  2026-11-18). Header and body rows use the same flex over the same total width,
- *  so their columns stay aligned. */
 function dayFlex(width: number): React.CSSProperties {
   return { flex: `1 0 ${width}px` };
 }
 
-/**
- * The day / week grid. The scroll container scrolls BOTH ways; the time gutter
- * is `sticky left-0` and the day header `sticky top-0`, so many concurrent
- * lessons scroll sideways without the times leaving the screen.
- */
 export function TimeGrid({
   days,
   lessons,
@@ -77,7 +64,6 @@ export function TimeGrid({
 
   const totalWidth = GUTTER_PX + columns.reduce((s, c) => s + c.width, 0);
 
-  // Land on 08:00 (or the axis start if later) on first paint of a range.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
@@ -92,7 +78,6 @@ export function TimeGrid({
       className="relative max-h-[calc(100vh-240px)] overflow-auto rounded-card border border-border bg-surface"
     >
       <div style={{ width: totalWidth, minWidth: "100%" }}>
-        {/* Header row */}
         <div className="sticky top-0 z-20 flex border-b border-border bg-surface">
           <div
             data-testid="time-gutter-corner"
@@ -128,9 +113,7 @@ export function TimeGrid({
           })}
         </div>
 
-        {/* Body */}
         <div className="flex" style={{ height: gridHeight }}>
-          {/* Time gutter */}
           <div
             data-testid="time-gutter"
             className="sticky left-0 z-10 shrink-0 border-r border-border bg-surface"
@@ -154,7 +137,6 @@ export function TimeGrid({
             })}
           </div>
 
-          {/* Day columns */}
           {columns.map((c) => (
             <div
               key={c.date}
@@ -163,7 +145,6 @@ export function TimeGrid({
               className={cn("relative border-r border-border", c.date === today && "bg-status-info-bg")}
               style={dayFlex(c.width)}
             >
-              {/* Row lines */}
               {Array.from({ length: rows }, (_, i) => (
                 <div
                   key={i}
@@ -174,10 +155,8 @@ export function TimeGrid({
                   style={{ top: i * ROW_PX }}
                 />
               ))}
-              {/* Cards */}
               {c.dayLessons.map((l) => {
                 const p = c.lanes.get(l.key) ?? { lane: 0, lanes: 1 };
-                // Percent, not px: the column may grow past c.width (dayFlex).
                 const lanePct = 100 / p.lanes;
                 const top = ((l.startMin - axis.startMin) / 30) * ROW_PX;
                 const height = Math.max(ROW_PX * 0.9, ((l.endMin - l.startMin) / 30) * ROW_PX - 2);

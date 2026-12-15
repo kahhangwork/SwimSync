@@ -1,6 +1,3 @@
-// The classes-form input atom. Feature-scoped on purpose (playbook §5 / §7.233):
-// a byte-identical dup across feature folders is allowed; a THIRD copy is the
-// trigger to lift it to @/components, filed in BACKLOG, not pre-empted here.
 export function Field({
   label,
   placeholder,

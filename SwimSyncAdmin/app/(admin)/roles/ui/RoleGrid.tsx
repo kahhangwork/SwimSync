@@ -1,4 +1,3 @@
-// Roles page — the 8 areas × None / View / Edit grid. Read-only unless `onChange`.
 
 import { useId } from "react";
 
@@ -8,9 +7,6 @@ const LEVEL_LABEL: Record<AdminLevel, string> = { none: "None", view: "View", ed
 
 export function RoleGrid({ grid, onChange }: { grid: Grid; onChange?: (g: Grid) => void }) {
   const problem = onChange ? gridProblem(grid) : null;
-  // Radio groups are PAGE-wide by name: every card and the editor share one
-  // page, so without a per-grid id they would form a single group and editing
-  // one grid would silently uncheck the others (caught by verify-roles).
   const gridId = useId();
   return (
     <div>

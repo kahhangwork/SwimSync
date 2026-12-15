@@ -1,4 +1,3 @@
-// Set or clear a child's date of birth (20261118000100). See domain/useDob.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";

@@ -70,9 +70,6 @@ export function ClassChecklist(p: {
                       ? "No children"
                       : `${r.assessed} of ${r.total} assessed`}
                   </span>
-                  {/* Reported apart from done and outstanding on purpose: a
-                      child with no level is not work the assessor can do, and
-                      folding them into either bucket is how they get missed. */}
                   {r.blocked > 0 ? (
                     <span className="ml-2 rounded-tag border border-status-neutral-border bg-status-neutral-bg px-1.5 py-0.5 text-label font-medium text-status-neutral-text">
                       {r.blocked} {r.blocked === 1 ? "child needs" : "children need"} a level

@@ -38,8 +38,6 @@ export function ReferralsSection({
                 </Td>
                 <Td>{r.converted_at ? formatSgStamp(r.converted_at, DMY) : "—"}</Td>
                 <Td>
-                  {/* "Void referral", never bare "Void": the Rewards table's Void voids only a
-                      reward and leaves the referral pending (plan RISK 7). */}
                   {canVoidReferral(r) && (
                     <Button variant="danger" size="sm" onClick={() => onVoid(r.id)} disabled={busy}>
                       Void referral

@@ -1,6 +1,3 @@
-// "Running low" — the two thresholds that decide which families Generate
-// renewal offers picks up, and what the Students page flags. Saved when the
-// admin leaves the field (blur, or Enter) — never per keystroke.
 
 import type { KeyboardEvent } from "react";
 import type { LowSettingsState } from "../domain/useLowSettings";

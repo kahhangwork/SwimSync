@@ -6,7 +6,6 @@ import { formatCount, isFull, type CalendarLesson } from "@/lib/calendarLessons"
 
 export type LessonCardProps = {
   lesson: CalendarLesson;
-  /** `compact` = month chip (one line); `full` = agenda row (more room). */
   layout?: "grid" | "compact" | "full";
   selected?: boolean;
   onOpen?: (lesson: CalendarLesson) => void;
@@ -16,15 +15,6 @@ export type LessonCardProps = {
   style?: React.CSSProperties;
 };
 
-/**
- * One lesson on the calendar. UI restyle 5.11: the class colour is a 1px
- * border + tint all round (no `border-l-4` side tab — Impeccable's finding), text
- * 12px at least, FULL in Warning and (Sub) uncoloured (Red Means Stuck).
- *
- * One lesson on the calendar. Reads only — the card navigates (double-click /
- * Enter) and never writes. Time is NOT printed on the grid card: the grid's
- * axis already says it, and the room goes to coach + count (the user's call).
- */
 export function LessonCard({
   lesson,
   layout = "grid",
@@ -38,8 +28,6 @@ export function LessonCard({
   const colour = colourFor(lesson.colourKey);
   const full = isFull(lesson.enrolled, lesson.guests, lesson.capacity);
   const count = formatCount(lesson.enrolled, lesson.guests, lesson.capacity);
-  // Faded for the two "this lesson is not happening" states: a holiday void
-  // and an advance cancellation.
   const dim = lesson.progress === "holiday" || lesson.progress === "cancelled";
   const needsMark = lesson.progress === "unmarked" || lesson.progress === "partial";
 
@@ -125,7 +113,6 @@ export function LessonCard({
       <div className="truncate">
         <span className={cn(lesson.mainCoach.isCover && "font-medium")}>{lesson.mainCoach.name}</span>
         {lesson.mainCoach.isCover && (
-          // A cover is a fact, not a fault — no red (Red Means Stuck, UI restyle 5.11).
           <span className="ml-1 font-semibold">(Sub)</span>
         )}
         {lesson.shadowNames.length > 0 && (
@@ -146,7 +133,6 @@ export function LessonCard({
         >
           {count}
         </span>
-        {/* FULL is Warning: a full class is not stuck (Red Means Stuck). */}
         {full && <span className="font-semibold text-status-warning-text">FULL</span>}
         {needsMark && (
           <span className="ml-auto font-semibold" title="Attendance not fully marked">

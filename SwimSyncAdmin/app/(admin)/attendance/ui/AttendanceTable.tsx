@@ -89,7 +89,6 @@ export function AttendanceTable({
                   "—"
                 )}
               </Td>
-              {/* DISPLAY only (S9): session_date stays the YYYY-MM-DD the sort reads. */}
               <Td className="text-ink-muted">
                 {formatSgDate(a.session_date, { day: "numeric", month: "short", year: "numeric" })}
               </Td>

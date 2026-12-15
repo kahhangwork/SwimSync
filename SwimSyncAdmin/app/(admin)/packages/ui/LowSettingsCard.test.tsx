@@ -3,9 +3,6 @@ import { render, screen, fireEvent, waitFor, act } from "@testing-library/react"
 import { useLowSettings } from "../domain/useLowSettings";
 import { LowSettingsCard } from "./LowSettingsCard";
 
-// The "running low" fields save when the admin LEAVES the field, not per
-// keystroke: typing "20" as "2" then "20" used to send two PATCHes that could
-// land out of order and store 2 (BACKLOG, 2026-09-25).
 const { writes, updateLowPackageLessons, updatePackageExpiryDays } = vi.hoisted(() => {
   const writes: { resolve: (r: { error: unknown }) => void; n: number }[] = [];
   const pending = (_t: string, n: number) =>
@@ -69,7 +66,7 @@ describe("LowSettingsCard — save on leave, not per keystroke", () => {
     const field = await setup();
     type(field, "");
     fireEvent.blur(field);
-    type(field, "3"); // the stored value
+    type(field, "3");
     fireEvent.blur(field);
     await act(async () => {});
     expect(updateLowPackageLessons).not.toHaveBeenCalled();
@@ -83,7 +80,7 @@ describe("LowSettingsCard — save on leave, not per keystroke", () => {
     type(field, "7");
     fireEvent.blur(field);
     await act(async () => {});
-    expect(writes).toHaveLength(1); // 7 is queued behind 5
+    expect(writes).toHaveLength(1);
     await act(async () => writes[0].resolve({ error: null }));
     await waitFor(() => expect(writes.map((w) => w.n)).toEqual([5, 7]));
   });

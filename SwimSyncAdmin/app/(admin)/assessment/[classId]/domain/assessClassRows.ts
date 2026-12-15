@@ -1,5 +1,3 @@
-// Pure: raw rows -> the class header and the grid's inputs. Lifted verbatim from
-// the page's load() (Admin L-D, BATCH_D_PLAN.md).
 import type { Level, RosterStudent } from "@/lib/assessment";
 import type {
   ClassInfoRow,
@@ -30,7 +28,7 @@ export function toLevels(data: LevelRow[] | null): Level[] {
 }
 
 export function studentsOf(enrolments: EnrolmentRow[] | null): StudentRow[] {
-  return (enrolments ?? []).map((e) => e.students).filter(Boolean) as StudentRow[]; // census: ui-cast (Wave 8) — `.filter(Boolean)` drops the RLS-hidden nulls; TS does not narrow through it
+  return (enrolments ?? []).map((e) => e.students).filter(Boolean) as StudentRow[];
 }
 
 export function toRoster(students: StudentRow[], progressRows: ProgressRow[] | null): RosterStudent[] {
@@ -49,7 +47,6 @@ export function toRoster(students: StudentRow[], progressRows: ProgressRow[] | n
   }));
 }
 
-/** The progress bar's width, 0 when the class has no skills to grade. */
 export function percentGraded(gradedSkills: number, totalSkills: number): number {
   return totalSkills === 0 ? 0 : Math.round((gradedSkills / totalSkills) * 100);
 }

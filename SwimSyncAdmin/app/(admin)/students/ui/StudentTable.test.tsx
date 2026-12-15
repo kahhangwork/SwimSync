@@ -5,11 +5,6 @@ import { StudentTable } from "./StudentTable";
 import type { EnrolledClass, StudentRow } from "../types";
 import { classSortKey } from "../domain/studentRows";
 
-// StudentTable — the default order (user, 2026-10-16): by each child's earliest
-// class, weekday Mon→Sun then start time then name, with no-class children last
-// in both directions; and an empty filtered list says which filter hid it.
-// PROOF (§7.25): run against the table before this change and recorded RED
-// there (it opened sorted by Student, and the empty row named no filter).
 
 type Props = ComponentProps<typeof StudentTable>;
 
@@ -38,7 +33,6 @@ function kid(full_name: string, day: string | null, start_time: string | null): 
 
 function setup(over: Partial<Props> = {}) {
   const props: Props = {
-    // Given in NAME order, so a table that ignores the class keeps this order.
     students: [kid("Anna", "sunday", "08:45:00"), kid("Ben", null, null), kid("Cal", "monday", "10:15:00")],
     loading: false,
     levels: [],

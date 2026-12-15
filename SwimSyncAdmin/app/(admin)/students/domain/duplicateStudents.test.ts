@@ -34,8 +34,6 @@ describe("namesMatch", () => {
     expect(namesMatch("Tan Wei Ming Ethan", "Ethan Tan")).toBe(true);
   });
 
-  // The rule that keeps this from becoming noise — and, on the parent-facing
-  // side, from becoming a disclosure bug.
   it("does NOT match on a shared surname alone", () => {
     expect(namesMatch("Bernice Tan", "Ethan Tan")).toBe(false);
   });
@@ -52,18 +50,10 @@ describe("findDuplicatePairs", () => {
       kid({ id: "placeholder", full_name: "Ethan Tan Wei Ming", date_of_birth: "2019-01-01" }),
     ]);
     expect(pairs).toHaveLength(1);
-    // The row with the history must survive — merge_students refuses the
-    // other direction, so suggesting it would be suggesting a refusal.
     expect(pairs[0].survivor.id).toBe("coach");
     expect(pairs[0].duplicate.id).toBe("placeholder");
   });
 
-  // Reported from production 2026-08-14: a PARENTED child ("Anya Gundecha",
-  // parent p1) was flagged against an un-parented look-alike ("Anya (Small)")
-  // that shares only a first name. A claimed child is a confirmed, distinct
-  // child; the claim flow is what catches a placeholder that IS a registered
-  // family's child (it asks the parent at registration). Proven red against the
-  // old rule, which skipped only when BOTH sides had a (different) parent.
   it("does NOT pair an un-parented row with a parented one", () => {
     expect(
       findDuplicatePairs([
@@ -82,9 +72,6 @@ describe("findDuplicatePairs", () => {
     ).toEqual([]);
   });
 
-  // ⚠ The commonest duplicate of all, and an earlier `claimed: boolean`
-  // version silently hid it: the parent claims the coach's record, then adds
-  // the child again by hand. Both rows are claimed — by the SAME family.
   it("DOES pair two rows belonging to the same parent", () => {
     const pairs = findDuplicatePairs([
       kid({ id: "coach", full_name: "Ethan Tan Wei Ming", date_of_birth: "2019-01-01", parentId: "p1", lessons: 1 }),
@@ -103,8 +90,6 @@ describe("findDuplicatePairs", () => {
     ).toEqual([]);
   });
 
-  // A missing date of birth is not a conflicting one — and it is the usual
-  // shape, since that NULL is exactly what lets the duplicate form.
   it("still pairs when one side has no date of birth at all", () => {
     const pairs = findDuplicatePairs([
       kid({ id: "a", full_name: "Ethan Tan", date_of_birth: null, lessons: 2 }),
@@ -131,14 +116,7 @@ describe("findDuplicatePairs", () => {
     expect(pairs[0].needsHuman).toBe(false);
   });
 
-  // Reported from production 2026-07-26: the banner flagged a live record
-  // against a test record the admin had already RETIRED by marking it
-  // inactive — which is how you resolve a duplicate when there is no merge
-  // tool. The banner has no dismiss, so that would have been permanent noise.
   it("never flags a record the business has marked INACTIVE", () => {
-    // Both under the SAME parent, so isActive is the ONLY reason this is
-    // skipped — otherwise the same-parent-situation rule would also skip it and
-    // the test would pass even if the inactive exclusion were removed.
     expect(
       findDuplicatePairs([
         kid({ id: "live", full_name: "TestParent", parentId: "p1" }),

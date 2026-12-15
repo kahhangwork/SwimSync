@@ -1,7 +1,3 @@
-// Characterisation tests for packageRows.ts — they pin the mapping/filter
-// behaviour the Packages page ALREADY had before Stage 4 (docs/refactor/
-// PACKAGES_REFACTOR_PLAN.md §8). Not §7.25 prove-red tests: the behaviour
-// pre-exists; these lock it so the extraction cannot change it.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -25,7 +21,7 @@ describe("mapCategories", () => {
   it("counts classes from the embedded array and defaults nulls", () => {
     const [c] = mapCategories([
       { id: "c1", name: "Squad", classes: [{ id: "x" }, { id: "y" }] },
-    ] as any); // partial row: pins the null defaults
+    ] as any);
     expect(c).toMatchObject({
       id: "c1",
       name: "Squad",
@@ -57,10 +53,10 @@ describe("mapProducts", () => {
           { id: "c", status: "pending" },
         ],
       },
-    ] as any); // numeric as a string: pins the Number() coercion
+    ] as any);
     expect(p.category_name).toBe("Squad");
     expect(p.rate_per_lesson).toBe(35.5);
-    expect(p.holder_count).toBe(2); // active + pending, NOT cancelled
+    expect(p.holder_count).toBe(2);
   });
 });
 
@@ -71,7 +67,7 @@ describe("childrenByParent", () => {
       { parent_id: "p1", students: [{ full_name: "Bo", is_active: true }] },
       { parent_id: "p1", students: { full_name: "Cy", is_active: false } },
       { parent_id: "p2", students: { full_name: null, is_active: true } },
-    ] as any); // a null name: pins the skip
+    ] as any);
     expect(map.get("p1")).toEqual(["Ali", "Bo"]);
     expect(map.has("p2")).toBe(false);
   });
@@ -91,7 +87,7 @@ describe("mapPurchases", () => {
     status: "active",
     product_id: "prod1",
     requested_at: "2026-09-01",
-  } as any; // partial row, numerics as strings: pins the fallbacks and Number()
+  } as any;
 
   it("reads the stored balance, derives lessons left from it, and joins children", () => {
     const kids = childrenByParent([
@@ -125,8 +121,6 @@ describe("mapPurchases", () => {
 });
 
 describe("lessonsLeft", () => {
-  // floor(value ÷ rate), as package_live_balances() computes it in SQL — in
-  // cents, so a float remainder never loses a lesson.
   it("floors whole lessons, and never loses one to a float remainder", () => {
     expect(lessonsLeft(180, 30)).toBe(6);
     expect(lessonsLeft(179.99, 30)).toBe(5);
@@ -164,7 +158,7 @@ describe("purchase buckets", () => {
   });
   it("held = not pending AND not a superseded offer (a plain cancelled stays)", () => {
     const held = heldPurchases(rows);
-    expect(held).toHaveLength(2); // active + plain cancelled
+    expect(held).toHaveLength(2);
     expect(held.some((p) => p.status === "pending")).toBe(false);
     expect(held.some((p) => p.status === "cancelled" && p.superseded_by)).toBe(false);
   });
@@ -195,10 +189,6 @@ describe("activeProducts", () => {
   });
 });
 
-// Refunds (PACKAGE_REVENUE_REFUNDS_PLAN.md U2) — NEW behaviour, so §7.25 applies:
-// proven red by dropping the `!p.confirmed_at` condition (a declined request
-// then offers Record refund) and by `refunds === null` → `false` (a failed read
-// then offers it too).
 describe("refundState", () => {
   const base = {
     id: "k1",

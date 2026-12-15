@@ -51,8 +51,6 @@ export function useDashboard() {
         }))
       );
 
-      // Payment-method chip for the mini-table. Fire-and-forget: a failed RPC
-      // means no chips, never a broken dashboard.
       studentPackageCoverage().then(({ data: cov }) =>
         setCovMap(coverageByStudent(cov ?? []))
       );

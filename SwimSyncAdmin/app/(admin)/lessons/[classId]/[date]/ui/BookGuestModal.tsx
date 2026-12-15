@@ -1,6 +1,3 @@
-// Book a make-up or trial guest into this lesson — the admin lesson page (lessons/[classId]/[date]). Markup moved
-// verbatim from page.tsx at Stage 7 of docs/refactor/LESSON_DETAIL_REFACTOR_PLAN.md;
-// the hook state is destructured at the top so the JSX is byte-identical.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -31,7 +28,6 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
 
   return (
     <>
-      {/* ── Book a guest ────────────────────────────────────────────────── */}
       <Modal title={bookKind === "trial" ? "Book a trial into this lesson" : "Book a make-up into this lesson"} open={bookKind !== null} onClose={() => setBookKind(null)}>
         <div className="space-y-3">
           <p className="text-label text-ink-muted">

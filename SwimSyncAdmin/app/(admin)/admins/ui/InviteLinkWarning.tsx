@@ -1,5 +1,3 @@
-// Admins page — shown when an invite/reset email could not be sent: the account
-// exists, so the one-time link is surfaced to be passed on by hand.
 
 export function InviteLinkWarning({
   link,

@@ -1,30 +1,5 @@
 "use client";
 
-/**
- * Lesson Coaches — who taught one lesson, when it was not the class's coach.
- *
- * A permanent handover already works: set_class_terms() moves classes.coach_id
- * and writes a class_rates row. What had no representation at all was the
- * ONE-OFF cover, and a business that cannot record one either pays the wrong
- * coach or keeps the truth in WhatsApp.
- *
- * THREE THINGS ON THIS SCREEN ARE LOAD-BEARING, and each of them is a rule from
- * the migration rather than a UI preference — the detail now lives with the code
- * that enforces it:
- *
- * 1. THE MAIN COACH IS ALWAYS WRITTEN THROUGH assign_session_coach() (never an
- *    insert/upsert — the partial unique index). See dao/substitutes.repo.ts.
- * 2. THIS SCREEN NEVER HANDLES A lesson_session_id WHEN WRITING — the RPC takes
- *    (class, DATE, coach) and resolves-or-creates. See dao/substitutes.repo.ts.
- * 3. SHADOWS ARE NOT HERE — a shadow is a dated CLASS assignment, on Classes.
- * 4. ASSIGNING A COVER MOVES THE LESSON OFF THE CLASS COACH'S MARKING LIST, and
- *    that is stated on screen because unmarked attendance blocks billing (§8i).
- *
- * Composition only (Admin L-B): state + loads + writes in domain/useSubstitutes
- * (the load-bearing loadGen stale-guard included), row mapping in
- * domain/substituteRows, data in dao/substitutes.repo, markup in ui/.
- * See docs/refactor/BATCH_B_PLAN.md.
- */
 
 import { PageHeader } from "@/components/PageHeader";
 import { useSubstitutes } from "./domain/useSubstitutes";

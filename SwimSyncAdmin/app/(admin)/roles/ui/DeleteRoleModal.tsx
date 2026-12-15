@@ -1,6 +1,3 @@
-// Roles page — the confirmation in front of Delete. Only a role nobody holds
-// is offered for deletion (P3, and the delete RPC refuses otherwise), so this
-// is a plain confirm, not the Admins page's typed DELETE.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";

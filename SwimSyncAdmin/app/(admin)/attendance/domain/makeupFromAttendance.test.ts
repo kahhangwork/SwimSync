@@ -20,11 +20,8 @@ describe("isMakeupEligibleStatus", () => {
 describe("canBookMakeupFromRow — ⚠ RISK 6", () => {
   it("shows the button only for a missed status on the child's OWN enrolled class", () => {
     expect(canBookMakeupFromRow("absent", true)).toBe(true);
-    // guest row: missed status but NOT the child's enrolment → no button
     expect(canBookMakeupFromRow("absent", false)).toBe(false);
-    // present on their own class → not a miss, no make-up
     expect(canBookMakeupFromRow("present", true)).toBe(false);
-    // a trial row (guest, present-ish) → both reasons fail
     expect(canBookMakeupFromRow("trial_paid", false)).toBe(false);
   });
 });
@@ -40,7 +37,6 @@ describe("makeupHostChoices", () => {
   ];
 
   it("offers active, same-category classes that are NOT any of the child's own", () => {
-    // Child is in both "home" and "other-own".
     const own = new Set(["home", "other-own"]);
     const hosts = makeupHostChoices(classes, "home", own).map((c) => c.id);
     expect(hosts).toEqual(["host-a", "host-b"]);

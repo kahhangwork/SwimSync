@@ -1,7 +1,3 @@
-// Characterisation tests for invoiceRows.ts — they pin the mapping/filter/label
-// behaviour the Invoices page ALREADY had before Stage 4 (docs/refactor/
-// INVOICES_REFACTOR_PLAN.md). Not §7.25 prove-red tests: the behaviour
-// pre-exists; these lock it so the extraction cannot change it.
 
 import { describe, expect, it } from "vitest";
 import {
@@ -47,7 +43,6 @@ describe("formatBillingMonth", () => {
 });
 
 describe("mapInvoiceRow", () => {
-  // Loose rows (amounts as strings, embeds missing): pin Number() and the "—" fallbacks.
   const mapLoose = (row: object) => mapInvoiceRow(row as any);
   it("flattens embeds, de-dupes student names, coerces amounts to Number", () => {
     const mapped = mapLoose({
@@ -67,7 +62,7 @@ describe("mapInvoiceRow", () => {
       invoice_items: [
         { student_name: "Dave", students: { full_name: "ignored" } },
         { student_name: null, students: { full_name: "Eve" } },
-        { student_name: "Dave", students: null }, // duplicate collapses
+        { student_name: "Dave", students: null },
       ],
     });
     expect(mapped.gross_amount).toBe(80);
@@ -106,14 +101,12 @@ describe("filterInvoices", () => {
 
   it("student search matches on student_names, case-insensitive; parent search does not filter here", () => {
     expect(filterInvoices(rows, "student", "bob", "All").map((r) => r.id)).toEqual(["a", "c"]);
-    // parent search is a DB pushdown, so client-side it is a no-op
     expect(filterInvoices(rows, "parent", "alice", "All").map((r) => r.id)).toEqual(["a", "b", "c"]);
   });
 
   it("status filter: Paid / Outstanding / Claimed", () => {
     expect(filterInvoices(rows, "student", "", "Paid").map((r) => r.id)).toEqual(["b"]);
     expect(filterInvoices(rows, "student", "", "Outstanding").map((r) => r.id)).toEqual(["a", "c"]);
-    // Claimed = outstanding AND paid_claimed_at set
     expect(filterInvoices(rows, "student", "", "Claimed").map((r) => r.id)).toEqual(["c"]);
   });
 });

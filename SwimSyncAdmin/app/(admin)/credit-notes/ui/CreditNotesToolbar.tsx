@@ -24,8 +24,6 @@ export function CreditNotesToolbar({
 }) {
   return (
     <div className="flex flex-wrap gap-3 mb-4">
-      {/* Scoped search — the dropdown picks the column the term is pushed into,
-          so it reaches every note in the DB, not the first 1000 (⚠ RISK 3). */}
       <div className="flex overflow-hidden rounded-control border border-border-strong bg-surface focus-within:ring-2 focus-within:ring-primary">
         <select
           value={searchField}

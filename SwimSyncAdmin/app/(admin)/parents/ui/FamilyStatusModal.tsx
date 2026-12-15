@@ -1,4 +1,3 @@
-// Parents page — the set-inactive / reactivate confirmation modal.
 
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";

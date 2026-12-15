@@ -95,10 +95,6 @@ export function BookTrialModal(p: { t: TrialsState }) {
                     placeholder="Parent's phone *"
                     className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
                   />
-                  {/* Advisory only. The phone stays required — that guard
-                      lives in handleBook() and is untouched — but a number
-                      we don't recognise is still saved, because it may be
-                      the only one the family gave. */}
                   <ContactHint check={checkSgPhone(p.t.bookPhone)} />
                 </div>
                 <div>

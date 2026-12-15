@@ -3,14 +3,6 @@ import { render, screen } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { StudentToolbar } from "./StudentToolbar";
 
-// StudentToolbar — the status pills and the two toggles (user, 2026-10-16):
-//   • pills read All · Active · Inactive · Assigned · Unassigned, in that order;
-//   • the selected pill and each toggle say so in the DOM (aria-pressed), so a
-//     driver or test never has to read a colour class (§7.375, §7.378);
-//   • "No parent account (N)" sits at the FAR RIGHT, and only when N > 0.
-// PROOF (§7.25): every test here was run against the toolbar before this change
-// and recorded RED there (no Active pill, no aria-pressed, the unclaimed toggle
-// ahead of Package running low).
 
 type Props = ComponentProps<typeof StudentToolbar>;
 

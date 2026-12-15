@@ -25,11 +25,6 @@ import { ChangeDueDateModal } from "./ui/ChangeDueDateModal";
 import { useInvoiceAccess } from "./domain/useInvoiceAccess";
 
 export default function InvoicesPage() {
-  // Each slice is one hook (docs/refactor/INVOICES_REFACTOR_PLAN.md). tenantId is
-  // the shared spine the reports and generation read; the two cross-slice wires
-  // (generation fills the unclaimed modal; the unclaimed settle writes genResult)
-  // are threaded here in the compose layer, which is why useGenerate is created
-  // after useUnclaimed and takes its setter.
   const list = useInvoiceList();
   const tenant = useTenantBilling();
   const { tenantId, isPlatformAdmin, businessName } = tenant;
@@ -50,9 +45,6 @@ export default function InvoicesPage() {
     },
   });
 
-  // Resolve the tenant, then load its tenant-scoped reports. The dependent loads
-  // chain off the resolved id (which loadTenant returns) rather than racing the
-  // state update.
   useEffect(() => {
     tenant.loadTenant().then((tid) => {
       if (tid) {
@@ -65,7 +57,6 @@ export default function InvoicesPage() {
   }, []);
 
 
-  // Shown beside Generate, never disabling it (domain/generateBlockedReason.ts).
   const blocked = generateBlockedReason(months.rows, generate.genMonth);
   const blockedReason = blocked && {
     monthLabel: blocked.monthLabel,
@@ -80,9 +71,6 @@ export default function InvoicesPage() {
         subtitle={`Total outstanding: S$${list.totalOutstanding.toFixed(2)}`}
       />
 
-      {/* A platform admin belongs to no tenant, so there is no business for
-          these controls to act on. Said plainly rather than leaving a button
-          that looks live and 400s — the tenant switcher arrives in phase 3. */}
       {isPlatformAdmin && !tenantId && (
         <div className="mb-5 rounded-card border border-status-warning-border bg-status-warning-bg p-4 text-body text-status-warning-text">
           <strong>Platform admin.</strong> Invoice generation runs for one
@@ -91,11 +79,6 @@ export default function InvoicesPage() {
         </div>
       )}
 
-      {/* Lessons recorded into an already-BILLED month (Wave 4). A STANDING
-          section, deliberately not a modal or a one-time warning: the failure
-          mode is silence, and a message that can be dismissed is gone. Each
-          line persists until a settlement covers it. No bulk action, same as
-          the unclaimed modal — settling is a decision about money. */}
       <PendingDebits
         pendingDebits={debits.pendingDebits}
         writingOff={debits.writingOff}
@@ -112,8 +95,6 @@ export default function InvoicesPage() {
         onSettle={orphans.handleSettleOrphan}
       />
 
-      {/* Which months are closed, which are open and WHY — directly above the
-          Generate button that acts on them (docs/plans/BILLING_MONTHS_PLAN.md). */}
       <BillingMonthsCard
         rows={months.rows}
         loaded={months.loaded}
@@ -157,9 +138,6 @@ export default function InvoicesPage() {
         settleError={unclaimed.settleError}
         onSettle={async (u, kind, amount) => {
           await unclaimed.handleSettle(u, kind, amount, generate.genMonth, generate.setGenResult);
-          // The stored run is a snapshot (D3) and does not change; the card's
-          // RISK 6 filter drops a settled child on the next open. Reloading
-          // picks up anything else that moved (e.g. a seal by another admin).
           if (tenantId) months.load(tenantId);
         }}
         onClose={unclaimed.close}

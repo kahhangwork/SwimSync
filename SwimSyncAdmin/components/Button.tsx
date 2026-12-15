@@ -1,9 +1,3 @@
-// The legacy admin button, kept for its API (variant/size names) while every call
-// site keeps working; since UI restyle step 5.0 each variant draws DESIGN.md's look
-// (primary = Lane Blue, outline = secondary, danger = destructive: Danger text on a
-// secondary button — red FILL means nothing in DESIGN.md). Phase 7 folds callers onto
-// components/ui/Button and deletes this. Unlike ui/Button it does NOT default
-// type="button" — a form's submit relies on that, so the API stays as it was.
 import { cn } from "@/lib/utils";
 
 interface Props extends React.ButtonHTMLAttributes<HTMLButtonElement> {

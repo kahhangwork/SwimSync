@@ -2,11 +2,8 @@ import { describe, it, expect } from "vitest";
 import { buildCalendarLessons, type BuildInput, type CalendarClass } from "@/lib/calendarLessons";
 import { lessonNav, UNASSIGNED_LABEL, type LessonNav } from "./lessonNav";
 
-// Every case builds its lessons with the REAL buildCalendarLessons from raw rows,
-// so the set the strip steps through is pinned to the set the Calendar shows —
-// a hand-made CalendarLesson[] would let the two drift apart unnoticed.
 
-const DATE = "2026-08-17"; // a Monday
+const DATE = "2026-08-17";
 
 const cls = (id: string, title: string, start: string, coach: string, over: Partial<CalendarClass> = {}): CalendarClass => ({
   id,
@@ -37,7 +34,6 @@ function lessons(classes: CalendarClass[], over: Partial<BuildInput> = {}) {
     bookings: [],
     attendance: [],
     substitutes: [],
-    // Each class is paid to its own coach_id — the "regular coach".
     classRates: classes.map((c) => ({ class_id: c.id, effective_from: "2000-01-01", paid_coach_id: c.coach_id })),
     shadows: [],
     absences: [],
@@ -51,11 +47,9 @@ function lessons(classes: CalendarClass[], over: Partial<BuildInput> = {}) {
   });
 }
 
-// Kah Hang's Sunday-style morning: 08:45, 09:30, 10:15. Amy teaches one at 07:00.
 const KAH = [cls("k1", "Tanglin 845am", "08:45", "kah"), cls("k2", "Tanglin 930am", "09:30", "kah"), cls("k3", "Tanglin 1015am", "10:15", "kah")];
 const AMY = [cls("a1", "Early Bird", "07:00", "amy")];
 
-/** Follow nextHref from the first lesson; returns the classIds in visit order. */
 function walkLessons(ls: ReturnType<typeof lessons>, startId: string, mainId: string | null) {
   const seen: string[] = [];
   let id: string | null = startId;
@@ -100,7 +94,6 @@ describe("lessonNav — within a coach's day", () => {
     const expected = ["t-0", "t-aaa", "t-bbb", "t-z"];
     expect(walkLessons(one, "t-0", "kah")).toEqual(expected);
     expect(walkLessons(two, "t-0", "kah")).toEqual(expected);
-    // The walk ends on a disabled Next, not a loop.
     expect(lessonNav(two, "t-z", DATE, "kah")!.lesson.nextHref).toBeNull();
   });
 });
@@ -129,7 +122,6 @@ describe("lessonNav — between coaches", () => {
   });
 
   it("lessons with no resolvable coach form an Unassigned group, LAST", () => {
-    // No class_rates row for "u1" → attribution resolves no coach.
     const classes = [...AMY, cls("u1", "Orphan", "05:00", "nobody")];
     const ls = lessons(classes, {
       classRates: [{ class_id: "a1", effective_from: "2000-01-01", paid_coach_id: "amy" }],
@@ -146,7 +138,6 @@ describe("lessonNav — between coaches", () => {
     const covered = lessonNav(ls, "k2", DATE, "amy")!;
     expect(covered.coach.name).toBe("Amy");
     expect(covered.lesson).toEqual({ position: 2, total: 2, prevHref: href("a1"), nextHref: null });
-    // Kah Hang's own day skips the covered lesson.
     expect(walkLessons(ls, "k1", "kah")).toEqual(["k1", "k3"]);
   });
 });
@@ -179,7 +170,6 @@ describe("lessonNav — when the strip hides (null)", () => {
   });
 
   it("a class retired on/before the date, with no session row → null", () => {
-    // 2026-08-16T16:00Z = 2026-08-17 00:00 SGT: retired ON the date.
     const ls = lessons([cls("k1", "Tanglin 845am", "08:45", "kah", { is_active: false, deactivated_at: "2026-08-16T16:00:00Z" })]);
     expect(lessonNav(ls, "k1", DATE, "kah")).toBeNull();
   });

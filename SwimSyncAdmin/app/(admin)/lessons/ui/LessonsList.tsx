@@ -52,7 +52,6 @@ export function LessonsList({ days, byDate, mode, today }: Props) {
                       {l.mainCoach.isCover && <span className="ml-1 font-semibold text-status-info-text">(Sub)</span>}
                     </span>
                     <span className="w-28 shrink-0 truncate text-ink-muted">{l.location}</span>
-                    {/* Full is a fact, not a fault — Warning, never red (Red Means Stuck). */}
                     <span className={cn("w-16 shrink-0 text-right font-semibold tabular-nums text-ink", full && "text-status-warning-text")}>
                       {formatCount(l.enrolled, l.guests, l.capacity)}
                     </span>

@@ -2,9 +2,6 @@ import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import type { RemoveFromClassState } from "../domain/useRemoveFromClass";
 
-// Confirm removing an enrolled child from the open class. The wording matches
-// the Students page's "Remove from class?" (StatusChangeModal) — one action,
-// one explanation, wherever it is pressed.
 export function RemoveFromClassModal({ r }: { r: RemoveFromClassState }) {
   const t = r.target;
   return (

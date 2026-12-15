@@ -8,20 +8,6 @@ import { AdminsTable } from "./ui/AdminsTable";
 import { InviteAdminModal } from "./ui/InviteAdminModal";
 import { DeleteAdminModal } from "./ui/DeleteAdminModal";
 
-/**
- * Who administers this business, their ROLE, and — for an admin whose role
- * holds Admins & roles: Edit (always the owner) — the levers: invite, change
- * role, resend, deactivate/reactivate, delete. Every button is gated
- * server-side (has_admin_area + the owner-target and escalation rules,
- * 20260927000600), so hiding them here is honesty, not the boundary.
- *
- * Deleting is deliberately two different things (20260806000100):
- *   - an admin who is ALSO a coach loses only the admin role (demotion via
- *     the remove_admin_role RPC) — their coach account, classes and history
- *     survive;
- *   - a PURE admin's account is deleted outright, along with their audit-log
- *     history — which is why that path demands the word DELETE typed first.
- */
 export default function AdminsPage() {
   const p = useAdmins();
 

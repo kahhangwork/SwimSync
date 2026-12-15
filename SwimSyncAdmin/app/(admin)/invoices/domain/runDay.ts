@@ -1,17 +1,5 @@
 import { runDayOf } from "@/lib/billingMonths";
 
-/**
- * What the run-day input shows, and what it says, after a save.
- *
- * Decided from the value RE-READ from the database, never from the update's
- * error alone: an update that RLS filters out (a suspended business, a
- * disabled co-admin) returns no error and changes nothing, so "no error"
- * cannot be read as "saved". Before this, a refused save left the input
- * showing the rejected day while billing ran on the stored one.
- *
- * `storedRaw` is `undefined` when the re-read itself failed — the input then
- * keeps what was typed, and the message says the saved day is unknown.
- */
 export function runDaySaveOutcome(
   wanted: number,
   updateError: string | null,

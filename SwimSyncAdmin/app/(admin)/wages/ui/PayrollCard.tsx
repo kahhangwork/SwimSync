@@ -72,10 +72,6 @@ export function PayrollCard({
         </div>
       )}
 
-      {/* "Loading" and "none" are DIFFERENT ANSWERS. Rendering the previous
-          month's rows, or "no payouts yet", while a load is in flight puts a
-          live "Mark paid" beside a month the picker no longer names — and
-          marking paid is irreversible by design. */}
       {loadingPayouts ? (
         <p className="py-6 text-center text-body text-ink-muted">
           Loading payouts…
@@ -116,10 +112,6 @@ export function PayrollCard({
                   </Td>
                   <Td>
                     {p.summary.lessons}
-                    {/* The adjustment is called out beside the count rather
-                        than folded into it: a correction to an already-paid
-                        month is the one line an admin has to be able to
-                        explain to the coach receiving it. */}
                     {p.summary.adjustmentTotal !== 0 && (
                       <Tag tone="info" className="ml-1.5">
                         {p.summary.adjustmentTotal > 0 ? "+" : ""}

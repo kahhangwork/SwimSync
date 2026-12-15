@@ -4,32 +4,6 @@ import type { ComponentProps } from "react";
 import { HeldTable } from "./HeldTable";
 import type { Purchase } from "../types";
 
-// HeldTable — "Who holds one". Each row is a package with money on it: the
-// admin reconciles by reference, reads the balance (stored = live, since every
-// lesson draws at marking), and Extend/Cancel act on that one package. Pinned:
-//   • rows show parent, children, package, reference and status;
-//   • an active package shows lessons left and its balance, one figure, no *;
-//   • an expired active package says so (todayInSg, §7.7);
-//   • Extend/Cancel exist ONLY on active rows and act on that row; busy locks them;
-//   • the three empty states are distinct (loading / nobody / no match) and the
-//     truncation notice shows when capped.
-//
-// MUTATION PROOFS (§7.25) — each applied to HeldTable.tsx, run, reverted,
-// `git diff --exit-code` clean after:
-//   1. `{p.status === "active" && (` (action cell) → `{true && (`
-//      → RED: "Extend/Cancel only on an active package, and they act on that row"
-//   2. `onClick={() => openExtend(p)}` → `openExtend(visibleHeld[0])`
-//      → RED: "Extend/Cancel only on an active package, and they act on that row"
-//   3. `{p.lessons_remaining} lesson` → `{p.lesson_count} lesson`
-//      → RED: "an active package shows lessons left and its stored balance …"
-//   4. `p.expires_on < todayInSg()` → `p.expires_on > todayInSg()`
-//      → RED: "an active package past its expiry says expired; a future one does not"
-//   5. no-match branch `heldMatches.length === 0 ?` → `false ?`
-//      → RED: "the three empty states are distinct"
-//   6. `{!loading && capped && (` → `{false && (`
-//      → RED: "a capped fetch is never a silent slice"
-//   7. `disabled={busy}` on Cancel → removed
-//      → RED: "busy locks Extend and Cancel"
 
 function purchase(over: Partial<Purchase>): Purchase {
   return {
@@ -118,7 +92,6 @@ function setup(over: Partial<Props> = {}) {
 }
 
 const row = (name: string) => within(screen.getByText(name).closest("tr")!);
-/** Open a row's "…" menu (its items render inside the row) and return the row. */
 const menu = (name: string) => {
   fireEvent.click(row(name).getByRole("button", { name: "More actions" }));
   return row(name);
@@ -149,7 +122,6 @@ describe("HeldTable", () => {
     expect(screen.queryByText("*")).toBeNull();
     expect(screen.queryByText(/Remaining balances are live/)).toBeNull();
 
-    // Not active → the stored value only, no lessons figure.
     expect(row("Bob Lim").queryByTestId("live-remaining")).toBeNull();
     expect(row("Bob Lim").getByText("S$0.00")).toBeTruthy();
   });
@@ -158,7 +130,6 @@ describe("HeldTable", () => {
     setup();
     expect(row("Carol Ng").getByText("expired")).toBeTruthy();
     expect(row("Alice Tan").queryByText("expired")).toBeNull();
-    // Extensions are itemised under the expiry.
     expect(row("Carol Ng").getByText(/\+1 day · public holidays/)).toBeTruthy();
     expect(row("Carol Ng").getByText(/\+2 days · cancelled lessons/)).toBeTruthy();
   });
@@ -168,7 +139,6 @@ describe("HeldTable", () => {
     expect(row("Bob Lim").queryAllByRole("button")).toHaveLength(0);
     fireEvent.click(row("Carol Ng").getByRole("button", { name: "Extend" }));
     expect(props.openExtend).toHaveBeenCalledWith(CAROL);
-    // Extend is the row's one inline action; Cancel sits in the "…" menu.
     expect(row("Alice Tan").queryByRole("button", { name: "Cancel" })).toBeNull();
     fireEvent.click(menu("Alice Tan").getByRole("button", { name: "Cancel" }));
     expect(props.setCancelling).toHaveBeenCalledWith(ALICE);
@@ -176,8 +146,6 @@ describe("HeldTable", () => {
     expect(props.setCancelling).toHaveBeenCalledTimes(1);
   });
 
-  // PRD §7.16, "Check marked lessons" — the activation question is asked once;
-  // this re-asks it. Draw needs packages:edit, so the button does too.
   it("Check marked lessons: active rows only, packages:edit only, acts on that row", () => {
     const { props, unmount } = setup();
     const CHECK = { name: "Check marked lessons" };
@@ -188,7 +156,6 @@ describe("HeldTable", () => {
     unmount();
 
     setup({ canEdit: false });
-    // Cancel keeps the menu there; Check is not in it.
     expect(menu("Carol Ng").queryByRole("button", CHECK)).toBeNull();
   });
 
@@ -206,7 +173,7 @@ describe("HeldTable", () => {
     menu("Alice Tan");
     menu("Carol Ng");
     const locked = screen.getAllByRole("button", { name: /^(Extend|Cancel)$/ });
-    expect(locked).toHaveLength(4); // never vacuous: 2 Extend inline + 2 Cancel in the menus
+    expect(locked).toHaveLength(4);
     for (const b of locked) {
       expect((b as HTMLButtonElement).disabled).toBe(true);
       fireEvent.click(b);
@@ -233,7 +200,6 @@ describe("HeldTable", () => {
 
     const none = setup({ held: [] });
     expect(screen.getByText("Nobody holds a package yet.")).toBeTruthy();
-    // No search box over an empty list; Record a sale is still offered.
     expect(screen.queryByPlaceholderText("Search parent, package or ref…")).toBeNull();
     expect(screen.getByRole("button", { name: "Record a sale" })).toBeTruthy();
     none.unmount();
@@ -252,9 +218,6 @@ describe("HeldTable", () => {
   });
 });
 
-// Refund cell (PACKAGE_REVENUE_REFUNDS_PLAN.md U2). Proven red by rendering
-// <RefundCell> with canEdit hard-wired true (the view-only test fails) and by
-// wiring Record refund to a no-op (the acts-on-that-row test fails).
 describe("HeldTable refunds", () => {
   const CANCELLED = purchase({
     id: "p9",

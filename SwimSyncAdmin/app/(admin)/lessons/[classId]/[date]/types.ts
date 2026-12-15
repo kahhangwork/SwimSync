@@ -1,5 +1,3 @@
-// Entity types for the admin lesson page (lessons/[classId]/[date]). Feature
-// root, not lib/ — shared by this route's dao/, domain/ and ui/ only.
 
 import type { DayOfWeek } from "@/lib/lessonDates";
 import type { DbStatus, RosterKind } from "./domain/lessonMarking";
@@ -23,9 +21,7 @@ export type RosterRow = {
   studentId: string;
   name: string;
   kind: RosterKind;
-  /** The booking id for a guest (to cancel it). */
   bookingId: string | null;
-  /** False for a marked row whose child is no longer expected (left the class). */
   expected: boolean;
   prev: DbStatus | null;
 };
@@ -39,5 +35,4 @@ export type EligibleKid = {
   home_class_titles: string[];
 };
 
-/** The attendance bar's message. Written by the save, restore and cancel-booking slices. */
 export type SaveMsg = { kind: "ok" | "error"; text: string } | null;

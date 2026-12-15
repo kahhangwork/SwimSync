@@ -11,10 +11,6 @@ type BlockedLesson = {
   unmarked_student_count: number;
 };
 
-/** Server refused: attendance is incomplete. Distinct from the pre-flight
- *  dialog — the client-side coverage check and the engine compute the rule
- *  separately, so this fires when they disagree (and is the authoritative
- *  answer). */
 export function BlockedLessonsModal({
   blockedLessons,
   onClose,

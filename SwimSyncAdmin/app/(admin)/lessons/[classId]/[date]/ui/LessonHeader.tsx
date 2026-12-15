@@ -1,6 +1,3 @@
-// Back link + title + cancel/restore — the admin lesson page (lessons/[classId]/[date]). Markup moved
-// verbatim from page.tsx at Stage 7 of docs/refactor/LESSON_DETAIL_REFACTOR_PLAN.md;
-// the hook state is destructured at the top so the JSX is byte-identical.
 
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
@@ -35,10 +32,6 @@ export function LessonHeader({ date, cls, ld, cx }: { date: string; cls: ClassIn
         subtitle={`${formatSgDate(date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} · ${formatTime(cls.start_time)} – ${formatTime(cls.end_time)} · ${cls.location_name}`}
         action={
           <div className="flex items-center gap-3">
-            {/* Cancel is offered only for a FUTURE lesson of a running class —
-                the RPC refuses today/past anyway (the coach's cancelled_rain /
-                cancelled_coach mark is that path). Restore whenever cancelled;
-                its sealed-month refusal is rendered from the RPC. */}
             {cancelled ? (
               <Button size="sm" variant="outline" data-testid="restore-lesson" onClick={doRestoreLesson} disabled={cancelBusy}>
                 {cancelBusy ? "Restoring…" : "Restore this lesson"}

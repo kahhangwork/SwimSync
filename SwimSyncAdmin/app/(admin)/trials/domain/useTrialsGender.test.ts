@@ -1,11 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-// useTrials.handleBook — a NEW child's gender is required, never pre-selected (20261016000100; user 2026-10-16).
-// Every admin-added child before this had no gender: add_unclaimed_student took none.
-//
-// RED FIRST (§7.25) against useTrials before this change: "a new child without a gender…" → addUnclaimedStudent
-// was called; "…the gender chosen is sent" → p_gender missing from the call.
 
 const { repo, rpc, start } = vi.hoisted(() => {
   const ok = (data: unknown = []) => vi.fn(() => Promise.resolve({ data, error: null }));

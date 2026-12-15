@@ -1,14 +1,3 @@
-// "Signed up but not in any business" — parents who registered and never entered
-// a join code. Stage 5 of docs/refactor/PLATFORM_REFACTOR_PLAN.md, markup
-// verbatim from page.tsx lines 1031-1057.
-//
-// They belong to no business, so no tenant admin can see them and nothing else
-// surfaces them — and they are exactly who the student-move tool exists for.
-//
-// Driven by verify-platform-controls (a nightly driver, added 2026-09-26).
-//
-// The caller renders this only when `stranded.length > 0`, exactly as the page
-// did — an empty panel is not the same as no panel.
 
 import {
   Table,

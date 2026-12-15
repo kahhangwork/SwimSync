@@ -3,8 +3,6 @@ import { needsConvertConfirmation } from "./trialConvert";
 
 describe("needsConvertConfirmation — ⚠ RISK 1 two-press guard", () => {
   it("blocks the FIRST press when the child has a future trial", () => {
-    // The whole point: a rebooked upcoming trial must not be silently enrolled
-    // over, because the unmarked booking will block the billing month.
     expect(
       needsConvertConfirmation({ hasFutureTrial: true, alreadyConfirmed: false }),
     ).toBe(true);

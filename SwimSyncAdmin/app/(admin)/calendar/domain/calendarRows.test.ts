@@ -2,8 +2,6 @@ import { describe, expect, it } from "vitest";
 import type { CalendarLesson } from "@/lib/calendarLessons";
 import { calendarSummary, expandDays, rangeLabel, visibleLessons } from "./calendarRows";
 
-// Characterisation test (playbook §2 stage 4): pins the filter/day/summary/label
-// behaviour lifted from the Calendar page so the L-B extraction is a no-op.
 
 const lesson = (over: Partial<CalendarLesson>): CalendarLesson =>
   ({

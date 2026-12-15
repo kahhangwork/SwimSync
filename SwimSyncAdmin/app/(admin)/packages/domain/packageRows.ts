@@ -1,7 +1,3 @@
-// Pure row → entity mapping, the derived purchase buckets, and the held-search
-// filter for the Packages page. No React, no client — extracted at Stage 4 of
-// docs/refactor/PACKAGES_REFACTOR_PLAN.md and covered by packageRows.test.ts
-// (characterisation tests: they pin the behaviour the page already had).
 
 import { matchesAnyField } from "@/lib/tableSearch";
 import type { Category, ChildOption, Product, Purchase, ParentOption, LiveRefund } from "../types";
@@ -41,7 +37,6 @@ export function mapProducts(rows: ProductRow[] | null): Product[] {
   }));
 }
 
-// parent_id → "Ali, Bo" (active children only).
 export function childrenByParent(rows: ChildRow[] | null): Map<string, string[]> {
   const map = new Map<string, string[]>();
   for (const r of rows ?? []) {
@@ -54,8 +49,6 @@ export function childrenByParent(rows: ChildRow[] | null): Map<string, string[]>
   return map;
 }
 
-// parent_id → the family's ACTIVE children at this business, by name — the
-// one-child sale picker (RLS hides other businesses' children: the embed is null).
 export function childOptionsByParent(rows: ChildRow[] | null): Map<string, ChildOption[]> {
   const map = new Map<string, ChildOption[]>();
   for (const r of rows ?? []) {
@@ -69,9 +62,6 @@ export function childOptionsByParent(rows: ChildRow[] | null): Map<string, Child
   return map;
 }
 
-/** Whole lessons a balance still pays for: floor(value ÷ rate), as
- *  package_live_balances() computes it in SQL. In CENTS, so a rate like 33.33
- *  never floors 99.99 to 2 on a float remainder. 0 for a zero/missing rate. */
 export function lessonsLeft(valueRemaining: number, ratePerLesson: number): number {
   const rate = Math.round(ratePerLesson * 100);
   if (!(rate > 0)) return 0;
@@ -114,7 +104,6 @@ export function mapPurchases(
     public_token: p.public_token ?? null,
     children: (childrenMap.get(p.parent_id) ?? []).join(", ") || null,
     student_id: p.student_id ?? null,
-    // §7.344: a one-child package whose child RLS hides still reads "One child".
     student_name: p.student_id ? (p.students?.full_name ?? "One child") : null,
     carried_over_start: p.carried_over_start ?? null,
     carried_over_lessons: p.carried_over_lessons ?? null,
@@ -128,29 +117,21 @@ export function mapParents(rows: ParentOptionRow[] | null): ParentOption[] {
       name:
         r.parents?.profiles?.full_name ?? r.parents?.profiles?.email ?? "",
     }))
-    .filter((p) => p.id) as ParentOption[]; // census: ui-cast (Wave 8) — the filter drops the RLS-hidden parents (id undefined); TS does not narrow through it
+    .filter((p) => p.id) as ParentOption[];
 }
 
-// ── Derived buckets over the loaded purchases ────────────────────────────────
 
 export const pendingPurchases = (purchases: Purchase[]): Purchase[] =>
   purchases.filter((p) => p.status === "pending");
 
-// ⚠ RISK 1 — a SUPERSEDED offer (cancelled by a newer request) so a stray
-// bank transfer against the old PKG- reference can still be traced.
 export const supersededPurchases = (purchases: Purchase[]): Purchase[] =>
   purchases.filter((p) => p.status === "cancelled" && p.superseded_by);
 
-// "held" is unchanged EXCEPT that a superseded offer is pulled out (it now
-// lives in the Awaiting panel's Superseded list, not "Who holds one").
 export const heldPurchases = (purchases: Purchase[]): Purchase[] =>
   purchases.filter(
     (p) => p.status !== "pending" && !(p.status === "cancelled" && p.superseded_by)
   );
 
-// The search narrows the DISPLAY only — `held` stays the base so "nobody holds
-// one" and "nothing matched your search" can be told apart. Client-side over a
-// bounded list; a blank term matches everyone (`matchesAnyField`).
 export const heldMatching = (held: Purchase[], search: string): Purchase[] =>
   held.filter((p) =>
     matchesAnyField(p, search, [
@@ -163,7 +144,6 @@ export const heldMatching = (held: Purchase[], search: string): Purchase[] =>
 export const activeProducts = (products: Product[]): Product[] =>
   products.filter((p) => p.is_active);
 
-// ── Refunds (PACKAGE_REVENUE_REFUNDS_PLAN.md U2) ─────────────────────────────
 
 export function refundsByPackage(rows: RefundRow[] | null): Map<string, LiveRefund> {
   const m = new Map<string, LiveRefund>();
@@ -181,18 +161,9 @@ export function refundsByPackage(rows: RefundRow[] | null): Map<string, LiveRefu
 
 export type RefundState = "none" | "can_record" | "recorded" | "recorded_readonly";
 
-/** The most that can be refunded — the SAME cap record_package_refund enforces.
- *  A carried-over package was paid for before SwimSync (amount_payable 0), so its
- *  cap is the value left NOW; every other package's is what the family paid.
- *  `amount_payable` is a PRICE, never an eligibility test (a carried row is S$0). */
 export const refundCap = (p: Purchase): number =>
   p.carried_over_start ? p.value_remaining : p.amount_payable;
 
-/** What the refund cell of a held row shows. Fails CLOSED: refunds that could
- *  not be loaded (refunds === null) show nothing, never a Record button that
- *  might double-refund. Only a CANCELLED package that was PAID (confirmed_at)
- *  with something left to refund (refundCap) qualifies — the RPC refuses the
- *  rest anyway. */
 export function refundState(
   p: Purchase,
   refunds: Map<string, LiveRefund> | null,

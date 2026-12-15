@@ -1,5 +1,3 @@
-// Manual package extension (slice 7). Stage 7 of PACKAGES_REFACTOR_PLAN.md.
-// Owns extendError; busy/reload come from usePackageList (⚠ RISK 2).
 
 import { useState } from "react";
 import * as rpc from "../dao/packages.rpc";

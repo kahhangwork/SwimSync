@@ -1,12 +1,3 @@
-/**
- * What the Days-to-pay input shows, and what it says, after a save
- * (OVERDUE_INVOICES_PLAN.md ⚠ RISK 4) — runDaySaveOutcome's shape exactly.
- *
- * Decided from the value RE-READ from the database, never from the update's
- * error alone: an update RLS filters out returns no error and changes nothing.
- * guard_tenant_columns() refuses a role without billing edit with an error.
- * `storedRaw` is `undefined` when the re-read itself failed.
- */
 export function paymentDaysOf(raw: unknown): number {
   const n = Number(raw);
   return Number.isFinite(n) && n >= 1 ? Math.min(90, Math.trunc(n)) : 14;

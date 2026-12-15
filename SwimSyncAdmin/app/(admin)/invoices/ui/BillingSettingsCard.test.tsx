@@ -3,32 +3,6 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { BillingSettingsCard } from "./BillingSettingsCard";
 
-// BillingSettingsCard — the automatic-generation toggle, the run day and the
-// PayNow proxy, moved off the Generate card in UI restyle 5.1 (BACKLOG S10).
-// Pure props; the saves live in the page's hooks. What is load-bearing here:
-//   • UNKNOWN (null) auto/run-day/PayNow settings render as unknown and are not
-//     editable — never as "off" / "day 7" / blank-and-editable, which presented
-//     invented values as the business's configuration;
-//   • the run day saves on BLUR, not per keystroke, with the number typed;
-//   • each PayNow field saves under ITS OWN column — a swap would put a mobile
-//     into paynow_uen and every invoice QR would pay the wrong proxy;
-//   • the phone check is ADVISORY: it shows a message, it never blocks the save;
-//   • an "Error…" save result reads in Danger, anything else in Success.
-//
-// MUTATION PROOFS (§7.25) — each applied to BillingSettingsCard.tsx, run,
-// reverted, `git diff --exit-code` clean after (numbers kept from when these
-// lived in GenerationPanel.test.tsx):
-//   3. `onBlur={(e) => onSavePaynow("paynow_mobile", …)}` → `"paynow_uen"`
-//      → RED: "each PayNow field saves under its own column, on blur" and
-//        "a doubtful mobile is advised on, never blocked"
-//   4. run-day `disabled={savingRunDay || runDay === null}` → `disabled={savingRunDay}`
-//      → RED: "unknown settings (no business selected) are shown as unknown and locked"
-//   5. `onBlur={(e) => onSaveRunDay(…)}` moved to `onChange` (saves per keystroke)
-//      → RED: "the run day saves on blur with the typed number, not per keystroke"
-//   7. toggle `aria-pressed={!!autoEnabled}` → `aria-pressed={true}`
-//      → RED: "the auto toggle reflects the setting and calls the handler"
-//   8. `{runDayMessage && (` → `{false && (` (a refused run-day save is silent again)
-//      → RED: "a refused run-day save is said out loud, in red, and nothing when saved"
 
 type Props = ComponentProps<typeof BillingSettingsCard>;
 
@@ -82,7 +56,6 @@ describe("BillingSettingsCard — automatic generation + run day", () => {
   it("unknown settings (no business selected) are shown as unknown and locked", () => {
     const { props } = setup({ autoEnabled: null, runDay: null, paynowUen: null, paynowMobile: null });
     expect(screen.getByText("No business selected")).toBeTruthy();
-    // Never "day 7" — a number here reads as this business's configured day.
     expect(screen.queryByText(/Runs from day/)).toBeNull();
     expect((toggle() as HTMLButtonElement).disabled).toBe(true);
     fireEvent.click(toggle());
@@ -156,7 +129,6 @@ describe("BillingSettingsCard — PayNow", () => {
     expect(screen.queryByText(/Not saved|^Error:/)).toBeNull();
   });
 
-  // ── Days to pay (OVERDUE_INVOICES_PLAN.md Unit 3, ⚠ RISK 4) ──────────────
   it("Days to pay shows the stored value and saves on blur, not per keystroke", () => {
     const { props } = setup({ paymentDays: 14 });
     const input = screen.getByLabelText("Days to pay") as HTMLInputElement;

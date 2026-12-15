@@ -1,6 +1,3 @@
-// "Generate renewal offers" preview modal (slice 8). Stage 9 of
-// PACKAGES_REFACTOR_PLAN.md — markup verbatim; the three inline onChanges become
-// the hook's toggleInclude / changeCandidateProduct / changeCandidateStart.
 
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
@@ -84,8 +81,6 @@ export function GenerateOffersModal({
                         className="rounded-control border border-border-strong px-2 py-1 text-label"
                       >
                         <option value="">Choose package…</option>
-                        {/* D11 — a family row offers shared products, a
-                            child's row one-child products (RISK 4). */}
                         {activeProducts.filter((p) => productFitsRow(c, p)).map((p) => (
                           <option key={p.id} value={p.id}>
                             {p.name} — {money(p.lesson_count * p.rate_per_lesson)}
@@ -99,9 +94,6 @@ export function GenerateOffersModal({
                         className="rounded-control border border-border-strong px-2 py-1 text-label"
                       />
                     </div>
-                    {/* ⚠ RISK 7 — the discounted price this offer will carry
-                        (preview_package_price), matching the WhatsApp price
-                        and the pay-page headline. */}
                     {c.previewPayable != null && (
                       <div className="mt-1 text-label text-ink-secondary">
                         Pays <strong>{money(c.previewPayable)}</strong>

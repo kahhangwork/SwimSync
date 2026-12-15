@@ -4,55 +4,9 @@ import type { ComponentProps } from "react";
 import { InvoiceTable } from "./InvoiceTable";
 import type { InvoiceRow } from "../types";
 
-// InvoiceTable — the admin's billing list. Pure props; the reads and writes live
-// in useInvoiceList. What is load-bearing here (docs/plans/WAVE3_RENDER_TESTS_PLAN.md 1.1):
-//   • the Package and Credit columns are DEDUCTIONS: −S$ (U+2212), each in its
-//     own column — a swap or a dropped sign reads a refund as a charge;
-//   • Mark Paid exists only on an OUTSTANDING row, and acts on THAT row;
-//   • the busy state disables only the row being saved;
-//   • the "parent says paid" / "chat opened" stamps are SGT dates, and only on an
-//     outstanding row (on a paid row they are history, not a to-do);
-//   • a failed load says the list is incomplete; the capped notice never
-//     stands beside it; "no number" is a visible state, not a broken button.
-// Fixture money values are DISTINCT per column so a text match cannot hit the
-// wrong cell (plan rule, RISK 8).
-//
-// MUTATION PROOFS (§7.25) — each applied to InvoiceTable.tsx through the lane's
-// mutate.sh (TZ=UTC, restore from HEAD on exit), each RED with the named test:
-//   1. credit cell `inv.credit_applied` → `inv.package_applied`
-//      → RED: "Package and Credit are each a −S$ deduction in their own column"
-//   2. credit cell `−S$` → `S$` (sign dropped)
-//      → RED: "Package and Credit are each a −S$ deduction in their own column"
-//   3. `{inv.status === "outstanding" && (\n                    <div className="flex` → `{true && (`
-//      → RED: "Mark Paid appears only on outstanding rows"
-//   4. `onClick={() => onMarkPaid(inv.id)}` → `onClick={() => onMarkPaid(visible[0].id)}`
-//      → RED: "Mark Paid acts on THAT row, once"
-//   5. `disabled={markingPaid === inv.id}` → `disabled={markingPaid !== null}`
-//      → RED: "while one row saves, only that row is busy"
-//   6. `formatSgStamp(inv.paid_claimed_at, DMY)` →
-//      `new Date(inv.paid_claimed_at).toLocaleDateString("en-SG", DMY)` (viewer-local)
-//      → RED under TZ=UTC: "the parent-claimed stamp is the SGT date, on outstanding rows only"
-//   7. `inv.status === "outstanding" && inv.paid_claimed_at` → `inv.paid_claimed_at`
-//      → RED: "the parent-claimed stamp is the SGT date, on outstanding rows only"
-//   8. `formatSgStamp(inv.reminded_at, DMY)}\n` (the stamp line) → viewer-local, as 6
-//      → RED under TZ=UTC: "the chat-opened stamp is the SGT date, on outstanding rows only"
-//   9. `onClick={() => onWhatsApp(inv)}` → `onClick={() => onWhatsApp(visible[0])}`
-//      → RED: "WhatsApp and Copy link act on THAT row; only the copied row says so"
-//  10. `{loadError && (` → `{false && (`
-//      → RED: "a failed load says the list is incomplete, and hides the capped notice"
-//  11. `!loading && !loadError && capped` → `!loading && capped`
-//      → RED: "a failed load says the list is incomplete, and hides the capped notice"
-//  12. `{inv.wa_number ? (` → `{true ? (`
-//      → RED: "no usable number reads 'no number', never a pressable WhatsApp"
-//  13. `{copiedLink === inv.id && (` → `{copiedLink !== null && (` (row-menu pass, 2026-11-18)
-//      → RED: "WhatsApp and Copy link act on THAT row; only the copied row says so"
-//
-// NOTE the dev Mac runs at +08: proofs 6 and 8 cannot go red there. They were
-// recorded under TZ=UTC (mutate.sh forces it; CI runs in UTC too).
 
 type Props = ComponentProps<typeof InvoiceTable>;
 
-// An SGT-midnight-straddling stamp: 01/10/2026 in Singapore, 30/09/2026 in UTC.
 const STAMP = "2026-09-30T17:30:00Z";
 
 function inv(over: Partial<InvoiceRow> = {}): InvoiceRow {
@@ -103,7 +57,6 @@ function setup(over: Partial<Props> = {}) {
   return { ...props, unmount };
 }
 
-/** Body rows only — row 0 is the header. */
 function bodyRows() {
   return screen.getAllByRole("row").slice(1);
 }
@@ -136,7 +89,7 @@ describe("InvoiceTable", () => {
       visible: [inv({ id: "inv-1" }), inv({ id: "inv-2", status: "paid" })],
     });
     const [o, p] = bodyRows();
-    expect(cells(o)[8].textContent).toBe("Outstanding"); // [7] is Due
+    expect(cells(o)[8].textContent).toBe("Outstanding");
     expect(cells(p)[8].textContent).toBe("Paid");
   });
 
@@ -157,7 +110,6 @@ describe("InvoiceTable", () => {
     const [o, p] = bodyRows();
     expect(within(o).getByRole("button", { name: /Mark Paid/ })).toBeTruthy();
     expect(within(p).queryByRole("button", { name: /Mark Paid/ })).toBeNull();
-    // A paid row carries no action at all — no WhatsApp, no Link.
     expect(within(p).queryAllByRole("button")).toEqual([]);
   });
 
@@ -290,7 +242,6 @@ describe("InvoiceTable", () => {
     expect(screen.getByText("No invoices found.")).toBeTruthy();
   });
 
-  // ── Overdue (OVERDUE_INVOICES_PLAN.md Unit 3) ────────────────────────────
   it("an overdue row reads Overdue; a claimed one still reads Claimed (D4)", () => {
     setup({
       visible: [

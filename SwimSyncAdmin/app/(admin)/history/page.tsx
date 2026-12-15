@@ -6,18 +6,6 @@ import { useHistory } from "./domain/useHistory";
 import { HistoryFilters } from "./ui/HistoryFilters";
 import { HistoryTable } from "./ui/HistoryTable";
 
-/**
- * Change History — a read-only window onto audit_log for the tenant admin.
- *
- * Deliberately "Change History", NOT "Audit log": the trail has holes BY DESIGN.
- * prepare_admin_delete() purges a deleted admin's rows, and a write with no JWT
- * actor records nothing at all (§7.120). The label must not promise a complete
- * legal record. RLS (audit_log_select) already scopes rows to this tenant.
- *
- * ONE global filtered list (not per-entity): entity type + a date range are
- * filters, exactly as the Attendance page does it. Both are applied in the
- * DATABASE so the ROW_LIMIT cap bites AFTER filtering, not before.
- */
 export default function HistoryPage() {
   const h = useHistory();
 

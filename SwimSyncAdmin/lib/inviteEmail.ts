@@ -1,37 +1,12 @@
-// Transactional invite email — SwimSync asking a new business owner to set
-// their password and take over their newly provisioned business.
-//
-// WHY THIS IS SWIMSYNC-BRANDED, unlike every other email in the product.
-// Invoice and package emails are branded as the BUSINESS, because a parent pays
-// their coach or school and an email headed "SwimSync" reads as a platform bill
-// (PRD §7.10). This one is the opposite case: SwimSync itself is inviting
-// someone to operate a business that does not have an identity to them yet.
-// The business is named in the body, as the thing they are being given.
-//
-// WHY WE SEND IT OURSELVES rather than letting Supabase Auth send an invite.
-// auth.admin.generateLink({type:'invite'}) mints the link WITHOUT sending, so
-// the template lives here in code — unit-testable, reviewable, and with no
-// dashboard paste in production that could silently drift from this file.
-//
-// HOW THIS DIFFERS FROM sendInvoiceEmail, deliberately:
-// invoice email delivery is best-effort and its failure is swallowed, because
-// BILLING must not depend on an email. Here the email IS the deliverable — an
-// invite nobody receives means the business owner has no way in at all — so the
-// caller must surface { sent: false } to the operator rather than logging it and
-// reporting success. It still never throws; it reports.
 
 const DEFAULT_FROM = "SwimSync <noreply@swimsync.sg>";
 
 export type SendResult = { sent: boolean; reason?: string };
 
 export type InviteEmailData = {
-  /** The person being invited. */
   adminName: string;
-  /** The business they will administer. */
   businessName: string;
-  /** The one-time link from auth.admin.generateLink({ type: 'invite' }). */
   actionLink: string;
-  /** Shown so they can hand it to parents once they're in. Optional. */
   joinCode?: string;
 };
 
@@ -50,15 +25,9 @@ export function buildInviteEmailSubject(data: InviteEmailData): string {
     : "Set up your business on SwimSync";
 }
 
-// The "expires 24 hours" line below is COUPLED to Supabase auth's
-// `mailer_otp_exp` (supabase/config.toml `otp_expiry`, and the cloud project's
-// Authentication setting) — that is the single knob that governs how long the
-// emailed link is valid. If that value changes, change this copy to match, or
-// the email lies. Set to 86400 (24h) on 2026-08-23.
 export function buildInviteEmailHtml(data: InviteEmailData): string {
   const name = escapeHtml(data.adminName?.trim() || "there");
   const biz = escapeHtml(data.businessName?.trim() || "your business");
-  // The link is href-embedded; escaping it protects the attribute context.
   const link = escapeHtml(data.actionLink);
   const code = data.joinCode?.trim();
 
@@ -126,13 +95,6 @@ export function buildInviteEmailHtml(data: InviteEmailData): string {
 </html>`;
 }
 
-/**
- * Send the invite via the Resend HTTP API. NEVER throws — it reports.
- *
- * Returns { sent: false, reason: 'no_api_key' } when RESEND_API_KEY is unset, so
- * local dev and tests never send. The CALLER MUST NOT treat that as success:
- * unlike an invoice email, a missing invite leaves the business unreachable.
- */
 export async function sendInviteEmail(
   opts: InviteEmailData & {
     apiKey: string | undefined;

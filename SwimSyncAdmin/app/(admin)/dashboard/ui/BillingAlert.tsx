@@ -3,9 +3,6 @@
 import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 
-/** One line, only when a billing month needs attention. The detail — which
- *  lessons, which children, every run — lives on the Invoices page's Billing
- *  months card; this exists so an open month is seen without going there. */
 export function BillingAlert({ summary }: { summary: string | null }) {
   if (!summary) return null;
   return (

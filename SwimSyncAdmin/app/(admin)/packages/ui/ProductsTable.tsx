@@ -1,9 +1,3 @@
-// "What you sell" — the product catalogue table (display half of slices 1/3).
-// Stage 11 of PACKAGES_REFACTOR_PLAN.md.
-//
-// ⚠ RISK 3 — productSort is declared here, ABOVE the `loading ? … : <Table>`
-// branch, and the page renders <ProductsTable/> unconditionally, so the sort
-// survives a load() reload (which flips loading true) instead of resetting.
 
 import { useState } from "react";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
@@ -24,11 +18,9 @@ export function ProductsTable({
   loading: boolean;
   busy: boolean;
   setProductActive: (p: Product, active: boolean) => void;
-  /** Shared ↔ one child (D6) — new sales only. */
   setProductSingleChild?: (p: Product, singleChild: boolean) => void;
   openProductModal: () => void;
 }) {
-  // The product whose kind is about to flip; confirmed in a dialog (D6).
   const [flipping, setFlipping] = useState<Product | null>(null);
   const productSort = useTableSort<Product>({
     key: "name",

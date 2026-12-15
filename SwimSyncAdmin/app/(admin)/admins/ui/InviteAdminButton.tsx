@@ -1,4 +1,3 @@
-// Admins page — the PageHeader action (owner-only; the page decides visibility).
 
 import { Plus } from "lucide-react";
 import { Button } from "@/components/Button";

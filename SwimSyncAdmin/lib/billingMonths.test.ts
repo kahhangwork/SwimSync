@@ -18,7 +18,6 @@ import {
   type MonthFunding,
 } from "./billingMonths";
 
-// docs/plans/BILLING_MONTHS_PLAN.md §3 + the ⚠ RISK 6/7/8/10 assertions.
 
 const period = (m: string): BillingPeriod => ({
   billing_month: m,
@@ -104,7 +103,6 @@ describe("month states", () => {
   it("D6: …and amber ON the run day", () => {
     const [aug] = deriveBillingMonths(base({ todaySg: "2026-09-07", runDay: 7 }));
     expect(aug).toMatchObject({ state: "not_billed", needsAttention: true, reason: null });
-    // null: the state label already says "Not billed yet" — no second copy.
   });
 
   it("an ordinary gap (no run, no seal, no invoice, not latest) is not shown", () => {
@@ -178,7 +176,7 @@ describe("D2 — the row cap", () => {
   it("an OPEN month older than 20 closed months is never capped (RISK 10's shape too)", () => {
     const rows = deriveBillingMonths(base({
       periods: manyClosed.filter((p) => p.billing_month !== "2025-01"),
-      invoiceMonths: ["2025-01"], // invoices, no run, no seal
+      invoiceMonths: ["2025-01"],
     }));
     const { visible } = visibleMonths(rows);
     expect(visible.map((r) => r.month)).toContain("2025-01");
@@ -212,10 +210,6 @@ describe("⚠ RISK 6 — a stale snapshot must not drive a settlement", () => {
   });
 });
 
-// Wave 6 D2 (refined 2026-10-06) + ⚠ RISK 3: a month every billable lesson of
-// which a package already paid for needs no Generate. It reads "Nothing to
-// bill" ONLY when the positive and complete preconditions all hold — an empty
-// or unmarked month must keep today's text (§7.219, §7.17).
 describe("Wave 6 — Nothing to bill (all package-funded)", () => {
   const fund = (m: string, over: Partial<MonthFunding> = {}): MonthFunding => ({
     billing_month: m, drawn_lessons: 3, waiting_lessons: 0, unmarked_lessons: 0, ...over,
@@ -299,13 +293,11 @@ describe("attentionSummary — the Dashboard line", () => {
 
 it("monthLabel is timezone-proof", () => {
   expect(monthLabel("2026-01")).toBe("Jan 2026");
-  // September is "Sept" — the apps' en-SG spelling, and the DB's since 20261009000100 (§7.302).
   expect(monthLabel("2026-09")).toBe("Sept 2026");
   expect(monthLabel("garbage")).toBe("garbage");
 });
 
 it("formatRunStamp shows SINGAPORE time, not the viewer's", () => {
-  // 01:49Z = 09:49 SGT on 14 Sept.
   const s = formatRunStamp("2026-09-14T01:49:00Z");
   expect(s).toContain("14 Sept");
   expect(s).toContain("09:49");

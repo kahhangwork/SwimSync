@@ -13,25 +13,17 @@ import * as repo from "../dao/assessClass.repo";
 import { percentGraded, studentsOf, toClassInfo, toLevels, toRoster } from "./assessClassRows";
 import type { ClassInfo } from "../types";
 
-// The grid's writes, bound to this route's dao. MODULE-LEVEL on purpose: a
-// stable identity, so nothing that closes over it re-creates per render.
 const gradeWrites: GradeWrites = {
   upsertGrades: repo.upsertGrades,
   clearGrade: repo.clearGrade,
   promoteStudent: repo.promoteStudent,
 };
 
-// State and load for assessing one class. ⚠ `load` depends on [classId] ONLY:
-// editing "Assessing since" must NOT refetch — it regroups fresh/stale from the
-// rows already held and rewrites the Back link. Keep the dep array verbatim
-// (BATCH_D_PLAN.md RISK 4), and keep the `since` initialiser lazy (§7.95).
 export function useAssessClass() {
   const params = useParams<{ classId: string }>();
   const search = useSearchParams();
   const classId = params.classId;
 
-  // The round start. Taken from the URL when the index handed one over, so the
-  // two pages always agree; otherwise today.
   const [since, setSince] = useState<string>(
     () => search.get("since") || todayInSg()
   );
@@ -42,7 +34,6 @@ export function useAssessClass() {
   const [scale, setScale] = useState<GradeLevel[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  /** The class the held rows belong to — see gridVisibleWhileLoading. */
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -64,7 +55,6 @@ export function useAssessClass() {
       return;
     }
 
-    // `!`: guarded by `failed` above — a `.single()` with no error always carries its row.
     setInfo(toClassInfo(classRes.data!));
 
     setLevels(toLevels(levelsRes.data));

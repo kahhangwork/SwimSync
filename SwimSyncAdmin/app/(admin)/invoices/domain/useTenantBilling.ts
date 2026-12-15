@@ -5,11 +5,6 @@ import { payNowProxyWarning } from "./paynow";
 import { runDaySaveOutcome } from "./runDay";
 import { paymentDaysOf, paymentDaysSaveOutcome } from "./paymentDays";
 
-/** The tenant this admin bills for and its billing schedule (auto on/off, run
- *  day, PayNow proxy, business name). `tenantId` is the shared spine — orphans,
- *  pending debits and generation all read it — so `loadTenant` RETURNS the
- *  resolved id and the page chains those dependent loads. A platform_admin has
- *  no tenant, so the generation controls stay disabled for them. */
 export function useTenantBilling() {
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
@@ -18,27 +13,14 @@ export function useTenantBilling() {
   const [runDay, setRunDay] = useState<number | null>(null);
   const [savingRunDay, setSavingRunDay] = useState(false);
   const [runDayMessage, setRunDayMessage] = useState<string | null>(null);
-  // Days a family has to pay (tenants.invoice_payment_days). null = not loaded.
   const [paymentDays, setPaymentDays] = useState<number | null>(null);
   const [savingPaymentDays, setSavingPaymentDays] = useState(false);
   const [paymentDaysMessage, setPaymentDaysMessage] = useState<string | null>(null);
-  // PayNow proxy — where invoice QRs point the money. null = not loaded yet
-  // (platform admin has no tenant); "" = loaded and unset.
   const [paynowUen, setPaynowUen] = useState<string | null>(null);
   const [paynowMobile, setPaynowMobile] = useState<string | null>(null);
   const [paynowSaved, setPaynowSaved] = useState<string | null>(null);
   const [businessName, setBusinessName] = useState("your swim school");
 
-  /**
-   * Resolve who is signed in and which business they bill for, then read that
-   * tenant's billing schedule. Returns the resolved tenant id (or null) so the
-   * caller can load the tenant-scoped reports (orphans, pending debits).
-   *
-   * The schedule moved from the GLOBAL app_settings rows onto `tenants` when
-   * the engine became tenant-scoped. Left on app_settings these controls would
-   * still save happily and the engine would ignore them — a switch that looks
-   * like it works and does nothing.
-   */
   async function loadTenant(): Promise<string | null> {
     const { data: auth } = await repo.getUser();
     if (!auth.user) return null;
@@ -62,9 +44,6 @@ export function useTenantBilling() {
     return tid;
   }
 
-  // Saves on blur, like the run day. Validation is ADVISORY only (the
-  // sgPhone doctrine — a blocked save helps nobody); normalizeSgPhone strips
-  // +65 so the stored form is the bare 8 digits the QR payload needs.
   async function handleSavePaynow(field: "paynow_uen" | "paynow_mobile", raw: string) {
     if (!tenantId) return;
     const value =
@@ -73,8 +52,6 @@ export function useTenantBilling() {
       [field]: value,
       updated_at: new Date().toISOString(),
     });
-    // Advisory only: the value still saved. A mistyped mobile can't build a QR,
-    // and the parent's screen would silently show none — warn here instead.
     const warning = error ? null : payNowProxyWarning(field, value);
     setPaynowSaved(
       error
@@ -87,9 +64,6 @@ export function useTenantBilling() {
     if (!error && field === "paynow_uen") setPaynowUen(value ?? "");
   }
 
-  // Capped at 28 to match the engine: 29-31 would never fire in February.
-  // Writes tenants.invoice_run_day — the value the engine's automatic run-day
-  // guard reads (the global app_settings key is dead since 2026-09-24).
   async function handleSaveRunDay(next: number) {
     if (!tenantId) return;
     const clamped = Math.min(28, Math.max(1, Math.trunc(next)));
@@ -99,9 +73,6 @@ export function useTenantBilling() {
       invoice_run_day: clamped,
       updated_at: new Date().toISOString(),
     });
-    // Re-read, whatever the update said: an RLS-filtered update returns no
-    // error and changes nothing (runDaySaveOutcome). The input must show the
-    // day billing will actually run on.
     const { data: stored, error: readError } = await repo.fetchTenant(tenantId);
     const outcome = runDaySaveOutcome(
       clamped,
@@ -113,8 +84,6 @@ export function useTenantBilling() {
     setSavingRunDay(false);
   }
 
-  // Due date = SGT generated date + this, set when each invoice is created
-  // (20261112000100) — so a change reaches NEW invoices only. 1–90, the CHECK.
   async function handleSavePaymentDays(next: number) {
     if (!tenantId) return;
     const clamped = Math.min(90, Math.max(1, Math.trunc(next) || 1));
@@ -124,7 +93,6 @@ export function useTenantBilling() {
       invoice_payment_days: clamped,
       updated_at: new Date().toISOString(),
     });
-    // Re-read, whatever the update said (paymentDaysSaveOutcome).
     const { data: stored, error: readError } = await repo.fetchTenant(tenantId);
     const outcome = paymentDaysSaveOutcome(
       clamped,

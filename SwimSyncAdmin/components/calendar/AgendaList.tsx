@@ -17,7 +17,6 @@ type Props = {
   onPin: (lesson: CalendarLesson, e: React.MouseEvent) => void;
 };
 
-/** Seven days as a list: one block per day, every lesson full-width with its first students. */
 export function AgendaList({ days, lessons, today, selectedKey, onOpen, onHover, onPin }: Props) {
   const byDate = useMemo(() => {
     const m = new Map<string, CalendarLesson[]>();

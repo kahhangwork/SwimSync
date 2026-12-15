@@ -1,6 +1,3 @@
-// The "Class categories" slice (slice 2) of the Packages page: the new-category
-// input and the five category writes. Stage 5 of PACKAGES_REFACTOR_PLAN.md.
-// busy/error/reload come from usePackageList (⚠ RISK 2 — one flag, one banner).
 
 import { useState } from "react";
 import * as repo from "../dao/packages.repo";
@@ -21,7 +18,6 @@ export function useCategories({ setBusy, setError, reload }: Shared) {
     const trimmed = newCategory.trim();
     if (!trimmed) return;
     setBusy(true);
-    // No business: say so and send nothing — never a NULL tenant (Wave 8).
     const tenant_id = await rpc.myTenantId();
     if (!tenant_id) {
       setBusy(false);
@@ -48,8 +44,6 @@ export function useCategories({ setBusy, setError, reload }: Shared) {
     const { error: err } = await repo.deleteCategory(c.id);
     setBusy(false);
     if (err) {
-      // 23503: a product is sold against it — deleting would silently widen
-      // that product's scope to all classes, which the FK forbids.
       setError(
         err.code === "23503"
           ? `"${c.name}" has packages sold against it. Retire those products first.`
@@ -61,8 +55,6 @@ export function useCategories({ setBusy, setError, reload }: Shared) {
     reload();
   }
 
-  /** Set (or clear, with "") a category's default renewal product. The DB
-   *  trigger refuses a product of the wrong category/tenant or a retired one. */
   async function setCategoryDefault(categoryId: string, productId: string) {
     setBusy(true);
     const { error: err } = await repo.updateCategoryDefault(
@@ -78,9 +70,6 @@ export function useCategories({ setBusy, setError, reload }: Shared) {
     reload();
   }
 
-  /** Set (or clear, with "") a category's default max students. The CHECK
-   *  refuses 0 / negatives; the field is validated here so the message names
-   *  the field rather than a constraint. */
   async function setCategoryCapacity(categoryId: string, raw: string) {
     const trimmed = raw.trim();
     const value = trimmed === "" ? null : Number(trimmed);
@@ -99,7 +88,6 @@ export function useCategories({ setBusy, setError, reload }: Shared) {
     reload();
   }
 
-  /** Set (or clear) the all-classes fallback default for the business. */
   async function setAllClassesDefault(productId: string) {
     const tenant = await rpc.myTenantId();
     if (!tenant) return;

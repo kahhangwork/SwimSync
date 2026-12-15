@@ -1,4 +1,3 @@
-// Parents page — search + include-inactive filter.
 
 type Props = {
   search: string;

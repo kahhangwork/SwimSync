@@ -1,15 +1,5 @@
 "use client";
 
-// The click-through WhatsApp queue — the shared shell behind the invoice
-// payment reminders (invoices/ReminderQueue.tsx) and the package renewal
-// offers (packages page). One press of Send per parent is WhatsApp's anti-spam
-// boundary; this makes everything AROUND that press free: "Open next chat"
-// opens the next pre-filled wa.me tab, stamps THIS round, and advances.
-//
-// ⚠ RISK 7 (payment collection): the round stamp means "chat opened", never
-// "sent" — the admin may close a tab without sending. Rows never disappear
-// when opened; re-opening is always possible. The DURABLE stamp (if any) is
-// the caller's business — invoices persist a reminded_at, offers do not.
 
 import { useEffect, useMemo, useState } from "react";
 import { formatSgStamp } from "@/lib/lessonDates";
@@ -18,10 +8,6 @@ import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { checkSgPhone } from "@/lib/sgPhone";
 
-// The Singapore calendar date of a timestamptz, in the dd/mm/yyyy shape this
-// page has always shown. `formatSgStamp` pins Asia/Singapore; the bare
-// `toLocaleDateString("en-SG")` it replaced rendered the VIEWER's date, a day
-// early west of Singapore for anything stamped before 08:00 SGT.
 const DMY: Intl.DateTimeFormatOptions = {
   day: "2-digit",
   month: "2-digit",
@@ -31,18 +17,11 @@ const DMY: Intl.DateTimeFormatOptions = {
 export interface WaQueueRow {
   id: string;
   parentName: string;
-  /** Children / student names — the "· ..." after the parent. */
   subtitle?: string | null;
-  /** A one-line detail, e.g. "S$120.00 · INV-2026-0001". */
   meta?: string | null;
-  /** 65XXXXXXXX for wa.me, or null when the number can't carry a chat. */
   waNumber: string | null;
-  /** What the parent typed, for the advisory on an unusable number. */
   rawPhone?: string | null;
-  /** A durable "chat opened" date (invoices persist one; offers pass null). */
   openedStamp?: string | null;
-  /** Higher sorts first, before the opened-stamp order (invoices: overdue = 1).
-   *  Omitted = 0, so callers that pass none keep the order they had. */
   priority?: number;
 }
 
@@ -59,11 +38,8 @@ export function WhatsAppQueue({
   title: string;
   intro: React.ReactNode;
   rows: WaQueueRow[];
-  /** Opens the pre-filled chat + does any durable stamping (caller-owned). */
   onOpenChat: (id: string) => void;
 }) {
-  // Never-opened first, then oldest durable stamp — the parent who has waited
-  // longest for a nudge is always next.
   const ordered = useMemo(
     () =>
       [...rows].sort((a, b) => {
@@ -81,8 +57,6 @@ export function WhatsAppQueue({
   const unreachable = ordered.filter((r) => r.waNumber === null);
 
   const [openedIds, setOpenedIds] = useState<Set<string>>(new Set());
-  // A fresh round each time the queue is opened — "n of m opened" refers to
-  // THIS sitting, while any durable fact stays on the row.
   useEffect(() => {
     if (open) setOpenedIds(new Set());
   }, [open]);

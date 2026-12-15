@@ -3,11 +3,6 @@ import { renderHook, waitFor, act } from "@testing-library/react";
 import { useLessonNav } from "./useLessonNav";
 import type { CalendarData } from "../dao/lessonNav.repo";
 
-// The strip's guards, through the real hook: a navigation never leaves unsaved
-// marks or a running write behind (plan RISK 2), and the Calendar read fires
-// once per lesson visit + once per teaching-coach change — never per Save
-// (plan RISK 6). §7.25: (a), (d) and (e) were each proven red by breaking the
-// hook (dirty branch removed / busy guard removed / effect keyed on ld.loading).
 
 const { push, load } = vi.hoisted(() => ({
   push: vi.fn(),
@@ -16,7 +11,7 @@ const { push, load } = vi.hoisted(() => ({
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("../dao/lessonNav.repo", () => ({ loadCalendarData: load }));
 
-const DATE = "2026-08-17"; // a Monday
+const DATE = "2026-08-17";
 
 const DATA: CalendarData = {
   classes: [
@@ -50,7 +45,6 @@ function setup(initial: Partial<Props> = {}) {
       useLessonNav({
         classId: "k1",
         date: p.date,
-        // A fresh attr object every render, as the page's reload produces.
         ld: { loading: p.loading, attr: p.loading ? null : { mainId: p.mainId, isCover: false, subRowId: null, shadowIds: [] }, dirty: p.dirty },
         busy: p.busy,
       }),
@@ -112,22 +106,19 @@ describe("useLessonNav — navigation guards (RISK 2)", () => {
 describe("useLessonNav — load count (RISK 6)", () => {
   it("(e) one load per visit; a Save's reload adds none; a teaching-coach change adds one", async () => {
     const { result, rerender } = setup({ loading: true });
-    expect(load).toHaveBeenCalledTimes(0); // waits for the page's own load
+    expect(load).toHaveBeenCalledTimes(0);
     rerender({ ...BASE });
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(load).toHaveBeenCalledTimes(1);
 
-    // A Save: the page reloads (loading true → false), same teaching coach.
     rerender({ ...BASE, loading: true });
     rerender({ ...BASE });
     await waitFor(() => expect(result.current.status).toBe("ready"));
     expect(load).toHaveBeenCalledTimes(1);
 
-    // A substitute assigned on this page: the teaching coach changes.
     rerender({ ...BASE, loading: true });
     rerender({ ...BASE, mainId: "amy" });
     await waitFor(() => expect(load).toHaveBeenCalledTimes(2));
-    // The Calendar data still says Kah Hang → mismatch → the strip hides.
     await waitFor(() => expect(result.current.status).toBe("none"));
   });
 

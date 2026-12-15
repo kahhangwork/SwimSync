@@ -1,6 +1,3 @@
-// The "Class categories" section (slice 2). Stage 5 of
-// PACKAGES_REFACTOR_PLAN.md — markup verbatim; state + handlers come from
-// useCategories / usePackageList as props.
 
 import { Button } from "@/components/Button";
 import type { Category, Product } from "../types";
@@ -58,7 +55,6 @@ export function CategoriesSection({
       {categories.length > 0 && (
         <ul className="space-y-1">
           {categories.map((c) => {
-            // Products that may default this category: its own, or all-classes.
             const eligible = activeProducts.filter(
               (p) => p.category_id === c.id || p.category_id === null
             );
@@ -87,8 +83,6 @@ export function CategoriesSection({
                     Max:
                   </label>
                   <input
-                    // Keyed on the STORED value: a refused save (CHECK or RLS)
-                    // reloads and remounts the field back to what the DB holds.
                     key={`${c.id}-${c.default_capacity ?? ""}`}
                     id={`cap-${c.id}`}
                     type="number"
@@ -123,8 +117,6 @@ export function CategoriesSection({
         </ul>
       )}
 
-      {/* The all-classes fallback: proposed when neither the family's original
-          nor a category default applies (Decision 5). */}
       <div className="mt-3 flex w-full max-w-[36rem] flex-wrap items-center gap-2 text-body">
         <label className="text-label text-ink-muted">
           All-classes default (fallback):
