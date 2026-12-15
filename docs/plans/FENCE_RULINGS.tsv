@@ -257,3 +257,17 @@ SwimSyncApp/lib/tierBoundaries.drift.test.ts#1738a2e2d6	enforced	add features/zz
 SwimSyncApp/lib/timeOfDay.test.ts#8b138fef94	enforced	nowMinutesInSg via getHours → "still reads 07:30 SGT" red (4)
 SwimSyncApp/store/useAppStore.ts#a449ca2e85	enforced	Role narrowed (no tenant_admin/superadmin) → npm run typecheck fails (TS2322 ×2); landing.test stays green
 SwimSyncApp/tailwind.config.js#ce8ad66c27	enforced	primary hex changed → designTokens.drift "colour" red
+SwimSyncApp/app/(coach)/pay/index.tsx#22f6b36eee	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"the coach app never reads invoices…" — red on a coach-scope "invoices" literal
+SwimSyncApp/features/schedule/domain/useScheduleLoad.ts#87933d73be	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"the coach app never reads invoices… or shows an Outstanding total" — red on a coach-scope Outstanding/invoices
+SwimSyncApp/app/(parent)/billing/index.tsx#b97edcb809	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"useReferral is loaded only by ReferralSection" — red on a route import of useReferral
+SwimSyncApp/features/billing/domain/useReferral.ts#b3513ef3ee	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"useReferral is loaded only by ReferralSection" — red on a route import of useReferral
+SwimSyncApp/features/billing/dao/billing.rpc.ts#9e65f95f2e	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"no feature imports another feature" — red on @/ and relative cross-feature imports
+SwimSyncApp/features/invoice-detail/dao/invoiceDetail.rpc.ts#0c3f2674a9	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"no feature imports another feature" — red on @/ and relative cross-feature imports
+SwimSyncApp/features/billing/domain/referralShare.ts#3d54120661	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"no Share.share and no expo-clipboard" — red on Share.share(
+SwimSyncApp/features/coach-settings/domain/useCoachSettings.ts#ec477dc97d	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"Alert.alert appears only inside platform-branched helpers" — red on Alert.alert in roster
+SwimSyncApp/features/mark-attendance/domain/useSaveAttendance.ts#daee841c7f	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"handleSave is a plain function" — red on useCallback in the file
+SwimSyncApp/lib/creditNoteEmail.ts#018c8ae4e9	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"the save waits for the credit-note email" — red on void (not await) notifyCreditNotes
+SwimSyncApp/features/mark-attendance/testing/saveHarness.ts#ece8787f3c	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"test harnesses take dao/ and the client as TYPES only" — red on a value import of dao/
+SwimSyncApp/features/roster/dao/roster.repo.ts#62bccd6058	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"dao repo files return the query builder" — red on await in roster.repo
+SwimSyncApp/lib/lessonDates.ts#700e9927e3	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"an age is never defaulted to 0" — red on ageFromDob(d) ?? 0
+SwimSyncApp/features/schedule/constants.ts#2a053d0e27	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"ROW_LIMIT stays below PostgREST's max_rows" — red on ROW_LIMIT = 1000 (local config.toml)

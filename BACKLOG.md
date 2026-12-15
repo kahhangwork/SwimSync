@@ -1629,6 +1629,17 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
+### A native smoke test before the first store build — **M** `[raised 2026-12-15, comment purge Phase 4]`
+Every UI driver runs in a browser against RN-web; nothing exercises the native build. The 2026-12-15 fence proofs
+showed nine rules held only by web drivers (`docs/plans/FENCE_RULINGS.tsv`, verdict `enforced`, `drivers/` in the
+note), so each is unproven on a phone.
+
+**Why:** native builds are coming (the user, 2026-12-15). Native runs device-local time and Hermes' own ICU, and
+`lib/confirm.ts` / `useCoachSettings.ts` take their `Alert.alert` branch only there — paths no test runs today.
+
+**Notes:** a handful of flows is enough to start: login, mark attendance, Schedule, parent Billing. Tool choice
+(Maestro, Detox) is open.
+
 ### ~~UI restyle leftovers~~ — **S each** — _filed 2026-10-14 (UI restyle 7.3)_ — **ALL CLOSED 2026-11-18**
 What the restyle (Wave 9 item 8, `docs/plans/UI_RESTYLE_PLAN.md`, DESIGN.md now *adopted*) left open. Each is one screen
 or one shared component; fix whenever the screen is touched, or as its own S. The full audit history (81 screens,
@@ -1711,6 +1722,14 @@ real tenant asks — that is the one honest reason, and nobody has.
 
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
+
+### Fold `useCoachSettings`'s native `Alert.alert` into a shared helper — **S** `[raised 2026-12-15, comment purge Phase 4]`
+`lib/fenceRules.drift.test.ts` allows `Alert.alert` in exactly two files, both on native-only paths: `lib/confirm.ts`
+and `features/coach-settings/domain/useCoachSettings.ts` (the photo-permission message). A `lib/` notice helper with
+the same `Platform.OS` branch as `confirmAction` would shrink the allowlist to `lib/` alone.
+
+**Why:** with native builds coming, the rule is "a message must work on web AND native"; one helper is one place
+to get that right.
 
 ### A proof runner that refuses a red with no failing assertion — **S** `[§7.393 promotion, §8.188, 2026-12-13]`
 A `scripts/prove.sh <control-cmd> <sabotage-cmd>` that runs both and accepts the proof only when the control exits 0
