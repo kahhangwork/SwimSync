@@ -31,16 +31,10 @@ describe("statusTone", () => {
 });
 
 describe("statusTone twin", () => {
-  it("both apps' copies are identical apart from line 3 (the pointer)", () => {
+  it("both apps' copies are byte-identical", () => {
     const ROOT = join(__dirname, "..", "..");
-    const read = (p: string) => readFileSync(join(ROOT, p), "utf8").split("\n");
-    const admin = read("SwimSyncAdmin/lib/statusTone.ts");
-    const app = read("SwimSyncApp/lib/statusTone.ts");
-    expect(admin[2]).toContain("SwimSyncApp/lib/statusTone.ts");
-    expect(app[2]).toContain("SwimSyncAdmin/lib/statusTone.ts");
-    admin.splice(2, 1);
-    app.splice(2, 1);
-    expect(app).toEqual(admin);
+    const read = (p: string) => readFileSync(join(ROOT, p), "utf8");
+    expect(read("SwimSyncApp/lib/statusTone.ts")).toBe(read("SwimSyncAdmin/lib/statusTone.ts"));
   });
 });
 
