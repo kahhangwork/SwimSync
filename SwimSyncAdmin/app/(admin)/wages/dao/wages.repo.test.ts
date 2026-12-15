@@ -39,7 +39,7 @@ vi.mock("@/lib/supabase", () => {
   return { supabase: chain };
 });
 
-import { loadCoaches, loadPayouts } from "./wages.repo";
+import { insertCoachRate, loadCoaches, loadPayouts } from "./wages.repo";
 import { generateCoachPayouts, markPayoutPaid } from "./wages.rpc";
 
 beforeEach(() => {
@@ -81,5 +81,16 @@ describe("wages RPCs", () => {
   it("markPayoutPaid passes its args through untouched", () => {
     markPayoutPaid({ p_payout_id: "payout-1" });
     expect(log).toEqual([["rpc", "mark_payout_paid", { p_payout_id: "payout-1" }]]);
+  });
+});
+
+describe("insertCoachRate — a new effective-dated row", () => {
+  it("insertCoachRate inserts the row with its role and never updates or upserts", () => {
+    const row = { coach_id: "c1", amount: 30, unit_minutes: 45, effective_from: "2026-12-01", role: "shadow" as const };
+    insertCoachRate(row);
+    expect(log).toEqual([
+      ["from", "coach_rates"],
+      ["insert", { coach_id: "c1", amount: 30, unit_minutes: 45, effective_from: "2026-12-01", role: "shadow" }],
+    ]);
   });
 });

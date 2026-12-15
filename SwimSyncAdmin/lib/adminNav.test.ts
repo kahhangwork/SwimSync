@@ -139,7 +139,7 @@ describe("landingRoute", () => {
   });
 
   it("never lands anyone on a page their nav does not contain", () => {
-    for (const tenantId of [A_TENANT, null]) {
+    for (const tenantId of [A_TENANT, null, "", undefined]) {
       const hrefs = navFor(tenantId).map((n) => n.href);
       expect(hrefs).toContain(landingRoute(tenantId));
     }

@@ -11,6 +11,8 @@ const { state, rpcMock } = vi.hoisted(() => {
     ownerId: "me",
     months: ["2026-07"] as string[],
     summary: null as Record<string, unknown> | null,
+    tenantsError: false,
+    authError: false,
   };
   const rpcMock = vi.fn(async (name: string) => {
     if (name === "accounting_months") {
@@ -34,12 +36,17 @@ vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => permS
 
 vi.mock("@/lib/supabase", () => ({
   supabase: {
-    auth: { getUser: async () => ({ data: { user: { id: state.myId } } }) },
+    auth: {
+      getUser: async () =>
+        state.authError
+          ? { data: { user: null }, error: { message: "auth down" } }
+          : { data: { user: { id: state.myId } }, error: null },
+    },
     from: () => ({
-      select: async () => ({
-        data: [{ id: "t1", owner_profile_id: state.ownerId }],
-        error: null,
-      }),
+      select: async () =>
+        state.tenantsError
+          ? { data: null, error: { message: "tenants down" } }
+          : { data: [{ id: "t1", owner_profile_id: state.ownerId }], error: null },
     }),
     rpc: rpcMock,
   },
@@ -63,6 +70,8 @@ beforeEach(() => {
   state.ownerId = "me";
   state.months = ["2026-07"];
   state.summary = FINAL;
+  state.tenantsError = false;
+  state.authError = false;
   permState.status = "ready";
   permState.perms.levels.accounting = "none";
 });
@@ -154,5 +163,22 @@ describe("AccountingPage package refunds (Wave 2 U2)", () => {
     const refunds = screen.getByText("− Package refunds (paid out this month)");
     expect(refunds.nextElementSibling?.textContent).toBe("S$150.00");
     expect(screen.getByText("= Revenue").nextElementSibling?.textContent).toBe("-S$50.00");
+  });
+});
+
+describe("AccountingPage ownership read error", () => {
+  it("a failed business read shows the error and never the owner-only notice", async () => {
+    state.tenantsError = true;
+    render(<AccountingPage />);
+    await screen.findByText("Could not load the business. Reload to retry.");
+    expect(screen.queryByTestId("owner-only-notice")).toBeNull();
+    expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("a failed account read shows the error and never the owner-only notice", async () => {
+    state.authError = true;
+    render(<AccountingPage />);
+    await screen.findByText("Could not verify your account. Reload to retry.");
+    expect(screen.queryByTestId("owner-only-notice")).toBeNull();
   });
 });

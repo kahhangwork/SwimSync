@@ -146,6 +146,18 @@ describe("a sortable column", () => {
     expect(th().getAttribute("aria-sort")).toBe("descending");
   });
 
+  it("draws a faint arrow on a sortable column before it is ever clicked", () => {
+    render(<Harness />);
+    const student = screen.getByRole("columnheader", { name: /Student/ });
+    const lessons = screen.getByRole("columnheader", { name: /Lessons/ });
+    expect(student.getAttribute("aria-sort")).toBe("none");
+    expect(student.querySelector("button svg")).not.toBeNull();
+    expect(lessons.querySelector("button svg")).not.toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Student/ }));
+    expect(lessons.getAttribute("aria-sort")).toBe("none");
+    expect(lessons.querySelector("button svg")).not.toBeNull();
+  });
+
   it("gives a non-sortable column no button and no aria-sort", () => {
     render(<Harness />);
     const actions = screen.getByRole("columnheader", { name: "Actions" });

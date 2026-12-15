@@ -1,0 +1,126 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { renderHook, act } from "@testing-library/react";
+
+const { repo, rpc } = vi.hoisted(() => ({
+  repo: { familyCreditAt: vi.fn(), parentLinksForStudent: vi.fn(), searchStudents: vi.fn() },
+  rpc: { reassignStudentTenant: vi.fn(), studentPackageCoverage: vi.fn() },
+}));
+
+vi.mock("../dao/platform.repo", () => repo);
+vi.mock("../dao/platform.rpc", () => rpc);
+vi.mock("@/lib/supabase", () => {
+  throw new Error("tripwire: useStudentMove test reached the real supabase client");
+});
+
+import { useStudentMove } from "./useStudentMove";
+import type { TenantRow } from "../types";
+
+const TENANTS = [
+  { tenant_id: "old", display_name: "Old Swim" },
+  { tenant_id: "new", display_name: "New Swim" },
+] as TenantRow[];
+const KID = { id: "s1", full_name: "Kim", tenant_id: "old", assignment_status: "assigned", is_active: true };
+const BALANCES: Record<string, number> = { p1: 10, p2: 5 };
+
+let setMessage: ReturnType<typeof vi.fn<(m: string | null) => void>>;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  setMessage = vi.fn();
+  repo.searchStudents.mockResolvedValue({ data: [KID], error: null });
+  rpc.studentPackageCoverage.mockResolvedValue({ data: [], error: null });
+  repo.parentLinksForStudent.mockResolvedValue({ data: [{ parent_id: "p1" }, { parent_id: "p2" }], error: null });
+  repo.familyCreditAt.mockImplementation(async (_t: string, ids: string[]) => ({
+    data: ids.map((id) => ({ credit_balance: BALANCES[id] ?? 0 })),
+    error: null,
+  }));
+  rpc.reassignStudentTenant.mockResolvedValue({ error: null });
+});
+
+async function searched() {
+  const hook = renderHook(() => useStudentMove(TENANTS, setMessage));
+  act(() => hook.result.current.setSearch("Kim"));
+  await act(async () => {
+    await hook.result.current.handleSearch();
+  });
+  return hook;
+}
+
+describe("useStudentMove", () => {
+  it("search resolves and shows results without waiting on the coverage chips", async () => {
+    rpc.studentPackageCoverage.mockReturnValue(new Promise(() => {}));
+    const { result } = renderHook(() => useStudentMove(TENANTS, setMessage));
+    act(() => result.current.setSearch("Kim"));
+    let outcome = "";
+    await act(async () => {
+      outcome = await Promise.race([
+        result.current.handleSearch().then(() => "resolved"),
+        new Promise<string>((r) => setTimeout(() => r("still waiting"), 50)),
+      ]);
+    });
+    expect(outcome).toBe("resolved");
+    expect(result.current.students).toEqual([KID]);
+  });
+
+  it("the advisory names the family's credit summed over every linked parent, and nothing moves before the prompt", async () => {
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(result.current.pendingMove).toMatchObject({ credit: 15, checkFailed: false, oldTenantName: "Old Swim" });
+    expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
+  });
+
+  it("a family with zero credit at the old business moves straight through", async () => {
+    repo.familyCreditAt.mockResolvedValue({ data: [{ credit_balance: 0 }], error: null });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(result.current.pendingMove).toBeNull();
+    expect(rpc.reassignStudentTenant).toHaveBeenCalledWith("s1", "new");
+  });
+
+  it("a FAILED parent-link read still prompts and moves nothing", async () => {
+    repo.parentLinksForStudent.mockResolvedValue({ data: null, error: { message: "links boom" } });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(result.current.pendingMove).toMatchObject({ checkFailed: true });
+    expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
+  });
+
+  it("a FAILED balance read also prompts and moves nothing", async () => {
+    repo.familyCreditAt.mockResolvedValue({ data: null, error: { message: "balance boom" } });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(result.current.pendingMove).toMatchObject({ checkFailed: true, credit: 0 });
+    expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
+  });
+
+  it("cancelMove clears the prompt, moves nothing and bumps the picker nonce", async () => {
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    const before = result.current.moveNonce;
+    act(() => result.current.cancelMove());
+    expect(result.current.pendingMove).toBeNull();
+    expect(result.current.moveNonce).toBe(before + 1);
+    expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
+  });
+
+  it("a confirmed move refreshes first, so the 'Moved.' confirmation is the last message written", async () => {
+    const { result } = await searched();
+    const before = result.current.moveNonce;
+    await act(async () => {
+      await result.current.doMove("s1", "new");
+    });
+    expect(rpc.reassignStudentTenant).toHaveBeenCalledWith("s1", "new");
+    expect(setMessage.mock.calls.at(-1)?.[0]).toMatch(/^Moved\./);
+    expect(result.current.moveNonce).toBe(before + 1);
+  });
+});

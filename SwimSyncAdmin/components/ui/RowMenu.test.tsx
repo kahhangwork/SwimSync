@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { RowMenu, RowMenuItem } from "./RowMenu";
 
@@ -108,5 +108,39 @@ describe("RowMenu", () => {
     window.removeEventListener("keydown", l);
     expect(screen.queryByRole("button", { name: "Rename…" })).toBeNull();
     expect(onWindowEscape).not.toHaveBeenCalled();
+  });
+});
+
+describe("RowMenu placement", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  function openAt(triggerTop: number, viewport: number, panelHeight: number) {
+    vi.spyOn(document.documentElement, "clientHeight", "get").mockReturnValue(viewport);
+    vi.spyOn(document.documentElement, "clientWidth", "get").mockReturnValue(1000);
+    vi.spyOn(HTMLElement.prototype, "offsetHeight", "get").mockReturnValue(panelHeight);
+    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+      top: triggerTop, bottom: triggerTop + 30, left: 870, right: 900,
+      width: 30, height: 30, x: 870, y: triggerTop, toJSON() {},
+    } as DOMRect);
+    render(
+      <RowMenu>
+        <RowMenuItem>Void</RowMenuItem>
+      </RowMenu>
+    );
+    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+    const panel = document.querySelector("[data-row-menu]") as HTMLElement;
+    return parseFloat(panel.style.top);
+  }
+
+  it("flips above the trigger when the panel would run off the bottom of the viewport", () => {
+    const top = openAt(700, 768, 120);
+    expect(top).toBeLessThan(700);
+    expect(top + 120).toBeLessThanOrEqual(700);
+  });
+
+  it("opens below the trigger when there is room", () => {
+    expect(openAt(100, 768, 120)).toBeGreaterThanOrEqual(130);
   });
 });

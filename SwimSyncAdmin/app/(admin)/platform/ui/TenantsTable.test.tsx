@@ -87,4 +87,16 @@ describe("TenantsTable", () => {
     expect(props.onChangeOwner).toHaveBeenCalledWith(t);
     expect(menu("Alpha Swim").queryByRole("button", { name: "Change owner" })).toBeNull();
   });
+
+  it("a business that has never marked attendance shows 'never' as a danger badge, distinct from a date", () => {
+    setup([
+      tenant({ last_attendance_date: null }),
+      tenant({ tenant_id: "t2", display_name: "Bravo Swim", last_attendance_date: "2026-11-01" }),
+    ]);
+    const never = row("Alpha Swim").getByText("never");
+    expect(never.tagName).toBe("SPAN");
+    expect(never.className).toMatch(/\bbg-status-danger-bg\b/);
+    expect(never.className).toMatch(/\btext-status-danger-text\b/);
+    expect(row("Bravo Swim").queryByText("never")).toBeNull();
+  });
 });

@@ -16,7 +16,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(14);
+SELECT plan(16);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Tenants ────────────────────────────────────────────────────────────────
@@ -182,6 +182,23 @@ SELECT throws_ok(
 SELECT lives_ok(
   $$ SELECT rename_student('4eb99999-0000-0000-0000-000000000007','Flex Kid') $$,
   'a same-name child with a DIFFERENT DOB is allowed');
+
+RESET ROLE;
+INSERT INTO student_claims (tenant_id, student_id, parent_id, claimed_name, certainty, match_reason)
+SELECT '4eb11111-0000-0000-0000-000000000001', '4eb99999-0000-0000-0000-000000000006', p.id,
+       'Flex Kid', 'unsure', 'name and date of birth'
+  FROM parents p JOIN profiles pr ON pr.id = p.profile_id
+ WHERE pr.email = 'rename-parent@test.local';
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"4eb00000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+
+SELECT lives_ok(
+  $$ SELECT rename_student('4eb99999-0000-0000-0000-000000000006','Flex Kid Tan') $$,
+  'a pending claim on the child does not block a rename');
+
+SELECT is(
+  (SELECT full_name FROM students WHERE id = '4eb99999-0000-0000-0000-000000000006'),
+  'Flex Kid Tan', 'the child under a pending claim carries the new name');
 
 -- 13. ⚠ RISK 4: the rename in assertion 5 did NOT rewrite the issued invoice line.
 SELECT is(

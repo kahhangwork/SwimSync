@@ -1,4 +1,6 @@
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   buildLessonLines,
   summarisePayout,
@@ -348,5 +350,32 @@ describe("grossMatchesItems", () => {
       adjustmentTotal: 0,
     };
     expect(grossMatchesItems(50.01, summary)).toBe(false);
+  });
+});
+
+describe("buildLessonLines — labels come from the roster, never the class's current coach", () => {
+  const ownedByA = (over: Partial<PayoutItem> & { id: string }) =>
+    ({ ...item(over), classes: { coach_id: A }, lesson_sessions: { classes: { coach_id: A } } }) as PayoutItem;
+
+  it("a class now owned by this coach is still unlabelled when no roster row names them", () => {
+    const [line] = buildLessonLines([ownedByA({ id: "i1" })], [], A);
+    expect(line.kind).toBe("ordinary");
+  });
+
+  it("a class now owned by this coach is still reassigned when the roster names a substitute", () => {
+    const [line] = buildLessonLines(
+      [ownedByA({ id: "i1", amount: -50, is_adjustment: true, original_period: "2026-07" })],
+      [{ lesson_session_id: "s1", coach_id: B }],
+      A,
+    );
+    expect(line.kind).toBe("reassigned");
+  });
+
+  it("payoutItems.ts code mentions no classes embed and reads coach_id only off roster rows", () => {
+    const code = readFileSync(join(__dirname, "payoutItems.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+    expect(code).not.toMatch(/\bclasses\b/);
+    expect(code.match(/[\w.?]*coach_id/g)).toEqual(["coach_id", "r.coach_id"]);
   });
 });

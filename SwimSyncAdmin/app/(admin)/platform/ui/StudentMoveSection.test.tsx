@@ -1,0 +1,45 @@
+import { describe, it, expect, vi } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
+import { StudentMoveSection } from "./StudentMoveSection";
+import type { StudentRow, TenantRow } from "../types";
+
+const TENANTS = [
+  { tenant_id: "old", display_name: "Old Swim" },
+  { tenant_id: "new", display_name: "New Swim" },
+] as TenantRow[];
+const KID: StudentRow = { id: "s1", full_name: "Kim", tenant_id: "old", assignment_status: "assigned", is_active: true };
+
+function props(moveNonce: number, onMove = vi.fn()) {
+  return {
+    tenants: TENANTS,
+    students: [KID],
+    covMap: new Map(),
+    moving: null,
+    moveNonce,
+    search: "Kim",
+    setSearch: vi.fn(),
+    message: null,
+    onSearch: vi.fn(),
+    onMove,
+  };
+}
+
+describe("StudentMoveSection picker", () => {
+  it("choosing a business calls onMove, and bumping moveNonce returns the picker to Choose…", () => {
+    const onMove = vi.fn();
+    const { rerender } = render(<StudentMoveSection {...props(0, onMove)} />);
+    const picker = () => screen.getByRole("combobox") as HTMLSelectElement;
+    fireEvent.change(picker(), { target: { value: "new" } });
+    expect(onMove).toHaveBeenCalledWith("s1", "new");
+    expect(picker().value).toBe("new");
+    rerender(<StudentMoveSection {...props(1, onMove)} />);
+    expect(picker().value).toBe("");
+    expect(picker().selectedOptions[0].textContent).toBe("Choose…");
+  });
+
+  it("the picker never offers the business the child is already with", () => {
+    render(<StudentMoveSection {...props(0)} />);
+    const names = Array.from((screen.getByRole("combobox") as HTMLSelectElement).options).map((o) => o.textContent);
+    expect(names).toEqual(["Choose…", "New Swim"]);
+  });
+});

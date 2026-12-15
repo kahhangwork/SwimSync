@@ -70,4 +70,13 @@ describe("classes dao — load-bearing query shapes (RISK 3 / §7.28 / §7.52)",
     const filters = builder.match(/\.(eq|is|neq|filter)\(\s*["']archived_at/g) ?? [];
     expect(filters).toEqual([]);
   });
+
+  it("loadClasses() is limited to ROW_LIMIT so the cap banner can tell a truncated list", () => {
+    expect(builderFor("classes")).toMatch(/\.limit\(\s*ROW_LIMIT\s*\)/);
+  });
+
+  it("fetchLevels() orders the ladder by sort_order first, then label", () => {
+    const orders = [...builderFor("tenant_levels").matchAll(/\.order\(\s*["']([a-z_]+)["']/g)].map((m) => m[1]);
+    expect(orders).toEqual(["sort_order", "label"]);
+  });
 });

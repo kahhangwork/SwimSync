@@ -129,3 +129,33 @@ describe("useRosterLevel", () => {
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("RosterDrawer — the shadow-rate warning is a date comparison against the assignment start", () => {
+  const coach = (shadowRateFrom: string | null) => [
+    { id: "k1", full_name: "Lead", shadowRateFrom: null },
+    { id: "k2", full_name: "Shadow Sam", shadowRateFrom },
+  ];
+
+  it("a coach with no shadow rate at all is warned about", () => {
+    drawer({ coaches: coach(null) as never, shadowPick: "k2", shadowFrom: "2026-02-01" });
+    expect(screen.getByRole("status").textContent).toContain("This coach has no shadow rate yet.");
+  });
+
+  it("a rate dated after the chosen start date warns that it only starts later", () => {
+    drawer({ coaches: coach("2021-01-01") as never, shadowPick: "k2", shadowFrom: "2020-01-01" });
+    const status = screen.getByRole("status").textContent ?? "";
+    expect(status).toContain("only starts on");
+    expect(status).toMatch(/\b1 Jan\b/);
+    expect(status).toContain("after this assignment does");
+  });
+
+  it("a rate in force on the chosen start date shows no warning", () => {
+    drawer({ coaches: coach("2020-01-01") as never, shadowPick: "k2", shadowFrom: "2020-01-01" });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("with no coach picked there is no warning", () => {
+    drawer({ coaches: coach(null) as never, shadowPick: "", shadowFrom: "2026-02-01" });
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+});

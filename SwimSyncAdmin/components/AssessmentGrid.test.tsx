@@ -200,3 +200,29 @@ describe("AssessmentGrid — a re-confirmed grade reads fresh at once", () => {
     expect(screen.getByRole("button", { name: /Move up to Dolphin/ })).toBeTruthy();
   });
 });
+
+describe("AssessmentGrid — a grade's date is Singapore's calendar day", () => {
+  it("a grade stamped 18:00Z on 17 Sep reads as graded 18 Sep (SGT), in the title and the stale label", () => {
+    mount(
+      child([{ skill_id: "k1", grade_level_id: "g1", graded_at: "2026-09-17T18:00:00.000Z" }]),
+      fakeWrites(),
+      vi.fn(),
+      "2026-10-01"
+    );
+    const cell = Array.from(document.querySelectorAll("tbody td button"))[0] as HTMLElement;
+    expect(cell.getAttribute("title")).toMatch(/^Last graded 18 Sept? 2026$/);
+    expect(cell.textContent).toMatch(/18 Sep/);
+    expect(cell.textContent).not.toMatch(/17 Sep/);
+  });
+});
+
+describe("AssessmentGrid — the grid scrolls inside its own container", () => {
+  it("every level's table sits directly in an overflow-x-auto wrapper", () => {
+    const { container } = mount(child(), fakeWrites());
+    const tables = Array.from(container.querySelectorAll("table"));
+    expect(tables.length).toBeGreaterThan(0);
+    for (const table of tables) {
+      expect(table.parentElement?.classList.contains("overflow-x-auto")).toBe(true);
+    }
+  });
+});

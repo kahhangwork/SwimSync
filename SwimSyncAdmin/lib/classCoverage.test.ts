@@ -176,6 +176,50 @@ describe("computeClassCoverage", () => {
     ]);
   });
 
+  it("an enrolment stamped late on a UTC Saturday begins on the SGT Sunday, so that Saturday is not expected", () => {
+    const enrolment: CoverageEnrolment[] = [
+      {
+        class_id: "c1",
+        student_id: "s1",
+        is_active: true,
+        enrolled_at: "2026-07-04T18:00:00Z",
+        unenrolled_at: null,
+      },
+    ];
+    const [cov] = computeClassCoverage(
+      [SATURDAY_CLASS],
+      enrolment,
+      [],
+      [],
+      "2026-07",
+      AFTER_JULY
+    );
+    expect(cov.missingDates).toEqual(["2026-07-11", "2026-07-18", "2026-07-25"]);
+    expect(cov.expected).toBe(3);
+  });
+
+  it("a child who joined mid-month is not owed marks at the class's earlier lessons", () => {
+    const enrolments: CoverageEnrolment[] = [
+      { class_id: "c1", student_id: "s1", is_active: true, enrolled_at: "2026-06-01T02:00:00Z", unenrolled_at: null },
+      { class_id: "c1", student_id: "s2", is_active: true, enrolled_at: "2026-07-15T02:00:00Z", unenrolled_at: null },
+    ];
+    const { sessions, attendance } = fullyMarked([4, 11, 18, 25]);
+    const marked = attendance.filter(
+      (a) => a.student_id === "s1" || a.lesson_session_id === "sess-18" || a.lesson_session_id === "sess-25"
+    );
+    const [cov] = computeClassCoverage(
+      [SATURDAY_CLASS],
+      enrolments,
+      sessions,
+      marked,
+      "2026-07",
+      AFTER_JULY
+    );
+    expect(cov.expected).toBe(4);
+    expect(cov.marked).toBe(4);
+    expect(cov.missingDates).toEqual([]);
+  });
+
   it("omits a class with no active students rather than calling it complete", () => {
     // Guards a vacuous truth: 'every active student marked' is trivially true
     // for an empty student set, which would report a green all-clear.

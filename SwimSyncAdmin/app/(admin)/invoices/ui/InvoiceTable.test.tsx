@@ -244,6 +244,18 @@ describe("InvoiceTable", () => {
     expect(within(bodyRows()[0]).queryByText("link copied")).toBeNull();
   });
 
+  it("WhatsApp stays pressable after the chat-opened stamp, and names when it was opened", () => {
+    const row0 = inv({ reminded_at: STAMP });
+    const props = setup({ visible: [row0] });
+    const row = bodyRows()[0];
+    fireEvent.click(within(row).getByRole("button", { name: "More actions" }));
+    const wa = within(row).getByRole("button", { name: /WhatsApp/ }) as HTMLButtonElement;
+    expect(wa.disabled).toBe(false);
+    expect(wa.title).toBe("Chat opened 01/10/2026");
+    fireEvent.click(wa);
+    expect(props.onWhatsApp).toHaveBeenCalledWith(row0);
+  });
+
   it("no usable number reads 'no number', never a pressable WhatsApp", () => {
     const props = setup({ visible: [inv({ wa_number: null })] });
     const row = bodyRows()[0];

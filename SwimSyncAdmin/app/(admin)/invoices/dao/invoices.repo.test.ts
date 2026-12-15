@@ -49,7 +49,7 @@ vi.mock("@/lib/supabase", () => {
   return { supabase: chain };
 });
 
-import { fetchInvoices, fetchMayNotHaveArrived, fetchPendingDebits } from "./invoices.repo";
+import { fetchInvoiceMonths, fetchInvoices, fetchMayNotHaveArrived, fetchPendingDebits } from "./invoices.repo";
 import { ROW_LIMIT } from "../constants";
 
 beforeEach(() => {
@@ -100,6 +100,19 @@ describe("fetchMayNotHaveArrived", () => {
       ["eq", "tenant_id", "tenant-A"],
       ["eq", "invoice_email_state", "MAY_HAVE_SENT"],
       ["order", "invoice_email_claimed_at", { ascending: true }],
+    ]);
+  });
+});
+
+describe("fetchInvoiceMonths — bounded under the row cap", () => {
+  it("fetchInvoiceMonths — one tenant's months from the lower bound, newest first", () => {
+    fetchInvoiceMonths("tenant-A", "2026-06");
+    expect(log).toEqual([
+      ["from", "invoices"],
+      ["select", "billing_month"],
+      ["eq", "tenant_id", "tenant-A"],
+      ["gte", "billing_month", "2026-06"],
+      ["order", "billing_month", { ascending: false }],
     ]);
   });
 });

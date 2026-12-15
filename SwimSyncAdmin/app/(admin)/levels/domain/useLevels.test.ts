@@ -67,3 +67,16 @@ describe("useLevels with no business", () => {
     expect(result.current.scaleBusy).toBe(false);
   });
 });
+
+describe("useLevels default order", () => {
+  it("the ladder shows in sort_order on first render, not by label or load order", async () => {
+    const rung = (id: string, label: string, sort_order: number) => ({
+      id, label, sort_order, note: null, students: [], tenant_level_skills: [],
+    });
+    repo.loadLevels.mockResolvedValue({
+      data: [rung("c", "Advanced", 3), rung("a", "Seahorse", 1), rung("b", "Dolphin", 2)],
+    });
+    const { result } = await mounted();
+    expect(result.current.visible.map((l) => l.label)).toEqual(["Seahorse", "Dolphin", "Advanced"]);
+  });
+});

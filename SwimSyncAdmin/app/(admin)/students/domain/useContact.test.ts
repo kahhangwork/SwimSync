@@ -98,3 +98,37 @@ describe("useContact — a linked parent", () => {
     expect(result.current.contactClaimed).toBe(true);
   });
 });
+
+describe("useContact — an unclaimed child", () => {
+  const unclaimed = {
+    data: {
+      provisional_contact_name: "Old Mum", provisional_contact_phone: "9000 0000", provisional_contact_email: "old@x.sg",
+      parent_students: [],
+    },
+    error: null,
+  };
+
+  it("Save sends exactly the three provisional_contact_* keys, blanks as null, and nothing from the child row", async () => {
+    repo.fetchStudentContact.mockImplementation(() => Promise.resolve(unclaimed));
+    repo.updateStudentContact.mockImplementation(() => Promise.resolve({ data: null, error: null }));
+    const { result } = renderHook(() => useContact(vi.fn(() => Promise.resolve())));
+    await act(() => result.current.openContact({ id: "s1", full_name: "Kai", date_of_birth: "2018-01-01", tenant_id: "t1" } as any));
+    expect(result.current.contactClaimed).toBe(false);
+    act(() => result.current.setContactName("  Mei Tan "));
+    act(() => result.current.setContactPhone("   "));
+    act(() => result.current.setContactEmail("mei@x.sg"));
+    await act(() => result.current.handleSaveContact());
+    expect(repo.updateStudentContact).toHaveBeenCalledTimes(1);
+    const [id, payload] = repo.updateStudentContact.mock.calls[0] as unknown as [string, Record<string, unknown>];
+    expect(id).toBe("s1");
+    expect(Object.keys(payload).sort()).toEqual([
+      "provisional_contact_email", "provisional_contact_name", "provisional_contact_phone",
+    ]);
+    expect(payload).toStrictEqual({
+      provisional_contact_name: "Mei Tan",
+      provisional_contact_phone: null,
+      provisional_contact_email: "mei@x.sg",
+    });
+    expect(result.current.contactFor).toBeNull();
+  });
+});
