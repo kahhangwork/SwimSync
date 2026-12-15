@@ -39,7 +39,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, untilText, onTop, waitForAny, EXPO, expectDialog } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, untilText, onTop, waitForAny, EXPO, expectDialog, tap } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-auth-${n}.png`;
@@ -176,7 +176,7 @@ try {
       await page.getByPlaceholder("you@email.com").fill(email);
       await page.locator('input[type="password"]').fill("password123");
       const t0 = Date.now(); // clock-real: elapsed time of the login, not a date
-      await pressByText(page, "Sign In", 1); // [0] is the card heading, [1] the button
+      await tap(page.getByRole("button", { name: "Sign In", exact: true }), "Sign In");
       const left = await waitOk(page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 10000 }));
       const path = new URL(page.url()).pathname;
       check(`1: ${name} ONE-SHOT login leaves /login and lands on ${landing.source.replace(/[\\^$]/g, "")}`, left && landing.test(path), `${Date.now() - t0} ms → ${path}`); // clock-real: elapsed time of the login, not a date
@@ -190,7 +190,7 @@ try {
     await page.getByPlaceholder("you@email.com").waitFor({ timeout: 45000 });
     await page.getByPlaceholder("you@email.com").fill(PARENT);
     await page.locator('input[type="password"]').fill("not-the-password");
-    await pressByText(page, "Sign In", 1);
+    await tap(page.getByRole("button", { name: "Sign In", exact: true }), "Sign In");
     // The Toast is transient — wait for the message itself, then confirm we never left.
     const msg = await waitOk(waitForAny(page.getByText("Incorrect email or password."), { timeout: 10000 }));
     check("1: a wrong password shows 'Incorrect email or password.'", msg);

@@ -220,7 +220,7 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | admin-lesson-nav | 23 | 23/23 | `c6875785` | phase 1 | green |
 | admin-reset-password | 19 | 19/19 | `c6875785` | phase 1 | green |
 | admins | 24 | 24/24 | `c6875785` | phase 1 | green |
-| app-auth | 29 | 29/29 | `c6875785` | phase 1 | green |
+| app-auth | 29 | 29/29 | `abc7d914` | phase 2 | green |
 | app-coach-settings | 6 | 6/6 | `c6875785` | phase 1 | green |
 | app-home-writes | 10 | 10/10 | `c6875785` | phase 1 | green |
 | app-money | 33 | 33/33 | `c6875785` | phase 1 | green |
@@ -237,9 +237,9 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | coach-disable | 13 | 13/13 | `c6875785` | phase 1 | green |
 | coach-marking | 31 | 31/31 | `c6875785` | phase 1 | green |
 | coach-remove-student | 20 | 20/20 | `c6875785` | phase 1 | green |
-| coach-roster | 30 | 30/30 | `c6875785` | phase 1 | green |
+| coach-roster | 30 | 30/30 | `abc7d914` | phase 2 | green |
 | coach-wages | 10 | 10/10 | `c6875785` | phase 1 | green |
-| contact-details | 32 | 32/32 | `c6875785` | phase 1 | green |
+| contact-details | 32 | 32/32 | `abc7d914` | phase 2 | green |
 | edit-child | 10 | 10/10 | `c6875785` | phase 1 | green |
 | enrolment-start | 10 | 10/10 | `c6875785` | phase 1 | green |
 | front-desk-role | 11 | 11/11 | `c6875785` | phase 1 | green |
@@ -247,7 +247,7 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | invoice-admin | 33 | 33/33 | `c6875785` | phase 1 | green |
 | invoice-controls | 18 | 18/18 | `c6875785` | phase 1 | green |
 | invoice-overdue | 28 | 28/28 | `c6875785` | phase 1 | green |
-| join-code | 7 | 7/7 | `c6875785` | phase 1 | green |
+| join-code | 7 | 7/7 | `abc7d914` | phase 2 | green |
 | lesson-detail-guests | 29 | 29/29 | `c6875785` | phase 1 | green |
 | level-skills | 15 | 15/15 | `c6875785` | phase 1 | green |
 | levels | 9 | 9/9 | `c6875785` | phase 1 | green |
@@ -273,16 +273,16 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | schedule-week | 21 | 21/21 | `c6875785` | phase 1 | green |
 | single-child-packages | 19 | 19/19 | `c6875785` | phase 1 | green |
 | smoke-admin | 64 | 64/64 | `c6875785` | phase 1 | green |
-| stale-screen | 22 | 22/22 | `c6875785` | phase 1 | green |
+| stale-screen | 22 | 22/22 | `abc7d914` | phase 2 | green |
 | student-identity | 13 | 13/13 | `c6875785` | phase 1 | green |
 | tenant-admin | 10 | 10/10 | `c6875785` | phase 1 | green |
-| tenant-branding | 6 | 6/6 | `c6875785` | phase 1 | green |
+| tenant-branding | 6 | 6/6 | `abc7d914` | phase 2 | green |
 | tenant-provisioning | 15 | 15/15 | `c6875785` | phase 1 | green |
 | tenant-suspension | 12 | 12/12 | `c6875785` | phase 1 | green |
 | trial-onboarding | 15 | 15/15 | `c6875785` | phase 1 | green |
 | trial-visibility | 11 | 11/11 | `c6875785` | phase 1 | green |
 | trials | 16 | 16/16 | `c6875785` | phase 1 | green |
-| unmarked-lessons | 12 | 12/12 | `c6875785` | phase 1 | green |
+| unmarked-lessons | 12 | 12/12 | `abc7d914` | phase 2 | green |
 
 **Canary notes (2026-12-15):**
 - First `app-auth` run was refused by `selftest-lib.mjs` (the runner's own lib self-test): `tap()` dispatched a plain `<button>Sign In</button>` on its PARENT. Fixed — a native control (`a`, `button`, `input`, `select`, `textarea`, a `role` of button/link/tab/menuitem/checkbox/radio/switch) is pressed itself; `check-lib-press.mjs` case 4b pins it (proven red).
@@ -305,6 +305,8 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 - NOT diagnosed (wait for a form to close — needs a run + screenshot): parent-address "a valid edit saves and closes the form", student-identity "a same-named child with a DIFFERENT birthday still saves".
 - verify-contact-details:237 `.nth(deviCard * 2 + 1)` and verify-platform-controls:390 cell by exclusion filters — unflagged positional, Phase 2.
 - verify-schedule-week: press()/week-prev use onTop(...).click() (native) because they deliberately press disabled bounds.
+
+- **Phase 2 (2026-12-15):** the 6 `pressByText(…, N≥1)` sites and the 8 unflagged `.nth(<expr>)` sites rewritten — `inRowOf(page, name, label)` (new in lib, check-lib-press 11, proven red by dropping `onTop` and by dropping the `[1]`), register passwords by label, Devi's contact card by its name input. lib.mjs `c6875785` → `abc7d914` is ADDITIVE only (one new export), so the other 63 rows stand on `c6875785`; the N1 runs all 70 on the final lib. The 7 touched drivers rerun green at N == M == base M. Checker: baseline deleted, `nth` any argument, new `press-index` and `positional-alt` rules, `page-tr` across line breaks, exits 2 below 70 drivers — red on all 14 old sites at `3d2a6a67`. Not flagged: `pressByText(page, label)` / index 0 (first visible match; hundreds of sites). platform-controls:390 left — `innerText()` is strict, so it throws on more than one cell.
 
 ### D7 list
 

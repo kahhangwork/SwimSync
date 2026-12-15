@@ -52,8 +52,8 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
    checked by `SwimSyncApp/lib/rnWebScreens.drift.test.ts`.
 8. **On the coach Schedule, NEEDS MARKING repeats DONE's text (§7.267).** Press a DONE-section card through
    `pressAfterDone()` (`verify-cancel-lesson.mjs`): it keeps matches after the "DONE" heading in document order and
-   presses only when exactly one remains. `check-driver-locators.sh` refuses a new `.last()`/`.nth()`, but a press
-   through `pressByText` is invisible to it.
+   presses only when exactly one remains. `check-driver-locators.sh` refuses `.last()`/`.nth()` and `pressByText(…, N≠0)`, but
+   a `pressByText` on its first match is invisible to it.
 9. **To fake a slow cold hydrate, never rewrite or `setTimeout`-wrap the Expo bundle (§7.273).** Metro registers a
    bogus `./login` entry and dies with `UnableToResolveError`, so every later driver fails; restart Expo after any
    such proof. `page.route` delaying the bundle is absorbed by `domcontentloaded`. Slow the `_rsc` request for admin

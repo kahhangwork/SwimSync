@@ -29,10 +29,9 @@ try {
   await onTop(page.getByPlaceholder("Sarah Tan")).fill("Phase4 Parent");
   await onTop(page.getByPlaceholder("you@email.com")).fill(EMAIL);
   await onTop(page.getByPlaceholder("9123 4567")).fill("+65 91234567");
-  const pw = page.locator('input[type="password"]');
-  const n = await pw.count();
-  await pw.nth(n - 2).fill("password123");
-  await pw.nth(n - 1).fill("password123");
+  const passwordUnder = (label) => onTop(page.getByText(label, { exact: true })).locator("xpath=..").locator('input[type="password"]');
+  await passwordUnder("Password").fill("password123");
+  await passwordUnder("Confirm Password").fill("password123");
   await tap(page.getByRole("button", { name: "Create Account", exact: true }), "create account");
   await settles(page, () => !location.pathname.includes("/register"));
   check("parent registered", !page.url().includes("/register"), page.url());

@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { tap, onTop, waitForAny, waitForNone, rowIn, inputHolding } from "./lib.mjs";
+import { tap, onTop, waitForAny, waitForNone, rowIn, inputHolding, inRowOf } from "./lib.mjs";
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage();
@@ -123,6 +123,20 @@ err = await throws(async () => {
 check("10. inputHolding reads .value, not the stale attribute", err === null && heldId === "i2", `${err} ${heldId}`);
 err = await throws(() => inputHolding(page.locator("ul"), "Nobody", { timeout: 800 }));
 check("10. inputHolding refuses no match", /0 inputs hold/.test(err ?? ""), err);
+
+await setup(
+  `<div aria-hidden="true"><div><div>Ann</div><div id="hA"><div>Present</div></div></div></div>` +
+  `<div><div><div>Ann</div><div id="pA"><div>Present</div></div><div id="aA"><div>Absent</div></div></div>` +
+  `<div><div>Bob</div><div id="pB"><div>Present</div></div><div id="aB"><div>Absent</div></div></div></div>` +
+  `<div><div>Cat</div><div>Dan</div><div id="pX"><div>Present</div></div><div id="pY"><div>Present</div></div></div>`
+);
+err = await throws(async () => {
+  await tap(inRowOf(page, "Bob", "Present"), "Bob Present", { timeout: 800 });
+  await tap(inRowOf(page, "Ann", "Absent"), "Ann Absent", { timeout: 800 });
+});
+check("11. inRowOf presses the control in the named row, not the first or the hidden one", err === null && (await hits()).join() === "pB,aA", `${err} ${JSON.stringify(await hits())}`);
+err = await throws(() => tap(inRowOf(page, "Cat", "Present"), "Cat Present", { timeout: 800 }));
+check("11. inRowOf refuses a row holding two of the label", /has 2 visible/.test(err ?? ""), err);
 
 await browser.close();
 console.log(failed ? `✗ check-lib-press: ${failed} failed` : "✓ check-lib-press: all passed");

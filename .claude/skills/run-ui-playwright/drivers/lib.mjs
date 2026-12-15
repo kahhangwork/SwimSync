@@ -349,6 +349,13 @@ export async function inputHolding(scope, value, { timeout = 8000 } = {}) {
   return scope.page().locator(`input[data-driver-input="${token}"]`);
 }
 
+export function inRowOf(page, name, label) {
+  if (/"/.test(label)) throw new Error(`inRowOf: label ${label} holds a double quote`);
+  return onTop(page.getByText(name, { exact: true }))
+    .locator(`xpath=ancestor::*[.//text()[normalize-space()="${label}"]][1]`)
+    .getByText(label, { exact: true });
+}
+
 /** Log into the Expo app. Handles the Sign-In heading/button text collision.
  *
  * RETRIES, because one shot is a flake under load: on the CI runner a single

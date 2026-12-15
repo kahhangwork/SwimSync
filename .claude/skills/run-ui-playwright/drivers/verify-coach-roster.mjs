@@ -92,10 +92,7 @@
 //     node drivers/verify-coach-roster.mjs
 
 import { execSync } from "node:child_process";
-import {
-  launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText,
-  unmarkedOnMarking, settles, untilText, pollUntil, fieldSelect, waitForAny,
-} from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText, unmarkedOnMarking, settles, untilText, pollUntil, fieldSelect, waitForAny, tap, inRowOf } from "./lib.mjs";
 
 const CLASS_A = "c7000000-0000-0000-0000-00000000000a";
 const CLASS_A_TITLE = "RosterCov Lane";
@@ -470,11 +467,10 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   // if ANY student is still unmarked — so marking only the enrolled child left
   // the trial guest blank and wrote ZERO rows, silently on RN-web where
   // Alert.alert is a no-op. It looked exactly like an RLS refusal of the
-  // substitute, which is the thing this check exists to disprove. The guest is
-  // the second row precisely because check 13 put them there.
-  await pressByText(page, "Present", 0);
+  // substitute, which is the thing this check exists to disprove.
+  await tap(inRowOf(page, KID, "Present"), `${KID} Present`);
   await page.waitForTimeout(1200);
-  await pressByText(page, "Present", 1);
+  await tap(inRowOf(page, GUEST, "Present"), `${GUEST} Present`);
   // The status has to land in React state before Save reads it.
   await pollUntil(async () => (await unmarkedOnMarking(page)) === 0);
   const stillUnmarked = await unmarkedOnMarking(page);

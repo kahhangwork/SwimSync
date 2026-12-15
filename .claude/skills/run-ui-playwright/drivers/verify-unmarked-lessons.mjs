@@ -36,7 +36,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil, inRowOf } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -150,8 +150,8 @@ check("Backlog opens attendance at that date",
   new RegExp(`date=${missingIso}`).test(coach.url()), coach.url());
 check("Enrolled students are listed", /Ana Tan/.test(text) && /Ben Tan/.test(text));
 
-const present = coach.getByText("Present");
-for (let i = 0, n = await present.count(); i < n; i++) await tap(present.nth(i), "Present");
+await tap(inRowOf(coach, "Ana Tan", "Present"), "Ana Tan Present");
+await tap(inRowOf(coach, "Ben Tan", "Present"), "Ben Tan Present");
 await coach.waitForTimeout(500);
 await tap(coach.getByText("Save Attendance", { exact: true }), "Save");
 await pollUntil(() => sql(`

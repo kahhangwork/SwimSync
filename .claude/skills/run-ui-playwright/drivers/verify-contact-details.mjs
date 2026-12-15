@@ -34,7 +34,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, settles, pollUntil } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles, pollUntil, inputHolding } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -232,10 +232,10 @@ check(
 );
 
 // ══ 5b. Correct a linked parent's phone ═══════════════════════════════════
-// Which card is Devi's: two inputs per card (name, phone), in the order the join returned the parents.
-const deviCard = values.indexOf("Devi Raman") / 2;
-await page.locator("div.relative.z-10 input").nth(deviCard * 2 + 1).fill("8222 4444");
-await page.getByRole("button", { name: "Save parent details" }).nth(deviCard).click();
+const deviCard = (await inputHolding(page.locator("div.relative.z-10"), "Devi Raman"))
+  .locator("xpath=ancestor::div[.//button[normalize-space()='Save parent details']][1]");
+await deviCard.getByPlaceholder("9123 4567").fill("8222 4444");
+await deviCard.getByRole("button", { name: "Save parent details" }).click();
 await page.waitForTimeout(1500);
 check(
   "a linked parent's phone is corrected on their own profile",
@@ -251,7 +251,7 @@ check(
 );
 
 // ══ 5c. Unlink a wrong parent ═════════════════════════════════════════════
-await page.getByRole("button", { name: /Wrong parent\? Unlink/ }).nth(deviCard).click();
+await deviCard.getByRole("button", { name: /Wrong parent\? Unlink/ }).click();
 await page.waitForTimeout(300);
 await page.screenshot({ path: shot("cd-02b-unlink-confirm.png"), fullPage: true });
 await page.getByRole("button", { name: "Yes, unlink" }).click();

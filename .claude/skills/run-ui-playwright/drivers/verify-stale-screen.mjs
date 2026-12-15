@@ -32,10 +32,7 @@
 // The admin panel is NOT needed — this is entirely a coach-app flow.
 import os from "node:os";
 import { execSync } from "node:child_process";
-import {
-  launch, loginExpo, dumpText, visibleText, tap, pressByText, pressClassButton, EXPO,
-  untilText, settles, pollUntil,
-} from "./lib.mjs";
+import { launch, loginExpo, dumpText, visibleText, tap, pressByText, pressClassButton, EXPO, untilText, settles, pollUntil, inRowOf } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const results = [];
@@ -119,8 +116,8 @@ try {
     t.includes("Stale One") ? "" : "(roster missing)"
   );
 
-  await pressByText(page, "Present", 0);
-  await pressByText(page, "Present", 1);
+  await tap(inRowOf(page, "Stale One", "Present"), "Stale One Present");
+  await tap(inRowOf(page, "Stale Two", "Present"), "Stale Two Present");
   await page.waitForTimeout(400);
   await pressByText(page, "Save Attendance");
   await pollUntil(() => marksOn(TODAY) === "Stale One=present, Stale Two=present");
@@ -168,8 +165,8 @@ try {
   );
 
   // ── 3. Mark last week ABSENT, and see where it lands ─────────────────────
-  await pressByText(page, "Absent", 0);
-  await pressByText(page, "Absent", 1);
+  await tap(inRowOf(page, "Stale One", "Absent"), "Stale One Absent");
+  await tap(inRowOf(page, "Stale Two", "Absent"), "Stale Two Absent");
   await page.waitForTimeout(400);
   await pressByText(page, "Save Attendance");
   await pollUntil(() => marksOn(D_PREV) === "Stale One=absent, Stale Two=absent");
@@ -293,8 +290,8 @@ try {
 
   // Set BOTH: a correction to the marked child and a first mark for the other,
   // which is the mixed insert/update the bug needed.
-  await pressByText(page, "Absent", 0);
-  await pressByText(page, "Absent", 1);
+  await tap(inRowOf(page, "Second One", "Absent"), "Second One Absent");
+  await tap(inRowOf(page, "Second Two", "Absent"), "Second Two Absent");
   await pressByText(page, "Save Attendance");
   await pollUntil(() => marksOn(TODAY, CLASS_B) === "Second One=absent, Second Two=absent");
   await settles(page, () => !/\/attendance\?/.test(location.href));

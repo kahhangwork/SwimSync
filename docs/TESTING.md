@@ -1916,9 +1916,10 @@ until a reset, so this caution stands.
 - **`drivers/check-driver-locators.sh` (new, CI `repo-invariants`):** 9 rules — `force: true` (§7.58), `.nth(N)`
   (§7.101 §7.381), `.first()`/`.last()` (§7.75 §7.267), a page-wide `select` (§7.244), a page-wide `tr` lookup
   (§7.246), `input[value=` (§7.397), a colour-class locator (§7.375), waiting for a NAMED button to detach (§7.240),
-  an admin size pinned in px (§7.193). A RATCHET: today's sites are counted per file in `driver-locator-baseline.tsv`;
-  a new one fails, a fixed one fails until `--write` locks the lower count in (`--write` refuses to raise one).
-  ⚠ Its message offers `// locator-ok:`, but the comment ratchet refuses any rise in opt-out markers, so fix the line.
+  an admin size pinned in px (§7.193). Since the locator rewrite (2026-12-15) there is no baseline: any hit fails,
+  `.nth(` takes any argument, `pressByText(…, N≠0)` and the other positional forms (`.all()[i]`, `nth=`, `:nth-*`,
+  `elementHandles`, `evaluateAll(…)[0]`) are refused, and it exits 2 when it scans fewer than 70 drivers.
+  `// locator-ok:` is ratcheted at 0 by the comment ratchet, so fix the line.
 - **`drivers/selftest-lib.mjs` (new):** `run-all-drivers.sh` runs it before every batch (~4 s) and refuses to start
   when it fails — `fieldSelect`, `pickOption`, `pressByText` on a link (§7.382), `expectDialog`, the sign-in budget.
 - **`lib.mjs`:** `fieldSelect(scope, label)` / `pickOption(select, text)` name a dropdown by its label; an undeclared
