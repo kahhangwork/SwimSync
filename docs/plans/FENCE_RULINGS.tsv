@@ -709,3 +709,66 @@ SwimSyncAdmin/app/(admin)/wages/domain/useRateEditor.ts#18daf347de	enforced	role
 SwimSyncAdmin/app/(admin)/wages/domain/wageRows.ts#f4826016b8	enforced	Clawback minus goes before the currency. → app/(admin)/wages/domain/wageRows.test.ts "puts a clawback's minus in front" red
 SwimSyncAdmin/app/(admin)/wages/domain/wageRows.ts#73b8d6415e	enforced	Rate in effect is filtered to role=main before taking the latest. → app/(admin)/wages/domain/wageRows.test.ts "the MAIN rate ignores a later-dated SHADOW rate" red
 SwimSyncAdmin/app/(admin)/wages/types.ts#898785765d	enforced	Payroll refuses a shadow with no shadow rate rather than falling back to main (message-pinned throws_ok, coach holds a main rate). → class_shadow_coaches.test.sql "CASE 11 — payroll REFUSES" red
+SwimSyncAdmin/components/AssessmentGrid.tsx#aa51f19f0a	enforced	dropping dedupeStroke sends a re-crossed cell twice; grid test (c) asserts one deduped upsert → components/AssessmentGrid.test.tsx "a paint stroke is ONE upsert" red
+SwimSyncAdmin/components/PackageChip.test.tsx#8e340679d3	enforced	folding 0 left into Ad-hoc fails the exhausted-package test → components/PackageChip.test.tsx "renders an exhausted package as 0 left" red
+SwimSyncAdmin/components/PackageChip.tsx#b3fe8a2926	enforced	rendering nothing for ad_hoc (absence as the signal) fails the Ad-hoc test → components/PackageChip.test.tsx "for an uncovered child" red
+SwimSyncAdmin/components/StartsOnField.tsx#451b0b3cf0	enforced	a bounds failure degrading to anything but today-only fails the exact toEqual on the fallback bounds → components/StartsOnField.test.tsx "a rejected bounds call" red
+SwimSyncAdmin/components/ui/RowMenu.tsx#9e4245c1dc	enforced	closing on scroll fails the scroll-keeps-it-open test → components/ui/RowMenu.test.tsx "a scroll keeps it open" red
+SwimSyncAdmin/lib/adminNav.ts#607923b25e	enforced	an unknown path failing open to platform fails the fail-closed test → lib/adminNav.test.ts "FAILS CLOSED on an unknown path" red
+SwimSyncAdmin/lib/adminNav.ts#ea11d52721	enforced	dropping unclaimed items from topLevel makes the platform admin's lone link vanish → lib/adminNav.test.ts "gives a platform admin one top-level Platform link" red
+SwimSyncAdmin/lib/assessment.test.ts#1f46214b7d	enforced	the vacuous freshCount === total reads an unlevelled child as assessed → lib/assessment.test.ts "an UNLEVELLED child is not assessed" red
+SwimSyncAdmin/lib/assessment.ts#569396b636	enforced	header's vacuity trap: same mutation reds the empty-level case → lib/assessment.test.ts "a child on a level with NO SKILLS is not assessed either" red
+SwimSyncAdmin/lib/assessment.ts#3997b7d17f	enforced	folding noSkills into assessed changes assessedStudents 1 -> 2 → lib/assessment.test.ts "blocked children are counted apart" red
+SwimSyncAdmin/lib/assessment.ts#080d407743	enforced	a ghost level_id child vanishes from every group → lib/assessment.test.ts "keeps a child whose level_id points at a level that is gone" red
+SwimSyncAdmin/lib/assessment.ts#ba9e7452f0	enforced	ignoring freshness offers a promotion off stale top grades → lib/assessment.test.ts "does NOT offer a move up off a PREVIOUS round" red
+SwimSyncAdmin/lib/assessment.ts#9aa318401a	enforced	a no-op dedupe keeps both rows for a re-crossed cell → lib/assessment.test.ts "last write winning" red
+SwimSyncAdmin/lib/attendanceSaveError.ts#a4ee2247e0	enforced	losing the CN001 branch sends it to the retry-forever line → lib/attendanceSaveError.test.ts "CN001 keeps its own recovery text" red
+SwimSyncAdmin/lib/attendanceWindow.ts#48238209e2	enforced	byte-identical twin (attendanceSave.drift); using windowFloor directly closes a date the calendar rule allows - app jest → lib/attendanceWindow.test.ts "is never STRICTER than the calendar rule" red
+SwimSyncAdmin/lib/authEmailConfig.drift.test.ts#a3a36e2d02	enforced	comment sits on the test; a non-Geist-first family in a template reds it → lib/authEmailConfig.drift.test.ts "Geist first with a system fallback" red
+SwimSyncAdmin/lib/billingMonths.ts#4ff9cbe098	enforced	capping open months hides the old open month → lib/billingMonths.test.ts "OPEN month older than" red
+SwimSyncAdmin/lib/calendarLessons.ts#6e2eafc0f9	enforced	UTC cut-off drops the 10th for a 16:30Z deactivation (fixture straddles midnight SGT) → lib/calendarLessons.test.ts "cut-off is the SGT date of deactivated_at" red
+SwimSyncAdmin/lib/classCoverage.test.ts#2f189703ca	enforced	treating a retired class as active demands the 11th/18th/25th → lib/classCoverage.test.ts "expects no lesson after the day it stopped being schedulable" red
+SwimSyncAdmin/lib/classCoverage.ts#cf27c12898	enforced	counting expectedDates reports 4 where 1 was owed → lib/classCoverage.test.ts "does not count a session from before anyone was enrolled" red
+SwimSyncAdmin/lib/coAdminInviteEmail.test.ts#819b597879	enforced	comment sits on expectEmailSafe; a non-Geist-first family reds it → lib/coAdminInviteEmail.test.ts "names the business and carries the link" red
+SwimSyncAdmin/lib/coAdminInviteEmail.ts#5972c14571	enforced	rethrowing a fetch failure reds the network-failure test → lib/coAdminInviteEmail.test.ts "reports a network failure instead of throwing" red
+SwimSyncAdmin/lib/creditNoteEmail.ts#018c8ae4e9	enforced	byte-identical twin (attendanceSave.drift); fire-and-forget resolves before invoke settles - app jest → lib/creditNoteEmail.test.ts "does NOT resolve before the invoke settles" red
+SwimSyncAdmin/lib/csv.ts#622196cea8	enforced	dropping the apostrophe guard lets =1+1 through → lib/csv.test.ts "neutralises =1" red
+SwimSyncAdmin/lib/csv.ts#e637476882	enforced	testing the filtered rows lets a capped fetch export → lib/csv.test.ts "blocks on the SOURCE fetch count" red
+SwimSyncAdmin/lib/designTokens.drift.test.ts#518af7d3de	enforced	twin identity test compares the two copies modulo documented differences → lib/twinIdentity.drift.test.ts "designTokens drift tests are identical" red
+SwimSyncAdmin/lib/enrolmentStart.ts#81d9b81287	enforced	warning only sealed months leaves a never-billed September unwarned → lib/enrolmentStart.test.ts "September is UNBILLED" red
+SwimSyncAdmin/lib/enrolmentStart.ts#97abe2dde7	enforced	accepting floor > today fails the degrade case → lib/enrolmentStart.test.ts "degrades to today only on a floor after today" red
+SwimSyncAdmin/lib/inviteEmail.test.ts#819b597879	enforced	comment sits on expectEmailSafe; a non-Geist-first family reds it → lib/inviteEmail.test.ts "with and without a join code" red
+SwimSyncAdmin/lib/inviteEmail.ts#62b7e49848	enforced	rethrowing a fetch failure reds the network-failure test; no_api_key reporting pinned too → lib/inviteEmail.test.ts "reports a network failure instead of throwing" red
+SwimSyncAdmin/lib/lessonDates.test.ts#efd26562df	enforced	twin identity test compares the two copies modulo the vitest import → lib/twinIdentity.drift.test.ts "lessonDates test copies are identical" red
+SwimSyncAdmin/lib/lessonDates.test.ts#f7f95b95c9	enforced	comment sits on the test; dropping the UTC pin shifts the label in Pacific/Midway → lib/lessonDates.test.ts "shows the date it was given" red
+SwimSyncAdmin/lib/lessonDates.test.ts#94599b3833	enforced	using the server floor directly tightens the window → lib/lessonDates.test.ts "IGNORES a server floor later than the calendar rule" red
+SwimSyncAdmin/lib/lessonDates.test.ts#cff071797a	enforced	dropping the enrolment bound offers lessons before the child joined → lib/lessonDates.test.ts "still respects a later enrolment date over a reopened floor" red
+SwimSyncAdmin/lib/lessonDates.test.ts#f514bb817c	enforced	making toSgDate degrade fails the toThrow beside the comment → lib/lessonDates.test.ts "degrades to its input on an unparseable value" red
+SwimSyncAdmin/lib/lessonDates.ts#1b33d2dfe9	enforced	without the degrade formatSgStamp throws RangeError on a bad string → lib/lessonDates.test.ts "degrades to its input on an unparseable value" red
+SwimSyncAdmin/lib/lessonDates.ts#700e9927e3	enforced	re-adding a stored students.age column fails hasnt_column → student_identity.test.sql "students.age is dropped" red
+SwimSyncAdmin/lib/lessonDates.ts#8489685961	enforced	min instead of max surfaces gaps older than the floor → lib/lessonDates.test.ts "uses the month floor when the enrolment is older" red
+SwimSyncAdmin/lib/makeupSearch.ts#08df271ced	enforced	any-term matching widens a mixed name+class query → lib/makeupSearch.test.ts "requires every term to match SOMETHING" red
+SwimSyncAdmin/lib/markableFloor.ts#fb5e07775c	enforced	byte-identical twin; rethrowing on rejection fails resolves-null - app jest → lib/markableFloor.test.ts "a rejected rpc resolves null and never rejects" red
+SwimSyncAdmin/lib/packageCoverage.test.ts#1a7c1307a5	enforced	comment sits on the test; without the array guard null input throws → lib/packageCoverage.test.ts "returns an empty map for null" red
+SwimSyncAdmin/lib/packageCoverage.ts#9e62754fa9	enforced	without the null-row guard a null row throws → lib/packageCoverage.test.ts "skips malformed rows rather than throwing" red
+SwimSyncAdmin/lib/parentInviteEmail.test.ts#a8860d423c	enforced	comment sits on the test; rethrowing a fetch failure reds it → lib/parentInviteEmail.test.ts "never throws on a network failure" red
+SwimSyncAdmin/lib/parentInviteEmail.test.ts#819b597879	enforced	comment sits on expectEmailSafe; a non-Geist-first family reds it → lib/parentInviteEmail.test.ts "with and without recorded lessons" red
+SwimSyncAdmin/lib/parentInviteEmail.ts#6995d68c2b	enforced	rethrowing a fetch failure reds the never-throws test → lib/parentInviteEmail.test.ts "never throws on a network failure" red
+SwimSyncAdmin/lib/referralDiscount.ts#d051c9c738	enforced	the TS mirror losing the D15 master switch reds the vitest → lib/referralDiscount.test.ts "the master switch off yields nothing" red
+SwimSyncAdmin/lib/sessionRoster.ts#789bcebb94	enforced	dropping sessionless (future) lessons empties the untouched-lesson case → lib/sessionRoster.test.ts "leaves session_id null for a lesson nobody has touched" red
+SwimSyncAdmin/lib/sessionRoster.ts#2d9916e70e	enforced	dropping the rows half hides an off-pattern extra → lib/sessionRoster.test.ts "includes an off-pattern lesson that exists only as a row" red
+SwimSyncAdmin/lib/sessionRoster.ts#9d1217561b	enforced	not excluding the class's own coach offers a shadow the RPC refuses → lib/sessionRoster.test.ts "never offers the class's own coach" red
+SwimSyncAdmin/lib/sgDisplay.drift.test.ts#e6c5736b08	enforced	a file-level allow fails the snippet-scoped self-test → lib/sgDisplay.drift.test.ts "ALLOWED is snippet-scoped" red
+SwimSyncAdmin/lib/sgDisplay.drift.test.ts#ea1a8e5118	enforced	a timeZone on the currency formatter is caught by the number-formatter scan → lib/sgDisplay.drift.test.ts "no Number formatter carries a timeZone" red
+SwimSyncAdmin/lib/sgDisplay.drift.test.ts#ad6910066a	enforced	widening span to the block fails the arguments-only self-test → lib/sgDisplay.drift.test.ts "span is its ARGUMENTS only" red
+SwimSyncAdmin/lib/sgDisplay.drift.test.ts#d50e48f9ba	enforced	any edit to one lessonDates.ts copy fails byte identity → lib/sgDisplay.drift.test.ts "keeps the two lessonDates.ts copies byte-identical" red
+SwimSyncAdmin/lib/skillProgress.ts#84463faac3	enforced	done = any grade (not top rank) fails the re-open test → lib/skillProgress.test.ts "tracks the TOP rank" red
+SwimSyncAdmin/lib/studentStatus.ts#dd6be87d01	enforced	live close_student_enrolment without the NULL-class refusal (closing every class) fails the message-checked throws_ok → multi_class.test.sql "close_student_enrolment refuses a NULL class" red
+SwimSyncAdmin/lib/studentStatus.ts#55b288ace0	enforced	family_active_children without the tenant filter lists Noah at business B → active_inactive.test.sql "and NOT the sibling at another business" red
+SwimSyncAdmin/lib/suspensionUnbanSet.test.ts#5fc667811d	enforced	comment sits on the test; the naive `return staff` resurrects a deactivated admin → lib/suspensionUnbanSet.test.ts "keeps a deactivated admin banned" red
+SwimSyncAdmin/lib/tableSearch.ts#616b574f2d	enforced	skipping orValue lets a comma open a second or-condition → lib/tableSearch.test.ts "neutralises a comma" red
+SwimSyncAdmin/lib/tableSearch.ts#b55fcd196b	enforced	all-fields instead of any-field misses the email match → lib/tableSearch.test.ts "matches a substring of the email" red
+SwimSyncAdmin/lib/tableSort.ts#227aa3ea6d	enforced	a Sunday-first order fails the Monday-first test → lib/tableSort.test.ts "is Monday-first" red
+SwimSyncAdmin/lib/timeOfDay.test.ts#6153f26133	enforced	comment sits on the assertion; an h24 formatter without the % 24 returns 1440 at midnight (removing % 24 alone is invisible: hour12:false yields 00) → lib/timeOfDay.test.ts "reads the Singapore clock" red
+SwimSyncAdmin/lib/whoTaught.drift.test.ts#d1083cc6aa	enforced	reading class_rates directly is caught by the scan → lib/whoTaught.drift.test.ts "no app source reads class_rates directly" red
+SwimSyncAdmin/tailwind.config.ts#cc5dbcb9f6	enforced	a token drifting from DESIGN.md fails the per-colour check → lib/designTokens.drift.test.ts "colour primary = #2563eb" red
