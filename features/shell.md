@@ -28,3 +28,6 @@ push. They run on two shells: macOS bash 3.2 (and zsh for the session's own comm
 5. **A grep narrower than the call form misses the call sites that matter (§7.142).** `supabase.rpc(` missed six
    calls, including `close_student_enrolment()`. Grep for the method (`\.rpc(`), never the receiver, and check a
    "complete" result against one call site you already know.
+6. **`block-git-stash.sh` sees only a real invocation.** It strips quoted strings and heredoc bodies first, so a
+   commit message or grep that mentions the stash command never blocks. The accepted gap: a stash inside a quoted
+   string run by `bash -c "…"` is not caught. Use a WIP commit; the stash stack is shared by every worktree.

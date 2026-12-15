@@ -62,3 +62,15 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
     `w-px whitespace-nowrap` columns over-subscribe a table the grown column absorbs the shortage (Classes at
     1600px: `Class Name` at 110px). `verify-admin-table-geometry` prints every column under 80px as FYI; read that
     list after changing a table's column classes. Keep such a column `nowrap` so its min-content is a floor.
+11. **A RegExp reused across elements carries `lastIndex` when it has `g` or `y`.** `.test()` resumes mid-string and
+    skips about every other match, silently. `lib.mjs`'s visible-match counter rebuilds the pattern with
+    `flags.replace(/[gy]/g, "")`; keep that whenever a caller's pattern is run more than once.
+12. **"Signed in" means on the app's origin, not merely off `/login`.** A fresh page is `about:blank`, whose path
+    also does not end in `/login`, so a path-only check declared victory before navigating and skipped the whole
+    login (two drivers red, 2026-08-05). `lib.mjs`'s authed test compares `origin` to `EXPO` first.
+13. **A coach marking driver runs at the desktop viewport, reaches the screen by tapping, and presses with
+    `pressByText`.** At the 420-wide mobile viewport, or on a deep-linked marking screen, the status buttons render
+    but a press does nothing ("Not marked" stayed at 2 after a normal and a forced click, `verify-coach-roster`).
+    A Playwright click on `getByText` lands on the Text child and is swallowed; `pressByText` dispatches on the
+    Pressable. Every marking driver (`verify-bulk-setall`, `verify-unmarked-lessons`, `verify-coach-roster`) does
+    all three. `run-ui-playwright/SKILL.md`'s mobile-viewport default does not apply to marking.

@@ -506,7 +506,7 @@ still be a CI fail because the Next/Expo type stubs it leans on are git-ignored.
 > the subject of an assertion (§7.338). 2026-10-06: 92 files = 83 pinned, 1 clock-free, 8 date-free.
 >
 > **No migration reads a raw clock — G2** (`scripts/check-migration-clock.sh`, required). Migrations newer than its
-> CUTOFF (M3, `20261006000500`) may not hold `now()`/`CURRENT_*`/`clock_timestamp`/… except on a line marked
+> CUTOFF (M3, `20261006000500` — never raised; a later migration marks its stamps instead) may not hold `now()`/`CURRENT_*`/`clock_timestamp`/… except on a line marked
 > `-- clock: stamp` or `-- clock-real: <why>` — plus an `EXEMPT` list of exact `file:line` pairs for an applied
 migration that carried pre-Wave-7 stamps verbatim (today: three lines of `20261009000100`, §7.354). Since 2026-12-13 it
 > also refuses `<x>_at::date` / `app_now()::date` (the UTC date, §7.195) unless the line ends `-- sg-date-ok: <why>`;

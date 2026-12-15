@@ -51,3 +51,9 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
 10. **An expected value from the code under test proves nothing.** `paynow.test.ts`'s payload and CRC strings come
     from independent generators and the published check vector, never from `buildPayNowPayload`'s own output. When
     adding a case, name the independent source the expected string came from.
+11. **`scripts/lib/trigger-fill.sql` proves an assignment exists, not that it is unconditional.** It counts only an
+    enabled (`O`/`A`) `BEFORE INSERT` row trigger with no `WHEN`, after stripping comments and literals, and
+    ignores `NEW.col := NULL`. An `IF TG_OP = 'UPDATE'` branch still matches, so the overrides entry's citation of
+    the body is the real proof. Known false greens: `:= (NULL)`, `:= CAST(NULL …)`, text inside `E'…\'…'` or
+    `$tag$…$tag$`, nested `/* /* */ */`. Known false reds: `NEW.c = 1`, `'--'` inside an earlier string. Fix the
+    entry or the trigger, never the file.
