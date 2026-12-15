@@ -291,3 +291,13 @@ SwimSyncApp/lib/attendanceSummary.test.ts#87f460362a	restates	narrates the test 
 SwimSyncApp/tailwind.config.js#483f36620c	restates	Description only (where Geist loads, why RN-web ignores `sans`); the RN-web behaviour itself is pinned by geistCss.test.ts (the user, 2026-12-15)
 SwimSyncApp/features/mark-attendance/dao/markAttendance.rpc.ts#b4ab6c3ac6	mapped	features/billing.md Gotchas 6 (the user, 2026-12-15)
 SwimSyncApp/lib/paynow.test.ts#1ca3cc8ca0	mapped	features/testing.md Gotchas 10 (the user, 2026-12-15)
+SwimSyncApp/features/roster/dao/roster.rpc.ts#78161b7b7c	enforced	fetchMarkableFloor wrapped in roster.rpc → markableFloor.test "roster and schedule rpc re-export the lib function unwrapped" red
+SwimSyncApp/features/schedule/dao/schedule.rpc.ts#47b4832296	enforced	fetchMarkableFloor wrapped (throws on null) in schedule.rpc → markableFloor.test "re-export the lib function unwrapped" red
+SwimSyncApp/lib/markableFloor.ts#fb5e07775c	enforced	catch→finally → markableFloor.test "a rejected rpc resolves null and never rejects" red
+SwimSyncApp/lib/designTokens.drift.test.ts#233938b282	enforced	App twin threshold 100→10 → twinIdentity.drift "designTokens drift tests are identical" red
+SwimSyncApp/lib/invoiceTag.ts#3bd6b01363	enforced	Date.now() added → twinIdentity.drift "invoiceTag reads no clock" red; Claimed/Overdue swapped in App → "invoiceTag copies are identical" red
+SwimSyncApp/lib/lessonDates.test.ts#0d0e55734b	enforced	App twin expectation changed → twinIdentity.drift "lessonDates test copies are identical" red
+SwimSyncApp/lib/sessionMainCoach.ts#b8b0821659	enforced	error→false → sessionMainCoach.test "an rpc error answers true" red
+SwimSyncApp/lib/sessionMainCoach.ts#0885ab9319	enforced	coveredOutFrom bypassed → sessionMainCoach.test "routes through coveredOutFrom" red
+SwimSyncApp/lib/useCoachHasPayouts.ts#df3cae5543	enforced	!error dropped → useCoachHasPayouts.test "a query error resolves false" red
+SwimSyncApp/lib/useCoachHasPayouts.ts#43b5d09327	enforced	effect deps [sessionId]→[] → useCoachHasPayouts.test "a session that arrives after mount" red
