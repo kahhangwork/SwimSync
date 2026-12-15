@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-15 (latest) — **Locator rewrite DONE on `purge/locators` (§8.195): 0 positional locators, no
-baseline.** It also carries `purge/billing-fixes` (its N1 went red; D11), so it is the one branch to land. N1 `49440445589`
-on `7066b3df` running at close. Next: read it, `/deploy` engine then `main` before 2026-12-25 (§9 item 2)._
+_Last updated: 2026-12-15 (latest) — **Locator rewrite + billing-fixes LANDED (§8.196): `main` `1490a256`, engine v47,
+CI green.** Second N1 waived (the user). Next: read the 03:17 SGT scheduled nightly on 2026-12-16 — S1 needs it green
+before 2026-12-28 — then Phase 4 (§9 item 2)._
 
-_Previously (§8.194, 2026-12-14) — comment purge Phase 3 complete; two engine fixes on `purge/billing-fixes`._
+_Previously (§8.195, 2026-12-14 → 15) — locator rewrite: 413 sites to 0, no baseline._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,14 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.196 (2026-12-15) — Locator rewrite + billing-fixes LANDED; engine v47
+
+**`purge/locators`, carrying `purge/billing-fixes` (D11), is on `main` at `1490a256` (CI green), and the engine is v47**
+(DEPLOYMENT #137). Both remote branches deleted.
+- **N1 `49440445589` on `7066b3df`: 75/76.** The red, `unmarked-lessons`, was the driver racing the app's own post-save
+  redirect — fixed `3e6ab93f`, `--only` 12/12 (`LOCATOR_REWRITE_PLAN.md` ledger). Its check is a BACKLOG S-item.
+- **Second N1 waived by the user:** the next SCHEDULED nightly is that fix's first CI run (ledger).
+
 ## 8.195 (2026-12-14 → 15) — Locator rewrite: 413 sites to 0, no baseline; billing-fixes folded in
 
 **All positional and page-wide driver locators are gone and the checker refuses any hit** (`LOCATOR_REWRITE_PLAN.md`,
@@ -364,19 +372,6 @@ pushed, **not on `main`**. All 70 drivers green locally at N == M == base M.
   `inputHolding`, `inRowOf`; `check-lib-press.mjs` in the runner preflight.
 - **Deliberately not done:** `pressByText(page, label)` on its FIRST match is still unflagged (hundreds of sites); its traps
   became BACKLOG checks, not gotchas (`/update-docs` Step 4 now says so); BACKLOG's locator item goes at landing.
-
-## 8.194 (2026-12-14) — Comment purge Phase 3 complete; two engine fixes; one N1 for the whole batch
-
-**Phase 3 is done: 0 live gotchas** (`COMMENT_PURGE_PLAN.md` Phase 3 results). Earlier the same day `purge/phase3-drivers`
-(N1 `49259172498` green) and `purge/f11` landed on `main` (`b8f6ca3c`, CI green). Then, by the user's choice, every
-item that needed a nightly went on ONE branch with ONE N1: `purge/billing-fixes`, 10 commits, pushed, **not on `main`**.
-- **Engine (behaviour):** §7.415 ordering guard and §7.155 invoice-email child name FIXED — the user chose fixing over
-  BACKLOG (PRD §7.7 updated). Needs `functions deploy generate-invoices` before 2026-12-25 (S1).
-- **Drivers/tests:** F11's five rows, LocationChips (§7.9), fixture ids + reloads, all 129 press-then-sleep sites
-  (TESTING §5). Four helper agents converted the sleeps; **none of those waits has run live — N1 is their first run.**
-- **Research (user):** Lauren Tan's pstack `/no-comments` is an agent reviewer, not an ESLint rule; Matt Pocock: a lint
-  rule + ratchet. Our gap is Phase 4 (~18,900 JS/TS comments left), then *Run ESLint for real* (BACKLOG).
-- **Deliberately not done:** the locator rewrite (M, own N1 — the user's call); BACKLOG has two new driver follow-ups.
 
 ## 9. Next steps (pick with the user)
 
@@ -421,9 +416,9 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-15:** scheduled `49245486080` on `24094d7` (= `main`) **GREEN**. N1 `49319741698` (`purge/billing-fixes`)
-**RED, 9 drivers — all fixed on `purge/locators` (§8.195).** **N1 `49440445589` on `purge/locators` (`7066b3df`) was running at
-close: read it first (§9 item 2).** S1 needs a green scheduled nightly over the engine fix before 2026-12-28.A red
+**State on 2026-12-15:** N1 `49440445589` (`purge/locators`, `7066b3df`) 75/76 — the red fixed (§8.196) and the branch
+landed on `main` (`1490a256`) without a second N1 (the user). The first SCHEDULED nightly over it runs 03:17 SGT on
+2026-12-16 — S1 needs it green before 2026-12-28. A red
 `app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
@@ -443,13 +438,10 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Land `purge/locators` (§8.195; it contains `purge/billing-fixes`, §8.194) — engine first, by 2026-12-25 SGT.**
-   Read N1 `49440445589`: `headSha` must be `7066b3df`, and per driver M must equal the plan ledger's `base M` (a green with
-   a smaller M is red). Green → `/deploy`: `functions deploy generate-invoices` (the §7.415 + §7.155 fix; bundle-grep a
-   string from the change), then the branch to `main` (Phase 3 checks in `LOCATOR_REWRITE_PLAN.md`), remove BACKLOG's
-   locator item, then a green SCHEDULED nightly before 2026-12-28. Red → read the screenshot, fix on the branch, `--only`
-   that driver; a second N1 only on the user's word. `purge/billing-fixes` is NOT landed on its own (D11). Then
-   **Phase 4** (delete the comments, `COMMENT_PURGE_PLAN.md`).
+2. **Read the first scheduled nightly on `main` after `1490a256`** (03:17 SGT, 2026-12-16; `gh run list
+   --workflow=ui-drivers.yml`). Per driver, M must equal the `LOCATOR_REWRITE_PLAN.md` ledger's `base M`. A red
+   `unmarked-lessons` is the §8.196 race (driver-only fix); any red → screenshot, then `--only`. It must be green before
+   the 2026-12-28 billing freeze (S1). Green → **Phase 4** (delete the comments, `COMMENT_PURGE_PLAN.md`).
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

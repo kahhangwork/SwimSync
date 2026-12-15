@@ -1601,3 +1601,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `49233685377`), `66f08122` (`watch-deploy.sh` CI grace counts from the CI phase — the old one false-FAILed when the
     admin build took 165 s; proven on its own push, admin 228 s, CI `49235339201` found), `bbd6ed4d` (F14; CI
     `49238403035`). All purge branches are on `main`; the three remote purge branches were deleted.
+
+137. **Deploy record (2026-12-15): `purge/locators` (carrying `purge/billing-fixes`, D11) — engine v47, then apps.**
+    0 pending (`migration list --remote`); Deno ×2 378/378. `functions deploy generate-invoices` v46 → **v47**;
+    `functions download --use-api --workdir <scratch>` (the scratch dir needs `config.toml`, `templates/`, `.temp/` or it
+    refuses): `i.student_name ??` 0 → 1, `cancelledDates` 3 → 6. Apps `1490a256` by fast-forward — repo-invariants first
+    refused a stale `driver-routes.tsv` (regenerated); app bundle `gap-2 pb-1 items-start` ×2; CI `49453918030` green.
+    `6d6a56d9` (BACKLOG). Second N1 waived by the user. Remote `purge/locators` + `purge/billing-fixes` deleted.

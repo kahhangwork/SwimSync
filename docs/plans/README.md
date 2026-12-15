@@ -17,7 +17,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
-| COMMENT_PURGE_PLAN.md | NOT STARTED — Phase 0 done 2026-12-13 (`cb9f1a11`); next Phase 1 | Remove ~99% of prose comments and retire docs/GOTCHAS.md by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2026-12-28 |
+| COMMENT_PURGE_PLAN.md | IN PROGRESS — Phases 0–3 done (Phase 3 on `main` 2026-12-15, `1490a256`); next Phase 4 | Remove ~99% of prose comments and retire docs/GOTCHAS.md by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2026-12-28 |
 | RETIRE_AFTER_CHILDREN_LEFT_PLAN.md | DONE — 2026-12-11 (migration `20261211000100`); D5 = A, D6 = yes | Wave 10 item 10 — retire refusal 1 counts only children who have not left yet; refusal 3 carries the rest |
 | CARRIED_OVER_REFERRAL_BLOCK_PLAN.md | DONE — 2026-11-19 (migration 20261118000400 + admin Void referral) | Refuse a bring-in for a family with a pending referral; a **Void referral** admin action as the exit |
 | CARRIED_OVER_PACKAGES_PLAN.md | DONE — live 2026-11-18 (§8.169, DEPLOYMENT #110) | Bring in a package bought before SwimSync — lessons remaining as of today, original start → expiry, S$0 revenue, refundable to value left (Little Orcas feedback #2) |
@@ -59,6 +59,7 @@ _Audited 2026-09-27 against SESSIONS / BACKLOG / git / migrations (every migrati
 | GRADING_ADMIN_ONLY_PLAN.md | DONE | §8.93/§8.94, `20260829000100` |
 | INVOICE_EMAIL_RETRY_PLAN.md | DONE | §8.63 — its ⚠ RISK 1 residual is the *Crash-safe email claim* backlog item |
 | LOCATION_ENTITY_PLAN.md | DONE | §8.88 expand + §8.89 contract |
+| LOCATOR_REWRITE_PLAN.md | DONE | §8.195, §8.196 — on `main` `1490a256`; second N1 waived (ledger) |
 | PACKAGE_RENEWAL_AUTOMATION_PLAN.md | DONE | §8.60 |
 | PACKAGE_WEEKS_HOLIDAYS_PLAN.md | DONE (partly superseded) | §8.59 — calendar-scan holiday extension replaced by event-driven marking (§8.70) |
 | PARENT_CLAIM_PLAN.md | DONE | §8.12 |
