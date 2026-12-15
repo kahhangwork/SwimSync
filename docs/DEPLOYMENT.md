@@ -1612,3 +1612,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     function. 24 commits by fast-forward `a31454b9..6f29bb07`; repo-invariants 33/33; `next build` + `expo export` green
     locally. `comments(…)` commits proven by `check-runtime-identical.sh --comments`, so no bundle string to grep — the
     proof is Vercel success on the sha (App 62 s, Admin 227 s). CI `49590404600` green.
+139. **Deploy record (2026-12-16): drivers/scripts comment purge + SKILL.md viewport fix — tooling/docs only.** No
+    migration, function or app source. Two fast-forwards: `44b43917..ba5ad036` (`19d705ec` rulings + `ba5ad036`
+    `comments(drivers-scripts)`), then `e9ab0a97` (run-ui-playwright SKILL.md). Invariants 33/33 before each; Vercel
+    success both (no bundle to grep); CI `49596472636`, `49597508392` green.

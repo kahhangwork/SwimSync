@@ -535,7 +535,19 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
 - **New tests trip the trap checks:** sub-agents' tests broke `check-test-traps.sh` 15 times (spy cleared in
   `beforeEach`, `.parent` host walk, unscoped count, NULL `throws_ok`). Run `check-repo-invariants.sh` after a
   check-writing round, not only at push.
-- **Next:** drivers/scripts → `supabase/functions` (with the two deferred twin files) → `supabase/tests` last.
+- **Next (as of 2026-12-16 morning):** drivers/scripts → `supabase/functions` (with the two deferred twin files) → `supabase/tests` last.
+
+**Phase 4 results — drivers/scripts/hooks (2026-12-16; `ba5ad036` on `main` via `/deploy`, CI green).**
+- **Fences 172 → 0** (drivers 160, scripts 7, hooks 5; none cited a gotcha). The user's rulings: 134 PLAIN by class,
+  25 LOUD restates, 9 mapped, 4 enforced (two hook guards via `test-require-deploy-skill.sh`, `check-click-sleep.sh`,
+  the off-weekday guard via `session_coach_roster.test.sql`). Record: `comment-purge-phase4/DRIVERS_TRIAGE.tsv`.
+  Mapped homes written first: `features/drivers.md` 11–13, `shell.md` 6, `testing.md` 11, TESTING §5 (CUTOFF).
+- **Deleted:** 213 files (80 JS by the fixer, 100 SQL + 33 shell by `sql-strip.mjs strip|strip-sh`); proof green,
+  `--help` identical for the four `usage()` scripts, fixture round trip 49/49. `tools/eslint/*.mjs` left out (R2-13).
+- **`strip` / `strip-sh` have no fence refusal** (only the ESLint fixer does): close every fence BEFORE running them.
+  The push-time `fence-guard diff` still catches a miss.
+- **Next:** `supabase/functions` (202 open fences, with the two deferred twin files; billing-path, so by 2026-12-25)
+  → `supabase/tests` last.
 
 ### Phase 6 — Retire the gotcha system
 ⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.
