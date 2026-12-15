@@ -55,6 +55,7 @@ const noComments = {
         if (node.expression?.type === "JSXEmptyExpression") containers.push(node);
       },
       "Program:exit"() {
+        const items = [];
         for (const c of sc.getAllComments()) {
           if (c.type === "Shebang") continue;
           const body = bodyOf(c);
@@ -68,15 +69,25 @@ const noComments = {
           const box = containers.find((n) => n.range[0] <= c.range[0] && c.range[1] <= n.range[1]);
           const [s, e] = box ? box.range : c.range;
           const others = box && sc.getAllComments().some((o) => o !== c && box.range[0] <= o.range[0] && o.range[1] <= box.range[1] && markerOf(bodyOf(o), lang));
-          context.report({
-            loc: c.loc,
-            messageId: "prose",
-            fix: others || isFenced(c) ? null : (fixer) => {
-              const [rs, re, repl] = removalRange(text, s, e);
-              return fixer.replaceTextRange([rs, re], repl);
-            },
-          });
+          const fixable = !(others || isFenced(c));
+          items.push({ c, range: fixable ? removalRange(text, s, e) : null });
         }
+        const fixes = items.map((it) => it.range && [...it.range]);
+        for (let i = items.length - 1; i > 0; i--) {
+          const a = fixes[i - 1], b = fixes[i];
+          if (a && b && a[2] === "" && b[2] === "" && a[1] >= b[0]) {
+            fixes[i - 1] = [a[0], Math.max(a[1], b[1]), ""];
+            fixes[i] = false;
+          }
+        }
+        items.forEach((it, i) => {
+          const f = fixes[i];
+          context.report({
+            loc: it.c.loc,
+            messageId: "prose",
+            fix: f ? (fixer) => fixer.replaceTextRange([f[0], f[1]], f[2]) : null,
+          });
+        });
       },
     };
   },
