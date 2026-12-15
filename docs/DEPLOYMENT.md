@@ -1608,3 +1608,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     refuses): `i.student_name ??` 0 → 1, `cancelledDates` 3 → 6. Apps `1490a256` by fast-forward — repo-invariants first
     refused a stale `driver-routes.tsv` (regenerated); app bundle `gap-2 pb-1 items-start` ×2; CI `49453918030` green.
     `6d6a56d9` (BACKLOG). Second N1 waived by the user. Remote `purge/locators` + `purge/billing-fixes` deleted.
+138. **Deploy record (2026-12-16): `purge/phase4-fences` — apps only, comment purge Phase 4 (§8.198).** No migration, no
+    function. 24 commits by fast-forward `a31454b9..6f29bb07`; repo-invariants 33/33; `next build` + `expo export` green
+    locally. `comments(…)` commits proven by `check-runtime-identical.sh --comments`, so no bundle string to grep — the
+    proof is Vercel success on the sha (App 62 s, Admin 227 s). CI `49590404600` green.
