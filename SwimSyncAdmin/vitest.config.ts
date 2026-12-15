@@ -2,7 +2,7 @@ import { defineConfig } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import { fileURLToPath } from "node:url";
 
-process.env.TZ = "UTC";
+process.env.TZ = process.env.TEST_TZ || "UTC";
 
 export default defineConfig({
   plugins: [react()],

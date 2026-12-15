@@ -17,6 +17,19 @@ const MIDDAY_SG = new Date("2026-07-26T04:00:00Z"); // 12:00 SGT
 const MIDNIGHT_SG = new Date("2026-07-26T16:00:00Z"); // 00:00 SGT, 27 Jul
 
 describe("nowMinutesInSg", () => {
+  it("reads an ICU that prints midnight as hour 24 as minute 0 of the day, not 1440", () => {
+    const spy = jest.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockReturnValue([
+      { type: "hour", value: "24" },
+      { type: "literal", value: ":" },
+      { type: "minute", value: "05" },
+    ]);
+    try {
+      expect(nowMinutesInSg(MIDNIGHT_SG)).toBe(5);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it("is 07:30 SGT for 23:30 UTC — the case the device clock got wrong", () => {
     expect(nowMinutesInSg(LATE_UTC)).toBe(7 * 60 + 30);
   });

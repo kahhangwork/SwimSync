@@ -271,3 +271,7 @@ SwimSyncApp/features/mark-attendance/testing/saveHarness.ts#ece8787f3c	enforced	
 SwimSyncApp/features/roster/dao/roster.repo.ts#62bccd6058	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"dao repo files return the query builder" — red on await in roster.repo
 SwimSyncApp/lib/lessonDates.ts#700e9927e3	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"an age is never defaulted to 0" — red on ageFromDob(d) ?? 0
 SwimSyncApp/features/schedule/constants.ts#2a053d0e27	enforced	SwimSyncApp/lib/fenceRules.drift.test.ts::"ROW_LIMIT stays below PostgREST's max_rows" — red on ROW_LIMIT = 1000 (local config.toml)
+SwimSyncApp/features/public-invoice/domain/monthLabel.ts#c76935df2b	enforced	CI non-UTC leg (TEST_TZ=Pacific/Auckland) monthLabel.test — red on timeZone:"Asia/Singapore" added
+SwimSyncApp/features/billing/domain/billingFormat.ts#9ae29fecb8	enforced	CI non-UTC leg (TEST_TZ=Pacific/Auckland) billingFormat.test — red on timeZone:"Asia/Singapore" added
+SwimSyncApp/lib/lessonDates.test.ts#f7f95b95c9	enforced	CI non-UTC leg (TEST_TZ=America/Los_Angeles) lessonDates.test "shows the date it was given" — red on formatSgDate dropping timeZone:"UTC"
+SwimSyncApp/lib/timeOfDay.test.ts#f9ed1fff39	enforced	timeOfDay.test "reads an ICU that prints midnight as hour 24…" — red on removing % 24

@@ -407,3 +407,7 @@ jobs:
       - name: Component / unit tests
         run: npm test
         working-directory: ${{ matrix.app }}
+
+      - name: Component / unit tests in non-UTC zones (Auckland ahead of UTC, Los Angeles behind)
+        run: TEST_TZ=Pacific/Auckland npm test && TEST_TZ=America/Los_Angeles npm test
+        working-directory: ${{ matrix.app }}
