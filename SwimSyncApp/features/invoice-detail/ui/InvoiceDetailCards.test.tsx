@@ -72,3 +72,9 @@ it("the summary shows the due date, and Overdue in red past it", () => {
   expect(screen.queryByText(/due 26 Nov|Due 26 Nov/)).toBeNull();
 });
 
+
+it("the total is the invoice's own net_amount, never recomputed from its lines", () => {
+  render(<SummaryCard invoice={invoice({ gross_amount: 105, credit_applied: 15, net_amount: 88 })} />);
+  expect(screen.getByText("S$88.00")).toBeTruthy();
+  expect(screen.queryByText("S$90.00")).toBeNull();
+});

@@ -321,3 +321,14 @@ SwimSyncApp/features/roster/dao/roster.repo.ts#01eee5fa06	enforced	.lte(today) a
 SwimSyncApp/features/roster/domain/useRosterData.ts#8764100bdc	enforced	loadData re-wrapped → useRosterData.test "keeps its identity" red; early return on no id → "an undefined id still runs one class query" red
 SwimSyncApp/features/schedule/dao/schedule.rpc.ts#d352b9bcf7	enforced	probeIds deduped in useScheduleLoad → useScheduleLoad.probe.test "passes duplicate probe ids through undeduped" red
 SwimSyncApp/features/schedule/domain/useWeek.ts#f27c7e46b7	enforced	todayDate frozen in useState → useWeek.test "a Sunday-to-Monday rollover" red
+SwimSyncApp/features/child-profile/testing/profileHarness.ts#e053e82373	enforced	tenant filter dropped from fake → profileHarness.test "outstandingRows with a tenant returns only" red
+SwimSyncApp/features/coach-pay/types.ts#270dac433b	enforced	SELECT policy USING(true) on coach_payouts → coach_wages "a coach cannot see a colleague's payout" red (refuted last round; second coach payout added)
+SwimSyncApp/features/invoice-detail/ui/SummaryCard.tsx#28dc286326	enforced	total recomputed from lines → InvoiceDetailCards.test "the total is the invoice's own net_amount" red
+SwimSyncApp/features/schedule/domain/scheduleRows.ts#154b5a6f3c	enforced	showsWholeSchedule = true → scheduleRows.test "2b. covered class across two weeks" red (refuted last round; two-week fixture)
+SwimSyncApp/lib/coachRoster.ts#91a727b2c7	enforced	covered class dated by weekday recurrence not roster → scheduleRows.test "2c. covered class rostered off its weekday" red
+SwimSyncApp/features/schedule/domain/useScheduleLoad.ts#9414d97002	enforced	finished lessons probed → scheduleRows.test "7b. probeIds" red
+SwimSyncApp/lib/money.ts#ed3537597d	enforced	paynow amount via toLocaleString → paynow.test "encodes a four-figure amount bare" red; money.ts grouping via toLocaleString → money.test "never reaches for Intl" red
+SwimSyncApp/lib/sgDisplay.drift.test.ts#ea1a8e5118	enforced	timeZone added to an admin Number formatter → sgDisplay.drift "no Number formatter carries a timeZone" red
+SwimSyncApp/lib/sgDisplay.drift.test.ts#e6c5736b08	enforced	ALLOWED contains "" → sgDisplay.drift "ALLOWED is snippet-scoped" red
+SwimSyncApp/lib/sgDisplay.drift.test.ts#ad6910066a	enforced	span widened to the enclosing block → sgDisplay.drift "a site's span is its ARGUMENTS only" red
+SwimSyncApp/lib/studentStatus.ts#dd6be87d01	enforced	NULL-class guard dropped from close_student_enrolment → multi_class "refuses a NULL class" red (refuted last round; throws_ok now message-exact)

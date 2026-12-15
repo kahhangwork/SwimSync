@@ -7,7 +7,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(37);
+SELECT plan(40);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, rain_pays_coach)
@@ -415,6 +415,17 @@ SELECT is(
   0.00,
   'a SECOND correction restoring the lesson nets the carried adjustments back to zero'
 );
+
+RESET ROLE;
+SELECT set_config('wages.coach_b', (SELECT id::text FROM coaches WHERE profile_id='77000000-0000-0000-0000-000000000004'), true);
+SELECT ok((SELECT COUNT(*) FROM coach_payouts WHERE coach_id = current_setting('wages.coach_b')::uuid) > 0,
+          'fixture: the colleague has a payout of their own');
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"77000000-0000-0000-0000-000000000002","role":"authenticated"}';
+SELECT is((SELECT COUNT(*) FROM coach_payouts WHERE coach_id = current_setting('wages.coach_b')::uuid)::int, 0,
+          'a coach cannot see a colleague''s payout');
+SELECT ok((SELECT COUNT(*) FROM coach_payouts) > 0,
+          'while still seeing their own payouts');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -6,6 +6,8 @@
 //   3. `Math.abs(n)` → `n`                → RED: "marks negatives…" (prints "−S$-40.00")
 // `Number(amount)` → `amount as number` stays GREEN: Math.abs and `<` coerce a string
 // anyway. The string test pins the CONTRACT (callers may pass one), not that line.
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { formatSgd } from "./money";
 
 describe("formatSgd", () => {
@@ -28,5 +30,15 @@ describe("formatSgd", () => {
 
   it("accepts PostgREST's numeric strings", () => {
     expect(formatSgd("1260.5")).toBe("S$1,260.50");
+  });
+});
+
+describe("money.ts groups by hand", () => {
+  it("never reaches for Intl or toLocaleString, so the output cannot depend on the runtime's ICU data", () => {
+    const code = readFileSync(join(__dirname, "money.ts"), "utf8")
+      .replace(/\/\*[\s\S]*?\*\//g, "")
+      .replace(/\/\/.*$/gm, "");
+    expect(code).toContain("formatSgd");
+    expect(code).not.toMatch(/\bIntl\b|toLocaleString|NumberFormat/);
   });
 });

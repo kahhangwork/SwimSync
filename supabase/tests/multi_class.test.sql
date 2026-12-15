@@ -267,7 +267,8 @@ $$, 'a coach CAN close an enrolment in their own class');
 -- than a thing to remember at three call sites.
 SELECT throws_ok($$
   SELECT close_student_enrolment('e5000000-0000-0000-0000-000000000001', FALSE, NULL)
-$$, 'P0001', NULL, 'close_student_enrolment refuses a NULL class — no "all of them"');
+$$, 'P0001', 'name the class to remove them from — a child may be in more than one',
+   'close_student_enrolment refuses a NULL class — no "all of them"');
 
 RESET ROLE;
 

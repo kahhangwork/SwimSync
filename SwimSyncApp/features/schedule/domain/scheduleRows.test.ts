@@ -77,6 +77,30 @@ describe("buildSchedule (characterisation)", () => {
     expect(r.lessons[0].role).toBe("cover");
   });
 
+  it("2b. covered class across two weeks: one rostered Tuesday is one card, not every Tuesday", () => {
+    const r = buildSchedule(
+      input({
+        coachClasses: [covered(cls("c2", "tuesday", ["s1"]))],
+        rosteredDates: new Map([["c2", ["2026-09-22"]]]),
+        assignmentByLesson: new Map([["c2:2026-09-22", {}]]),
+        weekStart: "2026-09-21",
+        weekEnd: "2026-10-04",
+      })
+    );
+    expect(dates(r.lessons)).toEqual(["2026-09-22"]);
+  });
+
+  it("2c. covered class rostered off its weekday: the rostered date, not the class's weekday", () => {
+    const r = buildSchedule(
+      input({
+        coachClasses: [covered(cls("c2", "tuesday", ["s1"]))],
+        rosteredDates: new Map([["c2", ["2026-09-24"]]]),
+        assignmentByLesson: new Map([["c2:2026-09-24", {}]]),
+      })
+    );
+    expect(dates(r.lessons)).toEqual(["2026-09-24"]);
+  });
+
   it("3a. shadowed class, no assignment: whole recurrence as `shadow`, never nagged, never probed", () => {
     const r = buildSchedule(
       input({
@@ -181,6 +205,26 @@ describe("buildSchedule (characterisation)", () => {
       })
     );
     expect(r.probeIds).toEqual(["sess21", "sess21"]);
+  });
+
+  it("7b. probeIds: a fully marked owned week lesson with a session is never probed", () => {
+    const r = buildSchedule(
+      input({
+        coachClasses: [owned(cls("c1", "monday", ["s1"]))],
+        sessions: [
+          {
+            id: "sessM",
+            class_id: "c1",
+            session_date: "2026-09-21",
+            cancelled_at: null,
+            attendance: [{ student_id: "s1", status: "present" }],
+          },
+        ],
+      })
+    );
+    expect(dates(r.lessons)).toEqual(["2026-09-21"]);
+    expect(r.lessons[0].sessionId).toBe("sessM");
+    expect(r.probeIds).toEqual([]);
   });
 
   it("10. a card's students + guests split sums to who is expected (the 2+1 rule)", () => {

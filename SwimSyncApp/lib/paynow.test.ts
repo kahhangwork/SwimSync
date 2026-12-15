@@ -127,3 +127,17 @@ describe("selectPayNowProxy", () => {
     expect(selectPayNowProxy({ paynow_uen: "", paynow_mobile: "  " })).toBeNull();
   });
 });
+
+describe("the PayNow amount is machine-readable", () => {
+  it("encodes a four-figure amount bare, with no thousands separator", () => {
+    const p = buildPayNowPayload({
+      proxyType: "mobile",
+      proxyValue: "91234567",
+      amount: 1260,
+      merchantName: "X",
+      reference: "R",
+    });
+    expect(p).toContain("54071260.00");
+    expect(p).not.toContain("1,260");
+  });
+});

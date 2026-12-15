@@ -237,44 +237,44 @@ function blockStart(raw: string, at: number): number {
 type Site = { file: string; line: number; span: string; context: string };
 
 /** Every `toLocale*String(...)` call, with its arguments balanced to the closer. */
-function callSites(): Site[] {
+function sitesIn(rel: string, raw: string): Site[] {
   const sites: Site[] = [];
-  for (const path of sourceFiles()) {
-    const raw = readFileSync(path, "utf8");
-    const src = stripNoise(raw);
-    const rel = path.slice(ROOT.length + 1);
-    let m: RegExpExecArray | null;
-    CALL.lastIndex = 0;
-    while ((m = CALL.exec(src)) !== null) {
-      // Balance parens forward. A line-based grep would mis-read every call whose
-      // options object opens on the next line — `history/page.tsx` is exactly that
-      // shape, and it is the one file that most deserves to stay under this guard.
-      let i = m.index + m[0].length;
-      let depth = 1;
-      while (i < src.length && depth > 0) {
-        if (src[i] === "(") depth++;
-        else if (src[i] === ")") depth--;
-        i++;
-      }
-      sites.push({
-        file: rel,
-        line: src.slice(0, m.index).split("\n").length,
-        // The ARGUMENTS only — a `timeZone` mentioned elsewhere in the function
-        // must never satisfy the guard for this call.
-        span: raw.slice(m.index, i),
-        // The receiver expression sits BEFORE the `.toLocale…` token, and is
-        // sometimes a variable assigned a line or two earlier, so an allowlist
-        // snippet is matched against the preceding source — but only back to the
-        // enclosing block. A flat character window reached into the NEIGHBOURING
-        // function and silently allowlisted two real offenders
-        // (`billing/index.tsx` renders a billing month directly above a
-        // timestamptz). An allowlist that matches by proximity is not an
-        // allowlist.
-        context: raw.slice(blockStart(raw, m.index), i),
-      });
+  const src = stripNoise(raw);
+  let m: RegExpExecArray | null;
+  CALL.lastIndex = 0;
+  while ((m = CALL.exec(src)) !== null) {
+    // Balance parens forward. A line-based grep would mis-read every call whose
+    // options object opens on the next line — `history/page.tsx` is exactly that
+    // shape, and it is the one file that most deserves to stay under this guard.
+    let i = m.index + m[0].length;
+    let depth = 1;
+    while (i < src.length && depth > 0) {
+      if (src[i] === "(") depth++;
+      else if (src[i] === ")") depth--;
+      i++;
     }
+    sites.push({
+      file: rel,
+      line: src.slice(0, m.index).split("\n").length,
+      // The ARGUMENTS only — a `timeZone` mentioned elsewhere in the function
+      // must never satisfy the guard for this call.
+      span: raw.slice(m.index, i),
+      // The receiver expression sits BEFORE the `.toLocale…` token, and is
+      // sometimes a variable assigned a line or two earlier, so an allowlist
+      // snippet is matched against the preceding source — but only back to the
+      // enclosing block. A flat character window reached into the NEIGHBOURING
+      // function and silently allowlisted two real offenders
+      // (`billing/index.tsx` renders a billing month directly above a
+      // timestamptz). An allowlist that matches by proximity is not an
+      // allowlist.
+      context: raw.slice(blockStart(raw, m.index), i),
+    });
   }
   return sites;
+}
+
+function callSites(): Site[] {
+  return sourceFiles().flatMap((path) => sitesIn(path.slice(ROOT.length + 1), readFileSync(path, "utf8")));
 }
 
 function isAllowed(site: Site): boolean {
@@ -309,6 +309,35 @@ describe("dates are displayed in Singapore, not the viewer's timezone", () => {
     const at = two.indexOf(".toLocaleString(");
     expect(two.slice(blockStart(two, at), at)).not.toContain("const sg");
     expect(blockStart("x".repeat(1000), 900)).toBe(500);
+  });
+
+  it("the scanner's own parser: a site's span is its ARGUMENTS only, so a timeZone elsewhere in the function cannot satisfy the guard", () => {
+    const src = 'function f() {\n  const o = { timeZone: "Asia/Singapore" };\n  return d.toLocaleString();\n}';
+    const [site] = sitesIn("x.ts", src);
+    expect(site.span).toBe(".toLocaleString()");
+    expect(site.context).toContain("timeZone");
+    expect(/timeZone/.test(site.span)).toBe(false);
+  });
+
+  it("ALLOWED is snippet-scoped: every entry names a real snippet, and its file alone allows nothing", () => {
+    const sites = callSites();
+    for (const a of ALLOWED) {
+      expect([a.file, a.contains.length >= 8]).toEqual([a.file, true]);
+      expect([a.file, a.contains, sites.some((s) => s.file === a.file && s.context.includes(a.contains))]).toEqual([
+        a.file,
+        a.contains,
+        true,
+      ]);
+      expect(isAllowed({ file: a.file, line: 1, span: ".toLocaleString()", context: "d.toLocaleString()" })).toBe(false);
+    }
+  });
+
+  it("no Number formatter carries a timeZone to silence the scanner", () => {
+    const NUMBER_OPTION = /\bstyle\s*:|minimumFractionDigits|maximumFractionDigits|\bcurrency\s*:/;
+    const offenders = callSites()
+      .filter((s) => /timeZone/.test(s.span) && NUMBER_OPTION.test(s.span))
+      .map(label);
+    assertNone(offenders, "A timeZone on a Number formatter does nothing: list the site in ALLOWED instead.");
   });
 
   it("finds call sites at all (the scanner is not vacuously green)", () => {
