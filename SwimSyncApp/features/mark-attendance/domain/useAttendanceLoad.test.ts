@@ -55,7 +55,11 @@ async function runCancelledLoad(title: string, reason: string | null) {
   mockLoadSession.mockResolvedValue({
     data: { id: "sess-1", cancelled_at: "2026-09-01T02:00:00+00:00", cancellation_reason: reason },
   });
-  const { result } = renderHook(() => useAttendanceLoad("class-1", DATE));
+  let renders = 0;
+  const { result } = renderHook(() => {
+    renders += 1;
+    return useAttendanceLoad("class-1", DATE);
+  });
   // A cold open: nothing resolved, no title, nothing blocked.
   expect(result.current.classTitle).toBe("");
   expect(result.current.resolved).toBeNull();
@@ -63,6 +67,7 @@ async function runCancelledLoad(title: string, reason: string | null) {
   // The INITIAL render's load — never after a rerender, or the closure would no
   // longer be a cold open's.
   const load = result.current.load;
+  expect(renders).toBe(1);
   await act(async () => {
     await load();
   });

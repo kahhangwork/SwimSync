@@ -309,3 +309,15 @@ SwimSyncApp/features/coach-settings/ui/PayNowQrCard.tsx#d982b11c7a	enforced	fall
 SwimSyncApp/features/parent-attendance/ui/ChildSelector.tsx#fb5ccb0520	enforced	flex-grow-0→flex-grow and items-start dropped → ChildSelector.test both red
 SwimSyncApp/features/parent-home/ui/MoneySummary.tsx#a3952d221f	enforced	warning→danger tint → MoneySummary.tint.test "never red" red
 SwimSyncApp/features/schedule/ui/RoleBadge.tsx#42dce9e004	enforced	status-info tint → RoleBadge.test "not a status tint" red; owner renders <View/> → "role owner renders nothing" red
+SwimSyncApp/features/billing/domain/usePackageUsage.ts#d74745389d	enforced	toggle reads state not latest.current → usePackageUsage.toggle.test "two toggles in one tick fetch once" red
+SwimSyncApp/features/mark-attendance/domain/useAttendanceLoad.test.ts#6f1f5a23e2	enforced	a load before capture → useAttendanceLoad.test "an admin-cancelled lesson" red (renders === 1)
+SwimSyncApp/features/mark-attendance/domain/useAttendanceLoad.ts#2f04dc8513	enforced	failed-class branch leaves date unresolved/loading → useAttendanceLoad.errors.test "a class that fails to load resolves the date and blocks" red
+SwimSyncApp/features/mark-attendance/domain/useAttendanceLoad.ts#f93e32aac8	enforced	ownsClass without !me?.id → useAttendanceLoad.errors.test "no coach record is treated as my class" red
+SwimSyncApp/features/parent-home/domain/useParentHome.ts#ed4468bfcb	enforced	coverage RPC awaited → useParentHome.coverage.test "a coverage RPC that never answers still loads the home" red
+SwimSyncApp/features/paynow/domain/usePayNow.ts#1fe5dcc894	enforced	try/catch removed → usePayNow.test "a payload that throws leaves no QR" red; package loses to invoice → "a package id takes precedence" red
+SwimSyncApp/features/public-invoice/domain/usePublicInvoice.ts#916b1b9287	enforced	catch swallows → usePublicInvoice.test "renders not found" red; finally removed → "a failed claim still clears claiming" red
+SwimSyncApp/features/register/domain/useRegister.ts#615334838b	enforced	address error aborts registration → useRegister.test "a failed address write still" red
+SwimSyncApp/features/roster/dao/roster.repo.ts#01eee5fa06	enforced	.lte(today) added → roster.repo.test "reads from winStart with no upper bound" red
+SwimSyncApp/features/roster/domain/useRosterData.ts#8764100bdc	enforced	loadData re-wrapped → useRosterData.test "keeps its identity" red; early return on no id → "an undefined id still runs one class query" red
+SwimSyncApp/features/schedule/dao/schedule.rpc.ts#d352b9bcf7	enforced	probeIds deduped in useScheduleLoad → useScheduleLoad.probe.test "passes duplicate probe ids through undeduped" red
+SwimSyncApp/features/schedule/domain/useWeek.ts#f27c7e46b7	enforced	todayDate frozen in useState → useWeek.test "a Sunday-to-Monday rollover" red
