@@ -111,8 +111,11 @@ These cost time to rediscover:
    is NOT evidence that a route is missing. Navigate by tapping, and compare a
    known-good route against the new one before concluding anything.
 9. Viewport: use a mobile viewport (`{ width: 420, height: 900 }, isMobile:true`)
-   for the Expo app. A benign `pageerror` about "Cannot manually set color
-   scheme" appears — ignore it.
+   for the Expo app — **except for coach marking**, which needs the default
+   desktop viewport, an in-app tap to reach the screen, and `pressByText`: on
+   the mobile viewport the status buttons render but a press does nothing
+   (`features/drivers.md` Gotchas 13). A benign `pageerror` about "Cannot
+   manually set color scheme" appears — ignore it.
 
 ## 5. Drive it — Admin (Next.js)
 
