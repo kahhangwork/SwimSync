@@ -275,3 +275,19 @@ SwimSyncApp/features/public-invoice/domain/monthLabel.ts#c76935df2b	enforced	CI 
 SwimSyncApp/features/billing/domain/billingFormat.ts#9ae29fecb8	enforced	CI non-UTC leg (TEST_TZ=Pacific/Auckland) billingFormat.test — red on timeZone:"Asia/Singapore" added
 SwimSyncApp/lib/lessonDates.test.ts#f7f95b95c9	enforced	CI non-UTC leg (TEST_TZ=America/Los_Angeles) lessonDates.test "shows the date it was given" — red on formatSgDate dropping timeZone:"UTC"
 SwimSyncApp/lib/timeOfDay.test.ts#f9ed1fff39	enforced	timeOfDay.test "reads an ICU that prints midnight as hour 24…" — red on removing % 24
+SwimSyncApp/app/(parent)/home/join-tenant.tsx#d962608749	restates	Rationale. The DB makes a direct read impossible: tenant_isolation.test.sql 'a parent cannot see a tenant they have not joined' (the user, 2026-12-15)
+SwimSyncApp/components/GeistFonts.tsx#5bf5be6ef3	restates	GeistFonts takes no props and returns null. Wrapping <Stack/> in it is a TS error and would render nothing, which is obvious immediately. (the user, 2026-12-15)
+SwimSyncApp/features/billing/ui/InvoicesTab.tsx#d534c28600	restates	Layout rationale plus a measured history note. It explicitly says the feared bug does not exist, so no rule is at stake. (the user, 2026-12-15)
+SwimSyncApp/features/child-profile/domain/childFormat.ts#1220827ec9	restates	Describes the current (unsorted) order; no rule. (the user, 2026-12-15)
+SwimSyncApp/features/child-profile/domain/useChildProfile.ts#d80708baf4	restates	Rationale. Age is a pure function of child.date_of_birth. The schema has no age column (students.age was removed). (the user, 2026-12-15)
+SwimSyncApp/features/contact/dao/contact.repo.ts#b20671329f	restates	By construction: address/postal_code exist only on parents, and full_name/phone only on profiles. A wrong table errors at once (and in typecheck via generated types). (the user, 2026-12-15)
+SwimSyncApp/features/contact/domain/useContactDetails.ts#cccf14e11b	restates	Rationale and history (why invited parents need this screen). The two-table split is structural. (the user, 2026-12-15)
+SwimSyncApp/features/mark-attendance/testing/saveHarness.ts#c4c3a396a5	restates	docstring; the body throws when fn was never called (the user, 2026-12-15)
+SwimSyncApp/features/parent-attendance/domain/upcomingLessons.test.ts#097d6fccd5	restates	narrates the assertion directly beneath it (expect toHaveLength(2)); the test is the guard (the user, 2026-12-15)
+SwimSyncApp/features/roster/domain/rosterRows.ts#8876a57a41	restates	pure function takes `today` as a parameter; it cannot read a clock by construction (the user, 2026-12-15)
+SwimSyncApp/features/roster/domain/useRosterData.ts#6c7b800818	restates	rationale for why the upcomingTrials state exists; states no breakable rule (the user, 2026-12-15)
+SwimSyncApp/features/schedule/domain/useScheduleSections.ts#d9879e5b10	restates	The attendance route reads only id/date/from (its own fence says no sessionId param), so passing it would be ignored (the user, 2026-12-15)
+SwimSyncApp/lib/attendanceSummary.test.ts#87f460362a	restates	narrates the test it heads ("an empty roster is no-students, NEVER complete"); that assertion is the guard (the user, 2026-12-15)
+SwimSyncApp/tailwind.config.js#483f36620c	restates	Description only (where Geist loads, why RN-web ignores `sans`); the RN-web behaviour itself is pinned by geistCss.test.ts (the user, 2026-12-15)
+SwimSyncApp/features/mark-attendance/dao/markAttendance.rpc.ts#b4ab6c3ac6	mapped	features/billing.md Gotchas 6 (the user, 2026-12-15)
+SwimSyncApp/lib/paynow.test.ts#1ca3cc8ca0	mapped	features/testing.md Gotchas 10 (the user, 2026-12-15)

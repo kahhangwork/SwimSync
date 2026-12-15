@@ -48,3 +48,6 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
 9. **"State resets when you come back" passes vacuously through `page.goto` (§7.379).** A goto reloads every
    `useState`. Leave and return by client-side navigation (the sidebar links), assert first that the state changed,
    and make attribute helpers return a sentinel when the element is absent.
+10. **An expected value from the code under test proves nothing.** `paynow.test.ts`'s payload and CRC strings come
+    from independent generators and the published check vector, never from `buildPayNowPayload`'s own output. When
+    adding a case, name the independent source the expected string came from.
