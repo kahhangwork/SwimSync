@@ -21,6 +21,7 @@ admin	/login	accounting-packages,admins,coach-disable,invoice-controls,platform-
 admin	/makeups	grading-admin,makeups
 admin	/packages	carried-over-package,package-draw-at-marking,package-renewal,packages-admin,packages,referrals,single-child-packages
 admin	/parents	active-inactive
+admin	/pay	coach-wages
 admin	/platform	platform-admin,platform-controls,tenant-provisioning,tenant-suspension
 admin	/referrals	carried-over-package,money-admin,referrals
 admin	/reset-password	admin-reset-password
