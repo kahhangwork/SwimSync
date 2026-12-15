@@ -772,3 +772,57 @@ SwimSyncAdmin/lib/tableSort.ts#227aa3ea6d	enforced	a Sunday-first order fails th
 SwimSyncAdmin/lib/timeOfDay.test.ts#6153f26133	enforced	comment sits on the assertion; an h24 formatter without the % 24 returns 1440 at midnight (removing % 24 alone is invisible: hour12:false yields 00) → lib/timeOfDay.test.ts "reads the Singapore clock" red
 SwimSyncAdmin/lib/whoTaught.drift.test.ts#d1083cc6aa	enforced	reading class_rates directly is caught by the scan → lib/whoTaught.drift.test.ts "no app source reads class_rates directly" red
 SwimSyncAdmin/tailwind.config.ts#cc5dbcb9f6	enforced	a token drifting from DESIGN.md fails the per-colour check → lib/designTokens.drift.test.ts "colour primary = #2563eb" red
+SwimSyncAdmin/app/(admin)/accounting/page.test.tsx#cde3ef178c	restates	Narrates the expect(rpcMock).not.toHaveBeenCalled() assertion on the next line.
+SwimSyncAdmin/app/(admin)/admins/domain/useAdmins.ts#5e75a57ec6	restates	Rationale for a two-phase load (paint first, last_sign_in_at later); a UX/perf choice, no rule at stake.
+SwimSyncAdmin/app/(admin)/admins/page.tsx#a58df6cd26	restates	Page header narrating server-side gates (has_admin_area, owner-target rule) and the two delete paths that live in the RPCs/routes; the rules are fenced where they are enforced.
+SwimSyncAdmin/app/(admin)/assessment/domain/assessmentRows.test.ts#eb58530c10	restates	Fixture label; the "drops hidden embeds" test beside it is the check.
+SwimSyncAdmin/app/(admin)/attendance/domain/useAttendance.ts#89677ed97c	restates	Pointer to the inline notes (cancelled guard, cap checks) which carry their own fences.
+SwimSyncAdmin/app/(admin)/classes/domain/useClassDrawer.ts#8b9ce6fc26	restates	Pointer to the endClassShadow fence in dao/classes.rpc.ts, which carries the rule.
+SwimSyncAdmin/app/(admin)/classes/domain/useClassForm.ts#8ce63a861b	restates	Expand-window history: classes.location_name/location_address are already dropped (only location_id exists), so naming them cannot compile or insert.
+SwimSyncAdmin/app/(admin)/classes/domain/useClassList.ts#5bfbeb833d	restates	Describes the hook's wiring (load returned, coaches passed down); a second coaches fetch is a cost choice, not a correctness rule.
+SwimSyncAdmin/app/(admin)/credit-notes/dao/creditNotes.rpc.ts#34d7fbaf5d	mapped	features/billing.md Gotchas 6 — Authoring discipline for dao wrappers (pass-through, no pre-emption of void_credit_note / credit-note-emails); the server re-checks are the guard. Gotchas map: billing.
+SwimSyncAdmin/app/(admin)/credit-notes/domain/creditNoteEmailState.test.ts#cb6d875681	restates	Narrates the "permission outranks note state" test directly below.
+SwimSyncAdmin/app/(admin)/credit-notes/domain/creditNoteEmailState.ts#a2b1ff2a62	restates	Param doc repeating RISK 4; the rule (where viewer.tenantId comes from) lives at useCreditNoteList#6f447ff387.
+SwimSyncAdmin/app/(admin)/credit-notes/domain/creditNoteVoidState.ts#a2b1ff2a62	restates	Param doc repeating RISK 4; the rule (where viewer.tenantId comes from) lives at useCreditNoteList#6f447ff387.
+SwimSyncAdmin/app/(admin)/credit-notes/domain/useResend.ts#c1ddad77c7	restates	Next.js admin has no react-native Alert to call; inline error is the only path.
+SwimSyncAdmin/app/(admin)/credit-notes/types.ts#1e8c40f18d	restates	Type doc repeating RISK 4; the rule lives at useCreditNoteList#6f447ff387.
+SwimSyncAdmin/app/(admin)/dashboard/domain/useTenantCard.ts#97e588624a	restates	True by construction: the tenant card is its own hook/effect (useTenantCard), separate from useDashboard's metrics load.
+SwimSyncAdmin/app/(admin)/holidays/domain/useHolidays.test.ts#68eb2321a8	restates	Test-file header narrating the tests below.
+SwimSyncAdmin/app/(admin)/invoices/dao/invoices.repo.ts#efd2bfa2a6	restates	Rationale for the .limit(200) size.
+SwimSyncAdmin/app/(admin)/invoices/dao/invoices.rpc.ts#81cda74394	mapped	features/billing.md Gotchas 6 — Authoring discipline: never reimplement mark-paid/settlement/write-off logic client-side; the RPCs are the one path. Gotchas map: billing.
+SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/dao/lessonDetail.repo.ts#708b210862	mapped	features/billing.md Gotchas 6 — Authoring discipline: the dao returns raw {data,error} with no defaulting so useLessonDetail's firstLoadError sees every failure (that half is pinned by lessonLoadErrors.test; a dao that swallowed an error into [] would not be). Gotchas map: billing.
+SwimSyncAdmin/app/(admin)/levels/domain/useLevels.ts#0d23cd72e2	restates	Refactor-placement rationale (where the tenant read and useTableSort sit); the no-tenant outcome itself is pinned by useLevels.test.ts.
+SwimSyncAdmin/app/(admin)/levels/page.tsx#4913ab3409	restates	Page header: history of the enum, why sort_order exists, RLS scoping narration.
+SwimSyncAdmin/app/(admin)/makeups/domain/makeupRows.test.ts#6f0f3640f7	restates	Narrates the sameCategoryKid assertion directly below.
+SwimSyncAdmin/app/(admin)/makeups/domain/useMakeups.ts#70138d039e	restates	Refactor-placement rationale (all hooks before the early return; React's rules-of-hooks error covers the order half).
+SwimSyncAdmin/app/(admin)/packages/dao/packages.rpc.ts#3b4c279774	mapped	features/billing.md Gotchas 6 — Authoring discipline (billing): the domain tier may orchestrate a package RPC but never reimplement its guard logic in TypeScript; no check can see a TS re-implementation.
+SwimSyncAdmin/app/(admin)/packages/domain/backlogDraw.ts#ecf6634d93	mapped	features/billing.md Gotchas 6 — Authoring discipline (billing): who pays a backlog lesson is decided only by the SQL matcher (package_backlog_preview); this module must only count and word rows.
+SwimSyncAdmin/app/(admin)/packages/domain/useBacklogDraw.test.ts#2a6f381e56	restates	Test-file header listing what the tests directly below pin (order, id-alone draw, ad-hoc keep, said errors).
+SwimSyncAdmin/app/(admin)/packages/domain/useGenerateOffers.ts#1ef838abd5	restates	Refactor-stage narration of what moved verbatim (params from list-core, loop, onClose guard); history, not a standing rule.
+SwimSyncAdmin/app/(admin)/packages/domain/useSale.ts#dc3b81288a	restates	Refactor-stage narration that the suggest/preview effect and no-reset-on-close moved verbatim (preserved prior behaviour).
+SwimSyncAdmin/app/(admin)/packages/ui/BacklogDrawModal.test.tsx#020d66a3ab	restates	Test-file header summarising the assertions that follow.
+SwimSyncAdmin/app/(admin)/packages/ui/HeldTable.test.tsx#a356f8db46	restates	Inline note on the toHaveLength(4) assertion beside it; the assertion itself is the non-vacuity guard.
+SwimSyncAdmin/app/(admin)/packages/ui/PendingPanel.test.tsx#2021564989	restates	Inline note on the length>=4 assertion beside it; the assertion itself is the non-vacuity guard.
+SwimSyncAdmin/app/(admin)/parents/domain/parentsRows.ts#d319ce0432	restates	Justifies a non-null assertion; true by the filter on the line above.
+SwimSyncAdmin/app/(admin)/parents/page.tsx#895478c12f	restates	Page header: history and what "inactive" means here.
+SwimSyncAdmin/app/(admin)/platform/domain/familyRows.ts#d319ce0432	restates	Justifies the non-null assertion: true by construction of the filter just above.
+SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts#1385107c84	restates	Module rationale (credit stays at the old business, advisory not a guard); the summing rule is fenced separately and tested.
+SwimSyncAdmin/app/(admin)/platform/domain/useNotice.ts#1a292710bf	restates	Explains why the hook exists (breaks a sibling-import cycle); architecture rationale from the refactor playbook.
+SwimSyncAdmin/app/(admin)/platform/domain/useProvisioning.ts#5a0174bd83	restates	Rationale for the confirm field; the rule is fenced in the file header (d526ddcbc8).
+SwimSyncAdmin/app/(admin)/platform/ui/FamilyStatusSection.tsx#e8801fa996	restates	Read-only is product rationale; the DOM-order driver contract is obsolete (both drivers now scope by [data-platform-card] card, no .first()).
+SwimSyncAdmin/app/(admin)/platform/ui/StrandedPanel.tsx#42dbc6610f	restates	Rationale for the panel and narration of the caller's length>0 condition.
+SwimSyncAdmin/app/(admin)/students/domain/rosterDuplicates.ts#148cfe2a68	mapped	features/rls.md Gotchas 4 — Authoring discipline (rls): duplicate MATCHING stays in find_roster_duplicates(), the disclosure surface that alone sees phones and claim links; no TS copy of the rule. The phone-first grouping half is enforced under #717a2062b9.
+SwimSyncAdmin/app/(admin)/students/domain/studentRows.test.ts#4ea37c36ea	restates	PROOF comment narrating the classSortKey tests directly below it.
+SwimSyncAdmin/app/(admin)/students/domain/useAddStudent.ts#7617905b71	restates	True by construction: resetAddForm blanks name/phone/DOB, so the RISK 6 effect clears the dup state anyway (removing the two lines is an equivalent mutant).
+SwimSyncAdmin/app/(admin)/students/domain/useGrading.ts#b3920cde47	restates	Performance rationale for keeping openGrading's fetch apart from loadLevels.
+SwimSyncAdmin/app/(admin)/students/ui/ActionsDrawer.tsx#f988f2c909	restates	Rationale for the Grade skills button; the close-first order is the shared act() helper fenced at the top of the file.
+SwimSyncAdmin/app/(admin)/substitutes/page.tsx#26604d71fd	restates	Page index; it says the detail lives with the code that enforces it (dao/substitutes.repo.ts fences).
+SwimSyncAdmin/app/(admin)/wages/page.tsx#b7ae4af6f0	restates	Page header: product rationale; the arithmetic rule is held by payoutItems.ts.
+SwimSyncAdmin/app/accept-invite/page.tsx#11a141ee4c	restates	Rationale for a page separate from /reset-password.
+SwimSyncAdmin/app/api/create-coach/route.ts#d659848f97	restates	Justifies a non-null assertion: is_tenant_admin opens with p_tenant_id IS NOT NULL, true by construction.
+SwimSyncAdmin/app/api/invite-parent/route.ts#3d2a252654	restates	Narrates the metadata beside it (role=parent drives handle_new_user; parent_tenants added by the RPC; name seeded from provisional contact).
+SwimSyncAdmin/app/api/provision-tenant/route.ts#b033a98c6c	restates	Narrates the invite metadata; is_coach independent of kind is a design note.
+SwimSyncAdmin/lib/authEmailConfig.drift.test.ts#876121dcb2	restates	narrates the test helper's own parsing beside it; a regression is a loud false red, not a missed bug
+SwimSyncAdmin/lib/permissions.ts#b1770c9d80	mapped	features/rls.md Gotchas 4 — rls: affordance must never re-derive has_admin_area (e.g. owner => all-edit) in TS; a re-derivation that agrees today is invisible to tests
+SwimSyncAdmin/lib/sessionRoster.test.ts#fab0334e92	restates	history of deleted tests plus narration of the test directly below it
+SwimSyncAdmin/lib/tierBoundaries.drift.test.ts#c22f14cf54	restates	narrates the scope rule of the test helper on the next line; breaking it widens the scan (louder), never hides a violation

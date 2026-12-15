@@ -36,7 +36,11 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    filter or a PostgREST 400 reads as a clean balance. The repo chain tests (`parentHome.repo.test.ts`,
    `childProfile.repo.test.ts`) pin the query; before shipping a change to one, also `curl` local PostgREST with a
    parent's JWT over a fixture whose SQL total is above 0. No UI driver asserts these amounts.
-6. **The marking screen's RPC bindings orchestrate, never replace.** `markAttendance.rpc.ts` binds
-   `coach_is_active_class_shadow()`, `session_shadow_coaches()` and the save RPCs thinly. The rule each enforces lives
-   in the database; a client copy of a predicate (a pre-filter, a guessed `canMark`) drifts from it silently and no
-   check can see the duplicate. Call the RPC and render its answer.
+6. **An RPC binding orchestrates, never replaces (both apps).** The rule lives in the database; a client copy of a
+   predicate (a pre-filter, a guessed `canMark`, an owner-means-everything shortcut) drifts from it silently, and no
+   check can see the duplicate. App: `markAttendance.rpc.ts` (`coach_is_active_class_shadow()`,
+   `session_shadow_coaches()`, the save RPCs). Admin: `invoices.rpc.ts` (mark-paid, settlement, write-off),
+   `creditNotes.rpc.ts` (`void_credit_note`), `packages.rpc.ts`, and `backlogDraw.ts`, where only
+   `package_backlog_preview` decides who pays a backlog lesson and TypeScript only counts and words the rows. A dao also
+   passes the answer through untouched: returning `[]` for an error (`lessonDetail.repo.ts`) hides the failure from
+   the first-load error state. Call the RPC and render its answer.

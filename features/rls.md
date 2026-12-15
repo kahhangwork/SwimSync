@@ -33,3 +33,7 @@ a new function is callable by nobody until its own migration grants it (§7.87).
    `parents` / `parent_tenants` turns another family's join code into NULL, and the RPC then reports the wrong
    error. Capture such values into a temp table as `postgres` before switching roles, and grant the temp helpers to
    `authenticated`.
+4. **Who may see or do what is decided in SQL only.** `lib/permissions.ts` reads `has_admin_area()`; it must never
+   re-derive it in TypeScript (for example "owner means edit everything"), because a copy that agrees today is
+   invisible to every test. The same holds for `find_roster_duplicates()`: it alone sees phones and claim links, so
+   duplicate MATCHING stays there and `rosterDuplicates.ts` only groups what it returns.
