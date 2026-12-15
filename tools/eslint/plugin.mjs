@@ -1,4 +1,6 @@
-import { markerOf, exceptionProblem } from "../../scripts/lib/comments.mjs";
+import { relative } from "node:path";
+import { ROOT, markerOf, exceptionProblem } from "../../scripts/lib/comments.mjs";
+import { openFenceRanges } from "../../scripts/lib/fences.mjs";
 
 const MESSAGE =
   "Prose comment. Delete it, or make the rule it states a check (COMMENT_PURGE_PLAN). " +
@@ -46,6 +48,8 @@ const noComments = {
     const text = sc.text;
     const lang = "js";
     const containers = [];
+    const fenced = openFenceRanges(text, relative(ROOT, context.filename));
+    const isFenced = (c) => fenced.some(([s, e]) => s === c.range[0] && e === c.range[1]);
     return {
       JSXExpressionContainer(node) {
         if (node.expression?.type === "JSXEmptyExpression") containers.push(node);
@@ -67,7 +71,7 @@ const noComments = {
           context.report({
             loc: c.loc,
             messageId: "prose",
-            fix: others ? null : (fixer) => {
+            fix: others || isFenced(c) ? null : (fixer) => {
               const [rs, re, repl] = removalRange(text, s, e);
               return fixer.replaceTextRange([rs, re], repl);
             },

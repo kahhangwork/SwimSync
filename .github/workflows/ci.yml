@@ -156,6 +156,15 @@ jobs:
           fi
           scripts/check-comment-ratchet.sh
 
+      - name: No open fence comment is removed (fence guard, COMMENT_PURGE_PLAN RISK 2)
+        env:
+          RATCHET_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$RATCHET_BASE" || "$RATCHET_BASE" =~ ^0+$ ]] || ! git cat-file -e "$RATCHET_BASE^{commit}" 2>/dev/null; then
+            export RATCHET_BASE=HEAD~1
+          fi
+          scripts/check-fence-guard.sh
+
       - name: No driver or script trap beyond its baseline; every new test commit says how it went red (§7.25 §7.79 §7.251 §7.262 §7.276 §7.309 §7.393)
         env:
           RATCHET_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
