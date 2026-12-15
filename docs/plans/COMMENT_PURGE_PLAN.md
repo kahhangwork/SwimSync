@@ -518,8 +518,24 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
   `America/Los_Angeles` in CI (native builds are coming; each zone catches what the other misses); the coach app
   never touches money; `Alert.alert` only in `lib/confirm.ts` + `useCoachSettings.ts`; `packageCoverage`'s two
   copies are NOT twins (their "MIRROR" line is false — it goes with the purge).
-- **Next, in order:** G3 → G7, then the user's 16 rulings, then delete SwimSyncApp's comments with the fixer
-  (`open SwimSyncApp/` must print 0 first), then the same for SwimSyncAdmin.
+
+**Phase 4 results — both apps (2026-12-16; `purge/phase4-fences`, landed on `main` via `/deploy`).**
+- **Fences: SwimSyncApp 57 → 0, SwimSyncAdmin 576 → 0.** Admin: class rulings (318 restates), 203 enforced (each
+  proven red by `comment-purge-phase4/admut.sh`, the vitest twin of `mut.sh`), 47 restates + 7 mapped by the user
+  (`features/billing.md` #6 widened to both apps, `features/rls.md` #4). Triage record: `comment-purge-phase4/ADMIN_TRIAGE.tsv`.
+- **Deleted:** SwimSyncApp 380 files, SwimSyncAdmin 611, the 32 two-app twin paths in one `comments(twins)` commit;
+  each commit `check-runtime-identical.sh --comments` green; unit counts unchanged (1,001 / 1,650).
+- **Fixer fix (`819dd88d`):** ESLint skips a fix that touches the previous one, so a block lost every other line and
+  the rest became a new, unruled fence the refusal kept. Touching whole-line removals now merge into one fix.
+- **Kept on purpose:** `SwimSyncApp/nativewind-env.d.ts`'s generated-file header (NativeWind's "do not edit").
+- **Deferred to the `supabase/functions` commit (RISK 5, three copies byte-identical):** both apps'
+  `lib/attendanceCompleteness.ts` and `lib/database.overrides.ts` still carry their comments.
+- **A twin check that read a comment:** `statusTone`'s twin test matched a pointer comment line; it now requires the
+  copies byte-identical (`a5e9c2d8`). Check the other twin tests before stripping a twin set.
+- **New tests trip the trap checks:** sub-agents' tests broke `check-test-traps.sh` 15 times (spy cleared in
+  `beforeEach`, `.parent` host walk, unscoped count, NULL `throws_ok`). Run `check-repo-invariants.sh` after a
+  check-writing round, not only at push.
+- **Next:** drivers/scripts → `supabase/functions` (with the two deferred twin files) → `supabase/tests` last.
 
 ### Phase 6 — Retire the gotcha system
 ⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.

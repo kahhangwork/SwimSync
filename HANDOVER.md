@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-15 (latest, 2nd) — **Comment purge Phase 4 prerequisites (§8.197): fence guard + rulings, G1–G2
-checks; SwimSyncApp 134 open fences → 57.** Branch `purge/phase4-fences` (5 commits), NOT on main. Manual nightly
-`49477159040` on `a31454b9` GREEN. Next: G3–G7 (§9 item 2)._
+_Last updated: 2026-12-16 — **Comment purge Phase 4, both apps (§8.198): every fence closed (App 57 → 0, Admin 576 → 0)
+and the prose comments deleted from SwimSyncApp and SwimSyncAdmin**, each `comments(…)` commit proven comment-only.
+`purge/phase4-fences` landed on `main` via `/deploy` (apps only). Next: December billing; purge drivers/scripts (§9)._
 
-_Previously (§8.196, 2026-12-15) — locator rewrite + billing-fixes landed on `main` `1490a256`, engine v47._
+_Previously (§8.197, 2026-12-15) — Phase 4 prerequisites: fence guard + rulings, G1–G2; App 134 open fences → 57._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.198 (2026-12-16) — Comment purge Phase 4: both apps' comments deleted
+
+**SwimSyncApp and SwimSyncAdmin carry no prose comments** bar a generated header and two three-copy twin files that
+wait for `supabase/functions` (`COMMENT_PURGE_PLAN.md`, *Phase 4 results — both apps*). G3–G7 + 81 Admin checks, each
+proven red; the user's rulings → `features/billing.md` #6, `features/rls.md` #4. The fixer's every-other-line bug
+fixed (`819dd88d`). Backup before deletion: branch `backup/pre-comment-fixer-2026-12-16`.
+- **Deliberately not done:** `supabase/functions`, drivers/scripts and `supabase/tests` (later Phase 4 folders); the
+  390px driver gap is a BACKLOG S-item, not fixed here.
+
 ## 8.197 (2026-12-15) — Comment purge Phase 4 prerequisites: open fences can no longer be deleted
 
 **Phase 4 could not start: the fixer had no fence refusal and every FENCE_TRIAGE block was still `open`.** Built and
@@ -361,14 +370,6 @@ SwimSyncApp 134 open → 57 (199 ruled restates, 77 enforced). Two new checks la
 G3–G7: `COMMENT_PURGE_PLAN.md` Phase 4 results; TESTING §5; BACKLOG (native smoke test, `Alert.alert` helper).
 - **Deliberately not done:** nothing pushed to `main` (the user: keep it on the branch until SwimSyncApp is ready);
   no comment deleted yet; the 14 proposed restates + 2 keep await the user's rulings.
-
-## 8.196 (2026-12-15) — Locator rewrite + billing-fixes LANDED; engine v47
-
-**`purge/locators`, carrying `purge/billing-fixes` (D11), is on `main` at `1490a256` (CI green), and the engine is v47**
-(DEPLOYMENT #137). Both remote branches deleted.
-- **N1 `49440445589` on `7066b3df`: 75/76.** The red, `unmarked-lessons`, was the driver racing the app's own post-save
-  redirect — fixed `3e6ab93f`, `--only` 12/12 (`LOCATOR_REWRITE_PLAN.md` ledger). Its check is a BACKLOG S-item.
-- **Second N1 waived by the user:** the next SCHEDULED nightly is that fix's first CI run (ledger).
 
 ## 9. Next steps (pick with the user)
 
@@ -435,11 +436,11 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Comment purge Phase 4, on branch `purge/phase4-fences`** (local, NOT on main — keep it there until SwimSyncApp's
-   comments are deleted, the user). Next: G3 → G7 (41 checks, ~9 h), then the user rules the 14 proposed restates +
-   2 keep in `docs/plans/comment-purge-phase4/APP_TRIAGE.tsv`, then the fixer on SwimSyncApp once
-   `node scripts/lib/fence-guard.mjs open SwimSyncApp/` prints 0. Prove every "enforced" claim with the phase4 runners
-   before recording it (7 in 66 were false). Plan: `COMMENT_PURGE_PLAN.md`, *Phase 4 results*.
+2. **Comment purge Phase 4, next folders:** drivers/scripts, then `supabase/functions` (202 open fences; carries the
+   apps' `attendanceCompleteness.ts` + `database.overrides.ts` twins in the same commit), then `supabase/tests` last.
+   Close fences first (`fence-guard.mjs open <folder>` prints 0), prove every "enforced" claim with the phase4
+   runners, run `check-repo-invariants.sh` after each check-writing round. Engine comment-only commits do NOT get a
+   standalone `functions deploy` (RISK 4) and freeze from 2026-12-28. Plan: `COMMENT_PURGE_PLAN.md`, *Phase 4 results*.
 3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

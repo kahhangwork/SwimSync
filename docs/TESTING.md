@@ -59,7 +59,9 @@ asserts the runtime zone is the pinned one.
 **Fence rules (2026-12-15).** `SwimSyncApp/lib/fenceRules.drift.test.ts` holds source rules that used to be comments
 (coach app never touches money, `Alert.alert` allowlist, no cross-feature imports, dao repos return the builder, …).
 `scripts/check-fence-guard.sh` (repo-invariants) refuses a push that deletes or edits a fence comment that is not
-closed in `docs/plans/FENCE_RULINGS.tsv` (`COMMENT_PURGE_PLAN.md`, Phase 4 results).
+closed in `docs/plans/FENCE_RULINGS.tsv` (`COMMENT_PURGE_PLAN.md`, Phase 4 results). Each `enforced` row names the
+test and the mutation that turns it red (2026-12-16: 321 enforced rows across both apps and pgTAP, incl.
+`supabase/tests/link_invited_parent.test.sql`).
 
 **Full test catalog** (all suites are hermetic — self-seed + roll back / tear down):
 
