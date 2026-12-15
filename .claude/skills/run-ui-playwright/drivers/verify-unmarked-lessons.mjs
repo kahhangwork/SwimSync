@@ -159,6 +159,7 @@ await pollUntil(() => sql(`
     JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
     JOIN classes c ON c.id = ls.class_id
    WHERE c.title = 'Saturday Beginners' AND ls.session_date = DATE '${missingIso}'`) === "t");
+await settles(coach, () => location.pathname === "/schedule");
 
 // ── 4. Backlog clears, admin goes green ──────────────────────────────────────
 await coach.goto(`${EXPO}/schedule`);

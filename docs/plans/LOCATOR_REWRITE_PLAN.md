@@ -282,7 +282,7 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 | trial-onboarding | 15 | 15/15 | `c6875785` | phase 1 | green |
 | trial-visibility | 11 | 11/11 | `c6875785` | phase 1 | green |
 | trials | 16 | 16/16 | `c6875785` | phase 1 | green |
-| unmarked-lessons | 12 | 12/12 | `abc7d914` | phase 2 | green |
+| unmarked-lessons | 12 | 12/12 | `abc7d914` | N1 fix | green |
 
 **Canary notes (2026-12-15):**
 - First `app-auth` run was refused by `selftest-lib.mjs` (the runner's own lib self-test): `tap()` dispatched a plain `<button>Sign In</button>` on its PARENT. Fixed — a native control (`a`, `button`, `input`, `select`, `textarea`, a `role` of button/link/tab/menuitem/checkbox/radio/switch) is pressed itself; `check-lib-press.mjs` case 4b pins it (proven red).
@@ -307,6 +307,9 @@ Static baseline: `locator-rewrite/static-base.tsv` (at `e1255342`, from `locator
 - verify-schedule-week: press()/week-prev use onTop(...).click() (native) because they deliberately press disabled bounds.
 
 - **Phase 2 (2026-12-15):** the 6 `pressByText(…, N≥1)` sites and the 8 unflagged `.nth(<expr>)` sites rewritten — `inRowOf(page, name, label)` (new in lib, check-lib-press 11, proven red by dropping `onTop` and by dropping the `[1]`), register passwords by label, Devi's contact card by its name input. lib.mjs `c6875785` → `abc7d914` is ADDITIVE only (one new export), so the other 63 rows stand on `c6875785`; the N1 runs all 70 on the final lib. The 7 touched drivers rerun green at N == M == base M. Checker: baseline deleted, `nth` any argument, new `press-index` and `positional-alt` rules, `page-tr` across line breaks, exits 2 below 70 drivers — red on all 14 old sites at `3d2a6a67`. Not flagged: `pressByText(page, label)` / index 0 (first visible match; hundreds of sites). platform-controls:390 left — `innerText()` is strict, so it throws on more than one cell.
+
+- **N1 `49440445589` on `7066b3df` = 75/76 (2026-12-15).** Red: `unmarked-lessons` — `page.goto: net::ERR_ABORTED` on `/schedule` right after Save. Cause: the rewrite replaced a 4 s sleep with a DB poll, so the driver's `goto` raced the app's own post-save `router.replace("/schedule")` (`exitHrefOf`). Fix: wait for the app to reach `/schedule`, then `load`. `--only` 12/12 locally (green before the fix too — CI-only race, unproven red).
+- **Second N1 WAIVED (the user, 2026-12-15).** The Phase 3 box "diff-since-N1 empty" is not met: one driver file changed after the N1, no app/engine code. The next SCHEDULED nightly on `main` is that driver's first CI run; a red `unmarked-lessons` there is this race, fixed driver-only.
 
 ### D7 list
 
