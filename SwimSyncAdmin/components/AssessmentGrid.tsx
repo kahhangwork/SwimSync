@@ -19,6 +19,8 @@ import {
 import { toSgDate, formatSgDate } from "@/lib/lessonDates";
 
 const STROKE_IDLE_MS = 350;
+const LATE_SAVE_FAILED =
+  "The last grades you painted could not be saved. Open the grid again and repaint them.";
 
 type Props = {
   tenantId: string;
@@ -52,6 +54,8 @@ export function AssessmentGrid({
   const strokeSnapshot = useRef<Record<string, Record<string, string>> | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const writtenThisSession = useRef<Set<string>>(new Set());
+  const latestWrites = useRef(writes);
+  latestWrites.current = writes;
 
   useEffect(() => {
     const seeded: Record<string, Record<string, string>> = {};
@@ -76,6 +80,13 @@ export function AssessmentGrid({
   useEffect(() => {
     return () => {
       if (timer.current) clearTimeout(timer.current);
+      const unsaved = dedupeStroke(stroke.current);
+      stroke.current = [];
+      if (unsaved.length === 0) return;
+      void (async () => {
+        const { error: err } = await latestWrites.current.upsertGrades(unsaved);
+        if (err) window.alert(LATE_SAVE_FAILED);
+      })();
     };
   }, []);
 

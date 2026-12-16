@@ -209,3 +209,43 @@ describe("AssessmentGrid — the grid scrolls inside its own container", () => {
     }
   });
 });
+
+describe("AssessmentGrid — leaving before the paint stroke is sent", () => {
+  function paintAndLeave(fail: boolean) {
+    vi.useFakeTimers();
+    const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
+    const w = fakeWrites(fail);
+    const { cells, unmount, onReload } = mount(child(), w);
+    fireEvent.click(screen.getByRole("button", { name: "Learning" }));
+    fireEvent.click(cells[0]);
+    fireEvent.click(cells[1]);
+    unmount();
+    return { w, alert, onReload };
+  }
+
+  it("saves the painted cells once, not zero times and not twice", async () => {
+    const { w, alert } = paintAndLeave(false);
+    await act(async () => {
+      vi.advanceTimersByTime(5000);
+    });
+    expect(w.upsertGrades).toHaveBeenCalledTimes(1);
+    expect(w.upsertGrades.mock.calls[0][0].map((c) => c.skill_id)).toEqual(["k1", "k2"]);
+    expect(alert).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it("says so when that save fails, without reloading a closed grid", async () => {
+    const { alert, onReload } = paintAndLeave(true);
+    await flush();
+    expect(alert).toHaveBeenCalledTimes(1);
+    expect(onReload).not.toHaveBeenCalled();
+    alert.mockRestore();
+  });
+
+  it("writes nothing when nothing is waiting", async () => {
+    const w = fakeWrites();
+    mount(child(), w).unmount();
+    await flush();
+    expect(w.upsertGrades).not.toHaveBeenCalled();
+  });
+});
