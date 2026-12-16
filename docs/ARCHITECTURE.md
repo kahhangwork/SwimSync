@@ -515,6 +515,9 @@ the shape of the system changes:_
   trailing space or a capital, which is the appearance of a constraint without the
   substance. NULL DOB never collides, which is what made it safe to apply to live data
   with no backfill.
+  - **The NULL-birthday case is refused in `add_unclaimed_student()`, not by the index** (2026-12-16). Do not make the index
+    `NULLS NOT DISTINCT`: prod holds a real no-birthday pair, so it would fail to build. The probe covers INACTIVE
+    children on purpose, and its message depends on **Set active** existing on the Students page.
   - **`students.age` is dropped and must not come back.** A stored integer beside the
     date it derives from goes stale the day after it is written — the same disease
     `class_rates` removed from money. Use `ageFromDob()` in `lessonDates.ts` (**both

@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.203** | 2026-12-16 | A prose comment is refused at commit, in `/deploy` and in CI; ESLint runs | TESTING §5 · `COMMENT_PURGE_PLAN.md` · BACKLOG *Give ESLint a few real rules* · DEPLOYMENT #144 |
 | **8.202** | 2026-12-16 | The gotcha list is retired; CLAUDE.md pairs each rule with its check | `docs/GOTCHA_INDEX.md` · `COMMENT_PURGE_PLAN.md` Phase 6 · DEPLOYMENT #143 |
 | **8.201** | 2026-12-16 | A failed invoice save names its cause (engine v49); `supabase/tests` comments deleted | PRD §7.7 · INVOICE_RUNBOOK · `COMMENT_PURGE_PLAN.md` · DEPLOYMENT #141, #142 |
 | **8.200** | 2026-12-16 | An invoice saves whole or not at all (engine v48); `supabase/functions` comments deleted | ARCHITECTURE §6 · `COMMENT_PURGE_PLAN.md` ledger #3 · DEPLOYMENT #140 |

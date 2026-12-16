@@ -1639,3 +1639,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
 144. **Deploy record (2026-12-16): `tooling/no-comments-lint` — checks, CI and docs only (§8.203).** `67ba7874..cbc78ddd`
     by fast-forward; no migration, no function (`bench.sh` is a local script). Invariants 36/36; both Vercel builds
     succeeded; CI `49736024668` green, the first run with `check-no-comments.sh`. No app file changed.
+145. **Deploy record (2026-12-16): Wave 12 — migration, then admin app (§8.205).** `9ef30db6..74e151a2` pushed, then
+    `20261216000200` applied: 0 pending, `add_unclaimed_student()` md5 on prod equals local, ACL unchanged. Then
+    `74e151a2..d369fe46`. DOWN rehearsed byte-identical. Both Vercel builds succeeded; `/students` serves "set active, in no
+    class yet". CI `49763302177` green. Not exercised: no duplicate refused and no child Set active on prod yet.

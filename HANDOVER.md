@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (end of day) — **The build order is re-ranked: Waves 12–14 (§8.204).** Comment purge Phase 6 is
-CLOSED on nightly `49731703311`. Next: Wave 12 #1, then #2, a migration due on prod by 2026-12-25 (§9)._
+_Last updated: 2026-12-16 (night) — **Wave 12 is COMPLETE and live (§8.205):** the no-birthday duplicate guard, **Set
+active** for a child, and a driver that bills a month by pressing Generate. Next: a green scheduled nightly, then Wave 13 (§9)._
 
-_Previously (§8.203, 2026-12-16) — a prose comment is refused at commit, in `/deploy` and in CI._
+_Previously (§8.204, 2026-12-16) — comment purge Phase 6 closed on nightly `49731703311`; the build order re-ranked._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.205 (2026-12-16) — Wave 12: no second no-birthday child, Set active, Generate driven end to end
+
+**All three Wave 12 items shipped** (migration `20261216000200`, admin app, checks; DEPLOYMENT #145). No engine change.
+- **Found while building:** the guard was to say "restore the child", but no screen could; the RPC had no caller and had
+  never run on prod. The user chose to add the button (PRD §7.14) over guarding active children only.
+- **Fixed on the way:** `verify-contact-details` read a modal mid-reload (one red in four runs). The general check is filed
+  in BACKLOG (*A driver may not wait only for something to disappear*).
+- **Left alone:** the Little Orcas duplicate pair; their admin merges it.
+
 ## 8.204 (2026-12-16) — Phase 6 closed; the build order re-ranked
 
 **Docs only: no code, migration or engine change.** Read the green nightly, closed Phase 6 (`COMMENT_PURGE_PLAN.md`) and
@@ -359,15 +368,6 @@ re-ranked the queue with the user (`BACKLOG.md`, *Current build order*: waves, d
 - **Found:** Wave 11 #16 had already shipped in `0477963e`, unmarked for three days; the §9 check below is what catches it.
 - **Corrected:** §9 counted a hand-started nightly towards the freeze; S1 requires a scheduled one.
 - **Cleaned up:** three merged local branches deleted.
-
-## 8.203 (2026-12-16) — A prose comment is refused at commit; ESLint runs at last
-
-**The user asked what stops comments coming back.** The answer was the ratchet alone: late (push time), relative (one
-that landed was accepted after) and not lint, though ESLint sat installed. Now `scripts/check-no-comments.sh` wants zero
-across JS/TS, SQL and shell, in a pre-commit hook, `/deploy` and CI (TESTING §5; DEPLOYMENT #144). No app or engine change.
-- **Found in review, fixed:** a comment starting `!/` passed as a shebang; a migration clock marker vouched for itself.
-- **Deliberately not done:** copying Tan's `/no-comments` review agent, because a check that always runs is stronger than
-  a review someone must start. Real lint rules stay in BACKLOG (*Give ESLint a few real rules*).
 
 ## 9. Next steps (pick with the user)
 
@@ -414,6 +414,8 @@ for one marked inactive.
 
 **State on 2026-12-16:** `49731703311`, a full sweep the user asked for, is GREEN on `a54397a9`. It is the first to contain
 engine v48 and v49 and the drivers' comment deletion. The gate below is clear up to that commit.
+The scheduled run `49758165679` (2026-12-16, in progress at close) is on `9ef30db6`, BEFORE Wave 12. The first that can cover
+`d369fe46` is the scheduled run of 2026-12-17; GitHub starts it hours late (15:57–22:39 SGT that week).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -424,7 +426,7 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### What to pick up (no build is in flight; the next one is BACKLOG Build order, Wave 12 #1)
+### What to pick up (no build is in flight; the next one is BACKLOG Build order, Wave 13 #4)
 
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
@@ -436,14 +438,13 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Still needed by then: a green
-   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `43bcc642`
-   today, newer if another lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
+   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `74e151a2`
+   (the guard's migration), newer if another lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
    user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-3. **Build Wave 12** (`BACKLOG.md`): #1 the clock marker conflict, then #2 the no-birthday duplicate guard — a migration, so
-   on prod by **2026-12-25** with a green scheduled nightly after it, or it waits for January — then #3 the Generate driver.
-   `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
+3. **Build Wave 13** (`BACKLOG.md`): #4 a few real ESLint rules, then #5 the runner's check-total floor. Neither is a
+   billing path, so the freeze does not stop them. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
@@ -465,7 +466,7 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261216000100` (`create_invoice_with_items()`), on
+**No migration is HELD or in flight.** Latest applied is `20261216000200` (the no-birthday duplicate guard), on
 prod, 0 pending (2026-12-16). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 

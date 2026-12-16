@@ -282,7 +282,7 @@ Students page, which the guard's message needs) and `verify-generate-invoices`.
 
 #### Wave 14 — driver and test checks
 
-6. New rules: *The locator checker flags a raw `.count()`…* (**S**) · *A driver `goto` straight after a save press…* with
+6. New rules: *A driver may not wait only for something to disappear* (**S**) · *The locator checker flags a raw `.count()`…* (**S**) · *A driver `goto` straight after a save press…* with
    *Sleeps the click-then-sleep check cannot see* (**S** each, one pass) · *A CI check that a driver's `placeholder=` selector
    matches the app* (**S**) · *A Deno test may not ignore a fixture write's error* (**S**, billing path: after the freeze lifts).
 7. Driver repairs: *`verify-join-code` may never confirm the child it adds* · *`verify-assessment`'s 390px check cannot see a
@@ -294,7 +294,7 @@ Students page, which the guard's message needs) and `verify-generate-invoices`.
 
 *A zoneless midnight in an edge function goes unseen* · *A skill may not print a command our own hooks refuse* ·
 *`block-shell-traps.sh` refuses `IFS=$'\t' read`…* · *A proof runner that refuses a red with no failing assertion* ·
-*A shared admin reload-guard hook* · *Maps integration* (all **S**).
+*A shared admin reload-guard hook* · *Maps integration* · *Add a student says the phone is optional…* (all **S**).
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
@@ -1496,6 +1496,12 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
+### Add a student says the phone is optional, but requires it — **S** `[raised 2026-12-16, §8.205]`
+The hint under the contact fields reads "Both optional, and both save you work later", while the phone carries a red `*` and
+*Add student* stays disabled without it. Reword the hint in `AddStudentModal.tsx`.
+
+**Why:** an admin who believes the hint meets a dead button with no reason given.
+
 ### ~~Advance-cancel follow-ups~~ — **BOTH SETTLED, section closed** `[raised 2026-08-21 while shipping advance-cancel]`
 Advance-cancel itself SHIPPED 2026-08-21 (PRD §7.6, §7.203/§7.204). Both follow-ups are now settled:
 
@@ -2055,6 +2061,16 @@ two skills per level never overflow anyway. It still catches absolutely-position
 **Notes:** the containment rule itself is held by `AssessmentGrid.test.tsx` "the grid scrolls inside its own
 container" (proven red). Prove the driver check red by dropping `overflow-x-auto` from the grid wrapper.
 
+### A driver may not wait only for something to disappear — **S** `[raised 2026-12-16, §8.205]`
+A static check that refuses a `settles(page, () => !…)` whose whole predicate is an absence, unless it names what must be there instead.
+
+**Why:** a modal that empties while it reloads also satisfies "Devi is gone". `verify-contact-details` read that empty modal
+and went red once in four runs, with the product correct; a nightly red like that also blocks the freeze gate.
+
+**Notes:** `lib.mjs`'s `waitForNone` already demands a visible scope, so point the refusal at it. About six `settles` calls
+have this shape today (`verify-admins`, `verify-join-code`, `verify-tenant-provisioning`, …); a URL check is a fair exception.
+Wave 13 #4 decides whether it is an ESLint rule.
+
 ### The runner fails a driver whose check total falls — **S** `[raised 2026-12-15, locator rewrite]`
 `run-all-drivers.sh` compares each driver's M (checks run) to a committed per-driver floor and fails the run when M is lower.
 The floor rises with a deliberate commit and never falls silently.
@@ -2189,3 +2205,4 @@ Kept so the reasoning doesn't get re-litigated.
 | **Cancelling TODAY's (or a past) lesson from the admin panel** | Refused 2026-08-22 with the user, closing the last advance-cancel follow-up. Advance-cancel is deliberately *advance only* — `cancel_lesson`'s `p_date <= today_sg()` refusal. A lesson happening today or already past is the **coach's** call, marked `cancelled_rain`/`cancelled_coach`, and the admin can already set that same mark from the lesson page (PRD §7.6, §7.22). A second admin route to call off today's lesson would duplicate the coach's path and buy nothing — worse, the two surfaces would then have to agree on a lesson whose roster may already exist. **Revisit only if** a real admin needs to call off a lesson *that morning, before the coach has touched it*; the one-line change is relaxing that date refusal, and it stays refused until someone actually asks. |
 | **A CI gate on documentation size** (`scripts/check-doc-budget.sh` — byte budget on `HANDOVER.md`, line cap on `CLAUDE.md`, wired into `repo-invariants`) | Built, proven to fail correctly on a one-byte growth, and **reverted the same day** at the user's call (`cb70808` holds it; `6013082` removed it). The case *for* is strong and is recorded in **§7.119**: instruction alone has now failed twice, taking `HANDOVER.md` to 290 KB and then to 91 KB, and the repo already uses exactly this pattern for a rule that kept being forgotten (`check-teardowns.sh`, whose own header says *"A note in a document does not catch that; a failing build does."*). The case *against* won on two counts, both fair: **failing a build on a documentation byte-count is disproportionate** when the same push carries a billing fix, and the ratchet as built was seeded at the file's *exact* current size, so the next session's first legitimate §9 addition would have reddened CI with no headroom at all. What replaced it: the same limits as **countable rules** in `/update-docs` — ledger row ≤200 chars, ≤1 `_Previously,_`, ≤45,000 bytes — measured at the **start** of Step 5 rather than asked as a Final-check question, which is the specific failure the old rule had (five consecutive sessions answered it and waived it). **If `HANDOVER.md` regrows a third time, restore the script from `cb70808` rather than re-wording the rule a fourth time** — that escalation is written into `/update-docs`'s Final check, so it does not depend on anyone remembering this row. |
 | **Making `toSgDate()` degrade instead of throw** (a NaN guard on the shared date primitive, so a malformed value renders a label rather than taking down a React subtree) | Planned 2026-08-30, and **refused by `/plan-review` before it was written**. The kindness is real but aimed at the wrong function: `toSgDate` has **34 call sites and they are overwhelmingly LOGIC** — the coach's unmarked-attendance backlog compares its output lexically, as do class coverage and the assessment round boundary. A raw string returned there flows to `parseDate` → `NaN` → an empty expected-lesson list, and the screen says *"nothing expected"*: coverage looks complete, a billing month is quietly blocked, and **nothing throws, so nothing is noticed**. A loud crash traded for a silent wrong answer. The display need was real and got its own front door instead — `formatSgStamp()`, which degrades and never throws. **Full reasoning and the standing prohibition: §7.229.** |
+| **A `/no-comments` review agent** (Tan's) | Declined 2026-12-16 (§8.203): `check-no-comments.sh` runs at every commit, in `/deploy` and in CI, which is stronger than a review someone must start. |
