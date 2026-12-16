@@ -11,12 +11,14 @@ const HOOKS = "react-hooks/rules-of-hooks";
 const UNUSED = "@typescript-eslint/no-unused-vars";
 const FLOATING = "@typescript-eslint/no-floating-promises";
 const VOID_SAVE = "swimsync/no-void-save";
+const SWALLOWED = "swimsync/no-swallowed-save";
 const UNTYPED = "swimsync/await-untyped-step";
 const ADVICE = {
   [HOOKS]: "call every hook at the top level of a component or hook, before any early return",
   [UNUSED]: "delete it, or start the name with _ if a signature needs it",
   [FLOATING]: "await it and read its error; a Supabase query that nobody awaits is never sent. In an app, `void load()` is fine for a read that shows its own failure",
   [VOID_SAVE]: "await the save and read its error; a press can take it directly, onClick={save}",
+  [SWALLOWED]: "show the error, or return it to the caller",
   [UNTYPED]: "put await in front of it",
 };
 const RULES = Object.keys(ADVICE);
@@ -51,6 +53,7 @@ async function lint(src, path) {
 }
 
 const QUERY = `import { supabase } from "@/lib/supabase";\nexport async function save() {\n  /* eslint-disable */\n  supabase.from("students").update({ full_name: "x" }).eq("id", "1");\n}\n`;
+const SAVE = QUERY.replace("  supabase", "  await supabase");
 const HOOK = `import { useState } from "react";\nexport function useX(on: boolean) {\n  if (on) return 1;\n  return useState(0)[0];\n}\n`;
 const DEAD = `import { readFileSync } from "node:fs";\nexport const a = (_b) => 1;\n`;
 const STEP = `import { launch, tap } from "./lib.mjs";\nconst { page } = await launch();\n`;
@@ -62,12 +65,17 @@ const CANARIES = [
     const path = `${app}/lib/designTokens.drift.test.ts`;
     return [
       [path, QUERY, [FLOATING]],
-      [path, QUERY.replace("  supabase", "  await supabase"), []],
+      [path, SAVE, []],
       [path, QUERY.replace("  supabase", "  void supabase"), [VOID_SAVE]],
-      [path, `${QUERY.replace("  supabase", "  await supabase")}export const go = () => {\n  void save();\n};\n`, [VOID_SAVE]],
-      [path, `${QUERY.replace("  supabase", "  await supabase").replace(/update\(.*?\)/, 'select("id")')}export const go = () => {\n  void save();\n};\n`, []],
+      [path, `${SAVE}export const go = () => {\n  void save();\n};\n`, [VOID_SAVE]],
+      [path, `${SAVE.replace(/update\(.*?\)/, 'select("id")')}export const go = () => {\n  void save();\n};\n`, []],
       [path, "export const go = (onSave: () => Promise<void>) => {\n  void onSave();\n};\n", [VOID_SAVE]],
       [path, 'const post = async () => {\n  await fetch("/x", { method: "POST" });\n};\nexport const go = () => {\n  void post();\n};\n', [VOID_SAVE]],
+      [path, `${SAVE}export const go = () => save().catch(() => {});\n`, [SWALLOWED]],
+      [path, `${SAVE}export const go = () => save().then(() => 1, () => undefined);\n`, [SWALLOWED]],
+      [path, `${SAVE}export async function go() {\n  try {\n    await save();\n  } catch {}\n}\n`, [SWALLOWED]],
+      [path, `${SAVE}export const go = (show: (e: unknown) => void) => save().catch((e) => show(e));\n`, []],
+      [path, `${SAVE.replace(/update\(.*?\)/, 'select("id")')}export const go = () => save().catch(() => {});\n`, []],
       [path, HOOK, [HOOKS]],
     ];
   }),

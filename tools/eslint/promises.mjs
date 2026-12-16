@@ -1,6 +1,6 @@
 import ts from "typescript";
 
-const WRITES = new Set(["insert", "update", "upsert", "delete", "upload", "remove"]);
+const WRITES = new Set(["insert", "update", "upsert", "delete", "upload", "remove", "invoke"]);
 const READ_RPCS = new Set([
   "accounting_months", "accounting_summary", "app_now", "can_assign_role", "can_restore_admin", "class_coach_terms",
   "coach_is_active_class_shadow", "coach_is_main_on_session", "enrolment_start_bounds", "family_active_children",
@@ -62,6 +62,11 @@ function whySaveIn(body, checker, seen) {
   return why;
 }
 
+function whySaves(node, checker) {
+  const direct = ts.isCallExpression(node) ? whySave(node, checker, new Set()) : null;
+  return direct ?? whySaveIn(node, checker, new Set());
+}
+
 const noVoidSave = {
   meta: {
     type: "problem",
@@ -82,8 +87,51 @@ const noVoidSave = {
           context.report({ node, messageId: "unsent" });
           return;
         }
-        const why = ts.isCallExpression(inner) ? whySave(inner, checker, new Set()) ?? whySaveIn(inner, checker, new Set()) : whySaveIn(inner, checker, new Set());
+        const why = whySaves(inner, checker);
         if (why) context.report({ node, messageId: "save", data: { why } });
+      },
+    };
+  },
+};
+
+function ignoresError(handler) {
+  if (!handler || !/^(ArrowFunction|Function)Expression$/.test(handler.type)) return false;
+  const { body } = handler;
+  if (body.type === "BlockStatement") {
+    return body.body.every((s) => s.type === "ReturnStatement" && (!s.argument || isConstant(s.argument)));
+  }
+  return isConstant(body);
+}
+
+function isConstant(node) {
+  if (node.type === "Literal") return true;
+  if (node.type === "Identifier") return node.name === "undefined";
+  if (node.type === "UnaryExpression") return isConstant(node.argument);
+  if (node.type === "ObjectExpression") return node.properties.length === 0;
+  return node.type === "ArrayExpression" && node.elements.length === 0;
+}
+
+const noSwallowedSave = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: { swallowed: "This drops the failure of a save: {{why}}. Show the error, or return it to the caller." },
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices;
+    const checker = services.program.getTypeChecker();
+    const reportIfSave = (node, work) => {
+      const why = whySaves(services.esTreeNodeToTSNodeMap.get(work), checker);
+      if (why) context.report({ node, messageId: "swallowed", data: { why } });
+    };
+    return {
+      CallExpression(node) {
+        if (node.callee.type !== "MemberExpression") return;
+        const handler = { catch: node.arguments[0], then: node.arguments[1] }[node.callee.property.name];
+        if (ignoresError(handler)) reportIfSave(node.callee.property, node.callee.object);
+      },
+      TryStatement(node) {
+        if (node.handler && node.handler.body.body.length === 0) reportIfSave(node.handler, node.block);
       },
     };
   },
@@ -125,4 +173,4 @@ const awaitUntypedStep = {
   },
 };
 
-export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "await-untyped-step": awaitUntypedStep } };
+export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "no-swallowed-save": noSwallowedSave, "await-untyped-step": awaitUntypedStep } };

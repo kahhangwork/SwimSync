@@ -1,4 +1,4 @@
-# rules: react-hooks/rules-of-hooks @typescript-eslint/no-unused-vars @typescript-eslint/no-floating-promises swimsync/no-void-save swimsync/await-untyped-step
+# rules: react-hooks/rules-of-hooks @typescript-eslint/no-unused-vars @typescript-eslint/no-floating-promises swimsync/no-void-save swimsync/no-swallowed-save swimsync/await-untyped-step
 .claude/skills/run-ui-playwright/drivers/example-credit-note-flow.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-admin-lesson-detail.mjs	@typescript-eslint/no-unused-vars	2
 .claude/skills/run-ui-playwright/drivers/verify-attendance-guard.mjs	@typescript-eslint/no-unused-vars	2
@@ -56,8 +56,10 @@ SwimSyncAdmin/app/(admin)/locations/domain/useLocations.ts	@typescript-eslint/no
 SwimSyncAdmin/app/(admin)/makeups/domain/useMakeups.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/packages/dao/packages.repo.test.ts	@typescript-eslint/no-floating-promises	4
 SwimSyncAdmin/app/(admin)/packages/domain/useGenerateOffers.ts	@typescript-eslint/no-floating-promises	1
+SwimSyncAdmin/app/(admin)/packages/domain/useGenerateOffers.ts	swimsync/no-swallowed-save	2
 SwimSyncAdmin/app/(admin)/packages/domain/useLowSettings.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/packages/domain/usePackageList.ts	@typescript-eslint/no-floating-promises	3
+SwimSyncAdmin/app/(admin)/packages/domain/usePurchaseActions.ts	swimsync/no-swallowed-save	3
 SwimSyncAdmin/app/(admin)/packages/page.tsx	@typescript-eslint/no-unused-vars	1
 SwimSyncAdmin/app/(admin)/parents/domain/useParents.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/platform/dao/platform.repo.test.ts	@typescript-eslint/no-floating-promises	3
@@ -78,6 +80,7 @@ SwimSyncAdmin/app/(admin)/wages/dao/wages.repo.test.ts	@typescript-eslint/no-flo
 SwimSyncAdmin/app/(admin)/wages/domain/usePayroll.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/wages/domain/useWages.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/accept-invite/domain/useAcceptInvite.ts	@typescript-eslint/no-floating-promises	3
+SwimSyncAdmin/app/api/ownerTargetGate.test.ts	swimsync/no-swallowed-save	1
 SwimSyncAdmin/app/reset-password/domain/useResetPassword.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/components/AuthGuard.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/components/PermissionsProvider.tsx	@typescript-eslint/no-floating-promises	1
@@ -102,6 +105,7 @@ SwimSyncApp/features/add-child/domain/useAddChild.ts	@typescript-eslint/no-float
 SwimSyncApp/features/add-child/domain/useAddChild.ts	@typescript-eslint/no-unused-vars	1
 SwimSyncApp/features/billing/dao/billing.repo.test.ts	@typescript-eslint/no-floating-promises	4
 SwimSyncApp/features/billing/domain/useBilling.ts	@typescript-eslint/no-floating-promises	1
+SwimSyncApp/features/billing/domain/useBilling.ts	swimsync/no-swallowed-save	1
 SwimSyncApp/features/billing/domain/useReferral.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncApp/features/child-profile/dao/childProfile.repo.test.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncApp/features/child-profile/domain/useChildProfile.ts	@typescript-eslint/no-floating-promises	1
