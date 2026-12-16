@@ -73,6 +73,8 @@ for ((i = 0; i < ${#EXPECT[@]}; i += 2)); do
     sleep "$POLL"
   done
   if ((found)); then echo "LIVE  $url serves \"$want\""
+  elif [[ "$(curl -sL -o /dev/null -w '%{http_code}' "$url")" == 404 ]]; then
+    echo "FAIL  $url is a 404 — no such page, so this says nothing about the build. Point --expect at a route that exists"; exit 1
   elif [[ "$url" =~ ^https?://[^/]+/?$ ]]; then
     echo "FAIL  $url does not serve \"$want\" — INCONCLUSIVE: this greps only the scripts the ROOT page loads, and Next.js/Expo split per route. Point --expect at the route that renders the string (§7.398, §7.72)"; exit 1
   else echo "FAIL  $url does not serve \"$want\" — the live build is not this change"; exit 1; fi

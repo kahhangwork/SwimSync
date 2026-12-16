@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (late night) — **engine v50 is live (a no-behaviour cleanup); six late-answer fixes wait, unmerged, on
-`fix/stale-async-results` (§8.206).** Next: their browser check, then deploy them after a green nightly (§9)._
+_Last updated: 2026-12-16 (end of day) — **the six late-answer fixes are live (`ddc4a328`, §8.207); no branch is in flight.**
+Next: read the scheduled nightly of 2026-12-17, the first to cover Wave 12, engine v50 and these fixes (§9)._
 
-_Previously (§8.205, 2026-12-16) — Wave 12 complete and live._
+_Previously (§8.206, 2026-12-16) — engine v50 live; the six fixes found and put on a branch._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,23 +352,22 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
-## 8.206 (2026-12-16) — Engine v50; a lint survey finds six late-answer bugs, fixed on a branch
+## 8.207 (2026-12-16) — The six late-answer fixes are live
 
-**Live:** three unused imports and one parameter name left the engine (`bf023d10`, DEPLOYMENT #146). **Not live:** six fixes on
-`fix/stale-async-results` (four commits, pushed to origin, NOT merged); each commit message says what was wrong.
+**Live:** `fix/stale-async-results` merged as `ddc4a328`, both web apps, no backend (DEPLOYMENT #147). Branch deleted.
+- **Checked first:** its 11 `--only` drivers, both apps' suites and type checks, all green on the branch.
+- **The nightly gate was waived once, by the user.** A red on 2026-12-17 can therefore be Wave 12 or these fixes.
+- **Tooling:** `scripts/watch-deploy.sh` now says when an `--expect` page is a 404 instead of blaming the build.
+- **Not done:** no driver forces a late or failed answer (unit tests hold those), and nothing was clicked through on prod.
+
+## 8.206 (2026-12-16) — Engine v50; a lint survey finds six late-answer bugs
+
+**Live:** three unused imports and one parameter name left the engine (`bf023d10`, DEPLOYMENT #146). The six fixes it found
+shipped in §8.207; each commit message says what was wrong.
 - **Found:** Wave 13 #4 began by counting what the candidate rules hit. No hit was a forgotten `await` on a save; reading the code
   around them found five places where a late or failed answer lost or misplaced data, plus a silent Mark Paid failure.
-- **Not done:** no browser run of the fixes (a driver run resets the local DB; the user had not answered), and no lint check yet.
+- **Not done:** no lint check yet.
 - **Filed in BACKLOG:** the survey's numbers and proposed design (*Give ESLint a few real rules*) and three new S items.
-
-## 8.205 (2026-12-16) — Wave 12: no second no-birthday child, Set active, Generate driven end to end
-
-**All three Wave 12 items shipped** (migration `20261216000200`, admin app, checks; DEPLOYMENT #145). No engine change.
-- **Found while building:** the guard was to say "restore the child", but no screen could; the RPC had no caller and had
-  never run on prod. The user chose to add the button (PRD §7.14) over guarding active children only.
-- **Fixed on the way:** `verify-contact-details` read a modal mid-reload (one red in four runs). The general check is filed
-  in BACKLOG (*A driver may not wait only for something to disappear*).
-- **Left alone:** the Little Orcas duplicate pair; their admin merges it.
 
 ## 9. Next steps (pick with the user)
 
@@ -413,8 +412,9 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-16:** the scheduled run `49758165679` is GREEN on `9ef30db6`, BEFORE Wave 12, so the gate below is clear only up
-to that commit. The first that can cover Wave 12 and engine v50 (`bf023d10`) is the scheduled run of 2026-12-17; GitHub starts it hours late (15:57–22:39 SGT that week).
+**State on 2026-12-16:** the scheduled run `49758165679` is GREEN on `9ef30db6`, BEFORE Wave 12. The first that can cover Wave 12,
+engine v50 and the late-answer fixes (`ddc4a328`) is the scheduled run of 2026-12-17; GitHub starts it hours late
+(15:57–22:39 SGT that week). A red there has two candidate causes: the gate was waived for `ddc4a328` (§8.207).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -425,17 +425,10 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### What to pick up (one branch is in flight: `fix/stale-async-results`)
+### What to pick up (no branch is in flight)
 
-0. **Finish `fix/stale-async-results`** (admin + parent app; no migration, no engine change). Two steps left, and a deadline:
-   - **Browser check, with the user's yes** (each run resets the local DB): `--only` `packages`, `packages-admin`,
-     `package-renewal`, `single-child-packages`, `carried-over-package`, `package-draw-at-marking`, `referrals`,
-     `trial-visibility`, `assessment`, `app-home-writes`, `payment-collection`. `referrals`, `packages` and `packages-admin`
-     press a button that now stays disabled until the start date loads.
-   - **Deploy through `/deploy` once a nightly covering Wave 12 is green** (the gate below), with the user's yes.
-   - It touches `packages/` and `invoices/`, which ARE billing path: it must land by 2026-12-25 and then becomes the commit
-     item 2's nightly must contain.
-
+0. **Read the scheduled nightly of 2026-12-17** (`gh run list --workflow=ui-drivers.yml`). Green on a commit containing
+   `ddc4a328` clears the gate below and gives item 2 its nightly. Red: triage per TESTING §5 before any app unit merges.
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -446,8 +439,8 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Still needed by then: a green
-   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `bf023d10`
-   (engine v50), or `fix/stale-async-results` once it lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
+   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `ddc4a328`, unless
+   another lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
    user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.

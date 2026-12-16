@@ -1648,3 +1648,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     user-visible string to grep, so the proof was `supabase functions download … --use-api` into a scratch folder: all 30 served
     files identical to the commit. Both Vercel builds succeeded; their bundles were not grepped. Other functions not
     redeployed: none calls `fromJson`.
+147. **Deploy record (2026-12-16): the six late-answer fixes, both web apps (§8.207).** `394c475f..ddc4a328` (a `--no-ff` merge of
+    `fix/stale-async-results`); no migration (0 pending), no function. The nightly gate was waived by the user for this deploy.
+    Before: 11 `--only` drivers, both apps' suites and type checks, repo-invariants 36/36. Both Vercel builds succeeded; `/` on
+    the app and `/invoices`, `/students` and `/assessment/<id>` on the admin serve strings only this build has. CI
+    `49800698541` green. Not exercised on prod: no late or failed answer was provoked there.
