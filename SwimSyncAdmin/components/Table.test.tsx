@@ -167,6 +167,26 @@ describe("a sortable column", () => {
     expect(prose.className).toContain("max-w-xs");
     expect(prose.className).not.toContain("whitespace-nowrap");
   });
+
+  it("gives a `wrap` column a floor, so its neighbours cannot squeeze it to one word a line", () => {
+    const { container } = render(
+      <table>
+        <Thead>
+          <Th wrap>Reason</Th>
+        </Thead>
+        <tbody>
+          <tr>
+            <Td wrap>Cancelled because of heavy rain</Td>
+            <Td>CN-2026-0001</Td>
+          </tr>
+        </tbody>
+      </table>
+    );
+    const [prose, plain] = Array.from(container.querySelectorAll("td"));
+    expect(container.querySelector("th")!.className).toContain("min-w-48");
+    expect(prose.className).toContain("min-w-48");
+    expect(plain.className).not.toContain("min-w-");
+  });
 });
 
 describe("Thead renders one row", () => {

@@ -45,7 +45,7 @@ export function Th({
       aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : sortable ? "none" : undefined}
       className={cn(
         "px-4 py-3 text-left text-label font-medium text-ink-muted w-px",
-        wrap ? "max-w-xs whitespace-normal" : "whitespace-nowrap",
+        wrap ? "min-w-48 max-w-xs whitespace-normal" : "whitespace-nowrap",
         className
       )}
     >
@@ -110,7 +110,7 @@ export function Td({
       colSpan={colSpan}
       className={cn(
         "px-4 py-3 text-ink-secondary w-px",
-        wrap ? "max-w-xs whitespace-normal" : "whitespace-nowrap",
+        wrap ? "min-w-48 max-w-xs whitespace-normal" : "whitespace-nowrap",
         className
       )}
     >

@@ -525,8 +525,10 @@ export async function pressClassButton(page, classTitle, maxLevels = 12) {
 
 export const TABLE_GEOMETRY_TOLERANCE = 2;
 
+export const WRAPPED_COLUMN_MIN_REM = 10;
+
 export async function measureTableGeometry(page) {
-  return page.evaluate(() => {
+  return page.evaluate((minRem) => {
     const table = document.querySelector("table");
     if (!table) return null;
     const ths = [...table.querySelectorAll("thead th")];
@@ -536,7 +538,31 @@ export async function measureTableGeometry(page) {
     );
     if (!firstDataRow) return null;
     const tds = [...firstDataRow.querySelectorAll("td")];
+    const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
+    const linesOf = (cell) => {
+      let most = 0;
+      const texts = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+      while (texts.nextNode()) {
+        const range = document.createRange();
+        range.selectNodeContents(texts.currentNode);
+        most = Math.max(most, new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size);
+      }
+      return most;
+    };
+    const squeezeOf = (cell) => {
+      const spill = cell.scrollWidth - cell.clientWidth;
+      const lines = linesOf(cell);
+      const wide = cell.getBoundingClientRect().width / rem;
+      if (spill > 1) return `spills ${spill}px past its column`;
+      return lines > 1 && wide < minRem ? `wraps to ${lines} lines in ${wide.toFixed(1)}rem` : null;
+    };
+    const rows = [...table.querySelectorAll("tbody tr")].map((tr) => [...tr.children]).filter((cells) => cells.length === ths.length);
+    const crushed = ths.flatMap((th, i) => {
+      const why = [th, ...rows.map((cells) => cells[i])].map(squeezeOf).find(Boolean);
+      return why ? [`"${th.innerText.trim()}" ${why}`] : [];
+    });
     return {
+      crushed,
       headerTexts: ths.map((t) => t.innerText.trim()),
       thCount: ths.length,
       tdCount: tds.length,
@@ -548,7 +574,7 @@ export async function measureTableGeometry(page) {
         thWidth: Math.round(th.getBoundingClientRect().width),
       })),
     };
-  });
+  }, WRAPPED_COLUMN_MIN_REM);
 }
 
 export async function settleForMeasurement(page, ms = 300) {

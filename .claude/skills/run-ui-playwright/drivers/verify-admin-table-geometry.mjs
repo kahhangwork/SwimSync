@@ -27,8 +27,6 @@ const ROUTES = [
   "wages",
 ];
 
-const NARROW_PX = 80;
-
 let pass = 0;
 let fail = 0;
 const check = (label, ok, detail = "") => {
@@ -39,7 +37,6 @@ const check = (label, ok, detail = "") => {
 const measured = [];
 const skipped = [];
 const errored = [];
-const narrow = [];
 
 const { browser, page } = await launch();
 
@@ -90,7 +87,6 @@ try {
       if (c.tdLeft === null) continue;
       const delta = Math.abs(c.thLeft - c.tdLeft);
       if (delta > worst) { worst = delta; worstCol = c; }
-      if (c.thWidth < NARROW_PX) narrow.push([route, c.header, c.thWidth]);
     }
     check(
       `/${route}: every header sits above its own data (worst Δ ${worst}px)`,
@@ -99,6 +95,11 @@ try {
         ? `"${worstCol.header}" header left ${worstCol.thLeft}px, data left ${worstCol.tdLeft}px ` +
           `(tolerance ${TABLE_GEOMETRY_TOLERANCE}px — do not raise it, see lib.mjs CALIBRATION)`
         : ""
+    );
+    check(
+      `/${route}: no column is squeezed below its own text`,
+      shape.crushed.length === 0,
+      `${shape.crushed.join("; ")} — give that column a min-width`
     );
   }
 
@@ -126,12 +127,6 @@ try {
       "about geometry. Exiting 0 here is the §7.100 failure mode. Check the admin server " +
       "is up and the seed/fixtures are loaded."
   );
-
-  if (narrow.length) {
-    console.log(`\n4. FYI — ${narrow.length} column(s) narrower than ${NARROW_PX}px (§7.71, reported not asserted)`);
-    for (const [route, header, w] of narrow) console.log(`    · /${route} "${header}" ${w}px`);
-    console.log("  Alignment cannot catch a uniformly squeezed column. Worth a human look.");
-  }
 } finally {
   await browser.close();
 }

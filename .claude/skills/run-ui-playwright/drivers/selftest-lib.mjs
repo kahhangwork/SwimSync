@@ -1,6 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, loginExpo, countSignIn, SIGN_IN_BUDGET, EXPO } from "./lib.mjs";
+import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, loginExpo, countSignIn, SIGN_IN_BUDGET, EXPO, measureTableGeometry } from "./lib.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 
@@ -60,6 +60,18 @@ await page.setContent(`
 <span data-testid="navgroup-billing-badge">2</span><div id="g"></div></aside>`);
 const links = await sidebarLinks(page);
 expect("sidebarLinks: opens a collapsed group before reading (§7.322)", links.includes("/invoices") && links.includes("/dashboard"), JSON.stringify(links));
+const crushedIn = async (style, text) => {
+  await page.setContent(`<table><thead><tr><th>Ref</th><th>Reason</th></tr></thead><tbody><tr><td style="white-space:nowrap">CN-2026-0001</td><td><div style="${style}">${text}</div></td></tr></tbody></table>`);
+  return (await measureTableGeometry(page)).crushed;
+};
+const squeezed = await crushedIn("width:82px", "The lesson was cancelled because of heavy rain");
+expect("measureTableGeometry: a column squeezed into many lines is crushed (§7.71)", squeezed.length === 1 && /"Reason" wraps to \d+ lines/.test(squeezed[0]), JSON.stringify(squeezed));
+const spilled = await crushedIn("width:40px;white-space:nowrap;margin-right:-30px", "CN-2026-0001 of the month");
+expect("measureTableGeometry: text spilling past its column is crushed", spilled.length === 1 && /spills/.test(spilled[0]), JSON.stringify(spilled));
+const roomy = await crushedIn("width:300px", "The lesson was cancelled because of heavy rain, and the pool stayed shut all day");
+expect("measureTableGeometry: a wide column may wrap", roomy.length === 0, JSON.stringify(roomy));
+const short = await crushedIn("width:40px", "S$40");
+expect("measureTableGeometry: a narrow column whose text fits is fine", short.length === 0, JSON.stringify(short));
 await page.route(`${EXPO}/login`, (route) => route.fulfill({ contentType: "text/html", body: `
 <input placeholder="you@email.com"><input type="password">
 <button onclick="localStorage.setItem('sb-selftest-auth-token', '{}')">Sign In</button>` }));
