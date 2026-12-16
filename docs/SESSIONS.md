@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.200** | 2026-12-16 | An invoice saves whole or not at all (engine v48); `supabase/functions` comments deleted | ARCHITECTURE §6 · `COMMENT_PURGE_PLAN.md` ledger #3 · DEPLOYMENT #140 |
 | **8.199** | 2026-12-16 | Comment purge Phase 4: drivers, scripts, hooks (213 files) | `COMMENT_PURGE_PLAN.md` Phase 4 results · DEPLOYMENT #139 |
 | **8.198** | 2026-12-16 | Comment purge Phase 4: both apps' fences 633 → 0, comments deleted; fixer bug fixed | `COMMENT_PURGE_PLAN.md` Phase 4 results — both apps · DEPLOYMENT #138 |
 | **8.197** | 2026-12-15 | Phase 4 prerequisites: fence guard + rulings, G1–G2; App open fences 134 → 57 | `COMMENT_PURGE_PLAN.md` Phase 4 results · TESTING §5 |

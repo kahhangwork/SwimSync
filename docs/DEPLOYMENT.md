@@ -1632,3 +1632,6 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     status as raw text, and the new admin still reads every older status.
 142. **Deploy record (2026-12-16): `purge/phase4-tests` — tests and docs only (§8.201).** `45524088..64f229e3` by
     fast-forward; `comments(…)` commit proven comment-only; pgTAP 2,394; invariants 33/33. Nothing served changed.
+143. **Deploy record (2026-12-16): `purge/phase6-skills` — docs, skills and checks only (§8.202).** `8d63b428..a54397a9` by
+    fast-forward; no migration, no function. The only file under an app is `Table.test.tsx` (message text). Invariants
+    35/35; both Vercel builds succeeded; CI `49731250787` green. Nothing served changed, so no bundle string to grep.

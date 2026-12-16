@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (late) — **A failed invoice save now names its own cause (engine v49 + admin), and comment
-purge Phase 4 is finished: `supabase/tests` fences 170 → 0, comments deleted from 104 files (§8.201).**
-`main` `64f229e3`. Next: December billing, then purge Phase 6 (retire `docs/GOTCHAS.md`)._
+_Last updated: 2026-12-16 (night) — **The gotcha list is retired: comment purge Phase 6 is on `main` (`a54397a9`, §8.202).**
+Prose comment lines in the code: 36,082 → 4. A full nightly, `49731703311`, was started by hand on that commit and was
+still running when this was written: read its result first (§9)._
 
-_Previously (§8.200, 2026-12-16) — an invoice, its line items and its credit save in one transaction (engine v48)._
+_Previously (§8.201, 2026-12-16) — a failed invoice save names its cause (engine v49); `supabase/tests` comments deleted._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -340,8 +340,8 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 `docs/SESSIONS.md`.**
 
 That is not a filing convention, it is the rule the log is written under: **a session entry
-may not be written until every durable thing in it has a home elsewhere** — a gotcha in
-§7, an accepted consequence in its plan's §10, an unbuilt follow-up in `BACKLOG.md`, a
+may not be written until every durable thing in it has a home elsewhere** — a trap in a
+check, an accepted consequence in its plan's §10, an unbuilt follow-up in `BACKLOG.md`, a
 behaviour change in `PRD.md`. Once that is true the narrative is a third copy, and the
 ledger row plus its pointers is the whole of what is left.
 
@@ -353,6 +353,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.202 (2026-12-16) — The gotcha list is retired; CLAUDE.md pairs each rule with its check
+
+**A trap is now a check, or one of at most 10 entries in its `features/` map.** `docs/GOTCHAS.md` is gone;
+`docs/GOTCHA_INDEX.md` says what each old §7.N became. Docs, skills and checks only: no migration, engine or app change
+(DEPLOYMENT #143). What was done and the one-time number check: `COMMENT_PURGE_PLAN.md`, *Phase 6*. New checks: TESTING §5.
+- **Found:** three skill instructions that our own hooks or checks refuse, fixed; the check for next time is in BACKLOG.
+- **Not exercised:** `check-fixture-roundtrip.sh` had only its message text changed; CI ran it green, not me locally.
+- **Deliberately not done:** trimming ARCHITECTURE, TESTING and DEPLOYMENT (the user's call, recorded in the plan).
+
 ## 8.201 (2026-12-16) — A failed invoice save names its cause; `supabase/tests` comments deleted
 
 **A failed save was reported as unmarked attendance, by the engine and again by the admin page.** Both now say how many
@@ -361,17 +370,6 @@ purge folder: 170 fences closed, 129 breakages all red, three tests that could n
 (`COMMENT_PURGE_PLAN.md`, *Phase 4 results — supabase/tests*; new traps in `features/pgtap.md` 9–10).
 - **Not exercised:** no real save has failed on prod, and the new message was never clicked through in a browser.
 - **Deliberately not done:** Phase 6.
-
-## 8.200 (2026-12-16) — An invoice saves whole or not at all; `supabase/functions` comments deleted
-
-**A failed line-item or credit write used to leave a bare invoice, and the next run sealed the month over it.** Fixed and
-live: migration, then engine v48, then `main` (DEPLOYMENT #140). Prod had 0 affected of 41 invoices. Why one transaction:
-`docs/ARCHITECTURE.md` §6; the bug: `COMMENT_PURGE_PLAN.md` bug ledger #3. Found while proving fences: 202 → 0, four
-tests that could not fail repaired, comments gone from 95 files (*Phase 4 results — supabase/functions*).
-- CI's `backend-tests` had died twice at "Start Supabase stack"; `ac82fc98` reserves ports 54320–54329. The clash was
-  intermittent, so a later death at that step means the cause was something else.
-- **Not exercised:** v48 has created no invoice on prod, and no UI driver creates one by pressing Generate (BACKLOG).
-- **Deliberately not done:** the failed-write status text (BACKLOG); `supabase/tests`; `bench.sh`'s three usage lines.
 
 ## 9. Next steps (pick with the user)
 
@@ -416,8 +414,9 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-16:** the last scheduled run, `49565568344` on `a31454b9`, was GREEN. Everything since (engine v48
-and v49, the drivers' comment deletion) has had NO nightly yet: read the next one before the next APP unit merges.
+**State on 2026-12-16 (night):** `49731703311`, a full sweep the user asked for, was RUNNING on `a54397a9`. It is the
+first to contain engine v48 and v49 and the drivers' comment deletion. Read it before the next APP unit merges:
+`gh run view 49731703311`. The last finished one, `49565568344` on `a31454b9`, was GREEN.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -433,18 +432,19 @@ which mutate shared seed state — are in the same section.
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
-   retire. Then bill Coach Kah Hang only (Little Orcas / Epic Swim are not ours). November was
+   retire. Then bill Coach Kah Hang only (Little Orcas / Epic Swim are not ours). It is the first real run on engine
+   v48/v49: neither has created an invoice on prod yet. November was
    reconciled after the fact (§8.182); for December, run the prediction BEFORE Generate and reconcile after
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Before it: a green scheduled nightly that
-   contains engine v49's commit `45524088`. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers
+2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Before it: a green nightly that
+   contains engine v49's commit `45524088` (`49731703311` does). On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers
    with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
-3. **Close comment purge Phase 6** (`COMMENT_PURGE_PLAN.md`): steps 1–6 are done on the local branch
-   `purge/phase6-skills`. Left: push it through `/deploy`, then a green scheduled nightly. The gotcha list is now
-   `docs/GOTCHA_INDEX.md`.
-   A red scheduled nightly blocks closing it. `features/pgtap.md` is at its 10-entry limit.
+3. **Close comment purge Phase 6** (`COMMENT_PURGE_PLAN.md`): all six steps are on `main`. When `49731703311` is green,
+   record it in the plan as the closing nightly (a manual full sweep on the same commit runs the same tests). If it is
+   red, triage first; a billing fix must land by 2026-12-25. The plan itself stays open until December is billed and the
+   user deletes `scripts/billing-freeze.txt`. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

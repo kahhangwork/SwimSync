@@ -47,7 +47,7 @@ the **real UI** across parent / coach / superadmin roles — not just tests.
   `cd .claude/skills/run-ui-playwright/drivers && npm install`.
 - **Gives you:** reusable driver helpers (`drivers/lib.mjs`) and a worked
   credit-note-flow template, plus the Expo/RN-web quirks baked in (login
-  selectors, session rehydration, force-click, etc.).
+  selectors, session rehydration, `pressByText`, etc.).
 - **Details:** [.claude/skills/run-ui-playwright/SKILL.md](.claude/skills/run-ui-playwright/SKILL.md)
 
 ### Workflow skills — plan → build → ship → reconcile → close

@@ -1885,6 +1885,14 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-16 — comment purge Phase 6: two source checks and a hook rule (§8.202)
+
+- **repo-invariants:** `scripts/check-feature-maps.sh` (every `features/` map is indexed and every `INDEX.tsv` glob matches
+  a file; red for a dropped map and for a dead glob), `scripts/check-clock-getters.sh` (no local `getHours()`, `getDay()`,
+  `getMonth()`… in the apps or edge functions, §7.7 §7.12; red in `timeOfDay.ts` and in `generate-invoices/core.ts`).
+- **Hook:** `block-shell-traps.sh` refuses `git config user.*` writes (§7.416); `test-block-shell-traps.sh` is at 67 cases,
+  4 of them red without the rule.
+
 ### 2026-12-15 — locator rewrite: strict tap, scoped helpers, a checker with no baseline (§8.195)
 
 - **`lib.mjs`:** `tap(locator, label)` presses only when exactly ONE visible, enabled match holds for two polls
