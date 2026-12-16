@@ -197,8 +197,10 @@ await page.screenshot({ path: shot("cd-02b-unlink-confirm.png"), fullPage: true 
 await page.getByRole("button", { name: "Yes, unlink" }).click();
 await pollUntil(() => sql(`SELECT count(*) FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
         WHERE ps.student_id = '${XAVIER}' AND p.profile_id = '${DEVI_PROFILE}'`) === "0");
-await settles(page, () => ![...document.querySelectorAll("div.relative.z-10 input")]
-  .some((e) => e.value.includes("Devi Raman")));
+await settles(page, () => {
+  const held = [...document.querySelectorAll("div.relative.z-10 input")].map((e) => e.value);
+  return held.some((v) => v.includes("Priya Raman")) && !held.some((v) => v.includes("Devi Raman"));
+});
 values = await modalValues(page);
 check(
   "Unlink removes THAT parent, and only that one",
