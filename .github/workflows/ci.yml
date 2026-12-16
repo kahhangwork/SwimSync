@@ -239,6 +239,9 @@ jobs:
           ((${#files[@]} > 0)) || { echo "found no files — the step is broken"; exit 2; }
           deno check "${files[@]}"
 
+      - name: Reserve the Supabase ports so no outgoing connection can take one
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       # `supabase start` boots the Docker stack (Postgres/Auth/REST/Storage),
       # applies supabase/migrations/*, and seeds supabase/seed.sql.
       - name: Start Supabase stack

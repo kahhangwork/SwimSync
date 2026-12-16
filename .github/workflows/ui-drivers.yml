@@ -61,6 +61,9 @@ jobs:
         with:
           node-version: 20
 
+      - name: Reserve the Supabase ports so no outgoing connection can take one
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       - name: Start Supabase stack
         run: supabase start
 
