@@ -16,7 +16,7 @@ traps hit while getting it there._
 
 > **Resolving a section number you see cited anywhere:**
 > §3 → `HANDOVER.md` · §5 → `docs/TESTING.md` · §6 → `docs/ARCHITECTURE.md` ·
-> §7 → `docs/GOTCHAS.md` · §8 → `HANDOVER.md` (session log) · §9 → `HANDOVER.md` ·
+> §7 → `docs/GOTCHA_INDEX.md` · §8 → `HANDOVER.md` (session log) · §9 → `HANDOVER.md` ·
 > §10, §12 → `docs/ARCHITECTURE.md` · §11 → `docs/DEPLOYMENT.md`.
 > A bare `§11.6`-style number inside a PRD sentence means the **PRD's** §11 (edge cases) —
 > check which document the sentence is about before following it.

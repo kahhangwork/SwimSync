@@ -59,8 +59,7 @@ teardown share the pin, so a teardown finds the rows its fixture derived.
 Both modes refuse a stack that already carries a stale pin (scripts/clock-unpin.sh).
 
 It leaves the database exactly as it found it, so it is safe to run against the
-shared local Postgres while a sibling worktree is working (docs/GOTCHAS.md
-§7.55) — that is the property pass 1 asserts, not merely assumes.
+shared local Postgres while a sibling worktree is working (§7.55) — that is the property pass 1 asserts, not merely assumes.
 USAGE
 }
 cd "$(dirname "$0")"

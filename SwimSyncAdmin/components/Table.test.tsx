@@ -34,7 +34,7 @@ describe("Thead owns its <tr> — call-site scan", () => {
               `collapses into one column. Delete the <Tr> wrapper and pass ` +
               `<Th> directly. A table that genuinely needs a SECOND header ` +
               `row needs its own component — do not loosen this test. ` +
-              `See docs/GOTCHAS.md §7.54.`
+              `(§7.54)`
           );
         }
       });

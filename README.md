@@ -38,7 +38,8 @@ log:
 
 | Document | Answers | Section |
 |---|---|---|
-| **[docs/GOTCHAS.md](docs/GOTCHAS.md)** | What trap is waiting for me here? | §7 |
+| **[features/](features/)** | What trap is waiting for me here? (`INDEX.tsv`: code path → map) | — |
+| **[docs/GOTCHA_INDEX.md](docs/GOTCHA_INDEX.md)** | What did an old `§7.N` become? (frozen) | §7 |
 | **[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** | Why is it built this way? Where do files live? | §6, §10, §12 |
 | **[docs/TESTING.md](docs/TESTING.md)** | What does each suite and UI driver cover? | §5 |
 | **[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)** | What's live, and what config traps bit us? | §11 |
@@ -47,7 +48,7 @@ log:
 
 And **[CLAUDE.md](CLAUDE.md)** — loaded automatically into every Claude Code session, so
 it holds only the commands, the boundaries, and the handful of rules whose violation is
-expensive. Keep it under 200 lines; a new gotcha belongs in `docs/GOTCHAS.md`.
+expensive. Keep it under 200 lines; a new trap becomes a check, or a *Gotchas* entry in its `features/` map.
 
 The distinction that does the real work:
 
@@ -82,7 +83,7 @@ categorised by what it *is*:
 | `CLAUDE.md` | Auto-loaded every session: commands, boundaries, the rules that bite |
 | `README.md` `PRD.md` `BACKLOG.md` `HANDOVER.md` `LOCAL_DEV_GUIDE.md` | The living documents |
 | `AVAIL_SKILLS.md` `INVOICE_RUNBOOK.md` | Reference and procedure |
-| **`docs/`** | `GOTCHAS.md` (§7), `ARCHITECTURE.md` (§6/§10/§12), `TESTING.md` (§5), `DEPLOYMENT.md` (§11), `SESSIONS.md` (§8 ledger, moved 2026-08-10) — split out of `HANDOVER.md`, section numbers preserved |
+| **`docs/`** | `GOTCHA_INDEX.md` (§7, frozen), `ARCHITECTURE.md` (§6/§10/§12), `TESTING.md` (§5), `DEPLOYMENT.md` (§11), `SESSIONS.md` (§8 ledger, moved 2026-08-10) — split out of `HANDOVER.md`, section numbers preserved |
 | **`docs/design/`** | Designs of record — the settled decisions for a subsystem. `TENANCY_DESIGN.md`, `PACKAGES_DESIGN.md` |
 | **`docs/plans/`** | Per-feature plans, with their ranked risks and pre-commit gates. Read the one for the area you're changing |
 | **`docs/database/`** | `Database_AccessRuleSummary.md` — a historical artefact of the original build |
@@ -159,8 +160,7 @@ All four run in CI on every push to `main`.
 
 Read **HANDOVER.md** first — it is the index, and it points at everything else. Then
 **PRD.md** for the product spec. The two that save the most time are
-**`docs/GOTCHAS.md`** (§7 — traps that already cost real time; several exist because
-something shipped a real billing bug) and **`docs/ARCHITECTURE.md`** (§6 — why the system
+**`features/`** (one map per area; its *Gotchas* are the traps no check can catch) and **`docs/ARCHITECTURE.md`** (§6 — why the system
 is shaped this way).
 
 Don't read all of it up front. `HANDOVER.md` tells you which document the task needs.

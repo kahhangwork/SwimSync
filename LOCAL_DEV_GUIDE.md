@@ -195,7 +195,7 @@ in and their status flipping `invited` → `active`.
 > **Reset the DB and the auth calls start failing?** `supabase db reset` recreates the
 > auth container but not Kong, which keeps the dead upstream — every `/auth/v1` call
 > 502s and the whole Deno suite dies with `createUser(coach) failed: {}`. Run
-> `docker restart supabase_kong_SwimSync`. See `docs/GOTCHAS.md` §7.44.
+> `docker restart supabase_kong_SwimSync`. `scripts/db-reset.sh` does both (§7.44).
 
 There's a driver for the whole loop:
 `.claude/skills/run-ui-playwright/drivers/verify-trial-onboarding.mjs`
@@ -271,7 +271,7 @@ supabase/functions/generate-invoices/test.sh
 
 > **Run the Deno suite twice** after touching the engine. A completing run **seals** its
 > billing month, so leaked state makes a second run short-circuit on `already_complete` —
-> passing once proves nothing (`docs/GOTCHAS.md` §7.15).
+> passing once proves nothing (CI runs it twice, §7.15).
 
 The frontend suites need no stack: `cd SwimSyncAdmin && npm test` (vitest) and
 `cd SwimSyncApp && npm test` (jest-expo). Current counts live in `docs/TESTING.md` §5 — and by
@@ -293,7 +293,7 @@ Re-applies all migrations + `seed.sql`, then restarts kong and waits for auth (�
 accounts and the seed class.
 
 > **Not if anyone else is working.** One Postgres serves every worktree on the machine
-> (`docs/GOTCHAS.md` §7.55), so a reset rebuilds it from whichever branch happens to run it —
+> (`features/worktrees.md` #1, §7.55), so a reset rebuilds it from whichever branch happens to run it —
 > a sibling session loses their state and will not know why, and a migration that exists only
 > on someone's feature branch is gone from the database while the file still sits on disk.
 > **To clean up after a driver, run that fixture's teardown instead:**

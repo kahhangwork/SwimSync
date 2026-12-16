@@ -148,7 +148,7 @@ Gate for Unit 1:
 - ⚠ Before deploying: write one payable and one fully-covered `buildInvoiceEmailHtml` output to the scratchpad and open both by eye.
 
 **public-invoice**
-- Add `due_date, is_overdue` to the `lookupInvoice` select. Keep it one string literal: no `+`-joined widening, so the current literal style stays (§7.1072 shape).
+- Add `due_date, is_overdue` to the `lookupInvoice` select. Keep it one string literal: no `+`-joined widening, so the current literal style stays (§7.106 shape).
 - Add `due_date: string` and `is_overdue: boolean` to `PublicInvoice` and `serializePublicInvoice` (`is_overdue: row.is_overdue === true`).
 - ⚠ RISK 1 MITIGATION: update `core.test.ts`'s exact-key-set pin to gain exactly these two keys and nothing else. Cover the three states: outstanding, overdue, claimed-and-overdue (Claimed still wins, D4, at render).
 - **Prohibition:** do not touch `corsHeaders` or add a request header (§7.264).

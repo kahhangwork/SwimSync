@@ -27,7 +27,7 @@ fixtures-attendance-guard-teardown.sql:
     (`LIKE '%Guard%'` works today and takes a real child called Guardiola later)
   • reverse any UPDATE the fixture made, not just its INSERTs
   • delete audit_log rows authored by the fixture BEFORE the profile
-    (actor_id is NOT NULL / NO ACTION — docs/GOTCHAS.md §7.50)
+    (actor_id is NOT NULL / NO ACTION — §7.50)
   • clean up what the DRIVER wrote too, not only the fixture
   • end with a SELECT that prints 0 for each thing removed, and 1 for each seed
     identity that must have survived

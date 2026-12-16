@@ -11,8 +11,7 @@ if [[ -n "$hits" ]]; then
   echo "$hits" | sed 's/^/    /'
   cat <<'EOF'
 
-A seed row's id changes on every `supabase db reset` (docs/GOTCHAS.md §7.163,
-§7.224). Either OWN the row — insert it in the fixture with a hand-made id like
+A seed row's id changes on every `supabase db reset` (§7.163, §7.224). Either OWN the row — insert it in the fixture with a hand-made id like
 `c5000000-0000-0000-0000-000000000001` and delete it in the teardown — or look
 the seed row up by a stable identity (an email, or a title with ORDER BY and a
 RAISE when it is missing).

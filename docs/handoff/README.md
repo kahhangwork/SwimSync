@@ -5,7 +5,7 @@
 
 - **Written by** `/worktree-close` step 4, as the worktree's last commit.
 - **Consumed by** `/update-docs` Step 0, which places every item in its permanent home
-  (`docs/GOTCHAS.md`, `BACKLOG.md`, `PRD.md`, the plan, `docs/TESTING.md`, `HANDOVER.md`) and
+  (a check, `BACKLOG.md`, `PRD.md`, the plan, `docs/TESTING.md`, `HANDOVER.md`) and
   `git rm`s the file **in the same commit**.
 - **Flagged by** `/session-start` and `/session-close` if one is still here.
 

@@ -36,7 +36,7 @@ That is the entire idea. Everything in this guide follows from it.
 address **one** `supabase_db_SwimSync`. A migration that lives only on a feature branch
 ceases to exist in the running database the moment anyone else runs `db reset`. Observed
 live on 2026-07-26: the shared DB held **75** applied migrations while `main` had **74
-files**. Full reasoning in `docs/GOTCHAS.md` **§7.55**.
+files**. The short form: `features/worktrees.md` #1 (§7.55).
 
 **Why no worktree writes the living documents:** they are single files that every session
 wants to append to, so two sessions writing them means a merge conflict in the one place a
@@ -93,7 +93,7 @@ cat .claude/worktrees/*/WORKTREE.md    # what do they own? (gitignored, so read 
 > branch does not exist in the shared database, so the moment anyone runs `db reset` the file
 > is still there, the code still looks right, and the schema it needs is gone. That is how
 > the shared DB came to hold **75** applied migrations while `main` had **74 files**
-> (`docs/GOTCHAS.md` §7.55).
+> (`features/worktrees.md` #1, §7.55).
 
 ---
 
@@ -125,7 +125,7 @@ equivalent; use it if you want the worktree without moving this session into it.
 **A fresh worktree has no `.env` files and no `node_modules`.** The admin fails loudly; the
 Expo app **starts fine and serves a 200** while being unable to reach Supabase, so a driver
 dies on a missing login field and it reads exactly like "my change broke the app"
-(`docs/GOTCHAS.md` **§7.56**).
+(`features/local-stack.md` #1, §7.56).
 
 ```bash
 cp SwimSyncAdmin/.env.local .claude/worktrees/<name>/SwimSyncAdmin/
@@ -246,7 +246,7 @@ the fixture deliberately left unmarked. Both looked correct by reading.
 
 **`git status` before `git commit`, not after.** A sibling merging to `main` can move `HEAD`
 between your checkout and your commit — it has put a commit on `main` that was meant for a
-branch, and that commit had no CI run of its own (`docs/GOTCHAS.md` §7.56).
+branch, and that commit had no CI run of its own (`features/worktrees.md` #4).
 
 **Stage explicitly. Never `git add -A`.** Sibling worktrees and the user's editor leave
 changes that are not yours.
@@ -275,7 +275,7 @@ git -C <repo-root> merge --ff-only origin/main
 ```
 
 Remember `git push … :main` **is the app deploy** — Vercel builds both sites from `main`
-(`docs/GOTCHAS.md` §7.60). For a backend-first change: migrations → engine → apps, so land
+(the `/deploy` hook enforces the route, §7.60). For a backend-first change: migrations → engine → apps, so land
 on `main` **last**.
 
 ---
@@ -439,7 +439,7 @@ rows. Needs a migration **and** changes across those writers.
 > **The migration does NOT go in the worktree.** This is the one thing worth getting right,
 > and it is not obvious. Write it in the **root checkout** on a short `db/…` branch, land it
 > on `main`, *then* create the worktree — which, because `EnterWorktree` branches from
-> `origin/main`, already has the schema. `docs/GOTCHAS.md` **§7.55** is the reasoning: a
+> `origin/main`, already has the schema. The reasoning (§7.55): a
 > migration living only on a feature branch ceases to exist in the shared database the
 > moment anyone runs `db reset`, and parallel migrations apply in **filename order** locally
 > but **merge order** on production.
@@ -547,5 +547,5 @@ plus one ledger row**, not an edit buried in a 4,000-line file. If you do hit a 
 4. **Push per change, fast-forward only, `<branch>:main`.**
 5. **Prefix your fixture rows and tear them down.**
 
-See also: `docs/GOTCHAS.md` §7.55 (shared database), §7.56 (fresh-worktree setup, concurrent
-`HEAD`), §7.60 (a push to `main` is a deploy); `01_SESSION_WORKFLOW.md` for the skill order.
+See also: `features/worktrees.md` (shared database, refs and documents), `features/local-stack.md`
+(fresh-worktree setup), `/deploy` (a push to `main` is a deploy); `01_SESSION_WORKFLOW.md` for the skill order.

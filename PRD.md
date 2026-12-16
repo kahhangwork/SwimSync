@@ -675,7 +675,7 @@ invoice, the correction back to billable is **refused** (`CN001`) — un-marking
 would silently reopen a past (possibly paid) invoice. The coach is told to ask their admin
 to **void** the credit note first (below), then mark again; there is no automatic clawback.
 *(Before 2026-08-18 an un-correction reversed nothing and a re-correction issued a second
-note, doubling the credit — see `HANDOVER.md` §8 / GOTCHAS.)*
+note, doubling the credit — see `docs/SESSIONS.md`.)*
 
 #### Voiding a Credit Note *(implemented, 2026-08-18)*
 
@@ -1178,7 +1178,7 @@ than materialising rows ahead of time. This is what makes a forgotten lesson vis
   billing gate counts a lesson nobody was expected at as complete — correctly, there is
   nothing to collect — while showing that as *Marked* would tell the coach a class was
   done when nobody had touched it. The two questions are answered in different layers
-  (§7.68 in `docs/GOTCHAS.md`).
+  (gotcha §7.68: `attendanceCompleteness.test.ts` in both apps).
 - The **admin's invoice-generation dialog** reports, per class, `N of M lessons marked`
   and names any missing dates before invoices are created (see §7.7).
 - A lesson that legitimately didn't run is recorded with the existing non-billable
