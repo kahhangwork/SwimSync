@@ -76,7 +76,7 @@ docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -tAc \
   "SELECT count(*) FROM students WHERE full_name LIKE '<your prefix>%'"   # expect 0
 ```
 
-**Never `supabase db reset` to clean up.** It rebuilds the one database every worktree
+**Never reset the database to clean up.** It rebuilds the one database every worktree
 shares, from whichever branch happens to be running it — a sibling mid-flight loses their
 state and will not know why.
 
@@ -137,9 +137,8 @@ deliberately did not do.
 
 ## Rules
 
-- **Never `supabase db reset`** as cleanup. See step 3.
-- **Never `git stash`** — the stash stack is shared across every worktree, so a bare
-  `git stash pop` can take a sibling's work. Use a WIP commit.
+- **Never reset the database** as cleanup. See step 3.
+- Use a WIP commit, never `git stash` (hook-blocked: the stack is shared across worktrees).
 - **Never `git add -A`** at close. Stage explicitly or leave it.
 - This skill does not write documentation. If you find yourself editing `PRD.md`,
   `BACKLOG.md` or `HANDOVER.md`, you are in the wrong skill — that is `/update-docs`.

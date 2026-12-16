@@ -60,91 +60,77 @@ document when the task touches it; don't read them all up front.
 | How do I bill a month? | `INVOICE_RUNBOOK.md` |
 
 **Section numbers are permanent identifiers.** `§7.41` means gotcha 41 wherever it lives —
-781 references cite them by bare number, including from applied migrations. Never renumber.
+§7 is frozen, and an old number resolves through `docs/GOTCHA_INDEX.md`. Never renumber.
 
 ## Rules that bite
 
-These are the few worth carrying always. The rest are checks, or the *Gotchas* section of a
-`features/<area>.md` map; read the matching map before touching an unfamiliar subsystem.
+Each rule is paired with what enforces it. A new trap becomes a check first (`/update-docs` Step 4); it gets a line
+here only when no check can see it. Read the matching `features/<area>.md` map before touching an unfamiliar subsystem.
+
+### Enforced — the check names the fix when it refuses
+
+| Rule | Do this | Enforced by |
+|---|---|---|
+| Every push to `main`, `functions deploy` and `db push --remote` goes through `/deploy` (user's rule, 2026-12-11) | Invoke `/deploy` | `.claude/hooks/require-deploy-skill.sh` |
+| No bare `supabase db reset`, nameless `functions deploy`, `git stash`, zsh `for x in $LIST` or `$CMD` with spaces | `scripts/db-reset.sh`; name the function; WIP commit; a `bash` script | `.claude/hooks/block-shell-traps.sh`, `block-git-stash.sh` |
+| A UTC date cut is the wrong day in SGT (shipped a double-billing bug); in the apps, so is a zoneless `T00:00:00` | `todayInSg()`, `toSgDate()`, `+08:00` | `scripts/check-apps-sg-date.sh`, `check-functions-sg-date.sh` |
+| `getHours()`, `getDay()` read the device's clock | `nowMinutesInSg()`, `dayOfWeekOf()` | `scripts/check-clock-getters.sh` |
+| Display a date with `formatSgStamp(x, opts)`; `toSgDate()` must keep throwing on a bad value, never degrade | Two helpers on purpose: callers compare `toSgDate()` lexically | both apps' `lib/sgDisplay.drift.test.ts`, `lib/lessonDates.test.ts` |
+| A date decision in SQL reads `app_now()` / `app_today()`; a pgTAP file that needs it pins the clock first | Copy a pinned file's header | `scripts/check-migration-clock.sh`, `check-pgtap-clock.sh`, `app_clock.test.sql` |
+| The Deno suite passes twice in a row (a run seals its month) | Run `test.sh` twice | `ci.yml` |
+| A role never comes from sign-up metadata; staff come from a server-minted `staff_invitations` row | `lib/staffInvitation.ts` | `supabase/tests/http/signup_trust.sh` |
+| A new function or table is callable by nobody until its migration grants it; `authenticated` holds a table privilege only where a policy permits it | Grant in the same migration; never a blanket re-grant | `table_grants.test.sql`, `function_grants.test.sql`, `app_rpc_grants.sh` |
+| The generated `lib/database.types.ts` matches the schema; widen in `database.overrides.ts` | `scripts/gen-db-types.sh`, same commit as the migration | `scripts/check-db-types.sh` |
+| `Alert.alert` does nothing on RN-web | `confirmAction`, the global Toast, inline errors | `SwimSyncApp/lib/fenceRules.drift.test.ts` |
+| `click({ force: true })` in a driver presses the stale screen on top | `pressByText()` | `drivers/check-driver-locators.sh` |
+| New code carries no prose comments | Turn the rule into a check | `scripts/check-comment-ratchet.sh` |
+
+### Enforcement: none — vigilance
 
 **Deploying**
 - **`git push … :main` IS the app deploy** — Vercel builds both web apps from `main`. For a
   backend-first change the order is **migrations → engine → apps**, so land on `main`
-  *last*. (§7.60 — got wrong twice.)
+  *last*. The hook forces `/deploy`; it cannot see the order. (§7.60 — got wrong twice.)
 - **A git push does NOT deploy Edge Functions.** `supabase functions deploy <name>`, one at
   a time. Confirm with `supabase functions list`, never assume.
 - **A 200 proves nothing.** Grep the served bundle for a user-visible string only the new
-  build has. (§7.31, §7.51)
-- **Supabase CLI v3 (since 2026-12-11): a database command with no target hits the LOCAL stack**
-  and still exits 0 — `db push`, `migration list`, `db dump`, `db query` need `--remote`. Read
-  the `Target:` line. Changes to prod prompt (default No); `--yes` only in the deploy skill's two
-  forms, never on a nameless `functions deploy`. (§7.405, §7.406)
-- **Every push to `main`, `functions deploy` and `db push --remote` goes through `/deploy`** —
-  a PreToolUse hook (`.claude/hooks/require-deploy-skill.sh`) blocks them unless `/deploy`
-  marked the commit. Never run its `mark` by hand. (User's rule, 2026-12-11; §7.409.)
+  build has: `scripts/watch-deploy.sh --expect` for the apps, by hand for a function. (§7.31, §7.51)
+- **Supabase CLI v3: a database command with no target hits the LOCAL stack** and still exits 0 —
+  `db push`, `migration list`, `db dump`, `db query` need `--remote`. Read the `Target:` line. `--yes` only in the
+  deploy skill's two forms. (§7.405, §7.406; repo scripts are checked, what you type is not.)
+- **Never run the deploy hook's `mark` by hand** — only `/deploy` does. (§7.409)
+- **Run `scripts/check-db-types.sh` before pushing a schema change** — CI runs it after Vercel has deployed. (§7.350)
 
-**Dates — this shipped a real double-billing bug**
-- **`new Date().toISOString().split("T")[0]` is wrong in SGT** — that's the UTC date, a day
-  behind before 08:00. Pairing it with a local `getDay()` lets weekday and date disagree.
-  Use `todayInSg()` + `dayOfWeekOf()`. (§7.7)
-- **`getHours()` is the same bug on a different axis**, and it was live until 2026-07-26.
-  Time of day comes from `nowMinutesInSg()` (`SwimSyncApp/lib/timeOfDay.ts`); functions that
-  compare times take a plain number so they cannot read a clock at all. (§7.7)
-- **A THIRD axis: comparing an SGT date to a `timestamptz` through a zoneless
-  `` `${date}T00:00:00` ``** puts the boundary at the *viewer's* midnight. Spell the offset —
-  `+08:00` — or use `toSgDate()`. (§7.227 — shipped live in the assessment round.)
-- **To DISPLAY any date, `formatSgStamp(x, opts)`** — it pins Asia/Singapore, takes a `timestamptz`
-  or a `YYYY-MM-DD`, and degrades instead of throwing. **Never "harden" `toSgDate()` to match it**:
-  34 call sites compare its output *lexically*, so a degrade there turns a crash into a silently
-  wrong attendance backlog. Display and logic are different helpers on purpose. (§7.229, §7.230.)
-- **In SQL, a date DECISION reads `app_now()` / `app_today()`, never `now()`;** a pgTAP file pins it as its first
-  statement (`set_config('swimsync.now', '… +08', true)`, copy any pinned file's header). G1, G2 and the frozen census
-  in `app_clock.test.sql` go red otherwise. Never insert the flag row on prod. (ARCHITECTURE §6af.)
+**Dates**
+- **A zoneless `` `${date}T00:00:00` `` in an edge function** is UTC midnight, 08:00 in Singapore. Spell `+08:00`; the
+  scan for this covers the two apps only. (§7.227)
 
 **Billing — the guards are load-bearing, not friction**
 - **Never add an override** to the unmarked-attendance block or the completed-month guard.
   Both were considered and refused; an override can only ever produce a permanent underbill.
-  A lesson that didn't run is marked *cancelled*, not skipped.
-- **Run the Deno suite twice.** A completing run *seals* its billing month, so leaked state
-  makes the second run short-circuit — passing once proves nothing. (§7.15)
+  A lesson that didn't run is marked *cancelled*, not skipped. (Tests prove `force` does not bypass them;
+  nothing stops a new bypass being added.)
 
 **Database**
-- **Never take a role from sign-up metadata.** A public `signUp()` sets `raw_user_meta_data`; trusting it made
-  anyone a platform admin until 2026-09-27. Staff accounts exist only via a server-minted `staff_invitations` row
-  (`lib/staffInvitation.ts`); every staff-creating route mints one. (§7.289, ARCHITECTURE §6aa.)
 - Expand/contract, **one schema change in flight at a time**. Write migrations on a short
   `db/…` branch, apply, `supabase test db`, merge before anything depends on them.
-- **A new function or table is callable by NOBODY until its own migration grants it**, and
-  a migration that adds a **policy** must add the matching `GRANT` or the app throws
-  `permission denied` in dev. Deliberate, since 2026-08-04: `authenticated` holds a table
-  privilege only where a policy could permit it. **Never "fix" that with a blanket
-  re-grant** — `supabase/tests/table_grants.test.sql` goes red on any privilege no policy
-  permits. (§7.87)
 - **Still take a remote grant dump after touching privileges.** Local and cloud disagree by
   construction, and three migrations in one day each closed a different cell of the
   role × object-type grid while every probe passed. (§7.39, §7.89, `docs/DEPLOYMENT.md` §11.7)
+- **Never insert the app-clock flag row on prod.** (ARCHITECTURE §6af.)
 - A `BEFORE INSERT` trigger **also fires for rows that resolve to an UPDATE** via
-  `.upsert()`. Detect the update inside the trigger. (§7.57)
+  `.upsert()`. Detect the update inside the trigger. (§7.57 — tested for attendance only.)
 - **Read a function's body from the database, never from a migration file** — `CREATE OR
   REPLACE` means the newest body can be in any later migration, and grep finds the oldest:
   `SELECT pg_get_functiondef('public.<fn>'::regproc);`. Filed three times. (§7.40)
-- **A migration that changes the public schema regenerates the app types IN THE SAME COMMIT** —
-  `scripts/gen-db-types.sh` (root checkout only; it refuses on a worktree or when the shared DB's
-  migrations ≠ yours), committing both `lib/database.types.ts`. G5 fails CI otherwise, but CI runs
-  after Vercel deploys, so run `scripts/check-db-types.sh` before the push. Never hand-edit the
-  generated file; widen in `lib/database.overrides.ts`. (§7.350, `docs/plans/WAVE8_GENERATED_TYPES_PLAN.md`.)
 
 **React Native web**
-- **`Alert.alert` is a no-op on RN-web** — it silently does nothing on the deployed app.
-  Use `confirmAction` / the global Toast / inline errors.
-- A previous screen stays mounted and can physically overlay the current one, so
-  `click({force:true})` presses the wrong element. (§7.10, §7.58)
+- A previous screen stays mounted and can physically overlay the current one, so a press can land on the wrong
+  screen even without `force`. (§7.10, §7.58)
 
-**Shell (the session shell is zsh)**
-- **`$CMD` with spaces runs as ONE command name, and `for x in $LIST` does not split** — put multi-word commands in a
-  `bash` script or spell them out. **Monitor commands are zsh too** — watch a CI/nightly run with
-  `scripts/watch-run.sh <id>…`, never an inline loop. (§7.340 — bitten six times.) `.claude/hooks/block-shell-traps.sh`
-  refuses both shapes (the loop, and `$CMD` run as a command) and a few other known traps; its block message names the fix.
+**Shell (the session shell is zsh, and so are Monitor commands)**
+- Watch a CI/nightly run with `scripts/watch-run.sh <id>…`, never an inline loop: the hook reads Bash calls only,
+  not Monitor's. (§7.340 — bitten six times.)
 
 ## Conventions
 
@@ -161,9 +147,8 @@ These are the few worth carrying always. The rest are checks, or the *Gotchas* s
   are collected and written from `main` at close. Never `supabase db reset` while a sibling
   is running. Full sequence and two worked examples: `docs/WORKTREES.md`.
 - **Tests must be proven to fail without the fix** before they count as coverage. (§7.25)
-- **New code carries no prose comments** — the comment ratchet in repo-invariants refuses a push that adds one; a
-  rule worth writing down becomes a check (`docs/plans/COMMENT_PURGE_PLAN.md`). **Billing-path pushes freeze from
-  2026-12-28** until the user deletes `scripts/billing-freeze.txt`.
+- **Billing-path pushes freeze from 2026-12-28** until the user deletes `scripts/billing-freeze.txt`
+  (`scripts/check-billing-freeze.sh`).
 - The **test runner is the fact**; any count written in prose is a hint that has drifted.
 - Documentation lanes: `PRD.md` = what exists · `BACKLOG.md` = what doesn't yet ·
   `HANDOVER.md` = the state you're inheriting. A feature idea goes in `BACKLOG.md`, never

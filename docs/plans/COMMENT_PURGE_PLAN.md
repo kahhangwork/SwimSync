@@ -590,7 +590,7 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
    - any `§7.419+` anywhere fails.
    - **Result, 2026-12-16 (after step 5):** 418 rows, exactly 1–418, every target path exists. 416 of those numbers are cited, and each resolves. `PRD §7.N`: 316 before and after (this plan excluded). One real miss, fixed: `OVERDUE_INVOICES_PLAN.md` cited §7.106 with a stray digit. The only higher numbers left are this plan's own `§7.419` and the `§7.99999` probe in `scripts/lib/fences.mjs`.
 5. ✅ 2026-12-16: every living doc, skill and check names the check or the map instead of `GOTCHAS.md`. A bare `§7.N` stays where it is, because the table resolves it. Closed plans are left as written (note in `docs/plans/README.md`). Rewrite gotcha `§7.x` pointers in agent docs, skills and check error messages to name the check instead. Never touch `PRD §7.N` (R2-14). Then run the full `.claude` GOTCHAS grep.
-6. **`/no-prose` pass over the agent docs.**
+6. ✅ 2026-12-16: CLAUDE.md (rule table) and eight skills; the user approved the CLAUDE.md and `/deploy` changes. ARCHITECTURE, TESTING and DEPLOYMENT stay as they are (user, 2026-12-16): records and reasons, opened only when a task needs them. **`/no-prose` pass over the agent docs.**
    ⚠ RISK 11 MITIGATION (prohibition + assertion).
    - Do NOT delete a step from `/deploy`, `/worktree-*`, `/session-start`, INVOICE_RUNBOOK, or a CLAUDE.md "Rules that bite" line, unless the rule-table row names a check that now performs it.
    - A rule with no check stays, with `enforcement: none — vigilance` (e.g. the `--remote` `Target:` line, deploy order, `Alert.alert` on RN-web, zsh word-splitting).

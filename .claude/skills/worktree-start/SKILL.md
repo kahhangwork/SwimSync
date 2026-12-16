@@ -71,18 +71,18 @@ git checkout -b db/<short-name>
 $EDITOR supabase/migrations/<YYYYMMDD><NNNNNN>_<description>.sql
 ```
 
-**Announce before `supabase db reset`** — it rebuilds the one database every worktree
+**Announce before `scripts/db-reset.sh`** — it rebuilds the one database every worktree
 shares, from whichever branch runs it, and a sibling mid-flight loses their state with no
 clue why. Then:
 
 ```bash
-supabase db reset
+scripts/db-reset.sh
 supabase test db                      # green before it leaves your machine
 git add supabase/migrations/<file> supabase/tests/
 git commit -m "feat(db): <what the schema now guarantees>"
 git fetch origin && git rebase origin/main
 supabase test db                      # re-run: the merged tree is not your tree
-git push origin db/<short-name>:main   # via /deploy — the require-deploy-skill.sh hook blocks it otherwise
+git push origin db/<short-name>:main   # via /deploy (hook-enforced)
 git branch -d db/<short-name>
 ```
 
@@ -145,9 +145,6 @@ npx expo start --web --port 8082 < /dev/null   # app — </dev/null stops the ke
 supabase functions serve --env-file supabase/functions/.env --no-verify-jwt   # only ONE of these can run per stack
 ```
 
-**Three drivers hardcode `localhost:3000` / `8081`** (`active-inactive`, `levels`,
-`level-skills` — BACKLOG) and will aim at the sibling's servers. Run those through a
-port-substituted copy, deleted before commit (`FEATURE_TIER_REFACTOR_PLAYBOOK.md` §4).
 **`verify-app-auth` cannot run on 8082 at all** — its auth links only redirect to `localhost:8081`
 (§7.268). Run it when you can hold :8081.
 
@@ -232,12 +229,11 @@ the only thing that crosses to the root session.
 
 Not this skill's job, but say it once at the end so it is not discovered late:
 
-- **Never `supabase db reset`** while a sibling is running. Announce first if truly needed.
+- **Never reset the database** while a sibling is running. Announce first if truly needed.
 - **`git status` BEFORE `git commit`** — a sibling can move `HEAD` between your checkout and
   your commit (§7.56).
 - **Stage explicitly, never `git add -A`** — sibling worktrees and the user's editor leave
   changes that are not yours.
-- **New fixture? Write its teardown in the same commit.** CI enforces it
-  (`drivers/check-teardowns.sh`).
+- **New fixture? Write its teardown in the same commit** (`drivers/check-teardowns.sh`).
 
 Close with **`/worktree-close`**, which must run *before* `/update-docs`.

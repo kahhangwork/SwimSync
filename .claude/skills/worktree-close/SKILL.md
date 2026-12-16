@@ -19,11 +19,7 @@ worktree. So the sequence is:
 Settle the worktree after the documentation pass and the list is already gone.
 
 **With two sessions live, `/update-docs` has ONE writer.** `HANDOVER.md` is one file; two
-sessions editing it at once conflict on the push. What actually happened on 2026-09-12: the
-worktree pushed 14 commits to `main` one at a time; the ROOT session's `/update-docs` then
-wrote §8.100 for that work *from the commits alone*; the worktree session, back in the root
-afterwards, ran a **scoped** pass that wrote only the graduate-list items §8.100 had not
-carried (two gotchas, a backlog item, a corrected TESTING entry). So:
+sessions editing it at once conflict on the push. So:
 
 1. Hand the graduate list (step 4) to the user in full — it is the artefact.
 2. If the root session is still live, **it runs `/update-docs`** and this list goes into that
@@ -50,8 +46,7 @@ git status --porcelain                      # must be empty
 git log --oneline origin/main..HEAD         # must be empty
 ```
 
-**If either is non-empty, stop.** Ship it with `/commit-review` first (which hands the push to
-`/deploy` — the `require-deploy-skill.sh` hook blocks any other push to `main`) — it carries the change
+**If either is non-empty, stop.** Ship it with `/commit-review` first (which hands the push to `/deploy`) — it carries the change
 to `main` (`git push origin <branch>:main`, fast-forward only) and fast-forwards the root
 checkout. **Two things the sandbox refuses from inside a worktree session**, both seen
 2026-09-12: the push to `main` itself (the auto-mode classifier calls it a production deploy —
@@ -81,7 +76,7 @@ docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
   < .claude/skills/run-ui-playwright/drivers/fixtures-<name>-teardown.sql
 ```
 
-Every fixture has one — CI enforces it (`drivers/check-teardowns.sh`). Each teardown ends
+Every fixture has one (`drivers/check-teardowns.sh`). Each teardown ends
 with a SELECT that prints **0** for what it removed and **1** for each seed identity that had
 to survive. **Read that output**; a non-zero means the teardown is incomplete, not that the
 check is wrong.
@@ -98,7 +93,7 @@ docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -tAc \
   "SELECT count(*) FROM students WHERE full_name LIKE 'wt-<name>-%'"   # expect 0
 ```
 
-**Never `supabase db reset` to clean up.** It rebuilds the one database from whichever branch
+**Never reset the database to clean up.** It rebuilds the one database from whichever branch
 happens to be running it; a sibling mid-flight loses their state and will not know why.
 
 ---
@@ -125,9 +120,8 @@ leaving up.
 cat <worktree>/WORKTREE.md
 ```
 
-**Write it to a TRACKED file and push it to `main` — a chat message is not a hand-off.**
-Before 2026-09-12 this step said "copy it into your reply"; the root session cannot read
-your reply, so the list reached it only if the user pasted it. Now:
+**Write it to a TRACKED file and push it to `main` — a chat message is not a hand-off:** the root session cannot
+read your reply.
 
 ```bash
 mkdir -p docs/handoff

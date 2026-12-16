@@ -1,6 +1,6 @@
 ---
 name: run-ui-playwright
-description: Launch and drive SwimSync's UIs end-to-end with Playwright (the SwimSyncApp Expo mobile app in web mode + the SwimSyncAdmin Next.js panel), driving the machine's installed Chrome. Use to run/screenshot the apps or confirm a change works in the real UI across parent/coach/superadmin roles — not just tests. Captures the Expo-web login/navigation/force-click quirks so a UI run is cheap.
+description: Launch and drive SwimSync's UIs end-to-end with Playwright (the SwimSyncApp Expo mobile app in web mode + the SwimSyncAdmin Next.js panel), driving the machine's installed Chrome. Use to run/screenshot the apps or confirm a change works in the real UI across parent/coach/superadmin roles — not just tests. Captures the Expo-web login/navigation/press quirks so a UI run is cheap.
 ---
 
 # Running & driving SwimSync's UIs (Playwright + Chrome)
@@ -30,12 +30,6 @@ cd SwimSyncApp && npx expo start --web
 
 Readiness: admin returns 307 (redirect to /login) once ready; Expo returns 200
 on `/`. Poll with `curl -s -o /dev/null -w "%{http_code}" <url>`.
-
-> The Expo log used to print a **favicon `readFileSync` error** here. That was
-> `app.json` pointing at `./assets/favicon.png` when `SwimSyncApp/assets/` did not
-> exist at all; the assets landed with the logo (HANDOVER §8.2) and the error is
-> gone. If it comes back, an asset the Expo config names has gone missing —
-> don't ignore it this time.
 
 ## 2. Install the driver (once)
 
@@ -72,7 +66,7 @@ These cost time to rediscover:
 1. **Login button vs heading collision.** The login screen has a "Sign In"
    *heading* and a "Sign In" *button* with identical text. Use
    `page.getByText("Sign In").last()` (button is last). Email field:
-   `getByPlaceholder("you@email.com")`; password: `input[type="password"]`.
+   `getByPlaceholder("you@email.com")`; password: `input[type="password"]`. `loginExpo()` does all of this.
 2. **Auth persists across reloads, the store does not.** Session lives in the
    Zustand store (in-memory), but the root `_layout` rehydrates it on launch
    from Supabase's persisted session (localStorage). So a full-page
@@ -85,10 +79,9 @@ These cost time to rediscover:
    initial route (`/schedule`) with the target rendered off-screen. **Navigate like
    a user instead:** tab bar link → card → row. Tab bar exposes real client-side
    links: `a[href="/classes"]`, `/schedule`, `/pay`, `/settings`.
-4. **RN-web touchables need `click({ force: true })`.** `TouchableOpacity`
-   renders with overlay siblings that intercept pointer events; a normal click
-   times out ("subtree intercepts pointer events"). Force-click dispatches on
-   the element and the press bubbles to the handler.
+4. **Press RN-web touchables with `pressByText()` or `tap()`, not `.click()`.** `TouchableOpacity` renders with
+   overlay siblings, so a normal click times out ("subtree intercepts pointer events"), and
+   `click({ force: true })` lands on the stale screen on top. `check-driver-locators.sh` refuses the forced click.
 5. **`Alert.alert` is a no-op on RN-web** — no dialog appears, so don't wait for
    one to confirm a save. The DB write happens before the alert; assert against
    the DB (or the next screen) instead. A `page.on("dialog", d => d.accept())`
@@ -173,7 +166,7 @@ engine. A driver keeps that only if it reads "now" exclusively through `lib.mjs`
 ## Reference: reusable helpers
 
 `drivers/lib.mjs` exports `launch()`, `loginExpo(page, email, pw)`,
-`loginAdmin(page, email, pw)`, `tap(locator, label)` (force-click),
+`loginAdmin(page, email, pw)`, `tap(locator, label)` (waits for exactly one visible match, then presses),
 `gotoAuthed(page, url)` (goto with login-bounce retry), and `dumpText(page)`;
 the clock — `nowSg()`, `todaySg()`, `addDaysIso()`, `pinBrowser(context)`, `PIN`;
 `sql(q)` (one statement as `postgres`, trimmed `-At` output); and the date labels

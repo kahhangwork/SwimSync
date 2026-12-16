@@ -13,15 +13,9 @@ description: Verify the SwimSync deploy SEQUENCE before shipping, then ship in o
 > column, RPC, or table the production database does not have yet, pushing apps
 > first breaks production for every user until the migration catches up.
 
-This has gone wrong **more than once** (§11.9 — two worktrees shipped apps ahead
-of their migration; and again when the parent Billing page shipped reading
-`cancel_extension_days` before that column was on prod). The mistake is invisible
-from inside the app deploy — a push succeeds, the bundle greps clean — and only
-`supabase migration list --remote` reveals it. This skill runs that check as a
-**gate**, not an afterthought.
-
-**Do not skip to `git push`. Walk the steps. The gate before the app push is the
-skill.**
+This has gone wrong more than once (§11.9). It is invisible from inside the app deploy — a push succeeds, the bundle
+greps clean — and only `supabase migration list --remote` reveals it. No hook or CI step can see the order
+(enforcement: none — vigilance), so **do not skip to `git push`. Walk the steps.**
 
 ---
 
@@ -38,12 +32,11 @@ scripts/check-repo-invariants.sh      # CI's repo-invariants, BEFORE the push �
 
 - **`git log origin/main` is the honest answer to "what's live for the web apps"** —
   never a SHA written in prose (§7.60). Trust the command.
-- **EVERY push, whatever the deploy class: `scripts/check-repo-invariants.sh` on the branch
-  being pushed — exit 0 or stop.** It runs each `run:` step of CI's `repo-invariants` job, read
-  from `ci.yml` itself. CI runs them only after the push, when the apps are already live — an
-  app-only push with a driver edit went red that way twice in two days (§7.411); and once
-  `db push` has applied a migration it can never be edited to fix a red (§7.354). Run it on the
-  branch you push, not a sibling — 2026-12-12 ran it on the migration branch and pushed the other.
+- **EVERY push, whatever the deploy class: `scripts/check-repo-invariants.sh` on the branch being pushed — exit 0 or
+  stop.** CI runs the same steps only after the push, when the apps are already live (§7.411), and a migration
+  applied by `db push` can never be edited to fix a red (§7.354). Run it on the branch you push, not a sibling.
+- **A schema change is in the set? Also run `scripts/check-db-types.sh`** — it is not in that script, and CI runs it
+  after Vercel has deployed (§7.350).
 - If the working tree is dirty with changes that belong in this deploy, commit
   them first (`/commit-review`). This skill deploys **committed** work.
 - **Worktree?** A worktree never authors a migration, and splitting one change
@@ -128,14 +121,9 @@ needed" is a decision, not an omission.
 .claude/hooks/require-deploy-skill.sh mark <sha>    # <sha> = the tip being deployed (default HEAD)
 ```
 
-`require-deploy-skill.sh` is a PreToolUse hook (user's rule, 2026-12-11): it blocks
-Claude's `git push … main`, `supabase functions deploy` and `supabase db push
---remote` unless this skill marked the commit. The mark lasts 2 hours and covers the
-marked commit and its ancestors (a migration commit pushed first is an ancestor).
-Push a NEWER commit and the hook blocks again — re-run the skill's steps, then
-`mark` the new tip. **Never run `mark` outside this skill**: the hook exists because
-a session mirrored these steps instead of invoking `/deploy`. The user's own `!`
-commands are never gated.
+The hook blocks Claude's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
+and covers the marked commit and its ancestors. Push a NEWER commit and the hook blocks again — re-run the skill's
+steps, then `mark` the new tip. **Run `mark` as its own call, and never outside this skill.**
 
 ### 3a. Migrations → prod (if any)
 
@@ -145,8 +133,8 @@ Migrations do NOT ride a git push. Land the migration commit on `main` first
 - **Rehearse the rollback FIRST** (§7.93): apply UP, apply the committed `DOWN`,
   diff every touched function with `pg_get_functiondef()` **byte-identical**, re-run
   the pre-migration test file under the rolled-back schema, re-apply UP. A committed
-  DOWN that has never run has hidden bugs (§7.92). Budget ~10 min / 3 `db reset`.
-  **Run a multi-statement file through psql, never `supabase db query -f`** (one statement only — §7.404):
+  DOWN that has never run has hidden bugs (§7.92). Budget ~10 min / 3 `scripts/db-reset.sh`.
+  Run a multi-statement file through psql:
   `docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -v ON_ERROR_STOP=1 < <file>.sql`,
   then ASSERT the DOWN's effect (a `pg_get_functiondef` md5, a `pg_trigger` count) before trusting a test run.
 - Then push to prod. **You may need to run this yourself** — the sandbox often
@@ -168,8 +156,7 @@ Migrations do NOT ride a git push. Land the migration commit on `main` first
 - **v3 asks before changing prod and the default answer is No**; a non-interactive shell
   cannot answer, so the commands here carry `--yes`. `--yes` is allowed ONLY in this
   skill's two forms — `db push --yes --remote` and `functions deploy <name> --yes` — and
-  only after the user approved THIS deploy in chat. **Never** `--yes` on `db reset`,
-  `migration repair` or `secrets`; never `db reset` with `--remote`/`--linked`/`--db-url`.
+  only after the user approved THIS deploy in chat.
   Deploy only from a clean tree (`git status --short supabase/` empty).
 
 - **The `pgdelta` certificate stack trace is NORMAL output**, printed alongside
@@ -192,9 +179,6 @@ Migrations do NOT ride a git push. Land the migration commit on `main` first
 supabase functions deploy generate-invoices --yes    # or <name>, ONE at a time
 supabase functions list                               # confirm the new version
 ```
-
-- **Never `functions deploy` without a function name** — a nameless deploy ships EVERY
-  function from this tree, the billing engine included.
 
 - **A 200 proves nothing.** Grep the served bundle for a user-visible string only
   the new build has (§7.31/§7.51).
@@ -227,21 +211,16 @@ fast-forward-only push is the safety property — it fails loudly instead of mer
 work you have not seen.
 
 **Several commits or branches to land? One push per command, and prove each one
-moved `main` before the next** (2026-11-12):
+moved `main` before the next:**
 
 ```bash
 git push origin <sha-or-branch>:refs/heads/main      # never -q — the error is the evidence
 git ls-remote origin refs/heads/main                 # must now print <sha>
 ```
 
-- On 2026-11-12, three pushes chained in one loop each returned `failed to push some
-  refs` while every one was a valid fast-forward; the same pushes run one per command
-  all succeeded. **Cause unknown** — `-q` hid the rejection reason, and no push hook
-  exists. If it recurs, keep the full error and turn the cause into a check
-  (`/update-docs` Step 4); do not guess one here.
-- **Never delete a branch until its tip is proven on `main`.** The same run chained
-  `git branch -D` after the failed pushes and deleted branches whose commits were on
-  no remote (recovered by SHA). Delete only after:
+- Chained pushes once all failed with `failed to push some refs` although each was a valid fast-forward; cause
+  unknown. If it recurs, keep the full error and turn the cause into a check.
+- **Never delete a branch until its tip is proven on `main`:**
 
   ```bash
   git fetch origin && git merge-base --is-ancestor <branch> origin/main && git branch -d <branch>
@@ -267,23 +246,11 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
   data-reading change, load the affected page against prod: a green build is not
   proof it works against prod data.
 
-  *Why a script (2026-11-16):* two improvised watchers failed silently in one
-  session — one gated the deploy report behind CI (the user waited long after the
-  apps were live), one passed a short sha to `gh run list --commit`, which returns
-  `[]` with exit 0, so "query is broken" looked exactly like "still running". The
-  script resolves the full sha, treats "found nothing" as a FAIL after a short
-  grace period, and has a deadline on every phase. **If you must watch something it
-  does not cover, run the query once in the foreground first and make empty output
-  exit the loop.**
+  **If you must watch something the script does not cover, run the query once in the foreground first and make empty
+  output exit the loop.**
 - **Any OTHER run, by id — a nightly, a later CI run, a re-run: `scripts/watch-run.sh
-  <id> [<id>…]`. Never an inline loop in a Monitor command.** Monitor commands run in
-  **zsh**, where `for id in $LIST` does not split (§7.340): on 2026-11-18 an inline
-  watcher passed two ids as one argument, its `|| echo query-failed` fallback read as
-  "still running", and it sat silent while both runs went green. The script is bash,
-  takes one id per argument (a space-joined string is refused as `BROKEN`), prints
-  `BROKEN` after 3 failed queries and `TIMEOUT` past `--deadline` (180 min). A nightly
-  (~2 h) outlives Monitor's 30-min cap — run it with **Bash `run_in_background`**
-  (one notification on exit).
+  <id> [<id>…]`. Never an inline loop in a Monitor command** — Monitor runs zsh, and no hook reads its commands
+  (§7.340). A nightly (~2 h) outlives Monitor's 30-min cap — run it with **Bash `run_in_background`**.
 - **Migrations:** `supabase migration list --remote` remote filled, 0 pending (again,
   from the linked project, not memory).
 - **Engine/functions:** served-bundle grep.
@@ -292,24 +259,6 @@ Report: what deployed, in what order, each verification that passed, and anythin
 left (a follow-up deploy, a manual step).
 
 ---
-
-## The failure modes this skill exists to stop
-
-- **Apps before migration** (§11.9, and the `cancel_extension_days` repeat): the app
-  push succeeds, the bundle greps clean, and prod breaks silently on a missing
-  column/RPC. Only `migration list --remote` shows it. → Step 3c gate.
-- **"A git push deployed everything."** It deploys the web apps ONLY. Not the
-  migration (`db push`), not the edge function (`functions deploy`). → Step 1 table.
-- **"`db push` said Finished, so it applied."** The `pgdelta` stack trace prints next
-  to `Finished` and means nothing. → `migration list --remote` is the fact.
-- **"200 / green build, so it's live."** Grep the served bundle for a new string. → Step 4.
-- **A silent watcher.** A hand-rolled loop whose query matches nothing waits forever
-  and says nothing, and one that waits for CI hides a deploy that finished long ago.
-  → Step 4, `scripts/watch-deploy.sh` under Monitor; a run by id → `scripts/watch-run.sh`.
-- **Privilege drift** local-vs-cloud: `anon` silently keeps EXECUTE on a new function
-  on the cloud. → Step 3a grant dump.
-- **Rollback that was never run:** a committed DOWN with valid-looking SQL that
-  silently drops safety refusals (§7.92). → Step 3a rehearsal.
 
 ## Relationship to the other skills
 

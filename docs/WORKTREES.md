@@ -194,7 +194,7 @@ from editing the living documents: findings are **collected here and written lat
 
 ## Phase 4 — While you work
 
-**Never run `supabase db reset`.** It rebuilds the one database every worktree shares, from
+**Never reset the database.** It rebuilds the one database every worktree shares, from
 whichever branch happens to be running it — a sibling mid-flight loses their state and will
 not know why. If you genuinely need one, **announce it first**, and expect to re-seed
 afterwards.
@@ -469,7 +469,7 @@ Apply it. **Announce before `db reset`** — it rebuilds the one database every 
 shares, and a sibling mid-flight loses their state:
 
 ```bash
-supabase db reset          # ← tell anyone else running a session FIRST
+scripts/db-reset.sh        # ← tell anyone else running a session FIRST
 supabase test db           # pgTAP must be green before this leaves your machine
 ```
 
@@ -516,7 +516,7 @@ git add -u && git commit -m "wip: writers 1-6"
 # in the ROOT checkout — do the schema change there, land it on main
 cd /Users/kahhang/Documents/Code/SwimSync
 git checkout -b db/audit-log-followup
-# ...write, supabase db reset (ANNOUNCE), supabase test db, push to main...
+# ...write, scripts/db-reset.sh (ANNOUNCE), supabase test db, push to main...
 # back in the worktree — CONSUME it
 cd .claude/worktrees/audit-trail
 git fetch origin && git merge origin/main

@@ -441,8 +441,9 @@ which mutate shared seed state — are in the same section.
 2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Before it: a green scheduled nightly that
    contains engine v49's commit `45524088`. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers
    with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
-3. **Comment purge Phase 6, step 6** (`COMMENT_PURGE_PLAN.md`): the `/no-prose` pass over the agent docs. Steps 1–5 are
-   done; the gotcha list is now `docs/GOTCHA_INDEX.md`.
+3. **Close comment purge Phase 6** (`COMMENT_PURGE_PLAN.md`): steps 1–6 are done on the local branch
+   `purge/phase6-skills`. Left: push it through `/deploy`, then a green scheduled nightly. The gotcha list is now
+   `docs/GOTCHA_INDEX.md`.
    A red scheduled nightly blocks closing it. `features/pgtap.md` is at its 10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).

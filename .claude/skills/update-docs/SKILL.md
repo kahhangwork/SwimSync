@@ -5,16 +5,10 @@ description: Reconcile SwimSync's three living documents with everything that ha
 
 # Reconciling SwimSync's living documents
 
-> **This skill was called `/session-close` until 2026-07-26.** It was renamed because the
-> name promised a lifecycle step and delivered a documentation pass, so it got deferred by
-> anyone who "wasn't closing anything yet" — which is how a shipped feature spent hours
-> live while `BACKLOG.md` still advertised it as unbuilt.
->
 > **Where it sits in the session:** per-change documentation is a *shipping* gate and
 > belongs to `/commit-review` — if a change alters what a user can do, `PRD.md` and
 > `BACKLOG.md` move in the *same push* as the code. This skill is the once-per-session
-> **reconciliation** that follows: the session log, next steps, test counts, and drift
-> between documents. When you are done here, run **`/session-close`** to shut down.
+> **reconciliation** that follows. When you are done here, run **`/session-close`**.
 > See `01_SESSION_WORKFLOW.md`.
 
 SwimSync keeps three living documents, split by **how often they change** (see
@@ -33,7 +27,7 @@ governs all of them — **Step 4, graduation**:
 | Reference document | Holds | Numbering |
 |---|---|---|
 | `features/<area>.md` | Per-area maps; the *Gotchas* section holds traps no check can see | at most 10 Gotchas per map |
-| The §7 trap list (`HANDOVER.md`'s index names the file) | The OLD traps, being retired (comment purge Phase 6) | **Frozen. Add nothing.** Numbers still resolve. |
+| `docs/GOTCHA_INDEX.md` | Where each old §7.N went | **Frozen. Add nothing.** |
 | `docs/ARCHITECTURE.md` | §6 decisions, §10 file map, §12 removed UI | stable |
 | `docs/TESTING.md` | §5 — what each suite and driver covers | stable |
 | `docs/DEPLOYMENT.md` | §11 — what's live and its config traps | stable |
@@ -159,9 +153,7 @@ next person re-deriving it. Link related items by name.
 
 **Remove it from the backlog entirely** and make sure `PRD.md` now describes it
 (Step 2). Do **not** leave it in place marked "done" — a backlog of completed items is
-how it stops being a queue. **Then grep the heading to confirm it is gone** — §8.120's dateline
-said two driver items were "removed" while both stayed listed, and a later session planned to
-build them (2026-09-26). The record of what shipped lives in git history, the PRD,
+how it stops being a queue. **Then grep the heading to confirm it is gone.** The record of what shipped lives in git history, the PRD,
 and the `HANDOVER.md` session log.
 
 ### (c) An idea was raised and rejected
@@ -199,9 +191,8 @@ each one:
 | Something that changed what's live | **`docs/DEPLOYMENT.md`** (§11) |
 
 **A trap becomes a check, not prose** (`CLAUDE.md` Conventions; `COMMENT_PURGE_PLAN.md` Phase 6). The §7 list
-is frozen: **no new §7.N, no "Hit again" bullets.** A note is read on demand, so a trap that recurs gets re-discovered
-— the 2026-09-25 audit found eight lessons filed two or three times, and the 2026-12-15 locator rewrite hit §7.10,
-§7.58 and §7.101 again, each already written down. For each trap the session found:
+is frozen: **no new §7.N, no "Hit again" bullets.** A note is read on demand, so a trap that recurs gets
+re-discovered. For each trap the session found:
 
 1. **Is something already enforcing it?** A CI grep, a pgTAP scan (`supabase/tests/recurring_gotchas.test.sql`),
    a lib selftest (`drivers/check-lib-press.mjs`, `selftest-lib.mjs`), a checker rule. Name it. Then nothing to file.
@@ -211,19 +202,14 @@ is frozen: **no new §7.N, no "Hit again" bullets.** A note is read on demand, s
    incident that showed the gap. Not "remember to …".
 4. **A habit no check can see** goes in the *Gotchas* section of its `features/<area>.md` map (10 at most: an 11th means
    building a check for one, or merging two). `CLAUDE.md`'s *Rules that bite* only rarely; that file is loaded every session.
-5. **A §7.N you see cited still resolves** (`HANDOVER.md`'s index names the file) — read it, but do not edit or extend it.
+5. **A §7.N you see cited still resolves** through `docs/GOTCHA_INDEX.md`. Do not edit or extend that file.
 
 **Test 1 — nothing LOST.** After this step, the session log entry you are about to write
 should contain **nothing that would be lost if you deleted it.** If it would, you haven't
-graduated everything — go back. An audit of all 29 historical entries found exactly four
-facts that had never graduated, and every one of them was a *prohibition* ("do not turn
-this into a trigger") — the highest-value, easiest-to-lose kind.
+graduated everything — go back. The easiest kind to lose is a *prohibition* ("do not turn this into a trigger").
 
-**Test 2 — nothing DUPLICATED. This is the one that was missing, and it is why the file
-doubled in nine days.** Test 1 only detects *under*-graduation. A session entry that
-faithfully **re-tells** the check or backlog item it just filed passes Test 1 perfectly — nothing would be
-lost, because it is all safely in `docs/` — while duplicating every word of it. That is
-exactly what the 1,400-character ledger rows are.
+**Test 2 — nothing DUPLICATED.** Test 1 only detects *under*-graduation: an entry that re-tells the check or backlog
+item it just filed passes it while duplicating every word.
 
 So, for each sentence you are about to write into §8: **is this fact now in `docs/`, the
 PRD, or `BACKLOG.md`?** If yes, delete the sentence and keep the pointer. The graduated
@@ -240,21 +226,11 @@ competes with it. **Graduating a fact means MOVING it, not copying it.**
 > 45,000 bytes.** Write the number down; if you are near it, your first job this session is
 > to cut, not to append.
 >
-> **Nothing enforces this but you, and that has failed twice.** The rule used to be "keep
-> it under ~700 lines", asked as a question in the Final check — i.e. *after* everything is
-> written, when the only remedy left is a restructure. The file crossed 700 on 2026-08-06
-> and reached **1,001 lines / 91 KB** by 2026-08-10, through five `/update-docs` runs that
-> each asked that question and waived it. Before that, the same route had taken it to
-> 3,972 lines / 290 KB. **Measuring at the start is the entire difference** — it is the one
-> point where cutting is cheap.
+> Enforcement: none — vigilance. Measuring at the start is the one point where cutting is cheap; asked at the end, this
+> rule has been waived twice.
 
-**Every rule below is a SIZE, not a shape, and every one is countable in a single command.**
-That distinction is the whole reason this section exists: the old rules ("one ledger
-*line*", "a *one-line* summary", "prefer deleting a stale line") were obeyed to the letter
-all the way from 38 KB to 91 KB, because a markdown row and a dateline have no length
-limit. **Shapes do not bound anything, and neither does judgement.** "Delete what's stale"
-asks the person who just wrote the material to rule it stale, which is why §3 grew from 410
-to 469 lines while carrying a note at its own top saying it was the next thing to cut.
+**Every rule below is a SIZE, countable in one command.** A "one-line" summary has no length limit, and "delete what's
+stale" asks the person who just wrote the material to rule it stale.
 
 Run these three. They take ten seconds together and they are the whole of the discipline:
 
@@ -266,8 +242,7 @@ perl -CSD -nle 'print length, " ", $_ if /^\| \*\*8/ && length>200' HANDOVER.md 
 ```
 
 1. **`_Last updated:`** → today's date, and a summary of **at most 3 lines**.
-   - **Keep at most ONE `_Previously,_` dateline below it, then delete the rest.** They had
-     stacked **five sessions deep, 138 lines**, by 2026-08-10. A
+   - **Keep at most ONE `_Previously,_` dateline below it, then delete the rest.** A
      `_Previously,_` block is a *third* copy of a session that §8 already holds as a full
      entry and again as a ledger row — nobody reads three copies, and they disagree first.
 2. **Write the new session entry** at the top of §8, numbered as the next `§8.N`.
@@ -279,33 +254,20 @@ perl -CSD -nle 'print length, " ", $_ if /^\| \*\*8/ && length>200' HANDOVER.md 
      take over; the reasoning itself is already in `docs/` by Step 4.
    - **A ledger row has a HARD CAP of 200 characters** — number, date, what shipped in one
      clause, and the pointers. It is a *pointer*, not a summary. Measure it; do not eyeball
-     it. The July rows cost ~130 chars, which is the ~25 tokens this rule always claimed.
-     The rows written across August average **1,050 chars and peak at 1,446** — ten times
-     the stated budget, every one of them still technically "one row". A row that needs
+     it. A row that needs
      more than 200 chars is a row whose reasoning has **not** been graduated: go back to
      Step 4 and give it a home, then point at that home.
    - **Never delete a ledger row.** They are cited by number from source files and applied
      migrations (`core.ts` says `§8a`), so a missing row is a dangling reference.
    - **Verify each pointer resolves before you write it.** `grep` the target for the number.
-     §8.38's row cited `§7.108` for a `SECURITY DEFINER` audit-trigger lesson; §7.108 is about
-     a Playwright cold-compile timeout, and **no gotcha covered the lesson at all** — so the
-     row carried the full narrative *because* the delegation it claimed was never checked.
-     Found and fixed 2026-08-10 (the missing gotcha is now §7.120). A wrong pointer is what
-     turns a ledger back into a changelog.
-   - **The ledger lives in `docs/SESSIONS.md`** (moved 2026-08-10 at 21.5 KB / 51 rows).
-     Its old move-out trigger was "~100 rows", which at August's row sizes would have meant
-     a **100 KB** ledger — the table would have become the entire file long before a
-     row-count trigger fired. Keep it there; §8 holds the two full entries and a pointer.
+   - **The ledger lives in `docs/SESSIONS.md`**; §8 holds the two full entries and a pointer.
 3. **Rewrite §9 (Next steps).** This is the section that rots fastest.
    - **The 2–3 things to actually pick up next**, no more. For the wider queue, **point at
      `BACKLOG.md`** rather than restating it — restating is how the two drift.
    - Move anything finished this session out of the "open" list, and delete DONE tails:
      git history is the record of what shipped.
 4. **Keep §3 ("what works") honest — and pay for a new bullet by removing one.**
-   §3 is **469 lines, 42% of the file**, and it is append-only by construction: every
-   session adds what it verified and nothing prunes, because "prefer editing a line to
-   adding one" is advice with no counter. Since 2026-07-26 exactly **one** bullet has ever
-   been graduated out.
+   It is append-only by construction: every session adds what it verified and nothing prunes it.
    - A bullet earns its place in §3 only if it carries a **prohibition** ("don't re-add a
      count", "no rate is the finished state") or a **verified-vs-specified** distinction —
      something `PRD.md` cannot tell you. If the PRD already specifies the behaviour in full
@@ -315,11 +277,8 @@ perl -CSD -nle 'print length, " ", $_ if /^\| \*\*8/ && length>200' HANDOVER.md 
 5. **Check the index table** at the top ("Where everything lives") if a document was added,
    moved or retired.
 
-**The failure mode this shape exists to prevent:** §8 was once 49% of a 3,972-line file —
-29 narratives, of which 25 were fully redundant with `docs/` and the PRD. Stale content
-that is *topically adjacent* to the truth is worse than no content, because it competes
-with the right answer. Graduating first and demoting on schedule is what stops it
-re-accumulating.
+Stale content that is *topically adjacent* to the truth is worse than no content, because it competes with the right
+answer.
 
 ---
 
@@ -386,11 +345,8 @@ Before declaring done, re-read what you wrote and ask:
   Two full entries, no more. Demotion is a **compression**, not a rename — a 4 KB entry that
   becomes a 1.4 KB row has been renamed, and the file still grows every session forever.
 - **Re-run the three commands from Step 5.** `wc -c HANDOVER.md` under 45,000; at most one
-  `_Previously,_`; no ledger row over 200 chars. **Nothing in CI checks these** — a
-  deliberate choice on 2026-08-10, taken with the evidence that instruction alone has
-  already failed twice. If a third regrowth happens anyway, the answer is not a fourth
-  wording of this paragraph: it is `scripts/check-doc-budget.sh`, which was written, proven
-  to fail correctly, and reverted in commit `cb70808`. Restore it from there.
+  `_Previously,_`; no ledger row over 200 chars. Nothing in CI checks these (declined 2026-08-10). If the file
+  regrows anyway, restore `scripts/check-doc-budget.sh` from commit `cb70808`; do not reword this paragraph.
 
 Then tell the user plainly which documents you changed and which you deliberately
 didn't, and why. "PRD untouched — nothing shipped a behaviour change" is a useful

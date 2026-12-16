@@ -58,13 +58,8 @@ If yes, `PRD.md` and `BACKLOG.md` are part of **this** push, not a later one:
 - **`BACKLOG.md`** — if this shipped a backlog item, **delete it**. A backlog
   that advertises a feature which exists is worse than no backlog.
 
-**Why this is a gate here rather than a step at session end.** On 2026-07-26 a
-branch merged its code and deferred its docs; for several hours the feature was
-live while `BACKLOG.md` still listed it as unbuilt and `PRD.md` said nothing.
-The session that noticed it correctly refused to write the PRD entry on its
-behalf — documenting behaviour you have not driven is how a spec starts lying —
-so it sat undocumented until its own session came back. **Shipping and
-documenting are one act.**
+**Shipping and documenting are one act**: a feature deferred to "the docs later" was once live for hours while
+`BACKLOG.md` still listed it as unbuilt.
 
 If the change is a refactor, a test, tooling, CI, or anything under `.claude/`,
 this gate does not apply. Those reach `HANDOVER.md` only, at `/update-docs`.
@@ -78,15 +73,8 @@ Only after Steps 1–4, create the commit.
   `git diff --cached --name-only` must show only your files.
 - Write a concise message describing the *what/why* of the change.
 - On the default branch (`main`), branch first unless the user said otherwise.
-- End the commit message with the `Co-Authored-By:` trailer **the session's attribution
-  names** (the harness supplies the current model), e.g.:
-
-  ```
-  Co-Authored-By: Claude Opus 5.5 (1M context) <noreply@anthropic.com>
-  ```
-
-  Don't copy a model name from this file or an old commit — this line said "Opus 4.8"
-  long after it stopped being true (fixed 2026-09-24).
+- End the commit message with the `Co-Authored-By:` trailer the session's attribution names. Never copy a model name
+  from this file or an old commit.
 
 Then take it to `main` — **per change, not batched at session end.** Small
 pushes mean small rebases, which matters because `main` moves under you when
@@ -99,9 +87,7 @@ git rebase origin/main          # then RE-RUN the suites — the merged tree is 
 
 **Then invoke `/deploy` for the push itself** — it classifies the change, runs the gate,
 `mark`s the commit, and pushes `git push origin <branch>:main` (fast-forward only:
-REJECTS if a sibling pushed first). A PreToolUse hook (`require-deploy-skill.sh`) blocks
-Claude's push to `main` without that mark (user's rule, 2026-12-11), so pushing straight
-from here is refused. For an app-only or docs-only change `/deploy` is short: no backend,
+REJECTS if a sibling pushed first). A push straight from here is refused by a hook. For an app-only or docs-only change `/deploy` is short: no backend,
 no gate, straight to the push.
 
 **Push branch-to-branch (`<branch>:main`), not by checking out `main`.** `main`
@@ -118,14 +104,12 @@ Monitor  command: scripts/watch-deploy.sh <sha> --expect https://swimsync.sg/ '<
          timeout_ms: 1800000
 ```
 
-To watch any other run **by id** (the nightly, a later CI run) use **`scripts/watch-run.sh <id>…`** —
-never an inline loop: Monitor commands run in zsh, which does not split `$LIST` (§7.340). `/deploy` Step 4.
+To watch any other run **by id** (the nightly, a later CI run) use **`scripts/watch-run.sh <id>…`**. `/deploy` Step 4.
 
 Use the admin URL for an admin change, `--expect` twice for both, and drop
 `--expect` only when nothing deployed changed (it then says so). **Tell the user
 the moment the `DEPLOY`/`LIVE` lines arrive — they are the deploy; `CI` is a
-separate, later report.** Why, and the two silent watchers that made this a
-script: `/deploy` Step 4.
+separate, later report.**
 
 Then report: the findings you fixed, anything you deliberately left, the commit
 SHA, and whether it is on `main`.

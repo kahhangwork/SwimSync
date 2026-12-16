@@ -7,13 +7,8 @@ description: Get up to speed at the start of a SwimSync session — read HANDOVE
 
 **Read `HANDOVER.md`. Then stop, and fetch only what the task needs.**
 
-That is the whole method, and it is deliberately not "read the documentation". Until
-2026-07-26 this skill told you to read four documents cover to cover — about **131,000
-tokens** before any work began, half of it a session-by-session changelog. `HANDOVER.md` is
-now an index: ~9,500 tokens, pointing at everything else. Fetching a reference document
-when the task touches it is both cheaper *and* more accurate than carrying all of them —
-recall degrades as context grows, and stale material sitting *near* the right answer
-competes with it.
+`HANDOVER.md` is an index that points at everything else. Recall degrades as context grows, and stale material near
+the right answer competes with it, so do not read the documentation up front.
 
 `CLAUDE.md` is already in your context automatically. You do not need to read it.
 
@@ -27,8 +22,7 @@ competes with it.
 - **§3 (what works)** is the verified-state list — what actually runs end to end, as
   distinct from what the PRD *specifies*.
 - **§8** holds the last two sessions in full and nothing else. Every older session is one
-  row in **`docs/SESSIONS.md`** (moved 2026-08-10, numbers unchanged — `§8a` and `§8.n` are
-  cited from `core.ts` and applied migrations and still resolve). Follow a row's pointer only
+  row in **`docs/SESSIONS.md`** (`§8a` and `§8.n` still resolve there). Follow a row's pointer only
   if the task touches that area, and don't read the table top to bottom.
 - The **"Where everything lives"** table at the top is the index. Use it in Step 2.
 
@@ -40,7 +34,7 @@ Match the work to the document. Most sessions need one or two of these, not all.
 
 | If the task involves… | Read |
 |---|---|
-| What the product does / a behaviour question | `PRD.md` — search it, don't read all 2,358 lines |
+| What the product does / a behaviour question | `PRD.md` — search it, don't read it all |
 | Picking something to build, or an idea's history | `BACKLOG.md` — including **Deliberately not doing** |
 | Running, testing, or seed logins | `LOCAL_DEV_GUIDE.md` |
 | **Touching an unfamiliar subsystem** | **`features/INDEX.tsv` (code path → map), then that map** — its *Gotchas* section holds the traps no check can catch |
@@ -50,11 +44,8 @@ Match the work to the document. Most sessions need one or two of these, not all.
 | Billing a real month | `INVOICE_RUNBOOK.md` |
 | A feature that already has a design or plan | `docs/design/`, `docs/plans/` |
 
-**Section numbers are stable identifiers, not locations.** `§7.41` means gotcha 41 wherever
-it lives. 781 references across the repo cite them by bare number — including from applied
-migrations and Playwright drivers, which can never be corrected. So **never
-renumber**, and never add a new §7.N: that list is frozen, and a new trap becomes a check
-(`/update-docs` Step 4).
+**Section numbers are permanent identifiers.** An old `§7.41` resolves through `docs/GOTCHA_INDEX.md`. Never
+renumber, and never add a new §7.N: a new trap becomes a check (`/update-docs` Step 4).
 
 **Read the map before writing, not after debugging.** Several entries exist because something
 shipped a real billing bug.
