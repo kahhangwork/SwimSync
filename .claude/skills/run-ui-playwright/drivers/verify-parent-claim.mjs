@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, tap, pressByText, waitForAny, untilText, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, waitForAny, untilText, ADMIN, EXPO, onTop } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -59,7 +59,7 @@ check(
 );
 
 await waitForAny(page.locator('[aria-disabled="true"]').filter({ hasText: /that.s my child/i }));
-await pressByText(page, "Yes, that\u2019s my child");
+await onTop(page.getByText(/that.s my child/i)).evaluate((el) => el.click());
 await page.waitForTimeout(1500);
 text = await page.evaluate(() => document.body.innerText);
 check(

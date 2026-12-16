@@ -415,9 +415,21 @@ export async function unmarkedOnMarking(page) {
   );
 }
 
-export async function pressByText(page, label, index = 0, { includeHidden = false, optional = false } = {}) {
-  const ok = await page.evaluate(
-    ({ label, index, visibleSrc, includeHidden }) => {
+const DISABLED = '[aria-disabled="true"], :disabled';
+
+async function pressOnceEnabled(attempt, name, timeout) {
+  const deadline = Date.now() + timeout;
+  for (;;) {
+    const result = await attempt();
+    if (!result.disabled) return result;
+    if (Date.now() > deadline) throw new Error(`${name} disabled — not pressed (§7.58)`);
+    await sleep(250);
+  }
+}
+
+export async function pressByText(page, label, index = 0, { includeHidden = false, optional = false, timeout = 12000 } = {}) {
+  const { ok } = await pressOnceEnabled(() => page.evaluate(
+    ({ label, index, visibleSrc, includeHidden, disabledSel }) => {
       const visible = eval(visibleSrc);
       const hits = [...document.querySelectorAll("*")].filter(
         (e) =>
@@ -426,16 +438,17 @@ export async function pressByText(page, label, index = 0, { includeHidden = fals
           (includeHidden || visible(e))
       );
       const el = hits[index];
-      if (!el) return false;
+      if (!el) return { ok: false };
       const target = el.tagName === "A" ? el : el.parentElement;
+      if (el.closest(disabledSel)) return { ok: false, disabled: true };
       const opts = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
       target.dispatchEvent(new PointerEvent("pointerdown", opts));
       target.dispatchEvent(new PointerEvent("pointerup", opts));
       target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-      return true;
+      return { ok: true };
     },
-    { label, index, visibleSrc: VISIBLE_FN, includeHidden }
-  );
+    { label, index, visibleSrc: VISIBLE_FN, includeHidden, disabledSel: DISABLED }
+  ), `pressByText: '${label}'`, timeout);
   console.log(`pressed: ${label}${ok ? "" : " (NOT FOUND)"}`);
   if (!ok && !optional) throw new Error(`pressByText: '${label}' not found — not pressed (§7.365)`);
   return ok;
@@ -448,9 +461,9 @@ export async function sidebarLinks(page) {
   return page.locator("aside a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
 }
 
-export async function pressByTextMatch(page, pattern, { includeHidden = false } = {}) {
-  const res = await page.evaluate(
-    ({ source, flags, visibleSrc, includeHidden }) => {
+export async function pressByTextMatch(page, pattern, { includeHidden = false, timeout = 12000 } = {}) {
+  const res = await pressOnceEnabled(() => page.evaluate(
+    ({ source, flags, visibleSrc, includeHidden, disabledSel }) => {
       const visible = eval(visibleSrc);
       const re = new RegExp(source, flags.replace(/[gy]/g, ""));
       const hits = [...document.querySelectorAll("*")].filter(
@@ -460,6 +473,7 @@ export async function pressByTextMatch(page, pattern, { includeHidden = false } 
           (includeHidden || visible(e))
       );
       if (hits.length !== 1) return { ok: false, n: hits.length };
+      if (hits[0].closest(disabledSel)) return { ok: false, n: 1, disabled: true };
       const target = hits[0].tagName === "A" ? hits[0] : hits[0].parentElement;
       const opts = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
       target.dispatchEvent(new PointerEvent("pointerdown", opts));
@@ -467,8 +481,8 @@ export async function pressByTextMatch(page, pattern, { includeHidden = false } 
       target.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
       return { ok: true, n: 1 };
     },
-    { source: pattern.source, flags: pattern.flags, visibleSrc: VISIBLE_FN, includeHidden }
-  );
+    { source: pattern.source, flags: pattern.flags, visibleSrc: VISIBLE_FN, includeHidden, disabledSel: DISABLED }
+  ), `pressByTextMatch: /${pattern.source}/`, timeout);
   console.log(
     `pressed: /${pattern.source}/${res.ok ? "" : ` (${res.n} visible matches, need exactly 1)`}`
   );

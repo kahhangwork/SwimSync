@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { tap, onTop, waitForAny, waitForNone, rowIn, inputHolding, inRowOf } from "./lib.mjs";
+import { tap, onTop, waitForAny, waitForNone, rowIn, inputHolding, inRowOf, pressByText, pressByTextMatch } from "./lib.mjs";
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage();
@@ -63,6 +63,23 @@ await setup(
 );
 err = await throws(() => tap(page.getByText("Pay"), "Pay", { timeout: 3000 }));
 check("5. a control that enables after 500 ms is pressed once", err === null && (await hits()).join() === "later", `${err} ${await hits()}`);
+
+for (const [name, press] of [["pressByText", (o) => pressByText(page, "Pay", 0, o)], ["pressByTextMatch", (o) => pressByTextMatch(page, /^Pay$/, o)]]) {
+  for (const html of [`<div id="dis" aria-disabled="true"><div>Pay</div></div>`, `<button id="dis" disabled><div>Pay</div></button>`]) {
+    await setup(html);
+    err = await throws(() => press({ timeout: 800 }));
+    check(`5. ${name} throws 'disabled' and presses nothing: ${html}`, /disabled/.test(err ?? "") && (await hits()).length === 0, `${err} ${await hits()}`);
+  }
+  await setup(
+    `<div id="later" aria-disabled="true"><div>Pay</div></div>`,
+    `setTimeout(() => document.getElementById("later").removeAttribute("aria-disabled"), 500);`
+  );
+  err = await throws(() => press({ timeout: 3000 }));
+  check(`5. ${name} waits for a control that enables after 500 ms, and presses once`, err === null && (await hits()).join() === "later", `${err} ${await hits()}`);
+}
+await setup(`<div id="on"><div>Pay</div></div>`);
+check("5. pressByText still returns true for an enabled control", (await pressByText(page, "Pay")) === true && (await hits()).join() === "on", String(await hits()));
+check("5. pressByText { optional } still returns false for a missing label", (await pressByText(page, "Gone", 0, { optional: true })) === false);
 
 await setup(
   `<div id="cardA"><div>Edit</div></div>`,
