@@ -2467,7 +2467,7 @@ cash paid always equals value granted — nothing to reconcile.
   **WhatsApp queue** of `wa.me` links, the same shared queue the invoice reminders use. A
   per-family **Generate invoice** button acts on one family; **Generate all** previews every
   low family (product + start date editable per row) before anything is sent — nothing goes
-  out blind. A newer pending request **supersedes** (cancels) an open *unclaimed* offer, so a
+  out blind — and, if some offers fail, names each family and the reason while the rest go through *(implemented 2026-12-16)*. A newer pending request **supersedes** (cancels) an open *unclaimed* offer, so a
   family never holds two live pay links; a **claimed** offer is never auto-cancelled (the
   bank reference must keep resolving). Confirming *Payment received* activates the package
   **with the offered start date**. "Low" is one definition — lessons ≤ threshold or expiring

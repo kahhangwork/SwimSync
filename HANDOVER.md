@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (end of day) — **the six late-answer fixes are live (`ddc4a328`, §8.207); no branch is in flight.**
-Next: read the scheduled nightly of 2026-12-17, the first to cover Wave 12, engine v50 and these fixes (§9)._
+_Last updated: 2026-12-16 (close) — **lint now refuses a save nobody awaits, and a failed renewal offer is named (`ef519571`, §8.208); no branch is in flight.**
+Next: read the scheduled nightly of 2026-12-17, the first to cover Wave 12, engine v50, the late-answer fixes and the offers fix (§9)._
 
-_Previously (§8.206, 2026-12-16) — engine v50 live; the six fixes found and put on a branch._
+_Previously (§8.207, 2026-12-16) — the six late-answer fixes went live._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,14 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.208 (2026-12-16) — Lint catches a dropped save; a failed renewal offer is named
+
+**Live:** `ef519571`, both web apps, no backend (DEPLOYMENT #148). Wave 13 #4 is done: what the lint covers and its limits are in TESTING §5.
+- **The lint found one real fault:** *Generate renewal offers* skipped a family whose offer failed and said nothing. Fixed (PRD §7.16).
+- **CI was red twice** on the new step while every local check was green. The pre-push script now runs under CI's settings.
+- **The nightly gate was waived again by the user**, so the offers fix joins the suspects if 2026-12-17 is red.
+- **Not done:** 298 old lint hits stay in `scripts/lint-baseline.tsv`; none is a known lost save.
+
 ## 8.207 (2026-12-16) — The six late-answer fixes are live
 
 **Live:** `fix/stale-async-results` merged as `ddc4a328`, both web apps, no backend (DEPLOYMENT #147). Branch deleted.
@@ -359,15 +367,6 @@ inside a file read at the start of every session.
 - **The nightly gate was waived once, by the user.** A red on 2026-12-17 can therefore be Wave 12 or these fixes.
 - **Tooling:** `scripts/watch-deploy.sh` now says when an `--expect` page is a 404 instead of blaming the build.
 - **Not done:** no driver forces a late or failed answer (unit tests hold those), and nothing was clicked through on prod.
-
-## 8.206 (2026-12-16) — Engine v50; a lint survey finds six late-answer bugs
-
-**Live:** three unused imports and one parameter name left the engine (`bf023d10`, DEPLOYMENT #146). The six fixes it found
-shipped in §8.207; each commit message says what was wrong.
-- **Found:** Wave 13 #4 began by counting what the candidate rules hit. No hit was a forgotten `await` on a save; reading the code
-  around them found five places where a late or failed answer lost or misplaced data, plus a silent Mark Paid failure.
-- **Not done:** no lint check yet.
-- **Filed in BACKLOG:** the survey's numbers and proposed design (*Give ESLint a few real rules*) and three new S items.
 
 ## 9. Next steps (pick with the user)
 
@@ -413,8 +412,8 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-16:** the scheduled run `49758165679` is GREEN on `9ef30db6`, BEFORE Wave 12. The first that can cover Wave 12,
-engine v50 and the late-answer fixes (`ddc4a328`) is the scheduled run of 2026-12-17; GitHub starts it hours late
-(15:57–22:39 SGT that week). A red there has two candidate causes: the gate was waived for `ddc4a328` (§8.207).
+engine v50, the late-answer fixes (`ddc4a328`) and the offers fix (`ef519571`) is the scheduled run of 2026-12-17; GitHub starts it hours late
+(15:57–22:39 SGT that week). A red there has several candidate causes: the gate was waived for both app deploys.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -428,7 +427,7 @@ which mutate shared seed state — are in the same section.
 ### What to pick up (no branch is in flight)
 
 0. **Read the scheduled nightly of 2026-12-17** (`gh run list --workflow=ui-drivers.yml`). Green on a commit containing
-   `ddc4a328` clears the gate below and gives item 2 its nightly. Red: triage per TESTING §5 before any app unit merges.
+   `ef519571` clears the gate below and gives item 2 its nightly. Red: triage per TESTING §5 before any app unit merges.
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -439,13 +438,13 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Still needed by then: a green
-   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `ddc4a328`, unless
+   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `ef519571`, unless
    another lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
    user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-3. **Build Wave 13** (`BACKLOG.md`): #4 a few real ESLint rules (surveyed, design proposed, nothing built), then #5 the runner's check-total floor. Neither is a
-   billing path, so the freeze does not stop them. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
+3. **Finish Wave 13** (`BACKLOG.md`): #5, the runner's check-total floor. It is not a billing path, so the freeze does not stop it.
+   Wave 14's driver checks follow, as ESLint rules. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

@@ -1653,3 +1653,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     Before: 11 `--only` drivers, both apps' suites and type checks, repo-invariants 36/36. Both Vercel builds succeeded; `/` on
     the app and `/invoices`, `/students` and `/assessment/<id>` on the admin serve strings only this build has. CI
     `49800698541` green. Not exercised on prod: no late or failed answer was provoked there.
+148. **Deploy record (2026-12-16): lint rules in three pushes, then the offers fix (§8.208).** `bdb992ff..99ca5305`, `..daff740a`,
+    `..cd9432da`: tooling only, nothing served changed. CI was red on the first two (`49815006372`, `49818010591`), at the new
+    lint step only, and green on the third (`49822239773`). Then `cd9432da..ef519571`, both web apps; no migration, no
+    function. The user waived the nightly gate for it. Before: `verify-package-renewal` 7/7, both suites and type checks,
+    repo-invariants 38/38. Both Vercel builds succeeded; `/packages` serves "offers could not be created: ". CI `49825192767`
+    green. Not exercised: no offer has failed on prod, and no driver makes one fail.
