@@ -549,6 +549,18 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
 - **Next:** `supabase/functions` (202 open fences, with the two deferred twin files; billing-path, so by 2026-12-25)
   → `supabase/tests` last.
 
+**Phase 4 results — supabase/functions (2026-12-16; `purge/phase4-functions`, NOT yet on `main`).**
+- **Fences 202 → 0:** 97 enforced, 92 restates and 13 mapped (the user's rulings). Record:
+  `comment-purge-phase4/FUNCTIONS_TRIAGE.tsv`. Mapped homes: `features/billing.md` 6–8, `features/testing.md` 12.
+- **Runner:** `comment-purge-phase4/femut.mjs functions-mutations.mjs` (103 mutations, all red). It mutates a COPY of
+  `supabase/functions`, requires each edit to apply exactly once, and runs the baseline first.
+- **Tests that could not fail, repaired:** manual run before the run day (passed `force`), retired make-up home class
+  (the CHECK refused the fixture's update and nobody read the error), sibling-tenant credit note (the newest note, so
+  FIFO never reached it), run-log error text (500 `x`s hid the stack).
+- **Bug ledger #3** found and fixed on the way (`create_invoice_with_items()`).
+- **Deleted:** 95 files, including both apps' copies of `attendanceCompleteness.ts` and `database.overrides.ts`.
+- **Next:** `supabase/tests` (last folder).
+
 ### Phase 6 — Retire the gotcha system
 ⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.
 1. **Change the skills that read or regrow it FIRST**, before any GOTCHAS deletion:
