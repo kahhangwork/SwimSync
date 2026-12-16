@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (close) — **lint now refuses a save nobody awaits, and a failed renewal offer is named (`ef519571`, §8.208); no branch is in flight.**
-Next: read the scheduled nightly of 2026-12-17, the first to cover Wave 12, engine v50, the late-answer fixes and the offers fix (§9)._
+_Last updated: 2026-12-16 (close) — **the driver runner now fails a driver that loses a check (`35ad91f4`, §8.209); Wave 13 is complete and no branch is in flight.**
+Next: read the scheduled nightly of 2026-12-17, the first to cover Wave 12, engine v50, the late-answer fixes, the offers fix and the check-total floors (§9)._
 
-_Previously (§8.207, 2026-12-16) — the six late-answer fixes went live._
+_Previously (§8.208, 2026-12-16) — lint refuses a save nobody awaits; a failed renewal offer is named (`ef519571`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.209 (2026-12-16) — A driver that loses a check turns the run red
+
+**On `main`:** `35ad91f4`, tooling only; nothing served changed. Wave 13 #5 is done: how it judges is in TESTING §5.
+- **Found on the way:** the runner read `admin-table-geometry` as 15/15 (its tables) while it runs 46 checks. Fixed.
+- **Floors:** 74 drivers from nightly `49758165679`, whose totals match the two nightlies before it; three from local runs.
+- **Not done:** no full sweep has run with the floors. They rest on three weekday runs, so a first red could be a wrong floor.
+
 ## 8.208 (2026-12-16) — Lint catches a dropped save; a failed renewal offer is named
 
 **Live:** `ef519571`, both web apps, no backend (DEPLOYMENT #148). Wave 13 #4 is done: what the lint covers and its limits are in TESTING §5.
@@ -359,14 +366,6 @@ inside a file read at the start of every session.
 - **CI was red twice** on the new step while every local check was green. The pre-push script now runs under CI's settings.
 - **The nightly gate was waived again by the user**, so the offers fix joins the suspects if 2026-12-17 is red.
 - **Not done:** 298 old lint hits stay in `scripts/lint-baseline.tsv`; none is a known lost save.
-
-## 8.207 (2026-12-16) — The six late-answer fixes are live
-
-**Live:** `fix/stale-async-results` merged as `ddc4a328`, both web apps, no backend (DEPLOYMENT #147). Branch deleted.
-- **Checked first:** its 11 `--only` drivers, both apps' suites and type checks, all green on the branch.
-- **The nightly gate was waived once, by the user.** A red on 2026-12-17 can therefore be Wave 12 or these fixes.
-- **Tooling:** `scripts/watch-deploy.sh` now says when an `--expect` page is a 404 instead of blaming the build.
-- **Not done:** no driver forces a late or failed answer (unit tests hold those), and nothing was clicked through on prod.
 
 ## 9. Next steps (pick with the user)
 
@@ -412,8 +411,9 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-16:** the scheduled run `49758165679` is GREEN on `9ef30db6`, BEFORE Wave 12. The first that can cover Wave 12,
-engine v50, the late-answer fixes (`ddc4a328`) and the offers fix (`ef519571`) is the scheduled run of 2026-12-17; GitHub starts it hours late
+engine v50, the late-answer fixes (`ddc4a328`), the offers fix (`ef519571`) and the check-total floors (`35ad91f4`) is the scheduled run of 2026-12-17; GitHub starts it hours late
 (15:57–22:39 SGT that week). A red there has several candidate causes: the gate was waived for both app deploys.
+`FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -443,8 +443,9 @@ which mutate shared seed state — are in the same section.
    user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-3. **Finish Wave 13** (`BACKLOG.md`): #5, the runner's check-total floor. It is not a billing path, so the freeze does not stop it.
-   Wave 14's driver checks follow, as ESLint rules. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
+3. **Wave 14, the driver and test checks** (`BACKLOG.md`, *Current build order* #6), as ESLint rules. Not a billing path, so
+   the freeze does not stop it, except its one Deno item. `features/pgtap.md`, `drivers.md` and `testing.md` are at the
+   10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.207** | 2026-12-16 | The six late-answer fixes go live; the nightly gate waived once by the user | DEPLOYMENT #147 · BACKLOG *A check for a late answer…* |
 | **8.206** | 2026-12-16 | Engine v50 (no behaviour change); a lint survey finds six late-answer bugs | DEPLOYMENT #146 · BACKLOG *A check for a late answer…* |
 | **8.205** | 2026-12-16 | Wave 12: no second no-birthday child, Set active, Generate driven by a UI driver | PRD §7.14 · DEPLOYMENT #145 · BACKLOG *A driver may not wait only for something…* |
 | **8.204** | 2026-12-16 | Comment purge Phase 6 closed on a green nightly; the build order re-ranked (docs only) | `COMMENT_PURGE_PLAN.md` · BACKLOG *Current build order* |

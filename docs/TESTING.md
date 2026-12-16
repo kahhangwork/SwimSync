@@ -1821,6 +1821,10 @@ form never appeared` (tenant-suspension, coach-disable) is a page that never loa
 a red on those checks WITHOUT it is a real login verdict (§7.263). A red on `app-auth`'s *typed form survives*
 (step 4 or 5) is a real re-mount verdict (§7.274), not a flake.
 
+**`FAIL (check total: …)`, since 2026-12-16,** is a driver that exited 0 but ran fewer checks than its floor
+(`drivers/driver-check-floors.tsv`): a block was skipped, or a check was deleted. Find which one is missing by comparing
+its log with the last green run's. Lower the floor only when the check was removed on purpose.
+
 **A third, since 2026-11-11:** a run that fails at *Wait for the edge runtime* with `edge runtime never came up`
 never reached the drivers — it is the CI functions server, not the product (§7.84). Read `functions.log` in the
 `ui-driver-run` artifact (it ends with an END-OF-RUN PROBE line). A yellow *restarting functions serve* warning on a
