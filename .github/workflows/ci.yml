@@ -198,6 +198,20 @@ jobs:
       - name: The shell-traps hook blocks what it should and nothing else
         run: bash .claude/hooks/test-block-shell-traps.sh
 
+      - name: Install both apps' types for the typed lint rule
+        run: |
+          [[ -d SwimSyncApp/node_modules ]] || npm ci --prefix SwimSyncApp --ignore-scripts
+          [[ -d SwimSyncAdmin/node_modules ]] || npm ci --prefix SwimSyncAdmin --ignore-scripts
+
+      - name: No new lint hit - hooks, unused names, un-awaited promises (ESLint, per-file baseline that only falls)
+        env:
+          RATCHET_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -z "$RATCHET_BASE" || "$RATCHET_BASE" =~ ^0+$ ]] || ! git cat-file -e "$RATCHET_BASE^{commit}" 2>/dev/null; then
+            export RATCHET_BASE=HEAD~1
+          fi
+          scripts/check-lint.sh
+
       - name: Billing freeze holds (COMMENT_PURGE_PLAN S1)
         env:
           FREEZE_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

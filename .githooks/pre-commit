@@ -1,2 +1,5 @@
 #!/usr/bin/env bash
-exec "$(git rev-parse --show-toplevel)/scripts/check-no-comments.sh" --staged
+set -euo pipefail
+ROOT="$(git rev-parse --show-toplevel)"
+"$ROOT/scripts/check-no-comments.sh" --staged
+"$ROOT/scripts/check-lint.sh" --staged

@@ -1731,6 +1731,13 @@ in auto mode and its email-retry skip (§7.265, §7.266). No run-day test writes
   clone; worktrees share it). CSS, YAML, TOML and Python stay out of scope. Two limits: a
   directive (`eslint-disable`, `shellcheck`) can carry prose, capped only by the ratchet's opt-out count; and `comment-ok`
   checks the approver's handle, not that the user really approved.
+- **Lint, whole tree (2026-12-16)** `scripts/check-lint.sh`, last in repo-invariants and (`--staged`) the pre-commit hook.
+  Config `tools/eslint/lint.config.mjs`, separate from `no-comments`. Three rules: `rules-of-hooks`, `no-unused-vars`
+  (a name starting `_` is exempt) and `no-floating-promises` with `checkThenables` (a Supabase query is a thenable that is
+  never sent un-awaited). `scripts/lint-baseline.tsv` holds each file's old hits: a count may not rise above the push base
+  (a rename keeps its allowance), and a fall must be locked in with `--write`. Inline disables are ignored. Canaries run
+  every time. Limits: the promise rule needs a tsconfig, so it covers the two apps only, not the Edge Functions or drivers;
+  `void` silences it; a `--staged` run cannot see a hit that a type change causes in an unstaged file (the full run does).
 - Every guard's red proofs are in its commit message (`9d53df4`, `fe0547d`, `0f26dd0`, `8ef1ad0`, `8545551`,
   `f937c65`) — two independent reviews found holes each time; the remaining known blind spots are in the scripts'
   headers. Don't trust a guard you have not seen fail.
