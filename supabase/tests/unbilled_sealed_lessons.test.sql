@@ -1,24 +1,3 @@
--- pgTAP: THE ORPHAN-LESSON REPORT — unbilled_sealed_lessons() (20260812000400).
---
--- WHAT THIS FILE EXISTS TO PROTECT. Sealing is final and the completeness gate
--- only guards lessons that exist AT GENERATION TIME. A lesson recorded into a
--- sealed month afterwards (backdated enrolment, backdated make-up/trial,
--- absent→present correction) is billable, unbillable, and — before this
--- function — invisible. The report is the whole defence, and its failure mode
--- is the same silence it exists to break: a predicate bug does not error, it
--- just returns fewer rows. So every clause of the WHERE is pinned by an
--- assertion a sabotage of that clause turns red (§7.25).
---
--- THE FIXTURE SEALS LAST MONTH, deliberately inside §8.32's reopened marking
--- window — the same shape as the real trigger case (July billed on 2 August,
--- July still markable). All orphan dates live in that one sealed month; the
--- unsealed-exclusion case uses the 1st of THIS month, which is never in the
--- future: the clock is pinned (Wave 7) and every date is a literal relative to it.
---
--- METHOD (§7.16): probes run inside this transaction under SET LOCAL ROLE with
--- JWT claims; fixture writes happen as superuser between probes via RESET ROLE
--- (guard triggers exempt non-authenticated roles, so backdated fixture rows
--- insert freely — the same exemption the engine relies on).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -26,12 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(19);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── The dates, literals relative to the pinned clock (2026-09-15) ───────────
---   m_seal  last month, 'YYYY-MM'   the month tenant A has SEALED
---   d0      1st of last month       a BILLED lesson date (invoice_items row)
---   d1      d0 + 7                  orphan date, shared by three students
---   d2      d0 + 14                 orphan date, s2 only
---   dN      1st of THIS month       unsealed-month lesson; never in the future
 CREATE TEMP TABLE f AS
 SELECT
   '2026-08'::text           AS m_seal,
@@ -41,7 +14,6 @@ SELECT
   '2026-09-01'::date        AS dN;
 GRANT SELECT ON f TO PUBLIC;
 
--- ── Two businesses: A seals a month; B seals nothing ────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
   ('84777777-0000-0000-0000-000000000001','wv4a','WV4 Business A','SWIM-WV4A', app_now()),
   ('84777777-0000-0000-0000-000000000002','wv4b','WV4 Business B','SWIM-WV4B', app_now());
@@ -74,9 +46,6 @@ SELECT t.id, 'Default Group' FROM tenants t
      SELECT 1 FROM class_categories c
       WHERE c.tenant_id = t.id AND lower(trim(c.name)) = 'default group');
 
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -123,11 +92,9 @@ CROSS JOIN LATERAL (
                     WHEN 'd2' THEN f.d2 ELSE f.dN END AS d
 ) v;
 
--- Tenant A seals last month; tenant B seals nothing.
 INSERT INTO billing_periods (billing_month, tenant_id, invoices_issued)
 SELECT f.m_seal, '84777777-0000-0000-0000-000000000001', 1 FROM f;
 
--- s1 was billed for d0's lesson — the invoice line is what excludes it.
 INSERT INTO invoices (id, parent_id, billing_month, gross_amount, credit_applied,
                       net_amount, status, tenant_id, reference_number, public_token)
 SELECT '84600000-0000-0000-0000-000000000001',
@@ -143,11 +110,6 @@ SELECT '84600000-0000-0000-0000-000000000001',
        '84400000-0000-0000-0000-00000000000a', 'present', 30, 'WV4 Class A', f.d0
 FROM f;
 
--- Attendance. Every combination one WHERE clause must include or exclude:
---   s1: d0 present (BILLED — excluded), d1 present (orphan)
---   s2: d0 absent (non-billable), d1+d2 present (orphans), dN present (unsealed)
---   s3: d1 trial_paid (billable kind #2 — orphan)
---   s4: d1 present, tenant B (no seal — excluded)
 INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
   ('84400000-0000-0000-0000-00000000000a','84500000-0000-0000-0000-000000000001','present','84100000-0000-0000-0000-0000000000c1'),
   ('84400000-0000-0000-0000-00000000000b','84500000-0000-0000-0000-000000000001','present','84100000-0000-0000-0000-0000000000c1'),
@@ -158,7 +120,6 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
   ('84400000-0000-0000-0000-00000000000b','84500000-0000-0000-0000-000000000003','trial_paid','84100000-0000-0000-0000-0000000000c1'),
   ('84400000-0000-0000-0000-00000000000e','84500000-0000-0000-0000-000000000004','present','84100000-0000-0000-0000-0000000000c2');
 
--- ── 1–2. The grant surface (§7.87): authenticated yes, anon never ───────────
 SELECT ok(
   has_function_privilege('authenticated','public.unbilled_sealed_lessons(uuid)','EXECUTE'),
   'authenticated holds EXECUTE on unbilled_sealed_lessons');
@@ -166,7 +127,6 @@ SELECT ok(
   NOT has_function_privilege('anon','public.unbilled_sealed_lessons(uuid)','EXECUTE'),
   'anon holds no EXECUTE on unbilled_sealed_lessons');
 
--- ── 3–4. Authorisation: a coach and another business''s admin are refused ───
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"84100000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 SELECT throws_ok(
@@ -180,7 +140,6 @@ SELECT throws_ok(
   'not authorised to read this business''s billing reports',
   'another business''s admin cannot read tenant A''s report');
 
--- ── 5–11. The report, as tenant A's admin ───────────────────────────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"84100000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
 SELECT is(
@@ -217,13 +176,11 @@ SELECT is(
   (SELECT DISTINCT billing_month FROM unbilled_sealed_lessons('84777777-0000-0000-0000-000000000001')),
   (SELECT m_seal FROM f), 'every line names the sealed month it sits in');
 
--- ── 12. Tenant B, nothing sealed: an empty report, not an error ─────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"84100000-0000-0000-0000-0000000000b1","role":"authenticated"}';
 SELECT is(
   (SELECT count(*) FROM unbilled_sealed_lessons('84777777-0000-0000-0000-000000000002'))::int,
   0, 'a business that has sealed nothing has no orphans — s4''s lesson holds its month open instead');
 
--- ── 13–18. Settlement clears the line, partially, and reversal restores it ──
 RESET ROLE;
 INSERT INTO student_settlements (id, tenant_id, student_id, settled_through,
                                  kind, amount, recorded_by)

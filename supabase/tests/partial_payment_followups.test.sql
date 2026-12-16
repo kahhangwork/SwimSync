@@ -1,22 +1,3 @@
--- pgTAP: partial-payment FOLLOW-UPS (20260822000200).
---
--- Pins the NEW paths:
---   (a) auto-unwind of a voided-and-DEBITED note when the debit is still PENDING:
---       • partial draw → note back to 'available', remainder SPENDABLE (RISK 1)
---       • subtracts the DRAWN sum, not the note amount (RISK 2)
---       • full draw → note 'applied' with applied_to_invoice_id restored (RISK 8)
---       • a FOLDED or WRITTEN-OFF debit still refuses (CN002)
---   (b) apply_credit_to_invoice stamps folded_at + reconciles (RISK 5)
---   guard: a family owing a debit cannot be offboarded — on the shared trigger, so
---          set_students_active's consequence rule cannot bypass it (RISK 3); credit
---          does NOT block.
---   ramp: write_off_parent_balance zeroes the debit, stamps written_off_at,
---         reconciles, admin-only.
---
--- RED PROOF (§7.25): folded_at / written_off_at / the auto-unwind branch / the guard
--- trigger / write_off_parent_balance do not exist before this migration. Against the
--- 20260822000100 body every auto-unwind assertion is red (the old body RAISES CN002),
--- the guard assertions are red (no trigger), and write_off is red (no function).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -24,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(36);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Fixture ──────────────────────────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('99999999-0000-0000-0000-0000000000a7', 'tap-ppf', 'TAP PPF', 'SWIM-PPF1'),
   ('99999999-0000-0000-0000-0000000000a8', 'tap-ppf-b', 'TAP PPF B', 'SWIM-PPF2');
@@ -55,9 +35,6 @@ SELECT '99999999-0000-0000-0000-0000000000a7', 'Default Group'
  WHERE NOT EXISTS (SELECT 1 FROM class_categories c
                     WHERE c.tenant_id='99999999-0000-0000-0000-0000000000a7' AND lower(trim(c.name))='default group');
 
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -85,7 +62,6 @@ INSERT INTO parent_tenant_balances (parent_id, tenant_id, credit_balance, debit_
 SELECT p.id, '99999999-0000-0000-0000-0000000000a7', 0, 0
 FROM parents p WHERE p.profile_id='af000000-0000-0000-0000-0000000000b1';
 
--- ── Helpers ──────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION pg_temp.pid() RETURNS UUID AS $$
   SELECT id FROM parents WHERE profile_id='af000000-0000-0000-0000-0000000000b1' $$ LANGUAGE sql;
 CREATE OR REPLACE FUNCTION pg_temp.setbals(c NUMERIC, d NUMERIC) RETURNS VOID AS $$
@@ -99,17 +75,12 @@ CREATE OR REPLACE FUNCTION pg_temp.mkinv(p_id UUID, p_gross NUMERIC, p_month TEX
   INSERT INTO invoices (tenant_id, id, parent_id, billing_month, gross_amount, package_applied, credit_applied, net_amount, status)
   VALUES ('99999999-0000-0000-0000-0000000000a7', p_id, pg_temp.pid(), p_month, p_gross, 0, 0, p_gross, 'outstanding') $$ LANGUAGE sql;
 
--- Clears any leftover PENDING debited draws for the parent, so each scenario's
--- reconciliation sees only its own (the parent is shared across scenarios).
 CREATE OR REPLACE FUNCTION pg_temp.reset_pending_debits() RETURNS VOID AS $$
   UPDATE credit_applications ca SET debited_at=NULL, debited_by=NULL
     FROM credit_notes cn
    WHERE ca.credit_note_id=cn.id AND cn.parent_id=pg_temp.pid()
      AND ca.folded_at IS NULL AND ca.written_off_at IS NULL AND ca.debited_at IS NOT NULL $$ LANGUAGE sql;
 
--- Builds a voided-and-DEBITED note: lesson (+present attendance), a PAID invoice
--- carrying its item, a reversed credit_note, and a debited-pending application of
--- p_draw. Mirrors the state void_credit_note leaves on a paid draw.
 CREATE OR REPLACE FUNCTION pg_temp.mk_debited(
   p_cn_ref TEXT, p_lesson UUID, p_inv UUID, p_month TEXT, p_date DATE,
   p_item_amt NUMERIC, p_draw NUMERIC, p_present BOOLEAN
@@ -151,7 +122,6 @@ CREATE OR REPLACE FUNCTION pg_temp.mark_writtenoff(p_ref TEXT) RETURNS VOID AS $
   UPDATE credit_applications ca SET written_off_at=app_now(), written_off_by='af000000-0000-0000-0000-0000000000a1'
     FROM credit_notes cn WHERE cn.id=ca.credit_note_id AND cn.reference_number=p_ref $$ LANGUAGE sql;
 
--- ══ A: partial draw → 'available', remainder SPENDABLE (RISK 1) ═════════════════
 SELECT pg_temp.reset_pending_debits();
 SELECT pg_temp.setbals(0.00, 12.00);
 SELECT pg_temp.mk_debited('CN-fa', 'daf00000-0000-0000-0000-0000000000a1',
@@ -160,7 +130,6 @@ SELECT pg_temp.recorrect('daf00000-0000-0000-0000-0000000000a1');
 SELECT is(pg_temp.dbal(), 0.00, 'A1: the pending debit is unwound to 0');
 SELECT is(pg_temp.cbal(), 8.00, 'A2: the $8 undrawn remainder returns to the pool');
 SELECT is(pg_temp.cn_status('CN-fa'), 'available', 'A3: a partially-drawn note goes back to AVAILABLE');
--- the $8 must be SPENDABLE by the FIFO loop (RISK 1: 'applied' would strand it):
 SELECT pg_temp.mkinv('eaf00000-0000-0000-0000-0000000000a2', 50.00, '2027-02');
 SET LOCAL ROLE service_role;
 SELECT is(apply_credit_to_invoice('eaf00000-0000-0000-0000-0000000000a2'), 8.00,
@@ -168,8 +137,6 @@ SELECT is(apply_credit_to_invoice('eaf00000-0000-0000-0000-0000000000a2'), 8.00,
 RESET ROLE;
 SELECT is(pg_temp.cbal(), 0.00, 'A5: credit_balance consumed to 0');
 
--- ══ B: subtract the DRAWN sum, never the note amount (RISK 2) ═══════════════════
--- Two debited notes (12 + 10 = 22). Unwinding the 12 must leave 10, not 22-20.
 SELECT pg_temp.reset_pending_debits();
 SELECT pg_temp.setbals(0.00, 22.00);
 SELECT pg_temp.mk_debited('CN-fb1', 'daf00000-0000-0000-0000-0000000000b1',
@@ -180,7 +147,6 @@ SELECT pg_temp.recorrect('daf00000-0000-0000-0000-0000000000b1');
 SELECT is(pg_temp.dbal(), 10.00, 'B1: only CN-fb1''s $12 was unwound — $10 remains');
 SELECT is(pg_temp.cn_status('CN-fb1'), 'applied', 'B2: the fully-drawn note goes to APPLIED');
 
--- ══ C: full draw → 'applied' with applied_to_invoice_id restored (RISK 8) ═══════
 SELECT pg_temp.reset_pending_debits();
 SELECT pg_temp.setbals(0.00, 20.00);
 SELECT pg_temp.mk_debited('CN-fc', 'daf00000-0000-0000-0000-0000000000c1',
@@ -194,7 +160,6 @@ SELECT is((SELECT applied_to_invoice_id FROM credit_notes WHERE reference_number
 SELECT isnt((SELECT applied_at FROM credit_notes WHERE reference_number='CN-fc'), NULL,
   'C5: applied_at restored');
 
--- ══ D: apply stamps folded_at and reconciles (RISK 5) ══════════════════════════
 SELECT pg_temp.reset_pending_debits();
 SELECT pg_temp.setbals(0.00, 15.00);
 SELECT pg_temp.mk_debited('CN-fd', 'daf00000-0000-0000-0000-0000000000d1',
@@ -209,23 +174,21 @@ SELECT isnt(pg_temp.app_folded('CN-fd'), NULL, 'D2: the debited draw is stamped 
 SELECT is((SELECT balance_adjustment FROM invoices WHERE id='eaf00000-0000-0000-0000-0000000000d9'),
   15.00, 'D3: balance_adjustment = the folded debit');
 
--- ══ D2: a fold whose stamp ≠ the consumed debit RAISES (RISK 5 drift) ══════════
 SELECT pg_temp.reset_pending_debits();
 SELECT pg_temp.mk_debited('CN-fe', 'daf00000-0000-0000-0000-0000000000e1',
   'eaf00000-0000-0000-0000-0000000000e1', '2027-08', '2027-08-01', 10.00, 10.00, FALSE);
-SELECT pg_temp.setbals(0.00, 15.00);   -- LIE: balance 15 but only a 10 draw traces
+SELECT pg_temp.setbals(0.00, 15.00);
 SELECT pg_temp.mkinv('eaf00000-0000-0000-0000-0000000000e9', 30.00, '2027-09');
 SET LOCAL ROLE service_role;
 SELECT throws_ok($$SELECT apply_credit_to_invoice('eaf00000-0000-0000-0000-0000000000e9')$$,
   'P0001', NULL, 'D4: fold reconciliation drift is refused');
 RESET ROLE;
 
--- ══ E: a FOLDED or WRITTEN-OFF debit still refuses re-correction (CN002) ═══════
 SELECT pg_temp.reset_pending_debits();
 SELECT pg_temp.mk_debited('CN-ff', 'daf00000-0000-0000-0000-0000000000f1',
   'eaf00000-0000-0000-0000-0000000000f1', '2027-10', '2027-10-03', 20.00, 20.00, TRUE);
 SELECT pg_temp.mark_folded('CN-ff', 'eaf00000-0000-0000-0000-0000000000d9');
-SELECT pg_temp.setbals(0.00, 4.00);   -- a known unrelated balance, to prove it is untouched
+SELECT pg_temp.setbals(0.00, 4.00);
 SELECT throws_ok($$SELECT pg_temp.recorrect('daf00000-0000-0000-0000-0000000000f1')$$,
   'CN002', NULL, 'E1: a FOLDED (billed) debit still refuses (CN002)');
 SELECT is((SELECT status FROM attendance WHERE lesson_session_id='daf00000-0000-0000-0000-0000000000f1'),
@@ -239,13 +202,10 @@ SELECT pg_temp.mark_writtenoff('CN-fg');
 SELECT throws_ok($$SELECT pg_temp.recorrect('daf00000-0000-0000-0000-0000000000f2')$$,
   'CN002', NULL, 'E3: a WRITTEN-OFF debit still refuses (CN002)');
 
--- ══ F: write_off_parent_balance zeroes + stamps + reconciles, then offboard OK ═
 SELECT pg_temp.reset_pending_debits();
 SELECT pg_temp.mk_debited('CN-fh', 'daf00000-0000-0000-0000-0000000000f3',
   'eaf00000-0000-0000-0000-0000000000f3', '2027-12', '2027-12-05', 20.00, 20.00, FALSE);
 SELECT pg_temp.setbals(0.00, 20.00);
--- Authority reads auth.uid() from the JWT claim, not the DB role — so we set only
--- the claim (switching to the authenticated role would deny the pg_temp helpers).
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 SELECT is(write_off_parent_balance(pg_temp.pid(), '99999999-0000-0000-0000-0000000000a7', 'leaver, settled by PayNow'),
   20.00, 'F1: write_off returns the amount cleared');
@@ -261,34 +221,27 @@ SELECT lives_ok(
       WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7'$$,
   'F5: with the debit cleared, offboard succeeds');
 
--- ══ G: the guard (RISK 3) + write-off authority ═══════════════════════════════
--- Reactivate (does not fire the guard — WHEN is true→false only).
 UPDATE parent_tenants SET is_active=TRUE
  WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7';
 
--- G1: a direct parent_tenants offboard with a debit owing is refused.
 SELECT pg_temp.setbals(0.00, 7.00);
 SELECT throws_ok(
   $$UPDATE parent_tenants SET is_active=FALSE
       WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7'$$,
   'OFB01', NULL, 'G1: offboarding a family that owes a debit is refused');
 
--- G2: the SAME guard fires through set_students_active's consequence rule — the
--- everyday offboard path a per-RPC guard would miss (RISK 3).
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 SELECT throws_ok(
   $$SELECT set_students_active(ARRAY['cf000000-0000-0000-0000-000000000001'::uuid], FALSE)$$,
   'OFB01', NULL, 'G2: deactivating the last child (family flip) is refused too');
 RESET "request.jwt.claims";
 
--- G3: credit does NOT block offboard — it is preserved across offboard by design.
 SELECT pg_temp.setbals(10.00, 0.00);
 SELECT lives_ok(
   $$UPDATE parent_tenants SET is_active=FALSE
       WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7'$$,
   'G3: a credit-only balance does not block offboard');
 
--- G4: write_off is admin-only — a coach is refused.
 SELECT pg_temp.setbals(0.00, 5.00);
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 SELECT throws_ok(
@@ -296,7 +249,6 @@ SELECT throws_ok(
   'P0001', NULL, 'G4: a coach cannot write off a balance');
 RESET "request.jwt.claims";
 
--- G5: write_off refuses when there is nothing to write off.
 SELECT pg_temp.setbals(0.00, 0.00);
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 SELECT throws_ok(
@@ -304,7 +256,6 @@ SELECT throws_ok(
   'P0001', NULL, 'G5: write_off refuses a zero balance');
 RESET "request.jwt.claims";
 
--- G6: a DIFFERENT tenant's admin cannot write off THIS tenant's parent (cross-tenant).
 SELECT pg_temp.setbals(0.00, 5.00);
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 SELECT throws_ok(
@@ -312,15 +263,13 @@ SELECT throws_ok(
   'P0001', NULL, 'G6: an admin of tenant B cannot write off a tenant-A parent''s balance');
 RESET "request.jwt.claims";
 
--- G7: the guard is per-tenant — a debit at tenant B does not block offboarding at
--- tenant A. Give the parent a debited membership at B, zero A, then offboard A.
 INSERT INTO parent_tenants (parent_id, tenant_id, is_active)
 SELECT pg_temp.pid(), '99999999-0000-0000-0000-0000000000a8', TRUE
  WHERE NOT EXISTS (SELECT 1 FROM parent_tenants WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a8');
 INSERT INTO parent_tenant_balances (parent_id, tenant_id, credit_balance, debit_balance)
 VALUES (pg_temp.pid(), '99999999-0000-0000-0000-0000000000a8', 0, 9.00)
 ON CONFLICT (parent_id, tenant_id) DO UPDATE SET debit_balance=9.00;
-SELECT pg_temp.setbals(0.00, 0.00);   -- tenant A owes nothing
+SELECT pg_temp.setbals(0.00, 0.00);
 UPDATE parent_tenants SET is_active=TRUE
  WHERE parent_id=pg_temp.pid() AND tenant_id='99999999-0000-0000-0000-0000000000a7';
 SELECT lives_ok(

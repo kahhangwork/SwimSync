@@ -1,18 +1,3 @@
--- pgTAP: the server REFUSES a child with no gender (20261111000100 — the contract step of 20261016000100).
---
--- WHY. Gender is required (user, 2026-10-16), but only the forms enforced it; a caller that omitted p_gender still
--- created a child with none — how the 27 blank prod children happened. This file pins:
---   • add_unclaimed_student (admin): NULL refused, for an ongoing student AND a trial, and the refusal adds nothing;
---   • the refusal comes AFTER the permission gates — a caller who may not add a child is told THAT, not "gender";
---   • add_child_or_claim (parent): NULL and blank refused in every mode (create / check / claim), adding nothing;
---   • a gender given still works on both (the happy path did not move);
---   • the column stays NULLABLE — blank legacy rows are filled via set_student_gender, not forced by a constraint.
---
--- METHOD (§7.16): every probe runs under SET LOCAL ROLE authenticated with an explicit jwt sub.
---
--- RED FIRST (§7.25): against the bodies BEFORE 20261111000100 (supabase/rollback/…_DOWN.sql applied inside this
--- transaction) the refusal probes 2–8 fail — the old functions create the child (run 2026-11-11).
--- MUTATION PROOF (2026-11-11): add_unclaimed_student's gender IF moved ABOVE the permission gates → RED 10 only.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-11-11 10:00+08', true);
@@ -50,7 +35,6 @@ SELECT '6f500000-0000-0000-0000-000000000001','6f000000-0000-0000-0000-000000000
        'saturday', '09:00', '10:00', '6f800000-0000-0000-0000-000000000001', 30.00, '6f400000-0000-0000-0000-000000000001'
   FROM coaches c WHERE c.profile_id = '6f100000-0000-0000-0000-0000000000c1';
 
--- An unclaimed child the parent could claim (same name, no dob) — for the claim-mode probe.
 INSERT INTO students (id, full_name, assignment_status, is_active, tenant_id) VALUES
   ('6f300000-0000-0000-0000-000000000001','GR Claimable', 'assigned', TRUE, '6f000000-0000-0000-0000-0000000000a0');
 
@@ -58,7 +42,6 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(p_uid TEXT) RETURNS VOID AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$ LANGUAGE sql;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO authenticated;
 
--- ══ 1. add_unclaimed_student (admin) ═══════════════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('6f100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ SELECT add_unclaimed_student(p_class_id => '6f500000-0000-0000-0000-000000000001',
@@ -72,7 +55,6 @@ SELECT lives_ok($$ SELECT add_unclaimed_student(p_class_id => '6f500000-0000-000
   '9: admin, with a gender → still added');
 RESET ROLE;
 
--- The permission gate speaks first: the coach (no admin area) is told they may not, not that gender is missing.
 SELECT pg_temp.as_user('6f100000-0000-0000-0000-0000000000c1');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ SELECT add_unclaimed_student(p_class_id => '6f500000-0000-0000-0000-000000000001',
@@ -80,7 +62,6 @@ SELECT throws_ok($$ SELECT add_unclaimed_student(p_class_id => '6f500000-0000-00
   'not permitted to add a student to this class', '10: no permission AND no gender → the permission refusal, first');
 RESET ROLE;
 
--- ══ 2. add_child_or_claim (parent) ═════════════════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('6f100000-0000-0000-0000-0000000000d1');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ SELECT * FROM add_child_or_claim('6f000000-0000-0000-0000-0000000000a0',
@@ -97,7 +78,6 @@ SELECT is((SELECT outcome FROM add_child_or_claim('6f000000-0000-0000-0000-00000
   'created', '11: parent, with a gender → still created');
 RESET ROLE;
 
--- ══ 3. Refusals add nothing; the column stays nullable ═════════════════════════════════════════════════════════
 SELECT is((SELECT count(*)::int FROM students WHERE tenant_id = '6f000000-0000-0000-0000-0000000000a0'
             AND full_name IN ('GR NoGender Ongoing','GR NoGender Trial','GR Coach Try','Wilhelmina Ostrowski')), 0,
   '7: no refused call (admin or parent) left a student row');

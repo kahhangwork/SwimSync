@@ -1,9 +1,3 @@
--- pgTAP: 20261112000100 — invoice due dates, is_overdue, change_invoice_due_date (docs/plans/OVERDUE_INVOICES_PLAN.md).
---
--- Business A (default 14 days) with an owner, a billing-VIEW and a billing-EDIT co-admin, and a parent. Business B
--- (7 days) with its own owner. PROVEN RED (commit message): UTC formula → the 00:30 boundary; pin block dropped →
--- the direct UPDATE; v_map entry dropped → the tenants save; service_role grant dropped → the privilege row;
--- `>` → `>=` in is_overdue → the due-day row. Rolled back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -45,7 +39,6 @@ SELECT pg_temp.coadmin('d0000000-0000-0000-0000-0000000000d2', 'T BillV');
 SELECT pg_temp.coadmin('d0000000-0000-0000-0000-0000000000d3', 'T BillE');
 SELECT set_config('request.jwt.claims', '', true);
 
--- ── Fixture invoices (as postgres) ─────────────────────────────────────────────────────────────────────────────
 CREATE OR REPLACE FUNCTION pg_temp.inv(p_id UUID, p_tenant UUID, p_month TEXT, p_gen TIMESTAMPTZ, p_status TEXT,
                                        p_due DATE DEFAULT NULL) RETURNS VOID AS $$
   INSERT INTO invoices (tenant_id, id, parent_id, billing_month, gross_amount, credit_applied, net_amount, status,
@@ -56,7 +49,6 @@ CREATE OR REPLACE FUNCTION pg_temp.inv(p_id UUID, p_tenant UUID, p_month TEXT, p
 SELECT is((SELECT invoice_payment_days FROM tenants WHERE id = '99999999-0000-0000-0000-0000000000d0'), 14,
   'a new tenant pays in 14 days by default');
 
--- SGT boundary: 00:30+08 is 16:30Z the PREVIOUS day — a UTC formula lands one day early.
 SELECT pg_temp.inv('d0400000-0000-0000-0000-000000000001', '99999999-0000-0000-0000-0000000000d0', '2026-01',
                    '2026-12-01 00:30+08', 'outstanding');
 SELECT is((SELECT due_date FROM invoices WHERE id = 'd0400000-0000-0000-0000-000000000001'), '2026-12-15'::date,
@@ -92,7 +84,6 @@ UPDATE invoices SET gross_amount = 31 WHERE id = 'd0400000-0000-0000-0000-000000
 SELECT is((SELECT due_date FROM invoices WHERE id = 'd0400000-0000-0000-0000-000000000001'), '2026-12-15'::date,
   'an UPDATE of another column never re-derives the due date');
 
--- ── is_overdue: due 2026-09-15 ─────────────────────────────────────────────────────────────────────────────────
 SELECT pg_temp.inv('d0400000-0000-0000-0000-000000000005', '99999999-0000-0000-0000-0000000000d0', '2026-05',
                    '2026-09-01 10:00+08', 'outstanding');
 SELECT pg_temp.inv('d0400000-0000-0000-0000-000000000006', '99999999-0000-0000-0000-0000000000d0', '2026-06',
@@ -106,7 +97,6 @@ SELECT is((SELECT is_overdue(i) FROM invoices i WHERE id = 'd0400000-0000-0000-0
 SELECT is((SELECT is_overdue(i) FROM invoices i WHERE id = 'd0400000-0000-0000-0000-000000000006'), FALSE,
   'a paid invoice past its due date is never overdue');
 
--- ── Grants, by name ────────────────────────────────────────────────────────────────────────────────────────────
 SELECT ok(has_function_privilege('service_role', 'public.is_overdue(public.invoices)', 'EXECUTE'),
   'service_role may read is_overdue (public-invoice reads with it — a miss 404s every payment link)');
 SELECT ok(has_function_privilege('authenticated', 'public.is_overdue(public.invoices)', 'EXECUTE'),
@@ -129,7 +119,6 @@ GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO authenticated;
 
 SET LOCAL ROLE authenticated;
 
--- ── Reads through RLS ──────────────────────────────────────────────────────────────────────────────────────────
 SELECT pg_temp.as_user('d0000000-0000-0000-0000-0000000000b1');
 SELECT is((SELECT is_overdue(i) FROM invoices i WHERE id = 'd0400000-0000-0000-0000-000000000005'), TRUE,
   'PARENT: reads is_overdue on their own invoice');
@@ -137,7 +126,6 @@ SELECT pg_temp.as_user('d0000000-0000-0000-0000-0000000000d2');
 SELECT is((SELECT is_overdue(i) FROM invoices i WHERE id = 'd0400000-0000-0000-0000-000000000005'), TRUE,
   'BILLING VIEW: reads is_overdue');
 
--- ── change_invoice_due_date refusals ───────────────────────────────────────────────────────────────────────────
 SELECT pg_temp.as_user('d0000000-0000-0000-0000-0000000000d3');
 SELECT throws_ok($$ SELECT change_invoice_due_date('d0400000-0000-0000-0000-000000000005', '2026-09-10') $$,
   'P0001', 'the new due date must be after the current one (2026-09-15)', 'BILLING EDIT: an earlier date is refused');
@@ -162,7 +150,6 @@ SELECT set_config('request.jwt.claims', '', true);
 SELECT throws_ok($$ SELECT change_invoice_due_date('d0400000-0000-0000-0000-000000000005', '2026-09-30') $$,
   'P0001', 'not authenticated', 'no session: refused');
 
--- ── change_invoice_due_date success ────────────────────────────────────────────────────────────────────────────
 SELECT pg_temp.as_user('d0000000-0000-0000-0000-0000000000d3');
 SELECT is(change_invoice_due_date('d0400000-0000-0000-0000-000000000005', '2026-09-30', '  family asked  '),
   '2026-09-30'::date, 'BILLING EDIT: moves the due date later and returns it');
@@ -175,7 +162,6 @@ SELECT is((SELECT due_date FROM invoices WHERE id = 'd0400000-0000-0000-0000-000
 SELECT is((SELECT is_overdue(i) FROM invoices i WHERE id = 'd0400000-0000-0000-0000-000000000005'), FALSE,
   'and is no longer overdue');
 
--- ── The direct path is closed; the other client writes still work ──────────────────────────────────────────────
 SELECT throws_ok($$ UPDATE invoices SET due_date = due_date + 30 WHERE id = 'd0400000-0000-0000-0000-000000000005' $$,
   '23514', NULL, 'BILLING EDIT: a direct UPDATE of due_date is refused');
 SELECT lives_ok($$ UPDATE invoices SET reminded_at = app_now() WHERE id = 'd0400000-0000-0000-0000-000000000005' $$,
@@ -187,7 +173,6 @@ SELECT throws_ok($$ UPDATE invoices SET invoice_email_sent_at = app_now() WHERE 
 SELECT lives_ok($$ SELECT confirm_invoice_paid('d0400000-0000-0000-0000-000000000001') $$,
   'confirm_invoice_paid still works');
 
--- ── Days to pay on the tenant ──────────────────────────────────────────────────────────────────────────────────
 SELECT lives_ok($$ UPDATE tenants SET invoice_payment_days = 21 WHERE id = '99999999-0000-0000-0000-0000000000d0' $$,
   'BILLING EDIT: saves Days to pay (guard_tenant_columns maps it to billing)');
 SELECT throws_ok($$ UPDATE tenants SET invoice_payment_days = 0 WHERE id = '99999999-0000-0000-0000-0000000000d0' $$,
@@ -198,7 +183,6 @@ SELECT pg_temp.as_user('d0000000-0000-0000-0000-0000000000d2');
 SELECT throws_ok($$ UPDATE tenants SET invoice_payment_days = 10 WHERE id = '99999999-0000-0000-0000-0000000000d0' $$,
   '42501', NULL, 'BILLING VIEW: cannot change Days to pay');
 
--- ── The audit table's reach ────────────────────────────────────────────────────────────────────────────────────
 SELECT is((SELECT count(*)::int FROM invoice_due_date_changes), 1, 'BILLING VIEW: sees its business''s change');
 SELECT pg_temp.as_user('d0000000-0000-0000-0000-0000000000a2');
 SELECT is((SELECT count(*)::int FROM invoice_due_date_changes), 0, 'another business''s owner sees none');

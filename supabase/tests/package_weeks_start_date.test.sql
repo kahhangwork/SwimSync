@@ -1,17 +1,3 @@
--- pgTAP: packages phase A — weeks validity, explicit start_date, the R1 pins.
--- Migrations 20260814000400 (schema/trigger/effective-end) + 20260814000500
--- (suggest_package_start). Plan: docs/plans/PACKAGE_WEEKS_HOLIDAYS_PLAN.md.
---
--- Blast-radius order:
---   • ⚠ RISK 1 — the new parent_packages columns (start_date once active, the
---     two extension columns, the two ack columns, the validity_weeks snapshot)
---     are NOT client-editable, and each guard is proven to fail here.
---   • The end date is weeks-based: expires_on = start_date + validity_weeks*7.
---   • The months⇆weeks derive trigger keeps both product columns populated so
---     neither the legacy fixtures nor the new UI has to supply both.
---   • suggest_package_start defaults to (coverage end + 1 day).
---
--- Self-contained; own tenants; rolls back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -19,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(16);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Fixtures ────────────────────────────────────────────────────────────────
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('bb000000-0000-0000-0000-000000000001','pkgw','Weeks Swim','SWIM-WEEK');
@@ -47,19 +32,16 @@ WHERE pr.email = 'pkgw-parent@test.local';
 INSERT INTO class_categories (id, tenant_id, name) VALUES
   ('bc000000-0000-0000-0000-000000000001','bb000000-0000-0000-0000-000000000001','Group');
 
--- Product supplied in WEEKS only (the new UI shape): derive fills months.
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count,
                               rate_per_lesson, validity_weeks) VALUES
   ('bd100000-0000-0000-0000-000000000001','bb000000-0000-0000-0000-000000000001',
    '10 Group (weeks)','bc000000-0000-0000-0000-000000000001',10,40.00,10);
 
--- Product supplied in MONTHS only (a legacy fixture): derive fills weeks.
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count,
                               rate_per_lesson, validity_months) VALUES
   ('bd100000-0000-0000-0000-000000000002','bb000000-0000-0000-0000-000000000001',
    '10 Group (months)','bc000000-0000-0000-0000-000000000001',10,40.00,3);
 
--- ── 1-2. The derive trigger fills whichever column an insert omits ───────────
 SELECT is(
   (SELECT validity_months FROM package_products WHERE id='bd100000-0000-0000-0000-000000000001'),
   2, 'weeks-only product: validity_months derived (round(10*12/52)=2)');
@@ -67,7 +49,6 @@ SELECT is(
   (SELECT validity_weeks FROM package_products WHERE id='bd100000-0000-0000-0000-000000000002'),
   13, 'months-only product: validity_weeks derived (round(3*52/12)=13)');
 
--- ── 3-5. Active sale: weeks-based expiry, snapshot, and start_date honoured ──
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status, start_date)
 SELECT 'bf000000-0000-0000-0000-000000000001','bb000000-0000-0000-0000-000000000001',
        p.id,'bd100000-0000-0000-0000-000000000001','active','2026-09-01'
@@ -84,7 +65,6 @@ SELECT is(
   (SELECT expires_on FROM parent_packages WHERE id='bf000000-0000-0000-0000-000000000001'),
   DATE '2026-11-10', 'expires_on = start_date + validity_weeks*7 (2026-09-01 + 70d)');
 
--- ── 6. suggest_package_start: coverage end + 1 day (no enrolments ⇒ by expiry)
 SELECT is(
   suggest_package_start(
     (SELECT p.id FROM parents p JOIN profiles pr ON pr.id=p.profile_id
@@ -92,31 +72,26 @@ SELECT is(
     'bd100000-0000-0000-0000-000000000001'),
   DATE '2026-11-11', 'suggested start = current coverage expiry + 1 day');
 
--- A pending package (admin-recorded) to prove pending start_date is editable.
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status, start_date)
 SELECT 'bf000000-0000-0000-0000-000000000002','bb000000-0000-0000-0000-000000000001',
        p.id,'bd100000-0000-0000-0000-000000000001','pending','2026-12-01'
 FROM parents p JOIN profiles pr ON pr.id = p.profile_id
 WHERE pr.email = 'pkgw-parent@test.local';
 
--- Capture ids for use across SET ROLE (RLS would hide them from a subquery).
 CREATE TEMP TABLE pkgw_ids AS
 SELECT (SELECT p.id FROM parents p JOIN profiles pr ON pr.id=p.profile_id
          WHERE pr.email='pkgw-parent@test.local') AS parent1;
 
--- ── 7. product terms are immutable — validity_weeks joins the pinned set ─────
 SELECT throws_ok($$
   UPDATE package_products SET validity_weeks = 20
    WHERE id='bd100000-0000-0000-0000-000000000001'
 $$, '23514', NULL, 'a product''s validity_weeks cannot be edited');
 
--- ── 8. active-row CHECK: an active package cannot lose its start_date ────────
 SELECT throws_ok($$
   UPDATE parent_packages SET start_date = NULL
    WHERE id='bf000000-0000-0000-0000-000000000001'
 $$, '23514', NULL, 'an active package with NULL start_date is impossible');
 
--- ── 9-13. ⚠ RISK 1: the new columns are not parent-editable ─────────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"be000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
@@ -137,8 +112,6 @@ SELECT throws_ok($$
    WHERE id='bf000000-0000-0000-0000-000000000001'
 $$, '23514', NULL, 'parent cannot move start_date on an active package');
 
--- ⚠ #2: a parent cannot set a start date on their own PENDING request either —
--- otherwise the admin's confirm step would adopt the parked date.
 SELECT throws_ok($$
   UPDATE parent_packages SET start_date = '2027-02-01'
    WHERE id='bf000000-0000-0000-0000-000000000002'
@@ -146,8 +119,6 @@ $$, '23514', NULL, 'parent cannot set start_date on a pending package');
 
 RESET ROLE;
 
--- ── 14-16. Admin: start_date fixed once active, ack columns system-only,
---    but a PENDING start_date is still editable ───────────────────────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"bd000000-0000-0000-0000-000000000001","role":"authenticated"}';
 

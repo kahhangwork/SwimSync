@@ -1,18 +1,3 @@
--- pgTAP: tenant_unmarked_lesson_count (20260820000300, plan Phase C).
--- The scalar copy of /lessons?mode=needs. Built up one class at a time so each
--- assertion pins ONE behaviour of the predicate, plus the authz gate.
---
--- Fixtures inserted as the superuser; the function is called as an admin (its
--- gate reads auth.uid()) inside this transaction with SET LOCAL ROLE (§7.16 —
--- outside a transaction that is a no-op). Each closed enrolment's span covers
--- exactly ONE date (enrolled_at = unenrolled_at), so a weekly class contributes
--- at most one lesson.
---
--- DATES ARE RELATIVE TO today_sg() (§7.7) — a never-sealed tenant's markable_floor
--- is the 1st of last month (28–59 days ago), so `today_sg() - 14` is always past
--- AND inside the window whatever the calendar says. Fixed dates here would fall
--- below the floor as the month rolls and turn the whole suite red on its own.
--- Rolls back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -57,14 +42,7 @@ SELECT ('55b00000-0000-0000-0000-0000000000'||n)::uuid, 'ULC '||n, '2016-01-01',
        'ba000000-0000-0000-0000-000000000001','bb000000-0000-0000-0000-000000000001'
 FROM (VALUES ('01'),('02'),('03'),('04'),('05'),('06'),('07'),('08'),('09'),('10')) s(n);
 
--- PAST = today_sg() - 14 (past, in-window). Every class below runs on PAST's
--- weekday, except C6 (today's weekday) and C7 (before the floor, weekday moot).
--- Classes are inserted just before the assertion that needs them.
 
--- ── 1: a past lesson nobody touched (1 expected, 0 rows) counts ──────────────
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -84,7 +62,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '1: a past lesson nobody touched counts (unmarked)');
 RESET ROLE;
 
--- ── 2: a PARTIAL lesson (2 expected, 1 marked) counts ───────────────────────
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT 'bf000000-0000-0000-0000-000000000002', co.id,'C2',
        (ARRAY['sunday','monday','tuesday','wednesday','thursday','friday','saturday'])[EXTRACT(DOW FROM '2026-09-01'::date)::int+1]::day_of_week,
@@ -103,7 +80,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '2: a partial lesson (1 of 2 marked) counts');
 RESET ROLE;
 
--- ── 3: a FULLY-MARKED lesson does NOT count ─────────────────────────────────
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT 'bf000000-0000-0000-0000-000000000003', co.id,'C3',
        (ARRAY['sunday','monday','tuesday','wednesday','thursday','friday','saturday'])[EXTRACT(DOW FROM '2026-09-01'::date)::int+1]::day_of_week,
@@ -121,7 +97,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '3: a fully-marked lesson does not count');
 RESET ROLE;
 
--- ── 4: a fully-HOLIDAY lesson does NOT count ────────────────────────────────
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT 'bf000000-0000-0000-0000-000000000004', co.id,'C4',
        (ARRAY['sunday','monday','tuesday','wednesday','thursday','friday','saturday'])[EXTRACT(DOW FROM '2026-09-01'::date)::int+1]::day_of_week,
@@ -139,7 +114,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '4: a fully-voided (holiday) lesson does not count');
 RESET ROLE;
 
--- ── 5: a GUEST-ONLY lesson (trial, no enrolments) counts ────────────────────
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT 'bf000000-0000-0000-0000-000000000005', co.id,'C5',
        (ARRAY['sunday','monday','tuesday','wednesday','thursday','friday','saturday'])[EXTRACT(DOW FROM '2026-09-01'::date)::int+1]::day_of_week,
@@ -153,7 +127,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '5: a guest-only lesson (trial, no enrolments) counts');
 RESET ROLE;
 
--- ── 6: TODAY's lesson is not yet ended (end 23:59) — does NOT count ─────────
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT 'bf000000-0000-0000-0000-000000000006', co.id,'C6',
        (ARRAY['sunday','monday','tuesday','wednesday','thursday','friday','saturday'])[EXTRACT(DOW FROM '2026-09-15'::date)::int+1]::day_of_week,
@@ -167,7 +140,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '6: today''s lesson (end 23:59, not ended) is upcoming, not counted');
 RESET ROLE;
 
--- ── 7: a date BEFORE the markable floor does NOT count ──────────────────────
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT 'bf000000-0000-0000-0000-000000000007', co.id,'C7',
        (ARRAY['sunday','monday','tuesday','wednesday','thursday','friday','saturday'])[EXTRACT(DOW FROM '2026-06-12'::date)::int+1]::day_of_week,
@@ -181,7 +153,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '7: a lesson before the markable floor does not count');
 RESET ROLE;
 
--- ── 8: a RETIRED class — a pattern date AFTER the SGT retirement, no session ─
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
 SELECT 'bf000000-0000-0000-0000-000000000008', co.id,'C8',
        (ARRAY['sunday','monday','tuesday','wednesday','thursday','friday','saturday'])[EXTRACT(DOW FROM '2026-09-01'::date)::int+1]::day_of_week,
@@ -189,12 +160,6 @@ SELECT 'bf000000-0000-0000-0000-000000000008', co.id,'C8',
 FROM coaches co JOIN profiles pr ON pr.id=co.profile_id WHERE pr.email='ulc-coach@test.local';
 INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at, unenrolled_at)
 VALUES ('55b00000-0000-0000-0000-000000000009','bf000000-0000-0000-0000-000000000008', false, ('2026-09-01'::date)::timestamptz, ('2026-09-01'::date)::timestamptz);
--- retire with cutoff (today-17) < the lesson date (today-14), SGT.
--- Clearing request.jwt.claims makes auth.uid() null (RESET ROLE alone does not —
--- the LOCAL claim lingers), so this is a no-user context and
--- trg_class_retirement_guard (20260821000300) is exempt by its trust boundary.
--- That is what lets a fixture force an otherwise-refused retired state, the same
--- exemption the edge functions' service_role writes get in production.
 SET LOCAL "request.jwt.claims" TO '';
 UPDATE classes SET is_active=false, deactivated_at=('2026-08-29'::date)::timestamptz
   WHERE id='bf000000-0000-0000-0000-000000000008';
@@ -204,7 +169,6 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '8: a retired class''s pattern date after retirement (no session) is skipped');
 RESET ROLE;
 
--- ── 9: the SAME date but WITH a session row counts ──────────────────────────
 INSERT INTO lesson_sessions (id, class_id, session_date, start_time, end_time)
 VALUES ('e5b00000-0000-0000-0000-000000000008','bf000000-0000-0000-0000-000000000008', '2026-09-01'::date,'10:00','11:00');
 SET LOCAL ROLE authenticated;
@@ -213,18 +177,17 @@ SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 
   '9: a retired class''s post-retirement date WITH a session row counts');
 RESET ROLE;
 
--- ── 10–13: the authz gate ───────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
-SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000004","role":"authenticated"}';  -- stranger
+SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000004","role":"authenticated"}';
 SELECT throws_ok($$ SELECT tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001') $$,
   '42501', NULL, '10: a stranger is refused');
-SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000005","role":"authenticated"}';  -- other tenant's admin
+SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000005","role":"authenticated"}';
 SELECT throws_ok($$ SELECT tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001') $$,
   '42501', NULL, '11: another tenant''s admin is refused');
-SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000002","role":"authenticated"}';  -- coach (not admin)
+SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000002","role":"authenticated"}';
 SELECT throws_ok($$ SELECT tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001') $$,
   '42501', NULL, '12: a coach (not tenant admin) is refused');
-SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000003","role":"authenticated"}';  -- platform admin
+SET LOCAL "request.jwt.claims" TO '{"sub":"bb000000-0000-0000-0000-000000000003","role":"authenticated"}';
 SELECT is(tenant_unmarked_lesson_count('ba000000-0000-0000-0000-000000000001'), 4,
   '13: a platform admin is allowed and sees the same count');
 RESET ROLE;

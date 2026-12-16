@@ -1,21 +1,3 @@
--- pgTAP: PACKAGE LESSONS DRAW AT MARKING — Wave 6, migration A (20261006000100).
--- docs/plans/WAVE6_PACKAGE_DRAW_AT_MARKING_PLAN.md (reviewed; decisions D1–D7 are the user's).
---
--- WHAT THIS FILE PROTECTS.
---   (1) a non-billable mark draws nothing; the removed switch and its helpers stay gone (Wave 9 item 9);
---   (2) draw / return / re-draw on a REAL crossing only — an unchanged re-upsert writes nothing (§7.323, D4);
---   (3) a lesson is funded at most once — invoiced never drawn; drawn never invoiced (PK002); one live draw (RISK 1);
---   (4) the matcher: FIFO by expiry, category (make-up snapshot), window, exhaustion, settlement, family, tenant;
---   (5) the D6 guard (PK001): siblings counted as the coach, absent never blocked, re-save allowed, below-floor,
---       deactivated and cancelled lessons not counted, FAILS OPEN (§7.324);
---   (6) returns: on delete, on a holiday void, onto a cancelled package; un-voiding still works (CASCADE);
---   (7) backlog preview = backlog draw, idempotent (D5, RISK 8);
---   (8) readers: live = stored; unbilled_sealed_lessons excludes a drawn lesson; month funding counts;
---   (9) package_usage caller shapes; grants (§7.87); FK delete actions (§7.327).
---
--- FIXTURE (prefix f6…). Tenant T, and tenant T2 (another business of family P's). T created 200 days
--- ago and never billed, so its floor is its creation date (§7.319) and every dN below is markable. Classes run
--- on TODAY's weekday; dN = N days ago. Families: P (Ava, Ben), Q (Cai), R (Dee, Eli), S (Fay), B (Gus).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -23,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(62);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- Wave 7: literals = the former derivation evaluated at the pinned clock (2026-09-15 10:00+08).
 CREATE TEMP TABLE f AS
 SELECT
   '2026-09-15'::date AS d0,
@@ -36,7 +17,6 @@ SELECT
   '2026-07-28'::date AS d49,
   '2026-08-01'::date AS sws,
   'tuesday'::text    AS dow;
--- X: the latest class day BEFORE session_window_start() (so in the month before it); Y = X + 7 (≥ sws).
 ALTER TABLE f ADD COLUMN x DATE;
 UPDATE f SET x = sws - 1 - ((EXTRACT(DOW FROM sws - 1)::int - EXTRACT(DOW FROM d0)::int + 7) % 7);
 GRANT SELECT ON f TO PUBLIC;
@@ -70,7 +50,6 @@ SELECT pg_temp.mkuser(('f6100000-0000-0000-0000-0000000000d' || n)::uuid, 'w6-pa
 UPDATE tenants SET owner_profile_id = 'f6100000-0000-0000-0000-0000000000a1' WHERE id = 'f6000000-0000-0000-0000-0000000000a0';
 UPDATE tenants SET owner_profile_id = 'f6100000-0000-0000-0000-0000000000b1' WHERE id = 'f6000000-0000-0000-0000-0000000000b0';
 
--- Named ids, readable as `authenticated` too.
 CREATE TEMP TABLE ids (k TEXT PRIMARY KEY, v UUID);
 GRANT SELECT ON ids TO PUBLIC;
 INSERT INTO ids
@@ -101,7 +80,6 @@ SELECT v.id, 'f6000000-0000-0000-0000-0000000000a0', pg_temp.id(v.coach), v.titl
     ('f6500000-0000-0000-0000-000000000003'::uuid,'coach2','W6 Sharks','13:00'::time,'14:00'::time,'f6400000-0000-0000-0000-000000000001'::uuid),
     ('f6500000-0000-0000-0000-000000000004'::uuid,'coach1','W6 Retired','11:00'::time,'12:00'::time,'f6400000-0000-0000-0000-000000000001'::uuid)
   ) v(id, coach, title, st, et, cat);
--- W6 Retired was deactivated 45 days ago: none of its later dates may count for the guard.
 UPDATE classes SET is_active = FALSE, deactivated_at = app_now() - INTERVAL '45 days'
  WHERE id = 'f6500000-0000-0000-0000-000000000004';
 
@@ -120,8 +98,6 @@ INSERT INTO parent_students (parent_id, student_id) VALUES
   (pg_temp.id('P4'),'f6300000-0000-0000-0000-000000000006'),
   (pg_temp.id('P5'),'f6300000-0000-0000-0000-000000000007');
 
--- Enrolments: Ava + Ben in Dolphins from d42; Ava also Private from d42. Cai/Dee/Eli/Fay in Dolphins from TODAY
--- (no earlier lessons). Gus in Dolphins from X. Noon SGT, so the SGT date is unambiguous.
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active)
 SELECT s, c, (d::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore', TRUE
   FROM (VALUES
@@ -135,7 +111,6 @@ SELECT s, c, (d::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore', TRUE
     ('f6300000-0000-0000-0000-000000000007'::uuid,'f6500000-0000-0000-0000-000000000001'::uuid,(SELECT x FROM f))
   ) v(s, c, d);
 
--- Products: G3 = 3 Group @40; G2 = 2 Group @40; G1 = 1 Group @40; A5 = 5 any-class @30; T2A = T2's.
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, rate_per_lesson, validity_weeks) VALUES
   ('f6600000-0000-0000-0000-000000000001','f6000000-0000-0000-0000-0000000000a0','G3','f6400000-0000-0000-0000-000000000001',3,40.00,20),
   ('f6600000-0000-0000-0000-000000000002','f6000000-0000-0000-0000-0000000000a0','G2','f6400000-0000-0000-0000-000000000001',2,40.00,20),
@@ -147,8 +122,8 @@ CREATE OR REPLACE FUNCTION pg_temp.sell(p_id UUID, p_parent TEXT, p_product UUID
   INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status, start_date)
   SELECT p_id, pr.tenant_id, pg_temp.id(p_parent), p_product, 'active', p_start
     FROM package_products pr WHERE pr.id = p_product $$ LANGUAGE sql;
-SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000001','P1','f6600000-0000-0000-0000-000000000001',(SELECT d42 FROM f)); -- PK1 G3
-SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000009','P1','f6600000-0000-0000-0000-000000000005',(SELECT d49 FROM f)); -- T2 pkg
+SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000001','P1','f6600000-0000-0000-0000-000000000001',(SELECT d42 FROM f));
+SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000009','P1','f6600000-0000-0000-0000-000000000005',(SELECT d49 FROM f));
 
 CREATE OR REPLACE FUNCTION pg_temp.s(p_class UUID, p_date DATE) RETURNS UUID AS $$
 DECLARE v UUID;
@@ -176,13 +151,10 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(p_uid TEXT) RETURNS VOID AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$ LANGUAGE sql;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT), pg_temp.id(TEXT) TO authenticated;
 
--- ══ 1. A non-billable mark draws nothing ═══════════════════════════════════════════════════════════════════
--- (Was "switch off → nothing draws"; the switch is gone — Wave 9 item 9.)
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001', 'absent');
 SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001'),
   0, '1: an absent mark writes no draw');
 
--- ══ 2. Present → absent writes nothing (nothing was drawn); as the COACH, absent → present draws ═════════════
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001', 'absent');
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000c1');
 SET LOCAL ROLE authenticated;
@@ -197,13 +169,11 @@ SELECT is(pg_temp.rem('f6700000-0000-0000-0000-000000000001'), 80.00::numeric, '
 SELECT is((SELECT lesson_date FROM package_applications WHERE parent_package_id = 'f6700000-0000-0000-0000-000000000001'
             AND reversed_at IS NULL), (SELECT d42 FROM f), '2c: the draw snapshots the lesson date');
 
--- ══ 3. An unchanged re-upsert writes nothing (§7.323) ═══════════════════════════════════════════════════════
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001', 'present');
 SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001')
           || '/' || pg_temp.rem('f6700000-0000-0000-0000-000000000001'),
   '1/80.00', '3: re-saving present unchanged writes no ledger row and moves no balance');
 
--- ══ 4–5. Return on flip, re-draw on re-mark (D4) ═══════════════════════════════════════════════════════════
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001', 'absent');
 SELECT is(pg_temp.live('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001')
           || '/' || pg_temp.rem('f6700000-0000-0000-0000-000000000001'),
@@ -214,7 +184,6 @@ SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM 
           || '/' || pg_temp.rem('f6700000-0000-0000-0000-000000000001'),
   '2/1/80.00', '5: absent → present draws AGAIN (a new row; the returned one stays as history)');
 
--- ══ 6–7. Funded at most once ═══════════════════════════════════════════════════════════════════════════════
 SELECT throws_ok($$
   INSERT INTO package_applications (parent_package_id, amount, lesson_session_id, student_id, lesson_date)
   VALUES ('f6700000-0000-0000-0000-000000000001', 40, pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f)),
@@ -226,7 +195,6 @@ SELECT throws_ok($$
           pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f)), 'present', 30, 'W6 Dolphins', (SELECT d42 FROM f)) $$,
   'PK002', NULL, '7: an invoice line for a drawn lesson is refused (PK002 backstop)');
 
--- ══ 8–9. An INVOICED lesson is never drawn, however it is flipped ═════════════════════════════════════════
 INSERT INTO invoices (id, parent_id, tenant_id, billing_month, gross_amount, net_amount, reference_number, public_token)
 VALUES ('f6900000-0000-0000-0000-000000000001', pg_temp.id('P1'), 'f6000000-0000-0000-0000-0000000000a0',
         to_char((SELECT d42 FROM f), 'YYYY-MM'), 30, 30, 'INV-W6-0001', 'w6-token-0001');
@@ -243,7 +211,6 @@ SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM 
           || '/' || pg_temp.rem('f6700000-0000-0000-0000-000000000001'),
   '0/80.00', '9: an invoiced lesson flipped absent→present→absent writes no marking-time row (the credit-note path owns it)');
 
--- ══ 10–13. The matcher: category, window, trial_paid, make-up snapshot ═════════════════════════════════════
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000002', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001', 'present');
 SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000002', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001'),
   0, '10: a Private lesson does not draw a Group package (category scope)');
@@ -260,15 +227,12 @@ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000002', (SELECT d35 FROM f),
 SELECT is(pg_temp.live('f6500000-0000-0000-0000-000000000002', (SELECT d35 FROM f), 'f6300000-0000-0000-0000-000000000002'),
   1, '13: a make-up in a Private class draws the Group package by the booking''s category snapshot');
 
--- ══ 14. Exhaustion → ad-hoc; another tenant's package is never touched ═════════════════════════════════════
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d35 FROM f), 'f6300000-0000-0000-0000-000000000002', 'present');
 SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000001', (SELECT d35 FROM f), 'f6300000-0000-0000-0000-000000000002')
           || '/' || pg_temp.rem('f6700000-0000-0000-0000-000000000009'),
   '0/150.00', '14: an exhausted package draws nothing (ad-hoc), and the family''s OTHER business''s package is untouched');
 
--- ══ 15–20. The D6 guard ════════════════════════════════════════════════════════════════════════════════════
-SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000002','P1','f6600000-0000-0000-0000-000000000002',(SELECT d42 FROM f)); -- PK2 G2
--- Earlier unmarked Group lessons for the family: Dolphins d28 + d21 (Ava and Ben) = 4; PK2 has 2 left.
+SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000002','P1','f6600000-0000-0000-0000-000000000002',(SELECT d42 FROM f));
 SELECT throws_ok($$ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d14 FROM f),
                                         'f6300000-0000-0000-0000-000000000001', 'present') $$,
   'PK001',
@@ -285,7 +249,6 @@ SELECT lives_ok($$ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (
   '17: once the earlier lessons are marked, absent → present on d14 is allowed (the UPDATE path)');
 SELECT is(pg_temp.rem('f6700000-0000-0000-0000-000000000002'), 40.00::numeric, '17b: ...and drew from PK2 (80 → 40)');
 
--- Ben joins Sharks (coach 2's class) from d42 → his Sharks lessons d42..d14 are unmarked. PK2 has 1 left.
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active)
 SELECT 'f6300000-0000-0000-0000-000000000002', 'f6500000-0000-0000-0000-000000000003',
        ((SELECT d42 FROM f)::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore', TRUE;
@@ -301,13 +264,8 @@ SELECT throws_ok($$
   '18: as the COACH, a sibling''s unmarked lesson in ANOTHER coach''s class is counted');
 RESET ROLE;
 
--- Clear Ben's Sharks lessons, then give the family only (a) Retired-class lessons after its deactivation and
--- (b) a make-up booked onto a CANCELLED Sharks lesson. Neither may count.
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000003', d, 'f6300000-0000-0000-0000-000000000002', 'absent')
   FROM f, LATERAL (VALUES (f.d42), (f.d35), (f.d28), (f.d21), (f.d14)) dd(d);
--- The end date is TODAY (d0), not NULL: an inactive enrolment must record when it ended (20261212000400). It
--- still spans every date after the class's retirement, so the CLASS clamp — not the span — is what keeps those
--- dates out, which is what 19 proves.
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active, unenrolled_at)
 SELECT 'f6300000-0000-0000-0000-000000000002', 'f6500000-0000-0000-0000-000000000004',
        ((SELECT d49 FROM f)::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore', FALSE, app_now();
@@ -325,7 +283,6 @@ SELECT lives_ok($$ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (
   '19: a deactivated class''s later dates and a cancelled lesson''s make-up are not counted');
 SELECT is(pg_temp.rem('f6700000-0000-0000-0000-000000000002'), 0.00::numeric, '19b: ...and PK2''s last lesson was drawn');
 
--- Re-saving the drawn class unchanged with PK2 at 0 and earlier unmarked lessons existing is NOT refused.
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000003', (SELECT d21 FROM f), 'f6300000-0000-0000-0000-000000000002', 'absent');
 DELETE FROM attendance WHERE student_id = 'f6300000-0000-0000-0000-000000000002'
    AND lesson_session_id = pg_temp.s('f6500000-0000-0000-0000-000000000003', (SELECT d21 FROM f));
@@ -336,8 +293,7 @@ SELECT lives_ok($$
   ON CONFLICT (lesson_session_id, student_id) DO UPDATE SET status = EXCLUDED.status $$,
   '20: re-saving a whole class unchanged is never refused');
 
--- ══ 21. Two siblings, one statement, one lesson left: both save, exactly one draws ═════════════════════════
-SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000003','P3','f6600000-0000-0000-0000-000000000003',(SELECT d42 FROM f)); -- PKR G1
+SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000003','P3','f6600000-0000-0000-0000-000000000003',(SELECT d42 FROM f));
 SELECT lives_ok($$
   INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
   VALUES (pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f)), 'f6300000-0000-0000-0000-000000000004', 'present', 'f6100000-0000-0000-0000-0000000000c1'),
@@ -347,8 +303,7 @@ SELECT is((SELECT count(*)::int FROM package_applications WHERE parent_package_i
           || '/' || pg_temp.rem('f6700000-0000-0000-0000-000000000003'),
   '1/0.00', '21b: ...and exactly one of them drew');
 
--- ══ 22. A live settlement covering the lesson blocks the draw; reversed, it draws ══════════════════════════
-SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000004','P4','f6600000-0000-0000-0000-000000000004',(SELECT d42 FROM f)); -- PKS A5
+SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000004','P4','f6600000-0000-0000-0000-000000000004',(SELECT d42 FROM f));
 INSERT INTO student_settlements (id, tenant_id, student_id, settled_through, kind, amount, recorded_by)
 VALUES ('f6a00000-0000-0000-0000-000000000001', 'f6000000-0000-0000-0000-0000000000a0', 'f6300000-0000-0000-0000-000000000006',
         (SELECT d0 FROM f), 'paid_outside', 30, 'f6100000-0000-0000-0000-0000000000a1');
@@ -361,9 +316,6 @@ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f), 
 SELECT is(pg_temp.live('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f), 'f6300000-0000-0000-0000-000000000006'),
   1, '22b: ...reversed, the re-mark draws');
 
--- ══ 23. FIFO by expiry ════════════════════════════════════════════════════════════════════════════════════
--- Family Q holds A5 from d42 and G3 from d42 whose 20 weeks run the same; a second A5 starting d49 expires a week
--- EARLIER than one starting d42 — it must be drawn first.
 SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000005','P2','f6600000-0000-0000-0000-000000000004',(SELECT d42 FROM f));
 SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000006','P2','f6600000-0000-0000-0000-000000000004',(SELECT d49 FROM f));
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f), 'f6300000-0000-0000-0000-000000000003', 'present');
@@ -371,7 +323,6 @@ SELECT is((SELECT parent_package_id FROM package_applications pa
             WHERE pa.student_id = 'f6300000-0000-0000-0000-000000000003' AND pa.reversed_at IS NULL),
   'f6700000-0000-0000-0000-000000000006'::uuid, '23: the earliest-EXPIRING package draws first');
 
--- ══ 24–26. Returns: delete, onto a cancelled package, holiday void; un-voiding still works ═════════════════
 DELETE FROM attendance WHERE student_id = 'f6300000-0000-0000-0000-000000000003'
    AND lesson_session_id = pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f));
 SELECT is(pg_temp.rem('f6700000-0000-0000-0000-000000000006'), 150.00::numeric, '24: deleting a drawn mark returns it');
@@ -393,8 +344,6 @@ SELECT lives_ok($$ SELECT unmark_day_holiday('f6000000-0000-0000-0000-0000000000
   '26: un-voiding still works when a returned draw references the session it deletes (CASCADE)');
 RESET ROLE;
 
--- The void returned family R's draw too, and un-voiding deleted the d0 marks. Re-mark both siblings: again
--- one draws R's single lesson and the other is ad-hoc — the undrawn present lesson cases 38 and 50a need.
 INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
 VALUES (pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f)), 'f6300000-0000-0000-0000-000000000004', 'present', 'f6100000-0000-0000-0000-0000000000c1'),
        (pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f)), 'f6300000-0000-0000-0000-000000000005', 'present', 'f6100000-0000-0000-0000-0000000000c1');
@@ -405,9 +354,6 @@ SELECT is((SELECT count(*)::int FROM attendance a JOIN lesson_sessions ls ON ls.
                                 AND pa.student_id = a.student_id AND pa.reversed_at IS NULL)),
   1, '26b: (fixture) exactly one sibling''s d0 lesson is present and undrawn');
 
--- ══ 27–29. Backlog (D5) ═══════════════════════════════════════════════════════════════════════════════════
--- Family P's ad-hoc Group lessons in window: Ben Dolphins d35 (exhausted at 14), Ava's d28/d21 are absent.
--- PK3 = G3 sold now; preview, then draw.
 SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000007','P1','f6600000-0000-0000-0000-000000000001',(SELECT d42 FROM f));
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
@@ -418,7 +364,6 @@ SELECT is(draw_package_backlog('f6700000-0000-0000-0000-000000000007'), (SELECT 
 SELECT is(draw_package_backlog('f6700000-0000-0000-0000-000000000007'), 0, '29: a second backlog draw draws nothing');
 RESET ROLE;
 
--- ══ 31–37. package_usage caller shapes ════════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT ok((SELECT count(*) FROM package_usage('f6700000-0000-0000-0000-000000000001')) >= 3, '31: the owner reads the usage list (returns included)');
@@ -447,10 +392,7 @@ SET LOCAL ROLE anon;
 SELECT throws_ok($$ SELECT * FROM package_usage('f6700000-0000-0000-0000-000000000001') $$, '42501', NULL, '37: anon cannot call it');
 RESET ROLE;
 
--- Family R's undrawn present lesson on d0 (the sibling who lost the last lesson at 21) now has a package that
--- could fund it — the admin chose KEEP AS AD-HOC (no backlog draw). The simulation must not subtract it.
 SELECT pg_temp.sell('f6700000-0000-0000-0000-00000000000a','P3','f6600000-0000-0000-0000-000000000003',(SELECT d42 FROM f));
--- ══ 38–40. Readers ════════════════════════════════════════════════════════════════════════════════════════
 SELECT is((SELECT count(*)::int FROM package_live_balances() b
             WHERE b.tenant_id = 'f6000000-0000-0000-0000-0000000000a0' AND b.live_value_remaining <> b.value_remaining),
   0, '38: every package''s live balance IS its stored balance');
@@ -466,7 +408,6 @@ SELECT throws_ok($$ SELECT * FROM package_month_funding('f6000000-0000-0000-0000
   '40: a coach cannot read month funding');
 RESET ROLE;
 
--- ══ 41. Below the floor is not counted (Gus: X sealed away, Y = X + 7 above it) ════════════════════════════
 SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000008','P5','f6600000-0000-0000-0000-000000000003',(SELECT x FROM f) - 7);
 INSERT INTO billing_periods (tenant_id, billing_month)
 VALUES ('f6000000-0000-0000-0000-0000000000a0', to_char((SELECT x FROM f), 'YYYY-MM'));
@@ -474,8 +415,6 @@ SELECT lives_ok($$ SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (
                                        'f6300000-0000-0000-0000-000000000007', 'present') $$,
   '41: an unmarked lesson below markable_floor does not count against the last package lesson');
 
--- ══ 42–43. unbilled_sealed_lessons excludes a drawn lesson, and lists it once returned ════════════════════
--- Gus's Y lesson is drawn; seal its month.
 INSERT INTO billing_periods (tenant_id, billing_month)
 VALUES ('f6000000-0000-0000-0000-0000000000a0', to_char((SELECT x FROM f) + 7, 'YYYY-MM'))
 ON CONFLICT DO NOTHING;
@@ -493,14 +432,12 @@ SELECT is((SELECT count(*)::int FROM unbilled_sealed_lessons('f6000000-0000-0000
   1, '43: the same lesson, its draw reversed, IS listed');
 RESET ROLE;
 
--- ══ 44. The legacy matcher's switch is gone, with its helpers (Wave 9 item 9, 20261013000100) ═══════════════
 SELECT hasnt_column('public', 'tenants', 'package_draw_at_marking', '44: tenants.package_draw_at_marking is dropped');
 SELECT is((SELECT count(*)::int FROM pg_proc
             WHERE pronamespace = 'public'::regnamespace
               AND proname IN ('package_backfill_draws', 'guard_one_child_packages_flag')), 0,
   '44b: the Wave 6 backfill and the D9 switch guard are dropped');
 
--- ══ 45–49. Grants and structure ═══════════════════════════════════════════════════════════════════════════
 SELECT ok(NOT has_function_privilege('anon', 'public.package_backlog_preview(uuid)', 'EXECUTE')
       AND NOT has_function_privilege('anon', 'public.draw_package_backlog(uuid)', 'EXECUTE')
       AND NOT has_function_privilege('anon', 'public.package_usage(uuid)', 'EXECUTE')
@@ -524,8 +461,6 @@ SELECT is((SELECT confdeltype::text FROM pg_constraint
 SELECT ok('guard_attendance_date_trg' COLLATE "C" < 'guard_package_draw_order_trg' COLLATE "C",
   '49: the D6 guard sorts after the date guard (§7.167)');
 
--- ══ 50–52. FAILS OPEN (last: it breaks class_unmarked_lesson_pairs for the rest of this transaction) ═══════
--- Family R: PKR exhausted at 21. A fresh G1 with Eli's earlier lesson unmarked would be refused...
 UPDATE student_class_enrolments SET enrolled_at = ((SELECT d14 FROM f)::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore'
  WHERE student_id = 'f6300000-0000-0000-0000-000000000005' AND class_id = 'f6500000-0000-0000-0000-000000000001';
 UPDATE student_class_enrolments SET enrolled_at = ((SELECT d14 FROM f)::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore'

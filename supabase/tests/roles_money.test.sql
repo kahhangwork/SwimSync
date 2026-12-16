@@ -1,12 +1,3 @@
--- pgTAP: migration C (20260927000500) — the money areas are enforced by role,
--- the tenants row is guarded column by column, set_class_terms splits price
--- from schedule, a priced class needs pricing, and coaches lose the money arm.
---
--- One business; the owner; co-admins on six roles that differ only in the
--- area under test (each holds operations view so the grid is valid): OPS
--- (operations edit, no money), BILLV / BILLE (billing view / edit), PRICE,
--- PKG, WAGE (edit). A serving coach. PROVEN RED with the DOWN applied: every
--- refusal and every coach-arm row fails. Rolled back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -54,7 +45,6 @@ SELECT pg_temp.coadmin('c0000000-0000-0000-0000-0000000000d4', 'T Price');
 SELECT pg_temp.coadmin('c0000000-0000-0000-0000-0000000000d5', 'T Pkg');
 SELECT pg_temp.coadmin('c0000000-0000-0000-0000-0000000000d6', 'T Wage');
 
--- A class the coach teaches, the parent's child in it, one outstanding invoice.
 INSERT INTO class_categories (tenant_id, name)
 SELECT '99999999-0000-0000-0000-0000000000c0', 'Default Group'
  WHERE NOT EXISTS (SELECT 1 FROM class_categories WHERE tenant_id = '99999999-0000-0000-0000-0000000000c0' AND lower(trim(name)) = 'default group');
@@ -88,7 +78,6 @@ GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT), pg_temp.terms(TEXT, NUMERIC) TO
 
 SET LOCAL ROLE authenticated;
 
--- ── Billing ─────────────────────────────────────────────────────────────────
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
 SELECT is((SELECT count(*)::int FROM invoices), 0, 'OPS: reads no invoices');
 SELECT throws_ok($$ SELECT confirm_invoice_paid('c0400000-0000-0000-0000-000000000001') $$,
@@ -103,7 +92,6 @@ SELECT lives_ok($$ SELECT confirm_invoice_paid('c0400000-0000-0000-0000-00000000
 SELECT is((SELECT count(*)::int FROM payment_records WHERE invoice_id = 'c0400000-0000-0000-0000-000000000001'),
   1, 'BILLING EDIT: reads the payment record it made');
 
--- ── The coach arm is gone (P11, X3) ─────────────────────────────────────────
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000c1');
 SELECT is((SELECT count(*)::int FROM invoices), 0, 'the serving coach reads no invoices');
 SELECT is((SELECT count(*)::int FROM payment_records), 0, 'the serving coach reads no payment records');
@@ -117,7 +105,6 @@ SELECT throws_ok($$ SELECT confirm_invoice_paid('c0400000-0000-0000-0000-0000000
 SELECT is((SELECT count(*)::int FROM lesson_sessions WHERE class_id = 'c0100000-0000-0000-0000-000000000001') >= 0, TRUE,
   'the coach still reaches their own class (operations arm untouched)');
 
--- ── Pricing: set_class_terms splits price from schedule ─────────────────────
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
 SELECT lives_ok($$ SELECT pg_temp.terms('RM Class renamed', 30) $$, 'OPS: renames the class (price unchanged)');
 SELECT throws_ok($$ SELECT pg_temp.terms('RM Class renamed', 45) $$,
@@ -137,7 +124,6 @@ SELECT throws_ok($$ SELECT pg_temp.terms('RM Class again', 45) $$,
   'P0001', NULL, 'PRICE: cannot change the schedule / title');
 SELECT ok((SELECT count(*) FROM class_rates) > 0, 'PRICE: reads billing rates (new view policy)');
 
--- ── Packages ────────────────────────────────────────────────────────────────
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
 SELECT throws_ok($$ INSERT INTO package_products (tenant_id, name, lesson_count, rate_per_lesson, validity_months, validity_weeks)
                     VALUES ('99999999-0000-0000-0000-0000000000c0', 'Ops pack', 10, 25, 3, 12) $$,
@@ -147,7 +133,6 @@ SELECT lives_ok($$ INSERT INTO package_products (tenant_id, name, lesson_count, 
                    VALUES ('99999999-0000-0000-0000-0000000000c0', 'Pkg pack', 10, 25, 3, 12) $$,
   'PACKAGES EDIT: creates a package product');
 
--- ── Wages ───────────────────────────────────────────────────────────────────
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d2');
 SELECT throws_ok($$ INSERT INTO coach_rates (coach_id, amount, effective_from)
                     SELECT id, 40, DATE '2026-01-01' FROM coaches WHERE profile_id = 'c0000000-0000-0000-0000-0000000000c1' $$,
@@ -160,14 +145,12 @@ SELECT is((SELECT count(*)::int FROM coach_rates), 1, 'WAGES EDIT: reads it back
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d2');
 SELECT is((SELECT count(*)::int FROM coach_rates), 0, 'BILLING: reads no wages');
 
--- ── Accounting ──────────────────────────────────────────────────────────────
 SELECT throws_ok($$ SELECT * FROM accounting_months('99999999-0000-0000-0000-0000000000c0') $$,
   'P0001', NULL, 'BILLING: no accounting');
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000a1');
 SELECT lives_ok($$ SELECT * FROM accounting_months('99999999-0000-0000-0000-0000000000c0') $$,
   'OWNER: reads accounting (D1)');
 
--- ── tenants, column by column ───────────────────────────────────────────────
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
 SELECT throws_ok($$ UPDATE tenants SET paynow_uen = 'T00LL0001A' WHERE id = '99999999-0000-0000-0000-0000000000c0' $$,
   '42501', NULL, 'OPS: cannot change PayNow details (billing)');

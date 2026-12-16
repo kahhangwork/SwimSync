@@ -1,19 +1,4 @@
 #!/usr/bin/env bash
-# HTTP test: a PUBLIC sign-up can never create a staff or platform account
-# (20260927000200_staff_accounts_by_invitation).
-#
-# WHY THIS IS NOT pgTAP. The fix trusts auth.users inserts made by a direct SQL
-# session (postgres / supabase_admin — seed, tests, fixtures) and requires a
-# server-minted invitation for everything else, i.e. GoTrue. pgTAP runs as
-# postgres and cannot `SET SESSION AUTHORIZATION supabase_auth_admin`, so it can
-# only ever exercise the trusted branch. The hole was reached through GoTrue's
-# /signup, so that is what this drives.
-#
-# PROVEN RED: against the handle_new_user body before 20260927000200, checks
-# 1 and 2 fail (the probe becomes platform_admin / tenant_admin).
-#
-# Needs a running local stack. Leaves nothing behind (probe users and the
-# invitation are deleted on exit, pass or fail).
 set -euo pipefail
 
 ENV="$(supabase status -o env 2>/dev/null)"
@@ -49,27 +34,22 @@ admin_invite() {
     -d "{\"type\":\"invite\",\"email\":\"signup-trust-${RUN}-$1@test.local\",\"data\":$2}"
 }
 
-# 1. platform_admin by sign-up metadata
 signup pa '{"role":"platform_admin"}' >/dev/null
 [ "$(role_of pa)" = none ] && pass "public signUp cannot become platform_admin" \
   || fail "public signUp became $(role_of pa) from role=platform_admin"
 
-# 2. tenant_admin of a business by sign-up metadata
 signup ta "{\"role\":\"tenant_admin\",\"tenant_id\":\"$TENANT\"}" >/dev/null
 [ "$(role_of ta)" = none ] && pass "public signUp cannot become tenant_admin" \
   || fail "public signUp became $(role_of ta) from role=tenant_admin"
 
-# 3. coach, with a forged nonce
 signup co "{\"role\":\"coach\",\"tenant_id\":\"$TENANT\",\"invitation_nonce\":\"$(printf '0%.0s' $(seq 64))\"}" >/dev/null
 [ "$(role_of co)" = none ] && pass "a forged invitation nonce is refused" \
   || fail "forged nonce produced $(role_of co)"
 
-# 4. an ordinary parent still registers
 code="$(signup pr '{"role":"parent","full_name":"Trust Parent"}')"
 [ "$code" = 200 ] && [ "$(role_of pr)" = parent ] && pass "a parent still signs up" \
   || fail "parent signUp returned $code / role $(role_of pr)"
 
-# 5. a real invitation works, and its ROW decides the role (metadata ignored)
 NONCE="$(openssl rand -hex 32)"
 sql "INSERT INTO staff_invitations (nonce, email, role, tenant_id, is_coach)
      VALUES ('$NONCE', 'signup-trust-${RUN}-in@test.local', 'tenant_admin', '$TENANT', TRUE);" >/dev/null
@@ -79,7 +59,6 @@ admin_invite in "{\"invitation_nonce\":\"$NONCE\",\"role\":\"platform_admin\"}" 
 [ "$(sql "SELECT consumed_at IS NOT NULL FROM staff_invitations WHERE nonce = '$NONCE';")" = t ] \
   && pass "the invitation is consumed" || fail "the invitation was not consumed"
 
-# 6. the same nonce cannot be used twice
 admin_invite re "{\"invitation_nonce\":\"$NONCE\"}" >/dev/null
 [ "$(role_of re)" = none ] && pass "a consumed invitation cannot be reused" \
   || fail "reused nonce produced $(role_of re)"

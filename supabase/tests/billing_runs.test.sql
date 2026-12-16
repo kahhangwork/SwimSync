@@ -1,17 +1,3 @@
--- pgTAP: billing_runs — the generation run log (20260922000100).
--- Plan: docs/plans/BILLING_MONTHS_PLAN.md §4.
---
--- WHAT THIS FILE PROTECTS.
---   ⚠ RISK 1 — service_role can INSERT. Its default privileges on new tables
---     were revoked (20260814000300) and the engine's write is best-effort, so a
---     missing grant is a SILENT no-op in every environment. table_grants.test.sql
---     does not cover service_role, so this file is the only guard.
---   ⚠ RISK 2 — deleting an admin who ran billing still works (ran_by SET NULL),
---     or delete-admin's auth.users → profiles cascade breaks.
---   The audience — the business's admins and the platform admin; nobody else.
---
--- METHOD (§7.16): probes run under SET LOCAL ROLE authenticated with JWT claims;
--- fixture writes happen as superuser between probes via RESET ROLE.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -19,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(19);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Grants (⚠ RISK 1) ───────────────────────────────────────────────────────
 SELECT ok(has_table_privilege('service_role','public.billing_runs','INSERT'),
   'service_role can INSERT a run (RISK 1 — not inherited from default privileges)');
 SELECT ok(has_table_privilege('service_role','public.billing_runs','SELECT'),
@@ -33,13 +18,10 @@ SELECT ok(NOT has_table_privilege('authenticated','public.billing_runs','INSERT'
 SELECT ok(NOT has_table_privilege('anon','public.billing_runs','SELECT'),
   'anon holds nothing');
 
--- ── Two businesses ──────────────────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
   ('86000000-0000-0000-0000-0000000000a0','runsa','Runs Business A','SWIM-RUNA', app_now()),
   ('86000000-0000-0000-0000-0000000000b0','runsb','Runs Business B','SWIM-RUNB', app_now());
 
--- Owner first, in its own statement (handle_new_user claims ownership only
--- while owner_profile_id IS NULL), then the rest.
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
   updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -68,7 +50,6 @@ VALUES
    'authenticated','authenticated','runs-platform@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}',
    '{"full_name":"Runs Platform","role":"platform_admin"}', app_now(), app_now(), '', '', '', '');
 
--- Two runs for A (one by the co-admin — RISK 2 deletes them below), one for B.
 INSERT INTO billing_runs (tenant_id, billing_month, ran_by, mode, status, unclaimed_billable, unclaimed_students) VALUES
   ('86000000-0000-0000-0000-0000000000a0','2026-08','86100000-0000-0000-0000-0000000000a1','manual',
    'open — 1 billable lesson(s) have no parent account to bill', 1,
@@ -78,7 +59,6 @@ INSERT INTO billing_runs (tenant_id, billing_month, ran_by, mode, status, unclai
   ('86000000-0000-0000-0000-0000000000b0','2026-08','86100000-0000-0000-0000-0000000000b1','manual',
    'complete — billing month sealed', 0, NULL);
 
--- ── Audience ────────────────────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"86100000-0000-0000-0000-0000000000a1","role":"authenticated"}';
@@ -105,9 +85,6 @@ SELECT is((SELECT count(*)::int FROM billing_runs
 
 RESET ROLE;
 
--- ── ⚠ RISK 2: deleting an admin who ran billing still works ──────────────────
--- delete-admin deletes the auth user; profiles cascade from auth.users. A plain
--- (RESTRICT) FK from billing_runs.ran_by would make this statement fail.
 SELECT lives_ok(
   $$ DELETE FROM auth.users WHERE id = '86100000-0000-0000-0000-0000000000a2' $$,
   'deleting a co-admin who ran billing succeeds (ran_by is ON DELETE SET NULL)');
@@ -115,7 +92,6 @@ SELECT is((SELECT count(*)::int FROM billing_runs
             WHERE tenant_id = '86000000-0000-0000-0000-0000000000a0' AND ran_by IS NULL), 1,
   'their run survives with ran_by NULL — the record outlives the account');
 
--- ── duration_ms (20261116000100) — the run's timing, NULL when not measured ───
 SELECT has_column('public', 'billing_runs', 'duration_ms', 'billing_runs.duration_ms exists');
 SELECT col_type_is('public', 'billing_runs', 'duration_ms', 'integer', 'duration_ms is an integer (ms)');
 SELECT col_is_null('public', 'billing_runs', 'duration_ms', 'duration_ms is nullable — older runs were never measured');

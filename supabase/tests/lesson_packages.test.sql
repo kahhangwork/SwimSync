@@ -1,18 +1,3 @@
--- pgTAP: prepaid lesson packages (PACKAGES_DESIGN.md, migration 20260720000100).
---
--- What is pinned here, in order of blast radius:
---   • RLS is ENABLED on all four new tables (§7.20 — three tables once shipped
---     with policies written but RLS off, world-readable).
---   • The DB refuses the money states that engine code merely avoids: $0-rate
---     products (§7.22's Number("") family), negative balances, over-restores.
---   • A parent's request cannot claim a price, a status, or another parent —
---     snapshots come from the product, via the lifecycle trigger.
---   • Only non-client roles can move value_remaining (the current_user seam).
---   • A present mark draws locked-rate and respects scope, and
---     package_live_balances() reports that stored balance as-is (since Wave 9
---     item 9 there are no pending draws to derive).
---
--- Runs on its own tenants; self-contained; rolls back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -20,16 +5,11 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(32);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Fixtures ────────────────────────────────────────────────────────────────
 
--- Packages draw AT MARKING (the only mode since Wave 9 item 9 removed the invoice-time matcher); the draw rules
--- themselves are pinned in package_draw_at_marking.test.sql.
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('aa000000-0000-0000-0000-000000000001','pkg-a','Packages Swim A','SWIM-PKGA'),
   ('aa000000-0000-0000-0000-000000000002','pkg-b','Packages Swim B','SWIM-PKGB');
 
--- Admin A is the private-coach shape (tenant_admin AND coach) so tenant A can
--- own a class. Admin B is a plain tenant admin. The parent is global.
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
   updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -55,7 +35,6 @@ VALUES
    '{"full_name":"Pkg Parent Two","role":"parent"}',
    app_now(), app_now(), '','','','');
 
--- Parent 1 has joined tenant A.
 INSERT INTO parent_tenants (parent_id, tenant_id)
 SELECT p.id, 'aa000000-0000-0000-0000-000000000001'
 FROM parents p JOIN profiles pr ON pr.id = p.profile_id
@@ -65,8 +44,6 @@ INSERT INTO class_categories (id, tenant_id, name) VALUES
   ('cc000000-0000-0000-0000-000000000001','aa000000-0000-0000-0000-000000000001','Group'),
   ('cc000000-0000-0000-0000-000000000002','aa000000-0000-0000-0000-000000000002','Group');
 
--- Products: dd01 and dd03 are tenant A "10 Group lessons @ $40, 12 months";
--- dd02 belongs to tenant B.
 INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count,
                               rate_per_lesson, validity_months) VALUES
   ('dd000000-0000-0000-0000-000000000001','aa000000-0000-0000-0000-000000000001',
@@ -76,22 +53,12 @@ INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count,
   ('dd000000-0000-0000-0000-000000000002','aa000000-0000-0000-0000-000000000002',
    'B''s Package','cc000000-0000-0000-0000-000000000002',10,35.00,12);
 
--- Two classes in tenant A (coach = admin A): one IN the package's category,
--- one in a different category and therefore outside its scope.
--- classes.category_id is NOT NULL (20260725000400). A test creates its own
--- tenants inside this transaction, so they have none of the categories the
--- migration backfilled onto pre-existing ones — give every tenant a Default
--- Group to hang classes off. Idempotent, and deliberately tenant-agnostic so
--- this block is identical in every fixture.
 INSERT INTO class_categories (tenant_id, name)
 SELECT t.id, 'Default Group' FROM tenants t
  WHERE NOT EXISTS (
    SELECT 1 FROM class_categories c
     WHERE c.tenant_id = t.id AND lower(trim(c.name)) = 'default group');
 
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -105,10 +72,6 @@ SELECT 'ee000000-0000-0000-0000-000000000001', co.id, 'Group Sat', 'saturday',
 FROM coaches co JOIN profiles pr ON pr.id = co.profile_id
 WHERE pr.email = 'pkg-admin-a@test.local';
 
--- A class OUTSIDE the package's category, which must therefore bill ad hoc.
--- It used to be UNcategorized; categories became mandatory (20260725000400),
--- so "outside the scope" is now expressed as a DIFFERENT category rather than
--- no category. The assertion is unchanged — only the way the fixture says it.
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time,
                      location_id, price_per_lesson, category_id)
 SELECT 'ee000000-0000-0000-0000-000000000002', co.id, 'Other Cat Sun', 'sunday',
@@ -119,7 +82,6 @@ SELECT 'ee000000-0000-0000-0000-000000000002', co.id, 'Other Cat Sun', 'sunday',
 FROM coaches co JOIN profiles pr ON pr.id = co.profile_id
 WHERE pr.email = 'pkg-admin-a@test.local';
 
--- A child of parent 1, in tenant A.
 INSERT INTO students (id, full_name, date_of_birth, assignment_status, tenant_id, created_by)
 VALUES ('55000000-0000-0000-0000-000000000001','Pkg Kid','2018-05-05','assigned',
         'aa000000-0000-0000-0000-000000000001','ab000000-0000-0000-0000-000000000001');
@@ -128,14 +90,12 @@ SELECT p.id, '55000000-0000-0000-0000-000000000001'
 FROM parents p JOIN profiles pr ON pr.id = p.profile_id
 WHERE pr.email = 'pkg-parent-1@test.local';
 
--- ── 1. RLS is ON (the §7.20 audit, as a test) ───────────────────────────────
 SELECT is(
   (SELECT count(*)::int FROM pg_class
     WHERE relname IN ('class_categories','package_products','parent_packages','package_applications')
       AND relnamespace = 'public'::regnamespace AND NOT relrowsecurity),
   0, 'all four package tables have ROW LEVEL SECURITY enabled');
 
--- ── 2-5. Product money rules live in the DB ────────────────────────────────
 SELECT throws_ok($$
   INSERT INTO package_products (tenant_id, name, lesson_count, rate_per_lesson, validity_months)
   VALUES ('aa000000-0000-0000-0000-000000000001','Free forever',10,0,12)
@@ -156,18 +116,12 @@ SELECT lives_ok($$
   WHERE id = 'dd000000-0000-0000-0000-000000000001'
 $$, 'product name stays editable');
 
--- ── 6. A class only takes its own business''s category ──────────────────────
 SELECT throws_ok($$
   UPDATE classes SET category_id = 'cc000000-0000-0000-0000-000000000002'
   WHERE id = 'ee000000-0000-0000-0000-000000000001'
 $$, '23514', NULL, 'a class cannot take ANOTHER business''s category');
 
--- ── 7-14. The parent request path ───────────────────────────────────────────
 
--- Parent ids, captured while still postgres: under RLS a parent cannot see
--- another parent's row, so a subquery for it silently yields ZERO rows and an
--- intended-to-fail insert "passes" by inserting nothing. A temp table keeps
--- the ids readable across SET ROLE.
 CREATE TEMP TABLE pkg_test_ids AS
 SELECT
   (SELECT p.id FROM parents p JOIN profiles pr ON pr.id = p.profile_id
@@ -179,8 +133,6 @@ GRANT SELECT ON pkg_test_ids TO authenticated;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"ab000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
--- §7.1: insert().select() must pass the SELECT policy immediately — and the
--- client's claimed terms (a 1-cent active package) must be ignored wholesale.
 SELECT lives_ok($$
   INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status,
                                rate_per_lesson, total_value, value_remaining)
@@ -207,7 +159,6 @@ SELECT throws_ok($$
   FROM pkg_test_ids
 $$, '42501', 'new row violates row-level security policy for table "parent_packages"', 'a parent cannot request a package FOR ANOTHER PARENT');
 
--- Second pending request, used for the cancel path.
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id)
 SELECT 'ff000000-0000-0000-0000-000000000002',
        'aa000000-0000-0000-0000-000000000001', p.id,
@@ -232,7 +183,6 @@ SELECT is(
   (SELECT status FROM parent_packages WHERE id = 'ff000000-0000-0000-0000-000000000002'),
   'cancelled', 'the withdrawn request is cancelled, not deleted — history survives');
 
--- ── 15. Tenant isolation on products ────────────────────────────────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"ad000000-0000-0000-0000-000000000002","role":"authenticated"}';
 
 SELECT is(
@@ -240,7 +190,6 @@ SELECT is(
     WHERE tenant_id = 'aa000000-0000-0000-0000-000000000001'),
   0, 'tenant B''s admin sees NONE of tenant A''s products');
 
--- ── 16-19. Confirm, and what an admin may NOT do ───────────────────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"ad000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
 SELECT lives_ok($$
@@ -248,9 +197,6 @@ SELECT lives_ok($$
   WHERE id = 'ff000000-0000-0000-0000-000000000001'
 $$, 'the business''s admin confirms the request');
 
--- Validity is now measured in WEEKS: the product's 12 months derived to 52
--- weeks (round(12*52/12)), and with no explicit start supplied at confirmation
--- the start defaults to the SGT confirmation date. So expiry = that date + 364d.
 SELECT is(
   (SELECT expires_on FROM parent_packages WHERE id = 'ff000000-0000-0000-0000-000000000001'),
   ('2026-09-15'::date + 52 * 7),
@@ -266,7 +212,6 @@ SELECT throws_ok($$
   WHERE id = 'ff000000-0000-0000-0000-000000000001'
 $$, '23514', NULL, 'active cannot go back to pending');
 
--- ── 20-21. Retiring a product strands nobody, and sells nothing new ────────
 SELECT lives_ok($$
   UPDATE package_products SET is_active = FALSE
   WHERE id = 'dd000000-0000-0000-0000-000000000001'
@@ -278,7 +223,6 @@ SELECT throws_ok($$
   FROM parent_packages pp WHERE pp.id = 'ff000000-0000-0000-0000-000000000001'
 $$, '23514', NULL, 'a retired product cannot be bought');
 
--- ── 22-23. Admin direct sale (offline purchase) ─────────────────────────────
 SELECT lives_ok($$
   INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status)
   SELECT 'ff000000-0000-0000-0000-000000000003',
@@ -292,20 +236,8 @@ SELECT is(
      FROM parent_packages WHERE id = 'ff000000-0000-0000-0000-000000000003'),
   TRUE, 'a direct sale is confirmed and dated on creation');
 
--- ── 24-28. package_live_balances(): the stored balance, moved at marking ─────
 RESET ROLE;
 
--- One PRESENT lesson in the Group class (in scope), one in the other-category
--- class (out of scope). Neither is invoiced.
---
--- ⚠ THE DATE IS DERIVED IN SGT, NOT `CURRENT_DATE` — §7.7 in a test fixture.
--- `CURRENT_DATE` is the SERVER's date (UTC here), while a package's coverage
--- starts on its SGT confirmation date. Between 00:00 and 08:00 SGT those are
--- DIFFERENT DAYS, so a lesson dated CURRENT_DATE falls one day BEFORE coverage
--- begins, draws nothing, and assertions 25-26 fail — a green suite that goes
--- red for eight hours a day with no code change. Latent from 2026-07-20 until
--- it fired at 00:12 SGT on 2026-07-26. The product was right; the fixture was
--- reasoning in the wrong timezone.
 INSERT INTO lesson_sessions (id, class_id, session_date) VALUES
   ('66000000-0000-0000-0000-000000000001','ee000000-0000-0000-0000-000000000001',
    '2026-09-15'::date),
@@ -350,7 +282,6 @@ SELECT is(
   (SELECT count(*)::int FROM package_live_balances()), 2,
   'SECURITY INVOKER: a parent computes over exactly their own active packages');
 
--- ── 29-30. The balance CHECKs hold even for privileged writers ──────────────
 RESET ROLE;
 
 SELECT throws_ok($$

@@ -1,23 +1,3 @@
--- pgTAP: a coach can read the name of a child they TAUGHT — Wave 8 Bug-ledger row #2
--- (20261006000600_coach_sees_past_pupils).
---
--- The bug: enrolments_select shows a coach every enrolment of a class they own, but
--- students_select showed the child only through an ACTIVE enrolment. A removed
--- child's past-lesson enrolment embedded "students": null and the coach marking
--- screen crashed on it (enrolledOn → e.students.id).
---
--- What is pinned, in order of blast radius:
---   1. the owning coach sees a REMOVED child (the fix);
---   2. a substitute rostered on the class sees them too (the same screen);
---   3. a coach of ANOTHER class does not (the widening stays narrow);
---   4. set_students_active() still REFUSES the owning coach for that child — the new
---      arm is read-only; write authority stays coach_serves_student (active only).
---
--- METHOD (§7.16): every probe runs inside this transaction with SET LOCAL ROLE.
--- PROVEN RED (§7.25): run before the migration is applied, assertions 1 and 2 fail
--- (count 0, expected 1); 3 and 4 pass either way — they guard the scope.
---
--- Runs on its own tenant; self-contained; rolls back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -25,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(5);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Fixtures ────────────────────────────────────────────────────────────────
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('e8000000-0000-0000-0000-00000000000a','pp-a','Past Pupils Swim','SWIM-PPAA');
@@ -64,8 +43,6 @@ SELECT t.id, 'Default location' FROM tenants t
    SELECT 1 FROM locations l
     WHERE l.tenant_id = t.id AND lower(trim(l.name)) = 'default location');
 
--- PP Own (coach own) is the class the child was removed from; PP Other belongs to a
--- different coach of the same business.
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time,
                      location_id, price_per_lesson, category_id, is_active)
 SELECT v.id, co.id, v.title, v.dow, '10:00','11:00',
@@ -82,12 +59,10 @@ INSERT INTO students (id, full_name, date_of_birth, assignment_status, tenant_id
   ('e8500000-0000-0000-0000-000000000001','PP Removed Kid','2016-01-01','unassigned',
    'e8000000-0000-0000-0000-00000000000a','e8d00000-0000-0000-0000-000000000001');
 
--- Enrolled in PP Own from 1 Aug, removed on 5 Sep — a CLOSED enrolment, nothing active.
 INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at, unenrolled_at) VALUES
   ('e8500000-0000-0000-0000-000000000001','e8f00000-0000-0000-0000-000000000001', FALSE,
    '2026-08-01 00:00+08', '2026-09-05 00:00+08');
 
--- The substitute is rostered onto one PP Own lesson.
 INSERT INTO lesson_sessions (id, class_id, session_date, status)
 VALUES ('e8a00000-0000-0000-0000-000000000001','e8f00000-0000-0000-0000-000000000001','2026-08-15','scheduled');
 INSERT INTO session_coaches (lesson_session_id, coach_id)
@@ -95,7 +70,6 @@ SELECT 'e8a00000-0000-0000-0000-000000000001', co.id
   FROM coaches co JOIN profiles pr ON pr.id = co.profile_id
  WHERE pr.email = 'pp-coach-sub@test.local';
 
--- ════════════════════════════════════════════════════════════════════════════
 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"e8d00000-0000-0000-0000-000000000002","role":"authenticated"}';

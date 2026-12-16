@@ -1,13 +1,3 @@
--- pgTAP: the re-toggled attendance correction must NOT double the credit
--- (Wave D fix, 20260818000100). Symmetric ledger, one credit_notes row reused
--- per invoice_item_id; un-correction voids an undrawn note and REFUSES a drawn
--- one. Runs in a rolled-back transaction.
---
--- RED PROOF (§7.25): against the pre-fix trigger (schema/index in place), tests
--- 5-7 fail — the old code reverses NOTHING on absent→present. The re-correction's
--- second INSERT is then caught by the UNIQUE index (unique_violation), so the raw
--- $60 double is only reproducible against the true pre-migration state (pre-fix
--- trigger AND no index); that was verified separately (2 rows, balance 60.00).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -37,9 +27,6 @@ SELECT t.id, 'Default Group' FROM tenants t
    SELECT 1 FROM class_categories c
     WHERE c.tenant_id = t.id AND lower(trim(c.name)) = 'default group');
 
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -77,7 +64,6 @@ INSERT INTO invoice_items (invoice_id, student_id, lesson_session_id, attendance
 VALUES ('e1000000-0000-0000-0000-000000000001','c1000000-0000-0000-0000-000000000001',
         'd1000000-0000-0000-0000-000000000001','present', 30.00, 'CNDC Class', '2026-02-07');
 
--- Helper: the parent's credit balance at the issuing tenant.
 CREATE OR REPLACE FUNCTION pg_temp.bal() RETURNS NUMERIC AS $$
   SELECT COALESCE(b.credit_balance, 0) FROM parent_tenant_balances b
     JOIN parents p ON p.id = b.parent_id
@@ -85,7 +71,6 @@ CREATE OR REPLACE FUNCTION pg_temp.bal() RETURNS NUMERIC AS $$
      AND b.tenant_id = '99999999-0000-0000-0000-0000000000d1';
 $$ LANGUAGE sql;
 
--- ── Correction #1: present → absent ──────────────────────────────────────────
 UPDATE attendance SET status = 'absent', edit_reason = 'correction 1'
   WHERE lesson_session_id = 'd1000000-0000-0000-0000-000000000001';
 
@@ -96,11 +81,9 @@ SELECT is((SELECT status FROM credit_notes WHERE lesson_session_id='d1000000-000
   'available', '2: it is available');
 SELECT is(pg_temp.bal(), 30.00, '3: balance is one lesson of credit');
 
--- Simulate the email having been sent, to prove the re-issue resets it (RISK 3).
 UPDATE credit_notes SET email_sent_at = app_now()
   WHERE lesson_session_id='d1000000-0000-0000-0000-000000000001';
 
--- ── Un-correction: absent → present (voids the undrawn note) ─────────────────
 UPDATE attendance SET status = 'present', edit_reason = 'un-correct'
   WHERE lesson_session_id = 'd1000000-0000-0000-0000-000000000001';
 
@@ -112,7 +95,6 @@ SELECT is(pg_temp.bal(), 0.00, '6: balance returns to zero on un-correction');
 SELECT ok((SELECT reversed_at IS NOT NULL FROM credit_notes WHERE lesson_session_id='d1000000-0000-0000-0000-000000000001'),
   '7: reversed_at is stamped');
 
--- ── Re-correction: present → absent (re-activates, never doubles) ────────────
 UPDATE attendance SET status = 'absent', edit_reason = 'correction 2'
   WHERE lesson_session_id = 'd1000000-0000-0000-0000-000000000001';
 
@@ -124,8 +106,6 @@ SELECT is(pg_temp.bal(), 30.00, '10: balance is ONE lesson, not two (was 60 pre-
 SELECT ok((SELECT email_sent_at IS NULL FROM credit_notes WHERE lesson_session_id='d1000000-0000-0000-0000-000000000001'),
   '11: email_sent_at reset so the re-issued credit emails again (RISK 3)');
 
--- ── Drawn refusal: a spent credit cannot be un-corrected ─────────────────────
--- Draw the note down against its invoice (what the engine does at billing).
 INSERT INTO credit_applications (credit_note_id, invoice_id, amount)
 SELECT id, 'e1000000-0000-0000-0000-000000000001', 30.00
 FROM credit_notes WHERE lesson_session_id='d1000000-0000-0000-0000-000000000001';
@@ -137,12 +117,10 @@ SELECT throws_ok(
   NULL,
   '12: un-correcting an already-drawn credit is refused (CN001)');
 
--- The refused edit changed nothing.
 SELECT is((SELECT status FROM credit_notes WHERE lesson_session_id='d1000000-0000-0000-0000-000000000001'),
   'available', '13: the note is untouched after the refusal');
 SELECT is(pg_temp.bal(), 30.00, '14: balance unchanged by the refused un-correction');
 
--- ── The UNIQUE index is a structural backstop: no second note per line ───────
 SELECT throws_ok(
   $$INSERT INTO credit_notes (reference_number, parent_id, student_id, student_name,
        invoice_id, invoice_item_id, lesson_session_id, amount, original_status,

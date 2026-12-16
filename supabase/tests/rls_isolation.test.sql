@@ -1,8 +1,3 @@
--- pgTAP: Row Level Security isolation. Seeds two parents and asserts each can
--- read only their own billing data, while the superadmin sees everyone's.
--- Directly guards the "RLS returns nothing / returns too much" bug class.
--- Also covers PRD §11.3: a parent with children under DIFFERENT coaches sees all
--- of them, while each coach sees only the students enrolled in their own classes.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -10,14 +5,9 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(11);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- Multi-tenancy scaffolding: coaches and students now require a tenant. This
--- fixture creates its own so the test stays independent of the seed. The rule
--- under test is unchanged — cross-tenant isolation has its own file
--- (tenant_isolation.test.sql).
 INSERT INTO tenants (id, slug, display_name, join_code)
 VALUES ('99999999-0000-0000-0000-000000000004', 'tap-rls', 'TAP RLS', 'SWIM-TC04');
 
--- ── Seed two parents, each with a student + an invoice (as the superuser) ────
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
   updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -43,7 +33,6 @@ SELECT '99999999-0000-0000-0000-000000000004', 'e0000000-0000-0000-0000-00000000
 INSERT INTO invoices (tenant_id, id, parent_id, billing_month, gross_amount, credit_applied, net_amount, status)
 SELECT '99999999-0000-0000-0000-000000000004', 'e0000000-0000-0000-0000-0000000000b1', p.id, '2026-01', 30, 0, 30, 'outstanding' FROM parents p WHERE p.profile_id='a0000000-0000-0000-0000-0000000000b1';
 
--- ── 11.3 seed: one parent (C) with two children under two DIFFERENT coaches ──
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
   updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -58,20 +47,12 @@ VALUES
    'authenticated','authenticated','rls-coachY@test.local', crypt('x', gen_salt('bf')),
    app_now(), '{"provider":"email"}','{"full_name":"Coach Y","role":"coach","tenant_id":"99999999-0000-0000-0000-000000000004"}', app_now(), app_now(), '', '', '', '');
 
--- classes.category_id is NOT NULL (20260725000400). A test creates its own
--- tenants inside this transaction, so they have none of the categories the
--- migration backfilled onto pre-existing ones — give every tenant a Default
--- Group to hang classes off. Idempotent, and deliberately tenant-agnostic so
--- this block is identical in every fixture.
 INSERT INTO class_categories (tenant_id, name)
 SELECT t.id, 'Default Group' FROM tenants t
  WHERE NOT EXISTS (
    SELECT 1 FROM class_categories c
     WHERE c.tenant_id = t.id AND lower(trim(c.name)) = 'default group');
 
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -104,7 +85,6 @@ INSERT INTO student_class_enrolments (student_id, class_id, is_active) VALUES
   ('c0000000-0000-0000-0000-0000000000c9','b0000000-0000-0000-0000-0000000000d8', TRUE),
   ('c0000000-0000-0000-0000-0000000000ca','b0000000-0000-0000-0000-0000000000d9', TRUE);
 
--- ── As Parent A (authenticated) ─────────────────────────────────────────────
 SET LOCAL role authenticated;
 SELECT set_config('request.jwt.claims',
   '{"sub":"a0000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
@@ -116,20 +96,17 @@ SELECT is((SELECT count(*)::int FROM invoices WHERE id='e0000000-0000-0000-0000-
 SELECT is((SELECT count(*)::int FROM students WHERE id='c0000000-0000-0000-0000-0000000000b1'),
   0, 'Parent A cannot see Parent B''s child');
 
--- ── As Parent B ─────────────────────────────────────────────────────────────
 SELECT set_config('request.jwt.claims',
   '{"sub":"a0000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true);
 SELECT is((SELECT count(*)::int FROM invoices WHERE id='e0000000-0000-0000-0000-0000000000a1'),
   0, 'Parent B cannot see Parent A''s invoice');
 
--- ── As the superadmin (from seed.sql) ───────────────────────────────────────
 SELECT set_config('request.jwt.claims',
   '{"sub":"a0000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
 SELECT is((SELECT count(*)::int FROM invoices
            WHERE id IN ('e0000000-0000-0000-0000-0000000000a1','e0000000-0000-0000-0000-0000000000b1')),
   2, 'Superadmin sees both parents'' invoices');
 
--- ── 11.3  Parent sees ALL their children; each coach only sees their own ─────
 SELECT set_config('request.jwt.claims',
   '{"sub":"a0000000-0000-0000-0000-0000000000c9","role":"authenticated"}', true);
 SELECT is((SELECT count(*)::int FROM students

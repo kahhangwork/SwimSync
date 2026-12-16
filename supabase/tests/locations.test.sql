@@ -1,16 +1,3 @@
--- pgTAP: per-business locations entity.  Plan: docs/plans/LOCATION_ENTITY_PLAN.md
---
--- Promotes the free-text classes.location_name into a per-tenant `locations`
--- entity (name/address/notes) referenced by classes.location_id.  The properties
--- worth pinning: tenant isolation (RLS + the cross-tenant FK guard), the
--- DATABASE-enforced archive rule (a location an ACTIVE class uses cannot be
--- archived — the admin page's pre-check is UX only, PostgREST is a second
--- writer), and the partial-unique that makes a name reusable after archiving.
--- The expand-window sync-trigger cases (a class written with only location_name)
--- were dropped by the CONTRACT migration (20260824000200), which removed the
--- free-text columns and the trigger; only the location_id path remains.
---
--- Its own tenants, so nothing here depends on another fixture's state.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -18,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(16);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- The check that would have caught the three RLS-off leaks (tenant_levels).
 SELECT ok(
   (SELECT relrowsecurity FROM pg_class
     WHERE relname = 'locations' AND relnamespace = 'public'::regnamespace),
@@ -64,7 +50,6 @@ INSERT INTO locations (id, tenant_id, name, address, sort_order) VALUES
   ('ae000000-0000-0000-0000-000000000002','ac000000-0000-0000-0000-000000000001','Clementi Pool','2 Clementi Ave',2),
   ('ae000000-0000-0000-0000-000000000003','ac000000-0000-0000-0000-000000000002','Woodlands Pool','3 Woodlands Rd',1);
 
--- An ACTIVE class in A at Bishan, so archiving Bishan is blocked below.
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time,
                      price_per_lesson, category_id, tenant_id, location_id)
 SELECT 'af000000-0000-0000-0000-000000000001', c.id, 'Loc Class', 'monday',
@@ -72,12 +57,10 @@ SELECT 'af000000-0000-0000-0000-000000000001', c.id, 'Loc Class', 'monday',
        'ac000000-0000-0000-0000-000000000001','ae000000-0000-0000-0000-000000000001'
   FROM coaches c WHERE c.profile_id = 'ab000000-0000-0000-0000-0000000000c1';
 
--- Parent A belongs to tenant A (so parent_in_tenant() is true for them).
 INSERT INTO parent_tenants (parent_id, tenant_id)
 SELECT p.id, 'ac000000-0000-0000-0000-000000000001'
   FROM parents p WHERE p.profile_id = 'ab000000-0000-0000-0000-0000000000d1';
 
--- ── RLS: each business sees only its own locations ───────────────────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"ab000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
@@ -95,14 +78,12 @@ SELECT throws_ok($$
 $$, '42501', NULL,
   'an admin cannot add a location to ANOTHER business');
 
--- ── Partial-unique: one active name per business ─────────────────────────────
 SELECT throws_ok($$
   INSERT INTO locations (tenant_id, name) VALUES
     ('ac000000-0000-0000-0000-000000000001','Bishan Pool')
 $$, '23505', NULL,
   'a business cannot have two ACTIVE locations of the same name');
 
--- ── A parent of the business sees its locations; a stranger sees none ────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"ab000000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 SELECT cmp_ok((SELECT count(*)::int FROM locations), '>=', 2,
   'a parent of the business can see where their classes are');
@@ -119,29 +100,23 @@ SELECT is((SELECT count(*)::int FROM locations), 0,
 
 RESET ROLE;
 
--- ── Cross-tenant FK guard: a class cannot point at another business's location
 SELECT throws_ok($$
   UPDATE classes SET location_id = 'ae000000-0000-0000-0000-000000000003'
    WHERE id = 'af000000-0000-0000-0000-000000000001'
 $$, 'P0001', 'that location belongs to another business',
   'a class cannot reference ANOTHER business''s location');
 
--- ── Archive guard: an ACTIVE class blocks the archive (DB-enforced) ──────────
 SELECT throws_ok($$
   UPDATE locations SET archived_at = app_now()
    WHERE id = 'ae000000-0000-0000-0000-000000000001'
 $$, '23514', NULL,
   'a location an ACTIVE class uses cannot be archived');
 
--- ── ON DELETE RESTRICT: a referenced location cannot be hard-deleted ─────────
 SELECT throws_ok($$
   DELETE FROM locations WHERE id = 'ae000000-0000-0000-0000-000000000001'
 $$, '23503', NULL,
   'a location a class references cannot be hard-deleted (RESTRICT backstop)');
 
--- ── The NEW-admin path: a class written with only location_id ────────────────
--- After the contract migration this is the ONLY way a class gets a location; the
--- free-text location_name column and its expand-window sync trigger are gone.
 SELECT lives_ok($$
   INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time,
                        price_per_lesson, category_id, tenant_id, location_id)
@@ -152,8 +127,6 @@ SELECT lives_ok($$
     FROM coaches c WHERE c.profile_id = 'ab000000-0000-0000-0000-0000000000c1'
 $$, 'a class can be written with only location_id (new-admin path)');
 
--- ── Archive ALLOWED once only a RETIRED class references it ──────────────────
--- Retire both classes on Bishan, then Bishan archives cleanly.
 UPDATE classes SET is_active = false, deactivated_at = app_now()
  WHERE location_id = 'ae000000-0000-0000-0000-000000000001';
 
@@ -162,14 +135,12 @@ SELECT lives_ok($$
    WHERE id = 'ae000000-0000-0000-0000-000000000001'
 $$, 'a location only RETIRED classes use can be archived');
 
--- ── A retired class still resolves its (now archived) location ───────────────
 SELECT is(
   (SELECT l.name FROM classes c JOIN locations l ON l.id = c.location_id
     WHERE c.id = 'af000000-0000-0000-0000-000000000001'),
   'Bishan Pool',
   'a retired class keeps a valid FK to its archived location');
 
--- ── The name is reusable once the old one is archived ────────────────────────
 SELECT lives_ok($$
   INSERT INTO locations (tenant_id, name) VALUES
     ('ac000000-0000-0000-0000-000000000001','Bishan Pool')

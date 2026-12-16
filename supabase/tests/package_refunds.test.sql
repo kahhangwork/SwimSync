@@ -1,33 +1,3 @@
--- pgTAP: IN-APP PACKAGE REFUNDS (20260928000200). docs/plans/PACKAGE_REVENUE_REFUNDS_PLAN.md U2.
---
--- WHAT THIS FILE PROTECTS. A refund is money leaving the business, recorded after the fact:
---   (1) only packages:edit (or the platform admin) records or reverses one — a view-only role, another business,
---       a coach, a parent are all refused, and anon holds nothing;
---   (2) only a CANCELLED package that was PAID can be refunded, for at most what the family PAID;
---   (3) its date is today-or-earlier in SGT, never before the package was paid, never in a CLOSED month —
---       so closed Accounting figures never change;
---   (4) one LIVE refund per package, refused readably (P0001), never a raw 23505;
---   (5) Accounting subtracts it in its own month only, ignores a reversed one, and can go negative;
---   (6) every record/reverse leaves an audit row under the package's business (§7.297).
---
--- FIXTURE (prefix 88d…). Tenant A: owner OA, a co-admin VA on a custom role with packages:VIEW +
--- accounting:VIEW only (a real role row — §7.294), coach CA, parent PA. Tenant B: owner OB. Platform admin PX.
--- A has NO rated coach → wages_state 'final', so net is asserted, not NULL (§7.298). Sealed months: mP (two
--- months ago) and mS (last month); this month is OPEN. "Today" is computed here independently of today_sg().
---   K1  payable 200, paid mP-05, CANCELLED        — amount / date / one-live / reverse / re-record
---   K2  payable 100, paid TODAY 07:30 SGT, CANCELLED — the pre-confirmation boundary (D allowed, D−1 refused)
---   K3  pending · K4 declined (pending→cancelled) · K5 active                    — refused
---   KS  payable 100, paid mS-10, active                                          — mS package revenue
---   KR  payable 200, paid mP-05, CANCELLED, refund 150 on mS-20 (live) + 999 on mS-20 (REVERSED), both superuser
---   KB  tenant B, payable 300, paid mP-05, CANCELLED
---   mS: packages 100 − refunds 150 → revenue −50, net −50.   mP: packages K1 200 + K5 100 + KR 200 = 500, refunds 0.
---
--- RED-FIRST PROOF (§7.25, §7.299 — each guard mutated out of the NEW body, one at a time, 2026-09-27):
---   record: gate removed → 7-8, 10-11 · status check → 13-15 · cap → 18 · decimals → 17 · future → 19 ·
---           closed month → 20 · pre-confirmation → 21-22 · one-live check → 25 (raw 23505) ·
---           confirmed_at::date without the SGT zone → 21-22
---   reverse: closed-month check → 29 · gate → 30
---   accounting_summary: reversed refunds counted → 32-33
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -35,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(40);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- Wave 7: literals = the former derivation evaluated at the pinned clock (2026-09-15 10:00+08).
 CREATE TEMP TABLE f AS
 SELECT
   '2026-09-15'::date AS today,
@@ -58,13 +27,11 @@ CREATE OR REPLACE FUNCTION pg_temp.mkuser(p_id UUID, p_email TEXT, p_meta JSONB)
     p_email, crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}', p_meta,
     app_now(), app_now(), '', '', '', '') $$ LANGUAGE sql;
 
--- The owners first: the first tenant_admin of a business claims it.
 SELECT pg_temp.mkuser('88d10000-0000-0000-0000-0000000000a1','pkrf-owner-a@test.local',
   '{"full_name":"PkRf Owner A","role":"tenant_admin","tenant_id":"88d00000-0000-0000-0000-0000000000a0"}');
 SELECT pg_temp.mkuser('88d10000-0000-0000-0000-0000000000b1','pkrf-owner-b@test.local',
   '{"full_name":"PkRf Owner B","role":"tenant_admin","tenant_id":"88d00000-0000-0000-0000-0000000000b0"}');
 
--- A custom VIEW-only role (packages + accounting at view, every other area none).
 INSERT INTO tenant_roles (id, tenant_id, name)
 VALUES ('88d20000-0000-0000-0000-000000000001','88d00000-0000-0000-0000-0000000000a0','Refund Viewer');
 INSERT INTO tenant_role_permissions (role_id, area, level)
@@ -94,7 +61,6 @@ INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, ra
   ('88d40000-0000-0000-0000-000000000100','88d00000-0000-0000-0000-0000000000a0','Five @20','88d30000-0000-0000-0000-0000000000a0', 5,20.00,12),
   ('88d40000-0000-0000-0000-000000000300','88d00000-0000-0000-0000-0000000000b0','B ten','88d30000-0000-0000-0000-0000000000b0',10,30.00,12);
 
--- Superuser: confirmed_at honoured as written (§7.300). Ids: K1..K5 = …01..05, KS = …0a, KR = …0b, KB = …0c.
 INSERT INTO parent_packages (id, parent_id, product_id, status, confirmed_at)
 SELECT v.id, (SELECT id FROM parents WHERE profile_id = '88d10000-0000-0000-0000-00000000009f'), v.prod, v.st, v.conf
 FROM f, LATERAL (VALUES
@@ -119,7 +85,6 @@ UPDATE parent_packages SET status = 'cancelled'
               '88d50000-0000-0000-0000-000000000004','88d50000-0000-0000-0000-00000000000b',
               '88d50000-0000-0000-0000-00000000000c');
 
--- KR's refunds, written directly (superuser) INTO the sealed month mS: one live 150, one reversed 999.
 INSERT INTO package_refunds (id, tenant_id, parent_package_id, amount, refunded_on, recorded_by, reversed_at, reversed_by)
 SELECT v.id, '88d00000-0000-0000-0000-0000000000a0', '88d50000-0000-0000-0000-00000000000b', v.amt, f.mS1 + 19,
        '88d10000-0000-0000-0000-0000000000a1', v.rev, v.revby
@@ -135,8 +100,6 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(p UUID) RETURNS VOID AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p, 'role', 'authenticated')::text, true);
 $$ LANGUAGE sql;
 
--- ════════════════════════════════════════════════════════════════════════════
--- 1–4. Grants (§7.87): SELECT only on the table; EXECUTE on the RPCs for authenticated; anon nothing.
 SELECT ok(has_table_privilege('authenticated','public.package_refunds','SELECT')
           AND NOT has_table_privilege('authenticated','public.package_refunds','INSERT')
           AND NOT has_table_privilege('authenticated','public.package_refunds','UPDATE')
@@ -150,14 +113,12 @@ SELECT ok(NOT has_function_privilege('anon','public.record_package_refund(uuid,n
           AND NOT has_function_privilege('anon','public.reverse_package_refund(uuid)','EXECUTE'),
   'anon holds EXECUTE on neither refund RPC');
 
--- 5. RLS on, CASCADE FKs pinned (fixture resets delete parent_packages / tenants — §7.281, §7.258).
 SELECT ok((SELECT relrowsecurity FROM pg_class WHERE oid = 'public.package_refunds'::regclass)
           AND (SELECT count(*) FROM pg_constraint WHERE conrelid = 'public.package_refunds'::regclass
                  AND contype = 'f' AND confdeltype = 'c'
                  AND confrelid IN ('public.tenants'::regclass, 'public.parent_packages'::regclass)) = 2,
   'RLS is enabled, and the tenant + package FKs cascade on delete');
 
--- ── 6–9. Who may act ─────────────────────────────────────────────────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"88d10000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 SELECT is((SELECT count(*)::int FROM package_refunds), 2, 'a packages:VIEW co-admin can READ the business''s refunds');
@@ -175,7 +136,6 @@ SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000
   'P0001', 'Your role cannot record refunds for this business.', 'a parent cannot record a refund');
 SELECT is((SELECT count(*)::int FROM package_refunds), 0, 'a parent reads no refunds');
 
--- ── 13–15. Which packages ────────────────────────────────────────────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"88d10000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000003', 10, (SELECT this1 FROM f)) $$,
   'P0001', 'Only a cancelled package that was paid for can be refunded.', 'a PENDING request cannot be refunded');
@@ -184,7 +144,6 @@ SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000
 SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000005', 10, (SELECT this1 FROM f)) $$,
   'P0001', 'Only a cancelled package that was paid for can be refunded.', 'an ACTIVE package cannot be refunded');
 
--- ── 16–18. How much (K1 paid 200) ────────────────────────────────────────────
 SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000001', 0, (SELECT this1 FROM f)) $$,
   'P0001', 'Enter a refund amount above S$0.', 'a S$0 refund is refused');
 SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000001', 10.005, (SELECT this1 FROM f)) $$,
@@ -192,7 +151,6 @@ SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000
 SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000001', 200.01, (SELECT this1 FROM f)) $$,
   'P0001', 'A refund cannot be more than the family paid (S$200.00).', 'a refund above what was paid is refused (the SQL is the cap)');
 
--- ── 19–22. When (SGT boundaries, computed independently of today_sg()) ──────
 SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000001', 10, (SELECT today + 1 FROM f)) $$,
   'P0001', 'A refund cannot be dated in the future.', 'tomorrow (SGT) is refused');
 SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000001', 10, (SELECT this1 - 1 FROM f)) $$,
@@ -204,7 +162,6 @@ SELECT throws_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000
 SELECT lives_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000002', 10, (SELECT today FROM f)) $$,
   'K2: a refund dated today (its SGT paid date) is allowed');
 
--- ── 23–27. One live refund; reverse; re-record ──────────────────────────────
 SELECT lives_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000001', 200, (SELECT this1 FROM f), '  moved away  ') $$,
   'K1: a refund of exactly what was paid, dated the 1st of the open month, is allowed');
 SELECT is((SELECT (amount, refunded_on, note, recorded_by) FROM package_refunds
@@ -220,24 +177,20 @@ SELECT lives_ok($$ SELECT reverse_package_refund((SELECT id FROM package_refunds
 SELECT lives_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-000000000001', 50, (SELECT this1 FROM f)) $$,
   'after the reversal, a corrected refund can be recorded');
 
--- ── 28–29. Reversal guards ───────────────────────────────────────────────────
 SELECT throws_ok($$ SELECT reverse_package_refund('88d60000-0000-0000-0000-000000000002') $$,
   'P0001', 'This refund has already been reversed.', 'a reversed refund cannot be reversed again');
 SELECT throws_ok($$ SELECT reverse_package_refund('88d60000-0000-0000-0000-000000000001') $$,
   'P0001', 'That refund''s month is closed — it can no longer be reversed.', 'a refund in a CLOSED month cannot be reversed');
 
--- 30. The view-only co-admin cannot reverse either.
 SET LOCAL "request.jwt.claims" TO '{"sub":"88d10000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 SELECT throws_ok($$ SELECT reverse_package_refund((SELECT id FROM package_refunds
     WHERE parent_package_id = '88d50000-0000-0000-0000-000000000001' AND reversed_at IS NULL)) $$,
   'P0001', 'Your role cannot reverse refunds for this business.', 'a packages:VIEW co-admin cannot reverse a refund');
 
--- 31. The platform admin may record (support).
 SET LOCAL "request.jwt.claims" TO '{"sub":"88d10000-0000-0000-0000-0000000000d1","role":"authenticated"}';
 SELECT lives_ok($$ SELECT record_package_refund('88d50000-0000-0000-0000-00000000000c', 30, (SELECT this1 FROM f)) $$,
   'the platform admin can record a refund on any business');
 
--- ── 32–36. Accounting ───────────────────────────────────────────────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"88d10000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 CREATE TEMP TABLE sS ON COMMIT DROP AS SELECT * FROM accounting_summary('88d00000-0000-0000-0000-0000000000a0', (SELECT mS FROM f));
 CREATE TEMP TABLE sP ON COMMIT DROP AS SELECT * FROM accounting_summary('88d00000-0000-0000-0000-0000000000a0', (SELECT mP FROM f));
@@ -251,7 +204,6 @@ SELECT is((SELECT (revenue_packages, revenue_package_refunds, revenue) FROM sP),
   'mP: KR''s refund lands in its own month only — mP keeps K1 200 + K5 100 + KR 200 = 500');
 RESET ROLE;
 
--- ── 36–38. Audit (§7.297) ────────────────────────────────────────────────────
 SELECT is((SELECT count(*)::int FROM audit_log WHERE entity_type = 'parent_package'
             AND entity_id = '88d50000-0000-0000-0000-000000000001'), 3,
   'K1: record + reverse + re-record = 3 audit rows');
@@ -263,7 +215,6 @@ SELECT is((SELECT array_agg(action ORDER BY created_at, action) FROM audit_log
   ARRAY['package_refund','package_refund','package_refund_reversed'],
   'the audit actions are two refunds and one reversal');
 
--- 39. Exactly one accounting_summary, EXECUTE for authenticated only.
 SELECT ok((SELECT count(*) FROM pg_proc WHERE proname = 'accounting_summary') = 1
           AND has_function_privilege('authenticated','public.accounting_summary(uuid,character)','EXECUTE')
           AND NOT has_function_privilege('anon','public.accounting_summary(uuid,character)','EXECUTE')

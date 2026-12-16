@@ -1,12 +1,3 @@
--- pgTAP: migration D (20260927000600) — admin management by the "Admins &
--- roles" area; the owner protected from every management RPC; the escalation
--- guard on reactivate and in the route checks; P12's profiles_update split.
---
--- Cast: owner O; MGR (operations edit + admins edit, nothing else); FULL
--- (Full admin — stronger than MGR); DESK (Front desk — within MGR); ASB
--- ("Co-admin (as before)" — no admins area); a coach K.
--- PROVEN RED with the DOWN applied (owner-only gates, no owner-target rule,
--- the old profiles_update). Rolled back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -53,13 +44,11 @@ GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT), pg_temp.phone(UUID, TEXT), pg_t
 
 SET LOCAL ROLE authenticated;
 
--- ── A co-admin without the admins area stays refused (as today) ─────────────
 SELECT pg_temp.as_user('e0000000-0000-0000-0000-0000000000d4');
 SELECT throws_ok($$ SELECT deactivate_admin('e0000000-0000-0000-0000-0000000000d3') $$,
   'P0001', 'only the business owner may manage admin accounts', 'as-before co-admin: cannot deactivate');
 SELECT ok(NOT can_assign_role(pg_temp.std('front_desk')), 'as-before co-admin: can_assign_role is false');
 
--- ── admins:edit manages co-admins (D9) ──────────────────────────────────────
 SELECT pg_temp.as_user('e0000000-0000-0000-0000-0000000000d1');
 SELECT lives_ok($$ SELECT deactivate_admin('e0000000-0000-0000-0000-0000000000d3') $$, 'MGR deactivates a Front desk co-admin');
 SELECT lives_ok($$ SELECT reactivate_admin('e0000000-0000-0000-0000-0000000000d3') $$, 'MGR reactivates them (role within MGR''s)');
@@ -67,7 +56,6 @@ SELECT lives_ok($$ SELECT deactivate_admin('e0000000-0000-0000-0000-0000000000d2
 SELECT throws_ok($$ SELECT reactivate_admin('e0000000-0000-0000-0000-0000000000d2') $$,
   '42501', NULL, 'MGR cannot reactivate a stronger co-admin — no escalation by deactivate-then-reactivate');
 
--- ── The owner is protected from every management RPC (§5.4) ─────────────────
 SELECT throws_ok($$ SELECT deactivate_admin('e0000000-0000-0000-0000-0000000000a1') $$,
   '42501', NULL, 'MGR cannot deactivate the owner');
 SELECT throws_ok($$ SELECT prepare_admin_delete('e0000000-0000-0000-0000-0000000000a1') $$,
@@ -79,14 +67,12 @@ SELECT throws_ok($$ SELECT reactivate_admin('e0000000-0000-0000-0000-0000000000a
 SELECT throws_ok($$ SELECT assign_admin_role('e0000000-0000-0000-0000-0000000000a1', pg_temp.std('front_desk')) $$,
   '23514', NULL, 'MGR cannot give the owner a role');
 
--- ── The route checks ────────────────────────────────────────────────────────
 SELECT ok(can_assign_role(pg_temp.std('front_desk')), 'can_assign_role: MGR may invite as Front desk');
 SELECT ok(NOT can_assign_role(pg_temp.std('full_admin')), 'can_assign_role: MGR may not invite as Full admin');
 SELECT ok(can_restore_admin('e0000000-0000-0000-0000-0000000000d3'), 'can_restore_admin: MGR may resend a Front desk invite');
 SELECT ok(NOT can_restore_admin('e0000000-0000-0000-0000-0000000000d2'), 'can_restore_admin: not a Full admin''s');
 SELECT ok(NOT can_restore_admin('e0000000-0000-0000-0000-0000000000a1'), 'can_restore_admin: never the owner');
 
--- ── P12: profiles_update splits by the target's role ────────────────────────
 SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d3', '81110001'), 1, 'MGR edits a co-admin''s profile (admins:edit)');
 SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000a1', '81110002'), 0, 'MGR cannot edit the OWNER''s profile');
 SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000c1', '81110003'), 1, 'MGR edits a coach''s profile (operations:edit)');
@@ -95,7 +81,6 @@ SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d3', '81110004'), 0, 
 SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000c1', '81110005'), 1, 'as-before co-admin still edits a coach (operations:edit)');
 SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d4', '81110006'), 1, 'everyone edits their own profile');
 
--- ── The owner is unchanged ──────────────────────────────────────────────────
 SELECT pg_temp.as_user('e0000000-0000-0000-0000-0000000000a1');
 SELECT ok(can_assign_role(pg_temp.std('full_admin')), 'OWNER: may assign any role');
 SELECT lives_ok($$ SELECT reactivate_admin('e0000000-0000-0000-0000-0000000000d2') $$, 'OWNER reactivates the Full admin');

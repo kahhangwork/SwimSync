@@ -1,18 +1,3 @@
--- pgTAP: an admin corrects a family's details after the parent has an account (20261118000100).
---
--- WHY. User feedback 2026-11-18: "Once a parent is linked to a child, if key information is entered wrongly, we may
--- need to delete the whole child record and recreate it." This file pins the three admin paths that close that:
---   • set_parent_contact          — name + phone on the parent's profile; own business's family only; not the email;
---                                   not under a pending claim; audited against the business
---   • unlink_parent_from_student  — removes one link; REFUSED once invoiced or package-drawn for that pair; a
---                                   claim-made link is routed through undo_student_claim
---   • set_student_date_of_birth   — sets / clears; refuses a future date, a duplicate, a pending claim; audited
---   and that each refuses another business's admin, a view-only role, a coach and a parent.
---
--- METHOD (§7.16): every probe runs under SET LOCAL ROLE authenticated with an explicit jwt sub.
---
--- RED FIRST (§7.25): against the schema BEFORE 20261118000100 the file fails at 1 — none of the three functions
--- exist. MUTATION PROOFS are listed at the end of the file.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-11-18 10:00+08', true);
@@ -32,7 +17,6 @@ CREATE OR REPLACE FUNCTION pg_temp.mkuser(p_id UUID, p_email TEXT, p_meta JSONB)
     p_email, crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}', p_meta,
     app_now(), app_now(), '', '', '', '') $$ LANGUAGE sql;
 
--- a1 owner A · b1 owner B · c1 coach A · e1 view-only admin A · d1 parent (A) · d2 parent (B only) · d3 parent (A)
 SELECT pg_temp.mkuser('7f100000-0000-0000-0000-0000000000a1','fd-owner@test.local',
   '{"full_name":"FD Owner","role":"tenant_admin","tenant_id":"7f000000-0000-0000-0000-0000000000a0"}');
 SELECT pg_temp.mkuser('7f100000-0000-0000-0000-0000000000b1','fd-owner2@test.local',
@@ -74,8 +58,6 @@ SELECT '7f500000-0000-0000-0000-000000000001','7f000000-0000-0000-0000-000000000
        'saturday', '09:00', '10:00', '7f800000-0000-0000-0000-000000000001', 30.00, '7f400000-0000-0000-0000-000000000001'
   FROM coaches c WHERE c.profile_id = '7f100000-0000-0000-0000-0000000000c1';
 
--- k1 linked d1, unbilled · k2 linked d1, INVOICED · k3 linked d1, PACKAGE-DRAWN · k4 linked d3 by an APPROVED claim
--- that filled its DOB · k5 under a PENDING claim by d3 · k6 a same-name twin of k1 (for the duplicate probe)
 INSERT INTO students (id, full_name, date_of_birth, assignment_status, is_active, tenant_id) VALUES
   ('7f300000-0000-0000-0000-000000000001','FD Kid',     NULL,         'assigned', TRUE, '7f000000-0000-0000-0000-0000000000a0'),
   ('7f300000-0000-0000-0000-000000000002','FD Billed',  '2018-01-01', 'assigned', TRUE, '7f000000-0000-0000-0000-0000000000a0'),
@@ -97,7 +79,6 @@ INSERT INTO student_claims (tenant_id, student_id, parent_id, claimed_name, cert
 SELECT '7f000000-0000-0000-0000-0000000000a0','7f300000-0000-0000-0000-000000000005', v, 'FD Pending',
        'unsure', 'name' FROM pid WHERE k = 'd3';
 
--- k2: one invoiced lesson.
 INSERT INTO lesson_sessions (id, class_id, session_date, status) VALUES
   ('7f600000-0000-0000-0000-000000000001','7f500000-0000-0000-0000-000000000001','2026-10-03','completed'),
   ('7f600000-0000-0000-0000-000000000002','7f500000-0000-0000-0000-000000000001','2026-10-10','completed');
@@ -107,7 +88,6 @@ SELECT '7f000000-0000-0000-0000-0000000000a0','7f700000-0000-0000-0000-000000000
 INSERT INTO invoice_items (invoice_id, student_id, lesson_session_id, attendance_status, amount, class_title, session_date)
 VALUES ('7f700000-0000-0000-0000-000000000001','7f300000-0000-0000-0000-000000000002',
         '7f600000-0000-0000-0000-000000000001','present', 30.00, 'FD Dolphins', '2026-10-03');
--- k3: one lesson drawn from d1's package (no invoice line).
 INSERT INTO package_products (id, tenant_id, name, lesson_count, rate_per_lesson, validity_months)
 VALUES ('7f900000-0000-0000-0000-000000000001','7f000000-0000-0000-0000-0000000000a0','FD 10-pack', 10, 30.00, 12);
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status, confirmed_at)
@@ -121,7 +101,6 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(p_uid TEXT) RETURNS VOID AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$ LANGUAGE sql;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO authenticated;
 
--- ══ 1. Catalogue ═══════════════════════════════════════════════════════════════════════════════════════════════
 SELECT is((SELECT COALESCE(string_agg(sig, ', ' ORDER BY sig), '') FROM unnest(ARRAY[
     'public.set_parent_contact(uuid,text,text)',
     'public.unlink_parent_from_student(uuid,uuid)',
@@ -131,7 +110,6 @@ SELECT is((SELECT COALESCE(string_agg(sig, ', ' ORDER BY sig), '') FROM unnest(A
       OR NOT has_function_privilege('authenticated', sig, 'EXECUTE')),
   '', '1: all three exist, callable by authenticated, none by anon');
 
--- ══ 2. set_parent_contact ══════════════════════════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$ SELECT set_parent_contact((SELECT v FROM pid WHERE k = 'd1'), '  FD Parent ', ' 9123 4567 ') $$,
@@ -189,7 +167,6 @@ RESET ROLE;
 SELECT is((SELECT full_name FROM profiles WHERE id = '7f100000-0000-0000-0000-0000000000d1'), 'FD Parent',
   '15: no refused call changed the name');
 
--- ══ 3. unlink_parent_from_student ══════════════════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000b1');
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ SELECT unlink_parent_from_student((SELECT v FROM pid WHERE k = 'd1'), '7f300000-0000-0000-0000-000000000001') $$,
@@ -230,7 +207,6 @@ SELECT is((SELECT sc.status::text || '|' || (s.date_of_birth IS NULL)::text FROM
              JOIN students s ON s.id = sc.student_id WHERE sc.student_id = '7f300000-0000-0000-0000-000000000004'),
   'declined|true', '26: the claim-made link went through undo_student_claim (claim declined, filled DOB reverted)');
 
--- ══ 4. set_student_date_of_birth ═══════════════════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$ SELECT set_student_date_of_birth('7f300000-0000-0000-0000-000000000002', '2018-02-02') $$,
@@ -258,8 +234,3 @@ SELECT ok(EXISTS (SELECT 1 FROM audit_log WHERE entity_id = '7f300000-0000-0000-
 SELECT * FROM finish();
 ROLLBACK;
 
--- MUTATION PROOFS (each function body mutated and re-applied, the file re-run, 2026-11-18; numbers are the probe LABELS):
---   1. set_parent_contact's family-of-this-business check → `IF false`   → RED 9, 11, 15
---   2. unlink's package_applications probe removed                          → RED 19, 24
---   3. unlink's invoice probe removed                                       → RED 18, 24
---   4. set_student_date_of_birth's has_admin_area check → `IF false`       → RED 31, 32

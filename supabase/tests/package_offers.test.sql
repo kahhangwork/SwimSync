@@ -1,12 +1,3 @@
--- pgTAP: package renewal OFFERS — the admin-created pending row + public token,
--- the supersede rule, one-open-offer, and the extended coverage/candidates.
--- Plan: docs/plans/PACKAGE_RENEWAL_AUTOMATION_PLAN.md — RISKS 1, 2, 4, 12.
---
--- METHOD (§7.16): every client probe runs under SET LOCAL ROLE authenticated +
--- request.jwt.claims. Outside a role, SET LOCAL ROLE is a no-op and RLS is
--- bypassed, so a "passing" assertion proves nothing. Each scenario owns its
--- own family so the one-open-offer constraint never crosses scenarios.
--- Self-contained; rolls back. Runs under pg_prove (no psql backslash commands).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -14,14 +5,11 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(23);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Fixtures ────────────────────────────────────────────────────────────────
 INSERT INTO tenants (id, slug, display_name, join_code, low_package_lessons,
                      package_expiry_warning_days) VALUES
   ('c1000000-0000-0000-0000-000000000001','po-a','Offer Swim A','SWIM-POA', 2, 14),
   ('c1000000-0000-0000-0000-000000000002','po-b','Offer Swim B','SWIM-POB', 2, 14);
 
--- Admin (private-coach shape so the tenant can own a class) + eight parents,
--- one family per scenario.
 INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
   updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
@@ -73,10 +61,6 @@ INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count,
   ('c1e00000-0000-0000-0000-000000000003','c1000000-0000-0000-0000-000000000002',
    'PO B Product', NULL, 8, 40.00, 12, 4, true);
 
--- A class in PO Group so a child can be enrolled (RISK 2 candidate scenario).
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -96,10 +80,6 @@ CREATE TEMP TABLE po_pid AS
   WHERE pr.email LIKE 'po-p_@test.local';
 GRANT SELECT ON po_pid TO authenticated;
 
--- ════════════════════════════════════════════════════════════════════════════
--- RISK 4 — the public token is DEFINER-minted, unconditional, non-spoofable.
--- P1 inserts a request trying to plant a token AND admin provenance.
--- ════════════════════════════════════════════════════════════════════════════
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1b00000-0000-0000-0000-000000000001","role":"authenticated"}';
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, public_token,
@@ -139,10 +119,6 @@ SELECT throws_ok($$UPDATE parent_packages SET superseded_by='c1700000-0000-0000-
   '23514', NULL, 'RISK 4: parent cannot UPDATE superseded_by');
 RESET ROLE;
 
--- ════════════════════════════════════════════════════════════════════════════
--- RISK 12 — one open offer per family; create_package_offer is the only path.
--- P2 for the happy/second/decline path; P3 for the guard rejections.
--- ════════════════════════════════════════════════════════════════════════════
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1d00000-0000-0000-0000-000000000001","role":"authenticated"}';
 SELECT lives_ok($$SELECT create_package_offer(
@@ -161,7 +137,6 @@ SELECT throws_ok($$SELECT create_package_offer(
   (SELECT parent_id FROM po_pid WHERE email='po-p3@test.local'),
   'c1e00000-0000-0000-0000-000000000003', '2026-09-15'::date)$$,
   '42501', NULL, 'create_package_offer rejects a product in a business I do not admin');
--- Decline P2's open offer, then a fresh one succeeds.
 UPDATE parent_packages SET status='cancelled'
  WHERE parent_id=(SELECT parent_id FROM po_pid WHERE email='po-p2@test.local')
    AND status='pending' AND offered_by IS NOT NULL;
@@ -171,17 +146,12 @@ SELECT lives_ok($$SELECT create_package_offer(
   'RISK 12: after Decline, a fresh offer succeeds');
 RESET ROLE;
 
--- ════════════════════════════════════════════════════════════════════════════
--- RISK 1 — supersede cancels ONLY an open UNCLAIMED offer.
--- ════════════════════════════════════════════════════════════════════════════
--- (a) P4: a PAID offer survives a new parent request.
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1d00000-0000-0000-0000-000000000001","role":"authenticated"}';
 SELECT create_package_offer(
   (SELECT parent_id FROM po_pid WHERE email='po-p4@test.local'),
   'c1e00000-0000-0000-0000-000000000001', '2026-09-15'::date);
 RESET ROLE;
--- service/postgres stamps the claim (bypasses the client pin).
 UPDATE parent_packages SET paid_claimed_at = app_now()
  WHERE parent_id=(SELECT parent_id FROM po_pid WHERE email='po-p4@test.local')
    AND offered_by IS NOT NULL AND status='pending';
@@ -213,8 +183,6 @@ SELECT create_package_offer(
   'c1e00000-0000-0000-0000-000000000001', '2026-09-15'::date);
 RESET ROLE;
 
--- (b) P5: AS THE PARENT ROLE, a new request cancels the unclaimed offer,
---     stamping superseded_by = the new row (proves the DEFINER hop past the pins).
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1d00000-0000-0000-0000-000000000001","role":"authenticated"}';
 SELECT create_package_offer(
@@ -241,7 +209,6 @@ SELECT is(
   'pending',
   'another family''s open offer in the same business is untouched by P5''s request — supersede is scoped to tenant_id + parent_id (§7.158)');
 
--- (c) P6: an admin ACTIVE insert (recordSale) cancels the family's unclaimed offer.
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1d00000-0000-0000-0000-000000000001","role":"authenticated"}';
 SELECT create_package_offer(
@@ -259,7 +226,6 @@ SELECT is(
   0,
   'RISK 1(c): an admin active sale cancels the family''s unclaimed offer');
 
--- (d) P7: a parent's OWN pending request is untouched by an admin offer insert.
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1b00000-0000-0000-0000-000000000007","role":"authenticated"}';
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id)
@@ -278,10 +244,6 @@ SELECT is(
   'pending',
   'RISK 1(d): a parent''s own request is not cancelled by an admin offer');
 
--- ════════════════════════════════════════════════════════════════════════════
--- RISK 2 — candidate/low. P8: a package expiring within the warning window is
--- low; once an open pending row exists the family drops out of candidates.
--- ════════════════════════════════════════════════════════════════════════════
 INSERT INTO students (id, full_name, date_of_birth, assignment_status, tenant_id, created_by) VALUES
   ('c1500000-0000-0000-0000-000000000008','PO Kid 8','2018-08-08','assigned',
    'c1000000-0000-0000-0000-000000000001','c1d00000-0000-0000-0000-000000000001');
@@ -290,7 +252,6 @@ SELECT parent_id, 'c1500000-0000-0000-0000-000000000008'
 FROM po_pid WHERE email='po-p8@test.local';
 INSERT INTO student_class_enrolments (student_id, class_id) VALUES
   ('c1500000-0000-0000-0000-000000000008','c1f00000-0000-0000-0000-000000000001');
--- Active package that STARTED 21 days ago; 4-week validity => expires in ~7 days.
 INSERT INTO parent_packages (tenant_id, parent_id, product_id, status, start_date)
 SELECT 'c1000000-0000-0000-0000-000000000001', parent_id,
        'c1e00000-0000-0000-0000-000000000001', 'active', '2026-08-25'::date
@@ -303,7 +264,6 @@ SELECT is(
     WHERE parent_id=(SELECT parent_id FROM po_pid WHERE email='po-p8@test.local')),
   1,
   'RISK 2: a family expiring within the warning window IS a renewal candidate');
--- Now open an offer for them; they must drop out of candidates.
 SELECT create_package_offer(
   (SELECT parent_id FROM po_pid WHERE email='po-p8@test.local'),
   'c1e00000-0000-0000-0000-000000000001', '2026-09-15'::date);
@@ -314,8 +274,6 @@ SELECT is(
   'RISK 2: a family with an open pending row is no longer a candidate');
 RESET ROLE;
 
--- ── Grants: anon holds EXECUTE on neither new callable (§7.39/§7.82) ─────────
--- (create_package_offer gained p_student_id in 20261010000100; the 3-arg form was dropped.)
 SELECT is(has_function_privilege('anon','create_package_offer(uuid,uuid,date,uuid)','EXECUTE'),
   false, 'anon has no EXECUTE on create_package_offer');
 SELECT is(has_function_privilege('anon','package_renewal_candidates()','EXECUTE'),

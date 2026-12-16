@@ -1,5 +1,3 @@
--- pgTAP: the admin's manual package extension (20260815000300). ⚠ RISK 5.
--- Self-contained; own tenant; rolls back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -42,7 +40,6 @@ CREATE TEMP TABLE mx AS SELECT
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"eb000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
--- ── 1-3. Admin extends +14 days: stored days, moved expiry, audit row ───────
 SELECT lives_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 14, 'goodwill') $$,
   'admin extends an active package');
 SELECT is((SELECT manual_extension_days FROM parent_packages WHERE id='e1000000-0000-0000-0000-000000000001'),
@@ -54,13 +51,11 @@ SELECT is((SELECT count(*)::int FROM package_extension_events
               AND kind='manual' AND delta_days=14),
   1, 'a manual audit event was written');
 
--- ── 4. A second extension STACKS ────────────────────────────────────────────
 SELECT extend_package('e1000000-0000-0000-0000-000000000001', 7, 'more goodwill');
 SELECT is((SELECT manual_extension_days || '/' || to_char(expires_on,'YYYY-MM-DD')
             FROM parent_packages WHERE id='e1000000-0000-0000-0000-000000000001'),
   '21/2026-05-31', 'a second extension stacks (21 days ⇒ 2026-05-31)');
 
--- ── 5-7. Bounds: 0, negative, and over-365 are all refused ──────────────────
 SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 0, 'x') $$,
   '23514', NULL, 'zero days is refused');
 SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', -5, 'x') $$,
@@ -68,7 +63,6 @@ SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001'
 SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 400, 'x') $$,
   '23514', NULL, 'over 365 days is refused');
 
--- ── 8. A parent cannot extend ───────────────────────────────────────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"ec000000-0000-0000-0000-000000000001","role":"authenticated"}';
 SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 7, 'x') $$,
   '42501', NULL, 'a parent cannot extend a package');

@@ -1,15 +1,3 @@
--- pgTAP: WHO TAUGHT, WITHOUT THE PRICE (20261005000200).
---
--- WHAT THIS FILE PROTECTS. A Front-desk co-admin (operations edit, pricing none) must see the teaching coach of
--- every lesson; before this migration they read ZERO class_rates rows and every who-taught surface was blank
--- (confirmed 2026-10-05 by verify-front-desk-role). And the fix must not leak money:
---   (1) operations:view / the owner → the class's terms;
---   (2) operations:none + pricing:none, another business, a coach, anon → nothing;
---   (3) the result has NO price column; class_rates itself is still closed to the Front-desk role.
---
--- RED-FIRST PROOF (§7.25, 2026-10-05): operations arm removed → the 4 Front-desk / operations:view cases red;
--- whole gate removed → the none / other-business / coach cases red. Before the migration, verify-front-desk-role
--- checks 2, 3a, 3b were red on the live readers (lane 2).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -62,7 +50,6 @@ SELECT 'cc720000-0000-0000-0000-000000000001', co.id, 'CCT Class', 'saturday', '
        (SELECT id FROM locations WHERE tenant_id = co.tenant_id AND lower(trim(name)) = 'default location'), 30.00,
        (SELECT id FROM class_categories WHERE tenant_id = co.tenant_id AND lower(trim(name)) = 'default group')
   FROM coaches co WHERE co.profile_id = 'cc710000-0000-0000-0000-0000000000c1';
--- A second term row so ordering and "all rows" are both visible.
 INSERT INTO class_rates (class_id, price_per_lesson, paid_coach_id, effective_from)
 SELECT 'cc720000-0000-0000-0000-000000000001', 45.00, co.id, '2026-01-01'
   FROM coaches co WHERE co.profile_id = 'cc710000-0000-0000-0000-0000000000c1';

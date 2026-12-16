@@ -1,13 +1,3 @@
--- pgTAP: roles & permissions, migration A (20260927000300).
---
--- Covers: seeding (every business, new businesses, existing co-admins on
--- "Co-admin (as before)"); how a new admin gets a role; the has_admin_area
--- truth table (owner, role levels, platform admin, deactivated, suspended);
--- my_admin_permissions; the grid validator (partial / unknown / invalid /
--- the operations >= view invariant); owner-only role CRUD; delete refused
--- while held (P3); the escalation guard on assign_admin_role (§5.4); the
--- admin_role_id pin, shape trigger and commit-time presence check; P6 on an
--- owner transfer; audit rows (P10); RLS on the new tables; grants. Rolled back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -15,10 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(55);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Fixture ─────────────────────────────────────────────────────────────────
--- T1: owner O (first admin → owner), co-admin C (no role in metadata →
--- fallback), co-admin D (front desk by trusted metadata), coach K, parent Q.
--- T2: owner O2. P: platform admin.
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('99999999-0000-0000-0000-0000000000f1', 'tap-roles1', 'TAP Roles 1', 'SWIM-RL01'),
   ('99999999-0000-0000-0000-0000000000f2', 'tap-roles2', 'TAP Roles 2', 'SWIM-RL02');
@@ -56,12 +42,9 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(p_uid TEXT) RETURNS VOID AS $$
 CREATE OR REPLACE FUNCTION pg_temp.can(p_uid TEXT, p_area admin_area, p_level admin_level) RETURNS BOOLEAN AS $$
   SELECT pg_temp.as_user(p_uid);
   SELECT has_admin_area('99999999-0000-0000-0000-0000000000f1', p_area, p_level) $$ LANGUAGE sql;
--- pg_temp functions are created with no PUBLIC grant here (the 20260804
--- default-privilege regime); the probes below run as authenticated.
 GRANT EXECUTE ON FUNCTION pg_temp.role_of(UUID, TEXT), pg_temp.held(UUID), pg_temp.as_user(TEXT),
   pg_temp.can(TEXT, admin_area, admin_level) TO authenticated;
 
--- ── 1. Seeding ──────────────────────────────────────────────────────────────
 SELECT is((SELECT count(*)::int FROM tenant_roles WHERE tenant_id = '99999999-0000-0000-0000-0000000000f1'),
   4, 'a new business is seeded with the four standard roles');
 SELECT is((SELECT count(*)::int FROM tenant_role_permissions p JOIN tenant_roles r ON r.id = p.role_id
@@ -75,7 +58,6 @@ SELECT is((SELECT jsonb_object_agg(area, level) FROM tenant_role_permissions
   '{"operations":"edit","profile":"edit","admins":"none","pricing":"edit","billing":"edit","packages":"edit","wages":"edit","accounting":"none"}'::jsonb,
   '"Co-admin (as before)" is exactly today''s co-admin authority (P1)');
 
--- ── 2. How a new admin gets a role ──────────────────────────────────────────
 SELECT is(pg_temp.held('f0000000-0000-0000-0000-0000000000a1'), NULL, 'the first admin becomes owner and holds no role');
 SELECT is(pg_temp.held('f0000000-0000-0000-0000-0000000000c1'),
   pg_temp.role_of('99999999-0000-0000-0000-0000000000f1', 'co_admin_as_before'),
@@ -90,7 +72,6 @@ SELECT throws_ok(
          'admin_role_id', (SELECT id FROM tenant_roles WHERE tenant_id = '99999999-0000-0000-0000-0000000000f2' AND standard_key = 'full_admin'))) $$,
   '23514', NULL, 'a role from another business is refused');
 
--- ── 3. has_admin_area truth table ───────────────────────────────────────────
 SET LOCAL ROLE authenticated;
 SELECT ok(pg_temp.can('f0000000-0000-0000-0000-0000000000a1', 'accounting', 'edit'), 'owner: accounting edit (D1)');
 SELECT ok(pg_temp.can('f0000000-0000-0000-0000-0000000000a1', 'admins', 'edit'), 'owner: admins edit (D1)');
@@ -126,7 +107,6 @@ SELECT ok(NOT pg_temp.can('f0000000-0000-0000-0000-0000000000a1', 'operations', 
 RESET ROLE;
 UPDATE tenants SET suspended_at = NULL WHERE id = '99999999-0000-0000-0000-0000000000f1';
 
--- ── 4. Grid validation + owner-only CRUD ────────────────────────────────────
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('f0000000-0000-0000-0000-0000000000a1');
 SELECT throws_ok($$ SELECT create_role('Partial', '{"operations":"edit"}') $$,
@@ -157,7 +137,6 @@ SELECT throws_ok($$ SELECT update_role_permissions(pg_temp.role_of('99999999-000
   '42501', NULL, 'a co-admin cannot edit roles (D9)');
 RESET ROLE;
 
--- ── 5. assign_admin_role — the escalation guard ─────────────────────────────
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('f0000000-0000-0000-0000-0000000000c1');
 SELECT throws_ok($$ SELECT assign_admin_role('f0000000-0000-0000-0000-0000000000d1',
@@ -194,7 +173,6 @@ SELECT ok(EXISTS (SELECT 1 FROM audit_log WHERE action = 'admin_role_assigned'
                    AND tenant_id = '99999999-0000-0000-0000-0000000000f1'),
   'an assignment writes an audit row (P10)');
 
--- ── 6. Shape, commit-time presence, owner transfer ──────────────────────────
 UPDATE profiles SET role = 'coach' WHERE id = 'f0000000-0000-0000-0000-0000000000d1';
 SELECT is(pg_temp.held('f0000000-0000-0000-0000-0000000000d1'), NULL, 'a demoted admin loses their role');
 UPDATE profiles SET role = 'tenant_admin', admin_role_id = pg_temp.role_of('99999999-0000-0000-0000-0000000000f1', 'front_desk')

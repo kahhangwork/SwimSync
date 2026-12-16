@@ -1,46 +1,21 @@
 -- clock-free: this file tests the clock itself — it pins, unpins and breaks the pin per assertion, so G1's
---             single leading pin does not fit it.
--- pgTAP: THE INJECTABLE DATABASE CLOCK (20261006000300_app_clock, Wave 7 M1).
--- docs/plans/WAVE7_DB_CLOCK_PLAN.md — "M1 gate" lists what this file must hold.
---
--- WHAT THIS FILE PROTECTS.
---   * Unpinned, app_now() IS now() — the prod path, every call.
---   * Pinned (SELECT set_config('swimsync.now', '<ts with offset>', true)), every date decision reads the pin:
---     app_now(), app_today(), and the two re-bodied helpers today_sg() / session_window_start().
---   * Lock 1: a pin with no flag row RAISEs (§7.334 — loud, never a silent fallback to the real clock).
---   * A pin without a UTC offset RAISEs (§7.337).
---   * The invoker chain: today_sg() is SECURITY INVOKER and runs under authenticated inside
---     assert_markable_date, so authenticated must be able to reach app_now() through it.
---   * ACL parity (RISK 2): any role that can call today_sg() can call app_now()/app_today(); anon neither.
---   * Nothing but app_now() reads swimsync.now, and no public function calls set_config — so no
---     client-reachable path can set the pin.
---   * The local-only API pin (20261009000200, PIN_DRIVER_CLOCK_PLAN): its row is invisible to every API role,
---     readable by app_now()'s owner, and ABSENT here — and no database/role-level pin is left on the stack.
---
--- NOT HERE: lock 2 (session_user = 'authenticator'). pgTAP runs with session_user = postgres and cannot
--- become authenticator (§7.333), so any assertion here would be vacuous. It is proven over a real login by
--- supabase/tests/http/app_clock_locks.sh.
 BEGIN;
 SELECT plan(31);
 
--- ---- 1. The flag row (lock 1's switch) is present: seed.sql ran, or M1's hand insert did (§7.334) ----------
 SELECT is((SELECT count(*)::int FROM private.clock_override_enabled), 1,
   'the clock-override flag row exists (seed.sql / the post-`migration up` insert)');
 
--- ---- 2. Unpinned: the real clock ---------------------------------------------------------------------------
 SELECT is(app_now(), now(), 'unpinned: app_now() = now()');
 SELECT is(app_today(), (now() AT TIME ZONE 'Asia/Singapore')::date, 'unpinned: app_today() = the SGT date of now()');
 SELECT set_config('swimsync.now', '', true);
 SELECT is(app_now(), now(), 'an empty pin is unpinned: app_now() = now()');
 
--- ---- 3. Pinned ---------------------------------------------------------------------------------------------
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT is(app_now(), '2026-09-15 10:00+08'::timestamptz, 'pinned: app_now() = the pin');  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT is(app_today(), '2026-09-15'::date, 'pinned: app_today() = the pin''s SGT date');  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT is(today_sg(), '2026-09-15'::date, 'pinned: today_sg() reads the pin (re-bodied)');  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT is(session_window_start(), '2026-08-01'::date, 'pinned: session_window_start() = 1st of the previous SGT month');
 
--- 07:59 SGT on the 1st: UTC is still the previous day AND the previous month (§7.7).
 SELECT set_config('swimsync.now', '2026-10-01 07:59+08', true);  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT is(app_today(), '2026-10-01'::date, '07:59 SGT on the 1st: app_today() is the SGT date, not the UTC one');  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT is(session_window_start(), '2026-09-01'::date, '07:59 SGT on the 1st: the window starts in the SGT previous month');  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
@@ -48,14 +23,12 @@ SELECT is(session_window_start(), '2026-09-01'::date, '07:59 SGT on the 1st: the
 SELECT set_config('swimsync.now', '2026-09-30T23:59:00Z', true);  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT is(app_today(), '2026-10-01'::date, 'a Z-suffixed pin is accepted and read in SGT');  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 
--- ---- 4. A pin must carry an offset (§7.337) ----------------------------------------------------------------
 SELECT set_config('swimsync.now', '2026-10-01 07:59', true);  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SELECT throws_like($$SELECT app_now()$$, '%must carry a UTC offset%',
   'an offset-less pin RAISEs instead of being read as UTC');
 SELECT throws_like($$SELECT today_sg()$$, '%must carry a UTC offset%',
   'an offset-less pin RAISEs through the helpers too');
 
--- ---- 5. Lock 1: a pin with no flag row RAISEs ----------------------------------------------------------------
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 DELETE FROM private.clock_override_enabled;
 SELECT throws_ok($$SELECT app_now()$$, 'P0001',
@@ -65,9 +38,6 @@ SELECT set_config('swimsync.now', '', true);
 SELECT is(app_now(), now(), 'lock 1: without a pin, a flag-less database is the real clock (the prod path)');
 INSERT INTO private.clock_override_enabled VALUES (true);
 
--- ---- 6. The invoker chain under authenticated -----------------------------------------------------------------
--- SET LOCAL ROLE keeps session_user = postgres, so the pin still applies; what this proves is the GRANTS:
--- authenticated reaches app_now() through SECURITY INVOKER today_sg().
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE clock_as_auth ON COMMIT DROP AS
@@ -77,7 +47,6 @@ SELECT is((SELECT today FROM clock_as_auth), '2026-09-15'::date, 'under authenti
 SELECT is((SELECT win FROM clock_as_auth), '2026-08-01'::date, 'under authenticated: session_window_start() follows the pin');
 SELECT is((SELECT app_today FROM clock_as_auth), '2026-09-15'::date, 'under authenticated: app_today() is callable and pinned');  -- date-literal-ok: a clock pin or its readback — no write passes a floor guard
 
--- ---- 7. ACL parity (RISK 2) ------------------------------------------------------------------------------------
 SELECT is_empty($$
   SELECT r FROM unnest(ARRAY['anon','authenticated','service_role']) r
    WHERE has_function_privilege(r, 'public.today_sg()', 'EXECUTE')
@@ -97,16 +66,11 @@ SELECT is_empty($$
    WHERE has_schema_privilege(r, 'private', 'USAGE') OR has_schema_privilege(r, 'private', 'CREATE')
 $$, 'no API role can use or create in the private schema');
 
--- ---- 7b. The local-only API pin (20261009000200, PIN_DRIVER_CLOCK_PLAN RISK 3) ---------------------------------
--- Only run-all-drivers.sh --now inserts this row, and only for the length of a run; a test run must never see it.
 SELECT is_empty($$
   SELECT r, p FROM unnest(ARRAY['anon','authenticated','service_role']) r,
                    unnest(ARRAY['SELECT','INSERT','UPDATE','DELETE','TRUNCATE']) p
    WHERE has_table_privilege(r, 'private.clock_api_pin_enabled', p)
 $$, 'no API role holds any privilege on the API-pin table');
--- Locally the owner is postgres, which holds pg_read_all_data, so this bites only if ownership moves: proven red
--- 2026-10-09 by OWNER TO anon (as supabase_admin) — every pinned non-API app_now() call then fails "permission
--- denied for schema private", because the API-pin subquery is planned even when session_user is not authenticator.
 SELECT ok(has_table_privilege(
             (SELECT proowner::regrole::text FROM pg_proc WHERE oid = 'public.app_now'::regproc),
             'private.clock_api_pin_enabled', 'SELECT'),
@@ -116,8 +80,6 @@ SELECT is((SELECT count(*)::int FROM private.clock_api_pin_enabled), 0,
 SELECT ok(NOT EXISTS (SELECT 1 FROM pg_db_role_setting WHERE array_to_string(setconfig, ',') ~ 'swimsync\.now'),
   'no database/role-level pin left behind — run scripts/clock-unpin.sh');
 
--- The general form of the parity: a SECURITY INVOKER function that calls the clock runs app_now() as ITS caller,
--- so every role that may execute it must hold app_now()/app_today() (M2's four invoker re-bodies, and any later).
 SELECT is_empty($$
   SELECT p.proname, r
     FROM pg_proc p, unnest(ARRAY['anon','authenticated','service_role']) r
@@ -131,9 +93,6 @@ SELECT is_empty($$
               AND has_function_privilege(r, 'public.app_today()', 'EXECUTE'))
 $$, 'every role that can call an invoker function reading the clock can call app_now() and app_today()');
 
--- A SECURITY INVOKER trigger function runs as the role WRITING the table (EXECUTE on a trigger function is not
--- checked at fire time), so every role that can INSERT/UPDATE a table whose invoker trigger reads the clock must
--- hold app_now() — enforce_parent_package_lifecycle on parent_packages since M3.
 SELECT is_empty($$
   SELECT tg.tgrelid::regclass, r
     FROM pg_trigger tg
@@ -146,7 +105,6 @@ SELECT is_empty($$
      AND NOT has_function_privilege(r, 'public.app_now()', 'EXECUTE')
 $$, 'every role that can write a table whose invoker trigger reads the clock can call app_now()');
 
--- A column DEFAULT app_now() runs as the INSERTING role: every role that may insert must be able to call it.
 SELECT is_empty($$
   SELECT c.table_name, r
     FROM information_schema.columns c,
@@ -157,7 +115,6 @@ SELECT is_empty($$
      AND NOT has_function_privilege(r, 'public.app_now()', 'EXECUTE')
 $$, 'every role that can INSERT into a table defaulting to app_now() can call app_now()');
 
--- ---- 8. Nothing else can set or read the pin -------------------------------------------------------------------
 SELECT is_empty($$
   SELECT proname FROM pg_proc
    WHERE pronamespace = 'public'::regnamespace
@@ -165,15 +122,6 @@ SELECT is_empty($$
      AND (prosrc ~ 'swimsync\.now' OR prosrc ~* 'set_config')
 $$, 'no public function but app_now() mentions swimsync.now or calls set_config');
 
--- ---- 9. The frozen clock census (Wave 7 M5) ---------------------------------------------------------------
--- Every public function that still reads a RAW clock, and how many times. Frozen 2026-10-06 after M3; every entry
--- is classified in the plan's Appendix A as STAMP (an audit stamp nothing reads back for a date) or REAL-TIME
--- (handle_new_user's invitation expiry, email_delivery_state / claim_*_email), plus app_now()'s own two
--- `RETURN now()` and enrolment_start_bounds' jsonb key 'today'.
--- RED when any migration, by any route, adds a raw clock read to any public function or changes a count. The fix
--- is app_now()/app_today() for a decision; for a genuine stamp or real-time window, update this list in the same
--- migration's commit and say which class it is. G2 (scripts/check-migration-clock.sh) is the early warning; this
--- is the backstop it cannot route around. Token list = G2's = the plan's.
 SELECT results_eq($$
   SELECT p.proname::text COLLATE "default", count(*)::int
     FROM pg_proc p

@@ -1,15 +1,3 @@
--- pgTAP: crash-safe email claim (20260927000100, CRASH_SAFE_EMAIL_CLAIM_PLAN.md).
---
--- Covers: the five delivery states and their boundaries (0, 15 min, 24 h);
--- the claim RPCs (UNSENT/RETRYABLE claim, SENDING refuses, MAY_HAVE_SENT only
--- when manual, SENT never); a re-issued credit note clears its claim and its
--- sent stamp while an ordinary settle does not; the pin on the invoice email
--- columns against a tenant admin; the grant posture (claims service_role only,
--- state columns readable by authenticated). Rolled back.
---
--- Lease ages are written directly (`now() - interval …`, each line marked `-- clock: stamp`:
--- the claim functions are REAL-TIME and stay on now() — Wave 7): a literal kill between
--- claim and send is untestable, the lease expiry is what these exercise (plan §5).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -17,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(27);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- ── Fixture: one tenant, admin + coach + parent, one invoice, one credit note ─
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('99999999-0000-0000-0000-0000000000ec', 'tap-email-claim', 'TAP Email Claim', 'SWIM-EC01');
 
@@ -92,7 +79,6 @@ CREATE OR REPLACE FUNCTION pg_temp.set_inv(p_sent TIMESTAMPTZ, p_claimed TIMESTA
   UPDATE invoices SET invoice_email_sent_at = p_sent, invoice_email_claimed_at = p_claimed
    WHERE id = 'ec400000-0000-0000-0000-000000000001' $$ LANGUAGE sql;
 
--- ── 1. The five states and their boundaries ─────────────────────────────────
 SELECT is(email_delivery_state(now(), now()),                            'SENT',          'sent_at set → SENT, whatever the claim');  -- clock: stamp — real-time lease, email_delivery_state/claim_* stay on now()
 SELECT is(email_delivery_state(NULL, NULL),                              'UNSENT',        'never claimed → UNSENT');
 SELECT is(email_delivery_state(NULL, now() - interval '14 minutes'),     'SENDING',       'claimed 14 min ago → SENDING');  -- clock: stamp — real-time lease, email_delivery_state/claim_* stay on now()
@@ -101,7 +87,6 @@ SELECT is(email_delivery_state(NULL, now() - interval '24 hours'),       'RETRYA
 SELECT is(email_delivery_state(NULL, now() - interval '24 hours 1 second'), 'MAY_HAVE_SENT', 'claimed just over 24 h ago → MAY_HAVE_SENT');  -- clock: stamp — real-time lease, email_delivery_state/claim_* stay on now()
 SELECT is(email_delivery_state(NULL, now() - interval '3 days'),         'MAY_HAVE_SENT', 'claimed days ago → MAY_HAVE_SENT');  -- clock: stamp — real-time lease, email_delivery_state/claim_* stay on now()
 
--- ── 2. Invoice claim ────────────────────────────────────────────────────────
 SELECT is(
   (SELECT prior_state FROM claim_invoice_email('ec400000-0000-0000-0000-000000000001')),
   'UNSENT', 'an UNSENT invoice email is claimed');
@@ -133,7 +118,6 @@ SELECT is(
   (SELECT count(*)::int FROM claim_invoice_email('ec400000-0000-0000-0000-000000000001', TRUE)),
   0, 'a SENT invoice email is never claimed, even manually');
 
--- ── 3. Credit note claim + re-issue ─────────────────────────────────────────
 SELECT is(
   (SELECT issued_at FROM claim_credit_note_email('ec600000-0000-0000-0000-000000000001')),
   (SELECT issued_at FROM credit_notes WHERE id = 'ec600000-0000-0000-0000-000000000001'),
@@ -142,14 +126,12 @@ SELECT is(
   (SELECT count(*)::int FROM claim_credit_note_email('ec600000-0000-0000-0000-000000000001')),
   0, 'a fresh credit-note claim refuses a second claimer');
 
--- An ordinary settle does NOT fire the re-issue reset.
 UPDATE credit_notes SET email_sent_at = now(), email_claimed_at = NULL  -- clock: stamp — real-time lease, email_delivery_state/claim_* stay on now()
  WHERE id = 'ec600000-0000-0000-0000-000000000001';
 SELECT isnt(
   (SELECT email_sent_at FROM credit_notes WHERE id = 'ec600000-0000-0000-0000-000000000001'),
   NULL, 'a settle that leaves issued_at alone keeps email_sent_at');
 
--- A re-issue (new issued_at on the same row) is a new, unsent email.
 UPDATE credit_notes SET email_claimed_at = now() - interval '5 minutes'  -- clock: stamp — real-time lease, email_delivery_state/claim_* stay on now()
  WHERE id = 'ec600000-0000-0000-0000-000000000001';
 UPDATE credit_notes SET issued_at = now()  -- clock: stamp — real-time lease, email_delivery_state/claim_* stay on now()
@@ -162,7 +144,6 @@ SELECT is(
   (SELECT credit_note_email_state(c) FROM credit_notes c WHERE id = 'ec600000-0000-0000-0000-000000000001'),
   'UNSENT', 'a re-issued note reads UNSENT through the computed column');
 
--- ── 4. Grants ───────────────────────────────────────────────────────────────
 SELECT ok(
   has_function_privilege('service_role', 'public.claim_invoice_email(uuid,boolean)', 'EXECUTE')
   AND NOT has_function_privilege('authenticated', 'public.claim_invoice_email(uuid,boolean)', 'EXECUTE')
@@ -180,7 +161,6 @@ SELECT ok(
   AND NOT has_function_privilege('anon', 'public.credit_note_email_state(public.credit_notes)', 'EXECUTE'),
   'the state computed columns are readable by authenticated, not anon');
 
--- ── 5. The pin: a tenant admin cannot write invoice email state ─────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"ec000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 

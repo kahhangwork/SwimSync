@@ -1,7 +1,3 @@
--- pgTAP: class capacity + colour columns (20260819000100).
--- The CHECKs bound the shape; RLS lets the business's admin write them and
--- nobody else (a coach's UPDATE under classes_write is filtered to 0 rows, not
--- raised — assert the value is unchanged). Rolls back.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -36,9 +32,6 @@ VALUES
 INSERT INTO class_categories (id, tenant_id, name) VALUES
   ('ce000000-0000-0000-0000-0000000000a1','cc000000-0000-0000-0000-0000000000a1','Group');
 
--- classes.location_id is NOT NULL since the location contract migration
--- (20260824000200). Give every tenant one location to hang classes off,
--- tenant-agnostic and idempotent (mirrors the Default Group category block).
 INSERT INTO locations (tenant_id, name)
 SELECT t.id, 'Default location' FROM tenants t
  WHERE NOT EXISTS (
@@ -51,13 +44,11 @@ SELECT 'cf000000-0000-0000-0000-0000000000a1', co.id, 'C', 'monday',
        '10:00','11:00',(SELECT l.id FROM locations l WHERE l.tenant_id = co.tenant_id AND lower(trim(l.name)) = 'default location'), 50.00, 'ce000000-0000-0000-0000-0000000000a1'
 FROM coaches co JOIN profiles pr ON pr.id=co.profile_id WHERE pr.email='cc-coach@test.local';
 
--- ── Defaults: all NULL ──────────────────────────────────────────────────────
 SELECT is((SELECT default_capacity FROM class_categories WHERE id='ce000000-0000-0000-0000-0000000000a1'),
   NULL, '1: category default_capacity is NULL (unlimited) by default');
 SELECT ok((SELECT capacity IS NULL AND colour IS NULL FROM classes WHERE id='cf000000-0000-0000-0000-0000000000a1'),
   '2: class capacity and colour are NULL by default');
 
--- ── CHECKs ──────────────────────────────────────────────────────────────────
 SELECT throws_ok($$ UPDATE class_categories SET default_capacity = 0
                     WHERE id='ce000000-0000-0000-0000-0000000000a1' $$,
   '23514', NULL, '3: a category default_capacity of 0 is refused');
@@ -68,7 +59,6 @@ SELECT throws_ok($$ UPDATE classes SET colour = '#ff0000' WHERE id='cf000000-000
 SELECT throws_ok($$ UPDATE classes SET colour = 'Sky' WHERE id='cf000000-0000-0000-0000-0000000000a1' $$,
   '23514', NULL, '6: an upper-case key is refused (keys are lower-case)');
 
--- ── The business's admin may write all three ────────────────────────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"cb000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 SELECT lives_ok($$ UPDATE class_categories SET default_capacity = 6
@@ -82,7 +72,6 @@ SELECT is((SELECT capacity::int FROM classes WHERE id='cf000000-0000-0000-0000-0
 SELECT is((SELECT colour FROM classes WHERE id='cf000000-0000-0000-0000-0000000000a1'),
   'sky', '10: colour written');
 
--- ── The coach cannot (RLS filters the row; value unchanged) ─────────────────
 SET LOCAL "request.jwt.claims" TO '{"sub":"cb000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 UPDATE classes SET capacity = 99, colour = 'rose' WHERE id='cf000000-0000-0000-0000-0000000000a1';
 UPDATE class_categories SET default_capacity = 99 WHERE id='ce000000-0000-0000-0000-0000000000a1';
@@ -90,7 +79,6 @@ RESET ROLE;
 SELECT is((SELECT capacity::int FROM classes WHERE id='cf000000-0000-0000-0000-0000000000a1'),
   4, '11: a coach''s write to capacity/colour changes nothing');
 
--- ── Another business's admin cannot either ──────────────────────────────────
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"cb000000-0000-0000-0000-0000000000a3","role":"authenticated"}';
 UPDATE classes SET capacity = 99 WHERE id='cf000000-0000-0000-0000-0000000000a1';

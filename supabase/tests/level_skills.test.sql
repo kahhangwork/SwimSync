@@ -1,14 +1,3 @@
--- pgTAP: the skills taught at a level.
---
--- Reference material describing the LEVEL, not any child's progress against it
--- — that line is the whole scope decision and is worth a test of its own.
---
--- Also pins the fix to the level-name constraint: 20260719001800's comment
--- claimed the uniqueness was trimmed + lowercased and the code shipped a plain
--- UNIQUE, so 'Seahorse' and '  seahorse  ' both inserted. That test FAILS on
--- the pre-fix schema, which is the only thing that makes it worth having.
---
--- Its own tenants, so nothing here depends on another fixture's state.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -46,8 +35,6 @@ INSERT INTO tenant_levels (id, tenant_id, label, sort_order, note) VALUES
    'Progress to B3 upon completing T4'),
   ('9f000000-0000-0000-0000-000000000003','8f000000-0000-0000-0000-000000000002','Guppy', 1, NULL);
 
--- A progression rule is not a skill, and needs somewhere to live that is not a
--- fake skill row.
 SELECT is(
   (SELECT note FROM tenant_levels WHERE id='9f000000-0000-0000-0000-000000000002'),
   'Progress to B3 upon completing T4',
@@ -63,16 +50,12 @@ SELECT lives_ok($$
     ('9f000000-0000-0000-0000-000000000001','Rules of the pool', 3)
 $$, 'an admin can add skills to their own level');
 
--- ORDER IS THE POINT, exactly as it is for the ladder itself. A curriculum
--- rendered alphabetically teaches "Rules of the pool" before "Aeroplane Kick".
 SELECT is(
   (SELECT string_agg(label, ' | ' ORDER BY sort_order)
      FROM tenant_level_skills WHERE level_id='9f000000-0000-0000-0000-000000000001'),
   'Aeroplane Kick | Basic bubbles | Rules of the pool',
   'skills come back in the order the admin set, not alphabetically');
 
--- Same skill twice in one level is a slip; the same skill at two levels is
--- normal ("Back Float" appears at several rungs of a real curriculum).
 SELECT throws_ok($$
   INSERT INTO tenant_level_skills (level_id, label)
   VALUES ('9f000000-0000-0000-0000-000000000001','  aeroplane KICK  ')
@@ -84,7 +67,6 @@ SELECT lives_ok($$
   VALUES ('9f000000-0000-0000-0000-000000000002','Aeroplane Kick')
 $$, 'the same skill at a DIFFERENT level is fine');
 
--- ── The tenant boundary ────────────────────────────────────────────────────
 SELECT throws_ok($$
   INSERT INTO tenant_level_skills (level_id, label)
   VALUES ('9f000000-0000-0000-0000-000000000003','Sneaky Skill')
@@ -96,7 +78,6 @@ SELECT is(
     WHERE level_id = '9f000000-0000-0000-0000-000000000003'),
   0, 'an admin cannot even see another business''s skills');
 
--- ── Retiring a level takes its skills, but never its students ─────────────
 RESET ROLE;
 INSERT INTO students (id, full_name, date_of_birth, assignment_status, tenant_id, level_id)
 VALUES ('5b000000-0000-0000-0000-0000000000c1','Skill Kid','2019-01-01','assigned',
@@ -113,9 +94,6 @@ SELECT is(
   (SELECT count(*)::int FROM students WHERE id='5b000000-0000-0000-0000-0000000000c1'),
   1, 'but the student survives, merely unlevelled (SET NULL, not CASCADE)');
 
--- ── The constraint fix (FAILS on the pre-fix schema) ───────────────────────
--- 20260719001800's comment promised trimmed + lowercased and shipped a plain
--- UNIQUE, so this pair both inserted.
 SELECT throws_ok($$
   INSERT INTO tenant_levels (tenant_id, label)
   VALUES ('8f000000-0000-0000-0000-000000000001','  toddler 4  ')

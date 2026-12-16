@@ -1,21 +1,3 @@
--- pgTAP: an admin records a child's gender (20261016000100).
---
--- WHY. Every prod child without a gender (27 on 2026-10-16) was created by an admin through
--- add_unclaimed_student, which had no gender input; nothing could set one afterwards. This file pins:
---   • add_unclaimed_student stores p_gender — for an ongoing student AND a trial (both admin forms);
---   • the OLD call shape (no p_gender) is REFUSED — since the contract step 20261111000100 (until then it was
---     the expand-shape guard, §7.123);
---   • exactly ONE add_unclaimed_student exists (§7.124 — an overload makes PostgREST refuse every call);
---   • set_student_gender: admin of the row's tenant only (not another tenant's admin, a view-only role, a coach or
---     a parent), refuses NULL, and is audited.
---
--- METHOD (§7.16): every probe runs under SET LOCAL ROLE authenticated with an explicit jwt sub.
---
--- RED FIRST (§7.25): against the schema BEFORE 20261016000100 the file fails at 1b — the 11-argument
--- add_unclaimed_student and set_student_gender do not exist (run 2026-10-16). 1a and 4 are the expand-shape guards.
--- MUTATION PROOFS (each CREATE OR REPLACE inside this file's transaction, 2026-10-16):
---   1. `gender` dropped from add_unclaimed_student's INSERT       → RED 2, 3
---   2. set_student_gender's has_admin_area check → `IF false`     → RED 9, 10, 11, 12, 13
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-10-16 10:00+08', true);
@@ -43,7 +25,6 @@ SELECT pg_temp.mkuser('6e100000-0000-0000-0000-0000000000c1','sg-coach@test.loca
   '{"full_name":"SG Coach","role":"coach","tenant_id":"6e000000-0000-0000-0000-0000000000a0"}');
 SELECT pg_temp.mkuser('6e100000-0000-0000-0000-0000000000d1','sg-parent@test.local',
   '{"full_name":"SG Parent","role":"parent"}');
--- A custom role with operations at VIEW only.
 INSERT INTO tenant_roles (id, tenant_id, name)
 VALUES ('6e200000-0000-0000-0000-000000000001','6e000000-0000-0000-0000-0000000000a0','SG Viewer');
 INSERT INTO tenant_role_permissions (role_id, area, level)
@@ -62,7 +43,6 @@ SELECT '6e500000-0000-0000-0000-000000000001','6e000000-0000-0000-0000-000000000
        'saturday', '09:00', '10:00', '6e800000-0000-0000-0000-000000000001', 30.00, '6e400000-0000-0000-0000-000000000001'
   FROM coaches c WHERE c.profile_id = '6e100000-0000-0000-0000-0000000000c1';
 
--- A parent-linked child at T, for the set_student_gender probes.
 INSERT INTO students (id, full_name, assignment_status, is_active, tenant_id) VALUES
   ('6e300000-0000-0000-0000-000000000001','SG Kid', 'assigned', TRUE, '6e000000-0000-0000-0000-0000000000a0');
 INSERT INTO parent_students (parent_id, student_id)
@@ -74,7 +54,6 @@ GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT) TO authenticated;
 CREATE TEMP TABLE made (k TEXT PRIMARY KEY, v UUID);
 GRANT ALL ON made TO PUBLIC;
 
--- ══ 1. Catalogue ═══════════════════════════════════════════════════════════════════════════════════════════════
 SELECT is((SELECT count(*)::int FROM pg_proc WHERE proname = 'add_unclaimed_student' AND pronamespace = 'public'::regnamespace),
   1, '1a: exactly one add_unclaimed_student (no overload, §7.124)');
 SELECT is((SELECT COALESCE(string_agg(sig, ', ' ORDER BY sig), '') FROM unnest(ARRAY[
@@ -83,15 +62,12 @@ SELECT is((SELECT COALESCE(string_agg(sig, ', ' ORDER BY sig), '') FROM unnest(A
    WHERE has_function_privilege('anon', sig, 'EXECUTE') OR NOT has_function_privilege('authenticated', sig, 'EXECUTE')),
   '', '1b: both callable by authenticated, neither by anon');
 
--- ══ 2. add_unclaimed_student stores the gender ═════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('6e100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 INSERT INTO made SELECT 'ongoing', add_unclaimed_student(p_class_id => '6e500000-0000-0000-0000-000000000001',
   p_full_name => 'SG Ongoing', p_kind => 'ongoing', p_gender => 'female');
 INSERT INTO made SELECT 'trial', add_unclaimed_student(p_class_id => '6e500000-0000-0000-0000-000000000001',
   p_full_name => 'SG Trial', p_kind => 'trial', p_session_date => '2026-10-17', p_gender => 'male');
--- The pre-2026-10-16 call shape: no p_gender. Refused since the CONTRACT step 20261111000100 (it was the
--- expand-shape guard until then). Full contract coverage: student_gender_required.test.sql.
 SELECT throws_ok($$ SELECT add_unclaimed_student(p_class_id => '6e500000-0000-0000-0000-000000000001',
   p_full_name => 'SG Legacy', p_kind => 'ongoing') $$,
   '23514', 'a gender is required', '4: the old call shape (no p_gender) is refused — 20261111000100 contract');
@@ -101,7 +77,6 @@ SELECT is((SELECT gender::text FROM students WHERE id = (SELECT v FROM made WHER
 SELECT is((SELECT gender::text FROM students WHERE id = (SELECT v FROM made WHERE k = 'trial')), 'male',
   '3: a trial booked for a new child keeps the gender given');
 
--- ══ 3. set_student_gender ══════════════════════════════════════════════════════════════════════════════════════
 SELECT pg_temp.as_user('6e100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$ SELECT set_student_gender('6e300000-0000-0000-0000-000000000001', 'female') $$,

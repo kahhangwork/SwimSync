@@ -1,25 +1,3 @@
--- pgTAP: THE PINNED CLOCK ON EDGE DAYS (Wave 7 — docs/plans/WAVE7_DB_CLOCK_PLAN.md, "Edge-day file").
---
--- WHAT THIS FILE PROTECTS. Every date decision in the database reads app_now()/app_today() through the helpers,
--- in Asia/Singapore. These cases are the days where reading the clock in the WRONG zone, or the wrong way, gives
--- a different answer — so a regression shows up here even when an ordinary mid-month test stays green:
---   E1  07:59 SGT on the 1st     — UTC is still the last day of the previous month (§7.7, §7.337)
---   E2  the month boundary       — 23:59 on the 31st vs 00:00 on the 1st: the marking floor moves a month
---   E3  2028-02-29               — a leap day is a real lesson day, and "today"
---   E4  the day before a month's first Saturday — a Saturday class has no lesson yet this month
--- over markable_floor, assert_markable_date, class_unmarked_lesson_pairs, enrolment_start_bounds and
--- student_package_coverage.
---
--- RULES THIS FILE KEEPS (plan, RISK 4):
---   * `SET LOCAL TimeZone = 'UTC'` right after the clock header, so the 07:59 case does not depend on the
---     server's or the Mac's zone (§7.315): a function that took a zoneless ::date would read 30 Sep here.
---   * Each edge has its OWN tenant, created in-transaction with created_at explicitly BEFORE its pin and AFTER
---     the calendar floor, and NO billing_periods rows — so markable_floor() is the calendar rule and nothing
---     the shared DB holds (sealed months from drivers/Deno, the seed tenant) can clamp it locally but not in CI.
---   * Re-pinning mid-file is deliberate: each edge sets its own pin (G1 checks every pin's form).
---
--- RED-PROOF (lane1, under HOLD — it replaces a function on the shared DB): re-body today_sg() (or app_today())
--- as `SELECT app_now()::date` → the E1 assertions go red (the UTC date is 30 Sep) → restore byte-identical.
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-10-01 07:59+08', true);
@@ -28,10 +6,6 @@ SELECT plan(24);
 SELECT is(app_today(), '2026-10-01'::date, 'clock pinned');
 SET LOCAL TimeZone = 'UTC';
 
--- ── Fixture builder: one tenant per edge (prefix e<k>), all ids derived from k ────────────────────────────
---   tenant e<k>…a0 · admin (owner, also a coach) e<k>…a1 · parent e<k>…b1 · category e<k>…e1 · class e<k>…c1
---   student e<k>…d1 · any-class product e<k>…f1 · pending package e<k>…f2
--- `created` is written explicitly everywhere a stamp would otherwise default to the REAL clock.
 CREATE FUNCTION pg_temp.edge_fixture(k int, created timestamptz, dow text) RETURNS void
 LANGUAGE plpgsql AS $$
 DECLARE
@@ -70,7 +44,6 @@ BEGIN
   INSERT INTO parent_students (parent_id, student_id)
   SELECT pa.id, (p || 'd1')::uuid FROM parents pa WHERE pa.profile_id = (p || 'b1')::uuid;
 
-  -- enrolled_at explicit: its default would be the pin of whichever edge runs first.
   INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at)
   VALUES ((p || 'd1')::uuid, (p || 'c1')::uuid, created);
 
@@ -81,14 +54,11 @@ BEGIN
     FROM parents pa WHERE pa.profile_id = (p || 'b1')::uuid;
 END $$;
 
---            k  created (before its pin, after its calendar floor)  class day
-SELECT pg_temp.edge_fixture(1, '2026-09-20 12:00+08', 'thursday');   -- E1: 2026-10-01 is a Thursday
-SELECT pg_temp.edge_fixture(2, '2026-10-15 12:00+08', 'sunday');     -- E2: 2026-11-01 is a Sunday
-SELECT pg_temp.edge_fixture(3, '2028-02-10 12:00+08', 'tuesday');    -- E3: 2028-02-29 is a Tuesday
-SELECT pg_temp.edge_fixture(4, '2026-10-20 12:00+08', 'saturday');   -- E4: first Saturday of Nov 2026 is the 7th
+SELECT pg_temp.edge_fixture(1, '2026-09-20 12:00+08', 'thursday');
+SELECT pg_temp.edge_fixture(2, '2026-10-15 12:00+08', 'sunday');
+SELECT pg_temp.edge_fixture(3, '2028-02-10 12:00+08', 'tuesday');
+SELECT pg_temp.edge_fixture(4, '2026-10-20 12:00+08', 'saturday');
 
--- ══ E1. 07:59 SGT on 1 Oct 2026 — UTC still reads 30 Sep ═════════════════════════════════════════════════
--- (the pin above). The package is activated now, so its start_date is the SGT confirmation date: 1 Oct.
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"e1000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 UPDATE parent_packages SET status = 'active' WHERE id = 'e1000000-0000-0000-0000-0000000000f2';
@@ -117,7 +87,6 @@ SELECT is(enrolment_start_bounds('e1000000-0000-0000-0000-0000000000c1')->>'floo
   'E1: enrolment_start_bounds reports the SGT floor');
 RESET ROLE;
 
--- ══ E2. The month boundary: 23:59 on 31 Oct vs 00:00 on 1 Nov 2026 (SGT) ═══════════════════════════════
 SELECT set_config('swimsync.now', '2026-10-31 23:59+08', true);
 SELECT is(markable_floor('e2000000-0000-0000-0000-0000000000a0'), '2026-09-01'::date,
   'E2: one minute before November, the floor is still 1 Sep');
@@ -133,7 +102,6 @@ SELECT is(ARRAY(SELECT session_date FROM class_unmarked_lesson_pairs('e2000000-0
   ARRAY['2026-10-18', '2026-10-25', '2026-11-01']::date[],
   'E2: at 00:00 on Sunday 1 Nov, that day''s lesson is already owed (SGT midnight, not UTC)');
 
--- ══ E3. 29 Feb 2028 — a leap day ═════════════════════════════════════════════════════════════════════
 SELECT set_config('swimsync.now', '2028-02-29 10:00+08', true);
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"e3000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
@@ -159,7 +127,6 @@ SELECT is(enrolment_start_bounds('e3000000-0000-0000-0000-0000000000c1')->>'toda
   'E3: enrolment_start_bounds reports 29 Feb as today');
 RESET ROLE;
 
--- ══ E4. Friday 6 Nov 2026 — the day before the month's first Saturday ═════════════════════════════════
 SELECT set_config('swimsync.now', '2026-11-06 10:00+08', true);
 SELECT is(markable_floor('e4000000-0000-0000-0000-0000000000a0'), '2026-10-01'::date,
   'E4: the floor is 1 Oct');

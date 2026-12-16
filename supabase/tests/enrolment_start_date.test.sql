@@ -1,29 +1,3 @@
--- pgTAP: A START DATE ON ADD-TO-CLASS, AND CHANGING IT (20261005000100).
--- docs/plans/WAVE4_START_DATE_FRONT_DESK_PLAN.md (reviewed).
---
--- WHAT THIS FILE PROTECTS.
---   (1) the mode is explicit — 'add' never rewrites an existing start (RISK 2);
---   (2) only operations:edit / the platform admin — no coach, no viewer, no other business (RISK 4);
---   (3) a past start lands on the SAME calendar day for SGT and UTC readers (RISK 5, D10);
---   (4) bounds: not future, not below markable_floor; not before a previous window's end, equality allowed (RISK 7);
---   (5) a later start cannot pass a mark, and records the lessons it stops expecting (D7, RISK 6);
---   (6) the fourth path, add_unclaimed_student, takes the same start and keeps its old call shape (D12, §7.123).
---
--- FIXTURE (prefix e5a…). Tenant A created 120 days ago (so its floor is session_window_start(), not today);
--- owner OA, a FRONT DESK co-admin FD (standard_key front_desk), a VIEW co-admin VW, coach CA (owns class C1).
--- Tenant B: owner OB, student KB. Tenant N created 60 days ago, never billed (floor = LEAST(session window,
--- creation date) = its creation date). Tenant A is never billed either until case 9 seals last month.
--- C1 runs on TODAY's weekday 10:00–11:00; C2 overlaps it; dates are derived — d7 / d14 = 7 / 14 days ago.
--- ⚠ Wave 7: superseded — the clock is pinned (first statement after BEGIN), so these dates are now LITERALS
---   relative to the pin and cannot expire; the relationships described above are what the literals keep.
---
--- RED-FIRST PROOF (§7.25, 2026-10-05 — each guard mutated in the live body, one at a time, then restored):
---   D7 dropped → 6 · D8 dropped → 4 · D8 `<`→`<=` → 4 (same-day re-add) · midnight storage → 2 (UTC clause) ·
---   auth gate dropped → 7 ×3 · coach arm added → 7 (coach) · cross-tenant check dropped → 7 (student) ·
---   mode inferred → 12 · dropped_dates blanked → 6b · future allowed → 3 · floor dropped → 3 ·
---   add_unclaimed_student ignores the start → 14 · trial start not refused → 14.
---   NOT provable here: a ZONELESS `p_starts_on::timestamptz` — the test session runs in UTC, where it lands on
---   00:00 UTC = 08:00 SGT, the same date for both readers. Noon storage is what is pinned (case 2).
 
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
@@ -31,7 +5,6 @@ CREATE EXTENSION IF NOT EXISTS pgtap;
 SELECT plan(42);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
--- Wave 7: literals = the former derivation evaluated at the pinned clock (2026-09-15 10:00+08).
 CREATE TEMP TABLE f AS
 SELECT
   '2026-09-15'::date AS today,
@@ -69,7 +42,6 @@ SELECT pg_temp.mkuser('e5a10000-0000-0000-0000-0000000000c8','esd-coach-n@test.l
 SELECT pg_temp.mkuser('e5a10000-0000-0000-0000-0000000000c9','esd-coach-a@test.local',
   '{"full_name":"ESD Coach A","role":"coach","tenant_id":"e5a00000-0000-0000-0000-0000000000a0"}');
 
--- A view-only operations role, created as the owner would.
 SELECT set_config('request.jwt.claims', '{"sub":"e5a10000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 SELECT create_role('ESD View', '{"operations":"view","profile":"none","admins":"none","pricing":"none","billing":"none","packages":"none","wages":"none","accounting":"none"}');
 SELECT set_config('request.jwt.claims', '', true);
@@ -101,7 +73,6 @@ INSERT INTO students (id, full_name, assignment_status, is_active, tenant_id) VA
   ('e5a30000-0000-0000-0000-000000000005','ESD Kid5','unassigned',TRUE,'e5a00000-0000-0000-0000-0000000000a0'),
   ('e5a30000-0000-0000-0000-0000000000b1','ESD KidB','unassigned',TRUE,'e5a00000-0000-0000-0000-0000000000b0');
 
--- Kid3 was in C1 and left TODAY (the same-day remove → re-add case).
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, unenrolled_at, is_active)
 VALUES ('e5a30000-0000-0000-0000-000000000003','e5a20000-0000-0000-0000-000000000001',
         app_now() - INTERVAL '30 days', app_now(), FALSE);
@@ -120,7 +91,6 @@ GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT), pg_temp.start_of(UUID, UUID, TE
 
 SET LOCAL ROLE authenticated;
 
--- ── 1. Add with no date (Front desk) — today, atomic assign, audited under A ────
 SELECT pg_temp.as_user('e5a10000-0000-0000-0000-0000000000f1');
 SELECT lives_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000001','e5a20000-0000-0000-0000-000000000001', NULL, 'add') $$,
   '1: Front desk (operations:edit) adds with no date');
@@ -131,7 +101,6 @@ SELECT is((SELECT assignment_status::text FROM students WHERE id='e5a30000-0000-
 SELECT is((SELECT tenant_id FROM pg_temp.audits('e5a30000-0000-0000-0000-000000000001','enrolment_added')),
   'e5a00000-0000-0000-0000-0000000000a0'::uuid, '1: one audit row, under the class''s business');
 
--- ── 2. Add with a past date — the SAME day for SGT and UTC readers (RISK 5) ─────
 SELECT pg_temp.as_user('e5a10000-0000-0000-0000-0000000000a1');
 SELECT ok((set_enrolment_start('e5a30000-0000-0000-0000-000000000002','e5a20000-0000-0000-0000-000000000001',
   (SELECT d7 FROM f), 'add') ->> 'in_sealed_month')::boolean = FALSE, '2: a past start in an open month is not flagged sealed');
@@ -140,7 +109,6 @@ SELECT is(pg_temp.start_of('e5a30000-0000-0000-0000-000000000002','e5a20000-0000
 SELECT is(pg_temp.start_of('e5a30000-0000-0000-0000-000000000002','e5a20000-0000-0000-0000-000000000001','UTC'),
   (SELECT d7 FROM f), '2: UTC date = the chosen date too (the engine''s raw slice reads this)');
 
--- ── 3. Bounds ───────────────────────────────────────────────────────────────────
 SELECT throws_ok(format($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000004','e5a20000-0000-0000-0000-000000000001', %L, 'add') $$,
   (SELECT today + 1 FROM f)), '23514', NULL, '3: a future start is refused');
 SELECT throws_ok(format($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000004','e5a20000-0000-0000-0000-000000000001', %L, 'add') $$,
@@ -148,7 +116,6 @@ SELECT throws_ok(format($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-0
 SELECT throws_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000004','e5a20000-0000-0000-0000-000000000001', NULL, 'upsert') $$,
   'P0001', 'mode must be add or change', '3: an unknown mode is refused');
 
--- ── 4. Previous window (D8 corrected, RISK 7) ───────────────────────────────────
 SELECT throws_ok(format($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000003','e5a20000-0000-0000-0000-000000000001', %L, 'add') $$,
   (SELECT today - 1 FROM f)), '23514', NULL, '4: a start before the previous window''s end is refused');
 SELECT lives_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000003','e5a20000-0000-0000-0000-000000000001', NULL, 'add') $$,
@@ -161,7 +128,6 @@ SELECT is((SELECT count(*)::int FROM student_class_enrolments
             WHERE student_id='e5a30000-0000-0000-0000-000000000003' AND is_active), 1,
   '4: one active enrolment after the re-add');
 
--- ── 5. Change earlier — audited with old and new ────────────────────────────────
 SELECT lives_ok(format($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000001','e5a20000-0000-0000-0000-000000000001', %L, 'change') $$,
   (SELECT d7 FROM f)), '5: change earlier');
 SELECT is(pg_temp.start_of('e5a30000-0000-0000-0000-000000000001','e5a20000-0000-0000-0000-000000000001','Asia/Singapore'),
@@ -170,7 +136,6 @@ SELECT ok((SELECT old_value IS NOT NULL AND new_value IS NOT NULL
              FROM pg_temp.audits('e5a30000-0000-0000-0000-000000000001','enrolment_start_changed')),
   '5: the change is audited with old and new');
 
--- ── 6. Change later: refused past a mark; records dropped dates (D7, RISK 6) ────
 RESET ROLE;
 INSERT INTO lesson_sessions (id, class_id, session_date, status)
 SELECT 'e5a40000-0000-0000-0000-000000000001','e5a20000-0000-0000-0000-000000000001', d7, 'completed' FROM f;
@@ -190,7 +155,6 @@ SELECT lives_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000
 SELECT is((SELECT new_value->'dropped_dates' FROM pg_temp.audits('e5a30000-0000-0000-0000-000000000004','enrolment_start_changed')),
   (SELECT to_jsonb(ARRAY[d14, d7]) FROM f), '6b: the audit records both lessons it stopped expecting');
 
--- ── 7. Auth (RISK 4) ────────────────────────────────────────────────────────────
 SELECT pg_temp.as_user('e5a10000-0000-0000-0000-0000000000e1');
 SELECT throws_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000005','e5a20000-0000-0000-0000-000000000001', NULL, 'add') $$,
   'P0001', 'not permitted to change this child''s classes', '7: operations:view is refused');
@@ -208,11 +172,9 @@ SELECT ok(NOT has_function_privilege('anon','public.set_enrolment_start(uuid,uui
       AND NOT has_function_privilege('authenticated','public.enrolment_start_at(uuid,date)','EXECUTE'),
   '7: anon executes nothing; the internal helper has no client grant');
 
--- ── 8. The overlap trigger still fires through the RPC ──────────────────────────
 SELECT throws_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000001','e5a20000-0000-0000-0000-000000000002', NULL, 'add') $$,
   NULL, NULL, '8: C2 overlaps C1 on the same day — the schedule trigger refuses');
 
--- ── 9. in_sealed_month ──────────────────────────────────────────────────────────
 RESET ROLE;
 INSERT INTO billing_periods (tenant_id, billing_month, completed_at)
 SELECT 'e5a00000-0000-0000-0000-0000000000a0', last_month, app_now() FROM f;
@@ -221,20 +183,17 @@ SELECT pg_temp.as_user('e5a10000-0000-0000-0000-0000000000a1');
 SELECT ok((set_enrolment_start('e5a30000-0000-0000-0000-000000000005','e5a20000-0000-0000-0000-000000000001',
   (SELECT sws FROM f), 'add') ->> 'in_sealed_month')::boolean, '9: a start inside a sealed month is flagged');
 
--- ── 10. bounds = markable_floor ─────────────────────────────────────────────────
 SELECT is((enrolment_start_bounds('e5a20000-0000-0000-0000-000000000001') ->> 'floor')::date,
   markable_floor('e5a00000-0000-0000-0000-0000000000a0'), '10: bounds floor = markable_floor');
 SELECT is(enrolment_start_bounds('e5a20000-0000-0000-0000-000000000001') ->> 'last_sealed_month',
   (SELECT last_month FROM f), '10: bounds carry the last sealed month');
 
--- ── 11. COMMENTs: old text kept as the prefix, decision appended ────────────────
 SELECT ok(obj_description('public.claim_invoice_email(uuid,boolean)'::regprocedure, 'pg_proc')
           LIKE 'Claim one invoice email (UNSENT/RETRYABLE; MAY_HAVE_SENT only when p_manual). Returns the settle token, or no row. service_role only. 20260927000100. %REUSES%'
       AND obj_description('public.claim_credit_note_email(uuid,boolean)'::regprocedure, 'pg_proc')
           LIKE 'Claim one credit-note email (UNSENT/RETRYABLE; MAY_HAVE_SENT only when p_manual). Returns the settle token + issued_at, or no row. service_role only. 20260927000100. %REUSES%',
   '11: both claim COMMENTs keep their old text and say the key is REUSED');
 
--- ── 12. The mode is explicit (RISK 2) ───────────────────────────────────────────
 SELECT throws_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000002','e5a20000-0000-0000-0000-000000000001', NULL, 'add') $$,
   '23505', NULL, '12: add on an existing enrolment is refused — never a silent rewrite');
 SELECT is(pg_temp.start_of('e5a30000-0000-0000-0000-000000000002','e5a20000-0000-0000-0000-000000000001','Asia/Singapore'),
@@ -242,7 +201,6 @@ SELECT is(pg_temp.start_of('e5a30000-0000-0000-0000-000000000002','e5a20000-0000
 SELECT throws_ok($$ SELECT set_enrolment_start('e5a30000-0000-0000-0000-000000000004','e5a20000-0000-0000-0000-000000000001', NULL, 'change') $$,
   'P0001', NULL, '12: change on a class the child is not in is refused');
 
--- ── 13. A never-billed business: the floor is its creation date ─────────────────
 SELECT pg_temp.as_user('e5a10000-0000-0000-0000-0000000000c1');
 RESET ROLE;
 INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
@@ -255,7 +213,6 @@ SELECT is((enrolment_start_bounds('e5a20000-0000-0000-0000-0000000000c1') ->> 'f
   ((app_now() - INTERVAL '60 days') AT TIME ZONE 'Asia/Singapore')::date,
   '13: a never-billed business''s floor is its creation date (the UI must warn about unbilled months)');
 
--- ── 14. The fourth path: add_unclaimed_student (D12) ────────────────────────────
 SELECT pg_temp.as_user('e5a10000-0000-0000-0000-0000000000a1');
 SELECT lives_ok($$ SELECT add_unclaimed_student(p_class_id => 'e5a20000-0000-0000-0000-000000000001',
   p_full_name => 'ESD Old Shape', p_kind => 'ongoing', p_gender => 'female') $$,
