@@ -601,6 +601,10 @@ zero prose comments over the whole tree, with `swimsync/no-comments` doing the J
 CI. The ratchet stays, for opt-out markers. The `deno lint` plugin of Phase 2.1 was not built: the same ESLint config
 covers `supabase/functions`.
 
+**Phase 6 CLOSED 2026-12-16.** Closing nightly: run `49731703311`, GREEN on `a54397a9`, after the final Phase 4 push and
+containing engine v49 (`45524088`). It was a full sweep the user asked for, not the scheduled run that N2 and the
+Definition of done name; it runs the same drivers. Still open: the 2026-12-28 checks and the December run (S1).
+
 ## Nightlies — the minimum: 1 manual sweep
 
 ⚠ RISK 3 MITIGATION. The scheduled nightly already runs every day on main (cron `17 19 * * *`,
