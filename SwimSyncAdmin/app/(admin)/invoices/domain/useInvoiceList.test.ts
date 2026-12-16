@@ -73,3 +73,38 @@ describe("useInvoiceList.handleChangeDue", () => {
     expect(h.result.current.savingDue).toBe(false);
   });
 });
+
+describe("useInvoiceList.handleMarkPaid", () => {
+  async function mounted() {
+    const h = renderHook(() => useInvoiceList());
+    await waitFor(() => expect(h.result.current.loading).toBe(false));
+    return h;
+  }
+
+  it("a refusal names the invoice and the reason, and the invoice stays outstanding", async () => {
+    const h = await mounted();
+    rpc.confirmInvoicePaid.mockResolvedValue({ error: { code: "P0001", message: "invoice is already paid" } });
+    await act(() => h.result.current.handleMarkPaid("inv-1"));
+    expect(h.result.current.payError).toEqual({ invoiceId: "inv-1", message: "Not marked paid: invoice is already paid." });
+    expect(h.result.current.invoices[0].status).toBe("outstanding");
+    expect(h.result.current.markingPaid).toBeNull();
+  });
+
+  it("a dropped connection does not claim the payment failed", async () => {
+    const h = await mounted();
+    rpc.confirmInvoicePaid.mockResolvedValue({ error: { code: "", message: "TypeError: Failed to fetch" } });
+    await act(() => h.result.current.handleMarkPaid("inv-1"));
+    expect(h.result.current.payError?.message).toMatch(/Could not reach the server\. Reload to see whether/);
+  });
+
+  it("a successful retry clears the message", async () => {
+    const h = await mounted();
+    rpc.confirmInvoicePaid.mockResolvedValue({ error: { code: "P0001", message: "x" } });
+    await act(() => h.result.current.handleMarkPaid("inv-1"));
+    expect(h.result.current.payError).not.toBeNull();
+    rpc.confirmInvoicePaid.mockResolvedValue({ error: null });
+    await act(() => h.result.current.handleMarkPaid("inv-1"));
+    expect(h.result.current.payError).toBeNull();
+    expect(h.result.current.invoices[0].status).toBe("paid");
+  });
+});

@@ -45,6 +45,7 @@ function setup(over: Partial<Props> = {}) {
     visible: [inv()],
     sort: { key: null, dir: "asc", toggle: vi.fn(), apply: (r) => [...r] },
     markingPaid: null,
+    payError: null,
     copiedLink: null,
     canChangeDue: true,
     onMarkPaid: vi.fn(),
@@ -124,6 +125,16 @@ describe("InvoiceTable", () => {
     fireEvent.click(within(bodyRows()[1]).getByRole("button", { name: /Mark Paid/ }));
     expect(props.onMarkPaid).toHaveBeenCalledTimes(1);
     expect(props.onMarkPaid).toHaveBeenCalledWith("inv-2");
+  });
+
+  it("a failed Mark Paid says why in that row only", () => {
+    setup({
+      visible: [inv({ id: "inv-1" }), inv({ id: "inv-2" })],
+      payError: { invoiceId: "inv-2", message: "Not marked paid: invoice is already paid." },
+    });
+    const [other, failed] = bodyRows();
+    expect(within(failed).getByRole("alert").textContent).toBe("Not marked paid: invoice is already paid.");
+    expect(within(other).queryByRole("alert")).toBeNull();
   });
 
   it("while one row saves, only that row is busy", () => {

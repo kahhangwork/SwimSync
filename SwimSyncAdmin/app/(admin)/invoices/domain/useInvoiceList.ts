@@ -16,6 +16,9 @@ import {
   totalOutstanding,
 } from "./invoiceRows";
 
+const PAY_UNREACHABLE =
+  "Could not reach the server. Reload to see whether this invoice was marked paid.";
+
 export function useInvoiceList() {
   const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -28,6 +31,7 @@ export function useInvoiceList() {
   const [statusFilter, setStatusFilter] = useState("All");
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
+  const [payError, setPayError] = useState<{ invoiceId: string; message: string } | null>(null);
   const [queueOpen, setQueueOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
   const [dueTarget, setDueTarget] = useState<InvoiceRow | null>(null);
@@ -37,6 +41,7 @@ export function useInvoiceList() {
   async function load() {
     const seq = ++invoiceSeq.current;
     setLoading(true);
+    setPayError(null);
     const term = search.trim();
 
     const { data, error } = await repo.fetchInvoices(term, searchField);
@@ -83,9 +88,16 @@ export function useInvoiceList() {
 
   async function handleMarkPaid(invoiceId: string) {
     setMarkingPaid(invoiceId);
+    setPayError(null);
     const { error } = await rpc.confirmInvoicePaid(invoiceId);
     setMarkingPaid(null);
-    if (error) return;
+    if (error) {
+      setPayError({
+        invoiceId,
+        message: error.code ? `Not marked paid: ${error.message}.` : PAY_UNREACHABLE,
+      });
+      return;
+    }
     setInvoices((prev) =>
       prev.map((inv) => (inv.id === invoiceId ? { ...inv, status: "paid" } : inv))
     );
@@ -157,6 +169,7 @@ export function useInvoiceList() {
     setStatusFilter,
     exportNotice,
     markingPaid,
+    payError,
     queueOpen,
     setQueueOpen,
     copiedLink,

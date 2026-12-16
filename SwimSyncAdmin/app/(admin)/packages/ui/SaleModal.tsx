@@ -258,7 +258,7 @@ export function SaleModal({
           ) : (
             <Button
               onClick={recordSale}
-              disabled={busy || !saleParent || !saleProduct || (needsChild && !saleChild)}
+              disabled={busy || !saleParent || !saleProduct || !saleStart || (needsChild && !saleChild)}
             >
               {busy ? "Saving…" : "Record sale"}
             </Button>

@@ -1,5 +1,5 @@
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
 import type { ClassOption, Coach, Student } from "../types";
 import * as repo from "../dao/unassigned.repo";
@@ -28,6 +28,7 @@ export function useUnassigned() {
   const [assignError, setAssignError] = useState<string | null>(null);
   const [confirmedTrialEnrol, setConfirmedTrialEnrol] = useState(false);
   const start = useStartsOn(selectedClassId || null);
+  const classesFor = useRef("");
 
   useEffect(() => {
     loadStudents();
@@ -55,6 +56,7 @@ export function useUnassigned() {
 
   async function loadClassesForCoach(coachId: string) {
     const { data } = await repo.loadClassesForCoach(coachId);
+    if (coachId !== classesFor.current) return;
     setClassOptions(toClassOptions(data ?? []));
   }
 
@@ -114,9 +116,11 @@ export function useUnassigned() {
   }
 
   function selectCoach(coachId: string) {
+    classesFor.current = coachId;
     setSelectedCoachId(coachId);
     setSelectedClassId("");
-    if (coachId) loadClassesForCoach(coachId);
+    setClassOptions([]);
+    if (coachId) void loadClassesForCoach(coachId);
   }
 
   const filtered = filterStudents(students, search);
