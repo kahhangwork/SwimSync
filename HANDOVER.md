@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (night) — **Wave 12 is COMPLETE and live (§8.205):** the no-birthday duplicate guard, **Set
-active** for a child, and a driver that bills a month by pressing Generate. Next: a green scheduled nightly, then Wave 13 (§9)._
+_Last updated: 2026-12-16 (late night) — **engine v50 is live (a no-behaviour cleanup); six late-answer fixes wait, unmerged, on
+`fix/stale-async-results` (§8.206).** Next: their browser check, then deploy them after a green nightly (§9)._
 
-_Previously (§8.204, 2026-12-16) — comment purge Phase 6 closed on nightly `49731703311`; the build order re-ranked._
+_Previously (§8.205, 2026-12-16) — Wave 12 complete and live._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.206 (2026-12-16) — Engine v50; a lint survey finds six late-answer bugs, fixed on a branch
+
+**Live:** three unused imports and one parameter name left the engine (`bf023d10`, DEPLOYMENT #146). **Not live:** six fixes on
+`fix/stale-async-results` (four commits, pushed to origin, NOT merged); each commit message says what was wrong.
+- **Found:** Wave 13 #4 began by counting what the candidate rules hit. No hit was a forgotten `await` on a save; reading the code
+  around them found five places where a late or failed answer lost or misplaced data, plus a silent Mark Paid failure.
+- **Not done:** no browser run of the fixes (a driver run resets the local DB; the user had not answered), and no lint check yet.
+- **Filed in BACKLOG:** the survey's numbers and proposed design (*Give ESLint a few real rules*) and three new S items.
+
 ## 8.205 (2026-12-16) — Wave 12: no second no-birthday child, Set active, Generate driven end to end
 
 **All three Wave 12 items shipped** (migration `20261216000200`, admin app, checks; DEPLOYMENT #145). No engine change.
@@ -360,14 +369,6 @@ inside a file read at the start of every session.
 - **Fixed on the way:** `verify-contact-details` read a modal mid-reload (one red in four runs). The general check is filed
   in BACKLOG (*A driver may not wait only for something to disappear*).
 - **Left alone:** the Little Orcas duplicate pair; their admin merges it.
-
-## 8.204 (2026-12-16) — Phase 6 closed; the build order re-ranked
-
-**Docs only: no code, migration or engine change.** Read the green nightly, closed Phase 6 (`COMMENT_PURGE_PLAN.md`) and
-re-ranked the queue with the user (`BACKLOG.md`, *Current build order*: waves, decisions and reasons).
-- **Found:** Wave 11 #16 had already shipped in `0477963e`, unmarked for three days; the §9 check below is what catches it.
-- **Corrected:** §9 counted a hand-started nightly towards the freeze; S1 requires a scheduled one.
-- **Cleaned up:** three merged local branches deleted.
 
 ## 9. Next steps (pick with the user)
 
@@ -412,10 +413,8 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-16:** `49731703311`, a full sweep the user asked for, is GREEN on `a54397a9`. It is the first to contain
-engine v48 and v49 and the drivers' comment deletion. The gate below is clear up to that commit.
-The scheduled run `49758165679` (2026-12-16, in progress at close) is on `9ef30db6`, BEFORE Wave 12. The first that can cover
-`d369fe46` is the scheduled run of 2026-12-17; GitHub starts it hours late (15:57–22:39 SGT that week).
+**State on 2026-12-16:** the scheduled run `49758165679` is GREEN on `9ef30db6`, BEFORE Wave 12, so the gate below is clear only up
+to that commit. The first that can cover Wave 12 and engine v50 (`bf023d10`) is the scheduled run of 2026-12-17; GitHub starts it hours late (15:57–22:39 SGT that week).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -426,24 +425,33 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### What to pick up (no build is in flight; the next one is BACKLOG Build order, Wave 13 #4)
+### What to pick up (one branch is in flight: `fix/stale-async-results`)
+
+0. **Finish `fix/stale-async-results`** (admin + parent app; no migration, no engine change). Two steps left, and a deadline:
+   - **Browser check, with the user's yes** (each run resets the local DB): `--only` `packages`, `packages-admin`,
+     `package-renewal`, `single-child-packages`, `carried-over-package`, `package-draw-at-marking`, `referrals`,
+     `trial-visibility`, `assessment`, `app-home-writes`, `payment-collection`. `referrals`, `packages` and `packages-admin`
+     press a button that now stays disabled until the start date loads.
+   - **Deploy through `/deploy` once a nightly covering Wave 12 is green** (the gate below), with the user's yes.
+   - It touches `packages/` and `invoices/`, which ARE billing path: it must land by 2026-12-25 and then becomes the commit
+     item 2's nightly must contain.
 
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
    retire. Then bill Coach Kah Hang only (Little Orcas / Epic Swim are not ours). It is the first real run on engine
-   v48/v49: neither has created an invoice on prod yet. November was
+   v48–v50: none has created an invoice on prod yet. November was
    reconciled after the fact (§8.182); for December, run the prediction BEFORE Generate and reconcile after
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Still needed by then: a green
-   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `74e151a2`
-   (the guard's migration), newer if another lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
+   SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `bf023d10`
+   (engine v50), or `fix/stale-async-results` once it lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
    user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-3. **Build Wave 13** (`BACKLOG.md`): #4 a few real ESLint rules, then #5 the runner's check-total floor. Neither is a
+3. **Build Wave 13** (`BACKLOG.md`): #4 a few real ESLint rules (surveyed, design proposed, nothing built), then #5 the runner's check-total floor. Neither is a
    billing path, so the freeze does not stop them. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).

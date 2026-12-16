@@ -1643,3 +1643,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `20261216000200` applied: 0 pending, `add_unclaimed_student()` md5 on prod equals local, ACL unchanged. Then
     `74e151a2..d369fe46`. DOWN rehearsed byte-identical. Both Vercel builds succeeded; `/students` serves "set active, in no
     class yet". CI `49763302177` green. Not exercised: no duplicate refused and no child Set active on prod yet.
+146. **Deploy record (2026-12-16): engine v50, a no-behaviour cleanup (§8.206).** `generate-invoices` v49 → v50 first, then
+    `cda178bd..bf023d10` to `main`. Deno 383×2, both apps' suites, repo-invariants 36/36, CI `49768934286` green. No
+    user-visible string to grep, so the proof was `supabase functions download … --use-api` into a scratch folder: all 30 served
+    files identical to the commit. Both Vercel builds succeeded; their bundles were not grepped. Other functions not
+    redeployed: none calls `fromJson`.
