@@ -47,7 +47,7 @@ export default [
   },
   ...Object.entries(PROJECTS).map(([name, dir]) => ({
     files: [`${dir}/**/*.{ts,mjs}`],
-    languageOptions: { parserOptions: { project: [join(HERE, `tsconfig.${name}.json`)] } },
+    languageOptions: { parserOptions: { project: [join(HERE, `tsconfig.${name}.json`)], disallowAutomaticSingleRunInference: true } },
     rules: { [FLOATING]: ["error", { checkThenables: true, ignoreVoid: false }], "swimsync/await-untyped-step": "error" },
   })),
 ];
