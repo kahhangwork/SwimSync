@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-16 (late night) — **Removed, already shipped:** *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (Wave 11 #16, `0477963e`). Earlier — **SHIPPED:** `no-comments` runs at commit, in `/deploy` and in CI; its item is re-scoped to *Give ESLint a few real rules* (S/M). Filed *The migration clock check recommends a marker the comment check refuses* (S, Foundations). Earlier — filed *A skill may not print a command our own hooks refuse* and *A zoneless midnight in an edge function goes unseen* (both S, Foundations; comment purge Phase 6). Earlier — **SHIPPED and removed:** *A failed invoice write is reported as unmarked attendance* (S, Billing). Earlier — filed *No UI driver creates an invoice by pressing Generate* and *A Deno test may not ignore a fixture write's error* (S, Foundations). Earlier the same day — filed *`block-shell-traps.sh` refuses `IFS=$'\t' read` over a TSV with empty columns* (S, Foundations; comment purge Phase 4, drivers/scripts). Earlier the same day — filed *`verify-assessment`'s 390px check cannot see a clipped grid* (S, Foundations; comment purge Phase 4). Earlier, 2026-12-15 — filed *A native smoke test before the first store build* (M, Platform) and *Fold `useCoachSettings`'s native `Alert.alert` into a shared helper* (S, Foundations), from the comment purge's Phase 4 prerequisites. Earlier — filed *A driver `goto` straight after a save press waits for the app's own redirect* (S, Foundations; N1 `49440445589`'s one red). Earlier the same day — filed four Foundations checks from the locator rewrite: *The runner fails a driver whose check total falls* (S), *The locator checker flags a raw `.count()`…* (S), *`pressByText` refuses a disabled target* (S/M), *A CI check that a driver's `placeholder=` selector matches the app* (S) — traps become checks, not gotchas. **SHIPPED and removed:** *Rewrite the ratcheted UI-driver locators* (`purge/locators` landed on `main` at `1490a256`, with billing-fixes; engine v47). Earlier, 2026-12-14 — filed *Run ESLint for real: `no-comments` in CI, then a few ratcheted rules* (S/M, Foundations; the user, after F11 — ESLint is installed but nothing runs it). Earlier the same day — comment purge F12 + F13 filed three Foundations items: *Rewrite the ratcheted UI-driver locators* (M, the user's call), *Assert, not just report, a crushed admin table column* (S, §7.71), *Renumber the 15 fixture ids pgTAP also uses; make 6 fixtures re-loadable* (S). Earlier the same day — filed *An admin can add the same no-birthday child twice* (S, Admin and operations; §7.154 census, comment purge). Earlier, 2026-12-13 — a fourth face noted on *A proof runner that refuses a red with no failing assertion* (§8.189). Earlier the same day — filed *A proof runner that refuses a red with no failing assertion* (S, Foundations; §7.393). Earlier the same day: *Adjustment invoices need an `invoices.kind` before anyone issues one* (M, Billing; §7.208, comment purge decision D3). Earlier the same day — filed *An invoice email shows the child's CURRENT name, not the name on the invoice* (S, Billing; §7.155 vs the retry plan's RISK 7). Earlier the same day — **Wave 11 #15 SHIPPED** (`cb9f1a11`, the `enable_signup` rename; its item removed — the item's "NOT a rename" note was wrong). Earlier the same day — **Wave 11 #14 SHIPPED** (click-then-sleep CI check, `4c5edcce`); its item removed; follow-up *Extend the click-then-sleep check to `tap()` / `pressByText()`* (S/M, Foundations) filed, unranked. Earlier, 2026-12-12 — **Wave 11 #13 SHIPPED** (closed-span projection: engine v45, admin pre-check, CHECK `20261212000400`); filed *The ordering guard ignores advance-cancelled lessons* (S, Billing). Earlier the same day — **Wave 11 set** (`/backlog-prioritisation`): the engine's closed-span projection → click-then-sleep CI grep → `enable_signup` rename → *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (S, filed at `/update-docs`, §7.125's promotion); the per-worktree local stack waits until it leaves experimental. Earlier, 2026-12-12 — **Wave 10 COMPLETE**: item 12 shipped (`20261212000200`, a class's weekday locks once it has a lesson; the form's Day greying is left, gated) and item 11 (`20261212000100`, a price Correction may not rewrite a billed month). Earlier, 2026-12-11 (latest) — **Wave 10 item 10 SHIPPED** (`20261211000100`, a class retires once every child has left); *The engine's weekday projection ignores CLOSED enrolment spans* (S/M) filed under *Admin and operations*, unranked. Earlier the same day — **Wave 10 set with the user, top of the Build order:** three class-edit guards found while retiring a class on prod (*A class can retire once every child has ALREADY left*, *A price Correction may not rewrite a billed month*, *Lock a class's weekday once it has a lesson recorded*), filed under *Admin and operations*. Earlier the same day — two Foundations items filed from the CLI v3 upgrade: *Rename the deprecated `enable_signup` keys before Supabase CLI v4* (S) and *Supabase's new local stack — one database per worktree* (M). Earlier, 2026-11-26 — *A CI grep for click-then-sleep in UI drivers* (S) filed under Foundations (§7.228 bit twice). Earlier, 2026-11-19 — *Large-month invoice emails* moved to *Deliberately not doing* (user: parents don't read email; an `INVOICE_EMAILS=off` switch shipped instead). Earlier, 2026-11-19 — shipped and removed: *Type the engine's batched reads from their selects* (`33a007b`, rows inferred from each `.select()`); *Deeper component-render tests* struck under *Later* (shipped 2026-10-05, the line was stale). Earlier, 2026-11-19 (later) — shipped and removed: *`pressByText` should press a link itself, not its wrapper* (§7.382, presses an `<a>` leaf itself). Earlier, 2026-11-19 — shipped and removed: *Carried-over packages — a referred family cannot be brought in* (20261118000400 + Void referral; PRD §7.16). Earlier, 2026-11-18 (latest) — *Carried-over packages*: the public-page expiry gap fixed; the referral gap re-scoped (refuse + Void referral, user). Earlier (latest) — *Mark Attendance highlights Classes when arrived from Schedule* moved to *Deliberately not doing* (user, after a local check), closing *UI restyle leftovers*. Earlier (latest) — shipped and removed: *A CI grep for `| grep -q` in pipefail scripts*, *`speed.test.ts` spacing test can flake*, *Delete generate-invoices' re-export facades*, the Calendar Week blank band (UI restyle leftovers); *A package activated after an advance-cancelled lesson* moved to *Deliberately not doing* (the 2026-08-21 snapshot rule, user re-confirmed). Earlier (later) — shipped and removed: *Deleting a role has no confirmation step*, *The admin Modal's close (X) button has no accessible name*, *Show an invoice's due-date change history*, *Simplify the admin's live-balance display*, *Admin tables still carrying several inline row actions*; *UI restyle leftovers* re-verified (one still open, one new: Calendar Week's blank band). Earlier the same day, shipped and removed: *A credit note's amount has no positivity check* (as `>= 0`, `20261118000300`) and *Name the child in package emails* (`package-emails` v11). Earlier the same day: three Edge-refactor follow-ups filed under Foundations (typed batched reads, delete the engine facades, the spacing flake). Earlier: 2026-11-17 — *Large-month invoice emails: send them outside the Generate request* (M) filed (Billing engine speed follow-up). Earlier: 2026-11-16 — *A CI grep for `| grep -q` in pipefail scripts* (S) filed (§7.339, bitten twice); 2026-11-12 — **Overdue shipped** (due dates, the Overdue tag, Change due date, Days to pay; `20261112000100`); *Show an invoice's due-date change history* (S) filed._
+_Last updated: 2026-12-16 (late night) — **Build order re-ranked with the user** (Waves 12–14); *In-app payment gateway* → *Deliberately not doing*. Earlier — **Removed, already shipped:** *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (Wave 11 #16, `0477963e`). Earlier — **SHIPPED:** `no-comments` runs at commit, in `/deploy` and in CI; its item is re-scoped to *Give ESLint a few real rules* (S/M). Filed *The migration clock check recommends a marker the comment check refuses* (S, Foundations). Earlier — filed *A skill may not print a command our own hooks refuse* and *A zoneless midnight in an edge function goes unseen* (both S, Foundations; comment purge Phase 6). Earlier — **SHIPPED and removed:** *A failed invoice write is reported as unmarked attendance* (S, Billing). Earlier — filed *No UI driver creates an invoice by pressing Generate* and *A Deno test may not ignore a fixture write's error* (S, Foundations). Earlier the same day — filed *`block-shell-traps.sh` refuses `IFS=$'\t' read` over a TSV with empty columns* (S, Foundations; comment purge Phase 4, drivers/scripts). Earlier the same day — filed *`verify-assessment`'s 390px check cannot see a clipped grid* (S, Foundations; comment purge Phase 4). Earlier, 2026-12-15 — filed *A native smoke test before the first store build* (M, Platform) and *Fold `useCoachSettings`'s native `Alert.alert` into a shared helper* (S, Foundations), from the comment purge's Phase 4 prerequisites. Earlier — filed *A driver `goto` straight after a save press waits for the app's own redirect* (S, Foundations; N1 `49440445589`'s one red). Earlier the same day — filed four Foundations checks from the locator rewrite: *The runner fails a driver whose check total falls* (S), *The locator checker flags a raw `.count()`…* (S), *`pressByText` refuses a disabled target* (S/M), *A CI check that a driver's `placeholder=` selector matches the app* (S) — traps become checks, not gotchas. **SHIPPED and removed:** *Rewrite the ratcheted UI-driver locators* (`purge/locators` landed on `main` at `1490a256`, with billing-fixes; engine v47). Earlier, 2026-12-14 — filed *Run ESLint for real: `no-comments` in CI, then a few ratcheted rules* (S/M, Foundations; the user, after F11 — ESLint is installed but nothing runs it). Earlier the same day — comment purge F12 + F13 filed three Foundations items: *Rewrite the ratcheted UI-driver locators* (M, the user's call), *Assert, not just report, a crushed admin table column* (S, §7.71), *Renumber the 15 fixture ids pgTAP also uses; make 6 fixtures re-loadable* (S). Earlier the same day — filed *An admin can add the same no-birthday child twice* (S, Admin and operations; §7.154 census, comment purge). Earlier, 2026-12-13 — a fourth face noted on *A proof runner that refuses a red with no failing assertion* (§8.189). Earlier the same day — filed *A proof runner that refuses a red with no failing assertion* (S, Foundations; §7.393). Earlier the same day: *Adjustment invoices need an `invoices.kind` before anyone issues one* (M, Billing; §7.208, comment purge decision D3). Earlier the same day — filed *An invoice email shows the child's CURRENT name, not the name on the invoice* (S, Billing; §7.155 vs the retry plan's RISK 7). Earlier the same day — **Wave 11 #15 SHIPPED** (`cb9f1a11`, the `enable_signup` rename; its item removed — the item's "NOT a rename" note was wrong). Earlier the same day — **Wave 11 #14 SHIPPED** (click-then-sleep CI check, `4c5edcce`); its item removed; follow-up *Extend the click-then-sleep check to `tap()` / `pressByText()`* (S/M, Foundations) filed, unranked. Earlier, 2026-12-12 — **Wave 11 #13 SHIPPED** (closed-span projection: engine v45, admin pre-check, CHECK `20261212000400`); filed *The ordering guard ignores advance-cancelled lessons* (S, Billing). Earlier the same day — **Wave 11 set** (`/backlog-prioritisation`): the engine's closed-span projection → click-then-sleep CI grep → `enable_signup` rename → *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (S, filed at `/update-docs`, §7.125's promotion); the per-worktree local stack waits until it leaves experimental. Earlier, 2026-12-12 — **Wave 10 COMPLETE**: item 12 shipped (`20261212000200`, a class's weekday locks once it has a lesson; the form's Day greying is left, gated) and item 11 (`20261212000100`, a price Correction may not rewrite a billed month). Earlier, 2026-12-11 (latest) — **Wave 10 item 10 SHIPPED** (`20261211000100`, a class retires once every child has left); *The engine's weekday projection ignores CLOSED enrolment spans* (S/M) filed under *Admin and operations*, unranked. Earlier the same day — **Wave 10 set with the user, top of the Build order:** three class-edit guards found while retiring a class on prod (*A class can retire once every child has ALREADY left*, *A price Correction may not rewrite a billed month*, *Lock a class's weekday once it has a lesson recorded*), filed under *Admin and operations*. Earlier the same day — two Foundations items filed from the CLI v3 upgrade: *Rename the deprecated `enable_signup` keys before Supabase CLI v4* (S) and *Supabase's new local stack — one database per worktree* (M). Earlier, 2026-11-26 — *A CI grep for click-then-sleep in UI drivers* (S) filed under Foundations (§7.228 bit twice). Earlier, 2026-11-19 — *Large-month invoice emails* moved to *Deliberately not doing* (user: parents don't read email; an `INVOICE_EMAILS=off` switch shipped instead). Earlier, 2026-11-19 — shipped and removed: *Type the engine's batched reads from their selects* (`33a007b`, rows inferred from each `.select()`); *Deeper component-render tests* struck under *Later* (shipped 2026-10-05, the line was stale). Earlier, 2026-11-19 (later) — shipped and removed: *`pressByText` should press a link itself, not its wrapper* (§7.382, presses an `<a>` leaf itself). Earlier, 2026-11-19 — shipped and removed: *Carried-over packages — a referred family cannot be brought in* (20261118000400 + Void referral; PRD §7.16). Earlier, 2026-11-18 (latest) — *Carried-over packages*: the public-page expiry gap fixed; the referral gap re-scoped (refuse + Void referral, user). Earlier (latest) — *Mark Attendance highlights Classes when arrived from Schedule* moved to *Deliberately not doing* (user, after a local check), closing *UI restyle leftovers*. Earlier (latest) — shipped and removed: *A CI grep for `| grep -q` in pipefail scripts*, *`speed.test.ts` spacing test can flake*, *Delete generate-invoices' re-export facades*, the Calendar Week blank band (UI restyle leftovers); *A package activated after an advance-cancelled lesson* moved to *Deliberately not doing* (the 2026-08-21 snapshot rule, user re-confirmed). Earlier (later) — shipped and removed: *Deleting a role has no confirmation step*, *The admin Modal's close (X) button has no accessible name*, *Show an invoice's due-date change history*, *Simplify the admin's live-balance display*, *Admin tables still carrying several inline row actions*; *UI restyle leftovers* re-verified (one still open, one new: Calendar Week's blank band). Earlier the same day, shipped and removed: *A credit note's amount has no positivity check* (as `>= 0`, `20261118000300`) and *Name the child in package emails* (`package-emails` v11). Earlier the same day: three Edge-refactor follow-ups filed under Foundations (typed batched reads, delete the engine facades, the spacing flake). Earlier: 2026-11-17 — *Large-month invoice emails: send them outside the Generate request* (M) filed (Billing engine speed follow-up). Earlier: 2026-11-16 — *A CI grep for `| grep -q` in pipefail scripts* (S) filed (§7.339, bitten twice); 2026-11-12 — **Overdue shipped** (due dates, the Overdue tag, Change due date, Days to pay; `20261112000100`); *Show an invoice's due-date change history* (S) filed._
 
 _Previously, 2026-08-28 — **Wave C S-pool Pieces 1–3 SHIPPED**: scoped DB search on the high-traffic admin
 tables (Piece 1), the family-status search pushdown (Piece 2), and the move-student RPC's two loose ends —
@@ -257,9 +257,54 @@ theme.
 > someone picking work actually reads. **When you strike an item through, grep this
 > document for its name before you close the file.**
 
-### Current build order — re-ranked 2026-10-05 with the user
+### Current build order — re-ranked 2026-12-16 with the user
 
-_Supersedes every older ranking below, which is kept as history. Forced by: Wave 3 shipped (§8.137), leaving only
+_Supersedes every older ranking below, which is kept as history. Forced by: Wave 11 complete and the Build order empty,
+with the items the comment purge filed (2026-12-13 → 12-16) sitting unranked._
+
+#### Decisions settled 2026-12-16
+
+| Decision | Answer | Consequence for the order |
+|---|---|---|
+| Does the duplicate-child guard also refuse a match with an INACTIVE child? | **Yes** — tell the admin to restore the child or add a birthday | Prod's one real duplicate (Little Orcas) was re-added two minutes after the first record was set inactive, so an active-only probe would have missed it |
+| Where does a new check on JS/TS code live? | **An ESLint rule in `tools/eslint`**, not another grep script | *Give ESLint a few real rules* goes ahead of the five checks that would otherwise be written as scripts and moved |
+| Native builds? | **Still parked** | *Fold `useCoachSettings`'s native `Alert.alert`…* → *A native smoke test…* → *Native store builds* → *Push notifications* stay parked together, in that order |
+
+#### Wave 12 — before the billing freeze (2026-12-28)
+
+1. *The migration clock check recommends a marker the comment check refuses* (**S**) — before the next migration is written.
+2. *An admin can add the same no-birthday child twice* (**S**) — a migration, so a billing path: on prod by **2026-12-25** with
+   a green scheduled nightly after it, or it waits until the December run is complete.
+3. *No UI driver creates an invoice by pressing Generate* (**S**) — December is the first real run on engine v48/v49.
+
+#### Wave 13 — foundations Wave 14 inherits
+
+4. *Give ESLint a few real rules* (**S/M**) — decides where Wave 14's checks live.
+5. *The runner fails a driver whose check total falls* (**S**) — protects every driver edit after it.
+
+#### Wave 14 — driver and test checks
+
+6. New rules: *The locator checker flags a raw `.count()`…* (**S**) · *A driver `goto` straight after a save press…* with
+   *Sleeps the click-then-sleep check cannot see* (**S** each, one pass) · *A CI check that a driver's `placeholder=` selector
+   matches the app* (**S**) · *A Deno test may not ignore a fixture write's error* (**S**, billing path: after the freeze lifts).
+7. Driver repairs: *`verify-join-code` may never confirm the child it adds* · *`verify-assessment`'s 390px check cannot see a
+   clipped grid* · *Assert, not just report, a crushed admin table column* (**S** each).
+8. *`pressByText` refuses a disabled target* (**S/M**) — last: it touches every caller, so it needs a full nightly on the
+   user's word.
+
+#### Any time — no dependencies, pick by value
+
+*A zoneless midnight in an edge function goes unseen* · *A skill may not print a command our own hooks refuse* ·
+*`block-shell-traps.sh` refuses `IFS=$'\t' read`…* · *A proof runner that refuses a red with no failing assertion* ·
+*A shared admin reload-guard hook* · *Maps integration* (all **S**).
+
+**Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
+one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
+reminders) · Bulk WhatsApp · *Supabase's new local stack* (until it leaves experimental).
+
+### Build order of 2026-10-05 — Waves 4–11 (history; all shipped)
+
+_Superseded 2026-12-16. Forced by: Wave 3 shipped (§8.137), leaving only
 *Generated types* ranked while six items filed since 2026-09-27 sat unranked._
 
 #### Decisions settled 2026-10-05
@@ -292,7 +337,7 @@ effort — ~~*Pin the clock for UI drivers*~~ **shipped 2026-10-10** (§8.144, `
 6. ~~*Generate real Supabase `Database` types*~~ — **shipped 2026-10-06** (§8.141, ARCHITECTURE §6ag,
    `docs/plans/WAVE8_GENERATED_TYPES_PLAN.md`); found and fixed five bugs on the way (Bug ledger #1–#5).
 
-#### Wave 11 — set 2026-12-12 with the user (TOP of the list)
+#### ~~Wave 11~~ — set 2026-12-12 with the user — **COMPLETE 2026-12-16**
 
 _Forced by: Wave 10 complete and the Build order empty, while four items filed 2026-11-26 → 12-11 sat unranked. No
 item blocks another; ordered by what lateness costs (`/backlog-prioritisation`)._
@@ -309,7 +354,7 @@ item blocks another; ordered by what lateness costs (`/backlog-prioritisation`).
 
 16. ~~*A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`*~~ — **ALREADY SHIPPED 2026-12-13**
     (`0477963e`, comment purge Phase 3), found 2026-12-16: `recurring_gotchas.test.sql`, the §7.125 assertion. Re-proven
-    red that day by flipping `guard_class_weekday_locked()` to INVOKER. **Wave 11 is complete; the Build order is empty.**
+    red that day by flipping `guard_class_weekday_locked()` to INVOKER. **Wave 11 is complete.**
 
 **Decision — wait (recommended 2026-12-12, the user's call):** *Supabase's new local stack — one database per
 worktree* (**M**) stays unranked **until it leaves experimental**. Adopting it rewires the fixed ports in env files,
@@ -1110,6 +1155,8 @@ engine's `already_exists` path skips that parent for the month. A standalone/adj
 the engine has not yet billed would make the engine skip that family's lessons for the month — a silent permanent
 underbill once the month seals.
 
+**Parked 2026-12-16 with the user:** step 1 of whatever feature first issues an adjustment invoice, never built alone.
+
 **Why:** nothing issues an adjustment invoice today (the partial-payment work chose a write-off ramp instead,
 §8.84), so this is a hazard for whoever builds one, not a live bug.
 
@@ -1131,7 +1178,7 @@ provider or manual bank-statement import. **A CSV/statement import that suggests
 is the 10% of this that delivers 80% of the value** and is an M, not an L — worth
 considering first.
 
-### In-app payment gateway — **L** `[MVP-excluded]` `[Phase 3]`
+### ~~In-app payment gateway~~ — **L** — **NOT DOING 2026-12-16** → *Deliberately not doing*
 Take card/PayNow payment inside the app rather than sending parents to a QR code.
 
 **Why:** removes the "did they actually pay?" gap entirely, and gets rid of manual
@@ -1376,8 +1423,10 @@ with no new personal data and no regulatory question at all.
 name *and* the same birthday at one business. That has never happened, and the identity
 index would refuse the second one loudly rather than silently confusing them.
 
-### Maps integration — **S** — _deferred to **Later** 2026-08-27_ `[MVP-excluded]`
+### Maps integration — **S** — _parked 2026-08-27, back in the queue 2026-12-16_ `[MVP-excluded]`
 Tap a class location to open it in Maps.
+
+**Back 2026-12-16 (pick by value):** it was parked because production was one location; Coach Kah Hang now has 2.
 
 **Parked 2026-08-27 (user's call):** genuinely cheap and useful, but production is one location, so it
 waits behind higher-value work. No rework debt from waiting — it builds directly on `locations.address`.
@@ -1459,10 +1508,12 @@ FROM …`); this is the third writer of `students`, and the only one without it.
 **Why:** two records of one child split attendance and invoices between them, and merging them back is
 `merge_students()` by hand. Found by a census of every function that writes `students` (2026-12-14).
 
-**Notes:** a migration on a `db/…` branch: add the probe as `add_child_or_claim` does (active rows, same tenant,
-case- and space-insensitive name), raising `unique_violation` so the existing handler's message is reused. Pin it
-with a pgTAP case that adds the same no-DOB child twice and expects the second refused — proven red without the
-probe. Count prod's existing no-DOB duplicates first (`scripts/prod-query-ro.sh`).
+**Notes:** a migration on a `db/…` branch: add a NULL-safe probe like `rename_student()`'s (same tenant, case- and
+space-insensitive name), raising `unique_violation`. **Unlike that probe, it also covers INACTIVE children** (user,
+2026-12-16) and the message says what to do: restore the child, or add a birthday if this is a different one. Pin both
+cases with pgTAP — an active and an inactive match each refused — proven red without the probe.
+**Prod, 2026-12-16:** 23 of 38 children have no birthday; one duplicate pair (Little Orcas), re-added two minutes after the
+first record was set inactive.
 
 ### ~~Advance-cancel follow-ups~~ — **BOTH SETTLED, section closed** `[raised 2026-08-21 while shipping advance-cancel]`
 Advance-cancel itself SHIPPED 2026-08-21 (PRD §7.6, §7.203/§7.204). Both follow-ups are now settled:
@@ -1961,6 +2012,8 @@ that half remains a manual dashboard check.
 ---
 
 ### A shared admin reload-guard hook (D4, §7.133) — **S** `[raised 2026-12-14, comment purge F14]`
+_2026-12-16: the trigger below has been met — `students/domain/useStudentList.ts` keeps its own `loadSeq` counter._
+
 The comment-purge decision D4 (2026-12-13) approved a shared Admin hook owning every load path's generation counter,
 plus a lint rule refusing a bare `reload()` beside one.
 
@@ -2124,6 +2177,7 @@ Kept so the reasoning doesn't get re-litigated.
 
 | Idea | Why not |
 |---|---|
+| **An in-app payment gateway** (card/PayNow inside the app) | Refused 2026-12-16 with the user. It takes a cut of every payment, while PayNow QR is free and the stack is deliberately $0. A statement import (*Automatic PayNow payment detection*) gets much of the benefit without the fee. **Revisit if** a paying business asks for it. |
 | **Large-month invoice emails** (send them outside the Generate request: stop at Resend's daily-quota 429, background sends, a scheduled drain, an "N not yet emailed" count) | Dropped 2026-11-19 by the user: *"I think the sending of the email is low value. I don't think my parents even check their email"* — WhatsApp reminders and push (after *Native store builds*) are worth more. Instead a project-wide off switch shipped: the `INVOICE_EMAILS=off` Edge secret skips both invoice-email passes on Generate (PRD §7.7, `INVOICE_RUNBOOK.md`). Nothing was ever lost or doubled; the runbook's *A big month* is still the manual path. **Revisit if** invoice emails are switched back on for a business with ~100+ invoices a month; the filed design (three ceilings, options cheapest-first, *do not change claim → send → settle*) is in git history of this file before 2026-11-19. |
 | **Mark Attendance highlighting Schedule when opened from Schedule** (a second attendance route under Schedule, or lifting attendance above the tabs) | Refused 2026-11-18 with the user, after checking it on the local app. The attendance screen and the roster belong to a class, so the **Classes** highlight is the honest reading. Every exit returns to where the coach came in: a past/today lesson from Schedule → attendance → Schedule; a future lesson from Schedule → roster → Schedule; roster → Mark Attendance → roster (`exitHref.ts`, `DaySection.tsx`). A second route would also need a second copy of the Classes tab-press unwind (§7.80, three approaches silently did nothing). **Revisit if** a coach is actually confused by the highlight. |
 | **Extending a package activated AFTER an advance-cancelled lesson** (mirroring the holiday late-buyer trigger) | Refused 2026-11-18 with the user, re-confirming the 2026-08-21 snapshot rule (PRD, advance-cancel: *"they never paid for that week"*). Filed earlier the same day as a gap found building carried-over packages; on inspection it is the documented decision, pinned by `cancel_package_extension.test.sql` 16 and `carried_over_packages.test.sql` 16. Holidays DO extend a late buyer (`holiday_reconcile_on_activation`) — the asymmetry is deliberate. **Revisit only if** a business asks for late buyers to be extended for cancels; the shape is an AFTER trigger on `parent_packages` calling `apply_cancel_reconcile` per cancelled lesson in the window. |
