@@ -4,8 +4,16 @@ import tsParser from "@typescript-eslint/parser";
 import tsPlugin from "@typescript-eslint/eslint-plugin";
 import reactHooks from "eslint-plugin-react-hooks";
 import { FILES, IGNORES } from "./base.mjs";
+import promises from "./promises.mjs";
 
-export const TYPED_APPS = ["SwimSyncApp", "SwimSyncAdmin"];
+const HERE = dirname(fileURLToPath(import.meta.url));
+const FLOATING = "@typescript-eslint/no-floating-promises";
+
+export const APPS = ["SwimSyncApp", "SwimSyncAdmin"];
+export const PROJECTS = {
+  functions: "supabase/functions",
+  drivers: ".claude/skills/run-ui-playwright/drivers",
+};
 
 export default [
   { ignores: IGNORES },
@@ -18,7 +26,7 @@ export default [
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
     linterOptions: { reportUnusedDisableDirectives: "off" },
-    plugins: { "react-hooks": reactHooks, "@typescript-eslint": tsPlugin },
+    plugins: { swimsync: promises, "react-hooks": reactHooks, "@typescript-eslint": tsPlugin },
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "@typescript-eslint/no-unused-vars": [
@@ -33,13 +41,13 @@ export default [
     },
   },
   {
-    files: TYPED_APPS.map((app) => `${app}/**/*.{ts,tsx}`),
-    languageOptions: {
-      parserOptions: {
-        projectService: true,
-        tsconfigRootDir: join(dirname(fileURLToPath(import.meta.url)), "../.."),
-      },
-    },
-    rules: { "@typescript-eslint/no-floating-promises": ["error", { checkThenables: true }] },
+    files: APPS.map((app) => `${app}/**/*.{ts,tsx}`),
+    languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: join(HERE, "../..") } },
+    rules: { [FLOATING]: ["error", { checkThenables: true }], "swimsync/no-void-save": "error" },
   },
+  ...Object.entries(PROJECTS).map(([name, dir]) => ({
+    files: [`${dir}/**/*.{ts,mjs}`],
+    languageOptions: { parserOptions: { project: [join(HERE, `tsconfig.${name}.json`)] } },
+    rules: { [FLOATING]: ["error", { checkThenables: true, ignoreVoid: false }], "swimsync/await-untyped-step": "error" },
+  })),
 ];

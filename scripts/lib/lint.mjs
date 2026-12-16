@@ -3,17 +3,21 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { ROOT, langOf } from "./comments.mjs";
-import { TYPED_APPS } from "../../tools/eslint/lint.config.mjs";
+import { APPS, PROJECTS } from "../../tools/eslint/lint.config.mjs";
 
 const BASELINE = "scripts/lint-baseline.tsv";
 const FLOOR = 1000;
 const HOOKS = "react-hooks/rules-of-hooks";
 const UNUSED = "@typescript-eslint/no-unused-vars";
 const FLOATING = "@typescript-eslint/no-floating-promises";
+const VOID_SAVE = "swimsync/no-void-save";
+const UNTYPED = "swimsync/await-untyped-step";
 const ADVICE = {
   [HOOKS]: "call every hook at the top level of a component or hook, before any early return",
   [UNUSED]: "delete it, or start the name with _ if a signature needs it",
-  [FLOATING]: "await it and read its error; a Supabase query that nobody awaits is never sent. Write `void load()` only for a call that handles its own failure",
+  [FLOATING]: "await it and read its error; a Supabase query that nobody awaits is never sent. In an app, `void load()` is fine for a read that shows its own failure",
+  [VOID_SAVE]: "await the save and read its error; a press can take it directly, onClick={save}",
+  [UNTYPED]: "put await in front of it",
 };
 const RULES = Object.keys(ADVICE);
 
@@ -49,13 +53,31 @@ async function lint(src, path) {
 const QUERY = `import { supabase } from "@/lib/supabase";\nexport async function save() {\n  /* eslint-disable */\n  supabase.from("students").update({ full_name: "x" }).eq("id", "1");\n}\n`;
 const HOOK = `import { useState } from "react";\nexport function useX(on: boolean) {\n  if (on) return 1;\n  return useState(0)[0];\n}\n`;
 const DEAD = `import { readFileSync } from "node:fs";\nexport const a = (_b) => 1;\n`;
+const STEP = `import { launch, tap } from "./lib.mjs";\nconst { page } = await launch();\n`;
+const ENGINE = `import { createClient } from "npm:@supabase/supabase-js@2";\nimport { assertRejects } from "jsr:@std/assert@1";\nconst db = createClient("", "");\n`;
+const FN = `${PROJECTS.functions}/_shared/cors.test.ts`;
+const DRIVER = `${PROJECTS.drivers}/example-credit-note-flow.mjs`;
 const CANARIES = [
-  ...TYPED_APPS.flatMap((app) => [
-    [`${app}/lib/designTokens.drift.test.ts`, QUERY, [FLOATING]],
-    [`${app}/lib/designTokens.drift.test.ts`, QUERY.replace("  supabase", "  await supabase"), []],
-    [`${app}/lib/designTokens.drift.test.ts`, HOOK, [HOOKS]],
-  ]),
-  ["supabase/functions/canary/index.ts", DEAD, [UNUSED]],
+  ...APPS.flatMap((app) => {
+    const path = `${app}/lib/designTokens.drift.test.ts`;
+    return [
+      [path, QUERY, [FLOATING]],
+      [path, QUERY.replace("  supabase", "  await supabase"), []],
+      [path, QUERY.replace("  supabase", "  void supabase"), [VOID_SAVE]],
+      [path, `${QUERY.replace("  supabase", "  await supabase")}export const go = () => {\n  void save();\n};\n`, [VOID_SAVE]],
+      [path, `${QUERY.replace("  supabase", "  await supabase").replace(/update\(.*?\)/, 'select("id")')}export const go = () => {\n  void save();\n};\n`, []],
+      [path, "export const go = (onSave: () => Promise<void>) => {\n  void onSave();\n};\n", [VOID_SAVE]],
+      [path, 'const post = async () => {\n  await fetch("/x", { method: "POST" });\n};\nexport const go = () => {\n  void post();\n};\n', [VOID_SAVE]],
+      [path, HOOK, [HOOKS]],
+    ];
+  }),
+  [FN, DEAD, [UNUSED]],
+  [FN, `${ENGINE}db.from("students").delete().eq("id", "1");\nvoid db.rpc("app_now");\nassertRejects(() => Promise.reject());\n`, [FLOATING, FLOATING, FLOATING]],
+  [FN, `${ENGINE}await db.from("students").delete().eq("id", "1");\nawait assertRejects(() => Promise.reject());\n`, []],
+  [FN, 'export function f(db) {\n  db.from("students").insert({});\n}\n', [UNTYPED]],
+  [DRIVER, `${STEP}page.click("a");\nvoid page.goto("/");\ntap(page.locator("a"));\nvoid tap(page.locator("a"));\n`, [UNTYPED, UNTYPED, FLOATING, FLOATING]],
+  [DRIVER, `${STEP}await tap(page.locator("a"));\nawait page.evaluate((el) => {\n  el.click();\n});\n`, []],
+  [DRIVER, 'export async function f(page) {\n  page.locator("a").click();\n  await page.click("b");\n}\n', [UNTYPED]],
   ["scripts/canary.mjs", DEAD, [UNUSED]],
 ];
 
@@ -107,19 +129,25 @@ const listed = staged
 const files = [...new Set(listed)].filter((p) => langOf(p) === "js" && (staged || existsSync(join(ROOT, p))));
 if (!staged && files.length < FLOOR) broken(`scanned only ${files.length} JS/TS file(s), want at least ${FLOOR}`);
 
-const typedApp = (p) => TYPED_APPS.find((app) => p.startsWith(`${app}/`) && /\.tsx?$/.test(p));
-const appsHere = new Set(files.map(typedApp).filter(Boolean));
-for (const app of appsHere) {
-  if (existsSync(join(ROOT, app, "node_modules"))) continue;
-  console.error(`✗ ${app}/node_modules is missing, and the typed rule needs it — npm ci --prefix ${app}`);
+const AREAS = {
+  ...Object.fromEntries(APPS.map((app) => [app, [app]])),
+  [PROJECTS.functions]: ["SwimSyncAdmin"],
+  [PROJECTS.drivers]: ["SwimSyncAdmin", PROJECTS.drivers],
+};
+const areaOf = (p) => Object.keys(AREAS).find((dir) => p.startsWith(`${dir}/`));
+const areasHere = new Set(files.map(areaOf).filter(Boolean));
+const missing = [...new Set([...areasHere].flatMap((area) => AREAS[area]))].filter((dir) => !existsSync(join(ROOT, dir, "node_modules")));
+if (missing.length) {
+  for (const dir of missing) console.error(`✗ ${dir}/node_modules is missing, and the typed rules need it — npm ci --prefix ${dir}`);
   process.exit(2);
 }
 if (files.length) {
   for (const [path, src, want] of CANARIES) {
-    if (typedApp(path) && !appsHere.has(typedApp(path))) continue;
-    if (typedApp(path) && !tracked.has(path)) broken(`the canary file ${path} is gone — point CANARIES at another test file`);
+    const area = areaOf(path);
+    if (area && !areasHere.has(area)) continue;
+    if (area && !tracked.has(path)) broken(`the canary file ${path} is gone — point CANARIES at another file nothing imports`);
     const got = (await lint(src, path)).map((m) => m.ruleId);
-    if (got.join() !== want.join()) broken(`self-test: the ${path} canary gave [${got}], want [${want}]`);
+    if (got.join() !== want.join()) broken(`self-test: the ${path} canary gave [${got}], want [${want}]: ${src}`);
   }
 }
 

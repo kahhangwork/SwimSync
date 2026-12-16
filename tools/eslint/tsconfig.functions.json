@@ -1,0 +1,16 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "noEmit": true,
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "typeRoots": ["../../SwimSyncAdmin/node_modules/@types"],
+    "paths": { "npm:@supabase/supabase-js@*": ["../../SwimSyncAdmin/node_modules/@supabase/supabase-js"] }
+  },
+  "include": ["../../supabase/functions/**/*.ts", "deno-shim.d.ts"]
+}

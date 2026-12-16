@@ -15,7 +15,7 @@ npm ci --prefix tools/eslint
 git config core.hooksPath .githooks
 ```
 Every commit then refuses a prose comment (`scripts/check-no-comments.sh`) and a new lint hit (`scripts/check-lint.sh`,
-which also needs `npm ci` in an app whose files you commit). Both: `docs/TESTING.md` §5.
+which names any `npm ci` it needs first). Both: `docs/TESTING.md` §5.
 
 ---
 

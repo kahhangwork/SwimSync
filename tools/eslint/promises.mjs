@@ -1,0 +1,128 @@
+import ts from "typescript";
+
+const WRITES = new Set(["insert", "update", "upsert", "delete", "upload", "remove"]);
+const READ_RPCS = new Set([
+  "accounting_months", "accounting_summary", "app_now", "can_assign_role", "can_restore_admin", "class_coach_terms",
+  "coach_is_active_class_shadow", "coach_is_main_on_session", "enrolment_start_bounds", "family_active_children",
+  "find_roster_duplicates", "has_admin_area", "is_platform_admin", "list_student_claims", "markable_window_start",
+  "my_admin_permissions", "my_referrals", "package_backlog_preview", "package_live_balances", "package_month_funding",
+  "package_renewal_candidates", "package_usage", "platform_stranded_parents", "platform_tenant_admins",
+  "platform_tenant_overview", "preview_package_price", "session_shadow_coaches", "session_tenant",
+  "sessions_i_am_main_on", "student_package_coverage", "suggest_package_start", "tenant_unmarked_lesson_count",
+  "unbilled_sealed_lessons",
+]);
+const PAGE_STEPS = new Set([
+  "check", "clear", "click", "close", "dblclick", "dispatchEvent", "evaluate", "fill", "focus", "goBack", "goto", "hover",
+  "press", "pressSequentially", "reload", "screenshot", "scrollIntoViewIfNeeded", "selectOption", "setInputFiles", "type",
+  "uncheck", "waitFor", "waitForEvent", "waitForFunction", "waitForLoadState", "waitForSelector", "waitForTimeout", "waitForURL",
+]);
+const RUNS_IN_PAGE = new Set(["addInitScript", "evaluate", "evaluateAll", "evaluateHandle", "settles", "waitForFunction"]);
+
+const memberName = (call) => (ts.isPropertyAccessExpression(call.expression) ? call.expression.name.text : null);
+const calleeName = (call) => memberName(call) ?? (ts.isIdentifier(call.expression) ? call.expression.text : null);
+
+function savesByFetch(call) {
+  const options = call.arguments[1];
+  if (!options) return false;
+  if (!ts.isObjectLiteralExpression(options)) return true;
+  const method = options.properties.find((p) => p.name?.getText() === "method");
+  return Boolean(method && !(ts.isPropertyAssignment(method) && /^["'`]GET["'`]$/.test(method.initializer.getText())));
+}
+
+function whySave(call, checker, seen) {
+  const name = calleeName(call);
+  if (name === "fetch") return savesByFetch(call) ? "it sends a fetch that is not a GET" : null;
+  const target = checker.getResolvedSignature(call)?.declaration;
+  const file = target?.getSourceFile().fileName ?? "";
+  if (file.includes("/@supabase/")) {
+    if (name === "rpc") {
+      const rpc = call.arguments[0];
+      return rpc && ts.isStringLiteralLike(rpc) && READ_RPCS.has(rpc.text) ? null : `it calls rpc(${rpc?.getText() ?? ""})`;
+    }
+    return WRITES.has(name) ? `it calls .${name}()` : null;
+  }
+  if (file.includes("/node_modules/")) return null;
+  if (!target?.body) return file ? `the body of ${name ?? "this call"}() cannot be seen from here` : null;
+  return whySaveIn(target.body, checker, seen);
+}
+
+function whySaveIn(body, checker, seen) {
+  if (seen.has(body)) return null;
+  seen.add(body);
+  let why = null;
+  const visit = (node) => {
+    if (why) return;
+    if (ts.isCallExpression(node)) {
+      const found = whySave(node, checker, seen);
+      if (found && !found.startsWith("the body of")) why = found;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(body);
+  return why;
+}
+
+const noVoidSave = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: {
+      save: "`void` hides a save that may fail: {{why}}. Await it and read its error.",
+      unsent: "A Supabase query runs only when it is awaited, so `void` never sends it.",
+    },
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices;
+    const checker = services.program.getTypeChecker();
+    return {
+      'UnaryExpression[operator="void"]'(node) {
+        const inner = services.esTreeNodeToTSNodeMap.get(node.argument);
+        const type = checker.getTypeAtLocation(inner);
+        if (type.getProperty("then") && !type.getProperty("finally")) {
+          context.report({ node, messageId: "unsent" });
+          return;
+        }
+        const why = ts.isCallExpression(inner) ? whySave(inner, checker, new Set()) ?? whySaveIn(inner, checker, new Set()) : whySaveIn(inner, checker, new Set());
+        if (why) context.report({ node, messageId: "save", data: { why } });
+      },
+    };
+  },
+};
+
+function chainNames(node) {
+  const names = [];
+  for (let at = node; at; at = at.type === "CallExpression" ? at.callee : at.type === "MemberExpression" ? at.object : null) {
+    if (at.type === "MemberExpression" && at.property.type === "Identifier") names.push(at.property.name);
+  }
+  return names;
+}
+
+const awaitUntypedStep = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: { step: "Nothing awaits this .{{name}}(), so the next line runs before it finishes and its error is lost. Await it." },
+  },
+  create(context) {
+    const services = context.sourceCode.parserServices;
+    const checker = services.program.getTypeChecker();
+    const inPage = (node) =>
+      context.sourceCode.getAncestors(node).some((a) => a.type === "CallExpression" && RUNS_IN_PAGE.has(a.callee.property?.name ?? a.callee.name));
+    return {
+      ExpressionStatement(node) {
+        let call = node.expression;
+        if (call.type === "UnaryExpression" && call.operator === "void") call = call.argument;
+        if (call.type !== "CallExpression" || call.callee.type !== "MemberExpression") return;
+        const [last, ...before] = chainNames(call);
+        if (last === "then" || last === "catch") return;
+        const query = last === "rpc" || before.includes("from") || before.includes("rpc");
+        if (!query && !PAGE_STEPS.has(last)) return;
+        const type = checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(call));
+        if (!(type.flags & ts.TypeFlags.Any) || inPage(node)) return;
+        context.report({ node, messageId: "step", data: { name: last } });
+      },
+    };
+  },
+};
+
+export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "await-untyped-step": awaitUntypedStep } };

@@ -198,10 +198,12 @@ jobs:
       - name: The shell-traps hook blocks what it should and nothing else
         run: bash .claude/hooks/test-block-shell-traps.sh
 
-      - name: Install both apps' types for the typed lint rule
+      - name: Install the types the lint rules read
         run: |
           [[ -d SwimSyncApp/node_modules ]] || npm ci --prefix SwimSyncApp --ignore-scripts
           [[ -d SwimSyncAdmin/node_modules ]] || npm ci --prefix SwimSyncAdmin --ignore-scripts
+          D=.claude/skills/run-ui-playwright/drivers
+          [[ -d $D/node_modules ]] || npm ci --prefix $D --ignore-scripts
 
       - name: No new lint hit - hooks, unused names, un-awaited promises (ESLint, per-file baseline that only falls)
         env:

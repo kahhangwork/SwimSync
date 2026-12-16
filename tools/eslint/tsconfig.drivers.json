@@ -1,0 +1,15 @@
+{
+  "compilerOptions": {
+    "target": "ESNext",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "allowJs": true,
+    "noEmit": true,
+    "skipLibCheck": true,
+    "types": ["node"],
+    "typeRoots": ["../../SwimSyncAdmin/node_modules/@types"]
+  },
+  "include": ["../../.claude/skills/run-ui-playwright/drivers/*.mjs"],
+  "exclude": ["../../.claude/skills/run-ui-playwright/drivers/node_modules"]
+}

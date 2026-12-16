@@ -17,7 +17,7 @@ export const FILES = [
   "supabase/functions/**/*.{ts,tsx,js,jsx,mjs,cjs}",
   ".claude/skills/run-ui-playwright/drivers/**/*.{mjs,js}",
   "scripts/**/*.{mjs,js}",
-  "tools/eslint/*.mjs",
+  "tools/eslint/*.{mjs,ts}",
 ];
 
 export function config(files, { tsParser, tsPlugin, reactHooks, importPlugin }) {
