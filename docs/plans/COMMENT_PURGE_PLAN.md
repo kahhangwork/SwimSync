@@ -561,6 +561,16 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
 - **Deleted:** 95 files, including both apps' copies of `attendanceCompleteness.ts` and `database.overrides.ts`.
 - **Next:** `supabase/tests` (last folder).
 
+**Phase 4 results — supabase/tests (2026-12-16; `4c6b4b27` on branch `purge/phase4-tests`).** The last folder.
+- **Fences 170 → 0:** 124 enforced, 37 restates and 9 mapped (the user's rulings). Record:
+  `comment-purge-phase4/TESTS_TRIAGE.tsv`. Mapped homes: `features/pgtap.md` 3, 7, 9 (new), `features/rls.md` 3.
+- **Runner:** `comment-purge-phase4/pgtapmut.mjs tests-mutations.mjs` (129 mutations, all red before and after the
+  deletion). It edits the LIVE function body inside a rolled-back transaction and requires each edit to apply.
+- **Tests that could not fail, repaired:** a second Retire press (both stamps equal under the pinned clock), holiday
+  case 11 (asserted after the cleanup), coach A's own classes (no colleague's class in the fixture).
+- **Deleted:** 104 files; token streams identical, pgTAP 2,394 before and after (2,392 + 2 new assertions).
+- **Next:** Phase 6.
+
 ### Phase 6 — Retire the gotcha system
 ⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.
 1. **Change the skills that read or regrow it FIRST**, before any GOTCHAS deletion:
