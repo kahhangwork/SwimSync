@@ -1943,6 +1943,9 @@ until a reset, so this caution stands.
   `.all()[i]`, `nth=`, `:nth-*`, `elementHandles`, `evaluateAll(…)[0]`, a `tr` lookup split across lines; exits 2 under
   70 drivers. Gap left: `pressByText` on its first match.
 - **Judge a refactored driver by N/M against its pre-refactor M, not its exit code** (`LOCATOR_REWRITE_PLAN.md` ledger).
+  Since 2026-12-16 the runner does this: a driver that exits 0 with fewer passed checks than its row in
+  `drivers/driver-check-floors.tsv`, or with no total or no row, is a FAIL; more is a ⚠ to raise the floor.
+  `drivers/check-driver-floors.sh` (CI) self-tests the reading and requires one row per driver.
 
 ### 2026-12-14 — comment purge Phase 3 complete; billing fixes, driver batch (§8.194)
 

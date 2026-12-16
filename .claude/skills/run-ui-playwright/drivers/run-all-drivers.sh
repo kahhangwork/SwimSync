@@ -30,7 +30,11 @@ THE PROTOCOL, PER DRIVER — uniform, deliberately:
                                    fixture reads as a product regression).
   4. node verify-<name>.mjs      — the driver's own exit code is the verdict,
                                    under a hard timeout so one hang cannot eat
-                                   the whole sweep.
+                                   the whole sweep. After an exit 0, the checks it
+                                   passed are compared with driver-check-floors.tsv:
+                                   fewer is a FAIL, because a driver that lost a
+                                   check still exits green. More is a ⚠ asking for
+                                   the floor to be raised.
   5. --only, after a PASS        — the driver's fixtures-<x>-teardown.sql,
                                    best-effort (§7.272 Hit again ×3): with no
                                    next reset coming, the fixture's fixed ids
@@ -344,6 +348,7 @@ SUMMARY="$RUN_DIR/summary.md"
 
 FAILED=()
 SKIPPED=()
+FLOOR_NOTES=()
 PASSED=0
 for name in "${DRIVERS[@]}"; do
   driver="verify-$name.mjs"
@@ -428,10 +433,20 @@ for name in "${DRIVERS[@]}"; do
   rc=$?
   secs=$((SECONDS - started))
 
-  score="$(grep -oE '[0-9]+/[0-9]+|[0-9]+ passed(, [0-9]+ failed)?' "$log" | tail -1 || true)"
+  score="$(./check-driver-floors.sh --score "$log")"
+  floor_note="" floor_rc=0
+  if ((rc == 0)); then floor_note="$(./check-driver-floors.sh --verdict "$name" "$log")" || floor_rc=1; fi
 
-  if ((rc == 0)); then
+  if ((rc == 0 && floor_rc != 0)); then
+    printf '  ✗ CHECK TOTAL  %s  (%ss)\n      %s\n' "${score:-—}" "$secs" "$floor_note"
+    echo "| $name | FAIL (check total: $floor_note) | ${score:-—} | $secs |" >> "$SUMMARY"
+    FAILED+=("$name (check total)")
+  elif ((rc == 0)); then
     printf '  ✓ PASS  %s  (%ss)\n' "${score:-—}" "$secs"
+    if [[ -n "$floor_note" ]]; then
+      echo "  ⚠ $floor_note"
+      FLOOR_NOTES+=("$name: $floor_note")
+    fi
     echo "| $name | PASS | ${score:-—} | $secs |" >> "$SUMMARY"
     PASSED=$((PASSED + 1))
     if [[ -n "$ONLY" && -n "$fixture" ]]; then
@@ -459,6 +474,10 @@ for name in "${DRIVERS[@]}"; do
 done
 
 echo
+if ((${#FLOOR_NOTES[@]})); then
+  echo "⚠ check totals above their floor:"; printf '    %s\n' "${FLOOR_NOTES[@]}"
+  { echo; printf '⚠ %s\n' "${FLOOR_NOTES[@]}"; } >> "$SUMMARY"
+fi
 if [[ -z "$PIN" && "$(TZ=Asia/Singapore date +%F)" != "$START_SG_DATE" ]]; then
   echo "⚠ this real-clock run straddled SGT midnight ($START_SG_DATE → $(TZ=Asia/Singapore date +%F)): a red date check in a driver that ran across it is not a product verdict — re-run it --only (§7.374)."
   echo "⚠ straddled SGT midnight ($START_SG_DATE → $(TZ=Asia/Singapore date +%F)) — re-run any red date check --only (§7.374)" >> "$SUMMARY"

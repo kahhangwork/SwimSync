@@ -18,6 +18,8 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 - One driver: `run-all-drivers.sh --only <driver>`. It resets the local DB first.
 - All drivers: the nightly (`ui-drivers.yml`) or `run-all-drivers.sh` with no `--only`. Both run only on the user's
   word (CLAUDE.md).
+- Add or remove a check: change the driver's row in `driver-check-floors.tsv` in the same commit. The runner fails a
+  driver that passes fewer checks than its floor; `check-driver-floors.sh` (CI) fails a driver with no row.
 
 ## Gotchas
 
