@@ -14,9 +14,7 @@ import {
   buildInvoiceEmailHtml,
   buildInvoiceEmailSubject,
   formatBillingMonth,
-  formatSessionDate,
   invoiceIdempotencyKey,
-  money,
   outcomeForStatus,
   settleActionFor,
 } from "./emailTemplates.ts";
@@ -24,7 +22,6 @@ import type {
   BlockedNoticeCandidate,
   BlockingLessonSummary,
   InvoiceEmailData,
-  InvoiceEmailItem,
   SendOutcome,
   SendResult,
   SettleAction,

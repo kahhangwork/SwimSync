@@ -103,6 +103,6 @@ export type Extends<A, B> = [A] extends [B] ? true : false;
 type _NoWidenArgs = Assert<string extends NullableArgs[keyof NullableArgs][number] ? false : true>;
 type _NoWidenFilled = Assert<string extends TriggerFilled[keyof TriggerFilled][number] ? false : true>;
 
-export function fromJson<T>(value: Json, source: string): T {
+export function fromJson<T>(value: Json, _source: string): T {
   return value as unknown as T; // g6-exempt: fromJson
 }
