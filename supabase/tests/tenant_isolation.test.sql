@@ -20,7 +20,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(25);
+SELECT plan(26);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 -- ── Two tenants ─────────────────────────────────────────────────────────────
@@ -156,6 +156,24 @@ SELECT is((SELECT COUNT(*) FROM invoices)::int, 1, 'admin B sees only their own 
 -- A COACH sees only their own classes — not a colleague's, and never
 -- another tenant's.
 -- ============================================================
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
+  updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+VALUES
+  ('00000000-0000-0000-0000-000000000000','20000000-0000-0000-0000-0000000000a4',
+   'authenticated','authenticated','ten-coachA2@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}',
+   '{"full_name":"Coach A2","role":"coach","tenant_id":"11111111-0000-0000-0000-000000000001"}', app_now(), app_now(), '', '', '', '');
+INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
+SELECT '30000000-0000-0000-0000-0000000000a2', c.id, 'Colleague Class', 'friday','10:00','11:00',(SELECT l.id FROM locations l WHERE l.tenant_id = c.tenant_id AND lower(trim(l.name)) = 'default location'), 25,
+       (SELECT cc.id FROM class_categories cc
+         WHERE cc.tenant_id = c.tenant_id
+           AND lower(trim(cc.name)) = 'default group')
+  FROM coaches c WHERE c.profile_id = '20000000-0000-0000-0000-0000000000a4';
+SELECT is((SELECT COUNT(*) FROM classes WHERE tenant_id = '11111111-0000-0000-0000-000000000001')::int, 2,
+          'fixture: a colleague at the same business has a class of their own');
+SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"20000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 
 SELECT is((SELECT COUNT(*) FROM classes)::int, 1, 'coach A sees exactly their own class');

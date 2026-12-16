@@ -518,10 +518,14 @@ SELECT lives_ok(
 -- deactivated_at is what the engine expects lessons UP TO. Rewriting it on a
 -- second press silently widens that window on a class already retired.
 RESET ROLE;
+SELECT set_config('request.jwt.claims', '', true);
+UPDATE classes SET deactivated_at = deactivated_at - INTERVAL '2 days'
+ WHERE id = '79777777-1111-0000-0000-00000000000e';
 CREATE TEMP TABLE cd_stamp AS
   SELECT deactivated_at AS at FROM classes WHERE id='79777777-1111-0000-0000-00000000000e';
 GRANT SELECT ON cd_stamp TO PUBLIC;
 SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"79100000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
 SELECT lives_ok(
   $$ SELECT deactivate_class('79777777-1111-0000-0000-00000000000e') $$,

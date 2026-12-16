@@ -6,7 +6,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(12);
+SELECT plan(13);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, holiday_extension_days) VALUES
@@ -202,6 +202,11 @@ SELECT is(
   (SELECT count(*)::int FROM attendance a JOIN lesson_sessions ls ON ls.id=a.lesson_session_id
     WHERE ls.class_id='df000000-0000-0000-0000-0000000000c2' AND ls.session_date='2026-03-17')::text,
   '1/0', 'case 10: a class retired ON the holiday materialises an empty session');
+
+SELECT is(
+  (SELECT count(*)::int FROM lesson_sessions
+    WHERE class_id='df000000-0000-0000-0000-0000000000c3' AND session_date='2026-03-17'),
+  0, 'case 11a: a class retired the day BEFORE gets no session from the void itself');
 
 -- Case 11: R3 retired the day BEFORE (SGT) is excluded under both predicates
 -- (boundary); and unmark clears R2's empty session (cleanup).

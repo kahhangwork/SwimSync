@@ -45,3 +45,12 @@ The database suite: one `supabase/tests/<name>.test.sql` per rule, each in its o
 8. **`name::text` has collation `"C"`, so `results_eq` against a literal `VALUES` raises (§7.341).** Emit
    `proname::text COLLATE "default"` and `ORDER BY` the raw `name` so rows line up with a literal generated in C
    order.
+9. **Fixture rows and filters that look like padding are not.** `audit_log_tenant.test.sql` keeps a child in each
+   business: one proves the stamp follows the student, the other that the trigger reaches a writer nobody edited.
+   `class_shadow_coaches.test.sql` needs two July lessons, because one cannot be both absent and still paid.
+   `skill_progress.test.sql`'s second child stays ungraded, or the repoint hits the unique key instead of the rule.
+   In `students_audit.test.sql` every subquery filters on a value only its own edit wrote: `created_at` is
+   `NOW()`, so all rows in the transaction tie.
+10. **Under the pinned clock two calls share one instant, so "the date did not move" passes vacuously.**
+    `class_deactivation.test.sql` pressed Retire twice and compared equal stamps. Backdate the stored value before the
+    second call. Likewise assert an absence BEFORE the step that cleans it up (`holiday_day_rpc.test.sql` case 11a).

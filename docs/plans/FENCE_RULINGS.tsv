@@ -1281,3 +1281,173 @@ supabase/functions/public-package/index.ts#c0ebe7a40b	restates	class ruling: bil
 supabase/functions/tierBoundaries.test.ts#72218d8d91	restates	class ruling: other (the user, 2026-12-16)
 supabase/functions/tierBoundaries.test.ts#6105af9025	restates	class ruling: other (the user, 2026-12-16)
 supabase/functions/tierBoundaries.test.ts#7cfb5a85f1	restates	class ruling: other (the user, 2026-12-16)
+supabase/tests/accounting_package_revenue.test.sql#048847df75	enforced	PROVEN: package revenue sums total_value → "mM revenue_packages = 270 + 100 + 50" red
+supabase/tests/accounting_summary.test.sql#92eb4e7daa	enforced	PROVEN: unsealed month allowed → "accounting_summary refuses an unsealed month on its own" red
+supabase/tests/active_inactive.test.sql#f8b4ec124b	enforced	PROVEN: family flag made an equivalence of its children → "rejoining reactivates the family" red
+supabase/tests/admin_management.test.sql#2b235590ae	enforced	PROVEN: admin deactivation reaches the coach half → "a deactivated coach-admin keeps their coach identity" red
+supabase/tests/admin_management.test.sql#a57f4772bf	enforced	PROVEN: coach-admin delete refusal dropped → "prepare_admin_delete refuses an admin who is also a coach" red
+supabase/tests/admin_management.test.sql#25a552392e	enforced	PROVEN: pure admin can be demoted → "remove_admin_role refuses a pure admin" red
+supabase/tests/admin_management.test.sql#c14b7e1f07	enforced	PROVEN: audit history no longer refuses → "an admin with audit history cannot be deleted" red
+supabase/tests/admin_management.test.sql#79680e282a	enforced	PROVEN: the RPC deletes the profile itself → "prepare_admin_delete leaves the profile" red
+supabase/tests/admin_marks_attendance.test.sql#6dd8042fec	enforced	PROVEN: admin arm of the audit policy removed → "a pure tenant admin can write the attendance_saved audit row" red
+supabase/tests/advance_cancel_lesson.test.sql#7546b4b645	enforced	PROVEN: only future cancelled lessons refuse a mark → "19. RISK 4" red
+supabase/tests/app_clock.test.sql#31ee80b0d8	enforced	PROVEN: API-pin row left behind → "no API-pin row survives into a test run" red
+supabase/tests/attendance_window.test.sql#ee9cd83fe6	enforced	PROVEN: floor removed → "a coach cannot create a session below the window floor" red
+supabase/tests/attendance_window.test.sql#f452816517	enforced	PROVEN: attendance insert skips the window → "a NEW attendance row on an out-of-window lesson is refused" red
+supabase/tests/audit_log_tenant.test.sql#d9696a22ba	enforced	PROVEN: a supplied tenant_id wins → "a supplied tenant_id is OVERWRITTEN" red
+supabase/tests/booking_class_active.test.sql#527b55a3bb	enforced	PROVEN: retired class accepted → "schedule_extra_lesson() refuses a RETIRED class" red
+supabase/tests/cancel_package_extension.test.sql#f0298bd63f	enforced	PROVEN: holiday reconcile drops the cancel days → "5. holiday (+7) and cancel (+7) SUM" red
+supabase/tests/cancel_package_extension.test.sql#2ea3bf045b	enforced	PROVEN: reversal reads the live setting → "10. restoring a row applied at 7" red
+supabase/tests/carried_over_packages.test.sql#467a036855	enforced	PROVEN: order guard counts lessons from the original start → "8: an earlier unmarked lesson does not block" red
+supabase/tests/class_deactivation.test.sql#5800bf8aab	enforced	PROVEN: any span reaching into the window refuses → "a child who has LEFT (inside the window" red
+supabase/tests/class_deactivation.test.sql#41ebfc034c	enforced	PROVEN: refusal 3 removed → "a PAST lesson nobody marked blocks it" red
+supabase/tests/class_deactivation.test.sql#8a21157553	enforced	PROVEN: make-up arm removed → "the MAKE-UP arm names the date" red
+supabase/tests/class_deactivation.test.sql#c012995fbb	enforced	PROVEN: reactivate grows a refusal → "reactivate takes no refusals" red
+supabase/tests/class_deactivation.test.sql#973b4de166	enforced	PROVEN: second reactivate press errors → "reactivating an active class is a no-op" red
+supabase/tests/class_deactivation.test.sql#9b7a4b87d2	enforced	PROVEN: second retire press rewrites the date → "and the second press did NOT move the date" red
+supabase/tests/class_retirement_guard.test.sql#60956977fe	enforced	PROVEN: raw reactivation refused → "a raw reactivation is not blocked" red
+supabase/tests/class_retirement_guard.test.sql#245fc29e1c	enforced	PROVEN: the retire refusals also run on reactivation → "reactivating an obstructed inactive class is not blocked" red
+supabase/tests/class_shadow_coaches.test.sql#18e1567690	enforced	PROVEN: a shadow counts as main → "a shadow is not the main coach of a lesson they shadow" red
+supabase/tests/class_shadow_coaches.test.sql#22c2fa777c	enforced	PROVEN: a shadow narrows the class's own coach → "own coach still IS the main coach on a shadowed lesson" red
+supabase/tests/class_shadow_coaches.test.sql#5ead339ce9	enforced	PROVEN: an ended assignment vanishes → "CASE 3 — ENDING the assignment" red
+supabase/tests/class_shadow_coaches.test.sql#6e5040c668	enforced	PROVEN: absence seal removed → "CASE 15 — an absence REMOVED after the month is paid" red; Adjustments B driven from session_coaches only → "ADJUSTMENTS B — a shadow newly owed" red
+supabase/tests/class_shadow_coaches.test.sql#2dcb8e39f0	enforced	PROVEN: carried amount forgotten → "CARRIED ONCE" red
+supabase/tests/class_shadow_coaches.test.sql#676fc06c31	enforced	PROVEN: seal helper granted → "the internal seal helper is deliberately granted to NOBODY" red
+supabase/tests/class_terms.test.sql#29cd8f2b68	enforced	PROVEN: a rename records terms → "a rename inserts NO dated row" red
+supabase/tests/class_terms.test.sql#198750c764	enforced	PROVEN: the original CURRENT_DATE bug → "NO function in public derives a date from the session time zone" red; boundary one day early → "terms may start TODAY in Singapore" red
+supabase/tests/class_terms.test.sql#16a9dc2c06	enforced	PROVEN: sealed month accepts a reprice → "terms cannot be repriced into a month" red
+supabase/tests/class_weekday_lock.test.sql#e1cee5657b	enforced	PROVEN: the lock fires on any edit → "a time and price edit on the same weekday is still allowed" red
+supabase/tests/coach_disable.test.sql#c0a8f22994	enforced	PROVEN: shadow row deleted → "the shadow assignment is end-dated today" red
+supabase/tests/coach_disable.test.sql#3109ddb55e	enforced	PROVEN: disabled_at becomes client-writable → "THE LOAD-BEARING CASE" red
+supabase/tests/coach_wages.test.sql#516787a761	enforced	PROVEN: rounded up to a whole unit → "90 min at $30/60min = $45.00" red
+supabase/tests/coach_wages.test.sql#5b60db66ef	enforced	PROVEN: latest rate prices history → "a June raise does NOT reprice a March lesson" red
+supabase/tests/coach_wages.test.sql#41df4da0fc	enforced	PROVEN: payout policy opened → "a coach cannot see a colleague's payout" red
+supabase/tests/coach_wages.test.sql#70c3c41ea9	enforced	PROVEN: rates readable by a coach → "a coach cannot read rate rows at all" red
+supabase/tests/coach_wages.test.sql#e69ab1e91e	enforced	PROVEN: a correction rewrites the paid period → "the PAID period is untouched" red
+supabase/tests/coach_wages.test.sql#8a65d1c414	enforced	PROVEN: attribution read through classes.coach_id → "the OUTGOING coach is still paid" red
+supabase/tests/coach_wages.test.sql#7d2acab1b9	enforced	PROVEN: a paid lesson spawns an adjustment → "a handover generates ZERO adjustments" red
+supabase/tests/coach_wages.test.sql#8ced7e55c7	enforced	PROVEN: emit once, then never again → "a SECOND correction restoring the lesson" red
+supabase/tests/constraints.test.sql#36f3df520b	enforced	PROVEN: negative note allowed → "a credit note cannot be issued for a negative amount" red
+supabase/tests/credit_note_double_credit.test.sql#db399bddee	enforced	PROVEN: un-correction keeps the credit → "10: balance is ONE lesson" red
+supabase/tests/credit_note_trigger.test.sql#4c5b6b79ac	enforced	PROVEN: the correction edits the invoice → "the original invoice gross_amount is unchanged" red
+supabase/tests/enrolment_start_date.test.sql#862883289f	enforced	PROVEN: never-billed floor is the calendar rule → "13: a never-billed business" red
+supabase/tests/find_roster_duplicates.test.sql#e05f035ff3	enforced	PROVEN: roster not tenant-scoped → "OTHER-business child is not leaked" red
+supabase/tests/find_roster_duplicates.test.sql#956f15dbaf	enforced	PROVEN: non-matches returned → "a child matching neither name nor phone" red
+supabase/tests/function_grants.test.sql#a4c1e5e5fd	enforced	PROVEN: service_role granted → "next_package_ref is callable by NOBODY" red
+supabase/tests/function_grants.test.sql#5601d3929d	enforced	PROVEN: authenticated granted → "apply_credit_to_invoice is callable by service_role ONLY" red
+supabase/tests/holiday_admin_guard.test.sql#d777bab09a	enforced	PROVEN: holiday guard disabled → "a coach cannot CLEAR a holiday" red
+supabase/tests/holiday_day_rpc.test.sql#eb3e871201	enforced	PROVEN: voiding reads is_active, not the date → "case 10: a class retired ON the holiday" red; a class retired the day before is voided → "case 11a: a class retired the day BEFORE" red
+supabase/tests/level_skills.test.sql#2697909b67	enforced	PROVEN: level delete cascades to students → "but the student survives" red
+supabase/tests/markable_floor.test.sql#6d53afbbfd	enforced	PROVEN: NULL tenant gives NULL → "markable_floor(NULL) is the calendar floor" red
+supabase/tests/markable_floor.test.sql#404301da67	enforced	PROVEN: floor cannot go below the calendar rule → "a coach CAN create a session below the calendar floor" red
+supabase/tests/multi_class.test.sql#f7dea36c44	enforced	PROVEN: clash trigger fires without its WHEN → "a non-schedule edit to the same class is untouched" red
+supabase/tests/package_corrections.test.sql#a2736395f2	enforced	PROVEN: invoice-time correction path removed → "the drawn value goes BACK on the package" red
+supabase/tests/package_draw_at_marking.test.sql#439e4bd575	enforced	PROVEN: invoiced lesson may draw → "8: marking present a lesson that already has an invoice line" red
+supabase/tests/package_draw_at_marking.test.sql#d7d24438f1	enforced	PROVEN: any tenant's package may pay → "14: an exhausted package draws nothing" red
+supabase/tests/package_draw_at_marking.test.sql#a6fc7924c0	enforced	PROVEN: live balance simulates a draw → "38: every package's live balance IS its stored balance" red
+supabase/tests/package_holiday_extension.test.sql#8ae84e3ffc	enforced	PROVEN: reversal reads the live setting → "un-marking a holiday applied at 7" red
+supabase/tests/package_references.test.sql#5db086c425	enforced	PROVEN: a supplied reference is kept → "and it is DISCARDED" red
+supabase/tests/parent_address.test.sql#af32b8498e	enforced	PROVEN: parents policies opened → "a parent cannot write ANOTHER family's address" red
+supabase/tests/parent_link_forgery.test.sql#01a511384c	enforced	PROVEN: ownership arm matches any child → "the stranger cannot modify a child they do not own" red
+supabase/tests/parent_link_forgery.test.sql#7a6325b437	enforced	PROVEN: the parent add path is closed → "a parent can still add their own child" red
+supabase/tests/partial_payment.test.sql#6eaab53d8c	enforced	PROVEN: negative debit allowed → "16: debit_balance < 0 is refused" red
+supabase/tests/partial_payment_followups.test.sql#fa769a03d9	enforced	PROVEN: the whole debit is cleared → "B1: only CN-fb1" red
+supabase/tests/payment_collection.test.sql#b4ec515235	enforced	PROVEN: LPAD truncates → "the 10,000th invoice reads 10000" red
+supabase/tests/payment_collection.test.sql#f9213d192c	enforced	PROVEN: reminded_at pinned → "tenant admin stamps reminded_at by direct UPDATE" red
+supabase/tests/payment_collection.test.sql#d4f5731c5f	enforced	PROVEN: a paid invoice can be claimed → "a paid, never-claimed invoice cannot be claimed" red
+supabase/tests/platform_overview.test.sql#155570cdcd	enforced	PROVEN: never reads as 1970 → "a tenant that has never marked attendance reports NULL" red
+supabase/tests/platform_overview.test.sql#aca11526f9	enforced	PROVEN: a private coach is flagged → "A PRIVATE COACH WITH NO RATE IS NOT FLAGGED" red
+supabase/tests/platform_overview.test.sql#32a3f5f1c6	enforced	PROVEN: any sole coach reads as private → "a coach who is NOT the admin reads as a school" red
+supabase/tests/platform_overview.test.sql#45391b4fcd	enforced	PROVEN: never run reads open → "a month never generated reads" red
+supabase/tests/platform_overview.test.sql#5d57fc7e30	enforced	PROVEN: stranded parents hidden → "a parent with no business at all is surfaced" red
+supabase/tests/recurring_gotchas.test.sql#5801a63ede	enforced	PROVEN: a new pair with two foreign keys → "no NEW table pair is joined by two foreign keys" red
+supabase/tests/referrals.test.sql#a499902bf1	enforced	PROVEN: expired reward reserved → "an expired reward is skipped at reservation" red
+supabase/tests/session_coach_roster.test.sql#cc84f8275c	enforced	PROVEN: absence rule dropped → "THE ABSENCE RULE" red
+supabase/tests/session_coach_roster.test.sql#63cfe7ef35	enforced	PROVEN: on-payroll test reads role = main → "payroll pays the shadow at their own rate" red; payout builder ignores its coach argument → "payroll pays the shadow at their own rate" red
+supabase/tests/session_coach_roster.test.sql#43601cab47	enforced	PROVEN: off-weekday date accepted → "a date the class does not run on is REFUSED" red
+supabase/tests/skill_progress.test.sql#84957d28dc	enforced	PROVEN: foreign grade level accepted → "a grade level from ANOTHER business is refused (1a)" red
+supabase/tests/skill_progress.test.sql#d2dd1c06b0	enforced	PROVEN: a coach write arm returns → "a coach who does not serve the child cannot grade them" red
+supabase/tests/skill_progress.test.sql#fcd9c1711f	enforced	PROVEN: stamp only when the grade changes → "re-confirming an UNCHANGED grade advances graded_at" red
+supabase/tests/skill_progress.test.sql#9135eb563f	enforced	PROVEN: stamp on every UPDATE → "a bare student_id repoint PRESERVES graded_at" red
+supabase/tests/stranger_isolation.test.sql#f0d69eea17	enforced	PROVEN: a table drops off the member's list → "control: a real member of the business sees" red
+supabase/tests/student_claims.test.sql#3b38883884	enforced	PROVEN: country code kept in the comparison → "a matching phone number finds the child" red
+supabase/tests/student_claims.test.sql#d1d7036025	enforced	PROVEN: one shared token matches → "a SURNAME-ONLY overlap returns nothing" red
+supabase/tests/student_claims.test.sql#e2756f1e4f	enforced	PROVEN: claimed children offered → "a child who already has a parent is never a candidate" red
+supabase/tests/student_claims.test.sql#2bee6f2123	enforced	PROVEN: a differing phone hard-blocks → "a name match with a DIFFERENT phone is still offered" red
+supabase/tests/student_claims.test.sql#759ff031f5	enforced	PROVEN: claimed children offered → "a child who already has a parent is never a candidate" red
+supabase/tests/student_claims.test.sql#cc4daf6c5b	enforced	PROVEN: a new child is held for review → "a child matching nothing is created" red
+supabase/tests/student_claims.test.sql#36a4997d0a	enforced	PROVEN: NULL dob compared with = → "and the block still fires when the dob is NULL" red
+supabase/tests/student_claims.test.sql#a506452db5	enforced	PROVEN: competing claim left open → "approving one claim auto-declines the other" red
+supabase/tests/student_claims.test.sql#70d3d42b21	enforced	PROVEN: undo keeps the link → "undo detaches the child again" red
+supabase/tests/student_claims.test.sql#ae211a7314	enforced	PROVEN: the function's own gate removed → "a parent cannot dismiss someone else's request" red
+supabase/tests/student_identity.test.sql#76246965ad	enforced	PROVEN: age stored again → "students.age is dropped" red
+supabase/tests/student_identity.test.sql#68669f3966	enforced	PROVEN: raw (full_name, dob) index → "surrounding whitespace does not defeat" red; raw (full_name, dob) index → "capitalisation does not defeat" red
+supabase/tests/student_identity.test.sql#1ad4ab4d67	enforced	PROVEN: NULL dobs collide → "two students with no DOB do not collide" red
+supabase/tests/student_merge.test.sql#a2d641b680	enforced	PROVEN: settlements destroyed, self-check blinded → "the settlement was MOVED, not destroyed" red
+supabase/tests/student_package_coverage.test.sql#302a0902bf	enforced	PROVEN: coverage ignores category → "a Group-only child of a Private-package family is AD HOC" red
+supabase/tests/student_package_coverage.test.sql#b1f4039ebe	enforced	PROVEN: low is never true → "IS low once the business raises" red
+supabase/tests/student_package_coverage.test.sql#b5c8474354	enforced	PROVEN: mixed arm gone → "a child in a covered category AND an uncovered one" red
+supabase/tests/student_package_coverage.test.sql#e4042e0095	enforced	PROVEN: the engine's affordability rule added → "the coverage predicate contains NO affordability comparison" red
+supabase/tests/student_tenant_pin.test.sql#116d673762	enforced	PROVEN: the pin refuses every edit → "a parent CAN still edit" red
+supabase/tests/students_audit.test.sql#a84e0fc33f	enforced	PROVEN: wrong business derived → "the audit row is stamped with the student's own business" red
+supabase/tests/students_audit.test.sql#7cae01a69b	enforced	PROVEN: actorless backend write refused → "a backend UPDATE with no JWT actor still succeeds" red
+supabase/tests/table_grants.test.sql#3e78c20c1b	enforced	PROVEN: anon granted → "anon holds no privilege on any table in public" red
+supabase/tests/table_grants.test.sql#0576a530b5	enforced	PROVEN: default row reopened → "no postgres-owned default privilege" red
+supabase/tests/tenant_isolation.test.sql#53883fbe6f	enforced	PROVEN: classes policy opened → "coach A sees exactly their own class" red
+supabase/tests/tenant_isolation.test.sql#430527b57b	enforced	PROVEN: tenants enumerable → "a parent cannot see a tenant they have not joined" red
+supabase/tests/tenant_isolation.test.sql#fa254977c2	enforced	PROVEN: second redemption collides → "redeeming the same code again is a no-op" red
+supabase/tests/tenant_isolation.test.sql#06f4586fd2	enforced	PROVEN: the refusal discloses existence → "an unknown code is refused without disclosing" red
+supabase/tests/tenant_provisioning.test.sql#f6bbaf2b09	enforced	PROVEN: gate removed → "after FOUR refusals, tenants has not grown" red
+supabase/tests/tenant_provisioning.test.sql#5be7116e31	enforced	PROVEN: service_role granted → "service_role holds no EXECUTE" red
+supabase/tests/tenant_suspension.test.sql#662a734716	enforced	PROVEN: unknown id reads NULL → "tenant_suspended is FALSE (not NULL)" red
+supabase/tests/tenant_suspension.test.sql#e03da611c7	enforced	PROVEN: third choke point removed → "a suspended tenant's parent cannot add a child there" red
+supabase/tests/trial_onboarding.test.sql#b4beeaa71b	enforced	PROVEN: weekday check removed → "a Tuesday cannot be booked into a Saturday class" red
+supabase/tests/trial_onboarding.test.sql#384bb32b12	enforced	PROVEN: tenant check removed → "a child of ANOTHER business cannot be booked" red
+supabase/tests/trial_onboarding.test.sql#eb8439ef2b	enforced	PROVEN: SET NULL → "classes.category_id is ON DELETE RESTRICT" red
+supabase/tests/void_credit_note.test.sql#96fe8c281d	enforced	PROVEN: a reversed draw counts as spent → "26: a reversed draw is NOT a spend signal" red
+supabase/tests/accounting_summary.test.sql#bc404c4e1b	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/active_inactive.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/active_inactive.test.sql#6d5bb77b2d	mapped	user ruling 2026-12-16: features/rls.md 3
+supabase/tests/admin_edit_family_details.test.sql#184da588a1	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/advance_cancel_lesson.test.sql#301a5e07a8	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/attendance_window.test.sql#a7d9cdc737	mapped	user ruling 2026-12-16: features/pgtap.md 3
+supabase/tests/audit_log_tenant.test.sql#2ae80c6ab6	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/audit_log_tenant.test.sql#e0c10d129c	mapped	user ruling 2026-12-16: features/pgtap.md 9 (new)
+supabase/tests/class_capacity_limit.test.sql#cf4f8d2e7e	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/class_shadow_coaches.test.sql#094bf680d0	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/class_shadow_coaches.test.sql#ba0ba8700a	mapped	user ruling 2026-12-16: features/pgtap.md 9 (new)
+supabase/tests/class_terms.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/class_weekday_lock.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/coach_disable.test.sql#063cf9aa4e	restates	user ruling 2026-12-16: obsolete: the file's clock is pinned, so the relative date can no longer expire
+supabase/tests/coach_wages.test.sql#8e73bc426d	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/coach_wages.test.sql#7527682194	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/constraints.test.sql#913166bf5f	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/constraints.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/credit_note_trigger.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/credit_note_trigger.test.sql#aac4128e6a	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/document_name_snapshot.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/edge_cases.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/email_claim.test.sql#67e762a99b	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/find_roster_duplicates.test.sql#051132577c	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/http/signup_trust.sh#7ef42ed76e	mapped	user ruling 2026-12-16: features/pgtap.md 7
+supabase/tests/lesson_packages.test.sql#0645ee9b88	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/markable_floor.test.sql#c568f6c5f0	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/markable_floor.test.sql#6aa0c8e2e5	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/markable_floor.test.sql#cf3a439c0d	mapped	user ruling 2026-12-16: features/pgtap.md 3
+supabase/tests/multi_class.test.sql#83b9362d1e	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/package_corrections.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/package_references.test.sql#c532086a26	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/parent_link_forgery.test.sql#6a809bce35	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/platform_overview.test.sql#3cdb826d73	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/platform_overview.test.sql#a8e6ab084a	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/rls_isolation.test.sql#12826ec485	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/session_coach_roster.test.sql#cc6951ec62	mapped	user ruling 2026-12-16: features/rls.md 3
+supabase/tests/sessions_i_am_main_on.test.sql#0c6d2e1a83	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/sessions_i_am_main_on.test.sql#8f6449b343	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/skill_progress.test.sql#8bde37d5f7	mapped	user ruling 2026-12-16: features/pgtap.md 9 (new)
+supabase/tests/students_audit.test.sql#26ed62af01	mapped	user ruling 2026-12-16: features/pgtap.md 9 (new)
+supabase/tests/tenant_isolation.test.sql#3716394bb1	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/tenant_suspension.test.sql#6c390848c5	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/tenant_suspension.test.sql#83efa41a23	restates	user ruling 2026-12-16: fixture label or header
+supabase/tests/trial_onboarding.test.sql#0cb734ae41	restates	user ruling 2026-12-16: fixture label; the same Default Group block as every fixture
+supabase/tests/unbilled_sealed_lessons.test.sql#a8c30bd4cc	restates	user ruling 2026-12-16: fixture label or header
