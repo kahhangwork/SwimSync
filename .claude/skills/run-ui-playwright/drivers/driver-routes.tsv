@@ -11,9 +11,9 @@ admin	/classes	attendance-guard,cancel-lesson,class-admin,class-deactivation,cla
 admin	/coaches	coach-disable
 admin	/credit-notes	money-admin
 admin	/dashboard	active-inactive,invoice-overdue,join-code,orphan-report,platform-admin
-admin	/invoices	front-desk-role,invoice-admin,invoice-controls,invoice-overdue,orphan-report,package-draw-at-marking,packages,payment-collection,tenant-admin,trial-onboarding,unmarked-lessons
+admin	/invoices	front-desk-role,generate-invoices,invoice-admin,invoice-controls,invoice-overdue,orphan-report,package-draw-at-marking,packages,payment-collection,tenant-admin,trial-onboarding,unmarked-lessons
 admin	/lessons	admin-lesson-detail
-admin	/lessons/:param/:param	admin-lesson-detail,admin-lesson-nav,cancel-lesson,enrolment-start,front-desk-role,lesson-detail-guests
+admin	/lessons/:param/:param	admin-lesson-detail,admin-lesson-nav,cancel-lesson,enrolment-start,front-desk-role,generate-invoices,lesson-detail-guests
 admin	/lessons/:param/not-a-date	lesson-detail-guests
 admin	/levels	grading-admin,level-skills,levels-table,levels
 admin	/locations	locations

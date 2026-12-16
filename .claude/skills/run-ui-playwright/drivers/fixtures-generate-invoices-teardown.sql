@@ -1,0 +1,30 @@
+BEGIN;
+
+DELETE FROM invoices        WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+DELETE FROM billing_periods WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+DELETE FROM billing_runs    WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+DELETE FROM audit_log       WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001'
+                               OR actor_id IN ('9e1a0000-0000-0000-0000-0000000000a1',
+                                               '9e1a0000-0000-0000-0000-0000000000b1');
+
+DELETE FROM attendance a USING lesson_sessions ls
+ WHERE a.lesson_session_id = ls.id AND ls.class_id = '9e1a0000-0000-0000-0000-0000000000c1';
+DELETE FROM lesson_sessions          WHERE class_id = '9e1a0000-0000-0000-0000-0000000000c1';
+DELETE FROM student_class_enrolments WHERE class_id = '9e1a0000-0000-0000-0000-0000000000c1';
+DELETE FROM parent_students
+ WHERE student_id IN (SELECT id FROM students WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001');
+DELETE FROM students         WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+DELETE FROM class_rates      WHERE class_id = '9e1a0000-0000-0000-0000-0000000000c1';
+DELETE FROM classes          WHERE id = '9e1a0000-0000-0000-0000-0000000000c1';
+DELETE FROM locations        WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+DELETE FROM class_categories WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+DELETE FROM parent_tenant_balances WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+DELETE FROM parent_tenants   WHERE tenant_id = '9e1a0000-0000-0000-0000-000000000001';
+
+DELETE FROM parents    WHERE profile_id = '9e1a0000-0000-0000-0000-0000000000b1';
+DELETE FROM coaches    WHERE profile_id = '9e1a0000-0000-0000-0000-0000000000a1';
+DELETE FROM profiles   WHERE id IN ('9e1a0000-0000-0000-0000-0000000000a1', '9e1a0000-0000-0000-0000-0000000000b1');
+DELETE FROM auth.users WHERE id IN ('9e1a0000-0000-0000-0000-0000000000a1', '9e1a0000-0000-0000-0000-0000000000b1');
+DELETE FROM tenants    WHERE id = '9e1a0000-0000-0000-0000-000000000001';
+
+COMMIT;

@@ -1304,6 +1304,12 @@ and a final assertion that counts rather than tests presence (§7.118).
   from `aria-pressed` / `aria-sort`, with All="false" as the control); Set inactive names the child and they leave
   the Active list but show under Inactive; leaving and returning via the SIDEBAR (never `page.goto`, §7.379)
   resets both. Proven RED on the pre-change build: 7 new checks FAIL, 18 existing PASS.
+  **2026-12-16:** re-adding an inactive child with no birthday is refused (through *Add anyway*) and *Set active*
+  restores that child alone. Red without `20261216000200`: 3 of the 5 new checks FAIL.
+- **`verify-generate-invoices.mjs`** (2026-12-16, own tenant + fixture) — page → route → served engine: one lesson left
+  unmarked refuses Generate; marking it on the lesson page unlocks it; one invoice, its exact line items, the sealed
+  month, and a second press that bills nobody twice. Red with absences made billable (2 FAIL) and with
+  `create_invoice_with_items()` raising (10 FAIL); passes pinned at 2026-10-01 07:59 SGT.
 
 ### Wave C Piece 4 — swim-skill grading (2026-08-28)
 
@@ -1331,6 +1337,10 @@ function (no overload), and `set_student_gender` admits only the
 row's operations/edit admin, refuses NULL, is audited. Red before the migration; 2 mutations red. Admin vitest:
 `useAddStudent`, `useTrialsGender`, `useGender`, `GenderField`. `verify-contact-details` (26) adds: Add disabled
 until a gender, the stored gender, and *Set gender (not recorded)* on a child with none; `verify-trials` taps one.
+
+**`supabase/tests/no_birthday_duplicate.test.sql` (14)** — `add_unclaimed_student()` refuses a same-name child when
+neither has a birthday: active, inactive (names *Set active*), trial, and any case or outer spaces; a birthday on either
+one, or another business, lets it through. Red on the old body: 2–7, 11, 14.
 
 **`supabase/tests/student_gender_required.test.sql` (13)** — the contract step `20261111000100`. Both functions
 refuse a missing gender (admin ongoing + trial; parent create, check with a BLANK gender, claim) and the refusals
