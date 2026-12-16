@@ -21,7 +21,7 @@ type Shared = {
   businessName: string;
   setQueue: (rows: QueueRow[]) => void;
   setError: (e: string | null) => void;
-  reload: () => void;
+  reload: () => Promise<void>;
 };
 
 export function useGenerateOffers({
@@ -158,19 +158,26 @@ export function useGenerateOffers({
   async function confirmGenerateAll() {
     setGenBusy(true);
     const created: QueueRow[] = [];
+    const failed: string[] = [];
     const chosen = candidates.filter((c) => c.include && c.chosenProduct);
     for (let i = 0; i < chosen.length; i++) {
       setGenProgress(`Creating offer ${i + 1} of ${chosen.length}…`);
       try {
         created.push(await createOneOffer(chosen[i]));
-      } catch {
+      } catch (e) {
+        failed.push(`${chosen[i].parent_name} (${e instanceof Error ? e.message : String(e)})`);
       }
     }
     setGenProgress(null);
     setGenBusy(false);
     setGenModal(false);
     setQueue(created);
-    reload();
+    await reload();
+    if (failed.length > 0) {
+      setError(
+        `${failed.length} of ${chosen.length} offers could not be created: ${failed.join(", ")}. Generate renewal offers again to retry.`
+      );
+    }
   }
 
   function toggleInclude(key: string, checked: boolean) {

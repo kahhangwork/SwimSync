@@ -56,7 +56,7 @@ SwimSyncAdmin/app/(admin)/locations/domain/useLocations.ts	@typescript-eslint/no
 SwimSyncAdmin/app/(admin)/makeups/domain/useMakeups.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/packages/dao/packages.repo.test.ts	@typescript-eslint/no-floating-promises	4
 SwimSyncAdmin/app/(admin)/packages/domain/useGenerateOffers.ts	@typescript-eslint/no-floating-promises	1
-SwimSyncAdmin/app/(admin)/packages/domain/useGenerateOffers.ts	swimsync/no-swallowed-save	2
+SwimSyncAdmin/app/(admin)/packages/domain/useGenerateOffers.ts	swimsync/no-swallowed-save	1
 SwimSyncAdmin/app/(admin)/packages/domain/useLowSettings.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/packages/domain/usePackageList.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/packages/domain/usePurchaseActions.ts	swimsync/no-swallowed-save	3
