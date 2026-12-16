@@ -1746,6 +1746,8 @@ in auto mode and its email-retry skip (§7.265, §7.266). No run-day test writes
     there so that no tsconfig sits beside the code Deno deploys. A new std assert helper needs a line in the shim.
   - `scripts/lint-baseline.tsv` holds each file's old hits: a count may not rise above the push base (a rename keeps its
     allowance), and a fall must be locked in with `--write`.
+  - It loads one area's types at a time: CI's Node 20 has a 2 GB heap. `scripts/check-repo-invariants.sh` sets `CI=true` and
+    that heap, because both red CI runs of 2026-12-16 were green locally without them.
   - Limits: a save that reads its `{ error }` and then ignores it passes; a `--staged` run cannot see a hit that a type change causes
     in an unstaged file (the full run does).
 - Every guard's red proofs are in its commit message (`9d53df4`, `fe0547d`, `0f26dd0`, `8ef1ad0`, `8545551`,

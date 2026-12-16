@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -uo pipefail
 cd "$(git rev-parse --show-toplevel)"
+export CI=true NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=2048}"
 export G6_BASE="${G6_BASE:-origin/main}" FREEZE_BASE="${FREEZE_BASE:-origin/main}" RATCHET_BASE="${RATCHET_BASE:-origin/main}"
 
 steps_file="$(mktemp)"
