@@ -596,6 +596,11 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
    - A rule with no check stays, with `enforcement: none — vigilance` (e.g. the `--remote` `Target:` line, deploy order, `Alert.alert` on RN-web, zsh word-splitting).
    - The user reviews the `/deploy` and CLAUDE.md diffs before commit.
 
+**After Phase 6 (2026-12-16, §8.203):** the lint rung this plan named is now real. `scripts/check-no-comments.sh` requires
+zero prose comments over the whole tree, with `swimsync/no-comments` doing the JS/TS half, at commit, in `/deploy` and in
+CI. The ratchet stays, for opt-out markers. The `deno lint` plugin of Phase 2.1 was not built: the same ESLint config
+covers `supabase/functions`.
+
 ## Nightlies — the minimum: 1 manual sweep
 
 ⚠ RISK 3 MITIGATION. The scheduled nightly already runs every day on main (cron `17 19 * * *`,

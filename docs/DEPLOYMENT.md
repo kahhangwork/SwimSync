@@ -1629,9 +1629,13 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `functions deploy generate-invoices` v48 → **v49**; the download holds `invoice_write_failed`. Apps
     `8b73400c..45524088` by fast-forward; `/invoices` serves "Some invoices could not be saved. Press Generate again."
     (point `--expect` at the route, not `/`). CI `49706352936` green. Undo in either order: an older admin shows the new
-    status as raw text, and the new admin still reads every older status.
+    status as raw text, and the new admin still reads every older status. Not exercised: no real save has failed on prod,
+    and the message was never clicked through in a browser.
 142. **Deploy record (2026-12-16): `purge/phase4-tests` — tests and docs only (§8.201).** `45524088..64f229e3` by
     fast-forward; `comments(…)` commit proven comment-only; pgTAP 2,394; invariants 33/33. Nothing served changed.
 143. **Deploy record (2026-12-16): `purge/phase6-skills` — docs, skills and checks only (§8.202).** `8d63b428..a54397a9` by
     fast-forward; no migration, no function. The only file under an app is `Table.test.tsx` (message text). Invariants
     35/35; both Vercel builds succeeded; CI `49731250787` green. Nothing served changed, so no bundle string to grep.
+144. **Deploy record (2026-12-16): `tooling/no-comments-lint` — checks, CI and docs only (§8.203).** `67ba7874..cbc78ddd`
+    by fast-forward; no migration, no function (`bench.sh` is a local script). Invariants 36/36; both Vercel builds
+    succeeded; CI `49736024668` green, the first run with `check-no-comments.sh`. No app file changed.

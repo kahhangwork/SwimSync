@@ -1718,7 +1718,9 @@ in auto mode and its email-retry skip (§7.265, §7.266). No run-day test writes
   drivers and scripts, with inline disables ignored; the shared lexer over SQL and shell. Absolute, where the ratchet is
   relative to the last push. Migrations count from `20261213000100`, and a clock marker there must sit on a line that
   reads a raw clock. It refuses to run locally while the hook is off (`git config core.hooksPath .githooks`, once per
-  clone; worktrees share it). CSS, YAML, TOML and Python stay out of scope.
+  clone; worktrees share it). CSS, YAML, TOML and Python stay out of scope. Two limits: a
+  directive (`eslint-disable`, `shellcheck`) can carry prose, capped only by the ratchet's opt-out count; and `comment-ok`
+  checks the approver's handle, not that the user really approved.
 - Every guard's red proofs are in its commit message (`9d53df4`, `fe0547d`, `0f26dd0`, `8ef1ad0`, `8545551`,
   `f937c65`) — two independent reviews found holes each time; the remaining known blind spots are in the scripts'
   headers. Don't trust a guard you have not seen fail.

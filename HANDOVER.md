@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (night) — **The gotcha list is retired: comment purge Phase 6 is on `main` (`a54397a9`, §8.202).**
-Prose comment lines in the code: 36,082 → 4. A full nightly, `49731703311`, was started by hand on that commit and was
-still running when this was written: read its result first (§9)._
+_Last updated: 2026-12-16 (late night) — **A prose comment is refused at commit, in `/deploy` and in CI (`cbc78ddd`,
+§8.203).** Comment purge Phase 6 is built; it closes on nightly `49731703311`, started by hand on `a54397a9` and still
+running when this was written: read its result first (§9)._
 
-_Previously (§8.201, 2026-12-16) — a failed invoice save names its cause (engine v49); `supabase/tests` comments deleted._
+_Previously (§8.202, 2026-12-16) — the gotcha list is retired; CLAUDE.md pairs each rule with its check._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -166,7 +166,7 @@ DATA reason, not a bug — don't rediscover any as broken** (the §7.131 shape t
 one coach who is also the admin, most narrowing is unobservable). One line per area; the
 first-firing trigger is what to watch for.
 
-- **Packages** (§8.70, §8.60, §8.139) — **1 active package and 0 holidays voided on prod**; the marking-time draw has
+- **Packages** (§8.70, §8.60, §8.139) — **1 `active` package on prod, and it is past its expiry (PKG-2026-0002, §9); 0 holidays voided**; the marking-time draw has
   fired only through B's backfill (8 draws), so the D6 guard (PK001), the backdated dialog and holiday-void returns
   have never fired live, nor have renewal offers/supersede or the `/package` page. First firing: the next package
   family's marked lesson / first `Void lessons` / first offer.
@@ -353,6 +353,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.203 (2026-12-16) — A prose comment is refused at commit; ESLint runs at last
+
+**The user asked what stops comments coming back.** The answer was the ratchet alone: late (push time), relative (one
+that landed was accepted after) and not lint, though ESLint sat installed. Now `scripts/check-no-comments.sh` wants zero
+across JS/TS, SQL and shell, in a pre-commit hook, `/deploy` and CI (TESTING §5; DEPLOYMENT #144). No app or engine change.
+- **Found in review, fixed:** a comment starting `!/` passed as a shebang; a migration clock marker vouched for itself.
+- **Deliberately not done:** copying Tan's `/no-comments` review agent, because a check that always runs is stronger than
+  a review someone must start. Real lint rules stay in BACKLOG (*Give ESLint a few real rules*).
+
 ## 8.202 (2026-12-16) — The gotcha list is retired; CLAUDE.md pairs each rule with its check
 
 **A trap is now a check, or one of at most 10 entries in its `features/` map.** `docs/GOTCHAS.md` is gone;
@@ -361,15 +370,6 @@ inside a file read at the start of every session.
 - **Found:** three skill instructions that our own hooks or checks refuse, fixed; the check for next time is in BACKLOG.
 - **Not exercised:** `check-fixture-roundtrip.sh` had only its message text changed; CI ran it green, not me locally.
 - **Deliberately not done:** trimming ARCHITECTURE, TESTING and DEPLOYMENT (the user's call, recorded in the plan).
-
-## 8.201 (2026-12-16) — A failed invoice save names its cause; `supabase/tests` comments deleted
-
-**A failed save was reported as unmarked attendance, by the engine and again by the admin page.** Both now say how many
-families were not billed (PRD §7.7; INVOICE_RUNBOOK). Live: engine v49, then apps (DEPLOYMENT #141, #142). Then the last
-purge folder: 170 fences closed, 129 breakages all red, three tests that could not fail repaired
-(`COMMENT_PURGE_PLAN.md`, *Phase 4 results — supabase/tests*; new traps in `features/pgtap.md` 9–10).
-- **Not exercised:** no real save has failed on prod, and the new message was never clicked through in a browser.
-- **Deliberately not done:** Phase 6.
 
 ## 9. Next steps (pick with the user)
 
@@ -414,7 +414,7 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-16 (night):** `49731703311`, a full sweep the user asked for, was RUNNING on `a54397a9`. It is the
+**State on 2026-12-16 (late night):** `49731703311`, a full sweep the user asked for, was RUNNING on `a54397a9`. It is the
 first to contain engine v48 and v49 and the drivers' comment deletion. Read it before the next APP unit merges:
 `gh run view 49731703311`. The last finished one, `49565568344` on `a31454b9`, was GREEN.
 
@@ -427,7 +427,7 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### THE NEXT BUILD — the comment purge (Wave 11 #13–#15 shipped §8.183–§8.185; #16 waits in BACKLOG Build order)
+### What to pick up (no build is in flight; the next one is BACKLOG Build order, Wave 11 #16)
 
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
