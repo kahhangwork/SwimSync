@@ -1,7 +1,3 @@
-// test/emailRetry.test.ts — split verbatim out of core.test.ts (EDGE_FUNCTIONS_REFACTOR_PLAN.md B13).
-// Integration tests for the billing engine (core.ts) against the local
-// Supabase stack. Run with ./test.sh (or export SERVICE_ROLE_KEY first, then
-// `deno test --allow-net --allow-env core.test.ts`). Requires `supabase start`.
 
 import {
   assert,
@@ -20,29 +16,8 @@ import {
   svc,
 } from "./helpers.ts";
 
-// THE CLOCK IS PART OF THE FIXTURE, NOT AN AFTERTHOUGHT.
-// The engine refuses a billing month that has not ended, so every test that
-// bills a month must say when it is running. `monthEnded("YYYY-MM")` supplies
-// the month, a clock at which it is billable, and an enrolment date early
-// enough for the whole month's lessons to derive — as one inseparable fact.
-// Pass `now: s.now` to generateInvoices; never re-derive a date at the call
-// site. See test/helpers.ts for why (short version: `docs/GOTCHAS.md` §7.25).
 
-// ── Invoice-email delivery tracking + retry (INVOICE_EMAIL_RETRY_PLAN.md) ────
-// A dropped invoice email self-heals: re-running generate-invoices for the same
-// (tenant, month) re-sends ONLY the misses, even on a sealed month, with no
-// duplicate to parents who already got theirs.
-//
-// NOTE ON ⚠ RISK 4 (stamp failure must not drop the batch): each invoice's
-// claim → send → settle runs inside its own try/catch, and settleInvoiceEmail
-// never throws (email.ts), so a settle error cannot affect any other invoice.
-// Covered structurally, not by a fault-injection test.
-//
-// The crash-safe claim (claimed_at lease, Idempotency-Key, MAY_HAVE_SENT) has
-// its own file: emailClaim.test.ts.
 
-// Intercept ONLY the Resend HTTP call; delegate Supabase traffic to real fetch.
-// `statusFor` picks the HTTP status per call; `calls` records the sent bodies.
 function resendStub(
   statusFor: (body: Record<string, string>) => number,
   calls?: Record<string, string>[]
@@ -81,7 +56,7 @@ Deno.test("invoice email: a successful send STAMPS invoice_email_sent_at", async
       tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2026-06", now: s.now,
     });
     const inv = await getInvoice(s.db, s.parentId, "2026-06");
-    assertEquals(await sentAtFor(s.db, inv!.id), null); // not sent yet
+    assertEquals(await sentAtFor(s.db, inv!.id), null);
 
     await emailCreatedInvoices(s.db, res.created ?? [], { apiKey: "re_test" });
     assert(
@@ -95,7 +70,7 @@ Deno.test("invoice email retry: a dropped send self-heals on a SEALED-month re-r
   const s = await newScenario({ price: 30, billing: monthEnded("2026-06") });
   const orig = globalThis.fetch;
   const calls: Record<string, string>[] = [];
-  let status = 500; // Resend rejects the first send
+  let status = 500;
   globalThis.fetch = resendStub(() => status, calls);
   try {
     const a = await s.addSession("2026-06-06"); await s.mark(a, "present");
@@ -105,31 +80,25 @@ Deno.test("invoice email retry: a dropped send self-heals on a SEALED-month re-r
     });
     const inv = await getInvoice(s.db, s.parentId, "2026-06");
 
-    // First send fails with a 5xx → attempted once, NOT stamped sent. The claim
-    // is KEPT (a 5xx may have been delivered), so the row reads SENDING.
     await emailCreatedInvoices(s.db, res.created ?? [], { apiKey: "re_test" });
     assertEquals(calls.length, 1);
     assertEquals(await sentAtFor(s.db, inv!.id), null);
 
-    // A non-forced re-run hits the sealed guard and creates NOTHING.
     const res2 = await generateInvoices(s.db, {
       tenant_id: s.tenantId, billing_month: "2026-06", now: s.now,
     });
     assertEquals(res2.status, "already_complete");
 
-    // The 15-minute lease runs out (written, not waited for) → RETRYABLE.
     await s.db.from("invoices")
       .update({ invoice_email_claimed_at: new Date(Date.now() - 20 * 60_000).toISOString() })
       .eq("id", inv!.id);
 
-    // Resend recovers; the retry pass heals the miss (sealed month notwithstanding).
     status = 200; calls.length = 0;
     const r1 = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-06", { apiKey: "re_test" });
     assertEquals(r1.emailsRetried, 1);
     assertEquals(calls.length, 1);
     assert((await sentAtFor(s.db, inv!.id)) !== null, "retry must stamp on success");
 
-    // A SECOND retry sends nothing — no duplicate to a parent who already got theirs.
     calls.length = 0;
     const r2 = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-06", { apiKey: "re_test" });
     assertEquals(r2.emailsRetried, 0);
@@ -141,8 +110,6 @@ Deno.test("invoice email retry: a claim whose send is REFUSED (4xx) is released 
   const s = await newScenario({ price: 30, billing: monthEnded("2026-07") });
   const orig = globalThis.fetch;
   const calls: Record<string, string>[] = [];
-  // A 4xx means Resend refused — provably nothing sent — so the claim is
-  // released. (A 5xx KEEPS the claim instead: emailClaim.test.ts.)
   let status = 422;
   globalThis.fetch = resendStub(() => status, calls);
   try {
@@ -154,7 +121,6 @@ Deno.test("invoice email retry: a claim whose send is REFUSED (4xx) is released 
     const inv = await getInvoice(s.db, s.parentId, "2026-07");
     assertEquals(await sentAtFor(s.db, inv!.id), null);
 
-    // Retry, but Resend refuses: the claim is released, sent_at stays NULL.
     const r = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-07", { apiKey: "re_test" });
     assertEquals(r.emailsRetried, 0);
     assertEquals(calls.length, 1);
@@ -163,7 +129,6 @@ Deno.test("invoice email retry: a claim whose send is REFUSED (4xx) is released 
       "a failed retry must reset the stamp so a later run retries again"
     );
 
-    // Now it recovers.
     status = 200; calls.length = 0;
     const r2 = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-07", { apiKey: "re_test" });
     assertEquals(r2.emailsRetried, 1);
@@ -184,7 +149,6 @@ Deno.test("invoice email retry: an already-stamped (backfilled) invoice is never
     });
     const inv = await getInvoice(s.db, s.parentId, "2026-06");
 
-    // Simulate the migration backfill: pre-stamp the row as already sent.
     await s.db.from("invoices")
       .update({ invoice_email_sent_at: new Date().toISOString() })
       .eq("id", inv!.id);
@@ -209,8 +173,6 @@ Deno.test("invoice email retry: concurrent runs send each invoice AT MOST once (
     const inv = await getInvoice(s.db, s.parentId, "2026-07");
     assertEquals(await sentAtFor(s.db, inv!.id), null);
 
-    // Two retry passes race for the same (tenant, month). The atomic UPDATE...
-    // RETURNING claim must let only ONE of them send the invoice.
     const [r1, r2] = await Promise.all([
       retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-07", { apiKey: "re_test" }),
       retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-07", { apiKey: "re_test" }),

@@ -1,25 +1,3 @@
-// Prepaid lesson packages — what the INVOICE looks like for a package family
-// (PACKAGES_DESIGN.md §3). A package pays for a lesson at MARKING (the
-// attendance trigger → package_candidates_for); the engine bills only what was
-// not drawn, at the class price. The pay-at-the-run matcher these tests were
-// first written against was removed (BACKLOG Wave 9 item 9); each test keeps its
-// rule and now asserts it end to end — the draw, the balance, and the invoice.
-//
-// What is pinned here:
-//   • THE TRIPWIRE: a parent with no package produces exactly the invoice
-//     they always did (⚠ RISK 1 — package logic must not leak into the
-//     ad-hoc path). This is a regression guard by design.
-//   • Locked rate: a drawn lesson costs the PACKAGE's rate, and never reaches
-//     the invoice at the class's walk-in price.
-//   • Chronological exhaustion cutover, FIFO by earliest expiry, the expiry
-//     boundary ON expires_on, coverage from the start date (confirmation or an
-//     explicit later start), category scope, holiday-extension tail, and
-//     credit notes covering the cash remainder.
-//   • package_live_balances() reports the stored balance — the draw already
-//     moved it, so there is nothing left to predict.
-//
-// Dates are 2027 on purpose: the D6 guard reads the REAL clock, and lessons
-// after today are never "unmarked", so the guard stays out of these tests.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { generateInvoices } from "../core.ts";
@@ -31,7 +9,6 @@ import {
   type Scenario,
 } from "./helpers.ts";
 
-// ── Package fixtures (service client — bypasses RLS like the engine) ────────
 
 async function addCategory(s: Scenario, name: string): Promise<string> {
   const { data, error } = await s.db
@@ -65,7 +42,6 @@ async function addProduct(
     categoryId?: string | null;
   }
 ): Promise<string> {
-  // Supply weeks OR months; the derive trigger fills the other column.
   const validity =
     opts.weeks !== undefined
       ? { validity_weeks: opts.weeks }
@@ -86,9 +62,6 @@ async function addProduct(
   return data.id as string;
 }
 
-/** Active package for the scenario's parent. confirmedAt is an ISO instant;
- *  coverage starts on startDate if given, else the SGT date of confirmation.
- *  The end date is startDate + validity_weeks*7 (package_effective_end). */
 async function buyPackage(
   s: Scenario,
   productId: string,
@@ -138,7 +111,6 @@ async function pkgRemaining(s: Scenario, pkgId: string): Promise<number> {
   return Number(data?.value_remaining);
 }
 
-// ── The tripwire: no package ⇒ the ad-hoc path, untouched ───────────────────
 
 Deno.test("TRIPWIRE (⚠ RISK 1): a parent with NO package gets exactly the pre-package invoice", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-01") });
@@ -164,7 +136,6 @@ Deno.test("TRIPWIRE (⚠ RISK 1): a parent with NO package gets exactly the pre-
     assertEquals(inv!.net, 60);
     assertEquals(inv!.status, "outstanding");
 
-    // No ledger rows anywhere near this invoice.
     const { data: items } = await s.db
       .from("invoice_items").select("id").eq("invoice_id", inv!.id);
     const { data: apps } = await s.db
@@ -180,7 +151,6 @@ Deno.test("TRIPWIRE (⚠ RISK 1): a parent with NO package gets exactly the pre-
   }
 });
 
-// ── Locked-rate coverage ─────────────────────────────────────────────────────
 
 const run = (s: Scenario, month: string) =>
   generateInvoices(s.db, {
@@ -188,7 +158,6 @@ const run = (s: Scenario, month: string) =>
   });
 
 Deno.test("a drawn lesson costs the PACKAGE rate, not the class's walk-in price; fully drawn ⇒ no invoice", async () => {
-  // Class charges $50 walk-in; the package locked $40.
   const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 40 });
@@ -197,7 +166,7 @@ Deno.test("a drawn lesson costs the PACKAGE rate, not the class's walk-in price;
     const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
     const b = await s.addSession("2027-01-09"); await s.mark(b, "present");
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`, `${b}:40`].sort(), "2 × $40 locked — NOT 2 × $50");
-    assertEquals(await pkgRemaining(s, pkgId), 320); // 400 − 80
+    assertEquals(await pkgRemaining(s, pkgId), 320);
     await s.completeMonth("2027-01");
 
     const res = await run(s, "2027-01");
@@ -223,7 +192,6 @@ Deno.test("exhaustion cuts over CHRONOLOGICALLY: earliest lessons draw, the rest
     await s.completeMonth("2027-01");
     await run(s, "2027-01");
 
-    // The EARLIER lesson drew; the later one is the invoice.
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`]);
     assertEquals(await pkgRemaining(s, pkgId), 0);
     const inv = await getInvoice(s.db, s.parentId, "2027-01");
@@ -238,12 +206,10 @@ Deno.test("exhaustion cuts over CHRONOLOGICALLY: earliest lessons draw, the rest
 Deno.test("two packages: the one expiring FIRST draws first, whatever the purchase order", async () => {
   const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
   try {
-    // Bought first but expires LATER (24 months) — must NOT draw first.
     const late = await buyPackage(
       s, await addProduct(s, { lessons: 1, rate: 40, months: 24 }),
       "2026-12-01T04:00:00Z"
     );
-    // Bought second but expires SOONER (12 months).
     const soon = await buyPackage(
       s, await addProduct(s, { lessons: 1, rate: 40, months: 12 }),
       "2026-12-02T04:00:00Z"
@@ -251,30 +217,26 @@ Deno.test("two packages: the one expiring FIRST draws first, whatever the purcha
 
     const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
 
-    assertEquals(await pkgRemaining(s, soon), 0);  // drew
-    assertEquals(await pkgRemaining(s, late), 40); // untouched
+    assertEquals(await pkgRemaining(s, soon), 0);
+    assertEquals(await pkgRemaining(s, late), 40);
   } finally {
     await s.teardown();
   }
 });
 
 Deno.test("expiry boundary: a lesson ON expires_on draws; one after it bills ad-hoc despite remaining value", async () => {
-  // Validity is WEEKS now: 12 months ⇒ 52 weeks = 364 days. Start 2026-07-11
-  // (a Saturday) ⇒ expires_on = start + 364 = 2027-07-10, the same Saturday
-  // the sessions fall on. The explicit start makes the boundary exact instead
-  // of relying on month arithmetic.
   const s = await newScenario({ price: 50, billing: monthEnded("2027-07") });
   try {
     const productId = await addProduct(s, { lessons: 2, rate: 40, months: 12 });
     const pkgId = await buyPackage(s, productId, "2026-07-10T04:00:00Z", "2026-07-11");
 
-    const a = await s.addSession("2027-07-10"); await s.mark(a, "present"); // ON expiry
-    const b = await s.addSession("2027-07-17"); await s.mark(b, "present"); // after
+    const a = await s.addSession("2027-07-10"); await s.mark(a, "present");
+    const b = await s.addSession("2027-07-17"); await s.mark(b, "present");
     await s.completeMonth("2027-07");
     await run(s, "2027-07");
 
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`], "only the on-expiry lesson drew");
-    assertEquals(await pkgRemaining(s, pkgId), 40); // one lesson left, expired unspent
+    assertEquals(await pkgRemaining(s, pkgId), 40);
     const inv = await getInvoice(s.db, s.parentId, "2027-07");
     assertEquals(await invoiceLines(s, inv!.id), ["2027-07-17:50"]);
   } finally {
@@ -283,14 +245,13 @@ Deno.test("expiry boundary: a lesson ON expires_on draws; one after it bills ad-
 });
 
 Deno.test("coverage starts at confirmation: a lesson BEFORE the purchase bills ad-hoc", async () => {
-  // March 2027 Saturdays: 6, 13, 20, 27. Confirmed 15 Mar 04:00 SGT.
   const s = await newScenario({ price: 50, billing: monthEnded("2027-03") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 40 });
-    const pkgId = await buyPackage(s, productId, "2027-03-14T20:00:00Z"); // 15 Mar SGT
+    const pkgId = await buyPackage(s, productId, "2027-03-14T20:00:00Z");
 
-    const a = await s.addSession("2027-03-06"); await s.mark(a, "present"); // before purchase
-    const b = await s.addSession("2027-03-20"); await s.mark(b, "present"); // after
+    const a = await s.addSession("2027-03-06"); await s.mark(a, "present");
+    const b = await s.addSession("2027-03-20"); await s.mark(b, "present");
     await s.completeMonth("2027-03");
     await run(s, "2027-03");
 
@@ -311,10 +272,7 @@ Deno.test("category scope: only classes IN the category draw; others bill ad-hoc
   });
   try {
     const groupCat = await addCategory(s, "Group");
-    await setClassCategory(s, s.classId, groupCat); // class 1 = Group
-    // Class 2 keeps the scenario's OTHER category, so it is outside this
-    // package's scope. It used to be uncategorized; categories are mandatory
-    // now (20260725000400) and "outside the scope" is a different category.
+    await setClassCategory(s, s.classId, groupCat);
 
     const productId = await addProduct(s, { lessons: 10, rate: 25, categoryId: groupCat });
     const pkgId = await buyPackage(s, productId, "2026-12-01T04:00:00Z");
@@ -338,15 +296,12 @@ Deno.test("category scope: only classes IN the category draw; others bill ad-hoc
 Deno.test("precedence: the package pays its lessons at marking; credit notes cover the CASH remainder", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-06") });
   try {
-    // Month 1 (May 2027): bill one $30 lesson, then correct it to absent —
-    // the trigger issues a $30 credit note into the tenant balance.
     const m1 = await s.addSession("2027-05-01"); await s.mark(m1, "present");
     await s.completeMonth("2027-05");
     await run(s, "2027-05");
-    await s.mark(m1, "absent"); // billable → non-billable on an invoiced lesson
+    await s.mark(m1, "absent");
     assertEquals(await s.tenantCreditBalance(), 30);
 
-    // Month 2 (June 2027): a 1-lesson package plus two lessons.
     const productId = await addProduct(s, { lessons: 1, rate: 40 });
     const pkgId = await buyPackage(s, productId, "2027-06-01T04:00:00Z");
     const a = await s.addSession("2027-06-05"); await s.mark(a, "present");
@@ -356,9 +311,9 @@ Deno.test("precedence: the package pays its lessons at marking; credit notes cov
 
     assertEquals(await liveDraws(s, pkgId), [`${a}:40`], "the package pays ITS lesson");
     const inv = await getInvoice(s.db, s.parentId, "2027-06");
-    assertEquals(inv!.gross, 30);           // only the $30 ad-hoc lesson
+    assertEquals(inv!.gross, 30);
     assertEquals(inv!.package_applied, 0);
-    assertEquals(inv!.credit_applied, 30);  // credit covers the cash rest
+    assertEquals(inv!.credit_applied, 30);
     assertEquals(inv!.net, 0);
     assertEquals(inv!.status, "paid");
     assertEquals(await s.tenantCreditBalance(), 0);
@@ -393,20 +348,15 @@ Deno.test("package_live_balances() reports the STORED balance — the draw alrea
   }
 });
 
-// ── ⚠ RISK 2: the re-anchor to start_date (not SGT-of-confirmed_at) ──────────
 
 Deno.test("start_date AFTER confirmation: a lesson between confirm and start is NOT funded", async () => {
-  // Confirmed 2027-03-01, but the admin dated the package to start 2027-03-15.
-  // The 2027-03-13 Saturday lesson falls in that gap → ad-hoc; 2027-03-20 is
-  // inside the window → funded. Before the re-anchor the window opened at the
-  // SGT confirmation date and the gap lesson would have been (wrongly) covered.
   const s = await newScenario({ price: 50, billing: monthEnded("2027-03") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 40 });
     const pkgId = await buyPackage(s, productId, "2027-03-01T04:00:00Z", "2027-03-15");
 
-    const gap = await s.addSession("2027-03-13"); await s.mark(gap, "present"); // before start
-    const inWin = await s.addSession("2027-03-20"); await s.mark(inWin, "present"); // inside
+    const gap = await s.addSession("2027-03-13"); await s.mark(gap, "present");
+    const inWin = await s.addSession("2027-03-20"); await s.mark(inWin, "present");
     await s.completeMonth("2027-03");
     await run(s, "2027-03");
 
@@ -419,26 +369,18 @@ Deno.test("start_date AFTER confirmation: a lesson between confirm and start is 
   }
 });
 
-// ── ⚠ RISK 4: a lesson in the extension TAIL is funded because of the holiday ─
 
 Deno.test("a holiday extension funds a lesson in the tail that would otherwise bill ad-hoc", async () => {
-  // Start 2027-01-02 (Sat), 2 weeks ⇒ nominal end 2027-01-16 (Sat). A holiday
-  // on the class's Saturday inside the window pushes the end to 2027-01-23, so
-  // the 2027-01-23 lesson — which is AFTER the nominal end — is now funded.
   const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
   try {
     const productId = await addProduct(s, { lessons: 10, rate: 30, weeks: 2 });
     const pkgId = await buyPackage(s, productId, "2027-01-01T04:00:00Z", "2027-01-02");
 
-    // Mark the in-window Saturday 2027-01-09 as a 'holiday' — that voids the
-    // lesson AND extends the covering package by the tenant's holiday_extension_days
-    // (default 7 = one week), pushing the end from 2027-01-16 to 2027-01-23.
     const hol = await s.addSession("2027-01-09"); await s.mark(hol, "holiday");
     const { data: extd } = await s.db.from("parent_packages")
       .select("holiday_extension_days").eq("id", pkgId).single();
     assertEquals(extd!.holiday_extension_days, 7, "the holiday extended the package by 7 days");
 
-    // The tail lesson (2027-01-23 > nominal end 2027-01-16, ≤ extended 2027-01-23).
     const tail = await s.addSession("2027-01-23"); await s.mark(tail, "present");
     assertEquals(await liveDraws(s, pkgId), [`${tail}:30`], "the tail lesson was funded by the extension");
     assertEquals(await pkgRemaining(s, pkgId), 270);
@@ -451,13 +393,10 @@ Deno.test("a holiday extension funds a lesson in the tail that would otherwise b
   }
 });
 
-// ── ⚠ RISK 4: a holiday extension cannot touch an already-SEALED month ───────
 
 Deno.test("extending a package after a month is sealed changes no balance, and a re-run bills nothing", async () => {
   const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
   try {
-    // The scenario's class is Saturdays; the student is enrolled. A package
-    // whose window comfortably covers January.
     const productId = await addProduct(s, { lessons: 10, rate: 30 });
     const pkgId = await buyPackage(s, productId, "2027-01-01T04:00:00Z", "2027-01-01");
 
@@ -465,13 +404,8 @@ Deno.test("extending a package after a month is sealed changes no balance, and a
     await s.completeMonth("2027-01");
     const res = await run(s, "2027-01");
     assertEquals(res.sealed, true);
-    assertEquals(await pkgRemaining(s, pkgId), 270); // the January lesson drew
+    assertEquals(await pkgRemaining(s, pkgId), 270);
 
-    // Now void a DIFFERENT in-window Saturday (2027-01-16, already a
-    // cancelled_rain session from completeMonth) as a 'holiday'. That extends the
-    // package's expiry — proving the event fired — without touching the sealed
-    // month: cancelled_rain→holiday is non-billable→non-billable, so no credit
-    // note, and holiday draws nothing.
     const { data: sat16 } = await s.db.from("lesson_sessions")
       .select("id").eq("class_id", s.classId).eq("session_date", "2027-01-16").single();
     await s.mark(sat16!.id, "holiday");

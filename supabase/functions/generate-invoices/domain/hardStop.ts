@@ -1,7 +1,3 @@
-// The incomplete-attendance RESULT, moved verbatim out of generateForTenant
-// (EDGE_FUNCTIONS_REFACTOR_PLAN.md B7). Only the result is built here — the DECISION
-// to stop (`if (blocking.length)`) stays in generateForTenant, before phase 2, where
-// it has always been: no invoice, no credit drawn, no email, nothing to unwind.
 
 import type { BlockingLesson, EarlyReturn, UnclaimedStudent } from "../types.ts";
 import { timingsSince } from "./timings.ts";
@@ -48,9 +44,6 @@ export function incompleteAttendanceStop(c: {
     invoices_created: 0,
     classes_still_incomplete: classesIncomplete,
     parents_deferred: deferredParents.size,
-    // Reported even on the blocked path: an admin fixing unmarked lessons
-    // should learn about the unclaimed ones in the same trip, not discover
-    // them on the next run.
     unclaimed_billable: unclaimedBillable,
     ...(unclaimedStudents.length ? { unclaimed_students: unclaimedStudents } : {}),
     sealed: false,

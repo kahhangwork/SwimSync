@@ -1,16 +1,3 @@
-// Every PostgREST table read and write of the billing engine (generateInvoices /
-// generateForTenant), moved verbatim out of core.ts (EDGE_FUNCTIONS_REFACTOR_PLAN.md B2).
-//
-// THIN BY RULE: each function is the original query chain and nothing else. It
-// returns the builder (awaited by the caller, so the request is sent at exactly the
-// same point as before) or, for a batched read, the readPaged / readAllIn promise.
-// No error handling here — every `if (error) throw` / fail-closed branch stays at
-// its call site in the engine, unchanged by one character.
-//
-// TENANT ISOLATION LIVES IN THESE CHAINS. The engine runs with the service-role key,
-// which bypasses RLS, so a dropped `.eq("tenant_id", …)` or class_id `.in()` here
-// would put another tenant's rows on an invoice. The B-gate census compares every
-// chain against the Part A sha.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
@@ -18,7 +5,6 @@ import { readAllIn, readPaged } from "./paging.ts";
 
 type Db = SupabaseClient<Database>;
 
-// ── generateInvoices: the cron's tenant list ────────────────────────────────
 export function listTenantIds(supabase: Db) {
   return supabase
     .from("tenants")
@@ -26,7 +12,6 @@ export function listTenantIds(supabase: Db) {
     .order("id");
 }
 
-// ── Guards ──────────────────────────────────────────────────────────────────
 export function readTenantSettings(supabase: Db, tenantId: string) {
   return supabase
     .from("tenants")
@@ -44,14 +29,13 @@ export function readBillingPeriod(supabase: Db, billingMonth: string, tenantId: 
       .maybeSingle();
 }
 
-// ── Phase 1 ─────────────────────────────────────────────────────────────────
 export function readClasses(supabase: Db, tenantId: string) {
   return supabase
     .from("classes")
     .select(
       "id, title, price_per_lesson, day_of_week, is_active, deactivated_at"
     )
-    .eq("tenant_id", tenantId)   // isolation: RLS does not apply to service_role
+    .eq("tenant_id", tenantId)
     .order("id");
 }
 
@@ -65,8 +49,6 @@ export function readMakeups(supabase: Db, tenantId: string, monthStart: string, 
     .lte("session_date", monthEnd);
 }
 
-/** Scoped transitively by class_id — `classes` is already tenant-filtered (see the
- *  call site for why the home-class union is gone). */
 export function readClassRates(supabase: Db, classes: readonly { id: string }[] | null) {
   return supabase
     .from("class_rates")
@@ -157,7 +139,6 @@ export function readStudentNamesIn(supabase: Db, studentIds: string[]) {
     );
 }
 
-// ── Unclaimed attendance ────────────────────────────────────────────────────
 export function readSettlements(supabase: Db, unclaimedStudentIds: string[]) {
   return supabase
       .from("student_settlements")
@@ -173,7 +154,6 @@ export function readUnsettledNames(supabase: Db, unsettled: readonly { student_i
         .in("id", [...new Set(unsettled.map((u) => u.student_id))]);
 }
 
-// ── Lessons a package already paid for ─────────────────────────────────────
 export function readDrawnChunk(supabase: Db, itemSessionIds: string[], i: number) {
   return supabase
       .from("package_applications")
@@ -182,7 +162,6 @@ export function readDrawnChunk(supabase: Db, itemSessionIds: string[], i: number
       .is("reversed_at", null);
 }
 
-// ── Phase 2 ─────────────────────────────────────────────────────────────────
 export function readExistingInvoices(supabase: Db, tenantId: string, billingMonth: string) {
   return readPaged(
           () =>
@@ -196,7 +175,6 @@ export function readExistingInvoices(supabase: Db, tenantId: string, billingMont
         );
 }
 
-/** DO NOTHING on conflict — see the seal block at the call site. */
 export function sealBillingMonth(supabase: Db, tenantId: string, billingMonth: string, invoicesCreated: number) {
   return supabase.from("billing_periods").upsert(
       {

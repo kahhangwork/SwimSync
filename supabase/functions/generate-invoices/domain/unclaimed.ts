@@ -1,7 +1,3 @@
-// Unclaimed attendance, reduced against settlements — moved verbatim out of
-// generateForTenant (EDGE_FUNCTIONS_REFACTOR_PLAN.md B7). A REPORT only: it never
-// touches the tally or any invoice arithmetic (the TRIPWIRE test in
-// unclaimed.test.ts pins that).
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
@@ -12,13 +8,6 @@ export async function reduceUnclaimed(
   supabase: SupabaseClient<Database>,
   unclaimedAttendance: readonly { student_id: string; session_date: string }[]
 ): Promise<{ unclaimedStudents: UnclaimedStudent[]; unclaimedBillable: number }> {
-  // ── Reduce unclaimed attendance against settlements ───────────────────────
-  // A settlement says money for this student was received outside SwimSync, or
-  // written off. It is EFFECTIVE-DATED: it covers attendance on or before
-  // settled_through and nothing after, so settling once cannot blanket-
-  // authorise every future lesson. A reversed settlement covers nothing —
-  // reversal exists because a parent who turns up two months after a write-off
-  // must be recoverable.
   const unclaimedStudentIds = [
     ...new Set(unclaimedAttendance.map((u) => u.student_id)),
   ];
@@ -27,7 +16,6 @@ export async function reduceUnclaimed(
   if (unclaimedStudentIds.length) {
     const { data: settlements } = await repo.readSettlements(supabase, unclaimedStudentIds);
 
-    // Latest live settlement per student — the furthest date any of them covers.
     const coveredThrough = new Map<string, string>();
     for (const st of settlements ?? []) {
       const prev = coveredThrough.get(st.student_id as string);
@@ -37,9 +25,6 @@ export async function reduceUnclaimed(
       }
     }
 
-    // String comparison is correct and deliberate: both sides are YYYY-MM-DD,
-    // which sorts lexicographically. No Date object is constructed, so there is
-    // no timezone to get wrong (§7.7).
     const unsettled = unclaimedAttendance.filter((u) => {
       const through = coveredThrough.get(u.student_id);
       return !through || u.session_date > through;

@@ -1,16 +1,3 @@
-// Wave 6 — package lessons draw AT MARKING; the engine bills only ad-hoc lessons.
-// docs/plans/WAVE6_PACKAGE_DRAW_AT_MARKING_PLAN.md §1.2 (engine v33).
-//
-// The attendance trigger draws the package when a lesson is marked (migration
-// 20261006000100; since Wave 9 item 9 the only way a package pays); the engine
-// must (a) never bill a drawn lesson, (b) never match packages itself, (c) still
-// seal a month whose lessons were all package-funded (D2: optional Generate, 0
-// invoices), (d) not let a drawn earlier month block a later one (ordering guard
-// arm 1), (e) bill a business with no packages exactly as before, and (f) FAIL
-// CLOSED when it cannot read which lessons were drawn.
-//
-// Dates are 2027 on purpose: the D6 guard reads the REAL clock, and lessons after
-// today are never "unmarked", so the guard stays out of these engine tests.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
@@ -99,8 +86,8 @@ Deno.test("W6-2: a mixed family's invoice carries ONLY the ad-hoc lesson, at the
   const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
   try {
     const pkg = await sellPackage(s, { lessons: 1, rate: 40, start: "2027-01-01" });
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present"); // drawn
-    const b = await s.addSession("2027-01-09"); await s.mark(b, "present"); // exhausted → ad-hoc
+    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
+    const b = await s.addSession("2027-01-09"); await s.mark(b, "present");
     assertEquals(await liveDraws(s, pkg), 1);
     await s.completeMonth("2027-01");
 
@@ -122,17 +109,16 @@ Deno.test("W6-2: a mixed family's invoice carries ONLY the ad-hoc lesson, at the
   }
 });
 
-// ── Ordering guard arm 1 (RISK 3) — one clock for the pair ──────────────────
 const CLOCK = new Date("2027-04-08T02:00:00Z");
 
 Deno.test("W6-3: an earlier unsealed month whose present lessons were ALL drawn does not block a later one", async () => {
   const s = await newScenario({ price: 50, enrolledAt: "2027-01-01" });
   try {
     await sellPackage(s, { lessons: 1, rate: 40, start: "2027-01-01" });
-    const jan = await s.addSession("2027-01-02"); await s.mark(jan, "present"); // drawn
+    const jan = await s.addSession("2027-01-02"); await s.mark(jan, "present");
     await s.completeMonth("2027-01", undefined, CLOCK);
     await s.completeMonth("2027-02", undefined, CLOCK);
-    const mar = await s.addSession("2027-03-06"); await s.mark(mar, "present"); // ad-hoc
+    const mar = await s.addSession("2027-03-06"); await s.mark(mar, "present");
     await s.completeMonth("2027-03", undefined, CLOCK);
 
     const res = await generateInvoices(s.db, {
@@ -149,8 +135,8 @@ Deno.test("W6-4: ...but ONE undrawn present lesson in that earlier month still b
   const s = await newScenario({ price: 50, enrolledAt: "2027-01-01" });
   try {
     await sellPackage(s, { lessons: 1, rate: 40, start: "2027-01-01" });
-    const j1 = await s.addSession("2027-01-02"); await s.mark(j1, "present"); // drawn
-    const j2 = await s.addSession("2027-01-09"); await s.mark(j2, "present"); // exhausted → ad-hoc
+    const j1 = await s.addSession("2027-01-02"); await s.mark(j1, "present");
+    const j2 = await s.addSession("2027-01-09"); await s.mark(j2, "present");
     await s.completeMonth("2027-01", undefined, CLOCK);
     await s.completeMonth("2027-02", undefined, CLOCK);
     const mar = await s.addSession("2027-03-06"); await s.mark(mar, "present");
@@ -172,7 +158,6 @@ const W6_5_EXPECTED = {
 };
 
 Deno.test("W6-5: AD-HOC — a business with no packages bills present and trial_paid at the class price, absent free", async () => {
-  // Was the switch-on/off parity test; the switch is gone, so the off run's figures are pinned instead.
   const s = await newScenario({ price: 30, billing: monthEnded("2027-01") });
   try {
     const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
@@ -199,9 +184,8 @@ Deno.test("W6-5: AD-HOC — a business with no packages bills present and trial_
 Deno.test("W6-6: FAIL CLOSED — an unreadable drawn set returns package_mode_unreadable, no invoice, no seal", async () => {
   const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
   try {
-    const a = await s.addSession("2027-01-02"); await s.mark(a, "present"); // no package: ad-hoc
+    const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
     await s.completeMonth("2027-01");
-    // A client whose package_applications reads fail; every other table is real.
     const broken = new Proxy(s.db, {
       get(target, prop, receiver) {
         if (prop === "from") {
@@ -233,7 +217,6 @@ Deno.test("W6-6: FAIL CLOSED — an unreadable drawn set returns package_mode_un
 Deno.test("W6-7: the ENGINE matches no package — a lesson kept ad-hoc is invoiced at the class price", async () => {
   const s = await newScenario({ price: 50, billing: monthEnded("2027-01") });
   try {
-    // Marked BEFORE the package existed (D5 "Keep as ad-hoc": no backlog draw).
     const a = await s.addSession("2027-01-02"); await s.mark(a, "present");
     const pkg = await sellPackage(s, { lessons: 10, rate: 40, start: "2027-01-01" });
     await s.completeMonth("2027-01");

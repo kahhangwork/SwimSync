@@ -1,11 +1,3 @@
-// Package purchase emails — pure builders + a thin Resend sender.
-//
-// Same rules as the invoice emails (generate-invoices/email.ts):
-//   • Branded as the BUSINESS — a parent pays their coach or school, not
-//     SwimSync, which appears only in the footer as the platform.
-//   • A logged NO-OP when RESEND_API_KEY is unset, so local dev and tests
-//     never send. Delivery is best-effort and never fails the caller.
-//   • Builders are pure and unit-tested; all interpolated values are escaped.
 
 import { dateInTimeZone } from "../../generate-invoices/dates.ts";
 import { postResendEmail } from "../dao/resend.ts";
@@ -18,37 +10,26 @@ export type PackageEmailData = {
   lessonCount: number;
   ratePerLesson: number;
   totalValue: number;
-  /** The discounted price to PAY (referral). Falls back to totalValue when the
-   *  package carries no discount, so a non-referral email is unchanged. */
   amountPayable?: number;
   discountAmount?: number;
-  /** confirmed only */
   expiresOn?: string | null;
-  /** offered only — the admin-set start date and the tokenised pay link */
   startDate?: string | null;
   payUrl?: string | null;
-  /** A ONE-CHILD package's child, so a parent of two knows whose it is; null/absent for
-   *  a shared package, whose email is unchanged. The email goes to the parent's own
-   *  inbox, unlike /package/[token], which stays child-free (unauthenticated link). */
   childName?: string | null;
 };
 
-/** " for Ava Tan" — plain text, for a subject line. Empty for a shared package. */
 function forChild(d: PackageEmailData): string {
   return d.childName ? ` for ${d.childName}` : "";
 }
 
-/** " for <strong>Ava Tan</strong>" — escaped, for the body. Empty for a shared package. */
 function forChildHtml(d: PackageEmailData): string {
   return d.childName ? ` for <strong>${escapeHtml(d.childName)}</strong>` : "";
 }
 
-/** What the family pays — the discounted price, or the full value if none. */
 export function payable(d: PackageEmailData): number {
   return d.amountPayable ?? d.totalValue;
 }
 
-/** A "was S$X · Y off" line, or empty when there is no discount. */
 function discountLine(d: PackageEmailData): string {
   if (!d.discountAmount || d.discountAmount <= 0) return "";
   return `<p style="margin:0 0 16px;font-size:13px;color:#525252;">
@@ -58,9 +39,6 @@ function discountLine(d: PackageEmailData): string {
 
 export type SendResult = { sent: boolean; reason?: string };
 
-// ⚠ RISK 3 — the referral-reward email goes to the REFERRER and must carry NONE
-// of the referee's package: no packageName / lessonCount / ratePerLesson /
-// totalValue / payUrl. It describes only the discount the referrer has earned.
 export type ReferralRewardEmailData = {
   businessName: string;
   logoUrl?: string | null;
@@ -71,13 +49,6 @@ export type ReferralRewardEmailData = {
 
 export type EmailType = "requested" | "confirmed" | "offered" | "referral_reward";
 
-/** The authorization decision, pulled out of the HTTP handler so the RISK 6
- *  matrix is unit-testable (the handler only gathers the inputs).
- *   • requested — the caller must BE the package's parent, pending.
- *   • confirmed — the caller's home tenant IS the package's, active.
- *   • offered   — the caller must ADMIN the package's tenant (can_admin_tenant,
- *     NOT mere membership: a coach shares the tenant_id), the row must be an
- *     admin OFFER (offered_by set) and still pending. RISK 6. */
 export function authorizePackageEmail(
   type: EmailType,
   pkg: {
@@ -100,8 +71,6 @@ export function authorizePackageEmail(
     case "confirmed":
       return caller.profileTenantId === pkg.tenantId && pkg.status === "active";
     case "referral_reward":
-      // The caller must ADMIN the reward's tenant. No package status to check —
-      // the reward is the subject, not a package (RISK 3).
       return caller.isAdminOfTenant;
   }
 }
@@ -120,23 +89,12 @@ function escapeHtml(s: string): string {
     .replace(/"/g, "&quot;");
 }
 
-/**
- * A timestamptz → its Singapore calendar date ("YYYY-MM-DD"), or null if
- * unparseable. For referral_rewards.expires_at (now() + N days, any time of day).
- *
- * ⚠ §7.7: this was `String(expires_at).slice(0, 10)` — the UTC date, which is the
- * PREVIOUS day for an instant between 00:00 and 08:00 SGT (a reward granted in
- * that window). The admin's Referrals page shows the same value via
- * formatSgStamp (the SGT date), so the email said one day and the screen another.
- * Same conversion as the engine (generate-invoices/dates.ts).
- */
 export function sgDateOfStamp(ts: string): string | null {
   const d = new Date(ts);
   if (Number.isNaN(d.getTime())) return null;
   return dateInTimeZone(d, "Asia/Singapore");
 }
 
-// "2027-07-10" → "10 Jul 2027", no Date object → no timezone drift.
 const MONTHS_SHORT = [
   "Jan", "Feb", "Mar", "Apr", "May", "Jun",
   "Jul", "Aug", "Sept", "Oct", "Nov", "Dec",
@@ -288,8 +246,6 @@ export function buildOfferedHtml(d: PackageEmailData): string {
   );
 }
 
-/** "10% off" / "S$25.00 off" / a generic phrase when the tenant leans on
- *  per-product overrides and has no headline default. */
 export function discountPhrase(
   type: "percent" | "amount" | null,
   value: number | null,
@@ -328,7 +284,6 @@ export function buildReferralRewardHtml(d: ReferralRewardEmailData): string {
   );
 }
 
-/** Send via the Resend HTTP API. Logged no-op without a key. */
 export async function sendPackageEmail(opts: {
   apiKey: string | undefined;
   to: string | undefined;

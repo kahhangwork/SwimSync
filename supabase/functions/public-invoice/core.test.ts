@@ -1,13 +1,3 @@
-// Integration + serializer tests for public-invoice. Runs against the LOCAL
-// stack via generate-invoices' test.sh (which exports SUPABASE_URL +
-// SERVICE_ROLE_KEY and includes this file).
-//
-// ⚠ RISK 3 pins live here:
-//   • the EXACT response key set — a new key is a test failure, not a leak;
-//   • null for every failure class (malformed / unknown / claim-on-paid) —
-//     index.ts maps null to ONE shared 404, so uniformity is structural and
-//     these nulls are the whole oracle surface;
-//   • first-names-only, deduplicated.
 
 import {
   assertEquals,
@@ -16,7 +6,6 @@ import {
 import { newScenario } from "../generate-invoices/test/helpers.ts";
 import { claimInvoice, lookupInvoice, serializePublicInvoice } from "./core.ts";
 
-// ── Serializer (pure) ───────────────────────────────────────────────────────
 
 const ROW = {
   net_amount: 300,
@@ -64,7 +53,6 @@ Deno.test("serializer: survives the PostgREST array-embed shape and null items",
   assertEquals(arrShape.students, []);
 });
 
-// ── Against the local stack ─────────────────────────────────────────────────
 
 async function invoiceFixture(due_date?: string) {
   const s = await newScenario();
@@ -103,8 +91,6 @@ Deno.test("serializer: is_overdue is strictly true-or-false (a null reads not ov
   assertEquals(serializePublicInvoice({ ...ROW, is_overdue: true }).is_overdue, true);
 });
 
-// Overdue plan Unit 2 (⚠ RISK 1): the service-role select must READ is_overdue —
-// a missing grant would be the shared 404 on every payment link.
 Deno.test("lookup: a fresh invoice carries its due date and is not overdue", async () => {
   const { s, token } = await invoiceFixture();
   try {
@@ -125,7 +111,6 @@ Deno.test("lookup: past its due date → overdue, and a claim does not change th
     assertEquals(inv!.is_overdue, true);
     await claimInvoice(s.db, token);
     const claimed = await lookupInvoice(s.db, token);
-    // Claimed beats Overdue in the TAG (D4) — decided on the page, not here.
     assertEquals(claimed!.is_overdue, true);
     assertNotEquals(claimed!.paid_claimed_at, null);
   } finally {

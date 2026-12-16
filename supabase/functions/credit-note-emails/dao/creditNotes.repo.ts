@@ -1,6 +1,3 @@
-// credit-note-emails' table reads and the settle write, moved verbatim out of core.ts
-// (EDGE_FUNCTIONS_REFACTOR_PLAN.md B12). Service client: RLS does not apply, so the
-// tenant filters in these chains ARE the isolation (RISK 3).
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
@@ -13,7 +10,7 @@ export function readUnsentBySession(svc: Db, lessonSessionId: string, tenantId: 
     .from("credit_notes")
     .select(NOTE_SELECT)
     .eq("lesson_session_id", lessonSessionId)
-    .eq("tenant_id", tenantId) // ⚠ RISK 3
+    .eq("tenant_id", tenantId)
     .in("credit_note_email_state", ["UNSENT", "RETRYABLE"]);
 }
 
@@ -58,7 +55,6 @@ export function readCreditBalances(svc: Db, tenantId: string, parentIds: string[
     .in("parent_id", parentIds);
 }
 
-/** Conditional on the settle token — see settleNote. */
 export function settleNoteRow(
   svc: Db,
   patch: Database["public"]["Tables"]["credit_notes"]["Update"],

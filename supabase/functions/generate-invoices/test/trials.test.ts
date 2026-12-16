@@ -1,25 +1,8 @@
-// Trials as bookings, and what a paid trial costs
-// (TRIAL_BOOKINGS_PLAN.md phase 4).
-//
-// Two things are under test and they fail in opposite directions:
-//
-//   BLOCKING — a booked child is expected at exactly ONE lesson. Expect them at
-//   every lesson and the month never closes; expect them at none and a paid
-//   trial is silently never billed, which is the failure this whole feature
-//   exists to prevent.
-//
-//   PRICING — a paid trial is priced by the category the trial was SOLD under,
-//   on the lesson's own date. Get the fallback wrong in one direction and an
-//   unpriced business cannot bill at all; in the other, a trial silently bills
-//   $0 on a document that freezes when created (§11.6).
-//
-// The class weekday defaults to SATURDAY, so every date below is a Saturday.
 
 import { assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
 import { newScenario, monthEnded, getInvoice } from "./helpers.ts";
 
-// ── BLOCKING ────────────────────────────────────────────────────────────────
 
 Deno.test("a booked trial is expected on ITS date, and blocks while unmarked", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-06") });
@@ -46,8 +29,6 @@ Deno.test("a booked trial is expected on ITS date, and blocks while unmarked", a
   }
 });
 
-// The other direction, and the reason the expected set became per-date: a
-// booking must NOT make the child expected at every other lesson of the month.
 Deno.test("a booked trial is NOT expected at the class's other lessons", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-07") });
   try {
@@ -59,9 +40,6 @@ Deno.test("a booked trial is NOT expected at the class's other lessons", async (
 
     const kid = await s.addUnclaimedStudent({ name: "One Lesson Kid", enrolment: "none" });
     await s.bookTrial(kid, "2027-07-03");
-    // Marked on their own date only. Reuses the session created above —
-    // lesson_sessions is UNIQUE (class_id, session_date), which is exactly the
-    // constraint that stops a second one double-billing a class (§7.7).
     await s.mark(sessions["2027-07-03"], "trial_free", kid);
     await s.completeMonth("2027-07");
 
@@ -103,12 +81,7 @@ Deno.test("a CANCELLED booking expects nobody", async () => {
   }
 });
 
-// ── PRICING ─────────────────────────────────────────────────────────────────
-// The trial child is CLAIMED here (the scenario's own parent) so the amount
-// lands on an invoice we can read. Unclaimed trials are covered by
-// unclaimed.test.ts.
 
-/** Attach the scenario's parent to a student, so their lessons are invoiceable. */
 async function claim(s: Awaited<ReturnType<typeof newScenario>>, studentId: string) {
   await s.db.from("parent_students").insert({
     parent_id: s.parentId,
@@ -133,7 +106,6 @@ Deno.test("with NO trial rate set, a paid trial bills at the CLASS rate", async 
     });
 
     const inv = await getInvoice(s.db, s.parentId, "2027-09");
-    // 30 (the enrolled child, present) + 30 (the trial, at the class rate).
     assertEquals(inv!.gross, 60, "an unpriced category falls back to the class rate — never 0");
   } finally {
     await s.teardown();
@@ -165,13 +137,11 @@ Deno.test("with a trial rate set, a paid trial bills at THAT rate", async () => 
   }
 });
 
-// The whole reason trial_rates is effective-dated: raising the price must not
-// re-value a trial already taught.
 Deno.test("a rate effective AFTER the lesson does not apply to it", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-11") });
   try {
     await s.setTrialRate(s.categoryId, 12, "2027-01-01");
-    await s.setTrialRate(s.categoryId, 99, "2027-12-01"); // after the lesson
+    await s.setTrialRate(s.categoryId, 99, "2027-12-01");
 
     const kid = await s.addUnclaimedStudent({ name: "Dated Trial", enrolment: "none" });
     await claim(s, kid);
@@ -193,20 +163,16 @@ Deno.test("a rate effective AFTER the lesson does not apply to it", async () => 
   }
 });
 
-// ⚠ THE SNAPSHOT TEST. classes.category_id is mutable and money depends on it.
-// Without trial_bookings.category_id, re-tagging a class would silently reprice
-// every unbilled trial in it — §7.7 through a new door.
 Deno.test("re-tagging the CLASS does not reprice a trial already booked", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-12") });
   try {
-    await s.setTrialRate(s.categoryId, 12, "2027-01-01");   // the sold category
-    await s.setTrialRate(s.categoryId2, 88, "2027-01-01");  // the one we move to
+    await s.setTrialRate(s.categoryId, 12, "2027-01-01");
+    await s.setTrialRate(s.categoryId2, 88, "2027-01-01");
 
     const kid = await s.addUnclaimedStudent({ name: "Snapshot Trial", enrolment: "none" });
     await claim(s, kid);
-    await s.bookTrial(kid, "2027-12-04"); // snapshots categoryId
+    await s.bookTrial(kid, "2027-12-04");
 
-    // The admin re-tags the class afterwards.
     await s.db
       .from("classes")
       .update({ category_id: s.categoryId2 })
@@ -232,7 +198,6 @@ Deno.test("re-tagging the CLASS does not reprice a trial already booked", async 
   }
 });
 
-// One keystroke from being swept into the pricing branch.
 Deno.test("trial_free stays free even with a trial rate configured", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2028-01") });
   try {
@@ -258,7 +223,6 @@ Deno.test("trial_free stays free even with a trial rate configured", async () =>
   }
 });
 
-// The status chooses the price, and the coach chooses the status.
 Deno.test("a booked child marked PRESENT bills the class rate, not the trial rate", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2028-02") });
   try {

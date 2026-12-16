@@ -1,12 +1,3 @@
-// CHARACTERISATION TESTS (EDGE_FUNCTIONS_REFACTOR_PLAN.md B11) — they pin behaviour
-// that already existed in package-emails/index.ts before it was extracted, so §7.25's
-// prove-it-red rule does not apply as written. The recipient case was mutation-proven
-// instead: pointing `to` at the profile's full_name instead of its email turns
-// "referral: the recipient is the REWARD's parent" red.
-//
-// What they pin: PostgREST returns a to-one embed as an object OR a one-element array
-// (both must give the same email), and an embed RLS hides arrives as null — that must
-// give NO recipient (undefined → nothing is sent), never a crash.
 
 import { assertEquals } from "jsr:@std/assert@1";
 import {
@@ -32,7 +23,7 @@ const reward = (over: Record<string, unknown> = {}) =>
     id: "r1",
     tenant_id: "t1",
     parent_id: "p1",
-    expires_at: "2026-12-31T16:30:00+00:00", // 00:30 SGT on 1 Jan 2027
+    expires_at: "2026-12-31T16:30:00+00:00",
     parents: { profiles: { full_name: "Referrer Parent", email: "referrer@example.test" } },
     tenants: {
       display_name: "Little Fins",
@@ -72,7 +63,7 @@ Deno.test("referral: the recipient is the REWARD's parent, data from the reward'
     logoUrl: "https://logo.test/l.png",
     discountType: "percent",
     discountValue: 10,
-    expiresOn: "2027-01-01", // the SGT date, not the UTC 2026-12-31
+    expiresOn: "2027-01-01",
   });
 });
 
@@ -109,8 +100,6 @@ Deno.test("package: object and array embeds give the same parties and recipient"
     tenants: [{ display_name: "Little Fins", logo_url: null }],
   }));
   assertEquals(a.to, "pat@example.test");
-  // What the email uses — recipient, profile, tenant, the parent's profile_id (the
-  // authz input). `parent` itself keeps its own embed shape, so it is not compared.
   const used = (p: typeof a) => ({ to: p.to, parentProfile: p.parentProfile, tenant: p.tenant, profileId: p.parent?.profile_id });
   assertEquals(used(b), used(a));
   assertEquals(a.parent?.profile_id, "prof-1");
@@ -138,7 +127,7 @@ Deno.test("package: the email data — numbers coerced, pay URL from the token, 
     expiresOn: "2027-03-01",
     startDate: "2026-12-01",
     payUrl: "https://swimsync.sg/package/0123456789abcdef0123456789abcdef",
-    childName: null, // a shared package (no student embed) names no child
+    childName: null,
   });
   const bare = pkg({ public_token: null, amount_payable: null, discount_amount: null, expires_on: null, start_date: null });
   const d = packageEmailData(bare, undefined, undefined, "https://swimsync.sg");
@@ -156,8 +145,6 @@ Deno.test("package: each type gets its own subject and HTML builder; anything el
   assertEquals(packageEmailContent("confirmed", data), { subject: buildConfirmedSubject(data), html: buildConfirmedHtml(data) });
 });
 
-// Name the child in package emails (BACKLOG, 2026-11-18). A one-child package embeds its
-// student via students!student_id (RISK 13 form); a shared one has student_id NULL.
 Deno.test("package: a ONE-CHILD package names its child; object and array embeds agree", () => {
   const { parentProfile, tenant } = packageEmailParties(pkg());
   const obj = packageEmailData(pkg({ students: { full_name: "Ava Tan" } }), parentProfile, tenant, "https://swimsync.sg");

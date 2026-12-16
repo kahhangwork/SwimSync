@@ -1,14 +1,9 @@
-// The ordering guard's reads (orderingGuard.ts), moved verbatim
-// (EDGE_FUNCTIONS_REFACTOR_PLAN.md B2). Thin: each is the original chain; every
-// `if (error) throw` stays at the call site, where the guard's fail-SKIPPABLE catch
-// turns any throw into "does not block".
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
 
 type Db = SupabaseClient<Database>;
 
-// ── monthHasUnbilledLessons, per class ──────────────────────────────────────
 export function readGuardSessions(supabase: Db, cls: { id: string }, monthStart: string, monthEnd: string) {
   return supabase
       .from("lesson_sessions")
@@ -54,7 +49,6 @@ export function readGuardDrawn(supabase: Db, sessionIds: string[]) {
         .is("reversed_at", null);
 }
 
-// ── earliestBlockingEarlierMonth ────────────────────────────────────────────
 export function readSealedMonths(supabase: Db, tenantId: string) {
   return supabase
       .from("billing_periods")

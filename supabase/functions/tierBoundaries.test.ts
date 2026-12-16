@@ -1,50 +1,9 @@
-// The Edge Functions are being decomposed into tiers
-// (docs/plans/EDGE_FUNCTIONS_REFACTOR_PLAN.md, Part B, stage B0):
-//
-//   index.ts  →  domain  →  dao  →  (PostgREST | rpc | Resend)
-//
-// The Deno twin of SwimSyncAdmin/lib/tierBoundaries.drift.test.ts — a test that
-// reads the source, because the functions have no linter. Over SCOPE (the three
-// functions Part B splits; public-invoice / public-package are already handler +
-// pure core and stay out):
-//
-//   1. domain/ never touches the network: no `.from("…")`, `.rpc(`, `.auth.`,
-//      `fetch(` or `createClient`, and no VALUE import from supabase-js. It may
-//      hold a client TYPE and pass it to dao/.
-//   2. dao/ never imports domain/.
-//   3. Data access outside dao/ only where the ledger pins it.
-//   4. index.ts imports only its own tiers, types.ts, constants.ts, ../_shared/,
-//      supabase-js, and the facades named in FACADES.
-//   5. resendGate's module state (`lastResendStart`, `gateChain`) is declared
-//      EXACTLY ONCE under supabase/functions — a copy would double the send rate
-//      (plan RISK 5).
-//   6. domain/ reads no clock (`new Date()` with no argument, `Date.now()`)
-//      except where the ledger pins it (plan RISK 2): a moved slice must take
-//      `now`, never read it.
-//
-// THE LEDGERS ARE DEBT, NOT EXEMPTIONS. Each entry pins a file AND a content
-// snippet AND how many lines match it; the hygiene test fails when the count
-// is wrong in EITHER direction, so a moved call forces its entry down and a new
-// one cannot hide behind an old entry. The ledgers only shrink. Never add an
-// entry after B0 — a new violation is a new violation — with ONE exception: when a
-// slice MOVES a pre-existing line into domain/ (check 6), its entry is added in that
-// slice's commit and the B-gate census must prove the count unchanged. Entries
-// marked STAYS are permanent, with the reason.
-//
-// Print the current violations as ledger entries: FENCE_PRINT=1 deno test --allow-read=.. <this file>
-//
-// §7.25: every check was proven RED at B0 by breaking it on purpose (the
-// commit message lists each), then reverted.
 
 import { assertEquals } from "jsr:@std/assert@1";
 
-const ROOT = new URL(".", import.meta.url).pathname.replace(/\/$/, ""); // supabase/functions
+const ROOT = new URL(".", import.meta.url).pathname.replace(/\/$/, "");
 const SCOPE = ["generate-invoices", "package-emails", "credit-note-emails"];
 const FACADES: Record<string, string[]> = {
-  // Not facades any more (the name stayed): the root modules index.ts may import.
-  // core.ts composes the tiers, runLog.ts and clock.ts are their own modules.
-  // The pure re-export files email.ts and test-helpers.ts were DELETED 2026-11-18
-  // (BACKLOG): import from domain/ or test/ — never re-add a second path.
   "generate-invoices": ["./core.ts", "./runLog.ts", "./clock.ts"],
   "package-emails": [],
   "credit-note-emails": [],
@@ -52,24 +11,18 @@ const FACADES: Record<string, string[]> = {
 
 type Entry = { file: string; snippet: string; count: number; why: string };
 
-// ── Check 3 ledger: data access outside dao/ ─────────────────────────────────
 const ALLOWED_DATA_ACCESS: Entry[] = [
   { file: "generate-invoices/clock.ts", snippet: "let res = await client.rpc(\"app_now\");", count: 1, why: "STAYS — clock.ts is not moved (plan §5); dbNow takes its client as an argument" },
   { file: "generate-invoices/clock.ts", snippet: "res = await client.rpc(\"app_now\");", count: 1, why: "STAYS — clock.ts is not moved (plan §5); dbNow takes its client as an argument" },
 ];
 
-// ── Check 4 ledger: index.ts imports beyond the allowed set ──────────────────
 const ALLOWED_INDEX_IMPORTS: Entry[] = [
 ];
 
-// ── Check 6 ledger: clock reads in domain/ ───────────────────────────────────
 const ALLOWED_CLOCK: Entry[] = [
-  // All three MOVED into domain/ at B10 with email.ts — pre-existing reads, not new
-  // ones; the B-gate census proves the function's clock-read count unchanged.
   { file: "generate-invoices/domain/emailDelivery.ts", snippet: "? { invoice_email_sent_at: new Date().toISOString(), invoice_email_claimed_at: null }", count: 1, why: "STAYS — the settle's own sent-at stamp (moved at B10)" },
   { file: "generate-invoices/domain/emailDelivery.ts", snippet: "const wait = lastResendStart + spacing - Date.now();", count: 1, why: "STAYS — resendGate's rate clock (plan §5: allow-listed; moved at B10)" },
   { file: "generate-invoices/domain/emailDelivery.ts", snippet: "lastResendStart = Date.now();", count: 1, why: "STAYS — resendGate's rate clock (plan §5: allow-listed; moved at B10)" },
-  // MOVED into domain/ at B12 with credit-note-emails/core.ts — pre-existing; census count unchanged.
   { file: "credit-note-emails/domain/notes.ts", snippet: "? { email_sent_at: new Date().toISOString(), email_claimed_at: null }", count: 1, why: "STAYS — the settle's own sent-at stamp (moved at B12)" },
 ];
 
@@ -78,8 +31,6 @@ function walk(dir: string): string[] {
   for (const e of Deno.readDirSync(dir)) {
     const p = `${dir}/${e.name}`;
     if (e.isDirectory) {
-      // test/ is test infrastructure (helpers, fixtures), not a tier — B13 moved the
-      // shared helpers there.
       if (e.name === "bench" || e.name === "node_modules" || e.name === "test") continue;
       out.push(...walk(p));
     } else if (e.name.endsWith(".ts") && !e.name.endsWith(".test.ts")) {
@@ -91,9 +42,6 @@ function walk(dir: string): string[] {
 
 const rel = (p: string) => p.slice(ROOT.length + 1);
 
-/** Source lines with comments removed (line comments only where `//` starts the
- *  line or follows whitespace, so a URL inside a string survives; JSDoc and block
- *  comment lines dropped). Line-based on purpose — the ledger pins lines. */
 function codeLines(src: string): string[] {
   const out: string[] = [];
   let inBlock = false;
@@ -117,7 +65,6 @@ function codeLines(src: string): string[] {
 }
 
 const DATA = /\.from\(\s*["'`]|\.rpc\(|\.auth\.|\bfetch\(/;
-// domain/ may not even BUILD a client; index.ts composing one is its job.
 const DOMAIN_ONLY = /\bcreateClient\b/;
 const CLOCK = /new Date\(\s*\)|\bDate\.now\(\s*\)/;
 const IMPORT = /^(?:import|export)\b[^;]*?\bfrom\s*["']([^"']+)["']|^import\s*["']([^"']+)["']/;
@@ -131,8 +78,6 @@ function scan(): { files: string[]; data: Hit[]; clock: Hit[]; indexImports: Hit
     const fn = file.split("/")[0];
     const tier = file.split("/")[1];
     const src = Deno.readTextFileSync(`${ROOT}/${file}`);
-    // Join a multi-line import into one line so its specifier is read.
-    // Parens excluded so a function body can never be swallowed (import lists hold none).
     const joined = src.replace(/^(?:import|export)\s[^;()]*?\bfrom\s*["'][^"']+["'];?/gms, (m) => m.replace(/\s*\n\s*/g, " "));
     for (const line of codeLines(joined)) {
       if (!line) continue;
@@ -158,13 +103,10 @@ function scan(): { files: string[]; data: Hit[]; clock: Hit[]; indexImports: Hit
   return { files, data, clock, indexImports, domainBad, daoBad };
 }
 
-/** Hits not covered by the ledger, and ledger entries whose count is wrong. */
 function settle(hits: Hit[], ledger: Entry[]): { uncovered: Hit[]; wrong: string[] } {
   const used = new Map<Entry, number>();
   const uncovered: Hit[] = [];
   for (const h of hits) {
-    // The MOST SPECIFIC entry wins, so a generic `.from("x")` entry never claims a
-    // line a longer snippet pins.
     const e = ledger
       .filter((x) => x.file === h.file && h.line.includes(x.snippet))
       .sort((a, b) => b.snippet.length - a.snippet.length)[0];

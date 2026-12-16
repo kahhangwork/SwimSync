@@ -1,21 +1,3 @@
-// Make-up bookings: a child guests into ONE lesson of another same-category
-// class (MAKEUP_CLASSES_PLAN — the guest-pass model).
-//
-// Two things are under test, and they fail in opposite directions, exactly as
-// trials did:
-//
-//   BLOCKING — a booked make-up child is expected at exactly ONE lesson of the
-//   host class. Expect them at every lesson and the month never closes; expect
-//   them at none and a forgotten make-up is silently never billed (a lost
-//   package draw or lost ad-hoc revenue).
-//
-//   PRICING — an ad-hoc make-up guest pays their HOME class's effective-dated
-//   rate on the lesson's own date, never the host class's. (A package family's
-//   make-up draws AT MARKING against the category SNAPSHOTTED on the booking —
-//   §7.45; that rule lives in package_candidates_for and its pgTAP case 13.)
-//
-// The class weekday defaults to SATURDAY, so host-class dates below are
-// Saturdays; the second class runs SUNDAY.
 
 import { assert, assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
@@ -27,11 +9,7 @@ import {
   type Scenario,
 } from "./helpers.ts";
 
-// ── Local fixtures ──────────────────────────────────────────────────────────
 
-/** A second class in the SAME category as the scenario's (the host), so a
- *  same-category make-up between the two is expressible. The scenario's own
- *  `secondClass` deliberately uses a different category, so it cannot serve. */
 async function addHomeClass(
   s: Scenario,
   opts: { price: number; dayOfWeek?: string }
@@ -54,7 +32,6 @@ async function addHomeClass(
   return data.id as string;
 }
 
-/** An enrolled, CLAIMED child in `classId` — the make-up candidate. */
 async function addGuestKid(s: Scenario, classId: string): Promise<string> {
   const kid = await s.addUnclaimedStudent({
     name: `Guest ${s.tag}`,
@@ -68,10 +45,6 @@ async function addGuestKid(s: Scenario, classId: string): Promise<string> {
   return kid;
 }
 
-// ── THE TRIPWIRE (⚠ RISK 1) ─────────────────────────────────────────────────
-// Written FIRST and recorded green against the UNMODIFIED v16 engine. Every
-// make-up change must keep it green: a tenant with zero make-up bookings
-// produces exactly the invoice it produced before the feature existed.
 
 Deno.test("TRIPWIRE (⚠ RISK 1): with NO make-up bookings the invoice is byte-identical to the pre-makeup engine", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2029-01") });
@@ -119,7 +92,6 @@ Deno.test("TRIPWIRE (⚠ RISK 1): with NO make-up bookings the invoice is byte-i
   }
 });
 
-// ── BLOCKING ────────────────────────────────────────────────────────────────
 
 Deno.test("an unmarked make-up blocks the month, exactly like a trial", async () => {
   const s = await newScenario({ price: 40, billing: monthEnded("2029-02") });
@@ -170,8 +142,6 @@ Deno.test("a make-up on a date with NO session still blocks (the datesToCheck un
     const sess = await s.addSession("2029-04-07");
     await s.mark(sess, "present");
     const kid = await s.addUnclaimedStudent({ name: "Mk NoSession", enrolment: "none" });
-    // A SUNDAY — the saturday host class has no session there and completeMonth
-    // will not create one. Only the booking-date union can see it.
     await s.bookMakeup(kid, "2029-04-08", { homeClassId: s.classId });
     await s.completeMonth("2029-04");
 
@@ -186,18 +156,16 @@ Deno.test("a make-up on a date with NO session still blocks (the datesToCheck un
   }
 });
 
-// ── PRICING ─────────────────────────────────────────────────────────────────
 
 Deno.test("an ad-hoc guest bills at their HOME class's rate, and the line says (make-up)", async () => {
-  // Host $40 (saturday), home $35 (sunday), same category.
   const s = await newScenario({ price: 40, billing: monthEnded("2029-05") });
   try {
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
 
     const sess = await s.addSession("2029-05-05");
-    await s.mark(sess, "present");            // the host's own student, $40
-    await s.mark(sess, "present", kid);       // the guest
+    await s.mark(sess, "present");
+    await s.mark(sess, "present", kid);
     await s.bookMakeup(kid, "2029-05-05", { homeClassId: home });
     await s.completeMonth("2029-05");
     await s.completeMonth("2029-05", home);
@@ -235,7 +203,6 @@ Deno.test("the home rate is EFFECTIVE-DATED: a raise after the make-up date does
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
 
-    // Raised from the 20th; the make-up is on the 2nd.
     await s.setRate({ from: "2029-06-20", price: 99, classId: home });
 
     const sess = await s.addSession("2029-06-02");
@@ -264,7 +231,7 @@ Deno.test("a guest who does not turn up bills NOTHING, and the month closes", as
 
     const sess = await s.addSession("2029-08-04");
     await s.mark(sess, "present");
-    await s.mark(sess, "absent", kid);   // the no-show
+    await s.mark(sess, "absent", kid);
     await s.bookMakeup(kid, "2029-08-04", { homeClassId: home });
     await s.completeMonth("2029-08");
     await s.completeMonth("2029-08", home);
@@ -294,23 +261,9 @@ Deno.test("unenrolled after booking + home class DEACTIVATED: still bills at the
     await s.completeMonth("2029-09");
     await s.completeMonth("2029-09", home);
 
-    // The family leaves and the home class is retired.
-    //
-    // THIS NO LONGER PINS THE RATES FETCH, and the comment that said it did was
-    // removed rather than left to mislead. It pinned the `home_class_id` arm of
-    // the class_rates .in() ONLY because deactivating the home class was what
-    // dropped it out of the classes scan; since 2026-08-09 that scan is not
-    // filtered by is_active, the arm was unreachable, and it was deleted
-    // (core.ts). Measured: with the arm still present, deleting it left this
-    // whole file passing 12/12.
-    //
-    // What it pins now is the SNAPSHOT: a guest whose enrolment has closed and
-    // whose home class has been retired still bills at that home class's
-    // effective-dated rate. Both of those are ordinary end-of-term states, so
-    // this case is worth keeping on its own terms.
     await s.db
       .from("student_class_enrolments")
-      .update({ is_active: false, unenrolled_at: "2029-09-30T12:00:00+08:00" }) // month end: every home lesson was marked by completeMonth
+      .update({ is_active: false, unenrolled_at: "2029-09-30T12:00:00+08:00" })
       .eq("student_id", kid);
     const { error: retireErr } = await s.db
       .from("classes")
@@ -336,8 +289,6 @@ Deno.test("a make-up into an admin-scheduled OFF-SCHEDULE session bills and gate
     const home = await addHomeClass(s, { price: 35 });
     const kid = await addGuestKid(s, home);
 
-    // An extra host lesson on a WEDNESDAY (schedule_extra_lesson's shape;
-    // service_role bypasses the client guard exactly as the RPC does).
     const { data: extra, error } = await s.db
       .from("lesson_sessions")
       .insert({
@@ -350,8 +301,6 @@ Deno.test("a make-up into an admin-scheduled OFF-SCHEDULE session bills and gate
       .single();
     if (error || !extra) throw new Error(`extra session: ${error?.message}`);
 
-    // The session exists, so EVERY enrolled student is expected at it — the
-    // member must be marked too, not just the guest.
     await s.mark(extra.id as string, "present");
     await s.mark(extra.id as string, "present", kid);
     await s.bookMakeup(kid, "2029-10-03", { homeClassId: home });
@@ -370,13 +319,10 @@ Deno.test("a make-up into an admin-scheduled OFF-SCHEDULE session bills and gate
   }
 });
 
-// Enrolment wins over a booking: a member is not a guest.
 Deno.test("a child ENROLLED in the host class prices as a member despite a stray booking", async () => {
   const s = await newScenario({ price: 40, billing: monthEnded("2029-12") });
   try {
     const home = await addHomeClass(s, { price: 35 });
-    // The scenario's own student IS enrolled in the host class; give them a
-    // (nonsensical but possible) make-up booking into it.
     const sess = await s.addSession("2029-12-01");
     await s.mark(sess, "present");
     await s.bookMakeup(s.studentId, "2029-12-01", { homeClassId: home });

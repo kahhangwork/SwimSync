@@ -1,19 +1,3 @@
-// Billing engine speed (2026-11-16). What these pin:
-//
-//   1. ROUND TRIPS DO NOT GROW WITH CLASSES OR PARENTS. October 2026 took 30+ s
-//      on prod because the engine asked one question per class (six queries)
-//      and two per parent, at ~300 ms a round trip. The reads are now one per
-//      table per tenant-month; a regression back to per-row reads turns this
-//      red. RED on the pre-change engine: lesson_sessions 1 vs 4, invoices 1 vs 4.
-//   2. EMAILS RESPECT RESEND'S PER-SECOND LIMIT. A 429 is mapped to "rejected"
-//      and the email waits for the next run, so the gate is a delivery fix, not
-//      a nicety. RED on the pre-change engine: sends start milliseconds apart.
-//   3. CONCURRENT SENDS NEVER DOUBLE-SEND — the claim row-lock still decides.
-//   4. A BATCHED READ IS COMPLETE even when the server caps rows below the page
-//      size (paging by the exact count, never by a short page).
-//
-// Byte-identical invoices before vs after are proven separately, on a seeded
-// month, by the comparison recorded in the commit (see docs/TESTING.md §5).
 
 import { assert, assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
@@ -25,7 +9,6 @@ import { getInvoice, monthEnded, newScenario, type Scenario } from "./helpers.ts
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "http://127.0.0.1:54321";
 const SERVICE_ROLE_KEY = Deno.env.get("SERVICE_ROLE_KEY") ?? "";
 
-/** A service-role client that counts every PostgREST request as "METHOD table". */
 function countingClient(): { db: SupabaseClient; counts: Map<string, number> } {
   const counts = new Map<string, number>();
   const counted: typeof fetch = (input, init) => {
@@ -42,8 +25,6 @@ function countingClient(): { db: SupabaseClient; counts: Map<string, number> } {
   return { db, counts };
 }
 
-/** Add `n` more classes to a scenario, each with its OWN new parent and child,
- *  every expected lesson marked present. Returns the extra auth users to delete. */
 async function addFamilies(s: Scenario, n: number, month: string): Promise<string[]> {
   const users: string[] = [];
   const days = ["monday", "tuesday", "wednesday", "thursday", "friday", "sunday"];
@@ -77,8 +58,6 @@ async function addFamilies(s: Scenario, n: number, month: string): Promise<strin
     await s.db.from("student_class_enrolments").insert({
       student_id: kid!.id, class_id: cls.id, is_active: true, enrolled_at: `${month}-01`,
     });
-    // completeMonth sessions every expected date; flip each to present so the
-    // class bills (cancelled_rain bills nothing).
     await s.completeMonth(month, cls.id);
     const { data: sess } = await s.db.from("lesson_sessions").select("id").eq("class_id", cls.id);
     for (const x of sess ?? []) await s.mark(x.id, "present", kid!.id);
@@ -102,7 +81,6 @@ async function run(classesBeyondOne: number): Promise<Map<string, number>> {
     assert(String(res.status).startsWith("complete"), `fixture did not bill: ${res.status} ${res.message ?? ""}`);
     assertEquals(res.invoices_created, 1 + classesBeyondOne, "one invoice per family");
     assert(res.timings_ms && res.timings_ms.total >= 0, "the run reports its own timing");
-    // Not vacuous: the scenario's own parent really was billed.
     assert(await getInvoice(s.db, s.parentId, month), "scenario parent has an invoice");
     return counts;
   } finally {
@@ -112,9 +90,8 @@ async function run(classesBeyondOne: number): Promise<Map<string, number>> {
 }
 
 Deno.test("speed: reads do NOT grow with classes or parents (one per table per tenant-month)", async () => {
-  const small = await run(0); // 1 class, 1 family
-  const big = await run(3); //   4 classes, 4 families
-  // Every READ the engine makes costs the same for 4 classes as for 1.
+  const small = await run(0);
+  const big = await run(3);
   for (const table of [
     "lesson_sessions",
     "trial_bookings",
@@ -130,13 +107,11 @@ Deno.test("speed: reads do NOT grow with classes or parents (one per table per t
       `GET ${table}: ${small.get(`GET ${table}`) ?? 0} for 1 class but ${big.get(`GET ${table}`) ?? 0} for 4`
     );
   }
-  // ...while the WRITES stay per parent, in order (the shape the plan keeps).
   assertEquals(small.get("POST rpc/create_invoice_with_items"), 1);
   assertEquals(big.get("POST rpc/create_invoice_with_items"), 4);
   assertEquals(big.get("POST invoice_items"), undefined, "line items are never written on their own");
 });
 
-// ── Emails ───────────────────────────────────────────────────────────────────
 
 async function billedOne(month: string) {
   const s = await newScenario({ price: 30, billing: monthEnded(month) });
@@ -170,14 +145,7 @@ Deno.test("speed: invoice emails are spaced to the Resend per-second limit", asy
   const keys: string[] = [];
   globalThis.fetch = resendRecorder(starts, keys);
   try {
-    // What the gate GUARANTEES is a schedule, not a gap. It stamps each turn as the
-    // worker passes it, ≥ `spacing` after the previous stamp; the first stamp is at
-    // or after t0; a send starts after its own stamp. So the i-th send (0-based)
-    // starts ≥ t0 + (i − 1) × spacing — four sends make the last floor 400 ms, which
-    // an ungated batch (all claims in a few ms) cannot reach. The gap between two
-    // fetch STARTS is NOT guaranteed: a worker resumed late after its turn shrinks
-    // the next gap (163 ms once, BACKLOG 2026-11-18) with the gate working as built.
-    const spacing = 200; // maxPerSecond: 5
+    const spacing = 200;
     const t0 = Date.now();
     const out = await emailCreatedInvoices(
       fx[0].s.db,
@@ -188,7 +156,6 @@ Deno.test("speed: invoice emails are spaced to the Resend per-second limit", asy
     assertEquals(starts.length, 4);
     starts.sort((a, b) => a - b);
     for (let i = 1; i < starts.length; i++) {
-      // −5 ms: Date.now() granularity between the two clocks reads, not slack for the gate.
       const floor = (i - 1) * spacing;
       assert(starts[i] - t0 >= floor - 5, `send ${i} started ${starts[i] - t0} ms after t0 (needs ≥ ${floor})`);
     }
@@ -205,7 +172,6 @@ Deno.test("speed: concurrent workers never double-send one invoice (the claim de
   const keys: string[] = [];
   globalThis.fetch = resendRecorder(starts, keys);
   try {
-    // The same invoice five times — five workers race for one claim.
     const out = await emailCreatedInvoices(s.db, Array(5).fill(created[0]), {
       apiKey: "re_test", maxPerSecond: 50,
     });
@@ -217,10 +183,7 @@ Deno.test("speed: concurrent workers never double-send one invoice (the claim de
   }
 });
 
-// ── Paging ───────────────────────────────────────────────────────────────────
 
-/** A fake counted query over `total` rows that never returns more than `cap`,
- *  supporting the keyset calls readPaged makes (gt → order → limit). */
 function cappedQuery(total: number, cap: number, opts: { count?: number | null; error?: string } = {}) {
   const rows = Array.from({ length: total }, (_, i) => ({ id: String(i).padStart(4, "0") }));
   return () => {
@@ -242,8 +205,6 @@ function cappedQuery(total: number, cap: number, opts: { count?: number | null; 
 }
 
 Deno.test("speed: a batched read is complete when the server caps rows below the page", async () => {
-  // A cap of 3 is far below the engine's page of 1000 — the case where
-  // "stop at a short page" would silently drop every row after the third.
   const got = await readPaged<{ id: string }>(cappedQuery(7, 3), "id", "fake");
   assertEquals(got.map((r) => r.id), ["0000", "0001", "0002", "0003", "0004", "0005", "0006"]);
 });
@@ -265,13 +226,9 @@ Deno.test("speed: a long .in() list is chunked — 350 ids against REAL PostgRES
 });
 
 Deno.test("speed: keyset paging against REAL PostgREST returns every row exactly once", async () => {
-  // Real paging only happens past 1000 rows, which no fixture reaches — so page
-  // 2 rows at a time over a class's sessions and compare to one unpaged read.
-  // This is the part a fake cannot prove: `gt` on a uuid key and the per-page
-  // remaining count, as the server actually answers them.
   const s = await newScenario({ price: 30, billing: monthEnded("2026-08") });
   try {
-    await s.completeMonth("2026-08"); // one session per expected Saturday (5)
+    await s.completeMonth("2026-08");
     const all = (await s.db.from("lesson_sessions").select("id").eq("class_id", s.classId)).data ?? [];
     assert(all.length >= 4, `fixture too small to page: ${all.length} sessions`);
     const paged = await readPaged<{ id: string }>(

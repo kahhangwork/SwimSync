@@ -1,7 +1,3 @@
-// The invoice-email TEMPLATES — formatting, subjects, HTML, the outcome mapping,
-// the idempotency key and the blocked-notice builders — moved verbatim out of
-// email.ts (EDGE_FUNCTIONS_REFACTOR_PLAN.md B10). Pure: no client, no network,
-// no clock. Template literals are EMAIL CONTENT — never re-indent them.
 
 const MONTHS_LONG = [
   "January", "February", "March", "April", "May", "June",
@@ -17,67 +13,43 @@ export const DEFAULT_APP_URL = "https://swimsync.sg";
 
 export type InvoiceEmailItem = {
   studentName: string;
-  sessionDate: string; // YYYY-MM-DD
+  sessionDate: string;
   classTitle: string;
   amount: number;
 };
 
 export type InvoiceEmailData = {
   parentName: string;
-  /** The BUSINESS the invoice is from. A parent pays their coach or school, not
-   *  SwimSync — an email headed "SwimSync" reads as a platform bill and is
-   *  actively confusing for a family with children at two businesses. */
   businessName?: string;
   logoUrl?: string | null;
-  billingMonth: string; // YYYY-MM
+  billingMonth: string;
   gross: number;
-  /** Prepaid package value applied. net = gross − package − credit + balanceAdjustment. */
   packageApplied?: number;
   credit: number;
-  /** A prior-period DEBIT (a voided-then-paid credit) folded onto this invoice —
-   *  it ADDS to what's owed, so it renders with a + sign. */
   balanceAdjustment?: number;
   net: number;
-  /** "YYYY-MM-DD" — the stored invoices.due_date. Printed only when there is
-   *  something to pay ("Please pay by …"); never computed here. */
   dueDate: string;
   items: InvoiceEmailItem[];
   appUrl?: string;
 };
 
 export type SendOutcome =
-  /** Resend answered 2xx. */
   | "ok"
-  /** No API key configured (local dev / tests). Nothing left our side. */
   | "no_api_key"
-  /** No recipient address. Nothing left our side. */
   | "no_recipient"
-  /** Resend answered a 4xx other than the two idempotency 409s — it refused. */
   | "rejected"
-  /** 409 invalid_idempotent_request: this key was ALREADY accepted with a
-   *  different payload (e.g. a child renamed since — ⚠ RISK 7). It went out. */
   | "key_reused"
-  /** 409 concurrent_idempotent_requests: another request with this key is in
-   *  flight right now. Its outcome is unknown. */
   | "key_in_flight"
-  /** Resend answered 5xx. May or may not have been accepted. */
   | "server_error"
-  /** fetch threw (timeout, DNS, socket). May ALREADY have been delivered. */
   | "threw";
 
 export type SendResult = { sent: boolean; outcome: SendOutcome; reason?: string };
 
-/** What to do with a claim once its send has an outcome. */
 export type SettleAction =
-  /** Stamp sent_at and clear the claim. */
   | "sent"
-  /** Clear the claim — provably nothing was delivered; retryable at once. */
   | "release"
-  /** Leave the claim. Outcome unknown: the lease expires in 15 minutes and the
-   *  retry reuses the SAME Idempotency-Key, so Resend dedups it. */
   | "keep";
 
-// The settle table (plan §3.2). Every outcome decided explicitly — no default.
 export function settleActionFor(outcome: SendOutcome): SettleAction {
   switch (outcome) {
     case "ok":
@@ -94,8 +66,6 @@ export function settleActionFor(outcome: SendOutcome): SettleAction {
   }
 }
 
-/** A non-2xx Resend answer → typed outcome. The two 409s are told apart by
- *  the error `name` in the body (resend.com/docs/dashboard/emails/idempotency-keys). */
 export function outcomeForStatus(status: number, body: string): SendOutcome {
   if (status >= 500) return "server_error";
   if (status === 409) {
@@ -103,7 +73,6 @@ export function outcomeForStatus(status: number, body: string): SendOutcome {
     try {
       name = (JSON.parse(body) as { name?: unknown })?.name;
     } catch {
-      // not JSON — an ordinary refusal
     }
     if (name === "invalid_idempotent_request") return "key_reused";
     if (name === "concurrent_idempotent_requests") return "key_in_flight";
@@ -111,24 +80,10 @@ export function outcomeForStatus(status: number, body: string): SendOutcome {
   return "rejected";
 }
 
-/**
- * The Resend Idempotency-Key for one invoice email — ONE key per invoice, for
- * every attempt. Resend delivers at most one email per key within 24 hours, and
- * the automatic retry only ever runs inside that window, so it cannot duplicate.
- *
- * A human resend of a MAY_HAVE_SENT email uses the SAME key, deliberately
- * (decided with the user 2026-09-27, superseding plan §2's "new key"):
- * MAY_HAVE_SENT means the claim is > 24 h old, so the key has already lapsed and
- * Resend sends it fresh — the human gets a real resend. A new key would open a
- * second duplicate path: if that resend's outcome is ALSO unknown, the row turns
- * RETRYABLE and the automatic retry would resend under the normal (lapsed) key.
- * With one key, that retry dedups against the human's send instead.
- */
 export function invoiceIdempotencyKey(invoiceId: string): string {
   return `invoice/${invoiceId}`;
 }
 
-// "2026-07" → "July 2026". Falls back to the raw string if malformed.
 export function formatBillingMonth(ym: string): string {
   const m = /^(\d{4})-(\d{2})$/.exec(ym);
   if (!m) return ym;
@@ -136,7 +91,6 @@ export function formatBillingMonth(ym: string): string {
   return month ? `${month} ${m[1]}` : ym;
 }
 
-// "2026-07-12" → "12 Jul 2026". No Date object → no timezone drift.
 export function formatSessionDate(dateStr: string): string {
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr);
   if (!m) return dateStr;
@@ -164,10 +118,6 @@ export function buildInvoiceEmailSubject(data: InvoiceEmailData): string {
     : `Your SwimSync invoice for ${formatBillingMonth(data.billingMonth)}`;
 }
 
-// DESIGN.md, inline: email clients strip <style> and never load Geist, so the
-// family always ends in a system fallback. Ground page, flat white card with a
-// 1px border, the tenant's name in Ink (never a SwimSync colour band), money in
-// Ink with tabular figures, one Lane Blue button.
 const FONT = "Geist,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const LABEL_TD = "padding:6px 0;font-size:13px;color:#525252;text-align:right;";
 const MONEY_TD = "padding:6px 0;font-size:13px;color:#0a0a0a;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;";
@@ -219,7 +169,6 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
               </tr>`
       : "";
 
-  // A prior-period DEBIT ADDS to what's owed (voided-then-paid credit, 20260822000100).
   const adjustmentRow =
     (data.balanceAdjustment ?? 0) > 0
       ? `
@@ -323,16 +272,7 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
 </table>`;
 }
 
-// ── Blocked-generation alert ───────────────────────────────────────────────
-// When an automatic run refuses because attendance is unmarked, nobody finds
-// out unless someone opens the admin panel — the run is silent by design. This
-// tells the coach (and the superadmin) what to mark.
-//
-// THROTTLED: the cron runs daily, so a naive send would email every day until
-// it is fixed, which trains the recipient to filter it. State lives in
-// app_settings under a per-month key, so no schema change is needed.
 
-// BLOCKED_NOTICE_KEY ("invoice_block_notified"): constants.ts (B3).
 
 export type BlockingLessonSummary = {
   class_title: string;
@@ -380,13 +320,6 @@ export type BlockedNoticeCandidate = {
   admin_role_id: string | null;
 };
 
-/**
- * Who hears that billing is blocked (X4, decided with the user 2026-09-27):
- * coaches (they must mark), the platform admin (the fallback), the business
- * OWNER, and co-admins whose role holds operations:edit — the people who can
- * fix the marking. A co-admin who can do neither drops off. Pure: the caller
- * fetches owners and the operations:edit role ids.
- */
 export function blockedNoticeRecipients(
   candidates: BlockedNoticeCandidate[],
   ownerIds: Set<string>,

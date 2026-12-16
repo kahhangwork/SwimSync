@@ -1,21 +1,3 @@
-// The generation run log — one billing_runs row per ATTEMPT, per tenant.
-//
-// Plan: docs/plans/BILLING_MONTHS_PLAN.md §5. The admin's Billing months card
-// reads these rows to say WHEN a month was last generated and WHY it is still
-// open. Before this existed, that reason was shown once on the Invoices page
-// and then lost; the only durable record was the Edge Function log.
-//
-// Two properties are load-bearing:
-//   • ATTEMPTS ONLY (⚠ RISK 3). An early return that did not try to bill —
-//     before_run_day, auto_disabled, tenant_suspended, month_not_ended,
-//     already_complete, tenant_unreadable — writes nothing. Once cron is on,
-//     every daily tick returns one of those per tenant; logging them would
-//     make every month look "open" from the 1st and bury the real runs.
-//   • BEST-EFFORT. recordRuns never throws. By the time it runs, invoices have
-//     committed; a failed log write must never fail or undo billing. The cost
-//     is that a broken write is silent — which is why the migration grants
-//     service_role INSERT explicitly (⚠ RISK 1) and the tests assert the row
-//     EXISTS, not merely that billing returned.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database, Json } from "../_shared/database.overrides.ts";
@@ -26,7 +8,6 @@ export const NON_ATTEMPT_STATUSES: ReadonlySet<string> = new Set(
   (Object.keys(EARLY_RETURN_KIND) as EarlyReturnStatus[]).filter((s) => EARLY_RETURN_KIND[s] === "refusal"),
 );
 
-/** ⚠ RISK 11: co-admins read this column. Message only, bounded. */
 export const ERROR_MAX_CHARS = 500;
 
 const UUID_RE =
@@ -47,29 +28,17 @@ export type RunRow = {
   unclaimed_students: Json[] | null;
   message: string | null;
   error: string | null;
-  /** Generation ms for this tenant, emails EXCLUDED (20261116000100). NULL when
-   *  not measured. */
   duration_ms: number | null;
 };
 
-/** Who pressed Generate. Only a well-formed UUID is kept: a malformed value
- *  would fail the insert's type check and lose the WHOLE row, which is worse
- *  than losing the name. NULL = the cron. */
 function ranBy(opts: GenerateOptions): string | null {
   const id = opts.requested_by;
   return typeof id === "string" && UUID_RE.test(id) ? id : null;
 }
 
-/**
- * Pure: the rows a run should write. One per tenant — a scoped (admin) run is
- * its own tenant's result; a cron run carries `per_tenant`. Entries with no
- * tenant_id, and every non-attempt status, produce nothing.
- */
 export function toRunRows(
   result: GenerateResult,
   opts: GenerateOptions,
-  /** A scoped (admin) run's whole generation time, clock read included. A cron
-   *  run's rows each carry their own tenant's engine time instead. */
   scopedDurationMs?: number
 ): RunRow[] {
   const runs = result.per_tenant ?? [result];
@@ -99,11 +68,6 @@ function durationFor(scopedMs: number | undefined, r: GenerateResult): number | 
   return typeof ms === "number" && Number.isFinite(ms) && ms >= 0 ? Math.round(ms) : null;
 }
 
-/**
- * Pure: the row for a run that THREW. Only a scoped run can be attributed — a
- * cron-wide crash has no tenant to file it under (the function log covers it,
- * and cron is off). Returns [] when it cannot be attributed.
- */
 export function toErrorRows(opts: GenerateOptions, e: unknown, durationMs?: number): RunRow[] {
   if (!opts.tenant_id || !opts.billing_month) return [];
   const msg = e instanceof Error ? e.message : String(e);
@@ -122,7 +86,6 @@ export function toErrorRows(opts: GenerateOptions, e: unknown, durationMs?: numb
       blocking: null,
       unclaimed_students: null,
       message: null,
-      // ⚠ RISK 11: the message only — never a stack, never the raw object.
       error: msg.slice(0, ERROR_MAX_CHARS),
       duration_ms:
         typeof durationMs === "number" && Number.isFinite(durationMs) && durationMs >= 0
@@ -132,8 +95,6 @@ export function toErrorRows(opts: GenerateOptions, e: unknown, durationMs?: numb
   ];
 }
 
-/** Write the rows. Best-effort: NEVER throws; returns how many were written so
- *  a test can assert the write actually happened. */
 export async function recordRuns(
   supabase: SupabaseClient<Database>,
   rows: RunRow[]

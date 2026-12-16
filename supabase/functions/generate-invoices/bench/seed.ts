@@ -1,16 +1,3 @@
-// Deterministic "realistic month" seed for timing + equivalence of generate-invoices.
-// Built on test/helpers.ts' newScenario (own tenant, own teardown). Everything that
-// influences ordering is deterministic: parent ids are rewritten to fixed uuids
-// (phase 2 iterates parents sorted by id; invoice reference numbers follow it).
-//
-// Shape (per tenant), with C classes × S students:
-//   • every class weekly, all October dates sessioned + marked
-//   • mostly present; ~1 in 7 absent; one date per class rained off
-//   • every 5th family has a second child in the next class (multi-class invoice)
-//   • 2 families carry CREDIT from a corrected September lesson (FIFO draw path)
-//   • 1 family holds a PACKAGE that draws at marking (drawn-lesson filter path)
-//   • 1 paid TRIAL (category-priced) and 1 MAKE-UP guest (home-class priced)
-//   • 1 class repriced mid-month (effective-dated rate path)
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import { expectedLessonDates } from "../dates.ts";
 import {
@@ -26,16 +13,13 @@ export const PREV = "2026-09";
 export type Seeded = {
   s: Scenario;
   now: Date;
-  labels: Map<string, string>; // uuid → stable label
+  labels: Map<string, string>;
   cleanup: () => Promise<void>;
 };
 
 function fixedParentId(i: number): string {
   return `beec0000-0000-4000-8000-${String(i).padStart(12, "0")}`;
 }
-/** Fixed student ids too: the engine orders two lines on the same date and
- *  class by student_id, so random ids would let two seeds order siblings
- *  differently — a seed artifact a before/after comparison would misread. */
 function fixedStudentId(family: number, kid: number): string {
   return `beec1000-0000-4000-8000-${String(family).padStart(9, "0")}${String(kid).padStart(3, "0")}`;
 }
@@ -58,7 +42,6 @@ export async function seedMonth(
   const labels = new Map<string, string>();
   const extraUsers: string[] = [];
 
-  // The scenario's own parent/child/class become family 0 in class 0.
   const classIds: string[] = [s.classId];
   const classDays: string[] = ["saturday"];
   labels.set(s.classId, "C00");
@@ -85,15 +68,11 @@ export async function seedMonth(
     labels.set(cls.id, `C${String(c).padStart(2, "0")}`);
     await s.setRate({ from: `${PREV}-01`, price: 25 + (c % 4) * 5, classId: cls.id });
   }
-  // Class 1 is repriced mid-month.
   if (classIds.length > 1) await s.setRate({ from: `${MONTH}-15`, price: 42, classId: classIds[1] });
 
-  // ── Families ───────────────────────────────────────────────────────────
-  // parentIds[i] is family i; family 0 is the scenario's own.
   const parentIds: string[] = [];
   const families: { parentId: string; kids: { studentId: string; classIdx: number }[] }[] = [];
 
-  // Rewrite family 0's parent id to the fixed one (no references yet except parent_students).
   {
     const fixed = fixedParentId(0);
     await must(db.from("parent_students").delete().eq("parent_id", s.parentId), "unlink p0");
@@ -145,11 +124,10 @@ export async function seedMonth(
     }
   }
 
-  // Credit families: 1 and 2 (enrolled from September in their class).
   const creditFamilies = new Set([1, 2].filter((f) => f < families.length));
   for (let f = 0; f < families.length; f++) {
     for (const kid of families[f].kids) {
-      if (f === 0) continue; // scenario already enrolled family 0
+      if (f === 0) continue;
       await must(
         db.from("student_class_enrolments").insert({
           student_id: kid.studentId,
@@ -162,8 +140,6 @@ export async function seedMonth(
     }
   }
 
-  // ── September: only the credit families' class(es) have expected lessons.
-  // Bill and seal it, then correct one lesson each → credit notes.
   const prevWin = monthEnded(PREV);
   const creditClassIdx = new Set<number>();
   for (const f of creditFamilies) for (const k of families[f].kids) creditClassIdx.add(k.classIdx);
@@ -171,7 +147,6 @@ export async function seedMonth(
   for (const ci of creditClassIdx) {
     for (const d of expectedLessonDates(classDays[ci], `${PREV}-01`, `${PREV}-30`)) {
       const sid = await s.addSession(d, classIds[ci]);
-      // Every student enrolled in this class from September must be marked.
       for (const f of creditFamilies) {
         for (const k of families[f].kids) {
           if (k.classIdx !== ci) continue;
@@ -184,7 +159,6 @@ export async function seedMonth(
   if (creditFamilies.size) {
     const r = await opts.generate(db, { tenant_id: s.tenantId, mode: "manual", billing_month: PREV, now: prevWin.now });
     if (!String(r.status).startsWith("complete")) throw new Error(`Sept seed run: ${r.status} ${r.message ?? ""}`);
-    // One correction per credit family → one credit note each.
     const done = new Set<string>();
     for (const p of prevSessions) {
       if (done.has(p.studentId)) continue;
@@ -193,7 +167,6 @@ export async function seedMonth(
     }
   }
 
-  // ── Package for family 3: draws at marking. ─────────────────────────────
   if (families.length > 3) {
     const prod = await must(
       db.from("package_products").insert({
@@ -219,7 +192,6 @@ export async function seedMonth(
     );
   }
 
-  // ── Trial (category-priced) and make-up guest. ─────────────────────────
   await s.setTrialRate(s.categoryId, 18, `${PREV}-01`);
   let trialStudent: string | null = null;
   if (families.length > 4) {
@@ -238,7 +210,6 @@ export async function seedMonth(
     await must(db.from("parent_students").insert({ parent_id: families[4].parentId, student_id: stu.id }), "trial ps");
   }
 
-  // ── October: session every expected date, mark everyone. ───────────────
   const classStudents = classIds.map(() => [] as string[]);
   for (const f of families) for (const k of f.kids) classStudents[k.classIdx].push(k.studentId);
 
@@ -255,12 +226,10 @@ export async function seedMonth(
         const status = rained ? "cancelled_rain" : markN % 7 === 0 ? "absent" : "present";
         await s.mark(sid, status, st);
       }
-      // Trial on class 0's second lesson.
       if (ci === 0 && di === 1 && trialStudent) {
         await s.bookTrial(trialStudent, d, { classId: classIds[0] });
         await s.mark(sid, "trial_paid", trialStudent);
       }
-      // Make-up: family 6's first kid guests into class 0's third lesson.
       if (ci === 0 && di === 2 && families.length > 6 && families[6].kids[0].classIdx !== 0) {
         const g = families[6].kids[0];
         await s.bookMakeup(g.studentId, d, { homeClassId: classIds[g.classIdx], classId: classIds[0] });
@@ -278,7 +247,6 @@ export async function seedMonth(
     await db.from("package_products").delete().eq("tenant_id", s.tenantId);
     await db.from("billing_runs").delete().eq("tenant_id", s.tenantId);
     await purgeTenantBulk(db, s.tenantId);
-    // Credit + invoices for EVERY family (teardown only sweeps by tenant, which covers these).
     await s.teardown();
     for (const id of extraUsers) {
       const { error } = await db.auth.admin.deleteUser(id);
@@ -289,8 +257,6 @@ export async function seedMonth(
   return { s, now: win.now, labels, cleanup };
 }
 
-/** Chunked delete of everything big in a tenant, so teardown's unchunked .in()
- *  lists stay short. Safe to run on a half-seeded or leaked tenant. */
 export async function purgeTenantBulk(db: SupabaseClient, tenantId: string): Promise<void> {
   const chunk = async (table: string, col: string, ids: string[]) => {
     for (let i = 0; i < ids.length; i += 100) {

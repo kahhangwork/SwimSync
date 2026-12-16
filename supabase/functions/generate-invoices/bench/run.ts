@@ -1,24 +1,3 @@
-// Benchmark + equivalence dump for generate-invoices (BILLING ENGINE SPEED, 2026-11-16).
-// Results and method: docs/plans/BILLING_ENGINE_SPEED.md. Local stack only; it seeds its
-// own tenant and tears it down. NOT part of test.sh — run it by hand (./bench/bench.sh).
-//
-//   ENGINE_DIR=<dir with core.ts, domain/emailDelivery.ts, runLog.ts>  engine under test (default: this one)
-//   SEED_ENGINE_DIR=<dir>   engine that bills the SEPTEMBER seed month. Pin it to ONE engine
-//                           for a before/after pair so the two seeds are identical.
-//   LATENCY_MS=300          added per Supabase request (300 ≈ the measured iad1 → SG cost)
-//   RESEND_MS=60            simulated Resend latency (≈60 from US-East, ≈200 from SG)
-//   RATE=2                  Resend sends/second cap passed to the engine (its default is 2)
-//   CLASSES=12 PER_CLASS=5  seed size
-//   OUT=<file.json>         normalized dump; compare two with compare.py
-//   KEEP=1                  skip teardown (inspect the seeded tenant)
-//
-// An old engine to compare against:
-//   (only engines from B10 on, e846b8c, 2026-11-18: older ones have no domain/emailDelivery.ts — the
-//   email.ts facade that bridged them was deleted 2026-11-18, BACKLOG; accepted by the user.)
-//   git archive <sha> supabase/functions/generate-invoices | tar -x -C /tmp/old
-//   ENGINE_DIR=/tmp/old/supabase/functions/generate-invoices ...
-// Replays index.ts's orchestration (withDbNow → generateInvoices → recordRuns →
-// emailCreatedInvoices → retryUnsentInvoiceEmails) with an instrumented client.
 import { createClient } from "npm:@supabase/supabase-js@2.110.2";
 import { MONTH, seedMonth } from "./seed.ts";
 import { createHash } from "node:crypto";
@@ -40,7 +19,6 @@ const seedCore = await import(`file://${SEED_ENGINE_DIR}/core.ts`);
 const sha256 = (t: string) => createHash("sha256").update(t).digest("hex");
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-// ── Instrumentation ─────────────────────────────────────────────────────────
 type Req = { phase: string; method: string; target: string; t0: number; ms: number };
 const reqs: Req[] = [];
 const sent: { url: string; idempotencyKey: string | null; body: string }[] = [];
@@ -69,8 +47,6 @@ async function instrumented(input: RequestInfo | URL, init?: RequestInit): Promi
   const method = (init?.method ?? (input instanceof Request ? input.method : "GET")).toUpperCase();
   if (!measuring) return realFetch(input, init);
   if (url.startsWith("https://api.resend.com")) {
-    // Captured for the dump (EDGE_FUNCTIONS_REFACTOR_PLAN.md P2): the equivalence check must
-    // see WHAT was sent — recipient, subject, body, idempotency key — not only the DB rows.
     const h = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
     const body = typeof init?.body === "string" ? init.body : "";
     sent.push({ url, idempotencyKey: h.get("Idempotency-Key"), body });
@@ -83,13 +59,11 @@ async function instrumented(input: RequestInfo | URL, init?: RequestInit): Promi
   const t0 = performance.now();
   if (LATENCY_MS) await sleep(LATENCY_MS);
   const res = await realFetch(input, init);
-  // Body is consumed by the caller; time to headers is what a round trip costs.
   reqs.push({ phase, method, target: target(url), t0, ms: performance.now() - t0 });
   return res;
 }
 globalThis.fetch = instrumented as typeof fetch;
 
-// ── Seed ────────────────────────────────────────────────────────────────────
 const tSeed = performance.now();
 const seeded = await seedMonth({ classes: CLASSES, perClass: PER_CLASS, generate: seedCore.generateInvoices });
 console.error(`seeded ${CLASSES}×${PER_CLASS} in ${((performance.now() - tSeed) / 1000).toFixed(1)}s (tenant ${seeded.s.tenantId})`);
@@ -103,14 +77,11 @@ const engineDb = createClient(SUPABASE_URL, KEY, {
 
 let exitCode = 0;
 try {
-  // ── Timed run (index.ts orchestration, manual, scoped — the admin button) ──
   let opts = { mode: "manual", billing_month: MONTH, tenant_id: seeded.s.tenantId, now: seeded.now } as Record<string, unknown>;
   const marks: [string, number][] = [];
   measuring = true;
   const T0 = performance.now();
   phase = "clock"; marks.push([phase, performance.now()]);
-  // withDbNow would replace `now` with the DB clock; the bench pins the seed's
-  // clock instead, but still pays the app_now round trip it costs in prod.
   await engineDb.rpc("app_now");
   phase = "guards"; marks.push([phase, performance.now()]);
   const result = await core.generateInvoices(engineDb, opts);
@@ -132,7 +103,6 @@ try {
   const T1 = performance.now();
   measuring = false;
 
-  // ── Report ────────────────────────────────────────────────────────────────
   const phases = ["clock", "guards", "phase1_reads", "drawn_check", "phase2_writes", "runlog", "email_created", "email_retry"];
   const firstAt = new Map<string, number>();
   for (const r of reqs) if (!firstAt.has(r.phase)) firstAt.set(r.phase, r.t0);
@@ -162,7 +132,6 @@ try {
   console.log(JSON.stringify(summary, null, 1));
   if (!String(result.status).startsWith("complete")) { console.error("RUN DID NOT COMPLETE:", result.message); exitCode = 3; }
 
-  // ── Normalized dump ───────────────────────────────────────────────────────
   if (OUT) {
     const db = seeded.s.db;
     const tid = seeded.s.tenantId;
@@ -191,13 +160,11 @@ try {
     const bals = (await db.from("parent_tenant_balances").select("*").eq("tenant_id", tid)).data ?? [];
     const periods = (await db.from("billing_periods").select("*").eq("tenant_id", tid)).data ?? [];
 
-    // Replace every uuid and invoice public_token inside free text (subject, HTML, keys) by its label.
     const tokens = new Map<string, string>();
     for (const i of invs) if (i.public_token) tokens.set(String(i.public_token), `TOKEN:${labels.get(i.id)}`);
     const relabel = (t: string) => {
       let out = t.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, (u) => labels.get(u) ?? "UNMAPPED_UUID");
       for (const [tok, lab] of tokens) out = out.split(tok).join(lab);
-      // The seed's random 8-hex tag (tenant name, parent emails) differs every run.
       return out.split(seeded.s.tag).join("TAG");
     };
     const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -220,9 +187,6 @@ try {
       parent_tenant_balances: norm(bals), billing_periods: norm(periods),
       created_result: (result.created ?? []).map((c: Record<string, unknown>) => JSON.stringify({ ...c, invoice_id: labels.get(c.invoice_id as string), parent_id: labels.get(c.parent_id as string), tenant_id: "TENANT", items: (c.items as Record<string, unknown>[]).map((i) => ({ ...i, student_id: labels.get(i.student_id as string) })) })).sort(),
       result_status: result.status, sealed: result.sealed,
-      // P2: what reached Resend, and how many round trips each phase made. A refactor that
-      // changes a recipient, a subject, a byte of HTML, an idempotency key, or turns a
-      // Promise.all sequential now reads DIFFERENT, not IDENTICAL.
       resend: sent.map((m) => {
         // deno-lint-ignore no-explicit-any
         const b: Record<string, any> = m.body ? JSON.parse(m.body) : {};

@@ -1,6 +1,3 @@
-// Unit tests for the invoice email module. Pure — no Supabase stack, no real
-// network (fetch is stubbed). Run via ./test.sh alongside core.test.ts, or:
-//   deno test email.test.ts
 
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import {
@@ -63,7 +60,6 @@ Deno.test("html: contains parent, month, every line item, totals, pay prompt", (
   const html = buildInvoiceEmailHtml(sample);
   assertStringIncludes(html, "Jane Tan");
   assertStringIncludes(html, "July 2026");
-  // both line items, with student names and formatted dates
   assertStringIncludes(html, "Ethan Tan");
   assertStringIncludes(html, "Mia Tan");
   assertStringIncludes(html, "SwimSafer L5");
@@ -71,7 +67,6 @@ Deno.test("html: contains parent, month, every line item, totals, pay prompt", (
   assertStringIncludes(html, "5 Jul 2026");
   assertStringIncludes(html, "S$35.00");
   assertStringIncludes(html, "S$40.00");
-  // totals + outstanding-payment copy
   assertStringIncludes(html, "S$75.00");
   assertStringIncludes(html, "PayNow");
   assertStringIncludes(html, "View invoice in the app");
@@ -79,7 +74,6 @@ Deno.test("html: contains parent, month, every line item, totals, pay prompt", (
 
 Deno.test("html: items are date-sorted (earliest first)", () => {
   const html = buildInvoiceEmailHtml(sample);
-  // Mia's 5 Jul line must render before Ethan's 12 Jul line
   assert(html.indexOf("5 Jul 2026") < html.indexOf("12 Jul 2026"));
 });
 
@@ -88,12 +82,9 @@ Deno.test("html: net=0 shows 'fully covered by credit', no PayNow prompt", () =>
   const html = buildInvoiceEmailHtml(covered);
   assertStringIncludes(html, "fully covered by your credit balance");
   assert(!html.includes("PayNow"));
-  // credit line rendered
   assertStringIncludes(html, "Credit applied");
 });
 
-// Overdue plan Unit 2 (OVERDUE_INVOICES_PLAN.md ⚠ RISK 2): the due date rides the
-// payable branch ONLY, printed from the stored column — an email cannot be recalled.
 Deno.test("html: a payable invoice says 'Please pay by <due date>'", () => {
   const html = buildInvoiceEmailHtml({ ...sample, dueDate: "2026-11-26" });
   assertStringIncludes(html, "Please pay by");
@@ -113,16 +104,14 @@ Deno.test("html: a malformed due date prints raw and does not throw", () => {
 });
 
 Deno.test("html: a folded debit renders a +Adjustment line and the total reconciles", () => {
-  // 40 lessons + 30 carried debit − 0 credit = 70. The adjustment must appear as
-  // a POSITIVE line so the shown math adds up (fable risk 6, 20260822000100).
   const withDebit: InvoiceEmailData = {
     ...sample, gross: 40, credit: 0, balanceAdjustment: 30, net: 70,
     items: [{ studentName: "Ethan Tan", sessionDate: "2026-07-12", classTitle: "SwimSafer L5", amount: 40 }],
   };
   const html = buildInvoiceEmailHtml(withDebit);
   assertStringIncludes(html, "Adjustment from a prior invoice");
-  assertStringIncludes(html, "+S$30.00"); // adds, not subtracts
-  assertStringIncludes(html, "S$70.00");  // amount due reconciles: 40 + 30
+  assertStringIncludes(html, "+S$30.00");
+  assertStringIncludes(html, "S$70.00");
 });
 
 Deno.test("html: no adjustment line when there is no debit", () => {
@@ -216,17 +205,13 @@ Deno.test("sendInvoiceEmail: fetch throws → caught, not sent", async () => {
   }
 });
 
-// ── Crash-safe claim: the settle table (CRASH_SAFE_EMAIL_CLAIM_PLAN.md §3.2) ──
 
 Deno.test("settleActionFor: the settle table, every outcome decided", () => {
-  // Confirmed sent — stamp sent_at.
   assertEquals(settleActionFor("ok"), "sent");
-  assertEquals(settleActionFor("key_reused"), "sent"); // 409: the key was already accepted
-  // Provably nothing left our side — release, retry any time.
+  assertEquals(settleActionFor("key_reused"), "sent");
   assertEquals(settleActionFor("no_api_key"), "release");
   assertEquals(settleActionFor("no_recipient"), "release");
   assertEquals(settleActionFor("rejected"), "release");
-  // Unknown — keep the claim; the lease expires and the SAME key dedups.
   assertEquals(settleActionFor("server_error"), "keep");
   assertEquals(settleActionFor("threw"), "keep");
   assertEquals(settleActionFor("key_in_flight"), "keep");
@@ -236,7 +221,6 @@ Deno.test("outcomeForStatus: the two idempotency 409s are told apart by name", (
   const body = (name: string) => JSON.stringify({ statusCode: 409, name, message: "m" });
   assertEquals(outcomeForStatus(409, body("invalid_idempotent_request")), "key_reused");
   assertEquals(outcomeForStatus(409, body("concurrent_idempotent_requests")), "key_in_flight");
-  // Any other 409, or a body that is not JSON, is an ordinary refusal.
   assertEquals(outcomeForStatus(409, body("something_else")), "rejected");
   assertEquals(outcomeForStatus(409, "not json"), "rejected");
   assertEquals(outcomeForStatus(422, body("validation_error")), "rejected");
@@ -277,8 +261,6 @@ Deno.test("sendInvoiceEmail: sends the Idempotency-Key header when given one", a
 });
 
 Deno.test("invoiceIdempotencyKey: one key per invoice, for every attempt", () => {
-  // No claim-dependent variant: a MAY_HAVE_SENT resend reuses the (lapsed) key,
-  // so any later retry dedups against it (decided 2026-09-27, see email.ts).
   assertEquals(invoiceIdempotencyKey("i1"), "invoice/i1");
   assertEquals(invoiceIdempotencyKey("i2"), "invoice/i2");
 });
@@ -292,7 +274,6 @@ Deno.test("SendOutcome: every outcome has a settle action", () => {
   }
 });
 
-// ── Blocked-generation alert ───────────────────────────────────────────────
 
 Deno.test("buildBlockedEmailHtml: names each lesson, escapes class titles", () => {
   const html = buildBlockedEmailHtml("2026-07", [
@@ -302,7 +283,7 @@ Deno.test("buildBlockedEmailHtml: names each lesson, escapes class titles", () =
   assertStringIncludes(html, "July 2026");
   assertStringIncludes(html, "Sun Advanced");
   assertStringIncludes(html, "(2 students)");
-  assertStringIncludes(html, "(1 student)"); // singular
+  assertStringIncludes(html, "(1 student)");
   assert(!html.includes("<b>Beginners</b>"), "class title must be escaped");
 });
 
@@ -321,9 +302,6 @@ Deno.test("notifyGenerationBlocked: no key or nothing blocking = no send", async
 });
 
 Deno.test("invoice email is branded as the BUSINESS, not SwimSync", () => {
-  // A parent pays their coach or school. An email headed "SwimSync" reads as a
-  // platform bill, and for a family with children at two businesses it is
-  // genuinely ambiguous which one is asking for money.
   const data = {
     parentName: "Alice",
     businessName: "Rivervale Swim Academy",
@@ -344,12 +322,10 @@ Deno.test("invoice email is branded as the BUSINESS, not SwimSync", () => {
 
   const html = buildInvoiceEmailHtml(data);
   assertStringIncludes(html, "Rivervale Swim Academy");
-  // SwimSync survives only as the sending platform, in the footer.
   assertStringIncludes(html, "sent via SwimSync");
 });
 
 Deno.test("invoice email falls back to SwimSync when no business is known", () => {
-  // Defensive: a missing tenant must not render "undefined invoice".
   const data = {
     parentName: "Alice",
     billingMonth: "2026-09",
@@ -381,9 +357,6 @@ Deno.test("a business logo renders as an image, and its URL is escaped", () => {
   assert(!html.includes('Evil "Swim"'), "business name must be escaped");
 });
 
-// ── The INVOICE_EMAILS off switch (2026-11-19) ──────────────────────────────
-// Only the word "off" disables; unset or a typo keeps emails ON, so a mistyped
-// secret can never silently stop billing emails.
 
 Deno.test("invoiceEmailsEnabled: unset keeps invoice emails ON (today's behaviour)", () => {
   assertEquals(invoiceEmailsEnabled(undefined), true);
@@ -402,9 +375,6 @@ Deno.test("invoiceEmailsEnabled: any other value — incl. a typo — keeps them
   }
 });
 
-// ── Retry-eligibility predicate (⚠ RISK 3) ─────────────────────────────────
-// The retry pass must never email on behalf of a suspended tenant, and must
-// skip an auto-disabled tenant on an automatic run. Pure, so tested here.
 
 Deno.test("shouldRetryTenantEmails: suspended tenant never gets a retry", () => {
   assertEquals(shouldRetryTenantEmails("tenant_suspended", true), false);
@@ -412,14 +382,11 @@ Deno.test("shouldRetryTenantEmails: suspended tenant never gets a retry", () => 
 });
 
 Deno.test("shouldRetryTenantEmails: an UNREADABLE tenant never gets a retry", () => {
-  // Its row could not be read, so it may well be suspended — the one case
-  // RISK 3 forbids emailing for. Unknown is treated as suspended.
   assertEquals(shouldRetryTenantEmails("tenant_unreadable", false), false);
   assertEquals(shouldRetryTenantEmails("tenant_unreadable", true), false);
 });
 
 Deno.test("shouldRetryTenantEmails: package_mode_unreadable never gets a retry (Wave 6)", () => {
-  // Which lessons a package already paid is unknown; nothing was generated.
   assertEquals(shouldRetryTenantEmails("package_mode_unreadable", false), false);
   assertEquals(shouldRetryTenantEmails("package_mode_unreadable", true), false);
 });
@@ -444,8 +411,8 @@ Deno.test("shouldRetryTenantEmails: every early-return status has a decided retr
 });
 
 Deno.test("shouldRetryTenantEmails: auto-disabled skipped on auto, allowed on manual", () => {
-  assertEquals(shouldRetryTenantEmails("auto_disabled", false), false); // auto run
-  assertEquals(shouldRetryTenantEmails("auto_disabled", true), true); // manual run
+  assertEquals(shouldRetryTenantEmails("auto_disabled", false), false);
+  assertEquals(shouldRetryTenantEmails("auto_disabled", true), true);
 });
 
 Deno.test("shouldRetryTenantEmails: normal statuses always retry", () => {
@@ -474,18 +441,12 @@ Deno.test("blockedNoticeRecipients: coaches, platform, owner and operations:edit
   assertEquals(got, ["coach", "platform", "owner", "ops"]);
 });
 
-// September is "Sept" — the apps' en-SG spelling, and the DB's since 20261009000100 (§7.302).
 Deno.test("formatSessionDate writes September as Sept; formatBillingMonth keeps the long name", () => {
   assertEquals(formatSessionDate("2026-09-06"), "6 Sept 2026");
   assertEquals(formatSessionDate("2026-08-06"), "6 Aug 2026");
   assertEquals(formatBillingMonth("2026-09"), "September 2026");
 });
 
-// ── Email-safe rendering (UI restyle Phase 6, ⚠ RISK 7) ────────────────────
-// The invoice email is best-effort: a broken template would be swallowed at
-// send time, so this test is the guard. Every variant must carry the amount,
-// the pay link and the tenant's name, in inline CSS only, with a Geist family
-// that falls back to a system font (mail clients never load Geist).
 
 const BANNED_IN_EMAIL = ["var(", "display:flex", "display:grid", "<link", "@font-face", "@import", "<style"];
 
@@ -514,7 +475,6 @@ Deno.test("invoice email: every variant is email-safe and complete", () => {
   for (const [name, data, amount] of variants) {
     const html = buildInvoiceEmailHtml(data);
     assertEmailSafe(html, [amount, `href="${appUrl}"`, "Rivervale Swim Academy"]);
-    // The header is the tenant's: SwimSync appears only in the footer.
     const header = html.slice(0, html.indexOf("<h1"));
     assert(!header.includes("SwimSync"), `${name}: SwimSync must not head a tenant's invoice`);
   }

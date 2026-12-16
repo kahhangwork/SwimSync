@@ -1,12 +1,3 @@
-// Supabase Edge Function: public-invoice
-//
-// Thin HTTP wrapper over core.ts: CORS, rate limiting, and the ONE shared
-// 404. verify_jwt = false (config.toml) — the 128-bit invoice token is the
-// access control; there is deliberately no other auth (see core.ts header
-// for why this is not an anon RPC).
-//
-//   GET  ?token=<32 hex>            → the public invoice shape
-//   POST {"token": "...", "action": "claim"} → parent's "I've paid" stamp
 
 import { createClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../_shared/database.overrides.ts";
@@ -37,14 +28,10 @@ function json(body: unknown, status: number, cors: Record<string, string>) {
   });
 }
 
-// ⚠ RISK 3: every not-found path funnels through THIS response — unknown
-// token, malformed token, refused claim. One body, no oracle.
 function notFound(cors: Record<string, string>) {
   return json({ error: "not_found" }, 404, cors);
 }
 
-// In-memory per-IP sliding window. Resets per isolate, which is
-// proportionate: the real guard is token entropy; this only blunts bursts.
 const WINDOW_MS = 60_000;
 const WINDOW_LIMIT = 30;
 const hits = new Map<string, { n: number; start: number }>();

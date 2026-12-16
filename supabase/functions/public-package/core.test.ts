@@ -1,13 +1,3 @@
-// Integration + serializer tests for public-package. Runs against the LOCAL
-// stack via generate-invoices' test.sh (which exports SUPABASE_URL +
-// SERVICE_ROLE_KEY and includes this file).
-//
-// ⚠ RISK 5 / RISK 9 pins live here:
-//   • the EXACT response key set — a new key is a test failure, not a leak;
-//   • claim is null for everything but an unclaimed PENDING offer (cancelled /
-//     active / already-claimed), so a stale WhatsApp link can never re-arm a
-//     payment;
-//   • a suspended business is the same not-found as an unknown token.
 
 import {
   assertEquals,
@@ -21,7 +11,6 @@ import {
   validUntilPreview,
 } from "./core.ts";
 
-// ── Serializer + preview (pure) ──────────────────────────────────────────────
 
 const ROW = {
   reference_number: "PKG-2026-0001",
@@ -60,9 +49,9 @@ Deno.test("serializer: the public key set is EXACT — a new key is a failure", 
 
 Deno.test("serializer: amount is what's PAYABLE, not the package's worth (D14)", () => {
   const p = serializePublicPackage(ROW);
-  assertEquals(p.valid_until_preview, "2026-09-29"); // 2026-09-01 + 4 weeks
-  assertEquals(p.amount, 288); // amount_payable — the discounted QR amount
-  assertEquals(p.total_value, 320); // the package's worth, unchanged
+  assertEquals(p.valid_until_preview, "2026-09-29");
+  assertEquals(p.amount, 288);
+  assertEquals(p.total_value, 320);
   assertEquals(p.discount_amount, 32);
   assertEquals(p.package_name, "8 Group Lessons");
 });
@@ -73,19 +62,16 @@ Deno.test("preview: null start or weeks yields null (a parent's own request)", (
   assertEquals(validUntilPreview("2026-09-01", 0), null);
 });
 
-// A package brought in from before SwimSync stores start_date = the bring-in day (coverage
-// starts there) but EXPIRES from carried_over_start + weeks (PRD §7.16). Counting from
-// start_date would show a later expiry than the real one — BACKLOG "Carried-over packages".
 Deno.test("serializer: a carried-over package counts from its ORIGINAL start", () => {
   const p = serializePublicPackage({
     ...ROW,
     status: "active",
-    start_date: "2026-11-18", // brought in today
-    carried_over_start: "2026-10-21", // bought 4 weeks earlier
+    start_date: "2026-11-18",
+    carried_over_start: "2026-10-21",
     validity_weeks: 10,
   });
   assertEquals(p.start_date, "2026-10-21");
-  assertEquals(p.valid_until_preview, "2026-12-30"); // 2026-10-21 + 10 weeks, not 2027-01-27
+  assertEquals(p.valid_until_preview, "2026-12-30");
 });
 
 Deno.test("serializer: survives the PostgREST array-embed shape", () => {
@@ -93,7 +79,6 @@ Deno.test("serializer: survives the PostgREST array-embed shape", () => {
   assertEquals(p.business_name, "Swim A");
 });
 
-// ── Against the local stack ─────────────────────────────────────────────────
 
 async function offerFixture(startDate = "2026-09-01") {
   const s = await newScenario();

@@ -1,14 +1,3 @@
-// Integration tests for the CRASH-SAFE invoice email claim, against the local
-// stack. Plan: docs/plans/CRASH_SAFE_EMAIL_CLAIM_PLAN.md (§3.2, §5).
-//
-// A literal kill between claim and send cannot be staged from a test. What CAN
-// be, and is what the design rests on, is the LEASE: a claim that is never
-// settled. Each test writes an old invoice_email_claimed_at (service_role is not
-// pinned — only `authenticated` is) and checks what the next sender does. The
-// boundaries themselves (exactly 15 min, exactly 24 h) are pinned in pgTAP
-// (supabase/tests/email_claim.test.sql), where now() is controllable.
-//
-// Run twice (§7.15): every scenario is its own tenant and tears itself down.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { generateInvoices } from "../core.ts";
@@ -22,8 +11,6 @@ import { getInvoice, monthEnded, newScenario, type Scenario } from "./helpers.ts
 
 type ResendCall = { body: Record<string, string>; key: string | undefined };
 
-// Intercept ONLY the Resend call (recording body + Idempotency-Key); everything
-// else — the Supabase traffic — goes to the real fetch.
 function resendStub(
   answer: (call: ResendCall) => Response | Promise<Response>,
   calls: ResendCall[],
@@ -46,7 +33,6 @@ const ok = () => new Response(JSON.stringify({ id: "e1" }), { status: 200 });
 const status = (n: number, name?: string) =>
   new Response(JSON.stringify({ statusCode: n, name: name ?? "x", message: "m" }), { status: n });
 
-/** One billed invoice for a fresh tenant. Nothing emailed yet. */
 async function billedInvoice(month: string): Promise<{ s: Scenario; id: string; created: any[] }> {
   const s = await newScenario({ price: 30, billing: monthEnded(month) });
   try {
@@ -78,7 +64,6 @@ async function emailCols(s: Scenario, id: string) {
   };
 }
 
-/** Age the claim as if its sender died `minutes` ago. */
 async function ageClaim(s: Scenario, id: string, minutes: number) {
   const { error } = await s.db
     .from("invoices")
@@ -87,7 +72,6 @@ async function ageClaim(s: Scenario, id: string, minutes: number) {
   if (error) throw new Error(`fixture: could not age the claim — ${error.message}`);
 }
 
-// ── Settle ───────────────────────────────────────────────────────────────────
 
 Deno.test("claim: a first send claims, sends with key invoice/<id>, and settles SENT", async () => {
   const { s, id, created } = await billedInvoice("2026-06");
@@ -119,7 +103,6 @@ Deno.test("claim: a 5xx KEEPS the claim (SENDING) — the retry pass skips a fre
     assert(c.invoice_email_claimed_at !== null, "a 5xx may have been delivered — the claim stands");
     assertEquals(c.invoice_email_state, "SENDING");
 
-    // Within the lease, nothing retries it.
     answer = ok; calls.length = 0;
     const r = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-06", { apiKey: "re_test" });
     assertEquals(r.emailsRetried, 0);
@@ -133,8 +116,6 @@ Deno.test("claim: an EXPIRED claim (a sender that died) is re-claimed and sent o
   const calls: ResendCall[] = [];
   globalThis.fetch = resendStub(ok, calls);
   try {
-    // Before this migration this row would have looked SENT forever: the claim
-    // WAS the sent marker. Now it is a lease.
     await ageClaim(s, id, 20);
     assertEquals((await emailCols(s, id)).invoice_email_state, "RETRYABLE");
 
@@ -185,8 +166,6 @@ Deno.test("claim: no API key releases the claim (UNSENT, never SENDING)", async 
 });
 
 Deno.test("claim: a stale settle does NOTHING once the row was re-claimed", async () => {
-  // Sender A claims, stalls past its lease; sender B re-claims and is mid-send.
-  // A's late settle must not touch B's claim — it is conditional on A's token.
   const { s, id } = await billedInvoice("2026-06");
   try {
     const { data: a } = await s.db.rpc("claim_invoice_email", { p_invoice_id: id });
@@ -202,16 +181,11 @@ Deno.test("claim: a stale settle does NOTHING once the row was re-claimed", asyn
   } finally { await s.teardown(); }
 });
 
-// ── Concurrency ──────────────────────────────────────────────────────────────
 
 Deno.test("claim: a first send racing a concurrent run's retry sends ONCE", async () => {
-  // Before the first send claimed, it sent first and stamped after — so a
-  // concurrent run's retry pass (excludeIds only covers its OWN run) could
-  // claim and send the same just-created invoice: two emails to one parent.
   const { s, id, created } = await billedInvoice("2026-07");
   const orig = globalThis.fetch;
   const calls: ResendCall[] = [];
-  // Slow Resend, so both senders are genuinely in flight together.
   globalThis.fetch = resendStub(() => new Promise((r) => setTimeout(() => r(ok()), 150)), calls);
   try {
     const [first, retry] = await Promise.all([
@@ -224,7 +198,6 @@ Deno.test("claim: a first send racing a concurrent run's retry sends ONCE", asyn
   } finally { globalThis.fetch = orig; await s.teardown(); }
 });
 
-// ── After 24 h: never automatic, human only, new key ────────────────────────
 
 Deno.test("claim: a claim older than 24 h is NEVER picked by the automatic retry", async () => {
   const { s, id } = await billedInvoice("2026-06");
@@ -251,17 +224,12 @@ Deno.test("resend: a human resend of MAY_HAVE_SENT sends once, under the invoice
     const r = await resendInvoiceEmail(s.db, id, { apiKey: "re_test" });
     assertEquals(r, { sent: true });
     assertEquals(calls.length, 1);
-    // The key has lapsed (claim > 24 h old), so Resend sends it fresh — and
-    // reusing it is what lets any later retry dedup against this send.
     assertEquals(calls[0].key, `invoice/${id}`);
     assertEquals((await emailCols(s, id)).invoice_email_state, "SENT");
   } finally { globalThis.fetch = orig; await s.teardown(); }
 });
 
 Deno.test("resend: an unknown-outcome human resend, auto-retried later, reuses the SAME key", async () => {
-  // The duplicate path a per-resend key opened: human resend → 5xx (claim kept)
-  // → 15 min on the row is RETRYABLE → the automatic retry sends again. With one
-  // key per invoice, Resend dedups the retry against the human's send.
   const { s, id } = await billedInvoice("2026-06");
   const orig = globalThis.fetch;
   const calls: ResendCall[] = [];
@@ -322,7 +290,6 @@ Deno.test("resend: SENT → 'nothing to send'; SENDING → 'sending'; nothing go
       sent: false, reason: "nothing to send",
     });
 
-    // Put it back to a fresh in-flight claim.
     await s.db.from("invoices")
       .update({ invoice_email_sent_at: null, invoice_email_claimed_at: new Date().toISOString() })
       .eq("id", id);

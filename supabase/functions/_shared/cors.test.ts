@@ -1,7 +1,3 @@
-// Pure unit tests for _shared/cors.ts (withCors). No stack needed; run by
-// generate-invoices/test.sh alongside the others. A local stack cannot prove CORS
-// (its gateway answers preflight itself), so these tests and the prod probes in
-// docs/plans/SUPABASE_CLI_V3_PLAN.md step 21 are the whole proof.
 
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import { ALLOWED_HEADERS, withCors } from "./cors.ts";
@@ -40,7 +36,7 @@ const ECHOED = [
 const REFUSED = [
   "https://admin.swimsync.sg.evil.com",
   "https://evil.com",
-  "http://swimsync.sg", // http, not https
+  "http://swimsync.sg",
   "https://admin.swimsync.sg/path",
   "null",
 ];
@@ -61,7 +57,7 @@ for (const origin of REFUSED) {
     const { calls, handler } = fakeHandler();
     const res = await withCors(handler)(req("POST", origin));
     assertEquals(res.headers.get("Access-Control-Allow-Origin"), null);
-    assertEquals(res.status, 400); // the handler's answer, untouched
+    assertEquals(res.status, 400);
     assertEquals(calls.length, 1);
   });
 }

@@ -1,15 +1,3 @@
-// The generation run log (docs/plans/BILLING_MONTHS_PLAN.md §5).
-//
-// What these pin, in order of what would hurt most:
-//   ⚠ RISK 1 — the row is actually WRITTEN. recordRuns is best-effort and never
-//     throws, so a missing service_role grant would pass every test that only
-//     checks the billing result. The integration tests read the row back.
-//   ⚠ RISK 3 — refusals to attempt write NOTHING (cron would flood the log).
-//   Best-effort — a failed write never throws and never touches billing.
-//   ⚠ RISK 5 — a scenario's runs go with its tenant (FK cascade), so the second
-//     test.sh pass is not running on leaked rows (§7.15).
-//
-// Pure tests first (no database), then integration against the local stack.
 
 import { assert, assertEquals } from "https://deno.land/std@0.208.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
@@ -27,7 +15,6 @@ const T = "11111111-1111-4111-8111-111111111111";
 const T2 = "22222222-2222-4222-8222-222222222222";
 const ADMIN = "33333333-3333-4333-8333-333333333333";
 
-// ── Pure ──────────────────────────────────────────────────────────────────────
 
 Deno.test("RISK 3: every non-attempt status writes ZERO rows", () => {
   const statuses = [
@@ -37,9 +24,8 @@ Deno.test("RISK 3: every non-attempt status writes ZERO rows", () => {
     "month_not_ended",
     "already_complete",
     "tenant_unreadable",
-    "package_mode_unreadable", // Wave 6
+    "package_mode_unreadable",
   ];
-  // The exported set is the single source — if it shrinks, this names it.
   assertEquals([...NON_ATTEMPT_STATUSES].sort(), [...statuses].sort());
   for (const status of statuses) {
     const rows = toRunRows({ tenant_id: T, billing_month: "2026-08", status }, {});
@@ -93,7 +79,7 @@ Deno.test("a cron run logs each tenant's ATTEMPT and skips the rest", () => {
     per_tenant: [
       { tenant_id: T, billing_month: "2026-08", status: "nothing_to_bill" },
       { tenant_id: T2, billing_month: "2026-08", status: "before_run_day" },
-      { billing_month: "2026-08", status: "earlier_month_unbilled" }, // no tenant: skipped
+      { billing_month: "2026-08", status: "earlier_month_unbilled" },
     ],
   };
   const rows = toRunRows(result, { mode: "auto" });
@@ -132,13 +118,11 @@ Deno.test("an unattributable crash (cron-wide, no tenant) writes nothing", () =>
 
 Deno.test("duration_ms: a scoped run stores its whole generation time; a cron run each tenant's own", () => {
   const timings = (total: number) => ({ guards: 1, tally: 2, invoices: 3, total });
-  // Scoped (admin button): the handler's measured time, clock read included.
   const [scoped] = toRunRows(
     { tenant_id: T, billing_month: "2026-08", status: "nothing_to_bill", timings_ms: timings(40) },
     { tenant_id: T }, 123.6,
   );
   assertEquals(scoped.duration_ms, 124, "the handler's figure, rounded — not the engine's 40");
-  // Cron: one shared handler time would be every tenant's sum; each row gets its own.
   const cron = toRunRows({
     billing_month: "2026-08", status: "processed 2 tenant(s)",
     per_tenant: [
@@ -147,8 +131,6 @@ Deno.test("duration_ms: a scoped run stores its whole generation time; a cron ru
     ],
   }, { mode: "auto" }, 999);
   assertEquals(cron.map((r) => r.duration_ms), [11, 22]);
-  // Unmeasured or nonsense → NULL, never a value the CHECK (>= 0) would refuse
-  // (a refused row loses the whole run record — recordRuns is one insert).
   const [none] = toRunRows({ tenant_id: T, billing_month: "2026-08", status: "nothing_to_bill" }, {});
   assertEquals(none.duration_ms, null);
   const [neg] = toRunRows({ tenant_id: T, billing_month: "2026-08", status: "nothing_to_bill" }, {}, -5);
@@ -157,7 +139,6 @@ Deno.test("duration_ms: a scoped run stores its whole generation time; a cron ru
   assertEquals(err.duration_ms, 77);
 });
 
-// ── Integration ───────────────────────────────────────────────────────────────
 
 Deno.test("RISK 1: an unclaimed-open run is WRITTEN and names the child", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-06") });
@@ -201,9 +182,8 @@ Deno.test("a failed log write never throws and leaves billing intact", async () 
 
     const opts = { tenant_id: s.tenantId, mode: "manual", billing_month: "2027-07", now: s.now };
     const res = await generateInvoices(s.db, opts);
-    // Force the insert to fail: a month the table's CHECK rejects.
     const bad = toRunRows(res, opts).map((r) => ({ ...r, billing_month: "bad" }));
-    const { recorded } = await recordRuns(s.db, bad); // must not throw
+    const { recorded } = await recordRuns(s.db, bad);
     assertEquals(recorded, 0);
 
     assertEquals(res.sealed, true);

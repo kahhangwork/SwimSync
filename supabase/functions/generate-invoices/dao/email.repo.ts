@@ -1,9 +1,3 @@
-// Every PostgREST read and write of the invoice-email paths (email.ts), moved verbatim
-// (EDGE_FUNCTIONS_REFACTOR_PLAN.md B3).
-//
-// THIN BY RULE: the original chains, returned un-awaited (or as a builder the caller
-// extends: `profilesQuery`, `ownersQuery`). The callers keep every error branch, every
-// fallback and the never-throw contract of each email path.
 
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
@@ -14,7 +8,6 @@ type Db = SupabaseClient<Database>;
 export const INVOICE_EMAIL_SELECT =
   "id, parent_id, tenant_id, billing_month, gross_amount, package_applied, credit_applied, balance_adjustment, net_amount, due_date";
 
-/** One invoices row as INVOICE_EMAIL_SELECT reads it. */
 export type InvoiceEmailRow = {
   id: string;
   parent_id: string;
@@ -28,8 +21,6 @@ export type InvoiceEmailRow = {
   due_date: string;
 };
 
-// ── Claim → send → settle ───────────────────────────────────────────────────
-/** Conditional on the settle token — see settleInvoiceEmail. */
 export function settleInvoiceEmailRow(
   supabase: Db,
   patch: Database["public"]["Tables"]["invoices"]["Update"],
@@ -43,7 +34,6 @@ export function settleInvoiceEmailRow(
       .eq("invoice_email_claimed_at", claimedAt);
 }
 
-// ── emailInvoices: one read per table for the batch ─────────────────────────
 export function readParentContacts(supabase: Db, parentIds: string[]) {
   return supabase
       .from("parents")
@@ -65,7 +55,6 @@ export function readStudentNames(supabase: Db, studentIds: string[]) {
       .in("id", studentIds);
 }
 
-// ── Retry / resend ──────────────────────────────────────────────────────────
 export function readInvoiceItemsFor(supabase: Db, rows: readonly { id: string }[]) {
   return supabase
     .from("invoice_items")
@@ -73,8 +62,6 @@ export function readInvoiceItemsFor(supabase: Db, rows: readonly { id: string }[
     .in("invoice_id", rows.map((r) => r.id as string));
 }
 
-/** The retry pass's discovery query. Returned unawaited: the caller may add
- *  `.not("id", "in", …)` for this run's own invoices before sending it. */
 export function discoverUnsentInvoices(supabase: Db, tenantId: string, billingMonth: string) {
   return supabase
       .from("invoices")
@@ -87,7 +74,6 @@ export function discoverUnsentInvoices(supabase: Db, tenantId: string, billingMo
 export function readInvoiceForResend(supabase: Db, invoiceId: string) {
   return supabase
       .from("invoices")
-      // `as const` keeps the joined column list a literal TYPE, so the row infers (erased at build).
       .select(`${INVOICE_EMAIL_SELECT}, invoice_email_state` as const)
       .eq("id", invoiceId)
       .maybeSingle();
@@ -101,7 +87,6 @@ export function readTenantSuspendedAt(supabase: Db, row: { tenant_id: string }) 
       .maybeSingle();
 }
 
-// ── The blocked-generation notice ───────────────────────────────────────────
 export function readBlockedNoticeState(supabase: Db) {
   return supabase
       .from("app_settings")
@@ -110,12 +95,10 @@ export function readBlockedNoticeState(supabase: Db) {
       .maybeSingle();
 }
 
-/** The candidate recipients' base query; the caller scopes it (.or / .in). */
 export function profilesQuery(supabase: Db) {
   return supabase.from("profiles").select("id, email, role, tenant_id, admin_role_id");
 }
 
-/** Tenant owners' base query; the caller scopes it to one tenant when it has one. */
 export function ownersQuery(supabase: Db) {
   return supabase.from("tenants").select("owner_profile_id");
 }
@@ -125,7 +108,6 @@ export function readOpsEditRoles(supabase: Db) {
         .eq("area", "operations").eq("level", "edit");
 }
 
-/** Record the fingerprint that was alerted. `updated_at` is the write's own stamp. */
 export function recordBlockedNotice(
   supabase: Db,
   seen: Record<string, string>,

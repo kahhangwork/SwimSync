@@ -1,9 +1,3 @@
-// Pure unit tests for the credit-note email builders, deciders and sender contract.
-// No stack needed; run by generate-invoices/test.sh alongside the others.
-//
-// Every test names the ⚠ RISK it pins from docs/plans/CREDIT_NOTE_EMAIL_PLAN.md.
-// The pass/fail values are the plan's own assertions, so a regression here reads as
-// "this mitigation is gone", not "a string changed".
 
 import { assert, assertEquals, assertFalse, assertStringIncludes } from "jsr:@std/assert@1";
 import {
@@ -34,7 +28,6 @@ const base: CreditNoteEmailData = {
   reason: "Pool closed — thunderstorm",
 };
 
-// ── Builders ────────────────────────────────────────────────────────────────
 
 Deno.test("subject carries the amount, the business and the reference", () => {
   assertEquals(
@@ -50,7 +43,6 @@ Deno.test("body carries the lesson, the reference and the coach's reason", () =>
   assertStringIncludes(html, "15 Aug 2026");
   assertStringIncludes(html, "CN-2026-0007");
   assertStringIncludes(html, "Pool closed — thunderstorm");
-  // Branded as the business; SwimSync only in the footer.
   assertStringIncludes(html, "Coastal Swim School");
   assertStringIncludes(html, "Sent via SwimSync");
 });
@@ -60,7 +52,6 @@ Deno.test("no reason given: the reason line is omitted, not left empty", () => {
   assertFalse(html.includes("Reason given:"));
 });
 
-// ⚠ RISK 11 — two labelled numbers, ALWAYS both.
 Deno.test("⚠ RISK 11: renders this note's amount AND the labelled total separately", () => {
   const html = buildCreditNoteHtml(base);
   assertStringIncludes(html, "This credit note");
@@ -69,15 +60,10 @@ Deno.test("⚠ RISK 11: renders this note's amount AND the labelled total separa
   assertStringIncludes(html, "S$60.00");
 });
 
-// The case that would tempt a "don't repeat the same number" shortcut. A parent
-// with one credit note sees amount == balance; both lines must still appear, or
-// the multi-sibling email (where they differ) is the only one that reads correctly.
 Deno.test("⚠ RISK 11: both lines render even when amount === creditBalance", () => {
   const html = buildCreditNoteHtml({ ...base, amount: 30, creditBalance: 30 });
   assertStringIncludes(html, "This credit note");
   assertStringIncludes(html, "Total credit with Coastal Swim School");
-  // The business is named in the balance line so it cannot be confused with the
-  // parent app's cross-tenant pooled total (home/index.tsx:154).
   assert(
     html.indexOf("Total credit with Coastal Swim School") >
       html.indexOf("This credit note"),
@@ -90,18 +76,6 @@ Deno.test("body says the credit is applied automatically (PRD §5.6)", () => {
   assertStringIncludes(html, "applied automatically to your next invoice");
 });
 
-// ⚠ RISK 6 IS NOT TESTED HERE — deliberately.
-//
-// This file once asserted that buildCreditNoteHtml({...base, studentName: "old name"})
-// renders "old name". That is true regardless of the implementation — it only proves
-// the builder interpolates its own argument, which the test at :44 already covers. It
-// was a vacuous gate: the actual risk is that the QUERY reads a live join and passes
-// the CURRENT name in, which no builder-level test can see.
-//
-// The real assertion lives in core.test.ts: rename the child through `students`, then
-// re-read via NOTE_SELECT and assert the note still carries the pre-rename snapshot
-// (§7.155). There is also a structural check there that NOTE_SELECT contains no
-// students( / classes( / lesson_sessions( join at all.
 
 Deno.test("html-escapes a business, child or reason containing markup", () => {
   const html = buildCreditNoteHtml({
@@ -114,19 +88,15 @@ Deno.test("html-escapes a business, child or reason containing markup", () => {
   assertStringIncludes(html, "5 &lt; 6 &amp;");
 });
 
-// ⚠ RISK 13 — formatDate never builds a Date, so it cannot drift a day in SGT.
 Deno.test("⚠ RISK 13: formatDate parses the string, no Date object, no drift", () => {
   assertEquals(formatDate("2026-08-15"), "15 Aug 2026");
   assertEquals(formatDate("2026-01-01"), "1 Jan 2026");
   assertEquals(formatDate("2026-12-31"), "31 Dec 2026");
-  // September is "Sept" — the apps' en-SG spelling, and the DB's since 20261009000100 (§7.302).
   assertEquals(formatDate("2026-09-06"), "6 Sept 2026");
-  // Malformed input degrades to itself rather than to "Invalid Date".
   assertEquals(formatDate("not-a-date"), "not-a-date");
   assertEquals(formatDate("2026-13-01"), "2026-13-01");
 });
 
-// ── ⚠ RISK 4 — authority ────────────────────────────────────────────────────
 
 Deno.test("⚠ RISK 4: session path mirrors attendance_write — main coach OR tenant admin", () => {
   const none = {
@@ -140,13 +110,10 @@ Deno.test("⚠ RISK 4: session path mirrors attendance_write — main coach OR t
 });
 
 Deno.test("⚠ RISK 4: note path requires a TENANT admin — session authority is not enough", () => {
-  // The whole point: can_admin_tenant includes is_platform_admin(), so a platform
-  // admin must NOT be able to send mail in a business's name. The only field that
-  // can authorize the note path is is_tenant_admin's own result.
   assertFalse(
     authorizeCreditNoteEmail("note", {
       isMainOnSession: true,
-      isAdminOfSessionTenant: true, // ← what can_admin_tenant would have returned
+      isAdminOfSessionTenant: true,
       isTenantAdminOfNoteTenant: false,
     }),
   );
@@ -159,7 +126,6 @@ Deno.test("⚠ RISK 4: note path requires a TENANT admin — session authority i
   );
 });
 
-// ── ⚠ RISK 2 — only virgin notes may be emailed ─────────────────────────────
 
 Deno.test("⚠ RISK 2: a virgin available note is sendable", () => {
   assert(isSendableNote({
@@ -177,13 +143,11 @@ Deno.test("⚠ RISK 2: an applied note is refused", () => {
   }));
 });
 
-// The case status alone would miss, and the reason the credit_applications check
-// exists: core.ts:1437-1445 leaves status 'available' while the note is part-spent.
 Deno.test("⚠ RISK 2: a PARTLY applied note is refused though status is still 'available'", () => {
   assertFalse(isSendableNote({
     status: "available",
     appliedToInvoiceId: null,
-    hasApplications: true, // one credit_applications row → part-spent
+    hasApplications: true,
   }));
 });
 
@@ -195,29 +159,22 @@ Deno.test("⚠ RISK 2: applied_to_invoice_id alone is enough to refuse", () => {
   }));
 });
 
-// ── ⚠ RISK 10 — suspended tenants ───────────────────────────────────────────
 
 Deno.test("⚠ RISK 10: a suspended business never emails; a live one does", () => {
   assertFalse(canEmailForTenant({ suspended: true }));
   assert(canEmailForTenant({ suspended: false }));
 });
 
-// ── ⚠ RISK 7 — the settle table (CRASH_SAFE_EMAIL_CLAIM_PLAN.md §3.2) ─────────
 
 Deno.test("⚠ RISK 7: release the claim only on provably pre-send outcomes", () => {
-  // Pre-send: nothing reached the parent, so the note must become resendable.
   assertEquals(settleActionFor("no_api_key"), "release");
   assertEquals(settleActionFor("no_recipient"), "release");
-  assertEquals(settleActionFor("rejected"), "release"); // Resend answered 4xx = refused
+  assertEquals(settleActionFor("rejected"), "release");
 
-  // May ALREADY be in the parent's inbox. KEEP the claim: releasing it is what
-  // produced a duplicate when the admin then pressed Resend. The claim is now a
-  // 15-minute lease, so keeping it no longer strands the note.
   assertEquals(settleActionFor("threw"), "keep");
   assertEquals(settleActionFor("server_error"), "keep");
   assertEquals(settleActionFor("key_in_flight"), "keep");
 
-  // Sent — including a 409 saying this key was already accepted.
   assertEquals(settleActionFor("ok"), "sent");
   assertEquals(settleActionFor("key_reused"), "sent");
 });
@@ -279,7 +236,6 @@ Deno.test("a 409 invalid_idempotent_request reports sent (settles SENT)", async 
   }
 });
 
-// ── Sender contract ─────────────────────────────────────────────────────────
 
 Deno.test("no API key: a logged no-op, typed pre-send so the claim releases", async () => {
   const r = await sendCreditNoteEmail({
@@ -307,8 +263,6 @@ Deno.test("no recipient: refused before any network call, claim releases", async
   assertEquals(settleActionFor(r.outcome), "release");
 });
 
-// The two that decide whether a real parent gets a duplicate. Stubbing fetch is
-// the only way to reach them — they are exactly the paths a live run cannot show.
 Deno.test("⚠ RISK 7: a THROWN fetch reports sent-unknown and KEEPS the claim", async () => {
   const original = globalThis.fetch;
   globalThis.fetch = () => Promise.reject(new Error("connection timed out"));
@@ -322,7 +276,7 @@ Deno.test("⚠ RISK 7: a THROWN fetch reports sent-unknown and KEEPS the claim",
     });
     assertFalse(r.sent);
     assertEquals(r.outcome, "threw");
-    assertEquals(settleActionFor(r.outcome), "keep"); // ← the duplicate-email guard
+    assertEquals(settleActionFor(r.outcome), "keep");
   } finally {
     globalThis.fetch = original;
   }
@@ -388,10 +342,6 @@ Deno.test("sends as the BUSINESS, from the shared SwimSync address", async () =>
   }
 });
 
-// ── Email-safe rendering (UI restyle Phase 6, ⚠ RISK 7) ────────────────────
-// Every variant carries the amount, a link and the tenant's name, in inline CSS
-// only, with a Geist family that falls back to a system font (mail clients never
-// load Geist). The header is the tenant's: SwimSync appears only in the footer.
 
 const BANNED_IN_EMAIL = ["var(", "display:flex", "display:grid", "<link", "@font-face", "@import", "<style"];
 
