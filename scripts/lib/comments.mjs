@@ -218,7 +218,8 @@ export function sqlCommentRanges(src) {
 export function commentsOf(src, path, lang = langOf(path)) {
   const raw = lang === "js" ? jsComments(src, path) : lang === "sql" ? sqlComments(src) : lang === "sh" ? shComments(src) : [];
   return raw.map((c) => {
-    const marker = markerOf(c.body, lang) ?? (c.kind === "Shebang" ? "shebang" : null);
+    const named = markerOf(c.body, lang);
+    const marker = c.kind === "Shebang" ? "shebang" : named === "shebang" ? null : named;
     return { ...c, marker, prose: !marker };
   });
 }
@@ -239,6 +240,8 @@ const CANARIES = [
   ["a.sh", "cat <<-'E'\n\t# data\n\tE\necho $'#x' \\#y # real", 1],
   ["a.tsx", "const s = '// no'; const t = `/* no */ ${1}`;\nexport const C = () => <div>{/* yes */}a // text</div>;", 1],
   ["a.ts", "// clock: pinnable\nconst x = 1; /* y */", 1],
+  ["a.mjs", "// !/ a story\nconst x = 1;", 1],
+  ["a.sh", "#!/usr/bin/env bash\n#!/ a story", 1],
   ["a.mjs", "#!/usr/bin/env node\nconst r = /\\/\\/ no/;", 0],
 ];
 

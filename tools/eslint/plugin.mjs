@@ -65,7 +65,7 @@ const noComments = {
             if (why) context.report({ loc: c.loc, messageId: "badException", data: { why } });
             continue;
           }
-          if (marker) continue;
+          if (marker && marker !== "shebang") continue;
           const box = containers.find((n) => n.range[0] <= c.range[0] && c.range[1] <= n.range[1]);
           const [s, e] = box ? box.range : c.range;
           const others = box && sc.getAllComments().some((o) => o !== c && box.range[0] <= o.range[0] && o.range[1] <= box.range[1] && markerOf(bodyOf(o), lang));

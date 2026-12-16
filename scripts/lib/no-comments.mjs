@@ -29,16 +29,15 @@ const isMigration = (p) => p.startsWith("supabase/migrations/");
 const inForce = (p) => !isMigration(p) || basename(p).slice(0, 14) >= FIRST_CLEAN_MIGRATION;
 
 function problemsOf(src, path, lang) {
-  const lines = src.split("\n");
   const out = [];
   for (const c of commentsOf(src, path, lang)) {
     const at = (why) => out.push({ path, line: c.line, why });
-    if (c.prose || (c.marker === "shebang" && c.kind !== "Shebang")) at(`prose comment. ${ADVICE}`);
+    if (c.prose) at(`prose comment. ${ADVICE}`);
     else if (c.marker === "comment-ok") {
       const why = exceptionProblem(c.body);
       if (why) at(`comment-ok exception ${why}`);
     } else if (isMigration(path)) {
-      const code = lines[c.line - 1].split("--")[0];
+      const code = src.slice(src.lastIndexOf("\n", c.range[0] - 1) + 1, c.range[0]);
       if (!MIGRATION_MARKERS.has(c.marker)) at(`the marker ${c.marker} has no meaning in a migration. ${ADVICE}`);
       else if (!RAW_CLOCK.test(code)) at(`the marker ${c.marker} is on a line that reads no raw clock, so it is prose. ${ADVICE}`);
     }
@@ -55,7 +54,7 @@ for (const [path, src, want] of [
   [M, "-- clock: stamp\nSELECT now();", 1],
   [M, "SELECT 1; -- sept-ok: a story", 1],
   [M, "SELECT 1; -- a story", 1],
-  ["scripts/a.sh", "#!/usr/bin/env bash\n#!/ a story", 1],
+  [M, "SELECT 1; /* clock-real: now() is a story */", 1],
 ]) {
   const got = problemsOf(src, path, langOf(path)).length;
   if (got !== want) bad.push(`${path}: ${JSON.stringify(src)} → ${got} problem(s), want ${want}`);
@@ -77,7 +76,7 @@ async function lint(src, path) {
     .map((m) => ({ path, line: m.line, why: m.ruleId === RULE ? m.message : `${m.ruleId ?? "parse error"}: ${m.message}` }));
 }
 for (const path of ["SwimSyncAdmin/lib/a.ts", "SwimSyncApp/lib/a.tsx", "supabase/functions/a/index.ts", "scripts/a.mjs"]) {
-  const found = await lint("/* eslint-disable */\n// a story\nexport const a = 1;\n", path);
+  const found = await lint("/* eslint-disable */\n// !/ a story\nexport const a = 1;\n", path);
   if (found.length !== 1) broken(`self-test: ESLint found ${found.length} problem(s) in the ${path} canary, want 1`);
 }
 
