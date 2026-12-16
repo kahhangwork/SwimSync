@@ -1,10 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (late night) — **A prose comment is refused at commit, in `/deploy` and in CI (`cbc78ddd`,
-§8.203).** Comment purge Phase 6 is CLOSED: nightly `49731703311` (full sweep, `a54397a9`) is green. The plan stays
-open for the 12-28 checks and the December run (§9)._
+_Last updated: 2026-12-16 (end of day) — **The build order is re-ranked: Waves 12–14 (§8.204).** Comment purge Phase 6 is
+CLOSED on nightly `49731703311`. Next: Wave 12 #1, then #2, a migration due on prod by 2026-12-25 (§9)._
 
-_Previously (§8.202, 2026-12-16) — the gotcha list is retired; CLAUDE.md pairs each rule with its check._
+_Previously (§8.203, 2026-12-16) — a prose comment is refused at commit, in `/deploy` and in CI._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -353,6 +352,14 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.204 (2026-12-16) — Phase 6 closed; the build order re-ranked
+
+**Docs only: no code, migration or engine change.** Read the green nightly, closed Phase 6 (`COMMENT_PURGE_PLAN.md`) and
+re-ranked the queue with the user (`BACKLOG.md`, *Current build order*: waves, decisions and reasons).
+- **Found:** Wave 11 #16 had already shipped in `0477963e`, unmarked for three days; the §9 check below is what catches it.
+- **Corrected:** §9 counted a hand-started nightly towards the freeze; S1 requires a scheduled one.
+- **Cleaned up:** three merged local branches deleted.
+
 ## 8.203 (2026-12-16) — A prose comment is refused at commit; ESLint runs at last
 
 **The user asked what stops comments coming back.** The answer was the ratchet alone: late (push time), relative (one
@@ -361,15 +368,6 @@ across JS/TS, SQL and shell, in a pre-commit hook, `/deploy` and CI (TESTING §5
 - **Found in review, fixed:** a comment starting `!/` passed as a shebang; a migration clock marker vouched for itself.
 - **Deliberately not done:** copying Tan's `/no-comments` review agent, because a check that always runs is stronger than
   a review someone must start. Real lint rules stay in BACKLOG (*Give ESLint a few real rules*).
-
-## 8.202 (2026-12-16) — The gotcha list is retired; CLAUDE.md pairs each rule with its check
-
-**A trap is now a check, or one of at most 10 entries in its `features/` map.** `docs/GOTCHAS.md` is gone;
-`docs/GOTCHA_INDEX.md` says what each old §7.N became. Docs, skills and checks only: no migration, engine or app change
-(DEPLOYMENT #143). What was done and the one-time number check: `COMMENT_PURGE_PLAN.md`, *Phase 6*. New checks: TESTING §5.
-- **Found:** three skill instructions that our own hooks or checks refuse, fixed; the check for next time is in BACKLOG.
-- **Not exercised:** `check-fixture-roundtrip.sh` had only its message text changed; CI ran it green, not me locally.
-- **Deliberately not done:** trimming ARCHITECTURE, TESTING and DEPLOYMENT (the user's call, recorded in the plan).
 
 ## 9. Next steps (pick with the user)
 
@@ -441,9 +439,11 @@ which mutate shared seed state — are in the same section.
    SCHEDULED nightly (S1's word; `49731703311` was by hand) that contains the last billing-path commit — `43bcc642`
    today, newer if another lands. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
    user's yes (`COMMENT_PURGE_PLAN.md` S1).
-3. **Comment purge: Phase 6 is closed** (2026-12-16, nightly `49731703311`). The plan (`COMMENT_PURGE_PLAN.md`) stays open
-   until the 12-28 checks pass, December is billed and the user deletes `scripts/billing-freeze.txt`. `features/pgtap.md`,
-   `drivers.md` and `testing.md` are at the 10-entry limit.
+   The comment purge plan stays open until those checks pass, December is billed and the user deletes
+   `scripts/billing-freeze.txt`.
+3. **Build Wave 12** (`BACKLOG.md`): #1 the clock marker conflict, then #2 the no-birthday duplicate guard — a migration, so
+   on prod by **2026-12-25** with a green scheduled nightly after it, or it waits for January — then #3 the Generate driver.
+   `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
