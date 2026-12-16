@@ -299,6 +299,9 @@ month emails it — a stale bill for a month already paid. Count first with the 
     still open"* and seals nothing. (Until 2026-07-18 it sealed such a month and
     reported "0 invoices — now closed", which locked the month out of billing
     entirely; that is what the empty-month guard now prevents.)
+  - **"Attendance still incomplete" with 0 unmarked lessons means saving an invoice failed**, not a missing mark.
+    Nothing was saved for that family and the month stays open: press Generate again. Families already billed are
+    skipped. If it happens twice, stop and read the run's error before pressing it a third time.
   - **If a month is closed by mistake** (e.g. a lesson surfaced afterwards),
     reopen it by deleting its row in the Supabase dashboard SQL editor:
     `DELETE FROM billing_periods WHERE billing_month = '2026-07' AND tenant_id = '<the business>';`

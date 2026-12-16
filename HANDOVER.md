@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (later) — **Comment purge Phase 4, drivers/scripts/hooks (§8.199): 172 fences closed, prose
-comments deleted from 213 files**, proven comment-only; `ba5ad036` + SKILL.md fix `e9ab0a97` on `main` via `/deploy`, CI
-green. Next: `supabase/functions` purge (billing-path, by 2026-12-25); December billing (§9)._
+_Last updated: 2026-12-16 (night) — **An invoice, its line items and its credit now save in one transaction (§8.200):
+migration `20261216000100` + engine v48 on prod**; comment purge Phase 4 `supabase/functions` done (fences 202 → 0).
+`main` `ac82fc98`, CI green. Next: the wrong failed-write status (before 2026-12-28), `supabase/tests` purge, December._
 
-_Previously (§8.198, 2026-12-16) — Phase 4 both apps: App 57 → 0, Admin 576 → 0 fences; comments deleted from both apps._
+_Previously (§8.199, 2026-12-16) — Phase 4 drivers/scripts/hooks: 172 fences closed, comments deleted from 213 files._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.200 (2026-12-16) — An invoice saves whole or not at all; `supabase/functions` comments deleted
+
+**A failed line-item or credit write used to leave a bare invoice, and the next run sealed the month over it.** Fixed and
+live: migration, then engine v48, then `main` (DEPLOYMENT #140). Prod had 0 affected of 41 invoices. Why one transaction:
+`docs/ARCHITECTURE.md` §6; the bug: `COMMENT_PURGE_PLAN.md` bug ledger #3. Found while proving fences: 202 → 0, four
+tests that could not fail repaired, comments gone from 95 files (*Phase 4 results — supabase/functions*).
+- CI's `backend-tests` had died twice at "Start Supabase stack"; `ac82fc98` reserves ports 54320–54329. The clash was
+  intermittent, so a later death at that step means the cause was something else.
+- **Not exercised:** v48 has created no invoice on prod, and no UI driver creates one by pressing Generate (BACKLOG).
+- **Deliberately not done:** the failed-write status text (BACKLOG); `supabase/tests`; `bench.sh`'s three usage lines.
+
 ## 8.199 (2026-12-16) — Comment purge Phase 4: drivers, scripts and hooks comments deleted
 
 **The UI drivers, fixtures, `scripts/` and `.claude/hooks/` carry no prose comments** (213 files, `ba5ad036`). 172 open
@@ -360,15 +371,6 @@ fences closed first by the user's rulings, 4 proven enforced; results and the me
 marking driver to use the mobile viewport (`e9ab0a97`, `features/drivers.md` 13). New trap → BACKLOG S-item
 (`IFS=$'\t' read` collapses empty columns).
 - **Deliberately not done:** `tools/eslint/*.mjs` (out of scope, R2-13); `supabase/functions` and `supabase/tests`.
-
-## 8.198 (2026-12-16) — Comment purge Phase 4: both apps' comments deleted
-
-**SwimSyncApp and SwimSyncAdmin carry no prose comments** bar a generated header and two three-copy twin files that
-wait for `supabase/functions` (`COMMENT_PURGE_PLAN.md`, *Phase 4 results — both apps*). G3–G7 + 81 Admin checks, each
-proven red; the user's rulings → `features/billing.md` #6, `features/rls.md` #4. The fixer's every-other-line bug
-fixed (`819dd88d`). Backup before deletion: branch `backup/pre-comment-fixer-2026-12-16`.
-- **Deliberately not done:** `supabase/functions`, drivers/scripts and `supabase/tests` (later Phase 4 folders); the
-  390px driver gap is a BACKLOG S-item, not fixed here.
 
 ## 9. Next steps (pick with the user)
 
@@ -435,13 +437,13 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **Comment purge Phase 4, next folders:** `supabase/functions` (202 open fences; carries the apps'
-   `attendanceCompleteness.ts` + `database.overrides.ts` twins in the same commit; billing-path, so land it by
-   2026-12-25), then `supabase/tests` last. Close fences BEFORE `sql-strip.mjs strip` — it has no refusal.
-   Close fences first (`fence-guard.mjs open <folder>` prints 0), prove every "enforced" claim with the phase4
-   runners, run `check-repo-invariants.sh` after each check-writing round. Engine comment-only commits do NOT get a
-   standalone `functions deploy` (RISK 4) and freeze from 2026-12-28. Plan: `COMMENT_PURGE_PLAN.md`, *Phase 4 results*.
-3. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
+2. **A failed invoice write reports the wrong cause** (BACKLOG, Billing, S) — an engine change, so it lands before the
+   2026-12-28 freeze or waits for the user to lift it. Ask the user; December can be billed without it.
+3. **Comment purge Phase 4, last folder: `supabase/tests`** (170 open fences; not a billing-path folder, so the freeze
+   does not cover it). Close fences BEFORE `sql-strip.mjs strip` — it has no refusal; `fence-guard.mjs open
+   supabase/tests` must print 0. Prove every "enforced" claim with `pgmut.sh`; expect some tests that cannot fail. Run
+   `check-repo-invariants.sh` after each check-writing round. Then Phase 6. Plan: `COMMENT_PURGE_PLAN.md`.
+4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
@@ -462,8 +464,8 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261213000500` (`credit_balance >= 0`), on
-prod, 0 pending (2026-12-13). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**No migration is HELD or in flight.** Latest applied is `20261216000100` (`create_invoice_with_items()`), on
+prod, 0 pending (2026-12-16). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

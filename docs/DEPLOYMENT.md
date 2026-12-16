@@ -1616,3 +1616,11 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     migration, function or app source. Two fast-forwards: `44b43917..ba5ad036` (`19d705ec` rulings + `ba5ad036`
     `comments(drivers-scripts)`), then `e9ab0a97` (run-ui-playwright SKILL.md). Invariants 33/33 before each; Vercel
     success both (no bundle to grep); CI `49596472636`, `49597508392` green.
+140. **Deploy record (2026-12-16): atomic invoice write — migration, engine v48, apps; then a CI-only push (§8.200).**
+    Rollback rehearsed (DOWN, 36 checks green without it, UP byte-identical). `db push` applied only `20261216000100`; 0
+    pending; prod body md5 = local; EXECUTE for `service_role` only. `functions deploy generate-invoices` v47 → **v48**;
+    the downloaded bundle calls `create_invoice_with_items`, old separate writes 0 (the download strips types, so a
+    byte diff against the repo always differs). Apps `e19c483b..e57b2cb8` by fast-forward (comments + types, no bundle
+    string to grep); CI `49698430443` red at "Start Supabase stack" (port 54324 in use), green on re-run. `ac82fc98`
+    reserves ports 54320–54329 in `ci.yml` and `ui-drivers.yml`; CI `49700175460` green. The other Edge Functions changed
+    in comments only and were NOT deployed. **Undo order: the previous engine first, then the DOWN.**
