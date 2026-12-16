@@ -34,6 +34,16 @@ t 'supabase db query "select 1"' allow
 t 'git add a b 2>/dev/null' BLOCK
 t 'git -C /r add . 2> /dev/null; git commit -m x' BLOCK
 t 'git add a b' allow
+t 'git config user.email x@x' BLOCK
+t 'git config user.name "A B"' BLOCK
+t 'cd /wt && git config --local user.name "A B" && git commit -m x' BLOCK
+t 'git -C /wt config user.email x@x' BLOCK
+t 'git config user.email' allow
+t 'git config user.email && echo ok' allow
+t 'git config user.email 2>/dev/null' allow
+t 'git config --local --get user.email' allow
+t 'git config --local --unset user.email' allow
+t 'git -c user.name=t -c user.email=t@t commit -m x' allow
 t 'n=$(grep -c foo f) && echo $n' BLOCK
 t 'n=$(grep -c foo f; true) && echo $n' allow
 t 'grep -c foo f && echo yes' BLOCK

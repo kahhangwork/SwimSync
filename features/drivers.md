@@ -21,23 +21,11 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 
 ## Gotchas
 
-1. **A fixture that back-dates an enrolment invents unmarked lessons (§7.103).** The engine expects a lesson on every
-   class date from the enrolment start, and unmarked attendance blocks billing with no override. Enrol on the date of
-   the lesson the fixture marks, so expected equals marked. Enrol from the marking floor only when the fixture is
-   about the floor. No check catches this: `run-all-drivers.sh` resets per driver, and the round trip compares row
-   counts. Fixtures that leave lessons unmarked on purpose (`fixtures-attendance-guard.sql`) make a "0 unmarked" check wrong.
 2. **A nightly is labelled in UTC and runs in SGT (§7.122).** The schedule `17 19 * * *` runs at 03:17 SGT the next
    day, so a run labelled 2026-08-08 saw Sunday 2026-08-09. Drivers compute dates in SGT. Date a nightly by its SGT
    run day, with the UTC label in brackets, in issues and in `HANDOVER.md`.
 3. **Auth-link drivers need Expo on exactly :8081 (§7.268).** Only that origin is in `additional_redirect_urls`;
    GoTrue silently swaps an unlisted `redirect_to` for `site_url`. `verify-app-auth.mjs` throws naming the port.
-4. **The App screen you left stays mounted, so `document.body.innerText` holds it too (§7.10, §7.98).** React
-   Navigation keeps every visited screen in the DOM; a regex on page-wide text can match the previous screen's copy
-   (`verify-stale-screen`'s `/today\s*·/i` matched Schedule's `TODAY · <date>`). In an App driver, read
-   `visibleText(page)` from `lib.mjs` and assert on strings unique to the target screen. A helper that walks up the
-   DOM presses only when exactly one match remains; `pressByText` filters to the visible screen unless given
-   `includeHidden`. No check: about 200 `body.innerText` reads exist, most in Admin drivers or on fresh loads, where
-   they are correct.
 5. **A mutually exclusive pair is asserted both ways (§7.74).** For two states that mean opposite things ("No
    lessons marked yet" / "No lessons have taken place yet"), assert the expected one present AND the other absent,
    after asserting the selected entity's name is on screen, and say which of the two failed
@@ -62,9 +50,6 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
     `w-px whitespace-nowrap` columns over-subscribe a table the grown column absorbs the shortage (Classes at
     1600px: `Class Name` at 110px). `verify-admin-table-geometry` prints every column under 80px as FYI; read that
     list after changing a table's column classes. Keep such a column `nowrap` so its min-content is a floor.
-11. **A RegExp reused across elements carries `lastIndex` when it has `g` or `y`.** `.test()` resumes mid-string and
-    skips about every other match, silently. `lib.mjs`'s visible-match counter rebuilds the pattern with
-    `flags.replace(/[gy]/g, "")`; keep that whenever a caller's pattern is run more than once.
 12. **"Signed in" means on the app's origin, not merely off `/login`.** A fresh page is `about:blank`, whose path
     also does not end in `/login`, so a path-only check declared victory before navigating and skipped the whole
     login (two drivers red, 2026-08-05). `lib.mjs`'s authed test compares `origin` to `EXPO` first.

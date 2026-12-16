@@ -578,13 +578,15 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
    - ✅ 2026-12-16 (`purge/phase6-skills`): `/session-start` stops reading GOTCHAS and reads the `features/` maps instead.
    - ✅ Same branch: also `worktree-close`, `worktree-start`, `commit-review`, `session-close`, `plan-review/SKILL.md` and `.claude/agents/plan-reviewer.md` ("Graduate to GOTCHAS §7" → "Promote to a check").
    - ⚠ R2 fix (assertion scoped so it can pass): `grep -rn --include='*.md' GOTCHAS .claude/skills .claude/agents CLAUDE.md 01_SESSION_WORKFLOW.md` prints nothing. The full `.claude` grep (three driver check scripts cite GOTCHAS too) runs after step 5.
-   - Found: `features/drivers.md` has 13 Gotchas and `features/testing.md` 12, over the limit of 10. Bring both down in step 3.
 2. ✅ 2026-12-16 (`scripts/check-feature-maps.sh`; `--show [<base>]` prints, no argument checks, CI's `repo-invariants`). **Make feature maps readable.** `features/INDEX.tsv` maps globs → map file. `/commit-review` prints the Gotchas section of every map whose globs match the commit's paths. Check: every map is indexed, and every glob matches ≥1 file.
-3. Delete every GOTCHAS.md entry whose row is enforced or obsolete; move rung-5 rows to feature maps.
-4. **Replace `docs/GOTCHAS.md` with a frozen redirect table** `docs/GOTCHA_INDEX.md`: one line per §7.1–§7.418 → check path / feature map / `obsolete@<sha>`. This is not a gotcha system: no prose, no new rows. ~140 immutable migration files, ~19 check error messages and ~42 pgTAP descriptions cite §7.N and can only resolve through it. Then run a section-reference check ONCE, at the end of Phase 6, and record its output here. It is NOT added to CI (user, 2026-12-16): the table and the migrations are both frozen, so one pass proves they match. It asserts:
+3. ✅ 2026-12-16. Delete every GOTCHAS.md entry whose row is enforced or obsolete; move rung-5 rows to feature maps.
+   - Every one of the 418 resolves to a tracked file, a map entry that cites it, or `obsolete`. The file was deleted and step 4's table written together, so no number was ever without a row.
+   - Sub-rules no check covered went to maps (§7.37, §7.100, §7.177, §7.186, §7.188, §7.195, §7.210, §7.226, §7.228, §7.344, §7.368, §7.418). `drivers.md` and `testing.md` are down to 10; moved entries leave their number unused, because `FENCE_RULINGS.tsv` cites entries by number.
+   - New checks, each proven red: `scripts/check-clock-getters.sh` (§7.7's time-of-day half, §7.12) and a hook rule refusing `git config user.*` (§7.416). §7.417 was already held by `verify-app-auth`.
+4. ✅ table written 2026-12-16; the one-time check below is still to run, after step 5. **Replace `docs/GOTCHAS.md` with a frozen redirect table** `docs/GOTCHA_INDEX.md`: one line per §7.1–§7.418 → check path / feature map / `obsolete@<sha>`. This is not a gotcha system: no prose, no new rows. ~140 immutable migration files, ~19 check error messages and ~42 pgTAP descriptions cite §7.N and can only resolve through it. Then run a section-reference check ONCE, at the end of Phase 6, and record its output here. It is NOT added to CI (user, 2026-12-16): the table and the migrations are both frozen, so one pass proves they match. It asserts:
    - every gotcha `§7.N` cited anywhere resolves to a row;
    - ⚠ R2-14: `PRD §7.N` references (369 today, PRD's own section 7, max 24) are ignored by the resolver, and their count is equal before and after Phase 6;
-   - the row count is exactly 418 (§7.416–§7.418 have no `GOTCHA_TRIAGE.json` row: settle those three in step 3);
+   - the row count is exactly 418 (§7.416–§7.418 have no `GOTCHA_TRIAGE.json` row; settled in step 3);
    - any `§7.419+` anywhere fails.
 5. Rewrite gotcha `§7.x` pointers in agent docs, skills and check error messages to name the check instead. Never touch `PRD §7.N` (R2-14). Then run the full `.claude` GOTCHAS grep.
 6. **`/no-prose` pass over the agent docs.**

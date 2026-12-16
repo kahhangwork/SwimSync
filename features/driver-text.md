@@ -31,3 +31,16 @@ page text, in `.claude/skills/run-ui-playwright/drivers/verify-*.mjs`. The gener
 4. **A second line in a table cell breaks an exact `getByText` on its value (§7.400).** Playwright matches the
    smallest element whose own text is the string; a `<Td>` holding `18 Dec` plus a child `<div>moved from …` no
    longer has `18 Dec` as its own text. When a cell gains a sub-line, wrap the value in its own `<span>`.
+5. **The App screen you left stays mounted, so `document.body.innerText` holds it too (§7.10, §7.98).** React
+   Navigation keeps every visited screen in the DOM; a regex on page-wide text can match the previous screen's copy
+   (`verify-stale-screen`'s `/today\s*·/i` matched Schedule's `TODAY · <date>`). In an App driver, read
+   `visibleText(page)` from `lib.mjs` and assert on strings unique to the target screen. A helper that walks up the
+   DOM presses only when exactly one match remains; `pressByText` filters to the visible screen unless given
+   `includeHidden`. No check: about 200 `body.innerText` reads exist, most in Admin drivers or on fresh loads, where
+   they are correct.
+6. **A RegExp reused across elements carries `lastIndex` when it has `g` or `y`.** `.test()` resumes mid-string and
+   skips about every other match, silently. `lib.mjs`'s visible-match counter rebuilds the pattern with
+   `flags.replace(/[gy]/g, "")`; keep that whenever a caller's pattern is run more than once.
+7. **A whole-body regex can pass on a row the driver does not own (§7.228).** `/SWIM-[A-Z2-9]{4}/` over the page matched
+   the seed's `SWIM-TEST`. Scope the assertion to the element the action produced, and print what was observed, never a
+   success wording, in the failure detail.

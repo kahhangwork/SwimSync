@@ -32,3 +32,5 @@ Mailpit, one set of refs and one set of documents. The full sequence: `docs/WORK
 7. **Sabotaging a function on the shared DB (§7.278, §7.307).** For one pgTAP file, put the `CREATE OR REPLACE` right
    after the file's `BEGIN;` so its `ROLLBACK;` restores it. Anything else must capture `pg_get_functiondef()` first,
    restore it in `trap … EXIT INT TERM`, and check the live body afterwards.
+   A proof that disables a CLEANUP leaves its leak in the shared DB (§7.418): delete exactly the ids the failure names,
+   then check `select count(*) from tenants where slug like 'test-%'` is 0.

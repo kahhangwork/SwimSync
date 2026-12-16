@@ -37,3 +37,6 @@ a new function is callable by nobody until its own migration grants it (§7.87).
    re-derive it in TypeScript (for example "owner means edit everything"), because a copy that agrees today is
    invisible to every test. The same holds for `find_roster_duplicates()`: it alone sees phones and claim links, so
    duplicate MATCHING stays there and `rosterDuplicates.ts` only groups what it returns.
+5. **Generated types do not know RLS: an embed typed non-null can be `null` (§7.344).** PostgREST returns `null` when
+   RLS hides the embedded row. Never delete a `?.` or a fallback on an embed because the type says so. A bare access
+   needs a policy proof: compare both tables' `pg_policies`.

@@ -59,3 +59,8 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    (`tally.ts`, `orderingGuard.ts`).** That set means "who can appear on an invoice line", and four things read it.
    Widening it is harmless today only because the item loop walks `parentStudents`, and no test pins that. The
    guard's own three terms are pinned by `guestOnlyClass.test.ts` and `closedSpans.test.ts`.
+9. **Engine fixture steps that look like padding are not.** In `credit-note-emails/test/core.test.ts`, two scenarios
+   are torn down with `allSettled`: sequential awaits skip the second when the first throws, and the leaked tenant
+   breaks `tenant_isolation`. In `guestOnlyClass.test.ts`, class 2 is completed so that only the guest class can
+   block; assert WHICH class is in `blocking`, not just `sealed === false`. `teardown()` in `helpers.ts` deletes
+   billing rows first, bookings before classes, and by tenant: a leaked tenant is billed by every later all-tenant run.

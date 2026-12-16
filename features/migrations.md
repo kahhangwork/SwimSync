@@ -31,3 +31,5 @@ Rollbacks live in `supabase/rollback/*_DOWN.sql` and are rehearsed before the pu
 3. **Generated RPC `Args` make every defaulted parameter optional (§7.345).** Keep the hand-written required-key
    args type in each `*.rpc.ts` wrapper and assert it extends the generated one, so a renamed parameter is a compile
    error while every key stays required. `Rpc<'fn'>['Args']` alone reopens "a dropped key is a different call".
+4. **Before showing a stored column, find its writer (§7.37).** `tenants.kind` held only its DEFAULT, so a screen that
+   read it was wrong for every private coach. If nothing writes the column, derive the fact or do not show it.

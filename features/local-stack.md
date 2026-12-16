@@ -34,3 +34,5 @@ Metro serves the Expo app on :8081. UI drivers need all of it at once. Setup and
    scratchpad.
 9. **The driver stack can OOM-kill Postgres (§7.239).** Recover with `supabase stop && supabase start`, never a bare
    `start`. Close servers you are not using; prefer `--only` to the full sweep.
+10. **RN-web class names differ between dev and an export build (§7.368).** Prove a CSS change meant for RN-web elements
+    on `npx expo export -p web` served statically, and select a stable attribute (`html [dir]`), never `css-text-`.

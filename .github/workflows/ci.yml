@@ -112,6 +112,9 @@ jobs:
       # §7.302: the apps' en-SG labels say "Sept"; a hand-typed month list, an
       # "en-US" Intl or a to_char 'Mon' in a new migration says "Sep". The DB half
       # (live functions) is sg_date_label.test.sql. Marker: `// sept-ok: <why>`.
+      - name: No device-clock or UTC getter decides a date or time (§7.7 §7.12)
+        run: scripts/check-clock-getters.sh
+
       - name: September reads "Sept" on every surface (G-Sept)
         run: scripts/check-sept.sh
 

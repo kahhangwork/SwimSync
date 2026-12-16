@@ -30,3 +30,13 @@ lifecycle, class retirement), DEFINER functions carry the writes a client may no
 3. **`enforce_parent_package_lifecycle` resets money fields on every insert, superuser included (§7.300).** A
    fixture that needs a discounted package, or a past `confirmed_at`, writes it with a superuser `UPDATE` after the
    insert, and asserts it before the check it enables — or that check is vacuous.
+4. **`scripts/lib/trigger-fill.sql` proves an assignment exists, not that it is unconditional.** It counts only an
+   enabled (`O`/`A`) `BEFORE INSERT` row trigger with no `WHEN`, after stripping comments and literals, and
+   ignores `NEW.col := NULL`. An `IF TG_OP = 'UPDATE'` branch still matches, so the overrides entry's citation of
+   the body is the real proof. Known false greens: `:= (NULL)`, `:= CAST(NULL …)`, text inside `E'…\'…'` or
+   `$tag$…$tag$`, nested `/* /* */ */`. Known false reds: `NEW.c = 1`, `'--'` inside an earlier string. Fix the
+   entry or the trigger, never the file.
+5. **A row trigger that RAISEs aborts the whole batch upsert (§7.186, §7.188).** A new refusing trigger on a table
+   written in batches needs its own `ERRCODE`, mapped in both apps' `lib/attendanceSaveError.ts` (or the caller's
+   equivalent), or the user sees a generic failure. One `.upsert()` fires the INSERT and the UPDATE triggers together,
+   so their shared function must be idempotent.

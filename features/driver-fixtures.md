@@ -37,3 +37,12 @@ removes it, both in `.claude/skills/run-ui-playwright/drivers/`. The general dri
    aborted §7.63's unscoped `CROSS JOIN`; its replacement lets it insert. Re-prove the dependent detector by
    sabotage: an unscoped `CROSS JOIN` on a class no sibling fixture touches must still fail
    `check-fixture-roundtrip.sh` on delta divergence.
+5. **A fixture that back-dates an enrolment invents unmarked lessons (§7.103).** The engine expects a lesson on every
+   class date from the enrolment start, and unmarked attendance blocks billing with no override. Enrol on the date of
+   the lesson the fixture marks, so expected equals marked. Enrol from the marking floor only when the fixture is
+   about the floor. No check catches this: `run-all-drivers.sh` resets per driver, and the round trip compares row
+   counts. Fixtures that leave lessons unmarked on purpose (`fixtures-attendance-guard.sql`) make a "0 unmarked" check wrong.
+6. **`clock.install()` cannot move `markable_floor()` (§7.226, §7.177).** It fakes the browser; the floor is Postgres. A
+   fixture that must stay markable AND billable dates its lessons in LAST month (the last two Saturdays), and enrols
+   just before the marked lesson. A "future" date is computed with an offset that cannot be 0: `6 - dow` is 0 on
+   Saturday.

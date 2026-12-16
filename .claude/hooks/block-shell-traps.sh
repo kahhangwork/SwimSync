@@ -28,6 +28,8 @@ has "${AT}supabase[[:space:]]+config[[:space:]]+push" \
   && block "supabase config push overwrites the WHOLE remote auth config — PATCH /v1/projects/{ref}/config/auth instead (§7.210)."
 has "${AT}supabase[[:space:]]+db[[:space:]]+query[^;&|]*(-f|--file)([[:space:]=]|\$)" \
   && block "supabase db query -f runs ONE statement — use docker exec -i supabase_db_SwimSync psql -v ON_ERROR_STOP=1 < file (§7.404)."
+has "${AT}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+config([[:space:]]+--local)?[[:space:]]+user\.(name|email)([[:space:]]+[^-<>;&|0-9[:space:]]|[[:space:]]{2}|[[:space:]]\$)" \
+  && block "git config user.* in a worktree writes the config every checkout shares — pass it per command: git -c user.name=… -c user.email=… commit (§7.416)."
 has "${AT}git([[:space:]]+-C[[:space:]]+[^[:space:]]+)?[[:space:]]+add[^;&|]*2>[[:space:]]*/dev/null" \
   && block "never silence git add — a failed pathspec stages NOTHING and the error is the evidence (§7.242)."
 has "${AT}grep[[:space:]]+(-[[:alpha:]]*c[[:alpha:]]*[[:space:]])[^;&|]*(&&|\|\|)" \

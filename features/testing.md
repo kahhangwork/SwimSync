@@ -25,12 +25,13 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
 1. **A boundary case is worth something only where the two answers disagree (§7.105).** `'2025-12-31 23:30+08'`
    passes under the UTC-year bug; `'2026-01-01 00:30+08'` is red on it. Before writing a boundary case, name the
    value that would differ if the guard were wrong. In SGT, 00:00–08:00 differs on the date and 1 January on the year.
+   A date boundary also has an inclusive side: test `>` against `>=` on the day itself (§7.195).
 2. **A check lies two ways: prove it red on the mistake AND green on a benign edit (§7.231).** A false red lands on
    the line most likely to be edited (`enable_confirmations = false # do not change`), and a pattern's hole hides
    where its anchor is absent. Strip comments before scanning; mutate both ways.
 3. **A check passes vacuously when its precondition never held, or was erased by an earlier step (§7.330).** Assert
    the precondition as its own check (`package_draw_at_marking.test.sql` 26b), and gate "came back to X" on having
-   left X.
+   left X. A driver that skips says what it skipped; a skip is not a PASS (§7.100).
 4. **A component test that presses nested text proves nothing about a driver (§7.286).** RNTL's `fireEvent.press`
    on a `Text` bubbles to the handler; a real RN-web click on that child does not always reach the Pressable, which
    is why drivers use `pressByText`.
@@ -51,14 +52,3 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
 10. **An expected value from the code under test proves nothing.** `paynow.test.ts`'s payload and CRC strings come
     from independent generators and the published check vector, never from `buildPayNowPayload`'s own output. When
     adding a case, name the independent source the expected string came from.
-11. **`scripts/lib/trigger-fill.sql` proves an assignment exists, not that it is unconditional.** It counts only an
-    enabled (`O`/`A`) `BEFORE INSERT` row trigger with no `WHEN`, after stripping comments and literals, and
-    ignores `NEW.col := NULL`. An `IF TG_OP = 'UPDATE'` branch still matches, so the overrides entry's citation of
-    the body is the real proof. Known false greens: `:= (NULL)`, `:= CAST(NULL …)`, text inside `E'…\'…'` or
-    `$tag$…$tag$`, nested `/* /* */ */`. Known false reds: `NEW.c = 1`, `'--'` inside an earlier string. Fix the
-    entry or the trigger, never the file.
-12. **Engine fixture steps that look like padding are not.** In `credit-note-emails/test/core.test.ts`, two scenarios
-    are torn down with `allSettled`: sequential awaits skip the second when the first throws, and the leaked tenant
-    breaks `tenant_isolation`. In `guestOnlyClass.test.ts`, class 2 is completed so that only the guest class can
-    block; assert WHICH class is in `blocking`, not just `sealed === false`. `teardown()` in `helpers.ts` deletes
-    billing rows first, bookings before classes, and by tenant: a leaked tenant is billed by every later all-tenant run.

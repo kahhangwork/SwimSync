@@ -27,7 +27,8 @@ there is no second index to go through.
 | What the product does today | `PRD.md` | — |
 | What's queued but unbuilt, and why | `BACKLOG.md` | — |
 | How to run and test it; seed logins | `LOCAL_DEV_GUIDE.md` | *(was §4)* |
-| **Traps that already cost real time** | **`docs/GOTCHAS.md`** | **§7.1–§7.418** |
+| **Traps no check can catch** | **`features/<area>.md`** (`features/INDEX.tsv`: path → map) | — |
+| What an old `§7.N` became | `docs/GOTCHA_INDEX.md` (frozen) | §7.1–§7.418 |
 | What shipped in every older session | `docs/SESSIONS.md` | §8 ledger |
 | Why the system is shaped this way | `docs/ARCHITECTURE.md` | §6, §10, §12 |
 | What each test suite and UI driver covers | `docs/TESTING.md` | §5 |
@@ -40,7 +41,7 @@ there is no second index to go through.
 | **How to decompose an oversized page or screen** | **`docs/refactor/FEATURE_TIER_REFACTOR_PLAYBOOK.md`** | worked example: `docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md` |
 
 > **Section numbers did not change when the files did.** `§7.41` still means gotcha 41 —
-> it now lives in `docs/GOTCHAS.md`. This matters because **781 references** cite them by
+> `docs/GOTCHA_INDEX.md` says what it became. This matters because **781 references** cite them by
 > bare number, including from **applied migrations** and Playwright drivers, where they can
 > never be corrected. Same trick as the §8.16 move: change the container, never the
 > identifier.
@@ -326,7 +327,7 @@ code at `swimsync.sg/welcome` and the admin assigns each child to a class.
 | §4 How to run locally | `LOCAL_DEV_GUIDE.md` §1–3 *(it was already the fuller copy)* |
 | §5 Running the tests | `docs/TESTING.md` |
 | §6 Architecture & key decisions | `docs/ARCHITECTURE.md` |
-| §7 Gotchas already hit | `docs/GOTCHAS.md` |
+| §7 Gotchas already hit | `docs/GOTCHA_INDEX.md` (retired 2026-12-16) |
 | §10 File map | `docs/ARCHITECTURE.md` |
 | §11 Cloud deployment | `docs/DEPLOYMENT.md` |
 | §12 Removed / hidden UI stubs | `docs/ARCHITECTURE.md` |
