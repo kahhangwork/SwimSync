@@ -70,6 +70,20 @@ export function useStudentStatus(reload: () => Promise<void>) {
     await reload();
   }
 
+  async function setActive(student: StudentRow) {
+    setBusyId(student.id);
+    setActionError(null);
+    setFlash(null);
+    const { error } = await rpc.setStudentsActive([student.id], true);
+    setBusyId(null);
+    if (error) {
+      setActionError(`Could not update ${student.full_name}: ${error}`);
+      return;
+    }
+    setFlash(`${student.full_name} set active, in no class yet. Add them to one from Actions.`);
+    await reload();
+  }
+
   return {
     pending,
     busyId,
@@ -83,6 +97,7 @@ export function useStudentStatus(reload: () => Promise<void>) {
     dismissFlash: () => setFlash(null),
     openInactive,
     openRemove,
+    setActive,
     close: () => setPending(null),
     handleStatusChange,
   };

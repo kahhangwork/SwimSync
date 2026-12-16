@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, rowIn } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowIn, tap, pollUntil, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -147,6 +147,37 @@ check("the family is active again",
 check("and the children are STILL inactive — status only, no guessed roster",
   sql("SELECT count(*) FROM students WHERE id IN ('5d000000-0000-0000-7000-000000000001','5d000000-0000-0000-7000-000000000002') AND is_active") === "0");
 await page.screenshot({ path: shot("ai-parents-final.png"), fullPage: true });
+
+const named = (name) => sql(`SELECT count(*) FROM students WHERE full_name = '${name}'`);
+await page.goto(`${ADMIN}/students`);
+await tap(page.getByRole("button", { name: "Add student", exact: true }), "Add student");
+const add = dialog("Add a student");
+await add.getByLabel(/^Child.s full name/).fill("Maya Tan");
+await add.getByLabel(/^Class/).selectOption({ label: "Saturday Beginners" });
+await add.getByLabel(/^Parent.s phone/).fill("91234567");
+await tap(add.getByRole("button", { name: "Female", exact: true }), "Female");
+await tap(add.getByRole("button", { name: "Add student", exact: true }), "Add student (dialog)");
+await untilText(page, "This may already be on your roster");
+await tap(add.getByRole("button", { name: "Add anyway", exact: true }), "Add anyway");
+await untilText(page, ["press Set active", "Adding…"]);
+await pollUntil(async () => /press Set active/.test(await add.innerText().catch(() => "")), 15000);
+check("re-adding an inactive child with no birthday is refused, and says to press Set active",
+  /Maya Tan with no date of birth is already registered.*is inactive.*press Set active/.test(await add.innerText().catch(() => "")));
+check("…and no second record was made", named("Maya Tan") === "1", named("Maya Tan"));
+await page.screenshot({ path: shot("ai-readd-refused.png"), fullPage: true });
+
+await page.goto(`${ADMIN}/students`);
+await tap(page.getByRole("button", { name: "Inactive", exact: true }), "Inactive filter");
+await (await rowIn(page.locator("table"), "Maya Tan")).getByRole("button", { name: /^Actions$/ }).click();
+await tap(page.getByRole("button", { name: "Set active", exact: true }), "Set active");
+await untilText(page, "Maya Tan set active");
+body = await page.innerText("body");
+check("Set active confirms by name and says they are in no class yet", /Maya Tan set active, in no class yet\./.test(body));
+check("that child alone is active again",
+  sql("SELECT string_agg(full_name || ':' || is_active, ',' ORDER BY full_name) FROM students WHERE id IN ('5d000000-0000-0000-7000-000000000001','5d000000-0000-0000-7000-000000000002')") === "Ethan Tan:false,Maya Tan:true");
+await tap(page.getByRole("button", { name: "Active", exact: true }), "Active filter");
+check("…and is back in the Active list", await rowIn(page.locator("table"), "Maya Tan").then(() => true, () => false));
+await page.screenshot({ path: shot("ai-set-active.png"), fullPage: true });
 
 await browser.close();
 const failed = results.filter((r) => !r.pass).length;

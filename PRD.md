@@ -563,6 +563,11 @@ each teach a child of the same name and birthday; neither can see the other's ro
 any case. Re-registering a child SwimSync already knows about is refused with a plain
 explanation rather than a database error.
 
+**A child with no birthday is matched on name alone** *(2026-12-16)*: when the admin adds a child, or
+books a trial for a new one, without a date of birth, a same-name child who also has none is refused.
+That includes an **inactive** child, where the message says to press **Set active** instead (§7.14).
+Two different children of one name are told apart by giving either of them a date of birth.
+
 Where it shows: the coach's roster lists each child's **age**, and adds the **full birth
 date** — including the year — for any child whose name is shared by another on that same
 roster. The year is the point: two children of the same name are usually separated by
@@ -2097,6 +2102,10 @@ Rejoining restores **status only**. Children stay inactive and the admin places 
 deliberately — guessing which class a returning child belongs in is how a roster ends up
 wrong.
 
+**The admin restores a child with Set active** *(2026-12-16)*: Students → **Inactive** → Actions →
+**Set active**. The child comes back in no class, with their history, and the admin adds them to one.
+Their family is active again at this business too.
+
 *(Deliberately not built: blocking an account from logging in. That is a **platform**
 power over an account rather than a business decision about a customer, which is why it
 carries a different word — enabled/disabled. The only genuine trigger for a parent is a
@@ -2861,8 +2870,9 @@ now also at the moment of creation — see *Catching a duplicate before it is cr
 When the admin adds an unregistered child (Students → *Add student*), SwimSync checks the
 roster first and, if a possible duplicate is found, shows it and lets the admin decide —
 *Add anyway* proceeds, or they close the dialog and find the child already on the roster.
-The check is **advisory**: it never blocks the add (an existing exact name + date-of-birth
-collision is still refused separately), and it fails open if it cannot run.
+The check is **advisory**: it never blocks the add, and it fails open if it cannot run. An exact
+collision is refused separately, by the database: the same name and date of birth, or the same name
+with neither child having one (§5.1).
 
 A child is surfaced when **either** the entered parent phone matches — the child's own
 contact number, or a **claiming parent's account** number — **or** the name matches the

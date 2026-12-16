@@ -14,6 +14,7 @@ export type ActionsDrawerProps = {
   onDob: (s: StudentRow) => void;
   onGrade: (s: StudentRow) => void;
   onInactive: (s: StudentRow) => void;
+  onActive: (s: StudentRow) => void;
   onRemove: (s: StudentRow, cls: EnrolledClass) => void;
   onAddClass: (s: StudentRow) => void;
 };
@@ -97,6 +98,14 @@ export function ActionsDrawer(p: ActionsDrawerProps) {
               >
                 Grade skills
               </button>
+              {!drawerFor.is_active && (
+                <button
+                  onClick={act(p.onActive)}
+                  className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-left text-body font-semibold text-ink hover:bg-ground"
+                >
+                  Set active
+                </button>
+              )}
               {drawerFor.is_active && (
                 <button
                   onClick={act(p.onInactive)}

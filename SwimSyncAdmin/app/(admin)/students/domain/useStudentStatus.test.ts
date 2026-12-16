@@ -52,3 +52,26 @@ describe("useStudentStatus — after Set inactive", () => {
     expect(result.current.actionError).toContain("nope");
   });
 });
+
+describe("useStudentStatus — Set active", () => {
+  it("restores that child only, says what is left to do, and reloads", async () => {
+    rpc.setStudentsActive.mockClear();
+    const reload = vi.fn(() => Promise.resolve());
+    const { result } = renderHook(() => useStudentStatus(reload));
+    await act(() => result.current.setActive(ethan));
+    expect(rpc.setStudentsActive).toHaveBeenCalledExactlyOnceWith(["s1"], true);
+    expect(result.current.flash).toBe("Ethan Tan set active, in no class yet. Add them to one from Actions.");
+    expect(result.current.busyId).toBeNull();
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows a refusal and does not claim success", async () => {
+    rpc.setStudentsActive.mockImplementationOnce(() => Promise.resolve({ error: "nope" }));
+    const reload = vi.fn(() => Promise.resolve());
+    const { result } = renderHook(() => useStudentStatus(reload));
+    await act(() => result.current.setActive(ethan));
+    expect(result.current.actionError).toBe("Could not update Ethan Tan: nope");
+    expect(result.current.flash).toBeNull();
+    expect(reload).not.toHaveBeenCalled();
+  });
+});

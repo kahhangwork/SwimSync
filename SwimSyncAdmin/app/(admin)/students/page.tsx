@@ -135,6 +135,7 @@ export default function StudentsPage() {
         onDob={dob.openDob}
         onGrade={(s) => void grading.openGrading(s)}
         onInactive={status.openInactive}
+        onActive={(s) => void status.setActive(s)}
         onRemove={status.openRemove}
         onAddClass={addClass.openAddClass}
       />
