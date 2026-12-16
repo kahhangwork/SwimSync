@@ -2485,7 +2485,8 @@ cash paid always equals value granted — nothing to reconcile.
   parent **Billing** tab (one card **per business**), with Copy and Share-on-WhatsApp. A
   friend enters it at registration or on the Join screen (the field accepts `SWIM-` join codes
   **or** `REF-` referral codes); entering a `REF-` code joins the referrer's business **and**
-  records the referral. This does not weaken the join-code argument (there is still no public
+  records the referral. A code given at registration is used on the first Home load: if it is refused the
+  parent is told to enter another from *Add child*; if the connection drops the code is kept and tried again. This does not weaken the join-code argument (there is still no public
   directory): a referral code is minted per real member of a real business, so possessing one
   is still proof of a genuine relationship. The scheme is **double-sided**: the **friend** gets
   a discount on their **first** package, and the **referrer** gets one on a **later** package,
