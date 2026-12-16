@@ -123,7 +123,6 @@ Deno.test("speed: reads do NOT grow with classes or parents (one per table per t
     "parent_students",
     "students",
     "invoices",
-    "parent_tenant_balances",
   ]) {
     assertEquals(
       big.get(`GET ${table}`) ?? 0,
@@ -132,9 +131,9 @@ Deno.test("speed: reads do NOT grow with classes or parents (one per table per t
     );
   }
   // ...while the WRITES stay per parent, in order (the shape the plan keeps).
-  assertEquals(small.get("POST invoices"), 1);
-  assertEquals(big.get("POST invoices"), 4);
-  assertEquals(big.get("POST invoice_items"), 4);
+  assertEquals(small.get("POST rpc/create_invoice_with_items"), 1);
+  assertEquals(big.get("POST rpc/create_invoice_with_items"), 4);
+  assertEquals(big.get("POST invoice_items"), undefined, "line items are never written on their own");
 });
 
 // ── Emails ───────────────────────────────────────────────────────────────────

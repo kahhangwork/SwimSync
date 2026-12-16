@@ -1103,7 +1103,7 @@ supabase/functions/generate-invoices/clock.ts#e25fac18da	enforced	PROVEN: body's
 supabase/functions/generate-invoices/core.ts#beb67e3b0b	enforced	PROVEN: seal read across tenants → "does NOT seal it for another" red; classes read across tenants → "two tenants bill independently" red
 supabase/functions/generate-invoices/core.ts#bdde7c5b00	enforced	PROVEN: inactive classes dropped from the scan → "still bills the lessons it taught" red
 supabase/functions/generate-invoices/core.ts#3fb85da0f1	enforced	PROVEN: bills around a blocked class → "blocks BOTH" red
-supabase/functions/generate-invoices/dao/billing.repo.ts#2f1ee02428	enforced	PROVEN: engine sends its own due_date → "due date:" red
+supabase/functions/generate-invoices/dao/billing.repo.ts#2f1ee02428	enforced	PROVEN: the engine no longer writes the row; due date set by the trigger → createdEmails "due date:" + create_invoice_with_items.test.sql
 supabase/functions/generate-invoices/dao/paging.ts#df78e7f84f	enforced	PROVEN: stops on a short page → "server caps rows" red; read error swallowed → "THROWS on an error" red; no chunking → "is chunked" red; keyset dropped → "server caps rows" red
 supabase/functions/generate-invoices/dates.ts#d2f81f890b	enforced	PROVEN: month from the UTC date → "previousBillingMonth" red
 supabase/functions/generate-invoices/dates.ts#b478efe5ac	enforced	PROVEN: null run day becomes day 1 → "clampRunDay" red; 29-31 kept → "clampRunDay" red
@@ -1129,11 +1129,11 @@ supabase/functions/generate-invoices/domain/guards.ts#fda178e02b	enforced	PROVEN
 supabase/functions/generate-invoices/domain/guards.ts#6422b067de	enforced	PROVEN: ordering guard removed → "P1 arm" red; force bypasses the ordering guard → "force: true does NOT" red
 supabase/functions/generate-invoices/domain/guards.ts#ef406ee1b7	enforced	PROVEN: run day binds a manual run → "MANUAL run before the day" red; run-day guard removed → "before the configured day" red
 supabase/functions/generate-invoices/domain/guards.ts#9a37012042	enforced	PROVEN: UTC day of month → "SGT decides the day" red
-supabase/functions/generate-invoices/domain/invoices.ts#0cc25e1c82	enforced	PROVEN: seals after a failed write → "seal" red
+supabase/functions/generate-invoices/domain/invoices.ts#0cc25e1c82	enforced	PROVEN: !invoiceWriteFailed dropped from the seal → seal.test "a failed invoice write leaves NOTHING" red
 supabase/functions/generate-invoices/domain/invoices.ts#1f3c2e8051	enforced	PROVEN: read error swallowed → "THROWS on an error" red
 supabase/functions/generate-invoices/domain/invoices.ts#d2834ed658	enforced	PROVEN: tenant filter removed from apply_credit_to_invoice's note loop → credit_drawdown.test.sql 12 red
-supabase/functions/generate-invoices/domain/invoices.ts#01caf33158	enforced	PROVEN: engine sends its own due_date → "due date:" red
-supabase/functions/generate-invoices/domain/invoices.ts#54442d9679	enforced	PROVEN: a failed items write carries on → "a failed invoice_items" red
+supabase/functions/generate-invoices/domain/invoices.ts#01caf33158	enforced	PROVEN: the engine no longer writes the row; create_invoice_with_items.test.sql "returns the due date the trigger set"
+supabase/functions/generate-invoices/domain/invoices.ts#54442d9679	enforced	PROVEN: items failure swallowed in create_invoice_with_items → its pgTAP "leaves no invoice row behind" red
 supabase/functions/generate-invoices/domain/phase1.ts#379d7bbb9f	enforced	PROVEN: retired home class unpriced → "home class DEACTIVATED" red
 supabase/functions/generate-invoices/domain/phase1.ts#14ac86b39f	enforced	PROVEN: an unpriced trial bills 0 → "NO trial rate set" red
 supabase/functions/generate-invoices/domain/seal.ts#56a91818ee	enforced	PROVEN: vacuous month seals → "NOTHING DUE" red; unclaimed lessons sealed over → "holds the month OPEN" red; seals after a failed write → "seal" red; force overrides unmarked attendance → "forced run on an INCOMPLETE" red

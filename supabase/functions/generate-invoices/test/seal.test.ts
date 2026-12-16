@@ -16,7 +16,7 @@ import {
   monthEnded,
   getInvoice,
   checkInvariants,
-  failingOn,
+  withBadLineItem,
   svc,
 } from "./helpers.ts";
 
@@ -280,26 +280,29 @@ Deno.test("seal: sealing twice is a no-op, not a duplicate-key error", async () 
   }
 });
 
-for (const table of ["invoices", "invoice_items"]) {
-  Deno.test(`seal: a failed ${table} write leaves the month open and reports no invoice`, async () => {
-    const s = await newScenario({ price: 30, billing: monthEnded("2027-09") });
-    try {
-      const a = await s.addSession("2027-09-04"); await s.mark(a, "present");
-      await s.completeMonth("2027-09");
+Deno.test("seal: a failed invoice write leaves NOTHING behind, and the next run bills in full and seals", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2027-09") });
+  try {
+    const a = await s.addSession("2027-09-04"); await s.mark(a, "present");
+    await s.completeMonth("2027-09");
+    const opts = { tenant_id: s.tenantId, mode: "manual" as const, billing_month: "2027-09", now: s.now };
 
-      const res = await generateInvoices(failingOn(s.db, table, "insert"), {
-        tenant_id: s.tenantId, mode: "manual", billing_month: "2027-09", now: s.now,
-      });
-      assertEquals(res.invoices_created, 0);
-      assertEquals((res.created ?? []).length, 0, "nothing is handed to the email step");
-      assertEquals(res.sealed, false, "sealing would lock out the retry");
+    const failed = await generateInvoices(withBadLineItem(s.db), opts);
+    assertStringIncludes(JSON.stringify(failed.results), "create_invoice_with_items failed");
+    assertEquals(failed.invoices_created, 0);
+    assertEquals((failed.created ?? []).length, 0, "nothing is handed to the email step");
+    assertEquals(failed.sealed, false, "sealing would lock out the retry");
+    assertEquals(await getInvoice(s.db, s.parentId, "2027-09"), null, "no half-written invoice");
 
-      const { data: period } = await s.db
-        .from("billing_periods").select("billing_month")
-        .eq("tenant_id", s.tenantId).eq("billing_month", "2027-09").maybeSingle();
-      assertEquals(period, null);
-    } finally {
-      await s.teardown();
-    }
-  });
-}
+    const retried = await generateInvoices(s.db, opts);
+    assertEquals(retried.invoices_created, 1);
+    assertEquals(retried.sealed, true);
+    const inv = await getInvoice(s.db, s.parentId, "2027-09");
+    assertEquals(inv!.gross, 30);
+    const { count } = await s.db
+      .from("invoice_items").select("id", { count: "exact", head: true }).eq("invoice_id", inv!.id);
+    assertEquals(count, 1, "the sealed invoice carries its line item");
+  } finally {
+    await s.teardown();
+  }
+});

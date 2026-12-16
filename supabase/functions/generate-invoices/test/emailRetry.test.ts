@@ -16,7 +16,7 @@ import {
   monthEnded,
   getInvoice,
   checkInvariants,
-  failingOn,
+  unreadable,
   svc,
 } from "./helpers.ts";
 
@@ -305,10 +305,10 @@ Deno.test("invoice email retry: unreadable or missing line items send nothing an
     });
     const inv = await getInvoice(s.db, s.parentId, "2026-06");
 
-    const unreadable = await retryUnsentInvoiceEmails(
-      failingOn(s.db, "invoice_items", "select"), s.tenantId, "2026-06", { apiKey: "re_test" },
+    const unread = await retryUnsentInvoiceEmails(
+      unreadable(s.db, "invoice_items"), s.tenantId, "2026-06", { apiKey: "re_test" },
     );
-    assertEquals(unreadable.emailsRetried, 0);
+    assertEquals(unread.emailsRetried, 0);
 
     const { error } = await s.db.from("invoice_items").delete().eq("invoice_id", inv!.id);
     assertEquals(error, null, "fixture: the items are really gone");

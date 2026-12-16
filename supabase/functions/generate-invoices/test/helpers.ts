@@ -1120,10 +1120,9 @@ export async function checkInvariants(db: SupabaseClient, parentId: string) {
   return { ok: problems.length === 0, problems };
 }
 
-export function failingOn(
+export function unreadable(
   db: SupabaseClient,
   table: string,
-  method: "insert" | "select",
 ): SupabaseClient {
   const failure = { data: null, error: { message: "stubbed failure" }, count: null };
   const chain: Record<string, unknown> = {
@@ -1141,10 +1140,28 @@ export function failingOn(
         if (name !== table) return real;
         return new Proxy(real, {
           get: (b, p) => {
-            if (p === method) return () => chain;
+            if (p === "select") return () => chain;
             const v = Reflect.get(b, p);
             return typeof v === "function" ? v.bind(b) : v;
           },
+        });
+      };
+    },
+  }) as SupabaseClient;
+}
+
+export function withBadLineItem(db: SupabaseClient): SupabaseClient {
+  return new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop !== "rpc") return Reflect.get(target, prop, receiver);
+      return (fn: string, args: Record<string, unknown>) => {
+        if (fn !== "create_invoice_with_items") return target.rpc(fn, args);
+        const items = args.p_items as Record<string, unknown>[];
+        return target.rpc(fn, {
+          ...args,
+          p_items: items.map((i, n) =>
+            n === items.length - 1 ? { ...i, student_id: "00000000-0000-4000-8000-000000000000" } : i
+          ),
         });
       };
     },

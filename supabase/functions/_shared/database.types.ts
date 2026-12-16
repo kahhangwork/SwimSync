@@ -1913,6 +1913,11 @@ isOneToOne: false
 "confirm_invoice_paid":
 { Args: { "p_invoice_id": string,"p_notes"?: string }; Returns: string
                            },
+"create_invoice_with_items":
+{ Args: { "p_billing_month": string,"p_items": Json,"p_parent_id": string,"p_tenant_id": string }; Returns: {
+              "balance_adjustment": number,"credit_applied": number,"due_date": string,"invoice_id": string,"net_amount": number
+            }[]
+                           },
 "create_package_offer":
 { Args: { "p_parent_id": string,"p_product_id": string,"p_start_date": string,"p_student_id"?: string }; Returns: string
                            },

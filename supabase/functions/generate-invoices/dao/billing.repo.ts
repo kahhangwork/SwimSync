@@ -196,62 +196,6 @@ export function readExistingInvoices(supabase: Db, tenantId: string, billingMont
         );
 }
 
-export function readBalances(supabase: Db, tenantId: string) {
-  return readPaged(
-          () =>
-            supabase
-              .from("parent_tenant_balances")
-              .select("parent_id, credit_balance, debit_balance", { count: "exact" })
-              .eq("tenant_id", tenantId),
-          "parent_id",
-          "parent_tenant_balances"
-        );
-}
-
-export function insertInvoice(
-  supabase: Db,
-  parentId: string,
-  tenantId: string,
-  billingMonth: string,
-  gross: number,
-  credit: number,
-  net: number,
-) {
-  return supabase
-      .from("invoices")
-      .insert({
-        parent_id: parentId,
-        tenant_id: tenantId,
-        billing_month: billingMonth,
-        gross_amount: gross,
-        package_applied: 0, // only pre-removal invoices carry a value here
-        credit_applied: credit,
-        net_amount: net,
-        status: net === 0 ? "paid" : "outstanding",
-      })
-      // due_date comes back from the BEFORE INSERT trigger — never sent, never computed here.
-      .select("id, due_date")
-      .single();
-}
-
-export function insertInvoiceItems(
-  supabase: Db,
-  items: readonly Omit<Database["public"]["Tables"]["invoice_items"]["Insert"], "invoice_id">[],
-  invoice: { id: string },
-) {
-  return supabase
-      .from("invoice_items")
-      .insert(items.map((i) => ({ invoice_id: invoice.id, ...i })));
-}
-
-export function readSettledInvoice(supabase: Db, invoice: { id: string }) {
-  return supabase
-        .from("invoices")
-        .select("net_amount, balance_adjustment")
-        .eq("id", invoice.id)
-        .single();
-}
-
 /** DO NOTHING on conflict — see the seal block at the call site. */
 export function sealBillingMonth(supabase: Db, tenantId: string, billingMonth: string, invoicesCreated: number) {
   return supabase.from("billing_periods").upsert(

@@ -260,15 +260,6 @@ export const MUTATIONS = [
     "filter": "blocks BOTH"
   },
   {
-    "id": "36",
-    "why": "engine sends its own due_date",
-    "file": "generate-invoices/dao/billing.repo.ts",
-    "from": "credit_applied: credit,",
-    "to": "credit_applied: credit, due_date: \"2099-01-01\",",
-    "test": "test/createdEmails.test.ts",
-    "filter": "due date:"
-  },
-  {
     "id": "40a",
     "why": "stops on a short page",
     "file": "generate-invoices/dao/paging.ts",
@@ -580,7 +571,7 @@ export const MUTATIONS = [
     "from": "unclaimedBillable === 0 &&\n    !invoiceWriteFailed;",
     "to": "unclaimedBillable === 0;",
     "test": "test/seal.test.ts",
-    "filter": "seal: a failed"
+    "filter": "a failed invoice write leaves NOTHING"
   },
   {
     "id": "77",
@@ -951,15 +942,11 @@ export const MUTATIONS = [
   },
   {
     "id": "75",
-    "why": "a failed items write carries on",
+    "why": "a failed write is ignored",
     "file": "generate-invoices/domain/invoices.ts",
-    "edits": [
-      [
-        "error: `invoice_items insert failed: ${itemsErr.message}`,\n      });\n      continue;",
-        "error: `invoice_items insert failed: ${itemsErr.message}`,\n      });"
-      ]
-    ],
+    "from": "      invoiceWriteFailed = true;\n",
+    "to": "",
     "test": "test/seal.test.ts",
-    "filter": "a failed invoice_items"
+    "filter": "a failed invoice write leaves NOTHING"
   }
 ];
