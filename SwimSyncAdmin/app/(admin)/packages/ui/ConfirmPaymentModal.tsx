@@ -72,7 +72,7 @@ export function ConfirmPaymentModal({
         </Button>
         <Button
           onClick={() => confirming && confirmPurchase(confirming)}
-          disabled={busy}
+          disabled={busy || !confirmStart}
         >
           {busy ? "Confirming…" : "Payment received"}
         </Button>

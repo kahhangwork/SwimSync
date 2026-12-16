@@ -49,12 +49,19 @@ export function useSale({
 
   const studentId = saleStudentFor(product, saleChild);
   useEffect(() => {
-    if (saleModal && saleParent && saleProduct) {
-      rpc.fetchSuggestedStart(saleParent, saleProduct, studentId).then(setSaleStart);
-      rpc.fetchPreviewPrice(saleParent, saleProduct).then(setSalePreview);
-    } else {
-      setSalePreview(null);
-    }
+    setSaleStart("");
+    setSalePreview(null);
+    if (!saleModal || !saleParent || !saleProduct) return;
+    let stale = false;
+    void rpc.fetchSuggestedStart(saleParent, saleProduct, studentId).then((suggested) => {
+      if (!stale) setSaleStart((typed) => typed || suggested);
+    });
+    void rpc.fetchPreviewPrice(saleParent, saleProduct).then((preview) => {
+      if (!stale) setSalePreview(preview);
+    });
+    return () => {
+      stale = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saleModal, saleParent, saleProduct, studentId]);
 

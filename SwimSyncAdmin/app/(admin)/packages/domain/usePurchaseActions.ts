@@ -19,12 +19,18 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
   const [confirmStart, setConfirmStart] = useState("");
 
   useEffect(() => {
-    if (confirming) {
-      rpc.fetchSuggestedStart(confirming.parent_id, confirming.product_id, confirming.student_id).then(
-        (suggested) =>
-          setConfirmStart(defaultConfirmStart(confirming.start_date, suggested))
-      );
-    }
+    setConfirmStart("");
+    if (!confirming) return;
+    let stale = false;
+    void rpc
+      .fetchSuggestedStart(confirming.parent_id, confirming.product_id, confirming.student_id)
+      .then((suggested) => {
+        if (stale) return;
+        setConfirmStart((typed) => typed || defaultConfirmStart(confirming.start_date, suggested));
+      });
+    return () => {
+      stale = true;
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [confirming]);
 
