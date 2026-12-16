@@ -57,3 +57,8 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
     the body is the real proof. Known false greens: `:= (NULL)`, `:= CAST(NULL …)`, text inside `E'…\'…'` or
     `$tag$…$tag$`, nested `/* /* */ */`. Known false reds: `NEW.c = 1`, `'--'` inside an earlier string. Fix the
     entry or the trigger, never the file.
+12. **Engine fixture steps that look like padding are not.** In `credit-note-emails/test/core.test.ts`, two scenarios
+    are torn down with `allSettled`: sequential awaits skip the second when the first throws, and the leaked tenant
+    breaks `tenant_isolation`. In `guestOnlyClass.test.ts`, class 2 is completed so that only the guest class can
+    block; assert WHICH class is in `blocking`, not just `sealed === false`. `teardown()` in `helpers.ts` deletes
+    billing rows first, bookings before classes, and by tenant: a leaked tenant is billed by every later all-tenant run.

@@ -36,7 +36,7 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    filter or a PostgREST 400 reads as a clean balance. The repo chain tests (`parentHome.repo.test.ts`,
    `childProfile.repo.test.ts`) pin the query; before shipping a change to one, also `curl` local PostgREST with a
    parent's JWT over a fixture whose SQL total is above 0. No UI driver asserts these amounts.
-6. **An RPC binding orchestrates, never replaces (both apps).** The rule lives in the database; a client copy of a
+6. **An RPC binding orchestrates, never replaces (both apps and the Edge Functions).** The rule lives in the database; a client copy of a
    predicate (a pre-filter, a guessed `canMark`, an owner-means-everything shortcut) drifts from it silently, and no
    check can see the duplicate. App: `markAttendance.rpc.ts` (`coach_is_active_class_shadow()`,
    `session_shadow_coaches()`, the save RPCs). Admin: `invoices.rpc.ts` (mark-paid, settlement, write-off),
@@ -44,3 +44,18 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    `package_backlog_preview` decides who pays a backlog lesson and TypeScript only counts and words the rows. A dao also
    passes the answer through untouched: returning `[]` for an error (`lessonDetail.repo.ts`) hides the failure from
    the first-load error state. Call the RPC and render its answer.
+   Engine: `create_invoice_with_items()` writes an invoice, its line items and its credit draw together;
+   `claim_invoice_email()` / `claim_credit_note_email()` alone decide whether an email may be sent. Email functions:
+   `session_tenant`, `coach_is_main_on_session`, `is_platform_admin` and `has_admin_area` are asked as the caller.
+7. **No test reaches an Edge Function's handler (`index.ts`); read these by eye when editing one.** Anything that can
+   be got wrong belongs in `domain/`, where tests run it. What each handler must keep:
+   - `generate-invoices`: `recordRuns()` runs before any email, so a slow email step cannot lose the run's record; the
+     retry pass runs even on a sealed month, and only where `shouldRetryTenantEmails()` allows; `requested_by` is for
+     the run log only, never for authorisation.
+   - `credit-note-emails`: the resend path asks `has_admin_area(…, 'billing', 'edit')`, never `can_admin_tenant()`,
+     which lets a platform admin send mail in another business's name. Their 403 is correct. Only that path passes
+     `manual: true`; the coach's path must never claim a note that may already have been sent.
+8. **To make an unmarked guest or departed child block a month, widen the GUARD, never `billableStudentIds`
+   (`tally.ts`, `orderingGuard.ts`).** That set means "who can appear on an invoice line", and four things read it.
+   Widening it is harmless today only because the item loop walks `parentStudents`, and no test pins that. The
+   guard's own three terms are pinned by `guestOnlyClass.test.ts` and `closedSpans.test.ts`.
