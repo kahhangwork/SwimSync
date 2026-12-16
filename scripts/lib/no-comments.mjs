@@ -8,6 +8,7 @@ const FIRST_CLEAN_MIGRATION = "20261213000100";
 const FLOOR = { js: 1000, sql: 100, sh: 40 };
 const RAW_CLOCK =
   /(^|[^a-z0-9_])(now\s*\(\s*\)|(current_date|current_timestamp|current_time|localtimestamp|clock_timestamp|statement_timestamp|transaction_timestamp)(?![a-z0-9_]))|'now'|'today'/i;
+const UTC_DATE_CAST = /(_at|app_now\s*\(\s*\))\s*\)?\s*::\s*date(?![a-z0-9_])/i;
 const MIGRATION_MARKERS = new Set(["clock-stamp", "clock-real", "comment-ok"]);
 const RULE = "swimsync/no-comments";
 const ADVICE = "Delete it, or make the rule it states a check.";
@@ -28,6 +29,8 @@ const broken = (why) => {
 const isMigration = (p) => p.startsWith("supabase/migrations/");
 const inForce = (p) => !isMigration(p) || basename(p).slice(0, 14) >= FIRST_CLEAN_MIGRATION;
 
+const codeBefore = (src, c) => src.slice(src.lastIndexOf("\n", c.range[0] - 1) + 1, c.range[0]);
+
 function problemsOf(src, path, lang) {
   const out = [];
   for (const c of commentsOf(src, path, lang)) {
@@ -36,8 +39,10 @@ function problemsOf(src, path, lang) {
     else if (c.marker === "comment-ok") {
       const why = exceptionProblem(c.body);
       if (why) at(`comment-ok exception ${why}`);
+    } else if (lang === "sql" && c.marker === "sg-date-ok") {
+      if (!UTC_DATE_CAST.test(codeBefore(src, c))) at(`the marker sg-date-ok is on a line that casts no timestamp to ::date, so it is prose. ${ADVICE}`);
     } else if (isMigration(path)) {
-      const code = src.slice(src.lastIndexOf("\n", c.range[0] - 1) + 1, c.range[0]);
+      const code = codeBefore(src, c);
       if (!MIGRATION_MARKERS.has(c.marker)) at(`the marker ${c.marker} has no meaning in a migration. ${ADVICE}`);
       else if (!RAW_CLOCK.test(code)) at(`the marker ${c.marker} is on a line that reads no raw clock, so it is prose. ${ADVICE}`);
     }
@@ -55,6 +60,12 @@ for (const [path, src, want] of [
   [M, "SELECT 1; -- sept-ok: a story", 1],
   [M, "SELECT 1; -- a story", 1],
   [M, "SELECT 1; /* clock-real: now() is a story */", 1],
+  [M, "SELECT x.deactivated_at::date; -- sg-date-ok: deactivated_at is a date column", 0],
+  [M, "SELECT 1; -- sg-date-ok: a story", 1],
+  [M, "SELECT now(); -- sg-date-ok: a story", 1],
+  [M, "SELECT x.deactivated_at::date; -- sg-date-ok:", 1],
+  [M, "SELECT x.deactivated_at::date; -- clock: stamp", 1],
+  ["supabase/tests/canary.test.sql", "SELECT 1; -- sg-date-ok: a story", 1],
 ]) {
   const got = problemsOf(src, path, langOf(path)).length;
   if (got !== want) bad.push(`${path}: ${JSON.stringify(src)} → ${got} problem(s), want ${want}`);

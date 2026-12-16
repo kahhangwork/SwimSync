@@ -8,6 +8,7 @@ clock-real	any	^clock-real:\s*\S	scripts/check-migration-clock.sh, drivers/check
 clock-stamp	sql	^clock: stamp\b	scripts/check-migration-clock.sh, scripts/lib/pgtap-pin.sh
 clock-free	sql	^clock-free:\s*\S	scripts/check-pgtap-clock.sh (scripts/lib/pgtap-pin.sh)
 sg-date-ok	js	^sg-date-ok:\s*\S	scripts/check-apps-sg-date.sh
+sg-date-ok	sql	^sg-date-ok:\s*\S	scripts/check-migration-clock.sh
 utc-date-ok	js	^utc-date-ok:\s*\S	scripts/check-functions-sg-date.sh
 grep-q-ok	sh	^grep-q-ok:\s*\S	scripts/check-grep-q-pipefail.sh
 sept-ok	any	^sept-ok:	scripts/check-sept.sh
