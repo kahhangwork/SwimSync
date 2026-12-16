@@ -561,7 +561,7 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
 - **Deleted:** 95 files, including both apps' copies of `attendanceCompleteness.ts` and `database.overrides.ts`.
 - **Next:** `supabase/tests` (last folder).
 
-**Phase 4 results — supabase/tests (2026-12-16; `4c6b4b27` on branch `purge/phase4-tests`).** The last folder.
+**Phase 4 results — supabase/tests (2026-12-16; `4c6b4b27` on `main` via `/deploy`).** The last folder.
 - **Fences 170 → 0:** 124 enforced, 37 restates and 9 mapped (the user's rulings). Record:
   `comment-purge-phase4/TESTS_TRIAGE.tsv`. Mapped homes: `features/pgtap.md` 3, 7, 9 (new), `features/rls.md` 3.
 - **Runner:** `comment-purge-phase4/pgtapmut.mjs tests-mutations.mjs` (129 mutations, all red before and after the

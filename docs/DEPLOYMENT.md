@@ -1624,3 +1624,11 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     string to grep); CI `49698430443` red at "Start Supabase stack" (port 54324 in use), green on re-run. `ac82fc98`
     reserves ports 54320–54329 in `ci.yml` and `ui-drivers.yml`; CI `49700175460` green. The other Edge Functions changed
     in comments only and were NOT deployed. **Undo order: the previous engine first, then the DOWN.**
+141. **Deploy record (2026-12-16): failed-write status — engine v49, then apps (§8.201).** No migration; 0 pending;
+    `billing_runs.message` confirmed on prod and readable by `authenticated` before the admin read it. Deno ×2 383/383.
+    `functions deploy generate-invoices` v48 → **v49**; the download holds `invoice_write_failed`. Apps
+    `8b73400c..45524088` by fast-forward; `/invoices` serves "Some invoices could not be saved. Press Generate again."
+    (point `--expect` at the route, not `/`). CI `49706352936` green. Undo in either order: an older admin shows the new
+    status as raw text, and the new admin still reads every older status.
+142. **Deploy record (2026-12-16): `purge/phase4-tests` — tests and docs only (§8.201).** `45524088..64f229e3` by
+    fast-forward; `comments(…)` commit proven comment-only; pgTAP 2,394; invariants 33/33. Nothing served changed.

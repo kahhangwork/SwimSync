@@ -17,7 +17,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
-| COMMENT_PURGE_PLAN.md | IN PROGRESS — Phases 0–3 on `main`; Phase 4 prerequisites + G1–G2 on branch `purge/phase4-fences` (§8.197), next G3–G7 | Remove ~99% of prose comments and retire docs/GOTCHAS.md by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2026-12-28 |
+| COMMENT_PURGE_PLAN.md | IN PROGRESS — Phases 0–5 on `main` (Phase 4 finished §8.201); next Phase 6 | Remove ~99% of prose comments and retire docs/GOTCHAS.md by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2026-12-28 |
 | RETIRE_AFTER_CHILDREN_LEFT_PLAN.md | DONE — 2026-12-11 (migration `20261211000100`); D5 = A, D6 = yes | Wave 10 item 10 — retire refusal 1 counts only children who have not left yet; refusal 3 carries the rest |
 | CARRIED_OVER_REFERRAL_BLOCK_PLAN.md | DONE — 2026-11-19 (migration 20261118000400 + admin Void referral) | Refuse a bring-in for a family with a pending referral; a **Void referral** admin action as the exit |
 | CARRIED_OVER_PACKAGES_PLAN.md | DONE — live 2026-11-18 (§8.169, DEPLOYMENT #110) | Bring in a package bought before SwimSync — lessons remaining as of today, original start → expiry, S$0 revenue, refundable to value left (Little Orcas feedback #2) |

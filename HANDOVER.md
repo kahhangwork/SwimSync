@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-16 (night) — **An invoice, its line items and its credit now save in one transaction (§8.200):
-migration `20261216000100` + engine v48 on prod**; comment purge Phase 4 `supabase/functions` done (fences 202 → 0).
-`main` `ac82fc98`, CI green. Next: the wrong failed-write status (before 2026-12-28), `supabase/tests` purge, December._
+_Last updated: 2026-12-16 (late) — **A failed invoice save now names its own cause (engine v49 + admin), and comment
+purge Phase 4 is finished: `supabase/tests` fences 170 → 0, comments deleted from 104 files (§8.201).**
+`main` `64f229e3`. Next: December billing, then purge Phase 6 (retire `docs/GOTCHAS.md`)._
 
-_Previously (§8.199, 2026-12-16) — Phase 4 drivers/scripts/hooks: 172 fences closed, comments deleted from 213 files._
+_Previously (§8.200, 2026-12-16) — an invoice, its line items and its credit save in one transaction (engine v48)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.201 (2026-12-16) — A failed invoice save names its cause; `supabase/tests` comments deleted
+
+**A failed save was reported as unmarked attendance, by the engine and again by the admin page.** Both now say how many
+families were not billed (PRD §7.7; INVOICE_RUNBOOK). Live: engine v49, then apps (DEPLOYMENT #141, #142). Then the last
+purge folder: 170 fences closed, 129 breakages all red, three tests that could not fail repaired
+(`COMMENT_PURGE_PLAN.md`, *Phase 4 results — supabase/tests*; new traps in `features/pgtap.md` 9–10).
+- **Not exercised:** no real save has failed on prod, and the new message was never clicked through in a browser.
+- **Deliberately not done:** Phase 6.
+
 ## 8.200 (2026-12-16) — An invoice saves whole or not at all; `supabase/functions` comments deleted
 
 **A failed line-item or credit write used to leave a bare invoice, and the next run sealed the month over it.** Fixed and
@@ -362,15 +371,6 @@ tests that could not fail repaired, comments gone from 95 files (*Phase 4 result
   intermittent, so a later death at that step means the cause was something else.
 - **Not exercised:** v48 has created no invoice on prod, and no UI driver creates one by pressing Generate (BACKLOG).
 - **Deliberately not done:** the failed-write status text (BACKLOG); `supabase/tests`; `bench.sh`'s three usage lines.
-
-## 8.199 (2026-12-16) — Comment purge Phase 4: drivers, scripts and hooks comments deleted
-
-**The UI drivers, fixtures, `scripts/` and `.claude/hooks/` carry no prose comments** (213 files, `ba5ad036`). 172 open
-fences closed first by the user's rulings, 4 proven enforced; results and the method in `COMMENT_PURGE_PLAN.md`,
-*Phase 4 results — drivers/scripts/hooks*; deploy DEPLOYMENT #139. `run-ui-playwright/SKILL.md` no longer tells a
-marking driver to use the mobile viewport (`e9ab0a97`, `features/drivers.md` 13). New trap → BACKLOG S-item
-(`IFS=$'\t' read` collapses empty columns).
-- **Deliberately not done:** `tools/eslint/*.mjs` (out of scope, R2-13); `supabase/functions` and `supabase/tests`.
 
 ## 9. Next steps (pick with the user)
 
@@ -415,10 +415,10 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-15:** N1 `49440445589` (`purge/locators`, `7066b3df`) 75/76 — the red fixed (§8.196) and the branch
-landed on `main` (`1490a256`) without a second N1 (the user). **The user's manual N1 `49477159040` on `a31454b9`
-(main tip, over `1490a256`) was GREEN** — the per-driver `base M` comparison was NOT done. A red
-`app-auth` now prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
+**State on 2026-12-16:** the last scheduled run, `49565568344` on `a31454b9`, was GREEN. Everything since (engine v48
+and v49, the drivers' comment deletion) has had NO nightly yet: read the next one before the next APP unit merges.
+
+A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
 `CANNOT SAY` in tenant-suspension / coach-disable is a page that never loaded, not a verdict (TESTING §5).
 **The nightly is dispatched or re-run ONLY on the user's word** (CLAUDE.md).
@@ -437,12 +437,12 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **A failed invoice write reports the wrong cause** (BACKLOG, Billing, S) — an engine change, so it lands before the
-   2026-12-28 freeze or waits for the user to lift it. Ask the user; December can be billed without it.
-3. **Comment purge Phase 4, last folder: `supabase/tests`** (170 open fences; not a billing-path folder, so the freeze
-   does not cover it). Close fences BEFORE `sql-strip.mjs strip` — it has no refusal; `fence-guard.mjs open
-   supabase/tests` must print 0. Prove every "enforced" claim with `pgmut.sh`; expect some tests that cannot fail. Run
-   `check-repo-invariants.sh` after each check-writing round. Then Phase 6. Plan: `COMMENT_PURGE_PLAN.md`.
+2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Before it: a green scheduled nightly that
+   contains engine v49's commit `45524088`. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers
+   with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
+3. **Comment purge Phase 6: retire the gotcha system** (`COMMENT_PURGE_PLAN.md`, *Phase 6*). Docs and skills only, so
+   the freeze does not cover it. Keep its step order: change the skills that read GOTCHAS first, delete entries after.
+   A red scheduled nightly blocks closing it. `features/pgtap.md` is at its 10-entry limit.
 4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 

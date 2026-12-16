@@ -15,7 +15,8 @@ The database suite: one `supabase/tests/<name>.test.sql` per rule, each in its o
 
 - All files: `supabase test db`. One: `supabase test db supabase/tests/<name>.test.sql`; read `Result:` and the
   failed test's name.
-- To prove a file red, prepend the sabotage DDL to the file's own transaction and run that one file.
+- To prove a file red, prepend the sabotage DDL to the file's own transaction and run that one file. Many at once:
+  `node docs/plans/comment-purge-phase4/pgtapmut.mjs docs/plans/comment-purge-phase4/tests-mutations.mjs [<id,…>]`.
 
 ## Gotchas
 

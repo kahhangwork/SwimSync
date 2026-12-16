@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.199** | 2026-12-16 | Comment purge Phase 4: drivers, scripts, hooks (213 files) | `COMMENT_PURGE_PLAN.md` Phase 4 results · DEPLOYMENT #139 |
 | **8.198** | 2026-12-16 | Comment purge Phase 4: both apps' fences 633 → 0, comments deleted; fixer bug fixed | `COMMENT_PURGE_PLAN.md` Phase 4 results — both apps · DEPLOYMENT #138 |
 | **8.197** | 2026-12-15 | Phase 4 prerequisites: fence guard + rulings, G1–G2; App open fences 134 → 57 | `COMMENT_PURGE_PLAN.md` Phase 4 results · TESTING §5 |
 | **8.196** | 2026-12-15 | Locator rewrite + billing-fixes landed on `main` `1490a256`; engine v47 | DEPLOYMENT #137 · `LOCATOR_REWRITE_PLAN.md` |
