@@ -424,3 +424,7 @@ Deno.test("credit-note email: every variant is email-safe and complete", () => {
     ]);
   }
 });
+
+Deno.test("⚠ RISK 2: an applied status alone is enough to refuse", () => {
+  assertFalse(isSendableNote({ status: "applied", appliedToInvoiceId: null, hasApplications: false }));
+});

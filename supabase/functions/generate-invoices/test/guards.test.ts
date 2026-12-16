@@ -151,7 +151,6 @@ Deno.test("run day: a MANUAL run before the day generates anyway", async () => {
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
       mode: "manual",
-      force: true,
       billing_month: "2027-05",
       now: new Date("2027-06-01T02:00:00Z"), // day 1, well before day 7
     });

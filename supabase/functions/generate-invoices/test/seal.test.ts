@@ -16,6 +16,7 @@ import {
   monthEnded,
   getInvoice,
   checkInvariants,
+  failingOn,
   svc,
 } from "./helpers.ts";
 
@@ -278,3 +279,27 @@ Deno.test("seal: sealing twice is a no-op, not a duplicate-key error", async () 
     await s.teardown();
   }
 });
+
+for (const table of ["invoices", "invoice_items"]) {
+  Deno.test(`seal: a failed ${table} write leaves the month open and reports no invoice`, async () => {
+    const s = await newScenario({ price: 30, billing: monthEnded("2027-09") });
+    try {
+      const a = await s.addSession("2027-09-04"); await s.mark(a, "present");
+      await s.completeMonth("2027-09");
+
+      const res = await generateInvoices(failingOn(s.db, table, "insert"), {
+        tenant_id: s.tenantId, mode: "manual", billing_month: "2027-09", now: s.now,
+      });
+      assertEquals(res.invoices_created, 0);
+      assertEquals((res.created ?? []).length, 0, "nothing is handed to the email step");
+      assertEquals(res.sealed, false, "sealing would lock out the retry");
+
+      const { data: period } = await s.db
+        .from("billing_periods").select("billing_month")
+        .eq("tenant_id", s.tenantId).eq("billing_month", "2027-09").maybeSingle();
+      assertEquals(period, null);
+    } finally {
+      await s.teardown();
+    }
+  });
+}

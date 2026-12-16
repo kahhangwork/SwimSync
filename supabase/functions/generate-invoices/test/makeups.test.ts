@@ -312,7 +312,11 @@ Deno.test("unenrolled after booking + home class DEACTIVATED: still bills at the
       .from("student_class_enrolments")
       .update({ is_active: false, unenrolled_at: "2029-09-30T12:00:00+08:00" }) // month end: every home lesson was marked by completeMonth
       .eq("student_id", kid);
-    await s.db.from("classes").update({ is_active: false }).eq("id", home);
+    const { error: retireErr } = await s.db
+      .from("classes")
+      .update({ is_active: false, deactivated_at: "2029-09-30T12:00:00+08:00" })
+      .eq("id", home);
+    assertEquals(retireErr, null, "fixture: the home class is really retired");
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId, mode: "manual", billing_month: "2029-09", now: s.now,

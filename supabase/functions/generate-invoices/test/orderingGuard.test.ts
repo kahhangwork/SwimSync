@@ -16,7 +16,7 @@ import {
   assertEquals,
 } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
-import { computeMarkableFloor } from "../orderingGuard.ts";
+import { computeMarkableFloor, earliestBlockingEarlierMonth } from "../orderingGuard.ts";
 import { newScenario, type Scenario } from "./helpers.ts";
 
 // One clock for the whole file (§7.33): 10:08 SGT on 8 Apr 2027, so
@@ -390,4 +390,16 @@ Deno.test("§7.415: an advance-cancelled lesson in an earlier unsealed month doe
     }
     await s.teardown();
   }
+});
+
+Deno.test("RISK 1: a guard that cannot decide resolves to null, never a throw", async () => {
+  const broken = {
+    from: () => {
+      throw new Error("stubbed outage");
+    },
+  } as unknown as Scenario["db"];
+  assertEquals(
+    await earliestBlockingEarlierMonth(broken, "11111111-1111-4111-8111-111111111111", M3, CLOCK),
+    null,
+  );
 });

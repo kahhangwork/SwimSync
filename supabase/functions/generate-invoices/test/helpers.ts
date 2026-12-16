@@ -1119,3 +1119,34 @@ export async function checkInvariants(db: SupabaseClient, parentId: string) {
 
   return { ok: problems.length === 0, problems };
 }
+
+export function failingOn(
+  db: SupabaseClient,
+  table: string,
+  method: "insert" | "select",
+): SupabaseClient {
+  const failure = { data: null, error: { message: "stubbed failure" }, count: null };
+  const chain: Record<string, unknown> = {
+    then: (ok: (v: unknown) => unknown, no?: (e: unknown) => unknown) =>
+      Promise.resolve(failure).then(ok, no),
+  };
+  for (const m of ["select", "single", "maybeSingle", "eq", "in", "is", "gt", "order", "limit"]) {
+    chain[m] = () => chain;
+  }
+  return new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop !== "from") return Reflect.get(target, prop, receiver);
+      return (name: string) => {
+        const real = target.from(name);
+        if (name !== table) return real;
+        return new Proxy(real, {
+          get: (b, p) => {
+            if (p === method) return () => chain;
+            const v = Reflect.get(b, p);
+            return typeof v === "function" ? v.bind(b) : v;
+          },
+        });
+      };
+    },
+  }) as SupabaseClient;
+}

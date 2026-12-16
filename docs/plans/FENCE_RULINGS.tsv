@@ -1079,3 +1079,100 @@ scripts/lib/trigger-fill.sql#22ddae69c0	mapped	features/testing.md Gotchas 11 (t
 .claude/hooks/require-deploy-skill.sh#c0ad3f7a22	enforced	PROVEN: ':main' delete block removed → test-require-deploy-skill.sh 32/2 red (the user, 2026-12-16)
 .claude/hooks/test-require-deploy-skill.sh#4e47a8fe0c	restates	class ruling: other (the user, 2026-12-16)
 .claude/hooks/test-require-deploy-skill.sh#30795118c5	restates	class ruling: other (the user, 2026-12-16)
+supabase/functions/_shared/clientBrands.ts#03246e1b46	enforced	PROVEN: service client passed to an authorise call → "index.ts" red
+supabase/functions/_shared/cors.ts#ff0e4e61ce	enforced	PROVEN: origin prefix-matched → "gets NO Allow-Origin" red; only :3000 loopback → "is echoed" red
+supabase/functions/credit-note-emails/domain/email.ts#8d5f87c563	enforced	PROVEN: live student name joined → "RISK 6" red
+supabase/functions/credit-note-emails/domain/email.ts#15596be425	enforced	PROVEN: live class title joined → "RISK 6" red
+supabase/functions/credit-note-emails/domain/email.ts#23504c4500	enforced	PROVEN: note path widened to a session admin → "RISK 4: note path" red
+supabase/functions/credit-note-emails/domain/email.ts#261d66bd20	enforced	PROVEN: partly applied note sendable → "PARTLY applied" red; applied note sendable → "an applied note is refused" red
+supabase/functions/credit-note-emails/domain/email.ts#195c3820a3	enforced	PROVEN: suspended business emails → "RISK 10" red
+supabase/functions/credit-note-emails/domain/email.ts#3546ee7576	enforced	PROVEN: thrown fetch releases the claim → "THROWN fetch" red
+supabase/functions/credit-note-emails/domain/email.ts#81293e2161	enforced	PROVEN: 5xx typed as rejected → "a 5xx keeps the claim" red
+supabase/functions/credit-note-emails/domain/notes.ts#ae49ba47fc	enforced	PROVEN: reversed draws counted as spent → "Item 3" red
+supabase/functions/credit-note-emails/domain/notes.ts#1e9ddaf64e	enforced	PROVEN: settle not conditional on the token → "RE-ISSUED mid-send" red
+supabase/functions/credit-note-emails/domain/notes.ts#b19d0bef89	enforced	PROVEN: live student name joined → "RISK 6" red; live class title joined → "RISK 6" red
+supabase/functions/credit-note-emails/domain/notes.ts#27c14aead4	enforced	PROVEN: no per-note isolation → "RISK 12" red
+supabase/functions/credit-note-emails/domain/notes.ts#c79c090ba5	enforced	PROVEN: a throw settled as rejected → "RISK 8" red
+supabase/functions/credit-note-emails/index.ts#8044ffe3b1	enforced	PROVEN: unknown tenant read as live → "FAILS CLOSED" red
+supabase/functions/credit-note-emails/index.ts#eb0474461a	enforced	PROVEN: spent check not failed closed → "index.ts" red; sibling check not failed closed → "index.ts" red
+supabase/functions/credit-note-emails/test/email.test.ts#13e0e0546e	enforced	PROVEN: total row dropped when equal → "both lines render" red
+supabase/functions/credit-note-emails/test/email.test.ts#2b0fee70ed	enforced	PROVEN: formatDate builds a Date → "RISK 13" red
+supabase/functions/credit-note-emails/test/email.test.ts#de6d65cd3d	enforced	PROVEN: note path widened to a session admin → "RISK 4: note path" red
+supabase/functions/credit-note-emails/test/email.test.ts#2d46c47b5c	enforced	PROVEN: credit note: Geist without a fallback → "every variant is email-safe" red
+supabase/functions/generate-invoices/clock.ts#e25fac18da	enforced	PROVEN: body's now wins → "withDbNow" red
+supabase/functions/generate-invoices/core.ts#beb67e3b0b	enforced	PROVEN: seal read across tenants → "does NOT seal it for another" red; classes read across tenants → "two tenants bill independently" red
+supabase/functions/generate-invoices/core.ts#bdde7c5b00	enforced	PROVEN: inactive classes dropped from the scan → "still bills the lessons it taught" red
+supabase/functions/generate-invoices/core.ts#3fb85da0f1	enforced	PROVEN: bills around a blocked class → "blocks BOTH" red
+supabase/functions/generate-invoices/dao/billing.repo.ts#2f1ee02428	enforced	PROVEN: engine sends its own due_date → "due date:" red
+supabase/functions/generate-invoices/dao/paging.ts#df78e7f84f	enforced	PROVEN: stops on a short page → "server caps rows" red; read error swallowed → "THROWS on an error" red; no chunking → "is chunked" red; keyset dropped → "server caps rows" red
+supabase/functions/generate-invoices/dates.ts#d2f81f890b	enforced	PROVEN: month from the UTC date → "previousBillingMonth" red
+supabase/functions/generate-invoices/dates.ts#b478efe5ac	enforced	PROVEN: null run day becomes day 1 → "clampRunDay" red; 29-31 kept → "clampRunDay" red
+supabase/functions/generate-invoices/dates.ts#cdca996951	enforced	PROVEN: engine loop bound changed → lessonDatesEngine.drift.test.ts red
+supabase/functions/generate-invoices/domain/drawn.ts#61296722b8	enforced	PROVEN: unreadable draws treated as none → "W6-6" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#29fe9e6001	enforced	PROVEN: 5xx settled as sent → "a 5xx KEEPS" red; sendInvoiceEmail throws → "fetch throws" red; settle not conditional on the token → "a stale settle" red; a new key per attempt → "reuses the SAME key" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#0a522da930	enforced	PROVEN: sendInvoiceEmail throws → "fetch throws" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#4c8fafbd41	enforced	PROVEN: settle not conditional on the token → "a stale settle" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#b07a761a91	enforced	PROVEN: send without a claim → "AT MOST once" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#1e0436e98c	enforced	PROVEN: concurrent workers double-send → "never double-send" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#793970864e	enforced	PROVEN: first send without a claim → "racing a concurrent run" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#c918f02315	enforced	PROVEN: a typo turns emails off → "invoiceEmailsEnabled" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#3cf04becbd	enforced	PROVEN: suspended tenant retried → "suspended tenant never" red; auto-disabled retried on auto → "auto-disabled skipped" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#06388355b6	enforced	PROVEN: item-less invoice sent → "invoice email" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#31d54fdf34	enforced	PROVEN: excludeIds ignored → "excludeIds holds" red; MAY_HAVE_SENT retried automatically → "NEVER picked by the automatic" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#e82b685aa9	enforced	PROVEN: human resend not manual → "a human resend of MAY_HAVE_SENT" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#a562156f28	enforced	PROVEN: suspended business resent → "SUSPENDED" red
+supabase/functions/generate-invoices/domain/emailDelivery.ts#353c619ea6	enforced	PROVEN: blocked notice reaches other tenants → "locked" red
+supabase/functions/generate-invoices/domain/emailTemplates.ts#4dfba38e46	enforced	PROVEN: covered invoice asks for payment → "fully-covered invoice carries no" red
+supabase/functions/generate-invoices/domain/emailTemplates.ts#1eb2474ba9	enforced	PROVEN: a new key per attempt → "reuses the SAME key" red
+supabase/functions/generate-invoices/domain/emailTemplates.ts#42ffeb54ff	enforced	PROVEN: invoice: Geist without a fallback → "every variant is email-safe" red
+supabase/functions/generate-invoices/domain/guards.ts#fda178e02b	enforced	PROVEN: unreadable settings defaulted → "unreadable business" red
+supabase/functions/generate-invoices/domain/guards.ts#6422b067de	enforced	PROVEN: ordering guard removed → "P1 arm" red; force bypasses the ordering guard → "force: true does NOT" red
+supabase/functions/generate-invoices/domain/guards.ts#ef406ee1b7	enforced	PROVEN: run day binds a manual run → "MANUAL run before the day" red; run-day guard removed → "before the configured day" red
+supabase/functions/generate-invoices/domain/guards.ts#9a37012042	enforced	PROVEN: UTC day of month → "SGT decides the day" red
+supabase/functions/generate-invoices/domain/invoices.ts#0cc25e1c82	enforced	PROVEN: seals after a failed write → "seal" red
+supabase/functions/generate-invoices/domain/invoices.ts#1f3c2e8051	enforced	PROVEN: read error swallowed → "THROWS on an error" red
+supabase/functions/generate-invoices/domain/invoices.ts#d2834ed658	enforced	PROVEN: tenant filter removed from apply_credit_to_invoice's note loop → credit_drawdown.test.sql 12 red
+supabase/functions/generate-invoices/domain/invoices.ts#01caf33158	enforced	PROVEN: engine sends its own due_date → "due date:" red
+supabase/functions/generate-invoices/domain/invoices.ts#54442d9679	enforced	PROVEN: a failed items write carries on → "a failed invoice_items" red
+supabase/functions/generate-invoices/domain/phase1.ts#379d7bbb9f	enforced	PROVEN: retired home class unpriced → "home class DEACTIVATED" red
+supabase/functions/generate-invoices/domain/phase1.ts#14ac86b39f	enforced	PROVEN: an unpriced trial bills 0 → "NO trial rate set" red
+supabase/functions/generate-invoices/domain/seal.ts#56a91818ee	enforced	PROVEN: vacuous month seals → "NOTHING DUE" red; unclaimed lessons sealed over → "holds the month OPEN" red; seals after a failed write → "seal" red; force overrides unmarked attendance → "forced run on an INCOMPLETE" red
+supabase/functions/generate-invoices/domain/seal.ts#33b962932b	enforced	PROVEN: deferred parents not counted → "deferral is reported" red
+supabase/functions/generate-invoices/domain/tally.ts#d9cc553216	enforced	PROVEN: bookings left out of who is expected → "is expected on ITS date" red
+supabase/functions/generate-invoices/domain/tally.ts#098a5630d3	enforced	PROVEN: vacuous month seals → "T4: a span closed" red
+supabase/functions/generate-invoices/domain/tally.ts#a1d6f9c714	enforced	PROVEN: trial category read from the class → "re-tagging the CLASS" red
+supabase/functions/generate-invoices/domain/tally.ts#23dd6efce2	enforced	PROVEN: gate uses today's enrolment for every date → "joins mid-month" red
+supabase/functions/generate-invoices/domain/tally.ts#9630202ee7	enforced	PROVEN: retired class still expected → "after deactivation is not expected" red; retired class never expected → "unmarked BEFORE deactivation" red
+supabase/functions/generate-invoices/domain/tally.ts#242d9aead4	enforced	PROVEN: force overrides unmarked attendance → "forced run on an INCOMPLETE" red
+supabase/functions/generate-invoices/domain/tally.ts#ffb1ffc24c	enforced	PROVEN: an unpriced trial bills 0 → "NO trial rate set" red; present trial priced as a trial → "marked PRESENT" red
+supabase/functions/generate-invoices/domain/tally.ts#8391c9e494	enforced	PROVEN: priced by the month end → "repricing a class" red
+supabase/functions/generate-invoices/domain/tally.ts#ac49d89fa3	enforced	PROVEN: unclaimed rows reach a claimed family's count → "TRIPWIRE" red; unclaimed lessons sealed over → "holds the month OPEN" red
+supabase/functions/generate-invoices/domain/unclaimed.ts#8f796b5f6a	enforced	PROVEN: unclaimed rows reach a claimed family's count → "TRIPWIRE" red
+supabase/functions/generate-invoices/orderingGuard.ts#32784a8828	enforced	PROVEN: ordering guard removed → "P1 arm" red; months below the floor block → "below-floor" red
+supabase/functions/generate-invoices/orderingGuard.ts#7ed4c89f56	enforced	PROVEN: ordering guard: no closed-span term → "T5" red
+supabase/functions/generate-invoices/orderingGuard.ts#9e64c6f58e	enforced	PROVEN: force bypasses the ordering guard → "force: true does NOT" red
+supabase/functions/generate-invoices/orderingGuard.ts#8b6f2471f9	enforced	PROVEN: undecidable guard halts billing → "i" red
+supabase/functions/generate-invoices/rates.ts#1bf96f6594	enforced	PROVEN: priced by the month end → "repricing a class" red
+supabase/functions/generate-invoices/rates.ts#8601140a79	enforced	PROVEN: latest rate wins whatever the date → "mid-month change" red
+supabase/functions/generate-invoices/rates.ts#c6405d7f4f	enforced	PROVEN: missing rate bills 0 → "no rate in force" red
+supabase/functions/generate-invoices/runLog.ts#8f8fb681e7	enforced	PROVEN: non-attempts logged → "RISK 3" red; log write throws → "never throws" red
+supabase/functions/generate-invoices/runLog.ts#d0aefbdafc	enforced	PROVEN: stack stored → "RISK 11" red
+supabase/functions/generate-invoices/runLog.ts#136c505966	enforced	PROVEN: log write throws → "never throws" red
+supabase/functions/generate-invoices/test.sh#b12e4dbdff	enforced	PROVEN: an unlisted *.test.ts added → test.sh exits 2
+supabase/functions/generate-invoices/test/createdEmails.test.ts#86fe34ac2b	enforced	PROVEN: re-run surfaces an existing invoice → "result.created surfaces" red
+supabase/functions/generate-invoices/test/dates.test.ts#57d3059478	enforced	PROVEN: null run day becomes day 1 → "clampRunDay" red; 29-31 kept → "clampRunDay" red
+supabase/functions/generate-invoices/test/email.test.ts#7a64c56004	enforced	PROVEN: a typo turns emails off → "invoiceEmailsEnabled" red
+supabase/functions/generate-invoices/test/email.test.ts#fc7892da63	enforced	PROVEN: suspended tenant retried → "suspended tenant never" red; auto-disabled retried on auto → "auto-disabled skipped" red
+supabase/functions/generate-invoices/test/email.test.ts#c49453852c	enforced	PROVEN: invoice: Geist without a fallback → "every variant is email-safe" red
+supabase/functions/generate-invoices/test/runLog.test.ts#2a03c37b04	enforced	PROVEN: unmeasured duration stored → "duration_ms" red
+supabase/functions/generate-invoices/types.ts#1d08688146	enforced	PROVEN: name not snapshotted → "snapshots the student name" red
+supabase/functions/package-emails/dao/packageEmails.repo.ts#6dc34b2f8c	enforced	PROVEN: select string joined with + → "index.ts" red
+supabase/functions/package-emails/domain/packageEmailMapping.ts#775ff468bc	enforced	PROVEN: array embed not normalised → "a" red; hidden embed crashes → "a" red
+supabase/functions/package-emails/test/email.test.ts#2d46c47b5c	enforced	PROVEN: package: Geist without a fallback → "email-safe" red
+supabase/functions/public-invoice/core.ts#9fba0ebd44	enforced	PROVEN: overdue recomputed on a UTC clock → "is_overdue is strictly" red
+supabase/functions/public-invoice/core.ts#10b57fd08b	enforced	PROVEN: paid invoice claimable → "a paid invoice is null" red
+supabase/functions/public-package/core.test.ts#5767f5cfab	enforced	PROVEN: public package leaks a key → "key set is EXACT" red; stale offer claimable → "RISK 5" red; suspended business sells → "RISK 9" red
+supabase/functions/public-package/core.ts#598a0658cd	enforced	PROVEN: public package leaks a key → "key set is EXACT" red; stale offer claimable → "RISK 5" red; suspended business sells → "RISK 9" red
+supabase/functions/public-package/core.ts#ee82558aa3	enforced	PROVEN: carried-over anchored on bring-in day → "ORIGINAL start" red
+supabase/functions/public-package/core.ts#9e32b0bf5c	enforced	PROVEN: stale offer claimable → "RISK 5" red; suspended business sells → "RISK 9" red
+supabase/functions/tierBoundaries.test.ts#1f1c30ee89	enforced	PROVEN: a second import path for email → "fence 4" red

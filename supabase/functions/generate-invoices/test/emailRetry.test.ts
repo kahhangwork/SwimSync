@@ -10,12 +10,13 @@ import {
   assertStringIncludes,
 } from "jsr:@std/assert@1";
 import { generateInvoices } from "../core.ts";
-import { emailCreatedInvoices, resendInvoiceEmail, retryUnsentInvoiceEmails } from "../domain/emailDelivery.ts";
+import { emailCreatedInvoices, notifyGenerationBlocked, resendInvoiceEmail, retryUnsentInvoiceEmails } from "../domain/emailDelivery.ts";
 import {
   newScenario,
   monthEnded,
   getInvoice,
   checkInvariants,
+  failingOn,
   svc,
 } from "./helpers.ts";
 
@@ -289,4 +290,58 @@ Deno.test("§7.155: the first send, the retry and the Resend all name the child 
     assertEquals(calls.length, 1);
     assertSnapshotName(calls[0].html, invoicedAs, "retry");
   } finally { globalThis.fetch = orig; await s.teardown(); }
+});
+
+Deno.test("invoice email retry: unreadable or missing line items send nothing and claim nothing", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2026-06") });
+  const orig = globalThis.fetch;
+  const calls: Record<string, string>[] = [];
+  globalThis.fetch = resendStub(() => 200, calls);
+  try {
+    const a = await s.addSession("2026-06-06"); await s.mark(a, "present");
+    await s.completeMonth("2026-06");
+    await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2026-06", now: s.now,
+    });
+    const inv = await getInvoice(s.db, s.parentId, "2026-06");
+
+    const unreadable = await retryUnsentInvoiceEmails(
+      failingOn(s.db, "invoice_items", "select"), s.tenantId, "2026-06", { apiKey: "re_test" },
+    );
+    assertEquals(unreadable.emailsRetried, 0);
+
+    const { error } = await s.db.from("invoice_items").delete().eq("invoice_id", inv!.id);
+    assertEquals(error, null, "fixture: the items are really gone");
+    const missing = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-06", { apiKey: "re_test" });
+    assertEquals(missing.emailsRetried, 0);
+
+    assertEquals(calls.length, 0, "an email with no line items would settle as sent");
+    assertEquals(await sentAtFor(s.db, inv!.id), null);
+  } finally { globalThis.fetch = orig; await s.teardown(); }
+});
+
+Deno.test("blocked notice: goes to the blocked business's staff, never another tenant's", async () => {
+  const a = await newScenario({ price: 30, billing: monthEnded("2026-06") });
+  const b = await newScenario({ price: 30, billing: monthEnded("2026-06") });
+  const orig = globalThis.fetch;
+  const calls: Record<string, string>[] = [];
+  globalThis.fetch = resendStub(() => 500, calls);
+  try {
+    const emailOf = async (profileId: string) =>
+      (await a.db.from("profiles").select("email").eq("id", profileId).single()).data!.email as string;
+    const { notified } = await notifyGenerationBlocked(
+      a.db,
+      "2026-06",
+      [{ class_title: `Class ${a.tag}`, session_date: "2026-06-06", unmarked_student_count: 1 }],
+      { apiKey: "re_test", tenantId: a.tenantId },
+    );
+    assertEquals(notified, 0, "every send was refused, so nothing is recorded in app_settings");
+    const to = calls.map((c) => c.to);
+    assert(to.includes(await emailOf(a.coachProfileId)), "the blocked business's coach is told");
+    assert(!to.includes(await emailOf(b.coachProfileId)), "another business's coach is not");
+  } finally {
+    globalThis.fetch = orig;
+    await b.teardown();
+    await a.teardown();
+  }
 });

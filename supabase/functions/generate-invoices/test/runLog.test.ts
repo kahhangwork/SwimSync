@@ -121,6 +121,8 @@ Deno.test("RISK 11: an error row is the message only, truncated", () => {
   assertEquals(r.status, "error");
   assertEquals(r.error!.length, ERROR_MAX_CHARS);
   assert(!r.error!.includes("at "), "no stack frames");
+  const [short] = toErrorRows({ tenant_id: T, billing_month: "2026-08", mode: "manual" }, new Error("boom"));
+  assertEquals(short.error, "boom", "the message alone, with no stack behind it");
 });
 
 Deno.test("an unattributable crash (cron-wide, no tenant) writes nothing", () => {
