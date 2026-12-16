@@ -31,7 +31,6 @@ jest.mock("@/lib/confirm", () => ({
 }));
 jest.mock("@/lib/supabase", () => require("../testing/saveHarness").supabaseTripwire);
 
-// eslint-disable-next-line import/first
 import { useSaveAttendance } from "./useSaveAttendance";
 
 const CLASS = "class-1";

@@ -159,7 +159,6 @@ export function useAttendance() {
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateFrom, dateTo, debouncedSearch]);
 
   const filtered = filterRows(rows, { coachFilter, statusFilter, classFilter });

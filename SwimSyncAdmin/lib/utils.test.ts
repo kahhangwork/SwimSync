@@ -3,7 +3,6 @@ import config from "../tailwind.config";
 import { cn } from "./utils";
 
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ext = (config as any).theme.extend;
 const sizes = Object.keys(ext.fontSize);
 const radii = Object.keys(ext.borderRadius);

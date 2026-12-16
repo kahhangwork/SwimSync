@@ -14,7 +14,6 @@ jest.mock("@/lib/confirm", () => ({
 }));
 jest.mock("@/lib/supabase", () => require("../testing/saveHarness").supabaseTripwire);
 
-// eslint-disable-next-line import/first
 import { useMarking } from "./useMarking";
 
 const PRESENT = SET_ALL_OPTIONS.find((o) => o.label === "Present")!;

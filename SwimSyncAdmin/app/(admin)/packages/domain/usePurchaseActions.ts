@@ -31,7 +31,6 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
     return () => {
       stale = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [confirming]);
 
   async function confirmPurchase(p: Purchase) {

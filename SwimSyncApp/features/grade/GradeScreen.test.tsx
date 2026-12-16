@@ -37,7 +37,6 @@ jest.mock("@/features/grade/domain/useStudentGrades", () => ({
   }),
 }));
 
-// eslint-disable-next-line import/first
 import StudentSkillsScreen from "@/app/(coach)/classes/[id]/grade";
 
 describe("coach skills screen", () => {

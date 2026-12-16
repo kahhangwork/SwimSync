@@ -119,7 +119,6 @@ export function useSubstitutes() {
     return () => {
       loadGen.current++;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [classId, month, coaches.length]);
 
   async function reload() {

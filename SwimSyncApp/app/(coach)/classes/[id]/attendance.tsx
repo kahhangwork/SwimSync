@@ -65,7 +65,6 @@ export default function MarkAttendanceScreen() {
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, date]);
 
   if (loading || !isShowingDate(resolved, date)) {

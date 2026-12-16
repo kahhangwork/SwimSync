@@ -16,7 +16,6 @@ jest.mock("../domain/useChangePassword", () => ({
   }),
 }));
 
-// eslint-disable-next-line import/first
 import ChangePasswordScreen from "./ChangePasswordScreen";
 
 describe("ChangePasswordScreen", () => {

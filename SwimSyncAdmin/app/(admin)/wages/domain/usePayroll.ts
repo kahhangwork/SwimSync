@@ -138,7 +138,6 @@ export function usePayroll(
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tenantId, period, coaches.length]);
 
   async function handleRun() {

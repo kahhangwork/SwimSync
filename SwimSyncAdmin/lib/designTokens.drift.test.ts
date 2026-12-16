@@ -37,7 +37,6 @@ function fontSizes(): Record<string, string> {
   return out;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ext = (config as any).theme.extend;
 
 function configColour(name: string): string | undefined {

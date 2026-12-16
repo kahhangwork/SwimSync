@@ -53,7 +53,6 @@ export default function InvoicesPage() {
         months.load(tid);
       }
     });
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
 

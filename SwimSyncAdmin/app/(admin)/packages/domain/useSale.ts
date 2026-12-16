@@ -44,7 +44,6 @@ export function useSale({
   useEffect(() => {
     setSaleChild(autoChildFor(childOptions.get(saleParent) ?? []));
     setSaleError(null);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saleParent, saleProduct]);
 
   const studentId = saleStudentFor(product, saleChild);
@@ -62,7 +61,6 @@ export function useSale({
     return () => {
       stale = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [saleModal, saleParent, saleProduct, studentId]);
 
   async function recordSale() {

@@ -1,7 +1,6 @@
 
 import { readFileSync, readdirSync } from "node:fs";
 import { join, relative, sep } from "node:path";
-// eslint-disable-next-line @typescript-eslint/no-require-imports
 const config = require("../tailwind.config.js");
 
 const ROOT = join(__dirname, "..", "..");
@@ -37,7 +36,6 @@ function fontSizes(): Record<string, string> {
   return out;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ext = (config as any).theme.extend;
 
 function configColour(name: string): string | undefined {

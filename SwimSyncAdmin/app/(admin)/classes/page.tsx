@@ -49,7 +49,6 @@ export default function ClassesPage() {
     form.loadLocations();
     roster.loadRoster();
     level.loadLevels();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const locationOptions = useMemo(

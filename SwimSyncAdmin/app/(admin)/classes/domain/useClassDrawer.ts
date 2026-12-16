@@ -19,7 +19,6 @@ export function useClassDrawer(coaches: Coach[]) {
       setShadowFrom("");
       setShadowError(null);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [drawerClass?.id, coaches.length]);
 
   async function loadShadows(classId: string) {

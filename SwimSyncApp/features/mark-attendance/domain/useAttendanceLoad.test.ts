@@ -28,7 +28,6 @@ jest.mock("../dao/markAttendance.rpc", () => ({
   sessionShadowCoaches: async () => ({ data: [] }),
 }));
 
-// eslint-disable-next-line import/first
 import { useAttendanceLoad } from "./useAttendanceLoad";
 
 const DATE = "2026-09-05";

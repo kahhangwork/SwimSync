@@ -61,7 +61,6 @@ export function useInvoiceList() {
 
   useEffect(() => {
     load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, searchField]);
 
   async function handleWhatsApp(inv: InvoiceRow, businessName: string) {

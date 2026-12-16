@@ -31,7 +31,6 @@ jest.mock("@/lib/confirm", () => ({
 }));
 jest.mock("@/lib/supabase", () => require("./testing/saveHarness").supabaseTripwire);
 
-// eslint-disable-next-line import/first
 import MarkAttendanceScreen from "@/app/(coach)/classes/[id]/attendance";
 
 const enrol = (id: string, full_name: string) => ({

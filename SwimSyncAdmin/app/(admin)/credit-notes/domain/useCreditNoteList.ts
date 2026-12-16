@@ -51,7 +51,6 @@ export function useCreditNoteList() {
 
   useEffect(() => {
     loadNotes();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [debouncedSearch, searchField]);
 
   async function loadNotes() {
