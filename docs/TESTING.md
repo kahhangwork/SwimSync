@@ -1729,7 +1729,7 @@ in auto mode and its email-retry skip (§7.265, §7.266). No run-day test writes
   relative to the last push. Migrations count from `20261213000100`, and a clock marker there must sit on a line that
   reads a raw clock. It refuses to run locally while the hook is off (`git config core.hooksPath .githooks`, once per
   clone; worktrees share it). CSS, YAML, TOML and Python stay out of scope. Two limits: a
-  directive (`eslint-disable`, `shellcheck`) can carry prose, capped only by the ratchet's opt-out count; and `comment-ok`
+  directive (`shellcheck`, `deno-lint-ignore`) can carry prose, capped only by the ratchet's opt-out count; and `comment-ok`
   checks the approver's handle, not that the user really approved.
 - **Lint, whole tree (2026-12-16)** `scripts/check-lint.sh`, last in repo-invariants and (`--staged`) the pre-commit hook.
   Config `tools/eslint/lint.config.mjs`, separate from `no-comments`; inline disables are ignored; canaries run every time.

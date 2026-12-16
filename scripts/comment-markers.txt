@@ -22,7 +22,6 @@ db-any-ok	js	^db-any-ok:	scripts/check-db-any.sh
 ts-directive	js	^@ts-(expect-error|ignore|nocheck)\b	tsc
 triple-slash	js	^/\s*<reference\b	tsc
 deno-lint	js	^deno-lint-ignore	deno lint
-eslint-directive	js	^eslint-(disable|enable)	eslint
 shellcheck	sh	^shellcheck\s	shellcheck
 shebang	any	^!/	the OS (line 1 only)
 comment-ok	any	^comment-ok: .+ — until \d{4}-\d{2}-\d{2} — approved \S+$	swimsync/no-comments + scripts/check-comment-ratchet.sh
