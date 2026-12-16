@@ -22,7 +22,11 @@ Scope the review to what is about to be committed:
 git status --short            # what's changed
 git diff                      # unstaged changes
 git diff --staged             # already-staged changes
+scripts/check-feature-maps.sh --show   # the known traps for the paths you changed
 ```
+
+Read every trap the last command prints against the diff: they are the ones no check can catch.
+Already committed? Give it a base: `--show origin/main`.
 
 Review the **full diff** of those changes (not just a summary). Consider:
 

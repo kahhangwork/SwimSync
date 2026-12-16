@@ -43,7 +43,7 @@ Match the work to the document. Most sessions need one or two of these, not all.
 | What the product does / a behaviour question | `PRD.md` — search it, don't read all 2,358 lines |
 | Picking something to build, or an idea's history | `BACKLOG.md` — including **Deliberately not doing** |
 | Running, testing, or seed logins | `LOCAL_DEV_GUIDE.md` |
-| **Touching an unfamiliar subsystem** | **`ls features/`, then the map for that area** — its *Gotchas* section holds the traps no check can catch |
+| **Touching an unfamiliar subsystem** | **`features/INDEX.tsv` (code path → map), then that map** — its *Gotchas* section holds the traps no check can catch |
 | Why something is built this way | `docs/ARCHITECTURE.md` (§6, §10, §12) |
 | Adding or changing tests | `docs/TESTING.md` (§5) |
 | Anything that will be deployed | `docs/DEPLOYMENT.md` (§11) |
