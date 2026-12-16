@@ -8,7 +8,7 @@ description: Retire a SwimSync worktree cleanly — confirm its code actually la
 **This runs BEFORE `/update-docs`, and the ordering is the whole point.**
 
 `WORKTREE.md` is **gitignored**, so it disappears with the worktree. It holds the *graduate
-list* — the findings that have to reach `docs/GOTCHAS.md`, `BACKLOG.md`, the plan and the
+list* — the findings that have to reach a check, `BACKLOG.md`, the plan and the
 PRD. And the living documents are written from the **root checkout on `main`**, never from a
 worktree. So the sequence is:
 
@@ -73,7 +73,7 @@ you think it is and leave it. Never `git add -A` to tidy up.
 
 ## 2. Give the shared database back
 
-One Postgres serves every worktree (`docs/GOTCHAS.md` §7.55). Fixture rows left behind are
+One Postgres serves every worktree (`features/worktrees.md` #1, §7.55). Fixture rows left behind are
 not clutter: **a sibling's test can pass because of them.**
 
 ```bash
@@ -146,7 +146,8 @@ Also copy the *"To graduate at session close"* section into your reply to the us
 add anything the session turned up that never made it into the file. Then check the list is
 actually complete — walk the session and ask:
 
-- A trap that cost real time, or could bite again → **`docs/GOTCHAS.md`**, next §7.N
+- A trap that cost real time, or could bite again → **a check**, or a `BACKLOG.md` S-item that names it
+  (`/update-docs` Step 4). Never a new §7.N
 - A consequence accepted deliberately → the feature's plan in **`docs/plans/`**
 - Something decided against → **`BACKLOG.md`**, item or *Deliberately not doing*
 - A behaviour a user can now see → **`PRD.md`**

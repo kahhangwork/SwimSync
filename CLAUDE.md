@@ -49,7 +49,7 @@ document when the task touches it; don't read them all up front.
 | What state am I inheriting? What's next? | `HANDOVER.md` |
 | What does the product do today? | `PRD.md` |
 | What's queued but unbuilt, and why? | `BACKLOG.md` |
-| **What trap is waiting for me here?** | **`docs/GOTCHAS.md` (§7)** |
+| **What trap is waiting for me here?** | **`features/<area>.md`**, *Gotchas* section |
 | Why is it built this way? | `docs/ARCHITECTURE.md` (§6, §10, §12) |
 | **What should a screen look like?** (visual system — not code design) | **`DESIGN.md`** |
 | What do the tests cover? | `docs/TESTING.md` (§5) |
@@ -64,8 +64,8 @@ document when the task touches it; don't read them all up front.
 
 ## Rules that bite
 
-These are the few worth carrying always. The rest are in `docs/GOTCHAS.md`; read it before
-touching an unfamiliar subsystem.
+These are the few worth carrying always. The rest are checks, or the *Gotchas* section of a
+`features/<area>.md` map; read the matching map before touching an unfamiliar subsystem.
 
 **Deploying**
 - **`git push … :main` IS the app deploy** — Vercel builds both web apps from `main`. For a

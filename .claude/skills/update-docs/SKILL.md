@@ -32,7 +32,8 @@ governs all of them — **Step 4, graduation**:
 
 | Reference document | Holds | Numbering |
 |---|---|---|
-| `docs/GOTCHAS.md` | §7 — the OLD trap list, being retired (comment purge Phase 6) | **Frozen. Add nothing.** Numbers still resolve. |
+| `features/<area>.md` | Per-area maps; the *Gotchas* section holds traps no check can see | at most 10 Gotchas per map |
+| The §7 trap list (`HANDOVER.md`'s index names the file) | The OLD traps, being retired (comment purge Phase 6) | **Frozen. Add nothing.** Numbers still resolve. |
 | `docs/ARCHITECTURE.md` | §6 decisions, §10 file map, §12 removed UI | stable |
 | `docs/TESTING.md` | §5 — what each suite and driver covers | stable |
 | `docs/DEPLOYMENT.md` | §11 — what's live and its config traps | stable |
@@ -188,7 +189,7 @@ each one:
 
 | What you found | Where it goes |
 |---|---|
-| A trap that cost real time / could bite again | **A CHECK** (below) — never a new `docs/GOTCHAS.md` item |
+| A trap that cost real time / could bite again | **A CHECK** (below) — never a new §7.N |
 | A decision a future session could accidentally undo | **`docs/ARCHITECTURE.md`** (§6) |
 | A consequence you accepted deliberately | the feature's plan in **`docs/plans/`**, its "known consequences" section |
 | Something you chose *not* to build | **`BACKLOG.md`** — item, or *Deliberately not doing* |
@@ -197,7 +198,7 @@ each one:
 | A suite/driver added or changed | **`docs/TESTING.md`** (§5) |
 | Something that changed what's live | **`docs/DEPLOYMENT.md`** (§11) |
 
-**A trap becomes a check, not prose** (`CLAUDE.md` Conventions; `COMMENT_PURGE_PLAN.md` Phase 6). `docs/GOTCHAS.md`
+**A trap becomes a check, not prose** (`CLAUDE.md` Conventions; `COMMENT_PURGE_PLAN.md` Phase 6). The §7 list
 is frozen: **no new §7.N, no "Hit again" bullets.** A note is read on demand, so a trap that recurs gets re-discovered
 — the 2026-09-25 audit found eight lessons filed two or three times, and the 2026-12-15 locator rewrite hit §7.10,
 §7.58 and §7.101 again, each already written down. For each trap the session found:
@@ -208,8 +209,9 @@ is frozen: **no new §7.N, no "Hit again" bullets.** A note is read on demand, s
    say how in the commit message.
 3. **Otherwise file it in `BACKLOG.md` as an S-item that names the check**: what it scans, what it refuses, the
    incident that showed the gap. Not "remember to …".
-4. **A habit no check can see** goes in `CLAUDE.md`'s *Rules that bite* — rarely; that file is loaded every session.
-5. **A §7.N you see cited still resolves** in `docs/GOTCHAS.md` — read it, but do not edit or extend it.
+4. **A habit no check can see** goes in the *Gotchas* section of its `features/<area>.md` map (10 at most: an 11th means
+   building a check for one, or merging two). `CLAUDE.md`'s *Rules that bite* only rarely; that file is loaded every session.
+5. **A §7.N you see cited still resolves** (`HANDOVER.md`'s index names the file) — read it, but do not edit or extend it.
 
 **Test 1 — nothing LOST.** After this step, the session log entry you are about to write
 should contain **nothing that would be lost if you deleted it.** If it would, you haven't

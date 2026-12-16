@@ -175,7 +175,7 @@ before the worktree is destroyed**, and settles it keep-or-remove.
 
 **It runs BEFORE `/update-docs`, and that ordering is the reason it exists.** `WORKTREE.md`
 is gitignored, so it dies with the worktree — and it holds the findings that still have to
-reach `docs/GOTCHAS.md`, `BACKLOG.md`, the plan and the PRD. The living documents are then
+reach a check, `BACKLOG.md`, the plan and the PRD. The living documents are then
 written from the **root checkout on `main`**, because no worktree edits them.
 
 - **Invoke:** `/worktree-close`, or say the worktree's work is done.
@@ -230,7 +230,7 @@ documents.
 **Writes no documentation.** It releases what the session was holding, which matters
 because the local environment is shared between every worktree: fixture rows torn out
 of the one database, dev servers stopped and ports released, nothing left uncommitted
-or unpushed (including an untracked migration — see `docs/GOTCHAS.md` §7.55), and the worktree
+or unpushed (including an untracked migration — see `features/worktrees.md` #1, §7.55), and the worktree
 given an explicit keep-or-remove decision.
 
 Ends by handing back anything only *you* can do — production spot-checks needing your

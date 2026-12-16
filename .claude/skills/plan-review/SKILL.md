@@ -26,7 +26,7 @@ thread. The main thread's job:
 3. **Write its "Revised plan" into the plan file**, replacing the old plan.
    If there is no plan file, present the revised plan as the plan.
 4. **Show the user its "Ranked risks"** list in your response.
-5. **Offer, don't auto-apply,** any "Graduate to GOTCHAS §7" items.
+5. **Offer, don't auto-apply,** any "Promote to a check" items.
 
 Do NOT do the review yourself in the main thread, even if it looks quick. If
 the agent can't be spawned, say so and stop.
@@ -99,9 +99,9 @@ cannot be ticked is a blocker, not a caveat.
 
 ### Let the durable ones graduate
 
-A mitigation that outlives this task belongs in `docs/GOTCHAS.md` §7 (*Gotchas
-already hit*), not only in a plan file that is discarded when the work lands.
-§7 governs precisely because `/session-start` mandates reading it every session.
+A mitigation that outlives this task becomes a check (a CI scan, a test, a hook),
+not only a line in a plan file that is discarded when the work lands. If no check
+can see it, it goes in the *Gotchas* section of its `features/<area>.md` map.
 
 ## Rules
 

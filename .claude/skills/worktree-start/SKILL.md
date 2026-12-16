@@ -49,7 +49,7 @@ says `project_id = "SwimSync"`, so N checkouts address **one** `supabase_db_Swim
 migration living only on a feature branch does not exist in that database the moment anyone
 runs `db reset` — the file is still there, the code still looks right, the schema is gone.
 That is how the shared DB came to hold 75 applied migrations while `main` had 74 files
-(`docs/GOTCHAS.md` §7.55).
+(`features/worktrees.md` #1, §7.55).
 
 First check nothing else is mid-flight:
 
@@ -108,7 +108,7 @@ git worktree add .claude/worktrees/<name> -b <branch> origin/main
 
 ## 4. Set it up — it has no `.env` and no `node_modules`
 
-This is the failure that wastes the most time (`docs/GOTCHAS.md` §7.56): the admin fails
+This is the failure that wastes the most time (`features/local-stack.md` #1, §7.56): the admin fails
 loudly, but **the Expo app starts fine and serves a 200** while unable to reach Supabase, so
 a driver dies on a missing login field and it reads exactly like "my change broke the app."
 
@@ -205,7 +205,7 @@ plus the always-shared files.
 `wt-<name>-` — every row I insert uses it; the teardown deletes by it.
 
 ## To graduate at session close (from the ROOT checkout, on main)
-- (add findings here as you hit them — gotcha → §7, consequence → the plan,
+- (add findings here as you hit them — trap → a check, consequence → the plan,
    unbuilt idea → BACKLOG, behaviour → PRD)
 ```
 

@@ -575,16 +575,17 @@ Folder by folder: SwimSyncApp → SwimSyncAdmin → drivers/scripts → supabase
 ⚠ RISK 8 MITIGATION (ordering + structural). Do the steps in this order.
 1. **Change the skills that read or regrow it FIRST**, before any GOTCHAS deletion:
    - ✅ 2026-12-15 (`purge/locators`): `/update-docs` stops appending gotchas; a repeated mistake becomes a check (her `/correct`).
-   - `/session-start` stops reading GOTCHAS and reads the feature-map index instead.
-   - Also `worktree-close`, `worktree-start`, `commit-review`, `session-close`, `plan-review/SKILL.md` and `.claude/agents/plan-reviewer.md` ("Graduate to GOTCHAS §7" → "Promote to a check").
-   - ⚠ R2 fix (assertion scoped so it can pass): `grep -rn GOTCHAS .claude/skills .claude/agents CLAUDE.md 01_SESSION_WORKFLOW.md` matches nothing outside the redirect table. The full `.claude` grep (check scripts cite GOTCHAS too) runs after step 5.
+   - ✅ 2026-12-16 (`purge/phase6-skills`): `/session-start` stops reading GOTCHAS and reads the `features/` maps instead.
+   - ✅ Same branch: also `worktree-close`, `worktree-start`, `commit-review`, `session-close`, `plan-review/SKILL.md` and `.claude/agents/plan-reviewer.md` ("Graduate to GOTCHAS §7" → "Promote to a check").
+   - ⚠ R2 fix (assertion scoped so it can pass): `grep -rn --include='*.md' GOTCHAS .claude/skills .claude/agents CLAUDE.md 01_SESSION_WORKFLOW.md` prints nothing. The full `.claude` grep (three driver check scripts cite GOTCHAS too) runs after step 5.
+   - Found: `features/drivers.md` has 13 Gotchas and `features/testing.md` 12, over the limit of 10. Bring both down in step 3.
 2. **Make feature maps readable.** `features/INDEX.tsv` maps globs → map file. `/commit-review` prints the Gotchas section of every map whose globs match the commit's paths. Check: every map is indexed, and every glob matches ≥1 file.
 3. Delete every GOTCHAS.md entry whose row is enforced or obsolete; move rung-5 rows to feature maps.
-4. **Replace `docs/GOTCHAS.md` with a frozen redirect table** `docs/GOTCHA_INDEX.md`: one line per §7.1–§7.415 → check path / feature map / `obsolete@<sha>`. This is not a gotcha system: no prose, no new rows. ~140 immutable migration files, ~19 check error messages and ~42 pgTAP descriptions cite §7.N and can only resolve through it. Add `scripts/check-section-refs.sh` (CI):
+4. **Replace `docs/GOTCHAS.md` with a frozen redirect table** `docs/GOTCHA_INDEX.md`: one line per §7.1–§7.418 → check path / feature map / `obsolete@<sha>`. This is not a gotcha system: no prose, no new rows. ~140 immutable migration files, ~19 check error messages and ~42 pgTAP descriptions cite §7.N and can only resolve through it. Then run a section-reference check ONCE, at the end of Phase 6, and record its output here. It is NOT added to CI (user, 2026-12-16): the table and the migrations are both frozen, so one pass proves they match. It asserts:
    - every gotcha `§7.N` cited anywhere resolves to a row;
    - ⚠ R2-14: `PRD §7.N` references (369 today, PRD's own section 7, max 24) are ignored by the resolver, and their count is equal before and after Phase 6;
-   - the row count is exactly 415;
-   - any `§7.416+` anywhere fails.
+   - the row count is exactly 418 (§7.416–§7.418 have no `GOTCHA_TRIAGE.json` row: settle those three in step 3);
+   - any `§7.419+` anywhere fails.
 5. Rewrite gotcha `§7.x` pointers in agent docs, skills and check error messages to name the check instead. Never touch `PRD §7.N` (R2-14). Then run the full `.claude` GOTCHAS grep.
 6. **`/no-prose` pass over the agent docs.**
    ⚠ RISK 11 MITIGATION (prohibition + assertion).
@@ -632,7 +633,7 @@ or recipients (S1).
 ## Definition of done
 - PROSE comment lines in editable in-scope files ≤ 1% of the Phase 1c baseline (≈37,900 at the recorded sha), measured by the ratchet script. Registered markers and tool directives (Phase 2.2) are counted separately: they may not rise, and every one maps to its owning check. Out-of-scope files (Decisions, R2-13) are excluded and named.
 - Every live gotcha and every Phase 1b fence is either a check proven to fail on its past mistake, or a feature-map entry (≤10 per map).
-- `docs/GOTCHAS.md` replaced by the frozen `docs/GOTCHA_INDEX.md`, and `check-section-refs.sh` green.
+- `docs/GOTCHAS.md` replaced by the frozen `docs/GOTCHA_INDEX.md`, and the one-time section-reference check passed, its output recorded.
 - CI green. N1 green on each branch. The first scheduled nightly after the final push green.
 - The December run is completed under S1, the 2026-12-28 checks were green, and `scripts/billing-freeze.txt` deleted by the user afterwards.
 
@@ -651,7 +652,7 @@ or recipients (S1).
 - [ ] (RISK 5) Phase 5: `check-migration-clock.sh` exits 0; EXEMPT and CUTOFF unchanged; census unchanged.
 - [ ] (R2-8) Phase 3 constraint/trigger: prod violating-row count was 0; no prod row UPDATE/DELETE without the user's yes and a dump.
 - [ ] (R2-10) Phase 1: no sub-agent edited the shared checkout, ran Deno/drivers/reset, or committed a DB change.
-- [ ] (RISK 8, R2-14) Phase 6: skills changed before GOTCHAS content was deleted; `check-section-refs.sh` green; `PRD §7` count unchanged; `features/INDEX.tsv` check green.
+- [ ] (RISK 8, R2-14) Phase 6: skills changed before GOTCHAS content was deleted; the one-time section-reference check passed; `PRD §7` count unchanged; `features/INDEX.tsv` check green.
 - [ ] (RISK 9, R2-11) A hook touched: `test-require-deploy-skill.sh` exits 0, runs against a scratch clone, and is in CI.
 - [ ] (RISK 10) No exception expires 2026-12-25 → 2027-01-15; every approver written with the user's yes.
 - [ ] (RISK 11) No unenforced step removed from `/deploy`, `/worktree-*`, INVOICE_RUNBOOK or CLAUDE.md.

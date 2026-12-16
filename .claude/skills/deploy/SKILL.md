@@ -237,8 +237,8 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
 - On 2026-11-12, three pushes chained in one loop each returned `failed to push some
   refs` while every one was a valid fast-forward; the same pushes run one per command
   all succeeded. **Cause unknown** — `-q` hid the rejection reason, and no push hook
-  exists. If it recurs, keep the full error and file the cause as a §7 gotcha; do not
-  guess one here.
+  exists. If it recurs, keep the full error and turn the cause into a check
+  (`/update-docs` Step 4); do not guess one here.
 - **Never delete a branch until its tip is proven on `main`.** The same run chained
   `git branch -D` after the failed pushes and deleted branches whose commits were on
   no remote (recovered by SHA). Delete only after:

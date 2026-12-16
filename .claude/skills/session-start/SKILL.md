@@ -43,7 +43,7 @@ Match the work to the document. Most sessions need one or two of these, not all.
 | What the product does / a behaviour question | `PRD.md` — search it, don't read all 2,358 lines |
 | Picking something to build, or an idea's history | `BACKLOG.md` — including **Deliberately not doing** |
 | Running, testing, or seed logins | `LOCAL_DEV_GUIDE.md` |
-| **Touching an unfamiliar subsystem** | **`docs/GOTCHAS.md`** — cheap insurance; these cost real time |
+| **Touching an unfamiliar subsystem** | **`ls features/`, then the map for that area** — its *Gotchas* section holds the traps no check can catch |
 | Why something is built this way | `docs/ARCHITECTURE.md` (§6, §10, §12) |
 | Adding or changing tests | `docs/TESTING.md` (§5) |
 | Anything that will be deployed | `docs/DEPLOYMENT.md` (§11) |
@@ -52,10 +52,11 @@ Match the work to the document. Most sessions need one or two of these, not all.
 
 **Section numbers are stable identifiers, not locations.** `§7.41` means gotcha 41 wherever
 it lives. 781 references across the repo cite them by bare number — including from applied
-migrations and Playwright drivers, which can never be corrected. So if you add a gotcha,
-**append the next number and never renumber**.
+migrations and Playwright drivers, which can never be corrected. So **never
+renumber**, and never add a new §7.N: that list is frozen, and a new trap becomes a check
+(`/update-docs` Step 4).
 
-**Read the gotchas before writing, not after debugging.** Several exist because something
+**Read the map before writing, not after debugging.** Several entries exist because something
 shipped a real billing bug.
 
 ---
@@ -80,8 +81,8 @@ exists to do that work *well*, not to delay it.
 ## The mirror
 
 `/update-docs` writes these documents back near the end of a session, under the rule that
-makes this one cheap: **nothing durable may stay in the session log** — a gotcha goes to
-`docs/GOTCHAS.md`, an accepted consequence to its plan, an unbuilt idea to `BACKLOG.md`, a
+makes this one cheap: **nothing durable may stay in the session log** — a trap becomes
+a check; an accepted consequence goes to its plan, an unbuilt idea to `BACKLOG.md`, a
 behaviour to `PRD.md`. If you ever need to read old §8 entries to understand something, that
 rule was broken somewhere: say so, and promote the fact rather than leaving it buried.
 

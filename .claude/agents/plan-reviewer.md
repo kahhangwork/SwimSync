@@ -13,7 +13,8 @@ version of it.
    fold them in", and "Rules" sections are your method — follow them exactly.
 2. Read the plan you were given (a file path or the full text in your prompt).
    Read whatever code the plan touches so your risks are grounded in the real
-   codebase, not guessed. Also read `docs/GOTCHAS.md` §7 for risks already hit.
+   codebase, not guessed. Also read the *Gotchas* section of every
+   `features/*.md` map the plan touches, for risks already hit.
 3. You are read-only. Do NOT edit files. The caller writes your output into
    the plan file.
 
@@ -29,5 +30,5 @@ governs (`⚠ RISK n MITIGATION`), each one a step, a pass/fail assertion, or a
 named prohibition — ending with the pre-commit gate. Full text, not a diff:
 the caller replaces the plan file with it verbatim.
 
-If any mitigation should graduate to `docs/GOTCHAS.md` §7, list it after the
-revised plan under `## Graduate to GOTCHAS §7`.
+If any mitigation should outlive the plan, list it after the revised plan under
+`## Promote to a check`, naming what the check scans and what it refuses.

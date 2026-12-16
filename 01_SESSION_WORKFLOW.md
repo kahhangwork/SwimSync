@@ -94,7 +94,7 @@ Run `/update-docs` *before* it.
 
 **④ `/worktree-close` runs BEFORE `/update-docs`, not after.** `WORKTREE.md` is gitignored,
 so it dies with the worktree — and it holds the *graduate list*, the findings that still have
-to reach `docs/GOTCHAS.md`, `BACKLOG.md`, the plan and the PRD. `/worktree-close` carries
+to reach a check, `BACKLOG.md`, the plan and the PRD. `/worktree-close` carries
 that list out; `/update-docs` then writes it, **from the root checkout on `main`** — by ONE
 session: the root session if it is live (it will already have written the session entry from
 your commits), else you, after `ExitWorktree` and `git pull --ff-only`, writing only what its
@@ -149,7 +149,7 @@ when you deliberately want a second Claude session running at the same time.
 | `HANDOVER.md` | Claude | The state the next session inherits — **and the index to everything below** |
 | `PRD.md` | Claude | What the product **does** — only what is built |
 | `BACKLOG.md` | Claude | What it **doesn't do yet** — nothing here exists |
-| `docs/GOTCHAS.md` | Claude | §7 — traps that already cost real time. Read before touching an unfamiliar area |
+| `features/<area>.md` | Claude | One map per area; its *Gotchas* section is read before touching an unfamiliar area |
 | `docs/ARCHITECTURE.md` · `docs/TESTING.md` · `docs/DEPLOYMENT.md` | Claude | §6/§10/§12, §5, §11 — reference, read on demand |
 | `docs/design/` · `docs/plans/` | Claude | Designs of record, and per-feature plans. Read the one for the area you're changing |
 | `LOCAL_DEV_GUIDE.md` | Both | How to run and test it; seed logins |

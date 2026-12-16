@@ -425,7 +425,7 @@ cat $WT/WORKTREE.md          # ← copy the "graduate" list somewhere you can st
 ```
 
 Then `ExitWorktree` (`remove`, since it merged), and **only now**, from the root checkout on
-`main`, run `/update-docs` and write the graduate list into `docs/GOTCHAS.md`, `BACKLOG.md`
+`main`, run `/update-docs` and write the graduate list into checks, `BACKLOG.md`
 and `PRD.md`. Finish with `/session-close`.
 
 ---

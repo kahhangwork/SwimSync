@@ -32,7 +32,7 @@ git log --oneline -5
 ```
 
 Is there a docs commit for this session's work? If the session shipped **anything** —
-behaviour, a bug fix, a new gotcha — and `HANDOVER.md` has no entry for it, **stop and run
+behaviour, a bug fix, a new check — and `HANDOVER.md` has no entry for it, **stop and run
 `/update-docs` first.** Coming back to it tomorrow does not happen.
 
 If the session only read code and changed nothing, say so and skip to step 5.
@@ -103,7 +103,7 @@ Leave nothing listening. Mention any long-running job you are deliberately leavi
 
 > **`/worktree-close` owns this, and it runs BEFORE `/update-docs`.** That ordering is
 > load-bearing: `WORKTREE.md` is gitignored, so the *graduate list* — the findings that must
-> reach `docs/GOTCHAS.md`, `BACKLOG.md`, the plan and the PRD — disappears with the worktree.
+> reach a check, `BACKLOG.md`, the plan and the PRD — disappears with the worktree.
 > Settling it after the documentation pass means writing the docs from a list that no longer
 > exists. Full sequence: **`docs/WORKTREES.md`**.
 >
