@@ -268,6 +268,9 @@ month emails it — a stale bill for a month already paid. Count first with the 
   disagree — a bug or a manual DB edit), rather than editing balances by hand.
 - If **Generate** errors (cold start / transient), just click it again — it's safe
   to retry (won't double-bill).
+- **"N families were not billed: their invoices could not be saved"** means the save failed, not the marking. Nothing
+  was half-written and the month stays open. Press Generate again: families already billed are skipped. If it fails
+  twice, stop and escalate; do not edit invoices or balances by hand.
 - **A finished month gets "closed" (sealed).** When a run leaves every class
   marked, every parent invoiced and nothing failed, the month is recorded in
   `billing_periods` and later runs skip it with *"already_complete"*. The

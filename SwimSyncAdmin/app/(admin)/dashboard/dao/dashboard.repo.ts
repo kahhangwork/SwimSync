@@ -92,7 +92,7 @@ export function loadBillingMonthsInput(tenantId: string, fromMonth: string) {
     supabase
       .from("billing_runs")
       .select(
-        "id, billing_month, ran_at, mode, status, sealed, invoices_created, unclaimed_billable, earlier_unbilled_month, blocking, unclaimed_students, error"
+        "id, billing_month, ran_at, mode, status, sealed, invoices_created, unclaimed_billable, earlier_unbilled_month, blocking, unclaimed_students, message, error"
       )
       .eq("tenant_id", tenantId)
       .order("ran_at", { ascending: false })

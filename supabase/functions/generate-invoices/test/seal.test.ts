@@ -237,6 +237,15 @@ Deno.test("seal: a failed invoice write leaves NOTHING behind, and the next run 
     assertEquals(failed.invoices_created, 0);
     assertEquals((failed.created ?? []).length, 0, "nothing is handed to the email step");
     assertEquals(failed.sealed, false, "sealing would lock out the retry");
+    assertEquals(failed.status, "invoice_write_failed", "a failed save is not unmarked attendance");
+    assertEquals(
+      failed.message,
+      "1 family was not billed: the invoice could not be saved. Press Generate again."
+    );
+    const auto = await generateInvoices(withBadLineItem(s.db), {
+      ...opts, mode: "auto", now: new Date("2027-10-08T02:00:00Z"),
+    });
+    assertEquals(auto.status, "invoice_write_failed", "an automatic run names the same cause");
     assertEquals(await getInvoice(s.db, s.parentId, "2027-09"), null, "no half-written invoice");
 
     const retried = await generateInvoices(s.db, opts);

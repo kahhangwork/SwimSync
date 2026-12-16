@@ -14,10 +14,10 @@ export async function writeInvoices(
     created: CreatedInvoice[];
     log: unknown[];
   }
-): Promise<{ invoicesCreated: number; invoiceWriteFailed: boolean }> {
+): Promise<{ invoicesCreated: number; invoiceWritesFailed: number }> {
   const { tenantId, billingMonth, deferredParents, created, log } = c;
   let invoicesCreated = 0;
-  let invoiceWriteFailed = false;
+  let invoiceWritesFailed = 0;
 
   const billingAny = [...parentItems.values()].some((items) => items.length > 0);
   const existingInvoices = billingAny
@@ -61,7 +61,7 @@ export async function writeInvoices(
     const invoice = written?.[0];
 
     if (writeErr || !invoice) {
-      invoiceWriteFailed = true;
+      invoiceWritesFailed++;
       log.push({
         parent_id: parentId,
         error: `create_invoice_with_items failed: ${writeErr?.message ?? "no row returned"}`,
@@ -100,5 +100,5 @@ export async function writeInvoices(
     });
   }
 
-  return { invoicesCreated, invoiceWriteFailed };
+  return { invoicesCreated, invoiceWritesFailed };
 }

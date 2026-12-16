@@ -5,6 +5,12 @@ import * as repo from "../dao/billing.repo.ts";
 import type { CreatedInvoice, GenerateResult, UnclaimedStudent } from "../types.ts";
 import { timingsSince } from "./timings.ts";
 
+function writeFailedMessage(families: number): string {
+  return families === 1
+    ? "1 family was not billed: the invoice could not be saved. Press Generate again."
+    : `${families} families were not billed: their invoices could not be saved. Press Generate again.`;
+}
+
 export async function sealAndReport(
   supabase: SupabaseClient<Database>,
   c: {
@@ -18,7 +24,7 @@ export async function sealAndReport(
     unclaimedBillable: number;
     unclaimedStudents: UnclaimedStudent[];
     invoicesCreated: number;
-    invoiceWriteFailed: boolean;
+    invoiceWritesFailed: number;
     created: CreatedInvoice[];
     log: unknown[];
     tStart: number;
@@ -37,7 +43,7 @@ export async function sealAndReport(
     unclaimedBillable,
     unclaimedStudents,
     invoicesCreated,
-    invoiceWriteFailed,
+    invoiceWritesFailed,
     created,
     log,
     tStart,
@@ -50,7 +56,7 @@ export async function sealAndReport(
     classesIncomplete === 0 &&
     deferredParents.size === 0 &&
     unclaimedBillable === 0 &&
-    !invoiceWriteFailed;
+    invoiceWritesFailed === 0;
 
   if (monthFinished) {
     await repo.sealBillingMonth(supabase, tenantId, billingMonth, invoicesCreated);
@@ -69,6 +75,8 @@ export async function sealAndReport(
     sealed: monthFinished,
     status: monthFinished
       ? "complete — billing month sealed"
+      : invoiceWritesFailed > 0
+      ? "invoice_write_failed"
       :
       classesIncomplete === 0 && deferredParents.size === 0 && unclaimedBillable > 0
       ? `open — ${unclaimedBillable} billable lesson(s) have no parent account to bill`
@@ -87,6 +95,7 @@ export async function sealAndReport(
             `The month has been left OPEN — generate again once attendance is marked.`,
         }
       : {}),
+    ...(invoiceWritesFailed > 0 ? { message: writeFailedMessage(invoiceWritesFailed) } : {}),
     results: log,
     created,
     timings_ms: timingsSince(tStart, tGuards, tTally, performance.now()),

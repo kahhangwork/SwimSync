@@ -38,6 +38,7 @@ const run = (m: string, over: Partial<BillingRun> = {}): BillingRun => ({
   earlier_unbilled_month: null,
   blocking: null,
   unclaimed_students: null,
+  message: null,
   error: null,
   ...over,
 });
@@ -153,6 +154,10 @@ describe("reasonFor — first match wins, unknown fails safe", () => {
   });
   it("an error names its message", () => {
     expect(reasonFor(run("2026-08", { status: "error", error: "timeout" }))).toBe("Last run failed: timeout");
+  });
+  it("a failed invoice save gives the engine's message, ahead of unclaimed", () => {
+    const message = "2 families were not billed: their invoices could not be saved. Press Generate again.";
+    expect(reasonFor(run("2026-08", { status: "invoice_write_failed", message, unclaimed_billable: 2 }))).toBe(message);
   });
   it("an unrecognised status is shown raw — never a green tick", () => {
     const s = "partial — 2 parent(s) deferred, will retry tomorrow";
@@ -331,6 +336,7 @@ describe("monthTone — red only when the last run REFUSED (DESIGN.md, Red Means
   it("open because a run refused is red", () => {
     expect(monthTone(row("open", [run("2026-08", { status: "incomplete_attendance" })]))).toBe("danger");
     expect(monthTone(row("open", [run("2026-08", { status: "error", error: "x" })]))).toBe("danger");
+    expect(monthTone(row("open", [run("2026-08", { status: "invoice_write_failed" })]))).toBe("danger");
     expect(monthTone(row("open", [unclaimedOpen("2026-08")]))).toBe("danger");
     expect(monthTone(row("open", [run("2026-08", {
       status: "earlier_month_unbilled", earlier_unbilled_month: "2026-07",

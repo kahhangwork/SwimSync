@@ -115,3 +115,24 @@ describe("BillingMonthsCard — a closed month (§7.259: invoices_issued counts 
     expect(row.textContent).not.toMatch(/\binvoices?\b/i);
   });
 });
+
+describe("BillingMonthsCard — a run whose invoice save failed", () => {
+  it("shows the engine's message in the run history, not the raw status", () => {
+    const message = "1 family was not billed: the invoice could not be saved. Press Generate again.";
+    renderCard({
+      expanded: "2026-08",
+      rows: [{
+        ...month("2026-08", "open"),
+        recentRuns: [{
+          id: "r1", billing_month: "2026-08", ran_at: "2026-09-14T01:00:00Z", ran_by_name: "Owner",
+          mode: "manual", status: "invoice_write_failed", sealed: false, invoices_created: 4,
+          unclaimed_billable: 0, earlier_unbilled_month: null, blocking: null,
+          unclaimed_students: null, message, error: null,
+        }],
+      }],
+    });
+    const row = screen.getByTestId("billing-month-2026-08");
+    expect(row.textContent).toContain(message);
+    expect(row.textContent).not.toContain("invoice_write_failed");
+  });
+});

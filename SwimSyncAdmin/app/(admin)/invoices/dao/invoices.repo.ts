@@ -147,7 +147,7 @@ export const fetchBillingRuns = (tenantId: string) =>
   supabase
     .from("billing_runs")
     .select(
-      "id, billing_month, ran_at, mode, status, sealed, invoices_created, unclaimed_billable, earlier_unbilled_month, blocking, unclaimed_students, error, profiles(full_name)"
+      "id, billing_month, ran_at, mode, status, sealed, invoices_created, unclaimed_billable, earlier_unbilled_month, blocking, unclaimed_students, message, error, profiles(full_name)"
     )
     .eq("tenant_id", tenantId)
     .order("ran_at", { ascending: false })

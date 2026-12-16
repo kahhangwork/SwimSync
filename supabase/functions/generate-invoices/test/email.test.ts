@@ -416,7 +416,7 @@ Deno.test("shouldRetryTenantEmails: auto-disabled skipped on auto, allowed on ma
 });
 
 Deno.test("shouldRetryTenantEmails: normal statuses always retry", () => {
-  for (const st of ["complete", "already_complete", "incomplete_attendance", undefined]) {
+  for (const st of ["complete", "already_complete", "incomplete_attendance", "invoice_write_failed", undefined]) {
     assertEquals(shouldRetryTenantEmails(st, false), true);
     assertEquals(shouldRetryTenantEmails(st, true), true);
   }

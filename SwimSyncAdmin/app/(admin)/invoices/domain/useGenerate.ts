@@ -5,6 +5,7 @@ import {
   previousBillingMonth,
 } from "@/lib/lessonDates";
 import { computeClassCoverage, type ClassCoverage } from "@/lib/classCoverage";
+import { WRITE_FAILED, WRITE_FAILED_FALLBACK } from "@/lib/billingMonths";
 import type { UnclaimedStudent } from "../types";
 import * as repo from "../dao/invoices.repo";
 import { generateInvoices } from "../dao/invoices.api";
@@ -137,6 +138,13 @@ export function useGenerate({
         );
       } else if (json.status === "month_not_ended") {
         setGenResult(`Error: ${json.message ?? "That month has not ended yet."}`);
+      } else if (json.status === WRITE_FAILED) {
+        setUnclaimed(json.unclaimed_students ?? []);
+        setGenResult(
+          `Error: ${json.message ?? WRITE_FAILED_FALLBACK} ` +
+            `Created ${json.invoices_created ?? 0} invoice(s) for ${formatBillingMonth(genMonth)}.`
+        );
+        await afterGenerate();
       } else if (Number(json.unclaimed_billable ?? 0) > 0) {
         setUnclaimed(json.unclaimed_students ?? []);
         const n = Number(json.unclaimed_billable);

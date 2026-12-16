@@ -17,6 +17,7 @@ const run = (blocking: BillingRun["blocking"]): BillingRun => ({
   earlier_unbilled_month: null,
   blocking,
   unclaimed_students: null,
+  message: null,
   error: null,
 });
 const row = (over: Partial<BillingMonthRow>): BillingMonthRow => ({

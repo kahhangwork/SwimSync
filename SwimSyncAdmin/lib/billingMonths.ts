@@ -35,6 +35,7 @@ export type BillingRun = {
   earlier_unbilled_month: string | null;
   blocking: RunBlockingLesson[] | null;
   unclaimed_students: RunUnclaimedStudent[] | null;
+  message: string | null;
   error: string | null;
 };
 
@@ -75,6 +76,8 @@ export const RECENT_RUNS = 5;
 const INCOMPLETE = "incomplete_attendance";
 const EARLIER = "earlier_month_unbilled";
 const NOTHING = "nothing_to_bill";
+export const WRITE_FAILED = "invoice_write_failed";
+export const WRITE_FAILED_FALLBACK = "Some invoices could not be saved. Press Generate again.";
 const ERROR = "error";
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun",
@@ -97,6 +100,9 @@ export function reasonFor(run: BillingRun): string {
   if (run.status === INCOMPLETE) {
     const n = run.blocking?.length ?? 0;
     return `${n} ${plural(n, "lesson has", "lessons have")} unmarked attendance`;
+  }
+  if (run.status === WRITE_FAILED) {
+    return run.message ?? WRITE_FAILED_FALLBACK;
   }
   if ((run.unclaimed_billable ?? 0) > 0) {
     const n = run.unclaimed_billable!;
@@ -236,7 +242,7 @@ export const INVOICE_MONTH_WINDOW = 24;
 export type BillingRunSelectRow = Pick<
   Tables<"billing_runs">,
   | "id" | "billing_month" | "ran_at" | "mode" | "status" | "sealed" | "invoices_created"
-  | "unclaimed_billable" | "earlier_unbilled_month" | "blocking" | "unclaimed_students" | "error"
+  | "unclaimed_billable" | "earlier_unbilled_month" | "blocking" | "unclaimed_students" | "message" | "error"
 > & { profiles?: { full_name: string } | null };
 
 export function mapBillingRun(r: BillingRunSelectRow): BillingRun {
@@ -254,6 +260,7 @@ export function mapBillingRun(r: BillingRunSelectRow): BillingRun {
     blocking: fromJson<RunBlockingLesson[] | null>(r.blocking, "billing_runs.blocking") ?? null,
     unclaimed_students:
       fromJson<RunUnclaimedStudent[] | null>(r.unclaimed_students, "billing_runs.unclaimed_students") ?? null,
+    message: r.message ?? null,
     error: r.error ?? null,
   };
 }
@@ -281,7 +288,7 @@ export function monthTone(row: BillingMonthRow): StatusTone {
     case "open": {
       const run = row.recentRuns[0];
       if (!run || run.sealed) return "warning";
-      if (run.status === ERROR || run.status === INCOMPLETE) return "danger";
+      if (run.status === ERROR || run.status === INCOMPLETE || run.status === WRITE_FAILED) return "danger";
       if ((run.unclaimed_billable ?? 0) > 0) return "danger";
       if (run.status === EARLIER && run.earlier_unbilled_month) return "danger";
       return "warning";

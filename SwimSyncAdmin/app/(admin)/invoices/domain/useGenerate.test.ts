@@ -60,3 +60,29 @@ describe("useGenerate: an unclaimed-only refusal is not the fail-safe", () => {
     expect(afterAnyRun).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("useGenerate: a failed invoice save is never called unmarked attendance", () => {
+  const FAILED = {
+    status: "invoice_write_failed",
+    message: "2 families were not billed: their invoices could not be saved. Press Generate again.",
+    sealed: false,
+    parents_deferred: 0,
+    unclaimed_billable: 0,
+  };
+
+  it("some invoices created: says who was not billed, and refreshes the list", async () => {
+    engineReplies({ ...FAILED, invoices_created: 5 });
+    const r = await generate();
+    expect(r.genResult).toMatch(/^Error: 2 families were not billed/);
+    expect(r.genResult).toMatch(/Created 5 invoice\(s\)/);
+    expect(r.genResult).not.toMatch(/unmarked/);
+    expect(afterGenerate).toHaveBeenCalledTimes(1);
+  });
+
+  it("outranks an unclaimed child, which is still listed", async () => {
+    engineReplies({ ...FAILED, invoices_created: 0, unclaimed_billable: 3, unclaimed_students: [KID] });
+    const r = await generate();
+    expect(r.genResult).toMatch(/^Error: 2 families were not billed/);
+    expect(setUnclaimed).toHaveBeenCalledWith([KID]);
+  });
+});

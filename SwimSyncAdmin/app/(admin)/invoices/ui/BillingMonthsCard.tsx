@@ -9,7 +9,9 @@ import {
   formatRunStamp,
   monthLabel,
   monthTone,
+  reasonFor,
   visibleMonths,
+  WRITE_FAILED,
   type BillingMonthRow,
   type BillingRun,
 } from "@/lib/billingMonths";
@@ -298,6 +300,8 @@ function RunLine({ run }: { run: BillingRun }) {
       {" · "}
       {run.status === "error" ? (
         <span className="text-status-danger-text">failed: {run.error}</span>
+      ) : run.status === WRITE_FAILED ? (
+        <span className="text-status-danger-text">{reasonFor(run)}</span>
       ) : run.sealed ? (
         <span className="text-status-success-text">closed the month</span>
       ) : (
