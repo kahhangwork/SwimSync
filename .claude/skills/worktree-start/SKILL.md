@@ -131,9 +131,10 @@ preflight then reports "edge functions not served".
 cd $WT/SwimSyncAdmin && npm install
 cd $WT/SwimSyncApp   && npm install
 cd $WT/.claude/skills/run-ui-playwright/drivers && npm install    # playwright-core — the drivers dir has its own package.json
+npm ci --prefix $WT/tools/eslint    # the pre-commit comment check refuses every commit without it
 ```
 
-Three installs, not two. Run them in the background — the app's takes minutes — and do
+Four installs, not two. Run them in the background — the app's takes minutes — and do
 DB-free work meanwhile.
 
 **Claim a non-default port** if a sibling may hold 3000 / 8081:

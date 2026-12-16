@@ -150,6 +150,9 @@ jobs:
         run: |
           [[ -d tools/eslint/node_modules ]] || npm ci --prefix tools/eslint
 
+      - name: No file holds a prose comment (ESLint for JS/TS, the same lexer for SQL and shell)
+        run: scripts/check-no-comments.sh
+
       - name: No changed file gains a prose comment (comment ratchet)
         env:
           RATCHET_BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}

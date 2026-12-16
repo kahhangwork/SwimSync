@@ -1713,6 +1713,12 @@ in auto mode and its email-retry skip (§7.265, §7.266). No run-day test writes
   locally); `check-billing-freeze.sh`; the `/deploy` hook table test (scratch clone); and pgTAP
   `secdef_search_path.test.sql`. One lexer for all: `scripts/lib/comments.mjs` (canaries every run); markers in
   `scripts/comment-markers.txt`. Red proofs in commits `39155667`…`24df5a8b`.
+- **No prose comments, whole tree (2026-12-16)** `scripts/check-no-comments.sh`, in repo-invariants and (`--staged`) the
+  `.githooks/pre-commit` hook: ESLint `swimsync/no-comments` over every JS/TS file in both apps, the Edge Functions,
+  drivers and scripts, with inline disables ignored; the shared lexer over SQL and shell. Absolute, where the ratchet is
+  relative to the last push. Migrations count from `20261213000100`, and a clock marker there must sit on a line that
+  reads a raw clock. It refuses to run locally while the hook is off (`git config core.hooksPath .githooks`, once per
+  clone; worktrees share it). CSS, YAML, TOML and Python stay out of scope.
 - Every guard's red proofs are in its commit message (`9d53df4`, `fe0547d`, `0f26dd0`, `8ef1ad0`, `8545551`,
   `f937c65`) — two independent reviews found holes each time; the remaining known blind spots are in the scripts'
   headers. Don't trust a guard you have not seen fail.
@@ -1849,7 +1855,8 @@ until a reset, so this caution stands.
   `speed.test.ts`** (6, in `test.sh`) — engine reads do not grow with classes/parents (counted per table, 1 vs 4
   classes), Resend starts spaced to the cap, five workers on one invoice send once, `readPaged` complete under a
   server row cap and fail-closed on error/missing count, keyset paging against real PostgREST. Byte-identical
-  before/after is the **manual** harness `generate-invoices/bench/` (`bench.sh` + `compare.py`), not part of CI.
+  before/after is the **manual** harness `generate-invoices/bench/` (`bench.sh` + `compare.py`), not part of CI. Example:
+  `LATENCY_MS=300 CLASSES=6 PER_CLASS=2 ./bench/bench.sh`; the knobs are in `run.ts`.
 - **No driver covers the Dashboard alert or "Show all"** — hand-checked (tenant admin sees the alert, platform
   admin does not; 4 → 7 → 4 rows). Plan: `docs/plans/BILLING_MONTHS_PLAN.md` §11.
 

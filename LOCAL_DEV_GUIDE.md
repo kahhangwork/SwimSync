@@ -8,6 +8,16 @@ Repo root: `/Users/kahhang/Documents/Code/SwimSync`
 
 ---
 
+## Once per clone — turn on the commit check
+
+```bash
+npm ci --prefix tools/eslint
+git config core.hooksPath .githooks
+```
+Every commit then refuses a prose comment (`scripts/check-no-comments.sh`, `docs/TESTING.md` §5).
+
+---
+
 ## 1. Start everything (typical session)
 
 Run each block in its **own terminal** (they stay running). Order matters:

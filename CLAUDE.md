@@ -83,7 +83,7 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 | The generated `lib/database.types.ts` matches the schema; widen in `database.overrides.ts` | `scripts/gen-db-types.sh`, same commit as the migration | `scripts/check-db-types.sh` |
 | `Alert.alert` does nothing on RN-web | `confirmAction`, the global Toast, inline errors | `SwimSyncApp/lib/fenceRules.drift.test.ts` |
 | `click({ force: true })` in a driver presses the stale screen on top | `pressByText()` | `drivers/check-driver-locators.sh` |
-| New code carries no prose comments | Turn the rule into a check | `scripts/check-comment-ratchet.sh` |
+| Code carries no prose comments | Turn the rule into a check. A clone needs `git config core.hooksPath .githooks` once | `scripts/check-no-comments.sh` (pre-commit hook, `/deploy`, CI); `check-comment-ratchet.sh` caps opt-outs |
 
 ### Enforcement: none — vigilance
 
