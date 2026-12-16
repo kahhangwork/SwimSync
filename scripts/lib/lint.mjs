@@ -38,12 +38,16 @@ const broken = (why) => {
 };
 const paths = (out) => out.split("\0").filter(Boolean);
 
-const { ESLint } = createRequire(join(ROOT, "tools/eslint/package.json"))("eslint");
-const eslint = new ESLint({
-  cwd: ROOT,
-  overrideConfigFile: join(ROOT, "tools/eslint/lint.config.mjs"),
-  allowInlineConfig: false,
-});
+const req = createRequire(join(ROOT, "tools/eslint/package.json"));
+const { ESLint } = req("eslint");
+const { clearCaches } = req("@typescript-eslint/parser");
+const newLinter = () =>
+  new ESLint({
+    cwd: ROOT,
+    overrideConfigFile: join(ROOT, "tools/eslint/lint.config.mjs"),
+    allowInlineConfig: false,
+  });
+let eslint = newLinter();
 
 async function lint(src, path) {
   const [result] = await eslint.lintText(src, { filePath: join(ROOT, path), warnIgnored: true });
@@ -149,23 +153,24 @@ if (missing.length) {
   for (const dir of missing) console.error(`✗ ${dir}/node_modules is missing, and the typed rules need it — npm ci --prefix ${dir}`);
   process.exit(2);
 }
-if (files.length) {
-  for (const [path, src, want] of CANARIES) {
-    const area = areaOf(path);
-    if (area && !areasHere.has(area)) continue;
+const hits = new Map();
+for (const area of new Set([undefined, ...areasHere])) {
+  for (const [path, src, want] of files.length ? CANARIES : []) {
+    if (areaOf(path) !== area) continue;
     if (area && !tracked.has(path)) broken(`the canary file ${path} is gone — point CANARIES at another file nothing imports`);
     const got = (await lint(src, path)).map((m) => m.ruleId);
     if (got.join() !== want.join()) broken(`self-test: the ${path} canary gave [${got}], want [${want}]: ${src}`);
   }
-}
-
-const hits = new Map();
-for (const path of files) {
-  const src = staged ? git("show", `:${path}`) : readFileSync(join(ROOT, path), "utf8");
-  for (const m of await lint(src, path)) {
-    const key = `${path}\t${m.ruleId}`;
-    hits.set(key, [...(hits.get(key) ?? []), m]);
+  for (const path of files) {
+    if (areaOf(path) !== area) continue;
+    const src = staged ? git("show", `:${path}`) : readFileSync(join(ROOT, path), "utf8");
+    for (const m of await lint(src, path)) {
+      const key = `${path}\t${m.ruleId}`;
+      hits.set(key, [...(hits.get(key) ?? []), m]);
+    }
   }
+  clearCaches();
+  eslint = newLinter();
 }
 const base = readBase();
 
