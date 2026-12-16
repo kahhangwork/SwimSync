@@ -208,6 +208,7 @@ export default function InvoicesPage() {
         visible={list.visible}
         sort={list.sort}
         markingPaid={list.markingPaid}
+        payError={list.payError}
         copiedLink={list.copiedLink}
         canChangeDue={canChangeDue}
         onMarkPaid={list.handleMarkPaid}

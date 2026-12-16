@@ -3102,7 +3102,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   advisory from `lib/sgPhone.ts`), never a broken link. A **Copy link** action copies the
   invoice's public URL for any other channel (a "link copied" line confirms it). *(since
   2026-11-18 WhatsApp and Copy link sit in the row's "…" menu; Mark Paid is the row's one
-  inline action.)*
+  inline action, and a failed Mark Paid says why in that row.)*
 
 - **"I've paid" → confirm** *(Phase 3, implemented 2026-08-02; the in-app LIST surface
   added 2026-08-08)*. The parent taps **I've paid** — on the tokenized page (sessionless,

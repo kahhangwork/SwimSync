@@ -28,6 +28,7 @@ export function InvoiceTable({
   visible,
   sort,
   markingPaid,
+  payError,
   copiedLink,
   canChangeDue,
   onMarkPaid,
@@ -43,6 +44,7 @@ export function InvoiceTable({
   visible: InvoiceRow[];
   sort: TableSort<InvoiceRow>;
   markingPaid: string | null;
+  payError: { invoiceId: string; message: string } | null;
   copiedLink: string | null;
   canChangeDue: boolean;
   onMarkPaid: (id: string) => void;
@@ -182,6 +184,11 @@ export function InvoiceTable({
                           </RowMenuItem>
                         )}
                       </RowMenu>
+                    </div>
+                  )}
+                  {payError?.invoiceId === inv.id && (
+                    <div className="text-label text-status-danger-text mt-0.5" role="alert">
+                      {payError.message}
                     </div>
                   )}
                   {copiedLink === inv.id && (
