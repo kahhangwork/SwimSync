@@ -296,6 +296,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
         AND (SELECT count(*) FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
               WHERE ls.class_id = '${CLASS_A}' AND ls.session_date = DATE '${PATTERN_DATE}') > 0`
   ) === "t");
+  await settles(page, () => location.pathname === "/schedule");
 
   const absences = Number(
     sql(

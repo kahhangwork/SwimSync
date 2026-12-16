@@ -48,7 +48,7 @@ try {
   await tap(page.getByText("Save Changes"), "Save Changes");
   await settles(page, () => {
     const input = document.querySelector('input[placeholder*="Emma Tan"]');
-    return !input || !input.checkVisibility();
+    return document.body.innerText.includes("Noah Lim Wei") && (!input || !input.checkVisibility());
   });
   await untilText(page, "Noah Lim Wei", { visible: true });
   await untilText(page, "years old", { visible: true });

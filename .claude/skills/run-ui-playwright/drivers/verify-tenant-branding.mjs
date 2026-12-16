@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, tap, onTop, EXPO, untilText, settles } from "./lib.mjs";
+import { launch, tap, onTop, EXPO, untilText, settles, waitForAny } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
 const results = [];
@@ -13,7 +13,7 @@ const { browser, page } = await launch({ mobile: true, headless: true });
 
 try {
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(9000);
+  await waitForAny(page.getByText("Register", { exact: true }), { timeout: 45000 });
   await tap(page.getByText("Register", { exact: true }), "register link");
   await untilText(page, "Create Account", { visible: true });
   await onTop(page.getByPlaceholder("Sarah Tan")).fill("Phase4 Parent");
@@ -32,7 +32,7 @@ try {
   );
 
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(7000);
+  await untilText(page, "15.00", { visible: true });
   let body = await page.evaluate(() => document.body.innerText);
   check("home shows the summed credit balance", body.includes("15.00"), "");
 

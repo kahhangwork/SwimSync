@@ -42,7 +42,7 @@ try {
     const row = notice.locator("xpath=ancestor::div[2]");
     await tap(row.getByLabel("Dismiss", { exact: true }), "dismiss the declined claim");
     await pollUntil(() => psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t");
-    check("A: the notice is gone at once (optimistic)", (await page.getByText(/Your coach checked/).count()) === 0);
+    check("A: the notice is gone at once (optimistic)", (await onTop(page.getByText(/Your coach checked/)).count()) === 0);
     check(
       "A: student_claims.dismissed_at is set (dismiss_student_claim ran)",
       psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t"
@@ -50,7 +50,7 @@ try {
     await page.reload({ waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 });
     await page.waitForTimeout(3000);
-    check("A: …and stays gone after a reload", (await page.getByText(/Your coach checked/).count()) === 0);
+    check("A: …and stays gone after a reload", (await onTop(page.getByText(/Your coach checked/)).count()) === 0);
     await page.screenshot({ path: shot("A2-dismissed") });
     await browser.close();
   }

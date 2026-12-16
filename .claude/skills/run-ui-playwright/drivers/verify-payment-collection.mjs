@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText } from "./lib.mjs";
+import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText, onTop } from "./lib.mjs";
 
 const TOKEN = "da100000c0ffee00da100000c0ffee00";
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -73,7 +73,7 @@ try {
   check("public page: shows the reference as text",
     pubText.includes("INV-2026-9901"));
   check("public page: a computed QR image is present",
-    (await anonPage.locator('img[src^="data:image"]').count()) >= 1);
+    (await onTop(anonPage.locator('img[src^="data:image"]')).count()) >= 1);
   check("public page: Save QR control present",
     pubText.includes("Save QR image"));
   await anonPage.screenshot({ path: `${SHOT}/payment-public-page.png` });

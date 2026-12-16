@@ -106,7 +106,7 @@ const diagnose = async (page, step, steps, link, err) => {
   for (const l of steps) console.log(`DIAG  ${step}: ${l}`);
   const text = await page.evaluate(() => document.body.innerText).catch(() => "(no body)");
   console.log(`DIAG  ${step}: visible text: ${text.replace(/\s+/g, " ").slice(0, 300)}`);
-  console.log(`DIAG  ${step}: password inputs: ${await page.locator('input[type="password"]').count().catch(() => -1)}`);
+  console.log(`DIAG  ${step}: password inputs: ${await onTop(page.locator('input[type="password"]')).count().catch(() => -1)}`);
   await page.screenshot({ path: shot(`${step}-failure`) }).catch(() => {});
 };
 

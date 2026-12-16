@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, onTop, ADMIN, EXPO, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, tap, onTop, ADMIN, EXPO, settles, untilText, pollUntil, sql, visibleText, waitForAny } from "./lib.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -9,6 +9,14 @@ const check = (name, ok, detail = "") => {
 
 const EMAIL = `join-${Date.now()}@test.local`; // clock-real: a unique suffix, not a date
 let joinCode = null;
+const childRows = () => sql(
+  `SELECT count(*) FROM students s
+     JOIN parent_students ps ON ps.student_id = s.id
+     JOIN parents p ON p.id = ps.parent_id
+     JOIN auth.users u ON u.id = p.profile_id
+     JOIN tenants t ON t.id = s.tenant_id
+    WHERE s.full_name = 'Join Test Kid' AND u.email = '${EMAIL}' AND t.join_code = '${joinCode}'`
+);
 
 {
   const { browser, page } = await launch({ headless: true });
@@ -36,7 +44,7 @@ let joinCode = null;
   const { browser, page } = await launch({ mobile: true, headless: true });
   try {
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(9000);
+    await waitForAny(page.getByText("Register", { exact: true }), { timeout: 45000 });
     await tap(page.getByText("Register", { exact: true }), "register link");
     await untilText(page, "Create Account", { visible: true });
     await onTop(page.getByPlaceholder("Sarah Tan")).fill("Join Test Parent");
@@ -66,7 +74,8 @@ let joinCode = null;
 
     await settles(page, () => !!document.querySelector('input[placeholder*="Emma Tan"]')?.checkVisibility());
     await untilText(page, "Coach Marcus Swim School", { visible: true });
-    await settles(page, () => !document.body.innerText.includes("Join your coach first"));
+    await settles(page, () =>
+      document.body.innerText.includes("Coach Marcus Swim School") && !document.body.innerText.includes("Join your coach first"));
     body = await page.evaluate(() => document.body.innerText);
     check(
       "after joining, add-child shows the business",
@@ -82,17 +91,14 @@ let joinCode = null;
     await onTop(page.getByPlaceholder("YYYY-MM-DD")).fill("2018-04-01");
     await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
     await tap(page.getByText("Save Child Profile"), "save");
-    await settles(page, () => {
-      const input = document.querySelector('input[placeholder*="Emma Tan"]');
-      const text = document.body.innerText.toLowerCase();
-      return text.includes("failed to create") || text.includes("yes, add this child") || !input || !input.checkVisibility();
-    });
-    body = await page.evaluate(() => document.body.innerText);
-    check(
-      "child saved (no error toast)",
-      !body.toLowerCase().includes("failed to create"),
-      ""
-    );
+    await untilText(page, "Is this right?", { visible: true });
+    check("saving asks the parent to check the details, and saves nothing yet", childRows() === "0", `${childRows()} row(s)`);
+    await tap(page.getByRole("button", { name: "Yes, add this child", exact: true }), "confirm the details");
+    await pollUntil(() => childRows() === "1");
+    check("the child is saved in the business they joined", childRows() === "1", `${childRows()} row(s)`);
+    await untilText(page, "Join Test Kid's profile has been created", { visible: true });
+    body = await visibleText(page);
+    check("the parent is told the profile was created", body.includes("Join Test Kid's profile has been created"), body.slice(0, 160));
   } catch (e) {
     check("parent step completed", false, String(e));
   } finally {

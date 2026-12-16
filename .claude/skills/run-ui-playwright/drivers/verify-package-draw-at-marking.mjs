@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { loginAdmin, loginExpo, tap, rowIn, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText } from "./lib.mjs";
+import { loginAdmin, loginExpo, tap, rowIn, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText, pollUntil } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(`docker exec -i supabase_db_SwimSync psql -U postgres -tAc ${JSON.stringify(q.replace(/\s+/g, " ").trim())}`,
@@ -75,6 +75,11 @@ const parentAva = await mobile();
 const coach = await mobile();
 const admin = await desktop();
 
+async function saved(cls, kid, iso, want) {
+  await pollUntil(() => markOf(cls, kid, iso) === want);
+  await settles(coach, () => location.pathname === "/schedule");
+}
+
 await section("1. coach marks → the package draws; absent → it returns", async () => {
   await loginExpo(parentAva, "w6pd-parent-ava@swimsync.test");
   let text = await openPackages(parentAva);
@@ -84,7 +89,7 @@ await section("1. coach marks → the package draws; absent → it returns", asy
 
   await loginExpo(coach, "w6pd-owner@swimsync.test");
   await coachMark(coach, CLS.draw, AVA_D1, "Present");
-  await coach.waitForTimeout(3500);
+  await saved(CLS.draw, KID.ava, AVA_D1, "present");
   check("coach's present mark saved", markOf(CLS.draw, KID.ava, AVA_D1) === "present", markOf(CLS.draw, KID.ava, AVA_D1));
   const drew = value(PKG.ava) === 240;
   check("stored balance dropped by ONE lesson (270 → 240)", drew, String(value(PKG.ava)));
@@ -92,7 +97,7 @@ await section("1. coach marks → the package draws; absent → it returns", asy
   check("parent now reads 8 lessons remaining", remaining(text) === 8, `read ${remaining(text)}`);
 
   await coachMark(coach, CLS.draw, AVA_D1, "Absent");
-  await coach.waitForTimeout(3500);
+  await saved(CLS.draw, KID.ava, AVA_D1, "absent");
   check("coach's flip to absent saved", markOf(CLS.draw, KID.ava, AVA_D1) === "absent", markOf(CLS.draw, KID.ava, AVA_D1));
   check("stored balance came back (240 → 270)", drew && value(PKG.ava) === 270, `drew=${drew}, now ${value(PKG.ava)}`);
   text = await openPackages(parentAva);
@@ -131,7 +136,7 @@ await section("3. coach: a later lesson is refused while an earlier one would go
   check("…and the package was not touched", value(PKG.dan) === before, `${before} → ${value(PKG.dan)}`);
 
   await coachMark(coach, CLS.guard, DAN_EARLY, "Present");
-  await coach.waitForTimeout(3500);
+  await saved(CLS.guard, KID.dan, DAN_EARLY, "present");
   check("the earlier lesson the message named saves", markOf(CLS.guard, KID.dan, DAN_EARLY) === "present", markOf(CLS.guard, KID.dan, DAN_EARLY));
   check("…and draws the last lesson (S$30 → S$0)", value(PKG.dan) === 0, String(value(PKG.dan)));
 });

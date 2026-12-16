@@ -93,8 +93,8 @@ try {
   const comingUp = /\nComing up\n/.test(t);
   check("next week lists COMING UP lessons", comingUp, "");
   if (comingUp) {
-    const seenBefore = await page.getByText("Stale Screen Club").count();
-    const header = page.getByText(NEXT_LABEL, { exact: true });
+    const seenBefore = await onTop(page.getByText("Stale Screen Club")).count();
+    const header = onTop(page.getByText(NEXT_LABEL, { exact: true }));
     const headerCount = await header.count();
     check(
       "the fixture's own COMING UP day is on screen",
@@ -105,7 +105,7 @@ try {
       await tap(header, `expand the coming-up day ${NEXT_LABEL}`);
     }
     await page.waitForTimeout(2500);
-    const seenAfter = await page.getByText("Stale Screen Club").count();
+    const seenAfter = await onTop(page.getByText("Stale Screen Club")).count();
     check(
       "expanding the COMING UP day reveals its lesson",
       seenAfter > seenBefore,

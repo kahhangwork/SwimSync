@@ -12,6 +12,7 @@ const STALE = "Assess Stale Child";
 const FRESH = "Assess Fresh Child";
 const SECOND = "Assess Second Level Child";
 const UNLEVELLED = "Assess Unlevelled Child";
+const WIDE = "Assess Wide Child";
 const SECOND_FIRST_SKILL = "Assess Arms over water";
 
 const gridRow = (page, name) => rowIn(page.locator("table").filter({ hasText: name }), name);
@@ -41,7 +42,7 @@ try {
 
   check(
     "the class is NOT reported as fully assessed",
-    !/4 of 4 assessed/.test(text),
+    !/\b(\d+) of \1 assessed/.test(text),
     text.match(/\d+ of \d+ assessed/)?.[0] ?? "(no count found)"
   );
 
@@ -192,6 +193,17 @@ try {
     overflow <= 2,
     `horizontal overflow: ${overflow}px`
   );
+
+  const wide = await page.locator("table").filter({ hasText: WIDE }).evaluate((table) => {
+    const box = table.parentElement;
+    const tableWidth = table.getBoundingClientRect().width;
+    box.scrollLeft = box.scrollWidth;
+    const last = table.querySelector("thead tr").lastElementChild.getBoundingClientRect();
+    box.scrollLeft = 0;
+    return { tableWidth: Math.round(tableWidth), lastRight: Math.round(last.right), screen: window.innerWidth };
+  });
+  check("PRECONDITION: a level with seven skills is wider than the phone", wide.tableWidth > wide.screen, JSON.stringify(wide));
+  check("its last column can be scrolled into view, not cut off", wide.lastRight <= wide.screen + 1, JSON.stringify(wide));
 
   await page.screenshot({ path: "/tmp/assessment-grid-mobile.png", fullPage: true });
   console.log("screenshot: /tmp/assessment-grid-mobile.png");

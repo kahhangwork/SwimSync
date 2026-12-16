@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, ADMIN, EXPO, tap, onTop, rowIn, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, tap, onTop, rowIn, settles, untilText, waitForAny } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
 const results = [];
@@ -100,7 +100,7 @@ check(
   const { browser, page } = await launch({ mobile: true, headless: true });
   try {
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(9000);
+    await waitForAny(page.getByPlaceholder("you@email.com"), { timeout: 45000 });
     await onTop(page.getByPlaceholder("you@email.com")).fill("coach@swimsync.test");
     await onTop(page.locator('input[type="password"]')).fill("password123");
     await tap(page.getByRole("button", { name: "Sign In", exact: true }), "sign in");

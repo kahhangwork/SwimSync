@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execFileSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, installDerivedClock, waitForAny, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, installDerivedClock, waitForAny, ADMIN, EXPO, onTop } from "./lib.mjs";
 
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
@@ -140,7 +140,7 @@ try {
   if (pressed !== "ok") throw new Error(`Remove (accept pass): ${pressed}`);
   check("the second press asks again (a fresh confirm)", dialogs.length === 2, `${dialogs.length} dialog(s)`);
   const toast = await waitForAny(page.getByText("CoachRm Leaver removed from this class."), { timeout: 10000 }).then(() => true, () => false);
-  const errToast = await page.getByText("Could not remove CoachRm Leaver.").count();
+  const errToast = await onTop(page.getByText("Could not remove CoachRm Leaver.")).count();
   check("the success toast 'CoachRm Leaver removed from this class.'", toast, errToast ? "the ERROR toast showed instead" : "");
 
   const monday = await dbUntil(enrolQ(LEAVER, MONDAY), (v) => v === "false/true");

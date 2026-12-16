@@ -2,7 +2,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, EXPO, expectDialog, untilText, pollUntil, waitForAny } from "./lib.mjs";
+import { launch, loginExpo, pressByText, EXPO, expectDialog, untilText, pollUntil, waitForAny, onTop } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-money-${n}.png`;
@@ -56,7 +56,7 @@ try {
     await pressByText(page, "I've paid");
     await waitForAny(page.getByText(/You've told your coach this is paid/), { timeout: 15000 }).catch(() => {});
     check("A: exactly one confirm dialog", dialogs.length === 1, JSON.stringify(dialogs));
-    check("A: the claimed line replaces the button", (await page.getByText(/You've told your coach this is paid/).count()) > 0);
+    check("A: the claimed line replaces the button", (await onTop(page.getByText(/You've told your coach this is paid/)).count()) > 0);
     check("A: invoices.paid_claimed_at is set", psql(`SELECT paid_claimed_at IS NOT NULL FROM invoices WHERE id = '${INVOICE}'`) === "t");
     check(
       "A: status stays outstanding (a claim, not a payment)",
@@ -66,7 +66,7 @@ try {
     await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 });
     await page.waitForTimeout(2000);
     await openDetail();
-    check("A: …and survives a reload", (await page.getByText(/You've told your coach this is paid/).count()) > 0);
+    check("A: …and survives a reload", (await onTop(page.getByText(/You've told your coach this is paid/)).count()) > 0);
     await page.screenshot({ path: shot("A-claimed") });
     await browser.close();
   }
@@ -79,7 +79,7 @@ try {
     await untilText(page, "Credit Notes", { visible: true });
     await pressByText(page, "Packages");
     await waitForAny(page.getByText("Your referral code"), { timeout: 20000 }).catch(() => {});
-    check("B: the referral card shows the code", (await page.getByText("REF-APPM1").count()) > 0);
+    check("B: the referral card shows the code", (await onTop(page.getByText("REF-APPM1")).count()) > 0);
     await pressByText(page, "Copy");
     const copied = page.getByText(/Referral code copied\.|Long-press the code to copy it\./);
     check("B: Copy fires its Toast", await waitOk(waitForAny(copied, { timeout: 8000 })));
@@ -101,7 +101,7 @@ try {
     await waitForAny(page.getByText(/Reference: PKG-/), { timeout: 30000 }).catch(() => {});
     const inText = await page.evaluate(() => document.body.innerText);
     check("C (logged in): price (written S$, UI restyle 4.6) + PKG reference render", /S\$\d+\.\d\d/.test(inText) && /Reference: PKG-/.test(inText));
-    check("C (logged in): a data:image QR renders", (await page.locator('img[src^="data:image"]').count()) > 0);
+    check("C (logged in): a data:image QR renders", (await onTop(page.locator('img[src^="data:image"]')).count()) > 0);
     check("C (logged in): I've paid is offered", /I've paid/.test(inText));
     await page.screenshot({ path: shot("C-in") });
 
@@ -114,7 +114,7 @@ try {
       await waitForAny(out.page.getByText(/Reference: PKG-/), { timeout: 30000 }).catch(() => {});
       const t = await out.page.evaluate(() => document.body.innerText);
       check("C (logged out): the offer renders, not 'Package not found'", /Reference: PKG-/.test(t) && !/Package not found/.test(t));
-      check("C (logged out): a data:image QR renders", (await out.page.locator('img[src^="data:image"]').count()) > 0);
+      check("C (logged out): a data:image QR renders", (await onTop(out.page.locator('img[src^="data:image"]')).count()) > 0);
       const extra = outHeaders.flat().filter((h) => AUTH_HEADERS.includes(h));
       check("C (logged out): public-package requests carry no auth header", outHeaders.length > 0 && extra.length === 0, `${outHeaders.length} req, extra: ${extra.join(",") || "none"}`);
       await out.page.screenshot({ path: shot("C-out") });
@@ -148,7 +148,7 @@ try {
       await out.page.screenshot({ path: shot("C2-claimed") });
       await out.page.reload({ waitUntil: "domcontentloaded" });
       check("C2: …and survives a reload", await waitOk(waitForAny(claimedLine, { timeout: 30000 })));
-      check("C2: no I've paid button after the reload", (await out.page.getByText("I've paid", { exact: true }).count()) === 0);
+      check("C2: no I've paid button after the reload", (await onTop(out.page.getByText("I've paid", { exact: true })).count()) === 0);
       check("C3 (logged out): the different-package link is offered",
         await out.page.getByRole("link", { name: "Sign in to choose another in Billing → Packages" }).click({ timeout: 10000 }).then(() => true, () => false));
       await out.page.waitForURL(/\/login/, { timeout: 20000 }).catch(() => {});
@@ -168,7 +168,7 @@ try {
     await page.waitForTimeout(2500);
     check("C3 (logged in): …it opens Billing", /\/billing/.test(page.url()), page.url());
     check("C3 (logged in): …on the Packages segment",
-      (await page.locator('[aria-pressed="true"]').filter({ hasText: /^Packages$/ }).count()) === 1);
+      (await onTop(page.locator('[aria-pressed="true"]').filter({ hasText: /^Packages$/ })).count()) === 1);
 
     await page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
     await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 });

@@ -1,6 +1,6 @@
 // clock: pinnable
 import { execSync } from "node:child_process";
-import { launch, loginExpo, gotoAuthed, pressByText, nowSg, EXPO } from "./lib.mjs";
+import { launch, loginExpo, gotoAuthed, pressByText, nowSg, EXPO, onTop } from "./lib.mjs";
 
 const OUT = process.env.SHOT_DIR || "/tmp";
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:54321";
@@ -173,7 +173,7 @@ try {
   await visit(page, "/package/00000000000000000000000000000000", "Package not found",
     { authed: false, expectedFailure: /^404 \/functions\/v1\/public-package\?token=0000/ });
   {
-    const way = page.getByText("Sign in to SwimSync", { exact: true });
+    const way = onTop(page.getByText("Sign in to SwimSync", { exact: true }));
     const offered = (await way.count()) === 1;
     check(offered, "/package (bad token) offers \"Sign in to SwimSync\"");
     if (offered) {

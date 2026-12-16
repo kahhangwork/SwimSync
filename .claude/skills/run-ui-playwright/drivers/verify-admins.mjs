@@ -29,7 +29,8 @@ async function loginSticks(email) {
   await page.click('button[type="submit"]');
   await settles(page, () =>
     !location.pathname.includes("/login") || !!document.querySelector('[role="alert"]'));
-  await settles(page, () => !document.body.innerText.includes("Loading…"));
+  await settles(page, () =>
+    !!document.querySelector('aside, [role="alert"]') && !document.body.innerText.includes("Loading…"));
   return !new URL(page.url()).pathname.includes("/login");
 }
 

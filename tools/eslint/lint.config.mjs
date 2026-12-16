@@ -5,6 +5,7 @@ import tsPlugin from "@typescript-eslint/eslint-plugin";
 import reactHooks from "eslint-plugin-react-hooks";
 import { FILES, IGNORES } from "./base.mjs";
 import promises from "./promises.mjs";
+import tests from "./tests.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const FLOATING = "@typescript-eslint/no-floating-promises";
@@ -14,6 +15,8 @@ export const PROJECTS = {
   functions: "supabase/functions",
   drivers: ".claude/skills/run-ui-playwright/drivers",
 };
+
+export const DRIVER_RULES = ["no-absence-wait", "count-on-top", "placeholder-in-app", "wait-after-save", "no-sleep-after-load"];
 
 export default [
   { ignores: IGNORES },
@@ -26,7 +29,7 @@ export default [
       parserOptions: { ecmaFeatures: { jsx: true } },
     },
     linterOptions: { reportUnusedDisableDirectives: "off" },
-    plugins: { swimsync: promises, "react-hooks": reactHooks, "@typescript-eslint": tsPlugin },
+    plugins: { swimsync: promises, "swimsync-tests": tests, "react-hooks": reactHooks, "@typescript-eslint": tsPlugin },
     rules: {
       "react-hooks/rules-of-hooks": "error",
       "@typescript-eslint/no-unused-vars": [
@@ -50,4 +53,12 @@ export default [
     languageOptions: { parserOptions: { project: [join(HERE, `tsconfig.${name}.json`)], disallowAutomaticSingleRunInference: true } },
     rules: { [FLOATING]: ["error", { checkThenables: true, ignoreVoid: false }], "swimsync/await-untyped-step": "error" },
   })),
+  {
+    files: [`${PROJECTS.functions}/**/test/**/*.ts`, `${PROJECTS.functions}/**/*.test.ts`],
+    rules: { "swimsync-tests/fixture-write-error": "error" },
+  },
+  {
+    files: [`${PROJECTS.drivers}/**/*.mjs`],
+    rules: Object.fromEntries(DRIVER_RULES.map((rule) => [`swimsync-tests/${rule}`, "error"])),
+  },
 ];

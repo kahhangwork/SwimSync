@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, tap, onTop, EXPO, settles, untilText } from "./lib.mjs";
+import { launch, tap, onTop, EXPO, settles, untilText, waitForAny } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -13,7 +13,7 @@ const { browser, page } = await launch({ mobile: true, headless: true });
 try {
   console.log("\n[parent] register with an address");
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(8000);
+  await waitForAny(page.getByText("Register"), { timeout: 45000 });
   await tap(page.getByText("Register"), "Register link");
   await settles(page, () => !!document.querySelector('input[placeholder="Sarah Tan"]'));
 
@@ -66,7 +66,7 @@ try {
   await tap(page.getByText("Save", { exact: true }), "Save");
   await settles(page, () => {
     const e = document.querySelector('input[placeholder*="Blk 123 Clementi Ave 3, #04-56"]');
-    return !e || e.getClientRects().length === 0;
+    return document.body.innerText.includes("Sign Out") && (!e || e.getClientRects().length === 0);
   });
 
   const stillOnForm = await page

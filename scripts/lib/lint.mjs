@@ -13,6 +13,12 @@ const FLOATING = "@typescript-eslint/no-floating-promises";
 const VOID_SAVE = "swimsync/no-void-save";
 const SWALLOWED = "swimsync/no-swallowed-save";
 const UNTYPED = "swimsync/await-untyped-step";
+const FIXTURE = "swimsync-tests/fixture-write-error";
+const ABSENCE = "swimsync-tests/no-absence-wait";
+const ON_TOP = "swimsync-tests/count-on-top";
+const PLACEHOLDER = "swimsync-tests/placeholder-in-app";
+const RACE = "swimsync-tests/wait-after-save";
+const SLEEP = "swimsync-tests/no-sleep-after-load";
 const ADVICE = {
   [HOOKS]: "call every hook at the top level of a component or hook, before any early return",
   [UNUSED]: "delete it, or start the name with _ if a signature needs it",
@@ -20,6 +26,12 @@ const ADVICE = {
   [VOID_SAVE]: "await the save and read its error; a press can take it directly, onClick={save}",
   [SWALLOWED]: "show the error, or return it to the caller",
   [UNTYPED]: "put await in front of it",
+  [FIXTURE]: "destructure { error } and throw or assert on it, or end the write with .throwOnError()",
+  [ABSENCE]: "name what must be on the page as well as what must be gone, or use waitForNone(locator, { scope })",
+  [ON_TOP]: "wrap the locator in onTop(...), or find it with getByRole",
+  [PLACEHOLDER]: "copy the placeholder from the app, or use getByPlaceholder()",
+  [RACE]: "wait for the app's own redirect or message before loading a page: settles, waitForURL, untilText",
+  [SLEEP]: "wait for what the page shows: untilText, settles, waitForAny, pollUntil. A sleep with nothing to see is marked // sleep-ok: <why>",
 };
 const RULES = Object.keys(ADVICE);
 
@@ -62,6 +74,10 @@ const HOOK = `import { useState } from "react";\nexport function useX(on: boolea
 const DEAD = `import { readFileSync } from "node:fs";\nexport const a = (_b) => 1;\n`;
 const STEP = `import { launch, tap } from "./lib.mjs";\nconst { page } = await launch();\n`;
 const ENGINE = `import { createClient } from "npm:@supabase/supabase-js@2";\nimport { assertRejects } from "jsr:@std/assert@1";\nconst db = createClient("", "");\n`;
+const OPEN_PAGE = `${STEP}export { tap };\n`;
+const HELPERS = "EXPO, loginExpo, loginAdmin, onTop, settles, pollUntil, pressByText";
+const APP_PAGE = `${OPEN_PAGE}import { ${HELPERS} } from "./lib.mjs";\nexport { ${HELPERS} };\nawait loginExpo(page, "a");\n`;
+const FIXTURES = `${ENGINE}export { assertRejects };\n`;
 const FN = `${PROJECTS.functions}/_shared/cors.test.ts`;
 const DRIVER = `${PROJECTS.drivers}/example-credit-note-flow.mjs`;
 const CANARIES = [
@@ -90,6 +106,22 @@ const CANARIES = [
   [DRIVER, `${STEP}page.click("a");\nvoid page.goto("/");\ntap(page.locator("a"));\nvoid tap(page.locator("a"));\n`, [UNTYPED, UNTYPED, FLOATING, FLOATING]],
   [DRIVER, `${STEP}await tap(page.locator("a"));\nawait page.evaluate((el) => {\n  el.click();\n});\n`, []],
   [DRIVER, 'export async function f(page) {\n  page.locator("a").click();\n  await page.click("b");\n}\n', [UNTYPED]],
+  [FN, `${FIXTURES}await db.from("classes").update({ is_active: false }).eq("id", "1");\n`, [FIXTURE]],
+  [FN, `${FIXTURES}export const { data } = await db.from("classes").insert({}).select("id").single();\n`, [FIXTURE]],
+  [FN, `${FIXTURES}await Promise.all([db.from("classes").upsert({})]);\n`, [FIXTURE]],
+  [FN, `${FIXTURES}export const { error } = await db.from("classes").insert({});\nawait db.from("classes").insert({}).throwOnError();\nexport const r = await db.from("classes").insert({});\n`, []],
+  [DRIVER, `${OPEN_PAGE}await page.waitForFunction(() => !document.querySelector("a"));\nawait page.waitForFunction(() => {\n  const a = document.querySelector("a");\n  return !a || !a.checkVisibility();\n});\n`, [ABSENCE, ABSENCE]],
+  [DRIVER, `${OPEN_PAGE}await page.waitForFunction(() => document.querySelectorAll("tr").length === 0);\n`, [ABSENCE]],
+  [DRIVER, `${OPEN_PAGE}await page.waitForFunction(() => !!document.querySelector("a"));\nawait page.waitForFunction(() => document.querySelector("h1") && !document.querySelector("a"));\nawait page.waitForFunction(() => !location.pathname.includes("/login"));\n`, []],
+  [DRIVER, `${APP_PAGE}export const n = await page.getByText("x").count();\nconst row = page.locator("tr");\nexport const m = await row.count();\nexport const v = page.getByText("x").filter({ visible: true });\n`, [ON_TOP, ON_TOP, ON_TOP]],
+  [DRIVER, `${APP_PAGE}export const n = await onTop(page.getByText("x")).count();\nexport const m = await page.getByRole("button").count();\nawait loginAdmin(page, "a");\nexport const t = await page.getByText("x").count();\n`, []],
+  [DRIVER, `export const a = 'input[placeholder="Emma Tan"]';\n`, [PLACEHOLDER]],
+  [DRIVER, `export const a = 'input[placeholder="e.g. Emma Tan"]';\nexport const b = 'input[placeholder*="Emma Tan"]';\n`, []],
+  [DRIVER, `${APP_PAGE}await tap(page.getByText("Save Attendance"), "Save");\nawait pollUntil(() => true);\nawait page.goto(EXPO);\n`, [RACE]],
+  [DRIVER, `${APP_PAGE}await pressByText(page, "Save");\nawait settles(page, () => location.pathname === "/schedule");\nawait page.goto(EXPO);\nawait tap(page.getByText("Billing"));\nawait page.goto(EXPO);\n`, []],
+  [DRIVER, `${APP_PAGE}await page.goto(EXPO);\nawait page.waitForTimeout(9000);\n`, [SLEEP]],
+  [DRIVER, `${APP_PAGE}async function mark(p) {\n  await p.goto(EXPO);\n  await tap(p.locator("a"));\n}\nawait mark(page);\nawait page.waitForTimeout(3500);\n`, [SLEEP]],
+  [DRIVER, `${APP_PAGE}await page.reload();\nawait page.waitForTimeout(1500);\nawait page.reload();\nawait page.waitForTimeout(3000); // sleep-ok: nothing changes on the page\n`, []],
   ["scripts/canary.mjs", DEAD, [UNUSED]],
 ];
 

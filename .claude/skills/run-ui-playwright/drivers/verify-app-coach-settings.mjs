@@ -4,7 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, expectDialog, waitForAny } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, expectDialog, waitForAny, onTop } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-coach-settings-${n}.png`;
@@ -68,7 +68,7 @@ try {
     url
   );
   check("A: the button now reads Replace QR Code", (await visibleText(page)).includes("Replace QR Code"));
-  check("A: the uploaded image renders", (await page.locator(`img[src*="/paynow-qr/${MARCUS}/"]`).count()) > 0);
+  check("A: the uploaded image renders", (await onTop(page.locator(`img[src*="/paynow-qr/${MARCUS}/"]`)).count()) > 0);
   await page.screenshot({ path: shot("A-upload") });
 
   expectDialog(page, "accept");

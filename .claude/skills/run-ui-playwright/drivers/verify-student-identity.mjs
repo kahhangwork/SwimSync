@@ -94,7 +94,7 @@ try {
   await tap(page.getByRole("button", { name: "Yes, add this child", exact: true }), "confirm the details (different DOB)");
   await settles(page, () => {
     const input = document.querySelector('input[placeholder*="Emma Tan"]');
-    return !input || !input.checkVisibility();
+    return document.body.innerText.includes("Welcome back,") && (!input || !input.checkVisibility());
   });
 
   const leftForm = await page

@@ -120,7 +120,8 @@ try {
   await tap(apage.getByRole("button", { name: "Schedule lesson", exact: true }), "Schedule lesson (again)");
   await settles(apage, () => {
     const d = document.querySelector('input[type="date"]');
-    return !d || d.value === "" || !!document.querySelector(".bg-status-danger-bg");
+    const closed = !!document.querySelector("tbody tr") && (!d || d.value === "");
+    return closed || !!document.querySelector(".bg-status-danger-bg");
   });
   const extraCount = sql(
     `SELECT count(*) FROM lesson_sessions WHERE class_id='${CLASS_ID}' AND session_date='${D_EXTRA}'`
@@ -191,6 +192,7 @@ try {
   await page.waitForTimeout(700);
   await pressByText(page, "Save Attendance");
   await pollUntil(() => markedStatus() === "present");
+  await settles(page, () => location.pathname === "/schedule");
 
   let saved = markedStatus();
   check("a first save on an in-window lesson persists", saved === "present", saved);
@@ -201,6 +203,7 @@ try {
   await page.waitForTimeout(700);
   await pressByText(page, "Save Attendance");
   await pollUntil(() => markedStatus() === "absent");
+  await settles(page, () => location.pathname === "/schedule");
 
   saved = markedStatus();
   check("a correction to that lesson saves — the upsert is not refused as an insert",

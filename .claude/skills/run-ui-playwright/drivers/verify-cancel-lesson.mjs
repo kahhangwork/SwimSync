@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, waitForAny, rowIn, dumpText, visibleText, pressByText, sgLabel, todaySg, ADMIN, EXPO, rowAction, untilText, settles } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, waitForAny, rowIn, dumpText, visibleText, pressByText, sgLabel, todaySg, ADMIN, EXPO, rowAction, untilText, settles, onTop } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -124,7 +124,7 @@ try {
       return e.children.length === 0 && r.width > 0 && r.height > 0 && re.test(e.textContent.trim());
     });
   }, dayHeader.source);
-  const header = coach.getByText(dayHeader);
+  const header = onTop(coach.getByText(dayHeader));
   const headerCount = await header.count();
   check(`coach app: next week's COMING UP lists the fixture's day (${dayHeader})`, headerCount === 1, `matched ${headerCount}`);
   if (headerCount === 1) {
@@ -157,10 +157,13 @@ try {
     await tap(spin.getByTestId("week-prev"), "week-prev");
     await untilText(spin, "Last week", { visible: true });
     await tap(spin.getByTestId("week-prev"), "week-prev (2 weeks back)");
-    await settles(spin, () => ![...document.querySelectorAll("*")].some((e) => {
-      const r = e.getBoundingClientRect();
-      return e.children.length === 0 && r.width > 0 && r.height > 0 && e.textContent.trim() === "Last week";
-    }));
+    await settles(spin, () => {
+      const shown = [...document.querySelectorAll("*")].filter((e) => {
+        const r = e.getBoundingClientRect();
+        return e.children.length === 0 && r.width > 0 && r.height > 0;
+      }).map((e) => e.textContent.trim());
+      return shown.includes("Back to this week") && !shown.includes("Last week");
+    });
 
     const sg2 = (o) => sgLabel(twoWeeksAgo, o);
     const doneHeader = new RegExp(`^${sg2({ weekday: "short" })}\\w*,? ${sg2({ day: "numeric" })} ${sg2({ month: "short" })}\\w*$`);
@@ -198,7 +201,7 @@ try {
       /cancelled Cal Rose Full on /.test(nt) && nt.includes(REASON) && !/cancelled this lesson on/.test(nt),
       nt.match(/Your business's admin cancelled.{0,120}/)?.[0] ?? "(no notice detail)");
     check("coach app: a 'Back to class' control is offered",
-      (await spin.getByText("Back to class", { exact: true }).count()) >= 1 && /Back to class/.test(nt));
+      (await onTop(spin.getByText("Back to class", { exact: true })).count()) >= 1 && /Back to class/.test(nt));
     check("coach app: no roster or Save is rendered for a cancelled lesson", !/Save Attendance/i.test(nt));
 
     const backed = await pressByText(spin, "Back to class", 0, { optional: true });

@@ -132,7 +132,8 @@ if (inviteLink) {
   await invitee.click('button[type="submit"]');
   await settles(invitee, () =>
     !location.pathname.includes("/login") || !!document.querySelector('[role="alert"]'));
-  await settles(invitee, () => !document.body.innerText.includes("Loading…"));
+  await settles(invitee, () =>
+    !!document.querySelector('aside, [role="alert"]') && !document.body.innerText.includes("Loading…"));
 
   const landed = invitee.url();
   const afterLogin = await invitee.innerText("body");
