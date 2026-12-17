@@ -580,7 +580,8 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 > The protocol per driver is uniform, deliberately: `supabase db reset` → kong restart
 > (§7.44) → load its fixture → run it under a hard timeout. The next reset is the cleanup,
 > so teardowns are not run — which is why this must NEVER run beside a sibling worktree
-> (§7.55). Exceptions and the fixture map live in the script header. On failure the
+> (§7.55). An `--only` run has no next reset, so it does tear down, and since 2026-12-17 a teardown that fails
+> makes the run exit 4; the driver's own row stays PASS. Exceptions and the fixture map live in the script header. On failure the
 > workflow updates ONE rolling `ui-driver-rot` issue (green closes it); triage rule:
 > product changed → real regression; driver/calendar assumption moved (§7.73) → fix the
 > driver. Its first full sweep found and repaired SEVEN rotted drivers and one flake —

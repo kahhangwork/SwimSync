@@ -358,7 +358,9 @@ inside a file read at the start of every session.
 - **Edge functions:** the date scan now refuses a midnight with no offset (TESTING §5, G3). It found none in today's code.
 - **Add a student:** the hint no longer calls the required phone optional.
 - **The `student-identity` teardown** now removes the child its own driver adds. Confirmed by reproducing the failure first.
-- **Not done:** `run-all-drivers.sh` still exits 0 when a teardown fails. Filed in BACKLOG.
+- **Why nobody had noticed:** the runner only warned. A failed teardown now fails an `--only` run (`1fe5c889`, TESTING §5).
+- **Not checked:** nine drivers, on six fixtures, tear down clean. The other fixtures were not tried after their
+  drivers; a broken one now shows the next time its driver runs alone.
 
 ## 8.210 (2026-12-17) — Wave 14: ten driver and test checks, proven by a green full nightly
 
