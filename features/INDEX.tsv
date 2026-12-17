@@ -63,6 +63,8 @@ supabase/tests/**	features/testing.md
 .claude/skills/run-ui-playwright/drivers/verify-*.mjs	features/testing.md
 scripts/check-*.sh	features/testing.md
 scripts/mutate.sh	features/testing.md
+scripts/prove.sh	features/testing.md
+scripts/lib/prove.mjs	features/testing.md
 supabase/migrations/**	features/triggers.md
 docs/WORKTREES.md	features/worktrees.md
 docs/handoff/**	features/worktrees.md

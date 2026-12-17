@@ -1930,6 +1930,20 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-17 — five small tooling checks
+
+- **`scripts/check-doc-commands.sh`** (CI): every `bash` block in the skills, `CLAUDE.md`, `LOCAL_DEV_GUIDE.md` and three `docs/`
+  guides goes through `block-shell-traps.sh` and `block-git-stash.sh`. Red on `/worktree-start` as it was before `a54397a9`.
+- **`block-shell-traps.sh`** refuses a tab-IFS `read` into two or more names, or an array: empty columns collapse.
+- **`scripts/watch-deploy.sh`** says "cannot say: GitHub API unreachable" after 300 s of silence, and silence no longer uses up
+  the wait for Vercel or CI. `scripts/test-watch-deploy.sh` (CI) runs it on a fake `gh` and clock; 5 cases red on the old script.
+- **`swimsync/no-late-answer`** (`tools/eslint/promises.mjs`): a load that re-runs on an input may not set state after a wait
+  without asking whether it is stale. Red on `useSale.ts` and `usePurchaseActions.ts` at `bf023d10`. It follows helpers inside one
+  file; a loader in another file is checked where it is defined, if it is a `useCallback` named load/reload/refresh/fetch.
+  19 old hits sit in the baseline.
+- **`scripts/prove.sh`** judges a red proof (`features/testing.md`). It cannot see a pgTAP `throws_ok` code that a later gate also
+  raises: pin the message there.
+
 ### 2026-12-17 — Wave 14: six lint rules for the tests, three driver repairs (§8.210)
 
 - **`tools/eslint/tests.mjs`** (run by `scripts/check-lint.sh`, canary per rule). Deno tests: `fixture-write-error`, an awaited

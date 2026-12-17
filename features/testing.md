@@ -14,6 +14,8 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
 - One mutation, judged: `scripts/mutate.sh <file> <old> <new> --want "<test name>" -- <command>`. It refuses a dirty
   file or a live dev server, restores from HEAD, runs Deno with `--no-check`, and calls it KILLED only when the named
   test fails.
+- Any other sabotage, judged: `scripts/prove.sh '<control command>' '<sabotage command>'`. PROVEN only when the control
+  passes and a named test fails its own assertion; `--throws '<text>'` accepts a thrown error. You restore the code.
 
 ## How to drive it
 

@@ -201,6 +201,15 @@ jobs:
       - name: The shell-traps hook blocks what it should and nothing else
         run: bash .claude/hooks/test-block-shell-traps.sh
 
+      - name: No skill or guide prints a command our own hooks refuse
+        run: scripts/check-doc-commands.sh
+
+      - name: The deploy watcher never blames the sha for a GitHub outage
+        run: scripts/test-watch-deploy.sh
+
+      - name: The proof runner refuses a red that no assertion caused (§7.393)
+        run: scripts/prove.sh --self-test
+
       - name: Install the types the lint rules read
         run: |
           [[ -d SwimSyncApp/node_modules ]] || npm ci --prefix SwimSyncApp --ignore-scripts
