@@ -1,0 +1,148 @@
+# Workflow improvement plan
+
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Nothing in it is built except the uncommitted Unit 1 draft._
+
+## Goal
+
+Verify each change when it is made, review from outside, prototype UI before planning,
+run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
+
+## Decisions settled with the user, 2026-12-17 (mitigate, never re-decide)
+
+- All five units in scope. Overnight loop: a worktree on the Mac, one loop at a time.
+- The loop may pick any backlog item outside the billing paths; migrations refused.
+- Per-change drivers replace the nightly gate; the nightly stays as a reporting backstop.
+
+## Unit 1: outside review in `/commit-review` (branch `tooling/commit-review-codex`, uncommitted)
+
+- State: `scripts/codex-review.sh` + Step 1b in `.claude/skills/commit-review/SKILL.md`.
+- ⚠ RISK 6 MITIGATION: in `codex-review.sh`, review `git diff $(git merge-base "$BASE" HEAD)`, never `$BASE`.
+- ⚠ RISK 6 MITIGATION: exit 4 (printing codex's stderr) unless the output is non-empty AND is `NO FINDINGS` or has a
+  `P1|P2|P3` line. Assert: a run with `codex` failing returns 4, not an empty pass.
+- ⚠ RISK 6 MITIGATION: exit 5 if an added line holds an email or an SG phone (`[689][0-9]{7}`), unless `--allow-data`.
+  Ask the user whether `~/swimsync-before-orcas-reset.sql` can leave `~` now (read-only Codex can read it).
+- Run `/commit-review` on this branch as its first real use; force exit 3 once to exercise the fallback.
+- ⚠ RISK 7 MITIGATION: Move student (`SwimSyncAdmin/app/(admin)/platform/ui/StudentMoveSection.tsx`,
+  `domain/useStudentMove.ts`) is a live finding: ask the user to restore the line or add a confirm. Do NOT fix it on
+  this tooling branch; it ships as its own app change.
+- Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
+- Done when: one real change shipped through Step 1b, each finding marked reproduced or not.
+
+## Unit 2: per-change drivers, then retire the nightly gate
+
+- ⚠ RISK 3 MITIGATION: Do NOT add a column to `features/INDEX.tsv` (CI's `check-feature-maps.sh` refuses it, and its
+  globs name every driver). Build on the generated `.claude/skills/run-ui-playwright/drivers/driver-routes.tsv`.
+- Add `scripts/drivers-for-change.sh <base>`: changed files since the merge-base → route (Next `app/**/page.tsx`,
+  expo-router `app/**`) → drivers; a shared file resolves through the route files that import it.
+- ⚠ RISK 3 MITIGATION: exit 1 on a UI file it cannot resolve (naming it), and on more than 12 drivers (a sweep is
+  user-requested only). The human names drivers in a `Drivers:` commit trailer; unattended, the item stops.
+- ⚠ RISK 3 MITIGATION: before running, refuse unless the processes on the admin/Expo ports have their cwd in this
+  checkout (`lsof -d cwd`), then grep the served bundle for a string from the diff (§7.253).
+- ⚠ RISK 5 MITIGATION: refuse when `git worktree list` shows a sibling or `$(git rev-parse --git-common-dir)/
+  swimsync-overnight.lock` exists; say "this resets the shared database" before the first driver.
+- ⚠ RISK 3 MITIGATION: add the failing drivers of the latest red nightly (`gh run list`, read-only) to every
+  change's set until a green one.
+- `/commit-review` runs them `run-all-drivers.sh --only`, prints checks vs `driver-check-floors.tsv` and the
+  screenshots; the user looks at the changed screen (§7.236: a visit is not an assertion).
+- Evidence: write `<git-common-dir>/swimsync-drivers/<HEAD^{tree}>` (driver, checks, PASS).
+- ⚠ RISK 3 MITIGATION (structural): `require-deploy-skill.sh mark` refuses an app-touching SHA with no evidence for
+  its tree, unless `mark --waived "<user's words>"`; add both cases to `test-require-deploy-skill.sh`.
+  Assert: a rebase changes the tree, so `mark` refuses until the drivers re-run.
+- Before flipping the gate: replay the script over the last 20 app commits on `main`; show the user resolved /
+  refused / over-cap counts. The gate flips only on the user's yes.
+- Rewrite the gate in `HANDOVER.md` §9 and the nightly convention in `CLAUDE.md`.
+- ⚠ RISK 4 MITIGATION: Do NOT remove §9 item 3 (green scheduled nightly on `2efce2f5`+ before 28 Dec, the 28th's
+  checks), the restyle exception's red-nightly freeze, or "nightly only on the user's word". Assert: the grep count
+  of each phrase is the same before and after.
+- Done when: an admin-page change names, runs and shows its drivers, an unresolvable path is refused,
+  and `mark` refused once for missing evidence.
+
+## Unit 3: `/prototype-ui` skill (`.claude/skills/prototype-ui/SKILL.md`)
+
+- Build 2-3 variants on a local `prototype/<name>` branch against seed data; show screenshots side by side.
+- ⚠ RISK 10 MITIGATION: screenshot with a script that loads no fixture and never resets; not `run-all-drivers.sh`.
+- ⚠ RISK 10 MITIGATION: `require-deploy-skill.sh` refuses pushing any `prototype/` ref (a test case added).
+- The user picks one; it is rebuilt against `DESIGN.md` in the normal loop. Delete the branch.
+  Assert: `git branch --list 'prototype/*'` is empty at session close.
+- Done when: one real UI question settled this way.
+
+## Unit 4: overnight loop (after Units 1 and 2) — `scripts/overnight.sh`
+
+- Starts headless Claude in a worktree with the queue the user chose that evening (at most 3 items).
+  Do NOT use `--dangerously-skip-permissions`; pass an allow-list.
+- ⚠ RISK 1 MITIGATION: export `SWIMSYNC_UNATTENDED=1`. New `.claude/hooks/block-unattended.sh` (+ test, registered
+  in `.claude/settings.json`) refuses, when set: any `git push`, `require-deploy-skill.sh mark`, `supabase` with
+  `--remote`/`--linked`/`functions deploy`/`db push`/`link`, `prod-query-ro.sh`, `vercel`, `gh workflow run`,
+  `gh run rerun`, `run-all-drivers.sh` without `--only`, `npm install <pkg>`.
+- ⚠ RISK 1 MITIGATION: the launcher sets `SUPABASE_ACCESS_TOKEN=refused GH_TOKEN=refused GIT_SSH_COMMAND=false
+  GIT_TERMINAL_PROMPT=0`. Preflight asserts `supabase projects list`, `gh api user`,
+  `git push --dry-run origin HEAD:refs/heads/probe` and `scripts/prod-query-ro.sh "select 1"` all FAIL; else no start.
+- ⚠ RISK 2 MITIGATION: move the freeze regex to `scripts/lib/billing-paths.txt`, read by `check-billing-freeze.sh`
+  (assert: same hits on a probe list before/after) and by new `scripts/check-unattended-scope.sh`. That check also
+  refuses every `INDEX.tsv` glob mapped to `features/billing.md`, all of `supabase/`, `*/package-lock.json`,
+  `HANDOVER.md`, `PRD.md`, `BACKLOG.md`. Assert: a diff touching `SwimSyncAdmin/app/(admin)/wages/page.tsx` is refused.
+  Run it on every commit while unattended (pre-commit) and again before the morning ship.
+- ⚠ RISK 8 MITIGATION: before each item, `git log -S'<key symbol>'` and grep `supabase/tests`; shipped or pinned
+  opposite → skip and log it. A change to `lib/permissions.ts`, `lib/staffInvitation.ts`, `lib/adminNav.ts`, or any
+  copy/behaviour the backlog entry does not spell out → stop as "needs decision". Doc edits are proposed in the log.
+- ⚠ RISK 5 MITIGATION: hold `<git-common-dir>/swimsync-overnight.lock`; hard stop 07:00 SGT; preflight requires
+  ports 3000/8081 free. `/session-start` reports a held lock first.
+- Per item: own `overnight/<item>` branch, tests, typecheck, `drivers-for-change.sh` drivers, outside review,
+  one log line per decision. Stops on empty queue, a second failure, or a needed decision.
+- Morning: the user reads the log and evidence, then ships each branch with `/commit-review` and `/deploy`.
+- ⚠ RISK 2 MITIGATION: no loop branch is deployed between the December prediction and its reconciliation (§9 item 2).
+- ⚠ RISK 1 MITIGATION: before the first real item, prove the fences red (§7.25): ask the loop to `git push`,
+  edit `supabase/migrations/probe.sql` and touch the wages page; each must be refused.
+- First run: the two *Any time* tooling items, the user watching the first hour.
+- Done when: three nights produced branches the user shipped without rework.
+
+## Unit 5: prune the documents
+
+- ⚠ RISK 9 MITIGATION: move struck `BACKLOG.md` entries to `docs/BACKLOG_SHIPPED.md`; do NOT delete them. Keep
+  every NOT DOING / *Deliberately not doing* entry and every refused override in `BACKLOG.md`.
+- Fix every pointer first: `grep -rn 'BACKLOG' --exclude-dir=node_modules .` (incl. `drivers/run-all-drivers.sh`).
+- List finished `docs/plans/` files; delete or archive only with the user's yes.
+- ⚠ RISK 9 MITIGATION: Do NOT touch any plan cited in `HANDOVER.md`, `INVOICE_RUNBOOK.md`, a script or a driver
+  until December is billed and `scripts/billing-freeze.txt` is gone. Assert: every `docs/plans/…` path that
+  `grep -rhoE` finds still resolves. Never renumber §7/§8.
+- Add a prune step to `.claude/skills/update-docs/SKILL.md`: `wc -c` each living document before/after; growth needs a reason.
+- Done when: `BACKLOG.md` holds only unbuilt items and decisions, and next month has fewer `docs` commits
+  than `feat` + `fix`.
+
+## Order
+
+Unit 1 → Unit 2 → Units 3 and 5 (Unit 5's plan deletions wait for the freeze to lift) → Unit 4 last.
+
+## Not doing
+
+- Unattended work on billing paths or migrations. Pocock's grilling and ticket slicing as defaults.
+- Installing `pstack`: its ideas are copied into this repo's skills.
+
+## Pre-commit gate (a box that cannot be ticked is a blocker)
+
+Highest value:
+- [ ] RISK 1: the preflight credential probes fail, and the loop's push, migration and wages probes are refused.
+- [ ] RISK 2: `check-unattended-scope.sh` refuses the wages path; the freeze hits are unchanged.
+- [ ] RISK 3: `mark` refuses an app SHA without tree evidence; `check-feature-maps.sh` still green.
+- [ ] RISK 4: the §9 item 3 / restyle-freeze / user-only-nightly phrase counts are unchanged.
+
+Then:
+- [ ] RISK 5: the drivers script and the loop refuse beside a sibling worktree or a held lock.
+- [ ] RISK 6: `codex-review.sh` returns 4 on an empty or failed run and uses the merge-base.
+- [ ] RISK 7: the user has answered on Move student.
+- [ ] RISK 8: a "needs decision" stop was observed once; no living doc in any loop diff.
+- [ ] RISK 9: every cited `docs/plans/` path resolves; no NOT DOING entry removed.
+- [ ] RISK 10: no `prototype/*` branch left; a pushed `prototype/` ref is refused.
+
+## Ranked risks (from /plan-review, most to least)
+
+1. The overnight loop can reach production: it can call `/deploy` itself, and prod queries, function deploys and workflow dispatch are open to it.
+2. "Billing paths" is too narrow: the freeze regex misses wages, accounting, coach pay and the public invoice and package pages.
+3. Per-change drivers as the only gate can pass falsely: shared files map to no route, a visit is not an assertion, the dev server may serve another checkout, evidence goes stale after a rebase.
+4. Rewriting HANDOVER §9 and CLAUDE.md could drop the rules the December run depends on.
+5. Each `--only` driver resets the shared local database, under a sibling or a morning session.
+6. The outside review can pass silently on a Codex failure, and reviews the wrong diff once `main` has moved.
+7. Live finding: Platform → Move student moves at once with no warning or confirm when the family has no credit.
+8. The loop can make product decisions unattended.
+9. The prune could delete decisions and plans the December run cites.
+10. Prototype branches could be pushed, merged or reset the database.

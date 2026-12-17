@@ -285,6 +285,14 @@ edit that adds or removes a driver check changes `driver-check-floors.tsv` in th
 Shipped: six lint rules in `tools/eslint/tests.mjs`, three driver repairs, and `pressByText` refusing a disabled target
 (TESTING §5, 2026-12-17). The Build order is empty again: re-rank with the user.
 
+#### Wave 15 — the session workflow itself — PLANNED 2026-12-17, not started
+
+**`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Five units, in order: an outside
+(Codex) review in `/commit-review` → per-change drivers replacing the nightly gate → a `/prototype-ui` skill and a
+document prune → an overnight loop for work outside the billing paths. **Why:** review was self-review, the nightly gate
+was waived for three of five app pushes, and a month held 126 `docs` commits against 22 `feat`. Unit 1 is drafted,
+uncommitted, on `tooling/commit-review-codex`. The loop's first run takes the two *Any time* items below.
+
 #### Any time — no dependencies, pick by value
 
 *Refuse a test commit with no red proof at commit time* (**S**, filed 2026-12-17, unranked) · *Refuse a sentence as a page subtitle* (**S**, filed
