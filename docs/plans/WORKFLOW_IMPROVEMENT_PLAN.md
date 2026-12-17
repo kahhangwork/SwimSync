@@ -77,7 +77,7 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - Done when: an admin-page change names, runs and shows its drivers, an unresolvable path is refused,
   and `mark` refused once for missing evidence.
 
-## Unit 3: `/prototype-ui` skill (`.claude/skills/prototype-ui/SKILL.md`)
+## Unit 3: `/prototype-ui` skill (`.claude/skills/prototype-ui/SKILL.md`) — BUILT 2026-12-18, not yet used on a real question
 
 - Build 2-3 variants on a local `prototype/<name>` branch against seed data; show screenshots side by side.
 - ⚠ RISK 10 MITIGATION: screenshot with a script that loads no fixture and never resets; not `run-all-drivers.sh`.

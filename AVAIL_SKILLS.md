@@ -93,6 +93,16 @@ the main thread writes its revised plan back into the plan file.
 - **Invoke:** `/plan-review` (typed explicitly, or automatically at the end of `/plan-with-confidence`).
 - **Details:** [.claude/skills/plan-review/SKILL.md](.claude/skills/plan-review/SKILL.md)
 
+#### `prototype-ui` — two or three working variants, side by side, you pick
+
+For a plan that hinges on how a screen should look. Builds the variants on a local
+`prototype/<name>` branch, screenshots them without resetting the database, and
+stops for your pick. The pick is rebuilt on a normal branch; a hook refuses to
+push the prototype.
+
+- **Invoke:** `/prototype-ui`, or ask "what would it look like".
+- **Details:** [.claude/skills/prototype-ui/SKILL.md](.claude/skills/prototype-ui/SKILL.md)
+
 #### `commit-review` — Senior-Engineer review, then commit **and ship**
 
 Gates a commit behind two reviews: a self-review, then an outside one by Codex

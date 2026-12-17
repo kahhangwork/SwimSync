@@ -35,6 +35,7 @@ cmd="$(jq -r '.tool_input.command // empty')"
 
 stripped="$(printf '%s' "$cmd" | perl -0777 -pe '
   s/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs;  # heredoc bodies
+  s/([\x27"])([\w.\/:+@-]+)\1/$2/g;                                    # a quoted bare word, such as a ref
   s/\x27[^\x27]*\x27//g;                                              # single-quoted text
   s/"(?:[^"\\]|\\.)*"//g;                                             # double-quoted text
 ')"
@@ -44,6 +45,11 @@ while IFS= read -r line || [[ -n "$line" ]]; do segs+=("$line"); done < <(printf
 
 block() {
   echo "Blocked: $1 — pushing to main and deploying to prod go through the /deploy skill (user's rule, 2026-12-11). Invoke /deploy; it runs \`.claude/hooks/require-deploy-skill.sh mark\` at Step 3, which unlocks this for 2 h — run \`mark\` as its OWN call, never \`mark … && git push\` (this hook reads the whole command first, §7.409). The user can always run it themselves with a leading !." >&2
+  exit 2
+}
+
+block_prototype() {
+  echo "Blocked: git push of $1 — a prototype/ branch is a throwaway and stays local. Rebuild the variant the user picked on a normal branch (/prototype-ui, step 6)." >&2
   exit 2
 }
 
@@ -73,6 +79,16 @@ for seg in ${segs[@]+"${segs[@]}"}; do
     args=(); allref=0
     for a in "${w[@]:$((j+1))}"; do
       case "$a" in --all|--mirror|--branches) allref=1 ;; -*) ;; *) args+=("$a") ;; esac
+    done
+    here="$(git ${gitc[@]+"${gitc[@]}"} rev-parse --abbrev-ref HEAD 2>/dev/null || true)"
+    (( allref )) && [[ -n "$(git ${gitc[@]+"${gitc[@]}"} for-each-ref refs/heads/prototype/)" ]] && block_prototype "every branch, prototype/ ones included"
+    [[ ${#args[@]} -le 1 && "$here" == prototype/* ]] && block_prototype "$here"
+    for r in ${args[@]+"${args[@]:1}"}; do
+      r="${r#+}"; [[ "$r" == :* ]] && continue
+      for side in "${r%%:*}" "${r##*:}"; do
+        [[ "$side" == HEAD || "$side" == @ ]] && side="$here"
+        [[ "${side#refs/heads/}" == prototype/* ]] && block_prototype "$side"
+      done
     done
     src=""; tomain=0
     (( allref )) && { tomain=1; src=main; }

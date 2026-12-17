@@ -52,6 +52,7 @@ git status --short                       # must be empty (or explained)
 git fetch origin && git log --oneline -1 origin/main
 git rev-list --count origin/main..HEAD   # must be 0
 git status --short supabase/migrations/  # untracked migration = §7.55's 75-vs-74 bug
+git branch --list 'prototype/*'          # must be empty: /prototype-ui step 6, or name the undecided one to the user
 ```
 
 **Anything left in the working tree needs a decision, not a shrug.** If it is not yours —

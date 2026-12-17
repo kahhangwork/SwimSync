@@ -64,6 +64,7 @@ session nothing.
 | **`/session-start`** | Beginning of a session, or picking the repo back up | Once |
 | **`/plan-with-confidence`** | Before building anything non-trivial. It asks questions until it understands the task, *then* plans | Per change |
 | **`/plan-review`** | After a plan exists, before building. Ranks the plan's risks and folds mitigations into it | Per plan |
+| **`/prototype-ui`** | When a plan hinges on how a screen should look: 2-3 variants, side by side, you pick | Per question |
 | **`/worktree-start`** | Only when running a second session in parallel. **After** planning — the plan answers its migration question | Per worktree |
 | **`/run-ui-playwright`** | To see a change working in the real UI, not just in tests | As needed |
 | **`/commit-review`** | Every time a change is finished. Reviews it and commits it, **then hands the push to `main` to `/deploy`** (hook-enforced, §7.409). Already worktree-safe — there is no separate worktree-commit step | **Per change** |

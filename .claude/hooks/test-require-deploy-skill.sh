@@ -25,6 +25,9 @@ t 'git -C . push origin HEAD:main' BLOCK
 t 'git push origin +feat:main' BLOCK
 t 'git push --all origin' BLOCK
 t 'git push --mirror origin' BLOCK
+t 'git push origin "feat:main"' BLOCK
+t "git push origin 'main'" BLOCK
+t 'git commit -m "main"' allow
 t 'git push origin feature-branch' allow
 t 'git push -u origin feat' allow
 t 'git commit -m "then git push origin x:main"' allow
@@ -48,6 +51,20 @@ t 'supabase functions deploy package-emails --yes' allow
 t 'supabase db push --yes --remote' allow
 t 'git push origin :main' BLOCK
 t 'git push origin :refs/heads/main' BLOCK
+t 'git push origin prototype/x' BLOCK
+t 'git push origin "prototype/x"' BLOCK
+t "git push origin 'prototype/x'" BLOCK
+t 'git push -u origin prototype/x' BLOCK
+t 'git push origin prototype/x:main' BLOCK
+t 'git push origin HEAD:refs/heads/prototype/x' BLOCK
+t 'git push origin :prototype/x' allow
+was="$(git rev-parse HEAD)"
+git checkout -q -b prototype/y
+t 'git push' BLOCK
+t 'git push origin HEAD' BLOCK
+t 'git push origin HEAD:main' BLOCK
+t 'git push --all origin' BLOCK
+git checkout -q --detach "$was"; git branch -q -D prototype/y
 bash "$H" mark HEAD~1 >/dev/null
 t 'git push origin HEAD:main' BLOCK
 read -r s ts <"$M"; printf '%s %s\n' "$s" "$((ts-7300))" >"$M"
