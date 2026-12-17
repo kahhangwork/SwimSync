@@ -1033,7 +1033,7 @@ the archive-while-active refusal are covered by `lib/locationOptions.test.ts` (v
 `lib/locationFilter.test.ts` (jest) and `locations.test.sql` instead.
 
 `verify-assessment.mjs` (+ `fixtures-assessment.sql` / `-teardown.sql`) drives the admin
-**Assessment** tab — 27 checks, admin-only. **It runs at 390×844, and the viewport is a CHECK,
+**Assessment** tab — 29 checks, admin-only. **It runs at 390×844, and the viewport is a CHECK,
 not a setting:** production's one real assessor is a private coach whose grading surface was the
 phone app that §8.93 made read-only, so an Assessment tab that is unusable on a phone has
 regressed the only person who uses it — and no unit test can see that. It earned this on its first
@@ -1075,15 +1075,15 @@ edit to the shared helper must not be able to move what it asserts;
 `-teardown.sql`) applies that same measurement to the **other admin tables** — 15 of the 16
 routes that render a `<Table>`, via `lib.mjs`'s `measureTableGeometry()` /
 `TABLE_GEOMETRY_TOLERANCE`. `/platform` is excluded because it is a *platform-admin* page
-and renders nothing for a tenant admin — a missing role, not missing data. Three checks per
-route: header row not nested, cell count matches the header, and every header within 2px of
-its column (46 checks, 15/15 measured, admin-only). **Proven load-bearing by injecting
+and renders nothing for a tenant admin — a missing role, not missing data. Four checks per
+route: header row not nested, cell count matches the header, every header within 2px of
+its column, and no crushed column (61 checks, 15/15 measured, admin-only). **Proven load-bearing by injecting
 §7.54's nesting into `/parents`: 675px, two checks red.** Two rules it is built around —
 **an empty table is SKIPPED and listed, never counted as a pass**, and a run that measures
 zero tables FAILS; and **a route that THROWS is a failure, not a skip**, because collapsing
 "empty" and "blew up" into one non-failing bucket is how a half-dead sweep exits 0 (§7.100).
-Column *width* is reported, never asserted (§7.71) — it currently prints `/makeups` and
-`/trials` at 79px. **Only the first `<table>` on a page is measured**, a known gap.
+A crushed column (§7.71) is text that spills out of its cell, or wraps in a cell under 10rem;
+it found the Reason column on `/credit-notes`. **Only the first `<table>` on a page is measured**, a known gap.
 Its fixture exists because the bare seed leaves **ten of sixteen** admin tables empty, so
 without it the sweep checks six pages and silently skips ten;
 `verify-contact-details.mjs` (+ `fixtures-contact-details.sql` and its `-teardown.sql`)
@@ -1927,6 +1927,23 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-17 — Wave 14: six lint rules for the tests, three driver repairs (§8.210)
+
+- **`tools/eslint/tests.mjs`** (run by `scripts/check-lint.sh`, canary per rule). Deno tests: `fixture-write-error`, an awaited
+  insert/update/delete/upsert whose error nobody reads. Drivers:
+  - `no-absence-wait`: a wait whose whole predicate is "it is gone"; a page still loading satisfies that too.
+  - `count-on-top`: a raw `.count()` or visible filter on an app page, which counts aria-hidden copies. Admin pages are exempt.
+  - `placeholder-in-app`: an exact `[placeholder="…"]` that neither app has.
+  - `wait-after-save`: a `goto` after a save press with no wait between, which races the app's own redirect.
+  - `no-sleep-after-load`: a sleep of 2 s or more after a load, or after a driver's own helper that ends in a press.
+  - Opt out with `// locator-ok: <why>` or `// sleep-ok: <why>`. Only `fixture-write-error` and `no-sleep-after-load` have
+    old hits in the baseline (BACKLOG).
+- **`pressByText` / `pressByTextMatch`** wait up to 12 s for the target to be enabled, then throw "disabled — not pressed
+  (§7.58)". To press a disabled control on purpose, dispatch it by hand as `verify-parent-claim` does.
+- **`verify-join-code`** (9) confirms "Yes, add this child" and reads the saved row; before, it never saved one.
+  **`verify-assessment`** (29) scrolls a seven-skill level to its last column at 390px.
+- **`verify-admin-table-geometry`** (61) asserts each column: no text spills out of its cell, and none wraps in under 10rem.
+
 ### 2026-12-16 — comment purge Phase 6: two source checks and a hook rule (§8.202)
 
 - **repo-invariants:** `scripts/check-feature-maps.sh` (every `features/` map is indexed and every `INDEX.tsv` glob matches
@@ -1962,6 +1979,7 @@ until a reset, so this caution stands.
 - **`drivers/check-sidebar-reads.sh` (new, CI):** refuses a raw `aside a` href read — use `sidebarLinks()` (§7.322).
 - **`lib.mjs` refuses a hand `node verify-*.mjs`** unless `DRIVER_RUNNER=1` (the runner) or `DRIVER_HAND_RUN=1` (§7.118).
 - **`check-click-sleep.sh`** now also covers `tap`, `pressByText`, `pressByTextMatch`, `pressClassButton`; 0 sites left.
+  A sleep after a page load or a driver's own press helper is `no-sleep-after-load`'s (2026-12-17 above).
 - **`check-fixture-roundtrip.sh`** now FAILS on a fixture that refuses a second load; `fixture-id-collisions.txt` is
   empty (every fixture id is distinct from `supabase/tests`).
 - **jest:** `rnWebScreens.drift.test.ts` lost its LocationChips exemption (both fixed, §7.9).

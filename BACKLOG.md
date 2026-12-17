@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-16 (close) — **SHIPPED and removed:** *The runner fails a driver whose check total falls* (Wave 13 #5; **Wave 13 COMPLETE**); filed *`watch-deploy.sh` blames the sha…* (S). Earlier — **SHIPPED and removed:** *Give ESLint a few real rules* (Wave 13 #4; `scripts/check-lint.sh`). Earlier — filed *A check for a late answer that overwrites a newer one*, *An admin button can stay stuck on "Saving…" after a lost connection* and *Generate offers can show the previous product's price* (all S). Earlier — **Wave 12 COMPLETE**, its three items removed. Earlier — **Build order re-ranked with the user** (Waves 12–14); *In-app payment gateway* → *Deliberately not doing*. Earlier — **Removed, already shipped:** *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (Wave 11 #16, `0477963e`). Earlier — **SHIPPED:** `no-comments` runs at commit, in `/deploy` and in CI; its item is re-scoped to *Give ESLint a few real rules* (S/M). Filed *The migration clock check recommends a marker the comment check refuses* (S, Foundations). Earlier — filed *A skill may not print a command our own hooks refuse* and *A zoneless midnight in an edge function goes unseen* (both S, Foundations; comment purge Phase 6). Earlier — **SHIPPED and removed:** *A failed invoice write is reported as unmarked attendance* (S, Billing). Earlier — filed *No UI driver creates an invoice by pressing Generate* and *A Deno test may not ignore a fixture write's error* (S, Foundations). Earlier the same day — filed *`block-shell-traps.sh` refuses `IFS=$'\t' read` over a TSV with empty columns* (S, Foundations; comment purge Phase 4, drivers/scripts). Earlier the same day — filed *`verify-assessment`'s 390px check cannot see a clipped grid* (S, Foundations; comment purge Phase 4). Earlier, 2026-12-15 — filed *A native smoke test before the first store build* (M, Platform) and *Fold `useCoachSettings`'s native `Alert.alert` into a shared helper* (S, Foundations), from the comment purge's Phase 4 prerequisites. Earlier — filed *A driver `goto` straight after a save press waits for the app's own redirect* (S, Foundations; N1 `49440445589`'s one red). Earlier the same day — filed four Foundations checks from the locator rewrite: *The runner fails a driver whose check total falls* (S), *The locator checker flags a raw `.count()`…* (S), *`pressByText` refuses a disabled target* (S/M), *A CI check that a driver's `placeholder=` selector matches the app* (S) — traps become checks, not gotchas. **SHIPPED and removed:** *Rewrite the ratcheted UI-driver locators* (`purge/locators` landed on `main` at `1490a256`, with billing-fixes; engine v47). Earlier, 2026-12-14 — filed *Run ESLint for real: `no-comments` in CI, then a few ratcheted rules* (S/M, Foundations; the user, after F11 — ESLint is installed but nothing runs it). Earlier the same day — comment purge F12 + F13 filed three Foundations items: *Rewrite the ratcheted UI-driver locators* (M, the user's call), *Assert, not just report, a crushed admin table column* (S, §7.71), *Renumber the 15 fixture ids pgTAP also uses; make 6 fixtures re-loadable* (S). Earlier the same day — filed *An admin can add the same no-birthday child twice* (S, Admin and operations; §7.154 census, comment purge). Earlier, 2026-12-13 — a fourth face noted on *A proof runner that refuses a red with no failing assertion* (§8.189). Earlier the same day — filed *A proof runner that refuses a red with no failing assertion* (S, Foundations; §7.393). Earlier the same day: *Adjustment invoices need an `invoices.kind` before anyone issues one* (M, Billing; §7.208, comment purge decision D3). Earlier the same day — filed *An invoice email shows the child's CURRENT name, not the name on the invoice* (S, Billing; §7.155 vs the retry plan's RISK 7). Earlier the same day — **Wave 11 #15 SHIPPED** (`cb9f1a11`, the `enable_signup` rename; its item removed — the item's "NOT a rename" note was wrong). Earlier the same day — **Wave 11 #14 SHIPPED** (click-then-sleep CI check, `4c5edcce`); its item removed; follow-up *Extend the click-then-sleep check to `tap()` / `pressByText()`* (S/M, Foundations) filed, unranked. Earlier, 2026-12-12 — **Wave 11 #13 SHIPPED** (closed-span projection: engine v45, admin pre-check, CHECK `20261212000400`); filed *The ordering guard ignores advance-cancelled lessons* (S, Billing). Earlier the same day — **Wave 11 set** (`/backlog-prioritisation`): the engine's closed-span projection → click-then-sleep CI grep → `enable_signup` rename → *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (S, filed at `/update-docs`, §7.125's promotion); the per-worktree local stack waits until it leaves experimental. Earlier, 2026-12-12 — **Wave 10 COMPLETE**: item 12 shipped (`20261212000200`, a class's weekday locks once it has a lesson; the form's Day greying is left, gated) and item 11 (`20261212000100`, a price Correction may not rewrite a billed month). Earlier, 2026-12-11 (latest) — **Wave 10 item 10 SHIPPED** (`20261211000100`, a class retires once every child has left); *The engine's weekday projection ignores CLOSED enrolment spans* (S/M) filed under *Admin and operations*, unranked. Earlier the same day — **Wave 10 set with the user, top of the Build order:** three class-edit guards found while retiring a class on prod (*A class can retire once every child has ALREADY left*, *A price Correction may not rewrite a billed month*, *Lock a class's weekday once it has a lesson recorded*), filed under *Admin and operations*. Earlier the same day — two Foundations items filed from the CLI v3 upgrade: *Rename the deprecated `enable_signup` keys before Supabase CLI v4* (S) and *Supabase's new local stack — one database per worktree* (M). Earlier, 2026-11-26 — *A CI grep for click-then-sleep in UI drivers* (S) filed under Foundations (§7.228 bit twice). Earlier, 2026-11-19 — *Large-month invoice emails* moved to *Deliberately not doing* (user: parents don't read email; an `INVOICE_EMAILS=off` switch shipped instead). Earlier, 2026-11-19 — shipped and removed: *Type the engine's batched reads from their selects* (`33a007b`, rows inferred from each `.select()`); *Deeper component-render tests* struck under *Later* (shipped 2026-10-05, the line was stale). Earlier, 2026-11-19 (later) — shipped and removed: *`pressByText` should press a link itself, not its wrapper* (§7.382, presses an `<a>` leaf itself). Earlier, 2026-11-19 — shipped and removed: *Carried-over packages — a referred family cannot be brought in* (20261118000400 + Void referral; PRD §7.16). Earlier, 2026-11-18 (latest) — *Carried-over packages*: the public-page expiry gap fixed; the referral gap re-scoped (refuse + Void referral, user). Earlier (latest) — *Mark Attendance highlights Classes when arrived from Schedule* moved to *Deliberately not doing* (user, after a local check), closing *UI restyle leftovers*. Earlier (latest) — shipped and removed: *A CI grep for `| grep -q` in pipefail scripts*, *`speed.test.ts` spacing test can flake*, *Delete generate-invoices' re-export facades*, the Calendar Week blank band (UI restyle leftovers); *A package activated after an advance-cancelled lesson* moved to *Deliberately not doing* (the 2026-08-21 snapshot rule, user re-confirmed). Earlier (later) — shipped and removed: *Deleting a role has no confirmation step*, *The admin Modal's close (X) button has no accessible name*, *Show an invoice's due-date change history*, *Simplify the admin's live-balance display*, *Admin tables still carrying several inline row actions*; *UI restyle leftovers* re-verified (one still open, one new: Calendar Week's blank band). Earlier the same day, shipped and removed: *A credit note's amount has no positivity check* (as `>= 0`, `20261118000300`) and *Name the child in package emails* (`package-emails` v11). Earlier the same day: three Edge-refactor follow-ups filed under Foundations (typed batched reads, delete the engine facades, the spacing flake). Earlier: 2026-11-17 — *Large-month invoice emails: send them outside the Generate request* (M) filed (Billing engine speed follow-up). Earlier: 2026-11-16 — *A CI grep for `| grep -q` in pipefail scripts* (S) filed (§7.339, bitten twice); 2026-11-12 — **Overdue shipped** (due dates, the Overdue tag, Change due date, Days to pay; `20261112000100`); *Show an invoice's due-date change history* (S) filed._
+_Last updated: 2026-12-17 — **Wave 14 COMPLETE**, its ten items removed; filed *Clear the old hits behind two Wave 14 lint rules* and *`fixtures-student-identity-teardown.sql` fails after its own driver* (both S). Earlier, 2026-12-16 — **SHIPPED and removed:** *The runner fails a driver whose check total falls* (Wave 13 #5; **Wave 13 COMPLETE**); filed *`watch-deploy.sh` blames the sha…* (S). Earlier — **SHIPPED and removed:** *Give ESLint a few real rules* (Wave 13 #4; `scripts/check-lint.sh`). Earlier — filed *A check for a late answer that overwrites a newer one*, *An admin button can stay stuck on "Saving…" after a lost connection* and *Generate offers can show the previous product's price* (all S). Earlier — **Wave 12 COMPLETE**, its three items removed. Earlier — **Build order re-ranked with the user** (Waves 12–14); *In-app payment gateway* → *Deliberately not doing*. Earlier — **Removed, already shipped:** *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (Wave 11 #16, `0477963e`). Earlier — **SHIPPED:** `no-comments` runs at commit, in `/deploy` and in CI; its item is re-scoped to *Give ESLint a few real rules* (S/M). Filed *The migration clock check recommends a marker the comment check refuses* (S, Foundations). Earlier — filed *A skill may not print a command our own hooks refuse* and *A zoneless midnight in an edge function goes unseen* (both S, Foundations; comment purge Phase 6). Earlier — **SHIPPED and removed:** *A failed invoice write is reported as unmarked attendance* (S, Billing). Earlier — filed *No UI driver creates an invoice by pressing Generate* and *A Deno test may not ignore a fixture write's error* (S, Foundations). Earlier the same day — filed *`block-shell-traps.sh` refuses `IFS=$'\t' read` over a TSV with empty columns* (S, Foundations; comment purge Phase 4, drivers/scripts). Earlier the same day — filed *`verify-assessment`'s 390px check cannot see a clipped grid* (S, Foundations; comment purge Phase 4). Earlier, 2026-12-15 — filed *A native smoke test before the first store build* (M, Platform) and *Fold `useCoachSettings`'s native `Alert.alert` into a shared helper* (S, Foundations), from the comment purge's Phase 4 prerequisites. Earlier — filed *A driver `goto` straight after a save press waits for the app's own redirect* (S, Foundations; N1 `49440445589`'s one red). Earlier the same day — filed four Foundations checks from the locator rewrite: *The runner fails a driver whose check total falls* (S), *The locator checker flags a raw `.count()`…* (S), *`pressByText` refuses a disabled target* (S/M), *A CI check that a driver's `placeholder=` selector matches the app* (S) — traps become checks, not gotchas. **SHIPPED and removed:** *Rewrite the ratcheted UI-driver locators* (`purge/locators` landed on `main` at `1490a256`, with billing-fixes; engine v47). Earlier, 2026-12-14 — filed *Run ESLint for real: `no-comments` in CI, then a few ratcheted rules* (S/M, Foundations; the user, after F11 — ESLint is installed but nothing runs it). Earlier the same day — comment purge F12 + F13 filed three Foundations items: *Rewrite the ratcheted UI-driver locators* (M, the user's call), *Assert, not just report, a crushed admin table column* (S, §7.71), *Renumber the 15 fixture ids pgTAP also uses; make 6 fixtures re-loadable* (S). Earlier the same day — filed *An admin can add the same no-birthday child twice* (S, Admin and operations; §7.154 census, comment purge). Earlier, 2026-12-13 — a fourth face noted on *A proof runner that refuses a red with no failing assertion* (§8.189). Earlier the same day — filed *A proof runner that refuses a red with no failing assertion* (S, Foundations; §7.393). Earlier the same day: *Adjustment invoices need an `invoices.kind` before anyone issues one* (M, Billing; §7.208, comment purge decision D3). Earlier the same day — filed *An invoice email shows the child's CURRENT name, not the name on the invoice* (S, Billing; §7.155 vs the retry plan's RISK 7). Earlier the same day — **Wave 11 #15 SHIPPED** (`cb9f1a11`, the `enable_signup` rename; its item removed — the item's "NOT a rename" note was wrong). Earlier the same day — **Wave 11 #14 SHIPPED** (click-then-sleep CI check, `4c5edcce`); its item removed; follow-up *Extend the click-then-sleep check to `tap()` / `pressByText()`* (S/M, Foundations) filed, unranked. Earlier, 2026-12-12 — **Wave 11 #13 SHIPPED** (closed-span projection: engine v45, admin pre-check, CHECK `20261212000400`); filed *The ordering guard ignores advance-cancelled lessons* (S, Billing). Earlier the same day — **Wave 11 set** (`/backlog-prioritisation`): the engine's closed-span projection → click-then-sleep CI grep → `enable_signup` rename → *A pgTAP scan: a guard trigger that reads another table is `SECURITY DEFINER`* (S, filed at `/update-docs`, §7.125's promotion); the per-worktree local stack waits until it leaves experimental. Earlier, 2026-12-12 — **Wave 10 COMPLETE**: item 12 shipped (`20261212000200`, a class's weekday locks once it has a lesson; the form's Day greying is left, gated) and item 11 (`20261212000100`, a price Correction may not rewrite a billed month). Earlier, 2026-12-11 (latest) — **Wave 10 item 10 SHIPPED** (`20261211000100`, a class retires once every child has left); *The engine's weekday projection ignores CLOSED enrolment spans* (S/M) filed under *Admin and operations*, unranked. Earlier the same day — **Wave 10 set with the user, top of the Build order:** three class-edit guards found while retiring a class on prod (*A class can retire once every child has ALREADY left*, *A price Correction may not rewrite a billed month*, *Lock a class's weekday once it has a lesson recorded*), filed under *Admin and operations*. Earlier the same day — two Foundations items filed from the CLI v3 upgrade: *Rename the deprecated `enable_signup` keys before Supabase CLI v4* (S) and *Supabase's new local stack — one database per worktree* (M). Earlier, 2026-11-26 — *A CI grep for click-then-sleep in UI drivers* (S) filed under Foundations (§7.228 bit twice). Earlier, 2026-11-19 — *Large-month invoice emails* moved to *Deliberately not doing* (user: parents don't read email; an `INVOICE_EMAILS=off` switch shipped instead). Earlier, 2026-11-19 — shipped and removed: *Type the engine's batched reads from their selects* (`33a007b`, rows inferred from each `.select()`); *Deeper component-render tests* struck under *Later* (shipped 2026-10-05, the line was stale). Earlier, 2026-11-19 (later) — shipped and removed: *`pressByText` should press a link itself, not its wrapper* (§7.382, presses an `<a>` leaf itself). Earlier, 2026-11-19 — shipped and removed: *Carried-over packages — a referred family cannot be brought in* (20261118000400 + Void referral; PRD §7.16). Earlier, 2026-11-18 (latest) — *Carried-over packages*: the public-page expiry gap fixed; the referral gap re-scoped (refuse + Void referral, user). Earlier (latest) — *Mark Attendance highlights Classes when arrived from Schedule* moved to *Deliberately not doing* (user, after a local check), closing *UI restyle leftovers*. Earlier (latest) — shipped and removed: *A CI grep for `| grep -q` in pipefail scripts*, *`speed.test.ts` spacing test can flake*, *Delete generate-invoices' re-export facades*, the Calendar Week blank band (UI restyle leftovers); *A package activated after an advance-cancelled lesson* moved to *Deliberately not doing* (the 2026-08-21 snapshot rule, user re-confirmed). Earlier (later) — shipped and removed: *Deleting a role has no confirmation step*, *The admin Modal's close (X) button has no accessible name*, *Show an invoice's due-date change history*, *Simplify the admin's live-balance display*, *Admin tables still carrying several inline row actions*; *UI restyle leftovers* re-verified (one still open, one new: Calendar Week's blank band). Earlier the same day, shipped and removed: *A credit note's amount has no positivity check* (as `>= 0`, `20261118000300`) and *Name the child in package emails* (`package-emails` v11). Earlier the same day: three Edge-refactor follow-ups filed under Foundations (typed batched reads, delete the engine facades, the spacing flake). Earlier: 2026-11-17 — *Large-month invoice emails: send them outside the Generate request* (M) filed (Billing engine speed follow-up). Earlier: 2026-11-16 — *A CI grep for `| grep -q` in pipefail scripts* (S) filed (§7.339, bitten twice); 2026-11-12 — **Overdue shipped** (due dates, the Overdue tag, Change due date, Days to pay; `20261112000100`); *Show an invoice's due-date change history* (S) filed._
 
 _Previously, 2026-08-28 — **Wave C S-pool Pieces 1–3 SHIPPED**: scoped DB search on the high-traffic admin
 tables (Piece 1), the family-status search pushdown (Piece 2), and the move-student RPC's two loose ends —
@@ -280,21 +280,17 @@ Students page, which the guard's message needs) and `verify-generate-invoices`.
 Shipped: the ESLint rules (Wave 14's JS/TS checks go in `tools/eslint/promises.mjs`) and the check-total floor (a Wave 14
 edit that adds or removes a driver check changes `driver-check-floors.tsv` in the same commit).
 
-#### Wave 14 — driver and test checks
+#### Wave 14 — driver and test checks — COMPLETE 2026-12-17
 
-6. New rules: *A driver may not wait only for something to disappear* (**S**) · *The locator checker flags a raw `.count()`…* (**S**) · *A driver `goto` straight after a save press…* with
-   *Sleeps the click-then-sleep check cannot see* (**S** each, one pass) · *A CI check that a driver's `placeholder=` selector
-   matches the app* (**S**) · *A Deno test may not ignore a fixture write's error* (**S**, billing path: after the freeze lifts).
-7. Driver repairs: *`verify-join-code` may never confirm the child it adds* · *`verify-assessment`'s 390px check cannot see a
-   clipped grid* · *Assert, not just report, a crushed admin table column* (**S** each).
-8. *`pressByText` refuses a disabled target* (**S/M**) — last: it touches every caller, so it needs a full nightly on the
-   user's word.
+Shipped: six lint rules in `tools/eslint/tests.mjs`, three driver repairs, and `pressByText` refusing a disabled target
+(TESTING §5, 2026-12-17). The Build order is empty again: re-rank with the user, or pick from *Any time*.
 
 #### Any time — no dependencies, pick by value
 
 *A zoneless midnight in an edge function goes unseen* · *A skill may not print a command our own hooks refuse* ·
 *`block-shell-traps.sh` refuses `IFS=$'\t' read`…* · *A proof runner that refuses a red with no failing assertion* ·
-*`watch-deploy.sh` blames the sha when GitHub's API is unreachable* · *A shared admin reload-guard hook* · *Maps integration* · *Add a student says the phone is optional…* (all **S**).
+*`watch-deploy.sh` blames the sha when GitHub's API is unreachable* · *A shared admin reload-guard hook* ·
+*`fixtures-student-identity-teardown.sql` fails after its own driver* · *Clear the old hits behind two Wave 14 lint rules* · *Maps integration* · *Add a student says the phone is optional…* (all **S**).
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
@@ -1783,17 +1779,6 @@ exist`, an empty summary. A tooling change only, so it goes straight to `main`.
 A fourth face (§8.189): the sabotage failed only on a pgTAP `throws_ok(…, '<code>', NULL, …)` whose code a LATER gate
 also raises — vacuously green. A runner cannot see that; the fix is per-test (pin the message), noted on §7.393.
 
-### Sleeps the click-then-sleep check cannot see — **S** `[raised 2026-12-14, click-sleep conversion]`
-`check-click-sleep.sh` now covers `.click(`, `tap`, `pressByText`, `pressByTextMatch` and `pressClassButton`, and all
-129 sites wait for their outcome. Still unseen: a press inside a driver's own helper (`verify-package-draw-at-marking`
-sleeps 3.5 s after `coachMark()` three times) and ≥2 s sleeps after `goto` / `reload` / `gotoAuthed` (9 s in
-`verify-tenant-branding`, `verify-join-code`).
-
-**Why:** the same fake-red risk as §7.228, through a path the text scan does not match.
-
-### `verify-join-code` may never confirm the child it adds — **S** `[raised 2026-12-14, click-sleep conversion]`
-The add-child form opens a review modal ("yes, add this child") before it saves, and the driver never presses it, so
-its final check may pass without a save. Read the check, then confirm the modal and assert the child exists.
 ### Supabase's new local stack — one database per worktree — **M** `[CLI v3 upgrade, 2026-12-11]`
 CLI 3.6.0's `supabase start` offers it: "faster, lighter, one project per worktree in parallel" — `supabase stop`,
 remove the fixed ports from `config.toml`, set `[experimental.stack] enabled = true`.
@@ -2040,27 +2025,6 @@ functions' scan does not, and the functions include the billing engine.
 **Notes:** a grep for a literal zoneless midnight found none in `supabase/functions` on 2026-12-16. When it ships, delete
 the *Dates* line under CLAUDE.md's *Enforcement: none — vigilance* and widen the table row.
 
-### A Deno test may not ignore a fixture write's error — **S** `[raised 2026-12-16, comment purge Phase 4]`
-A check refusing `await <db>.from(…).insert|update|delete|upsert(…)` in `supabase/functions/**/test/` when its result is
-neither destructured nor asserted.
-
-**Why:** `makeups.test.ts` "home class DEACTIVATED" retired its class with an update the database refused (CHECK
-`classes_inactive_requires_deactivated_at`), never read the error, and passed on an active class.
-`classDeactivation.test.ts` had hit the same trap earlier.
-
-**Notes:** ratchet it, since many existing writes ignore their error. Teardown deletes are a separate case.
-
-### `verify-assessment`'s 390px check cannot see a clipped grid — **S** `[raised 2026-12-16, comment purge Phase 4]`
-Measure the grid's own scroller (`scrollWidth > clientWidth` on each level's `overflow-x-auto` box) and give the
-fixture a level with enough skills to overflow at 390px.
-
-**Why:** the check reads `document.documentElement` overflow, but `app/(admin)/layout.tsx` is `overflow-hidden`, so an
-in-flow wide grid is clipped, never page-wide: removing the grid's scroller left the driver 27/27 green. The fixture's
-two skills per level never overflow anyway. It still catches absolutely-positioned escapees (§7.399).
-
-**Notes:** the containment rule itself is held by `AssessmentGrid.test.tsx` "the grid scrolls inside its own
-container" (proven red). Prove the driver check red by dropping `overflow-x-auto` from the grid wrapper.
-
 ### `watch-deploy.sh` blames the sha when GitHub's API is unreachable — **S** `[raised 2026-12-16, §8.209]`
 Tell "the API did not answer" apart from "the API answered and has no Vercel status", and say which one it was.
 
@@ -2070,67 +2034,27 @@ the push did not reach main` while the commit was on `main`. A false FAIL on a d
 **Notes:** `json="$(gh api …)" || json=""` is the line. Count the failed calls and do not let them use up `VERCEL_GRACE`; when
 every call failed, exit with "cannot say: GitHub API unreachable". Prove red with a `gh` stub that always fails.
 
-### A driver may not wait only for something to disappear — **S** `[raised 2026-12-16, §8.205]`
-A static check that refuses a `settles(page, () => !…)` whose whole predicate is an absence, unless it names what must be there instead.
+### Clear the old hits behind two Wave 14 lint rules — **S** each `[raised 2026-12-17, §8.210]`
+`scripts/lint-baseline.tsv` still lists 54 Deno fixture writes whose error nobody reads (`fixture-write-error`) and 77 fixed
+sleeps after a page load or a driver's own press helper (`no-sleep-after-load`).
 
-**Why:** a modal that empties while it reloads also satisfies "Devi is gone". `verify-contact-details` read that empty modal
-and went red once in four runs, with the product correct; a nightly red like that also blocks the freeze gate.
+**Why:** the rules stop new ones only. An unread write error lets a test pass on a state it never set (`makeups.test.ts` did); a
+fixed sleep is a false red on a slow runner.
 
-**Notes:** `lib.mjs`'s `waitForNone` already demands a visible scope, so point the refusal at it. About six `settles` calls
-have this shape today (`verify-admins`, `verify-join-code`, `verify-tenant-provisioning`, …); a URL check is a fair exception.
-Write it as an ESLint rule beside `await-untyped-step` (`tools/eslint/promises.mjs`).
+**Notes:** the fixture writes are engine test files, so after the billing freeze lifts. On 2026-12-17 a logged Deno run found
+five refused or zero-row writes (deliberate tests, engine code, a teardown delete), so none of the 54 hides a failure
+today. Lock each fall in with
+`scripts/check-lint.sh --write`.
 
-### The locator checker flags a raw `.count()` that counts aria-hidden copies — **S** `[raised 2026-12-15, locator rewrite]`
-A `check-driver-locators.sh` rule: `getByText(…)` / `locator(…)` followed by `.count()` or `filter({ visible: true })`
-not wrapped in `onTop(…)` or `countAll(…)`.
+### `fixtures-student-identity-teardown.sql` fails after its own driver — **S** `[raised 2026-12-17, §8.210]`
+After `run-all-drivers.sh --only student-identity` the teardown stops on the `students.created_by` foreign key, so the
+fixture stays loaded until the next database reset.
 
-**Why:** RN-web keeps the screen you left mounted under `aria-hidden`; Playwright's `count()` and `{ visible: true }`
-still count it, so "exactly one" reads two and "none left" reads one (§7.10, §7.98 — hit again in the rewrite).
-`tap()` and `onTop()` are immune; a driver's own `count()` is not, and nothing refuses it.
+**Why:** the next thing run by hand on that database starts from leftover children.
 
-**Notes:** `getByRole` already excludes aria-hidden — the rule can skip it. Expect existing sites; fix them in the same
-item (no baseline — the checker has none since the locator rewrite). Selftest sample per form.
-
-### `pressByText` refuses a disabled target, like `tap()` — **S/M** `[raised 2026-12-15, locator rewrite]`
-`pressByText` / `pressByTextMatch` dispatch pointer events with no actionability check; make them throw on
-`aria-disabled="true"` / `disabled` (same rule as `tap()`), with a `check-lib-press.mjs` case proven red.
-
-**Why:** a dispatch on a still-disabled control is silently dropped, so the driver reads the unchanged screen and the
-failure lands on a later check (§7.58 — hit again in the rewrite). `tap()` throws "disabled"; `pressByText` runs at
-hundreds of sites and does not. Its first-match pick (index 0) is also still unflagged by the locator checker.
-
-**Notes:** runtime change to every `pressByText` caller → needs every driver run (an N1) on the user's word. A
-deliberate press on a disabled control (`verify-schedule-week` week bounds) keeps `onTop(...).click()`.
-
-### A CI check that a driver's `placeholder=` selector matches the app — **S** `[raised 2026-12-15, locator rewrite]`
-A grep that every exact CSS `[placeholder="…"]` in a driver occurs as a placeholder string in `SwimSyncApp/` or `SwimSyncAdmin/`.
-
-**Why:** two of the nine reds on N1 `49319741698` were `[placeholder="Emma Tan"]` against the app's `"e.g. Emma Tan"` — a
-"wait until gone" passed at once and a "wait until shown" burned 30 s, so the check after it read stale state. Nothing
-fails at the selector itself.
-
-**Notes:** `getByPlaceholder` is a substring match and is immune; only exact CSS attribute selectors are at risk. The
-four sites found are now `placeholder*=` (`LOCATOR_REWRITE_PLAN.md` Phase 1 notes).
-
-### A driver `goto` straight after a save press waits for the app's own redirect — **S** `[raised 2026-12-15, N1 49440445589]`
-A `check-click-sleep.sh`-style rule: a `page.goto(…)` within a few lines of a `tap(` / `pressByText(` on a Save or
-Confirm label, with no `settles` / `waitForURL` / `untilText` between them, is refused.
-
-**Why:** many saves navigate by themselves (`exitHrefOf` → `router.replace`). When the locator rewrite swapped a 4 s
-sleep for a DB poll, `verify-unmarked-lessons`' `goto(/schedule)` raced that redirect and aborted (`net::ERR_ABORTED`)
-— red in CI only, green locally before and after the fix, so no local run can find the next one.
-
-**Notes:** fixed in place by `settles(coach, () => location.pathname === "/schedule")` (`3e6ab93f`). Prove the rule red
-on `7066b3df`'s copy of that driver. Extends the same checker as *Sleeps the click-then-sleep check cannot see*.
-
-### Assert, not just report, a crushed admin table column (§7.71) — **S** `[raised 2026-12-14, comment purge F12]`
-`verify-admin-table-geometry` prints every column narrower than 80px as an FYI (21 in nightly `49139038156`) and
-asserts nothing about width. §7.71's failure is a `w-full` column squeezed below its own min-content.
-
-**Why:** a correct assertion (a `nowrap` cell's `scrollWidth` > `clientWidth`, or the `w-full` column narrower than
-its content) needs a live admin to calibrate against; a guessed threshold would red on correct tables.
-
-**Notes:** `features/drivers.md` Gotchas #10 holds the rule until then.
+**Notes:** it deletes four fixed student ids, then the fixture parent; the likely cause is a child the driver adds under
+that parent with an id of its own (read, not traced). Delete by `created_by` too. `check-fixture-roundtrip.sh` cannot see
+it: that loads and tears down without running the driver. A check would run the teardown after the driver and fail on an error.
 
 ### A check for a late answer that overwrites a newer one — **S** `[raised 2026-12-16, §8.206]`
 An ESLint rule in `tools/eslint`: an effect that calls `.then(setX)` or awaits and then sets state, with inputs in its

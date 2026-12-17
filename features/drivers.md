@@ -48,10 +48,9 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
    bogus `./login` entry and dies with `UnableToResolveError`, so every later driver fails; restart Expo after any
    such proof. `page.route` delaying the bundle is absorbed by `domcontentloaded`. Slow the `_rsc` request for admin
    races instead.
-10. **A crushed admin column is reported, not asserted (§7.71).** `w-full` on a cell is a preferred width, so when
-    `w-px whitespace-nowrap` columns over-subscribe a table the grown column absorbs the shortage (Classes at
-    1600px: `Class Name` at 110px). `verify-admin-table-geometry` prints every column under 80px as FYI; read that
-    list after changing a table's column classes. Keep such a column `nowrap` so its min-content is a floor.
+10. **A crushed admin column turns `verify-admin-table-geometry` red (§7.71).** `w-full` on a cell is a preferred width,
+    so when `w-px whitespace-nowrap` columns over-subscribe a table the grown column absorbs the shortage (Classes at
+    1600px: `Class Name` at 110px). The fix is a floor: keep the column `nowrap`, or use `Table.tsx`'s `wrap`, which has one.
 12. **"Signed in" means on the app's origin, not merely off `/login`.** A fresh page is `about:blank`, whose path
     also does not end in `/login`, so a path-only check declared victory before navigating and skipped the whole
     login (two drivers red, 2026-08-05). `lib.mjs`'s authed test compares `origin` to `EXPO` first.

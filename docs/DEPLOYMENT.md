@@ -1659,3 +1659,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     function. The user waived the nightly gate for it. Before: `verify-package-renewal` 7/7, both suites and type checks,
     repo-invariants 38/38. Both Vercel builds succeeded; `/packages` serves "offers could not be created: ". CI `49825192767`
     green. Not exercised: no offer has failed on prod, and no driver makes one fail.
+149. **Deploy record (2026-12-17): Wave 14, driver checks and one admin column (§8.210).** `967abdd4..f9225748` by fast-forward; no
+    migration, no function. The only served change is `Table.tsx`'s `wrap` cell. The user waived the nightly gate and asked for a
+    full run after the push. Before: every changed driver with `--only`, both apps' suites and type checks, repo-invariants 39/39. Both Vercel
+    builds succeeded; the admin stylesheet serves `.min-w-48`, which no earlier build had. CI `49904490412` green. Full sweep
+    `49907724493` green on `f9225748`, 77/77 drivers. Not looked at: the Credit Notes page signed in on prod.

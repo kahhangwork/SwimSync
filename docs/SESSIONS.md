@@ -30,9 +30,10 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.208** | 2026-12-16 | Lint refuses a dropped save; a failed renewal offer is named (`ef519571`) | TESTING §5 *Lint, whole tree* · PRD §7.16 · DEPLOYMENT #148 |
 | **8.207** | 2026-12-16 | The six late-answer fixes go live; the nightly gate waived once by the user | DEPLOYMENT #147 · BACKLOG *A check for a late answer…* |
 | **8.206** | 2026-12-16 | Engine v50 (no behaviour change); a lint survey finds six late-answer bugs | DEPLOYMENT #146 · BACKLOG *A check for a late answer…* |
-| **8.205** | 2026-12-16 | Wave 12: no second no-birthday child, Set active, Generate driven by a UI driver | PRD §7.14 · DEPLOYMENT #145 · BACKLOG *A driver may not wait only for something…* |
+| **8.205** | 2026-12-16 | Wave 12: no second no-birthday child, Set active, Generate driven by a UI driver | PRD §7.14 · DEPLOYMENT #145 · TESTING §5 `no-absence-wait` |
 | **8.204** | 2026-12-16 | Comment purge Phase 6 closed on a green nightly; the build order re-ranked (docs only) | `COMMENT_PURGE_PLAN.md` · BACKLOG *Current build order* |
 | **8.203** | 2026-12-16 | A prose comment is refused at commit, in `/deploy` and in CI; ESLint runs | TESTING §5 · `COMMENT_PURGE_PLAN.md` · BACKLOG *Give ESLint a few real rules* · DEPLOYMENT #144 |
 | **8.202** | 2026-12-16 | The gotcha list is retired; CLAUDE.md pairs each rule with its check | `docs/GOTCHA_INDEX.md` · `COMMENT_PURGE_PLAN.md` Phase 6 · DEPLOYMENT #143 |
