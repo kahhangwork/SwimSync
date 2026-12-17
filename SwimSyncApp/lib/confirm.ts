@@ -17,3 +17,11 @@ export function confirmAction(
     { text: confirmLabel, style: "destructive", onPress: onConfirm },
   ]);
 }
+
+export function showNotice(title: string, message: string): void {
+  if (Platform.OS === "web") {
+    if (typeof window !== "undefined") window.alert(message);
+    return;
+  }
+  Alert.alert(title, message);
+}

@@ -23,12 +23,17 @@ jest.mock("@/lib/supabase", () => {
 });
 
 const mockLaunch = jest.fn();
+const mockAskPhotos = jest.fn();
 jest.mock("expo-image-picker", () => ({
-  requestMediaLibraryPermissionsAsync: () => Promise.resolve({ granted: true }),
+  requestMediaLibraryPermissionsAsync: () => mockAskPhotos(),
   launchImageLibraryAsync: (...a: unknown[]) => mockLaunch(...a),
 }));
 jest.mock("expo-router", () => ({ router: { replace: jest.fn() } }));
-jest.mock("@/lib/confirm", () => ({ confirmAction: jest.fn() }));
+const mockShowNotice = jest.fn();
+jest.mock("@/lib/confirm", () => ({
+  confirmAction: jest.fn(),
+  showNotice: (...a: unknown[]) => mockShowNotice(...a),
+}));
 
 const mockShowToast = jest.fn();
 const mockSession = { id: "u1", email: "coach@x.sg", fullName: "Marcus" };
@@ -45,6 +50,7 @@ beforeEach(() => {
   mockFetchTenantPaynow.mockResolvedValue({ data: { paynow_qr_url: null, paynow_uen: null, paynow_mobile: null } });
   mockFetchProfileRole.mockResolvedValue({ data: { role: "tenant_admin" } });
   mockFetchCanEditBilling.mockResolvedValue({ data: true });
+  mockAskPhotos.mockResolvedValue({ granted: true });
   mockLaunch.mockResolvedValue({ canceled: true, assets: [] });
 });
 
@@ -89,5 +95,17 @@ it("a failed load still settles, and says the business was not found", async () 
   expect(result.current.qrReady).toBe(true);
   await act(() => result.current.handleUploadQR());
   expect(mockShowToast).toHaveBeenCalledWith("Could not find your business account.", "error");
+  expect(mockLaunch).not.toHaveBeenCalled();
+});
+
+it("on a phone, refused photo access is explained and the picker stays shut", async () => {
+  mockAskPhotos.mockResolvedValue({ granted: false });
+  const { result } = renderHook(() => useCoachSettings());
+  await act(() => result.current.loadCoach());
+  await act(() => result.current.handleUploadQR());
+  expect(mockShowNotice).toHaveBeenCalledWith(
+    "Permission needed",
+    "Please allow photo access to upload your QR code."
+  );
   expect(mockLaunch).not.toHaveBeenCalled();
 });

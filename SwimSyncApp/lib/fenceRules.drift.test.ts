@@ -120,12 +120,12 @@ describe("fence rules — the purge's comment rules, as checks", () => {
     expect(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })).not.toContain("expo-clipboard");
   });
 
-  it("Alert.alert appears only inside platform-branched helpers (it does nothing on web)", () => {
-    const allowed = ["lib/confirm.ts", "features/coach-settings/domain/useCoachSettings.ts"];
+  it("Alert.alert appears only inside lib/confirm.ts, behind a platform branch (it does nothing on web)", () => {
+    const allowed = ["lib/confirm.ts"];
     const files = [...new Set(hits(ALL, /\bAlert\.alert\(/).map((h) => h.split(":")[0]))];
     assertNone(
       files.filter((f) => !allowed.includes(f)),
-      "Use confirmAction (lib/confirm.ts), the global Toast, or an inline error — they work on web AND native."
+      "Use confirmAction or showNotice (lib/confirm.ts), the global Toast, or an inline error — they work on web AND native."
     );
     for (const f of allowed) expect(byFile.get(f)?.code).toMatch(/Platform\.OS\s*[!=]==\s*"web"/);
   });

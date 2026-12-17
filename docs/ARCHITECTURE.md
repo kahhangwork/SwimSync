@@ -1153,7 +1153,7 @@ The three mechanisms — reuse them for any new user feedback so it works on web
 For alerts that used an `onPress` to redirect, the fix does the navigation **directly**
 (e.g. `showToast(...); router.back()`), since the old `onPress` never fired on web.
 
-**Do NOT reintroduce `Alert.alert` for user feedback.** The only sanctioned use left is
-the **native-only media-library permission prompt** in coach settings, guarded by
-`Platform.OS !== "web"`. Audit with `grep -rn "Alert.alert" SwimSyncApp/app`. See also
+**Do NOT call `Alert.alert` outside `lib/confirm.ts`** (`fenceRules.drift.test.ts` refuses it). A message that must
+be a dialog, not a toast, uses `showNotice(title, message)` there (web `window.alert` / native `Alert.alert`); its one
+caller is the native-only photo-permission message in coach settings. See also
 the `run-ui-playwright` skill gotcha #5.

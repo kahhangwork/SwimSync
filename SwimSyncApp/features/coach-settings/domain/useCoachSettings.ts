@@ -1,9 +1,9 @@
 import { useState, useCallback, useRef } from "react";
-import { Alert, Platform, Linking } from "react-native";
+import { Platform, Linking } from "react-native";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useAppStore } from "@/store/useAppStore";
-import { confirmAction } from "@/lib/confirm";
+import { confirmAction, showNotice } from "@/lib/confirm";
 import { ADMIN_PANEL_URL } from "../constants";
 import {
   fetchCoach,
@@ -86,7 +86,7 @@ export function useCoachSettings() {
     if (Platform.OS !== "web") {
       const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!perm.granted) {
-        Alert.alert(
+        showNotice(
           "Permission needed",
           "Please allow photo access to upload your QR code."
         );
