@@ -25,7 +25,7 @@ RX="^(${freeze}|${mapped}|${fixed})"
 
 rc=0
 hits="$(printf '%s\n' "$files" | grep -E -- "$RX")" || rc=$?
-[[ $rc != 2 ]] || { echo "✗ unattended scope: the pattern failed to run, so nothing passes" >&2; exit 2; }
+[[ $rc == 0 || $rc == 1 ]] || { echo "✗ unattended scope: the pattern failed to run, so nothing passes" >&2; exit 2; }
 if [[ -z "$hits" ]]; then
   echo "✓ unattended scope: $(printf '%s\n' "$files" | grep -c . || true) file(s), none on a billing path, supabase/, a lockfile, a living doc or a fence"
   exit 0

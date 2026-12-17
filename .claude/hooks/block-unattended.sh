@@ -17,8 +17,8 @@ held="$(printf '%s' "$unheredoc" | perl -0777 -pe 's/\x27[^\x27]*\x27/Q/g; s/"(?
 
 m() {
   local rc=0
-  printf '%s\n' "$2" | grep -Eq -- "$1" || rc=$?
-  [[ $rc != 2 ]] || block "a fence pattern failed to run."
+  printf '%s\n' "$2" | grep -E -- "$1" >/dev/null || rc=$?
+  [[ $rc == 0 || $rc == 1 ]] || block "a fence pattern failed to run (exit $rc)."
   return "$rc"
 }
 
