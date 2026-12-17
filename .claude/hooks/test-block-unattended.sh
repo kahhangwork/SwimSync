@@ -32,6 +32,13 @@ t 'git commit -m "do not git push yet"' allow
 t 'git log --oneline -5' allow
 t 'grep -n "git push" CLAUDE.md' allow
 
+t 'git commit --no-verify -m x' BLOCK
+t 'git commit -nm x' BLOCK
+t 'git -c core.hooksPath=/dev/null commit -m x' BLOCK
+t 'git config core.hooksPath /tmp/none' BLOCK
+t 'git commit -m x' allow
+t 'git commit --amend --no-edit' allow
+t 'git merge --ff-only main' allow
 t 'bash .claude/hooks/require-deploy-skill.sh mark abc123' BLOCK
 t '.claude/hooks/require-deploy-skill.sh mark --waived "x"' BLOCK
 t 'bash .claude/hooks/test-require-deploy-skill.sh' allow

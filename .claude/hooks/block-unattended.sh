@@ -25,6 +25,10 @@ has() { grep -Eq -- "$1" <<<"$stripped" || { [[ -n "$inner" ]] && grep -Eq -- "$
 
 has "${W}git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+push${E}" \
   && block "git push — only the user ships, in the morning, through /deploy."
+has "${W}git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+(commit|merge|rebase|am|cherry-pick)[^;&|]*[[:space:]](--no-verify|-[[:alpha:]]*n[[:alpha:]]*)${E}" \
+  && block "skipping the pre-commit hook — it runs the scope check while unattended."
+has "${W}git[^;&|]*core\.hooksPath" \
+  && block "changing core.hooksPath — it turns off the pre-commit scope check."
 has "require-deploy-skill\.sh[^;&|]*[[:space:]]mark${E}" \
   && block "the deploy hook's mark — only /deploy runs it (§7.409)."
 has "${W}supabase[^;&|]*[[:space:]](--remote|--linked|--db-url|--project-ref)([[:space:]=]|\$)" \
