@@ -680,6 +680,7 @@ the shape of the system changes:_
 | Path | What |
 |------|------|
 | `DESIGN.md` · `docs/plans/UI_RESTYLE_PLAN.md` | The visual system (final) and the restyle's step-by-step plan; §3 of the plan is the landing state |
+| `scripts/codex-review.sh [--allow-data] [<base>]` | The outside review in `/commit-review` Step 1b. Needs the Codex CLI installed and signed in on this Mac; sends the change to OpenAI. Exit codes: `--help`. |
 | `scripts/watch-deploy.sh <sha> [--expect <url> <string>]… [--no-ci]` | After a push to `main`: prints DEPLOY / LIVE / CI / FAIL as each is known (run under Monitor); "found nothing" is a FAIL, every phase has a deadline (§7.389). `/deploy` Step 4, `/commit-review` Step 5. |
 | `features/<area>.md` · `features/INDEX.tsv` · `scripts/check-feature-maps.sh` | Per-area maps with the traps no check can see; the index maps code path → map. The script checks both; `--show [<base>]` prints the Gotchas for the files you changed |
 | `docs/GOTCHA_INDEX.md` | Frozen: what each old §7.N became |

@@ -1952,6 +1952,12 @@ until a reset, so this caution stands.
 - **No old hits left for `fixture-write-error` and `no-sleep-after-load`**: 54 engine-test writes now throw on an error, and 77 fixed
   sleeps in 31 drivers became waits for what the next check reads. `gotoAuthed` waits up to 6 s for a bounce to `/login`.
 
+### 2026-12-17 — the outside review (§8.219)
+
+- **`scripts/test-codex-review.sh`** (CI, with a fake `codex`): a failed, empty, misshapen or unfinished reply exits 4; an email or a
+  Singapore phone number in an added line, a removed line or a changed file name exits 5 without printing it; the diff starts at the
+  merge-base; the brief stays under 190 words. Red with each guard removed. It cannot say whether a real review is any good.
+
 ### 2026-12-17 — `showNotice` (§8.215)
 
 - **`SwimSyncApp/lib/confirm.test.ts`**: `confirmAction` and `showNotice`, each on web and on a phone. The `Alert.alert` fence rule now

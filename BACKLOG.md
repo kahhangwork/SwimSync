@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-17 — filed *Refuse a sentence as a page subtitle* (S) and, earlier the same day, *Refuse a test commit with no red proof at commit time* (S). Older filings and removals: `git log -p BACKLOG.md`._
+_Last updated: 2026-12-17 — filed *Three admin warnings back at the point of action* (S); Wave 15 Unit 1 shipped. Earlier the same day: *Refuse a sentence as a page subtitle* (S) and *Refuse a test commit with no red proof at commit time* (S). Older filings and removals: `git log -p BACKLOG.md`._
 
 _Previously, 2026-08-28 — **Wave C S-pool Pieces 1–3 SHIPPED**: scoped DB search on the high-traffic admin
 tables (Piece 1), the family-status search pushdown (Piece 2), and the move-student RPC's two loose ends —
@@ -285,15 +285,18 @@ edit that adds or removes a driver check changes `driver-check-floors.tsv` in th
 Shipped: six lint rules in `tools/eslint/tests.mjs`, three driver repairs, and `pressByText` refusing a disabled target
 (TESTING §5, 2026-12-17). The Build order is empty again: re-rank with the user.
 
-#### Wave 15 — the session workflow itself — PLANNED 2026-12-17, not started
+#### Wave 15 — the session workflow itself — Unit 1 SHIPPED 2026-12-17, Units 2–5 open
 
-**`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Five units, in order: an outside
-(Codex) review in `/commit-review` → per-change drivers replacing the nightly gate → a `/prototype-ui` skill and a
-document prune → an overnight loop for work outside the billing paths. **Why:** review was self-review, the nightly gate
-was waived for three of five app pushes, and a month held 126 `docs` commits against 22 `feat`. Unit 1 is drafted,
-uncommitted, on `tooling/commit-review-codex`. The loop's first run takes the two *Any time* items below.
+**`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Still to build, in order: per-change drivers replacing the nightly gate → a `/prototype-ui` skill and a
+document prune → an overnight loop for work outside the billing paths. **Why:** the nightly gate
+was waived for three of five app pushes, and a month held 126 `docs` commits against 22 `feat`. The loop's first run takes
+the two tooling items below.
 
 #### Any time — no dependencies, pick by value
+
+**First:** *Three admin warnings back at the point of action* (**S**, filed 2026-12-17): a confirm on Platform → Move student, and one pay line
+each on Substitutes and the class roster's shadow. **Why:** `2efce2f5` removed the only text saying that an enrolment closes, that the regular
+coach is not paid, or that a shadow is paid until ended. **Notes:** files and done-when are in the plan's Unit 1; not subtitles.
 
 *Refuse a test commit with no red proof at commit time* (**S**, filed 2026-12-17, unranked) · *Refuse a sentence as a page subtitle* (**S**, filed
 2026-12-17, unranked).

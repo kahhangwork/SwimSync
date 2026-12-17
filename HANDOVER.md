@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **A workflow improvement plan was written (§8.218, `docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`); nothing shipped.**
-Next: continue that plan from Unit 1, and a green scheduled nightly on `2efce2f5` or later before the freeze on 2026-12-28.
-Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-17 — **`/commit-review` now has an outside review by Codex (§8.219); workflow plan Unit 1 is done.** No app code changed.
+Next: three missing warnings on the live admin site (§9 item 4), then Unit 2; and a green scheduled nightly on `2efce2f5` or later
+before the freeze on 2026-12-28. Last billing-path push day: 2026-12-25._
 
-_Previously (§8.217, 2026-12-17) — Little Orcas was reset to empty on prod at its owner's wish; no code changed._
+_Previously (§8.218, 2026-12-17) — the workflow improvement plan was written; nothing shipped._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -353,19 +353,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
-## 8.218 (2026-12-17) — A plan to change the session workflow; nothing shipped
+## 8.219 (2026-12-17) — An outside review in `/commit-review` (workflow plan, Unit 1)
 
-**Plan only:** `docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` (BACKLOG → Wave 15). It holds the five units, the user's four decisions and the ten ranked risks.
-- **On branch `tooling/commit-review-codex`, uncommitted:** the Unit 1 draft (`scripts/codex-review.sh`, Step 1b in the `/commit-review` skill). Not on `main`.
-- **Codex CLI is installed and signed in on this Mac** (user, 2026-12-17). The draft depends on it.
-- **Two questions are waiting for the user:** both are in the plan's Unit 1.
+**Live on `main`, tooling only:** `22d636ef`, `562e1b56`, `bc13e510`. How it works: `/commit-review` Step 1b. Tests: TESTING §5.
+- **What the user decided** is in the plan's Unit 1: a confirm on Move student, two pay warnings, removed lines scanned too.
+- **The backup `~/swimsync-before-orcas-reset.sql` is deleted**, on the user's word.
+- **Not done:** no reasoning effort is set for Codex (its run header says `none`). The user has been told; nobody has chosen one.
 
-## 8.217 (2026-12-17) — Little Orcas reset to empty on prod
+## 8.218 (2026-12-17) — A plan to change the session workflow
 
-**Prod data only; no code, migration or function.** What went, what stayed, and how it was guarded and checked: DEPLOYMENT #156.
-- **What is left over from it:** §9 item 5.
-- **Not recorded:** whether the owner agreed to lose PKG-2026-0002's unused lessons. The user was told to ask before the wipe.
-- **The reset script was not committed.** It was a one-off with the tenant's id in it.
+**Plan only:** `docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` (BACKLOG → Wave 15). It holds the five units, the user's decisions and the ten
+ranked risks. Unit 1 shipped in §8.219.
 
 ## 9. Next steps (pick with the user)
 
@@ -442,12 +440,12 @@ which mutate shared seed state — are in the same section.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-4. **Continue `docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` from Unit 1** (BACKLOG → Wave 15): `git checkout tooling/commit-review-codex`, where its
-   draft sits uncommitted. *Any time* still holds two S tooling items; the plan's overnight loop takes them as its first run.
+4. **Put back three warnings on the admin site, then start Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15 and
+   *Any time*). The warnings are one app change: the Move student confirm and two pay lines, named in Unit 1. Unit 2 resets the local
+   database per driver, so no sibling session; the gate flips only on the user's yes after the 20-commit replay.
    `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 5. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
-   has no record in the app. Once the owner needs nothing back, delete the backup `~/swimsync-before-orcas-reset.sql` (every
-   business's data). Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
+   has no record in the app, and the backup is deleted. Watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
   without a prompt (§7.407). A raw `supabase db query --remote` can WRITE and asks first (DEPLOYMENT #47, #62).

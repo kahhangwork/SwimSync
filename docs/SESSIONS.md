@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.217** | 2026-12-17 | Little Orcas reset to empty on prod at its owner's wish; data only, no code | DEPLOYMENT #156 |
 | **8.216** | 2026-12-17 | Admin panel: no explanatory subtitles; dashboard join code readable (`2efce2f5`) | `DESIGN.md` No Subtitle Rule · DEPLOYMENT #155 · TESTING §5 |
 | **8.215** | 2026-12-17 | Five backlog items live (`b6c19962`), incl. Open in Maps; nightly gate missed, told after | TESTING §5 · DEPLOYMENT #154 |
 | **8.214** | 2026-12-17 | Four *Any time* items built on a branch; shipped the same day in §8.215 | TESTING §5 · DEPLOYMENT #154 |

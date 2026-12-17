@@ -1701,3 +1701,4 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `tenants.created_at` to the reset time, because `markable_floor()` and the earlier-month guard read it. Proven on local against
     a copy of the prod rows plus a cloned second tenant (unchanged; guards and two mutations refused). After, by
     `prod-query-ro.sh`: the row counts of all 55 tables equal the backup's minus the deleted rows. #102's and the inactive duplicate's notes are history now.
+    The backup was deleted the same evening on the user's word. Not recorded: whether the owner agreed to lose the 10 unused lessons.

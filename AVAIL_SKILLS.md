@@ -95,8 +95,9 @@ the main thread writes its revised plan back into the plan file.
 
 #### `commit-review` — Senior-Engineer review, then commit **and ship**
 
-Gates a commit behind a thorough self-review: finds errors / inconsistent
-logic / inefficiencies / bug risks, lists them most-critical-first, fixes them,
+Gates a commit behind two reviews: a self-review, then an outside one by Codex
+(a fresh Claude agent only if Codex cannot run). Finds errors / inconsistent
+logic / inefficiencies / bug risks, proves each outside finding, lists them most-critical-first, fixes them,
 then commits, fetches, rebases and re-runs the suites — **then hands the push to
 `/deploy`** (a hook blocks any other push to `main`, §7.409).
 
