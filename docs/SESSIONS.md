@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.215** | 2026-12-17 | Five backlog items live (`b6c19962`), incl. Open in Maps; nightly gate missed, told after | TESTING §5 · DEPLOYMENT #154 |
 | **8.214** | 2026-12-17 | Four *Any time* items built on a branch; shipped the same day in §8.215 | TESTING §5 · DEPLOYMENT #154 |
 | **8.213** | 2026-12-17 | Four small fixes in both apps (`3cb7d2b5`): lost connections, late answers, cancelled builds | TESTING §5 · DEPLOYMENT #153 |
 | **8.212** | 2026-12-17 | Five tooling checks (`8e8eefa0`) and 17 late-answer fixes (`6bc36a18`) | TESTING §5 · DEPLOYMENT #151, #152 |

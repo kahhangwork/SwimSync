@@ -1,10 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **The admin panel lost its explanatory subtitles and the dashboard join code is readable (`2efce2f5`,
-§8.216); the user waived the nightly gate.** Next: a green scheduled nightly on `2efce2f5` or later, before the freeze on 2026-12-28.
-Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-17 — **Little Orcas was reset to empty on prod at its owner's wish (§8.217); no code changed.** Next: a green
+scheduled nightly on `2efce2f5` or later, before the freeze on 2026-12-28. Last billing-path push day: 2026-12-25._
 
-_Previously (§8.215, 2026-12-17) — five backlog items live (`b6c19962`)._
+_Previously (§8.216, 2026-12-17) — the admin panel lost its explanatory subtitles (`2efce2f5`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -353,6 +352,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.217 (2026-12-17) — Little Orcas reset to empty on prod
+
+**Prod data only; no code, migration or function.** What went, what stayed, and how it was guarded and checked: DEPLOYMENT #156.
+- **What is left over from it:** §9 item 5.
+- **Not recorded:** whether the owner agreed to lose PKG-2026-0002's unused lessons. The user was told to ask before the wipe.
+- **The reset script was not committed.** It was a one-off with the tenant's id in it.
+
 ## 8.216 (2026-12-17) — No explanatory subtitles in the admin panel, live
 
 **Live:** `2efce2f5`, admin web app only, no backend (DEPLOYMENT #155). The rule is in `DESIGN.md` (No Subtitle Rule); the user settled it
@@ -360,16 +366,6 @@ line by line from a table of 52. Tests: TESTING §5.
 - **Dashboard:** the business name shows once; the join code is larger, with its label.
 - **The nightly gate was not met; the user waived it before the push.**
 - **Not done:** the parent and coach app, footnotes below tables and forms, pop-ups and empty states were outside the request.
-
-## 8.215 (2026-12-17) — Five backlog items, live
-
-**Live:** `b6c19962`, both web apps, no backend (DEPLOYMENT #154). Tests: TESTING §5 (2026-12-17, the four "any time" items and
-`showNotice`). §8.214 built four of them on a branch; its commits were reworded before the push, so older SHAs for them are gone.
-- **Two live bugs fixed:** Payroll and Substitutes no longer show the old month or class after a slow save.
-- **New for parents:** Open in Maps. 3 of the 4 live locations have no address, so no link shows there until one is added (Admin →
-  Locations).
-- **The nightly gate was not met, and the user was told only after the push.** 44 of the 77 UI drivers have not run on these changes.
-- **The commit gate caught two things only at `/deploy`:** three messages without a red proof, one new opt-out marker (BACKLOG).
 
 ## 9. Next steps (pick with the user)
 

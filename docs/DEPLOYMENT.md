@@ -1684,7 +1684,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     migration, no function (the engine's tests changed, not the engine). **The nightly gate was not met and not raised with the user
     before the push.** Before: both app suites and type checks, repo-invariants 42/42, `verify-smoke-app` 85/85 by hand without a
     database reset. Both Vercel builds succeeded; the app bundle serves "Open in Maps". The admin adds no visible text, so its bundle
-    was not checked. CI `50011061546` green. Not exercised on prod: no slow save, no tap on the Maps link.
+    was not checked. CI `50011061546` green. Not exercised on prod: no slow save, no tap on the Maps link. On that day 3 of the 4
+    live locations had no address, so no link showed there (Admin → Locations adds one).
 155. **Deploy record (2026-12-17): no explanatory subtitles in the admin panel (§8.216).** `2415e123..2efce2f5` by fast-forward; no
     migration, no function, the app unchanged. **The user waived the nightly gate before the push.** Before: admin suite 1696 and type
     check, repo-invariants 42/42, and six drivers `--only`: invoice-overdue 28/28, join-code 9/9, smoke-admin 64/64,
