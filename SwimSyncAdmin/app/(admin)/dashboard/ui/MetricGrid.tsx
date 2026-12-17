@@ -1,6 +1,6 @@
 import { Users, UserX, Receipt, FileText, UserCog, Layers } from "lucide-react";
 import { MetricCard } from "@/components/MetricCard";
-import { inactiveNote } from "@/lib/studentCounts";
+import { inactiveLabel } from "@/lib/studentCounts";
 import type { Metrics } from "../types";
 
 type Props = {
@@ -16,13 +16,12 @@ export function MetricGrid({ metrics, loading, showBilling = true }: Props) {
         title="Active Students"
         value={loading ? "—" : metrics?.activeStudents ?? 0}
         icon={Users}
-        subtitle={`Across all coaches${inactiveNote(metrics?.inactiveStudents ?? 0)}`}
+        subtitle={inactiveLabel(metrics?.inactiveStudents ?? 0)}
       />
       <MetricCard
         title="Unassigned Children"
         value={loading ? "—" : metrics?.unassignedCount ?? 0}
         icon={UserX}
-        subtitle="Awaiting class assignment"
       />
       {showBilling && (<>
       <MetricCard
@@ -31,15 +30,14 @@ export function MetricGrid({ metrics, loading, showBilling = true }: Props) {
         icon={Receipt}
         subtitle={
           !loading && (metrics?.overdueInvoices ?? 0) > 0
-            ? `Unpaid · ${metrics!.overdueInvoices} overdue`
-            : "Unpaid"
+            ? `${metrics!.overdueInvoices} overdue`
+            : undefined
         }
       />
       <MetricCard
         title="Credit Notes"
         value={loading ? "—" : metrics?.totalCreditNotes ?? 0}
         icon={FileText}
-        subtitle="Total issued"
       />
       </>)}
       <MetricCard

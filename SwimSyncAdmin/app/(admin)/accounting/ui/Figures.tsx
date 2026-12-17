@@ -12,13 +12,11 @@ export function Figures({ summary }: { summary: Summary }) {
         <Tile
           label="Revenue"
           value={moneyOrDash(summary.revenue)}
-          sub={`Invoices ${moneyOrDash(summary.revenue_invoiced)} + settlements ${moneyOrDash(summary.revenue_settlements)} + packages ${moneyOrDash(summary.revenue_packages)} − refunds ${moneyOrDash(summary.revenue_package_refunds)}`}
           testid="tile-revenue"
         />
         <Tile
           label="Outstanding"
           value={moneyOrDash(summary.outstanding)}
-          sub="Billed but not yet paid"
           testid="tile-outstanding"
         />
         <Tile
@@ -30,7 +28,7 @@ export function Figures({ summary }: { summary: Summary }) {
               ? "Run coach payouts to see"
               : wagesDraft
                 ? "Payouts still draft — may change"
-                : "Coaching taught this month"
+                : undefined
           }
           testid="tile-wages"
         />
@@ -38,7 +36,7 @@ export function Figures({ summary }: { summary: Summary }) {
           label="Net"
           value={wagesRun ? "—" : moneyOrDash(summary.net)}
           tone={wagesRun ? "warn" : "default"}
-          sub={wagesRun ? "Needs coach payouts" : "Revenue − wages"}
+          sub={wagesRun ? "Needs coach payouts" : undefined}
           testid="tile-net"
         />
       </div>

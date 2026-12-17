@@ -20,7 +20,7 @@ function LessonsInner() {
 
   return (
     <div>
-      <PageHeader title="Lessons" subtitle="Every coach's lessons, by day. Click a lesson to mark attendance, arrange cover or book a guest." />
+      <PageHeader title="Lessons" />
 
       <LessonsToolbar
         mode={l.mode}

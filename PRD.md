@@ -1651,7 +1651,7 @@ changing Days to pay affects new invoices only. An outstanding invoice is **Over
 its due date** — decided by the database (`is_overdue`, on the business clock), never by a screen.
 The tag precedence everywhere is **Paid > Claimed > Overdue > Outstanding**: a parent who has said
 "I've paid" reads Claimed even when late. Where it shows: the admin's invoice list (a **Due** column,
-the red **Overdue** tag, and the CSV), the dashboard's Outstanding card ("Unpaid · N overdue",
+the red **Overdue** tag, and the CSV), the dashboard's Outstanding card ("N overdue",
 claimed ones excluded), the parent's invoice list and detail ("Due 26 Nov" / a red "Overdue — was
 due 26 Nov"), the public payment page, the invoice email (**"Please pay by 26 Nov 2026"**, only when
 there is something to pay) and the WhatsApp reminder ("It is due by …" / "It was due on …"; the

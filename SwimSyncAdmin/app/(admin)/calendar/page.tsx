@@ -19,10 +19,7 @@ function CalendarInner() {
 
   return (
     <div>
-      <PageHeader
-        title="Calendar"
-        subtitle="Every lesson of every coach. Hover for the roster, double-click to open a lesson."
-      />
+      <PageHeader title="Calendar" />
       <CalendarBody {...calendar} />
     </div>
   );

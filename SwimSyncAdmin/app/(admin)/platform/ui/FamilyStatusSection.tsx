@@ -34,12 +34,7 @@ export function FamilyStatusSection({
 
   return (
       <div data-platform-card className="mt-8 rounded-card border border-border bg-surface p-4">
-        <h2 className="mb-1 text-lg font-semibold text-ink">Family status</h2>
-        <p className="mb-4 text-body text-ink-muted">
-          Where a family stands at each business they deal with. Read-only —
-          activity is the business&apos;s decision, not the platform&apos;s.
-        </p>
-
+        <h2 className="mb-3 text-lg font-semibold text-ink">Family status</h2>
         <div className="mb-4 flex gap-2">
           <input
             value={famSearch}

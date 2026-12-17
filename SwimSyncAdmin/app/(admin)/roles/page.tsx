@@ -5,7 +5,6 @@ import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { useRoles } from "./domain/useRoles";
-import { STANDARD_BLURB } from "./domain/rolesRows";
 import { RoleGrid } from "./ui/RoleGrid";
 import { DeleteRoleModal } from "./ui/DeleteRoleModal";
 
@@ -16,7 +15,6 @@ export default function RolesPage() {
     <div>
       <PageHeader
         title="Roles"
-        subtitle="What each co-admin can see and change. The owner can always do everything."
         action={p.canEdit ? <Button onClick={p.openNew}>New role</Button> : undefined}
       />
 
@@ -30,7 +28,7 @@ export default function RolesPage() {
         <div className="grid gap-4 md:grid-cols-2">
           {p.roles.map((role) => (
             <div key={role.id} className="rounded-card border border-border bg-surface p-4">
-              <div className="mb-1 flex items-start justify-between gap-3">
+              <div className="mb-3 flex items-start justify-between gap-3">
                 <div>
                   <h2 className="text-headline font-semibold text-ink">{role.name}</h2>
                   <p className="text-label text-ink-muted">
@@ -50,9 +48,6 @@ export default function RolesPage() {
                   </div>
                 )}
               </div>
-              {role.standardKey && STANDARD_BLURB[role.standardKey] && (
-                <p className="mb-3 text-body text-ink-secondary">{STANDARD_BLURB[role.standardKey]}</p>
-              )}
               <RoleGrid grid={role.grid} />
             </div>
           ))}

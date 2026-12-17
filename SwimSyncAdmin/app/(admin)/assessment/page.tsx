@@ -11,10 +11,7 @@ export default function AssessmentIndexPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Assessment"
-        subtitle="Grade each child against their level's skills, one class at a time."
-      />
+      <PageHeader title="Assessment" />
 
       <SinceControl since={a.since} setSince={a.setSince} />
 

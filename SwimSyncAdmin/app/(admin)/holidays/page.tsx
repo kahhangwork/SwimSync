@@ -17,9 +17,7 @@ export default function HolidaysPage() {
     <div>
       <PageHeader
         title="Holidays"
-        subtitle={`${h.holidays.length} public holiday${
-          h.holidays.length === 1 ? "" : "s"
-        } — void a day's lessons to skip charges and extend packages`}
+        subtitle={`${h.holidays.length} public holiday${h.holidays.length === 1 ? "" : "s"}`}
         action={
           <HolidaysActions
             fileInput={h.fileInput}

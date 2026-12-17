@@ -19,14 +19,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Dashboard"
-        subtitle={
-          card.tenant
-            ? `${card.tenant.display_name} — your SwimSync overview`
-            : "Your SwimSync overview"
-        }
-      />
+      <PageHeader title="Dashboard" />
 
       <BillingAlert summary={billing.summary} />
 

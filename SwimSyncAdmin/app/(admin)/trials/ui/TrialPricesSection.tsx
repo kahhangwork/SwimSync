@@ -8,12 +8,6 @@ export function TrialPricesSection(p: { t: TrialsState }) {
       <h2 className="mt-8 mb-2 text-body font-semibold text-ink-secondary">
         Trial prices
       </h2>
-      <p className="mb-3 max-w-2xl text-label text-ink-muted">
-        What a <strong>paid</strong> trial of each kind of class costs. A free
-        trial is free — the coach marks it as one, and nothing is charged.
-        Changing a price applies from today onward and never re-values a lesson
-        already taught.
-      </p>
       <Table>
         <Thead>
           <Th sort={p.t.categorySort} sortKey="name">Class type</Th>

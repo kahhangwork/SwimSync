@@ -71,9 +71,9 @@ try {
   check("…with the move named under it", (await rowOf(page, 1).getByText(trail, { exact: true }).count()) === 1, trail);
 
   await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
-  await untilText(page, "Unpaid · 1 overdue");
+  await untilText(page, "1 overdue");
   check("dashboard: the Outstanding card says 1 overdue",
-    await page.getByText("Unpaid · 1 overdue", { exact: true }).isVisible());
+    await page.getByText("1 overdue", { exact: true }).isVisible());
 
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await loginAdmin(viewer, "overdue-driver-viewer@swimsync.test");

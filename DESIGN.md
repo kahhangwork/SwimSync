@@ -217,6 +217,10 @@ red only while something blocks it; an open month that just has not been generat
 - **Label** (500, 12px): status tags, tab-bar labels, table headers. **12px is the floor for any text.**
 
 ### Named Rules
+**The No Subtitle Rule** (user, 2026-12-17, admin panel). A line under a title or heading carries a live fact — a count, an amount, a
+date, a name — or it is not there. Never a sentence explaining the page. Kept exceptions: a warning or a link that exists nowhere
+else (History's "not a complete legal audit", the holiday CSV source, "a leaked code cannot be rotated").
+
 **The Aligned Money Rule.** Every amount uses tabular figures (`font-variant-numeric: tabular-nums`), is
 right-aligned in tables and rows, and is written `S$1,260.00`; a reduction is `−S$30.00` with a true minus.
 

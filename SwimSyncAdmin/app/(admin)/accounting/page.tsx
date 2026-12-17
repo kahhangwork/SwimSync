@@ -49,7 +49,6 @@ export default function AccountingPage() {
     <div>
       <PageHeader
         title="Accounting"
-        subtitle="What the business earned and paid out, per closed month"
         action={
           months.length > 0 ? (
             <MonthPicker months={months} selected={selected} onSelect={setSelected} />

@@ -16,7 +16,7 @@ export default function WagesPage() {
   if (!w.tenantId) {
     return (
       <div>
-        <PageHeader title="Wages" subtitle="Pay your coaches from attendance" />
+        <PageHeader title="Wages" />
         <div className="rounded-card border border-border bg-surface p-6 text-ink-secondary">
           Wages are run per business, and your account is not attached to one.
         </div>
@@ -26,10 +26,7 @@ export default function WagesPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Wages"
-        subtitle="Calculated from the lessons your coaches actually taught"
-      />
+      <PageHeader title="Wages" />
 
       <PayrollCard
         period={pay.period}

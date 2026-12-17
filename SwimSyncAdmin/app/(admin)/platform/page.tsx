@@ -88,10 +88,7 @@ export default function PlatformPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Platform"
-        subtitle="Every business on SwimSync — support and cross-tenant fixes"
-      />
+      <PageHeader title="Platform" />
 
       {loadError && (
         <div className="mb-6 rounded-card border border-status-danger-border bg-status-danger-bg p-3 text-body text-status-danger-text">
@@ -107,14 +104,8 @@ export default function PlatformPage() {
       )}
 
       <div data-platform-card className="mb-8 rounded-card border border-border bg-surface p-4">
-        <div className="flex items-start justify-between">
-          <div>
-            <h2 className="text-body font-semibold text-ink">Businesses</h2>
-            <p className="mt-1 mb-3 text-body text-ink-secondary">
-              Counts are computed per business in the database, so they never mix
-              across tenants and never truncate.
-            </p>
-          </div>
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-body font-semibold text-ink">Businesses</h2>
           <button
             onClick={() => {
               setShowNew(true);

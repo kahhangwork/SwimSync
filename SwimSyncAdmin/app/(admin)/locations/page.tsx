@@ -20,10 +20,7 @@ export default function LocationsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Locations"
-        subtitle="Your swim-school locations. Each class is set to one, on the Classes page."
-      />
+      <PageHeader title="Locations" />
 
       <div className="mb-4">
         <Button onClick={form.openCreate}>Add location</Button>

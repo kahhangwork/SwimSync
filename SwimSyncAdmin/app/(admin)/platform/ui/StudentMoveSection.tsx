@@ -47,15 +47,9 @@ export function StudentMoveSection({
 
   return (
       <div data-platform-card className="rounded-card border border-border bg-surface p-4">
-        <h2 className="text-body font-semibold text-ink">
+        <h2 className="mb-3 text-body font-semibold text-ink">
           Move a student to another business
         </h2>
-        <p className="mt-1 mb-3 text-body text-ink-secondary">
-          For when a parent entered the wrong join code. Moving closes any active
-          class enrolment — attendance and billing history stay with the business
-          that recorded them.
-        </p>
-
         <div className="mb-4 flex gap-2">
           <input
             value={search}

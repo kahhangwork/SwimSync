@@ -19,7 +19,6 @@ export default function MakeupsPage() {
     <div>
       <PageHeader
         title="Make-ups"
-        subtitle="A child joining another class for one lesson, to make up a missed one"
         action={<Button onClick={() => m.setBookOpen(true)}>Book a make-up</Button>}
       />
 

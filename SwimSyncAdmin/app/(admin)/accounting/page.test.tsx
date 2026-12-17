@@ -129,7 +129,6 @@ describe("AccountingPage package revenue (Wave 2 U1)", () => {
     render(<AccountingPage />);
     const revenue = await screen.findByTestId("tile-revenue");
     expect(revenue.textContent).toContain("S$460.00");
-    expect(revenue.textContent).toContain("packages S$270.00");
     const sold = screen.getByText("+ Packages sold (paid this month)");
     expect(sold.nextElementSibling?.textContent).toBe("S$270.00");
     const applied = screen.getByText("− Packages applied");
@@ -150,7 +149,6 @@ describe("AccountingPage package refunds (Wave 2 U2)", () => {
     render(<AccountingPage />);
     const revenue = await screen.findByTestId("tile-revenue");
     expect(revenue.textContent).toContain("-S$50.00");
-    expect(revenue.textContent).toContain("refunds S$150.00");
     const refunds = screen.getByText("− Package refunds (paid out this month)");
     expect(refunds.nextElementSibling?.textContent).toBe("S$150.00");
     expect(screen.getByText("= Revenue").nextElementSibling?.textContent).toBe("-S$50.00");

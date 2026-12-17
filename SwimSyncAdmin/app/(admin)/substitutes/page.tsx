@@ -11,10 +11,7 @@ export default function LessonCoachesPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Substitutes"
-        subtitle="Who is teaching each lesson — assign a substitute when the class's coach is away"
-      />
+      <PageHeader title="Substitutes" />
 
       <SubstitutesFilters
         classes={s.classes}
@@ -23,15 +20,6 @@ export default function LessonCoachesPage() {
         onClass={s.selectClass}
         onMonth={s.selectMonth}
       />
-
-      <p className="mb-4 max-w-3xl text-label text-ink-muted">
-        A lesson with no assignment is taught by the class&rsquo;s own coach —
-        that is the normal state, and nothing needs recording for it. Assigning
-        a substitute moves that <strong>one</strong> lesson onto their list: they
-        mark the attendance and are paid their own rate, and the class&rsquo;s
-        coach is paid nothing for it. A shadow sees the lesson and is paid their
-        own rate as well, but never marks it.
-      </p>
 
       {s.pickerError && (
         <div className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">

@@ -13,7 +13,7 @@ export default function AttendancePage() {
 
   return (
     <div>
-      <PageHeader title="Attendance" subtitle="Read-only audit trail of all lesson records" />
+      <PageHeader title="Attendance" />
 
       <AttendanceFilters
         search={a.search}

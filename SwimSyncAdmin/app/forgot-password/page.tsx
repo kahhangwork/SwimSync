@@ -15,9 +15,6 @@ export default function ForgotPasswordPage() {
         <div className="flex flex-col items-center mb-8">
           <Logo size="lg" className="mb-3" />
           <h1 className="text-display font-semibold text-ink">Reset Password</h1>
-          <p className="text-body text-ink-secondary mt-1 text-center">
-            We&apos;ll email you a link to reset your password
-          </p>
         </div>
 
         <div className="bg-surface rounded-card border border-border p-6">

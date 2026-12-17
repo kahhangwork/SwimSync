@@ -13,10 +13,7 @@ export default function ClaimsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Parent Requests"
-        subtitle="Parents asking to be linked to a child already on your roster"
-      />
+      <PageHeader title="Parent Requests" />
 
       {p.error && (
         <div className="mb-5 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-3">

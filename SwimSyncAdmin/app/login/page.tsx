@@ -17,7 +17,6 @@ export default function LoginPage() {
         <div className="flex flex-col items-center mb-8">
           <Logo size="lg" className="mb-3" />
           <h1 className="text-display font-semibold text-ink">SwimSync Admin</h1>
-          <p className="text-body text-ink-secondary mt-1">Superadmin access only</p>
         </div>
 
         <div className="bg-surface rounded-card border border-border p-6">

@@ -35,13 +35,7 @@ export function RatesCard({
 }) {
   return (
     <div className="mb-6 rounded-card border border-border bg-surface p-4">
-      <h2 className="mb-1 text-headline font-semibold text-ink">Rates</h2>
-      <p className="mb-3 text-label text-ink-muted">
-        A coach with no rate isn&rsquo;t on payroll — which is right for a
-        private coach, whose income is their parents&rsquo; invoices. Saving a
-        rate adds a new dated rate rather than editing the old one, so past
-        months keep the rate they were actually worked at.
-      </p>
+      <h2 className="mb-3 text-headline font-semibold text-ink">Rates</h2>
       <Table>
         <Thead>
           <Th sort={rateSort} sortKey="name">Coach</Th>

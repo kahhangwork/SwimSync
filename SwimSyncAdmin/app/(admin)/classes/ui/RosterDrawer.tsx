@@ -84,12 +84,6 @@ export function RosterDrawer({
             <h3 className="text-headline font-semibold text-ink">
               Shadow coaches
             </h3>
-            <p className="mt-0.5 text-label text-ink-muted">
-              A shadow watches every lesson of this class and is paid their own
-              shadow rate for each one. It lasts until you end it — this is not
-              a per-lesson arrangement. To record a one-off cover instead, use{" "}
-              <span className="font-medium">Substitutes</span>.
-            </p>
 
             {shadowError && (
               <p role="alert" className="mt-2 rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">

@@ -4,8 +4,12 @@ export function formatActiveStudents(active: number, inactive: number): string {
   return `${active} active ${noun}${inactiveNote(inactive)}`;
 }
 
+export function inactiveLabel(inactive: number): string {
+  return inactive > 0 ? `${inactive} inactive` : "";
+}
+
 export function inactiveNote(inactive: number): string {
-  return inactive > 0 ? ` · ${inactive} inactive` : "";
+  return inactive > 0 ? ` · ${inactiveLabel(inactive)}` : "";
 }
 
 export function describeLevelRemoval(active: number, inactive: number): string {

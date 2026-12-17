@@ -119,10 +119,7 @@ export default function PackagesPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Packages"
-        subtitle="Prepaid lesson packages — what you sell, and who holds one"
-      />
+      <PageHeader title="Packages" />
 
       <div className="mb-6 flex justify-end">
         <Button variant="outline" onClick={openGenerateAll} disabled={genBusy || loading}>

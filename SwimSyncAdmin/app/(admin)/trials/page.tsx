@@ -21,7 +21,6 @@ export default function TrialsPage() {
     <div>
       <PageHeader
         title="Trials"
-        subtitle="A child trying one lesson, before they join a class"
         action={<Button onClick={() => t.setBookOpen(true)}>Book a trial</Button>}
       />
 

@@ -11,10 +11,7 @@ export default function HistoryPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Change History"
-        subtitle="Who changed what, and when — for resolving a dispute"
-      />
+      <PageHeader title="Change History" />
 
       <p className="mb-4 max-w-2xl text-label text-ink-muted">
         A record of edits across your business — attendance, students, classes and

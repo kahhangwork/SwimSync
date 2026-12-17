@@ -19,7 +19,6 @@ export default function ReferralsPage() {
     <div>
       <PageHeader
         title="Referrals"
-        subtitle="A double-sided package discount: a friend saves on their first package, and the family who referred them saves on their next."
         action={<Button variant="outline" onClick={() => r.setGrantModal(true)}>Grant a reward</Button>}
       />
 

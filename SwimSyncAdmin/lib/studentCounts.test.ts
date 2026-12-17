@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   formatActiveStudents,
+  inactiveLabel,
   inactiveNote,
   describeLevelRemoval,
 } from "./studentCounts";
@@ -32,10 +33,14 @@ describe("inactiveNote", () => {
   });
 
   it("composes onto the caller's own text", () => {
-    expect(`Across all coaches${inactiveNote(2)}`).toBe(
-      "Across all coaches · 2 inactive"
-    );
-    expect(`Across all coaches${inactiveNote(0)}`).toBe("Across all coaches");
+    expect(`4 active${inactiveNote(2)}`).toBe("4 active · 2 inactive");
+  });
+});
+
+describe("inactiveLabel", () => {
+  it("stands alone with no separator, and is empty at zero", () => {
+    expect(inactiveLabel(2)).toBe("2 inactive");
+    expect(inactiveLabel(0)).toBe("");
   });
 });
 

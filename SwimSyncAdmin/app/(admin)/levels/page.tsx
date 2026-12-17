@@ -14,10 +14,7 @@ export default function LevelsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Swimming Levels"
-        subtitle="Your own level ladder. Students are placed on it from the Students page."
-      />
+      <PageHeader title="Swimming Levels" />
 
       <div className="mb-4 flex gap-2">
         <Button onClick={lv.openCreate}>Add level</Button>
@@ -28,11 +25,10 @@ export default function LevelsPage() {
 
       {lv.gradeScale.length > 0 ? (
         <p className="mb-4 text-label text-ink-muted">
-          Coaches grade each child&rsquo;s skills on your{" "}
+          Grades:{" "}
           <span className="font-medium text-ink-secondary">
             {lv.gradeScale.map((g) => g.label).join(" → ")}
-          </span>{" "}
-          scale. The top grade counts a skill as done.
+          </span>
         </p>
       ) : null}
 

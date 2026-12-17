@@ -17,10 +17,7 @@ export default function CreditNotesPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Credit Notes"
-        subtitle="Auto-issued when attendance is corrected post-invoice — amounts are immutable; the parent's notification can be resent"
-      />
+      <PageHeader title="Credit Notes" />
 
       {loadError && (
         <div className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">

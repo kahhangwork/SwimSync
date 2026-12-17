@@ -26,76 +26,73 @@ export function TenantCard({
   canEdit = true,
 }: Props) {
   return (
-    <div className="mb-6 rounded-card border border-border bg-surface p-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <div className="mb-2 flex items-center gap-2">
-            {editingName ? (
-              <>
-                <input
-                  value={nameDraft}
-                  onChange={(e) => setNameDraft(e.target.value)}
-                  className="h-9 rounded-control border border-border-strong bg-surface px-2 text-body text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary"
-                  placeholder="Business name"
-                />
-                <button
-                  onClick={handleSaveName}
-                  disabled={savingName}
-                  className="text-body font-medium text-primary underline underline-offset-2 disabled:text-ink-muted"
-                >
-                  {savingName ? "Saving…" : "Save"}
-                </button>
-                <button
-                  onClick={() => setEditingName(false)}
-                  className="text-body text-primary"
-                >
-                  Cancel
-                </button>
-              </>
-            ) : (
-              <>
-                <span className="text-headline font-semibold text-ink">
-                  {tenant.display_name}
-                </span>
-                {canEdit && (
-                <button
-                  onClick={() => {
-                    setNameDraft(tenant.display_name);
-                    setEditingName(true);
-                  }}
-                  className="text-label font-medium text-primary underline underline-offset-2"
-                >
-                  Rename
-                </button>
-                )}
-              </>
+    <div className="mb-6 rounded-card border border-border bg-surface">
+      <div className="flex min-h-[3.75rem] flex-wrap items-center gap-2 border-b border-divider px-4 py-3">
+        {editingName ? (
+          <>
+            <input
+              value={nameDraft}
+              onChange={(e) => setNameDraft(e.target.value)}
+              className="h-9 rounded-control border border-border-strong bg-surface px-2 text-body text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+              placeholder="Business name"
+            />
+            <button
+              onClick={handleSaveName}
+              disabled={savingName}
+              className="text-body font-medium text-primary underline underline-offset-2 disabled:text-ink-muted"
+            >
+              {savingName ? "Saving…" : "Save"}
+            </button>
+            <button
+              onClick={() => setEditingName(false)}
+              className="text-body text-primary"
+            >
+              Cancel
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="text-headline font-semibold text-ink">
+              {tenant.display_name}
+            </span>
+            {canEdit && (
+            <button
+              onClick={() => {
+                setNameDraft(tenant.display_name);
+                setEditingName(true);
+              }}
+              className="text-label font-medium text-primary underline underline-offset-2"
+            >
+              Rename
+            </button>
             )}
-          </div>
-          <p className="text-label font-medium text-ink-muted">
+          </>
+        )}
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-4 p-4">
+        <div>
+          <p className="text-body font-medium text-ink-secondary">
             Parent join code
           </p>
-          <p className="mt-1 font-mono text-2xl font-semibold tracking-widest text-ink">
+          <p className="mt-1 text-[2.25rem] font-semibold leading-tight tracking-wide tabular-nums text-ink">
             {tenant.join_code}
-          </p>
-          <p className="mt-1 text-body text-ink-secondary">
-            Share this with parents so they can add their children to your
-            classes.
           </p>
         </div>
         {canEdit && (
-        <button
-          onClick={handleRegenerate}
-          disabled={regenerating}
-          className="h-9 rounded-control border border-border-strong bg-surface px-4 text-body font-semibold text-ink hover:bg-ground disabled:bg-status-neutral-bg disabled:text-ink-muted"
-        >
-          {regenerating ? "Generating…" : "Generate a new code"}
-        </button>
+          <div className="flex flex-col items-start gap-2 sm:items-end">
+            <button
+              onClick={handleRegenerate}
+              disabled={regenerating}
+              className="h-9 rounded-control border border-border-strong bg-surface px-4 text-body font-semibold text-ink hover:bg-ground disabled:bg-status-neutral-bg disabled:text-ink-muted"
+            >
+              {regenerating ? "Generating…" : "Generate a new code"}
+            </button>
+            <p className="text-label font-normal text-ink-muted">
+              The old code stops working. Families who already joined stay.
+            </p>
+          </div>
         )}
       </div>
-      <p className="mt-3 text-label font-normal text-ink-muted">
-        Generating a new code does not remove families who have already
-        joined — it only stops the old code working for new ones.
-      </p>
     </div>
   );
 }

@@ -31,10 +31,3 @@ export function toRoleRows(
     holders: counts.get(r.id) ?? 0,
   }));
 }
-
-export const STANDARD_BLURB: Record<string, string> = {
-  full_admin: "Everything, including money and admin management.",
-  operations_assistant: "Runs lessons and families, and the business profile. No money.",
-  front_desk: "Runs lessons and families. No money, no settings.",
-  co_admin_as_before: "Exactly what co-admins could do before roles — everything except Accounting and admin management.",
-};

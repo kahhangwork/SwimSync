@@ -29,15 +29,9 @@ export function CategoriesSection({
 }) {
   return (
     <div className="mb-8">
-      <h2 className="mb-1 text-headline font-semibold text-ink">
+      <h2 className="mb-3 text-headline font-semibold text-ink">
         Class categories
       </h2>
-      <p className="mb-3 text-label text-ink-muted">
-        Your own grouping of classes — &ldquo;Group&rdquo;,
-        &ldquo;Private&rdquo;, whatever you price together. A package sold
-        against a category is spendable at every class in it, including ones
-        you add later. Assign a class its category on the Classes page.
-      </p>
       <div className="mb-3 flex gap-2">
         <input
           value={newCategory}
