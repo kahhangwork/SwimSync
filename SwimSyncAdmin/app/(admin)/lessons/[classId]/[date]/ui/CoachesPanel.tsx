@@ -37,6 +37,9 @@ export function CoachesPanel({ ld, sub }: { ld: LessonDetail; sub: SubstituteSta
             Assign
           </Button>
         </div>
+        {coachPick && (
+          <p className="mt-1 text-label text-ink-muted">The class&apos;s regular coach is not paid for this lesson.</p>
+        )}
       </div>
       {attr?.subRowId && (
         <Button variant="outline" size="sm" onClick={removeCover} disabled={coachBusy} className="mt-3">

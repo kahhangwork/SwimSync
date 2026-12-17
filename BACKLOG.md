@@ -294,9 +294,6 @@ the two tooling items below.
 
 #### Any time — no dependencies, pick by value
 
-*The "regular coach is not paid" line on the lesson page too* (**S**, filed 2026-12-17, unranked): `lessons/[classId]/[date]/ui/CoachesPanel.tsx`
-also assigns a substitute, without the line Substitutes now shows. **Notes:** a billing-freeze path, so by 2026-12-25 or after the freeze.
-
 *The Move student confirm can go out of date* (**S**, filed 2026-12-17, unranked): enrol the child, or issue the family credit, while the confirm
 is open, and the move closes that class or strands that credit without naming it. Read from the code, not run. **Notes:** `reassign_student_tenant()`
 takes only the child and the business; have it take the enrolments and credit that were shown and refuse if they changed. Needs a migration.
