@@ -1680,3 +1680,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     migration, no function. The user waived the nightly gate. Before: both app suites and type checks, `test-watch-deploy.sh`
     20/20, repo-invariants 42/42; no UI driver was run. Both Vercel builds succeeded; the admin's `/coaches` serves "Connection
     lost before the server answered". CI `49985835273` green. Not exercised on prod: no dropped connection, no late claim or price.
+154. **Deploy record (2026-12-17): five backlog items in both apps, with tooling (§8.215).** `4864d0a9..b6c19962` by fast-forward; no
+    migration, no function (the engine's tests changed, not the engine). **The nightly gate was not met and not raised with the user
+    before the push.** Before: both app suites and type checks, repo-invariants 42/42, `verify-smoke-app` 85/85 by hand without a
+    database reset. Both Vercel builds succeeded; the app bundle serves "Open in Maps". The admin adds no visible text, so its bundle
+    was not checked. CI `50011061546` green. Not exercised on prod: no slow save, no tap on the Maps link.

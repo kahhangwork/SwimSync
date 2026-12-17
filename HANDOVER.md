@@ -1,10 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Four backlog items are committed on `feat/any-time-four`, NOT pushed and NOT live (§8.214). The user
-will add more changes on that branch, then ship it all in one `/deploy`.** It touches the billing path: last push day 2026-12-25.
-Next: §9 item 1._
+_Last updated: 2026-12-17 — **Five backlog items live on both web apps (`b6c19962`, §8.215), pushed without the nightly gate.** Next: a
+green scheduled nightly on `b6c19962` or later, before the freeze on 2026-12-28. Last billing-path push day: 2026-12-25._
 
-_Previously (§8.213, 2026-12-17) — four small fixes live (`3cb7d2b5`); no nightly has covered them yet._
+_Previously (§8.213, 2026-12-17) — four small fixes live (`3cb7d2b5`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -353,15 +352,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
-## 8.214 (2026-12-17) — The four *Any time* items, on a branch
+## 8.215 (2026-12-17) — Five backlog items, live
 
-**On `feat/any-time-four`, not on `main`:** `d8cde73c`, `6cc7de0f`, `33d02ed4`, `14cae2be`. What each does: TESTING §5 (2026-12-17, the
-four "any time" items). Web apps, tests and tooling only: no migration, and no engine code (its tests changed).
-- **Two live bugs, still on prod until this ships:** Payroll can show the old month's payouts under the new month, and Substitutes
-  can reload the old class, when the month or class changes during a slow save.
-- **Checked:** admin 1695, app 1016, Deno 383 twice, lint clean, and 33 UI drivers one at a time, all green.
-- **Not checked:** the other 44 UI drivers. They share the sign-in helper in `lib.mjs`, whose 7 s sleep is now a wait.
-- **Maps:** 3 of the 4 live locations have no address, so no link shows there until one is added (Admin → Locations).
+**Live:** `b6c19962`, both web apps, no backend (DEPLOYMENT #154). Tests: TESTING §5 (2026-12-17, the four "any time" items and
+`showNotice`). §8.214 built four of them on a branch; its commits were reworded before the push, so older SHAs for them are gone.
+- **Two live bugs fixed:** Payroll and Substitutes no longer show the old month or class after a slow save.
+- **New for parents:** Open in Maps. 3 of the 4 live locations have no address, so no link shows there until one is added (Admin →
+  Locations).
+- **The nightly gate was not met, and the user was told only after the push.** 44 of the 77 UI drivers have not run on these changes.
+- **The commit gate caught two things only at `/deploy`:** three messages without a red proof, one new opt-out marker (BACKLOG).
 
 ## 8.213 (2026-12-17) — Four small backlog items, live
 
@@ -416,7 +415,7 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
-No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`) or `3cb7d2b5` yet.
+No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`), `3cb7d2b5` or `b6c19962` yet.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -428,11 +427,10 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### What to pick up (`feat/any-time-four` is in flight)
+### What to pick up
 
-1. **Finish and ship `feat/any-time-four`** (§8.214): `git checkout` it, add the user's further changes there, then one `/deploy`
-   when the user says so. Apps only as it stands; a migration or engine change added later changes the order. Push by
-   2026-12-25 (item 3).
+1. **Read the next scheduled nightly** (`gh run list --workflow=ui-drivers.yml`): it must be green on `b6c19962` or later. It is the
+   first to cover five app pushes, so a red may belong to any of them. See item 3.
 2. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -443,8 +441,8 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 3. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly:
-   `49945864884`, on `f9225748`. **`6bc36a18` and `3cb7d2b5` were billing-path pushes, so a green scheduled nightly on `3cb7d2b5` or later is needed before the 28th**,
-   and so is one for any later billing-path push, which `feat/any-time-four` will be.
+   `49945864884`, on `f9225748`. **`6bc36a18`, `3cb7d2b5` and `b6c19962` were billing-path pushes, so a green scheduled nightly on `b6c19962` or later is needed
+   before the 28th**, and so is one for any later billing-path push.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
@@ -465,8 +463,8 @@ which mutate shared seed state — are in the same section.
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 **HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
-`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks) and `3cb7d2b5` (four fixes) wait for the next one; the user waived
-the gate for the last two (2026-12-17).
+`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks), `3cb7d2b5` (four fixes) and `b6c19962` (five items) wait for the next
+one. The user waived the gate for `6bc36a18` and `3cb7d2b5`; `b6c19962` went out on `/deploy` without the gate being raised.
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is

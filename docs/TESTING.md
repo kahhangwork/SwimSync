@@ -1946,6 +1946,11 @@ until a reset, so this caution stands.
 - **No old hits left for `fixture-write-error` and `no-sleep-after-load`**: 54 engine-test writes now throw on an error, and 77 fixed
   sleeps in 31 drivers became waits for what the next check reads. `gotoAuthed` waits up to 6 s for a bounce to `/login`.
 
+### 2026-12-17 — `showNotice` (§8.215)
+
+- **`SwimSyncApp/lib/confirm.test.ts`**: `confirmAction` and `showNotice`, each on web and on a phone. The `Alert.alert` fence rule now
+  allows `lib/confirm.ts` alone. `useCoachSettings.test` gains the refused photo permission: message shown, picker shut.
+
 ### 2026-12-17 — four small fixes (§8.213)
 
 - **`SwimSyncAdmin/lib/apiFetch.test.ts`**: the real Admins, Coaches and Platform hooks with a `fetch` that throws; the button is
