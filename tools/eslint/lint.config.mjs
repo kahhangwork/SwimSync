@@ -46,7 +46,7 @@ export default [
   {
     files: APPS.map((app) => `${app}/**/*.{ts,tsx}`),
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: join(HERE, "../..") } },
-    rules: { [FLOATING]: ["error", { checkThenables: true }], "swimsync/no-void-save": "error", "swimsync/no-swallowed-save": "error" },
+    rules: { [FLOATING]: ["error", { checkThenables: true }], "swimsync/no-void-save": "error", "swimsync/no-swallowed-save": "error", "swimsync/no-late-answer": "error" },
   },
   ...Object.entries(PROJECTS).map(([name, dir]) => ({
     files: [`${dir}/**/*.{ts,mjs}`],

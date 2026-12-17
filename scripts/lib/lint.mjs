@@ -12,6 +12,7 @@ const UNUSED = "@typescript-eslint/no-unused-vars";
 const FLOATING = "@typescript-eslint/no-floating-promises";
 const VOID_SAVE = "swimsync/no-void-save";
 const SWALLOWED = "swimsync/no-swallowed-save";
+const LATE = "swimsync/no-late-answer";
 const UNTYPED = "swimsync/await-untyped-step";
 const FIXTURE = "swimsync-tests/fixture-write-error";
 const ABSENCE = "swimsync-tests/no-absence-wait";
@@ -25,6 +26,7 @@ const ADVICE = {
   [FLOATING]: "await it and read its error; a Supabase query that nobody awaits is never sent. In an app, `void load()` is fine for a read that shows its own failure",
   [VOID_SAVE]: "await the save and read its error; a press can take it directly, onClick={save}",
   [SWALLOWED]: "show the error, or return it to the caller",
+  [LATE]: "give the effect a cleanup that sets stale = true and check it after every wait, or compare a counter ref (useInvoiceList.ts)",
   [UNTYPED]: "put await in front of it",
   [FIXTURE]: "destructure { error } and throw or assert on it, or end the write with .throwOnError()",
   [ABSENCE]: "name what must be on the page as well as what must be gone, or use waitForNone(locator, { scope })",
@@ -74,6 +76,24 @@ const HOOK = `import { useState } from "react";\nexport function useX(on: boolea
 const DEAD = `import { readFileSync } from "node:fs";\nexport const a = (_b) => 1;\n`;
 const STEP = `import { launch, tap } from "./lib.mjs";\nconst { page } = await launch();\n`;
 const ENGINE = `import { createClient } from "npm:@supabase/supabase-js@2";\nimport { assertRejects } from "jsr:@std/assert@1";\nconst db = createClient("", "");\n`;
+const effect = (body, deps = "[id]", before = "") =>
+  `import { useCallback, useEffect, useRef, useState } from "react";\nexport { useCallback };\nexport function useX(id: string, get: (x: string) => Promise<string>) {\n  const [value, setValue] = useState("");\n  const turn = useRef(0);\n${before}  useEffect(() => {\n${body}\n  }, ${deps});\n  return { value, turn, get };\n}\n`;
+const LATE_HITS = [
+  effect("    void get(id).then(setValue);"),
+  effect("    void get(id).then((v) => setValue(v));"),
+  effect("    void (async () => {\n      setValue(await get(id));\n    })();"),
+  effect("    void load();", "[load]", "  const load = useCallback(async () => {\n    const v = await get(id);\n    setValue(v);\n  }, [id, get]);\n"),
+  effect("    let stale = false;\n    void (async () => {\n      const a = await get(id);\n      if (stale) return;\n      const b = await get(a);\n      setValue(b);\n    })();\n    return () => {\n      stale = true;\n    };"),
+  `import { useCallback, useState } from "react";\nexport function useX(id: string, get: (x: string) => Promise<string>) {\n  const [value, setValue] = useState("");\n  const loadData = useCallback(async () => {\n    setValue(await get(id));\n  }, [id, get]);\n  return { value, loadData };\n}\n`,
+];
+const LATE_OK = [
+  effect("    void get(id).then(setValue);", "[]"),
+  effect("    setValue(id);"),
+  effect("    let stale = false;\n    void get(id).then((v) => {\n      if (!stale) setValue(v);\n    });\n    return () => {\n      stale = true;\n    };"),
+  effect("    const mine = ++turn.current;\n    void get(id).then((v) => {\n      if (mine !== turn.current) return;\n      setValue(v);\n    });"),
+  effect("    const mine = ++turn.current;\n    void load(id, () => mine !== turn.current);", "[id]", "  async function load(x: string, isStale: () => boolean = () => false) {\n    if (!x) setValue(\"\");\n    const v = await get(x);\n    if (isStale()) return;\n    setValue(v);\n  }\n"),
+  effect("    void load();", "[load]", "  const load = useCallback(async () => {\n    const mine = ++turn.current;\n    const fresh = () => mine === turn.current;\n    const v = await get(id);\n    if (!fresh()) return;\n    setValue(v);\n  }, [id, get]);\n"),
+];
 const OPEN_PAGE = `${STEP}export { tap };\n`;
 const HELPERS = "EXPO, loginExpo, loginAdmin, onTop, settles, pollUntil, pressByText";
 const APP_PAGE = `${OPEN_PAGE}import { ${HELPERS} } from "./lib.mjs";\nexport { ${HELPERS} };\nawait loginExpo(page, "a");\n`;
@@ -97,6 +117,8 @@ const CANARIES = [
       [path, `${SAVE}export const go = (show: (e: unknown) => void) => save().catch((e) => show(e));\n`, []],
       [path, `${SAVE.replace(/update\(.*?\)/, 'select("id")')}export const go = () => save().catch(() => {});\n`, []],
       [path, HOOK, [HOOKS]],
+      ...LATE_HITS.map((src) => [path, src, [LATE]]),
+      ...LATE_OK.map((src) => [path, src, []]),
     ];
   }),
   [FN, DEAD, [UNUSED]],
