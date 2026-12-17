@@ -1,6 +1,6 @@
 # Workflow improvement plan
 
-_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Nothing in it is built except the uncommitted Unit 1 draft._
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Units 2-5 are not._
 
 ## Goal
 
@@ -13,18 +13,22 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - The loop may pick any backlog item outside the billing paths; migrations refused.
 - Per-change drivers replace the nightly gate; the nightly stays as a reporting backstop.
 
-## Unit 1: outside review in `/commit-review` (branch `tooling/commit-review-codex`, uncommitted)
+## Unit 1: outside review in `/commit-review` — BUILT 2026-12-17
 
-- State: `scripts/codex-review.sh` + Step 1b in `.claude/skills/commit-review/SKILL.md`.
+- State: `scripts/codex-review.sh`, `scripts/test-codex-review.sh` (CI) and Step 1b in `.claude/skills/commit-review/SKILL.md`.
+  Model on 2026-12-17: `gpt-6.3-astra`, no effort set. The script prints both on each run.
+- First use, on its own branch: 12 outside findings from three Codex runs and one fallback agent (exit 3 forced) were reproduced
+  and fixed. A reply now counts only if its last line is `REVIEW COMPLETE`.
+- **Open, for the user:** exit 5 scans ADDED lines only, as below. Both reviewers showed that a REMOVED email or phone
+  still goes to OpenAI. Also not scanned: a nested git repo, a UTF-16 file.
 - ⚠ RISK 6 MITIGATION: in `codex-review.sh`, review `git diff $(git merge-base "$BASE" HEAD)`, never `$BASE`.
 - ⚠ RISK 6 MITIGATION: exit 4 (printing codex's stderr) unless the output is non-empty AND is `NO FINDINGS` or has a
   `P1|P2|P3` line. Assert: a run with `codex` failing returns 4, not an empty pass.
 - ⚠ RISK 6 MITIGATION: exit 5 if an added line holds an email or an SG phone (`[689][0-9]{7}`), unless `--allow-data`.
-  Ask the user whether `~/swimsync-before-orcas-reset.sql` can leave `~` now (read-only Codex can read it).
-- Run `/commit-review` on this branch as its first real use; force exit 3 once to exercise the fallback.
+  `~/swimsync-before-orcas-reset.sql` was deleted on 2026-12-17 on the user's word; no copy is recorded.
 - ⚠ RISK 7 MITIGATION: Move student (`SwimSyncAdmin/app/(admin)/platform/ui/StudentMoveSection.tsx`,
-  `domain/useStudentMove.ts`) is a live finding: ask the user to restore the line or add a confirm. Do NOT fix it on
-  this tooling branch; it ships as its own app change.
+  `domain/useStudentMove.ts`) is a live finding. **Decided by the user, 2026-12-17: add a confirm** naming the child, the
+  new business and the enrolment that closes. Not built. Do NOT fix it on this tooling branch; it ships as its own app change.
 - Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
 - Done when: one real change shipped through Step 1b, each finding marked reproduced or not.
 
