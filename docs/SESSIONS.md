@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.211** | 2026-12-17 | Three small backlog items live (`5719ea7c`); a failed teardown fails an `--only` run | TESTING §5 · DEPLOYMENT #150 |
 | **8.210** | 2026-12-17 | Wave 14: ten driver and test checks (`f9225748`), proven by a green full nightly | TESTING §5 · DEPLOYMENT #149 |
 | **8.209** | 2026-12-16 | The runner fails a driver that loses a check (`35ad91f4`); Wave 13 complete | TESTING §5, `driver-check-floors.tsv` |
 | **8.208** | 2026-12-16 | Lint refuses a dropped save; a failed renewal offer is named (`ef519571`) | TESTING §5 *Lint, whole tree* · PRD §7.16 · DEPLOYMENT #148 |

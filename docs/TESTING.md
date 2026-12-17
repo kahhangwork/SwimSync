@@ -1930,6 +1930,14 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-17 — four small fixes (§8.213)
+
+- **`SwimSyncAdmin/lib/apiFetch.test.ts`**: the real Admins, Coaches and Platform hooks with a `fetch` that throws; the button is
+  freed and the message shown. Also a 502 HTML page, which `coaches.api.ts` used to throw on. All 4 red on the old code.
+- **`useInvoiceDetail.late`** (a late claim) and **`useGenerateOffers`** (a late price): one new case each, red on the old hook.
+- **`scripts/test-watch-deploy.sh`**: 7 cases for a cancelled build, red on the old script: replaced by a newer or an older commit,
+  still building, stuck, newer also failed, no newer commit, diverged. An eighth pins that a real failure is still a `FAIL`.
+
 ### 2026-12-17 — five small tooling checks (§8.212)
 
 - **`scripts/check-doc-commands.sh`** (CI): every `bash` block in the skills, `CLAUDE.md`, `LOCAL_DEV_GUIDE.md` and three `docs/`

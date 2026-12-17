@@ -1676,3 +1676,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     hand, without a database reset, nine drivers at their full check count (smoke-app, smoke-admin, parent-pay-claim,
     paynow-fallback, parent-attendance, attendance-guard, assessment, coach-roster, level-skills). It adds no visible text, so
     there is no string to look for in the served bundle.
+153. **Deploy record (2026-12-17): four small fixes in both apps, with tooling (§8.213).** `3626a572..3cb7d2b5` by fast-forward; no
+    migration, no function. The user waived the nightly gate. Before: both app suites and type checks, `test-watch-deploy.sh`
+    20/20, repo-invariants 42/42; no UI driver was run. Both Vercel builds succeeded; the admin's `/coaches` serves "Connection
+    lost before the server answered". CI `49985835273` green. Not exercised on prod: no dropped connection, no late claim or price.

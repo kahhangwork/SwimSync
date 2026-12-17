@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Five tooling checks and the 17 late-answer fixes are on `main` (§8.212). The user waived the nightly
-for the fixes, so no nightly has covered them: read the next one. No branch is in flight; the Build order is empty.** Next: §9 item 1._
+_Last updated: 2026-12-17 — **Four small fixes are live (§8.213). The user waived the nightly again, so no nightly has covered this
+push or the 17 late-answer fixes: read the next one. No branch is in flight; the Build order is empty.** Next: §9 item 1._
 
-_Previously (§8.211, 2026-12-17) — three small backlog items live (`5719ea7c`)._
+_Previously (§8.212, 2026-12-17) — five tooling checks and 17 late-answer fixes on `main`._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.213 (2026-12-17) — Four small backlog items, live
+
+**Live:** `3cb7d2b5`, both web apps, no backend (DEPLOYMENT #153). Tests: TESTING §5 (2026-12-17, four small fixes).
+- **Lost connection:** Admins, Coaches and Platform buttons no longer stay busy; the admin is told to reload and check first.
+  The Platform page was not in the backlog item; it had the same fault.
+- **Late answers:** "I've paid" tags only its own invoice; Generate offers ignores a price for a product no longer chosen.
+- **`watch-deploy.sh`:** a cancelled build that a newer commit replaced is no longer a `FAIL`.
+- **Not checked:** no UI driver was run, and nobody has dropped a connection on prod.
+
 ## 8.212 (2026-12-17) — Five small tooling checks
 
 **On `main`:** `8e8eefa0`, tooling, CI and docs only (DEPLOYMENT #151). What each check does is in TESTING §5 (2026-12-17).
@@ -360,17 +369,6 @@ inside a file read at the start of every session.
 - **Late-answer fixes, app code (DEPLOYMENT #152):** the rule follows a loader into another file, and the 17 hooks it flagged are fixed.
   Two mattered most: the PayNow screen could keep the previous payment's QR, and a late marking floor could block the wrong
   lesson. 11 new tests fail on the old hooks (TESTING §5).
-- **Filed:** a late "I've paid" can tag the wrong invoice on screen; a cancelled Vercel build is reported as a failure (BACKLOG).
-
-## 8.211 (2026-12-17) — Three small backlog items, live
-
-**Live:** `5719ea7c`, one line of admin text plus tooling, no backend (DEPLOYMENT #150).
-- **Edge functions:** the date scan now refuses a midnight with no offset (TESTING §5, G3). It found none in today's code.
-- **Add a student:** the hint no longer calls the required phone optional.
-- **The `student-identity` teardown** now removes the child its own driver adds. Confirmed by reproducing the failure first.
-- **Why nobody had noticed:** the runner only warned. A failed teardown now fails an `--only` run (`1fe5c889`, TESTING §5).
-- **Not checked:** nine drivers, on six fixtures, tear down clean. The other fixtures were not tried after their
-  drivers; a broken one now shows the next time its driver runs alone.
 
 ## 9. Next steps (pick with the user)
 
@@ -416,7 +414,7 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
-No nightly has run on `5719ea7c`, `8e8eefa0` or the late-answer fixes (`6bc36a18`) yet.
+No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`) or `3cb7d2b5` yet.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -440,7 +438,7 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly:
-   `49945864884`, on `f9225748`. **`6bc36a18` was a billing-path push, so a green scheduled nightly on it is needed before the 28th**,
+   `49945864884`, on `f9225748`. **`6bc36a18` and `3cb7d2b5` were billing-path pushes, so a green scheduled nightly on `3cb7d2b5` or later is needed before the 28th**,
    and so is one for any later billing-path push.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
@@ -462,7 +460,8 @@ which mutate shared seed state — are in the same section.
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 **HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
-`5719ea7c` (one line of admin text) and `6bc36a18` (17 hooks; the user waived the gate, 2026-12-17) wait for the next one.
+`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks) and `3cb7d2b5` (four fixes) wait for the next one; the user waived
+the gate for the last two (2026-12-17).
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is
