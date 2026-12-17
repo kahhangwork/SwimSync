@@ -1,9 +1,10 @@
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
   todayInSg,
   monthBounds,
   previousBillingMonth,
 } from "@/lib/lessonDates";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { computeClassCoverage, type ClassCoverage } from "@/lib/classCoverage";
 import { WRITE_FAILED, WRITE_FAILED_FALLBACK } from "@/lib/billingMonths";
 import type { UnclaimedStudent } from "../types";
@@ -38,12 +39,9 @@ export function useGenerate({
   const [coverage, setCoverage] = useState<ClassCoverage[] | null>(null);
   const [checkingCoverage, setCheckingCoverage] = useState(false);
   const [coverageError, setCoverageError] = useState<string | null>(null);
-  const coverageRequest = useRef(0);
 
-  async function loadCoverage(billingMonth: string) {
+  const loadCoverage = useGuardedLoad(async (isStale, billingMonth: string) => {
     if (!tenantId) return;
-    const requestId = ++coverageRequest.current;
-    const isStale = () => requestId !== coverageRequest.current;
 
     setCheckingCoverage(true);
     setCoverage(null);
@@ -102,12 +100,12 @@ export function useGenerate({
     } finally {
       if (!isStale()) setCheckingCoverage(false);
     }
-  }
+  });
 
   function openConfirm() {
     setGenResult(null);
     setShowConfirm(true);
-    loadCoverage(genMonth);
+    void loadCoverage(genMonth);
   }
 
   async function handleGenerate() {

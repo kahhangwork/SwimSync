@@ -10,7 +10,7 @@ vi.mock("@/lib/lessonDates", async (orig) => ({
 const h = vi.hoisted(() => {
   type Sessions = { data: { id: string; session_date: string }[]; error: null };
   const pending: { classId: string; resolve: (v: Sessions) => void }[] = [];
-  return { pending };
+  return { pending, assigned: null as Promise<null> | null };
 });
 
 const SENTINEL: Record<string, string> = { X: "2026-09-05", Y: "2026-09-06" };
@@ -27,7 +27,7 @@ vi.mock("../dao/substitutes.repo", () => ({
   loadMonthSessions: (classId: string) =>
     new Promise((resolve) => h.pending.push({ classId, resolve })),
   loadSessionCoaches: async () => ({ data: [], error: null }),
-  assignSessionCoach: async () => null,
+  assignSessionCoach: async () => h.assigned,
   removeSessionCoach: async () => null,
 }));
 
@@ -63,6 +63,35 @@ describe("§7.133 — one generation counter covers the effect's load and reload
       await assigning;
     });
 
+    expect(dates(result)).toContain(SENTINEL.Y);
+    expect(dates(result)).not.toContain(SENTINEL.X);
+  });
+
+  it("a save of class X that finishes after the picker moved to Y reloads Y, never X", async () => {
+    h.pending.length = 0;
+    let saved: (v: null) => void = () => {};
+    h.assigned = new Promise((r) => { saved = r; });
+    const { result } = renderHook(() => useSubstitutes());
+    await waitFor(() => expect(h.pending.length).toBe(1));
+    await act(async () => settle(0));
+
+    act(() => result.current.setPickedCoach("k2"));
+    let assigning!: Promise<void>;
+    act(() => {
+      assigning = result.current.handleAssign("2026-09-14");
+    });
+    act(() => result.current.selectClass("Y"));
+    await waitFor(() => expect(h.pending.length).toBe(2));
+    await act(async () => settle(1));
+
+    await act(async () => saved(null));
+    await waitFor(() => expect(h.pending.length).toBe(3));
+    await act(async () => {
+      settle(2);
+      await assigning;
+    });
+
+    expect(h.pending.map((x) => x.classId)).toEqual(["X", "Y", "Y"]);
     expect(dates(result)).toContain(SENTINEL.Y);
     expect(dates(result)).not.toContain(SENTINEL.X);
   });

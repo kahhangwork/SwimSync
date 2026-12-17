@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { todayInSg, formatSgDate, monthBounds } from "@/lib/lessonDates";
 import {
   lessonDatesInMonth,
@@ -49,11 +50,7 @@ export function useSubstitutes() {
     loadPickers();
   }, []);
 
-  async function loadLessons(
-    cls: ClassRow,
-    forMonth: string,
-    isStale: () => boolean = () => false
-  ) {
+  async function loadLessons(cls: ClassRow, forMonth: string, isStale: () => boolean) {
     const { start, end } = monthBounds(forMonth);
     if (!start || !end) {
       setLessons([]);
@@ -101,33 +98,23 @@ export function useSubstitutes() {
     );
   }
 
-  const loadGen = useRef(0);
-
-  useEffect(() => {
+  const reload = useGuardedLoad(async (isStale) => {
     if (!selected || !month) {
-      loadGen.current++;
       setLessons([]);
+      setLoading(false);
       return;
     }
-
-    const gen = ++loadGen.current;
     setLoading(true);
-    loadLessons(selected, month, () => gen !== loadGen.current).finally(() => {
-      if (gen === loadGen.current) setLoading(false);
-    });
+    try {
+      await loadLessons(selected, month, isStale);
+    } finally {
+      if (!isStale()) setLoading(false);
+    }
+  });
 
-    return () => {
-      loadGen.current++;
-    };
+  useEffect(() => {
+    void reload();
   }, [classId, month, coaches.length]);
-
-  async function reload() {
-    if (!selected) return;
-    const gen = ++loadGen.current;
-    setLoading(true);
-    await loadLessons(selected, month, () => gen !== loadGen.current);
-    if (gen === loadGen.current) setLoading(false);
-  }
 
   async function handleAssign(date: string) {
     if (!selected || !pickedCoach) {

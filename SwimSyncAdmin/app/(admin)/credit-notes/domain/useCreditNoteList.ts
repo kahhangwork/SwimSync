@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { exportCsv } from "@/lib/csv";
 import { todayInSg } from "@/lib/lessonDates";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
 import { useTableSort } from "@/components/Table";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { ROW_LIMIT } from "../constants";
 import * as repo from "../dao/creditNotes.repo";
 import * as rpc from "../dao/creditNotes.rpc";
@@ -21,7 +22,6 @@ export function useCreditNoteList() {
   const [searchField, setSearchField] = useState<SearchField>("student");
   const debouncedSearch = useDebouncedValue(search);
   const [capped, setCapped] = useState(false);
-  const noteSeq = useRef(0);
   const [statusFilter, setStatusFilter] = useState("All");
   const [covMap, setCovMap] = useState<Map<string, StudentCoverage>>(
     new Map()
@@ -49,16 +49,11 @@ export function useCreditNoteList() {
     })();
   }, []);
 
-  useEffect(() => {
-    loadNotes();
-  }, [debouncedSearch, searchField]);
-
-  async function loadNotes() {
-    const seq = ++noteSeq.current;
+  const loadNotes = useGuardedLoad(async (isStale) => {
     const term = search.trim();
 
     const { data, error } = await repo.loadNotes(term, searchField);
-    if (seq !== noteSeq.current) return;
+    if (isStale()) return;
 
     if (error) {
       setLoadError(`Could not load credit notes: ${error.message}`);
@@ -70,7 +65,11 @@ export function useCreditNoteList() {
 
     setNotes((data ?? []).map(toCreditNoteRow));
     setLoading(false);
-  }
+  });
+
+  useEffect(() => {
+    void loadNotes();
+  }, [debouncedSearch, searchField]);
 
   const filtered = notes.filter((cn) => {
     const label = creditNoteStatusLabel(cn.status);

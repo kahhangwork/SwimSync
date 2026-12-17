@@ -287,7 +287,6 @@ Shipped: six lint rules in `tools/eslint/tests.mjs`, three driver repairs, and `
 
 #### Any time — no dependencies, pick by value
 
-*A shared admin reload-guard hook* ·
 *Clear the old hits behind two Wave 14 lint rules* · *Maps integration* (all **S**).
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
@@ -1961,18 +1960,6 @@ project's** setting still has no guard — `supabase config` has only `push`, no
 that half remains a manual dashboard check.
 
 ---
-
-### A shared admin reload-guard hook (D4, §7.133) — **S** `[raised 2026-12-14, comment purge F14]`
-_2026-12-16: the trigger below has been met — `students/domain/useStudentList.ts` keeps its own `loadSeq` counter._
-
-The comment-purge decision D4 (2026-12-13) approved a shared Admin hook owning every load path's generation counter,
-plus a lint rule refusing a bare `reload()` beside one.
-
-**Why:** deferred, not refused — today `useSubstitutes` is the only generation counter in the admin, and
-`app/(admin)/substitutes/domain/useSubstitutes.test.ts` pins the real risk (a post-save reload of class X repainting
-after the picker moved to Y). Worth building when a second page needs a stale-load guard.
-
-**Notes:** a runtime refactor of the Substitutes page: lands after a nightly. Keep the test above green through it.
 
 ### Clear the old hits behind two Wave 14 lint rules — **S** each `[raised 2026-12-17, §8.210]`
 `scripts/lint-baseline.tsv` still lists 54 Deno fixture writes whose error nobody reads (`fixture-write-error`) and 77 fixed

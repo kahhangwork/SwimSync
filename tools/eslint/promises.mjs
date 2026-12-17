@@ -1,5 +1,6 @@
 import ts from "typescript";
 import { noLateAnswer } from "./late-answer.mjs";
+import { oneLoadGuard } from "./load-guard.mjs";
 
 const WRITES = new Set(["insert", "update", "upsert", "delete", "upload", "remove", "invoke"]);
 const READ_RPCS = new Set([
@@ -192,4 +193,4 @@ const noBareFetch = {
   },
 };
 
-export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "no-swallowed-save": noSwallowedSave, "await-untyped-step": awaitUntypedStep, "no-late-answer": noLateAnswer, "no-bare-fetch": noBareFetch } };
+export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "no-swallowed-save": noSwallowedSave, "await-untyped-step": awaitUntypedStep, "no-late-answer": noLateAnswer, "no-bare-fetch": noBareFetch, "one-load-guard": oneLoadGuard } };

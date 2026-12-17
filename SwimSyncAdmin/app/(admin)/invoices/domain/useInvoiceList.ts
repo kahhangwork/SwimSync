@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { exportCsv } from "@/lib/csv";
 import { todayInSg } from "@/lib/lessonDates";
 import { buildReminderMessage, buildWaLink } from "@/lib/waMessage";
 import { useTableSort } from "@/components/Table";
 import { invoiceTag } from "@/lib/invoiceTag";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { ROW_LIMIT, INVOICE_CSV_COLUMNS } from "../constants";
 import type { InvoiceRow, SearchField } from "../types";
 import * as repo from "../dao/invoices.repo";
@@ -27,7 +28,6 @@ export function useInvoiceList() {
   const debouncedSearch = useDebouncedValue(search);
   const [capped, setCapped] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const invoiceSeq = useRef(0);
   const [statusFilter, setStatusFilter] = useState("All");
   const [exportNotice, setExportNotice] = useState<string | null>(null);
   const [markingPaid, setMarkingPaid] = useState<string | null>(null);
@@ -38,14 +38,13 @@ export function useInvoiceList() {
   const [savingDue, setSavingDue] = useState(false);
   const [dueError, setDueError] = useState<string | null>(null);
 
-  async function load() {
-    const seq = ++invoiceSeq.current;
+  const load = useGuardedLoad(async (isStale) => {
     setLoading(true);
     setPayError(null);
     const term = search.trim();
 
     const { data, error } = await repo.fetchInvoices(term, searchField);
-    if (seq !== invoiceSeq.current) return;
+    if (isStale()) return;
     if (error) {
       setLoadError(error.message);
       setInvoices([]);
@@ -57,10 +56,10 @@ export function useInvoiceList() {
     setCapped((data ?? []).length >= ROW_LIMIT);
     setInvoices((data ?? []).map(mapInvoiceRow));
     setLoading(false);
-  }
+  });
 
   useEffect(() => {
-    load();
+    void load();
   }, [debouncedSearch, searchField]);
 
   async function handleWhatsApp(inv: InvoiceRow, businessName: string) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { todayInSg } from "@/lib/lessonDates";
 import {
@@ -9,6 +9,7 @@ import {
   type Level,
   type RosterStudent,
 } from "@/lib/assessment";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import * as repo from "../dao/assessClass.repo";
 import { percentGraded, studentsOf, toClassInfo, toLevels, toRoster } from "./assessClassRows";
 import type { ClassInfo } from "../types";
@@ -36,11 +37,7 @@ export function useAssessClass() {
   const [error, setError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
-  const loadToken = useRef(0);
-
-  const load = useCallback(async () => {
-    const token = ++loadToken.current;
-    const current = () => token === loadToken.current;
+  const load = useGuardedLoad(async (isStale) => {
     setLoading(true);
     setError(null);
 
@@ -50,7 +47,7 @@ export function useAssessClass() {
       repo.loadGradeScale(),
       repo.loadEnrolments(classId),
     ]);
-    if (!current()) return;
+    if (isStale()) return;
 
     const failed =
       classRes.error || levelsRes.error || scaleRes.error || enrolRes.error;
@@ -71,7 +68,7 @@ export function useAssessClass() {
     const progRes = ids.length
       ? await repo.loadProgress(ids)
       : { data: [], error: null };
-    if (!current()) return;
+    if (isStale()) return;
 
     if (progRes.error) {
       setError(progRes.error.message);
@@ -82,11 +79,11 @@ export function useAssessClass() {
     setRoster(toRoster(students, progRes.data));
     setLoadedFor(classId);
     setLoading(false);
-  }, [classId]);
+  });
 
   useEffect(() => {
-    load();
-  }, [load]);
+    void load();
+  }, [classId]);
 
   const progress = roundProgress(groupRosterByLevel(roster, levels, scale, since));
   const pct = percentGraded(progress.gradedSkills, progress.totalSkills);

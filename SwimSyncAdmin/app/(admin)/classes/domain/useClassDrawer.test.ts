@@ -113,11 +113,12 @@ describe("useClassDrawer — a late answer never fills another class's drawer", 
     act(() => result.current.setDrawerClass(other));
     await act(async () => answers.c2(list("sh-c2")));
     repo.loadShadows.mockClear();
+    await act(async () => saved({ data: null, error: null }));
     await act(async () => {
-      saved({ data: null, error: null });
+      answers.c2(list("sh-c2"));
       await ending;
     });
-    expect(repo.loadShadows).not.toHaveBeenCalled();
+    expect(repo.loadShadows).not.toHaveBeenCalledWith("c1");
     expect(result.current.shadows.map((s) => s.id)).toEqual(["sh-c2"]);
     expect(result.current.shadowBusy).toBe(false);
   });

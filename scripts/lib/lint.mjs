@@ -14,6 +14,7 @@ const VOID_SAVE = "swimsync/no-void-save";
 const SWALLOWED = "swimsync/no-swallowed-save";
 const LATE = "swimsync/no-late-answer";
 const BARE_FETCH = "swimsync/no-bare-fetch";
+const GUARD = "swimsync/one-load-guard";
 const UNTYPED = "swimsync/await-untyped-step";
 const FIXTURE = "swimsync-tests/fixture-write-error";
 const ABSENCE = "swimsync-tests/no-absence-wait";
@@ -27,8 +28,9 @@ const ADVICE = {
   [FLOATING]: "await it and read its error; a Supabase query that nobody awaits is never sent. In an app, `void load()` is fine for a read that shows its own failure",
   [VOID_SAVE]: "await the save and read its error; a press can take it directly, onClick={save}",
   [SWALLOWED]: "show the error, or return it to the caller",
-  [LATE]: "give the effect a cleanup that sets stale = true and check it after every wait, or compare a counter ref (useInvoiceList.ts)",
+  [LATE]: "give the effect a cleanup that sets stale = true and check it after every wait, or in the admin use useGuardedLoad() and check isStale()",
   [BARE_FETCH]: "call apiFetch() from lib/apiFetch.ts, which answers { ok: false } instead of throwing",
+  [GUARD]: "use useGuardedLoad() from components/useGuardedLoad.ts: it counts the loads and always runs the newest one",
   [UNTYPED]: "put await in front of it",
   [FIXTURE]: "destructure { error } and throw or assert on it, or end the write with .throwOnError()",
   [ABSENCE]: "name what must be on the page as well as what must be gone, or use waitForNone(locator, { scope })",
@@ -99,12 +101,15 @@ const LATE_OK = [
 const PULL = "SwimSyncAdmin/lib/lateAnswer.fixture.ts";
 const pulls = (name, deps = `[${name}]`, hook = ["useEffect(", ")"]) =>
   `import { useCallback, useEffect } from "react";\nimport { useFocusEffect } from "expo-router";\nimport { usePull } from "./lateAnswer.fixture";\nexport { useCallback, useFocusEffect, useEffect };\nexport function useX(id: string, get: (x: string) => Promise<string>) {\n  const { value, ${name} } = usePull(id, get);\n  ${hook[0]}() => {\n    ${name}().catch((e) => console.error(e));\n  }, ${deps}${hook[1]};\n  return value;\n}\n`;
+const guarded = (body, params = "isStale") =>
+  `import { useEffect, useState } from "react";\nimport { useGuardedLoad } from "@/components/useGuardedLoad";\nexport function useX(id: string, get: (x: string) => Promise<string>) {\n  const [value, setValue] = useState("");\n  const load = useGuardedLoad(async (${params}) => {\n${body}\n  });\n  useEffect(() => {\n    void load();\n  }, [id]);\n  return value;\n}\n`;
 const OPEN_PAGE = `${STEP}export { tap };\n`;
 const HELPERS = "EXPO, loginExpo, loginAdmin, onTop, settles, pollUntil, pressByText";
 const APP_PAGE = `${OPEN_PAGE}import { ${HELPERS} } from "./lib.mjs";\nexport { ${HELPERS} };\nawait loginExpo(page, "a");\n`;
 const FIXTURES = `${ENGINE}export { assertRejects };\n`;
 const FN = `${PROJECTS.functions}/_shared/cors.test.ts`;
 const DAO = `${APPS[1]}/app/(admin)/accounting/dao/accounting.rpc.test.ts`;
+const DOMAIN = `${APPS[1]}/app/(admin)/substitutes/domain/useSubstitutes.test.ts`;
 const DRIVER = `${PROJECTS.drivers}/example-credit-note-flow.mjs`;
 const CANARIES = [
   ...APPS.flatMap((app) => {
@@ -137,6 +142,13 @@ const CANARIES = [
   [DAO, 'export const a = () => fetch("/api/a");\nexport const b = () => window.fetch("/api/b");\n', [BARE_FETCH, BARE_FETCH]],
   [DAO, 'import { apiFetch } from "@/lib/apiFetch";\nexport const a = () => apiFetch("/api/a", {});\n', []],
   [`${APPS[1]}/lib/designTokens.drift.test.ts`, 'export const a = () => fetch("/api/a");\n', []],
+  [DOMAIN, guarded("    const v = await get(id);\n    if (isStale()) return;\n    setValue(v);"), []],
+  [DOMAIN, guarded("    const v = await get(id);\n    if (!isStale()) setValue(v);"), []],
+  [DOMAIN, guarded("    setValue(await get(id));", ""), [LATE]],
+  [DOMAIN, guarded("    const v = await get(id);\n    if (isStale()) return;\n    setValue(await get(v));"), [LATE]],
+  [DOMAIN, guarded("    await fill(isStale);").replace("  const load", "  async function fill(gone: () => boolean) {\n    if (!id) return setValue(\"\");\n    const v = await get(id);\n    if (gone()) return;\n    setValue(v);\n  }\n  const load"), []],
+  [DOMAIN, LATE_OK[3], [GUARD]],
+  [DOMAIN, LATE_OK[4], [GUARD, GUARD]],
   [FN, DEAD, [UNUSED]],
   [FN, `${ENGINE}db.from("students").delete().eq("id", "1");\nvoid db.rpc("app_now");\nassertRejects(() => Promise.reject());\n`, [FLOATING, FLOATING, FLOATING]],
   [FN, `${ENGINE}await db.from("students").delete().eq("id", "1");\nawait assertRejects(() => Promise.reject());\n`, []],

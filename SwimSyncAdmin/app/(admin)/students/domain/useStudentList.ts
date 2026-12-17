@@ -1,6 +1,7 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import * as repo from "../dao/students.repo";
 import { DEFAULT_STATUS_FILTER, ROW_LIMIT } from "../constants";
 import type { SearchField, StudentRow } from "../types";
@@ -14,20 +15,18 @@ export function useStudentList() {
   const debouncedSearch = useDebouncedValue(search);
   const [capped, setCapped] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const loadSeq = useRef(0);
   const [statusFilter, setStatusFilter] = useState(DEFAULT_STATUS_FILTER);
   const [lowOnly, setLowOnly] = useState(false);
   const [unclaimedOnly, setUnclaimedOnly] = useState(false);
 
-  async function load() {
-    const seq = ++loadSeq.current;
+  const load = useGuardedLoad(async (isStale) => {
     const term = search.trim();
 
     const { data, error } = await repo.fetchStudents(term, searchField);
     const { data: att } = await repo.fetchAttendanceStudentIds();
     const lessonCount = countLessons(att as { student_id: string }[] | null);
 
-    if (seq !== loadSeq.current) return;
+    if (isStale()) return;
     if (error) {
       setLoadError(error.message);
       setCapped(false);
@@ -38,10 +37,10 @@ export function useStudentList() {
     setCapped((data ?? []).length >= ROW_LIMIT);
     setStudents((data ?? []).map((s) => toStudentRow(s, lessonCount)));
     setLoading(false);
-  }
+  });
 
   useEffect(() => {
-    load();
+    void load();
   }, [debouncedSearch, searchField]);
 
   return {

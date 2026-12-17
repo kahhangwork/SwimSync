@@ -127,7 +127,7 @@ export const noLateAnswer = {
       const waits = isLate ? [fn.range[0]] : [];
       const guards = [];
       const runsLate = (node, inside) => {
-        const wait = Math.max(-1, ...waits.filter((w) => w <= node.range[1]));
+        const wait = Math.max(-1, ...waits.filter((w) => w < node.range[1]));
         return wait >= 0 && !inside && !guards.some((g) => g > wait && g <= node.range[1]);
       };
       const setters = [];
@@ -162,16 +162,16 @@ export const noLateAnswer = {
 
     const loaders = [];
     const reported = new Set();
-    const check = (at, fn, deps) => {
+    const check = (at, fn, deps, asks = null) => {
       if (!fn || (deps && deps.type !== "ArrayExpression")) return;
       const moving = deps ? deps.elements.filter((d) => moves(d)) : [];
       if (deps && !moving.length) return;
       let first = null;
       const seen = new Map();
-      lateSetters(fn, flagsOf(fn), false, seen, (at, setter) => (first ??= sourceOf(at) === sourceCode ? `${setter}()` : `${setter}() in ${basename(sourceOf(at).parserServices.esTreeNodeToTSNodeMap.get(at).getSourceFile().fileName)}`));
+      lateSetters(fn, new Set([...flagsOf(fn), ...(asks ? [variable(asks)] : [])]), false, seen, (at, setter) => (first ??= sourceOf(at) === sourceCode ? `${setter}()` : `${setter}() in ${basename(sourceOf(at).parserServices.esTreeNodeToTSNodeMap.get(at).getSourceFile().fileName)}`));
       if (!first) return;
       for (const reached of seen.keys()) reported.add(reached);
-      const names = deps ? moving.map((d) => sourceCode.getText(d)).join(", ") : "every render";
+      const names = deps ? moving.map((d) => sourceCode.getText(d)).join(", ") : "every call";
       context.report({ node: at, messageId: "late", data: { setter: first, deps: names } });
     };
 
@@ -186,6 +186,12 @@ export const noLateAnswer = {
         }
       },
       CallExpression(node) {
+        if (calls(node, "useGuardedLoad")) {
+          const load = functionOf(node.arguments[0]);
+          const asks = load?.params[0];
+          check(node.callee, load, null, asks?.type === "Identifier" ? asks : null);
+          return;
+        }
         let effect = null, deps = null;
         if (calls(node, "useEffect") || calls(node, "useLayoutEffect")) [effect, deps] = node.arguments;
         else if (calls(node, "useFocusEffect") && calls(node.arguments[0], "useCallback")) [effect, deps] = node.arguments[0].arguments;

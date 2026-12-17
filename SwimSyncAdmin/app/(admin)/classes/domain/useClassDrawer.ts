@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import * as repo from "../dao/classes.repo";
 import * as rpc from "../dao/classes.rpc";
 import type { ClassRow, Coach, ShadowAssignment } from "../types";
@@ -11,26 +12,16 @@ export function useClassDrawer(coaches: Coach[]) {
   const [shadowBusy, setShadowBusy] = useState(false);
   const [shadowError, setShadowError] = useState<string | null>(null);
 
-  const openClassId = useRef<string | null>(null);
-  const loadToken = useRef(0);
-
-  useEffect(() => {
-    openClassId.current = drawerClass?.id ?? null;
-    if (drawerClass) loadShadows(drawerClass.id);
-    else {
+  const loadShadows = useGuardedLoad(async (isStale) => {
+    setShadowError(null);
+    if (!drawerClass) {
       setShadows([]);
       setShadowPick("");
       setShadowFrom("");
-      setShadowError(null);
+      return;
     }
-  }, [drawerClass?.id, coaches.length]);
-
-  async function loadShadows(classId: string) {
-    if (classId !== openClassId.current) return;
-    const token = ++loadToken.current;
-    setShadowError(null);
-    const { data, error } = await repo.loadShadows(classId);
-    if (token !== loadToken.current || classId !== openClassId.current) return;
+    const { data, error } = await repo.loadShadows(drawerClass.id);
+    if (isStale()) return;
 
     if (error) {
       setShadowError(error.message);
@@ -47,7 +38,11 @@ export function useClassDrawer(coaches: Coach[]) {
         effective_to: r.effective_to,
       }))
     );
-  }
+  });
+
+  useEffect(() => {
+    void loadShadows();
+  }, [drawerClass?.id, coaches.length]);
 
   async function handleAssignShadow() {
     if (!drawerClass || !shadowPick) {
@@ -68,7 +63,7 @@ export function useClassDrawer(coaches: Coach[]) {
     }
     setShadowPick("");
     setShadowFrom("");
-    await loadShadows(drawerClass.id);
+    await loadShadows();
     setShadowBusy(false);
   }
 
@@ -86,7 +81,7 @@ export function useClassDrawer(coaches: Coach[]) {
       setShadowError(error.message);
       return;
     }
-    await loadShadows(drawerClass.id);
+    await loadShadows();
     setShadowBusy(false);
   }
 

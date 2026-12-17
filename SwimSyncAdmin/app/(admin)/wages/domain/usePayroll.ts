@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { resolveShadows } from "@/lib/lessonAttribution";
 import { useTableSort } from "@/components/Table";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import * as repo from "../dao/wages.repo";
 import type { LessonSessionSelectRow } from "../dao/wages.repo";
 import * as rpc from "../dao/wages.rpc";
@@ -26,9 +27,7 @@ export function usePayroll(
   const [loadingPayouts, setLoadingPayouts] = useState(false);
   const [expanded, setExpanded] = useState<string | null>(null);
 
-  async function loadPayouts(isStale: () => boolean = () => false) {
-    if (!tenantId) return;
-
+  async function fillPayouts(tenantId: string, isStale: () => boolean) {
     const { data, error } = await repo.loadPayouts(tenantId, period);
 
     if (isStale()) return;
@@ -127,17 +126,20 @@ export function usePayroll(
     );
   }
 
+  const loadPayouts = useGuardedLoad(async (isStale) => {
+    try {
+      if (tenantId && coaches.length) await fillPayouts(tenantId, isStale);
+    } finally {
+      if (!isStale()) setLoadingPayouts(false);
+    }
+  });
+
   useEffect(() => {
-    if (!tenantId || !coaches.length) return;
-    let cancelled = false;
-    setExpanded(null);
-    setLoadingPayouts(true);
-    loadPayouts(() => cancelled).finally(() => {
-      if (!cancelled) setLoadingPayouts(false);
-    });
-    return () => {
-      cancelled = true;
-    };
+    if (tenantId && coaches.length) {
+      setExpanded(null);
+      setLoadingPayouts(true);
+    }
+    void loadPayouts();
   }, [tenantId, period, coaches.length]);
 
   async function handleRun() {
