@@ -3841,7 +3841,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
-| **Dashboard** | Key metrics: active students, unassigned count, outstanding invoices, total credit notes | Summary cards with drill-down links. *(implemented — the metric is **Active Students**, not "total": a departed child stays a row forever because attendance and invoices reference them (§7.14), so a total answered a bookkeeping question nobody asked. The card names the count business-wide, and an inactive tally is appended only when there is one.)* |
+| **Dashboard** | Key metrics: active students, unassigned count, outstanding invoices, total credit notes | Summary cards with drill-down links. *(implemented — the metric is **Active Students**, not "total": a departed child stays a row forever because attendance and invoices reference them (§7.14), so a total answered a bookkeeping question nobody asked. The card names the count business-wide, and an inactive tally is appended only when there is one. The business name and the parent join code share one card; a title or a number carries a line under it only for a live fact — DESIGN.md, No Subtitle Rule, 2026-12-17.)* |
 | **Unassigned Children** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |

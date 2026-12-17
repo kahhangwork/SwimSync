@@ -1930,6 +1930,12 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-17 — no explanatory subtitles (§8.216)
+
+- **`lib/studentCounts.test.ts`**: `inactiveLabel` stands alone, with no leading separator. Red with the separator left in.
+- **`accounting/page.test.tsx`** no longer reads the sum line under Revenue (removed); the breakdown lines still carry each amount.
+- **`verify-invoice-overdue`** reads "1 overdue" on the dashboard card, not "Unpaid · 1 overdue".
+
 ### 2026-12-17 — the four "any time" items
 
 - **`swimsync/no-bare-fetch`** (canaries in `scripts/lib/lint.mjs`): no `fetch(` in an admin `dao/`; call `lib/apiFetch.ts`. Red on the old

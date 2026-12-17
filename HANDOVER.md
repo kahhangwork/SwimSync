@@ -1,9 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Five backlog items live on both web apps (`b6c19962`, §8.215), pushed without the nightly gate.** Next: a
-green scheduled nightly on `b6c19962` or later, before the freeze on 2026-12-28. Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-17 — **The admin panel lost its explanatory subtitles and the dashboard join code is readable (`2efce2f5`,
+§8.216); the user waived the nightly gate.** Next: a green scheduled nightly on `2efce2f5` or later, before the freeze on 2026-12-28.
+Last billing-path push day: 2026-12-25._
 
-_Previously (§8.213, 2026-12-17) — four small fixes live (`3cb7d2b5`)._
+_Previously (§8.215, 2026-12-17) — five backlog items live (`b6c19962`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +353,14 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.216 (2026-12-17) — No explanatory subtitles in the admin panel, live
+
+**Live:** `2efce2f5`, admin web app only, no backend (DEPLOYMENT #155). The rule is in `DESIGN.md` (No Subtitle Rule); the user settled it
+line by line from a table of 52. Tests: TESTING §5.
+- **Dashboard:** the business name shows once; the join code is larger, with its label.
+- **The nightly gate was not met; the user waived it before the push.**
+- **Not done:** the parent and coach app, footnotes below tables and forms, pop-ups and empty states were outside the request.
+
 ## 8.215 (2026-12-17) — Five backlog items, live
 
 **Live:** `b6c19962`, both web apps, no backend (DEPLOYMENT #154). Tests: TESTING §5 (2026-12-17, the four "any time" items and
@@ -361,15 +370,6 @@ inside a file read at the start of every session.
   Locations).
 - **The nightly gate was not met, and the user was told only after the push.** 44 of the 77 UI drivers have not run on these changes.
 - **The commit gate caught two things only at `/deploy`:** three messages without a red proof, one new opt-out marker (BACKLOG).
-
-## 8.213 (2026-12-17) — Four small backlog items, live
-
-**Live:** `3cb7d2b5`, both web apps, no backend (DEPLOYMENT #153). Tests: TESTING §5 (2026-12-17, four small fixes).
-- **Lost connection:** Admins, Coaches and Platform buttons no longer stay busy; the admin is told to reload and check first.
-  The Platform page was not in the backlog item; it had the same fault.
-- **Late answers:** "I've paid" tags only its own invoice; Generate offers ignores a price for a product no longer chosen.
-- **`watch-deploy.sh`:** a cancelled build that a newer commit replaced is no longer a `FAIL`.
-- **Not checked:** no UI driver was run, and nobody has dropped a connection on prod.
 
 ## 9. Next steps (pick with the user)
 
@@ -415,7 +415,7 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
-No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`), `3cb7d2b5` or `b6c19962` yet.
+No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`), `3cb7d2b5`, `b6c19962` or `2efce2f5` yet.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -429,8 +429,8 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up
 
-1. **Read the next scheduled nightly** (`gh run list --workflow=ui-drivers.yml`): it must be green on `b6c19962` or later. It is the
-   first to cover five app pushes, so a red may belong to any of them. See item 3.
+1. **Read the next scheduled nightly** (`gh run list --workflow=ui-drivers.yml`): it must be green on `2efce2f5` or later. It is the
+   first to cover six app pushes, so a red may belong to any of them. See item 3.
 2. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -441,12 +441,12 @@ which mutate shared seed state — are in the same section.
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
 3. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly:
-   `49945864884`, on `f9225748`. **`6bc36a18`, `3cb7d2b5` and `b6c19962` were billing-path pushes, so a green scheduled nightly on `b6c19962` or later is needed
+   `49945864884`, on `f9225748`. **`6bc36a18`, `3cb7d2b5`, `b6c19962` and `2efce2f5` were billing-path pushes, so a green scheduled nightly on `2efce2f5` or later is needed
    before the 28th**, and so is one for any later billing-path push.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-4. **Pick the next work with the user:** the Build order and *Any time* are both empty; choose from the themes in `BACKLOG.md`.
+4. **Pick the next work with the user:** the Build order is empty and *Any time* holds two S tooling items; otherwise choose from the themes in `BACKLOG.md`.
    `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 5. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
@@ -463,8 +463,8 @@ which mutate shared seed state — are in the same section.
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 **HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
-`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks), `3cb7d2b5` (four fixes) and `b6c19962` (five items) wait for the next
-one. The user waived the gate for `6bc36a18` and `3cb7d2b5`; `b6c19962` went out on `/deploy` without the gate being raised.
+`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks), `3cb7d2b5` (four fixes), `b6c19962` (five items) and `2efce2f5` (admin subtitles) wait for the next
+one. The user waived the gate for `6bc36a18`, `3cb7d2b5` and `2efce2f5`; `b6c19962` went out on `/deploy` without the gate being raised.
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is
