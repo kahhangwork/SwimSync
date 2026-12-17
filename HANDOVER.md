@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Three small backlog items are live (`5719ea7c`, §8.211). The scheduled nightly is green on
-`f9225748`, 77/77. No branch is in flight and the Build order is empty.** Next: §9 item 1._
+_Last updated: 2026-12-17 — **Five small tooling checks are on `main` (`8e8eefa0`, §8.212); no app or backend change. The
+scheduled nightly is green on `f9225748`, 77/77. No branch is in flight and the Build order is empty.** Next: §9 item 1._
 
-_Previously (§8.210, 2026-12-17) — Wave 14, ten driver and test checks (`f9225748`)._
+_Previously (§8.211, 2026-12-17) — three small backlog items live (`5719ea7c`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,14 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.212 (2026-12-17) — Five small tooling checks
+
+**On `main`:** `8e8eefa0`, tooling, CI and docs only (DEPLOYMENT #151). What each check does is in TESTING §5 (2026-12-17).
+- **Built:** a check on the commands our guides print, a late-answer lint rule, a tab-`read` hook rule, `scripts/prove.sh`, and a
+  `watch-deploy.sh` that no longer blames the commit for a GitHub outage.
+- **Found, not fixed:** 19 older loads the new lint rule flags, none reproduced, and a cancelled Vercel build reported as a
+  failure (both in BACKLOG).
+
 ## 8.211 (2026-12-17) — Three small backlog items, live
 
 **Live:** `5719ea7c`, one line of admin text plus tooling, no backend (DEPLOYMENT #150).
@@ -361,15 +369,6 @@ inside a file read at the start of every session.
 - **Why nobody had noticed:** the runner only warned. A failed teardown now fails an `--only` run (`1fe5c889`, TESTING §5).
 - **Not checked:** nine drivers, on six fixtures, tear down clean. The other fixtures were not tried after their
   drivers; a broken one now shows the next time its driver runs alone.
-
-## 8.210 (2026-12-17) — Wave 14: ten driver and test checks, proven by a green full nightly
-
-**Live:** `f9225748`, admin app and tooling, no backend (DEPLOYMENT #149). What each check does is in TESTING §5 (2026-12-17).
-- **One real fault found:** the Credit Notes *Reason* column was squeezed too narrow to read. It now has a minimum width.
-- **One driver was hollow:** `verify-join-code` never saved the child it "added". It does now, and reads the row.
-- **The waived gate is repaid:** the user skipped the nightly for this push, then asked for one after it. It is green and also
-  covers Wave 12, engine v50, the late-answer and offers fixes, and the check-total floors.
-- **Not done:** the old hits behind two of the rules (BACKLOG).
 
 ## 9. Next steps (pick with the user)
 
@@ -415,7 +414,7 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
-No nightly has run on `5719ea7c` yet.
+No nightly has run on `5719ea7c` or `8e8eefa0` yet.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -460,7 +459,7 @@ which mutate shared seed state — are in the same section.
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 **HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
-`5719ea7c` (one line of admin text) waits for the next one.
+`5719ea7c` (one line of admin text) waits for the next one; `8e8eefa0` is tooling only.
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is

@@ -1669,3 +1669,5 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     (`49945864884`, scheduled, green on `f9225748`). Before: the admin suite and type check, the four drivers on the
     `student-identity` fixture, all 50 fixture round trips, repo-invariants 39/39. Both Vercel builds succeeded; `/students`
     serves "The phone is required. The email is optional". CI `49958252761` green.
+151. **Deploy record (2026-12-17): five tooling checks (§8.212).** `301fc174..8e8eefa0` by fast-forward; no migration, no function,
+    no app file, so nothing served changed. Before: repo-invariants 42/42. CI `49966404677`.
