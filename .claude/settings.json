@@ -27,6 +27,11 @@
             "type": "command",
             "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-shell-traps.sh\"",
             "statusMessage": "Checking for known shell traps"
+          },
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/hooks/block-unattended.sh\"",
+            "statusMessage": "Checking the overnight loop's fences"
           }
         ]
       }
