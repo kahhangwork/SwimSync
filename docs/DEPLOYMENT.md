@@ -1671,3 +1671,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     serves "The phone is required. The email is optional". CI `49958252761` green.
 151. **Deploy record (2026-12-17): five tooling checks (§8.212).** `301fc174..8e8eefa0` by fast-forward; no migration, no function,
     no app file, so nothing served changed. Before: repo-invariants 42/42. CI `49966404677`.
+152. **Deploy record (2026-12-17): 17 late-answer fixes in both apps (§8.212).** `baff1ff7..` with `6bc36a18`, by fast-forward; no
+    migration, no function. The user waived the nightly gate. Before: both app suites and type checks, repo-invariants 42/42, and by
+    hand, without a database reset, nine drivers at their full check count (smoke-app, smoke-admin, parent-pay-claim,
+    paynow-fallback, parent-attendance, attendance-guard, assessment, coach-roster, level-skills). It adds no visible text, so
+    there is no string to look for in the served bundle.

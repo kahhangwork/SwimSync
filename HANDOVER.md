@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Five small tooling checks are on `main` (`8e8eefa0`, §8.212). The 17 late-answer fixes wait on
-branch `fix/late-answers` for the next nightly (§9 gate). The scheduled nightly is green on `f9225748`, 77/77.** Next: §9 item 0._
+_Last updated: 2026-12-17 — **Five tooling checks and the 17 late-answer fixes are on `main` (§8.212). The user waived the nightly
+for the fixes, so no nightly has covered them: read the next one. No branch is in flight; the Build order is empty.** Next: §9 item 1._
 
 _Previously (§8.211, 2026-12-17) — three small backlog items live (`5719ea7c`)._
 
@@ -357,7 +357,7 @@ inside a file read at the start of every session.
 **On `main`:** `8e8eefa0`, tooling, CI and docs only (DEPLOYMENT #151). What each check does is in TESTING §5 (2026-12-17).
 - **Built:** a check on the commands our guides print, a late-answer lint rule, a tab-`read` hook rule, `scripts/prove.sh`, and a
   `watch-deploy.sh` that no longer blames the commit for a GitHub outage.
-- **On `fix/late-answers`, not yet on `main`:** the rule follows a loader into another file, and the 17 hooks it flagged are fixed.
+- **Late-answer fixes, app code (DEPLOYMENT #152):** the rule follows a loader into another file, and the 17 hooks it flagged are fixed.
   Two mattered most: the PayNow screen could keep the previous payment's QR, and a late marking floor could block the wrong
   lesson. 11 new tests fail on the old hooks (TESTING §5).
 - **Filed:** a late "I've paid" can tag the wrong invoice on screen; a cancelled Vercel build is reported as a failure (BACKLOG).
@@ -416,7 +416,7 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
-No nightly has run on `5719ea7c` or `8e8eefa0` yet.
+No nightly has run on `5719ea7c`, `8e8eefa0` or the late-answer fixes (`6bc36a18`) yet.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -428,11 +428,8 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### What to pick up
+### What to pick up (no branch is in flight)
 
-0. **Land `fix/late-answers`** (app code, no backend) once a scheduled nightly has run green on `8e8eefa0` or later: `/deploy`, then
-   delete the branch. **It is a billing-path push** (`billing`, `invoice-detail`, `mark-attendance`, `lessons`), so it lands by
-   2026-12-25 and needs its own green scheduled nightly before the freeze (item 2). Otherwise it waits until the freeze lifts.
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -442,8 +439,9 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Its green SCHEDULED nightly is in hand:
-   `49945864884`, on `f9225748`. Another billing-path push before the 25th needs a new one.
+2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly:
+   `49945864884`, on `f9225748`. **`6bc36a18` was a billing-path push, so a green scheduled nightly on it is needed before the 28th**,
+   and so is one for any later billing-path push.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
@@ -464,7 +462,7 @@ which mutate shared seed state — are in the same section.
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 **HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
-`5719ea7c` (one line of admin text) waits for the next one; `8e8eefa0` is tooling only.
+`5719ea7c` (one line of admin text) and `6bc36a18` (17 hooks; the user waived the gate, 2026-12-17) wait for the next one.
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is
