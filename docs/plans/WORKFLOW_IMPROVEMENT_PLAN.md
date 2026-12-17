@@ -93,6 +93,10 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   is `scripts/lib/billing-paths.txt`. The scope check also refuses `package.json`, `.claude/hooks/`, `.claude/settings*.json`,
   `.githooks/`, `.github/` and its own files, so the loop cannot loosen a fence. Not built: `overnight.sh`, its credential
   preflight, the decision stops, the fence probes.
+- **The hook is a pattern match, so it is the first fence, never the only one** (two outside reviews, 2026-12-18, found 12
+  bypasses, all closed and tested). The credential preflight is what holds when a pattern misses. Required in the launcher:
+  the morning scope check runs **main's** copy of `check-unattended-scope.sh` and its lists against the branch, never the
+  branch's own copy. The pre-commit runs the working-tree copy, which the loop could edit to approve itself.
 
 - Starts headless Claude in a worktree with the queue the user chose that evening (at most 3 items).
   Do NOT use `--dangerously-skip-permissions`; pass an allow-list.

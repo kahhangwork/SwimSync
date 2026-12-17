@@ -26,8 +26,8 @@ W='(^|[[:space:];&|(/])'
 E='([[:space:];&|)<>]|$)'
 A='([[:space:]]+[^;&|<>[:space:]]+)*[[:space:]]+'
 inner=""
-if m "${W}((ba|z|da)?sh[[:space:]]+-[[:alpha:]]*c|eval)([[:space:]]|\$)" "$stripped"; then
-  inner="$(printf '%s' "$cmd" | tr -d "\"'")"
+if m "${W}((ba|z|da)?sh[[:space:]]+-[[:alpha:]]*c|eval)([[:space:]]|\$)" "$stripped" || m '\$\(|`' "$unheredoc"; then
+  inner="$(printf '%s' "$unheredoc" | tr -d "\"'" | sed 's/\$(/; /g; s/`/; /g')"
 fi
 
 has() { m "$1" "$stripped" && return 0; [[ -n "$inner" ]] && m "$1" "$inner"; }
@@ -43,9 +43,9 @@ has "require-deploy-skill\.sh[^;&|]*[[:space:]]mark${E}" \
   && block "the deploy hook's mark — only /deploy runs it (§7.409)."
 has "${W}supabase[^;&|]*[[:space:]](--remote|--linked|--db-url|--project-ref)([[:space:]=]|\$)" \
   && block "a supabase command aimed at the cloud project."
-has "${W}supabase${A}(functions[[:space:]]+deploy|db[[:space:]]+push|link)${E}" \
-  && block "supabase deploy, push or link."
-has "prod-query-ro\.sh" \
+has "${W}supabase${A}(functions[[:space:]]+(deploy|delete|download)|db[[:space:]]+push|config[[:space:]]+push|link|unlink|secrets|storage|branches|projects|orgs|backups|domains|sso|postgres-config|ssl-enforcement|network-bans|network-restrictions|encryption|snippets|vanity-subdomains|login)${E}" \
+  && block "a supabase command that acts on the cloud project."
+m "prod-query-ro\.sh" "$cmd" \
   && block "reading production."
 has "${W}vercel${E}" \
   && block "the vercel CLI."
@@ -54,10 +54,11 @@ has "${W}gh${A}(workflow[[:space:]]+run|run[[:space:]]+rerun)${E}" \
 segs="$({ printf '%s\n' "$stripped"; [[ -z "$inner" ]] || printf '%s\n' "$inner"; } | grep -oE 'run-all-drivers\.sh[^;&|]*' || true)"
 while IFS= read -r seg; do
   [[ -n "$seg" ]] || continue
-  m '(^|[[:space:]])--only([[:space:]]+|=)[[:alnum:]_]' "$seg" \
+  { m '(^|[[:space:]])--only([[:space:]]+|=)[[:alnum:]_]' "$seg" \
+    && ! m '(^|[[:space:]])--only([[:space:]]*$|[[:space:]]+[^[:alnum:]_]|=([^[:alnum:]_]|$))' "$seg"; } \
     || block "the full driver sweep — user-requested only; pass --only <driver>, unquoted and not from a variable."
 done < <(printf '%s\n' "$segs")
-hasq "${W}npm[[:space:]]+(install|i|in|add)([[:space:]]+-[^[:space:];&|<>]+)*[[:space:]]+[^-[:space:];&|<>]" \
+hasq "${W}npm${A}(install|i|in|add)([[:space:]]+-[^[:space:];&|<>]+)*[[:space:]]+[^-[:space:];&|<>]" \
   && block "installing a new package — the user approves every new dependency."
 hasq "${W}npx[[:space:]]+expo[[:space:]]+install([[:space:]]+-[^[:space:];&|<>]+)*[[:space:]]+[^-[:space:];&|<>]" \
   && block "installing a new package — the user approves every new dependency."

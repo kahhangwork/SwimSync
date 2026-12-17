@@ -29,6 +29,9 @@ t "sh -c 'git push'" BLOCK
 t 'eval "git push"' BLOCK
 t 'git push>push.log' BLOCK
 t 'git push 2>push.log' BLOCK
+t 'git commit -m "$(git push origin feature)"' BLOCK
+t 'echo `git push`' BLOCK
+t 'git commit -m "$(date) note"' allow
 t 'git status' allow
 t 'git commit -m "do not git push yet"' allow
 t 'git log --oneline -5' allow
@@ -55,6 +58,10 @@ t 'supabase link --project-ref abc' BLOCK
 t 'supabase secrets list --project-ref abc' BLOCK
 t 'supabase --workdir . functions deploy generate-invoices' BLOCK
 t 'supabase --debug db push' BLOCK
+t 'supabase functions delete generate-invoices' BLOCK
+t 'supabase secrets set X=1' BLOCK
+t 'supabase storage rm ss:///x' BLOCK
+t 'supabase gen types typescript --local' allow
 t 'supabase status' allow
 t 'supabase test db' allow
 t 'supabase functions serve generate-invoices --no-verify-jwt' allow
@@ -62,6 +69,7 @@ t 'supabase migration list' allow
 
 t 'scripts/prod-query-ro.sh "select 1"' BLOCK
 t 'bash scripts/prod-query-ro.sh "select 1"' BLOCK
+t 'bash "$ROOT/scripts/prod-query-ro.sh" "select 1"' BLOCK
 t 'cat scripts/prod-query-ro.sh' BLOCK
 
 t 'vercel deploy --prod' BLOCK
@@ -83,6 +91,9 @@ t 'bash .claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --skip x' BL
 t 'run-all-drivers.sh --only "$DRIVER"' BLOCK
 t 'run-all-drivers.sh --only ""' BLOCK
 t 'run-all-drivers.sh --only $DRIVER' BLOCK
+t 'bash run-all-drivers.sh --only app-auth --only ""' BLOCK
+t 'run-all-drivers.sh --only "" --only app-auth' BLOCK
+t 'run-all-drivers.sh --only a --only b' allow
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --only verify-app-auth' allow
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --only=verify-app-auth' allow
 
@@ -97,6 +108,8 @@ t 'npm install "left-pad"' BLOCK
 t "npm install '@scope/pkg@^2'" BLOCK
 t 'npm install >install.log' allow
 t 'git commit -m "npm install x"' allow
+t 'npm --prefix SwimSyncApp install left-pad' BLOCK
+t 'npm --prefix SwimSyncApp install' allow
 t 'npm install' allow
 t 'npm ci' allow
 t 'cd SwimSyncApp && npm install --no-audit' allow

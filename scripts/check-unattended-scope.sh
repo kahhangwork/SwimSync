@@ -20,7 +20,7 @@ mapped="$(awk -F'\t' '$2 == "features/billing.md" { print $1 }' "$ROOT/features/
   $g =~ s/\*\*/\0/g; $g =~ s/\*/[^\/]*/g; $g =~ s/\0/.*/g;
   print "$g\$\n";
 ' | paste -sd'|' -)"
-fixed='supabase/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/lib/billing-paths\.txt$|scripts/billing-freeze\.txt$|scripts/(check-unattended-scope|test-check-unattended-scope|overnight|check-billing-freeze)\.sh$'
+fixed='supabase/|Swim(SyncApp|SyncAdmin)/lib/(paynow|packageCoverage|invoiceLabel|invoiceTag|payoutBreakdown|useCoachHasPayouts|creditNoteEmail|attendancePayload)[^/]*$|SwimSyncApp/features/paynow/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/lib/billing-paths\.txt$|scripts/billing-freeze\.txt$|scripts/(check-unattended-scope|test-check-unattended-scope|overnight|check-billing-freeze)\.sh$'
 RX="^(${freeze}|${mapped}|${fixed})"
 
 rc=0
