@@ -12,10 +12,13 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 - Static checks on drivers and fixtures: the `check-*.sh` scripts there, run by CI's `repo-invariants` job.
 - Fixture round trip (load, own rows, tear down clean): `check-fixture-roundtrip.sh`, run by CI's `backend-tests` job.
 - Which drivers reach a route: `driver-routes.tsv` there, kept current by `scripts/check-driver-routes.sh` (`--write`).
+  `drivers` open the route by URL or link; `named` only mention its path, so read the driver before crediting it.
 
 ## How to drive it
 
 - One driver: `run-all-drivers.sh --only <driver>`. It resets the local DB first.
+- The drivers one change needs: `scripts/drivers-for-change.sh` prints them, `scripts/run-change-drivers.sh` runs them on
+  a committed tree. It follows imports from each changed file to the screens that load it.
 - All drivers: the nightly (`ui-drivers.yml`) or `run-all-drivers.sh` with no `--only`. Both run only on the user's
   word (CLAUDE.md).
 - Add or remove a check: change the driver's row in `driver-check-floors.tsv` in the same commit. The runner fails a

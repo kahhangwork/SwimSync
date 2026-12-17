@@ -1,47 +1,68 @@
-app	route	drivers
-admin	/	admin-lesson-nav,enrolment-start,front-desk-role,platform-admin-scope,roles,smoke-admin,tenant-admin
-admin	/:param	admin-table-geometry
-admin	/accounting	accounting-packages
-admin	/admins	admins
-admin	/assessment	assessment,grading-admin
-admin	/attendance	admin-lesson-detail,attendance-guard,parent-attendance
-admin	/calendar	admin-calendar,cancel-lesson,front-desk-role
-admin	/claims	parent-claim
-admin	/classes	attendance-guard,cancel-lesson,class-admin,class-deactivation,class-edit,class-students,class-terms,coach-roster,enrolment-start,locations
-admin	/coaches	coach-disable
-admin	/credit-notes	money-admin
-admin	/dashboard	active-inactive,invoice-overdue,join-code,orphan-report,platform-admin
-admin	/invoices	front-desk-role,generate-invoices,invoice-admin,invoice-controls,invoice-overdue,orphan-report,package-draw-at-marking,packages,payment-collection,tenant-admin,trial-onboarding,unmarked-lessons
-admin	/lessons	admin-lesson-detail
-admin	/lessons/:param/:param	admin-lesson-detail,admin-lesson-nav,cancel-lesson,enrolment-start,front-desk-role,generate-invoices,lesson-detail-guests
-admin	/lessons/:param/not-a-date	lesson-detail-guests
-admin	/levels	grading-admin,level-skills,levels-table,levels
-admin	/locations	locations
-admin	/login	accounting-packages,admins,coach-disable,invoice-controls,platform-admin-scope,platform-admin,roles,tenant-admin,tenant-provisioning,tenant-suspension
-admin	/makeups	grading-admin,makeups
-admin	/packages	carried-over-package,package-draw-at-marking,package-renewal,packages-admin,packages,referrals,single-child-packages
-admin	/parents	active-inactive
-admin	/pay	coach-wages
-admin	/platform	platform-admin,platform-controls,tenant-provisioning,tenant-suspension
-admin	/referrals	carried-over-package,money-admin,referrals
-admin	/reset-password	admin-reset-password
-admin	/students	active-inactive,assessment,contact-details,enrolment-start,front-desk-role,grading-admin,level-skills,levels,multi-class,packages,parent-claim,trial-onboarding
-admin	/substitutes	coach-roster
-admin	/trials	contact-details,grading-admin,trials
-admin	/unassigned	active-inactive,trial-visibility
-admin	/wages	coach-wages,money-admin
-app	/	package-draw-at-marking,smoke-app
-app	/(coach)/classes/:param/attendance	admin-lesson-detail,attendance-guard,makeups,package-draw-at-marking,trial-onboarding
-app	/(coach)/classes/:param/roster	attendance-guard,makeups
-app	/accept-invite	app-auth
-app	/billing	payment-collection
-app	/classes/:param/attendance	coach-marking,coach-roster
-app	/classes/:param/grade	app-auth
-app	/home	app-money,parent-claim
-app	/invoice/:param	invoice-overdue,payment-collection
-app	/invoice/00000000000000000000000000000000	payment-collection
-app	/login	app-auth,app-home-writes,coach-roster,coach-wages,join-code,level-skills,levels,parent-address,paynow-fallback,smoke-app,student-identity,tenant-branding
-app	/package/:param	app-money
-app	/reset-password	app-auth
-app	/schedule	bulk-setall,cancel-lesson,coach-roster,unmarked-lessons
-app	/settings	coach-roster
+app	route	drivers	named
+admin	/	admin-lesson-nav,enrolment-start,front-desk-role,platform-admin-scope,roles,smoke-admin,tenant-admin	-
+admin	/:param	admin-table-geometry	-
+admin	/accept-invite	-	admins,smoke-admin
+admin	/accounting	accounting-packages	front-desk-role,smoke-admin
+admin	/admins	admins	front-desk-role,platform-admin-scope,roles,smoke-admin
+admin	/assessment	assessment,grading-admin	smoke-admin
+admin	/attendance	admin-lesson-detail,attendance-guard	platform-admin-scope,smoke-admin
+admin	/calendar	admin-calendar,cancel-lesson,front-desk-role	smoke-admin
+admin	/claims	parent-claim	smoke-admin
+admin	/classes	attendance-guard,cancel-lesson,class-admin,class-deactivation,class-edit,class-students,class-terms,coach-roster,enrolment-start,locations	front-desk-role,platform-admin-scope,roles,smoke-admin,tenant-admin
+admin	/coaches	coach-disable	platform-admin-scope,smoke-admin,tenant-admin
+admin	/credit-notes	money-admin	front-desk-role,platform-admin-scope,smoke-admin
+admin	/dashboard	active-inactive,invoice-overdue,join-code,orphan-report,platform-admin	platform-admin-scope,smoke-admin
+admin	/forgot-password	-	admin-reset-password,smoke-admin
+admin	/history	-	smoke-admin
+admin	/holidays	-	smoke-admin
+admin	/invoices	front-desk-role,generate-invoices,invoice-admin,invoice-controls,invoice-overdue,orphan-report,package-draw-at-marking,packages,payment-collection,tenant-admin,trial-onboarding,unmarked-lessons	platform-admin-scope,roles,smoke-admin
+admin	/lessons	admin-lesson-detail	front-desk-role,roles,smoke-admin
+admin	/lessons/:param/:param	admin-lesson-detail,admin-lesson-nav,cancel-lesson,enrolment-start,front-desk-role,generate-invoices,lesson-detail-guests	-
+admin	/lessons/:param/not-a-date	lesson-detail-guests	-
+admin	/levels	grading-admin,level-skills,levels-table,levels	platform-admin-scope,smoke-admin
+admin	/locations	locations	smoke-admin
+admin	/login	accounting-packages,admins,coach-disable,invoice-controls,platform-admin-scope,platform-admin,roles,tenant-admin,tenant-provisioning,tenant-suspension	admin-reset-password,coach-wages,smoke-admin
+admin	/makeups	grading-admin,makeups	front-desk-role,smoke-admin
+admin	/packages	carried-over-package,package-draw-at-marking,package-renewal,packages-admin,packages,referrals,single-child-packages	front-desk-role,smoke-admin
+admin	/parents	active-inactive	platform-admin-scope,smoke-admin
+admin	/platform	platform-admin,platform-controls,tenant-provisioning,tenant-suspension	platform-admin-scope,smoke-admin
+admin	/referrals	carried-over-package,money-admin,referrals	front-desk-role,smoke-admin
+admin	/reset-password	admin-reset-password	smoke-admin
+admin	/roles	-	front-desk-role,roles
+admin	/students	active-inactive,assessment,contact-details,enrolment-start,front-desk-role,grading-admin,level-skills,levels,multi-class,packages,parent-claim,trial-onboarding	platform-admin-scope,smoke-admin,tenant-admin
+admin	/substitutes	coach-roster	smoke-admin
+admin	/trials	contact-details,grading-admin,trials	front-desk-role,smoke-admin
+admin	/unassigned	active-inactive,trial-visibility	front-desk-role,platform-admin-scope,smoke-admin
+admin	/wages	coach-wages,money-admin	front-desk-role,platform-admin-scope,smoke-admin
+app	/	package-draw-at-marking,smoke-app	-
+app	/(coach)/classes/:param/attendance	admin-lesson-detail,attendance-guard,makeups,package-draw-at-marking,trial-onboarding	-
+app	/(coach)/classes/:param/roster	attendance-guard,makeups	-
+app	/accept-invite	app-auth	-
+app	/attendance	attendance-guard,parent-attendance	schedule-week,smoke-app
+app	/billing	payment-collection	app-money,invoice-overdue,parent-pay-claim,smoke-app,tenant-branding
+app	/billing/paynow	-	parent-pay-claim
+app	/classes	-	smoke-app,stale-screen
+app	/classes/:param/attendance	coach-marking,coach-roster	-
+app	/classes/:param/grade	app-auth	-
+app	/forgot-password	-	admin-reset-password,smoke-app
+app	/home	app-money,parent-claim	app-auth,app-home-writes,smoke-app
+app	/home/add-child	-	smoke-app
+app	/home/edit-child	-	smoke-app
+app	/home/join-tenant	-	smoke-app
+app	/invoice/:param	invoice-overdue,payment-collection	-
+app	/invoice/00000000000000000000000000000000	payment-collection	-
+app	/login	app-auth,app-home-writes,coach-roster,coach-wages,join-code,level-skills,levels,parent-address,paynow-fallback,smoke-app,student-identity,tenant-branding	admin-reset-password,app-coach-settings,app-money
+app	/package/:param	app-money	-
+app	/package/00000000000000000000000000000000	-	smoke-app
+app	/pay	coach-wages	smoke-app
+app	/profile	-	smoke-app
+app	/profile/add-child	-	smoke-app
+app	/profile/change-password	-	smoke-app
+app	/profile/contact	-	smoke-app
+app	/profile/join-tenant	-	smoke-app
+app	/register	-	join-code,smoke-app,tenant-branding
+app	/reset-password	app-auth	-
+app	/schedule	bulk-setall,cancel-lesson,coach-roster,unmarked-lessons	app-auth,attendance-guard,coach-marking,package-draw-at-marking,schedule-week,smoke-app
+app	/settings	coach-roster	paynow-fallback,smoke-app
+app	/settings/change-password	-	smoke-app
+app	/welcome	-	smoke-app

@@ -112,6 +112,17 @@ git fetch origin
 git rebase origin/main          # then RE-RUN the suites — the merged tree is not your tree
 ```
 
+**An app file changed? Run its UI drivers on the rebased commit, before `/deploy`:**
+
+```bash
+scripts/run-change-drivers.sh      # picks the drivers, resets the local DB per driver, records a pass for HEAD's tree
+```
+
+Both dev servers and the edge functions must be up, with no sibling worktree. Report the checks beside their floors, and open
+the changed screen's screenshot: a visit is not an assertion. `scripts/drivers-for-change.sh` alone only prints the list.
+**It refuses** a UI file no driver visits, and more than 12 drivers. Do not name drivers yourself to get past it: the user answers with a
+`Drivers: <name>, <name>` commit trailer, or says to go on without. **The nightly gate in `HANDOVER.md` §9 still stands.**
+
 **Then invoke `/deploy` for the push itself** — it classifies the change, runs the gate,
 `mark`s the commit, and pushes `git push origin <branch>:main` (fast-forward only:
 REJECTS if a sibling pushed first). A push straight from here is refused by a hook. For an app-only or docs-only change `/deploy` is short: no backend,

@@ -122,7 +122,8 @@ needed" is a decision, not an omission.
 ```
 
 The hook blocks Claude's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
-and covers the marked commit and its ancestors. Push a NEWER commit and the hook blocks again — re-run the skill's
+and covers the marked commit and its ancestors. `mark` also prints whether a UI-driver pass is recorded for that exact tree: show
+the user a `⚠ drivers` line; it does not block. Push a NEWER commit and the hook blocks again — re-run the skill's
 steps, then `mark` the new tip. **Run `mark` as its own call, and never outside this skill.**
 
 ### 3a. Migrations → prod (if any)

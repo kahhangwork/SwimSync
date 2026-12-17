@@ -55,6 +55,24 @@ t 'supabase functions deploy x --yes' BLOCK
 printf 'garbage notanumber\n' >"$M"
 t 'supabase functions deploy x --yes' BLOCK
 t 'git push origin HEAD:main' BLOCK
+says() {
+  local out; out="$(bash "$H" mark HEAD)" || out="mark failed: $out"
+  if [[ "$out" == *"$1"* ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL mark: want "%s" got "%s"\n' "$1" "$out"; fi
+}
+git update-ref refs/remotes/origin/main HEAD
+commit() { git -c user.name=t -c user.email=t -c core.hooksPath=/dev/null commit -qm "$1"; }
+echo x >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe
+says 'no UI-driver pass is recorded'
+E="$(git rev-parse --git-common-dir)/swimsync-drivers"; mkdir -p "$E"; F="$E/$(git rev-parse 'HEAD^{tree}')"
+printf 'base\t%s\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+says '✓ drivers: 1 passed on this exact tree'
+printf 'base\t%s\nx\t1/1\tPASS\n' "$(git rev-parse origin/main)" >"$F"
+says 'no UI-driver pass is recorded'
+printf 'base\t%s\nCOMPLETE\n' "$(git rev-parse HEAD)" >"$F"
+says 'no UI-driver pass is recorded'
+printf 'base\t%s\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+echo y >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe2
+says 'no UI-driver pass is recorded'
 real_after="$( [[ -f "$REAL_M" ]] && cksum <"$REAL_M" || echo absent)"
 [[ "$real_before" == "$real_after" ]] || { echo "✗ the real checkout's marker changed during the test"; fail=$((fail+1)); }
 echo "pass=$pass fail=$fail"

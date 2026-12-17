@@ -210,6 +210,9 @@ jobs:
       - name: A failed outside review is never read as a clean one (fake codex)
         run: scripts/test-codex-review.sh
 
+      - name: The per-change driver picker refuses what it cannot resolve
+        run: node scripts/test-drivers-for-change.mjs
+
       - name: The proof runner refuses a red that no assertion caused (§7.393)
         run: scripts/prove.sh --self-test
 

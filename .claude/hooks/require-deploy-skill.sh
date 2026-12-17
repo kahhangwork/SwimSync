@@ -5,8 +5,23 @@ TTL_SECS=7200
 
 marker_path() { printf '%s/swimsync-deploy-ok' "$(git rev-parse --absolute-git-dir)"; }
 
+driver_evidence() {
+  local sha="$1" from file base
+  from="$(git merge-base origin/main "$sha" 2>/dev/null)" || { echo "⚠ drivers: cannot read origin/main, so cannot say whether this changes an app"; return; }
+  git diff --quiet "$from" "$sha" -- SwimSyncApp SwimSyncAdmin && return
+  file="$(git rev-parse --git-common-dir)/swimsync-drivers/$(git rev-parse "$sha^{tree}")"
+  if [[ -f "$file" && "$(tail -1 "$file")" == COMPLETE ]]; then
+    base="$(awk -F'\t' '$1 == "base" { print $2 }' "$file")"
+    if git merge-base --is-ancestor "$base" "$from" 2>/dev/null; then
+      echo "✓ drivers: $(grep -c 'PASS$' "$file" || true) passed on this exact tree"; return
+    fi
+  fi
+  echo "⚠ drivers: this changes an app and no UI-driver pass is recorded for its tree — scripts/run-change-drivers.sh"
+}
+
 if [[ "${1:-}" == "mark" ]]; then
   sha="$(git rev-parse "${2:-HEAD}")"
+  driver_evidence "$sha"
   printf '%s %s\n' "$sha" "$(date +%s)" >"$(marker_path)"
   echo "✓ /deploy gate marked for ${sha:0:8} — push to main / functions deploy / db push --remote allowed for 2 h"
   exit 0

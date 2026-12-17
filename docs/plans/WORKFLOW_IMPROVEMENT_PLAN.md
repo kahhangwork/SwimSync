@@ -1,6 +1,6 @@
 # Workflow improvement plan
 
-_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Units 2-5 are not._
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3-5 are not._
 
 ## Goal
 
@@ -38,7 +38,17 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
 - Done when: one real change shipped through Step 1b, each finding marked reproduced or not.
 
-## Unit 2: per-change drivers, then retire the nightly gate
+## Unit 2: per-change drivers, then retire the nightly gate — SCRIPTS BUILT 2026-12-18, GATE NOT FLIPPED
+
+- **State:** `scripts/drivers-for-change.sh` picks, `scripts/run-change-drivers.sh` runs and records. `mark` prints whether a pass is
+  recorded for the tree; it does not refuse. The nightly gate in `HANDOVER.md` §9 stands.
+- **The replay, 2026-12-18:** 9 of the last 20 app commits resolved, 11 were refused: 10 over the 12-driver cap, 1 for a screen no driver
+  visits (`/home/child/:param`). **The user's rule: flip only at 15 or more.** Re-run: `scripts/drivers-for-change.sh --commit <sha>`.
+- **What blocks the flip is the cap, not the mapping.** A shared component or a sweep across pages needs 13 to 57 drivers.
+  Three screens have no driver by path: `/home/child/:param`, `/billing/invoice/:param`, `/assessment/:param`.
+- **The map undercounts, found by the outside review:** it reads the URLs and links in a driver, so `bulk-setall`, which presses its way to
+  coach marking, is not listed for that screen. Before the flip, log the paths a driver really visits (`lib.mjs`) and build the map from those.
+- **Still to do when it flips:** `mark` refuses instead of printing, `--waived`, and the HANDOVER §9 / CLAUDE.md rewrite below.
 
 - ⚠ RISK 3 MITIGATION: Do NOT add a column to `features/INDEX.tsv` (CI's `check-feature-maps.sh` refuses it, and its
   globs name every driver). Build on the generated `.claude/skills/run-ui-playwright/drivers/driver-routes.tsv`.
