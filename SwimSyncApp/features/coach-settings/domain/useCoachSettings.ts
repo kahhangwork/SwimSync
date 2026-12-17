@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { Alert, Platform, Linking } from "react-native";
 import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
@@ -30,11 +30,15 @@ export function useCoachSettings() {
   const [showQrUpload, setShowQrUpload] = useState(false);
   const [qrReady, setQrReady] = useState(false);
 
+  const loadToken = useRef(0);
+
   const loadCoach = useCallback(async () => {
     if (!session) return;
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     try {
       const { data } = await fetchCoach(session);
-      if (!data) return;
+      if (!current() || !data) return;
 
       setCoachId(data.id);
       setTenantId(data.tenant_id);
@@ -44,6 +48,7 @@ export function useCoachSettings() {
         fetchProfileRole(session),
         fetchCanEditBilling(data.tenant_id),
       ]);
+      if (!current()) return;
 
       setPaynowUrl(tenant?.paynow_qr_url ?? null);
       setHasPaynowId(
@@ -52,7 +57,7 @@ export function useCoachSettings() {
       setIsAdmin(profile?.role === "tenant_admin");
       setCanEditQr(mayBill === true);
     } finally {
-      setQrReady(true);
+      if (current()) setQrReady(true);
     }
   }, [session]);
 

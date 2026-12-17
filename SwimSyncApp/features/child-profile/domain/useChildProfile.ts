@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { ageFromDob } from "@/lib/lessonDates";
 import {
@@ -27,18 +27,25 @@ export function useChildProfile() {
   );
   const [loading, setLoading] = useState(true);
 
+  const loadToken = useRef(0);
+
   const loadChild = useCallback(async () => {
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
 
     fetchPackageCoverage()
       .then(async ({ data: cov }) => {
+        if (!current()) return;
         const c = coverageByStudent(cov ?? []).get(String(id));
         if (!c?.packageId) return setCoverage(c);
         const { data: owner } = await fetchPackageOwner(c.packageId);
+        if (!current()) return;
         setCoverage({ ...c, own: !!owner?.student_id && owner.student_id === String(id) });
       });
 
     const { data: student } = await fetchStudentProfile(id);
+    if (!current()) return;
 
     if (!student) {
       setLoading(false);
@@ -74,6 +81,7 @@ export function useChildProfile() {
       fetchGradeScale(student.tenant_id),
       fetchSkillProgress(id),
     ]);
+    if (!current()) return;
 
     setChild(
       childDetailOf(

@@ -74,3 +74,51 @@ describe("useClassDrawer — the shadow list follows the open class", () => {
     expect(result.current.shadowError).toBeNull();
   });
 });
+
+describe("useClassDrawer — a late answer never fills another class's drawer", () => {
+  const other = { id: "c2", title: "Tue Squad" } as unknown as ClassRow;
+  const list = (id: string) => ({ data: [{ ...shadowRow, id }], error: null });
+  const answers: Record<string, (v: unknown) => void> = {};
+  beforeEach(() => {
+    repo.loadShadows.mockImplementation((id: string) => new Promise((r) => { answers[id] = r; }));
+  });
+
+  it("the previous class's shadows are ignored once the next class is open", async () => {
+    const { result } = renderHook(() => useClassDrawer([ann]));
+    act(() => result.current.setDrawerClass(cls));
+    act(() => result.current.setDrawerClass(other));
+    await act(async () => answers.c2(list("sh-c2")));
+    await act(async () => answers.c1(list("sh-c1")));
+    expect(result.current.shadows.map((s) => s.id)).toEqual(["sh-c2"]);
+  });
+
+  it("the previous class's shadows do not fill a closed drawer", async () => {
+    const { result } = renderHook(() => useClassDrawer([ann]));
+    act(() => result.current.setDrawerClass(cls));
+    act(() => result.current.setDrawerClass(null));
+    await act(async () => answers.c1(list("sh-c1")));
+    expect(result.current.shadows).toEqual([]);
+  });
+
+  it("a save that finishes after the switch does not reload the previous class", async () => {
+    let saved: (v: { data: null; error: null }) => void = () => {};
+    rpc.endClassShadow.mockImplementationOnce(() => new Promise((r) => { saved = r; }));
+    const { result } = renderHook(() => useClassDrawer([ann]));
+    act(() => result.current.setDrawerClass(cls));
+    await act(async () => answers.c1(list("sh-c1")));
+    let ending: Promise<void> = Promise.resolve();
+    act(() => {
+      ending = result.current.handleEndShadow("k1");
+    });
+    act(() => result.current.setDrawerClass(other));
+    await act(async () => answers.c2(list("sh-c2")));
+    repo.loadShadows.mockClear();
+    await act(async () => {
+      saved({ data: null, error: null });
+      await ending;
+    });
+    expect(repo.loadShadows).not.toHaveBeenCalled();
+    expect(result.current.shadows.map((s) => s.id)).toEqual(["sh-c2"]);
+    expect(result.current.shadowBusy).toBe(false);
+  });
+});

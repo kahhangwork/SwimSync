@@ -78,33 +78,57 @@ export function Sidebar() {
 
   useEffect(() => {
     if (!tenantId) return;
+    let stale = false;
     supabase
       .rpc("unbilled_sealed_lessons", { p_tenant: tenantId })
-      .then(({ data }) => setOrphanLines((data ?? []).length));
+      .then(({ data }) => {
+        if (!stale) setOrphanLines((data ?? []).length);
+      });
+    return () => {
+      stale = true;
+    };
   }, [pathname, tenantId]);
 
   useEffect(() => {
     if (!tenantId) return;
-    fetchUnmarkedLessonCount(tenantId).then((n) => setNeedsMarking(n ?? 0));
+    let stale = false;
+    fetchUnmarkedLessonCount(tenantId).then((n) => {
+      if (!stale) setNeedsMarking(n ?? 0);
+    });
+    return () => {
+      stale = true;
+    };
   }, [pathname, tenantId]);
 
   useEffect(() => {
+    let stale = false;
     supabase
       .from("student_claims")
       .select("id", { count: "exact", head: true })
       .eq("status", "pending")
-      .then(({ count }) => setPendingClaims(count ?? 0));
+      .then(({ count }) => {
+        if (!stale) setPendingClaims(count ?? 0);
+      });
+    return () => {
+      stale = true;
+    };
   }, [pathname]);
 
   useEffect(() => {
     if (!tenantId) return;
+    let stale = false;
     supabase
       .from("students")
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
       .eq("assignment_status", "unassigned")
       .eq("is_active", true)
-      .then(({ count }) => setUnassignedStudents(count ?? 0));
+      .then(({ count }) => {
+        if (!stale) setUnassignedStudents(count ?? 0);
+      });
+    return () => {
+      stale = true;
+    };
   }, [pathname, tenantId]);
 
   const [openGroups, setOpenGroups] = useState<Set<string>>(new Set());

@@ -26,8 +26,16 @@ export function usePayNow() {
   );
 
   useEffect(() => {
+    let stale = false;
     async function load() {
       setLoading(true);
+      setNetAmount(null);
+      setBillingMonth(null);
+      setPackageName(null);
+      setPayee(null);
+      setDynamicQr(null);
+      setReference(null);
+      setProxy(null);
 
       let amount: number | null = null;
       let ref: string | null = null;
@@ -35,6 +43,7 @@ export function usePayNow() {
 
       if (packageId) {
         const { data: pkg } = await fetchPackageForPay(packageId);
+        if (stale) return;
         if (pkg) {
           amount = Number(pkg.amount_payable);
           ref = pkg.reference_number ?? null;
@@ -43,6 +52,7 @@ export function usePayNow() {
         }
       } else if (invoiceId) {
         const { data: inv } = await fetchInvoiceForPay(invoiceId);
+        if (stale) return;
         if (inv) {
           amount = Number(inv.net_amount);
           ref = inv.reference_number ?? null;
@@ -79,16 +89,21 @@ export function usePayNow() {
               merchantName: tenant.display_name ?? "SwimSync",
               reference: ref,
             });
-            setDynamicQr(await QRCode.toDataURL(payload, { width: 512, margin: 2 }));
+            const qr = await QRCode.toDataURL(payload, { width: 512, margin: 2 });
+            if (stale) return;
+            setDynamicQr(qr);
           } catch {
           }
         }
       }
 
-      setLoading(false);
+      if (!stale) setLoading(false);
     }
 
     load();
+    return () => {
+      stale = true;
+    };
   }, [invoiceId, packageId]);
 
   const businessName = payee?.business_name?.trim() || null;

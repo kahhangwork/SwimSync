@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import * as repo from "../dao/classes.repo";
 import * as rpc from "../dao/classes.rpc";
 import type { ClassRow, Coach, ShadowAssignment } from "../types";
@@ -11,7 +11,11 @@ export function useClassDrawer(coaches: Coach[]) {
   const [shadowBusy, setShadowBusy] = useState(false);
   const [shadowError, setShadowError] = useState<string | null>(null);
 
+  const openClassId = useRef<string | null>(null);
+  const loadToken = useRef(0);
+
   useEffect(() => {
+    openClassId.current = drawerClass?.id ?? null;
     if (drawerClass) loadShadows(drawerClass.id);
     else {
       setShadows([]);
@@ -22,8 +26,11 @@ export function useClassDrawer(coaches: Coach[]) {
   }, [drawerClass?.id, coaches.length]);
 
   async function loadShadows(classId: string) {
+    if (classId !== openClassId.current) return;
+    const token = ++loadToken.current;
     setShadowError(null);
     const { data, error } = await repo.loadShadows(classId);
+    if (token !== loadToken.current || classId !== openClassId.current) return;
 
     if (error) {
       setShadowError(error.message);

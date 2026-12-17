@@ -1937,10 +1937,12 @@ until a reset, so this caution stands.
 - **`block-shell-traps.sh`** refuses a tab-IFS `read` into two or more names, or an array: empty columns collapse.
 - **`scripts/watch-deploy.sh`** says "cannot say: GitHub API unreachable" after 300 s of silence, and silence no longer uses up
   the wait for Vercel or CI. `scripts/test-watch-deploy.sh` (CI) runs it on a fake `gh` and clock; 5 cases red on the old script.
-- **`swimsync/no-late-answer`** (`tools/eslint/promises.mjs`): a load that re-runs on an input may not set state after a wait
-  without asking whether it is stale. Red on `useSale.ts` and `usePurchaseActions.ts` at `bf023d10`. It follows helpers inside one
-  file; a loader in another file is checked where it is defined, if it is a `useCallback` named load/reload/refresh/fetch.
-  19 old hits sit in the baseline (HANDOVER §9 item 0).
+- **`swimsync/no-late-answer`** (`tools/eslint/late-answer.mjs`): a load that re-runs on an input may not set state after a wait
+  without asking whether it is stale. Red on `useSale.ts` and `usePurchaseActions.ts` at `bf023d10`. It follows a
+  loader or helper into any file of the app through the type checker; `SwimSyncAdmin/lib/lateAnswer.fixture.ts` is its cross-file
+  canary. No old hits: 17 hooks were fixed. It covers loads only, not a save started by a press.
+- **Late-answer tests**, each red on the old hook: `usePayNow.late`, `useStudentGrades.late`, `useInvoiceDetail.late`,
+  `useChildProfile.late`, `useAssessClass.late`, and cases in `useRosterData`, `useAttendanceLoad.errors` and `useClassDrawer`.
 - **`scripts/prove.sh`** judges a red proof (`features/testing.md`). It cannot see a pgTAP `throws_ok` code that a later gate also
   raises: pin the message there.
 

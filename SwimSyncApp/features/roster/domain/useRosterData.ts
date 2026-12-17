@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import {
   todayInSg,
   backlogWindowStart,
@@ -44,10 +44,15 @@ export function useRosterData(id: string) {
 
   const todayDate = todayInSg();
 
+  const loadToken = useRef(0);
+
   const loadData = useCallback(async () => {
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
 
     const { data: cls } = await loadClass(id);
+    if (!current()) return;
 
     if (!cls) {
       setLoading(false);
@@ -65,6 +70,7 @@ export function useRosterData(id: string) {
     const { data: sessionData } = await loadPastSessions(id, todayDate);
 
     const { data: extraData } = await loadUpcomingExtras(id, todayDate);
+    if (!current()) return;
 
     setUpcomingExtras(toUpcomingExtras(extraData));
 
@@ -78,6 +84,7 @@ export function useRosterData(id: string) {
         loadTrialBookings(id, winStart),
         loadMakeupBookings(id, winStart),
       ]);
+    if (!current()) return;
 
     const today = todayInSg();
     const upcoming = upcomingBookings(bookingRows, today);
@@ -85,6 +92,7 @@ export function useRosterData(id: string) {
     const guestIds = guestIdsOf(upcoming, upcomingMk);
     if (guestIds.length > 0) {
       const { data: guestRows } = await loadGuestNames(guestIds);
+      if (!current()) return;
       const nameById = nameByIdOf(guestRows);
       setUpcomingTrials(namedGuests(upcoming, nameById, "A trial student"));
       setUpcomingMakeups(namedGuests(upcomingMk, nameById, "A make-up student"));

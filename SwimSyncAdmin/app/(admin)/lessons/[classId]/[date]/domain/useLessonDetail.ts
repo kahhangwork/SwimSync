@@ -124,8 +124,9 @@ export function useLessonDetail(classId: string, date: string) {
       setKids(eligibleKidsFrom(kidRows));
       setTrialKids(trialKidsFrom(kidRows));
 
-      setFloor(await floorP);
+      const loadedFloor = await floorP;
       if (stale) return;
+      setFloor(loadedFloor);
       setLoading(false);
     })();
     return () => {

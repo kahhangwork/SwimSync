@@ -94,6 +94,9 @@ const LATE_OK = [
   effect("    const mine = ++turn.current;\n    void load(id, () => mine !== turn.current);", "[id]", "  async function load(x: string, isStale: () => boolean = () => false) {\n    if (!x) setValue(\"\");\n    const v = await get(x);\n    if (isStale()) return;\n    setValue(v);\n  }\n"),
   effect("    void load();", "[load]", "  const load = useCallback(async () => {\n    const mine = ++turn.current;\n    const fresh = () => mine === turn.current;\n    const v = await get(id);\n    if (!fresh()) return;\n    setValue(v);\n  }, [id, get]);\n"),
 ];
+const PULL = "SwimSyncAdmin/lib/lateAnswer.fixture.ts";
+const pulls = (name, deps = `[${name}]`, hook = ["useEffect(", ")"]) =>
+  `import { useCallback, useEffect } from "react";\nimport { useFocusEffect } from "expo-router";\nimport { usePull } from "./lateAnswer.fixture";\nexport { useCallback, useFocusEffect, useEffect };\nexport function useX(id: string, get: (x: string) => Promise<string>) {\n  const { value, ${name} } = usePull(id, get);\n  ${hook[0]}() => {\n    ${name}().catch((e) => console.error(e));\n  }, ${deps}${hook[1]};\n  return value;\n}\n`;
 const OPEN_PAGE = `${STEP}export { tap };\n`;
 const HELPERS = "EXPO, loginExpo, loginAdmin, onTop, settles, pollUntil, pressByText";
 const APP_PAGE = `${OPEN_PAGE}import { ${HELPERS} } from "./lib.mjs";\nexport { ${HELPERS} };\nawait loginExpo(page, "a");\n`;
@@ -121,6 +124,13 @@ const CANARIES = [
       ...LATE_OK.map((src) => [path, src, []]),
     ];
   }),
+  ...[
+    [pulls("unguarded"), [LATE]],
+    [pulls("unguarded", "[unguarded]", ["useFocusEffect(useCallback(", "))"]), [LATE]],
+    [pulls("plain", "[id]"), [LATE]],
+    [pulls("guarded"), []],
+    [pulls("once"), []],
+  ].map(([src, want]) => [`${APPS[1]}/lib/designTokens.drift.test.ts`, src, want]),
   [FN, DEAD, [UNUSED]],
   [FN, `${ENGINE}db.from("students").delete().eq("id", "1");\nvoid db.rpc("app_now");\nassertRejects(() => Promise.reject());\n`, [FLOATING, FLOATING, FLOATING]],
   [FN, `${ENGINE}await db.from("students").delete().eq("id", "1");\nawait assertRejects(() => Promise.reject());\n`, []],
@@ -207,6 +217,7 @@ if (missing.length) {
   for (const dir of missing) console.error(`✗ ${dir}/node_modules is missing, and the typed rules need it — npm ci --prefix ${dir}`);
   process.exit(2);
 }
+if (areasHere.has(APPS[1]) && !tracked.has(PULL)) broken(`${PULL} is gone — the cross-file canaries need it`);
 const hits = new Map();
 for (const area of new Set([undefined, ...areasHere])) {
   for (const [path, src, want] of files.length ? CANARIES : []) {

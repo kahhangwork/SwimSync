@@ -43,10 +43,12 @@ export function useInvoiceDetail() {
   }
 
   useEffect(() => {
+    let stale = false;
     async function load() {
       setLoading(true);
 
       const { data: inv } = await fetchInvoiceDetail(id);
+      if (stale) return;
 
       if (!inv) {
         setLoading(false);
@@ -68,12 +70,16 @@ export function useInvoiceDetail() {
         coachId = ls?.classes?.coach_id ?? null;
       }
 
+      if (stale) return;
       setInvoice(invoiceDetailOf(inv, cns, funded, coachId));
 
       setLoading(false);
     }
 
     load();
+    return () => {
+      stale = true;
+    };
   }, [id]);
 
   return { invoice, loading, claiming, claimPaid };

@@ -42,12 +42,16 @@ export function useParentAttendance() {
   const [hasExpectedLesson, setHasExpectedLesson] = useState(false);
   const [upcoming, setUpcoming] = useState<UpcomingLesson[]>([]);
   const loadIdRef = useRef(0);
+  const childrenLoadRef = useRef(0);
 
   const loadChildren = useCallback(async () => {
     if (!session) return;
+    const myLoadId = ++childrenLoadRef.current;
+    const fresh = () => myLoadId === childrenLoadRef.current;
     setLoadingChildren(true);
 
     const { data: parent } = await fetchParentId(session);
+    if (!fresh()) return;
 
     if (!parent) {
       setLoadingChildren(false);
@@ -55,6 +59,7 @@ export function useParentAttendance() {
     }
 
     const { data: links } = await fetchChildLinks(parent.id);
+    if (!fresh()) return;
 
     const childList: Child[] = childrenOf(links);
 

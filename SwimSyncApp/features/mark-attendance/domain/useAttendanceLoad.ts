@@ -128,13 +128,17 @@ export function useAttendanceLoad(id: string, date: string) {
       setShadowsHere([]);
     }
 
+    const windowFloor = await markableFloorPromise;
+
+    if (token !== loadToken.current) return;
+
     const check = checkMarkableDate({
       date,
       today: todayInSg(),
       classDayOfWeek: cls.day_of_week as DayOfWeek,
       classTitle: cls.title,
       sessionExists: sid !== null,
-      windowFloor: await markableFloorPromise,
+      windowFloor,
     });
     if (!check.ok) {
       setBlocked(check);

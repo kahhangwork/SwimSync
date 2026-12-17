@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { todayInSg, dayOfWeekOf, type DayOfWeek } from "@/lib/lessonDates";
 import type { GradeLevel } from "@/lib/assessment";
 import * as repo from "../dao/assessment.repo";
@@ -11,7 +11,11 @@ export function useAssessmentIndex() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const loadToken = useRef(0);
+
   const load = useCallback(async () => {
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
     setError(null);
 
@@ -20,6 +24,7 @@ export function useAssessmentIndex() {
       repo.loadGradeScale(),
       repo.loadActiveClasses(),
     ]);
+    if (!current()) return;
 
     const failed = levelsRes.error || scaleRes.error || classesRes.error;
     if (failed) {
@@ -37,6 +42,7 @@ export function useAssessmentIndex() {
     const enrolRes = classIds.length
       ? await repo.loadEnrolments(classIds)
       : { data: [], error: null };
+    if (!current()) return;
 
     if (enrolRes.error) {
       setError(enrolRes.error.message);
@@ -49,6 +55,7 @@ export function useAssessmentIndex() {
     const progRes = studentIds.length
       ? await repo.loadProgress(studentIds)
       : { data: [], error: null };
+    if (!current()) return;
 
     if (progRes.error) {
       setError(progRes.error.message);

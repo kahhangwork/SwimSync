@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { todayInSg, dayOfWeekOf } from "@/lib/lessonDates";
 import { locationChips } from "@/lib/locationFilter";
@@ -35,11 +35,16 @@ export function useCoachClasses() {
     [shown, todayDow]
   );
 
+  const loadToken = useRef(0);
+
   const loadClasses = useCallback(async () => {
     if (!session) return;
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
 
     const { data: coach } = await fetchCoach(session);
+    if (!current()) return;
 
     if (!coach) {
       setLoading(false);
@@ -47,6 +52,7 @@ export function useCoachClasses() {
     }
 
     const { data } = await fetchCoachClasses(coach.id);
+    if (!current()) return;
 
     setClasses(classesOf(data));
 

@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useLocalSearchParams } from "expo-router";
 import {
   summariseSkillProgress,
@@ -18,10 +18,15 @@ export function useStudentGrades() {
   const [scale, setScale] = useState<GradeLevel[]>([]);
   const [grades, setGrades] = useState<Record<string, string>>({});
 
+  const loadToken = useRef(0);
+
   const loadData = useCallback(async () => {
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
 
     const { data: s } = await fetchStudentLevel(studentId);
+    if (!current()) return;
 
     if (!s) {
       setStudent(null);
@@ -48,6 +53,7 @@ export function useStudentGrades() {
       fetchGradeScale(s.tenant_id),
       fetchSkillProgress(studentId),
     ]);
+    if (!current()) return;
 
     setScale((scaleRows as GradeLevel[]) ?? []);
     setGrades(

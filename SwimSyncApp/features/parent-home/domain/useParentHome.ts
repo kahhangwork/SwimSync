@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import {
   coverageByStudent,
@@ -37,14 +37,21 @@ export function useParentHome() {
     await dismissStudentClaim(id);
   }
 
+  const loadToken = useRef(0);
+
   const loadData = useCallback(async () => {
     if (!session) return;
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
 
     fetchPackageCoverage()
-      .then(({ data: cov }) => setCovMap(coverageByStudent(cov ?? [])));
+      .then(({ data: cov }) => {
+        if (current()) setCovMap(coverageByStudent(cov ?? []));
+      });
 
     const { data: parent } = await fetchParentHome(session);
+    if (!current()) return;
 
     if (parent) {
       setCreditBalance(totalCredit(parent));
@@ -57,6 +64,7 @@ export function useParentHome() {
           fetchUpcomingTrials(ids),
           fetchUpcomingMakeups(ids),
         ]);
+        if (!current()) return;
 
         const byStudent = firstBookingByStudent(trials, "their class");
         for (const c of mapped) c.trial = byStudent.get(c.id) ?? null;
@@ -68,11 +76,13 @@ export function useParentHome() {
       setChildren(mapped);
 
       const { data: invoices } = await fetchOutstandingInvoices(parent.id);
+      if (!current()) return;
 
       const outstanding = totalOutstandingOf(invoices);
       setTotalOutstanding(outstanding);
 
       const { data: claims } = await fetchOpenClaims(parent.id);
+      if (!current()) return;
 
       setClaims((claims ?? []) as PendingClaim[]);
     }

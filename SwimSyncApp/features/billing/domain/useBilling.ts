@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useRef } from "react";
 import { router } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
 import { confirmAction } from "@/lib/confirm";
@@ -58,11 +58,16 @@ export function useBilling() {
     );
   }
 
+  const loadToken = useRef(0);
+
   const loadData = useCallback(async () => {
     if (!session) return;
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
 
     const { data: parent } = await fetchParentId(session);
+    if (!current()) return;
 
     if (!parent) {
       setLoading(false);
@@ -84,6 +89,7 @@ export function useBilling() {
 
         fetchChildren(parent.id),
       ]);
+    if (!current()) return;
 
     setInvoices(invoicesOf(invoicesRes.data));
     setCreditNotes(creditNotesRes.data ?? []);

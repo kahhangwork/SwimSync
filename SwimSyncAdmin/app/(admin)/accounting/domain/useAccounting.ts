@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { can } from "@/lib/permissions";
 import { toSummary } from "./summaryRow";
@@ -46,25 +46,28 @@ export function useAccounting() {
     };
   }, []);
 
-  const loadMonths = useCallback(async () => {
-    if (isOwner !== true || !tenantId) return;
-    const { data, error: e } = await rpc.accountingMonths({
-      p_tenant: tenantId,
-    });
-    if (e) {
-      setError(e.message);
-      setMonthsLoaded(true);
-      return;
-    }
-    const list = (data ?? []).map((r: { billing_month: string }) => r.billing_month);
-    setMonths(list);
-    setMonthsLoaded(true);
-    setSelected((cur) => cur ?? list[0] ?? null);
-  }, [isOwner, tenantId]);
-
   useEffect(() => {
-    loadMonths();
-  }, [loadMonths]);
+    if (isOwner !== true || !tenantId) return;
+    let stale = false;
+    (async () => {
+      const { data, error: e } = await rpc.accountingMonths({
+        p_tenant: tenantId,
+      });
+      if (stale) return;
+      if (e) {
+        setError(e.message);
+        setMonthsLoaded(true);
+        return;
+      }
+      const list = (data ?? []).map((r: { billing_month: string }) => r.billing_month);
+      setMonths(list);
+      setMonthsLoaded(true);
+      setSelected((cur) => cur ?? list[0] ?? null);
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [isOwner, tenantId]);
 
   useEffect(() => {
     if (isOwner !== true || !tenantId || !selected) return;

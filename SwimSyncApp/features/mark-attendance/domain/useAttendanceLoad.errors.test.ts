@@ -20,8 +20,9 @@ jest.mock("@/lib/lessonDates", () => ({
   ...jest.requireActual("@/lib/lessonDates"),
   todayInSg: () => "2026-09-05",
 }));
+const mockFloor = jest.fn();
 jest.mock("../dao/markAttendance.rpc", () => ({
-  fetchFloor: async () => null,
+  fetchFloor: () => mockFloor(),
   isActiveClassShadow: async () => ({ data: false }),
   isMainOnSession: async () => true,
   sessionShadowCoaches: async () => ({ data: [] }),
@@ -37,6 +38,8 @@ const DATE = "2026-09-05";
 beforeEach(() => {
   mockLoadClass.mockReset();
   mockLoadMyCoach.mockReset();
+  mockFloor.mockReset();
+  mockFloor.mockResolvedValue(null);
 });
 
 async function runLoad() {
@@ -68,4 +71,24 @@ describe("useAttendanceLoad — error paths", () => {
     expect(hook.blocked).toBeNull();
     expect(hook.loading).toBe(false);
   });
+});
+
+it("a late marking floor for the previous date does not block the date on screen", async () => {
+  const floors: ((v: string | null) => void)[] = [];
+  mockFloor.mockImplementation(() => new Promise((r) => floors.push(r)));
+  mockLoadMyCoach.mockResolvedValue({ data: { id: "coach-1" } });
+  mockLoadClass.mockResolvedValue({
+    data: { title: "Tadpoles", day_of_week: "saturday", coach_id: "coach-1", student_class_enrolments: [] },
+  });
+  const { result, rerender } = renderHook(({ date }: { date: string }) => useAttendanceLoad("class-1", date), {
+    initialProps: { date: "2026-09-04" },
+  });
+  await act(async () => void result.current.load());
+  rerender({ date: DATE });
+  await act(async () => void result.current.load());
+  expect(floors).toHaveLength(2);
+  await act(async () => floors[1](null));
+  expect(result.current.blocked).toBeNull();
+  await act(async () => floors[0](null));
+  expect(result.current.blocked).toBeNull();
 });

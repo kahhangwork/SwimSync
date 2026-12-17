@@ -46,3 +46,17 @@ describe("useRosterData", () => {
     expect(result.current.loading).toBe(false);
   });
 });
+
+it("useRosterData: a late answer for the previous class is ignored", async () => {
+  const answers: Record<string, (v: unknown) => void> = {};
+  mockLoadClass.mockImplementation((id: string) => new Promise((r) => { answers[id] = r; }));
+  const { result, rerender } = renderHook(({ id }: { id: string }) => useRosterData(id), { initialProps: { id: "A" } });
+  act(() => void result.current.loadData());
+  rerender({ id: "B" });
+  act(() => void result.current.loadData());
+  const row = (title: string) => ({ data: { title, day_of_week: "saturday", student_class_enrolments: [] } });
+  await act(async () => answers.B(row("Class B")));
+  await act(async () => answers.A(row("Class A")));
+  expect(result.current.classInfo?.title).toBe("Class B");
+  expect(result.current.loading).toBe(false);
+});

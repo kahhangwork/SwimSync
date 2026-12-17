@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { todayInSg } from "@/lib/lessonDates";
 import {
@@ -36,7 +36,11 @@ export function useAssessClass() {
   const [error, setError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
+  const loadToken = useRef(0);
+
   const load = useCallback(async () => {
+    const token = ++loadToken.current;
+    const current = () => token === loadToken.current;
     setLoading(true);
     setError(null);
 
@@ -46,6 +50,7 @@ export function useAssessClass() {
       repo.loadGradeScale(),
       repo.loadEnrolments(classId),
     ]);
+    if (!current()) return;
 
     const failed =
       classRes.error || levelsRes.error || scaleRes.error || enrolRes.error;
@@ -66,6 +71,7 @@ export function useAssessClass() {
     const progRes = ids.length
       ? await repo.loadProgress(ids)
       : { data: [], error: null };
+    if (!current()) return;
 
     if (progRes.error) {
       setError(progRes.error.message);
