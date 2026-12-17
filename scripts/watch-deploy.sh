@@ -9,6 +9,7 @@ VERCEL_GRACE=120
 VERCEL_DEADLINE=900
 CI_GRACE=180
 CI_DEADLINE=2400
+GITHUB_OUTAGE=300
 CONTEXTS=("Vercel – swimsync-app" "Vercel – swimsync-admin")
 
 (($# >= 1)) || { echo "usage: $0 <sha> [--expect <url> <string>]... [--no-ci]" >&2; exit 2; }
@@ -36,10 +37,30 @@ short="${SHA:0:7}"
 start=$(date +%s)
 elapsed() { echo $(( $(date +%s) - start )); }
 
+gh_err="$(mktemp)"
+trap 'rm -f "$gh_err"' EXIT
+answer=""; answered=0; silent_since=""
+ask_github() {
+  local heard=1
+  if ! answer="$("$@" 2>"$gh_err")"; then
+    answer=""
+    grep -Eq 'HTTP (404|422)' "$gh_err" || heard=0
+  fi
+  if ((heard)); then answered=$((answered + 1)); silent_since=""; return 0; fi
+  local now; now=$(date +%s)
+  silent_since="${silent_since:-$now}"
+  if ((now - silent_since >= GITHUB_OUTAGE)); then
+    echo "FAIL  cannot say: GitHub API unreachable for $((now - silent_since))s ($(head -1 "$gh_err")) — no verdict on $short. Do not push again or revert; re-run this when GitHub answers"
+    exit 2
+  fi
+  return 1
+}
+
 done_ctx="|"
 ndone=0
 while :; do
-  json="$(gh api "repos/{owner}/{repo}/commits/$SHA/status" 2>/dev/null)" || json=""
+  ask_github gh api "repos/{owner}/{repo}/commits/$SHA/status" || { sleep "$POLL"; continue; }
+  json="$answer"
   seen=0
   for ctx in "${CONTEXTS[@]}"; do
     state="$(jq -r --arg c "$ctx" '.statuses[]? | select(.context==$c) | .state' <<<"$json" | head -1)"
@@ -51,7 +72,7 @@ while :; do
     esac
   done
   ((ndone == ${#CONTEXTS[@]})) && break
-  if ((seen == 0 && $(elapsed) > VERCEL_GRACE)); then
+  if ((seen == 0 && answered * POLL > VERCEL_GRACE)); then
     echo "FAIL  no Vercel status for $short after ${VERCEL_GRACE}s — wrong sha, or the push did not reach main"; exit 2
   fi
   (($(elapsed) > VERCEL_DEADLINE)) && { echo "FAIL  Vercel still not done after ${VERCEL_DEADLINE}s"; exit 2; }
@@ -83,12 +104,14 @@ done
 
 ((WATCH_CI)) || exit 0
 
-ci_start=$(date +%s)
+answered=0
 while :; do
-  run="$(gh run list --commit "$SHA" --workflow CI --limit 1 --json status,conclusion,url \
-        --jq '.[0] // empty | "\(.status) \(if (.conclusion // "") == "" then "-" else .conclusion end) \(.url)"' 2>/dev/null)"
+  ask_github gh run list --commit "$SHA" --workflow CI --limit 1 --json status,conclusion,url \
+        --jq '.[0] // empty | "\(.status) \(if (.conclusion // "") == "" then "-" else .conclusion end) \(.url)"' \
+    || { sleep "$POLL"; continue; }
+  run="$answer"
   if [[ -z "$run" ]]; then
-    (($(date +%s) - ci_start > CI_GRACE)) && { echo "FAIL  no CI run found for $short after ${CI_GRACE}s — the query matched nothing"; exit 2; }
+    ((answered * POLL > CI_GRACE)) && { echo "FAIL  no CI run found for $short after ${CI_GRACE}s — the query matched nothing"; exit 2; }
   else
     read -r status conclusion url <<<"$run"
     if [[ "$status" == completed ]]; then
