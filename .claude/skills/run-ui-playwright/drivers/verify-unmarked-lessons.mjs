@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil, inRowOf } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil, inRowOf, untilText, waitForAny } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -52,7 +52,7 @@ await loginAdmin(admin, "coach@swimsync.test", "password123");
 
 async function openCoverageModal() {
   await admin.goto(`${ADMIN}/invoices`);
-  await admin.waitForTimeout(2500);
+  await waitForAny(admin.locator('button[aria-label="Automatic monthly invoice generation"]:enabled'));
   await admin.fill('input[type="month"]', missingIso.slice(0, 7));
   await admin.waitForTimeout(500);
   await admin.getByRole("button", { name: /Generate Invoices/i }).click();
@@ -109,7 +109,7 @@ await pollUntil(() => sql(`
 await settles(coach, () => location.pathname === "/schedule");
 
 await coach.goto(`${EXPO}/schedule`);
-await coach.waitForTimeout(4000);
+await untilText(coach, "Today ·");
 text = await dumpText(coach);
 await coach.screenshot({ path: shot("coach-today-cleared.png"), fullPage: true });
 check("Backlog clears once marked", !/Needs marking/.test(text));

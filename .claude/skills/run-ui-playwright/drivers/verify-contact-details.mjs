@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, settles, pollUntil, inputHolding } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles, pollUntil, inputHolding, waitForAny } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -54,7 +54,7 @@ const closeModal = async (page) => {
 const { browser, page } = await launch();
 await loginAdmin(page, "coach@swimsync.test", "password123");
 await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-await page.waitForTimeout(2000);
+await waitForAny(page.locator("tbody tr").filter({ hasText: "Wanda Unclaimed" }));
 
 const rowCount = await page.locator("tbody tr").count();
 const dbCount = Number(

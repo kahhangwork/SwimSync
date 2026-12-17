@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, tap, waitForAny, untilText, ADMIN, EXPO, onTop } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, waitForAny, untilText, ADMIN, EXPO, onTop, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -100,7 +100,7 @@ check(
 const admin = await launch();
 await loginAdmin(admin.page, "coach@swimsync.test");
 await admin.page.goto(`${ADMIN}/claims`);
-await admin.page.waitForTimeout(2500);
+await untilText(admin.page, "Ethan Tan Wei Ming");
 
 text = await admin.page.evaluate(() => document.body.innerText);
 check("the request reaches the admin queue", /Ethan Tan Wei Ming/.test(text));
@@ -140,7 +140,7 @@ check(
 );
 
 await page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
-await page.waitForTimeout(7000);
+await untilText(page, "Ethan");
 text = await page.evaluate(() => document.body.innerText);
 check(
   "the claimed child now appears in the parent's app, under the name the PARENT typed",
@@ -175,7 +175,7 @@ check(
 );
 
 await admin.page.goto(`${ADMIN}/students`);
-await admin.page.waitForTimeout(2500);
+await settles(admin.page, () => /may be the same child/i.test(document.body.innerText));
 text = await admin.page.evaluate(() => document.body.innerText);
 check(
   "the admin's Students page FLAGS the two records as possibly the same child",

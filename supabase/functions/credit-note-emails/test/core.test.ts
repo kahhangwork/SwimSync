@@ -304,7 +304,7 @@ Deno.test("Item 3: a note whose draws are all REVERSED is NOT reported spent", a
     await s.db
       .from("credit_applications")
       .update({ reversed_at: new Date().toISOString() })
-      .eq("credit_note_id", note.id);
+      .eq("credit_note_id", note.id).throwOnError();
 
     const after = await findSpentNoteIds(s.db, [note.id]);
     assert(after.ok, "query ok");
@@ -352,7 +352,7 @@ Deno.test("⚠ RISK 10: fetchTenantSuspended reports a SUSPENDED business as sus
   try {
     await s.db.from("tenants")
       .update({ suspended_at: new Date().toISOString() })
-      .eq("id", s.tenantId);
+      .eq("id", s.tenantId).throwOnError();
     assertEquals(
       await fetchTenantSuspended(s.db, s.tenantId),
       true,
@@ -360,8 +360,9 @@ Deno.test("⚠ RISK 10: fetchTenantSuspended reports a SUSPENDED business as sus
         "RPC form could not make, because it failed open",
     );
   } finally {
-    await s.db.from("tenants").update({ suspended_at: null }).eq("id", s.tenantId);
+    const { error } = await s.db.from("tenants").update({ suspended_at: null }).eq("id", s.tenantId);
     await s.teardown();
+    if (error) throw error;
   }
 });
 
@@ -433,7 +434,7 @@ Deno.test("⚠ RISK 7: a 5xx KEEPS the claim; a 4xx releases it", async () => {
     );
     assertEquals(afterFive.email_sent_at, null, "…but it is not a confirmed send");
 
-    await s.db.from("credit_notes").update({ email_claimed_at: null }).eq("id", note.id);
+    await s.db.from("credit_notes").update({ email_claimed_at: null }).eq("id", note.id).throwOnError();
 
     await sendNotes(s.db, [note], { spent: new Set(), emailedItems: new Set() }, {
       send: () => Promise.resolve({ sent: false, outcome: "rejected", reason: "422" }),
@@ -636,7 +637,7 @@ Deno.test("⚠ RISK 6: renaming the child does NOT change what the email will sa
 
     await s.db.from("students")
       .update({ full_name: "COMPLETELY DIFFERENT NAME" })
-      .eq("id", s.studentId);
+      .eq("id", s.studentId).throwOnError();
 
     const after = await findUnsentBySession(s.db, sessionId, s.tenantId);
     assert(after.ok);

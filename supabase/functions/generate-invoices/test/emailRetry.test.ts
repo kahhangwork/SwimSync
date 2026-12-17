@@ -91,7 +91,7 @@ Deno.test("invoice email retry: a dropped send self-heals on a SEALED-month re-r
 
     await s.db.from("invoices")
       .update({ invoice_email_claimed_at: new Date(Date.now() - 20 * 60_000).toISOString() })
-      .eq("id", inv!.id);
+      .eq("id", inv!.id).throwOnError();
 
     status = 200; calls.length = 0;
     const r1 = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-06", { apiKey: "re_test" });
@@ -151,7 +151,7 @@ Deno.test("invoice email retry: an already-stamped (backfilled) invoice is never
 
     await s.db.from("invoices")
       .update({ invoice_email_sent_at: new Date().toISOString() })
-      .eq("id", inv!.id);
+      .eq("id", inv!.id).throwOnError();
 
     const r = await retryUnsentInvoiceEmails(s.db, s.tenantId, "2026-06", { apiKey: "re_test" });
     assertEquals(r.emailsRetried, 0);
@@ -217,7 +217,7 @@ async function billAndRename(s: Awaited<ReturnType<typeof newScenario>>) {
   const { data: items } = await s.db.from("invoice_items").select("student_name").eq("invoice_id", inv!.id);
   const invoicedAs = items![0].student_name as string;
   assert(invoicedAs && invoicedAs.startsWith("Kid "), `expected a snapshotted name, got ${invoicedAs}`);
-  await s.db.from("students").update({ full_name: "Renamed Entirely" }).eq("id", s.studentId);
+  await s.db.from("students").update({ full_name: "Renamed Entirely" }).eq("id", s.studentId).throwOnError();
   return { res, inv: inv!, invoicedAs };
 }
 
@@ -241,7 +241,7 @@ Deno.test("§7.155: the first send, the retry and the Resend all name the child 
 
     await s.db.from("invoices")
       .update({ invoice_email_claimed_at: new Date(Date.now() - 20 * 60_000).toISOString() })
-      .eq("id", inv.id);
+      .eq("id", inv.id).throwOnError();
     status = 422; calls.length = 0;
     await resendInvoiceEmail(s.db, inv.id, { apiKey: "re_test" });
     assertEquals(calls.length, 1);

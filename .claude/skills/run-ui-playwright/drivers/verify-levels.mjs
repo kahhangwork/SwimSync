@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowAction, rowIn, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowAction, rowIn, ADMIN, EXPO, untilText, waitForAny } from "./lib.mjs";
 
 const PREFIX = "LvlDrv ";
 const SEAHORSE = `${PREFIX}Seahorse`;
@@ -92,7 +92,7 @@ try {
 
   console.log("\n[admin] place a student on the ladder");
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await waitForAny(page.getByRole("row").filter({ hasText: "Maya Tan" }).locator("select"));
 
   const mayaRow = page.getByRole("row").filter({ hasText: "Maya Tan" });
   const mayaSelect = mayaRow.locator("select");
@@ -122,7 +122,7 @@ try {
     console.log("\n[parent] the child detail shows the level, read-only");
     await mob.page.evaluate(() => window.localStorage.clear());
     await mob.page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    await mob.page.waitForTimeout(2500);
+    await untilText(mob.page, "Sign In");
     await loginExpo(mob.page, "identity@test.local");
     await tap(mob.page.getByText("Maya Tan", { exact: true }), "Maya Tan");
     await mob.page.waitForTimeout(3000);

@@ -1943,6 +1943,8 @@ until a reset, so this caution stands.
   screen now. Both red on the old hooks: payroll showed the old month's payouts under the new month.
 - **Open in Maps** (parent, child detail): `lib/maps.test.ts` (an address with `#` and `&`), `ClassAssignmentCard.test.tsx` (each class
   opens its own address, no address means no link, a failure is said), and `verify-student-identity` presses it in a browser.
+- **No old hits left for `fixture-write-error` and `no-sleep-after-load`**: 54 engine-test writes now throw on an error, and 77 fixed
+  sleeps in 31 drivers became waits for what the next check reads. `gotoAuthed` keeps its one sleep, marked `sleep-ok`.
 
 ### 2026-12-17 — four small fixes (§8.213)
 
@@ -1977,8 +1979,8 @@ until a reset, so this caution stands.
   - `placeholder-in-app`: an exact `[placeholder="…"]` that neither app has.
   - `wait-after-save`: a `goto` after a save press with no wait between, which races the app's own redirect.
   - `no-sleep-after-load`: a sleep of 2 s or more after a load, or after a driver's own helper that ends in a press.
-  - Opt out with `// locator-ok: <why>` or `// sleep-ok: <why>`. Only `fixture-write-error` and `no-sleep-after-load` have
-    old hits in the baseline (BACKLOG).
+  - Opt out with `// locator-ok: <why>` or `// sleep-ok: <why>`. No old hits: the last 54
+    fixture writes and 77 sleeps were cleared later that day (above).
 - **`pressByText` / `pressByTextMatch`** wait up to 12 s for the target to be enabled, then throw "disabled — not pressed
   (§7.58)". To press a disabled control on purpose, dispatch it by hand as `verify-parent-claim` does.
 - **`verify-join-code`** (9) confirms "Yes, add this child" and reads the saved row; before, it never saved one.

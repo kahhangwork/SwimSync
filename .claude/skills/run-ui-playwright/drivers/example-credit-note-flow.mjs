@@ -44,7 +44,7 @@ const SHOT_DIR = process.env.SHOT_DIR || "/tmp";
   try {
     await loginAdmin(page);
     await page.goto(`${ADMIN}/credit-notes`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await untilText(page, "CN-");
     await dumpText(page, 1500);
     await page.screenshot({ path: `${SHOT_DIR}/cn-admin.png`, fullPage: true });
   } finally { await browser.close(); }

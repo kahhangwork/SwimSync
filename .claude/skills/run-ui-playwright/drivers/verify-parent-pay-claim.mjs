@@ -94,7 +94,7 @@ try {
   );
 
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(8000);
+  await untilText(page, "Billing", { visible: true });
   await tap(page.getByRole("tab").filter({ has: page.getByText("Billing", { exact: true }) }), "billing tab after reload");
   await settles(page, () => /\/billing/.test(location.pathname));
   await untilText(page, "INV-2026-9901", { visible: true });

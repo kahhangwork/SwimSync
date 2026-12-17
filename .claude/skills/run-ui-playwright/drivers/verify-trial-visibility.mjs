@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, tap, rowIn, sgLabel, ADMIN, fieldSelect, pickOption } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, sgLabel, ADMIN, fieldSelect, pickOption, untilText } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -93,7 +93,7 @@ check(
 const admin = await launch();
 await loginAdmin(admin.page, "coach@swimsync.test");
 await admin.page.goto(`${ADMIN}/unassigned`);
-await admin.page.waitForTimeout(2500);
+await untilText(admin.page, "Trialvis Plain");
 
 text = await admin.page.evaluate(() => document.body.innerText);
 await admin.page.screenshot({ path: shot("tv-03-unassigned.png"), fullPage: true });

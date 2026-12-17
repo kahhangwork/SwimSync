@@ -14,8 +14,7 @@ import {
   todaySg as todaySgLib,
   ADMIN,
   fieldSelect,
-  pickOption,
-} from "./lib.mjs";
+  pickOption, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -30,7 +29,7 @@ const { browser, page } = await launch();
 
 await loginAdmin(page, "coach@swimsync.test");
 await page.goto(`${ADMIN}/trials`);
-await page.waitForTimeout(2500);
+await settles(page, () => /Set a price for/i.test(document.body.innerText));
 
 let text = await page.evaluate(() => document.body.innerText);
 check(

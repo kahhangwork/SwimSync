@@ -123,7 +123,7 @@ try {
   );
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await settles(page, () => /\b1\/2\b/.test(document.body.innerText));
   const afterReload = await gridRowText(page, SECOND);
   check(
     "the grade survived a reload — it really reached the database",
@@ -157,7 +157,6 @@ try {
       await allBtn.click();
       await flushed;
       await page.reload({ waitUntil: "networkidle" });
-      await page.waitForTimeout(2000);
       const painted = await gridRowText(page, STALE);
       check(
         "painting a whole row persists every cell in one stroke",
@@ -209,7 +208,6 @@ try {
   console.log("screenshot: /tmp/assessment-grid-mobile.png");
 
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
   const studentsTable = page
     .locator("table")
     .filter({ has: page.getByRole("columnheader", { name: "Actions", exact: true }) });

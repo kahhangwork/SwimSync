@@ -66,7 +66,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
 
   async function assertIdentity(email, label) {
     await page.goto(`${EXPO}/settings`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(4000);
+    await untilText(page, email);
     const t = await page.evaluate(() => document.body.innerText);
     check(`${label} — signed in as ${email}`, t.includes(email),
       t.match(/[\w.-]+@swimsync\.test/)?.[0] ?? "no email on screen");
@@ -74,7 +74,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
 
   async function schedule() {
     await page.goto(`${EXPO}/schedule`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(9000);
+    await untilText(page, "Today ·");
     return visibleText(page);
   }
 
@@ -92,7 +92,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   const ap = await admin.newPage();
   await loginAdmin(ap, SEED_EMAIL);
   await ap.goto(`${ADMIN}/substitutes`, { waitUntil: "domcontentloaded" });
-  await ap.waitForTimeout(2500);
+  await settles(ap, (id) => !!document.querySelector(`option[value="${id}"]`), CLASS_A);
 
   async function openRoster(p = ap) {
     await fieldSelect(p, "Class").selectOption("").catch(() => {});
@@ -153,7 +153,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   );
 
   await ap.goto(`${ADMIN}/classes`, { waitUntil: "domcontentloaded" });
-  await ap.waitForTimeout(3000);
+  await untilText(ap, CLASS_A_TITLE);
   await ap
     .locator("tr")
     .filter({ hasText: CLASS_A_TITLE })
@@ -204,7 +204,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   );
 
   await ap.goto(`${ADMIN}/substitutes`, { waitUntil: "domcontentloaded" });
-  await ap.waitForTimeout(2500);
+  await settles(ap, (id) => !!document.querySelector(`option[value="${id}"]`), CLASS_A);
   await openRoster();
   await row(LESSON_LABEL).getByRole("button", { name: "Clear" }).click();
   await untilText(ap, "is back with");
@@ -323,7 +323,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   );
 
   await gotoAuthed(page, `${EXPO}/classes/${CLASS_A}/attendance?date=${PATTERN_DATE}`);
-  await page.waitForTimeout(6000);
+  await pollUntil(async () => (await marking()).includes(KID) && (await unmarkedOnMarking(page)) < unmarkedBefore);
   mtext = await marking();
   const unmarkedAfter = await unmarkedOnMarking(page);
   check(
@@ -349,7 +349,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await page.goto(`${EXPO}/classes/${CLASS_A}/attendance?date=${PATTERN_DATE}`, {
     waitUntil: "domcontentloaded",
   });
-  await page.waitForTimeout(9000);
+  await settles(page, () => /shadowing this lesson/i.test(document.body.innerText));
   mtext = await marking();
   check(
     "18 — a shadow SEES the lesson and gets no marking control",

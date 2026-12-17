@@ -112,7 +112,7 @@ try {
   coach.on("dialog", (d) => d.accept().catch(() => {}));
   await loginExpo(coach, "coach@swimsync.test", "password123");
   await gotoAuthed(coach, `${EXPO}/schedule`);
-  await coach.waitForTimeout(2500);
+  await untilText(coach, "Today ·");
   await tap(coach.getByTestId("week-next"), "week-next");
   await untilText(coach, "Next week", { visible: true });
   const sgOpts = (o) => sgLabel(nextWeek, o);
@@ -153,7 +153,7 @@ try {
     spin.on("dialog", (d) => d.accept().catch(() => {}));
     await loginExpo(spin, "coach@swimsync.test", "password123");
     await gotoAuthed(spin, `${EXPO}/schedule`);
-    await spin.waitForTimeout(2500);
+    await untilText(spin, "Today ·");
     await tap(spin.getByTestId("week-prev"), "week-prev");
     await untilText(spin, "Last week", { visible: true });
     await tap(spin.getByTestId("week-prev"), "week-prev (2 weeks back)");

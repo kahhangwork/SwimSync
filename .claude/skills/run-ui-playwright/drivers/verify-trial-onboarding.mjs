@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, gotoAuthed, ADMIN, EXPO, untilText, pollUntil } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, gotoAuthed, ADMIN, EXPO, untilText, pollUntil, settles, waitForAny } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -39,7 +39,7 @@ const { browser, page } = await launch();
 await loginExpo(page, "coach@swimsync.test");
 await page.waitForTimeout(1500);
 await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${LESSON_DATE}`);
-await page.waitForTimeout(3500);
+await untilText(page, WALK_IN);
 
 const rosterText = await page.evaluate(() => document.body.innerText);
 await page.screenshot({ path: shot("trial-01-coach-roster.png"), fullPage: true });
@@ -53,7 +53,7 @@ check(
 
 await loginAdmin(page, "coach@swimsync.test");
 await page.goto(`${ADMIN}/students`);
-await page.waitForTimeout(2000);
+await settles(page, (kid) => document.body.innerText.includes(kid) && /No parent account/i.test(document.body.innerText), WALK_IN);
 
 const studentsText = await page.evaluate(() => document.body.innerText);
 check("the walk-in is listed on the admin Students page", studentsText.includes(WALK_IN));
@@ -68,7 +68,7 @@ check(
 await page.screenshot({ path: shot("trial-02-admin-students.png"), fullPage: true });
 
 await page.goto(`${ADMIN}/invoices`);
-await page.waitForTimeout(2000);
+await waitForAny(page.locator('button[aria-label="Automatic monthly invoice generation"]:enabled'));
 
 await tap(page.getByRole("button", { name: "Generate Invoices", exact: true }), "generate");
 await page.waitForTimeout(1500);
@@ -114,7 +114,7 @@ check(
 );
 
 await page.reload();
-await page.waitForTimeout(2500);
+await waitForAny(page.getByTestId(`billing-month-${MONTH}`));
 const monthRow = page.getByTestId(`billing-month-${MONTH}`);
 const rowText = (await monthRow.count()) ? await monthRow.innerText() : "";
 check(
@@ -158,7 +158,7 @@ if (/Paid outside SwimSync/i.test(genText)) {
 
   await page.keyboard.press("Escape");
   await page.reload();
-  await page.waitForTimeout(2500);
+  await waitForAny(page.getByTestId(`billing-month-${MONTH}`));
   const row2 = page.getByTestId(`billing-month-${MONTH}`);
   await tap(row2.getByRole("button", { name: /Unclaimed \(1\)/ }), "reopen Unclaimed after settling");
   await page.waitForTimeout(1500);

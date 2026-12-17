@@ -134,7 +134,7 @@ try {
   await loginExpo(page, "coach@swimsync.test", "password123");
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
-  await page.waitForTimeout(3000);
+  await untilText(page, "Ana Guard");
   let t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ag-coach-past.png`, fullPage: true });
 
@@ -145,7 +145,7 @@ try {
     /Late Joiner/.test(t) ? "Late Joiner wrongly shown" : "correctly absent");
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_REOPEN}`);
-  await page.waitForTimeout(3000);
+  await untilText(page, ["Save Attendance", "That lesson is closed"]);
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ag-coach-reopened.png`, fullPage: true });
   check("a lesson below the CALENDAR floor opens when its month was never sealed",
@@ -156,7 +156,7 @@ try {
     `roster=${/Ana Guard/.test(t)} save=${/Save Attendance/.test(t)}`);
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_CLOSED}`);
-  await page.waitForTimeout(3000);
+  await untilText(page, "That lesson is closed");
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ag-coach-closed.png`, fullPage: true });
   check("an out-of-window date is refused with an explanation",
@@ -165,7 +165,7 @@ try {
     !/Save Attendance/.test(t) && !/Set all/.test(t));
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_WRONGDAY}`);
-  await page.waitForTimeout(3000);
+  await settles(page, () => /That isn.t a lesson day/.test(document.body.innerText));
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ag-coach-wrongday.png`, fullPage: true });
   check("a non-lesson day is refused — the phantom lesson a URL could bill",
@@ -175,7 +175,7 @@ try {
     /extra lesson/.test(t));
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/roster`);
-  await page.waitForTimeout(3500);
+  await untilText(page, "Makeup for the public holiday");
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ag-coach-roster.png`, fullPage: true });
   check("the coach is told an extra lesson is coming",
@@ -187,7 +187,7 @@ try {
     `SELECT COALESCE(a.status::text,'(none)') FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id WHERE ls.class_id='${CLASS_ID}' AND ls.session_date='${D_PAST}'`
   );
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
-  await page.waitForTimeout(3000);
+  await untilText(page, "Save Attendance");
   await pressByText(page, "Present");
   await page.waitForTimeout(700);
   await pressByText(page, "Save Attendance");
@@ -198,7 +198,7 @@ try {
   check("a first save on an in-window lesson persists", saved === "present", saved);
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
-  await page.waitForTimeout(3000);
+  await untilText(page, "Save Attendance");
   await pressByText(page, "Absent");
   await page.waitForTimeout(700);
   await pressByText(page, "Save Attendance");
@@ -210,7 +210,7 @@ try {
     saved === "absent", saved);
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_EXTRA}`);
-  await page.waitForTimeout(3000);
+  await settles(page, () => /hasn.t happened yet/.test(document.body.innerText));
   t = await dumpText(page);
   check("a future extra lesson cannot be marked ahead of time",
     /hasn't happened yet/.test(t) || /hasn’t happened yet/.test(t),
@@ -222,7 +222,7 @@ try {
     `day_of_week=${NEW_CLASS_DOW || "(class not found — is the fixture loaded?)"}`);
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${NEW_CLASS_ID}/roster`);
-  await page.waitForTimeout(3500);
+  await untilText(page, "No lessons to mark yet");
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ag-coach-notyet.png`, fullPage: true });
   check("coach roster offers a placeholder, not a button, before the first lesson",

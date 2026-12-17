@@ -103,7 +103,7 @@ Deno.test("invoice_items snapshots the student name, and a rename cannot rewrite
     await s.db
       .from("students")
       .update({ full_name: "Renamed Entirely" })
-      .eq("id", s.studentId);
+      .eq("id", s.studentId).throwOnError();
 
     const { data: after } = await s.db
       .from("invoice_items")

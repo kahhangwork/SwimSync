@@ -42,7 +42,7 @@ async function freshLogin(email) {
 
 async function openPackagePayNow() {
   await page.goto(EXPO, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await untilText(page, "Billing", { visible: true });
   await tap(page.getByText("Billing", { exact: true }), "Billing tab");
   await untilText(page, "Packages", { visible: true });
   await tap(page.getByText("Packages", { exact: true }), "Packages tab");

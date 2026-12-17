@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, settles } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, settles, waitForAny } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -64,7 +64,7 @@ try {
   console.log("\n[admin] pending queue → confirm");
   await loginAdmin(page, "coach@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await settles(page, () => ["Awaiting confirmation (1)", "Paula Package", "9 lessons"].every((t) => document.body.innerText.includes(t)));
 
   text = await page.evaluate(() => document.body.innerText);
   check(/Awaiting confirmation \(1\)/.test(text), "the request sits in the queue");
@@ -102,8 +102,9 @@ try {
   }
   async function studentsLowFilter() {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await waitForAny(page.locator("tbody tr").filter({ hasText: "Pablo Package" }).filter({ hasText: "9 left" }));
     await tap(page.getByRole("button", { name: "Package running low" }), "filter on");
+    await untilText(page, "lessons or fewer");
     await page.waitForTimeout(800);
     return page.evaluate(() => document.body.innerText);
   }

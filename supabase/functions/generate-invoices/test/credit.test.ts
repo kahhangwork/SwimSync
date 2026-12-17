@@ -98,7 +98,7 @@ Deno.test("credit_applied records the ACTUAL draw, not the estimate, when balanc
 
     await s.db.from("parent_tenant_balances")
       .update({ credit_balance: 30 })
-      .eq("parent_id", s.parentId).eq("tenant_id", s.tenantId);
+      .eq("parent_id", s.parentId).eq("tenant_id", s.tenantId).throwOnError();
 
     await s.setRate({ from: "2026-06-01", price: 30 });
     const f1 = await s.addSession("2026-06-06"); await s.mark(f1, "present");
@@ -120,7 +120,7 @@ Deno.test("debit_balance is folded onto the next invoice: net = gross + debit", 
   const s = await newScenario({ price: 30, billing: monthEnded("2026-06") });
   try {
     await s.db.from("parent_tenant_balances")
-      .upsert({ parent_id: s.parentId, tenant_id: s.tenantId, credit_balance: 0, debit_balance: 25 });
+      .upsert({ parent_id: s.parentId, tenant_id: s.tenantId, credit_balance: 0, debit_balance: 25 }).throwOnError();
 
     const f1 = await s.addSession("2026-06-06"); await s.mark(f1, "present");
     await s.completeMonth("2026-06");
@@ -156,7 +156,7 @@ Deno.test("credit and debit NET on the next invoice (50 credit + 30 debit on a 2
     assertEquals(await s.creditBalance(), 50);
 
     await s.db.from("parent_tenant_balances")
-      .update({ debit_balance: 30 }).eq("parent_id", s.parentId).eq("tenant_id", s.tenantId);
+      .update({ debit_balance: 30 }).eq("parent_id", s.parentId).eq("tenant_id", s.tenantId).throwOnError();
 
     await s.setRate({ from: "2026-06-01", price: 20 });
     const f1 = await s.addSession("2026-06-06"); await s.mark(f1, "present");

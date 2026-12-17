@@ -1,6 +1,6 @@
 // clock: pinnable
 import { execSync } from "node:child_process";
-import { launch, loginExpo, gotoAuthed, pressByText, nowSg, EXPO, onTop } from "./lib.mjs";
+import { launch, loginExpo, gotoAuthed, pressByText, nowSg, EXPO, onTop, untilText } from "./lib.mjs";
 
 const OUT = process.env.SHOT_DIR || "/tmp";
 const API_URL = process.env.API_URL ?? "http://127.0.0.1:54321";
@@ -75,7 +75,7 @@ async function settleAndAssert(page, label, expected, expectedFailure) {
 async function visit(page, route, expected, { authed = true, expectedFailure } = {}) {
   errors = []; failedRequests = [];
   if (authed) await gotoAuthed(page, `${EXPO}${route}`);
-  else { await page.goto(`${EXPO}${route}`, { waitUntil: "domcontentloaded" }); await page.waitForTimeout(6000); }
+  else { await page.goto(`${EXPO}${route}`, { waitUntil: "networkidle" }); }
   await settleAndAssert(page, route, expected, expectedFailure);
 }
 
@@ -98,7 +98,7 @@ async function checkStack(page, route, tab) {
 async function visitErrorsOnly(page, route) {
   errors = []; failedRequests = [];
   await gotoAuthed(page, `${EXPO}${route}`);
-  await page.waitForTimeout(3000);
+  await page.waitForLoadState("networkidle");
   check(errors.length === 0, `${route} (hard reload) fired no failing request and no error`,
     [...errors.slice(0, 3), ...failedRequests.slice(0, 3)].join(" | "));
 }
@@ -106,7 +106,7 @@ async function visitErrorsOnly(page, route) {
 async function signOut(page) {
   await page.evaluate(() => localStorage.clear());
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(3000);
+  await untilText(page, "Sign In");
 }
 
 const { browser, page } = await launch({ mobile: true, headless: true });

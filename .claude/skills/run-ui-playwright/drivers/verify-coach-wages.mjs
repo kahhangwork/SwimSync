@@ -34,7 +34,7 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
   try {
     await loginAdmin(page, "coach@swimsync.test", "password123");
     await page.goto(`${ADMIN}/wages`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await untilText(page, "Not on payroll");
     let body = await page.evaluate(() => document.body.innerText);
 
     check("wages page renders", body.includes("Wages"), "");

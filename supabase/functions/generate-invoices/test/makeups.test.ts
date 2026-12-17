@@ -41,7 +41,7 @@ async function addGuestKid(s: Scenario, classId: string): Promise<string> {
   await s.db.from("parent_students").insert({
     parent_id: s.parentId,
     student_id: kid,
-  });
+  }).throwOnError();
   return kid;
 }
 
@@ -123,7 +123,7 @@ Deno.test("a CANCELLED make-up expects nobody — the month seals normally", asy
     await s.db
       .from("makeup_bookings")
       .update({ cancelled_at: new Date(0).toISOString(), cancelled_by: s.coachProfileId })
-      .eq("id", booking);
+      .eq("id", booking).throwOnError();
     await s.completeMonth("2029-03");
 
     const res = await generateInvoices(s.db, {
@@ -264,7 +264,7 @@ Deno.test("unenrolled after booking + home class DEACTIVATED: still bills at the
     await s.db
       .from("student_class_enrolments")
       .update({ is_active: false, unenrolled_at: "2029-09-30T12:00:00+08:00" })
-      .eq("student_id", kid);
+      .eq("student_id", kid).throwOnError();
     const { error: retireErr } = await s.db
       .from("classes")
       .update({ is_active: false, deactivated_at: "2029-09-30T12:00:00+08:00" })

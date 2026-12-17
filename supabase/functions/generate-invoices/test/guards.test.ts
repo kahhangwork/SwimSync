@@ -23,7 +23,7 @@ Deno.test("auto mode honours the auto_invoice_enabled switch", async () => {
     await s.db
       .from("tenants")
       .update({ auto_invoice_enabled: false })
-      .eq("id", s.tenantId);
+      .eq("id", s.tenantId).throwOnError();
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId, mode: "auto", billing_month: "2026-04", now: s.now });
@@ -45,7 +45,7 @@ Deno.test("a suspended tenant gets no invoicing — auto AND manual, even forced
     await s.db
       .from("tenants")
       .update({ suspended_at: new Date().toISOString() })
-      .eq("id", s.tenantId);
+      .eq("id", s.tenantId).throwOnError();
 
     for (const args of [
       { mode: "auto" as const },
@@ -139,7 +139,7 @@ Deno.test("run day: honours a changed setting, and SGT decides the day", async (
     await s.db
       .from("tenants")
       .update({ invoice_run_day: 15 })
-      .eq("id", s.tenantId);
+      .eq("id", s.tenantId).throwOnError();
 
     const early = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
@@ -171,7 +171,7 @@ Deno.test("run day: reads the BUSINESS's run day — later than the global one",
     await s.db
       .from("tenants")
       .update({ invoice_run_day: 15 })
-      .eq("id", s.tenantId);
+      .eq("id", s.tenantId).throwOnError();
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,
@@ -203,7 +203,7 @@ Deno.test("run day: reads the BUSINESS's run day — earlier than the global one
     await s.db
       .from("tenants")
       .update({ invoice_run_day: 3 })
-      .eq("id", s.tenantId);
+      .eq("id", s.tenantId).throwOnError();
 
     const res = await generateInvoices(s.db, {
       tenant_id: s.tenantId,

@@ -135,7 +135,7 @@ Deno.test("below-floor: an unmarked month beneath the floor does NOT block", asy
   try {
     await s.addSession(PRESENT_DATE[M1]);
     await s.db.from("billing_periods")
-      .insert({ tenant_id: s.tenantId, billing_month: M2 });
+      .insert({ tenant_id: s.tenantId, billing_month: M2 }).throwOnError();
     assertEquals(await isSealed(s, M2), true);
 
     await seedBillable(s, M3);

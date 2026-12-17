@@ -150,8 +150,10 @@ function sqlAs(uid, q) {
       sqlAs(ADMIN_UID, `SELECT count(*) FROM unbilled_sealed_lessons('${TENANT}')`) === "0"
     );
 
+    const answered = page.waitForResponse((r) => r.url().includes("/rpc/unbilled_sealed_lessons"));
     await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await answered;
+    await page.waitForTimeout(500);
     check(
       "sidebar badge is gone once everything is settled",
       (await page.locator('a[href="/invoices"] span').count()) === 0 &&

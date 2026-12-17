@@ -228,7 +228,7 @@ export async function newScenario(
       { tenant_id: tenantId, name: "Default Group" },
       { tenant_id: tenantId, name: "Default Private" },
     ])
-    .select("id, name");
+    .select("id, name").throwOnError();
   const categoryId = (cats ?? []).find((c) => c.name === "Default Group")!
     .id as string;
   const categoryId2 = (cats ?? []).find((c) => c.name === "Default Private")!
@@ -238,7 +238,7 @@ export async function newScenario(
     .from("locations")
     .insert({ tenant_id: tenantId, name: "Test Pool" })
     .select("id")
-    .single();
+    .single().throwOnError();
   const locationId = loc!.id as string;
 
   const { data: cls } = await db
@@ -254,7 +254,7 @@ export async function newScenario(
       category_id: categoryId,
     })
     .select("id")
-    .single();
+    .single().throwOnError();
   const classId = cls!.id as string;
 
   const parentProfileId = await createRoleUser(
@@ -279,19 +279,19 @@ export async function newScenario(
       tenant_id: tenantId,
     })
     .select("id")
-    .single();
+    .single().throwOnError();
   const studentId = stu!.id as string;
 
   await db.from("parent_students").insert({
     parent_id: parentId,
     student_id: studentId,
-  });
+  }).throwOnError();
   await db.from("student_class_enrolments").insert({
     student_id: studentId,
     class_id: classId,
     is_active: true,
     ...enrolExtra,
-  });
+  }).throwOnError();
 
   const classIds: string[] = [classId];
   const studentIds: string[] = [studentId];
@@ -313,7 +313,7 @@ export async function newScenario(
         category_id: categoryId2,
       })
       .select("id")
-      .single();
+      .single().throwOnError();
     classId2 = cls2!.id as string;
     classIds.push(classId2);
 
@@ -326,20 +326,20 @@ export async function newScenario(
         tenant_id: tenantId,
       })
       .select("id")
-      .single();
+      .single().throwOnError();
     studentId2 = stu2!.id as string;
     studentIds.push(studentId2);
 
     await db.from("parent_students").insert({
       parent_id: parentId,
       student_id: studentId2,
-    });
+    }).throwOnError();
     await db.from("student_class_enrolments").insert({
       student_id: studentId2,
       class_id: classId2,
       is_active: true,
       ...enrolExtra,
-    });
+    }).throwOnError();
   }
 
   const sessionIds: string[] = [];

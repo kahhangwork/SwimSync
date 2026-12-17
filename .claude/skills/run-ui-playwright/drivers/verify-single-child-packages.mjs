@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql, settles } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const AVA = "a5c00000-0000-0000-0000-0000000005a0";
@@ -76,7 +76,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "scp-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await settles(page, () => ["Ava Scp only", "Ben Scp only", "One child only"].every((s) => document.body.innerText.includes(s)));
   t = await text(page);
   check("catalogue: 'Who can use it' shows both kinds",
     /Who can use it/i.test(t) && /One child only/.test(t) && /Shared across siblings/.test(t));

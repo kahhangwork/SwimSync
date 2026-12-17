@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginAdmin, nowSg, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, nowSg, ADMIN, untilText, waitForAny } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 
@@ -11,6 +11,7 @@ const check = (label, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 };
 
+const AUTO_TOGGLE = 'button[aria-label="Automatic monthly invoice generation"]';
 const autoToggle = (page) =>
   page.getByRole("button", { name: "Automatic monthly invoice generation", exact: true });
 
@@ -45,7 +46,7 @@ const { browser, page } = await launch();
 try {
   await loginAdmin(page, "coach@swimsync.test", "password123");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await waitForAny(page.locator(`${AUTO_TOGGLE}:enabled`));
 
   const sgToday = new Date(
     nowSg().toLocaleString("en-US", { timeZone: "Asia/Singapore" }) // date-label-ok: SGT clock, never compared as text
@@ -83,7 +84,7 @@ try {
     `${before.knob.l} -> ${flipped.knob.l}`);
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await waitForAny(page.locator(`${AUTO_TOGGLE}:enabled`));
   const persisted = await toggleBox(page);
   check("the new state PERSISTS across a reload (it really saved)",
     persisted.pressed === flipped.pressed,
@@ -100,7 +101,7 @@ try {
   await page.evaluate(() => window.localStorage.clear());
   await loginAdmin(page, "superadmin@swimsync.test", "password123");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await untilText(page, "This page shows a single business");
 
   const text = await page.evaluate(() => document.body.innerText);
   check("platform admin is REFUSED the tenant invoices page",

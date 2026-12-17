@@ -96,15 +96,15 @@ Deno.test("credit earned in one tenant is NOT spendable in another", async () =>
     assertEquals(await a.tenantCreditBalance(), 30);
 
     await b.db.from("parent_tenants")
-      .insert({ parent_id: a.parentId, tenant_id: b.tenantId });
+      .insert({ parent_id: a.parentId, tenant_id: b.tenantId }).throwOnError();
     const stu = await b.db.from("students")
       .insert({ full_name: "Cross Kid", assignment_status: "assigned", tenant_id: b.tenantId })
       .select("id").single();
     await b.db.from("parent_students")
-      .insert({ parent_id: a.parentId, student_id: stu.data!.id });
+      .insert({ parent_id: a.parentId, student_id: stu.data!.id }).throwOnError();
     await b.db.from("student_class_enrolments")
       .insert({ student_id: stu.data!.id, class_id: b.classId, is_active: true,
-                enrolled_at: "2026-11-01" });
+                enrolled_at: "2026-11-01" }).throwOnError();
 
     const s2 = await b.addSession("2026-11-07");
     await b.mark(s2, "present", stu.data!.id);
@@ -134,15 +134,15 @@ Deno.test("a parent with children in TWO tenants gets TWO invoices that month", 
     await a.completeMonth("2026-12");
 
     await b.db.from("parent_tenants")
-      .insert({ parent_id: a.parentId, tenant_id: b.tenantId });
+      .insert({ parent_id: a.parentId, tenant_id: b.tenantId }).throwOnError();
     const stu = await b.db.from("students")
       .insert({ full_name: "Sibling", assignment_status: "assigned", tenant_id: b.tenantId })
       .select("id").single();
     await b.db.from("parent_students")
-      .insert({ parent_id: a.parentId, student_id: stu.data!.id });
+      .insert({ parent_id: a.parentId, student_id: stu.data!.id }).throwOnError();
     await b.db.from("student_class_enrolments")
       .insert({ student_id: stu.data!.id, class_id: b.classId, is_active: true,
-                enrolled_at: "2026-12-01" });
+                enrolled_at: "2026-12-01" }).throwOnError();
     const s2 = await b.addSession("2026-12-06");
     await b.mark(s2, "present", stu.data!.id);
     await b.mark(s2, "cancelled_rain");

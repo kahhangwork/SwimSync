@@ -34,7 +34,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "cop-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await untilText(page, "COP Ten");
   await tap(page.getByRole("button", { name: "Record a sale", exact: true }), "Record a sale");
   const modal = page.locator("div.fixed.inset-0");
   await tap(modal.getByTestId("sale-carried-toggle"), "Existing package toggle");
@@ -55,7 +55,7 @@ try {
     r[4] === today && r[5] === expectedEnd && r[6] === origStart && r[7] === "6", `${r.join("|")} vs ${today}/${expectedEnd}`);
 
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await untilText(page, "COP Parent");
   const held = await rowIn(heldTable, "COP Parent");
   const ht = await held.innerText();
   check("the held row says it was brought in, with the lessons left then", /Brought in .*· 6 left then/.test(ht), ht);
@@ -82,7 +82,7 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "cop-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await untilText(page, "COP Parent");
   await tap(await rowAction(await rowIn(heldTable, "COP Parent"), "Cancel"), "Cancel (row)");
   await tap(modal.getByRole("button", { name: "Cancel package", exact: true }), "Cancel package");
   await untilText(page, "Record refund");
@@ -104,7 +104,7 @@ try {
            FROM referrals r JOIN referral_rewards rr ON rr.referral_id = r.id WHERE r.id = '${REF}'`);
   const bringIn = async (family) => {
     await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(2000);
+    await untilText(page, "COP Ten");
     await tap(page.getByRole("button", { name: "Record a sale", exact: true }), "Record a sale");
     await tap(modal.getByTestId("sale-carried-toggle"), "Existing package toggle");
     await fieldSelect(modal, "Parent").selectOption({ label: family });
@@ -129,7 +129,7 @@ try {
   check("...and nothing was brought in", referredPkgs() === "0");
 
   await page.goto(`${ADMIN}/referrals`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await untilText(page, "COP Referred");
   const voidBtn = (await rowIn(referralsTable, "COP Referred")).getByRole("button", { name: "Void referral", exact: true });
   check("the pending referral row offers Void referral", (await voidBtn.count()) === 1);
   page.removeAllListeners("dialog");

@@ -150,7 +150,7 @@ Deno.test("claim: a paid invoice is null — same not-found as an unknown token"
     await s.db
       .from("invoices")
       .update({ status: "paid", paid_at: new Date().toISOString() })
-      .eq("public_token", token);
+      .eq("public_token", token).throwOnError();
     assertEquals(await claimInvoice(s.db, token), null);
   } finally {
     await s.teardown();

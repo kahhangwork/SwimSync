@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, tap, dumpText, sgLabel, installDerivedClock, unmarkedOnMarking, EXPO, settles, pollUntil } from "./lib.mjs";
+import { launch, loginExpo, tap, dumpText, sgLabel, installDerivedClock, unmarkedOnMarking, EXPO, settles, pollUntil, untilText } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -55,7 +55,7 @@ await coach.waitForTimeout(3000);
 
 async function openMissingSaturday() {
   await coach.goto(`${EXPO}/schedule`);
-  await coach.waitForTimeout(4000);
+  await untilText(coach, "Needs marking");
   await tap(coach.getByRole("button").filter({ hasText: "Saturday Beginners" }).filter({ hasText: missingLabel }), `backlog row → ${missingLabel}`);
   await settles(coach, (iso) => location.search.includes(`date=${iso}`)
     && /Ana Tan/.test(document.body.innerText) && /Ben Tan/.test(document.body.innerText), missingIso);
@@ -109,7 +109,7 @@ await pollUntil(() => sql(`
    WHERE c.title = 'Saturday Beginners' AND ls.session_date = DATE '${missingIso}'`) === "t");
 await settles(coach, () => location.pathname === "/schedule");
 await coach.goto(`${EXPO}/schedule`);
-await coach.waitForTimeout(4000);
+await untilText(coach, "Today ·");
 text = await dumpText(coach);
 check(`After bulk save, ${missingLabel} clears the unmarked backlog`, !/Needs marking/.test(text));
 

@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount,
-  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText, waitForAny } from "./lib.mjs";
+  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText, waitForAny, settles } from "./lib.mjs";
 
 const T = "da200000-0000-0000-0000-000000000001";
 const ID = (n) => `da200000-0000-0000-0000-0000000000c${n}`;
@@ -25,7 +25,7 @@ try {
 
   await loginAdmin(page, "overdue-driver-admin@swimsync.test");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await waitForAny(rowOf(page, 1));
 
   check("c1 reads Overdue", await tagIn(rowOf(page, 1), "Overdue"));
   check("c2 (claimed, past due) reads Claimed, not Overdue",
@@ -45,7 +45,7 @@ try {
   check("Days to pay: stored 21 (guard_tenant_columns let billing edit through)",
     sql(`SELECT invoice_payment_days FROM tenants WHERE id = '${T}'`) === "21");
   await page.reload({ waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await settles(page, () => document.querySelector("#payment-days")?.value === "21");
   check("Days to pay: 21 survives a reload", (await page.locator("#payment-days").inputValue()) === "21");
   check("Days to pay: existing due dates did not move (D2)", dueOf(3) === todaySg());
 
@@ -71,14 +71,14 @@ try {
   check("…with the move named under it", (await rowOf(page, 1).getByText(trail, { exact: true }).count()) === 1, trail);
 
   await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await untilText(page, "Unpaid · 1 overdue");
   check("dashboard: the Outstanding card says 1 overdue",
     await page.getByText("Unpaid · 1 overdue", { exact: true }).isVisible());
 
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await loginAdmin(viewer, "overdue-driver-viewer@swimsync.test");
   await viewer.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-  await viewer.waitForTimeout(2500);
+  await waitForAny(rowOf(viewer, 4));
   check("viewer: the invoices load (c4 Overdue)", await tagIn(rowOf(viewer, 4), "Overdue"));
   check("viewer: a billing-VIEW admin still reads the move on c1",
     (await rowOf(viewer, 1).getByText(trail, { exact: true }).count()) === 1, trail);
@@ -102,7 +102,7 @@ try {
   const publicText = async (n) => {
     const pub = await browser.newPage({ viewport: { width: 420, height: 900 }, isMobile: true });
     await pub.goto(`${EXPO}/invoice/${TOKEN(n)}`, { waitUntil: "domcontentloaded" });
-    await pub.waitForTimeout(8000);
+    await settles(pub, () => /Due |was due/.test(document.body.innerText));
     const t = await visibleText(pub);
     await pub.close();
     return t;

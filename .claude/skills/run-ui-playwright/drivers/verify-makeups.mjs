@@ -23,7 +23,7 @@ const { browser, page } = await launch();
 
 await loginAdmin(page, "coach@swimsync.test");
 await page.goto(`${ADMIN}/makeups`);
-await page.waitForTimeout(2500);
+await untilText(page, "Book a make-up");
 
 let text = await page.evaluate(() => document.body.innerText);
 check("the Make-ups page renders", /Make-ups/.test(text));
@@ -34,7 +34,7 @@ await page.waitForTimeout(600);
 
 const kidSearch = page.getByPlaceholder("Search by child or class…");
 await kidSearch.fill("makeup home");
-await page.waitForTimeout(400);
+await untilText(page, KID);
 const resultRow = page.getByRole("button", { name: new RegExp(KID) });
 check(
   "searching by the CLASS name finds the child, class shown beside the name",

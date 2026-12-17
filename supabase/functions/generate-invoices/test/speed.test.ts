@@ -53,11 +53,11 @@ async function addFamilies(s: Scenario, n: number, month: string): Promise<strin
     const { data: p } = await s.db.from("parents").select("id").eq("profile_id", u.user.id).single();
     const { data: kid } = await s.db.from("students").insert({
       full_name: `Speed Kid ${i}`, assignment_status: "assigned", is_active: true, tenant_id: s.tenantId,
-    }).select("id").single();
-    await s.db.from("parent_students").insert({ parent_id: p!.id, student_id: kid!.id });
+    }).select("id").single().throwOnError();
+    await s.db.from("parent_students").insert({ parent_id: p!.id, student_id: kid!.id }).throwOnError();
     await s.db.from("student_class_enrolments").insert({
       student_id: kid!.id, class_id: cls.id, is_active: true, enrolled_at: `${month}-01`,
-    });
+    }).throwOnError();
     await s.completeMonth(month, cls.id);
     const { data: sess } = await s.db.from("lesson_sessions").select("id").eq("class_id", cls.id);
     for (const x of sess ?? []) await s.mark(x.id, "present", kid!.id);

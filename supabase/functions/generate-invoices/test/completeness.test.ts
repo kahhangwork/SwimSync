@@ -67,7 +67,7 @@ Deno.test("unenrolling a child clears the block their unmarked lesson caused", a
     await s.db
       .from("student_class_enrolments")
       .update({ is_active: false, unenrolled_at: "2027-11-10T12:00:00+08:00" })
-      .eq("student_id", s.studentId);
+      .eq("student_id", s.studentId).throwOnError();
 
     const ok = await generateInvoices(s.db, {
       tenant_id: s.tenantId,

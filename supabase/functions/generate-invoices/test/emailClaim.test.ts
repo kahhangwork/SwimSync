@@ -292,7 +292,7 @@ Deno.test("resend: SENT → 'nothing to send'; SENDING → 'sending'; nothing go
 
     await s.db.from("invoices")
       .update({ invoice_email_sent_at: null, invoice_email_claimed_at: new Date().toISOString() })
-      .eq("id", id);
+      .eq("id", id).throwOnError();
     assertEquals(await resendInvoiceEmail(s.db, id, { apiKey: "re_test" }), {
       sent: false, reason: "sending",
     });
@@ -306,14 +306,15 @@ Deno.test("resend: a SUSPENDED business is never emailed in", async () => {
   const calls: ResendCall[] = [];
   globalThis.fetch = resendStub(ok, calls);
   try {
-    await s.db.from("tenants").update({ suspended_at: new Date().toISOString() }).eq("id", s.tenantId);
+    await s.db.from("tenants").update({ suspended_at: new Date().toISOString() }).eq("id", s.tenantId).throwOnError();
     assertEquals(await resendInvoiceEmail(s.db, id, { apiKey: "re_test" }), {
       sent: false, reason: "tenant suspended",
     });
     assertEquals(calls.length, 0);
   } finally {
     globalThis.fetch = orig;
-    await s.db.from("tenants").update({ suspended_at: null }).eq("id", s.tenantId);
+    const { error } = await s.db.from("tenants").update({ suspended_at: null }).eq("id", s.tenantId);
     await s.teardown();
+    if (error) throw error;
   }
 });

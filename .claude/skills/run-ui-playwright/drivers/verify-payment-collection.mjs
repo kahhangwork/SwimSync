@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText, onTop } from "./lib.mjs";
+import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText, onTop, settles } from "./lib.mjs";
 
 const TOKEN = "da100000c0ffee00da100000c0ffee00";
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -17,7 +17,7 @@ const context = page.context();
 try {
   await loginAdmin(page, "pay-driver-admin@swimsync.test", "password123");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await settles(page, () => document.querySelector("#paynow-mobile")?.value === "91234567");
 
   const uenField = page.locator("#paynow-uen");
   const mobileField = page.locator("#paynow-mobile");
@@ -61,12 +61,12 @@ try {
   const anonPage = await anon.newPage();
 
   await anonPage.goto(`${EXPO}/billing`, { waitUntil: "networkidle" });
-  await anonPage.waitForTimeout(6000);
+  await untilText(anonPage, "Sign In");
   check("gate: a sessionless deep link to an authed route still lands on login",
     (await anonPage.locator("body").innerText()).includes("Sign In"));
 
   await anonPage.goto(`${EXPO}/invoice/${TOKEN}`, { waitUntil: "networkidle" });
-  await anonPage.waitForTimeout(6000);
+  await waitForAny(anonPage.locator('img[src^="data:image"]'));
   const pubText = await anonPage.locator("body").innerText();
   check("public page: renders the amount, written S$, with no session",
     pubText.includes("S$88.00"));
@@ -97,14 +97,17 @@ try {
   const parentCtx = await browser.newContext({ viewport: { width: 420, height: 900 } });
   const parentPage = await parentCtx.newPage();
   await loginExpo(parentPage, "pay-driver-parent@swimsync.test");
+  const routed = parentPage.waitForResponse((r) => r.url().includes("/rest/v1/coaches"));
   await parentPage.goto(`${EXPO}/invoice/${TOKEN}`, { waitUntil: "networkidle" });
-  await parentPage.waitForTimeout(6000);
+  await routed;
+  await parentPage.waitForTimeout(1500);
+  await untilText(parentPage, "INV-2026-9901");
   check("gate: a signed-in parent opening the public link is NOT bounced home",
     (await parentPage.locator("body").innerText()).includes("INV-2026-9901"));
   await parentCtx.close();
 
   await page.reload({ waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await untilText(page, "parent says paid");
   check('admin: the "parent says paid" badge appears',
     (await page.locator("body").innerText()).includes("parent says paid"));
 
@@ -124,7 +127,7 @@ try {
     (await page.locator("body").innerText()).includes("Pay Driver Parent"));
 
   await anonPage.reload({ waitUntil: "networkidle" });
-  await anonPage.waitForTimeout(6000);
+  await untilText(anonPage, "Paid — thank you");
   check("public page: now reads paid, QR gone",
     (await anonPage.locator("body").innerText()).includes("Paid — thank you"));
   await anon.close();

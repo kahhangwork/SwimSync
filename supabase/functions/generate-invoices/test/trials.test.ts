@@ -68,7 +68,7 @@ Deno.test("a CANCELLED booking expects nobody", async () => {
     await s.db
       .from("trial_bookings")
       .update({ cancelled_at: new Date(0).toISOString(), cancelled_by: s.coachProfileId })
-      .eq("id", booking);
+      .eq("id", booking).throwOnError();
     await s.completeMonth("2027-08");
 
     const res = await generateInvoices(s.db, {
@@ -86,7 +86,7 @@ async function claim(s: Awaited<ReturnType<typeof newScenario>>, studentId: stri
   await s.db.from("parent_students").insert({
     parent_id: s.parentId,
     student_id: studentId,
-  });
+  }).throwOnError();
 }
 
 Deno.test("with NO trial rate set, a paid trial bills at the CLASS rate", async () => {
@@ -176,7 +176,7 @@ Deno.test("re-tagging the CLASS does not reprice a trial already booked", async 
     await s.db
       .from("classes")
       .update({ category_id: s.categoryId2 })
-      .eq("id", s.classId);
+      .eq("id", s.classId).throwOnError();
 
     const sess = await s.addSession("2027-12-04");
     await s.mark(sess, "present");

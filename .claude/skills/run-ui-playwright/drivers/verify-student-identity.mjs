@@ -54,7 +54,7 @@ try {
   console.log("\n[parent] child detail — age row");
   await page.evaluate(() => window.localStorage.clear());
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-  await page.waitForTimeout(2500);
+  await untilText(page, "Sign In");
   await loginExpo(page, "identity@test.local");
   await page.waitForTimeout(2000);
   await tap(page.getByText("Maya Tan", { exact: true }), "Maya Tan");
@@ -65,6 +65,18 @@ try {
   check(/Age[\s\S]{0,20}6 years old/.test(detail),
     "age renders as a labelled row derived from DOB",
     detail.match(/Age[\s\S]{0,30}/)?.[0]);
+
+  const context = page.context();
+  await context.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "maps" }));
+  const opened = context.waitForEvent("page", { timeout: 15000 }).catch(() => null);
+  await tap(page.getByRole("link", { name: "Open Buona Vista Swimming Complex in Maps", exact: true }), "Open in Maps");
+  const maps = await opened;
+  await maps?.waitForURL(/google/, { timeout: 15000 }).catch(() => {});
+  const mapsAt = maps?.url() ?? "no tab opened";
+  check(mapsAt === "https://www.google.com/maps/search/?api=1&query=76%20Holland%20Dr%2C%20Singapore",
+    "Open in Maps opens the class address in a new tab", mapsAt);
+  await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/child-maps.png`, fullPage: true });
+  await maps?.close();
 
   console.log("\n[parent] add-child — the duplicate is explained, not dumped");
   await page.goBack();

@@ -282,6 +282,17 @@ export function inRowOf(page, name, label) {
     .getByText(label, { exact: true });
 }
 
+const hasSession = (page) =>
+  page.evaluate(() => Object.keys(window.localStorage).some((k) => /^sb-.*-auth-token$/.test(k)));
+
+async function loginSettled(page) {
+  await settles(
+    page,
+    (signedIn) => (signedIn ? !location.pathname.endsWith("/login") : !!document.querySelector('input[type="password"]')),
+    await hasSession(page)
+  );
+}
+
 export async function loginExpo(page, email, password = "password123") {
   const authed = () => {
     const u = new URL(page.url());
@@ -293,7 +304,7 @@ export async function loginExpo(page, email, password = "password123") {
   }
   for (let attempt = 1; attempt <= 3 && !authed(); attempt++) {
     await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(7000);
+    await loginSettled(page);
     if (authed()) break;
     try {
       await page.getByPlaceholder("you@email.com").fill(email, { timeout: 10000 });
@@ -309,8 +320,7 @@ export async function loginExpo(page, email, password = "password123") {
     await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(2500);
     if (!authed()) {
-      const signedIn = await page.evaluate(() => Object.keys(window.localStorage).some((k) => /^sb-.*-auth-token$/.test(k)));
-      if (signedIn) {
+      if (await hasSession(page)) {
         throw new Error(`loginExpo: ${email} signed in but the app stayed on /login — the post-login redirect is broken (§7.263)`);
       }
       console.log(`loginExpo: still on /login after attempt ${attempt}`);
@@ -380,7 +390,7 @@ export async function loginAdmin(page, email = "superadmin@swimsync.test", passw
 export async function gotoAuthed(page, url, { tries = 3 } = {}) {
   for (let i = 0; i < tries; i++) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(6000);
+    await page.waitForTimeout(6000); // sleep-ok: a bounce to /login shows itself by nothing else, and callers read the page right after
     if (!page.url().endsWith("/login")) return;
     console.log("bounced to /login, retrying after rehydration...");
     await page.waitForTimeout(3000);

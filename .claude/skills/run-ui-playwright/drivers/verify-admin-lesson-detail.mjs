@@ -177,7 +177,7 @@ try {
   coach.on("dialog", (d) => d.accept().catch(() => {}));
   await loginExpo(coach, "coach@swimsync.test", "password123");
   await gotoAuthed(coach, `${EXPO}/(coach)/classes/${ROSE}/attendance?date=${lastWeek}`);
-  await coach.waitForTimeout(3500);
+  await settles(coach, () => ["Calkid Bravo", "Calkid Charlie"].every((n) => document.body.innerText.includes(n)) && /holiday/i.test(document.body.innerText));
   const t = await dumpText(coach);
   await coach.screenshot({ path: shot("coach-rose-lastweek.png"), fullPage: true });
   check("coach app shows the admin-marked roster", /Calkid Bravo/.test(t) && /Calkid Charlie/.test(t));

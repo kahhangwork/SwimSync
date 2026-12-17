@@ -149,7 +149,7 @@ Deno.test("RISK 9: a suspended business is not-found for GET and claim", async (
   try {
     await s.db.from("tenants")
       .update({ suspended_at: new Date().toISOString() })
-      .eq("id", s.tenantId);
+      .eq("id", s.tenantId).throwOnError();
     assertEquals(await lookupPackage(s.db, token), null);
     assertEquals(await claimPackage(s.db, token), null);
   } finally {
@@ -174,7 +174,7 @@ Deno.test("claim: stamps once on a pending offer, then idempotent", async () => 
 Deno.test("RISK 5: claim on a cancelled offer is null — a stale link cannot re-arm", async () => {
   const { s, id, token } = await offerFixture();
   try {
-    await s.db.from("parent_packages").update({ status: "cancelled" }).eq("id", id);
+    await s.db.from("parent_packages").update({ status: "cancelled" }).eq("id", id).throwOnError();
     assertEquals(await claimPackage(s.db, token), null);
   } finally {
     await s.teardown();
@@ -184,7 +184,7 @@ Deno.test("RISK 5: claim on a cancelled offer is null — a stale link cannot re
 Deno.test("RISK 5: claim on an already-active package is null", async () => {
   const { s, id, token } = await offerFixture();
   try {
-    await s.db.from("parent_packages").update({ status: "active" }).eq("id", id);
+    await s.db.from("parent_packages").update({ status: "active" }).eq("id", id).throwOnError();
     assertEquals(await claimPackage(s.db, token), null);
   } finally {
     await s.teardown();

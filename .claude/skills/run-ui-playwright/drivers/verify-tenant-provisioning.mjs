@@ -109,7 +109,7 @@ if (inviteLink) {
   const ctx = await browser.newContext();
   const invitee = await ctx.newPage();
   await invitee.goto(inviteLink);
-  await invitee.waitForTimeout(2500);
+  await settles(invitee, (biz) => document.body.innerText.includes(biz), BIZ);
 
   const acceptBody = await invitee.innerText("body");
   check(

@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, waitForAny } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -66,7 +66,7 @@ try {
     "reordering persists across a reload — not just local state");
 
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2000);
+  await waitForAny(page.getByRole("row").filter({ hasText: "Maya Tan" }).locator("select"));
   const mayaSelect = page.getByRole("row").filter({ hasText: "Maya Tan" }).locator("select");
   check(await mayaSelect.count() === 1,
     "the students table has a level picker on Maya Tan's row",
@@ -99,7 +99,7 @@ try {
     console.log("\n[parent] what is my child working towards");
     await mob.page.evaluate(() => window.localStorage.clear());
     await mob.page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
-    await mob.page.waitForTimeout(2500);
+    await untilText(mob.page, "Sign In");
     await loginExpo(mob.page, "identity@test.local");
     await tap(mob.page.getByText("Maya Tan", { exact: true }), "Maya Tan");
     await mob.page.waitForTimeout(3000);

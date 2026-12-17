@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, settles } from "./lib.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -67,7 +67,7 @@ try {
   await page.evaluate(() => window.localStorage.clear());
   await loginAdmin(page, "superadmin@swimsync.test", "password123");
   await page.goto(`${ADMIN}/platform`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(2500);
+  await settles(page, (names) => names.every((n) => document.body.innerText.includes(n)), ["Coach Marcus Swim School", RESCUE_NAME]);
   body = await page.evaluate(() => document.body.innerText);
 
   check("platform admin sees both businesses",
