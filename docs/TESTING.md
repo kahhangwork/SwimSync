@@ -1936,7 +1936,7 @@ until a reset, so this caution stands.
   `invoices.api.ts` and `students.api.ts`. No old hits: the last four calls moved to `apiFetch`.
 - **`SwimSyncAdmin/lib/apiFetch.test.ts`**: a lost connection while inviting a parent, generating a month or resending an invoice
   email; and a 200 whose body is cut off counts as a lost connection, not a success. Red on the old code.
-- **`components/useGuardedLoad.ts`** owns the load counter for eight admin hooks: it runs the newest load with the newest inputs and
+- **`components/useGuardedLoad.ts`** owns the load counter for nine admin hooks: it runs the newest load with the newest inputs and
   hands it `isStale`. `swimsync/one-load-guard` refuses a hand-rolled counter or an optional `isStale` in the admin, and
   `no-late-answer` checks the load given to the hook.
 - **`usePayroll.late`** and a case in **`useSubstitutes`**: a save that finishes after the month or class was changed reloads what is on

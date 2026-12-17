@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.212** | 2026-12-17 | Five tooling checks (`8e8eefa0`) and 17 late-answer fixes (`6bc36a18`) | TESTING §5 · DEPLOYMENT #151, #152 |
 | **8.211** | 2026-12-17 | Three small backlog items live (`5719ea7c`); a failed teardown fails an `--only` run | TESTING §5 · DEPLOYMENT #150 |
 | **8.210** | 2026-12-17 | Wave 14: ten driver and test checks (`f9225748`), proven by a green full nightly | TESTING §5 · DEPLOYMENT #149 |
 | **8.209** | 2026-12-16 | The runner fails a driver that loses a check (`35ad91f4`); Wave 13 complete | TESTING §5, `driver-check-floors.tsv` |

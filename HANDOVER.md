@@ -1,9 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Four small fixes are live (§8.213). The user waived the nightly again, so no nightly has covered this
-push or the 17 late-answer fixes: read the next one. No branch is in flight; the Build order is empty.** Next: §9 item 1._
+_Last updated: 2026-12-17 — **Four backlog items are committed on `feat/any-time-four`, NOT pushed and NOT live (§8.214). The user
+will add more changes on that branch, then ship it all in one `/deploy`.** It touches the billing path: last push day 2026-12-25.
+Next: §9 item 1._
 
-_Previously (§8.212, 2026-12-17) — five tooling checks and 17 late-answer fixes on `main`._
+_Previously (§8.213, 2026-12-17) — four small fixes live (`3cb7d2b5`); no nightly has covered them yet._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +353,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.214 (2026-12-17) — The four *Any time* items, on a branch
+
+**On `feat/any-time-four`, not on `main`:** `d8cde73c`, `6cc7de0f`, `33d02ed4`, `14cae2be`. What each does: TESTING §5 (2026-12-17, the
+four "any time" items). Web apps, tests and tooling only: no migration, and no engine code (its tests changed).
+- **Two live bugs, still on prod until this ships:** Payroll can show the old month's payouts under the new month, and Substitutes
+  can reload the old class, when the month or class changes during a slow save.
+- **Checked:** admin 1695, app 1016, Deno 383 twice, lint clean, and 33 UI drivers one at a time, all green.
+- **Not checked:** the other 44 UI drivers. They share the sign-in helper in `lib.mjs`, whose 7 s sleep is now a wait.
+- **Maps:** 3 of the 4 live locations have no address, so no link shows there until one is added (Admin → Locations).
+
 ## 8.213 (2026-12-17) — Four small backlog items, live
 
 **Live:** `3cb7d2b5`, both web apps, no backend (DEPLOYMENT #153). Tests: TESTING §5 (2026-12-17, four small fixes).
@@ -360,15 +371,6 @@ inside a file read at the start of every session.
 - **Late answers:** "I've paid" tags only its own invoice; Generate offers ignores a price for a product no longer chosen.
 - **`watch-deploy.sh`:** a cancelled build that a newer commit replaced is no longer a `FAIL`.
 - **Not checked:** no UI driver was run, and nobody has dropped a connection on prod.
-
-## 8.212 (2026-12-17) — Five small tooling checks
-
-**On `main`:** `8e8eefa0`, tooling, CI and docs only (DEPLOYMENT #151). What each check does is in TESTING §5 (2026-12-17).
-- **Built:** a check on the commands our guides print, a late-answer lint rule, a tab-`read` hook rule, `scripts/prove.sh`, and a
-  `watch-deploy.sh` that no longer blames the commit for a GitHub outage.
-- **Late-answer fixes, app code (DEPLOYMENT #152):** the rule follows a loader into another file, and the 17 hooks it flagged are fixed.
-  Two mattered most: the PayNow screen could keep the previous payment's QR, and a late marking floor could block the wrong
-  lesson. 11 new tests fail on the old hooks (TESTING §5).
 
 ## 9. Next steps (pick with the user)
 
@@ -426,9 +428,12 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### What to pick up (no branch is in flight)
+### What to pick up (`feat/any-time-four` is in flight)
 
-1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
+1. **Finish and ship `feat/any-time-four`** (§8.214): `git checkout` it, add the user's further changes there, then one `/deploy`
+   when the user says so. Apps only as it stands; a migration or engine change added later changes the order. Push by
+   2026-12-25 (item 3).
+2. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
    retire. Then bill Coach Kah Hang only (Little Orcas / Epic Swim are not ours). It is the first real run on engine
@@ -437,15 +442,15 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly:
+3. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly:
    `49945864884`, on `f9225748`. **`6bc36a18` and `3cb7d2b5` were billing-path pushes, so a green scheduled nightly on `3cb7d2b5` or later is needed before the 28th**,
-   and so is one for any later billing-path push.
+   and so is one for any later billing-path push, which `feat/any-time-four` will be.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-3. **Pick the next work with the user:** the Build order is empty; `BACKLOG.md` → *Any time* holds the small items.
+4. **Pick the next work with the user:** the Build order and *Any time* are both empty; choose from the themes in `BACKLOG.md`.
    `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
-4. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
+5. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
    refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
