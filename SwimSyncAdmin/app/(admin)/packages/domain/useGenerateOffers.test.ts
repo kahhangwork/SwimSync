@@ -2,7 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { useState } from "react";
 import { renderHook, act } from "@testing-library/react";
 
-const { createPackageOffer } = vi.hoisted(() => ({
+const { createPackageOffer, fetchPreviewPrice } = vi.hoisted(() => ({
+  fetchPreviewPrice: vi.fn(async (_parent: string, _product: string): Promise<unknown> => null),
   createPackageOffer: vi.fn(async (args: { p_parent_id: string }): Promise<{ data: string | null; error: { message: string } | null }> => ({
     data: `offer-${args.p_parent_id}`,
     error: null,
@@ -15,7 +16,7 @@ vi.mock("../dao/packages.rpc", () => ({
   createPackageOffer,
   renewalCandidates: async () => ({ data: [candidate("A", "Ana Tan"), candidate("B", "Ben Lim"), candidate("C", "Cy Ong")], error: null }),
   fetchSuggestedStart: async () => "2026-12-20",
-  fetchPreviewPrice: async () => null,
+  fetchPreviewPrice,
   invokePackageEmail: async () => ({}),
 }));
 vi.mock("../dao/packages.repo", () => ({ loadOfferRow: async () => ({ data: null }) }));
@@ -24,6 +25,7 @@ vi.mock("@/lib/supabase", () => {
 });
 
 import { useGenerateOffers } from "./useGenerateOffers";
+import { candidateKey } from "./singleChild";
 import type { Product } from "../types";
 
 const product = { id: "x", name: "x", single_child: false, is_active: true } as Product;
@@ -69,4 +71,20 @@ describe("Generate renewal offers: a family whose offer failed is named", () => 
     expect(queued()).toEqual(["Ana Tan", "Ben Lim", "Cy Ong"]);
     expect(error).toBeNull();
   });
+});
+
+it("a late price for the previous product is ignored", async () => {
+  const { result } = renderHook(() =>
+    useGenerateOffers({ activeProducts: [product], businessName: "Biz", setQueue, setError: () => {}, reload: async () => {} })
+  );
+  await act(async () => { await result.current.openGenerateAll(); });
+  const answers: Record<string, (v: unknown) => void> = {};
+  fetchPreviewPrice.mockImplementation((_parent, id) => new Promise((r) => { answers[id] = r; }));
+  const key = candidateKey(result.current.candidates[0]);
+  act(() => result.current.changeCandidateProduct(key, "y"));
+  act(() => result.current.changeCandidateProduct(key, "z"));
+  await act(async () => answers.z({ total: 200, discount: 0, payable: 200 }));
+  await act(async () => answers.y({ total: 100, discount: 0, payable: 100 }));
+  expect(result.current.candidates[0]).toMatchObject({ chosenProduct: "z", previewPayable: 200 });
+  expect(result.current.candidates[1].chosenProduct).toBe("x");
 });

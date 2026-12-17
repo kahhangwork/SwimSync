@@ -1,4 +1,5 @@
 
+import { apiFetch } from "@/lib/apiFetch";
 import { supabase } from "@/lib/supabase";
 
 export type ApiResult<T> = T & { error?: string };
@@ -6,9 +7,9 @@ export type ApiResult<T> = T & { error?: string };
 export async function postAs<T>(
   path: string,
   body: unknown
-): Promise<{ res: Response; json: ApiResult<T> }> {
+): Promise<{ res: { ok: boolean }; json: ApiResult<T> }> {
   const { data: sess } = await supabase.auth.getSession();
-  const res = await fetch(path, {
+  const { ok, json } = await apiFetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -16,5 +17,5 @@ export async function postAs<T>(
     },
     body: JSON.stringify(body),
   });
-  return { res, json: await res.json().catch(() => ({})) };
+  return { res: { ok }, json };
 }

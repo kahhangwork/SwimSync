@@ -1,9 +1,10 @@
 
+import { apiFetch } from "@/lib/apiFetch";
 import { supabase } from "@/lib/supabase";
 
 async function post(path: string, body: unknown) {
   const { data: session } = await supabase.auth.getSession();
-  const res = await fetch(path, {
+  return apiFetch(path, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -11,8 +12,6 @@ async function post(path: string, body: unknown) {
     },
     body: JSON.stringify(body),
   });
-  const json = await res.json();
-  return { ok: res.ok, json };
 }
 
 export function createCoach(body: {

@@ -201,7 +201,7 @@ export function useGenerateOffers({
       rpc.fetchPreviewPrice(c.parent_id, productId).then((pv) =>
         setCandidates((prev) =>
           prev.map((r) =>
-            candidateKey(r) === key
+            candidateKey(r) === key && r.chosenProduct === productId
               ? { ...r, previewTotal: pv?.total ?? null,
                   previewDiscount: pv?.discount ?? null,
                   previewPayable: pv?.payable ?? null }

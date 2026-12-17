@@ -287,9 +287,7 @@ Shipped: six lint rules in `tools/eslint/tests.mjs`, three driver repairs, and `
 
 #### Any time — no dependencies, pick by value
 
-*An admin button can stay stuck on "Saving…" after a lost connection* ·
-*Generate offers can show the previous product's price* · *A late claim can mark the wrong invoice as claimed* ·
-*`watch-deploy.sh` reports a cancelled build as a failure* · *A shared admin reload-guard hook* ·
+*A shared admin reload-guard hook* ·
 *Clear the old hits behind two Wave 14 lint rules* · *Maps integration* (all **S**).
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
@@ -1987,42 +1985,6 @@ fixed sleep is a false red on a slow runner.
 five refused or zero-row writes (deliberate tests, engine code, a teardown delete), so none of the 54 hides a failure
 today. Lock each fall in with
 `scripts/check-lint.sh --write`.
-
-### A late claim can mark the wrong invoice as claimed — **S** `[raised 2026-12-17, §8.212]`
-In `useInvoiceDetail.ts`, `claimPaid` sets `paid_claimed_at` on whatever invoice is on screen when the save returns. Skip it when
-`prev.id` is not the invoice that was claimed.
-
-**Why:** a parent who presses "I've paid" and opens another invoice before the save returns sees that one tagged as claimed until
-a reload. The saved data is right.
-
-**Notes:** found by reading, not reproduced; start with a failing test. `swimsync/no-late-answer` covers loads, not presses.
-
-### `watch-deploy.sh` reports a cancelled build as a failure — **S** `[raised 2026-12-17, §8.212]`
-When Vercel's status text says the build was cancelled, look at the newer commits on `main`: if one has deployed, say
-"superseded by <sha>", not `FAIL`.
-
-**Why:** two pushes two minutes apart printed `FAIL Vercel – swimsync-app: failure on 1fe5c88`, while `301fc174`, which contains
-it, had deployed in the same second. A false FAIL invites a second push or a revert.
-
-**Notes:** the status description was "Canceled from the Vercel Dashboard"; who cancelled it is unconfirmed. Add the case to
-`scripts/test-watch-deploy.sh`.
-
-### An admin button can stay stuck on "Saving…" after a lost connection — **S** `[raised 2026-12-16, §8.206]`
-`authedFetch` (`admins.api.ts`) and `post` (`coaches.api.ts`) let `fetch` throw, and their callers clear the busy flag only
-after it returns. Return `{ ok: false, json: { error } }` instead.
-
-**Why:** if the connection drops while inviting or disabling someone, the button stays busy with no message until a reload.
-
-**Notes:** found by reading, not reproduced; start with a failing test. `listAdmins` already catches.
-
-### Generate offers can show the previous product's price — **S** `[raised 2026-12-16, §8.206]`
-`changeCandidateProduct` (`useGenerateOffers.ts`) has no stale guard: change a row's product twice quickly and the first
-price can replace the second.
-
-**Why:** the admin reads that price before sending the offer. It is a preview only; the offer call sends the product, not the price.
-
-**Notes:** found by reading, not reproduced. Ignore an answer whose product is no longer the row's `chosenProduct`. Billing
-path (`packages/`), so by 2026-12-25 or after the freeze.
 
 ## Deliberately not doing
 

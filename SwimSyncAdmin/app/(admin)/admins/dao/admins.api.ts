@@ -1,9 +1,10 @@
 
+import { apiFetch } from "@/lib/apiFetch";
 import { supabase } from "@/lib/supabase";
 
 export async function authedFetch(path: string, body?: unknown) {
   const { data: session } = await supabase.auth.getSession();
-  const res = await fetch(path, {
+  return apiFetch(path, {
     method: body === undefined ? "GET" : "POST",
     headers: {
       "Content-Type": "application/json",
@@ -11,8 +12,6 @@ export async function authedFetch(path: string, body?: unknown) {
     },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
-  const json = await res.json().catch(() => ({}));
-  return { ok: res.ok, json };
 }
 
 export async function listAdmins() {

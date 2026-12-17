@@ -34,7 +34,7 @@ export function useInvoiceDetail() {
           return;
         }
         setInvoice((prev) =>
-          prev ? { ...prev, paid_claimed_at: data as string } : prev
+          prev?.id === invoice.id ? { ...prev, paid_claimed_at: data as string } : prev
         );
         showToast("Noted — your coach will confirm the payment.", "success");
       },
