@@ -1944,7 +1944,7 @@ until a reset, so this caution stands.
 - **Open in Maps** (parent, child detail): `lib/maps.test.ts` (an address with `#` and `&`), `ClassAssignmentCard.test.tsx` (each class
   opens its own address, no address means no link, a failure is said), and `verify-student-identity` presses it in a browser.
 - **No old hits left for `fixture-write-error` and `no-sleep-after-load`**: 54 engine-test writes now throw on an error, and 77 fixed
-  sleeps in 31 drivers became waits for what the next check reads. `gotoAuthed` keeps its one sleep, marked `sleep-ok`.
+  sleeps in 31 drivers became waits for what the next check reads. `gotoAuthed` waits up to 6 s for a bounce to `/login`.
 
 ### 2026-12-17 — four small fixes (§8.213)
 

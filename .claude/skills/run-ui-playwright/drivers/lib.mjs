@@ -390,8 +390,10 @@ export async function loginAdmin(page, email = "superadmin@swimsync.test", passw
 export async function gotoAuthed(page, url, { tries = 3 } = {}) {
   for (let i = 0; i < tries; i++) {
     await page.goto(url, { waitUntil: "domcontentloaded" });
-    await page.waitForTimeout(6000); // sleep-ok: a bounce to /login shows itself by nothing else, and callers read the page right after
-    if (!page.url().endsWith("/login")) return;
+    const bounced = await page
+      .waitForURL((u) => u.pathname.endsWith("/login"), { timeout: 6000, waitUntil: "commit" })
+      .then(() => true, () => false);
+    if (!bounced) return;
     console.log("bounced to /login, retrying after rehydration...");
     await page.waitForTimeout(3000);
   }
