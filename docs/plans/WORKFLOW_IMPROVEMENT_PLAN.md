@@ -19,12 +19,12 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   Model on 2026-12-17: `gpt-6.3-astra`, no effort set. The script prints both on each run.
 - First use, on its own branch: 12 outside findings from three Codex runs and one fallback agent (exit 3 forced) were reproduced
   and fixed. A reply now counts only if its last line is `REVIEW COMPLETE`.
-- **Open, for the user:** exit 5 scans ADDED lines only, as below. Both reviewers showed that a REMOVED email or phone
-  still goes to OpenAI. Also not scanned: a nested git repo, a UTF-16 file.
+- **Decided by the user, 2026-12-17:** exit 5 covers REMOVED lines and file names too. Not scanned: unchanged context lines,
+  a nested git repo, a UTF-16 file.
 - ⚠ RISK 6 MITIGATION: in `codex-review.sh`, review `git diff $(git merge-base "$BASE" HEAD)`, never `$BASE`.
 - ⚠ RISK 6 MITIGATION: exit 4 (printing codex's stderr) unless the output is non-empty AND is `NO FINDINGS` or has a
   `P1|P2|P3` line. Assert: a run with `codex` failing returns 4, not an empty pass.
-- ⚠ RISK 6 MITIGATION: exit 5 if an added line holds an email or an SG phone (`[689][0-9]{7}`), unless `--allow-data`.
+- ⚠ RISK 6 MITIGATION: exit 5 if an added or removed line holds an email or an SG phone (`[689][0-9]{7}`), unless `--allow-data`.
   `~/swimsync-before-orcas-reset.sql` was deleted on 2026-12-17 on the user's word; no copy is recorded.
 - ⚠ RISK 7 MITIGATION: Move student (`SwimSyncAdmin/app/(admin)/platform/ui/StudentMoveSection.tsx`,
   `domain/useStudentMove.ts`) is a live finding. **Decided by the user, 2026-12-17: add a confirm** naming the child, the

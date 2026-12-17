@@ -130,6 +130,23 @@ echo "$EMAIL" >"$S/outside.txt"
 ln -s "$S/outside.txt" linked.txt
 expect symlink 0 "NO FINDINGS" main
 rm linked.txt
+git checkout -q main
+printf 'keep\n%s\n' "$EMAIL" >c.txt
+echo "$EMAIL" >"$EMAIL.csv"
+git add . && git commit -qm "holds data"
+git checkout -qb removal
+echo keep >c.txt
+expect removed-line 5 "c.txt:2 (removed)" main
+[[ "$OUTPUT" != *"$EMAIL"* ]] || { echo "✗ removed-line: the data itself was printed"; bad=1; }
+git rm -qf c.txt
+expect removed-file 5 "c.txt:2 (removed)" main
+git reset -q --hard
+git rm -qf "$EMAIL.csv"
+expect removed-name 5 "a file name" main
+[[ "$OUTPUT" != *"$EMAIL"* ]] || { echo "✗ removed-name: the name itself was printed"; bad=1; }
+expect removed-allowed 0 "NO FINDINGS" --allow-data main
+git reset -q --hard
+git checkout -q work
 git config diff.mnemonicPrefix true
 leak mnemonic-prefix 5 "$EMAIL"
 [[ "$OUTPUT" == *"    a.txt:2"* ]] || { echo "✗ mnemonic-prefix: the path is not the file's own"; bad=1; }

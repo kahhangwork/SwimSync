@@ -45,7 +45,7 @@ scripts/codex-review.sh origin/main      # Codex, read-only; prints its findings
 
 - The first line names the model and effort. Show it to the user with the findings.
 - **Exit 4** means Codex failed or sent no review. It is never a clean pass: fix the cause it prints and run again, or use the fallback.
-- **Exit 5** names the added lines that hold an email or a Singapore phone number. Read each one. Pass `--allow-data`
+- **Exit 5** names the added or removed lines, or the file names, that hold an email or a Singapore phone number. Read each one. Pass `--allow-data`
   only when none belongs to a real person.
 - **Exit 3** means Codex is missing or signed out. Fall back: spawn one fresh agent (Agent tool, not a fork) and
   give it only the diff, CLAUDE.md's *Rules that bite* and the `check-feature-maps.sh --show` output. Never your conclusions.

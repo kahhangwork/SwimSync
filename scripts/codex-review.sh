@@ -36,21 +36,29 @@ HALF="$(comm -12 <(git diff --cached --name-only | sort) <(git diff --name-only 
 [[ -z "$HALF" ]] || { echo "codex-review: staged and unstaged versions differ, so the review would not see what gets committed — git add or unstage:" >&2; echo "$HALF" >&2; exit 2; }
 
 if ((!ALLOW_DATA)); then
-  git diff --no-ext-diff --name-only --diff-filter=d -z "$FROM" >"$WORK/names"
+  git diff --no-ext-diff --no-renames --name-only -z "$FROM" >"$WORK/names"
   HITS="$(perl -e '
     my $email = qr/[A-Za-z0-9._%+-]+\@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/;
     my $phone = qr/(?<![0-9])(?:(?:00)?65[ -]?)?[689][0-9]{3}[ -]{0,2}[0-9]{4}(?![0-9])/;
     sub personal { my $t = shift; return 1 if $t =~ $email; $t =~ s/\b(?=[0-9]*[a-f])[0-9a-f]{16,}\b//g; return $t =~ $phone }
     sub name_hit { my $f = shift; print "    a file name in ", ($f =~ m{^(.*)/} && !personal($1) ? $1 : "the repository root"), "\n" if personal($f) }
+    sub shown { my $f = shift; return personal($f) ? "(name withheld)" : $f }
     my ($diff, $untracked, $names) = @ARGV;
-    my ($file, $line, $header) = ("", 0, 0);
+    my ($file, $old, $line, $gone, $header) = ("", "", 0, 0, 0);
     open(my $d, "<", $diff) or die "$diff: $!";
     while (<$d>) {
       if (/^diff --git /) { $header = 1; next }
+      if ($header && /^--- (?:a\/)?(.*)$/) { $old = $1; next }
       if ($header && /^\+\+\+ (?:b\/)?(.*)$/) { $file = $1; next }
-      if (/^@@ -\S+ \+(\d+)/) { $header = 0; $line = $1; next }
-      next if $header || !/^\+/;
-      print "    $file:$line\n" if personal(substr($_, 1));
+      if (/^@@ -(\d+)\S* \+(\d+)/) { $header = 0; $gone = $1; $line = $2; next }
+      next if $header;
+      if (/^-/) {
+        print "    ", shown($old), ":$gone (removed)\n" if personal(substr($_, 1));
+        $gone++;
+        next;
+      }
+      next unless /^\+/;
+      print "    ", shown($file), ":$line\n" if personal(substr($_, 1));
       $line++;
     }
     open(my $u, "<", $untracked) or die "$untracked: $!";
@@ -64,14 +72,14 @@ if ((!ALLOW_DATA)); then
       name_hit($f);
       next if -l $f || !-f $f;
       open(my $h, "<", $f) or die "$f: $!";
-      while (<$h>) { print "    $f:$.\n" if personal($_) }
+      while (<$h>) { print "    ", shown($f), ":$.\n" if personal($_) }
       close $h;
     }
   ' "$WORK/diff" "$WORK/untracked" "$WORK/names")"
   if [[ -n "$HITS" ]]; then
-    echo "codex-review: an added line or a new file name holds an email or a Singapore phone number, and the review goes to OpenAI:" >&2
+    echo "codex-review: an added or removed line, or a changed file name, holds an email or a Singapore phone number, and the review goes to OpenAI:" >&2
     echo "$HITS" >&2
-    echo "  Remove it, or pass --allow-data once you have read each line and none is a real person's." >&2
+    echo "  Take it out of the change, or pass --allow-data once you have read each line and none is a real person's." >&2
     exit 5
   fi
 fi
