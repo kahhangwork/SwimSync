@@ -3220,7 +3220,8 @@ typist re-inventing "Clementi" vs "Clementi SC".
 location; the **coach app** filters their classes and week by location (a chip row that
 appears only when they teach at more than one). A **parent** sees the location **name,
 address and notes** on their child's detail — so they know where to go — but does not filter
-(their classes are almost always at one place).
+(their classes are almost always at one place). *(implemented 2026-12-17)* When the location has an address,
+**Open in Maps** under it opens Google Maps at that address; with no address there is no link.
 
 **Delete means archive.** A location an **active** class still uses cannot be removed (the
 database refuses it, not just the page); removing one only **retired** classes hold

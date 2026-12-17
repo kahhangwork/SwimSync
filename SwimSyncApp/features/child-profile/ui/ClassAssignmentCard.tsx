@@ -1,12 +1,14 @@
 import React from "react";
-import { View, Text } from "react-native";
+import { Pressable, View, Text } from "react-native";
 import { Surface } from "@/components/ui/Surface";
 import type { ChildDetail } from "../types";
 import { capitalize } from "../domain/childFormat";
+import { useOpenMaps } from "../domain/useOpenMaps";
 import { Row } from "./Row";
 
 export function ClassAssignmentCard(p: { child: ChildDetail }) {
   const { child } = p;
+  const openMaps = useOpenMaps();
   return (
     <Surface>
       <Text className="text-headline font-semibold text-ink mb-1">
@@ -24,7 +26,17 @@ export function ClassAssignmentCard(p: { child: ChildDetail }) {
               <Row label="Time"     value={c.time ?? "—"} />
               <Row label="Location" value={c.location ?? "—"} />
               {c.location_address ? (
-                <Row label="Address" value={c.location_address} />
+                <>
+                  <Row label="Address" value={c.location_address} selectable />
+                  <Pressable
+                    accessibilityRole="link"
+                    accessibilityLabel={`Open ${c.location ?? "the address"} in Maps`}
+                    className="min-h-[44px] justify-center self-end"
+                    onPress={() => openMaps(c.location_address!)}
+                  >
+                    <Text className="text-body font-semibold text-primary">Open in Maps</Text>
+                  </Pressable>
+                </>
               ) : null}
               {c.location_notes ? (
                 <Row label="Getting there" value={c.location_notes} />

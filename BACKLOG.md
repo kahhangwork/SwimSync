@@ -287,7 +287,7 @@ Shipped: six lint rules in `tools/eslint/tests.mjs`, three driver repairs, and `
 
 #### Any time — no dependencies, pick by value
 
-*Clear the old hits behind two Wave 14 lint rules* · *Maps integration* (all **S**).
+*Clear the old hits behind two Wave 14 lint rules* (**S**).
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
@@ -1413,19 +1413,6 @@ with no new personal data and no regulatory question at all.
 **Revisit only if** a real collision proves DOB insufficient — two children of the same
 name *and* the same birthday at one business. That has never happened, and the identity
 index would refuse the second one loudly rather than silently confusing them.
-
-### Maps integration — **S** — _parked 2026-08-27, back in the queue 2026-12-16_ `[MVP-excluded]`
-Tap a class location to open it in Maps.
-
-**Back 2026-12-16 (pick by value):** it was parked because production was one location; Coach Kah Hang now has 2.
-
-**Parked 2026-08-27 (user's call):** genuinely cheap and useful, but production is one location, so it
-waits behind higher-value work. No rework debt from waiting — it builds directly on `locations.address`.
-
-**Why:** small, cheap, and genuinely useful the first time a parent drives to a new
-pool. `classes.location_address` is already captured and currently just renders as text.
-
-**Notes:** deep link to the platform maps app; no new data needed.
 
 ---
 

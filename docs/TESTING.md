@@ -1941,6 +1941,8 @@ until a reset, so this caution stands.
   `no-late-answer` checks the load given to the hook.
 - **`usePayroll.late`** and a case in **`useSubstitutes`**: a save that finishes after the month or class was changed reloads what is on
   screen now. Both red on the old hooks: payroll showed the old month's payouts under the new month.
+- **Open in Maps** (parent, child detail): `lib/maps.test.ts` (an address with `#` and `&`), `ClassAssignmentCard.test.tsx` (each class
+  opens its own address, no address means no link, a failure is said), and `verify-student-identity` presses it in a browser.
 
 ### 2026-12-17 — four small fixes (§8.213)
 
