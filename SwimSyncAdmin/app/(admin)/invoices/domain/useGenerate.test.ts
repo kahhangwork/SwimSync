@@ -27,7 +27,7 @@ const afterGenerate = vi.fn(async () => {});
 const afterAnyRun = vi.fn();
 
 function engineReplies(body: unknown, ok = true) {
-  api.generateInvoices.mockResolvedValue({ ok, json: async () => body });
+  api.generateInvoices.mockResolvedValue({ ok, status: ok ? 200 : 500, json: body });
 }
 
 async function generate() {

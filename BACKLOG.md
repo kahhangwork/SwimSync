@@ -287,7 +287,7 @@ Shipped: six lint rules in `tools/eslint/tests.mjs`, three driver repairs, and `
 
 #### Any time — no dependencies, pick by value
 
-*A lint rule for a bare `fetch` in an admin dao* · *A shared admin reload-guard hook* ·
+*A shared admin reload-guard hook* ·
 *Clear the old hits behind two Wave 14 lint rules* · *Maps integration* (all **S**).
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
@@ -1985,15 +1985,6 @@ fixed sleep is a false red on a slow runner.
 five refused or zero-row writes (deliberate tests, engine code, a teardown delete), so none of the 54 hides a failure
 today. Lock each fall in with
 `scripts/check-lint.sh --write`.
-
-### A lint rule for a bare `fetch` in an admin dao — **S** `[raised 2026-12-17, §8.213]`
-Refuse `fetch(` in `SwimSyncAdmin/app/(admin)/**/dao/*.ts`; the caller uses `lib/apiFetch.ts`, which never throws.
-
-**Why:** three of the five dao files that call our own API let a dropped connection throw, and each left a button stuck. A sixth
-file written by copying an old one would do it again.
-
-**Notes:** four calls remain, all caught today: `listAdmins`, `inviteParent` (in `useInvite.ts`) and the two in `invoices.api.ts` (in
-`useGenerate.ts` and `useBillingMonths.ts`). Move them or baseline them. The invoices two are billing path: after the freeze.
 
 ## Deliberately not doing
 

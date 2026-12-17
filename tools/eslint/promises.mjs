@@ -174,4 +174,22 @@ const awaitUntypedStep = {
   },
 };
 
-export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "no-swallowed-save": noSwallowedSave, "await-untyped-step": awaitUntypedStep, "no-late-answer": noLateAnswer } };
+const noBareFetch = {
+  meta: {
+    type: "problem",
+    schema: [],
+    messages: { bare: "fetch() throws when the connection drops, and the button that called it stays stuck. Call apiFetch() from lib/apiFetch.ts." },
+  },
+  create(context) {
+    const owners = new Set(["window", "globalThis", "self"]);
+    return {
+      CallExpression(node) {
+        const { callee } = node;
+        const member = callee.type === "MemberExpression" && owners.has(callee.object.name) && callee.property.name === "fetch";
+        if (member || callee.name === "fetch") context.report({ node, messageId: "bare" });
+      },
+    };
+  },
+};
+
+export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "no-swallowed-save": noSwallowedSave, "await-untyped-step": awaitUntypedStep, "no-late-answer": noLateAnswer, "no-bare-fetch": noBareFetch } };

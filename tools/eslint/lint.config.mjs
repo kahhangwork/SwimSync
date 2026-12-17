@@ -48,6 +48,10 @@ export default [
     languageOptions: { parserOptions: { projectService: true, tsconfigRootDir: join(HERE, "../..") } },
     rules: { [FLOATING]: ["error", { checkThenables: true }], "swimsync/no-void-save": "error", "swimsync/no-swallowed-save": "error", "swimsync/no-late-answer": "error" },
   },
+  {
+    files: ["SwimSyncAdmin/app/**/dao/*.{ts,tsx}"],
+    rules: { "swimsync/no-bare-fetch": "error" },
+  },
   ...Object.entries(PROJECTS).map(([name, dir]) => ({
     files: [`${dir}/**/*.{ts,mjs}`],
     languageOptions: { parserOptions: { project: [join(HERE, `tsconfig.${name}.json`)], disallowAutomaticSingleRunInference: true } },

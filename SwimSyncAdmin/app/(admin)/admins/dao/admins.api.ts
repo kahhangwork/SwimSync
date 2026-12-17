@@ -15,12 +15,6 @@ export async function authedFetch(path: string, body?: unknown) {
 }
 
 export async function listAdmins() {
-  const { data: session } = await supabase.auth.getSession();
-  const res = await fetch("/api/list-admins", {
-    headers: {
-      Authorization: `Bearer ${session.session?.access_token ?? ""}`,
-    },
-  }).catch(() => null);
-  if (!res?.ok) return null;
-  return res.json().catch(() => null);
+  const { ok, json } = await authedFetch("/api/list-admins");
+  return ok ? json : null;
 }

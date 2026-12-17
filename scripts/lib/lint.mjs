@@ -13,6 +13,7 @@ const FLOATING = "@typescript-eslint/no-floating-promises";
 const VOID_SAVE = "swimsync/no-void-save";
 const SWALLOWED = "swimsync/no-swallowed-save";
 const LATE = "swimsync/no-late-answer";
+const BARE_FETCH = "swimsync/no-bare-fetch";
 const UNTYPED = "swimsync/await-untyped-step";
 const FIXTURE = "swimsync-tests/fixture-write-error";
 const ABSENCE = "swimsync-tests/no-absence-wait";
@@ -27,6 +28,7 @@ const ADVICE = {
   [VOID_SAVE]: "await the save and read its error; a press can take it directly, onClick={save}",
   [SWALLOWED]: "show the error, or return it to the caller",
   [LATE]: "give the effect a cleanup that sets stale = true and check it after every wait, or compare a counter ref (useInvoiceList.ts)",
+  [BARE_FETCH]: "call apiFetch() from lib/apiFetch.ts, which answers { ok: false } instead of throwing",
   [UNTYPED]: "put await in front of it",
   [FIXTURE]: "destructure { error } and throw or assert on it, or end the write with .throwOnError()",
   [ABSENCE]: "name what must be on the page as well as what must be gone, or use waitForNone(locator, { scope })",
@@ -102,6 +104,7 @@ const HELPERS = "EXPO, loginExpo, loginAdmin, onTop, settles, pollUntil, pressBy
 const APP_PAGE = `${OPEN_PAGE}import { ${HELPERS} } from "./lib.mjs";\nexport { ${HELPERS} };\nawait loginExpo(page, "a");\n`;
 const FIXTURES = `${ENGINE}export { assertRejects };\n`;
 const FN = `${PROJECTS.functions}/_shared/cors.test.ts`;
+const DAO = `${APPS[1]}/app/(admin)/accounting/dao/accounting.rpc.test.ts`;
 const DRIVER = `${PROJECTS.drivers}/example-credit-note-flow.mjs`;
 const CANARIES = [
   ...APPS.flatMap((app) => {
@@ -131,6 +134,9 @@ const CANARIES = [
     [pulls("guarded"), []],
     [pulls("once"), []],
   ].map(([src, want]) => [`${APPS[1]}/lib/designTokens.drift.test.ts`, src, want]),
+  [DAO, 'export const a = () => fetch("/api/a");\nexport const b = () => window.fetch("/api/b");\n', [BARE_FETCH, BARE_FETCH]],
+  [DAO, 'import { apiFetch } from "@/lib/apiFetch";\nexport const a = () => apiFetch("/api/a", {});\n', []],
+  [`${APPS[1]}/lib/designTokens.drift.test.ts`, 'export const a = () => fetch("/api/a");\n', []],
   [FN, DEAD, [UNUSED]],
   [FN, `${ENGINE}db.from("students").delete().eq("id", "1");\nvoid db.rpc("app_now");\nassertRejects(() => Promise.reject());\n`, [FLOATING, FLOATING, FLOATING]],
   [FN, `${ENGINE}await db.from("students").delete().eq("id", "1");\nawait assertRejects(() => Promise.reject());\n`, []],

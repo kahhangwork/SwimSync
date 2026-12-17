@@ -1,6 +1,7 @@
+import { apiFetch } from "@/lib/apiFetch";
 
 export const generateInvoices = (accessToken: string, billingMonth: string) =>
-  fetch("/api/generate-invoices", {
+  apiFetch("/api/generate-invoices", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -10,7 +11,7 @@ export const generateInvoices = (accessToken: string, billingMonth: string) =>
   });
 
 export const resendInvoiceEmail = (accessToken: string, invoiceId: string) =>
-  fetch("/api/resend-invoice-email", {
+  apiFetch("/api/resend-invoice-email", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

@@ -117,9 +117,8 @@ export function useGenerate({
       data: { session },
     } = await repo.getSession();
     try {
-      const res = await generateInvoices(session?.access_token ?? "", genMonth);
-      const json = await res.json();
-      if (!res.ok) {
+      const { ok, json } = await generateInvoices(session?.access_token ?? "", genMonth);
+      if (!ok) {
         setGenResult(`Error: ${json.error ?? "generation failed"}`);
       } else if (json.status === "incomplete_attendance") {
         setBlockedLessons(json.blocking ?? []);

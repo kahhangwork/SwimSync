@@ -1,4 +1,5 @@
 
+import { apiFetch } from "@/lib/apiFetch";
 import { supabase } from "@/lib/supabase";
 
 export async function inviteParent(studentId: string, email: string) {
@@ -6,7 +7,7 @@ export async function inviteParent(studentId: string, email: string) {
     data: { session },
   } = await supabase.auth.getSession();
 
-  const res = await fetch("/api/invite-parent", {
+  return apiFetch("/api/invite-parent", {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -14,6 +15,4 @@ export async function inviteParent(studentId: string, email: string) {
     },
     body: JSON.stringify({ student_id: studentId, email }),
   });
-  const json = await res.json();
-  return { ok: res.ok, json };
 }

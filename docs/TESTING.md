@@ -1930,6 +1930,13 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-17 — the four "any time" items
+
+- **`swimsync/no-bare-fetch`** (canaries in `scripts/lib/lint.mjs`): no `fetch(` in an admin `dao/`; call `lib/apiFetch.ts`. Red on the old
+  `invoices.api.ts` and `students.api.ts`. No old hits: the last four calls moved to `apiFetch`.
+- **`SwimSyncAdmin/lib/apiFetch.test.ts`**: a lost connection while inviting a parent, generating a month or resending an invoice
+  email; and a 200 whose body is cut off counts as a lost connection, not a success. Red on the old code.
+
 ### 2026-12-17 — four small fixes (§8.213)
 
 - **`SwimSyncAdmin/lib/apiFetch.test.ts`**: the real Admins, Coaches and Platform hooks with a `fetch` that throws; the button is

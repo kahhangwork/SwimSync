@@ -65,14 +65,8 @@ export function useBillingMonths() {
     } = await repo.getSession();
     if (!session) return fail("Your session has expired. Sign in again.");
 
-    let json: { sent?: boolean; reason?: string; error?: string } = {};
-    try {
-      const res = await api.resendInvoiceEmail(session.access_token, invoiceId);
-      json = await res.json().catch(() => ({}));
-      if (!res.ok) return fail(json.error ?? `Not sent (HTTP ${res.status}).`);
-    } catch (e) {
-      return fail(`Could not reach the server: ${(e as Error).message}`);
-    }
+    const { ok, status, json } = await api.resendInvoiceEmail(session.access_token, invoiceId);
+    if (!ok) return fail(json.error ?? `Not sent (HTTP ${status}).`);
     done();
 
     if (json.sent || json.reason === "nothing to send") {
