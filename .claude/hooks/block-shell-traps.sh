@@ -38,6 +38,18 @@ has "${AT}for[[:space:]]+path[[:space:]]+in([[:space:]]|\$)" \
   && block "zsh ties \`path\` to PATH — a loop over it empties PATH. Use another name (§7.384)."
 has "${AT}for[[:space:]]+[[:alnum:]_]+[[:space:]]+in[[:space:]]+\\\$[[:alnum:]_{]" \
   && block "zsh does not word-split \`for x in \$LIST\` — it runs once with the whole string. Put it in a bash script or an array (§7.340)."
+tab_read="$(perl -0777 -ne '
+  s/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs;
+  s/\$\x27[^\x27]*\\(?:t|x09|011)[^\x27]*\x27/TAB/g;
+  s/\x27[^\x27]*\x27//g;
+  s/"(?:[^"\\]|\\.)*"//g;
+  while (/(?:^|[\s;&|(])IFS=TAB\s+read((?:\s+-\w+(?:\s+\d+)?)*)((?:[ \t]+[A-Za-z_]\w*)*)/g) {
+    my ($flags, $names) = ($1, $2);
+    print 1 if $flags =~ /-\w*a/i || (() = $names =~ /\w+/g) > 1;
+  }
+' <<<"$cmd")"
+[[ -n "$tab_read" ]] \
+  && block "a tab IFS collapses empty columns, so every later field shifts left unseen — read the TSV with awk -F'\\t', cut -f, or node."
 while IFS= read -r v; do
   [[ -n "$v" ]] && has "${AT}\\\$\{?${v}\}?([^[:alnum:]_]|\$)" \
     && block "zsh runs \$${v} as ONE command name because it holds several words. Use a function or a bash script (§7.340)."

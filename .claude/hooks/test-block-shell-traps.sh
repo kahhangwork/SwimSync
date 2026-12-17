@@ -60,6 +60,18 @@ t 'for p in a b; do echo $p; done' allow
 t 'left="1 2"; for id in $left; do echo $id; done' BLOCK
 t 'for id in ${ids[@]}; do :; done' BLOCK
 t 'for id in "${ids[@]}"; do :; done' allow
+TABS="IFS=\$'\\t'"
+t "while $TABS read -r a b c; do echo \$a; done < f.tsv" BLOCK
+t "$TABS read -r a b <<< \"\$row\"" BLOCK
+t "cut -f1-3 f.tsv | while $TABS read -r -u 3 a b; do :; done" BLOCK
+t "$TABS read -ra cols < f.tsv" BLOCK
+t "while IFS=\$'\\n\\t' read -r a b; do :; done < f" BLOCK
+t "while $TABS read -r line; do echo \$line; done < f.tsv" allow
+t "while IFS=\$'\\n' read -r a b; do :; done < f" allow
+t "while IFS=, read -r a b; do :; done < f.csv" allow
+t "awk -F'\\t' '{print \$3}' f.tsv" allow
+t "grep -rn \"$TABS read -r a b\" scripts" allow
+t "$(printf 'cat > x.sh <<%sEOF%s\nwhile %s read -r a b; do :; done\nEOF' "'" "'" "$TABS")" allow
 t 'git reset --hard origin/main' allow
 t 'git commit -m "never git reset --hard"' allow
 printf 'y\n' >> "$S/r/f"
