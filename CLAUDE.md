@@ -73,7 +73,7 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 |---|---|---|
 | Every push to `main`, `functions deploy` and `db push --remote` goes through `/deploy` (user's rule, 2026-12-11) | Invoke `/deploy` | `.claude/hooks/require-deploy-skill.sh` |
 | No bare `supabase db reset`, nameless `functions deploy`, `git stash`, zsh `for x in $LIST` or `$CMD` with spaces | `scripts/db-reset.sh`; name the function; WIP commit; a `bash` script | `.claude/hooks/block-shell-traps.sh`, `block-git-stash.sh` |
-| A UTC date cut is the wrong day in SGT (shipped a double-billing bug); in the apps, so is a zoneless `T00:00:00` | `todayInSg()`, `toSgDate()`, `+08:00` | `scripts/check-apps-sg-date.sh`, `check-functions-sg-date.sh` |
+| A UTC date cut is the wrong day in SGT (shipped a double-billing bug), and so is a zoneless `T00:00:00` | `todayInSg()`, `toSgDate()`, `+08:00` | `scripts/check-apps-sg-date.sh`, `check-functions-sg-date.sh` |
 | `getHours()`, `getDay()` read the device's clock | `nowMinutesInSg()`, `dayOfWeekOf()` | `scripts/check-clock-getters.sh` |
 | Display a date with `formatSgStamp(x, opts)`; `toSgDate()` must keep throwing on a bad value, never degrade | Two helpers on purpose: callers compare `toSgDate()` lexically | both apps' `lib/sgDisplay.drift.test.ts`, `lib/lessonDates.test.ts` |
 | A date decision in SQL reads `app_now()` / `app_today()`; a pgTAP file that needs it pins the clock first | Copy a pinned file's header | `scripts/check-migration-clock.sh`, `check-pgtap-clock.sh`, `app_clock.test.sql` |
@@ -101,10 +101,6 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
   deploy skill's two forms. (§7.405, §7.406; repo scripts are checked, what you type is not.)
 - **Never run the deploy hook's `mark` by hand** — only `/deploy` does. (§7.409)
 - **Run `scripts/check-db-types.sh` before pushing a schema change** — CI runs it after Vercel has deployed. (§7.350)
-
-**Dates**
-- **A zoneless `` `${date}T00:00:00` `` in an edge function** is UTC midnight, 08:00 in Singapore. Spell `+08:00`; the
-  scan for this covers the two apps only. (§7.227)
 
 **Billing — the guards are load-bearing, not friction**
 - **Never add an override** to the unmarked-attendance block or the completed-month guard.

@@ -515,6 +515,7 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 > `app_clock.test.sql` (below). **No edge function takes the UTC date of a timestamp — G3**
 > (`scripts/check-functions-sg-date.sh`, required): `slice(0, 10)` / `split("T")[0]` in `supabase/functions/**`,
 > allowlist file + function exact, or `// utc-date-ok: <why>`. Blind to `.substring(0, 10)` and Intl (script header).
+> Since 2026-12-17 it also refuses `[zoneless-midnight]` (§7.227), which the allowlist never excuses; canary on every run.
 > **Neither app does either — G3-apps** (`scripts/check-apps-sg-date.sh`, repo-invariants): every tracked non-test
 > source file in `SwimSyncApp/` + `SwimSyncAdmin/`; `slice`/`substring`/`substr(0, 10)` on ANY receiver and any
 > `split("T")`; per-line `// sg-date-ok: <why>` only, no allowlist. Its comment-stripper is a lexer (strings, templates

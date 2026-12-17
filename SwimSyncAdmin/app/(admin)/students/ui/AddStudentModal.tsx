@@ -102,8 +102,8 @@ export function AddStudentModal(p: {
           </label>
         </div>
         <p className="-mt-1 text-label text-ink-muted">
-          Both optional, and both save you work later — the email is what the
-          invite goes to.
+          The phone is required. The email is optional, but it is what the invite
+          goes to, so adding it now saves you work later.
         </p>
 
         {add.addError && (
