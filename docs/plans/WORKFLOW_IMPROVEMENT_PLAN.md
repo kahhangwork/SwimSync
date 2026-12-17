@@ -58,8 +58,8 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   user-requested only). The human names drivers in a `Drivers:` commit trailer; unattended, the item stops.
 - ⚠ RISK 3 MITIGATION: before running, refuse unless the processes on the admin/Expo ports have their cwd in this
   checkout (`lsof -d cwd`), then grep the served bundle for a string from the diff (§7.253).
-- ⚠ RISK 5 MITIGATION: refuse when `git worktree list` shows a sibling or `$(git rev-parse --git-common-dir)/
-  swimsync-overnight.lock` exists; say "this resets the shared database" before the first driver.
+- ⚠ RISK 5 MITIGATION: refuse when `git worktree list` shows a sibling; say "this resets the shared database" before
+  the first driver.
 - ⚠ RISK 3 MITIGATION: add the failing drivers of the latest red nightly (`gh run list`, read-only) to every
   change's set until a green one.
 - `/commit-review` runs them `run-all-drivers.sh --only`, prints checks vs `driver-check-floors.tsv` and the
@@ -105,8 +105,10 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - ⚠ RISK 8 MITIGATION: before each item, `git log -S'<key symbol>'` and grep `supabase/tests`; shipped or pinned
   opposite → skip and log it. A change to `lib/permissions.ts`, `lib/staffInvitation.ts`, `lib/adminNav.ts`, or any
   copy/behaviour the backlog entry does not spell out → stop as "needs decision". Doc edits are proposed in the log.
-- ⚠ RISK 5 MITIGATION: hold `<git-common-dir>/swimsync-overnight.lock`; hard stop 07:00 SGT; preflight requires
-  ports 3000/8081 free. `/session-start` reports a held lock first.
+- ⚠ RISK 5 MITIGATION: hard stop 07:00 SGT; preflight requires ports 3000/8081 free. No lock file (user, 2026-12-18):
+  the loop always runs in a worktree, and the sibling-worktree check already refuses drivers beside it.
+- Started only by the user running `scripts/overnight.sh` that evening, never by a schedule and never by Claude on its own
+  initiative (user, 2026-12-18; same rule as the nightly).
 - Per item: own `overnight/<item>` branch, tests, typecheck, `drivers-for-change.sh` drivers, outside review,
   one log line per decision. Stops on empty queue, a second failure, or a needed decision.
 - Morning: the user reads the log and evidence, then ships each branch with `/commit-review` and `/deploy`.
@@ -141,6 +143,7 @@ Unit 1 → Unit 2 → Units 3 and 5 (Unit 5's plan deletions wait for the freeze
 
 - Unattended work on billing paths or migrations. Pocock's grilling and ticket slicing as defaults.
 - Installing `pstack`: its ideas are copied into this repo's skills.
+- A scheduled or automatic start of the overnight loop, and a lock file for it (user, 2026-12-18).
 
 ## Pre-commit gate (a box that cannot be ticked is a blocker)
 
@@ -151,7 +154,7 @@ Highest value:
 - [ ] RISK 4: the §9 item 3 / restyle-freeze / user-only-nightly phrase counts are unchanged.
 
 Then:
-- [ ] RISK 5: the drivers script and the loop refuse beside a sibling worktree or a held lock.
+- [ ] RISK 5: the drivers script and the loop refuse beside a sibling worktree.
 - [ ] RISK 6: `codex-review.sh` returns 4 on an empty or failed run and uses the merge-base.
 - [ ] RISK 7: the user has answered on Move student.
 - [ ] RISK 8: a "needs decision" stop was observed once; no living doc in any loop diff.

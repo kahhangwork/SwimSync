@@ -36,7 +36,6 @@ printf 'base\t%s\n' "$FROM" >"$PART"
 
 if [[ -n "$NAMES" ]]; then
   [[ "$(git worktree list --porcelain | grep -c '^worktree ')" == 1 ]] || refuse "another worktree exists, and this resets the database it shares"
-  [[ ! -e "$COMMON/swimsync-overnight.lock" ]] || refuse "the overnight loop holds swimsync-overnight.lock"
   PIDS=()
   for url in "${ADMIN_URL:-http://localhost:3000}" "${EXPO_URL:-http://localhost:8081}"; do
     port="${url##*:}"; port="${port%%/*}"
