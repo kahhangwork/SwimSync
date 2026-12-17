@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Five small tooling checks are on `main` (`8e8eefa0`, §8.212); no app or backend change. The
-scheduled nightly is green on `f9225748`, 77/77. No branch is in flight and the Build order is empty.** Next: §9 item 1._
+_Last updated: 2026-12-17 — **Five small tooling checks are on `main` (`8e8eefa0`, §8.212). The 17 late-answer fixes wait on
+branch `fix/late-answers` for the next nightly (§9 gate). The scheduled nightly is green on `f9225748`, 77/77.** Next: §9 item 0._
 
 _Previously (§8.211, 2026-12-17) — three small backlog items live (`5719ea7c`)._
 
@@ -357,8 +357,10 @@ inside a file read at the start of every session.
 **On `main`:** `8e8eefa0`, tooling, CI and docs only (DEPLOYMENT #151). What each check does is in TESTING §5 (2026-12-17).
 - **Built:** a check on the commands our guides print, a late-answer lint rule, a tab-`read` hook rule, `scripts/prove.sh`, and a
   `watch-deploy.sh` that no longer blames the commit for a GitHub outage.
-- **Found, not fixed:** 19 older loads the new lint rule flags, none reproduced, and a cancelled Vercel build reported as a
-  failure (both in BACKLOG).
+- **On `fix/late-answers`, not yet on `main`:** the rule follows a loader into another file, and the 17 hooks it flagged are fixed.
+  Two mattered most: the PayNow screen could keep the previous payment's QR, and a late marking floor could block the wrong
+  lesson. 11 new tests fail on the old hooks (TESTING §5).
+- **Filed:** a late "I've paid" can tag the wrong invoice on screen; a cancelled Vercel build is reported as a failure (BACKLOG).
 
 ## 8.211 (2026-12-17) — Three small backlog items, live
 
@@ -426,8 +428,11 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### What to pick up (no branch is in flight)
+### What to pick up
 
+0. **Land `fix/late-answers`** (app code, no backend) once a scheduled nightly has run green on `8e8eefa0` or later: `/deploy`, then
+   delete the branch. **It is a billing-path push** (`billing`, `invoice-detail`, `mark-attendance`, `lessons`), so it lands by
+   2026-12-25 and needs its own green scheduled nightly before the freeze (item 2). Otherwise it waits until the freeze lifts.
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →

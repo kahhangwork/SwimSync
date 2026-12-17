@@ -1940,7 +1940,7 @@ until a reset, so this caution stands.
 - **`swimsync/no-late-answer`** (`tools/eslint/promises.mjs`): a load that re-runs on an input may not set state after a wait
   without asking whether it is stale. Red on `useSale.ts` and `usePurchaseActions.ts` at `bf023d10`. It follows helpers inside one
   file; a loader in another file is checked where it is defined, if it is a `useCallback` named load/reload/refresh/fetch.
-  19 old hits sit in the baseline (BACKLOG).
+  19 old hits sit in the baseline (HANDOVER §9 item 0).
 - **`scripts/prove.sh`** judges a red proof (`features/testing.md`). It cannot see a pgTAP `throws_ok` code that a later gate also
   raises: pin the message there.
 
