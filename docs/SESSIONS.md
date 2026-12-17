@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.209** | 2026-12-16 | The runner fails a driver that loses a check (`35ad91f4`); Wave 13 complete | TESTING §5, `driver-check-floors.tsv` |
 | **8.208** | 2026-12-16 | Lint refuses a dropped save; a failed renewal offer is named (`ef519571`) | TESTING §5 *Lint, whole tree* · PRD §7.16 · DEPLOYMENT #148 |
 | **8.207** | 2026-12-16 | The six late-answer fixes go live; the nightly gate waived once by the user | DEPLOYMENT #147 · BACKLOG *A check for a late answer…* |
 | **8.206** | 2026-12-16 | Engine v50 (no behaviour change); a lint survey finds six late-answer bugs | DEPLOYMENT #146 · BACKLOG *A check for a late answer…* |

@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **Wave 14, the driver and test checks, is live (`f9225748`, §8.210); a full nightly is green on
-that commit, 77/77 drivers. No branch is in flight and the Build order is empty.** Next: §9 item 0._
+_Last updated: 2026-12-17 — **Three small backlog items are live (`5719ea7c`, §8.211). The scheduled nightly is green on
+`f9225748`, 77/77. No branch is in flight and the Build order is empty.** Next: §9 item 1._
 
-_Previously (§8.209, 2026-12-16) — the runner fails a driver that loses a check (`35ad91f4`); Wave 13 complete._
+_Previously (§8.210, 2026-12-17) — Wave 14, ten driver and test checks (`f9225748`)._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,14 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.211 (2026-12-17) — Three small backlog items, live
+
+**Live:** `5719ea7c`, one line of admin text plus tooling, no backend (DEPLOYMENT #150).
+- **Edge functions:** the date scan now refuses a midnight with no offset (TESTING §5, G3). It found none in today's code.
+- **Add a student:** the hint no longer calls the required phone optional.
+- **The `student-identity` teardown** now removes the child its own driver adds. Confirmed by reproducing the failure first.
+- **Not done:** `run-all-drivers.sh` still exits 0 when a teardown fails. Filed in BACKLOG.
+
 ## 8.210 (2026-12-17) — Wave 14: ten driver and test checks, proven by a green full nightly
 
 **Live:** `f9225748`, admin app and tooling, no backend (DEPLOYMENT #149). What each check does is in TESTING §5 (2026-12-17).
@@ -359,14 +367,7 @@ inside a file read at the start of every session.
 - **One driver was hollow:** `verify-join-code` never saved the child it "added". It does now, and reads the row.
 - **The waived gate is repaid:** the user skipped the nightly for this push, then asked for one after it. It is green and also
   covers Wave 12, engine v50, the late-answer and offers fixes, and the check-total floors.
-- **Not done:** the old hits behind two of the rules, and a teardown that fails after its own driver (both in BACKLOG).
-
-## 8.209 (2026-12-16) — A driver that loses a check turns the run red
-
-**On `main`:** `35ad91f4`, tooling only; nothing served changed. Wave 13 #5 is done: how it judges is in TESTING §5.
-- **Found on the way:** the runner read `admin-table-geometry` as 15/15 (its tables) while it runs 46 checks. Fixed.
-- **Floors:** 74 drivers from nightly `49758165679`, whose totals match the two nightlies before it; three from local runs.
-- **Not done:** no full sweep has run with the floors. They rest on three weekday runs, so a first red could be a wrong floor.
+- **Not done:** the old hits behind two of the rules (BACKLOG).
 
 ## 9. Next steps (pick with the user)
 
@@ -411,8 +412,8 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-17:** the hand-started run `49907724493` is GREEN on `f9225748`, 77/77. The scheduled run
-`49945864884`, on the same commit, was still running when this was written (started 08:55 SGT).
+**State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
+No nightly has run on `5719ea7c` yet.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -426,8 +427,6 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up (no branch is in flight)
 
-0. **Read the scheduled nightly `49945864884`** (`gh run view 49945864884`). Green gives item 2 its scheduled run, because
-   `f9225748` contains `ef519571`. Red on a commit that was green hours earlier: triage per TESTING §5, a flake first.
 1. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -437,10 +436,9 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** It needs a green
-   SCHEDULED nightly (S1's word; `49907724493` was by hand) that contains the last billing-path commit — `ef519571`, unless
-   another lands: item 0. On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the
-   user's yes (`COMMENT_PURGE_PLAN.md` S1).
+2. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** Its green SCHEDULED nightly is in hand:
+   `49945864884`, on `f9225748`. Another billing-path push before the 25th needs a new one.
+   On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
 3. **Pick the next work with the user:** the Build order is empty; `BACKLOG.md` → *Any time* holds the small items.
@@ -459,7 +457,8 @@ which mutate shared seed state — are in the same section.
 - **A new staff-creating route must mint a `staff_invitations` row** (§7.289); **a new admin surface must name its
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
-**HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`.
+**HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
+`5719ea7c` (one line of admin text) waits for the next one.
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is

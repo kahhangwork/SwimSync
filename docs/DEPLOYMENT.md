@@ -1664,3 +1664,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     full run after the push. Before: every changed driver with `--only`, both apps' suites and type checks, repo-invariants 39/39. Both Vercel
     builds succeeded; the admin stylesheet serves `.min-w-48`, which no earlier build had. CI `49904490412` green. Full sweep
     `49907724493` green on `f9225748`, 77/77 drivers. Not looked at: the Credit Notes page signed in on prod.
+150. **Deploy record (2026-12-17): the Add a student hint, with tooling (§8.211).** `94594e30..5719ea7c` by fast-forward; no
+    migration, no function. The only served change is the hint text in `AddStudentModal.tsx`. The nightly gate was met
+    (`49945864884`, scheduled, green on `f9225748`). Before: the admin suite and type check, the four drivers on the
+    `student-identity` fixture, all 50 fixture round trips, repo-invariants 39/39. Both Vercel builds succeeded; `/students`
+    serves "The phone is required. The email is optional". CI `49958252761` green.
