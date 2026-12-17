@@ -1690,3 +1690,13 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     check, repo-invariants 42/42, and six drivers `--only`: invoice-overdue 28/28, join-code 9/9, smoke-admin 64/64,
     accounting-packages 6/6, roles 12/12, platform-admin 6/6. Both Vercel builds succeeded; the admin's `/dashboard` serves "The old
     code stops working. Families who already joined stay." CI `50025024883` green. Not checked: no signed-in page was opened on prod.
+156. **Prod DATA change (2026-12-17): Little Orcas reset to empty — no code.** Its owner wanted to restart. One guarded `DO` block,
+    run BY THE USER in the dashboard SQL Editor (CLI v3 refuses a write from an agent session without `--yes`): dry run first, then for
+    real. It refused unless the id, name and join code matched and there were no invoices, credit notes or payouts, and rolled back
+    unless every table's row count fell by exactly what it had deleted. Deleted: 20 students, 6 classes, 81 lessons, 257 attendance
+    marks, 2 packages (incl. PKG-2026-0002, S$350 / 10 lessons unused), 10 package products, 16 settlements, 10 levels with 42 skills,
+    1 location, the September seal, 151 `audit_log` rows and what hangs off them. Kept: the tenant, `SWIM-3JQH`, 2 admin logins, the
+    coach, roles, skill grades and the 2 default categories; the one parent login was kept but unlinked. Counters went to 0 and
+    `tenants.created_at` to the reset time, because `markable_floor()` and the earlier-month guard read it. Proven on local against
+    a copy of the prod rows plus a cloned second tenant (unchanged; guards and two mutations refused). After, by
+    `prod-query-ro.sh`: the row counts of all 55 tables equal the backup's minus the deleted rows. #102's and the inactive duplicate's notes are history now.

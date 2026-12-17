@@ -166,7 +166,7 @@ DATA reason, not a bug — don't rediscover any as broken** (the §7.131 shape t
 one coach who is also the admin, most narrowing is unobservable). One line per area; the
 first-firing trigger is what to watch for.
 
-- **Packages** (§8.70, §8.60, §8.139) — **1 `active` package on prod, and it is past its expiry (PKG-2026-0002, §9); 0 holidays voided**; the marking-time draw has
+- **Packages** (§8.70, §8.60, §8.139) — **0 packages on prod since the Little Orcas reset (2026-12-17, DEPLOYMENT #156); 0 holidays voided**; the marking-time draw has
   fired only through B's backfill (8 draws), so the D6 guard (PK001), the backdated dialog and holiday-void returns
   have never fired live, nor have renewal offers/supersede or the `/package` page. First firing: the next package
   family's marked lesson / first `Void lessons` / first offer.
@@ -387,8 +387,8 @@ Everything below is the monthly loop from here on:
    `SELECT status, count(*) FROM invoices GROUP BY 1;` is the honest scoreboard. The
    WhatsApp queue (Invoices → *WhatsApp reminders*, with the **Claimed** filter) is the
    chasing tool when a future month needs it.
-2. **August 2026 is BILLED AND CLOSED** (2026-09-22, §8.117) and **Little Orcas September is SEALED**
-   (2026-10-12, 0 invoices — all package-funded or settled). **October: Coach Kah Hang BILLED + SEALED** (2026-11-16, 7 invoices, on v39).
+2. **August 2026 is BILLED AND CLOSED** (2026-09-22, §8.117) and Little Orcas September was sealed
+   (2026-10-12, 0 invoices); **its data and that seal were wiped on 2026-12-17 for a restart** (DEPLOYMENT #156). **October: Coach Kah Hang BILLED + SEALED** (2026-11-16, 7 invoices, on v39).
    **Little Orcas and Epic Swim are NOT ours to bill** — test data, owned by other people; their admins generate. **November:
    Coach Kah Hang BILLED + SEALED** (9 invoices; `billing_periods` on prod, read 2026-12-12). Next real run: **December**
    (early January).
@@ -448,8 +448,9 @@ which mutate shared seed state — are in the same section.
    `scripts/billing-freeze.txt`.
 4. **Pick the next work with the user:** the Build order is empty and *Any time* holds two S tooling items; otherwise choose from the themes in `BACKLOG.md`.
    `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
-5. **Open: PKG-2026-0002** (Ang, expired 2026-10-04, S$350 / 10 lessons left) — the owner was asked extend or
-   refund; act on the reply. Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
+5. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
+   has no record in the app. Once the owner needs nothing back, delete the backup `~/swimsync-before-orcas-reset.sql` (every
+   business's data). Also watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
   without a prompt (§7.407). A raw `supabase db query --remote` can WRITE and asks first (DEPLOYMENT #47, #62).
@@ -523,7 +524,7 @@ it on later: a blocked month becomes a *silent stall* rather than a button that 
 block-notification email **has still never fired in production**.
 
 **Dormant but live, so don't rediscover them as bugs:** prepaid packages (Admin → Packages — first real sale:
-Little Orcas, PKG-2026-0002),
+Little Orcas, PKG-2026-0002, wiped 2026-12-17),
 business provisioning (Platform → New business — creating one is immediate and its join code
 works straight away, and there is deliberately no delete button), trial bookings, and parent
 claiming. Each does nothing until first used.
