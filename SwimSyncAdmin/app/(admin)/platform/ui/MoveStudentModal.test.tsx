@@ -11,6 +11,7 @@ const MOVE: PendingMove = {
   newTenantName: "New Swim",
   classTitles: ["Sun 9am"],
   credit: 15,
+  strandedCredit: 15,
   checkFailed: false,
 };
 
@@ -43,7 +44,7 @@ describe("MoveStudentModal", () => {
   });
 
   it("a credit that could not be read still warns, naming the old business", () => {
-    setup({ checkFailed: true, credit: 0 });
+    setup({ checkFailed: true, credit: 0, strandedCredit: 0 });
     expect(screen.getByText(/check whether/)).toBeTruthy();
     expect(screen.getByText("Old Swim", { selector: "strong" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Move anyway" })).toBeTruthy();
@@ -55,7 +56,7 @@ describe("MoveStudentModal", () => {
   });
 
   it("with no credit it names the child, the new business and the enrolment that closes", () => {
-    const { onConfirm } = setup({ credit: 0, classTitles: ["Sun 9am", "Wed 5pm"] });
+    const { onConfirm } = setup({ credit: 0, strandedCredit: 0, classTitles: ["Sun 9am", "Wed 5pm"] });
     expect(screen.getByRole("heading", { name: "Move Kim?" })).toBeTruthy();
     expect(screen.getByText(/moves from/).textContent).toBe(
       "Kim moves from Old Swim to New Swim. Their enrolment in Sun 9am, Wed 5pm closes."
@@ -65,16 +66,39 @@ describe("MoveStudentModal", () => {
     expect(onConfirm).toHaveBeenCalledWith("s1", "new");
   });
 
+  const creditText = () => screen.getByText(/in credit at/).textContent;
+
+  it("all of it stranded: says it becomes unspendable", () => {
+    setup();
+    expect(creditText()).toContain("so it will become unspendable once the child is moved.");
+    expect(screen.getByRole("heading", { name: "Credit stays with the old business" })).toBeTruthy();
+  });
+
+  it("every parent keeps another child there: an ordinary confirm, and the credit is not called unspendable", () => {
+    setup({ strandedCredit: 0 });
+    expect(creditText()).toBe(
+      "Kim's family holds S$15.00 in credit at Old Swim. Credit never moves between businesses (PRD §5.6), so it stays there for the family's other children."
+    );
+    expect(screen.getByRole("heading", { name: "Move Kim?" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Move child" })).toBeTruthy();
+  });
+
+  it("only one parent keeps another child there: names the part that is stranded", () => {
+    setup({ strandedCredit: 5 });
+    expect(creditText()).toContain("so S$5.00 of it will become unspendable once the child is moved.");
+    expect(screen.getByRole("button", { name: "Move anyway" })).toBeTruthy();
+  });
+
   it("a credit warning still names the enrolment that closes", () => {
     setup();
     expect(screen.getByText(/moves from/).textContent).toContain("Their enrolment in Sun 9am closes.");
   });
 
   it("a child in no class is told apart from classes that could not be read", () => {
-    setup({ credit: 0, classTitles: [] });
+    setup({ credit: 0, strandedCredit: 0, classTitles: [] });
     expect(screen.getByText(/not enrolled in any class/)).toBeTruthy();
     cleanup();
-    setup({ credit: 0, classTitles: null });
+    setup({ credit: 0, strandedCredit: 0, classTitles: null });
     expect(screen.getByText(/check which classes they are in/)).toBeTruthy();
     expect(screen.queryByText(/not enrolled in any class/)).toBeNull();
   });

@@ -5,13 +5,14 @@ import {
   activeClassesForStudent,
   familyCreditAt,
   parentLinksForStudent,
+  parentsWithAnotherChildAt,
   searchStudents,
 } from "../dao/platform.repo";
 import {
   reassignStudentTenant,
   studentPackageCoverage,
 } from "../dao/platform.rpc";
-import { totalFamilyCredit } from "./moveStudentWarning";
+import { creditAfterMove } from "./moveStudentWarning";
 import type { PendingMove, StudentRow, TenantRow } from "../types";
 
 export function useStudentMove(
@@ -59,6 +60,7 @@ async function handleMove(studentId: string, tenantId: string) {
     : (enrolments ?? []).map((e) => e.classes?.title ?? "a class");
 
   let credit = 0;
+  let strandedCredit = 0;
   let checkFailed = false;
   if (oldTenantId) {
     const { data: links, error: linkErr } = await parentLinksForStudent(studentId);
@@ -69,8 +71,17 @@ async function handleMove(studentId: string, tenantId: string) {
         oldTenantId,
         parentIds
       );
-      if (balErr) checkFailed = true;
-      else credit = totalFamilyCredit(bal ?? []);
+      const { data: staying, error: stayErr } = await parentsWithAnotherChildAt(
+        oldTenantId,
+        parentIds,
+        studentId
+      );
+      if (balErr || stayErr) checkFailed = true;
+      else
+        ({ credit, strandedCredit } = creditAfterMove(
+          bal ?? [],
+          new Set((staying ?? []).map((l) => l.parent_id))
+        ));
     }
   }
 
@@ -83,6 +94,7 @@ async function handleMove(studentId: string, tenantId: string) {
     newTenantName,
     classTitles,
     credit,
+    strandedCredit,
     checkFailed,
   });
 }

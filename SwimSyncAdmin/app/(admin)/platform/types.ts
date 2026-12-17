@@ -48,6 +48,7 @@ export type PendingMove = {
   newTenantName: string;
   classTitles: string[] | null;
   credit: number;
+  strandedCredit: number;
   checkFailed: boolean;
 };
 

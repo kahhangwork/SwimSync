@@ -431,8 +431,8 @@ support rather than daily operation.
   child could not be moved at all). Credit does **not** move (it never crosses businesses,
   §5.6). **Every move asks for a confirm** *(implemented 2026-12-17)* naming the child, the
   new business and each class enrolment that closes; if the family holds credit at the old
-  business the same dialog adds an **advisory warning**, because that credit becomes
-  unspendable. This stays the
+  business the same dialog says so: credit of a parent with no other active child there
+  becomes **unspendable** (an advisory warning); the rest stays for their other children. This stays the
   *mistake* remedy only — it does not migrate a family wholesale.
 - **Reassign a business's owner** *(implemented 2026-08-13)* — hand ownership to another
   of its **live** admins (a deactivated or cross-tenant target is refused), from the

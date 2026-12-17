@@ -11,7 +11,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 38;
+const EXPECTED_CHECKS = 39;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -276,6 +276,19 @@ try {
       tenantOf(CHECKKID) === ALPHA,
     `${plainText.slice(0, 180)} · tenant ${tenantOf(CHECKKID)}`);
 
+  await searchChild("PlatCtl Kid Alpha");
+  await pickerOf("PlatCtl Kid Alpha").selectOption({ label: BRAVO_NAME });
+  const sibModal = modalTitled("Move PlatCtl Kid Alpha?");
+  const sibShown = await sibModal.waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  const sibText = sibShown ? flat(await sibModal.innerText()) : "(no ordinary confirm)";
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/platform-controls-credit-stays.png` }).catch(() => {});
+  check("⚠ a sibling still at Alpha: the S$50.00 stays for the other children, and is never called unspendable",
+    /S\$50\.00 in credit at PlatCtl Alpha Swim/.test(sibText) &&
+      sibText.includes("so it stays there for the family's other children.") && !/unspendable/.test(sibText),
+    sibText.slice(0, 260));
+  await page.getByRole("button", { name: "Cancel", exact: true }).click();
+  await page.locator("div.fixed.inset-0.z-50").waitFor({ state: "detached" });
+
   check("PRECONDITION: Creditkid is at Alpha, its two parents hold S$137.50 there and no Bravo membership",
     tenantOf(CREDITKID) === ALPHA && sql(alphaCreditQ) === "137.50" && sql(bravoMembershipsQ) === "0",
     `tenant ${tenantOf(CREDITKID)} · credit ${sql(alphaCreditQ)} · Bravo memberships ${sql(bravoMembershipsQ)}`);
@@ -337,7 +350,7 @@ try {
     .filter({ hasNotText: /^(Active|Inactive)$/ }).innerText());
   check("the refreshed result shows the child with Bravo", movedCell === BRAVO_NAME, movedCell);
 
-  check("PRECONDITION: the two-business parent is active at Alpha, INACTIVE at Bravo, one child at each",
+  check("PRECONDITION: the two-business parent is active at Alpha, INACTIVE at Bravo",
     sql(`SELECT string_agg(t.display_name||':'||pt.is_active, ',' ORDER BY t.display_name)
            FROM parent_tenants pt JOIN parents p ON p.id = pt.parent_id JOIN tenants t ON t.id = pt.tenant_id
           WHERE p.profile_id='${TWOFAM}'`) === `${ALPHA_NAME}:true,${BRAVO_NAME}:false`);
@@ -352,9 +365,9 @@ try {
   const bravoFam = (await famRow(BRAVO_NAME).count()) ? flat(await famRow(BRAVO_NAME).innerText()) : "(no row)";
   check("a search returns one row PER BUSINESS for a two-business parent",
     (await famRow(ALPHA_NAME).count()) === 1 && (await famRow(BRAVO_NAME).count()) === 1, `${alphaFam} || ${bravoFam}`);
-  check("⚠ each row carries only THAT business's child (the tenant narrowing)",
-    alphaFam.includes("PlatCtl Kid Alpha") && !alphaFam.includes("PlatCtl Kid Bravo") &&
-      bravoFam.includes("PlatCtl Kid Bravo") && !bravoFam.includes("PlatCtl Kid Alpha"),
+  check("⚠ each row carries all of THAT business's children and no other's (the tenant narrowing)",
+    alphaFam.includes("PlatCtl Kid Alpha") && alphaFam.includes("PlatCtl Kid Sibling") && !alphaFam.includes("PlatCtl Kid Bravo") &&
+      bravoFam.includes("PlatCtl Kid Bravo") && !/PlatCtl Kid (Alpha|Sibling)/.test(bravoFam),
     `${alphaFam} || ${bravoFam}`);
   check("…and the family's status per business (Active at Alpha, Inactive at Bravo)",
     /\bActive\b/.test(alphaFam) && !/Inactive/.test(alphaFam) && /Inactive/.test(bravoFam),

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 const { repo, rpc } = vi.hoisted(() => ({
-  repo: { activeClassesForStudent: vi.fn(), familyCreditAt: vi.fn(), parentLinksForStudent: vi.fn(), searchStudents: vi.fn() },
+  repo: { activeClassesForStudent: vi.fn(), familyCreditAt: vi.fn(), parentLinksForStudent: vi.fn(), parentsWithAnotherChildAt: vi.fn(), searchStudents: vi.fn() },
   rpc: { reassignStudentTenant: vi.fn(), studentPackageCoverage: vi.fn() },
 }));
 
@@ -31,8 +31,9 @@ beforeEach(() => {
   rpc.studentPackageCoverage.mockResolvedValue({ data: [], error: null });
   repo.activeClassesForStudent.mockResolvedValue({ data: [{ classes: { title: "Sun 9am" } }], error: null });
   repo.parentLinksForStudent.mockResolvedValue({ data: [{ parent_id: "p1" }, { parent_id: "p2" }], error: null });
+  repo.parentsWithAnotherChildAt.mockResolvedValue({ data: [], error: null });
   repo.familyCreditAt.mockImplementation(async (_t: string, ids: string[]) => ({
-    data: ids.map((id) => ({ credit_balance: BALANCES[id] ?? 0 })),
+    data: ids.map((id) => ({ parent_id: id, credit_balance: BALANCES[id] ?? 0 })),
     error: null,
   }));
   rpc.reassignStudentTenant.mockResolvedValue({ error: null });
@@ -68,7 +69,7 @@ describe("useStudentMove", () => {
     await act(async () => {
       await result.current.handleMove("s1", "new");
     });
-    expect(result.current.pendingMove).toMatchObject({ credit: 15, checkFailed: false, oldTenantName: "Old Swim" });
+    expect(result.current.pendingMove).toMatchObject({ credit: 15, strandedCredit: 15, checkFailed: false, oldTenantName: "Old Swim" });
     expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
   });
 
@@ -77,7 +78,7 @@ describe("useStudentMove", () => {
       data: [{ classes: { title: "Sun 9am" } }, { classes: { title: "Wed 5pm" } }],
       error: null,
     });
-    repo.familyCreditAt.mockResolvedValue({ data: [{ credit_balance: 0 }], error: null });
+    repo.familyCreditAt.mockResolvedValue({ data: [{ parent_id: "p1", credit_balance: 0 }], error: null });
     const { result } = await searched();
     await act(async () => {
       await result.current.handleMove("s1", "new");
@@ -143,6 +144,25 @@ describe("useStudentMove", () => {
       await result.current.handleMove("s2", "new");
     });
     expect(result.current.pendingMove).toMatchObject({ studentId: "s1" });
+  });
+
+  it("credit of a parent who keeps another child there is not stranded", async () => {
+    repo.parentsWithAnotherChildAt.mockResolvedValue({ data: [{ parent_id: "p1" }], error: null });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(repo.parentsWithAnotherChildAt).toHaveBeenCalledWith("old", ["p1", "p2"], "s1");
+    expect(result.current.pendingMove).toMatchObject({ credit: 15, strandedCredit: 5, checkFailed: false });
+  });
+
+  it("a FAILED read of the other children warns, and never claims the credit is safe", async () => {
+    repo.parentsWithAnotherChildAt.mockResolvedValue({ data: null, error: { message: "siblings boom" } });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(result.current.pendingMove).toMatchObject({ checkFailed: true });
   });
 
   it("cancelMove clears the prompt, moves nothing and bumps the picker nonce", async () => {

@@ -12,7 +12,7 @@ export function MoveStudentModal({
   onCancel: () => void;
 }) {
   const creditAtRisk =
-    pendingMove !== null && (pendingMove.checkFailed || pendingMove.credit > 0);
+    pendingMove !== null && (pendingMove.checkFailed || pendingMove.strandedCredit > 0);
 
   return (
       <Modal
@@ -44,7 +44,7 @@ export function MoveStudentModal({
                 </>
               )}
             </p>
-            {creditAtRisk && (
+            {(creditAtRisk || pendingMove.credit > 0) && (
               <p className="text-body text-ink-secondary">
                 {pendingMove.checkFailed ? (
                   <>
@@ -52,16 +52,26 @@ export function MoveStudentModal({
                     <strong>{pendingMove.studentName}</strong>&apos;s family holds
                     credit at <strong>{pendingMove.oldTenantName}</strong>. Credit
                     never moves between businesses (PRD §5.6), so any they have
-                    there would become unspendable after the move.
+                    there could become unspendable after the move.
                   </>
                 ) : (
                   <>
                     <strong>{pendingMove.studentName}</strong>&apos;s family holds{" "}
                     <strong>S${pendingMove.credit.toFixed(2)}</strong> in credit at{" "}
                     <strong>{pendingMove.oldTenantName}</strong>. Credit never moves
-                    between businesses (PRD §5.6), so it will become{" "}
-                    <strong>unspendable</strong> once the child is moved. Settle or
-                    spend it first if you can.
+                    between businesses (PRD §5.6)
+                    {pendingMove.strandedCredit === 0 ? (
+                      <>, so it stays there for the family&apos;s other children.</>
+                    ) : (
+                      <>
+                        , so{" "}
+                        {pendingMove.strandedCredit < pendingMove.credit
+                          ? `S$${pendingMove.strandedCredit.toFixed(2)} of it`
+                          : "it"}{" "}
+                        will become <strong>unspendable</strong> once the child is
+                        moved. Settle or spend it first if you can.
+                      </>
+                    )}
                   </>
                 )}
               </p>

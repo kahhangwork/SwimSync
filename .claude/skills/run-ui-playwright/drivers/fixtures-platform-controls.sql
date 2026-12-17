@@ -58,6 +58,7 @@ VALUES
   ('d5000000-0000-0000-0000-0000000000e1','PlatCtl Creditkid','d5000000-0000-0000-0000-000000000001','unassigned',TRUE),
   ('d5000000-0000-0000-0000-0000000000e2','PlatCtl Checkkid','d5000000-0000-0000-0000-000000000001','unassigned',TRUE),
   ('d5000000-0000-0000-0000-0000000000e3','PlatCtl Kid Alpha','d5000000-0000-0000-0000-000000000001','unassigned',TRUE),
+  ('d5000000-0000-0000-0000-0000000000e5','PlatCtl Kid Sibling','d5000000-0000-0000-0000-000000000001','unassigned',TRUE),
   ('d5000000-0000-0000-0000-0000000000e4','PlatCtl Kid Bravo','d5000000-0000-0000-0000-000000000002','unassigned',TRUE)
 ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id,
                                assignment_status = EXCLUDED.assignment_status,
@@ -90,6 +91,7 @@ SELECT p.id, v.sid
     ('d5000000-0000-0000-0000-0000000000f2'::uuid,'d5000000-0000-0000-0000-0000000000e1'::uuid),
     ('d5000000-0000-0000-0000-0000000000f3'::uuid,'d5000000-0000-0000-0000-0000000000e1'::uuid),
     ('d5000000-0000-0000-0000-0000000000f4'::uuid,'d5000000-0000-0000-0000-0000000000e3'::uuid),
+    ('d5000000-0000-0000-0000-0000000000f4'::uuid,'d5000000-0000-0000-0000-0000000000e5'::uuid),
     ('d5000000-0000-0000-0000-0000000000f4'::uuid,'d5000000-0000-0000-0000-0000000000e4'::uuid)
   ) AS v(pid, sid)
   JOIN parents p ON p.profile_id = v.pid
@@ -116,7 +118,8 @@ INSERT INTO parent_tenant_balances (parent_id, tenant_id, credit_balance)
 SELECT p.id, 'd5000000-0000-0000-0000-000000000001', v.amt
   FROM (VALUES
     ('d5000000-0000-0000-0000-0000000000f2'::uuid, 100.00),
-    ('d5000000-0000-0000-0000-0000000000f3'::uuid,  37.50)
+    ('d5000000-0000-0000-0000-0000000000f3'::uuid,  37.50),
+    ('d5000000-0000-0000-0000-0000000000f4'::uuid,  50.00)
   ) AS v(pid, amt)
   JOIN parents p ON p.profile_id = v.pid
 ON CONFLICT (parent_id, tenant_id) DO UPDATE SET credit_balance = EXCLUDED.credit_balance;

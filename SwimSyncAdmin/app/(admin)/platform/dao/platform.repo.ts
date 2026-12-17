@@ -60,10 +60,24 @@ export function activeClassesForStudent(studentId: string) {
     .eq("is_active", true);
 }
 
+export function parentsWithAnotherChildAt(
+  tenantId: string,
+  parentIds: string[],
+  movingStudentId: string
+) {
+  return supabase
+    .from("parent_students")
+    .select("parent_id, students!inner(id)")
+    .in("parent_id", parentIds)
+    .neq("student_id", movingStudentId)
+    .eq("students.tenant_id", tenantId)
+    .eq("students.is_active", true);
+}
+
 export function familyCreditAt(tenantId: string, parentIds: string[]) {
   return supabase
     .from("parent_tenant_balances")
-    .select("credit_balance")
+    .select("parent_id, credit_balance")
     .eq("tenant_id", tenantId)
     .in("parent_id", parentIds);
 }

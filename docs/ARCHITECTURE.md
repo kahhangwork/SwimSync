@@ -726,7 +726,7 @@ the shape of the system changes:_
 | `SwimSyncAdmin/lib/apiFetch.ts` | The one way an admin dao calls our API routes: returns `{ ok, status, json }`, and a lost connection or cut-off body is an error, never a throw (`swimsync/no-bare-fetch`) |
 | `SwimSyncApp/lib/maps.ts` | `mapsUrl()` — an address to its Google Maps search link |
 | `SwimSyncAdmin/components/useDebouncedValue.ts` | Debounce hook — the scoped search runs in the DB, so each keystroke is a round trip; the initial value passes through with no delay so first-load is not held back |
-| `SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts` | `totalFamilyCredit` — sums EVERY linked parent's credit at a business for the pre-move advisory (a child can have two parents; a one-parent read under-warns) |
+| `SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts` | `creditAfterMove` — sums EVERY linked parent's credit at a business for the pre-move advisory (a child can have two parents; a one-parent read under-warns), and the part stranded because that parent has no other active child there |
 | `docs/plans/TRIAL_ONBOARDING_PLAN.md` | A child before their parent: the plan, its ranked risks inlined as mitigations, and the pre-commit gate. **Read before merging §8.10** |
 | `docs/plans/PARENT_CLAIM_PLAN.md` | **The parent-claiming design of record** — the settled decisions (including the two the user reversed mid-planning), seven ranked risks with mitigations inlined beside the step each governs, and the pre-commit gate. Read before changing matching, the claim queue, or `merge_students()` |
 | `SwimSyncApp/lib/attendanceRoster.ts` | Who appears on Mark Attendance: enrolled **∪** already-marked-on-this-session. Why a closed trial enrolment doesn't hide the child it marked |
