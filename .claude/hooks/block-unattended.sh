@@ -1,31 +1,41 @@
 #!/usr/bin/env bash
-set -euo pipefail
+set -Eeuo pipefail
 
 [[ "${SWIMSYNC_UNATTENDED:-}" == 1 ]] || { cat >/dev/null; exit 0; }
-
-cmd="$(jq -r '.tool_input.command // empty')"
-
-stripped="$(printf '%s' "$cmd" | perl -0777 -pe '
-  s/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs;
-  s/\x27[^\x27]*\x27//g;
-  s/"(?:[^"\\]|\\.)*"//g;
-')"
-
-W='(^|[[:space:];&|(/])'
-E='([[:space:];&|)]|$)'
-inner=""
-grep -Eq "${W}((ba|z|da)?sh[[:space:]]+-[[:alpha:]]*c|eval)([[:space:]]|\$)" <<<"$stripped" && inner="$(tr -d "\"'" <<<"$cmd")"
+trap 'echo "Blocked (SWIMSYNC_UNATTENDED): the fence hook itself failed, so it refuses." >&2; exit 2' ERR
 
 block() {
   echo "Blocked (SWIMSYNC_UNATTENDED): $1 The overnight loop stops this item and logs it for the user (WORKFLOW_IMPROVEMENT_PLAN Unit 4)." >&2
   exit 2
 }
 
-has() { grep -Eq -- "$1" <<<"$stripped" || { [[ -n "$inner" ]] && grep -Eq -- "$1" <<<"$inner"; }; }
+cmd="$(jq -r '.tool_input.command // empty')"
 
-has "${W}git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+push${E}" \
+unheredoc="$(printf '%s' "$cmd" | perl -0777 -pe 's/<<-?\s*([\x27"]?)(\w+)\1[^\n]*\n.*?\n\s*\2[ \t]*(?=\n|\z)//gs')"
+stripped="$(printf '%s' "$unheredoc" | perl -0777 -pe 's/\x27[^\x27]*\x27//g; s/"(?:[^"\\]|\\.)*"//g')"
+held="$(printf '%s' "$unheredoc" | perl -0777 -pe 's/\x27[^\x27]*\x27/Q/g; s/"(?:[^"\\]|\\.)*"/Q/g')"
+
+m() {
+  local rc=0
+  printf '%s\n' "$2" | grep -Eq -- "$1" || rc=$?
+  [[ $rc != 2 ]] || block "a fence pattern failed to run."
+  return "$rc"
+}
+
+W='(^|[[:space:];&|(/])'
+E='([[:space:];&|)<>]|$)'
+A='([[:space:]]+[^;&|<>[:space:]]+)*[[:space:]]+'
+inner=""
+if m "${W}((ba|z|da)?sh[[:space:]]+-[[:alpha:]]*c|eval)([[:space:]]|\$)" "$stripped"; then
+  inner="$(printf '%s' "$cmd" | tr -d "\"'")"
+fi
+
+has() { m "$1" "$stripped" && return 0; [[ -n "$inner" ]] && m "$1" "$inner"; }
+hasq() { m "$1" "$held" && return 0; [[ -n "$inner" ]] && m "$1" "$inner"; }
+
+has "${W}git${A}push${E}" \
   && block "git push — only the user ships, in the morning, through /deploy."
-has "${W}git([[:space:]]+[^;&|[:space:]]+)*[[:space:]]+(commit|merge|rebase|am|cherry-pick)[^;&|]*[[:space:]](--no-verify|-[[:alpha:]]*n[[:alpha:]]*)${E}" \
+has "${W}git${A}(commit|merge|rebase|am|cherry-pick)[^;&|]*[[:space:]](--no-verify|-[[:alpha:]]*n[[:alpha:]]*)${E}" \
   && block "skipping the pre-commit hook — it runs the scope check while unattended."
 has "${W}git[^;&|]*core\.hooksPath" \
   && block "changing core.hooksPath — it turns off the pre-commit scope check."
@@ -33,23 +43,24 @@ has "require-deploy-skill\.sh[^;&|]*[[:space:]]mark${E}" \
   && block "the deploy hook's mark — only /deploy runs it (§7.409)."
 has "${W}supabase[^;&|]*[[:space:]](--remote|--linked|--db-url|--project-ref)([[:space:]=]|\$)" \
   && block "a supabase command aimed at the cloud project."
-has "${W}supabase([[:space:]]+-[^[:space:]]+)*[[:space:]]+(functions[[:space:]]+deploy|db[[:space:]]+push|link)${E}" \
+has "${W}supabase${A}(functions[[:space:]]+deploy|db[[:space:]]+push|link)${E}" \
   && block "supabase deploy, push or link."
 has "prod-query-ro\.sh" \
   && block "reading production."
 has "${W}vercel${E}" \
   && block "the vercel CLI."
-has "${W}gh[[:space:]]+(workflow[[:space:]]+run|run[[:space:]]+rerun)${E}" \
+has "${W}gh${A}(workflow[[:space:]]+run|run[[:space:]]+rerun)${E}" \
   && block "dispatching or re-running CI — the nightly runs only on the user's word."
+segs="$({ printf '%s\n' "$stripped"; [[ -z "$inner" ]] || printf '%s\n' "$inner"; } | grep -oE 'run-all-drivers\.sh[^;&|]*' || true)"
 while IFS= read -r seg; do
   [[ -n "$seg" ]] || continue
-  grep -Eq -- '(^|[[:space:]])--only([[:space:]=]|$)' <<<"$seg" \
-    || block "the full driver sweep — user-requested only; pass --only <driver>."
-done < <({ printf '%s\n' "$stripped"; [[ -n "$inner" ]] && printf '%s\n' "$inner"; true; } | grep -oE 'run-all-drivers\.sh[^;&|]*' || true)
-has "${W}npm[[:space:]]+(install|i|in|add)([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+[^-[:space:];&|]" \
+  m '(^|[[:space:]])--only([[:space:]]+|=)[[:alnum:]_]' "$seg" \
+    || block "the full driver sweep — user-requested only; pass --only <driver>, unquoted and not from a variable."
+done < <(printf '%s\n' "$segs")
+hasq "${W}npm[[:space:]]+(install|i|in|add)([[:space:]]+-[^[:space:];&|<>]+)*[[:space:]]+[^-[:space:];&|<>]" \
   && block "installing a new package — the user approves every new dependency."
-has "${W}npx[[:space:]]+expo[[:space:]]+install([[:space:]]+-[^[:space:];&|]+)*[[:space:]]+[^-[:space:];&|]" \
+hasq "${W}npx[[:space:]]+expo[[:space:]]+install([[:space:]]+-[^[:space:];&|<>]+)*[[:space:]]+[^-[:space:];&|<>]" \
   && block "installing a new package — the user approves every new dependency."
-has "${W}(yarn|pnpm)[[:space:]]+add${E}" \
+hasq "${W}(yarn|pnpm)[[:space:]]+add${E}" \
   && block "installing a new package — the user approves every new dependency."
 exit 0

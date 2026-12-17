@@ -8,7 +8,7 @@ pass=0; fail=0
 run() {
   local mode="$1" cmd="$2" want="$3" got r
   if [[ "$mode" == on ]]; then
-    jq -n --arg c "$cmd" '{tool_input:{command:$c}}' | SWIMSYNC_UNATTENDED=1 bash "$H" >/dev/null 2>"$S/err"; r=$?
+    jq -n --arg c "$cmd" '{tool_input:{command:$c}}' | SWIMSYNC_UNATTENDED=1 "${BASH_BIN:-bash}" "$H" >/dev/null 2>"$S/err"; r=$?
   else
     jq -n --arg c "$cmd" '{tool_input:{command:$c}}' | env -u SWIMSYNC_UNATTENDED bash "$H" >/dev/null 2>"$S/err"; r=$?
   fi
@@ -27,6 +27,8 @@ t '/usr/bin/git push' BLOCK
 t 'bash -c "git push origin main"' BLOCK
 t "sh -c 'git push'" BLOCK
 t 'eval "git push"' BLOCK
+t 'git push>push.log' BLOCK
+t 'git push 2>push.log' BLOCK
 t 'git status' allow
 t 'git commit -m "do not git push yet"' allow
 t 'git log --oneline -5' allow
@@ -51,6 +53,8 @@ t 'supabase db query --db-url postgres://x "select 1"' BLOCK
 t 'supabase functions deploy generate-invoices' BLOCK
 t 'supabase link --project-ref abc' BLOCK
 t 'supabase secrets list --project-ref abc' BLOCK
+t 'supabase --workdir . functions deploy generate-invoices' BLOCK
+t 'supabase --debug db push' BLOCK
 t 'supabase status' allow
 t 'supabase test db' allow
 t 'supabase functions serve generate-invoices --no-verify-jwt' allow
@@ -63,16 +67,22 @@ t 'cat scripts/prod-query-ro.sh' BLOCK
 t 'vercel deploy --prod' BLOCK
 t 'npx vercel ls' BLOCK
 t 'vercel' BLOCK
+t 'vercel>d.log' BLOCK
 t 'ls vercel.json' allow
 
 t 'gh workflow run ui-drivers.yml' BLOCK
 t 'gh run rerun 123' BLOCK
 t 'gh run rerun 123 --failed' BLOCK
+t 'gh -R o/r workflow run ui-drivers.yml' BLOCK
+t 'gh --repo o/r run rerun 123' BLOCK
 t 'gh run view 123' allow
 t 'gh run list --workflow=ui-drivers.yml' allow
 
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh' BLOCK
 t 'bash .claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --skip x' BLOCK
+t 'run-all-drivers.sh --only "$DRIVER"' BLOCK
+t 'run-all-drivers.sh --only ""' BLOCK
+t 'run-all-drivers.sh --only $DRIVER' BLOCK
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --only verify-app-auth' allow
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --only=verify-app-auth' allow
 
@@ -83,6 +93,10 @@ t 'npm add left-pad' BLOCK
 t 'npx expo install expo-camera' BLOCK
 t 'yarn add left-pad' BLOCK
 t 'pnpm add left-pad' BLOCK
+t 'npm install "left-pad"' BLOCK
+t "npm install '@scope/pkg@^2'" BLOCK
+t 'npm install >install.log' allow
+t 'git commit -m "npm install x"' allow
 t 'npm install' allow
 t 'npm ci' allow
 t 'cd SwimSyncApp && npm install --no-audit' allow
@@ -94,6 +108,10 @@ run off 'supabase db push --remote' allow
 run off 'scripts/prod-query-ro.sh "select 1"' allow
 run off 'gh workflow run ui-drivers.yml' allow
 run off 'npm install left-pad' allow
+
+BASHP="$(command -v "${BASH_BIN:-bash}")"
+jq -n '{tool_input:{command:"git status"}}' | env PATH=/nonexistent SWIMSYNC_UNATTENDED=1 "$BASHP" "$H" >/dev/null 2>&1; r=$?
+if [[ $r == 2 ]]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL the hook must refuse when it cannot run (no jq on PATH): got exit $r"; fi
 
 echo "block-unattended: $pass passed, $fail failed"
 ((fail == 0))

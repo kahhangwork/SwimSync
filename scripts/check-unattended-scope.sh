@@ -5,11 +5,11 @@ usage() { echo "usage: $0 [--staged | --paths (stdin) | <base>]   default --stag
 
 mode="${1:---staged}"
 case "$mode" in
-  --staged) files="$(git -C "$ROOT" diff --cached --name-only --no-renames)" ;;
+  --staged) files="$(git -C "$ROOT" diff --cached --name-only --no-renames -z | tr '\0' '\n')" ;;
   --paths)  files="$(cat)" ;;
   -*)       usage ;;
   *)        git -C "$ROOT" rev-parse --verify --quiet "$mode^{commit}" >/dev/null || { echo "✗ unknown base: $mode" >&2; exit 2; }
-            files="$(git -C "$ROOT" diff --name-only --no-renames "$(git -C "$ROOT" merge-base "$mode" HEAD)" HEAD)" ;;
+            files="$(git -C "$ROOT" diff --name-only --no-renames -z "$(git -C "$ROOT" merge-base "$mode" HEAD)" HEAD | tr '\0' '\n')" ;;
 esac
 
 [[ -s "$ROOT/scripts/lib/billing-paths.txt" && -s "$ROOT/features/INDEX.tsv" ]] || { echo "✗ billing-paths.txt or features/INDEX.tsv missing" >&2; exit 2; }
@@ -23,9 +23,11 @@ mapped="$(awk -F'\t' '$2 == "features/billing.md" { print $1 }' "$ROOT/features/
 fixed='supabase/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/lib/billing-paths\.txt$|scripts/billing-freeze\.txt$|scripts/(check-unattended-scope|test-check-unattended-scope|overnight|check-billing-freeze)\.sh$'
 RX="^(${freeze}|${mapped}|${fixed})"
 
-hits="$(grep -E "$RX" <<<"$files" || true)"
+rc=0
+hits="$(printf '%s\n' "$files" | grep -E -- "$RX")" || rc=$?
+[[ $rc != 2 ]] || { echo "✗ unattended scope: the pattern failed to run, so nothing passes" >&2; exit 2; }
 if [[ -z "$hits" ]]; then
-  echo "✓ unattended scope: $(grep -c . <<<"$files" || true) file(s), none on a billing path, supabase/, a lockfile, a living doc or a fence"
+  echo "✓ unattended scope: $(printf '%s\n' "$files" | grep -c . || true) file(s), none on a billing path, supabase/, a lockfile, a living doc or a fence"
   exit 0
 fi
 echo "✗ unattended scope: the overnight loop may not touch these (WORKFLOW_IMPROVEMENT_PLAN Unit 4, RISK 2):"

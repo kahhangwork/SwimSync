@@ -47,5 +47,24 @@ t 'docs/TESTING.md' allow
 t 'SwimSyncAdmin/package.json' REFUSE
 t '' allow
 
+S="$(mktemp -d)"
+trap 'rm -rf "$S"' EXIT
+mkdir -p "$S/scripts/lib" "$S/features" "$S/supabase/tests" "$S/docs"
+cp "$C" "$S/scripts/check-unattended-scope.sh"
+cp "$ROOT/scripts/lib/billing-paths.txt" "$S/scripts/lib/"
+cp "$ROOT/features/INDEX.tsv" "$S/features/"
+git -C "$S" init -q
+touch "$S/docs/note.md" "$S/supabase/tests/café.test.sql"
+staged() {
+  local got r
+  git -C "$S" reset -q
+  git -C "$S" add -- "$1"
+  bash "$S/scripts/check-unattended-scope.sh" --staged >/dev/null 2>&1; r=$?
+  if [[ $r == 0 ]]; then got=allow; elif [[ $r == 1 ]]; then got=REFUSE; else got="ERR$r"; fi
+  if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL --staged %-50s want %s got %s\n' "$1" "$2" "$got"; fi
+}
+staged docs/note.md allow
+staged supabase/tests/café.test.sql REFUSE
+
 echo "check-unattended-scope: $pass passed, $fail failed"
 ((fail == 0))
