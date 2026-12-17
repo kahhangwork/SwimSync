@@ -2,7 +2,7 @@
 
 _Planned 2026-10-05 with `/plan-with-confidence`; hardened by `/plan-review` the same day (risks R1–R11 inlined as
 `⚠ RISK n MITIGATION`). Source: `BACKLOG.md` → *Current build order* → Wave 3 item 5, *Deeper component-render tests*
-("What remains"). Prior art: `docs/plans/ATTENDANCE_SAVE_TESTS_PLAN.md` (Wave 2 lane 2 — its `mutate.sh` /
+("What remains"). Prior art: `docs/plans/archive/ATTENDANCE_SAVE_TESTS_PLAN.md` (Wave 2 lane 2 — its `mutate.sh` /
 `scope-check.sh` are reused here)._
 
 ## What this builds, and why
@@ -66,7 +66,7 @@ Runner: `cd SwimSyncAdmin && npm test` + `npm run typecheck`.
 
 ### 1.0 Baseline and tooling
 1. ⚠ RISK 4 MITIGATION — `git branch --show-current` prints `main` and `git status --porcelain` shows only
-   `docs/plans/WAVE3_RENDER_TESTS_PLAN.md`; commit + push the plan (operating sequence step 0); only then
+   `docs/plans/archive/WAVE3_RENDER_TESTS_PLAN.md`; commit + push the plan (operating sequence step 0); only then
    `git checkout -b test/wave3-admin`.
 2. `npm test` and `npm run typecheck` green on `main`; **record the vitest file count and test count** (the runner is
    the fact). Also run `TZ=UTC npm test` once and record it green too (CI runs in UTC).
@@ -195,7 +195,7 @@ file.
 
 `WORKTREE.md` — **I own:** `SwimSyncApp/features/child-profile/**`, `SwimSyncApp/features/parent-home/**` (tests +
 the D5 fix only). **I must NOT touch:** `SwimSyncAdmin/**`, `supabase/**`, the three living docs,
-`docs/plans/WAVE3_RENDER_TESTS_PLAN.md`. **Fixture:** `fixtures-app-money.sql` (2.2 step 6 only; applied and torn down,
+`docs/plans/archive/WAVE3_RENDER_TESTS_PLAN.md`. **Fixture:** `fixtures-app-money.sql` (2.2 step 6 only; applied and torn down,
 never `db reset`). **To graduate:** gotchas found, the D5 behaviour change for PRD, BACKLOG strike-through text.
 
 Read first: §7.285 (NativeWind `className` is not styles under jest-expo — assert text/props, not colours), §7.286
@@ -334,7 +334,7 @@ is closed. If the fix is still parked (gate held), do NOT close — `ExitWorktre
 | Step | Lane 1 (orchestrator, root) | Lane 2 (side session, worktree) |
 |---|---|---|
 | 0 | On `main`: commit this plan (docs-only), push, confirm `git log origin/main -1` shows it. THEN `git checkout -b test/wave3-admin` | — wait — |
-| 1 | — (does not run git in the root while lane 2 sets up) | User opens the side session in the ROOT checkout, runs `/worktree-start` (name: `wave3-app`; migration — NO), `EnterWorktree`, then `/session-start` inside it. Tell it: "you are Wave 3 lane 2 — `docs/plans/WAVE3_RENDER_TESTS_PLAN.md`, Lane 2". First check: `git rev-parse --show-toplevel` = the worktree |
+| 1 | — (does not run git in the root while lane 2 sets up) | User opens the side session in the ROOT checkout, runs `/worktree-start` (name: `wave3-app`; migration — NO), `EnterWorktree`, then `/session-start` inside it. Tell it: "you are Wave 3 lane 2 — `docs/plans/archive/WAVE3_RENDER_TESTS_PLAN.md`, Lane 2". First check: `git rev-parse --show-toplevel` = the worktree |
 | 2 | 1.0 → 1.1 → 1.2 → 1.3 | 2.0 → 2.1 (push) → 2.2 (fix branch: red → green → probe → reviewed → parked) |
 | 3 | Next morning: read the nightly (1.4) → tell lane 2 "gate open, run <id>" or "red, hold" | Verify the run itself (2.3 step 1), prod check (2.3 step 2, user permission), then 2.3 |
 | 4 | Keep going / idle | 2.4 → 2.5 (`/worktree-close`) |

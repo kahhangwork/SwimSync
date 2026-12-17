@@ -355,7 +355,7 @@ await page.screenshot({ path: `${OUT}/le-handcheck-history.png`, fullPage: true 
 
 // ── 7: reset-password — PROMOTED to the nightly driver
 // .claude/skills/run-ui-playwright/drivers/verify-admin-reset-password.mjs
-// (docs/plans/DRIVER_BACKLOG_PLAN.md U9) and deleted here: it reset the SEED
+// (docs/plans/archive/DRIVER_BACKLOG_PLAN.md U9) and deleted here: it reset the SEED
 // admin's password, and its "new password signs in" passed vacuously on a re-run.
 
 await browser.close();

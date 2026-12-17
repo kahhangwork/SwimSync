@@ -77,7 +77,7 @@ the shape of the system changes:_
   school coach's admin takes it over.
 - **The billing timezone seam is GLOBAL, not per-tenant** — `APP_TIMEZONE`. *The run day was too
   (`app_settings.invoice_run_day`) until it became `tenants.invoice_run_day` with tenanting; the engine
-  itself read the global key until 2026-09-24 (`docs/plans/ENGINE_TENANT_RUN_DAY_PLAN.md`) — kept as
+  itself read the global key until 2026-09-24 (`docs/plans/archive/ENGINE_TENANT_RUN_DAY_PLAN.md`) — kept as
   the record of the reasoning, which held.* Same reasoning as the timezone call (§8a), reaffirmed by
   the user for the run day: multi-tenant is a don't-paint-into-a-corner concern with zero
   users today. Promoting one integer to a per-tenant column later is trivial next to the
@@ -132,7 +132,7 @@ the shape of the system changes:_
     calls the function after a successful save**, and the admin panel calls the same function to
     resend. **Do not "simplify" this into a trigger-side send later** — that is the option that was
     rejected, twice over (untestable and on the billing path). Plan:
-    `docs/plans/CREDIT_NOTE_EMAIL_PLAN.md`.
+    `docs/plans/archive/CREDIT_NOTE_EMAIL_PLAN.md`.
 - **ANYTHING PUBLIC (SESSIONLESS) IS SERVED BY AN EDGE FUNCTION, NEVER AN ANON RPC**
   (2026-08-02, `public-invoice`). The tempting alternative — `GRANT USAGE ON SCHEMA
   public TO anon` + one RPC — is a standing foot-gun: Supabase cloud's project-level
@@ -336,7 +336,7 @@ the shape of the system changes:_
   - **`SwimSyncAdmin/lib/classCoverage.ts` is the same rule, second copy** (§7.18). It had
     this right before the engine did, which is why the admin's Generate dialog *named* a
     guest-only class's missing lesson while the engine skipped it. They still differ in the
-    other direction — `classCoverage` does not union session dates — filed in `BACKLOG.md`.
+    other direction — `classCoverage` did not union session dates until 2026-08-13 (`docs/BACKLOG_SHIPPED.md`, *invoice pre-flight*).
   - **`reactivate_class()` must never grow a refusal.** It is the only exit from a class
     that is blocking a month while being invisible everywhere else; anything that can
     refuse it can strand a business. Its counterpart `deactivate_class()` carries three
@@ -347,11 +347,10 @@ the shape of the system changes:_
     retired class is not on anyone's schedule. That makes the *Show retired* toggle
     load-bearing rather than cosmetic; it must not be removed without giving the exit
     somewhere else to live.
-  - **Known hole, filed not fixed** (`BACKLOG.md`): `core.ts`'s two `continue` guards
-    ignore `bookingsByDate`, so an unmarked booking in a class with **no active enrolments**
-    is neither billed nor blocking, and the month seals over it. Pre-existing and unchanged
-    by this work, but every retired class now sits in that state by construction. Measured
-    zero on production 2026-08-09.
+  - **A hole closed on 2026-08-10** (`docs/plans/archive/UNMARKED_BOOKING_PLAN.md`): `core.ts`'s two `continue` guards
+    ignored `bookingsByDate`, so an unmarked booking in a class with **no active enrolments**
+    was neither billed nor blocking, and the month sealed over it. Both guards now count
+    bookings (`domain/tally.ts`). Measured zero on production 2026-08-09.
 
   - **Completeness rule — now ONE definition** (`lib/attendanceCompleteness.ts`, extracted
     2026-07-18). A lesson counts as marked only when its session exists **and every
@@ -693,7 +692,7 @@ the shape of the system changes:_
 | `.claude/skills/run-ui-playwright/drivers/check-driver-ports.sh` | CI guard: no driver hardcodes an app port (3xxx/80xx) — import `ADMIN`/`EXPO` from `lib.mjs` so a worktree drives its own build |
 | `.claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh` | CI guard: every fixture LOADS (`ON_ERROR_STOP=1`), owns only its own rows, and its teardown restores every row count. Two passes — isolated, then stacked. Found three broken fixtures the first time it ran |
 | `docs/design/TENANCY_DESIGN.md` | **The multi-tenancy design of record.** 10 settled decisions (§10). Read before changing anything tenant-shaped |
-| `docs/plans/TENANCY_PLAN.md` | The 6-phase build, its risks, and the definition of done |
+| `docs/plans/archive/TENANCY_PLAN.md` | The 6-phase build, its risks, and the definition of done |
 | `supabase/migrations/20260718000400…20260719000600` | The tenancy migrations: roles, tenants, backfill, RLS rewrite, billing constraints, join codes, wages, contract |
 | `supabase/tests/tenant_isolation.test.sql` | Cross-tenant isolation — two full tenants proving they cannot see each other |
 | `supabase/tests/coach_wages.test.sql` | The pay-decision table, pro-rata, effective dating, draft→freeze, adjustments |
@@ -727,10 +726,10 @@ the shape of the system changes:_
 | `SwimSyncApp/lib/maps.ts` | `mapsUrl()` — an address to its Google Maps search link |
 | `SwimSyncAdmin/components/useDebouncedValue.ts` | Debounce hook — the scoped search runs in the DB, so each keystroke is a round trip; the initial value passes through with no delay so first-load is not held back |
 | `SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts` | `creditAfterMove` — sums EVERY linked parent's credit at a business for the pre-move advisory (a child can have two parents; a one-parent read under-warns), and the part stranded because that parent has no other active child there |
-| `docs/plans/TRIAL_ONBOARDING_PLAN.md` | A child before their parent: the plan, its ranked risks inlined as mitigations, and the pre-commit gate. **Read before merging §8.10** |
-| `docs/plans/PARENT_CLAIM_PLAN.md` | **The parent-claiming design of record** — the settled decisions (including the two the user reversed mid-planning), seven ranked risks with mitigations inlined beside the step each governs, and the pre-commit gate. Read before changing matching, the claim queue, or `merge_students()` |
+| `docs/plans/archive/TRIAL_ONBOARDING_PLAN.md` | A child before their parent: the plan, its ranked risks inlined as mitigations, and the pre-commit gate. **Read before merging §8.10** |
+| `docs/plans/archive/PARENT_CLAIM_PLAN.md` | **The parent-claiming design of record** — the settled decisions (including the two the user reversed mid-planning), seven ranked risks with mitigations inlined beside the step each governs, and the pre-commit gate. Read before changing matching, the claim queue, or `merge_students()` |
 | `SwimSyncApp/lib/attendanceRoster.ts` | Who appears on Mark Attendance: enrolled **∪** already-marked-on-this-session. Why a closed trial enrolment doesn't hide the child it marked |
-| `docs/plans/ATTENDANCE_WINDOW_PLAN.md` | **The marking-window design of record** — the settled decisions, ranked risks with mitigations inlined beside the step each governs, the pre-commit gate, and **§10: three consequences accepted deliberately**. Read before changing the window, the completeness rule, or `schedule_extra_lesson()` |
+| `docs/plans/archive/ATTENDANCE_WINDOW_PLAN.md` | **The marking-window design of record** — the settled decisions, ranked risks with mitigations inlined beside the step each governs, the pre-commit gate, and **§10: three consequences accepted deliberately**. Read before changing the window, the completeness rule, or `schedule_extra_lesson()` |
 | `supabase/migrations/20260727000100_attendance_window_guard.sql` | The window as a rule: two `current_user`-seamed triggers, the four functions that hold it in one place, `off_schedule_reason`, and `schedule_extra_lesson()` |
 | `supabase/rollback/20260727_attendance_window_DOWN.sql` | Two DROP TRIGGERs and nothing clever — the guard is pure validation, so dropping them restores the old behaviour whatever the app is doing |
 | `SwimSyncApp/lib/attendanceWindow.ts` | The client's copy of the window rule. **An affordance, not the guard** — the database is the rule; this exists so a coach sees English instead of a Postgres error |
@@ -763,7 +762,7 @@ the shape of the system changes:_
 | `…/20260711000100_credit_applications.sql` | Credit-note allocation ledger (fixes partial-application drift) |
 | `supabase/functions/generate-invoices/core.ts` | `generateInvoices` + `generateForTenant` composition; re-exports the engine's types (logic in `domain/`, queries in `dao/`, 2026-11-18) |
 | `supabase/functions/generate-invoices/index.ts` | Thin HTTP handler (auth + client + call core) |
-| `supabase/functions/generate-invoices/speed.test.ts` · `bench/` | Pins on the engine's batched reads, paging and email rate gate (`speed.test.ts`, in `test.sh`). `bench/` is a MANUAL harness, not in CI: it seeds a month, models latency and compares two engines byte for byte — DB rows, and since 2026-11-17 every Resend payload (to, subject, html hash, idempotency key) and per-phase request counts (`docs/plans/BILLING_ENGINE_SPEED.md`, `EDGE_FUNCTIONS_REFACTOR_PLAN.md` P2). A before/after pair must run on one SGT date (§7.395). |
+| `supabase/functions/generate-invoices/speed.test.ts` · `bench/` | Pins on the engine's batched reads, paging and email rate gate (`speed.test.ts`, in `test.sh`). `bench/` is a MANUAL harness, not in CI: it seeds a month, models latency and compares two engines byte for byte — DB rows, and since 2026-11-17 every Resend payload (to, subject, html hash, idempotency key) and per-phase request counts (`docs/plans/archive/BILLING_ENGINE_SPEED.md`, `EDGE_FUNCTIONS_REFACTOR_PLAN.md` P2). A before/after pair must run on one SGT date (§7.395). |
 | `supabase/functions/generate-invoices/domain/emailTemplates.ts` + `domain/emailDelivery.ts` | Invoice email builders (pure) + delivery (send, claim/settle, `resendGate`, `emailCreatedInvoices()`, §8c). The `email.ts` facade over them was deleted 2026-11-18 |
 | `supabase/functions/public-package/` | The tokenised renewal-offer pay page's data source (core.ts + index.ts), the package mirror of `public-invoice`; `verify_jwt=false`, the 128-bit `public_token` is the access control. Refuses a SUSPENDED business (an offer is prepayment, unlike an invoice) — §8.60 |
 | `supabase/functions/credit-note-emails/domain/email.ts` | Credit-note email builders + the PURE deciders (`authorizeCreditNoteEmail`, `isSendableNote`, `canEmailForTenant`, `shouldResetClaim`) + Resend sender. Scalars only — a builder cannot be handed a `students` row, so a live name is unreachable (§7.155) |
@@ -780,7 +779,7 @@ the shape of the system changes:_
 | `supabase/migrations/20260719001300_drop_inactive_assignment_status.sql` | Enum contract, with the `pg_proc` guard that refuses if a function body still casts to the retired value (§7.21) |
 | `SwimSyncAdmin/app/(admin)/parents/page.tsx` | Families at this business — there was no Parents page before |
 | `supabase/tests/active_inactive.test.sql` | Family consequence both ways, the one-way property, the tenant boundary |
-| `docs/plans/TENANT_PROVISIONING_PLAN.md` | **The tenant-provisioning design of record** - the settled decisions, the eight ranked risks with their mitigations inline, and a *What actually happened* header recording which of them fired. Read before changing anything about creating a business |
+| `docs/plans/archive/TENANT_PROVISIONING_PLAN.md` | **The tenant-provisioning design of record** - the settled decisions, the eight ranked risks with their mitigations inline, and a *What actually happened* header recording which of them fired. Read before changing anything about creating a business |
 | `docs/design/PACKAGES_DESIGN.md` | **The prepaid-packages design of record** — the locked decision table + the /plan-review risk mitigations, inline. Read before changing anything package-shaped |
 | `supabase/migrations/20260720000100_lesson_packages.sql` | The four package tables, CHECKs, lifecycle trigger (NOT definer — §7.38), RLS, `package_live_balances()` |
 | `supabase/migrations/20260720000200_package_correction_restore.sql` | `handle_attendance_update` 7th redefinition: restore-to-package, refund-at-most-once |
@@ -897,7 +896,7 @@ drift (the §7.18 shape). The card labels the reason "as of last run" instead. T
 RISK 6's: before the Unclaimed modal opens from a stored run, children claimed or settled since are filtered out,
 because a stale list there can record the same money twice. **Only attempts are logged** (§7.257), the log write is
 best-effort and happens BEFORE any email (so a timed-out request still leaves the truth), and the module is shared
-by the Invoices card and the Dashboard alert so the two cannot disagree. Plan: `docs/plans/BILLING_MONTHS_PLAN.md`.
+by the Invoices card and the Dashboard alert so the two cannot disagree. Plan: `docs/plans/archive/BILLING_MONTHS_PLAN.md`.
 
 ### 6z. A SUBSTITUTE IS PER-LESSON; A SHADOW IS PER-CLASS — and they take OPPOSITE date sources
 
@@ -961,7 +960,7 @@ helper functions. Non-admin arms (coach, parent, `current_tenant_id()` reference
 (the four ops areas merged into `operations` because they read each other's tables); a role with any access
 holds operations ≥ view. **Standing prohibitions:** no column-level grant or view to work around a policy
 (§7.292); nobody but the owner acts on the owner (§7.288/§7.293); a co-admin gives only a role within their own.
-Plan + enforcement map: `docs/plans/ROLES_PERMISSIONS_PLAN.md`, `ROLES_ENFORCEMENT_MAP.md`.
+Plan + enforcement map: `docs/plans/archive/ROLES_PERMISSIONS_PLAN.md`, `ROLES_ENFORCEMENT_MAP.md`.
 
 ### 6ac. Package money on Accounting is CASH-basis; refunds are written only by RPC (2026-09-27)
 
@@ -974,7 +973,7 @@ SELECT only — `record_package_refund` / `reverse_package_refund` hold every ru
 closed month, one live refund). **Standing prohibitions:** no override for a closed month or a back-dated refund,
 and no revenue arithmetic outside the single `v_revenue` assignment (§7.298). A test purchase that was confirmed by
 mistake is corrected by clearing `confirmed_at` with an audit row (DEPLOYMENT #59), not by a fake refund.
-Plan: `docs/plans/PACKAGE_REVENUE_REFUNDS_PLAN.md`.
+Plan: `docs/plans/archive/PACKAGE_REVENUE_REFUNDS_PLAN.md`.
 
 ### 6ad. Enrolling is ONE audited RPC with an explicit mode; who-taught is read without the price (2026-10-05)
 
@@ -990,7 +989,7 @@ surface — a lesson that didn't run is marked *cancelled*; a later start is ref
 **Who taught.** Surfaces that name a lesson's teaching coach read `class_coach_terms()` — `class_rates`' three
 non-money columns for `operations:view` — never `class_rates` itself, which stays behind `pricing:view` (§7.318;
 `lib/whoTaught.drift.test.ts` enforces it). **Do not loosen `class_rates_admin_select` to fix a coachless screen.**
-Plan: `docs/plans/WAVE4_START_DATE_FRONT_DESK_PLAN.md`.
+Plan: `docs/plans/archive/WAVE4_START_DATE_FRONT_DESK_PLAN.md`.
 
 ### 6ae. Packages draw at MARKING — one matcher, one switch, fail-open guard, fail-closed engine (2026-10-06)
 
@@ -1015,12 +1014,12 @@ refuses an invoice line for a drawn lesson (PK002). The ledger (`package_applica
 wrongful refusal blocks a whole class's save with no override (§7.324). The engine **fails CLOSED**
 (`package_mode_unreadable`: no invoice, no seal): billing a lesson a package paid is the worse error. Both count
 "expected" through `class_unmarked_lesson_pairs`, the core of `class_unmarked_lesson_dates` — do not write a third
-copy — Billing months' per-month unmarked count (`package_month_funding.unmarked_lessons`) is the same pairs function, server-side, never a client derivation. Plan + deploy record: `docs/plans/WAVE6_PACKAGE_DRAW_AT_MARKING_PLAN.md`. The admin's
+copy — Billing months' per-month unmarked count (`package_month_funding.unmarked_lessons`) is the same pairs function, server-side, never a client derivation. Plan + deploy record: `docs/plans/archive/WAVE6_PACKAGE_DRAW_AT_MARKING_PLAN.md`. The admin's
 **tenant-wide** unmarked count likewise has one reader, `SwimSyncAdmin/lib/unmarkedLessonCount.ts`
 (`tenant_unmarked_lesson_count`): the Sidebar badge and the Lessons week tab both use it (UI restyle 5.7 — the tab
 had counted only the visible week: badge 20, tab 2) — never count unmarked lessons in a component.
 
-**Addendum — single-child packages (2026-10-11, `20261010000100`, plan `docs/plans/SINGLE_CHILD_PACKAGES_PLAN.md`).**
+**Addendum — single-child packages (2026-10-11, `20261010000100`, plan `docs/plans/archive/SINGLE_CHILD_PACKAGES_PLAN.md`).**
 `parent_packages.student_id` (NULL = shared) ties a package to one child; the matcher filters on it and returns
 **`draw_rank`** (own first, then FIFO) — **every caller that picks orders by `draw_rank` and nothing else**, pinned
 by a catalogue census in `single_child_packages.test.sql` (§7.361). The draw's LOCK order stays FIFO on purpose: it is
@@ -1067,7 +1066,7 @@ to opt a line out); the **frozen clock census** in `app_clock.test.sql` is red o
 reads a raw clock, by any route; ACL parity there keeps every caller of an invoker clock-reader — function, trigger
 or column default — able to execute `app_now()` (§7.342). **Do not** drop `app_now`/`app_today`/the flag table in any
 DOWN (§7.335), re-body a REAL-TIME function onto the pin, or add a second clock GUC. Plan:
-`docs/plans/WAVE7_DB_CLOCK_PLAN.md` (Appendix A = the classification of all 71 clock readers).
+`docs/plans/archive/WAVE7_DB_CLOCK_PLAN.md` (Appendix A = the classification of all 71 clock readers).
 
 ### 6ag. Both apps are typed from the GENERATED schema; four CI guards keep it true (Wave 8, 2026-10-06)
 
@@ -1105,7 +1104,7 @@ both workflows since 2026-12-11) with WIDENINGS applied. A dao exports its row t
 
 ### 6ah. A due date is STORED; Overdue is the DATABASE's verdict; one tag helper per app (2026-11-12)
 
-`20261112000100`, `docs/plans/OVERDUE_INVOICES_PLAN.md` (D1–D7, the user's).
+`20261112000100`, `docs/plans/archive/OVERDUE_INVOICES_PLAN.md` (D1–D7, the user's).
 - **`invoices.due_date` is written once, at insert**, by `trg_set_invoice_due_date` through the one formula
   `invoice_due_date_for()` (SGT generated date + `tenants.invoice_payment_days`) — the backfill used the same function.
   It moves only through **`change_invoice_due_date()`** (billing edit, outstanding, later, ≤ +365 d, audited in
@@ -1120,7 +1119,7 @@ both workflows since 2026-12-11) with WIDENINGS applied. A dao exports its row t
 
 ### 6ai. A carried-over package's COVERAGE start is not its VALIDITY anchor (2026-11-18)
 
-`20261118000200`, `docs/plans/CARRIED_OVER_PACKAGES_PLAN.md` (D1–D8, Q1, the user's).
+`20261118000200`, `docs/plans/archive/CARRIED_OVER_PACKAGES_PLAN.md` (D1–D8, Q1, the user's).
 - A package bought before SwimSync is brought in by **`record_carried_over_package()`** only (an authenticated direct
   insert that sets `carried_over_*` is refused). Its row: `start_date` = the day it was brought in (coverage — lessons
   marked before it never draw), `carried_over_start` = the ORIGINAL start, `value_remaining` = lessons × rate,

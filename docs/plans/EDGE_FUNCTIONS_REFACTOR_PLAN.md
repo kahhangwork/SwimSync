@@ -4,7 +4,7 @@ _Drafted 2026-11-17. Plan-reviewed 2026-11-17 (mitigations inlined as ⚠ RISK n
 
 Two refactors, applied to `supabase/functions/` the way they were applied to the apps:
 
-- **Part A — generated types** (the Wave 8 shape, `docs/plans/WAVE8_GENERATED_TYPES_PLAN.md`): every `createClient`
+- **Part A — generated types** (the Wave 8 shape, `docs/plans/archive/WAVE8_GENERATED_TYPES_PLAN.md`): every `createClient`
   typed with the generated `Database`, every database read typed from its own select, the explicit `any`s gone.
 - **Part B — tiers** (the feature-tier shape, `docs/refactor/FEATURE_TIER_REFACTOR_PLAYBOOK.md`): `dao/` (every
   `.from()` / `.rpc()`), `domain/` (pure billing and email logic), and the handler (`index.ts`, composition only).

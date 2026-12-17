@@ -116,9 +116,9 @@ TESTING / GOTCHAS §7.152 (plans left as historical records); the path-pin + ver
 hand-check-script lessons → playbook §2/§4; the missing driver → `BACKLOG.md` (`verify-money-admin`)._
 
 - **Moved-module doc pointers.** `lib/payoutItems.ts` is cited by path in `docs/ARCHITECTURE.md`,
-  `docs/GOTCHAS.md`, `docs/TESTING.md`, `docs/plans/CLASS_SHADOW_COACHES_PLAN.md`;
+  `docs/GOTCHAS.md`, `docs/TESTING.md`, `docs/plans/archive/CLASS_SHADOW_COACHES_PLAN.md`;
   `lib/creditNoteEmailState.ts` in ARCHITECTURE + TESTING; `lib/creditNoteVoidState.ts` in
-  TESTING; `lib/accounting.ts` in `docs/plans/SGT_DISPLAY_PLAN.md`. (Precedent: `classes` left
+  TESTING; `lib/accounting.ts` in `docs/plans/archive/SGT_DISPLAY_PLAN.md`. (Precedent: `classes` left
   `lib/classRoster.ts` stale in ARCHITECTURE §618 — same sweep can fix both.)
 - **A moved `lib/` module can be path-pinned in a DRIFT TEST's allowlist, which `tsc` never
   sees.** `lib/accounting.ts` sat in `ALLOWED` of both `sgDisplay.drift.test.ts` twins (a

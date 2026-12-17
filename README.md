@@ -85,7 +85,7 @@ categorised by what it *is*:
 | `AVAIL_SKILLS.md` `INVOICE_RUNBOOK.md` | Reference and procedure |
 | **`docs/`** | `GOTCHA_INDEX.md` (§7, frozen), `ARCHITECTURE.md` (§6/§10/§12), `TESTING.md` (§5), `DEPLOYMENT.md` (§11), `SESSIONS.md` (§8 ledger, moved 2026-08-10) — split out of `HANDOVER.md`, section numbers preserved |
 | **`docs/design/`** | Designs of record — the settled decisions for a subsystem. `TENANCY_DESIGN.md`, `PACKAGES_DESIGN.md` |
-| **`docs/plans/`** | Per-feature plans, with their ranked risks and pre-commit gates. Read the one for the area you're changing |
+| **`docs/plans/`** | Per-feature plans, with their ranked risks and pre-commit gates. Finished ones are in `docs/plans/archive/`: history, not reading |
 | **`docs/database/`** | `Database_AccessRuleSummary.md` — a historical artefact of the original build |
 
 > **Filenames did not change, only directories.** A reference anywhere in the codebase to

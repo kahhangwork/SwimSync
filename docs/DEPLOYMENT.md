@@ -541,7 +541,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     (`supabase/rollback/20260816000100_invoice_email_sent_at_DOWN.sql`), rehearsed UP→DOWN→UP
     locally. **Dormant on prod:** 0 unsent invoices, so retry has re-sent nothing — first firing
     is the first real dropped send (next: the August run, early September). Two gotchas:
-    §7.170–§7.171. Plan: `docs/plans/INVOICE_EMAIL_RETRY_PLAN.md`.
+    §7.170–§7.171. Plan: `docs/plans/archive/INVOICE_EMAIL_RETRY_PLAN.md`.
 
 25. **Deploy record (2026-08-17): credit-note email notifications** (§8.64). The first deploy
     in this project whose **apps** had to wait on a **new edge function** — the coach app and
@@ -578,7 +578,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     apps and the function BEFORE dropping the column). **Dormant on prod, both halves:** 0 credit
     notes exist, so nothing has been emailed and the Resend button has no row to act on. First
     firing is the first post-billing attendance edit that leaves `present`/`trial_paid`.
-    Four gotchas: **§7.172–§7.175**. Plan: `docs/plans/CREDIT_NOTE_EMAIL_PLAN.md`.
+    Four gotchas: **§7.172–§7.175**. Plan: `docs/plans/archive/CREDIT_NOTE_EMAIL_PLAN.md`.
 
 26. **Deploy record (2026-08-17): Wave C — five APP-ONLY features, one push** (§8.66). CSV
     export, convert-a-trial, parent upcoming-lessons, book-a-make-up-from-Attendance, and the
@@ -624,7 +624,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     auth-gated (confirm Vercel green in the dashboard, §11.27). **Rollback:** committed + rehearsed DOWN
     files for both migrations (`supabase/rollback/20260818000200…`, `…000300…`) — the void DOWN's header
     caveats that dropping `reversed_at` after a live void erases which draws were reversed. Full record +
-    RISK gates: `docs/plans/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`.
+    RISK gates: `docs/plans/archive/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`.
 
 29. **Deploy record (2026-08-19): event-driven public-holiday voids** (§8.70). An **expand/contract**
     across 8 migrations, sequenced so the contract never runs before the apps. Order run: prod dry-run
@@ -637,7 +637,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     weeks/ack columns + `recompute_package_extensions` + `acknowledge_*`). `migration list --linked` confirms
     all 8 `remote` filled. The `pgdelta` cert stack trace printed on both pushes and is the normal §7.55 noise.
     **Rollback:** `supabase/rollback/20260818_holiday_attendance_DOWN.sql` (rehearsed locally; dormant-safe —
-    prod holds 0 packages/0 holidays). Runbook: `docs/plans/HOLIDAY_ATTENDANCE_RUNBOOK.md`. **Grant dump
+    prod holds 0 packages/0 holidays). Runbook: `docs/plans/archive/HOLIDAY_ATTENDANCE_RUNBOOK.md`. **Grant dump
     confirmed clean on prod 2026-08-19** (§7.39/§7.89): `anon` holds no EXECUTE on any new function and no
     SELECT on `package_holiday_extensions`; `authenticated` has EXECUTE only on `mark_day_holiday`/`unmark_day_holiday`
     and SELECT-only on the state table; `recompute_package_extensions`/`acknowledge_*` and the weeks/ack columns
@@ -655,10 +655,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     coach"` in the calendar chunk; §7.31). No edge function changed. **Rollback:**
     `supabase/rollback/20260819000100_class_capacity_colour_DOWN.sql` (rehearsed: exactly pgTAP test 7
     — the admin audit row — reddens, UP restores it). Plan + inline risk gates:
-    `docs/plans/ADMIN_CALENDAR_PLAN.md`.
+    `docs/plans/archive/ADMIN_CALENDAR_PLAN.md`.
 
 31. **Deploy record (2026-08-21): capacity hard limit + holiday retirement boundary + Lessons
-    badge** (§8.73, `docs/plans/CAPACITY_HOLIDAY_BADGE_PLAN.md`). Backend-first, three migrations one
+    badge** (§8.73, `docs/plans/archive/CAPACITY_HOLIDAY_BADGE_PLAN.md`). Backend-first, three migrations one
     at a time, **no engine change** (`core.ts` untouched — the SQL functions it reads changed, not the
     engine). Sequence: (1) `supabase db push` — `20260820000100` (holiday SGT `>=`), `20260820000200`
     (capacity: two ungranted helpers, `book_makeup`/`book_trial` CREATE OR REPLACE same-signature, the
@@ -747,7 +747,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     could not have fired; the deploy keeps prod = `main` and closes the hole before a second coach exists.
 
 37. **Deploy record (2026-08-21): advance-cancel a lesson — the FULL sequence, migration → engine → apps**
-    (§7.203, §7.204; PRD §7.6 *Advance-cancel*; plan `docs/plans/UPCOMING_LESSONS_COMPLETE_PLAN.md` Phase B).
+    (§7.203, §7.204; PRD §7.6 *Advance-cancel*; plan `docs/plans/archive/UPCOMING_LESSONS_COMPLETE_PLAN.md` Phase B).
     One migration `20260821000700`: three new `lesson_sessions` columns + two CHECKs, two NEW functions
     (`cancel_lesson`, `restore_lesson`), seven same-signature CREATE OR REPLACEs (both guard triggers, both
     booking RPCs, `schedule_extra_lesson`, the two "owed a mark" SQL copies, both holiday-void RPCs).
@@ -794,7 +794,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     never fired.
 
 39. **Deploy record (2026-08-22): partial-payment via `debit_balance` — the §11.9 mistake made AGAIN, then
-    RECOVERED cleanly.** (§7.206; PRD §5.6; `docs/plans/PARTIAL_PAYMENT_PLAN.md`; §8.83.) Migration
+    RECOVERED cleanly.** (§7.206; PRD §5.6; `docs/plans/archive/PARTIAL_PAYMENT_PLAN.md`; §8.83.) Migration
     `20260822000100`: additive `invoices.balance_adjustment`, `parent_tenant_balances.debit_balance` (CHECK ≥ 0),
     `credit_applications.debited_at/by`; three same-signature CREATE OR REPLACEs (`void_credit_note`,
     `handle_attendance_update`, `apply_credit_to_invoice`). Engine `generate-invoices` **v26→v27** (behavioural:
@@ -812,7 +812,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     firing is the first void of a credit drawn against a PAID invoice.
 
 40. **Deploy record (2026-08-23): partial-payment follow-ups — the FULL sequence, done IN ORDER (§11.9 avoided).**
-    (§7.207–§7.209; PRD §5.6; `docs/plans/PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md`; §8.84.) Migration `20260822000200`:
+    (§7.207–§7.209; PRD §5.6; `docs/plans/archive/PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md`; §8.84.) Migration `20260822000200`:
     additive `credit_applications.folded_at/folded_invoice_id/written_off_at/written_off_by`; three same-signature
     CREATE OR REPLACEs (`apply_credit_to_invoice`, `handle_attendance_update`, `guard_parent_offboard_balance`);
     one new `BEFORE UPDATE` trigger on `parent_tenants`; one NEW SECURITY DEFINER fn `write_off_parent_balance`.
@@ -829,7 +829,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     first write-off.
 
 41. **Deploy record (2026-08-24, SGT: pushed 2026-08-23 late — owner-only accounting page — FULL sequence IN ORDER.**
-    (PRD §7.23; `docs/plans/ACCOUNTING_PAGE_PLAN.md`; §8.87.) Migration `20260823000100`: TWO new SECURITY DEFINER
+    (PRD §7.23; `docs/plans/archive/ACCOUNTING_PAGE_PLAN.md`; §8.87.) Migration `20260823000100`: TWO new SECURITY DEFINER
     read-only fns (`accounting_months`, `accounting_summary`), no column/table/policy. **Engine UNCHANGED**
     (`core.ts` untouched — no version bump). App change: admin `/accounting` page + nav. Sequence: (1) `supabase db
     push` — `20260823000100` remote filled, `migration list --linked` **0 pending** (pgdelta cert trace alongside
@@ -845,7 +845,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     yet, and no owner has opened the page — first real figures appear the first time an owner views a billed month.
 
 42. **Deploy record (2026-08-24): location entity (EXPAND phase) — FULL sequence IN ORDER (§11.9 avoided).**
-    (PRD §7.24; `docs/plans/LOCATION_ENTITY_PLAN.md`; §8.88.) Migration `20260824000100`: new `locations` table (RLS,
+    (PRD §7.24; `docs/plans/archive/LOCATION_ENTITY_PLAN.md`; §8.88.) Migration `20260824000100`: new `locations` table (RLS,
     grants, archive + cross-tenant guards), `classes.location_id` FK, backfill (prod's one Buona Vista location),
     bidirectional sync trigger, `set_class_terms` DROP+CREATE to 12-arg (`p_location_id` last). **Engine UNCHANGED**
     (`core.ts` untouched). App change: admin `/locations` page + nav + class form/list; mobile coach filters + parent
@@ -863,7 +863,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     location, no admin has opened the page — real the day a second location is added.
 
 43. **Deploy record (2026-08-24): location entity (CONTRACT phase) — the one-way column DROP, landed LAST.**
-    (PRD §7.24; `docs/plans/LOCATION_ENTITY_PLAN.md`; §8.89.) `20260824000200_..._contract.sql` un-held after its
+    (PRD §7.24; `docs/plans/archive/LOCATION_ENTITY_PLAN.md`; §8.89.) `20260824000200_..._contract.sql` un-held after its
     fixture sweep — 51 pgTAP + `seed.sql` + 14 UI driver fixtures/teardowns + 3 `verify-*.mjs` (§7.214). Sets
     `location_id` NOT NULL, DROPs `location_name`/`location_address`, drops the sync trigger, redefines `disable_coach`
     to stop reading the dropped record fields (§7.211). Sequence: (1) `supabase db push` — `20260824000200` remote
@@ -876,7 +876,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     not a DOWN. **Dormant on prod:** one location.
 
 44. **Deploy record (2026-08-28): Wave C S-pool Pieces 1–3 — migration FIRST, apps to `main` LAST (§7.60 honoured).**
-    (Wave C S-pool, `docs/plans/WAVE_C_SPOOL_PLAN.md`; §8.91.) Backend: `20260827000100_reassign_student_tenant_
+    (Wave C S-pool, `docs/plans/archive/WAVE_C_SPOOL_PLAN.md`; §8.91.) Backend: `20260827000100_reassign_student_tenant_
     loose_ends.sql` — one **same-signature** `CREATE OR REPLACE` of `reassign_student_tenant(uuid,uuid)` (clears
     `level_id`, writes each parent's `parent_tenants` membership). Apps: scoped DB search + the move-student credit
     dialog (7 admin pages + 3 new lib/component files). Sequence: (1) `supabase db push` — `20260827000100` remote
@@ -891,7 +891,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     for the membership logic. **Dormant on prod:** no cross-business move has fired the new arms yet (§8.91).
 
 45. **Deploy record (2026-08-28): Wave C Piece 4 — swim-skill grading — migration FIRST (grant dump), apps LAST.**
-    (Wave C S-pool, `docs/plans/WAVE_C_SPOOL_PLAN.md`; §8.92.) Backend: `20260828000100_swim_skill_progress.sql` —
+    (Wave C S-pool, `docs/plans/archive/WAVE_C_SPOOL_PLAN.md`; §8.92.) Backend: `20260828000100_swim_skill_progress.sql` —
     NEW tables `skill_grade_levels` + `student_skill_progress` (RLS + grants + a cross-tenant trigger + a seed
     trigger on `tenants`) and a **DROP+CREATE** of `merge_students` (its cascade tripwire fired — the new CASCADE FK;
     §7.46 shape). Apps: coach grade screen + parent grades + admin scale editor. Sequence: (1) `supabase db push` —
@@ -906,7 +906,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     grades, which is the correct meaning of rolling this back. **Dormant on prod:** no child graded yet (§8.92).
 
 46. **Deploy record (2026-08-29): grading becomes ADMIN-ONLY + the Assessment tab — migration FIRST, apps LAST.**
-    (`docs/plans/GRADING_ADMIN_ONLY_PLAN.md`; §8.93.) Backend: `20260829000100_grading_admin_only.sql` — a
+    (`docs/plans/archive/GRADING_ADMIN_ONLY_PLAN.md`; §8.93.) Backend: `20260829000100_grading_admin_only.sql` — a
     **DROP+CREATE of one POLICY** (`student_skill_progress_write` loses its `coach_serves_student` arm) plus a
     **same-signature `CREATE OR REPLACE`** of `enforce_skill_progress_tenant()` (the `graded_at` stamp condition).
     Apps: coach grade screen → read-only; new admin `/assessment` index + `[classId]` grid; Students drawer.
@@ -1342,7 +1342,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     next (43178301666) a Deno cache hit. `197c7da` (package-emails type-only fix) is NOT deployed — runtime identical.
 
 104. **Deploy record (2026-11-12): invoice due dates + Overdue — migration → 2 functions → both apps, in order**
-    (`docs/plans/OVERDUE_INVOICES_PLAN.md`). Pre-flight (read-only): 0 October invoices, 0 UNSENT/RETRYABLE emails,
+    (`docs/plans/archive/OVERDUE_INVOICES_PLAN.md`). Pre-flight (read-only): 0 October invoices, 0 UNSENT/RETRYABLE emails,
     `pg_cron` not installed (so `cron.job` does not exist — check `pg_extension`). **`20261112000100`** pushed after a
     `--dry-run` (a piped `yes` is refused by the sandbox as a blind apply); re-bodied `guard_tenant_columns` /
     `pin_invoice_public_fields` had prod md5 = local pre-change md5 (§7.336); DOWN rehearsed in a transaction (restores
@@ -1361,7 +1361,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     Monitor, which is now how `/deploy` Step 4 and `/commit-review` Step 5 confirm a push (§7.389).
 
 106. **Deploy record (2026-11-17): billing engine batching + run duration. Migration → engine → main, in order**
-    (`docs/plans/BILLING_ENGINE_SPEED.md`). The day before (2026-11-16), the user moved both Vercel projects'
+    (`docs/plans/archive/BILLING_ENGINE_SPEED.md`). The day before (2026-11-16), the user moved both Vercel projects'
     function region **`iad1` → `sin1`** in the dashboard and redeployed. Every admin route answers `sin1::sin1::…`
     (§7.392); a first redeploy failed in `next/font` once, and the retry passed. **Migration:** all 15 CI repo checks
     passed locally. DOWN (`DROP COLUMN`) was rehearsed in a transaction, restoring the 16 original columns with no

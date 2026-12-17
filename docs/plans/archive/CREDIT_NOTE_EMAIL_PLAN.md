@@ -4,7 +4,7 @@ _Wave B remaining head (`BACKLOG.md`). Written 2026-08-17 via `/plan-with-confid
 hardened via `/plan-review` (a second agent ranked 12 product risks against the live DB;
 three of its findings corrected on verification — see "Findings corrected" below).
 Inherits the `invoice_email_sent_at` + per-row atomic-claim pattern shipped 2026-08-16
-(§8.63, `docs/plans/INVOICE_EMAIL_RETRY_PLAN.md`) rather than inventing a second one._
+(§8.63, `docs/plans/archive/INVOICE_EMAIL_RETRY_PLAN.md`) rather than inventing a second one._
 
 **Every `⚠ RISK n MITIGATION` block below is a build step, not a caution.** They are
 distributed under the step they govern deliberately: a trailing Risks section is read once

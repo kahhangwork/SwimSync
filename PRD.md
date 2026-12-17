@@ -699,7 +699,7 @@ the parent's balance. What happens to each drawn invoice depends on whether it w
   (`parent_tenant_balances.debit_balance`, the mirror of the credit balance), which the billing
   engine folds onto the parent's **next invoice** as an *"Adjustment from a prior invoice"* line
   — drawing any available credit against the debit-inclusive total so credit and debit net.
-  *(implemented 2026-08-22, `docs/plans/PARTIAL_PAYMENT_PLAN.md`; replaces the earlier reopen-the-
+  *(implemented 2026-08-22, `docs/plans/archive/PARTIAL_PAYMENT_PLAN.md`; replaces the earlier reopen-the-
   paid-invoice behaviour, which overstated the amount owed against the recorded payment.)*
 
 Payment records are left untouched as immutable history. **No email is sent to the parent in
@@ -708,7 +708,7 @@ debited **auto-unwinds the debit while it is still pending** (not yet folded ont
 restoring the note exactly; once that charge has been **billed (folded) or written off** the
 re-correction is refused (`CN002`) — reversing a settled charge is deferred (`BACKLOG.md`;
 `INVOICE_RUNBOOK.md` has the manual path). *(implemented 2026-08-23,
-`docs/plans/PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md`.)*
+`docs/plans/archive/PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md`.)*
 
 A pending debit is **visible to the admin before it bills** — a *"Pending charges — not yet
 invoiced"* panel on the Invoices page, with an audited **Write off** action that clears it. A
@@ -719,8 +719,8 @@ engine change and only produced a chaseable invoice); money owed is settled out-
 *(implemented 2026-08-23.)*
 
 Rationale, guards and the drawdown-lock that makes voiding race-safe:
-`docs/plans/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`, `docs/plans/PARTIAL_PAYMENT_PLAN.md` and
-`docs/plans/PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md`.
+`docs/plans/archive/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`, `docs/plans/archive/PARTIAL_PAYMENT_PLAN.md` and
+`docs/plans/archive/PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md`.
 
 #### Credit Note Details
 
@@ -1400,8 +1400,8 @@ date) — two children sharing one package, one cancelled date, extends it once 
 cascades past the package's nominal window. The extension is **snapshotted at cancel time**: a
 family that enrols *after* a lesson was cancelled is not retro-extended (they never paid for that
 week). Shown on the admin Packages row and the parent Billing card as *+N days · cancelled lessons*
-alongside the holiday line. Still open on `BACKLOG.md`: whether the admin may cancel **today's**
-lesson (locked to future-only — the coach's rain/coach mark is today's path).
+alongside the holiday line. The admin may not cancel **today's** lesson (refused 2026-08-22,
+`BACKLOG.md` → *Deliberately not doing*): the coach's rain/coach mark is today's path.
 
 #### The admin marks attendance on the lesson page *(implemented 2026-08-19)*
 
@@ -1531,7 +1531,7 @@ to bill** — empty, or fully marked absent — does not block, so a quiet month
 next one. *(implemented 2026-12-14)* A lesson the admin **cancelled in advance** counts as done, exactly as it
 does for the month's own completeness block, so it never makes an earlier month look unfinished. The check is **fail-open**: any uncertainty resolves to "does not block", because a
 missed block is a recoverable late mark (§7.17) while a wrongful block would halt a real
-business's billing. Reasoning and the deploy record: `docs/plans/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`.
+business's billing. Reasoning and the deploy record: `docs/plans/archive/CREDIT_NOTE_AND_MARKABLE_FLOOR_PLAN.md`.
 
 #### A lesson is priced by its own date *(implemented — corrected 2026-07-19)*
 
@@ -1645,7 +1645,7 @@ lesson, and there is no override (see the blocking rule above). What differs is 
 - **Automatic** — a daily scheduled run (cron) that generates invoices for the previous month from the business's **run day** onward (`tenants.invoice_run_day`, default the **7th**). It respects the business's **Automatic generation** switch (`tenants.auto_invoice_enabled`), skips a business whose settings cannot be read rather than assume a default *(implemented 2026-09-24)*, and **defers** any parent whose child sits in a class with incomplete attendance rather than writing a partial invoice a later retry could never top up.
 - **Manual (on-demand)** — a superadmin action in the web admin panel that generates invoices for a chosen billing month immediately. It **ignores the automatic switch and the run day** — an explicit instruction must not be held back by a schedule — but is **subject to the same completeness gate**.
 
-*(implemented 2026-11-12, `docs/plans/OVERDUE_INVOICES_PLAN.md`)* **Every invoice has a due date, and
+*(implemented 2026-11-12, `docs/plans/archive/OVERDUE_INVOICES_PLAN.md`)* **Every invoice has a due date, and
 an unpaid one past it is Overdue.** The due date is the invoice's **Singapore generated date + the
 business's Days to pay** (`tenants.invoice_payment_days`, default **14**, 1–90, set on the Invoices
 page under Billing settings). It is **stored when the invoice is created** and never re-derived, so
@@ -2268,7 +2268,7 @@ Until this existed every family paid **after** the month's lessons (ad hoc). A b
 can now also sell **prepaid packages** — "10 Group lessons at S$40, valid 12 weeks" —
 which is how many swim schools actually price, and which pays the business before the
 teaching instead of five weeks after it. Full design record: `PACKAGES_DESIGN.md`; the
-weeks / start-date / holiday-extension work is `docs/plans/PACKAGE_WEEKS_HOLIDAYS_PLAN.md`.
+weeks / start-date / holiday-extension work is `docs/plans/archive/PACKAGE_WEEKS_HOLIDAYS_PLAN.md`.
 
 **A package is money, displayed as lessons.** The balance is stored in dollars and drawn
 down at the package's **locked rate**, so the counter a parent sees (`balance ÷ rate`) is
@@ -2280,7 +2280,7 @@ cash paid always equals value granted — nothing to reconcile.
 - **Held per (parent, business)**, pooling across siblings there; like credit, it never
   crosses businesses (§5.6's rule, same reasoning). *(Since 2026-10-11 a product can instead be **one child
   only** — see "Single-child packages" below; shared remains the default.)*
-- **Single-child packages** *(implemented 2026-10-11 — `docs/plans/SINGLE_CHILD_PACKAGES_PLAN.md`, requested by
+- **Single-child packages** *(implemented 2026-10-11 — `docs/plans/archive/SINGLE_CHILD_PACKAGES_PLAN.md`, requested by
   Little Orcas)*. Each **product** is either **Shared across siblings** (the default) or **One child only** — set on
   *Add package* under **Who can use it**, and changeable later from the catalogue's *Change* (confirmed: *"Applies
   to new sales only — packages already sold keep their terms."*). A one-child package is tied to **one named child
@@ -2339,7 +2339,7 @@ cash paid always equals value granted — nothing to reconcile.
   gate, the ended-month rule, the ordering rule and the seal still govern every ad-hoc lesson exactly as before —
   no override was added. A lesson is funded at most once: the database refuses an invoice line for a lesson a
   package already paid, and never draws a lesson that is already on an invoice. Accepted consequences are listed
-  in `docs/plans/WAVE6_PACKAGE_DRAW_AT_MARKING_PLAN.md` (*Known consequences*).
+  in `docs/plans/archive/WAVE6_PACKAGE_DRAW_AT_MARKING_PLAN.md` (*Known consequences*).
 - **Earlier lessons get first claim on the last package lessons** *(implemented 2026-10-06)*. Marking a child
   present is **refused** when the package that would pay for it would be left with fewer lessons than there are
   EARLIER unmarked lessons it would also cover — this child's or a sibling's (a shared package pools per family; a
@@ -2349,7 +2349,7 @@ cash paid always equals value granted — nothing to reconcile.
   kept, so they mark the named lesson first. Marking absent/cancelled is never blocked, and re-saving marks that
   are unchanged is never refused. The check **fails open**: if it cannot decide, the mark saves.
 - **A package bought before SwimSync can be brought in part-way through** *(implemented 2026-11-18 — user
-  feedback from Little Orcas; `docs/plans/CARRIED_OVER_PACKAGES_PLAN.md`)*. On *Record a sale* the admin ticks
+  feedback from Little Orcas; `docs/plans/archive/CARRIED_OVER_PACKAGES_PLAN.md`)*. On *Record a sale* the admin ticks
   **Existing package (bought before SwimSync)**, picks the family and a product, and enters the package's **Original
   start date** and the **Lessons remaining (of N)** — counted **as of today**, after every lesson before today,
   including any already marked in SwimSync. The button reads **Bring in package**. The package is active at once with
@@ -2513,7 +2513,7 @@ cash paid always equals value granted — nothing to reconcile.
   reward — that email carries only the discount and the business name, never the friend's
   package. *(No cron: the "your reward expires soon" nudge and any unprompted low-balance email
   are out of scope, filed in `BACKLOG.md`. Referrals are package-only by design — monthly-billed
-  families are not in scope. Full design + 16 risk mitigations: `docs/plans/REFERRAL_PLAN.md`.)*
+  families are not in scope. Full design + 16 risk mitigations: `docs/plans/archive/REFERRAL_PLAN.md`.)*
 - **The admin Students page** surfaces each child's coverage as **Package / Left / Expires**
   columns (amber when running low; "Ad-hoc" when uncovered) and folds per-row actions —
   Invite parent, Contact details, Rename, Set inactive, and **add / end a class** — into one
@@ -2756,8 +2756,7 @@ database function (`unbilled_sealed_lessons`), deliberately **counts and dates o
 pricing lives in the billing engine, and a second implementation could silently disagree
 with it. There is deliberately **no bulk settle**, mirroring the modal above.
 
-*(That money is recorded, but does not yet appear in any revenue total — SwimSync has no
-revenue reporting at all today. See `BACKLOG.md`.)*
+*(Revenue totals are the accounting page's: §7.23.)*
 
 #### A trial that doesn't convert
 

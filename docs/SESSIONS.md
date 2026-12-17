@@ -120,7 +120,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.131** | 2026-09-27 | Wave 1: roles & permissions, crash-safe email claim; sign-up role escalation closed | PRD §4.3/§7.7 · ARCHITECTURE §6aa/§6ab · §7.289–7.294 · DEPLOYMENT #56–58 |
 | **8.130** | 2026-09-27 | Build order re-ranked; Wave 1 planned + reviewed; plans indexed | BACKLOG *Current build order* · docs/plans/README.md · §7.287–§7.288 |
 | **8.129** | 2026-09-27 | Admin sees a childless family's name; a refused run-day save is loud; component tests | PRD §5.1, §7.7 · TESTING §5 · §7.283–§7.286 · DEPLOYMENT #55 |
-| **8.128** | 2026-09-26 | Foundations driver backlog: 11 nightly drivers + `simulate-date.sh`, all driver-only | `docs/plans/DRIVER_BACKLOG_PLAN.md` · TESTING §5 · §7.276–§7.282 |
+| **8.128** | 2026-09-26 | Foundations driver backlog: 11 nightly drivers + `simulate-date.sh`, all driver-only | `docs/plans/archive/DRIVER_BACKLOG_PLAN.md` · TESTING §5 · §7.276–§7.282 |
 | **8.127** | 2026-09-26 | Segment-bounded `isPublicPage`; NativeWind `darkMode: "class"` stops a per-load throw | ARCHITECTURE §10 · §7.275 · DEPLOYMENT §11 #54 |
 | **8.126** | 2026-09-26 | Deployed `public-package` CORS probed read-only: `Allow-Headers: content-type`; §7.264 holds | §7.264 |
 | **8.125** | 2026-09-26 | A late session restore no longer wipes the reset/invite form; `app-money` C2 driven | §7.274 · TESTING §5 · DEPLOYMENT §11 #53 |
@@ -129,9 +129,9 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.122** | 2026-09-25 | Gate nightly red on one `app-auth` login; a local 25/25 accepted as the gate | §7.263 · §7.274 (the step-4 cause, fixed §8.125) |
 | **8.121** | 2026-09-25 | Gotchas filed twice became checks; GOTCHAS.md 347→186 KB | TESTING §5 (`recurring_gotchas.test.sql`) · GOTCHAS topic index · `/update-docs` Step 4 |
 | **8.120** | 2026-09-24 | Ten small units behind one nightly: refresh keeps your screen, SGT greeting, et al. | PRD §7.1/§7.6/§7.15/§7.16 · §7.271–7.273 |
-| **8.119** | 2026-09-24 | Engine run day per tenant (v29), cancelled-lesson notice, 4 verify-app drivers | docs/plans/ENGINE_TENANT_RUN_DAY_PLAN.md · §7.265–7.270 |
+| **8.119** | 2026-09-24 | Engine run day per tenant (v29), cancelled-lesson notice, 4 verify-app drivers | docs/plans/archive/ENGINE_TENANT_RUN_DAY_PLAN.md · §7.265–7.270 |
 | **8.118** | 2026-09-23 | App L-F/G/H + fence: refactor programme done in both apps | docs/refactor/BATCH_FGH_PLAN.md · §7.261–7.264 |
-| **8.117** | 2026-09-22 | Billing months card + generation run log; August 2026 closed on prod | docs/plans/BILLING_MONTHS_PLAN.md · §7.255–7.260 |
+| **8.117** | 2026-09-22 | Billing months card + generation run log; August 2026 closed on prod | docs/plans/archive/BILLING_MONTHS_PLAN.md · §7.255–7.260 |
 | **8.116** | 2026-09-22 | Coach Schedule full track: 1,255 → 101 lines, the last giant | docs/refactor/COACH_SCHEDULE_REFACTOR_PLAN.md · §7.253–7.254 |
 | **8.115** | 2026-09-22 | Coach attendance full track: 1,183 → 166 lines, the marking screen | docs/refactor/COACH_ATTENDANCE_REFACTOR_PLAN.md · §7.253–7.254 |
 | **8.114** | 2026-09-21 | Coach roster full track: 905 → 64 lines, the first app unit + the app fence | docs/refactor/COACH_ROSTER_REFACTOR_PLAN.md · §7.252 |
@@ -156,7 +156,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.95** | 2026-08-30 | Reset-first driver sweep: 50/50 green after five driver/fixture fixes; two 1 Sep time bombs defused | §7.223–§7.226 · BACKLOG |
 | **8.94** | 2026-08-29 | Assessment tab exercised on prod, grading no longer dormant; one copy/driver-regex fix `ccb60be` | §7.223 · plans/GRADING_ADMIN_ONLY_PLAN.md §11 |
 | **8.93** | 2026-08-29 | Grading becomes ADMIN-ONLY + an Assessment tab, `20260829000100` | `GRADING_ADMIN_ONLY_PLAN.md` · PRD §7.15 · §7.219–§7.222 · §11.46 |
-| **8.92** | 2026-08-28 | Wave C S-pool 4: per-child swim-skill grading, coach-graded, `20260828000100` | `docs/plans/WAVE_C_SPOOL_PLAN.md` · PRD §7.15 |
+| **8.92** | 2026-08-28 | Wave C S-pool 4: per-child swim-skill grading, coach-graded, `20260828000100` | `docs/plans/archive/WAVE_C_SPOOL_PLAN.md` · PRD §7.15 |
 | **8.91** | 2026-08-28 | Wave C S-pool 1–3: scoped DB search, family-search pushdown, move-student RPC (fixed a LIVE prod bug), `20260827000100` | §7.216–§7.218 · PRD §4.4/§14 |
 | **8.90** | 2026-08-27 | 3 nightly drivers repaired, no product regression (the "Sep"/"Sept" trap + 2 more) | §7.215 · `be34398` |
 | **8.89** | 2026-08-24 | Location entity CONTRACT: free-text location columns dropped on prod (one-way) | §7.211 · §7.214 · PRD §7.24 · DEPLOYMENT §11.43 |
@@ -192,27 +192,27 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.59** | 2026-08-15 | Weeks/holiday-extension packages, live dormant | PRD §7.16 · `PACKAGE_WEEKS_HOLIDAYS_PLAN.md` |
 | **8.58** | 2026-08-15 | Remove the stale per-coach PayNow QR column from admin Coaches (`892e2cc`, app-only) — a mislabeled mirror of the BUSINESS's QR, unchanged | PRD §7.10 |
 | **8.57** | 2026-08-14 | Turn OFF the `service_role` default-privilege grant (`20260814000300`), LIVE; whitelist rejected | `docs/DEPLOYMENT.md` §11.20 · BACKLOG *Deliberately not doing* |
-| **8.56** | 2026-08-14 | Warn on a possible duplicate at Add-student: `find_roster_duplicates` (`20260814000200`) + app, LIVE | PRD §7.18 · `docs/plans/ADD_STUDENT_DUP_WARNING_PLAN.md` |
+| **8.56** | 2026-08-14 | Warn on a possible duplicate at Add-student: `find_roster_duplicates` (`20260814000200`) + app, LIVE | PRD §7.18 · `docs/plans/archive/ADD_STUDENT_DUP_WARNING_PLAN.md` |
 | **8.55** | 2026-08-14 | Duplicate banner (`70b5e32`, app-only) compares only same-parent-situation rows — no false flag on a claimed child | PRD §7.18 · `docs/DEPLOYMENT.md` §11.18 |
 | **8.54** | 2026-08-14 | Set a claimed child's real name: `rename_student` (`20260814000100`) + Students Rename + claim name picker | PRD §7.17 · `docs/DEPLOYMENT.md` §11.17 · §7.154–155 |
 | **8.53** | 2026-08-14 | Attendance Coach column speaks the money axis (`f2fd7bc`), not `classes.coach_id`; app-only | PRD §7.13 · `docs/DEPLOYMENT.md` §11.16 · §7.152 · `SMALL_ITEMS_PLAN.md` |
 | **8.52** | 2026-08-13 | Admin audit trail survives deletion (`20260813000400`); pre-flight sees extra + retired-class lessons | PRD §4.3, §7.7 · `docs/DEPLOYMENT.md` §11.15 · §7.152–153 |
 | **8.51** | 2026-08-13 | **Wave 5 chunk 3** (`20260813000300` + engine v21): tenant suspension; the wave is complete | PRD §4.4 · `docs/DEPLOYMENT.md` §11.14 · §7.148–151 |
 | **8.50** | 2026-08-13 | **Wave 5 chunk 2** (`20260813000200`): disable a coach, atomic handover | PRD §4.3 · `docs/DEPLOYMENT.md` §11.13 · §7.147 |
-| **8.49** | 2026-08-13 | **Wave 5 chunk 1** (`20260813000100`): owner transfer, platform-admin only | PRD §4.4 · `docs/DEPLOYMENT.md` §11.12 · `docs/plans/WAVE_5_PLAN.md` |
+| **8.49** | 2026-08-13 | **Wave 5 chunk 1** (`20260813000100`): owner transfer, platform-admin only | PRD §4.4 · `docs/DEPLOYMENT.md` §11.12 · `docs/plans/archive/WAVE_5_PLAN.md` |
 | **8.48** | 2026-08-12 | **Wave 4** (`20260812000400`): sealed-month unbilled lessons reported + settled | PRD §7.17 · `docs/DEPLOYMENT.md` §11.11 · `docs/TESTING.md` §5 |
 | **8.47** | 2026-08-12 | **The shim drop** (`20260812000300`): 4-arg `assign_session_coach` + enum gone, on schedule | `docs/DEPLOYMENT.md` §11.10 · §8.46 |
 | **8.46** | 2026-08-12 | **Class-level shadow coaches** (`20260812000200`), LIVE; subs stay per-lesson | **§7.143–§7.146** · `docs/ARCHITECTURE.md` §6z · `CLASS_SHADOW_COACHES_PLAN.md` |
 | **8.45** | 2026-08-12 | **The owed-main guard** (`20260812000100`) + `verify-coach-roster.mjs`; guard deleted a day later by §8.46 | **§7.137–§7.141** · `WAVE_3_FOLLOWUP_PLAN.md` |
 | **8.44** | 2026-08-11 | **Wave 3 — a lesson has its own coaches** (`20260811000200`); apps deployed ahead of their migration | **§7.129–§7.136** · `WAVE_3_PLAN.md` · §11.9 |
-| **8.43** | 2026-08-11 | **Wave 2 — a child in >1 class** (`20260811000100`); a dropped signature broke the live admin for one build | **§7.123–§7.127** · `docs/plans/WAVE_2_PLAN.md` |
+| **8.43** | 2026-08-11 | **Wave 2 — a child in >1 class** (`20260811000100`); a dropped signature broke the live admin for one build | **§7.123–§7.127** · `docs/plans/archive/WAVE_2_PLAN.md` |
 | **8.42** | 2026-08-10 | `verify-schedule-week` 17/19 → **21/21** — driver rot, not §8.40; exonerated by re-running at the suspect's parent | **§7.121, §7.122** · `docs/TESTING.md` §5 |
 | **8.41** | 2026-08-10 | **`HANDOVER.md` 91 KB → 39 KB, nothing lost** — this ledger split out here, datelines 5→1, §3 halved | **§7.119** · `BACKLOG.md` *(the refused CI byte-gate)* |
 | **8.40** | 2026-08-10 | **An unmarked GUEST blocks the month**; retired classes refuse bookings — `20260810000100`, engine v20 | **§7.114–§7.118** · PRD §7.5 · `docs/ARCHITECTURE.md` §6 |
 | **8.39** | 2026-08-09 | **A class can be RETIRED without losing money** — `is_active` means scheduling, never billing | **§7.109–§7.112** · PRD §7.3 · `docs/ARCHITECTURE.md` §6 |
-| **8.38** | 2026-08-09 | Wave 1 Chunk 3: every EDIT to a child is recorded, by a `SECURITY DEFINER` trigger | §7.120 · `docs/ARCHITECTURE.md` §6 · `docs/plans/WAVE_1_PLAN.md` RISK 2 · `BACKLOG.md` |
-| **8.37** | 2026-08-09 | A package purchase is numbered and QR-payable like an invoice (`PKG-YYYY-NNNN`) | §7.104, §7.105 · PRD §7.16 · `docs/plans/WAVE_1_PLAN.md` · `BACKLOG.md` |
-| **8.36** | 2026-08-09 | Wave 1 got a plan (4 chunks, 17 inlined mitigations); Chunk 1 shipped, tooling only | §7.101, §7.102, §7.109, §7.120 · `docs/plans/WAVE_1_PLAN.md` · `docs/TESTING.md` §5 |
+| **8.38** | 2026-08-09 | Wave 1 Chunk 3: every EDIT to a child is recorded, by a `SECURITY DEFINER` trigger | §7.120 · `docs/ARCHITECTURE.md` §6 · `docs/plans/archive/WAVE_1_PLAN.md` RISK 2 · `BACKLOG.md` |
+| **8.37** | 2026-08-09 | A package purchase is numbered and QR-payable like an invoice (`PKG-YYYY-NNNN`) | §7.104, §7.105 · PRD §7.16 · `docs/plans/archive/WAVE_1_PLAN.md` · `BACKLOG.md` |
+| **8.36** | 2026-08-09 | Wave 1 got a plan (4 chunks, 17 inlined mitigations); Chunk 1 shipped, tooling only | §7.101, §7.102, §7.109, §7.120 · `docs/plans/archive/WAVE_1_PLAN.md` · `docs/TESTING.md` §5 |
 | **8.35** | 2026-08-09 | `verify-trials` passed while asserting nothing for 2 weeks: it self-skipped on a UTC weekday | **§7.100** · `docs/TESTING.md` §5 · PRD §7.5 *(guest-only lessons)* |
 | **8.34** | 2026-08-08 | Coach Today became a WEEK (Schedule); parents pay from the invoice list; first backlog ranking | PRD §14.2, §7.5 · **§7.95–§7.99** · `docs/TESTING.md` §5 |
 | **8.33** | 2026-08-07 | LIVE bug: `CURRENT_DATE` (UTC) refused every class edit 00:00–08:00 SGT; tests agreed with it | **§7.94** · `class_terms.test.sql` *(pg_proc scan)* · `docs/TESTING.md` §5 |
@@ -227,19 +227,19 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.24** | 2026-08-02 | Parent invoice detail marks package-funded lines ("Paid by package · *name*"); app-only | PRD §7.16 · `docs/TESTING.md` §5 (`invoiceFunding`) |
 | **8.23** | 2026-08-01 | Per-child, category-aware payment-method chip via `student_package_coverage()` | PRD §7.16 · `docs/TESTING.md` §5 · ARCHITECTURE §10 |
 | **8.22** | 2026-08-01 | Trial-onboarding fixture's unordered `LIMIT 1` broke CI; platform "unpaid" badge never rendered | **§7.73, §7.76** · `docs/TESTING.md` §5 · PRD §4.4 |
-| **8.21** | 2026-08-01 | `verify-attendance-window` "bugs" were clock rot; folded into `verify-attendance-guard` | **§7.74, §7.75** · `docs/plans/ATTENDANCE_WINDOW_DRIVER_FOLD_PLAN.md` |
+| **8.21** | 2026-08-01 | `verify-attendance-window` "bugs" were clock rot; folded into `verify-attendance-guard` | **§7.74, §7.75** · `docs/plans/archive/ATTENDANCE_WINDOW_DRIVER_FOLD_PLAN.md` |
 | **8.20** | 2026-08-01 | CI loads every UI fixture (`check-fixture-roundtrip.sh`); first run found 3 broken | `docs/TESTING.md` §5 · **§7.73** |
-| **8.19** | 2026-07-26 | First real coach marking on prod (4 bugs fixed); lesson lists gained a marking status | **§7.64–§7.68** · `docs/plans/COACH_ATTENDANCE_STATUS_PLAN.md` · PRD §7.6, §14.3 |
+| **8.19** | 2026-07-26 | First real coach marking on prod (4 bugs fixed); lesson lists gained a marking status | **§7.64–§7.68** · `docs/plans/archive/COACH_ATTENDANCE_STATUS_PLAN.md` · PRD §7.6, §14.3 |
 | **8.18** | 2026-07-26 | Worktree protocol + 2 skills; 9 missing fixture teardowns + a CI guard | `docs/WORKTREES.md` · `docs/TESTING.md` §5 · **§7.62, §7.63** |
 | **8.17** | 2026-07-26 | Documents became an index: HANDOVER 3,972 → ~460 lines; ledger never FIFO-capped | **§7.56, §7.61** · `docs/DEPLOYMENT.md` **§11.5, §11.6** |
 | **8.16** | 2026-07-26 | Root markdown 22 → 8 files; auth redirect allow-list found broken in prod | `README.md` → *Where everything lives* · **§7.41** |
-| **8.15** | 2026-07-26 | Marking window became a DB rule; a mid-month joiner no longer blocks billing | `docs/plans/ATTENDANCE_WINDOW_PLAN.md` · PRD §7.5, §7.6 · §7.57–§7.60 |
-| **8.14** | 2026-07-26 | A parent's contact details can be fixed — deployed | `docs/plans/CONTACT_DETAILS_PLAN.md` · PRD §7.19 |
+| **8.15** | 2026-07-26 | Marking window became a DB rule; a mid-month joiner no longer blocks billing | `docs/plans/archive/ATTENDANCE_WINDOW_PLAN.md` · PRD §7.5, §7.6 · §7.57–§7.60 |
+| **8.14** | 2026-07-26 | A parent's contact details can be fixed — deployed | `docs/plans/archive/CONTACT_DETAILS_PLAN.md` · PRD §7.19 |
 | **8.13** | 2026-07-26 | Two admin UI changes; the skill workflow reworked (`/session-close` → `/update-docs`) | `01_SESSION_WORKFLOW.md` · §7.54 |
-| **8.12** | 2026-07-26 | Parents can claim their own child — deployed | `docs/plans/PARENT_CLAIM_PLAN.md` · PRD §7.18 · §7.48 |
-| **8.11** | 2026-07-25 | Class categories are mandatory; a trial is a booking — deployed | `docs/plans/TRIAL_BOOKINGS_PLAN.md` · PRD §7.17 |
-| **8.10** | 2026-07-25 | A child can exist before their parent — deployed | `docs/plans/TRIAL_ONBOARDING_PLAN.md` · PRD §7.17 · §7.42, §7.43 |
-| **8.9** | 2026-07-21 | A business can be created in-app — deployed | `docs/plans/TENANT_PROVISIONING_PLAN.md` · PRD §4.4 |
+| **8.12** | 2026-07-26 | Parents can claim their own child — deployed | `docs/plans/archive/PARENT_CLAIM_PLAN.md` · PRD §7.18 · §7.48 |
+| **8.11** | 2026-07-25 | Class categories are mandatory; a trial is a booking — deployed | `docs/plans/archive/TRIAL_BOOKINGS_PLAN.md` · PRD §7.17 |
+| **8.10** | 2026-07-25 | A child can exist before their parent — deployed | `docs/plans/archive/TRIAL_ONBOARDING_PLAN.md` · PRD §7.17 · §7.42, §7.43 |
+| **8.9** | 2026-07-21 | A business can be created in-app — deployed | `docs/plans/archive/TENANT_PROVISIONING_PLAN.md` · PRD §4.4 |
 | **8.8** | 2026-07-20 | Prepaid lesson packages — deployed | `docs/design/PACKAGES_DESIGN.md` · PRD §7.16 |
 | **8.7** | 2026-07-19 | The platform admin gets their own panel — deployed | PRD §4.4 · BACKLOG *(tenants.kind, impersonation)* |
 | **8.6** | 2026-07-19 | A billing month must have ENDED before it can be billed — deployed | PRD §7.7 · §7.32 · BACKLOG *(no override)* |
@@ -247,7 +247,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.4** | 2026-07-19 | Active / inactive for families and children, all six phases — live | PRD §7.14 · **§7.61** |
 | **8.3** | 2026-07-19 | A lesson is priced and paid by **its own date** (effective dating) | PRD §7.3, §7.13 · BACKLOG *(substitute coaches)* |
 | **8.2** | 2026-07-19 | The SwimSync logo | `brand/README.md` · BACKLOG *(collisions; the mark is not on the invoice)* |
-| **8.1** | 2026-07-19 | Multi-tenancy, phases 0–5 — live | `docs/design/TENANCY_DESIGN.md` · `docs/plans/TENANCY_PLAN.md` · PRD §4.3 |
+| **8.1** | 2026-07-19 | Multi-tenancy, phases 0–5 — live | `docs/design/TENANCY_DESIGN.md` · `docs/plans/archive/TENANCY_PLAN.md` · PRD §4.3 |
 | **8a** | 2026-07-18 | The underbilling cluster: multi-class fix, run day, sealing, hard block (+ §8a.1, the empty-month seal) | PRD §7.7 · `INVOICE_RUNBOOK.md` · BACKLOG |
 | **8b** | 2026-07-17 | UTC-derived default billing month fixed (the `APP_TIMEZONE` seam) | §7.12 · BACKLOG *(per-tenant timezone)* |
 | **8c** | 2026-07-17 | Attendance marking window (UI only) + truthful parent empty states | **superseded by §8.15** · PRD §7.5, §7.6 |

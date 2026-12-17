@@ -116,7 +116,7 @@ components:
 > token pages, auth screens and every transactional email follows this file (UI restyle Phases 0–7,
 > `docs/plans/UI_RESTYLE_PLAN.md`). The legacy sky palette is gone, and each app's `lib/designTokens.drift.test.ts`
 > fails on any Tailwind default-palette colour class outside its allowlist (`SwimSyncAdmin/lib/classColours.ts`,
-> tenant data). Known gaps are BACKLOG *UI restyle leftovers*. Code that disagrees with this file is now a defect.
+> tenant data). The gaps it left were closed on 2026-11-18 (`docs/BACKLOG_SHIPPED.md`, *UI restyle leftovers*). Code that disagrees with this file is now a defect.
 > Chosen from three drawn directions; mock-ups:
 > https://claude.ai/artifact/2gSDdtZbKEb3pVnmDiVEKK · logo concepts: https://claude.ai/artifact/PxWBq9tXtsBYZEgnnvRYKT
 

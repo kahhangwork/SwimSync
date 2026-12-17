@@ -386,7 +386,7 @@ column; the phone check advises, never blocks), `packages/ui/PendingPanel` + `He
 locks; live balance; three distinct empty states; the capped notice). All props-only — no Supabase mock. Each
 file records its mutation proofs in its header (§7.25). Traps: §7.285, §7.286.
 
-**The attendance SAVE flow — second pass 2026-10-02** (`docs/plans/ATTENDANCE_SAVE_TESTS_PLAN.md`), mocked at the dao
+**The attendance SAVE flow — second pass 2026-10-02** (`docs/plans/archive/ATTENDANCE_SAVE_TESTS_PLAN.md`), mocked at the dao
 seam via `features/mark-attendance/testing/saveHarness.ts` (one ordered call log; dao mocks typed over the dao
 modules' exports, so a new export without a default fails `tsc`; a tripwire throws if anything reaches the real
 client). `domain/useSaveAttendance.test.ts` — nothing written while a child is unmarked or lacks a sub-type; a holiday
@@ -398,7 +398,7 @@ route rendered whole: happy save, incomplete blocked, Set all → save; clock pi
 `domain/useAttendanceLoad.test.ts` now runs under `renderHook` (re-proven red against `61426c8^`). Mutations M1–M13,
 U1–U3, S1–S4 in the file headers.
 
-**Starts on and who-taught — Wave 4, 2026-10-05/06** (`docs/plans/WAVE4_START_DATE_FRONT_DESK_PLAN.md`). pgTAP:
+**Starts on and who-taught — Wave 4, 2026-10-05/06** (`docs/plans/archive/WAVE4_START_DATE_FRONT_DESK_PLAN.md`). pgTAP:
 `enrolment_start_date.test.sql` (41 — explicit add/change mode, no coach arm, SGT=UTC noon storage, floor/future/
 previous-window bounds with equality allowed, a later move refused past a mark + `dropped_dates`, `add_unclaimed_
 student`'s old call shape; 13 mutations listed in its header) and `class_coach_terms.test.sql` (11 — operations:view
@@ -409,7 +409,7 @@ useAddClass.test.ts`, `trials/domain/useTrialsConvert.test.ts` (RISK 13: the fut
 `classes/ui/ChangeStartModal.test.tsx`, `lib/whoTaught.drift.test.ts` (no direct `class_rates` read, §7.318). Deno:
 `dates.test.ts` `earliestEnrolmentDate` (07:00 SGT is that day); `package-emails/email.test.ts` `sgDateOfStamp`.
 
-**The money screens — third pass 2026-10-05** (`docs/plans/WAVE3_RENDER_TESTS_PLAN.md`, two lanes). Admin
+**The money screens — third pass 2026-10-05** (`docs/plans/archive/WAVE3_RENDER_TESTS_PLAN.md`, two lanes). Admin
 (vitest, `app/(admin)/invoices/`): `ui/InvoiceTable.test.tsx` — Package and Credit each a `−S$` deduction in its own
 column; Mark Paid only on outstanding rows and on THAT row; per-row busy; the "parent says paid" / "chat opened"
 stamps are SGT dates (proven under `TZ=UTC`, §7.315) and absent on paid rows; load-error / capped / no-number states.
@@ -723,7 +723,7 @@ empty database — §7.62's lesson applied at the driver.
 > it red; `lib/attendanceRoster.test.ts` pins the two mechanisms separately;
 
 `verify-invoice-overdue.mjs` (+ `fixtures-invoice-overdue.sql` and its `-teardown.sql`;
-`docs/plans/OVERDUE_INVOICES_PLAN.md` Unit 5, 28 checks — +2 on 2026-11-18: the moved row's "moved from … by …"
+`docs/plans/archive/OVERDUE_INVOICES_PLAN.md` Unit 5, 28 checks — +2 on 2026-11-18: the moved row's "moved from … by …"
 trail, for the editor and a Billing: View admin) drives due dates and Overdue end to end:
 the admin's Due column and tag from the database's verdict — Overdue, **Claimed beats Overdue**, and
 a **due-today** invoice that is NOT overdue (the boundary at the UI layer) —, *Days to pay* saved
@@ -1611,7 +1611,7 @@ Mutation-proven (§7.25) except auth's "old password no longer works" (needs a G
 provenance (`app-fgh-handchecks-{F,G,H,fence}.mjs`), like every sibling refactor's; `app-fgh-idle.mjs` still
 counts each screen's requests (load / idle).
 
-**The Foundations driver backlog is being built as nightly drivers** (`docs/plans/DRIVER_BACKLOG_PLAN.md`, from
+**The Foundations driver backlog is being built as nightly drivers** (`docs/plans/archive/DRIVER_BACKLOG_PLAN.md`, from
 2026-09-26). Each has its own fixture + teardown under its own UUID prefix (checked against `supabase/tests/` too,
 §7.280), declares `EXPECTED_CHECKS` (a skipped check fails the run), asserts every write in the DB before AND after,
 and carries its mutation proofs in its header:
@@ -1701,7 +1701,7 @@ in auto mode and its email-retry skip (§7.265, §7.266). No run-day test writes
   real — lock 2. pgTAP cannot prove it (§7.333). Red-proven by removing the `session_user` line.
 - **Pin-shift proof** (conversion, scratch only): every converted file re-run with the pin +3 months; a file that
   writes through a date guard as `authenticated` must go red. 21 red / 21 guarded after 16 text-scan false
-  positives were re-marked — per-batch table in `docs/plans/WAVE7_DB_CLOCK_PLAN.md` *Known consequences*.
+  positives were re-marked — per-batch table in `docs/plans/archive/WAVE7_DB_CLOCK_PLAN.md` *Known consequences*.
 
 ### Wave 8 — generated types and their guards (2026-10-06, §8.141)
 
@@ -1887,7 +1887,7 @@ until a reset, so this caution stands.
   throws and leaves the invoice, the tenant delete cascades the log (§7.258). Red under each of RISK 1/3/5.
 - **vitest `lib/billingMonths.test.ts`** (27) — the month states, the D2 cap (an open month is never hidden, even
   behind 20 closed), the D6 run-day flip, RISK 6/7/8, the fail-safe raw status. 8 deliberate mutations, each caught.
-- **Added 2026-11-16 (billing engine speed, `docs/plans/BILLING_ENGINE_SPEED.md`):** `billing_runs.test.sql` +4
+- **Added 2026-11-16 (billing engine speed, `docs/plans/archive/BILLING_ENGINE_SPEED.md`):** `billing_runs.test.sql` +4
   (`duration_ms` exists, integer, nullable, negative refused — red with the column dropped); `runLog.test.ts` +1 and
   the RISK 1 read-back now checks `duration_ms` (scoped = handler time, cron = each tenant's own); **Deno
   `speed.test.ts`** (6, in `test.sh`) — engine reads do not grow with classes/parents (counted per table, 1 vs 4
@@ -1896,7 +1896,7 @@ until a reset, so this caution stands.
   before/after is the **manual** harness `generate-invoices/bench/` (`bench.sh` + `compare.py`), not part of CI. Example:
   `LATENCY_MS=300 CLASSES=6 PER_CLASS=2 ./bench/bench.sh`; the knobs are in `run.ts`.
 - **No driver covers the Dashboard alert or "Show all"** — hand-checked (tenant admin sees the alert, platform
-  admin does not; 4 → 7 → 4 rows). Plan: `docs/plans/BILLING_MONTHS_PLAN.md` §11.
+  admin does not; 4 → 7 → 4 rows). Plan: `docs/plans/archive/BILLING_MONTHS_PLAN.md` §11.
 
 ### Staff invitations, crash-safe email claim, roles & permissions (2026-09-27, §8.131)
 

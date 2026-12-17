@@ -646,7 +646,7 @@ Nightly: the following morning's `gh run list --workflow=ui-drivers.yml` is the 
   refusals — the `20260810000100` header's "a raw UPDATE cannot supply the date" is wrong; *(ii)*
   the class's own coach can enrol a brand-new child through `add_unclaimed_student(… 'enrol' …)`
   — a product question ("coaches must not add students" is not the status quo on that path).
-- **`docs/plans/ADMIN_CALENDAR_PLAN.md`** RISK 3: append one dated line — *superseded 2026-08-20,
+- **`docs/plans/archive/ADMIN_CALENDAR_PLAN.md`** RISK 3: append one dated line — *superseded 2026-08-20,
   this plan, Decision 1*. Do not edit the original text.
 - **GOTCHAS**: five candidates, numbered after whatever is current (§7.193 today): *(a)* a
   timestamptz boundary has **two** axes — timezone and inclusivity — and the retirement

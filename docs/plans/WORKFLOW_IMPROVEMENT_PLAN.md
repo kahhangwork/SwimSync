@@ -1,6 +1,6 @@
 # Workflow improvement plan
 
-_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3-5 are not._
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3 and 5 are built; Unit 4 is not._
 
 ## Goal
 
@@ -116,7 +116,11 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - First run: the two *Any time* tooling items, the user watching the first hour.
 - Done when: three nights produced branches the user shipped without rework.
 
-## Unit 5: prune the documents
+## Unit 5: prune the documents — BUILT 2026-12-18
+
+- **The user, 2026-12-18:** archive, do not delete, and do not wait for the freeze. 61 finished plans moved to `docs/plans/archive/`. Plans the
+  December run cites stayed. Migrations still name the old paths: `scripts/check-plan-links.sh` resolves them in the archive.
+- `BACKLOG.md` went from 178 KB to 64 KB. The shipped entries are word for word in `docs/BACKLOG_SHIPPED.md`.
 
 - ⚠ RISK 9 MITIGATION: move struck `BACKLOG.md` entries to `docs/BACKLOG_SHIPPED.md`; do NOT delete them. Keep
   every NOT DOING / *Deliberately not doing* entry and every refused override in `BACKLOG.md`.

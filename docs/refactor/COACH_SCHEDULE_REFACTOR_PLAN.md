@@ -74,7 +74,7 @@ Sole-importer grep over `@/lib/<m>` AND `./<m>`, excluding tests, 2026-09-22:
 
 | Module | Code importers | Verdict |
 |---|---|---|
-| `scheduleBuckets` | **1** (this screen) | **STAY — user's call.** Pure, has `lib/scheduleBuckets.test.ts`; its header is the NEEDS-MARKING prohibition. Moving buys cohesion for path repoints (`BACKLOG.md:374`, `docs/plans/WAVE_3_PLAN.md:52`) |
+| `scheduleBuckets` | **1** (this screen) | **STAY — user's call.** Pure, has `lib/scheduleBuckets.test.ts`; its header is the NEEDS-MARKING prohibition. Moving buys cohesion for path repoints (`BACKLOG.md:374`, `docs/plans/archive/WAVE_3_PLAN.md:52`) |
 | `timeOfDay` | 1 | **STAY — TWIN** (`SwimSyncAdmin/lib/timeOfDay.ts`) |
 | `lessonDates` · `attendanceCompleteness` | 20 · 4 | STAY — TWIN files |
 | `scheduleWeek` · `coachRoster` | 4 · 5 | STAY — **multi-importer, NOT twins** (plan-review: no admin copy exists) |

@@ -328,7 +328,7 @@ and its next occupant branches from a stale base.
 
 ## Worked example A — a task with NO migration
 
-Task: **Upcoming lessons view for parents** (`BACKLOG.md` → *Parent experience*, **S**).
+Task: **Upcoming lessons view for parents** (`docs/BACKLOG_SHIPPED.md`, **S**).
 Frontend only — it points the existing `lib/lessonDates.ts` derivation at the future instead
 of the past. No schema change, so this is the easy shape.
 
@@ -432,7 +432,7 @@ and `PRD.md`. Finish with `/session-close`.
 
 ## Worked example B — a task that NEEDS a migration
 
-Task: **A business cannot read its own audit trail** (`BACKLOG.md` → *Foundations*, **S**).
+Task: **A business cannot read its own audit trail** (shipped 2026-08-04, **S**).
 13 of the 19 `audit_log` writers never set `tenant_id`, so a business cannot read its own
 rows. Needs a migration **and** changes across those writers.
 

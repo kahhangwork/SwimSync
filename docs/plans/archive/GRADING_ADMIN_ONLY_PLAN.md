@@ -9,7 +9,7 @@ _Supersedes the BACKLOG "Make swim-skill grading ADMIN-ONLY" item's inline chang
 assumed a Students-drawer modal was the whole of it. It is not: the user wants a dedicated
 **Assessment** tab built for an assessment DAY._
 
-**Predecessor:** `docs/plans/WAVE_C_SPOOL_PLAN.md` Piece 4 built grading (migration
+**Predecessor:** `docs/plans/archive/WAVE_C_SPOOL_PLAN.md` Piece 4 built grading (migration
 `20260828000100`, PRD §7.15, §8.92).
 
 ---

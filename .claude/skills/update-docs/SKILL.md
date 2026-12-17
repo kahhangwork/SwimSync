@@ -282,7 +282,18 @@ answer.
 
 ---
 
-## Step 6 — Check the other docs
+## Step 6 — Prune, then check the other docs
+
+**Measure the living documents against the last docs commit. Any that grew needs a reason you can say in one line:**
+
+```bash
+scripts/doc-sizes.sh
+```
+
+- **A plan whose last step shipped moves to the archive:** `git mv` it to `docs/plans/archive/`, change its row in `docs/plans/README.md`, repoint
+  every link outside `supabase/`, then run `scripts/check-plan-links.sh`. A plan with an open step, or one a live rule cites, stays.
+- **`docs/BACKLOG_SHIPPED.md` is closed.** A shipped item is deleted from `BACKLOG.md` (Step 3b), never moved there.
+
 
 Quick pass, only if relevant:
 

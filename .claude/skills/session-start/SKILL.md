@@ -43,12 +43,16 @@ Match the work to the document. Most sessions need one or two of these, not all.
 | Anything that will be deployed | `docs/DEPLOYMENT.md` (§11) |
 | Billing a real month | `INVOICE_RUNBOOK.md` |
 | A feature that already has a design or plan | `docs/design/`, `docs/plans/` |
+| Why a shipped feature was built the way it was, and nothing else | `docs/plans/archive/`, `docs/BACKLOG_SHIPPED.md` |
 
 **Section numbers are permanent identifiers.** An old `§7.41` resolves through `docs/GOTCHA_INDEX.md`. Never
 renumber, and never add a new §7.N: a new trap becomes a check (`/update-docs` Step 4).
 
 **Read the map before writing, not after debugging.** Several entries exist because something
 shipped a real billing bug.
+
+**The archive is history.** Open a file in `docs/plans/archive/` or `docs/BACKLOG_SHIPPED.md` only when a pointer or a question about the
+past leads there, and skip both in a repo-wide search. A migration that names a plan missing from `docs/plans/` means the file of that name in the archive.
 
 ---
 

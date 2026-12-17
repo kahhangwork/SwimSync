@@ -210,6 +210,9 @@ jobs:
       - name: A failed outside review is never read as a clean one (fake codex)
         run: scripts/test-codex-review.sh
 
+      - name: Every docs/plans link names a file, archived plans included
+        run: scripts/check-plan-links.sh
+
       - name: The per-change driver picker refuses what it cannot resolve
         run: node scripts/test-drivers-for-change.mjs
 

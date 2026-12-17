@@ -36,7 +36,7 @@ there is no second index to go through.
 | **Running two sessions at once without clashing** | **`docs/WORKTREES.md`** | — |
 | **What a screen should look like** (visual system, not code design) | **`DESIGN.md`** | — |
 | How to bill a month | `INVOICE_RUNBOOK.md` | — |
-| **Plans — which are open, which are done** | **`docs/plans/README.md`** (index; plans never move) | — |
+| **Plans — which are open, which are done** | **`docs/plans/README.md`** (index; a finished plan moves to `docs/plans/archive/`) | — |
 | The design/plan behind a shipped feature | `docs/design/`, `docs/plans/` | — |
 | **How to decompose an oversized page or screen** | **`docs/refactor/FEATURE_TIER_REFACTOR_PLAYBOOK.md`** | worked example: `docs/refactor/STUDENTS_PAGE_REFACTOR_PLAN.md` |
 
@@ -262,7 +262,7 @@ first-firing trigger is what to watch for.
 - **The student-audit trigger is `SECURITY DEFINER`, and that is not style** — invoker-rights
   breaks every student edit in the product. Two holes are disclosed, not silent: backend
   writes are unattributed (render "system"), and `prepare_admin_delete()` purges a deleted
-  admin's rows. Full reasoning: **§7.104** · `BACKLOG.md` · §8.38.
+  admin's rows. Full reasoning: **§7.104** · §8.38.
 - **`classes.deactivated_at` is a DATE and a boolean cannot replace it.** The same scan feeds
   the completeness gate, so widening it naively makes an inactive class expect a weekly lesson
   for ever and block the month with no override and **no screen able to clear it** (§7.109).

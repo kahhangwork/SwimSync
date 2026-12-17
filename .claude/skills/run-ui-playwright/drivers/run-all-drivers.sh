@@ -11,8 +11,8 @@ driver-rot gap; this closes the *asserting* half. Five drivers rotted silently
 before it, every one found by accident — the decisive case being
 verify-parent-claim.mjs, red from 58 MINUTES after it was written until
 2026-08-04 while the product was correct the whole time. No static check can
-catch "nobody ran it"; the only cure is running them (BACKLOG → Run the UI
-drivers in CI, HANDOVER §8.29).
+catch "nobody ran it"; the only cure is running them (docs/BACKLOG_SHIPPED.md →
+Run the UI drivers in CI, HANDOVER §8.29).
 
 THE PROTOCOL, PER DRIVER — uniform, deliberately:
 
