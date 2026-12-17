@@ -149,7 +149,7 @@ describe("RosterDrawer — the shadow-rate warning is a date comparison against 
   });
 
   it("a picked shadow states how long they are paid, and only once picked", () => {
-    const line = /Paid for each lesson of this class until you end it, except any they are marked absent from\./;
+    const line = /Paid for each lesson that runs until you end it, except any they are marked absent from\./;
     drawer({ coaches: coach("2020-01-01") as never, shadowPick: "" });
     expect(screen.queryByText(line)).toBeNull();
     cleanup();

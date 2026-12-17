@@ -165,8 +165,8 @@ export function RosterDrawer({
 
             {shadowPick && (
               <p className="mt-2 text-label text-ink-muted">
-                Paid for each lesson of this class until you end it, except any
-                they are marked absent from.
+                Paid for each lesson that runs until you end it, except any they
+                are marked absent from.
               </p>
             )}
 

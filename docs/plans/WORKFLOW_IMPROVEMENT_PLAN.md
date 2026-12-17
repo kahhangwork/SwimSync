@@ -32,7 +32,7 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - **Same app change, decided by the user, 2026-12-17: two pay warnings** that `2efce2f5` removed with the subtitles. Built 2026-12-17.
   Each is one short line beside the control that commits the action, not a subtitle (DESIGN.md, No Subtitle Rule):
   - `SwimSyncAdmin/app/(admin)/substitutes/`: assigning a substitute means the class's regular coach is not paid for that lesson.
-  - `SwimSyncAdmin/app/(admin)/classes/ui/RosterDrawer.tsx`: a shadow is paid for each lesson of the class until the arrangement is ended,
+  - `SwimSyncAdmin/app/(admin)/classes/ui/RosterDrawer.tsx`: a shadow is paid for each lesson that runs (user, 2026-12-17) until the arrangement is ended,
     except one they are marked absent from (`class_shadow_coaches.test.sql`, CASE 2). Never write "every lesson".
   - Done when: each line is asserted by a test that is red without it, and the user has seen both screens.
 - Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
