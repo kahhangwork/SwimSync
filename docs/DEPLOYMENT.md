@@ -1702,3 +1702,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     a copy of the prod rows plus a cloned second tenant (unchanged; guards and two mutations refused). After, by
     `prod-query-ro.sh`: the row counts of all 55 tables equal the backup's minus the deleted rows. #102's and the inactive duplicate's notes are history now.
     The backup was deleted the same evening on the user's word. Not recorded: whether the owner agreed to lose the 10 unused lessons.
+157. **Deploy record (2026-12-18): three warnings at the point of action in the admin panel (§8.220).** `ca2eea32..425d36c5` by fast-forward;
+    no migration, no function, the app unchanged. **The user skipped the nightly gate before the push.** Before: admin suite 1715 and type
+    check, repo-invariants 43/43, and by hand, without a database reset: platform-controls 39/39 and platform-admin 6/6 on the final code;
+    class-admin 18/18, coach-roster 30/30 and platform-admin-scope 32/32 on earlier commits of the branch. Both Vercel builds succeeded;
+    the admin's `/platform` serves "so it stays there for the family". CI `50097151900` green. Not checked: no signed-in page was opened
+    and no child was moved on prod.

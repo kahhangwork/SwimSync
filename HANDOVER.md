@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-17 — **`/commit-review` now has an outside review by Codex (§8.219); workflow plan Unit 1 is done.** No app code changed.
-Next: three missing warnings on the live admin site (§9 item 4), then Unit 2; and a green scheduled nightly on `2efce2f5` or later
+_Last updated: 2026-12-18 — **the three missing admin warnings are live (`425d36c5`, §8.220).** The nightly was skipped on the user's word.
+Next: Unit 2 of the workflow plan (§9 item 4), and a green scheduled nightly on `2efce2f5` or later
 before the freeze on 2026-12-28. Last billing-path push day: 2026-12-25._
 
-_Previously (§8.218, 2026-12-17) — the workflow improvement plan was written; nothing shipped._
+_Previously (§8.219, 2026-12-17) — `/commit-review` gained an outside review by Codex; no app code changed._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -353,17 +353,23 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.220 (2026-12-18) — Three admin warnings back, where you act
+
+**Live on the admin site:** `425d36c5` (DEPLOYMENT #157). What a user sees: PRD §4.4 (Move a student), plus one pay line each on Substitutes
+and the class roster's shadow. Tests: TESTING §5, `verify-platform-controls`.
+- **What the user decided:** the shadow line says "each lesson that runs" (a cancelled lesson pays no shadow); the credit warning was narrowed;
+  the nightly was skipped for this push.
+- **The outside review earned its place:** it found `verify-platform-admin` broken by the new confirm, which the hand-picked driver list had
+  missed. That is the case for Unit 2's `drivers-for-change.sh`: `driver-routes.tsv` already names that driver for `/platform`.
+- **Not done, filed in BACKLOG → *Any time*:** the confirm can go out of date, the credit warning can come one invoice early, and the lesson
+  page has no pay line.
+
 ## 8.219 (2026-12-17) — An outside review in `/commit-review` (workflow plan, Unit 1)
 
 **Live on `main`, tooling only:** `22d636ef`, `562e1b56`, `bc13e510`. How it works: `/commit-review` Step 1b. Tests: TESTING §5.
 - **What the user decided** is in the plan's Unit 1: a confirm on Move student, two pay warnings, removed lines scanned too.
 - **The backup `~/swimsync-before-orcas-reset.sql` is deleted**, on the user's word.
 - **Not done:** no reasoning effort is set for Codex (its run header says `none`). The user has been told; nobody has chosen one.
-
-## 8.218 (2026-12-17) — A plan to change the session workflow
-
-**Plan only:** `docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` (BACKLOG → Wave 15). It holds the five units, the user's decisions and the ten
-ranked risks. Unit 1 shipped in §8.219.
 
 ## 9. Next steps (pick with the user)
 
@@ -409,7 +415,7 @@ for one marked inactive.
 > full day after the sweep had gone red beneath it.
 
 **State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
-No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`), `3cb7d2b5`, `b6c19962` or `2efce2f5` yet.
+No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`), `3cb7d2b5`, `b6c19962`, `2efce2f5` or `425d36c5` yet.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -424,7 +430,7 @@ which mutate shared seed state — are in the same section.
 ### What to pick up
 
 1. **Read the next scheduled nightly** (`gh run list --workflow=ui-drivers.yml`): it must be green on `2efce2f5` or later. It is the
-   first to cover six app pushes, so a red may belong to any of them. See item 3.
+   first to cover seven app pushes, so a red may belong to any of them. See item 3.
 2. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -440,8 +446,7 @@ which mutate shared seed state — are in the same section.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-4. **Put back three warnings on the admin site, then start Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15 and
-   *Any time*). The warnings are one app change: the Move student confirm and two pay lines, named in Unit 1. Unit 2 resets the local
+4. **Start Unit 2, per-change drivers** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). It resets the local
    database per driver, so no sibling session; the gate flips only on the user's yes after the 20-commit replay.
    `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 5. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
@@ -459,8 +464,8 @@ which mutate shared seed state — are in the same section.
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 **HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
-`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks), `3cb7d2b5` (four fixes), `b6c19962` (five items) and `2efce2f5` (admin subtitles) wait for the next
-one. The user waived the gate for `6bc36a18`, `3cb7d2b5` and `2efce2f5`; `b6c19962` went out on `/deploy` without the gate being raised.
+`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks), `3cb7d2b5` (four fixes), `b6c19962` (five items), `2efce2f5` (admin subtitles) and `425d36c5` (admin warnings) wait for the next
+one. The user waived the gate for `6bc36a18`, `3cb7d2b5`, `2efce2f5` and `425d36c5`; `b6c19962` went out on `/deploy` without the gate being raised.
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is

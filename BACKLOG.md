@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-17 — filed *Three admin warnings back at the point of action* (S); Wave 15 Unit 1 shipped. Earlier the same day: *Refuse a sentence as a page subtitle* (S) and *Refuse a test commit with no red proof at commit time* (S). Older filings and removals: `git log -p BACKLOG.md`._
+_Last updated: 2026-12-18 — *Three admin warnings* shipped and removed; three S-items it left behind filed under *Any time*. Older filings and removals: `git log -p BACKLOG.md`._
 
 _Previously, 2026-08-28 — **Wave C S-pool Pieces 1–3 SHIPPED**: scoped DB search on the high-traffic admin
 tables (Piece 1), the family-status search pushdown (Piece 2), and the move-student RPC's two loose ends —
@@ -300,6 +300,10 @@ also assigns a substitute, without the line Substitutes now shows. **Notes:** a 
 *The Move student confirm can go out of date* (**S**, filed 2026-12-17, unranked): enrol the child, or issue the family credit, while the confirm
 is open, and the move closes that class or strands that credit without naming it. Read from the code, not run. **Notes:** `reassign_student_tenant()`
 takes only the child and the business; have it take the enrolments and credit that were shown and refuse if they changed. Needs a migration.
+
+*The credit warning can come one invoice early* (**S**, filed 2026-12-18, unranked): a child moved before their last lessons are invoiced still gets
+that invoice from the old business, and the credit can pay it, but the confirm already says "unspendable". **Why:** it could prompt a needless
+refund. Read from `domain/tally.ts`, not run. **Notes:** it errs on the cautious side; fix the wording, not the engine.
 
 *Refuse a test commit with no red proof at commit time* (**S**, filed 2026-12-17, unranked) · *Refuse a sentence as a page subtitle* (**S**, filed
 2026-12-17, unranked).
