@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.219** | 2026-12-17 | `/commit-review` gained an outside review by Codex (workflow plan, Unit 1); tooling only | WORKFLOW_IMPROVEMENT_PLAN Unit 1 · TESTING §5 |
 | **8.218** | 2026-12-17 | The workflow improvement plan was written (five units); nothing shipped | `docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` · BACKLOG Wave 15 |
 | **8.217** | 2026-12-17 | Little Orcas reset to empty on prod at its owner's wish; data only, no code | DEPLOYMENT #156 |
 | **8.216** | 2026-12-17 | Admin panel: no explanatory subtitles; dashboard join code readable (`2efce2f5`) | `DESIGN.md` No Subtitle Rule · DEPLOYMENT #155 · TESTING §5 |
@@ -210,9 +211,9 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.41** | 2026-08-10 | **`HANDOVER.md` 91 KB → 39 KB, nothing lost** — this ledger split out here, datelines 5→1, §3 halved | **§7.119** · `BACKLOG.md` *(the refused CI byte-gate)* |
 | **8.40** | 2026-08-10 | **An unmarked GUEST blocks the month**; retired classes refuse bookings — `20260810000100`, engine v20 | **§7.114–§7.118** · PRD §7.5 · `docs/ARCHITECTURE.md` §6 |
 | **8.39** | 2026-08-09 | **A class can be RETIRED without losing money** — `is_active` means scheduling, never billing | **§7.109–§7.112** · PRD §7.3 · `docs/ARCHITECTURE.md` §6 |
-| **8.38** | 2026-08-09 | Wave 1 Chunk 3: every EDIT to a child is recorded, by a `SECURITY DEFINER` trigger | §7.120 · `docs/ARCHITECTURE.md` §6 · `docs/plans/archive/WAVE_1_PLAN.md` RISK 2 · `BACKLOG.md` |
+| **8.38** | 2026-08-09 | Wave 1 Chunk 3: every EDIT to a child is recorded, by a `SECURITY DEFINER` trigger | §7.120 · `docs/ARCHITECTURE.md` §6 · `WAVE_1_PLAN.md` RISK 2 · `BACKLOG.md` |
 | **8.37** | 2026-08-09 | A package purchase is numbered and QR-payable like an invoice (`PKG-YYYY-NNNN`) | §7.104, §7.105 · PRD §7.16 · `docs/plans/archive/WAVE_1_PLAN.md` · `BACKLOG.md` |
-| **8.36** | 2026-08-09 | Wave 1 got a plan (4 chunks, 17 inlined mitigations); Chunk 1 shipped, tooling only | §7.101, §7.102, §7.109, §7.120 · `docs/plans/archive/WAVE_1_PLAN.md` · `docs/TESTING.md` §5 |
+| **8.36** | 2026-08-09 | Wave 1 got a plan (4 chunks, 17 inlined mitigations); Chunk 1 shipped, tooling only | §7.101, §7.102, §7.109, §7.120 · `WAVE_1_PLAN.md` · `docs/TESTING.md` §5 |
 | **8.35** | 2026-08-09 | `verify-trials` passed while asserting nothing for 2 weeks: it self-skipped on a UTC weekday | **§7.100** · `docs/TESTING.md` §5 · PRD §7.5 *(guest-only lessons)* |
 | **8.34** | 2026-08-08 | Coach Today became a WEEK (Schedule); parents pay from the invoice list; first backlog ranking | PRD §14.2, §7.5 · **§7.95–§7.99** · `docs/TESTING.md` §5 |
 | **8.33** | 2026-08-07 | LIVE bug: `CURRENT_DATE` (UTC) refused every class edit 00:00–08:00 SGT; tests agreed with it | **§7.94** · `class_terms.test.sql` *(pg_proc scan)* · `docs/TESTING.md` §5 |
@@ -229,7 +230,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | **8.22** | 2026-08-01 | Trial-onboarding fixture's unordered `LIMIT 1` broke CI; platform "unpaid" badge never rendered | **§7.73, §7.76** · `docs/TESTING.md` §5 · PRD §4.4 |
 | **8.21** | 2026-08-01 | `verify-attendance-window` "bugs" were clock rot; folded into `verify-attendance-guard` | **§7.74, §7.75** · `docs/plans/archive/ATTENDANCE_WINDOW_DRIVER_FOLD_PLAN.md` |
 | **8.20** | 2026-08-01 | CI loads every UI fixture (`check-fixture-roundtrip.sh`); first run found 3 broken | `docs/TESTING.md` §5 · **§7.73** |
-| **8.19** | 2026-07-26 | First real coach marking on prod (4 bugs fixed); lesson lists gained a marking status | **§7.64–§7.68** · `docs/plans/archive/COACH_ATTENDANCE_STATUS_PLAN.md` · PRD §7.6, §14.3 |
+| **8.19** | 2026-07-26 | First real coach marking on prod (4 bugs fixed); lesson lists gained a marking status | **§7.64–§7.68** · `COACH_ATTENDANCE_STATUS_PLAN.md` · PRD §7.6, §14.3 |
 | **8.18** | 2026-07-26 | Worktree protocol + 2 skills; 9 missing fixture teardowns + a CI guard | `docs/WORKTREES.md` · `docs/TESTING.md` §5 · **§7.62, §7.63** |
 | **8.17** | 2026-07-26 | Documents became an index: HANDOVER 3,972 → ~460 lines; ledger never FIFO-capped | **§7.56, §7.61** · `docs/DEPLOYMENT.md` **§11.5, §11.6** |
 | **8.16** | 2026-07-26 | Root markdown 22 → 8 files; auth redirect allow-list found broken in prod | `README.md` → *Where everything lives* · **§7.41** |

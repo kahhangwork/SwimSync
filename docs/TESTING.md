@@ -1930,6 +1930,15 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-18 — the lesson page's pay line, per-change drivers, prototypes, plan links (§8.221)
+
+- **vitest** `CoachesPanel.test.tsx` (2): the pay line shows once a substitute is chosen and not before. Red with the line removed.
+- **`scripts/test-drivers-for-change.mjs`** (CI): imports → screens → drivers, the refusals, the cap, the red-nightly reader (also run by hand on
+  two real red nightlies). `scripts/run-change-drivers.sh` and `lib/bundle-proof.mjs` have no test of their own; the stale-server refusal was seen once.
+- **`.claude/hooks/test-require-deploy-skill.sh`** gained: driver evidence printed by `mark`, `prototype/` refs refused, a quoted ref read.
+- **`scripts/check-plan-links.sh`** (CI): every `docs/plans` link opens, and the plan index equals the files.
+- `driver-routes.tsv` has a `named` column: drivers that mention a path without opening it.
+
 ### 2026-12-17 — no explanatory subtitles (§8.216)
 
 - **`lib/studentCounts.test.ts`**: `inactiveLabel` stands alone, with no leading separator. Red with the separator left in.

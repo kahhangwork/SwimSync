@@ -1708,3 +1708,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     class-admin 18/18, coach-roster 30/30 and platform-admin-scope 32/32 on earlier commits of the branch. Both Vercel builds succeeded;
     the admin's `/platform` serves "so it stays there for the family". CI `50097151900` green. Not checked: no signed-in page was opened
     and no child was moved on prod.
+158. **Deploy record (2026-12-18): the lesson page's pay line, with workflow Units 2, 3 and 5 (§8.221).** `0bb72499..197b0bc4`, one fast-forward
+    push of four commits; no migration, no function, the app unchanged. **The user waived the nightly gate before the push.** Before: admin
+    suite 1717 and type check, repo-invariants 45/45, and the seven drivers `drivers-for-change.sh` named, on the pushed tree, each at its floor:
+    admin-lesson-detail 28, admin-lesson-nav 23, cancel-lesson 29, enrolment-start 10, front-desk-role 11, generate-invoices 17,
+    lesson-detail-guests 29. Both Vercel builds succeeded; the admin's lesson page serves "regular coach is not paid for this lesson", absent from
+    that page's chunks before the build (the text alone proves nothing: Substitutes already had it). CI `50113570019` green. Not checked: no
+    signed-in page on prod.
