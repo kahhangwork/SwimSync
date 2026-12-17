@@ -36,15 +36,16 @@ THE PROTOCOL, PER DRIVER — uniform, deliberately:
                                    check still exits green. More is a ⚠ asking for
                                    the floor to be raised.
   5. --only, after a PASS        — the driver's fixtures-<x>-teardown.sql,
-                                   best-effort (§7.272 Hit again ×3): with no
-                                   next reset coming, the fixture's fixed ids
+                                   (§7.272 Hit again ×3): with no next
+                                   reset coming, the fixture's fixed ids
                                    stayed in the shared DB and the next
                                    check-fixture-roundtrip.sh / `supabase test
                                    db` failed on a duplicate key or a count.
                                    It cannot undo the driver's WRITES — only the
                                    fixture. Skipped after a failure so the
-                                   state stays inspectable; a teardown that
-                                   errors is a warning, never the verdict.
+                                   state stays inspectable. A teardown that
+                                   fails leaves the driver's own row PASS but
+                                   the run exits 4: the fixture may still be loaded.
 
 Uniformity is the point: no per-driver "does this one need a reset?" judgment
 to rot. The price is wall clock, which a nightly job has to spend.
@@ -93,7 +94,8 @@ at that instant. Without it everything is on the real clock, exactly as before
     changes database-level state on the shared stack.
 
 Exit: 0 all passed · 1 a failure · 2 refused · 3 (--now) nothing failed but a
-driver was SKIPPED (not pinnable).
+driver was SKIPPED (not pinnable) · 4 (--only) the driver passed but its fixture
+was not torn down.
 
 Output: per-driver logs + screenshots under $RUN_DIR (printed at start),
 summary.md alongside them — the CI job posts that file into the rolling
@@ -349,6 +351,7 @@ SUMMARY="$RUN_DIR/summary.md"
 FAILED=()
 SKIPPED=()
 FLOOR_NOTES=()
+TEARDOWN_FAILED=""
 PASSED=0
 for name in "${DRIVERS[@]}"; do
   driver="verify-$name.mjs"
@@ -452,11 +455,13 @@ for name in "${DRIVERS[@]}"; do
     if [[ -n "$ONLY" && -n "$fixture" ]]; then
       teardown="${fixture%.sql}-teardown.sql"
       if [[ ! -f "$teardown" ]]; then
-        echo "  ⚠ no $teardown — the fixture stays loaded (run supabase db reset before the roundtrip)"
+        TEARDOWN_FAILED="$teardown"
+        echo "  ✗ no $teardown"
       elif psql_file "$teardown" > "$RUN_DIR/$name.teardown.log" 2>&1; then
         echo "  ↺ tore down $fixture (driver writes stay — only a reset undoes those)"
       else
-        echo "  ⚠ $teardown did not apply (log: $name.teardown.log) — the fixture may still be loaded"
+        TEARDOWN_FAILED="$teardown"
+        echo "  ✗ $teardown did not apply (log: $name.teardown.log)"
         tail -5 "$RUN_DIR/$name.teardown.log" | sed 's/^/      /'
       fi
     fi
@@ -473,6 +478,15 @@ for name in "${DRIVERS[@]}"; do
   fi
 done
 
+teardown_verdict() {
+  [[ -n "$TEARDOWN_FAILED" ]] || return 0
+  echo "✗ $ONLY passed, but $TEARDOWN_FAILED failed: its fixture may still be in the database."
+  echo "  Usually the driver created a row the teardown does not name (features/driver-fixtures.md #2): delete that"
+  echo "  row in the teardown too. To clear the database now: scripts/db-reset.sh"
+  echo "logs + screenshots: $RUN_DIR"
+  exit 4
+}
+
 echo
 if ((${#FLOOR_NOTES[@]})); then
   echo "⚠ check totals above their floor:"; printf '    %s\n' "${FLOOR_NOTES[@]}"
@@ -488,10 +502,12 @@ if [[ -n "$PIN" ]]; then
   echo "logs + screenshots: $RUN_DIR"
   echo "Pinned at $PIN: $PASSED passed (pinned), ${#SKIPPED[@]} skipped (not pinnable), ${#FAILED[@]} failed"
   ((${#FAILED[@]})) && exit 1
+  teardown_verdict
   ((${#SKIPPED[@]})) && exit 3
   exit 0
 fi
 if ((${#FAILED[@]} == 0)); then
+  teardown_verdict
   echo "✓ all ${#DRIVERS[@]} driver(s) passed"
   exit 0
 fi
