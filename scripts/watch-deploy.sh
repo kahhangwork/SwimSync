@@ -56,6 +56,23 @@ ask_github() {
   return 1
 }
 
+newer_build() {
+  local ctx="$1" shas sha state waiting=0
+  verdict=waiting
+  ask_github gh api "repos/{owner}/{repo}/compare/$SHA...main" || return 0
+  shas="$(jq -r 'select(.status=="ahead") | .commits | reverse | .[].sha' <<<"$answer")"
+  for sha in $shas; do
+    ask_github gh api "repos/{owner}/{repo}/commits/$sha/status" || return 0
+    state="$(jq -r --arg c "$ctx" '.statuses[]? | select(.context==$c) | .state' <<<"$answer" | head -1)"
+    case "$state" in
+      success)       verdict="${sha:0:7}"; return 0 ;;
+      failure|error) ;;
+      *)             waiting=1 ;;
+    esac
+  done
+  ((waiting)) || verdict=none
+}
+
 done_ctx="|"
 ndone=0
 while :; do
@@ -68,7 +85,16 @@ while :; do
     [[ "$done_ctx" == *"|$ctx|"* ]] && continue
     case "$state" in
       success)       echo "DEPLOY  $ctx: success on $short ($(elapsed)s)"; done_ctx="$done_ctx$ctx|"; ndone=$((ndone + 1)) ;;
-      failure|error) echo "FAIL  $ctx: $state on $short — $(jq -r --arg c "$ctx" '.statuses[]|select(.context==$c)|.target_url' <<<"$json" | head -1)"; exit 1 ;;
+      failure|error)
+        if jq -e --arg c "$ctx" '.statuses[] | select(.context==$c) | (.description // "") | test("cancell?ed"; "i")' <<<"$json" >/dev/null; then
+          newer_build "$ctx"
+          case "$verdict" in
+            waiting) continue ;;
+            none)    state="cancelled, and no newer commit on main has deployed" ;;
+            *)       echo "DEPLOY  $ctx: cancelled on $short, superseded by $verdict ($(elapsed)s)"; done_ctx="$done_ctx$ctx|"; ndone=$((ndone + 1)); continue ;;
+          esac
+        fi
+        echo "FAIL  $ctx: $state on $short — $(jq -r --arg c "$ctx" '.statuses[]|select(.context==$c)|.target_url' <<<"$json" | head -1)"; exit 1 ;;
     esac
   done
   ((ndone == ${#CONTEXTS[@]})) && break

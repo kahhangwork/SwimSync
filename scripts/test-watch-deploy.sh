@@ -18,6 +18,29 @@ now=$(cat "$CLOCK")
 unreachable() { echo "error connecting to api.github.com" >&2; exit 1; }
 both='{"statuses":[{"context":"Vercel – swimsync-app","state":"success"},{"context":"Vercel – swimsync-admin","state":"success"}]}'
 app_only='{"statuses":[{"context":"Vercel – swimsync-app","state":"success"},{"context":"Vercel – swimsync-admin","state":"pending"}]}'
+cancelled='{"statuses":[{"context":"Vercel – swimsync-app","state":"failure","description":"Canceled from the Vercel Dashboard"},{"context":"Vercel – swimsync-admin","state":"success"}]}'
+broken='{"statuses":[{"context":"Vercel – swimsync-app","state":"failure","description":"Deployment has failed"},{"context":"Vercel – swimsync-admin","state":"success"}]}'
+if [[ "$*" == *"/compare/"* ]]; then
+  case "$CASE" in
+    cancelled-alone) echo '{"status":"identical","commits":[]}' ;;
+    cancelled-diverged) echo '{"status":"diverged","commits":[{"sha":"bbbbbbbbbb"}]}' ;;
+    *) echo '{"status":"ahead","commits":[{"sha":"aaaaaaaaaa"},{"sha":"bbbbbbbbbb"}]}' ;;
+  esac
+  exit 0
+fi
+if [[ "$*" == *"/commits/aaaaaaaaaa/"* ]]; then
+  if [[ "$CASE" == cancelled-older-live ]]; then echo "$both"; else echo "$cancelled"; fi
+  exit 0
+fi
+if [[ "$*" == *"/commits/bbbbbbbbbb/"* ]]; then
+  case "$CASE" in
+    cancelled-newer-broken|cancelled-older-live) echo "$broken" ;;
+    cancelled-newer-building) if ((now < 1200)); then echo '{"statuses":[]}'; else echo "$both"; fi ;;
+    cancelled-newer-stuck) echo '{"statuses":[{"context":"Vercel – swimsync-app","state":"pending"}]}' ;;
+    *) echo "$both" ;;
+  esac
+  exit 0
+fi
 if [[ "$1" == run ]]; then
   case "$CASE" in
     ci-down) unreachable ;;
@@ -35,6 +58,8 @@ case "$CASE" in
   warns) echo "A new release of gh is available" >&2; echo "$both" ;;
   no-status) echo '{"statuses":[]}' ;;
   wrong-sha) echo '{"message":"No commit found"}'; echo "gh: No commit found for SHA (HTTP 422)" >&2; exit 1 ;;
+  cancelled*) echo "$cancelled" ;;
+  broken) echo "$broken" ;;
   *) echo "$both" ;;
 esac
 STUB
@@ -59,5 +84,13 @@ t wrong-sha 2 'no Vercel status'
 t ci-down 2 'cannot say: GitHub API unreachable'
 t ci-none 2 'no CI run found'
 t ci-blip 0 'CI  success'
+t broken 1 'FAIL  Vercel – swimsync-app: failure'
+t cancelled 0 'superseded by bbbbbbb'
+t cancelled-older-live 0 'superseded by aaaaaaa'
+t cancelled-newer-building 0 'superseded by bbbbbbb'
+t cancelled-newer-stuck 2 'Vercel still not done'
+t cancelled-newer-broken 1 'FAIL  Vercel – swimsync-app: cancelled'
+t cancelled-alone 1 'FAIL  Vercel – swimsync-app: cancelled'
+t cancelled-diverged 1 'FAIL  Vercel – swimsync-app: cancelled'
 echo "watch-deploy: $pass passed, $fail failed"
 ((fail == 0))
