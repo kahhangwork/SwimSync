@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+set -euo pipefail
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+usage() { echo "usage: $0 [--staged | --paths (stdin) | <base>]   default --staged" >&2; exit 2; }
+
+mode="${1:---staged}"
+case "$mode" in
+  --staged) files="$(git -C "$ROOT" diff --cached --name-only --no-renames)" ;;
+  --paths)  files="$(cat)" ;;
+  -*)       usage ;;
+  *)        git -C "$ROOT" rev-parse --verify --quiet "$mode^{commit}" >/dev/null || { echo "✗ unknown base: $mode" >&2; exit 2; }
+            files="$(git -C "$ROOT" diff --name-only --no-renames "$(git -C "$ROOT" merge-base "$mode" HEAD)" HEAD)" ;;
+esac
+
+[[ -s "$ROOT/scripts/lib/billing-paths.txt" && -s "$ROOT/features/INDEX.tsv" ]] || { echo "✗ billing-paths.txt or features/INDEX.tsv missing" >&2; exit 2; }
+
+freeze="$(grep -vE '^\s*$' "$ROOT/scripts/lib/billing-paths.txt" | paste -sd'|' -)"
+mapped="$(awk -F'\t' '$2 == "features/billing.md" { print $1 }' "$ROOT/features/INDEX.tsv" | sort -u | perl -ne '
+  chomp; my $g = quotemeta($_);
+  $g =~ s/\\\*\\\*/.*/g; $g =~ s/\\\*/[^\/]*/g;
+  print "$g\$\n";
+' | paste -sd'|' -)"
+fixed='supabase/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/lib/billing-paths\.txt$|scripts/billing-freeze\.txt$|scripts/(check-unattended-scope|test-check-unattended-scope|overnight|check-billing-freeze)\.sh$'
+RX="^(${freeze}|${mapped}|${fixed})"
+
+hits="$(grep -E "$RX" <<<"$files" || true)"
+if [[ -z "$hits" ]]; then
+  echo "✓ unattended scope: $(grep -c . <<<"$files" || true) file(s), none on a billing path, supabase/, a lockfile, a living doc or a fence"
+  exit 0
+fi
+echo "✗ unattended scope: the overnight loop may not touch these (WORKFLOW_IMPROVEMENT_PLAN Unit 4, RISK 2):"
+sed 's/^/    /' <<<"$hits"
+echo "  Stop this item and log it as needing the user."
+exit 1

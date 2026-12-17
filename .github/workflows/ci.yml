@@ -204,6 +204,9 @@ jobs:
       - name: The overnight loop's hook refuses push, prod, deploys and new packages, and only when unattended
         run: bash .claude/hooks/test-block-unattended.sh
 
+      - name: The overnight loop's scope check refuses billing, supabase/, lockfiles, living docs and its own fences
+        run: bash scripts/test-check-unattended-scope.sh
+
       - name: No skill or guide prints a command our own hooks refuse
         run: scripts/check-doc-commands.sh
 
