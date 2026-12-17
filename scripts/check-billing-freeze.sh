@@ -3,7 +3,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 FILE="$ROOT/scripts/billing-freeze.txt"
 BASE="${FREEZE_BASE:-origin/main}"
-RX='^(supabase/functions/(generate-invoices|_shared|public-invoice|credit-note-emails)/|supabase/migrations/|supabase/config\.toml$|SwimSyncAdmin/app/api/(generate-invoices|resend-invoice-email)/|SwimSyncAdmin/app/\(admin\)/(invoices|credit-notes|packages|lessons|attendance)/|SwimSyncAdmin/lib/(billingMonths|invoiceTag|packageCoverage)\.ts$|SwimSyncApp/app/invoice/|SwimSyncApp/features/(mark-attendance|billing|invoice-detail)/|Swim(SyncApp|SyncAdmin)/lib/(attendance(Completeness|Payload|SaveError|Window)|creditNoteEmail|markableFloor|lessonDates)\.ts$|Swim(SyncApp|SyncAdmin)/package-lock\.json$)'
+RX="^($(grep -vE '^\s*$' "$ROOT/scripts/lib/billing-paths.txt" | paste -sd'|' -))"
 
 [[ -f "$FILE" ]] || { echo "✓ billing freeze: none (scripts/billing-freeze.txt absent)"; exit 0; }
 start="$(grep -vE '^\s*(#|$)' "$FILE" | head -1 | tr -d '[:space:]')"
