@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
 import {
+  activeClassesForStudent,
   familyCreditAt,
   parentLinksForStudent,
   searchStudents,
@@ -11,7 +12,7 @@ import {
   studentPackageCoverage,
 } from "../dao/platform.rpc";
 import { totalFamilyCredit } from "./moveStudentWarning";
-import type { StudentRow, TenantRow } from "../types";
+import type { PendingMove, StudentRow, TenantRow } from "../types";
 
 export function useStudentMove(
   tenants: TenantRow[],
@@ -23,14 +24,7 @@ const [covMap, setCovMap] = useState<Map<string, StudentCoverage>>(
   new Map()
 );
 const [moving, setMoving] = useState<string | null>(null);
-const [pendingMove, setPendingMove] = useState<{
-  studentId: string;
-  tenantId: string;
-  studentName: string;
-  oldTenantName: string;
-  credit: number;
-  checkFailed: boolean;
-} | null>(null);
+const [pendingMove, setPendingMove] = useState<PendingMove | null>(null);
 const [moveNonce, setMoveNonce] = useState(0);
 
 async function handleSearch() {
@@ -47,12 +41,22 @@ async function handleSearch() {
 }
 
 async function handleMove(studentId: string, tenantId: string) {
+  if (moving !== null || pendingMove !== null) return;
   setMoving(studentId);
   const student = students.find((s) => s.id === studentId);
   const oldTenantId = student?.tenant_id ?? null;
   const oldTenantName =
     tenants.find((t) => t.tenant_id === oldTenantId)?.display_name ??
     "the old business";
+  const newTenantName =
+    tenants.find((t) => t.tenant_id === tenantId)?.display_name ??
+    "the new business";
+
+  const { data: enrolments, error: enrolErr } =
+    await activeClassesForStudent(studentId);
+  const classTitles = enrolErr
+    ? null
+    : (enrolments ?? []).map((e) => e.classes?.title ?? "a class");
 
   let credit = 0;
   let checkFailed = false;
@@ -71,18 +75,16 @@ async function handleMove(studentId: string, tenantId: string) {
   }
 
   setMoving(null);
-  if (credit > 0 || checkFailed) {
-    setPendingMove({
-      studentId,
-      tenantId,
-      studentName: student?.full_name ?? "this child",
-      oldTenantName,
-      credit,
-      checkFailed,
-    });
-    return;
-  }
-  await doMove(studentId, tenantId);
+  setPendingMove({
+    studentId,
+    tenantId,
+    studentName: student?.full_name ?? "this child",
+    oldTenantName,
+    newTenantName,
+    classTitles,
+    credit,
+    checkFailed,
+  });
 }
 
 async function doMove(studentId: string, tenantId: string) {

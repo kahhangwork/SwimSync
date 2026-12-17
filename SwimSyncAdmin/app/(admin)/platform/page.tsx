@@ -10,8 +10,8 @@ import { useFamilyStatus } from "./domain/useFamilyStatus";
 import { useStudentMove } from "./domain/useStudentMove";
 import { useSuspend } from "./domain/useSuspend";
 import { useTenants } from "./domain/useTenants";
-import { CreditWarningModal } from "./ui/CreditWarningModal";
 import { FamilyStatusSection } from "./ui/FamilyStatusSection";
+import { MoveStudentModal } from "./ui/MoveStudentModal";
 import { NewBusinessForm } from "./ui/NewBusinessForm";
 import { NotPlatformAdmin } from "./ui/NotPlatformAdmin";
 import { OwnerModal } from "./ui/OwnerModal";
@@ -164,6 +164,7 @@ export default function PlatformPage() {
         students={students}
         covMap={covMap}
         moving={moving}
+        confirming={pendingMove !== null}
         moveNonce={moveNonce}
         search={search}
         setSearch={setSearch}
@@ -172,7 +173,7 @@ export default function PlatformPage() {
         onMove={handleMove}
       />
 
-      <CreditWarningModal
+      <MoveStudentModal
         pendingMove={pendingMove}
         onConfirm={doMove}
         onCancel={cancelMove}

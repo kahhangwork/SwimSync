@@ -294,9 +294,8 @@ the two tooling items below.
 
 #### Any time — no dependencies, pick by value
 
-**First:** *Three admin warnings back at the point of action* (**S**, filed 2026-12-17): a confirm on Platform → Move student, and one pay line
-each on Substitutes and the class roster's shadow. **Why:** `2efce2f5` removed the only text saying that an enrolment closes, that the regular
-coach is not paid, or that a shadow is paid until ended. **Notes:** files and done-when are in the plan's Unit 1; not subtitles.
+*The "regular coach is not paid" line on the lesson page too* (**S**, filed 2026-12-17, unranked): `lessons/[classId]/[date]/ui/CoachesPanel.tsx`
+also assigns a substitute, without the line Substitutes now shows. **Notes:** a billing-freeze path, so by 2026-12-25 or after the freeze.
 
 *Refuse a test commit with no red proof at commit time* (**S**, filed 2026-12-17, unranked) · *Refuse a sentence as a page subtitle* (**S**, filed
 2026-12-17, unranked).

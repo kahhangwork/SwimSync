@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { renderHook, act, render, screen, fireEvent } from "@testing-library/react";
+import { renderHook, act, render, screen, fireEvent, cleanup } from "@testing-library/react";
 
 
 const { rpc, repo } = vi.hoisted(() => ({
@@ -146,6 +146,15 @@ describe("RosterDrawer — the shadow-rate warning is a date comparison against 
   it("a rate in force on the chosen start date shows no warning", () => {
     drawer({ coaches: coach("2020-01-01") as never, shadowPick: "k2", shadowFrom: "2020-01-01" });
     expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  it("a picked shadow states how long they are paid, and only once picked", () => {
+    const line = /Paid for each lesson of this class until you end it, except any they are marked absent from\./;
+    drawer({ coaches: coach("2020-01-01") as never, shadowPick: "" });
+    expect(screen.queryByText(line)).toBeNull();
+    cleanup();
+    drawer({ coaches: coach("2020-01-01") as never, shadowPick: "k2", shadowFrom: "2020-01-01" });
+    expect(screen.getByText(line)).toBeTruthy();
   });
 
   it("with no coach picked there is no warning", () => {

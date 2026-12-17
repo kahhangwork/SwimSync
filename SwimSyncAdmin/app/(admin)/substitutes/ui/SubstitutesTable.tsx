@@ -122,6 +122,9 @@ export function SubstitutesTable({
                       >
                         Cancel
                       </Button>
+                      <p className="w-full text-label text-ink-muted">
+                        The class&apos;s regular coach is not paid for this lesson.
+                      </p>
                     </div>
                   ) : (
                     <div className="flex flex-wrap items-center gap-3">

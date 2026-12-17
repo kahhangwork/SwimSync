@@ -83,7 +83,8 @@ try {
   check("student search finds the child", body.includes("Wrongcode Kid"));
 
   await moveCard.locator("tr", { hasText: "Wrongcode Kid" }).locator("select").selectOption({ label: RESCUE_NAME });
-  await page.waitForTimeout(2500);
+  await page.getByRole("button", { name: "Move child", exact: true }).click();
+  await moveCard.getByText(/^Moved\./).waitFor({ timeout: 10000 }).catch(() => {});
   body = await page.evaluate(() => document.body.innerText);
   check("move reports success", body.includes("Moved."), "");
 

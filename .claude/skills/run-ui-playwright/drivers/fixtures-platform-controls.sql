@@ -63,6 +63,27 @@ ON CONFLICT (id) DO UPDATE SET tenant_id = EXCLUDED.tenant_id,
                                assignment_status = EXCLUDED.assignment_status,
                                is_active = EXCLUDED.is_active;
 
+INSERT INTO locations (id, tenant_id, name) VALUES
+  ('d5000000-0000-0000-0000-0000000010c1','d5000000-0000-0000-0000-000000000001','PlatCtl Pool')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO class_categories (id, tenant_id, name) VALUES
+  ('d5000000-0000-0000-0000-00000000cc01','d5000000-0000-0000-0000-000000000001','PlatCtl Group')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO classes (id, tenant_id, coach_id, title, day_of_week, start_time,
+                     end_time, location_id, price_per_lesson, category_id, is_active)
+SELECT 'd5000000-0000-0000-0000-0000000000c1', co.tenant_id, co.id, 'PlatCtl Squad',
+       'wednesday', '10:00', '11:00', 'd5000000-0000-0000-0000-0000000010c1', 40.00,
+       'd5000000-0000-0000-0000-00000000cc01', TRUE
+  FROM coaches co WHERE co.profile_id = 'd5000000-0000-0000-0000-0000000000a4'
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO student_class_enrolments (student_id, class_id)
+SELECT 'd5000000-0000-0000-0000-0000000000e2', 'd5000000-0000-0000-0000-0000000000c1'
+ WHERE NOT EXISTS (SELECT 1 FROM student_class_enrolments
+                    WHERE student_id = 'd5000000-0000-0000-0000-0000000000e2' AND is_active);
+
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, v.sid
   FROM (VALUES

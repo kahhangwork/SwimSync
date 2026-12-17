@@ -163,6 +163,13 @@ export function RosterDrawer({
               </span>
             </div>
 
+            {shadowPick && (
+              <p className="mt-2 text-label text-ink-muted">
+                Paid for each lesson of this class until you end it, except any
+                they are marked absent from.
+              </p>
+            )}
+
             {(() => {
               if (!shadowPick) return null;
               const from =

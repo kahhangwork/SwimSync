@@ -16,6 +16,9 @@ DELETE FROM parent_tenants
  WHERE tenant_id IN ('d5000000-0000-0000-0000-000000000001','d5000000-0000-0000-0000-000000000002');
 DELETE FROM parent_students       WHERE student_id::text LIKE 'd5000000-%';
 DELETE FROM student_class_enrolments WHERE student_id::text LIKE 'd5000000-%';
+DELETE FROM classes               WHERE id = 'd5000000-0000-0000-0000-0000000000c1';
+DELETE FROM class_categories      WHERE id = 'd5000000-0000-0000-0000-00000000cc01';
+DELETE FROM locations             WHERE id = 'd5000000-0000-0000-0000-0000000010c1';
 DELETE FROM students              WHERE id::text LIKE 'd5000000-%';
 DELETE FROM coach_rates           WHERE id = 'd5000000-0000-0000-0000-0000000007a4';
 DELETE FROM skill_grade_levels

@@ -40,6 +40,17 @@ export type StudentRow = {
   is_active: boolean;
 };
 
+export type PendingMove = {
+  studentId: string;
+  tenantId: string;
+  studentName: string;
+  oldTenantName: string;
+  newTenantName: string;
+  classTitles: string[] | null;
+  credit: number;
+  checkFailed: boolean;
+};
+
 export type FamilyStatusRow = {
   parent_name: string;
   email: string;

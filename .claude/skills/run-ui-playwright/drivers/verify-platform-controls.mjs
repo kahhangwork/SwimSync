@@ -11,7 +11,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 37;
+const EXPECTED_CHECKS = 38;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -262,6 +262,19 @@ try {
   const checkPicker = await pickerOf("PlatCtl Checkkid").inputValue().catch(() => "(no picker)");
   check("Cancel moves nothing and resets the picker to 'Choose…'",
     tenantOf(CHECKKID) === ALPHA && checkPicker === "", `tenant ${tenantOf(CHECKKID)} · picker '${checkPicker}'`);
+
+  await pickerOf("PlatCtl Checkkid").selectOption({ label: BRAVO_NAME });
+  const plainModal = modalTitled("Move PlatCtl Checkkid?");
+  const plainShown = await plainModal.waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  const plainText = plainShown ? flat(await plainModal.innerText()) : "(no confirm)";
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/platform-controls-move-confirm.png` }).catch(() => {});
+  if (plainShown) await plainModal.getByRole("button", { name: "Cancel" }).click();
+  await plainModal.waitFor({ state: "detached", timeout: 5000 }).catch(() => {});
+  await page.waitForTimeout(800);
+  check("⚠ a child with NO credit still gets a confirm naming the child, the new business and the class that closes; Cancel moves nothing",
+    plainText.includes("PlatCtl Checkkid moves from PlatCtl Alpha Swim to PlatCtl Bravo Swim. Their enrolment in PlatCtl Squad closes.") &&
+      tenantOf(CHECKKID) === ALPHA,
+    `${plainText.slice(0, 180)} · tenant ${tenantOf(CHECKKID)}`);
 
   check("PRECONDITION: Creditkid is at Alpha, its two parents hold S$137.50 there and no Bravo membership",
     tenantOf(CREDITKID) === ALPHA && sql(alphaCreditQ) === "137.50" && sql(bravoMembershipsQ) === "0",

@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
 const { repo, rpc } = vi.hoisted(() => ({
-  repo: { familyCreditAt: vi.fn(), parentLinksForStudent: vi.fn(), searchStudents: vi.fn() },
+  repo: { activeClassesForStudent: vi.fn(), familyCreditAt: vi.fn(), parentLinksForStudent: vi.fn(), searchStudents: vi.fn() },
   rpc: { reassignStudentTenant: vi.fn(), studentPackageCoverage: vi.fn() },
 }));
 
@@ -29,6 +29,7 @@ beforeEach(() => {
   setMessage = vi.fn();
   repo.searchStudents.mockResolvedValue({ data: [KID], error: null });
   rpc.studentPackageCoverage.mockResolvedValue({ data: [], error: null });
+  repo.activeClassesForStudent.mockResolvedValue({ data: [{ classes: { title: "Sun 9am" } }], error: null });
   repo.parentLinksForStudent.mockResolvedValue({ data: [{ parent_id: "p1" }, { parent_id: "p2" }], error: null });
   repo.familyCreditAt.mockImplementation(async (_t: string, ids: string[]) => ({
     data: ids.map((id) => ({ credit_balance: BALANCES[id] ?? 0 })),
@@ -71,14 +72,34 @@ describe("useStudentMove", () => {
     expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
   });
 
-  it("a family with zero credit at the old business moves straight through", async () => {
+  it("a family with zero credit still prompts, naming the new business and every class that closes", async () => {
+    repo.activeClassesForStudent.mockResolvedValue({
+      data: [{ classes: { title: "Sun 9am" } }, { classes: { title: "Wed 5pm" } }],
+      error: null,
+    });
     repo.familyCreditAt.mockResolvedValue({ data: [{ credit_balance: 0 }], error: null });
     const { result } = await searched();
     await act(async () => {
       await result.current.handleMove("s1", "new");
     });
-    expect(result.current.pendingMove).toBeNull();
-    expect(rpc.reassignStudentTenant).toHaveBeenCalledWith("s1", "new");
+    expect(result.current.pendingMove).toMatchObject({
+      studentName: "Kim",
+      newTenantName: "New Swim",
+      classTitles: ["Sun 9am", "Wed 5pm"],
+      credit: 0,
+      checkFailed: false,
+    });
+    expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
+  });
+
+  it("a FAILED enrolment read prompts with unknown classes, never 'none'", async () => {
+    repo.activeClassesForStudent.mockResolvedValue({ data: null, error: { message: "enrol boom" } });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(result.current.pendingMove).toMatchObject({ classTitles: null });
+    expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
   });
 
   it("a FAILED parent-link read still prompts and moves nothing", async () => {
@@ -99,6 +120,29 @@ describe("useStudentMove", () => {
     });
     expect(result.current.pendingMove).toMatchObject({ checkFailed: true, credit: 0 });
     expect(rpc.reassignStudentTenant).not.toHaveBeenCalled();
+  });
+
+  it("a second child's pick while the first is still being checked is ignored, so an open prompt never changes child", async () => {
+    let release: (v: unknown) => void = () => {};
+    repo.activeClassesForStudent.mockReturnValueOnce(new Promise((r) => { release = r; }));
+    const { result } = await searched();
+    let first: Promise<void> = Promise.resolve();
+    act(() => {
+      first = result.current.handleMove("s1", "new");
+    });
+    await act(async () => {
+      await result.current.handleMove("s2", "new");
+    });
+    expect(result.current.pendingMove).toBeNull();
+    await act(async () => {
+      release({ data: [], error: null });
+      await first;
+    });
+    expect(result.current.pendingMove).toMatchObject({ studentId: "s1" });
+    await act(async () => {
+      await result.current.handleMove("s2", "new");
+    });
+    expect(result.current.pendingMove).toMatchObject({ studentId: "s1" });
   });
 
   it("cancelMove clears the prompt, moves nothing and bumps the picker nonce", async () => {

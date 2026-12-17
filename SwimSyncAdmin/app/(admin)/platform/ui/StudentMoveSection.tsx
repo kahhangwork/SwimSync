@@ -17,6 +17,7 @@ export function StudentMoveSection({
   students,
   covMap,
   moving,
+  confirming,
   moveNonce,
   search,
   setSearch,
@@ -28,6 +29,7 @@ export function StudentMoveSection({
   students: StudentRow[];
   covMap: Map<string, StudentCoverage>;
   moving: string | null;
+  confirming: boolean;
   moveNonce: number;
   search: string;
   setSearch: (v: string) => void;
@@ -98,7 +100,7 @@ export function StudentMoveSection({
                     <select
                       key={`move-${s.id}-${moveNonce}`}
                       defaultValue=""
-                      disabled={moving === s.id}
+                      disabled={moving !== null || confirming}
                       onChange={(e) =>
                         e.target.value && onMove(s.id, e.target.value)
                       }

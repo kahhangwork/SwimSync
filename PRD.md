@@ -429,8 +429,10 @@ support rather than daily operation.
   **clears the child's level** (a business's level ladder is its own, so the child lands
   unlevelled for the new admin to re-level — this also fixed a bug where a *levelled*
   child could not be moved at all). Credit does **not** move (it never crosses businesses,
-  §5.6); if the family holds credit at the old business the admin sees an **advisory
-  warning** before confirming, because that credit becomes unspendable. This stays the
+  §5.6). **Every move asks for a confirm** *(implemented 2026-12-17)* naming the child, the
+  new business and each class enrolment that closes; if the family holds credit at the old
+  business the same dialog adds an **advisory warning**, because that credit becomes
+  unspendable. This stays the
   *mistake* remedy only — it does not migrate a family wholesale.
 - **Reassign a business's owner** *(implemented 2026-08-13)* — hand ownership to another
   of its **live** admins (a deactivated or cross-tenant target is refused), from the

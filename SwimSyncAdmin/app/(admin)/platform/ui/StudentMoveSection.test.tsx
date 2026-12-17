@@ -15,6 +15,7 @@ function props(moveNonce: number, onMove = vi.fn()) {
     students: [KID],
     covMap: new Map(),
     moving: null,
+    confirming: false,
     moveNonce,
     search: "Kim",
     setSearch: vi.fn(),
@@ -35,6 +36,17 @@ describe("StudentMoveSection picker", () => {
     rerender(<StudentMoveSection {...props(1, onMove)} />);
     expect(picker().value).toBe("");
     expect(picker().selectedOptions[0].textContent).toBe("Choose…");
+  });
+
+  it("while one child is being checked, confirmed or moved, every child's picker is locked", () => {
+    const other: StudentRow = { ...KID, id: "s2", full_name: "Lee" };
+    const locked = () => (screen.getAllByRole("combobox") as HTMLSelectElement[]).map((p) => p.disabled);
+    const { rerender } = render(<StudentMoveSection {...props(0)} students={[KID, other]} moving="s1" />);
+    expect(locked()).toEqual([true, true]);
+    rerender(<StudentMoveSection {...props(0)} students={[KID, other]} confirming />);
+    expect(locked()).toEqual([true, true]);
+    rerender(<StudentMoveSection {...props(0)} students={[KID, other]} />);
+    expect(locked()).toEqual([false, false]);
   });
 
   it("the picker never offers the business the child is already with", () => {

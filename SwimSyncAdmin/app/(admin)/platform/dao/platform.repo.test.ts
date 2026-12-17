@@ -18,7 +18,7 @@ vi.mock("@/lib/supabase", () => {
   return { supabase: chain };
 });
 
-import { childrenOfParents, searchFamilyMemberships } from "./platform.repo";
+import { activeClassesForStudent, childrenOfParents, searchFamilyMemberships } from "./platform.repo";
 
 const NO_SUCH_PARENT = "00000000-0000-0000-0000-000000000000";
 
@@ -36,6 +36,15 @@ describe("platform.repo query shapes", () => {
   it("childrenOfParents with matched parents filters on exactly those ids", () => {
     childrenOfParents(["p1", "p2"]);
     expect(log.filter((c) => c[0] === "in")).toEqual([["in", "parent_id", ["p1", "p2"]]]);
+  });
+
+  it("activeClassesForStudent reads only the child's ACTIVE enrolments, with the class title", async () => {
+    await activeClassesForStudent("s1");
+    expect(log.filter((c) => c[0] === "eq")).toEqual([
+      ["eq", "student_id", "s1"],
+      ["eq", "is_active", true],
+    ]);
+    expect(log.find((c) => c[0] === "select")![1]).toBe("classes(title)");
   });
 
   it("searchFamilyMemberships inner-joins BOTH parents and profiles so the name-or-email filter restricts the memberships", () => {

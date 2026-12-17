@@ -52,6 +52,14 @@ export function parentLinksForStudent(studentId: string) {
     .eq("student_id", studentId);
 }
 
+export function activeClassesForStudent(studentId: string) {
+  return supabase
+    .from("student_class_enrolments")
+    .select("classes(title)")
+    .eq("student_id", studentId)
+    .eq("is_active", true);
+}
+
 export function familyCreditAt(tenantId: string, parentIds: string[]) {
   return supabase
     .from("parent_tenant_balances")
