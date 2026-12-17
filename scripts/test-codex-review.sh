@@ -70,6 +70,8 @@ expect clean 0 "NO FINDINGS" main
 [[ "$OUTPUT" == *"stub-model"* ]] || { echo "✗ clean: the model is not named"; bad=1; }
 grep -qF "git diff $FORK" "$PROMPT_FILE" || { echo "✗ the prompt does not diff from the merge-base once main has moved"; bad=1; }
 grep -qF "trap for $FORK" "$PROMPT_FILE" || { echo "✗ the traps are not read from the merge-base"; bad=1; }
+WORDS="$(grep -v '^trap for ' "$PROMPT_FILE" | wc -w | tr -d ' ')"
+((WORDS <= 190)) || { echo "✗ the brief is $WORDS words (limit 190) — keep it short and open-ended: the goal, not a checklist"; bad=1; }
 expect findings 0 "P2" main
 expect numbered 0 "P1" main
 expect fails 4 "usage limit reached" main

@@ -88,23 +88,16 @@ TRAPS="$(scripts/check-feature-maps.sh --show "$FROM")" || { echo "codex-review:
 
 RC=0
 codex exec -s read-only --ephemeral -o "$WORK/review" - >/dev/null 2>"$WORK/log" <<PROMPT || RC=$?
-You are reviewing a change you did not write, in the repository at $ROOT. Change nothing.
-Open no .env file and nothing outside this repository.
+Review the change in \`git diff $FROM\`, plus any untracked file in \`git status --short\`. SwimSync is a live attendance and billing app: real coaches, parents and money.
 
-The change is everything in \`git diff $FROM\` plus any untracked file listed by \`git status --short\`. Read the full diff, and read the surrounding code where a finding depends on it.
+Goal: find what would go wrong for them, or for the next developer, if this shipped today. Go wherever in the repository the question takes you and judge for yourself what matters. A suspicion you cannot prove is welcome: say it is unproven.
 
-First read the section "Rules that bite" in CLAUDE.md. A broken rule there is a finding.
-
-These are the known traps for the changed paths. Check the diff against each one:
+CLAUDE.md holds the project's rules. Past traps near these files, as background and not a checklist:
 $TRAPS
 
-Report only defects: wrong behaviour, inconsistent logic, a missing await or unread error on a write, a permission or RLS gap, a date decided in the wrong timezone, a money amount that can be under-billed or double-billed, a warning removed from in front of an action that cannot be undone. Do not report style, naming or anything a linter reports.
+Two limits: leave .env files closed, and stay inside this repository.
 
-For each finding give: severity (P1, P2 or P3), file:line, one sentence stating the defect, and the exact command or the exact steps that would show it failing. If you cannot name a way to show it failing, leave the finding out. Begin each finding on a new line, with nothing before it, in exactly this form: P1 path/to/file:12 the defect.
-
-Order the findings most severe first. If there are none, reply with the single line: NO FINDINGS
-Only if you read the whole diff, end your reply with this line on its own: REVIEW COMPLETE
-If you could not read it, say why and leave that line out.
+A script reads your reply. Start each finding on its own line as: P1 path/to/file:12 what is wrong (P1 worst, P3 least), then how to see it fail. With nothing to report, write NO FINDINGS. If you read the whole change, end with the line REVIEW COMPLETE; if you could not, say why instead.
 PROMPT
 
 no_review() {
