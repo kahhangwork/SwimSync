@@ -55,6 +55,13 @@ ok "morning clean again" "$(morning)" 0
 g "$S/r" switch -qc overnight/20261218/4-nested main && echo y >"$S/r/SwimSyncAdmin/app/(admin)/wages/page.tsx" && g "$S/r" commit -qam n
 g "$S/r" switch -q main
 ok "morning checks a nested overnight branch" "$(morning)" 1
+g "$S/r" branch -qD overnight/20261218/4-nested
+g "$S/r" switch -qc overnight/5-newcheck main && printf '#!/usr/bin/env bash\n' >"$S/r/scripts/check-new-thing.sh" && g "$S/r" add -A && g "$S/r" commit -qm c
+g "$S/r" switch -q main
+ok "morning passes a branch that only adds a new check" "$(morning)" 0
+g "$S/r" switch -q overnight/5-newcheck && echo x >>"$S/r/scripts/check-unattended-scope.sh" && g "$S/r" commit -qam m
+g "$S/r" switch -q main
+ok "morning refuses when that branch also edits a check" "$(morning)" 1
 
 g "$S/r" worktree add -q "$S/wt" -b side main 2>/dev/null
 (cd "$S/r" && bash "$O" --preflight >/dev/null 2>"$S/err"); r=$?

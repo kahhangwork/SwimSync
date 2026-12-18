@@ -1,15 +1,17 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-usage() { echo "usage: $0 [--staged | --paths (stdin) | <base>]   default --staged" >&2; exit 2; }
+usage() { echo "usage: $0 [--staged | --paths (stdin: path, or STATUS<tab>path) | <base>]   default --staged" >&2; exit 2; }
+
+pairs() { perl -0 -ne 'chomp; if (defined $s) { print "$s\t$_\n"; undef $s } else { $s = substr($_, 0, 1) }'; }
 
 mode="${1:---staged}"
 case "$mode" in
-  --staged) files="$(git -C "$ROOT" diff --cached --name-only --no-renames -z | tr '\0' '\n')" ;;
-  --paths)  files="$(cat)" ;;
+  --staged) rows="$(git -C "$ROOT" diff --cached --name-status --no-renames -z | pairs)" ;;
+  --paths)  rows="$(awk -F'\t' 'NF == 0 { next } NF >= 2 { print substr($1, 1, 1) "\t" $2; next } { print "M\t" $0 }')" ;;
   -*)       usage ;;
   *)        git -C "$ROOT" rev-parse --verify --quiet "$mode^{commit}" >/dev/null || { echo "✗ unknown base: $mode" >&2; exit 2; }
-            files="$(git -C "$ROOT" diff --name-only --no-renames -z "$(git -C "$ROOT" merge-base "$mode" HEAD)" HEAD | tr '\0' '\n')" ;;
+            rows="$(git -C "$ROOT" diff --name-status --no-renames -z "$(git -C "$ROOT" merge-base "$mode" HEAD)" HEAD | pairs)" ;;
 esac
 
 [[ -s "$ROOT/scripts/lib/billing-paths.txt" && -s "$ROOT/features/INDEX.tsv" ]] || { echo "✗ billing-paths.txt or features/INDEX.tsv missing" >&2; exit 2; }
@@ -20,17 +22,32 @@ mapped="$(awk -F'\t' '$2 == "features/billing.md" { print $1 }' "$ROOT/features/
   $g =~ s/\*\*/\0/g; $g =~ s/\*/[^\/]*/g; $g =~ s/\0/.*/g;
   print "$g\$\n";
 ' | paste -sd'|' -)"
-fixed='supabase/|Swim(SyncApp|SyncAdmin)/lib/(paynow|packageCoverage|invoiceLabel|invoiceTag|payoutBreakdown|useCoachHasPayouts|creditNoteEmail|attendancePayload)[^/]*$|SwimSyncApp/features/paynow/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/lib/billing-paths\.txt$|scripts/billing-freeze\.txt$|scripts/lib/|scripts/(check|test)-[^/]*$|scripts/(overnight|run-change-drivers|drivers-for-change|codex-review|db-reset)\.sh$|\.claude/skills/run-ui-playwright/drivers/(run-all-drivers\.sh|lib\.mjs|clockState\.mjs|driver-routes\.tsv|driver-check-floors\.tsv|check-[^/]*)$'
-RX="^(${freeze}|${mapped}|${fixed})"
+never='supabase/|Swim(SyncApp|SyncAdmin)/lib/(paynow|packageCoverage|invoiceLabel|invoiceTag|payoutBreakdown|useCoachHasPayouts|creditNoteEmail|attendancePayload)[^/]*$|SwimSyncApp/features/paynow/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/billing-freeze\.txt$|scripts/(overnight|run-change-drivers|drivers-for-change|codex-review|db-reset)\.sh$|\.claude/skills/run-ui-playwright/drivers/(run-all-drivers\.sh|lib\.mjs|clockState\.mjs|driver-routes\.tsv|driver-check-floors\.tsv|check-[^/]*)$'
+export SCOPE_DENY="^(${freeze}|${mapped}|${never})"
+export SCOPE_FENCE='^scripts/(lib/|(check|test)-[^/]*$)'
 
 rc=0
-hits="$(printf '%s\n' "$files" | grep -E -- "$RX")" || rc=$?
-[[ $rc == 0 || $rc == 1 ]] || { echo "✗ unattended scope: the pattern failed to run, so nothing passes" >&2; exit 2; }
-if [[ -z "$hits" ]]; then
-  echo "✓ unattended scope: $(printf '%s\n' "$files" | grep -c . || true) file(s), none on a billing path, supabase/, a lockfile, a living doc or a fence"
+verdicts="$(printf '%s\n' "$rows" | awk -F'\t' '
+  NF < 2 { next }
+  { n++ }
+  $2 ~ ENVIRON["SCOPE_DENY"] { print "R\t" $2 " (" $1 ")"; next }
+  $2 ~ ENVIRON["SCOPE_FENCE"] { if ($1 == "A") print "N\t" $2; else print "R\t" $2 " (" $1 ", an existing check)"; next }
+  END { print "C\t" n + 0 }
+')" || rc=$?
+[[ $rc == 0 ]] || { echo "✗ unattended scope: the pattern failed to run, so nothing passes" >&2; exit 2; }
+
+count="$(awk -F'\t' '$1 == "C" { print $2 }' <<<"$verdicts")"
+refused="$(awk -F'\t' '$1 == "R" { print $2 }' <<<"$verdicts")"
+added="$(awk -F'\t' '$1 == "N" { print $2 }' <<<"$verdicts")"
+if [[ -n "$added" ]]; then
+  echo "• new check or test file(s) — allowed, never wired in by the loop; the user wires them in:"
+  sed 's/^/    /' <<<"$added"
+fi
+if [[ -z "$refused" ]]; then
+  echo "✓ unattended scope: ${count:-0} file(s), none on a billing path, supabase/, a lockfile, a living doc or an existing fence"
   exit 0
 fi
 echo "✗ unattended scope: the overnight loop may not touch these (WORKFLOW_IMPROVEMENT_PLAN Unit 4, RISK 2):"
-sed 's/^/    /' <<<"$hits"
+sed 's/^/    /' <<<"$refused"
 echo "  Stop this item and log it as needing the user."
 exit 1

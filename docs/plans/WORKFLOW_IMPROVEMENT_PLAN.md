@@ -94,6 +94,10 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   `scripts/lib/overnight-prompt.md`, and stops it at 07:00 SGT. `--preflight` probes only; `--morning` checks each
   `overnight/*` branch with **main's** copy of the scope check. Tests in CI: `test-overnight.sh`, `test-block-unattended.sh`, `test-check-unattended-scope.sh`.
   Not done: the fence probes with a live loop (push, migration, wages edit), and the first watched night.
+- **The loop may ADD a check, never change one (user, 2026-12-18).** New `scripts/check-*`, `scripts/test-*` and
+  `scripts/lib/` files pass the scope check; modifying or deleting an existing one, or wiring a check into CI,
+  `.githooks/` or a script, is refused. The user wires a new check in the morning. This lets the two *Any time*
+  tooling items run unattended.
 - **A cloud trial was run and rejected (user, 2026-12-18).** The stack fitted (4.5 of 16 GB), but the Claude GitHub
   App pushes with the owner's admin rights, so a ruleset cannot keep it off `main`, and Docker plus the edge
   runtime's proxy certificate needed hand fixes each session. The loop stays on the Mac.

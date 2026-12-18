@@ -44,7 +44,7 @@ morning() {
   branches="$(git -C "$root" for-each-ref --format='%(refname:short)' refs/heads/overnight/)"
   [[ -n "$branches" ]] || { echo "✓ overnight: no overnight/* branch to check"; rm -rf "$t"; return 0; }
   while IFS= read -r b; do
-    paths="$(git -C "$root" diff --name-only --no-renames -z "origin/main...$b" | tr '\0' '\n')"
+    paths="$(git -C "$root" diff --name-status --no-renames -z "origin/main...$b" | perl -0 -ne 'chomp; if (defined $s) { print "$s\t$_\n"; undef $s } else { $s = substr($_, 0, 1) }')"
     echo "── $b ($(git -C "$root" rev-list --count "origin/main..$b") commit(s))"
     printf '%s\n' "$paths" | bash "$t/scripts/check-unattended-scope.sh" --paths || rc=1
   done <<<"$branches"

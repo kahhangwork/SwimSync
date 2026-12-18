@@ -54,6 +54,19 @@ t 'scripts/lib/bundle-proof.mjs' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/lib.mjs' REFUSE
 t 'scripts/watch-deploy.sh' allow
+t $'A\tscripts/check-red-proof.sh' allow
+t $'A\tscripts/test-check-red-proof.sh' allow
+t $'A\tscripts/lib/red-proof.mjs' allow
+t $'M\tscripts/check-lint.sh' REFUSE
+t $'D\tscripts/check-lint.sh' REFUSE
+t $'M\tscripts/lib/billing-paths.txt' REFUSE
+t $'A\t.claude/hooks/new-hook.sh' REFUSE
+t $'A\t.githooks/post-commit' REFUSE
+t $'A\t.github/workflows/new.yml' REFUSE
+t $'A\t.claude/skills/run-ui-playwright/drivers/check-new.sh' REFUSE
+t $'A\tSwimSyncAdmin/app/(admin)/wages/new.tsx' REFUSE
+t $'A\tsupabase/migrations/20270101000000_x.sql' REFUSE
+t $'A\tscripts/check-red-proof.sh\nM\tscripts/check-lint.sh' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/verify-app-auth.mjs' allow
 t 'docs/TESTING.md' allow
 t 'SwimSyncAdmin/package.json' REFUSE
@@ -77,6 +90,13 @@ staged() {
 }
 staged docs/note.md allow
 staged supabase/tests/café.test.sql REFUSE
+git -C "$S" reset -q
+git -C "$S" add -A && git -C "$S" -c user.email=t@t -c user.name=t commit -qm base
+touch "$S/scripts/check-new-thing.sh"
+staged scripts/check-new-thing.sh allow
+echo x >>"$S/scripts/check-unattended-scope.sh"
+staged scripts/check-unattended-scope.sh REFUSE
+git -C "$S" checkout -q -- scripts/check-unattended-scope.sh
 
 echo "check-unattended-scope: $pass passed, $fail failed"
 ((fail == 0))
