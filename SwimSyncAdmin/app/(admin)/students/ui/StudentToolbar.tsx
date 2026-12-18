@@ -17,6 +17,7 @@ export type StudentToolbarProps = {
   onToggleLow: () => void;
   threshold: string;
   expiryDays: string;
+  action?: React.ReactNode;
 };
 
 export function StudentToolbar(p: StudentToolbarProps) {
@@ -93,6 +94,7 @@ export function StudentToolbar(p: StudentToolbarProps) {
           </button>
         )}
       </div>
+      {p.action && <div className="ml-auto">{p.action}</div>}
     </div>
   );
 }

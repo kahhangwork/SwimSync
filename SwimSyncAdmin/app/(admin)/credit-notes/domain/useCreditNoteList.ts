@@ -22,6 +22,7 @@ export function useCreditNoteList() {
   const [searchField, setSearchField] = useState<SearchField>("student");
   const debouncedSearch = useDebouncedValue(search);
   const [capped, setCapped] = useState(false);
+  const [total, setTotal] = useState<number | undefined>(undefined);
   const [statusFilter, setStatusFilter] = useState("All");
   const [covMap, setCovMap] = useState<Map<string, StudentCoverage>>(
     new Map()
@@ -52,8 +53,9 @@ export function useCreditNoteList() {
   const loadNotes = useGuardedLoad(async (isStale) => {
     const term = search.trim();
 
-    const { data, error } = await repo.loadNotes(term, searchField);
+    const [{ data, error }, counted] = await Promise.all([repo.loadNotes(term, searchField), repo.countNotes()]);
     if (isStale()) return;
+    setTotal(error || counted.error ? undefined : counted.count ?? undefined);
 
     if (error) {
       setLoadError(`Could not load credit notes: ${error.message}`);
@@ -101,9 +103,11 @@ export function useCreditNoteList() {
   }
 
   return {
+    notes,
     setNotes,
     loading,
     search, setSearch,
+    total,
     searchField, setSearchField,
     capped,
     statusFilter, setStatusFilter,

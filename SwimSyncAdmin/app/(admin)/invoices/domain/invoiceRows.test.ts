@@ -5,7 +5,9 @@ import {
   mapInvoiceRow,
   filterInvoices,
   invoiceLink,
-  totalOutstanding,
+  coversSearch,
+  matchingSearch,
+  outstandingSummary,
 } from "./invoiceRows";
 import type { InvoiceRow } from "../types";
 
@@ -119,14 +121,41 @@ describe("invoiceLink", () => {
   });
 });
 
-describe("totalOutstanding", () => {
-  it("sums net_amount of outstanding invoices only", () => {
+describe("matchingSearch", () => {
+  it("narrows by the field being searched at once, before the server has answered", () => {
+    const rows = [
+      row({ id: "a", parent_name: "Tan Mei", student_names: "Chloe" }),
+      row({ id: "b", parent_name: "Lim Wei", student_names: "Aiden Tan" }),
+    ];
+    expect(matchingSearch(rows, "parent", " tan ").map((r) => r.id)).toEqual(["a"]);
+    expect(matchingSearch(rows, "student", "tan").map((r) => r.id)).toEqual(["b"]);
+    expect(matchingSearch(rows, "parent", "")).toHaveLength(2);
+  });
+});
+
+describe("coversSearch", () => {
+  it("knows when the loaded rows cannot answer for what is typed, so the cards never show a false S$0.00", () => {
+    expect(coversSearch("", "parent", "tan")).toBe(true);
+    expect(coversSearch("Tan", "parent", "tan mei")).toBe(true);
+    expect(coversSearch("tan", "parent", "lim")).toBe(false);
+    expect(coversSearch("tan", "parent", "")).toBe(false);
+    expect(coversSearch("tan", "student", "tan")).toBe(false);
+  });
+});
+
+describe("outstandingSummary", () => {
+  it("totals unpaid invoices only, and splits out overdue and claimed the way the Status column tags them", () => {
     expect(
-      totalOutstanding([
-        row({ status: "outstanding", net_amount: 40 }),
-        row({ status: "paid", net_amount: 100 }),
-        row({ status: "outstanding", net_amount: 2.5 }),
+      outstandingSummary([
+        row({ status: "outstanding", net_amount: 40, is_overdue: false, paid_claimed_at: null }),
+        row({ status: "outstanding", net_amount: 2.5, is_overdue: true, paid_claimed_at: null }),
+        row({ status: "outstanding", net_amount: 30, is_overdue: true, paid_claimed_at: "2026-08-01T00:00:00Z" }),
+        row({ status: "paid", net_amount: 100, is_overdue: false }),
       ])
-    ).toBe(42.5);
+    ).toEqual({
+      total: { amount: 72.5, invoices: 3 },
+      overdue: { amount: 2.5, invoices: 1 },
+      claimed: { amount: 30, invoices: 1 },
+    });
   });
 });

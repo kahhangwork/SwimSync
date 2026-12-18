@@ -19,6 +19,7 @@ import {
 export function useHolidays() {
   const [holidays, setHolidays] = useState<Holiday[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tenantId, setTenantId] = useState<string | null>(null);
@@ -46,7 +47,9 @@ export function useHolidays() {
       const ext = await loadExtensionDays(tenant);
       if (ext !== null) setExtDays(ext);
     }
-    setHolidays(await loadHolidays());
+    const rows = await loadHolidays();
+    setLoadFailed(rows === null);
+    setHolidays(rows ?? []);
 
     if (tenant) {
       setVoidCounts(buildVoidCounts(await loadVoidedRows(tenant)));
@@ -165,6 +168,7 @@ export function useHolidays() {
   return {
     holidays,
     loading,
+    loadFailed,
     error,
     busy,
     extDays,

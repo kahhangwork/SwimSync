@@ -10,6 +10,7 @@ import { filterFamilies, toFamilyRows } from "./parentsRows";
 export function useParents() {
   const [families, setFamilies] = useState<FamilyRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState("");
   const [showInactive, setShowInactive] = useState(true);
   const [pending, setPending] = useState<FamilyRow | null>(null);
@@ -24,7 +25,8 @@ export function useParents() {
 
   async function load() {
     setLoading(true);
-    const { data } = await loadFamilies();
+    const { data, error } = await loadFamilies();
+    setLoadFailed(!!error);
 
     const rows = data ?? [];
     const parentIds = rows.map((r) => r.parent_id);
@@ -69,6 +71,7 @@ export function useParents() {
   return {
     families,
     loading,
+    loadFailed,
     search,
     setSearch,
     showInactive,

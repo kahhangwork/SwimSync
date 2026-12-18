@@ -20,3 +20,5 @@ export function formatTime(t: string): string {
   const hour = parseInt(h, 10);
   return `${hour % 12 || 12}:${m} ${hour >= 12 ? "PM" : "AM"}`;
 }
+
+export const capitalizeDay = (d: string) => d.charAt(0).toUpperCase() + d.slice(1, 3);

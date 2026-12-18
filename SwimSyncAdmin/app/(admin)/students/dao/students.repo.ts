@@ -160,3 +160,5 @@ export const fetchTenantPackageSettings = (userId: string) =>
     .eq("id", userId)
     .single();
 
+export const countStudents = (isActive: boolean) =>
+  supabase.from("students").select("id", { count: "exact", head: true }).eq("is_active", isActive);

@@ -24,12 +24,12 @@ export async function loadExtensionDays(tenant: string): Promise<number | null> 
   return (data.holiday_extension_days as number) ?? 7;
 }
 
-export async function loadHolidays(): Promise<Holiday[]> {
-  const { data } = await supabase
+export async function loadHolidays(): Promise<Holiday[] | null> {
+  const { data, error } = await supabase
     .from("tenant_public_holidays")
     .select("id, holiday_date, name")
     .order("holiday_date");
-  return (data ?? []) as Holiday[];
+  return error ? null : ((data ?? []) as Holiday[]);
 }
 
 export async function loadVoidedRows(

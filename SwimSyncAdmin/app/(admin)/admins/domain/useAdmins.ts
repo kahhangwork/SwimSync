@@ -19,6 +19,7 @@ export function useAdmins() {
   const canManage = can(perms, "admins", "edit");
   const assignable = assignableRoles(roles, iAmOwner, perms.levels);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [pageError, setPageError] = useState<string | null>(null);
 
   const [showInvite, setShowInvite] = useState(false);
@@ -42,7 +43,7 @@ export function useAdmins() {
     const { data: auth } = await repo.getUser();
     const myId = auth.user?.id;
 
-    const [{ data: profiles }, { data: tenants }, { data: coachRows }, { data: roleRows }, { data: permRows }] =
+    const [{ data: profiles, error: profilesError }, { data: tenants }, { data: coachRows }, { data: roleRows }, { data: permRows }] =
       await Promise.all([
         repo.loadProfiles(),
         repo.loadTenants(),
@@ -50,6 +51,7 @@ export function useAdmins() {
         repo.loadRoles(),
         repo.loadRolePermissions(),
       ]);
+    setLoadFailed(!!profilesError);
     setRoles(toRoleOptions(roleRows ?? [], permRows ?? []));
 
     const ownerId = (tenants ?? [])[0]?.owner_profile_id ?? null;
@@ -177,6 +179,7 @@ export function useAdmins() {
     admins,
     isOwner,
     loading,
+    loadFailed,
     pageError,
     showInvite,
     setShowInvite,

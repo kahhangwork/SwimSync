@@ -3850,9 +3850,9 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **Unassigned Children** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |
-| **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4.)* |
+| **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4. A line above the table counts what is shown: "Total active students: 24", or "Showing 2 of 24 active students" once narrowed; every admin list page has one — DESIGN.md, List count, 2026-12-19.)* |
 | **Attendance** | Filter by class, coach, date range; per-student records | Read-only view; audit trail visible |
-| **Invoices** | All invoices with filters; mark as paid; view line items | Show gross, credit, net columns |
+| **Invoices** | All invoices with filters; mark as paid; view line items | Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00.)* |
 | **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons |
 | **Coaches** | Coach list; create/edit accounts; view assigned classes | Shows the **business's** PayNow QR *(implemented — read-only here; it is set by the business's admin, §7.10)* |
 

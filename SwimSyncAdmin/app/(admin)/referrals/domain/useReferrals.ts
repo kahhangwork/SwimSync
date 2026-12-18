@@ -7,6 +7,7 @@ import type { Membership, Referral, Reward, Settings } from "../types";
 export function useReferrals() {
   const [tenant, setTenant] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [settings, setSettings] = useState<Settings | null>(null);
@@ -31,6 +32,7 @@ export function useReferrals() {
     setTenant(t);
     if (!t) {
       setError("No business found for this account.");
+      setLoadFailed(true);
       setLoading(false);
       return;
     }
@@ -48,6 +50,7 @@ export function useReferrals() {
     setMemberships(mems);
     const nameById = new Map(mems.map((m) => [m.parent_id, m.name]));
 
+    setLoadFailed(!!refRes.error);
     setReferrals(toReferrals(refRes.data, nameById));
 
     setRewards(toRewards(rwRes.data, nameById));
@@ -119,6 +122,7 @@ export function useReferrals() {
 
   return {
     loading, error,
+    loadFailed,
     settings, setSettings, saving, saveSettings,
     memberships, referrals, rewards,
     grantModal, setGrantModal, grantParent, setGrantParent, grantReason, setGrantReason,

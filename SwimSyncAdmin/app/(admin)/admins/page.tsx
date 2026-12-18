@@ -1,6 +1,8 @@
 "use client";
 
 import { PageHeader } from "@/components/PageHeader";
+import { ListCount } from "@/components/ListCount";
+import { usePageCount } from "@/components/usePageCount";
 import { useAdmins } from "./domain/useAdmins";
 import { InviteAdminButton } from "./ui/InviteAdminButton";
 import { InviteLinkWarning } from "./ui/InviteLinkWarning";
@@ -10,12 +12,13 @@ import { DeleteAdminModal } from "./ui/DeleteAdminModal";
 
 export default function AdminsPage() {
   const p = useAdmins();
+  const count = usePageCount(p.admins.length, { loading: p.loading, failed: p.loadFailed });
 
   return (
     <div>
       <PageHeader
         title="Admins"
-        subtitle={`${p.admins.length} admin ${p.admins.length === 1 ? "account" : "accounts"}`}
+        count={<ListCount noun="admins" total={count} />}
         action={p.canManage && p.assignable.length > 0 ? <InviteAdminButton onOpen={p.openInvite} /> : undefined}
       />
 

@@ -1,9 +1,4 @@
 
-export function formatActiveStudents(active: number, inactive: number): string {
-  const noun = active === 1 ? "student" : "students";
-  return `${active} active ${noun}${inactiveNote(inactive)}`;
-}
-
 export function inactiveLabel(inactive: number): string {
   return inactive > 0 ? `${inactive} inactive` : "";
 }

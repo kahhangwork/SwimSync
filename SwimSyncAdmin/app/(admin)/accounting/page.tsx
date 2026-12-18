@@ -47,14 +47,13 @@ export default function AccountingPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Accounting"
-        action={
-          months.length > 0 ? (
-            <MonthPicker months={months} selected={selected} onSelect={setSelected} />
-          ) : null
-        }
-      />
+      <PageHeader title="Accounting" />
+
+      {months.length > 0 && (
+        <div className="mb-5 flex">
+          <MonthPicker months={months} selected={selected} onSelect={setSelected} />
+        </div>
+      )}
 
       {error && (
         <p className="mb-5 rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-label text-status-danger-text">

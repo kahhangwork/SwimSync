@@ -1,6 +1,8 @@
 "use client";
 
 import { PageHeader } from "@/components/PageHeader";
+import { ListCount } from "@/components/ListCount";
+import { usePageCount } from "@/components/usePageCount";
 import { useCoaches } from "./domain/useCoaches";
 import { NewCoachButton } from "./ui/NewCoachButton";
 import { CoachesTable } from "./ui/CoachesTable";
@@ -10,12 +12,13 @@ import { ReactivateCoachModal } from "./ui/ReactivateCoachModal";
 
 export default function CoachesPage() {
   const p = useCoaches();
+  const count = usePageCount(p.coaches.length, { loading: p.loading, failed: p.loadFailed });
 
   return (
     <div>
       <PageHeader
         title="Coaches"
-        subtitle={`${p.coaches.length} ${p.coaches.length === 1 ? "coach" : "coaches"}`}
+        count={<ListCount noun="coaches" total={count} />}
         action={<NewCoachButton onOpen={p.openCreate} />}
       />
 

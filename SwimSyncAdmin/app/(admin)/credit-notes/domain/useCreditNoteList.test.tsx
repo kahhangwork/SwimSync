@@ -2,7 +2,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 
 const { repo, rpc } = vi.hoisted(() => ({
-  repo: { getAuthUser: vi.fn(), loadViewerProfile: vi.fn(), loadNotes: vi.fn() },
+  repo: { getAuthUser: vi.fn(), loadViewerProfile: vi.fn(), loadNotes: vi.fn(), countNotes: vi.fn() },
   rpc: { studentPackageCoverage: vi.fn(), voidCreditNote: vi.fn(), resendCreditNoteEmail: vi.fn() },
 }));
 vi.mock("../dao/creditNotes.repo", () => repo);
@@ -49,6 +49,7 @@ beforeEach(() => {
   rpc.studentPackageCoverage.mockResolvedValue({ data: [], error: null });
   repo.getAuthUser.mockResolvedValue({ data: { user: { id: "me" } } });
   repo.loadNotes.mockResolvedValue({ data: [noteRow("1", "tenant-A"), noteRow("2", "tenant-A")], error: null });
+  repo.countNotes.mockResolvedValue({ count: 2, error: null });
   repo.loadViewerProfile.mockImplementation(() => undefined);
 });
 

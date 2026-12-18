@@ -2,6 +2,8 @@
 
 
 import { PageHeader } from "@/components/PageHeader";
+import { ListCount } from "@/components/ListCount";
+import { usePageCount } from "@/components/usePageCount";
 import { useHolidays } from "./domain/useHolidays";
 import { HolidaysActions } from "./ui/HolidaysActions";
 import { HolidaysTable } from "./ui/HolidaysTable";
@@ -12,30 +14,30 @@ const DATA_GOV_SG_URL =
 
 export default function HolidaysPage() {
   const h = useHolidays();
+  const count = usePageCount(h.holidays.length, { loading: h.loading, failed: h.loadFailed });
 
   return (
     <div>
-      <PageHeader
-        title="Holidays"
-        subtitle={`${h.holidays.length} public holiday${h.holidays.length === 1 ? "" : "s"}`}
-        action={
+      <PageHeader title="Holidays" />
+
+      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 min-[1100px]:flex-nowrap">
+        <p className="text-body text-ink-muted">
+          Import Singapore&rsquo;s public holidays as a CSV from{" "}
+          <a href={DATA_GOV_SG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">
+            data.gov.sg
+          </a>{" "}
+          (columns <span className="font-mono text-label">date, day, holiday</span>),
+          or add dates by hand — including your own closures.
+        </p>
+        <div className="shrink-0">
           <HolidaysActions
             fileInput={h.fileInput}
             busy={h.busy}
             onCsvChosen={h.onCsvChosen}
             onAdd={h.openAddModal}
           />
-        }
-      />
-
-      <p className="mb-4 text-body text-ink-muted">
-        Import Singapore&rsquo;s public holidays as a CSV from{" "}
-        <a href={DATA_GOV_SG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-          data.gov.sg
-        </a>{" "}
-        (columns <span className="font-mono text-label">date, day, holiday</span>),
-        or add dates by hand — including your own closures.
-      </p>
+        </div>
+      </div>
 
       <div className="mb-4 flex items-center gap-2 rounded-control bg-ground px-3 py-2 text-body text-ink-secondary">
         <label htmlFor="ext-days">A voided holiday extends each affected package by</label>
@@ -77,6 +79,8 @@ export default function HolidaysPage() {
           )}
         </div>
       )}
+
+      <ListCount className="mb-2" noun="holidays" total={count} />
 
       <HolidaysTable
         holidays={h.holidays}

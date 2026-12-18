@@ -9,6 +9,7 @@ import type { Level, Skill } from "../types";
 export function useLevels() {
   const [levels, setLevels] = useState<Level[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [editing, setEditing] = useState<Level | null>(null);
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState("");
@@ -42,7 +43,8 @@ export function useLevels() {
 
   async function load() {
     setLoading(true);
-    const { data } = await repo.loadLevels();
+    const { data, error: failed } = await repo.loadLevels();
+    setLoadFailed(!!failed);
 
     setLevels(toLevels(data));
     setLoading(false);
@@ -249,6 +251,7 @@ export function useLevels() {
   return {
     levels,
     loading,
+    loadFailed,
     editing,
     creating,
     label,

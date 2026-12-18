@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/Button";
 import { useMakeups } from "./domain/useMakeups";
 import { PastUnmarkedPanel } from "./ui/PastUnmarkedPanel";
 import { UpcomingTable } from "./ui/UpcomingTable";
@@ -17,10 +16,7 @@ export default function MakeupsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Make-ups"
-        action={<Button onClick={() => m.setBookOpen(true)}>Book a make-up</Button>}
-      />
+      <PageHeader title="Make-ups" />
 
       <PastUnmarkedPanel m={m} />
 

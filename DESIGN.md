@@ -217,7 +217,7 @@ red only while something blocks it; an open month that just has not been generat
 - **Label** (500, 12px): status tags, tab-bar labels, table headers. **12px is the floor for any text.**
 
 ### Named Rules
-**The No Subtitle Rule** (user, 2026-12-17, admin panel). A line under a title or heading carries a live fact — a count, an amount, a
+**The No Subtitle Rule** (user, 2026-12-17, admin panel). A line in a page's title bar, or under a heading, carries a live fact — a count, an amount, a
 date, a name — or it is not there. Never a sentence explaining the page. Kept exceptions: a warning or a link that exists nowhere
 else (History's "not a complete legal audit", the holiday CSV source, "a leaked code cannot be rotated").
 
@@ -287,6 +287,22 @@ Header row on Ground with 12px Ink Muted labels; rows separated by Divider; key 
 weight; money right-aligned and tabular. **At most one inline action per row** — the one the row's state calls
 for (Due → *Mark paid*, Claimed → *Confirm payment*); everything else in a row "…" menu, and repeated actions
 across rows go in a bulk-selection bar.
+
+### Title bar (admin)
+Every admin page opens with `PageHeader`: one bar, the same height as the sidebar's logo block, with a 1px line under it that carries the
+sidebar's line across the page (user, 2026-12-18).
+- **In the bar:** the title only, at the same spot on every page. A lesson or a class being assessed carries its date, time and place in the
+  title, a step smaller, in regular weight and Ink Secondary (`subtitle`).
+- **No buttons in the bar.** A button goes on the first row below it, at the right end: beside the filters, the section heading it belongs
+  to, the count, or the back link.
+- A back link goes on the line **under** the bar (`back`), never above the title, with a related page at the right end (`related`).
+
+### List count (admin)
+Every table says how many rows it holds on a line just above it, with `ListCount` (user, 2026-12-18): "Total active students: **24**", and
+once a search or filter narrows it, "Showing **2** of 24 active students". The total names what it counts: active by default, everyone
+when the filter says All. It stays put while a search narrows the list, is absent when it is not known or failed to load (never a false 0),
+and reads `1000+` when the list is cut off. On a page with a button but no filters it shares the button's row. Invoices shows money instead: three cards at the top, Total
+outstanding, Overdue and Claimed.
 
 ### Navigation
 - **Mobile tab bar:** white, 1px top border, 64px tall plus `env(safe-area-inset-bottom)`. Inactive labels 12px

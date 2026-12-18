@@ -4,6 +4,7 @@ import { renderHook, act } from "@testing-library/react";
 const { repo } = vi.hoisted(() => ({
   repo: {
     fetchStudents: vi.fn(() => Promise.resolve({ data: [], error: null })),
+    countStudents: vi.fn((active: boolean) => Promise.resolve({ count: active ? 24 : 3, error: null })),
     fetchAttendanceStudentIds: vi.fn(() => Promise.resolve({ data: [], error: null })),
   },
 }));
@@ -65,5 +66,18 @@ describe("useStudentList — the status filter opens on Active every time and is
     expect(local.setItem).not.toHaveBeenCalled();
     expect(session.getItem).not.toHaveBeenCalled();
     expect(session.setItem).not.toHaveBeenCalled();
+  });
+});
+
+describe("useStudentList — the totals count everyone, whatever the search finds", () => {
+  it("asks the server for both counts on every load, so adding a child mid-search moves the total", async () => {
+    const { result } = renderHook(() => useStudentList());
+    await settle();
+    expect(result.current.totals).toEqual({ active: 24, inactive: 3, all: 27 });
+    repo.countStudents.mockImplementation((active: boolean) => Promise.resolve({ count: active ? 25 : 3, error: null }));
+    act(() => result.current.setSearch("lim"));
+    await act(() => result.current.load());
+    expect(result.current.students).toHaveLength(0);
+    expect(result.current.totals?.active).toBe(25);
   });
 });

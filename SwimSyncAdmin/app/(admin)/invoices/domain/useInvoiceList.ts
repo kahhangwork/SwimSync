@@ -14,7 +14,9 @@ import {
   mapInvoiceRow,
   filterInvoices,
   invoiceLink,
-  totalOutstanding,
+  coversSearch,
+  matchingSearch,
+  outstandingSummary,
 } from "./invoiceRows";
 
 const PAY_UNREACHABLE =
@@ -27,6 +29,7 @@ export function useInvoiceList() {
   const [searchField, setSearchField] = useState<SearchField>("parent");
   const debouncedSearch = useDebouncedValue(search);
   const [capped, setCapped] = useState(false);
+  const [loadedTerm, setLoadedTerm] = useState("");
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState("All");
   const [exportNotice, setExportNotice] = useState<string | null>(null);
@@ -54,6 +57,7 @@ export function useInvoiceList() {
     }
     setLoadError(null);
     setCapped((data ?? []).length >= ROW_LIMIT);
+    setLoadedTerm(searchField === "parent" ? term : "");
     setInvoices((data ?? []).map(mapInvoiceRow));
     setLoading(false);
   });
@@ -159,6 +163,7 @@ export function useInvoiceList() {
     loading,
     search,
     setSearch,
+    summaryKnown: loadError === null && !(loading && invoices.length === 0) && coversSearch(loadedTerm, searchField, search),
     searchField,
     setSearchField,
     capped,
@@ -185,6 +190,6 @@ export function useInvoiceList() {
     filtered,
     sort,
     visible,
-    totalOutstanding: totalOutstanding(invoices),
+    summary: outstandingSummary(matchingSearch(invoices, searchField, search)),
   };
 }

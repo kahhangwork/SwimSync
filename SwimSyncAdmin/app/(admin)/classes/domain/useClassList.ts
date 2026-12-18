@@ -8,6 +8,7 @@ export function useClassList() {
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState("");
   const [capped, setCapped] = useState(false);
   const [locationFilter, setLocationFilter] = useState("");
@@ -15,7 +16,8 @@ export function useClassList() {
 
   async function load() {
     setLoading(true);
-    const { data } = await repo.loadClasses();
+    const { data, error } = await repo.loadClasses();
+    setLoadFailed(!!error);
     setCapped((data ?? []).length >= ROW_LIMIT);
     setClasses((data ?? []).map(mapClassRow));
     setLoading(false);
@@ -48,6 +50,7 @@ export function useClassList() {
     classes,
     coaches,
     loading,
+    loadFailed,
     search,
     setSearch,
     capped,

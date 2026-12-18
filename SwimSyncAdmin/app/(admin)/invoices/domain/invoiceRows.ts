@@ -1,6 +1,6 @@
 
 import { toWaNumber } from "@/lib/waMessage";
-import { dayMonthLabel } from "@/lib/invoiceTag";
+import { dayMonthLabel, invoiceTag } from "@/lib/invoiceTag";
 import { formatSgStamp } from "@/lib/lessonDates";
 import { DMY } from "../constants";
 import type { DueDateChange, InvoiceRow, SearchField } from "../types";
@@ -98,8 +98,33 @@ export function invoiceLink(inv: InvoiceRow): string {
   return `${base}/invoice/${inv.public_token}`;
 }
 
-export function totalOutstanding(invoices: InvoiceRow[]): number {
-  return invoices
-    .filter((i) => i.status === "outstanding")
-    .reduce((sum, i) => sum + i.net_amount, 0);
+export function matchingSearch(invoices: InvoiceRow[], searchField: SearchField, search: string): InvoiceRow[] {
+  const term = search.trim().toLowerCase();
+  return invoices.filter((i) =>
+    (searchField === "parent" ? i.parent_name : i.student_names).toLowerCase().includes(term)
+  );
+}
+
+export function coversSearch(loadedParentTerm: string, searchField: SearchField, search: string): boolean {
+  const loaded = loadedParentTerm.toLowerCase();
+  return loaded === "" || (searchField === "parent" && search.trim().toLowerCase().includes(loaded));
+}
+
+export type MoneyLine = { amount: number; invoices: number };
+
+export function outstandingSummary(invoices: InvoiceRow[]): {
+  total: MoneyLine;
+  overdue: MoneyLine;
+  claimed: MoneyLine;
+} {
+  const open = invoices.filter((i) => i.status === "outstanding");
+  const line = (rows: InvoiceRow[]): MoneyLine => ({
+    amount: rows.reduce((sum, i) => sum + i.net_amount, 0),
+    invoices: rows.length,
+  });
+  return {
+    total: line(open),
+    overdue: line(open.filter((i) => invoiceTag(i) === "Overdue")),
+    claimed: line(open.filter((i) => invoiceTag(i) === "Claimed")),
+  };
 }

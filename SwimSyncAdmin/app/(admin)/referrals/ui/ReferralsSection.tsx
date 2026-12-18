@@ -1,4 +1,6 @@
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
+import { ListCount } from "@/components/ListCount";
+import type { PageCount } from "@/components/usePageCount";
 import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatSgStamp } from "@/lib/lessonDates";
@@ -7,17 +9,22 @@ import { canVoidReferral } from "../domain/referralRows";
 import type { Referral } from "../types";
 
 export function ReferralsSection({
+  count,
   referrals,
   busy,
   onVoid,
 }: {
+  count?: PageCount;
   referrals: Referral[];
   busy: boolean;
   onVoid: (id: string) => void;
 }) {
   return (
     <section className="mb-8">
-      <h2 className="text-headline font-semibold text-ink mb-2">Referrals</h2>
+      <div className="mb-2 flex flex-wrap items-baseline gap-x-4">
+        <h2 className="text-headline font-semibold text-ink">Referrals</h2>
+        <ListCount noun="referrals" total={count} />
+      </div>
       {referrals.length === 0 ? (
         <p className="text-body text-ink-muted">No referrals yet.</p>
       ) : (

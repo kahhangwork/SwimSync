@@ -6,6 +6,7 @@ import * as repo from "../dao/students.repo";
 import { DEFAULT_STATUS_FILTER, ROW_LIMIT } from "../constants";
 import type { SearchField, StudentRow } from "../types";
 import { countLessons, toStudentRow } from "./studentRows";
+import { toTotals, type StudentTotals } from "./studentScope";
 
 export function useStudentList() {
   const [students, setStudents] = useState<StudentRow[]>([]);
@@ -14,6 +15,7 @@ export function useStudentList() {
   const [searchField, setSearchField] = useState<SearchField>("student");
   const debouncedSearch = useDebouncedValue(search);
   const [capped, setCapped] = useState(false);
+  const [totals, setTotals] = useState<StudentTotals | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState(DEFAULT_STATUS_FILTER);
   const [lowOnly, setLowOnly] = useState(false);
@@ -23,10 +25,15 @@ export function useStudentList() {
     const term = search.trim();
 
     const { data, error } = await repo.fetchStudents(term, searchField);
-    const { data: att } = await repo.fetchAttendanceStudentIds();
+    const [{ data: att }, active, inactive] = await Promise.all([
+      repo.fetchAttendanceStudentIds(),
+      repo.countStudents(true),
+      repo.countStudents(false),
+    ]);
     const lessonCount = countLessons(att as { student_id: string }[] | null);
 
     if (isStale()) return;
+    setTotals(toTotals(active, inactive));
     if (error) {
       setLoadError(error.message);
       setCapped(false);
@@ -50,6 +57,7 @@ export function useStudentList() {
     capped,
     search,
     setSearch,
+    totals,
     searchField,
     setSearchField,
     statusFilter,

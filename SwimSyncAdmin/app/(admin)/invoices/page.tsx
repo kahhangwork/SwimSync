@@ -10,6 +10,7 @@ import { usePendingDebits } from "./domain/usePendingDebits";
 import { useGenerate } from "./domain/useGenerate";
 import { useBillingMonths } from "./domain/useBillingMonths";
 import { generateBlockedReason } from "./domain/generateBlockedReason";
+import { OutstandingCards } from "./ui/OutstandingCards";
 import { InvoiceToolbar } from "./ui/InvoiceToolbar";
 import { InvoiceTable } from "./ui/InvoiceTable";
 import { UnclaimedModal } from "./ui/UnclaimedModal";
@@ -65,9 +66,13 @@ export default function InvoicesPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Invoices"
-        subtitle={`Total outstanding: S$${list.totalOutstanding.toFixed(2)}`}
+      <PageHeader title="Invoices" />
+
+      <OutstandingCards
+        summary={list.summary}
+        known={list.summaryKnown}
+        search={list.search}
+        capped={list.capped}
       />
 
       {isPlatformAdmin && !tenantId && (

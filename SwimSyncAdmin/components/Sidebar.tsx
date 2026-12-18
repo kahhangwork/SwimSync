@@ -8,6 +8,7 @@ import { LogOut, ChevronDown, Menu, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { fetchUnmarkedLessonCount } from "@/lib/unmarkedLessonCount";
+import { TITLE_BAR_HEIGHT } from "@/components/PageHeader";
 import { Logo } from "@/components/Logo";
 import { Tag, type Tone } from "@/components/ui/Tag";
 import {
@@ -341,7 +342,7 @@ export function Sidebar() {
   return (
     <>
       <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-ground min-[800px]:flex">
-        <div className="px-6 py-5 border-b border-border">{brand}</div>
+        <div className={cn("flex items-center border-b border-border px-6", TITLE_BAR_HEIGHT)}>{brand}</div>
         {panel}
       </aside>
 

@@ -2,7 +2,7 @@
 
 
 import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/Button";
+import { usePageCount } from "@/components/usePageCount";
 import { useReferrals } from "./domain/useReferrals";
 import { SettingsSection } from "./ui/SettingsSection";
 import { ReferralsSection } from "./ui/ReferralsSection";
@@ -12,15 +12,13 @@ import { GrantModal } from "./ui/GrantModal";
 
 export default function ReferralsPage() {
   const r = useReferrals();
+  const count = usePageCount(r.referrals.length, { loading: r.loading, failed: r.loadFailed });
 
   if (r.loading) return <div className="text-body text-ink-muted">Loading…</div>;
 
   return (
     <div>
-      <PageHeader
-        title="Referrals"
-        action={<Button variant="outline" onClick={() => r.setGrantModal(true)}>Grant a reward</Button>}
-      />
+      <PageHeader title="Referrals" />
 
       {r.error && (
         <div role="alert" className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
@@ -28,9 +26,14 @@ export default function ReferralsPage() {
         </div>
       )}
 
-      <ReferralsSection referrals={r.referrals} busy={r.busy} onVoid={r.voidReferral} />
+      <ReferralsSection count={count} referrals={r.referrals} busy={r.busy} onVoid={r.voidReferral} />
 
-      <RewardsSection rewards={r.rewards} busy={r.busy} onVoid={r.voidReward} />
+      <RewardsSection
+        rewards={r.rewards}
+        busy={r.busy}
+        onVoid={r.voidReward}
+        onGrant={() => r.setGrantModal(true)}
+      />
 
       <CodesSection memberships={r.memberships} busy={r.busy} onToggle={r.toggleCode} />
 

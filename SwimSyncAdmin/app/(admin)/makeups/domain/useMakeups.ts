@@ -23,6 +23,7 @@ export function useMakeups() {
   const [past, setPast] = useState<Booking[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
 
   const [bookOpen, setBookOpen] = useState(false);
   const [bookKid, setBookKid] = useState("");
@@ -45,7 +46,7 @@ export function useMakeups() {
   async function loadAll() {
     setLoading(true);
 
-    const [{ data: cls }, { data: books }, { data: kids }, { data: extras }] =
+    const [{ data: cls }, { data: books, error: booksError }, { data: kids }, { data: extras }] =
       await Promise.all([
         repo.loadActiveClasses(),
         repo.loadBookings(),
@@ -53,6 +54,7 @@ export function useMakeups() {
         repo.loadOffScheduleSessions(todayInSg()),
       ]);
 
+    setLoadFailed(!!booksError);
     setClasses((cls ?? []) as ClassRow[]);
 
     setExtraDates(toExtraMap(extras));
@@ -159,6 +161,7 @@ export function useMakeups() {
 
   return {
     loading,
+    loadFailed,
     upcoming,
     past,
     visibleUpcoming,

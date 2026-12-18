@@ -28,6 +28,7 @@ export function HeldTable({
   checkBacklog,
   checking,
   openChangeChild,
+  action,
 }: {
   held: Purchase[];
   heldMatches: Purchase[];
@@ -46,6 +47,7 @@ export function HeldTable({
   checkBacklog: (p: Purchase) => void;
   checking: string | null;
   openChangeChild?: (p: Purchase) => void;
+  action?: React.ReactNode;
 }) {
   const heldSort = useTableSort<Purchase>({
     key: "parent_name",
@@ -55,9 +57,9 @@ export function HeldTable({
 
   return (
     <div className="mb-8">
-      <div className="mb-3 flex items-center justify-between gap-3">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-headline font-semibold text-ink">Who holds one</h2>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {held.length > 0 && (
             <input
               type="text"
@@ -67,6 +69,7 @@ export function HeldTable({
               className="w-56 rounded-control border border-border-strong bg-surface px-3 py-2 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
             />
           )}
+          {action}
           <Button variant="outline" onClick={() => setSaleModal(true)}>
             Record a sale
           </Button>

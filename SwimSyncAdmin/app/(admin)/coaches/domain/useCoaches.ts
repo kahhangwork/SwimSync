@@ -13,6 +13,7 @@ import { replacementOptions, toCoachRows, toOverrideSessions } from "./coachesRo
 export function useCoaches() {
   const [coaches, setCoaches] = useState<CoachRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
   const [disableModal, setDisableModal] = useState<CoachRow | null>(null);
@@ -37,7 +38,8 @@ export function useCoaches() {
 
   async function loadCoaches() {
     setLoading(true);
-    const { data } = await repo.loadCoaches();
+    const { data, error } = await repo.loadCoaches();
+    setLoadFailed(!!error);
     setCoaches(toCoachRows(data ?? []));
     setLoading(false);
   }
@@ -174,6 +176,7 @@ export function useCoaches() {
   return {
     coaches,
     loading,
+    loadFailed,
     showCreate,
     setShowCreate,
     disableModal,

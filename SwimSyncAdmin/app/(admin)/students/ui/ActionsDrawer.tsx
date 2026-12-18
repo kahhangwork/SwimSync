@@ -3,7 +3,7 @@ import { Drawer } from "@/components/Drawer";
 import type { ActionsDrawerState } from "../domain/useActionsDrawer";
 import { isUnclaimed, statusLabel } from "../domain/studentRows";
 import type { EnrolledClass, StudentRow } from "../types";
-import { capitalizeDay } from "./dayLabel";
+import { capitalizeDay } from "@/lib/utils";
 
 export type ActionsDrawerProps = {
   drawer: ActionsDrawerState;

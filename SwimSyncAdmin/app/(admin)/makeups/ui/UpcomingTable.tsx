@@ -1,11 +1,22 @@
+import { Button } from "@/components/Button";
+import { ListCount } from "@/components/ListCount";
+import { usePageCount } from "@/components/usePageCount";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { formatSgDate } from "@/lib/lessonDates";
 import type { MakeupsState } from "../domain/useMakeups";
 
 export function UpcomingTable(p: { m: MakeupsState }) {
+  const count = usePageCount(p.m.upcoming.length, { loading: p.m.loading, failed: p.m.loadFailed });
+
   return (
     <>
-      <h2 className="mb-2 text-body font-semibold text-ink-secondary">Upcoming</h2>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-baseline gap-x-4">
+          <h2 className="text-body font-semibold text-ink-secondary">Upcoming</h2>
+          <ListCount noun="upcoming make-ups" total={count} />
+        </div>
+        <Button onClick={() => p.m.setBookOpen(true)}>Book a make-up</Button>
+      </div>
       <Table>
         <Thead>
           <Th sort={p.m.makeupSort} sortKey="student_name">Child</Th>

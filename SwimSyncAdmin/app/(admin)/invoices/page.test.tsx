@@ -8,6 +8,7 @@ const { h } = vi.hoisted(() => ({
     loadTenant: vi.fn(),
     loadPendingDebits: vi.fn(),
     listLoad: vi.fn(),
+    none: { amount: 0, invoices: 0 },
     afterGenerate: null as null | (() => Promise<void>),
   },
 }));
@@ -16,7 +17,7 @@ const stub = (named: Record<string, unknown>) =>
   new Proxy(named, { get: (t, p) => (p in t ? (t as any)[p] : () => {}) });
 
 vi.mock("./domain/useInvoiceList", () => ({
-  useInvoiceList: () => stub({ load: h.listLoad, totalOutstanding: 0, visible: [], invoices: [] }),
+  useInvoiceList: () => stub({ load: h.listLoad, summary: { total: h.none, overdue: h.none, claimed: h.none }, loadError: null, loading: false, capped: false, search: "", summaryKnown: true, visible: [], invoices: [] }),
 }));
 vi.mock("./domain/useTenantBilling", () => ({
   useTenantBilling: () =>

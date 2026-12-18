@@ -2,6 +2,8 @@
 
 
 import { PageHeader } from "@/components/PageHeader";
+import { ListCount } from "@/components/ListCount";
+import { usePageCount } from "@/components/usePageCount";
 import { Button } from "@/components/Button";
 import { useLocations } from "./domain/useLocations";
 import { useLocationForm } from "./domain/useLocationForm";
@@ -11,6 +13,7 @@ import { RemoveLocationModal } from "./ui/RemoveLocationModal";
 
 export default function LocationsPage() {
   const list = useLocations();
+  const count = usePageCount(list.locations.length, { loading: list.loading, failed: list.loadFailed });
   const form = useLocationForm({
     locations: list.locations,
     setBusy: list.setBusy,
@@ -20,11 +23,11 @@ export default function LocationsPage() {
 
   return (
     <div>
-      <PageHeader title="Locations" />
-
-      <div className="mb-4">
-        <Button onClick={form.openCreate}>Add location</Button>
-      </div>
+      <PageHeader
+        title="Locations"
+        count={<ListCount noun="locations" total={count} />}
+        action={<Button onClick={form.openCreate}>Add location</Button>}
+      />
 
       {list.error &&
         !form.creating &&

@@ -10,14 +10,19 @@ export function RewardsSection({
   rewards,
   busy,
   onVoid,
+  onGrant,
 }: {
   rewards: Reward[];
   busy: boolean;
   onVoid: (id: string) => void;
+  onGrant: () => void;
 }) {
   return (
     <section className="mb-8">
-      <h2 className="text-headline font-semibold text-ink mb-2">Rewards</h2>
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <h2 className="text-headline font-semibold text-ink">Rewards</h2>
+        <Button variant="outline" onClick={onGrant}>Grant a reward</Button>
+      </div>
       {rewards.length === 0 ? (
         <p className="text-body text-ink-muted">No rewards yet.</p>
       ) : (

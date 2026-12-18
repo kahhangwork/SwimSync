@@ -49,3 +49,5 @@ export function loadNotes(term: string, searchField: SearchField) {
 
   return query;
 }
+
+export const countNotes = () => supabase.from("credit_notes").select("id", { count: "exact", head: true });

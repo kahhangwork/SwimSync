@@ -18,6 +18,7 @@ export function useUnassigned() {
   const [coaches, setCoaches] = useState<Coach[]>([]);
   const [classOptions, setClassOptions] = useState<ClassOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [search, setSearch] = useState("");
 
   const [assignModal, setAssignModal] = useState<Student | null>(null);
@@ -38,7 +39,8 @@ export function useUnassigned() {
   async function loadStudents() {
     setLoading(true);
     loadCoverage().then(({ data: cov }) => setCovMap(coverageByStudent(cov ?? [])));
-    const { data } = await repo.loadUnassignedStudents();
+    const { data, error } = await repo.loadUnassignedStudents();
+    setLoadFailed(!!error);
 
     const { data: upcoming } = await repo.loadUpcomingTrials();
     const awaitingTrial = new Set(
@@ -130,6 +132,7 @@ export function useUnassigned() {
     coaches,
     classOptions,
     loading,
+    loadFailed,
     search,
     setSearch,
     assignModal,

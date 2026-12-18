@@ -10,6 +10,7 @@ import { useGuestBooking } from "./domain/useGuestBooking";
 import { useCancelLesson } from "./domain/useCancelLesson";
 import { useLessonNav } from "./domain/useLessonNav";
 import { LessonLoading, LessonLoadError } from "./ui/LessonState";
+import { LessonAction } from "./ui/LessonAction";
 import { LessonHeader } from "./ui/LessonHeader";
 import { CancelledBanner } from "./ui/CancelledBanner";
 import { NotALesson } from "./ui/NotALesson";
@@ -60,8 +61,13 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
 
   return (
     <div>
-      <LessonHeader date={date} cls={cls} ld={ld} cx={cx} />
-      <LessonNavStrip nav={nav} />
+      <LessonHeader date={date} cls={cls} />
+      <div className="flex flex-wrap items-start justify-between gap-x-4">
+        <LessonNavStrip nav={nav} />
+        <div className="mb-4 ml-auto">
+          <LessonAction cls={cls} ld={ld} cx={cx} />
+        </div>
+      </div>
 
       {cancelled && <CancelledBanner cancelled={cancelled} />}
 

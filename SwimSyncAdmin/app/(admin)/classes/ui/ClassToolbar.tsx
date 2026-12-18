@@ -16,6 +16,7 @@ export function ClassToolbar({
   capped,
   retireError,
   retireFor,
+  action,
 }: {
   search: string;
   onSearch: (v: string) => void;
@@ -29,6 +30,7 @@ export function ClassToolbar({
   capped: boolean;
   retireError: string | null;
   retireFor: unknown | null;
+  action?: React.ReactNode;
 }) {
   return (
     <>
@@ -67,6 +69,7 @@ export function ClassToolbar({
             <Tag tone="neutral">{retiredCount}</Tag>
           )}
         </label>
+        {action && <div className="ml-auto">{action}</div>}
       </div>
 
       {retireError && retireFor === null && (

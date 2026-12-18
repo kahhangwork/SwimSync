@@ -8,7 +8,7 @@ import type { StudentCoverage } from "@/lib/packageCoverage";
 import { isUnclaimed, statusLabel } from "../domain/studentRows";
 import type { StudentRow } from "../types";
 import { LevelSelect } from "./LevelSelect";
-import { capitalizeDay } from "./dayLabel";
+import { capitalizeDay } from "@/lib/utils";
 
 export type StudentTableProps = {
   students: StudentRow[];

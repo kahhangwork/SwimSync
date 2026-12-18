@@ -1,5 +1,7 @@
 "use client";
 
+import { Button } from "@/components/Button";
+import { PageHeader } from "@/components/PageHeader";
 import { useEffect } from "react";
 import { useStudentList } from "./domain/useStudentList";
 import { isUnclaimed, matchesFilters } from "./domain/studentRows";
@@ -30,7 +32,7 @@ import { useActionsDrawer } from "./domain/useActionsDrawer";
 import { usePackageSettings } from "./domain/usePackageSettings";
 import { ActionsDrawer } from "./ui/ActionsDrawer";
 import { StudentTable } from "./ui/StudentTable";
-import { StudentsHeader } from "./ui/StudentsHeader";
+import { StudentCount } from "./ui/StudentCount";
 
 export default function StudentsPage() {
   const {
@@ -40,6 +42,7 @@ export default function StudentsPage() {
     capped,
     search,
     setSearch,
+    totals,
     searchField,
     setSearchField,
     statusFilter,
@@ -85,7 +88,7 @@ export default function StudentsPage() {
           {grading.levelError}
         </div>
       )}
-      <StudentsHeader students={students} onAdd={addStudent.open} />
+      <PageHeader title="Students" />
 
       <StudentToolbar
         search={search}
@@ -101,6 +104,7 @@ export default function StudentsPage() {
         onToggleLow={() => setLowOnly(!lowOnly)}
         threshold={packages.threshold}
         expiryDays={packages.expiryDays}
+        action={<Button onClick={addStudent.open}>Add student</Button>}
       />
 
       <DuplicateBanner pairs={merge.dupPairs} onReview={merge.review} />
@@ -112,6 +116,13 @@ export default function StudentsPage() {
         searching={search.trim() !== ""}
         flash={status.flash}
         onDismissFlash={status.dismissFlash}
+      />
+
+      <StudentCount
+        totals={totals}
+        shown={filtered.length}
+        failed={loadError !== null}
+        filters={{ statusFilter, search, lowOnly, unclaimedOnly }}
       />
 
       <StudentTable

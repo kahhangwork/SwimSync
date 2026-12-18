@@ -6,6 +6,7 @@ import type { Location } from "../types";
 export function useLocations() {
   const [locations, setLocations] = useState<Location[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Location | null>(null);
@@ -16,7 +17,8 @@ export function useLocations() {
 
   async function load() {
     setLoading(true);
-    const { data } = await loadLocations();
+    const { data, error: failed } = await loadLocations();
+    setLoadFailed(!!failed);
 
     setLocations(
       (data ?? []).map((l) => ({
@@ -65,6 +67,7 @@ export function useLocations() {
     visible,
     sort,
     loading,
+    loadFailed,
     busy,
     setBusy,
     error,

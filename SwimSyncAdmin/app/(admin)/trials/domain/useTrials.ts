@@ -19,6 +19,7 @@ export function useTrials() {
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [tenantId, setTenantId] = useState<string | null>(null);
 
   const [bookOpen, setBookOpen] = useState(false);
@@ -57,7 +58,7 @@ export function useTrials() {
     const tid = (profile?.tenant_id as string | null) ?? null;
     setTenantId(tid);
 
-    const [{ data: cls }, { data: cats }, { data: rates }, { data: books }] =
+    const [{ data: cls }, { data: cats }, { data: rates }, { data: books, error: booksError }] =
       await Promise.all([
         repo.loadActiveClasses(),
         repo.loadCategories(),
@@ -65,6 +66,7 @@ export function useTrials() {
         repo.loadBookings(),
       ]);
 
+    setLoadFailed(!!booksError);
     setClasses((cls ?? []) as ClassRow[]);
 
     const today = todayInSg();
@@ -253,6 +255,7 @@ export function useTrials() {
 
   return {
     loading,
+    loadFailed,
     upcoming,
     past,
     classes,

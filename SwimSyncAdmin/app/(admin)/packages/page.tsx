@@ -121,12 +121,6 @@ export default function PackagesPage() {
     <div>
       <PageHeader title="Packages" />
 
-      <div className="mb-6 flex justify-end">
-        <Button variant="outline" onClick={openGenerateAll} disabled={genBusy || loading}>
-          {genBusy ? "Loading…" : "Generate renewal offers"}
-        </Button>
-      </div>
-
       <ListNotices error={error} />
 
 
@@ -183,6 +177,11 @@ export default function PackagesPage() {
         checkBacklog={(p) => backlog.check(p.id, p.name)}
         checking={backlog.checking}
         openChangeChild={changeChild.openChangeChild}
+        action={
+          <Button variant="outline" onClick={openGenerateAll} disabled={genBusy || loading}>
+            {genBusy ? "Loading…" : "Generate renewal offers"}
+          </Button>
+        }
       />
 
       <LowSettingsCard low={low} />

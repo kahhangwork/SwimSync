@@ -1,6 +1,5 @@
 "use client";
 import { PageHeader } from "@/components/PageHeader";
-import { Button } from "@/components/Button";
 import { useTrials } from "./domain/useTrials";
 import { UnpricedNotice } from "./ui/UnpricedNotice";
 import { PastUnmarkedPanel } from "./ui/PastUnmarkedPanel";
@@ -19,10 +18,7 @@ export default function TrialsPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Trials"
-        action={<Button onClick={() => t.setBookOpen(true)}>Book a trial</Button>}
-      />
+      <PageHeader title="Trials" />
 
       <UnpricedNotice t={t} />
 

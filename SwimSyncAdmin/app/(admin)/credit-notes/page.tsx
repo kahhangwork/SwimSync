@@ -2,6 +2,7 @@
 
 
 import { PageHeader } from "@/components/PageHeader";
+import { ListCount } from "@/components/ListCount";
 import { ROW_LIMIT } from "./constants";
 import { useCreditNoteList } from "./domain/useCreditNoteList";
 import { useResend } from "./domain/useResend";
@@ -50,6 +51,14 @@ export default function CreditNotesPage() {
             : "Search to find a specific one."}
         </p>
       )}
+
+      <ListCount
+        className="mb-2"
+        noun="credit notes"
+        total={list.total}
+        shown={list.visible.length}
+        narrowed={search.trim() !== "" || list.statusFilter !== "All"}
+      />
 
       <CreditNotesTable
         sort={list.sort}

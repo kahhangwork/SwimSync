@@ -1,31 +1,9 @@
 import { describe, it, expect } from "vitest";
 import {
-  formatActiveStudents,
   inactiveLabel,
   inactiveNote,
   describeLevelRemoval,
 } from "./studentCounts";
-
-describe("formatActiveStudents", () => {
-  it("names the active count, and stays silent about zero inactive", () => {
-    expect(formatActiveStudents(15, 0)).toBe("15 active students");
-    expect(formatActiveStudents(0, 0)).toBe("0 active students");
-  });
-
-  it("appends the inactive count once there is one", () => {
-    expect(formatActiveStudents(14, 1)).toBe("14 active students · 1 inactive");
-    expect(formatActiveStudents(14, 2)).toBe("14 active students · 2 inactive");
-  });
-
-  it("keeps the active figure first even when everyone has left", () => {
-    expect(formatActiveStudents(0, 3)).toBe("0 active students · 3 inactive");
-  });
-
-  it("says 'student' for one", () => {
-    expect(formatActiveStudents(1, 0)).toBe("1 active student");
-    expect(formatActiveStudents(1, 1)).toBe("1 active student · 1 inactive");
-  });
-});
 
 describe("inactiveNote", () => {
   it("is empty at zero, so the caller needs no conditional", () => {

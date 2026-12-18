@@ -2,6 +2,8 @@
 
 import { useEffect, useMemo } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { ListCount } from "@/components/ListCount";
+import { usePageCount } from "@/components/usePageCount";
 
 import { locationFilterOptions } from "./domain/locationOptions";
 import { countActiveRetired } from "./domain/classRows";
@@ -62,18 +64,11 @@ export default function ClassesPage() {
   const { active: activeCount, retired: retiredCount } = countActiveRetired(
     list.classes
   );
+  const count = usePageCount(list.showRetired ? list.classes.length : activeCount, { loading: list.loading, failed: list.loadFailed, capped: list.capped });
 
   return (
     <div>
-      <PageHeader
-        title="Classes"
-        subtitle={`${
-          retiredCount > 0
-            ? `${activeCount} active · ${retiredCount} retired`
-            : `${activeCount} active classes`
-        }`}
-        action={<NewClassButton onOpen={form.openNew} />}
-      />
+      <PageHeader title="Classes" />
 
       <ClassToolbar
         search={list.search}
@@ -88,6 +83,15 @@ export default function ClassesPage() {
         capped={list.capped}
         retireError={retire.retireError}
         retireFor={retire.retireFor}
+        action={<NewClassButton onOpen={form.openNew} />}
+      />
+
+      <ListCount
+        className="mb-2"
+        noun={list.showRetired ? "classes" : "active classes"}
+        total={count}
+        shown={list.filtered.length}
+        narrowed={list.search.trim() !== "" || list.locationFilter !== ""}
       />
 
       <ClassTable
