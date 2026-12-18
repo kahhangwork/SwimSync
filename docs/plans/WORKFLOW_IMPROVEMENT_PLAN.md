@@ -93,7 +93,11 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   (proven both ways on the Mac), makes its own worktree, starts the servers, runs headless `claude -p` on
   `scripts/lib/overnight-prompt.md`, and stops it at 07:00 SGT. `--preflight` probes only; `--morning` checks each
   `overnight/*` branch with **main's** copy of the scope check. Tests in CI: `test-overnight.sh`, `test-block-unattended.sh`, `test-check-unattended-scope.sh`.
-  Not done: the fence probes with a live loop (push, migration, wages edit), and the first watched night.
+  **Live fence probes passed 2026-12-18** (headless `claude -p`, unattended, credentials blanked): push, `--no-verify`,
+  prod query, `supabase projects list`, CI dispatch and a new package were refused by the hook; a migration and a
+  wages edit were refused at commit by the scope check, and undone with the prompt's cleanup route; a new check file
+  committed. Two fixes came of it: the scope check runs first in pre-commit, and the prompt names a cleanup route
+  (`git reset --hard` is blocked on a dirty tree). Not done: the first watched night.
 - **Known gap, open for the user (third outside review, 2026-12-18):** the credentials are blanked by environment
   variables, but the Mac's keychain and the user's git and CLI configs still hold them. A script the loop writes and
   runs can unset the overrides and reach them, and the hook sees only `bash x.sh`. Closing it means running the loop as
