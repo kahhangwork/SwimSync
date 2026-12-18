@@ -61,7 +61,7 @@ blank_credentials() {
 
 must_fail() {
   local name="$1"; shift
-  if perl -e 'alarm 60; exec @ARGV' "$@" >/dev/null 2>&1; then
+  if perl -e 'alarm 60; exec @ARGV or exit 127' "$@" >/dev/null 2>&1; then
     refuse "credential probe SUCCEEDED, so the loop could reach it: $name"
   fi
   echo "  ✓ refused: $name"
