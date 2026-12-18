@@ -371,6 +371,7 @@ for name in "${DRIVERS[@]}"; do
   fi
   export SHOT_DIR="$RUN_DIR/shots-$name"
   mkdir -p "$SHOT_DIR"
+  rm -f "$SHOT_DIR/visits.txt"
   started=$SECONDS
 
   printf '── %s%s\n' "$driver" "${fixture:+  (+ $fixture)}"

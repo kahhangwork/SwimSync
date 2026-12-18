@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -24,6 +24,11 @@ export function readRoutes(tsv) {
     .slice(1)
     .map((l) => l.split("\t"))
     .map(([app, route, drivers, named]) => ({ app, route, opens: list(drivers), names: list(named) }));
+}
+
+export function tableOf(routesTsv, visitsTsv, known) {
+  const only = (r) => ({ ...r, opens: r.opens.filter((d) => known.has(d)), names: r.names.filter((d) => known.has(d)) });
+  return [...readRoutes(routesTsv), ...readRoutes(visitsTsv)].map(only);
 }
 
 export function driversOf(table, { app, route }) {
@@ -124,8 +129,9 @@ function main(argv) {
   const rest = commit ? argv.slice(2) : argv.filter((a) => a !== "--offline");
   if (rest.length > 1 || rest.some((a) => a.startsWith("-")) || (argv[0] === "--commit" && !commit)) return say(USAGE), 2;
 
-  const table = readRoutes(readFileSync(join(ROOT, DRIVERS, "driver-routes.tsv"), "utf8"));
   const known = new Set(readdirSync(join(ROOT, DRIVERS)).map((f) => f.match(/^verify-(.+)\.mjs$/)?.[1]).filter(Boolean));
+  const visits = join(ROOT, DRIVERS, "driver-visits.tsv");
+  const table = tableOf(readFileSync(join(ROOT, DRIVERS, "driver-routes.tsv"), "utf8"), existsSync(visits) ? readFileSync(visits, "utf8") : "", known);
   let files, graph, trailers;
   if (commit) {
     files = lines(git("diff", "--name-only", "--no-renames", `${commit}^`, commit));

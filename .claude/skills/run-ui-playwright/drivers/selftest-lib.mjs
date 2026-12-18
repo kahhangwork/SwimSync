@@ -1,4 +1,7 @@
 import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, loginExpo, countSignIn, SIGN_IN_BUDGET, EXPO, measureTableGeometry } from "./lib.mjs";
 
@@ -17,6 +20,21 @@ if (process.argv[2] === "--dialog") {
   await page.click(mode === "silent" ? "#q" : "button >> nth=0");
   await page.waitForFunction(() => document.title !== "");
   console.log(`title=${await page.title()}`);
+  await browser.close();
+  process.exit(0);
+}
+
+if (process.argv[2] === "--visits") {
+  const { browser, ctx, page } = await launch();
+  const site = new URL(EXPO).origin;
+  await ctx.route(`${site}/**`, (r) => r.fulfill({ contentType: "text/html", body: "<html><body>ok</body></html>" }));
+  await page.goto(`${site}/a?access_token=SECRET#refresh_token=SECRET`);
+  await page.evaluate(() => history.pushState({}, "", "/b/7"));
+  const [popup] = await Promise.all([ctx.waitForEvent("page"), page.evaluate((s) => window.open(`${s}/invoice/abcdefghijklmnopqrstuvwxyz012345`), site)]);
+  await popup.waitForLoadState();
+  const other = await browser.newPage();
+  await other.route("http://elsewhere.test/**", (r) => r.fulfill({ contentType: "text/html", body: "<html></html>" }));
+  await other.goto("http://elsewhere.test/d");
   await browser.close();
   process.exit(0);
 }
@@ -108,8 +126,22 @@ expect("sign-ins at the budget pass", atBudget.code === 0, JSON.stringify(atBudg
 const over = run(["--sign-ins", String(SIGN_IN_BUDGET + 1)]);
 expect("sign-ins over the budget fail the driver (§7.282)", over.code === 1 && /sign-ins in one driver/.test(over.out), JSON.stringify(over));
 
+const visitsDir = mkdtempSync(join(tmpdir(), "visits-"));
+const visitsLog = join(visitsDir, "visits.txt");
+try {
+  execFileSync(process.execPath, [SELF, "--visits"], { env: { ...process.env, VISITS_LOG: visitsLog }, stdio: "pipe" });
+  const log = readFileSync(visitsLog, "utf8");
+  const seen = log.split("\n").filter(Boolean).sort();
+  expect("every app page a driver opens is recorded, by app and path: goto, pushState, a popup", JSON.stringify(seen) === JSON.stringify(["app\t/a", "app\t/b/7", "app\t/invoice/:param"]), JSON.stringify(seen));
+  expect("no query, hash or long path token reaches the visit log", !/SECRET|abcdefghij/.test(log), log);
+} catch (e) {
+  expect("the visit recorder runs", false, String(e.stderr || e.message));
+} finally {
+  rmSync(visitsDir, { recursive: true, force: true });
+}
+
 if (failures.length) {
   for (const f of failures) console.log(`✗ lib.mjs self-test: ${f}`);
   process.exit(1);
 }
-console.log("✓ lib.mjs self-test: fieldSelect, pickOption, pressByText, expectDialog, sign-in budget");
+console.log("✓ lib.mjs self-test: fieldSelect, pickOption, pressByText, expectDialog, sign-in budget, visit recorder");

@@ -50,6 +50,9 @@ t 'SwimSyncApp/features/coach-classes/index.tsx' allow
 t 'SwimSyncAdmin/lib/adminNavLabels.ts' allow
 t 'scripts/check-lint.sh' REFUSE
 t 'scripts/lib/drivers-for-change.mjs' REFUSE
+t 'scripts/lib/driver-visits.mjs' REFUSE
+t 'scripts/driver-visits.sh' REFUSE
+t '.claude/skills/run-ui-playwright/drivers/driver-visits.tsv' REFUSE
 t 'scripts/lib/bundle-proof.mjs' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/lib.mjs' REFUSE

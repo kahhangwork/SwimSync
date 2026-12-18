@@ -1,4 +1,6 @@
 import { execFileSync } from "node:child_process";
+import { appendFileSync } from "node:fs";
+import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { CLOCK_STATE_SQL, API_ROWS_SQL } from "./clockState.mjs";
 
@@ -81,15 +83,49 @@ export async function installDerivedClock(context, time) {
   return context;
 }
 
+const VISITS = process.env.VISITS_LOG ?? (process.env.SHOT_DIR ? join(process.env.SHOT_DIR, "visits.txt") : null);
+
+let visitsBroken = false;
+process.on("exit", () => {
+  if (visitsBroken) process.exitCode = 1;
+});
+
+export function visitOf(url, origins = { admin: ADMIN, app: EXPO }) {
+  if (!/^https?:/.test(url)) return null;
+  const u = new URL(url);
+  const app = Object.keys(origins).find((a) => new URL(origins[a]).origin === u.origin);
+  if (!app) return null;
+  const path = u.pathname.split("/").map((s) => (s.length >= 20 ? ":param" : s)).join("/");
+  return `${app}\t${path}`;
+}
+
+export function recordVisits(context, file = VISITS) {
+  if (!file) return context;
+  const watch = (page) =>
+    page.on("framenavigated", (frame) => {
+      const visit = frame === page.mainFrame() ? visitOf(frame.url()) : null;
+      if (!visit) return;
+      try {
+        appendFileSync(file, `${visit}\n`);
+      } catch (e) {
+        if (!visitsBroken) console.log(`✗ cannot record visited pages to ${file}: ${e.message}`);
+        visitsBroken = true;
+      }
+    });
+  context.pages().forEach(watch);
+  context.on("page", watch);
+  return context;
+}
+
 function pinnedBrowser(browser) {
   return new Proxy(browser, {
     get(target, prop) {
       if (prop === "newContext") {
-        return async (...args) => pinBrowser(await target.newContext(...args));
+        return async (...args) => pinBrowser(recordVisits(await target.newContext(...args)));
       }
       if (prop === "newPage") {
         return async (...args) => {
-          const ctx = await pinBrowser(await target.newContext(...args));
+          const ctx = await pinBrowser(recordVisits(await target.newContext(...args)));
           const page = await ctx.newPage();
           page.once("close", () => ctx.close().catch(() => {}));
           return page;

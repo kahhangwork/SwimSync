@@ -3,7 +3,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { choose, failedIn, readRoutes, resolve } from "./lib/drivers-for-change.mjs";
+import { choose, failedIn, readRoutes, resolve, tableOf } from "./lib/drivers-for-change.mjs";
+import { merge, passedIn, readVisits, routeOfVisit, writeVisits } from "./lib/driver-visits.mjs";
 import { tokensOf } from "./lib/bundle-proof.mjs";
 import { graphOf, listFiles, matches, routeOfFile } from "./lib/ui-routes.mjs";
 
@@ -73,9 +74,29 @@ try {
   assert.deepEqual(failedIn(log), ["coach-roster", "trials"]);
   assert.equal(failedIn("edge runtime never came up"), null, "a red that names no driver is not read as none");
 
+  const seen = tableOf("app\troute\tdrivers\tnamed\n", "app\troute\tdrivers\tnamed\nadmin\t/two/:param\tpresses-there,deleted-driver\t-\n", new Set(["presses-there"]));
+  assert.deepEqual(resolve({ files: [`${A}/two/[id]/page.tsx`], graph, known, table: seen }).opens, ["presses-there"], "a page a driver was SEEN on resolves, though its source names no URL");
+
+  const pages = listFiles(dir, false).map(routeOfFile).filter((r) => r?.kind === "page");
+  assert.deepEqual(routeOfVisit("admin\t/two/abc-123", pages), { app: "admin", route: "/two/:param", path: "/two/abc-123" });
+  assert.deepEqual(routeOfVisit("admin\t/one/", pages), { app: "admin", route: "/one", path: "/one" });
+  assert.equal(routeOfVisit("app\t/home", pages).route, "/home", "an expo URL has no (group) in it");
+  assert.equal(routeOfVisit("admin\t/nowhere", pages).route, null);
+  assert.equal(routeOfVisit("http://localhost:3000/one", pages), null, "a raw URL is not a visit: the app is named when it is recorded");
+  assert.deepEqual([...passedIn("| a | PASS | 3 | 1 |\n| b | FAIL | — | 2 |\n| c | FAIL (check total: x) | 1 | 1 |\n")], ["a"]);
+
+  const run = join(dir, "run");
+  put("run/summary.md", "| driver | result |\n| one | PASS | 5 | 9 |\n| two | FAIL | — | 9 |\n| three | PASS | 1 | 1 |\n");
+  put("run/shots-one/visits.txt", "admin\t/one\nadmin\t/two/9\n");
+  put("run/shots-two/visits.txt", "admin\t/two/1\n");
+  const old = readVisits("app\troute\tdrivers\tnamed\nadmin\t/one\tone,two,gone\t-\n");
+  const got = merge({ old, runDir: run, known: new Set(["one", "two", "three"]), pages });
+  assert.deepEqual(got.empty, ["three"], "a PASS that recorded nothing is reported, not read as visiting nothing");
+  assert.equal(writeVisits(got.next), "app\troute\tdrivers\tnamed\nadmin\t/one\tone,two\t-\nadmin\t/two/:param\tone\t-\n", "a pass replaces a driver's rows; a fail keeps its old ones; a deleted driver drops");
+
   assert.deepEqual(tokensOf(['          <p className="mt-1">The coach is not paid for it.</p>']), ["The coach is not paid for it."]);
   assert.deepEqual(tokensOf(['import { somethingLong } from "./a long path";']), []);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
-console.log("✓ drivers-for-change: routes, imports, refusals, the cap and the red-nightly reader behave");
+console.log("✓ drivers-for-change: routes, imports, refusals, the cap, the red-nightly reader and the visit map behave");

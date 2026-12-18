@@ -47,7 +47,13 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - **What blocks the flip is the cap, not the mapping.** A shared component or a sweep across pages needs 13 to 57 drivers.
   Three screens have no driver by path: `/home/child/:param`, `/billing/invoice/:param`, `/assessment/:param`.
 - **The map undercounts, found by the outside review:** it reads the URLs and links in a driver, so `bulk-setall`, which presses its way to
-  coach marking, is not listed for that screen. Before the flip, log the paths a driver really visits (`lib.mjs`) and build the map from those.
+  coach marking, is not listed for that screen.
+- **Visit map BUILT 2026-12-18:** `lib.mjs` appends every main-frame URL a driver's browser opens to `shots-<driver>/visits.txt`
+  (pushState and popups included, `selftest-lib.mjs`). `scripts/driver-visits.sh <run-dir> | --nightly [<id>]` turns a run into
+  `drivers/driver-visits.tsv`: a driver that PASSED replaces its rows, any other keeps its old ones. The picker reads it beside
+  `driver-routes.tsv`. Proven on `bulk-setall`: it now resolves for `/classes/:param/attendance`. Seeded from two local runs (`bulk-setall`, `app-auth`). The log holds `app<TAB>path` only: no query, no hash, a segment of 20+ characters masked.
+  **Next:** after a nightly that ran this `lib.mjs`, `scripts/driver-visits.sh --nightly`, commit the tsv, then re-run the 20-commit replay.
+  Every driver visits `/login`, so a login-screen change now names all of them.
 - **Still to do when it flips:** `mark` refuses instead of printing, `--waived`, and the HANDOVER §9 / CLAUDE.md rewrite below.
 
 - ⚠ RISK 3 MITIGATION: Do NOT add a column to `features/INDEX.tsv` (CI's `check-feature-maps.sh` refuses it, and its
