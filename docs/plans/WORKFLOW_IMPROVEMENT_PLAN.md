@@ -1,6 +1,6 @@
 # Workflow improvement plan
 
-_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2's gate flipped 2026-12-18 (visit map still filling); Units 3 and 5 are built; Unit 4 is CLOSED as built, not proven (user, 2026-12-18)._
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is CLOSED (2026-12-18); Units 3 and 5 are built; Unit 4 is CLOSED as built, not proven (user, 2026-12-18)._
 
 ## Goal
 
@@ -38,7 +38,11 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
 - Done when: one real change shipped through Step 1b, each finding marked reproduced or not.
 
-## Unit 2: per-change drivers, then retire the nightly gate — GATE FLIPPED 2026-12-18 (option 4, cap 15)
+## Unit 2: per-change drivers, then retire the nightly gate — CLOSED 2026-12-18 (gate flipped: option 4, cap 15)
+
+- **Closed 2026-12-18 without waiting for a nightly (user: "skip nightly").** Last 20 app commits: 12 resolve, 8 go over the cap, 0 are
+  refused. The visit map holds 7 of 79 drivers, so the picker can still miss a driver that reaches a screen only by pressing; the nightly
+  runs them all. Optional top-up after any nightly: `scripts/driver-visits.sh --nightly`, then commit `driver-visits.tsv`.
 
 - **Decided by the user, 2026-12-18: option 4, cap 15.** The wait for a nightly between app changes is gone. Up to 15 drivers run per
   change; over 15, none run but the last nightly's reds, and `run-change-drivers.sh` records `over-cap` so the next nightly checks it.
@@ -57,9 +61,7 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   (pushState and popups included, `selftest-lib.mjs`). `scripts/driver-visits.sh <run-dir> | --nightly [<id>]` turns a run into
   `drivers/driver-visits.tsv`: a driver that PASSED replaces its rows, any other keeps its old ones. The picker reads it beside
   `driver-routes.tsv`. Proven on `bulk-setall`: it now resolves for `/classes/:param/attendance`. Seeded from two local runs (`bulk-setall`, `app-auth`). The log holds `app<TAB>path` only: no query, no hash, a segment of 20+ characters masked.
-  **Next:** after a nightly that ran this `lib.mjs`, `scripts/driver-visits.sh --nightly`, commit the tsv, then re-run the 20-commit replay.
   Every driver visits `/login`, so a login-screen change now names all of them.
-- **Still to do when it flips:** `mark` refuses instead of printing, `--waived`, and the HANDOVER §9 / CLAUDE.md rewrite below.
 
 - ⚠ RISK 3 MITIGATION: Do NOT add a column to `features/INDEX.tsv` (CI's `check-feature-maps.sh` refuses it, and its
   globs name every driver). Build on the generated `.claude/skills/run-ui-playwright/drivers/driver-routes.tsv`.

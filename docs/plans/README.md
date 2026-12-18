@@ -31,7 +31,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 | ROLES_ENFORCEMENT_MAP.md | CURRENT | Step 0 of the roles plan — every admin-gated policy/function/route → area + level |
 | UI_RESTYLE_PLAN.md | DONE 2026-10-14 — kept here: HANDOVER §9 cites its §6 for the visual-only exception | Every surface to `DESIGN.md` |
 | WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md | DONE — kept here: the December run uses its prod queries 0.2 / 0.3 | Closed enrolment spans in the engine's weekday projection (§8.183) |
-| WORKFLOW_IMPROVEMENT_PLAN.md | IN PROGRESS — Unit 2's gate flipped, its visit map filling (Unit 4 closed, built not proven) | Outside review, per-change drivers, prototypes, overnight loop, this prune |
+| WORKFLOW_IMPROVEMENT_PLAN.md | IN PROGRESS — all units built; Unit 2 closed, Unit 4 closed not proven, Unit 3 not yet used on a real question | Outside review, per-change drivers, prototypes, overnight loop, this prune |
 
 ## Archived — all finished
 

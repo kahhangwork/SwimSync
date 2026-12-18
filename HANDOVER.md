@@ -408,9 +408,9 @@ which mutate shared seed state — are in the same section.
      `50176433915` on `f7903390`, covers every billing-path push so far). On 2026-12-28: Deno ×2, `supabase test db`, and
      the eight `--only` drivers with the user's yes.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
-2. **The workflow plan: finish Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). The gate has flipped
-   (option 4, cap 15, below). Left: after the next nightly, `scripts/driver-visits.sh --nightly` to fill the visit map (2 of 77 drivers
-   so far), commit it, and re-run the replay. The three screens once listed as having no driver are covered (`child-profile`, `invoice-detail`, `assessment`). `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
+2. **The workflow plan is built; Unit 2 closed 2026-12-18** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`). Nothing to pick up. The visit map holds
+   7 of 79 drivers; `scripts/driver-visits.sh --nightly` after any nightly fills the rest (optional). `features/pgtap.md`, `drivers.md` and
+   `testing.md` are at the 10-entry limit.
 3. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
    has no record in the app, and the backup is deleted. Watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
