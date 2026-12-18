@@ -210,6 +210,9 @@ jobs:
       - name: The overnight launcher stops at 07:00 SGT, caps its queue, and checks branches with main's copy
         run: bash scripts/test-overnight.sh
 
+      - name: A commit that adds a test without a red proof is refused at commit time
+        run: bash scripts/test-check-red-proof.sh
+
       - name: No skill or guide prints a command our own hooks refuse
         run: scripts/check-doc-commands.sh
 

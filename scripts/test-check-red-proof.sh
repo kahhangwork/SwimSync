@@ -2,7 +2,7 @@
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 C="${CHECK:-$ROOT/scripts/check-red-proof.sh}"
-S="$(mktemp -d)"
+S="$(mktemp -d)" && [[ -d "$S" ]] || { echo "✗ no temporary directory, so nothing was tested" >&2; exit 2; }
 trap 'rm -rf "$S"' EXIT
 pass=0; fail=0
 unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE GIT_PREFIX
