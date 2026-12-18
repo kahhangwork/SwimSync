@@ -27,9 +27,12 @@ never='supabase/|Swim(SyncApp|SyncAdmin)/lib/(paynow|packageCoverage|invoiceLabe
 export SCOPE_DENY="^(${freeze}|${mapped}|${never})"
 export SCOPE_FENCE='^(scripts/(lib/|(check|test)-[^/]*$|[^/]*\.(tsv|txt)$)|tools/eslint/)'
 
-if [[ "$mode" != --paths ]] && git -C "$ROOT" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+start=""
+[[ "$mode" == --paths ]] || start="$(git -C "$ROOT" merge-base HEAD refs/remotes/origin/main 2>/dev/null || true)"
+if [[ -n "$start" ]]; then
   own="$(printf '%s\n' "$rows" | awk -F'\t' '$1 != "A" && $2 ~ ENVIRON["SCOPE_FENCE"] { print $2 }' | while IFS= read -r p; do
-    git -C "$ROOT" cat-file -e "refs/remotes/origin/main:$p" 2>/dev/null || printf '%s\n' "$p"
+    [[ -n "$p" ]] || continue
+    if listed="$(git -C "$ROOT" ls-tree --name-only "$start" -- "$p" 2>/dev/null)" && [[ -z "$listed" ]]; then printf '%s\n' "$p"; fi
   done)"
 fi
 export SCOPE_OWN="$own"

@@ -91,6 +91,7 @@ staged() {
   local got r
   git -C "$S" reset -q
   git -C "$S" add -- "$1"
+  if [[ -z "$(git -C "$S" diff --cached --name-only -- "$1")" ]]; then fail=$((fail+1)); echo "FAIL --staged $1: nothing was staged, so the case proves nothing"; return; fi
   bash "$S/scripts/check-unattended-scope.sh" --staged >/dev/null 2>&1; r=$?
   if [[ $r == 0 ]]; then got=allow; elif [[ $r == 1 ]]; then got=REFUSE; else got="ERR$r"; fi
   if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL --staged %-50s want %s got %s\n' "$1" "$2" "$got"; fi
@@ -116,6 +117,14 @@ staged scripts/check-unattended-scope.sh REFUSE
 git -C "$S" checkout -q -- scripts/check-unattended-scope.sh
 rm "$S/scripts/check-new-thing.sh"
 staged scripts/check-new-thing.sh allow
+git -C "$S" reset -q && git -C "$S" checkout -q -- scripts/check-new-thing.sh
+git -C "$S" switch -qc moved HEAD~1 2>/dev/null
+git -C "$S" rm -qf scripts/check-unattended-scope.sh && git -C "$S" -c user.email=t@t -c user.name=t commit -qm "upstream drops a check"
+git -C "$S" update-ref refs/remotes/origin/main HEAD
+git -C "$S" switch -qf -
+if [[ -z "$(git -C "$S" ls-tree --name-only refs/remotes/origin/main -- scripts/check-unattended-scope.sh)" && -f "$S/scripts/check-unattended-scope.sh" ]]; then pass=$((pass+1)); else fail=$((fail+1)); echo "FAIL precondition: origin/main must have dropped the check while the branch keeps it"; fi
+echo x >>"$S/scripts/check-unattended-scope.sh"
+staged scripts/check-unattended-scope.sh REFUSE
 
 echo "check-unattended-scope: $pass passed, $fail failed"
 ((fail == 0))
