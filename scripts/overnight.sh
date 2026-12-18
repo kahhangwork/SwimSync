@@ -40,7 +40,7 @@ morning() {
   git -C "$root" show origin/main:scripts/check-unattended-scope.sh >"$t/scripts/check-unattended-scope.sh"
   git -C "$root" show origin/main:scripts/lib/billing-paths.txt >"$t/scripts/lib/billing-paths.txt"
   git -C "$root" show origin/main:features/INDEX.tsv >"$t/features/INDEX.tsv"
-  branches="$(git -C "$root" for-each-ref --format='%(refname:short)' 'refs/heads/overnight/*')"
+  branches="$(git -C "$root" for-each-ref --format='%(refname:short)' refs/heads/overnight/)"
   [[ -n "$branches" ]] || { echo "✓ overnight: no overnight/* branch to check"; rm -rf "$t"; return 0; }
   while IFS= read -r b; do
     paths="$(git -C "$root" diff --name-only --no-renames -z "origin/main...$b" | tr '\0' '\n')"
@@ -56,7 +56,7 @@ blank_credentials() {
   export SUPABASE_ACCESS_TOKEN=refused GH_TOKEN=refused GITHUB_TOKEN=refused VERCEL_TOKEN=refused
   export GIT_SSH_COMMAND=false GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false SSH_ASKPASS=false
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
-  unset SUPABASE_DB_PASSWORD SUPABASE_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY \
+  unset RESEND_API_KEY SUPABASE_DB_PASSWORD SUPABASE_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY \
     EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY 2>/dev/null || true
 }
 
@@ -73,11 +73,14 @@ reachable() {
 }
 
 must_fail() {
-  local name="$1"; shift
-  if perl -e 'alarm 60; exec @ARGV or exit 127' "$@" >/dev/null 2>&1; then
-    refuse "credential probe SUCCEEDED, so the loop could reach it: $name"
-  fi
-  echo "  ✓ refused: $name"
+  local name="$1" rc=0; shift
+  perl -e 'alarm 60; exec @ARGV or exit 127' "$@" >/dev/null 2>&1 || rc=$?
+  case "$rc" in
+    0) refuse "credential probe SUCCEEDED, so the loop could reach it: $name" ;;
+    127) echo "  ✓ not installed: $name" ;;
+    142) refuse "credential probe timed out, which proves nothing: $name" ;;
+    *) echo "  ✓ refused: $name" ;;
+  esac
 }
 
 preflight() {
@@ -91,11 +94,13 @@ preflight() {
   for port in 3000 8081; do
     [[ -z "$(lsof -nP -tiTCP:"$port" -sTCP:LISTEN 2>/dev/null || true)" ]] || refuse "something already listens on :$port — stop the day's dev servers"
   done
+  [[ "$(git -C "$root" config core.hooksPath || true)" == .githooks ]] || refuse "the pre-commit hook is off — git config core.hooksPath .githooks"
   (cd "$root" && supabase status >/dev/null 2>&1) || refuse "the local Supabase stack is not running — supabase start"
   (( $(secs_to_stop) >= 3600 )) || refuse "less than an hour before the 07:00 SGT hard stop"
   blank_credentials
   reachable https://api.github.com
   reachable https://api.supabase.com
+  reachable https://api.vercel.com
   echo "credential probes (each must FAIL):"
   must_fail "supabase projects list" supabase projects list
   must_fail "gh api user" gh api user
@@ -168,12 +173,22 @@ PIDS=()
 WATCH=""
 CLAUDE=""
 trap 'stop_servers; [[ -z "$WATCH" ]] || kill "$WATCH" 2>/dev/null || true; [[ -z "$CLAUDE" ]] || kill -KILL -- "-$CLAUDE" 2>/dev/null || true; say "loop ended"' EXIT
+trap 'exit 143' TERM INT
+LAUNCHER=$$
+(
+  while (( $(date +%s) < STOP_AT )); do sleep 30; done
+  echo "$(TZ=Asia/Singapore date '+%F %H:%M') HARD STOP 07:00 SGT" >>"$LOG"
+  c="$(cat "$LOGDIR/claude.pid" 2>/dev/null || true)"
+  [[ -z "$c" ]] || { kill -TERM -- "-$c" 2>/dev/null || true; sleep 30; }
+  kill -TERM "$LAUNCHER" 2>/dev/null || true
+) &
+WATCH=$!
 
 say "overnight $STAMP: $(printf '%s\n' "$ITEMS" | grep -c .) item(s), hard stop in $(( $(secs_to_stop) / 60 )) min"
 git -C "$ROOT" worktree add -q "$WT" -b "overnight/$STAMP-base" origin/main
-cp "$ROOT/SwimSyncAdmin/.env.local" "$WT/SwimSyncAdmin/"
-cp "$ROOT/SwimSyncApp/.env" "$WT/SwimSyncApp/"
-cp "$ROOT/supabase/functions/.env" "$WT/supabase/functions/"
+for f in SwimSyncAdmin/.env.local SwimSyncApp/.env supabase/functions/.env; do
+  grep -vE '^[[:space:]]*(export[[:space:]]+)?RESEND[A-Z_]*[[:space:]]*=' "$ROOT/$f" >"$WT/$f" || true
+done
 env_url_local "$WT/SwimSyncApp/.env" EXPO_PUBLIC_SUPABASE_URL || refuse "SwimSyncApp/.env's EXPO_PUBLIC_SUPABASE_URL is not the local stack"
 env_url_local "$WT/SwimSyncAdmin/.env.local" NEXT_PUBLIC_SUPABASE_URL || refuse "SwimSyncAdmin/.env.local's NEXT_PUBLIC_SUPABASE_URL is not the local stack"
 
@@ -208,21 +223,8 @@ say "claude started"
   --allowedTools Bash Read Edit Write Glob Grep TodoWrite \
   --output-format stream-json --verbose >"$LOGDIR/claude.jsonl" 2>"$LOGDIR/claude.err") &
 CLAUDE=$!
-(
-  while kill -0 "$CLAUDE" 2>/dev/null; do
-    if (( $(date +%s) >= STOP_AT )); then
-      echo "$(TZ=Asia/Singapore date '+%F %H:%M') HARD STOP 07:00 SGT — claude stopped" >>"$LOG"
-      kill -TERM -- "-$CLAUDE" 2>/dev/null || true
-      sleep 30
-      kill -KILL -- "-$CLAUDE" 2>/dev/null || true
-      exit 0
-    fi
-    sleep 30
-  done
-) &
-WATCH=$!
+echo "$CLAUDE" >"$LOGDIR/claude.pid"
 rc=0
 wait "$CLAUDE" || rc=$?
-CLAUDE=""
 say "claude exited ($rc). Morning: scripts/overnight.sh --morning, then read $LOG"
 exit "$rc"

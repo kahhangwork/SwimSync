@@ -50,6 +50,11 @@ echo x >"$S/r/SwimSyncAdmin/app/(admin)/wages/page.tsx"
 g "$S/r" commit -qam "loosen the fence"
 ok "morning uses main's check, not the branch's" "$(morning)" 1
 g "$S/r" switch -q main
+g "$S/r" branch -qD overnight/3-self
+ok "morning clean again" "$(morning)" 0
+g "$S/r" switch -qc overnight/20261218/4-nested main && echo y >"$S/r/SwimSyncAdmin/app/(admin)/wages/page.tsx" && g "$S/r" commit -qam n
+g "$S/r" switch -q main
+ok "morning checks a nested overnight branch" "$(morning)" 1
 
 g "$S/r" worktree add -q "$S/wt" -b side main 2>/dev/null
 (cd "$S/r" && bash "$O" --preflight >/dev/null 2>"$S/err"); r=$?

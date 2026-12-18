@@ -15,8 +15,8 @@ For each queue item, in order:
 2. `git status --porcelain` must be empty first. Then `git switch -c overnight/<YYYYMMDD>-<n>-<slug> origin/main`. Read the features/<area>.md map for every path
    you will touch (`scripts/check-feature-maps.sh --show origin/main` once you have a diff).
 3. Build it, with tests proven to fail without the change (§7.25).
-4. Run, for each app you touched: `npm test` and `npm run typecheck`. Then `scripts/check-unattended-scope.sh
-   origin/main`, `scripts/check-lint.sh` and `scripts/check-no-comments.sh`.
+4. Run, for each app you touched: `npm test` and `npm run typecheck`. Then `git add -A`,
+   `scripts/check-unattended-scope.sh --staged`, `scripts/check-lint.sh` and `scripts/check-no-comments.sh`.
 5. Commit (end the message with the Co-Authored-By trailer from your instructions), then
    `scripts/run-change-drivers.sh --offline` (GitHub is unreachable on purpose). A refusal (an unmapped screen, more than 12 drivers) stops the item:
    log it as NEEDS DRIVERS with the script's message.
