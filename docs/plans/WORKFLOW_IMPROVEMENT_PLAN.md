@@ -92,7 +92,7 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   the root checkout, blanks Supabase/GitHub/Vercel/git credentials and refuses to start unless all five probes fail
   (proven both ways on the Mac), makes its own worktree, starts the servers, runs headless `claude -p` on
   `scripts/lib/overnight-prompt.md`, and stops it at 07:00 SGT. `--preflight` probes only; `--morning` checks each
-  `overnight/*` branch with **main's** copy of the scope check. Tests: `test-overnight.sh` (15), hook (97), scope (44).
+  `overnight/*` branch with **main's** copy of the scope check. Tests in CI: `test-overnight.sh`, `test-block-unattended.sh`, `test-check-unattended-scope.sh`.
   Not done: the fence probes with a live loop (push, migration, wages edit), and the first watched night.
 - **A cloud trial was run and rejected (user, 2026-12-18).** The stack fitted (4.5 of 16 GB), but the Claude GitHub
   App pushes with the owner's admin rights, so a ruleset cannot keep it off `main`, and Docker plus the edge
