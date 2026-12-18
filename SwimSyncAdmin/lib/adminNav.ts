@@ -29,6 +29,7 @@ import {
   MapPin,
   ClipboardCheck,
   KeyRound,
+  Building2,
 } from "lucide-react";
 
 export type NavScope = "tenant" | "platform";
@@ -63,6 +64,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/holidays",     label: "Holidays",             icon: CalendarX,       scope: "tenant", area: "operations" },
   { href: "/credit-notes", label: "Credit Notes",         icon: FileText,        scope: "tenant", area: "billing" },
   { href: "/coaches",      label: "Coaches",              icon: UserCog,         scope: "tenant", area: "operations" },
+  { href: "/business",     label: "Business",             icon: Building2,       scope: "tenant", area: "profile" },
   { href: "/admins",       label: "Admins",               icon: ShieldCheck,     scope: "tenant", area: "admins" },
   { href: "/roles",        label: "Roles",                icon: KeyRound,        scope: "tenant", area: "admins" },
   { href: "/wages",        label: "Wages",                icon: Wallet,          scope: "tenant", area: "wages" },
@@ -124,7 +126,7 @@ export const NAV_GROUPS: readonly NavGroup[] = [
   { id: "billing",    label: "Billing",    hrefs: ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting"] },
   { id: "scheduling", label: "Scheduling", hrefs: ["/makeups", "/substitutes", "/holidays"] },
   { id: "log",        label: "Log",        hrefs: ["/attendance", "/history"] },
-  { id: "settings",   label: "Settings",   hrefs: ["/levels", "/locations", "/coaches", "/admins", "/roles"] },
+  { id: "settings",   label: "Settings",   hrefs: ["/levels", "/locations", "/coaches", "/business", "/admins", "/roles"] },
 ];
 
 export type GroupedNav = {

@@ -42,6 +42,7 @@ const TENANT_ROUTES = [
   ["/holidays",     "Holidays"],
   ["/credit-notes", "Credit Notes"],
   ["/coaches",      "Coaches"],
+  ["/business",     "Business settings"],
   ["/admins",       "Admins"],
   ["/wages",        "Wages"],
   ["/accounting",   "Accounting"],
@@ -84,7 +85,7 @@ async function visit(page, route, expectedH1) {
   const seen = (h1 ?? "").trim();
   const name = route.slice(1).replace(/\//g, "_");
   await page.screenshot({ path: `${OUT}/smoke-admin-${name}.png`, fullPage: true });
-  check(seen === expectedH1, `${route} renders "${expectedH1}"`,
+  check(expectedH1 instanceof RegExp ? expectedH1.test(seen) : seen === expectedH1, `${route} renders "${expectedH1}"`,
     seen ? `h1 was "${seen}"` : `no <h1> on ${page.url()}`);
   check(errors.length === 0, `${route} loaded with no page/console error`,
     errors.slice(0, 3).join(" | "));
@@ -103,8 +104,8 @@ try {
   console.log("\n[tenant admin] every business page");
   await loginAdmin(page, "coach@swimsync.test");
   for (const [route, h1] of TENANT_ROUTES) await visit(page, route, h1);
-  await visit(page, `/lessons/${cls.id}/${lessonDate}`, "Saturday Beginners");
-  await visit(page, `/assessment/${cls.id}`, "Saturday Beginners");
+  await visit(page, `/lessons/${cls.id}/${lessonDate}`, /^Saturday Beginners · Sat \d+ .*10:00 AM – 11:00 AM/);
+  await visit(page, `/assessment/${cls.id}`, /^Saturday Beginners · Sat 10:00 AM/);
 
   console.log("\n[platform admin] the cross-tenant page");
   await page.evaluate(() => localStorage.clear());

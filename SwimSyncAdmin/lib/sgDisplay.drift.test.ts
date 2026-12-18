@@ -22,11 +22,6 @@ const NOT_SCANNED = /^Swim(SyncApp|SyncAdmin)\/([^/]+\.config\.ts|[^/]+\.d\.ts)$
 
 const ALLOWED: { file: string; contains: string; why: string }[] = [
   {
-    file: "SwimSyncAdmin/app/(admin)/dashboard/domain/dashboardRows.ts",
-    contains: "parseInt(month) - 1",
-    why: "billing month from parts, month+year only (moved from page.tsx at Admin L-E, §7.241 — repointed in BOTH twins)",
-  },
-  {
     file: "SwimSyncAdmin/app/(admin)/invoices/domain/invoiceRows.ts",
     contains: "parseInt(month) - 1",
     why: "billing month from parts, month+year only (moved from page.tsx at invoices Stage 4)",

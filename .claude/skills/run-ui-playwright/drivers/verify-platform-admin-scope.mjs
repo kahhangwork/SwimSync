@@ -90,7 +90,7 @@ try {
   check("sidebar does NOT show Platform", !tenantLinks.includes("/platform"));
 
   const CONTENT = {
-    "/dashboard":    /Active Students/,
+    "/dashboard":    /Active students/,
     "/unassigned":   /Unassigned/,
     "/classes":      /Classes/,
     "/students":     /Students/,

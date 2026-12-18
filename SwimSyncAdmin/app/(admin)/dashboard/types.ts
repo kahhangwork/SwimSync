@@ -1,32 +1,29 @@
-import type { InvoiceTag } from "@/lib/invoiceTag";
+import type { AdminArea } from "@/lib/permissions";
+import type { Tone } from "@/components/ui/Tag";
 
-export type Metrics = {
-  activeStudents: number;
-  inactiveStudents: number;
-  unassignedCount: number;
-  outstandingInvoices: number;
-  overdueInvoices: number;
-  totalCreditNotes: number;
-  totalCoaches: number;
-  totalClasses: number;
+export type Waiting = { count: number; names: string[] } | null;
+
+export type TodoKey = "unmarked" | "billing" | "overdue" | "claimed" | "claims" | "unassigned" | "packages";
+
+export type Todo = {
+  key: TodoKey;
+  count: number | null;
+  title: string;
+  detail: string;
+  tone: Tone;
+  action: string;
+  href: string;
 };
 
-export type TenantInfo = {
-  id: string;
-  display_name: string;
-  join_code: string;
+export type TodoArea = Extract<AdminArea, "operations" | "billing" | "packages">;
+
+export type TodayLesson = {
+  key: string;
+  href: string;
+  title: string;
+  detail: string;
+  status: string;
+  tone: Tone;
 };
 
-export type UnassignedRow = {
-  id: string;
-  full_name: string;
-  parent_name: string;
-};
-
-export type InvoiceRow = {
-  id: string;
-  billing_month: string;
-  net_amount: number;
-  parent_name: string;
-  tag: InvoiceTag;
-};
+export type Overview = { label: string; href: string; value: number | null }[];

@@ -71,9 +71,10 @@ try {
   check("…with the move named under it", (await rowOf(page, 1).getByText(trail, { exact: true }).count()) === 1, trail);
 
   await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
-  await untilText(page, "1 overdue");
-  check("dashboard: the Outstanding card says 1 overdue",
-    await page.getByText("1 overdue", { exact: true }).isVisible());
+  const overdueTodo = page.getByTestId("todo-overdue");
+  await waitForAny(overdueTodo);
+  check("dashboard: the to-do list says 1 invoice is overdue",
+    /^1\s+Invoice overdue/.test(await overdueTodo.innerText()), await overdueTodo.innerText());
 
   const viewer = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await loginAdmin(viewer, "overdue-driver-viewer@swimsync.test");

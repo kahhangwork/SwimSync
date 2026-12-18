@@ -6,6 +6,7 @@ admin	/accounting	accounting-packages	front-desk-role,smoke-admin
 admin	/admins	admins	front-desk-role,platform-admin-scope,roles,smoke-admin
 admin	/assessment	assessment,grading-admin	smoke-admin
 admin	/attendance	admin-lesson-detail,attendance-guard	platform-admin-scope,smoke-admin
+admin	/business	join-code	smoke-admin
 admin	/calendar	admin-calendar,cancel-lesson,front-desk-role	smoke-admin
 admin	/claims	parent-claim	smoke-admin
 admin	/classes	attendance-guard,cancel-lesson,class-admin,class-deactivation,class-edit,class-students,class-terms,coach-roster,enrolment-start,locations	front-desk-role,platform-admin-scope,roles,smoke-admin,tenant-admin

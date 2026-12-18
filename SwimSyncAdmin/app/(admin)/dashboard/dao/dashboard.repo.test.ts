@@ -1,50 +1,44 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { log } = vi.hoisted(() => ({ log: [] as unknown[][] }));
 
 vi.mock("@/lib/supabase", () => {
-  const chain: any = new Proxy(
-    {},
-    {
-      get(_t, prop) {
-        if (prop === "then") return undefined;
-        return (...args: unknown[]) => {
-          log.push([String(prop), ...args]);
-          return chain;
-        };
-      },
-    }
-  );
+  const chain: object = new Proxy({}, {
+    get(_t, prop) {
+      if (prop === "then") return undefined;
+      return (...args: unknown[]) => {
+        log.push([String(prop), ...args]);
+        return chain;
+      };
+    },
+  });
   return { supabase: chain };
 });
 
-import { countMetrics } from "./dashboard.repo";
+import { countOverview, loadClaimedPaid, loadOverdue, loadUnassigned } from "./dashboard.repo";
 
-const HEAD = ["select", "id", { count: "exact", head: true }];
+describe("every dashboard figure is counted by the server — a fetched list stops at 1000 rows (§7.70)", () => {
+  beforeEach(() => void (log.length = 0));
 
-describe("countMetrics — every dashboard figure is a server head count (§7.70)", () => {
-  beforeEach(() => {
-    log.length = 0;
-  });
-
-  it("eight head counts, in the positional order useDashboard destructures", async () => {
-    await countMetrics();
+  it("five head counts, in the order the overview labels them", async () => {
+    await countOverview();
+    const head = (column: string) => ["select", column, { count: "exact", head: true }];
     expect(log).toEqual([
-      ["from", "students"], HEAD, ["eq", "is_active", true],
-      ["from", "students"], HEAD, ["eq", "assignment_status", "unassigned"], ["eq", "is_active", true],
-      ["from", "invoices"], HEAD, ["eq", "status", "outstanding"],
-      ["from", "credit_notes"], HEAD, ["neq", "status", "reversed"],
-      ["from", "coaches"], HEAD,
-      ["from", "classes"], HEAD, ["eq", "is_active", true],
-      ["from", "students"], HEAD, ["eq", "is_active", false],
-      ["from", "invoices"], HEAD, ["eq", "is_overdue", true], ["is", "paid_claimed_at", null],
+      ["from", "students"], head("id"), ["eq", "is_active", true],
+      ["from", "parent_tenants"], head("parent_id"), ["eq", "is_active", true],
+      ["from", "classes"], head("id"), ["eq", "is_active", true],
+      ["from", "coaches"], head("id"), ["is", "disabled_at", null],
+      ["from", "locations"], head("id"), ["is", "archived_at", null],
     ]);
   });
 
-  it("no metric is counted in the browser — PostgREST caps rows at 1000 with no error", async () => {
-    await countMetrics();
-    const selects = log.filter((c) => c[0] === "select");
-    expect(selects).toHaveLength(8);
-    for (const s of selects) expect(s).toEqual(HEAD);
+  it("the to-do lists fetch a few names and an exact count; overdue leaves out claimed", async () => {
+    await loadUnassigned();
+    await loadOverdue();
+    await loadClaimedPaid();
+    expect(log.filter((c) => c[0] === "select").map((c) => c[2])).toEqual(Array(3).fill({ count: "exact" }));
+    expect(log).toContainEqual(["eq", "is_overdue", true]);
+    expect(log).toContainEqual(["is", "paid_claimed_at", null]);
+    expect(log).toContainEqual(["not", "paid_claimed_at", "is", null]);
   });
 });

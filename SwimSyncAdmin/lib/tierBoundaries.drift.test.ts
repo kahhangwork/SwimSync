@@ -32,6 +32,7 @@ const SCOPE_DIRS = [
   "app/(admin)/assessment/[classId]",
   "app/(admin)/lessons/[classId]/[date]",
   "app/(admin)/dashboard",
+  "app/(admin)/business",
   "app/(admin)/locations",
   "app/(admin)/history",
   "app/login",

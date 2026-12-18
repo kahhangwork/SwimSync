@@ -13,7 +13,7 @@ type Props = {
   canEdit?: boolean;
 };
 
-export function TenantCard({
+export function BusinessCard({
   tenant,
   editingName,
   setEditingName,
@@ -26,7 +26,7 @@ export function TenantCard({
   canEdit = true,
 }: Props) {
   return (
-    <div className="mb-6 rounded-card border border-border bg-surface">
+    <div className="max-w-3xl rounded-card border border-border bg-surface">
       <div className="flex min-h-[3.75rem] flex-wrap items-center gap-2 border-b border-divider px-4 py-3">
         {editingName ? (
           <>

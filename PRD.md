@@ -1657,7 +1657,7 @@ changing Days to pay affects new invoices only. An outstanding invoice is **Over
 its due date** — decided by the database (`is_overdue`, on the business clock), never by a screen.
 The tag precedence everywhere is **Paid > Claimed > Overdue > Outstanding**: a parent who has said
 "I've paid" reads Claimed even when late. Where it shows: the admin's invoice list (a **Due** column,
-the red **Overdue** tag, and the CSV), the dashboard's Outstanding card ("N overdue",
+the red **Overdue** tag, and the CSV), the dashboard's to-do list ("N Invoices overdue",
 claimed ones excluded), the parent's invoice list and detail ("Due 26 Nov" / a red "Overdue — was
 due 26 Nov"), the public payment page, the invoice email (**"Please pay by 26 Nov 2026"**, only when
 there is something to pay) and the WhatsApp reminder ("It is due by …" / "It was due on …"; the
@@ -1736,9 +1736,9 @@ row is a month and its state:
 - **Run history.** Expanding a month lists its newest **five** runs: when, who, how many
   invoices were created, and the result or the error text. A run that timed out in the
   browser but completed on the server shows here as it actually finished.
-- **The Dashboard** shows one amber line when any month needs attention (e.g. *"Aug 2026 is
-  still open — 1 lesson has no parent to bill"*), linking to Invoices. Every admin of the
-  business sees it; the platform admin, who belongs to no business, does not.
+- **The Dashboard**'s to-do list carries one amber item when any month needs attention (e.g. *"Aug 2026 is
+  still open — 1 lesson has no parent to bill"*), linking to Invoices. Every admin who can see billing gets it
+  *(2026-12-19; a role without billing cannot open Invoices)*; the platform admin, who belongs to no business, does not.
 
 **What is recorded.** Every generation **attempt** writes one row per business to
 `billing_runs` (§9.24) — including runs that were blocked or threw. A run that did not try
@@ -1911,7 +1911,8 @@ SwimSync shall provide a simple web panel for superadmin operations.
 - Upload/manage PayNow QR
 - View dedicated **Unassigned Children** listing
 - Assign unassigned children to coaches/classes
-- *(implemented)* Set the business name, share/regenerate its **join code**, and run
+- *(implemented)* Set the business name and regenerate its **join code** on **Business settings** (Settings → Business,
+  2026-12-19; the dashboard shows the code with a Copy button), and run
   **coach payroll** (§7.13)
 
 ### 7.13 Coach Wages *(implemented)*
@@ -2390,7 +2391,7 @@ cash paid always equals value granted — nothing to reconcile.
 - **Every child's name carries their payment method** *(implemented 2026-08-01)*:
   a chip beside the child reads **"Package · N left"** or **"Ad-hoc"** — explicit both
   ways, so a missing chip is never the signal — on the admin's Students, Classes
-  roster, Attendance, Trials, Credit Notes, Unassigned, Dashboard and Platform
+  roster, Attendance, Trials, Credit Notes, Unassigned and Platform
   surfaces, and in the parent app on each home child card and the child profile's
   Balances card. The verdict is **per child and category-aware**: a family holding
   only a "Private" package sees "Ad-hoc" beside their child in a "Group" class,
@@ -3846,7 +3847,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
-| **Dashboard** | Key metrics: active students, unassigned count, outstanding invoices, total credit notes | Summary cards with drill-down links. *(implemented — the metric is **Active Students**, not "total": a departed child stays a row forever because attendance and invoices reference them (§7.14), so a total answered a bookkeeping question nobody asked. The card names the count business-wide, and an inactive tally is appended only when there is one. The business name and the parent join code share one card; a title or a number carries a line under it only for a live fact — DESIGN.md, No Subtitle Rule, 2026-12-17.)* |
+| **Dashboard** | What needs doing, today's lessons, the size of the business, the join code | *(rebuilt 2026-12-19 with the user: no money on it, that is Accounting's and Invoices' job.)* **To do** lists only what is waiting, each with a link: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Today** shows up to five lessons and where each stands; on a longer day the finished ones drop off first. The page refreshes itself every five minutes and on coming back to the tab. One row counts active students, families, classes, lessons this week, coaches and locations, each a link to its page. |
 | **Unassigned Children** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |

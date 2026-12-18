@@ -15,7 +15,6 @@ const ROUTES = [
   "classes",
   "coaches",
   "credit-notes",
-  "dashboard",
   "invoices",
   "levels",
   "makeups",

@@ -1,0 +1,56 @@
+import { describe, expect, it } from "vitest";
+import { buildTodos, countLowPackages, nameList, type TodoInput } from "./todos";
+
+const none = { count: 0, names: [] };
+const quiet: TodoInput = {
+  waiting: { unmarked: none, overdue: none, claimed: none, claims: none, unassigned: none, packages: none },
+  billing: { summary: null, failed: false },
+  allowed: () => true,
+};
+
+describe("buildTodos", () => {
+  it("lists nothing when nothing waits", () => {
+    expect(buildTodos(quiet)).toEqual({ todos: [], unchecked: [] });
+  });
+
+  it("puts what blocks billing first, and words one and many", () => {
+    const { todos } = buildTodos({
+      ...quiet,
+      waiting: { ...quiet.waiting, unmarked: { count: 1, names: [] }, unassigned: { count: 2, names: ["Ethan", "Noah"] } },
+      billing: { summary: "Nov 2026 has not been billed yet", failed: false },
+    });
+    expect(todos.map((t) => [t.count, t.title])).toEqual([
+      [1, "Lesson needs marking"],
+      [null, "Billing needs you"],
+      [2, "Children with no class"],
+    ]);
+    expect(todos[2].detail).toBe("Ethan, Noah");
+  });
+
+  it("names what it could not check, so a failed read never looks like nothing to do", () => {
+    const r = buildTodos({ ...quiet, waiting: { ...quiet.waiting, overdue: null }, billing: { summary: null, failed: true } });
+    expect(r.todos).toEqual([]);
+    expect(r.unchecked).toEqual(["billing months", "overdue invoices"]);
+  });
+
+  it("leaves out, and does not report, what the role cannot see", () => {
+    const r = buildTodos({
+      waiting: { ...quiet.waiting, overdue: { count: 2, names: ["Lim"] }, claimed: null, packages: null },
+      billing: { summary: "Nov 2026 has not been billed yet", failed: false },
+      allowed: (area) => area === "operations",
+    });
+    expect(r).toEqual({ todos: [], unchecked: [] });
+  });
+});
+
+describe("nameList", () => {
+  it("names each family once and counts the rest", () => {
+    expect(nameList({ count: 2, names: ["Lim", "Lim"] })).toBe("Lim");
+    expect(nameList({ count: 5, names: ["A", "B", "C"] })).toBe("A, B, C and 2 more");
+  });
+});
+
+it("counts a package shared by two children once", () => {
+  const row = (low: boolean, packageId: string | null, parentId: string) => ({ low, packageId, parentId });
+  expect(countLowPackages([row(true, "k1", "p1"), row(true, "k1", "p1"), row(false, "k2", "p2"), row(true, null, "p3")])).toBe(2);
+});

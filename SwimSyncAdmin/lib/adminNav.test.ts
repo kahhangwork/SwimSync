@@ -42,8 +42,9 @@ describe("areaForPath", () => {
 describe("navFor", () => {
   it("gives a business admin the seventeen business pages and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
-    expect(hrefs).toHaveLength(26);
+    expect(hrefs).toHaveLength(27);
     expect(hrefs).toContain("/roles");
+    expect(hrefs).toContain("/business");
     expect(hrefs).toContain("/assessment");
     expect(hrefs).toContain("/accounting");
     expect(hrefs).toContain("/locations");
@@ -69,6 +70,7 @@ describe("navFor", () => {
     expect(hrefs).not.toContain("/admins");
     expect(hrefs).not.toContain("/roles");
     expect(hrefs).not.toContain("/accounting");
+    expect(hrefs).not.toContain("/business");
     const billingView = permissionsFromRows([
       { area: "operations", level: "view" },
       { area: "billing", level: "view" },
@@ -81,7 +83,7 @@ describe("navFor", () => {
       ["operations", "profile", "admins", "pricing", "billing", "packages", "wages", "accounting"]
         .map((area) => ({ area, level: "edit" }))
     );
-    expect(navFor(A_TENANT, all)).toHaveLength(26);
+    expect(navFor(A_TENANT, all)).toHaveLength(27);
   });
 
   it("gives a platform admin ONLY Platform", () => {

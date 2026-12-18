@@ -1,85 +1,50 @@
 import { supabase } from "@/lib/supabase";
 
-export function countMetrics() {
+export { loadCalendarData } from "@/lib/calendarData";
+export { fetchUnmarkedLessonCount } from "@/lib/unmarkedLessonCount";
+
+const HEAD = { count: "exact", head: true } as const;
+const WITH_COUNT = { count: "exact" } as const;
+
+export const NAMES_SHOWN = 3;
+
+export function countOverview() {
   return Promise.all([
-    supabase
-      .from("students")
-      .select("id", { count: "exact", head: true })
-      .eq("is_active", true),
-    supabase
-      .from("students")
-      .select("id", { count: "exact", head: true })
-      .eq("assignment_status", "unassigned")
-      .eq("is_active", true),
-    supabase
-      .from("invoices")
-      .select("id", { count: "exact", head: true })
-      .eq("status", "outstanding"),
-    supabase
-      .from("credit_notes")
-      .select("id", { count: "exact", head: true })
-      .neq("status", "reversed"),
-    supabase.from("coaches").select("id", { count: "exact", head: true }),
-    supabase
-      .from("classes")
-      .select("id", { count: "exact", head: true })
-      .eq("is_active", true),
-    supabase
-      .from("students")
-      .select("id", { count: "exact", head: true })
-      .eq("is_active", false),
-    supabase
-      .from("invoices")
-      .select("id", { count: "exact", head: true })
-      .eq("is_overdue", true)
-      .is("paid_claimed_at", null),
+    supabase.from("students").select("id", HEAD).eq("is_active", true),
+    supabase.from("parent_tenants").select("parent_id", HEAD).eq("is_active", true),
+    supabase.from("classes").select("id", HEAD).eq("is_active", true),
+    supabase.from("coaches").select("id", HEAD).is("disabled_at", null),
+    supabase.from("locations").select("id", HEAD).is("archived_at", null),
   ]);
 }
 
-export function loadUnassigned() {
-  return supabase
+export const loadUnassigned = () =>
+  supabase
     .from("students")
-    .select("id, full_name, parent_students(parents(profiles(full_name)))")
+    .select("full_name", WITH_COUNT)
     .eq("assignment_status", "unassigned")
     .eq("is_active", true)
     .order("full_name")
-    .limit(5);
-}
+    .limit(NAMES_SHOWN);
 
-export function loadOutstandingInvoices() {
-  return supabase
-    .from("invoices")
-    .select("id, billing_month, net_amount, paid_claimed_at, due_date, is_overdue, status, parents(profiles(full_name))")
-    .eq("status", "outstanding")
-    .order("generated_at", { ascending: false })
-    .limit(5);
-}
+const openInvoices = () =>
+  supabase.from("invoices").select("parents(profiles(full_name))", WITH_COUNT).eq("status", "outstanding");
 
-export function getAuthUser() {
-  return supabase.auth.getUser();
-}
+export const loadOverdue = () =>
+  openInvoices().eq("is_overdue", true).is("paid_claimed_at", null).order("due_date").limit(NAMES_SHOWN);
 
-export function loadProfileTenantId(userId: string) {
-  return supabase
-    .from("profiles")
-    .select("tenant_id")
-    .eq("id", userId)
-    .maybeSingle();
-}
+export const loadClaimedPaid = () =>
+  openInvoices().not("paid_claimed_at", "is", null).order("paid_claimed_at").limit(NAMES_SHOWN);
+
+export const countPendingClaims = () =>
+  supabase.from("student_claims").select("id", HEAD).eq("status", "pending");
 
 export function loadTenant(tenantId: string) {
   return supabase
     .from("tenants")
-    .select("id, display_name, join_code")
+    .select("id, join_code")
     .eq("id", tenantId)
     .maybeSingle();
-}
-
-export function renameTenant(tenantId: string, displayName: string) {
-  return supabase
-    .from("tenants")
-    .update({ display_name: displayName, updated_at: new Date().toISOString() })
-    .eq("id", tenantId);
 }
 
 export function loadBillingMonthsInput(tenantId: string, fromMonth: string) {

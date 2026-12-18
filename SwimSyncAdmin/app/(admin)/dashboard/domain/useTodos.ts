@@ -1,0 +1,65 @@
+import { useEffect, useState } from "react";
+import { coverageByStudent } from "@/lib/packageCoverage";
+import {
+  countPendingClaims,
+  fetchUnmarkedLessonCount,
+  loadClaimedPaid,
+  loadOverdue,
+  loadUnassigned,
+} from "../dao/dashboard.repo";
+import { studentPackageCoverage } from "../dao/dashboard.rpc";
+import type { Todo, Waiting } from "../types";
+import { buildTodos, countLowPackages } from "./todos";
+import { loadBillingAlert } from "./billingAlert";
+import type { DashboardAccess } from "./useDashboardAccess";
+
+type Counted = { count: number | null; error: unknown };
+
+const waitingOf = ({ count, error }: Counted, names: (string | null | undefined)[] = []): Waiting =>
+  error || count === null ? null : { count, names: names.map((n) => n ?? "Unnamed family") };
+
+export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
+  const [state, setState] = useState<{ todos: Todo[]; unchecked: string[] } | null>(null);
+
+  useEffect(() => {
+    if (!tenantId) return;
+    let stale = false;
+    const billing = allowed("billing");
+    const packages = allowed("packages");
+
+    void (async () => {
+      const [unmarked, claims, unassigned, overdue, claimed, coverage, alert] = await Promise.all([
+        fetchUnmarkedLessonCount(tenantId),
+        countPendingClaims(),
+        loadUnassigned(),
+        billing ? loadOverdue() : null,
+        billing ? loadClaimedPaid() : null,
+        packages ? studentPackageCoverage() : null,
+        billing ? loadBillingAlert(tenantId) : { summary: null, failed: false },
+      ]);
+      if (stale) return;
+      setState(
+        buildTodos({
+          allowed,
+          billing: alert,
+          waiting: {
+            unmarked: unmarked === null ? null : { count: unmarked, names: [] },
+            claims: waitingOf(claims),
+            unassigned: waitingOf(unassigned, (unassigned.data ?? []).map((s) => s.full_name)),
+            overdue: overdue && waitingOf(overdue, (overdue.data ?? []).map((i) => i.parents?.profiles?.full_name)),
+            claimed: claimed && waitingOf(claimed, (claimed.data ?? []).map((i) => i.parents?.profiles?.full_name)),
+            packages:
+              coverage === null || coverage.error
+                ? null
+                : { count: countLowPackages(coverageByStudent(coverage.data).values()), names: [] },
+          },
+        })
+      );
+    })();
+    return () => {
+      stale = true;
+    };
+  }, [tenantId, tick]);
+
+  return state;
+}
