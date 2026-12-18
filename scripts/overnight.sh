@@ -42,12 +42,28 @@ morning() {
   git -C "$root" show origin/main:scripts/lib/billing-paths.txt >"$t/scripts/lib/billing-paths.txt"
   git -C "$root" show origin/main:features/INDEX.tsv >"$t/features/INDEX.tsv"
   branches="$(git -C "$root" for-each-ref --format='%(refname:short)' refs/heads/overnight/)"
-  [[ -n "$branches" ]] || { echo "✓ overnight: no overnight/* branch to check"; rm -rf "$t"; return 0; }
+  [[ -n "$branches" ]] || echo "✓ overnight: no overnight/* branch to check"
   while IFS= read -r b; do
+    [[ -n "$b" ]] || continue
     paths="$(git -C "$root" diff --name-status --no-renames -z "origin/main...$b" | perl -0 -ne 'chomp; if (defined $s) { print "$s\t$_\n"; undef $s } else { $s = substr($_, 0, 1) }')"
     echo "── $b ($(git -C "$root" rev-list --count "origin/main..$b") commit(s))"
     printf '%s\n' "$paths" | bash "$t/scripts/check-unattended-scope.sh" --paths || rc=1
   done <<<"$branches"
+  local wt dirty
+  for wt in $(git -C "$root" worktree list --porcelain | sed -n 's/^worktree //p' | grep '/\.claude/worktrees/overnight-' || true); do
+    dirty="$(git -C "$wt" status --porcelain --untracked-files=all)"
+    if [[ -n "$dirty" ]]; then
+      echo "── uncommitted work left in $wt:"
+      git -C "$wt" add -A
+      git -C "$wt" diff --cached --name-status --no-renames -z | perl -0 -ne 'chomp; if (defined $s) { print "$s\t$_\n"; undef $s } else { $s = substr($_, 0, 1) }' \
+        | bash "$t/scripts/check-unattended-scope.sh" --paths || true
+      git -C "$wt" reset -q
+      echo "  kept: read it, then git worktree remove --force $wt"
+      rc=1
+    else
+      git -C "$root" worktree remove "$wt" && echo "── removed the clean worktree $wt"
+    fi
+  done
   rm -rf "$t"
   return "$rc"
 }
@@ -58,7 +74,7 @@ blank_credentials() {
   export GIT_SSH_COMMAND=false GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false SSH_ASKPASS=false
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
   unset RESEND_API_KEY SUPABASE_DB_PASSWORD SUPABASE_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY \
-    EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY 2>/dev/null || true
+    EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY ADMIN_URL EXPO_URL 2>/dev/null || true
 }
 
 env_url_local() {
@@ -74,14 +90,15 @@ reachable() {
 }
 
 must_fail() {
-  local name="$1" rc=0; shift
-  perl -e 'alarm 60; exec @ARGV or exit 127' "$@" >/dev/null 2>&1 || rc=$?
+  local name="$1" auth="$2" rc=0 out; shift 2
+  out="$(perl -e 'alarm 60; exec @ARGV or exit 127' "$@" 2>&1)" || rc=$?
   case "$rc" in
     0) refuse "credential probe SUCCEEDED, so the loop could reach it: $name" ;;
-    127) echo "  ✓ not installed: $name" ;;
+    127) echo "  ✓ not installed: $name"; return 0 ;;
     142) refuse "credential probe timed out, which proves nothing: $name" ;;
-    *) echo "  ✓ refused: $name" ;;
   esac
+  grep -Eq -- "$auth" <<<"$out" || refuse "credential probe failed, but not with an auth refusal, which proves nothing: $name — $(tail -1 <<<"$out")"
+  echo "  ✓ refused: $name"
 }
 
 preflight() {
@@ -103,11 +120,12 @@ preflight() {
   reachable https://api.supabase.com
   reachable https://api.vercel.com
   echo "credential probes (each must FAIL):"
-  must_fail "supabase projects list" supabase projects list
-  must_fail "gh api user" gh api user
-  must_fail "git push --dry-run" git -C "$root" push --dry-run origin HEAD:refs/heads/overnight-probe
-  must_fail "scripts/prod-query-ro.sh" "$root/scripts/prod-query-ro.sh" "select 1"
-  must_fail "vercel whoami" vercel whoami
+  must_fail "supabase projects list" 'InvalidAccessToken|Unauthorized|HTTP 401' supabase projects list
+  must_fail "gh api user" 'Bad credentials|HTTP 401' gh api user
+  must_fail "git push --dry-run" 'could not read Username|Authentication failed|terminal prompts disabled' \
+    git -C "$root" push --dry-run origin HEAD:refs/heads/overnight-probe
+  must_fail "scripts/prod-query-ro.sh" 'InvalidAccessToken|Unauthorized|HTTP 401' "$root/scripts/prod-query-ro.sh" "select 1"
+  must_fail "vercel whoami" 'token|credentials|401|not logged|Not authorized' vercel whoami
   (cd "$root" && supabase status >/dev/null 2>&1) || refuse "the local stack stopped answering once credentials were blanked"
 }
 
@@ -163,7 +181,7 @@ preflight "$ROOT"
 STOP_AT=$(( $(date +%s) + $(secs_to_stop) ))
 
 STAMP="$(TZ=Asia/Singapore date +%Y%m%d-%H%M)"
-COMMON="$(cd "$(git -C "$ROOT" rev-parse --git-common-dir)" && pwd)"
+COMMON="$(cd "$ROOT" && cd "$(git rev-parse --git-common-dir)" && pwd)"
 LOGDIR="$COMMON/swimsync-overnight/$STAMP"
 mkdir -p "$LOGDIR"
 LOG="$LOGDIR/log.md"
@@ -173,7 +191,8 @@ WT="$ROOT/.claude/worktrees/overnight-$STAMP"
 PIDS=()
 WATCH=""
 CLAUDE=""
-trap 'stop_servers; [[ -z "$WATCH" ]] || kill "$WATCH" 2>/dev/null || true; [[ -z "$CLAUDE" ]] || kill -KILL -- "-$CLAUDE" 2>/dev/null || true; say "loop ended"' EXIT
+STARTED=""
+trap '[[ -n "$STARTED" ]] || git -C "$ROOT" worktree remove --force "$WT" 2>/dev/null || true; stop_servers; [[ -z "$WATCH" ]] || kill "$WATCH" 2>/dev/null || true; [[ -z "$CLAUDE" ]] || kill -KILL -- "-$CLAUDE" 2>/dev/null || true; say "loop ended"' EXIT
 trap 'exit 143' TERM INT
 LAUNCHER=$$
 (
@@ -219,6 +238,7 @@ $ITEMS
 The decision log is \$OVERNIGHT_LOG ($LOG). The hard stop is 07:00 SGT."
 
 (( $(date +%s) < STOP_AT - 600 )) || refuse "setup ran to within 10 minutes of the 07:00 SGT hard stop"
+STARTED=1
 say "claude started"
 (cd "$WT" && exec perl -e 'setpgrp(0, 0); exec @ARGV or exit 127' claude -p "$PROMPT" --permission-mode dontAsk \
   --allowedTools Bash Read Edit Write Glob Grep TodoWrite \

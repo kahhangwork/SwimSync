@@ -62,6 +62,13 @@ ok "morning passes a branch that only adds a new check" "$(morning)" 0
 g "$S/r" switch -q overnight/5-newcheck && echo x >>"$S/r/scripts/check-unattended-scope.sh" && g "$S/r" commit -qam m
 g "$S/r" switch -q main
 ok "morning refuses when that branch also edits a check" "$(morning)" 1
+g "$S/r" branch -qD overnight/5-newcheck
+g "$S/r" worktree add -q "$S/r/.claude/worktrees/overnight-x" -b overnight/x-base main 2>/dev/null
+ok "morning removes a clean overnight worktree" "$(morning):$(git -C "$S/r" worktree list | grep -c overnight-x)" "0:0"
+g "$S/r" worktree add -q "$S/r/.claude/worktrees/overnight-y" -b overnight/y-base main 2>/dev/null
+echo z >"$S/r/.claude/worktrees/overnight-y/SwimSyncAdmin/app/(admin)/wages/page.tsx"
+ok "morning refuses and keeps a worktree with uncommitted wages work" "$(morning):$(git -C "$S/r" worktree list | grep -c overnight-y)" "1:1"
+g "$S/r" worktree remove --force "$S/r/.claude/worktrees/overnight-y"
 
 g "$S/r" worktree add -q "$S/wt" -b side main 2>/dev/null
 (cd "$S/r" && bash "$O" --preflight >/dev/null 2>"$S/err"); r=$?
