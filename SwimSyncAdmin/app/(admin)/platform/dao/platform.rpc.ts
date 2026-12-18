@@ -1,5 +1,6 @@
 
 import { supabase } from "@/lib/supabase";
+import type { MoveShown } from "../types";
 
 export function loadOverview() {
   return Promise.all([
@@ -23,9 +24,10 @@ export function studentPackageCoverage() {
   return supabase.rpc("student_package_coverage");
 }
 
-export function reassignStudentTenant(studentId: string, tenantId: string) {
+export function reassignStudentTenant(studentId: string, tenantId: string, shown: MoveShown) {
   return supabase.rpc("reassign_student_tenant", {
     p_student_id: studentId,
     p_tenant_id: tenantId,
+    p_shown: shown,
   });
 }

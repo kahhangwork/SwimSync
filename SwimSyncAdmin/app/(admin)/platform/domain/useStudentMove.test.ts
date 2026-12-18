@@ -29,7 +29,7 @@ beforeEach(() => {
   setMessage = vi.fn();
   repo.searchStudents.mockResolvedValue({ data: [KID], error: null });
   rpc.studentPackageCoverage.mockResolvedValue({ data: [], error: null });
-  repo.activeClassesForStudent.mockResolvedValue({ data: [{ classes: { title: "Sun 9am" } }], error: null });
+  repo.activeClassesForStudent.mockResolvedValue({ data: [{ id: "e1", classes: { title: "Sun 9am" } }], error: null });
   repo.parentLinksForStudent.mockResolvedValue({ data: [{ parent_id: "p1" }, { parent_id: "p2" }], error: null });
   repo.parentsWithAnotherChildAt.mockResolvedValue({ data: [], error: null });
   repo.familyCreditAt.mockImplementation(async (_t: string, ids: string[]) => ({
@@ -75,7 +75,7 @@ describe("useStudentMove", () => {
 
   it("a family with zero credit still prompts, naming the new business and every class that closes", async () => {
     repo.activeClassesForStudent.mockResolvedValue({
-      data: [{ classes: { title: "Sun 9am" } }, { classes: { title: "Wed 5pm" } }],
+      data: [{ id: "e1", classes: { title: "Sun 9am" } }, { id: "e2", classes: { title: "Wed 5pm" } }],
       error: null,
     });
     repo.familyCreditAt.mockResolvedValue({ data: [{ parent_id: "p1", credit_balance: 0 }], error: null });
@@ -179,12 +179,50 @@ describe("useStudentMove", () => {
 
   it("a confirmed move refreshes first, so the 'Moved.' confirmation is the last message written", async () => {
     const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
     const before = result.current.moveNonce;
     await act(async () => {
-      await result.current.doMove("s1", "new");
+      await result.current.doMove(result.current.pendingMove!);
     });
-    expect(rpc.reassignStudentTenant).toHaveBeenCalledWith("s1", "new");
+    expect(rpc.reassignStudentTenant).toHaveBeenCalledWith("s1", "new", {
+      from_tenant_id: "old",
+      enrolment_ids: ["e1"],
+      credit: 15,
+      stranded_credit: 15,
+    });
     expect(setMessage.mock.calls.at(-1)?.[0]).toMatch(/^Moved\./);
+    expect(result.current.moveNonce).toBe(before + 1);
+  });
+
+  it("what could not be checked is sent as unknown, never as zero or none", async () => {
+    repo.activeClassesForStudent.mockResolvedValue({ data: null, error: { message: "enrol boom" } });
+    repo.familyCreditAt.mockResolvedValue({ data: null, error: { message: "balance boom" } });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    expect(result.current.pendingMove?.shown).toEqual({
+      from_tenant_id: "old",
+      enrolment_ids: null,
+      credit: null,
+      stranded_credit: null,
+    });
+  });
+
+  it("a move refused as out of date says why, closes the prompt and resets the picker", async () => {
+    rpc.reassignStudentTenant.mockResolvedValue({ error: { message: "their classes changed while this was open" } });
+    const { result } = await searched();
+    await act(async () => {
+      await result.current.handleMove("s1", "new");
+    });
+    const before = result.current.moveNonce;
+    await act(async () => {
+      await result.current.doMove(result.current.pendingMove!);
+    });
+    expect(setMessage.mock.calls.at(-1)?.[0]).toBe("Could not move: their classes changed while this was open");
+    expect(result.current.pendingMove).toBeNull();
     expect(result.current.moveNonce).toBe(before + 1);
   });
 });

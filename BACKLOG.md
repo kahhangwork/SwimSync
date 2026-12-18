@@ -74,22 +74,6 @@ live-probed and closed as not proven (user, 2026-12-18); its first run (2026-12-
 
 #### Any time — no dependencies, pick by value
 
-*The Move student confirm can go out of date* (**S**, filed 2026-12-17, unranked): enrol the child, or issue the family credit, while the confirm
-is open, and the move closes that class or strands that credit without naming it. Read from the code, not run. **Notes:** `reassign_student_tenant()`
-takes only the child and the business; have it take the enrolments and credit that were shown and refuse if they changed. Needs a migration.
-
-*The credit warning can come one invoice early* (**S**, filed 2026-12-18, unranked): a child moved before their last lessons are invoiced still gets
-that invoice from the old business, and the credit can pay it, but the confirm already says "unspendable". **Why:** it could prompt a needless
-refund. Read from `domain/tally.ts`, not run. **Notes:** it errs on the cautious side; fix the wording, not the engine.
-
-*Count comment opt-outs at commit time* (**S**, filed 2026-12-17, unranked; hit again 2026-12-18, §8.225).
-
-*A driver can hang after its last check* (**S**, filed 2026-12-18, unranked): on the Mac, two drivers run side by side by hand printed every
-check and then never exited; Chrome was gone and `browser.close()` had not returned. **Why:** a run whose checks all passed would end as the
-runner's 900 s TIMEOUT. **Notes:** seen twice (§8.225), never under `run-all-drivers.sh`. Cause NOT proven: GoogleUpdater started during the
-first hang, but `lsof` showed nothing else holding the pipes. Bound `close()` in `lib.mjs`'s browser wrapper, with a `selftest-lib.mjs` case
-whose `close()` never settles.
-
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
 reminders) · Bulk WhatsApp · *Supabase's new local stack* (until it leaves experimental).
@@ -372,15 +356,6 @@ real tenant asks — that is the one honest reason, and nobody has.
 
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
-
-### Count comment opt-outs at commit time — **S** `[raised 2026-12-17, §8.215; red-proof half shipped 2026-12-18, §8.222]`
-Run the opt-out count from `scripts/lib/comment-ratchet.mjs` in `.githooks/pre-commit`.
-
-**Why:** it runs only in `check-repo-invariants.sh`, first at `/deploy`. On 2026-12-17 a new `sleep-ok` marker was found there, and the
-branch had to be rewritten before the push.
-
-**Notes:** the overnight loop's candidate line: `node "$ROOT/scripts/lib/comment-ratchet.mjs" HEAD "$(git write-tree)"`; it ran in
-0.2 s with nothing staged, unproven on a real new marker. Prove it red on a commit that adds one.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.

@@ -8,7 +8,7 @@ export function MoveStudentModal({
   onCancel,
 }: {
   pendingMove: PendingMove | null;
-  onConfirm: (studentId: string, tenantId: string) => void;
+  onConfirm: (move: PendingMove) => void;
   onCancel: () => void;
 }) {
   const creditAtRisk =
@@ -64,12 +64,14 @@ export function MoveStudentModal({
                       <>, so it stays there for the family&apos;s other children.</>
                     ) : (
                       <>
-                        , so{" "}
+                        . Once the child is moved,{" "}
                         {pendingMove.strandedCredit < pendingMove.credit
                           ? `S$${pendingMove.strandedCredit.toFixed(2)} of it`
                           : "it"}{" "}
-                        will become <strong>unspendable</strong> once the child is
-                        moved. Settle or spend it first if you can.
+                        can only pay invoices still to come for lessons they
+                        already took there. Whatever is left after those becomes{" "}
+                        <strong>unspendable</strong>. Settle or spend it first if
+                        you can.
                       </>
                     )}
                   </>
@@ -78,7 +80,7 @@ export function MoveStudentModal({
             )}
             <div className="flex gap-3">
               <button
-                onClick={() => onConfirm(pendingMove.studentId, pendingMove.tenantId)}
+                onClick={() => onConfirm(pendingMove)}
                 className="h-9 rounded-control border border-border-strong bg-surface px-4 text-body font-semibold text-status-danger-text hover:bg-status-danger-bg"
               >
                 {creditAtRisk ? "Move anyway" : "Move child"}

@@ -11,7 +11,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 39;
+const EXPECTED_CHECKS = 41;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -276,6 +276,19 @@ try {
       tenantOf(CHECKKID) === ALPHA,
     `${plainText.slice(0, 180)} · tenant ${tenantOf(CHECKKID)}`);
 
+  await pickerOf("PlatCtl Checkkid").selectOption({ label: BRAVO_NAME });
+  await plainModal.waitFor({ timeout: 8000 });
+  const openEnrolment = sql(`SELECT id FROM student_class_enrolments WHERE student_id='${CHECKKID}' AND is_active`);
+  sql(`UPDATE student_class_enrolments SET is_active=false, unenrolled_at=app_now() WHERE id='${openEnrolment}'`);
+  await plainModal.getByRole("button", { name: "Move child" }).click();
+  const staleMsg = await moveCard.getByText(/^Could not move: their classes changed while this was open/)
+    .waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/platform-controls-move-stale.png` }).catch(() => {});
+  check("⚠ a class that closed while the confirm was open: the move is refused, says why, and moves nothing",
+    staleMsg && tenantOf(CHECKKID) === ALPHA && (await plainModal.count()) === 0,
+    `message ${staleMsg} · tenant ${tenantOf(CHECKKID)}`);
+  sql(`UPDATE student_class_enrolments SET is_active=true, unenrolled_at=NULL WHERE id='${openEnrolment}'`);
+
   await searchChild("PlatCtl Kid Alpha");
   await pickerOf("PlatCtl Kid Alpha").selectOption({ label: BRAVO_NAME });
   const sibModal = modalTitled("Move PlatCtl Kid Alpha?");
@@ -327,6 +340,10 @@ try {
     /PlatCtl Creditkid's family holds S\$137\.50 in credit at PlatCtl Alpha Swim/.test(creditText) &&
       /unspendable/.test(creditText),
     creditText.slice(0, 160));
+  check("…and says what can still use it before the rest becomes unspendable",
+    /it can only pay invoices still to come for lessons they already took there\. Whatever is left after those becomes unspendable\./.test(creditText),
+    creditText.slice(0, 360));
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/platform-controls-credit-stranded.png` }).catch(() => {});
   await creditModal.getByRole("button", { name: "Cancel" }).click();
   await creditModal.waitFor({ state: "detached" });
   await page.waitForTimeout(800);

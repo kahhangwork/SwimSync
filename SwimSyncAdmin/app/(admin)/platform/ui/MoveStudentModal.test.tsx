@@ -13,6 +13,7 @@ const MOVE: PendingMove = {
   credit: 15,
   strandedCredit: 15,
   checkFailed: false,
+  shown: { from_tenant_id: "old", enrolment_ids: ["e1"], credit: 15, stranded_credit: 15 },
 };
 
 function setup(over: Partial<PendingMove> = {}) {
@@ -40,7 +41,7 @@ describe("MoveStudentModal", () => {
   it("Move anyway confirms the pending student and destination", () => {
     const { onConfirm } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Move anyway" }));
-    expect(onConfirm).toHaveBeenCalledWith("s1", "new");
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ studentId: "s1", tenantId: "new", shown: MOVE.shown }));
   });
 
   it("a credit that could not be read still warns, naming the old business", () => {
@@ -63,14 +64,14 @@ describe("MoveStudentModal", () => {
     );
     expect(screen.queryByText(/credit/i)).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Move child" }));
-    expect(onConfirm).toHaveBeenCalledWith("s1", "new");
+    expect(onConfirm).toHaveBeenCalledWith(expect.objectContaining({ studentId: "s1", tenantId: "new", shown: MOVE.shown }));
   });
 
   const creditText = () => screen.getByText(/in credit at/).textContent;
 
-  it("all of it stranded: says it becomes unspendable", () => {
+  it("all of it stranded: says what can still use it, then that the rest is unspendable", () => {
     setup();
-    expect(creditText()).toContain("so it will become unspendable once the child is moved.");
+    expect(creditText()).toContain("Once the child is moved, it can only pay invoices still to come for lessons they already took there. Whatever is left after those becomes unspendable.");
     expect(screen.getByRole("heading", { name: "Credit stays with the old business" })).toBeTruthy();
   });
 
@@ -85,7 +86,7 @@ describe("MoveStudentModal", () => {
 
   it("only one parent keeps another child there: names the part that is stranded", () => {
     setup({ strandedCredit: 5 });
-    expect(creditText()).toContain("so S$5.00 of it will become unspendable once the child is moved.");
+    expect(creditText()).toContain("Once the child is moved, S$5.00 of it can only pay invoices still to come for lessons they already took there.");
     expect(screen.getByRole("button", { name: "Move anyway" })).toBeTruthy();
   });
 

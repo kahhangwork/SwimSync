@@ -49,7 +49,7 @@ describe("platform.repo query shapes", () => {
       ["eq", "student_id", "s1"],
       ["eq", "is_active", true],
     ]);
-    expect(log.find((c) => c[0] === "select")![1]).toBe("classes(title)");
+    expect(log.find((c) => c[0] === "select")![1]).toBe("id, classes(title)");
   });
 
   it("parentsWithAnotherChildAt counts only ACTIVE children at that business, never the one moving", async () => {

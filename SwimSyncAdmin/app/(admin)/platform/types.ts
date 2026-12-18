@@ -40,6 +40,13 @@ export type StudentRow = {
   is_active: boolean;
 };
 
+export type MoveShown = {
+  from_tenant_id: string | null;
+  enrolment_ids: string[] | null;
+  credit: number | null;
+  stranded_credit: number | null;
+};
+
 export type PendingMove = {
   studentId: string;
   tenantId: string;
@@ -50,6 +57,7 @@ export type PendingMove = {
   credit: number;
   strandedCredit: number;
   checkFailed: boolean;
+  shown: MoveShown;
 };
 
 export type FamilyStatusRow = {

@@ -432,7 +432,10 @@ support rather than daily operation.
   §5.6). **Every move asks for a confirm** *(implemented 2026-12-17)* naming the child, the
   new business and each class enrolment that closes; if the family holds credit at the old
   business the same dialog says so: credit of a parent with no other active child there
-  becomes **unspendable** (an advisory warning); the rest stays for their other children. This stays the
+  can only pay invoices still to come for lessons already taken there, and what is left after those is
+  **unspendable** (an advisory warning); the rest stays for their other children. If the child's business,
+  classes or family credit changed while the dialog was open, the move is **refused** and says why
+  *(implemented 2026-12-18)*. This stays the
   *mistake* remedy only — it does not migrate a family wholesale.
 - **Reassign a business's owner** *(implemented 2026-08-13)* — hand ownership to another
   of its **live** admins (a deactivated or cross-tenant target is refused), from the

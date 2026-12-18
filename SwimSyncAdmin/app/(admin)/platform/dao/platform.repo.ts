@@ -55,7 +55,7 @@ export function parentLinksForStudent(studentId: string) {
 export function activeClassesForStudent(studentId: string) {
   return supabase
     .from("student_class_enrolments")
-    .select("classes(title)")
+    .select("id, classes(title)")
     .eq("student_id", studentId)
     .eq("is_active", true);
 }

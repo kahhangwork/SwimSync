@@ -96,14 +96,20 @@ async function handleMove(studentId: string, tenantId: string) {
     credit,
     strandedCredit,
     checkFailed,
+    shown: {
+      from_tenant_id: oldTenantId,
+      enrolment_ids: enrolErr ? null : (enrolments ?? []).map((e) => e.id),
+      credit: checkFailed ? null : credit,
+      stranded_credit: checkFailed ? null : strandedCredit,
+    },
   });
 }
 
-async function doMove(studentId: string, tenantId: string) {
+async function doMove({ studentId, tenantId, shown }: PendingMove) {
   setPendingMove(null);
   setMoving(studentId);
   setMessage(null);
-  const { error } = await reassignStudentTenant(studentId, tenantId);
+  const { error } = await reassignStudentTenant(studentId, tenantId, shown);
   setMoving(null);
   setMoveNonce((n) => n + 1);
   if (error) {
