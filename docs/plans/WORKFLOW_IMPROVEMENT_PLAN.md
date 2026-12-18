@@ -94,6 +94,10 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   `scripts/lib/overnight-prompt.md`, and stops it at 07:00 SGT. `--preflight` probes only; `--morning` checks each
   `overnight/*` branch with **main's** copy of the scope check. Tests in CI: `test-overnight.sh`, `test-block-unattended.sh`, `test-check-unattended-scope.sh`.
   Not done: the fence probes with a live loop (push, migration, wages edit), and the first watched night.
+- **Known gap, open for the user (third outside review, 2026-12-18):** the credentials are blanked by environment
+  variables, but the Mac's keychain and the user's git and CLI configs still hold them. A script the loop writes and
+  runs can unset the overrides and reach them, and the hook sees only `bash x.sh`. Closing it means running the loop as
+  a separate macOS user with no credentials. Until then the fences stop an honest mistake, not a determined workaround.
 - **The loop may ADD a check, never change one (user, 2026-12-18).** New `scripts/check-*`, `scripts/test-*` and
   `scripts/lib/` files pass the scope check; modifying or deleting an existing one, or wiring a check into CI,
   `.githooks/` or a script, is refused. The user wires a new check in the morning. This lets the two *Any time*
