@@ -54,6 +54,13 @@ t 'scripts/lib/bundle-proof.mjs' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh' REFUSE
 t '.claude/skills/run-ui-playwright/drivers/lib.mjs' REFUSE
 t 'scripts/watch-deploy.sh' allow
+t 'scripts/lint-baseline.tsv' REFUSE
+t 'scripts/test-trap-baseline.tsv' REFUSE
+t 'scripts/comment-markers.txt' REFUSE
+t 'tools/eslint/plugin.mjs' REFUSE
+t 'tools/eslint/eslint.config.mjs' REFUSE
+t $'A\ttools/eslint/subtitle-literal.mjs' allow
+t $'A\ttools/eslint/subtitle-literal.test.mjs' allow
 t $'A\tscripts/check-red-proof.sh' allow
 t $'A\tscripts/test-check-red-proof.sh' allow
 t $'A\tscripts/lib/red-proof.mjs' allow
