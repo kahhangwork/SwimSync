@@ -82,7 +82,13 @@ takes only the child and the business; have it take the enrolments and credit th
 that invoice from the old business, and the credit can pay it, but the confirm already says "unspendable". **Why:** it could prompt a needless
 refund. Read from `domain/tally.ts`, not run. **Notes:** it errs on the cautious side; fix the wording, not the engine.
 
-*Count comment opt-outs at commit time* (**S**, filed 2026-12-17, unranked).
+*Count comment opt-outs at commit time* (**S**, filed 2026-12-17, unranked; hit again 2026-12-18, §8.225).
+
+*A driver can hang after its last check* (**S**, filed 2026-12-18, unranked): on the Mac, two drivers run side by side by hand printed every
+check and then never exited; Chrome was gone and `browser.close()` had not returned. **Why:** a run whose checks all passed would end as the
+runner's 900 s TIMEOUT. **Notes:** seen twice (§8.225), never under `run-all-drivers.sh`. Cause NOT proven: GoogleUpdater started during the
+first hang, but `lsof` showed nothing else holding the pipes. Bound `close()` in `lib.mjs`'s browser wrapper, with a `selftest-lib.mjs` case
+whose `close()` never settles.
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated

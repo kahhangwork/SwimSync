@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.223** | 2026-12-18 | Ops items out of HANDOVER; the billing freeze explained; workflow Unit 4 closed, not proven | HANDOVER §9 · `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4 |
 | **8.222** | 2026-12-18 | The overnight loop (workflow Unit 4) built, reviewed, probed live; night 1 shipped two items | `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4 |
 | **8.221** | 2026-12-18 | Lesson page's pay line; workflow Units 2, 3, 5 (driver picker, /prototype-ui, plan prune) | PRD §7.6 · WORKFLOW_IMPROVEMENT_PLAN Units 2, 3, 5 |
 | **8.220** | 2026-12-18 | Three admin warnings back where you act: Move student, Substitutes and shadow pay lines | PRD §4.4 · TESTING §5 · BACKLOG Any time |

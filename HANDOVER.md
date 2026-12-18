@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 (night) — **workflow Unit 2's gate flipped (option 4, cap 15): no waiting for a nightly between app
-changes; drivers record the pages they really open (§8.224).** Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (late night) — **workflow Unit 2 closed; Child Profile and Invoice Detail each have a driver that checks
+their contents (§8.225).** Last billing-path push day: 2026-12-25._
 
-_Previously (§8.223, 2026-12-18) — ops items out of HANDOVER, the billing freeze explained, Unit 4 closed as built, not proven._
+_Previously (§8.224, 2026-12-18) — Unit 2's gate flipped: per-change drivers, cap 15, no waiting for a nightly between app changes._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.225 (2026-12-18) — Unit 2 closed; the three "undriven" screens checked
+
+**Live:** `cf68ceae`, `38bac240`, `995b6568`: tests, tooling and documents only. State: plan Unit 2; what the drivers cover: TESTING §5.
+- **The "three screens have no driver" line was wrong:** `edit-child`, `app-money` and `assessment` already pressed their way there.
+  `verify-child-profile` and `verify-invoice-detail` were written because those two screens' contents were unchecked.
+- **Closed without a nightly, on the user's "skip nightly".** Both new drivers have passed locally, live and pinned; their first CI run is
+  the next scheduled nightly.
+- **Not done:** a driver can hang after its last check, cause not proven (BACKLOG *Any time*).
+
 ## 8.224 (2026-12-18) — Unit 2's gate flipped: per-change drivers, the nightly as backstop
 
 **Live:** `411ec72f`, `750938b5`, tooling and documents only (no app or backend change). Decisions and state: plan Unit 2.
@@ -361,15 +370,6 @@ inside a file read at the start of every session.
   record unless waived in the user's words. The cap was 12 for no measured reason.
 - **Two Codex rounds, 11 findings, all reproduced and fixed** with tests red on the code before: tokens in the visit log, port-guessed
   apps, offline or stale records, an older base, ancestor pushes, a cwd-relative pathspec.
-- **Not done:** the visit map fills from the next nightly; three screens have no driver.
-
-## 8.223 (2026-12-18) — HANDOVER carries build work only; the freeze explained; Unit 4 closed
-
-**Live:** `fb01c479`, one push, documents only.
-- **December billing is out of §9:** the user handles ops (billing runs, chasing invoices) and wants none of it in HANDOVER.
-- **The freeze stays, by the user's choice,** although the comment purge it guarded is on `main`. §9 item 1 now says why it exists,
-  what it blocks and how it ends.
-- **Unit 4 closed as built, not proven:** the three-night bar is dropped (`WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4). The loop stays usable.
 
 ## 9. Next steps (pick with the user)
 
