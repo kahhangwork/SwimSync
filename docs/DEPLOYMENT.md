@@ -1724,3 +1724,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `afdc2e5f` (`50187867432`), `17f3820a` (`50233049493`), `27e03466` (`50235068788`), `b6104e2f` (`50235672858`), `1cef1edf`
     (`50236813397`) and `07f37150` (`50244685898`): the first night's two items. `3a41e35d` (the loop may change its own new check)
     was still running when this was written.
+160. **Deploy record (2026-12-18): the stale move confirm, expand then contract the same evening (§8.226).** `ac3fd103..23717ecd`, four
+    fast-forward pushes. `ec6002e1` tooling. `49c49f76` + `20261218000100` (a defaulted third argument, so the live two-argument call kept
+    working: its driver passed 39/39 against the new function). `616e7e49` the admin app, confirmed by its new wording in the served
+    `/platform` bundle. Then `23717ecd` + `20261218000200`, which refuses a call without it. After each: 0 pending, function md5 on prod
+    equals local, ACL `postgres` + `authenticated` only. Both DOWN files rehearsed, body and grants identical. CI green on all four
+    (`50290751188`, `50292997827`, `50296634750`, `50297347018`). No engine deploy. No real move was tried on prod.

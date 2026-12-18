@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 (late night) — **workflow Unit 2 closed; Child Profile and Invoice Detail each have a driver that checks
-their contents (§8.225).** Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (night) — **a Move student confirm that has gone out of date is refused; its credit wording is right; a stuck browser
+close no longer hangs a driver (§8.226).** Last billing-path push day: 2026-12-25._
 
-_Previously (§8.224, 2026-12-18) — Unit 2's gate flipped: per-change drivers, cap 15, no waiting for a nightly between app changes._
+_Previously (§8.225, 2026-12-18) — workflow Unit 2 closed; Child Profile and Invoice Detail each got a driver._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,24 +352,21 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.226 (2026-12-18) — the Move student confirm, the driver hang, opt-outs at commit
+
+**Live:** `ec6002e1`, `49c49f76`, `616e7e49`, `23717ecd`; migrations `20261218000100` and `…000200` (DEPLOYMENT #160).
+- **Four backlog items in one session.** Why the move is built this way: ARCHITECTURE §6aj. What is tested: TESTING §5.
+- **The outside review found a bug in *Change owner* before it shipped:** a shell edit restoring one line after a red test also changed a
+  second call, after the type check had run. CI's type check would have caught it, but only once pushed.
+- **Not done:** the cause of the driver hang; a real move on prod.
+
 ## 8.225 (2026-12-18) — Unit 2 closed; the three "undriven" screens checked
 
 **Live:** `cf68ceae`, `38bac240`, `995b6568`: tests, tooling and documents only. State: plan Unit 2; what the drivers cover: TESTING §5.
 - **The "three screens have no driver" line was wrong:** `edit-child`, `app-money` and `assessment` already pressed their way there.
   `verify-child-profile` and `verify-invoice-detail` were written because those two screens' contents were unchecked.
-- **Closed without a nightly, on the user's "skip nightly".** Both new drivers have passed locally, live and pinned; their first CI run is
-  the next scheduled nightly.
-- **Not done:** a driver can hang after its last check, cause not proven (BACKLOG *Any time*).
-
-## 8.224 (2026-12-18) — Unit 2's gate flipped: per-change drivers, the nightly as backstop
-
-**Live:** `411ec72f`, `750938b5`, tooling and documents only (no app or backend change). Decisions and state: plan Unit 2.
-- **Drivers record the pages they really open** (`lib.mjs` → `visits.txt`; `scripts/driver-visits.sh` → `driver-visits.tsv`, which the
-  picker reads). Proven on `bulk-setall`, which now resolves for coach marking. Seeded from 2 of 77 drivers.
-- **Decided by the user: option 4, cap 15.** Over the cap a change lands and the nightly checks it; `mark` refuses an app change with no
-  record unless waived in the user's words. The cap was 12 for no measured reason.
-- **Two Codex rounds, 11 findings, all reproduced and fixed** with tests red on the code before: tokens in the visit log, port-guessed
-  apps, offline or stale records, an older base, ancestor pushes, a cwd-relative pathspec.
+- **Closed without a nightly, on the user's "skip nightly".** Both new drivers have passed locally, live and pinned; their first CI run,
+  the nightly `50276813075`, was green.
 
 ## 9. Next steps (pick with the user)
 
@@ -383,7 +380,8 @@ inside a file read at the start of every session.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-18:** GREEN on `f7903390`, scheduled (`50176433915`), the first nightly to cover every app push since `f9225748`.
+**State on 2026-12-18:** GREEN on `ac3fd103`, hand-started (`50276813075`), with the two new drivers. The next scheduled one is the first to cover
+`ec6002e1..23717ecd` (a change to `lib.mjs`, which every driver uses, and two migrations).
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -404,8 +402,8 @@ which mutate shared seed state — are in the same section.
      (2026-12-18), as insurance for that first run.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Dates:* the last billing-path push is 2026-12-25 (it needs its own green scheduled nightly before the 28th; the last one,
-     `50176433915` on `f7903390`, covers every billing-path push so far). On 2026-12-28: Deno ×2, `supabase test db`, and
+   - *Dates:* the last billing-path push is 2026-12-25 (it needs its own green scheduled nightly before the 28th; `49c49f76` and
+     `23717ecd`, the two move migrations, still need theirs). On 2026-12-28: Deno ×2, `supabase test db`, and
      the eight `--only` drivers with the user's yes.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
 2. **The workflow plan is built; Unit 2 closed 2026-12-18** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`). Nothing to pick up. The visit map holds
@@ -435,8 +433,8 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261216000200` (the no-birthday duplicate guard), on
-prod, 0 pending (2026-12-16). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**No migration is HELD or in flight.** Latest applied is `20261218000200` (a move must say what the admin was shown), on
+prod, 0 pending (2026-12-18). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

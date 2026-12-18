@@ -1932,6 +1932,19 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-18 — the stale move confirm, the bounded close, opt-outs at commit (§8.226)
+
+- **`supabase/tests/move_student_confirm.test.sql` (21)** — a class, credit, stranded part or business that differs from `p_shown` refuses the
+  move and changes nothing; unknown (`null`) values are not compared; no `p_shown` is refused. Red on the two-argument function, and 7,
+  11–13 red on the body where `p_shown` was optional. The parents lock was proven by a two-session run, not by this file.
+- **Deno `credit.test.ts`** — a moved child's last lessons are still invoiced by the old business, and the credit left there pays them.
+- **`verify-platform-controls` (41)** adds: a class closed behind the open confirm refuses the move; the credit wording. Red with `p_shown`
+  dropped from the call: the child moved.
+- **`drivers/selftest-lib.mjs`** — a `browser.close()` that never settles is given up after 15 s (`lib.mjs`), and one that fails still throws.
+  `check-driver-floors.sh` refuses a driver with no `process.exit()`. The hang is real (`locations`, 2026-12-18); its cause is unknown.
+- **`scripts/test-check-comment-ratchet.sh` (CI)** — the pre-commit hook runs `check-comment-ratchet.sh --staged`, which refuses a new opt-out
+  marker or prose comment in the staged tree.
+
 ### 2026-12-18 — the visit map and the flipped gate (§8.224)
 
 - **`drivers/selftest-lib.mjs`** (every sweep): the recorder logs goto, pushState and a popup as `app<TAB>path`; no query, hash or long

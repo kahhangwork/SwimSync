@@ -730,7 +730,7 @@ the shape of the system changes:_
 | `SwimSyncAdmin/lib/apiFetch.ts` | The one way an admin dao calls our API routes: returns `{ ok, status, json }`, and a lost connection or cut-off body is an error, never a throw (`swimsync/no-bare-fetch`) |
 | `SwimSyncApp/lib/maps.ts` | `mapsUrl()` — an address to its Google Maps search link |
 | `SwimSyncAdmin/components/useDebouncedValue.ts` | Debounce hook — the scoped search runs in the DB, so each keystroke is a round trip; the initial value passes through with no delay so first-load is not held back |
-| `SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts` | `creditAfterMove` — sums EVERY linked parent's credit at a business for the pre-move advisory (a child can have two parents; a one-parent read under-warns), and the part stranded because that parent has no other active child there |
+| `SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts` | `creditAfterMove` (§6aj: the database recomputes it) — sums EVERY linked parent's credit at a business for the pre-move advisory (a child can have two parents; a one-parent read under-warns), and the part stranded because that parent has no other active child there |
 | `docs/plans/archive/TRIAL_ONBOARDING_PLAN.md` | A child before their parent: the plan, its ranked risks inlined as mitigations, and the pre-commit gate. **Read before merging §8.10** |
 | `docs/plans/archive/PARENT_CLAIM_PLAN.md` | **The parent-claiming design of record** — the settled decisions (including the two the user reversed mid-planning), seven ranked risks with mitigations inlined beside the step each governs, and the pre-commit gate. Read before changing matching, the claim queue, or `merge_students()` |
 | `SwimSyncApp/lib/attendanceRoster.ts` | Who appears on Mark Attendance: enrolled **∪** already-marked-on-this-session. Why a closed trial enrolment doesn't hide the child it marked |
@@ -1163,3 +1163,16 @@ For alerts that used an `onPress` to redirect, the fix does the navigation **dir
 be a dialog, not a toast, uses `showNotice(title, message)` there (web `window.alert` / native `Alert.alert`); its one
 caller is the native-only photo-permission message in coach settings. See also
 the `run-ui-playwright` skill gotcha #5.
+
+### 6aj. A move between businesses refuses unless it matches what the admin was shown (2026-12-18)
+
+`reassign_student_tenant(p_student_id, p_tenant_id, p_shown)` compares `p_shown` (old business, active enrolment ids, family credit,
+the stranded part) with the database under locks, and refuses on any difference.
+- **`null` inside `p_shown` means "the page could not read this", and is not compared**; the dialog has already said so. Never send zero or
+  an empty list for a failed read.
+- **`p_shown` keeps `DEFAULT NULL` and the body refuses NULL.** Dropping the default would turn "reload the page" into "function not found"
+  for a tab opened before the change.
+- **The student row and the parents' rows are locked, not only the balances.** A first credit has no balance row to lock: without the
+  parents lock a two-session run moved a child with S$30 nobody had been shown.
+- **The stranded part is computed twice**, here and in `moveStudentWarning.ts`. Change one and every move with credit is refused.
+- After "no longer at the business shown" the search list is not refreshed; the message tells the admin to search again.
