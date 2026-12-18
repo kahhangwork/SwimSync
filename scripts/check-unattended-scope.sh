@@ -31,7 +31,7 @@ verdicts="$(printf '%s\n' "$rows" | awk -F'\t' '
   NF < 2 { next }
   { n++ }
   $2 ~ ENVIRON["SCOPE_DENY"] { print "R\t" $2 " (" $1 ")"; next }
-  $2 ~ ENVIRON["SCOPE_FENCE"] { if ($1 == "A") print "N\t" $2; else print "R\t" $2 " (" $1 ", an existing check)"; next }
+  $2 ~ ENVIRON["SCOPE_FENCE"] { if ($1 == "A") print "N\t" $2; else print "R\t" $2 " (" $1 ", an existing fence file)"; next }
   END { print "C\t" n + 0 }
 ')" || rc=$?
 [[ $rc == 0 ]] || { echo "✗ unattended scope: the pattern failed to run, so nothing passes" >&2; exit 2; }
