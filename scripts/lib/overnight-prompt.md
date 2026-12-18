@@ -26,6 +26,10 @@ For each queue item, in order:
    and 5, so the drivers pass on the final tree.
 7. Log DONE with the branch name, the commits, the test and driver counts, and what you could not verify.
 
+A scope refusal is final for that file. Undo it before anything else, never with `git reset --hard`: a modified file
+with `git restore --staged --worktree -- <path>`, a new one with `git rm -q --cached -- <path>` then `rm -- <path>`.
+Then `git status --porcelain` must show none of the refused paths. Log the item NEEDS DECISION.
+
 Stop an item on its second failure of the same step, commit what is there as `WIP: FAILED <step>` on its own branch,
 log FAILED with the error, and go to the next item. Never carry uncommitted work into the next item.
 Stop the whole loop when the queue is empty or after two FAILED items.

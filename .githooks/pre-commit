@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
-"$ROOT/scripts/check-no-comments.sh" --staged
-"$ROOT/scripts/check-lint.sh" --staged
 if [[ "${SWIMSYNC_UNATTENDED:-}" == 1 ]]; then
   "$ROOT/scripts/check-unattended-scope.sh" --staged
 fi
+"$ROOT/scripts/check-no-comments.sh" --staged
+"$ROOT/scripts/check-lint.sh" --staged
