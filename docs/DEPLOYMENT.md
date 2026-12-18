@@ -1718,4 +1718,6 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
 159. **Deploy record (2026-12-18): the overnight loop, workflow Unit 4 (§8.222).** `f7903390..b6104e2f`, five fast-forward pushes
     (`afdc2e5f`, `17f3820a`, `27e03466`, `b6104e2f` and this docs commit), tooling and docs only: no migration, no function, no app file, so
     no gate and no bundle check. Before each: repo-invariants green (48/48 at the last). Both Vercel builds succeeded on every push. CI green on
-    `afdc2e5f` (`50187867432`) and `17f3820a` (`50233049493`); `27e03466` and `b6104e2f` were still running when this was written.
+    `afdc2e5f` (`50187867432`), `17f3820a` (`50233049493`), `27e03466` (`50235068788`), `b6104e2f` (`50235672858`), `1cef1edf`
+    (`50236813397`) and `07f37150` (`50244685898`): the first night's two items. `3a41e35d` (the loop may change its own new check)
+    was still running when this was written.

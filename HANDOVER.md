@@ -1,8 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 (afternoon) — **the overnight loop is built and live-probed; its first run starts this afternoon (§8.222).**
-While a `.claude/worktrees/overnight-*` worktree exists: no database work, no dev servers, no drivers (`docs/WORKTREES.md`).
-Next: `scripts/overnight.sh --morning` after the run, then December billing. Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (evening) — **the overnight loop ran its first night and both items shipped (§8.222).** No loop is running.
+Next: December billing (early January); night 2 of the loop only on the user's word. Last billing-path push day: 2026-12-25._
 
 _Previously (§8.221, 2026-12-18) — the lesson page's pay line, workflow Units 2, 3 and 5._
 
@@ -361,7 +360,9 @@ inside a file read at the start of every session.
   Four outside reviews and a live headless probe found 30-odd bypasses and gaps; all are fixed, each with a test red on the code before it.
 - **Decided with the user:** no lock file; the loop starts only on the user's word; it may ADD a check, never change one; Claude's cloud
   sessions were trialled and rejected (BACKLOG → *Deliberately not doing*); a separate macOS user is deferred (BACKLOG item).
-- **First run:** the two *Any time* tooling items, queue in `.git/swimsync-overnight/queue-20261218.txt`, new files only, wiring left to the user.
+- **Night 1 (run `20261218-1407`, 5 min):** item 1 stopped at a fence, item 2 done. Wired and fixed by hand, both shipped (`07f37150`):
+  the red-proof `commit-msg` hook and the subtitle lint rule. Then the loop may change a check it added (`3a41e35d`). Plan Unit 4 has the detail.
+- **Not done:** a separate macOS user for the loop (BACKLOG); the amend limit of the red-proof hook stays (`check-script-traps.sh` covers it).
 
 ## 8.221 (2026-12-18) — The lesson page's pay line, and workflow Units 2, 3 and 5
 
@@ -429,10 +430,9 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up
 
-1. **The overnight loop's first run — finish it with `--morning`.** It ran on the two *Any time* tooling items (queue above). While its
-   worktree exists, see `docs/WORKTREES.md`, *While the overnight loop runs*. Then `scripts/overnight.sh --morning`, read
-   `.git/swimsync-overnight/<stamp>/log.md`, review each `overnight/…` branch, wire any new check in by hand, and ship with
-   `/commit-review` + `/deploy`. Unit 4 is done when three nights ship without rework (WORKFLOW_IMPROVEMENT_PLAN Unit 4).
+1. **The overnight loop, night 2 — only on the user's word.** Queue 1-3 BACKLOG items outside billing in a file under
+   `.git/swimsync-overnight/`, stop the dev servers, `scripts/overnight.sh <queue>`, then `--morning`. Unit 4 is done after three
+   nights that ship without rework (`WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4); night 1 needed rework.
 2. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →

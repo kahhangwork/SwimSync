@@ -97,7 +97,11 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   prod query, `supabase projects list`, CI dispatch and a new package were refused by the hook; a migration and a
   wages edit were refused at commit by the scope check, and undone with the prompt's cleanup route; a new check file
   committed. Two fixes came of it: the scope check runs first in pre-commit, and the prompt names a cleanup route
-  (`git reset --hard` is blocked on a dirty tree). Not done: the first watched night.
+  (`git reset --hard` is blocked on a dirty tree).
+  **Night 1, 2026-12-18 (run `20261218-1407`):** 5 minutes, 25 turns, on the Max plan's usage (the reported $1.54 is API-price
+  equivalent, not a charge). Item 1 NEEDS DECISION (its own test's P1 fix was refused as an existing fence), item 2 DONE. Both
+  shipped after the user-side wiring and fix. It led to one change: a fence file absent where the branch started counts as the
+  run's own. Night 1 needed rework, so it does not count toward the three-night bar.
 - **Known gap, open for the user (third outside review, 2026-12-18):** the credentials are blanked by environment
   variables, but the Mac's keychain and the user's git and CLI configs still hold them. A script the loop writes and
   runs can unset the overrides and reach them, and the hook sees only `bash x.sh`. Closing it means running the loop as

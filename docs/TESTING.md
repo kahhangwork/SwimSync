@@ -1973,6 +1973,11 @@ All three in CI; every case was red on the code before its fix.
 - **`scripts/test-overnight.sh`**: the 07:00 SGT stop, the queue cap, the env check reading the active URL line, and `--morning`
   using main's copy of the scope check, nested branches, and a worktree left with uncommitted work.
 - **Live, by hand (not repeatable in CI):** a headless unattended `claude -p` was refused at every fence (WORKFLOW_IMPROVEMENT_PLAN Unit 4).
+- **`scripts/test-check-red-proof.sh`** (CI; built by the overnight loop's first night): the `commit-msg` check refuses a commit adding a
+  test with no "proven red" in its message; merges pass; it stops (exit 2) when `mktemp` fails. Proven live on a real commit.
+- **`tools/eslint/subtitle-literal.test.mjs`** (CI, `node --test`): a plain sentence as the `subtitle` of `PageHeader`, `MetricCard` or
+  `Drawer` is refused, a computed value passes, and every admin `.tsx` is scanned with no hit. `lint.mjs` canaries the rule on the
+  Parents page, so switching it off breaks lint's self-test.
 
 ### 2026-12-17 — the outside review (§8.219)
 
