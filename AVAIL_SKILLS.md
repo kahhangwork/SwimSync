@@ -218,7 +218,7 @@ _Called `/session-close` before 2026-07-26._
 
 SwimSync splits its knowledge across three documents by how often each changes:
 **PRD.md** (what exists), **BACKLOG.md** (what doesn't yet), **HANDOVER.md**
-(the state the next session inherits) — see [README.md](README.md). This skill
+(the state the next session inherits) — see [docs/README.md](docs/README.md). This skill
 walks all three near the end of a session and updates each **by its own rule**,
 so the split doesn't quietly collapse back into three copies of the same thing.
 

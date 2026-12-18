@@ -12,7 +12,7 @@ description: Reconcile SwimSync's three living documents with everything that ha
 > See `01_SESSION_WORKFLOW.md`.
 
 SwimSync keeps three living documents, split by **how often they change** (see
-`README.md`). This skill walks all three at the end of a session and updates each by
+`docs/README.md`). This skill walks all three at the end of a session and updates each by
 its own rule.
 
 | Document | Rule | Trigger to update |
@@ -302,7 +302,8 @@ Quick pass, only if relevant:
   add a line and the cheapest place to mislead. **Under 200 lines.** A new trap becomes a
   check (Step 4), not a line here — add one only for a habit no check can see that could
   break something expensive.
-- **`README.md`** — only if the document split itself changed, or the stack did.
+- **`README.md`** — the public front page: only if the stack, the roles or a headline feature changed.
+- **`docs/README.md`** — only if the document split itself changed.
 - **`LOCAL_DEV_GUIDE.md`** — if run/test commands or seed data changed.
 - **`INVOICE_RUNBOOK.md`** — if anything about invoice generation changed. This one is
   operational: the superadmin follows it on the 1st with real money at stake.

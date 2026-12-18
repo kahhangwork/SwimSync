@@ -3,7 +3,7 @@
 _Last updated: 2026-12-18 — *Three admin warnings* and the lesson page's pay line shipped and removed; two S-items left under *Any time*. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
-built, it would be in [PRD.md](PRD.md) instead. See [README.md](README.md) for why the
+built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
 documents are split this way.
 
 **What's actually being worked on right now lives in [HANDOVER.md](HANDOVER.md) §9**,

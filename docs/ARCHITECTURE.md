@@ -827,7 +827,8 @@ the shape of the system changes:_
 | `AVAIL_SKILLS.md` | Reference for all available skills |
 | `LOCAL_DEV_GUIDE.md` | Run/test commands, seed logins, service URLs |
 | `INVOICE_RUNBOOK.md` | Monthly manual invoice-generation procedure (superadmin) |
-| `README.md` | Front door + **the rule for which document to write in** |
+| `README.md` | Public front page: what SwimSync is, the stack, how to run it |
+| `docs/README.md` | **The rule for which document to write in** |
 | `PRD.md` | Product spec — **what exists** (*(implemented)* sections = build decisions) |
 | `BACKLOG.md` | **What doesn't exist yet** — every item carries a `Why` |
 
