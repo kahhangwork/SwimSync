@@ -28,7 +28,8 @@ For each queue item, in order:
 
 A scope refusal is final for that file. Undo it before anything else, never with `git reset --hard`: a modified file
 with `git restore --staged --worktree -- <path>`, a new one with `git rm -q --cached -- <path>` then `rm -- <path>`.
-Then `git status --porcelain` must show none of the refused paths. Log the item NEEDS DECISION.
+Then commit whatever allowed work remains as `WIP: NEEDS DECISION` on the item's own branch, so `git status
+--porcelain` is empty before the next item. Log the item NEEDS DECISION, naming the refused paths.
 
 Stop an item on its second failure of the same step, commit what is there as `WIP: FAILED <step>` on its own branch,
 log FAILED with the error, and go to the next item. Never carry uncommitted work into the next item.
