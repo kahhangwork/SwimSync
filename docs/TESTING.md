@@ -2146,7 +2146,8 @@ All three in CI; every case was red on the code before its fix.
   `LIKE '<hex>%'` (§7.280); `check-driver-dates.sh` refuses a typed month name and a typed computed month (§7.225
   §7.234); `check-fixture-roundtrip.sh` loads each fixture twice and fails if the second load adds rows (§7.53) or
   is refused (since §8.194).
-- **Hook:** `block-shell-traps.sh` refuses `mv`/`rm` under an app while a driver batch runs (§7.261).
+- **Hook:** `block-shell-traps.sh` refuses `mv`/`rm` under an app while a driver batch runs (§7.261). Its test filters `pgrep`
+  to the stand-in batch it starts, so a real batch beside it changes nothing (§8.227).
 - **Driver:** `verify-platform-admin-scope` compares the sidebar to `adminNav.ts`'s tenant rows as a set, not 26.
 - Each proven red against its past mistake or a re-introduction; command and output per row in `GOTCHA_TRIAGE.json`.
 

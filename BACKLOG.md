@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-18 — the two Move student items, the driver hang and the commit-time opt-out count shipped and were removed; one S-item added under *Any time*. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-18 — the two Move student items, the driver hang, the commit-time opt-out count and the hook-test fix shipped and were removed; *Any time* is empty. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -74,9 +74,7 @@ live-probed and closed as not proven (user, 2026-12-18); its first run (2026-12-
 
 #### Any time — no dependencies, pick by value
 
-*`check-repo-invariants.sh` fails while a driver batch runs* (**S**, filed 2026-12-18, unranked): two cases of `test-block-shell-traps.sh` expect
-"allow" for `git mv` / `rm` of an app file, and the hook rightly blocks those during a batch. **Why:** it reads as a broken hook; it cost a
-second full run (§8.226). **Notes:** make the test ignore a real batch (stub the hook's process probe), keeping the case that must block.
+Empty since 2026-12-18.
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated

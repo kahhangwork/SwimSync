@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 (night) — **a Move student confirm that has gone out of date is refused; its credit wording is right; a stuck browser
-close no longer hangs a driver (§8.226).** Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (late night) — **the repo checks no longer fail beside a running driver batch; the build order has nothing
+unblocked left (§8.227).** Last billing-path push day: 2026-12-25._
 
-_Previously (§8.225, 2026-12-18) — workflow Unit 2 closed; Child Profile and Invoice Detail each got a driver._
+_Previously (§8.226, 2026-12-18) — a Move student confirm that has gone out of date is refused; a stuck browser close no longer hangs a driver._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,12 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.227 (2026-12-18) — the hook test ignores a real driver batch
+
+**On `main`:** `44f41624`, one test file; nothing deployed changed.
+- **The last unblocked build-order item is done.** How the test tells its own batch from a real one: TESTING §5, the `block-shell-traps.sh` line.
+- **Proven with a stand-in process**, not beside a real driver run.
+
 ## 8.226 (2026-12-18) — the Move student confirm, the driver hang, opt-outs at commit
 
 **Live:** `ec6002e1`, `49c49f76`, `616e7e49`, `23717ecd`; migrations `20261218000100` and `…000200` (DEPLOYMENT #160).
@@ -359,14 +365,6 @@ inside a file read at the start of every session.
 - **The outside review found a bug in *Change owner* before it shipped:** a shell edit restoring one line after a red test also changed a
   second call, after the type check had run. CI's type check would have caught it, but only once pushed.
 - **Not done:** the cause of the driver hang; a real move on prod.
-
-## 8.225 (2026-12-18) — Unit 2 closed; the three "undriven" screens checked
-
-**Live:** `cf68ceae`, `38bac240`, `995b6568`: tests, tooling and documents only. State: plan Unit 2; what the drivers cover: TESTING §5.
-- **The "three screens have no driver" line was wrong:** `edit-child`, `app-money` and `assessment` already pressed their way there.
-  `verify-child-profile` and `verify-invoice-detail` were written because those two screens' contents were unchecked.
-- **Closed without a nightly, on the user's "skip nightly".** Both new drivers have passed locally, live and pinned; their first CI run,
-  the nightly `50276813075`, was green.
 
 ## 9. Next steps (pick with the user)
 
@@ -394,6 +392,8 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 which mutate shared seed state — are in the same section.
 
 ### What to pick up
+
+**`BACKLOG.md`'s build order has no unblocked item.** The next feature needs the user to unpark one or name a new one.
 
 1. **The billing freeze: no billing-path change ships from 2026-12-28 until December is billed.**
    - *Why it exists:* the comment purge (`COMMENT_PURGE_PLAN.md` S1) rewrote the engine, migrations and attendance code just
