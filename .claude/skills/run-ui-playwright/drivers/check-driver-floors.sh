@@ -84,4 +84,11 @@ if [[ -n "$drift" ]]; then
   echo "  A new driver's floor is the total its first run prints (run-all-drivers.sh --only <driver>)."
   exit 1
 fi
-echo "✓ all $n drivers have a check-total floor"
+
+noexit="$(grep -L 'process\.exit(' verify-*.mjs selftest-lib.mjs || true)"
+if [[ -n "$noexit" ]]; then
+  echo "✗ these never call process.exit(), so a Chrome connection that stays open holds them until the timeout — end the file with process.exit();"
+  sed 's/^/    /' <<<"$noexit"
+  exit 1
+fi
+echo "✓ all $n drivers have a check-total floor and call process.exit()"

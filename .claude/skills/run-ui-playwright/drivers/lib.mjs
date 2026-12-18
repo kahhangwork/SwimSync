@@ -117,9 +117,23 @@ export function recordVisits(context, file = VISITS) {
   return context;
 }
 
-function pinnedBrowser(browser) {
+export const CLOSE_LIMIT_MS = 15_000;
+
+export function pinnedBrowser(browser, closeLimitMs = CLOSE_LIMIT_MS) {
   return new Proxy(browser, {
     get(target, prop) {
+      if (prop === "close") {
+        return async (...args) => {
+          let timer;
+          const limit = new Promise((resolve) => { timer = setTimeout(resolve, closeLimitMs, "late"); });
+          try {
+            const end = await Promise.race([target.close(...args).then(() => "closed"), limit]);
+            if (end === "late") console.log(`  note: browser.close() had not returned after ${closeLimitMs / 1000} s; the driver goes on without it`);
+          } finally {
+            clearTimeout(timer);
+          }
+        };
+      }
       if (prop === "newContext") {
         return async (...args) => pinBrowser(recordVisits(await target.newContext(...args)));
       }

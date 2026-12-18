@@ -241,3 +241,5 @@ try {
   await browser.close();
   if (passed !== results.length) process.exitCode = 1;
 }
+
+process.exit();

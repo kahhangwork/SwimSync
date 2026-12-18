@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, loginExpo, countSignIn, SIGN_IN_BUDGET, EXPO, measureTableGeometry } from "./lib.mjs";
+import { launch, expectDialog, fieldSelect, pickOption, pressByText, sidebarLinks, loginExpo, countSignIn, SIGN_IN_BUDGET, EXPO, measureTableGeometry, pinnedBrowser } from "./lib.mjs";
 
 const SELF = fileURLToPath(import.meta.url);
 
@@ -97,6 +97,15 @@ const stuck = await loginExpo(page, "selftest@swimsync.test").then(() => "logged
 expect("loginExpo: signed in but still on /login throws, never retries (§7.263)", /post-login redirect is broken/.test(stuck), stuck);
 await browser.close();
 
+const closing = (close, limitMs) => Promise.race([
+  pinnedBrowser({ close }, limitMs).close().then(() => "returned", (e) => `threw ${e.message}`),
+  new Promise((r) => setTimeout(r, 3000, "hung")),
+]);
+const hung = await closing(() => new Promise(() => {}), 50);
+expect("a browser.close() that never settles cannot hang the driver", hung === "returned", hung);
+const refused = await closing(async () => { throw new Error("boom"); }, 50);
+expect("a browser.close() that fails still throws", refused === "threw boom", refused);
+
 const dialog = (mode) => {
   try {
     const out = execFileSync(process.execPath, [SELF, "--dialog", mode], { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
@@ -144,4 +153,5 @@ if (failures.length) {
   for (const f of failures) console.log(`✗ lib.mjs self-test: ${f}`);
   process.exit(1);
 }
-console.log("✓ lib.mjs self-test: fieldSelect, pickOption, pressByText, expectDialog, sign-in budget, visit recorder");
+console.log("✓ lib.mjs self-test: fieldSelect, pickOption, pressByText, expectDialog, sign-in budget, visit recorder, bounded close");
+process.exit();

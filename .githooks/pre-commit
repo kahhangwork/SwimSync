@@ -6,3 +6,4 @@ if [[ "${SWIMSYNC_UNATTENDED:-}" == 1 ]]; then
 fi
 "$ROOT/scripts/check-no-comments.sh" --staged
 "$ROOT/scripts/check-lint.sh" --staged
+"$ROOT/scripts/check-comment-ratchet.sh" --staged

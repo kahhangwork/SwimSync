@@ -123,3 +123,5 @@ try {
   }
   await browser.close();
 }
+
+process.exit();
