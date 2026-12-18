@@ -6,10 +6,16 @@ S="$(mktemp -d)"
 trap 'rm -rf "$S"' EXIT
 git init -q "$S/r" && git -C "$S/r" -c user.email=t@t -c user.name=t commit -q --allow-empty -m init
 printf 'x\n' > "$S/r/f" && git -C "$S/r" add f && git -C "$S/r" -c user.email=t@t -c user.name=t commit -q -m f
+mkdir "$S/bin"; : > "$S/batch.pids"
+cat > "$S/bin/pgrep" <<EOF
+#!/usr/bin/env bash
+"$(command -v pgrep)" "\$@" | grep -xFf "$S/batch.pids"
+EOF
+chmod +x "$S/bin/pgrep"
 pass=0; fail=0
 t() {
   local got r
-  (cd "${3:-$S/r}" && jq -n --arg c "$1" '{tool_input:{command:$c}}' | bash "$H" >/dev/null 2>"$S/err"); r=$?
+  (cd "${3:-$S/r}" && jq -n --arg c "$1" '{tool_input:{command:$c}}' | PATH="$S/bin:$PATH" bash "$H" >/dev/null 2>"$S/err"); r=$?
   if [[ $r == 0 ]]; then got=allow; elif [[ $r == 2 ]]; then got=BLOCK; else got="ERR$r"; fi
   if [[ "$got" == "$2" ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL %-60s want %s got %s\n' "$1" "$2" "$got"; cat "$S/err"; fi
 }
@@ -81,6 +87,11 @@ t 'git reset --soft HEAD~1' allow
 t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' allow
 printf 'sleep 30\n' > "$S/run-all-drivers.sh"
 bash "$S/run-all-drivers.sh" & fake=$!
+up() { pgrep -f 'run-all-drivers\.sh' | grep -xF "$fake" >/dev/null; }
+for _ in $(seq 50); do up && break; sleep 0.1; done
+up || { echo "FAIL the stand-in driver batch never started"; fail=$((fail+1)); }
+t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' allow
+echo "$fake" > "$S/batch.pids"
 t 'git mv SwimSyncApp/lib/a.ts SwimSyncApp/features/a.ts' BLOCK
 t 'cd /x && git rm SwimSyncAdmin/lib/old.ts' BLOCK
 t 'rm -f SwimSyncApp/lib/x.ts' BLOCK
