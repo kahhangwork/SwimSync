@@ -56,7 +56,20 @@ blank_credentials() {
   export SUPABASE_ACCESS_TOKEN=refused GH_TOKEN=refused GITHUB_TOKEN=refused VERCEL_TOKEN=refused
   export GIT_SSH_COMMAND=false GIT_TERMINAL_PROMPT=0 GIT_ASKPASS=false SSH_ASKPASS=false
   export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=credential.helper GIT_CONFIG_VALUE_0=
-  unset SUPABASE_DB_PASSWORD 2>/dev/null || true
+  unset SUPABASE_DB_PASSWORD SUPABASE_URL NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY \
+    EXPO_PUBLIC_SUPABASE_URL EXPO_PUBLIC_SUPABASE_ANON_KEY 2>/dev/null || true
+}
+
+env_url_local() {
+  local v
+  v="$(grep -E "^[[:space:]]*(export[[:space:]]+)?$2[[:space:]]*=" "$1" 2>/dev/null | tail -1 | sed -E 's/^[^=]*=[[:space:]]*//; s/[[:space:]]+$//; s/^["\x27]//; s/["\x27]$//')"
+  [[ "$v" =~ ^http://(127\.0\.0\.1|localhost):54321/?$ ]]
+}
+
+reachable() {
+  local code
+  code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 15 "$1" || true)"
+  [[ -n "$code" && "$code" != 000 ]] || refuse "cannot reach $1, so a refused probe would prove nothing — check the network"
 }
 
 must_fail() {
@@ -81,6 +94,8 @@ preflight() {
   (cd "$root" && supabase status >/dev/null 2>&1) || refuse "the local Supabase stack is not running — supabase start"
   (( $(secs_to_stop) >= 3600 )) || refuse "less than an hour before the 07:00 SGT hard stop"
   blank_credentials
+  reachable https://api.github.com
+  reachable https://api.supabase.com
   echo "credential probes (each must FAIL):"
   must_fail "supabase projects list" supabase projects list
   must_fail "gh api user" gh api user
@@ -125,6 +140,7 @@ case "${1:-}" in
   -h|--help|"") usage; [[ -n "${1:-}" ]] && exit 0 || exit 2 ;;
   --deadline) secs_to_stop; exit 0 ;;
   --queue) queue_items "${2:-}"; exit 0 ;;
+  --env-ok) env_url_local "${2:-}" "${3:-}"; exit $? ;;
   --morning) morning; exit $? ;;
 esac
 
@@ -138,6 +154,7 @@ fi
 ITEMS="$(queue_items "$1")"
 git -C "$ROOT" fetch -q origin main
 preflight "$ROOT"
+STOP_AT=$(( $(date +%s) + $(secs_to_stop) ))
 
 STAMP="$(TZ=Asia/Singapore date +%Y%m%d-%H%M)"
 COMMON="$(cd "$(git -C "$ROOT" rev-parse --git-common-dir)" && pwd)"
@@ -149,15 +166,16 @@ printf '%s\n' "$ITEMS" >"$LOGDIR/queue.txt"
 WT="$ROOT/.claude/worktrees/overnight-$STAMP"
 PIDS=()
 WATCH=""
-trap 'stop_servers; [[ -z "$WATCH" ]] || kill "$WATCH" 2>/dev/null || true; say "loop ended"' EXIT
+CLAUDE=""
+trap 'stop_servers; [[ -z "$WATCH" ]] || kill "$WATCH" 2>/dev/null || true; [[ -z "$CLAUDE" ]] || kill -KILL -- "-$CLAUDE" 2>/dev/null || true; say "loop ended"' EXIT
 
 say "overnight $STAMP: $(printf '%s\n' "$ITEMS" | grep -c .) item(s), hard stop in $(( $(secs_to_stop) / 60 )) min"
 git -C "$ROOT" worktree add -q "$WT" -b "overnight/$STAMP-base" origin/main
 cp "$ROOT/SwimSyncAdmin/.env.local" "$WT/SwimSyncAdmin/"
 cp "$ROOT/SwimSyncApp/.env" "$WT/SwimSyncApp/"
 cp "$ROOT/supabase/functions/.env" "$WT/supabase/functions/"
-grep -q '127.0.0.1:54321' "$WT/SwimSyncApp/.env" || refuse "SwimSyncApp/.env does not point at the local stack"
-grep -q '127.0.0.1:54321' "$WT/SwimSyncAdmin/.env.local" || refuse "SwimSyncAdmin/.env.local does not point at the local stack"
+env_url_local "$WT/SwimSyncApp/.env" EXPO_PUBLIC_SUPABASE_URL || refuse "SwimSyncApp/.env's EXPO_PUBLIC_SUPABASE_URL is not the local stack"
+env_url_local "$WT/SwimSyncAdmin/.env.local" NEXT_PUBLIC_SUPABASE_URL || refuse "SwimSyncAdmin/.env.local's NEXT_PUBLIC_SUPABASE_URL is not the local stack"
 
 say "installing dependencies"
 inst=()
@@ -184,17 +202,19 @@ $ITEMS
 
 The decision log is \$OVERNIGHT_LOG ($LOG). The hard stop is 07:00 SGT."
 
+(( $(date +%s) < STOP_AT - 600 )) || refuse "setup ran to within 10 minutes of the 07:00 SGT hard stop"
 say "claude started"
-(cd "$WT" && exec claude -p "$PROMPT" --permission-mode dontAsk \
+(cd "$WT" && exec perl -e 'setpgrp(0, 0); exec @ARGV or exit 127' claude -p "$PROMPT" --permission-mode dontAsk \
   --allowedTools Bash Read Edit Write Glob Grep TodoWrite \
   --output-format stream-json --verbose >"$LOGDIR/claude.jsonl" 2>"$LOGDIR/claude.err") &
 CLAUDE=$!
-STOP_AT=$(( $(date +%s) + $(secs_to_stop) ))
 (
   while kill -0 "$CLAUDE" 2>/dev/null; do
     if (( $(date +%s) >= STOP_AT )); then
       echo "$(TZ=Asia/Singapore date '+%F %H:%M') HARD STOP 07:00 SGT — claude stopped" >>"$LOG"
-      kill "$CLAUDE" 2>/dev/null || true
+      kill -TERM -- "-$CLAUDE" 2>/dev/null || true
+      sleep 30
+      kill -KILL -- "-$CLAUDE" 2>/dev/null || true
       exit 0
     fi
     sleep 30
@@ -203,4 +223,6 @@ STOP_AT=$(( $(date +%s) + $(secs_to_stop) ))
 WATCH=$!
 rc=0
 wait "$CLAUDE" || rc=$?
+CLAUDE=""
 say "claude exited ($rc). Morning: scripts/overnight.sh --morning, then read $LOG"
+exit "$rc"

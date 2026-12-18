@@ -48,7 +48,12 @@ t 'SwimSyncAdmin/app/(admin)/students/page.tsx' allow
 t 'SwimSyncAdmin/app/(admin)/locations/page.tsx' allow
 t 'SwimSyncApp/features/coach-classes/index.tsx' allow
 t 'SwimSyncAdmin/lib/adminNavLabels.ts' allow
-t 'scripts/check-lint.sh' allow
+t 'scripts/check-lint.sh' REFUSE
+t 'scripts/lib/drivers-for-change.mjs' REFUSE
+t 'scripts/lib/bundle-proof.mjs' REFUSE
+t '.claude/skills/run-ui-playwright/drivers/run-all-drivers.sh' REFUSE
+t '.claude/skills/run-ui-playwright/drivers/lib.mjs' REFUSE
+t 'scripts/watch-deploy.sh' allow
 t '.claude/skills/run-ui-playwright/drivers/verify-app-auth.mjs' allow
 t 'docs/TESTING.md' allow
 t 'SwimSyncAdmin/package.json' REFUSE

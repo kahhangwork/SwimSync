@@ -20,7 +20,7 @@ mapped="$(awk -F'\t' '$2 == "features/billing.md" { print $1 }' "$ROOT/features/
   $g =~ s/\*\*/\0/g; $g =~ s/\*/[^\/]*/g; $g =~ s/\0/.*/g;
   print "$g\$\n";
 ' | paste -sd'|' -)"
-fixed='supabase/|Swim(SyncApp|SyncAdmin)/lib/(paynow|packageCoverage|invoiceLabel|invoiceTag|payoutBreakdown|useCoachHasPayouts|creditNoteEmail|attendancePayload)[^/]*$|SwimSyncApp/features/paynow/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/lib/billing-paths\.txt$|scripts/billing-freeze\.txt$|scripts/(check-unattended-scope|test-check-unattended-scope|overnight|test-overnight|check-billing-freeze|run-change-drivers|drivers-for-change|codex-review)\.sh$|scripts/lib/overnight-prompt\.md$'
+fixed='supabase/|Swim(SyncApp|SyncAdmin)/lib/(paynow|packageCoverage|invoiceLabel|invoiceTag|payoutBreakdown|useCoachHasPayouts|creditNoteEmail|attendancePayload)[^/]*$|SwimSyncApp/features/paynow/|(.*/)?package(-lock)?\.json$|(HANDOVER|PRD|BACKLOG)\.md$|features/INDEX\.tsv$|\.claude/hooks/|\.claude/settings[^/]*\.json$|\.githooks/|\.github/|scripts/lib/billing-paths\.txt$|scripts/billing-freeze\.txt$|scripts/lib/|scripts/(check|test)-[^/]*$|scripts/(overnight|run-change-drivers|drivers-for-change|codex-review|db-reset)\.sh$|\.claude/skills/run-ui-playwright/drivers/(run-all-drivers\.sh|lib\.mjs|clockState\.mjs|driver-routes\.tsv|driver-check-floors\.tsv|check-[^/]*)$'
 RX="^(${freeze}|${mapped}|${fixed})"
 
 rc=0

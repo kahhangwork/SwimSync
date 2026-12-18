@@ -20,6 +20,13 @@ bash "$O" --queue "$S/q4" >/dev/null 2>&1; ok "four items refused" "$?" 2
 bash "$O" --queue "$S/missing" >/dev/null 2>&1; ok "missing queue refused" "$?" 2
 ok "three items, blank line ignored" "$(bash "$O" --queue "$S/q3" | grep -c .)" 3
 
+printf '# EXPO_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321\nEXPO_PUBLIC_SUPABASE_URL=https://x.supabase.co\n' >"$S/e1"
+printf 'EXPO_PUBLIC_SUPABASE_URL=https://x.supabase.co\nEXPO_PUBLIC_SUPABASE_URL="http://127.0.0.1:54321"\n' >"$S/e2"
+printf 'OTHER=http://127.0.0.1:54321\n' >"$S/e3"
+bash "$O" --env-ok "$S/e1" EXPO_PUBLIC_SUPABASE_URL; ok "env: commented local line, active cloud line refused" "$?" 1
+bash "$O" --env-ok "$S/e2" EXPO_PUBLIC_SUPABASE_URL; ok "env: last active line local passes" "$?" 0
+bash "$O" --env-ok "$S/e3" EXPO_PUBLIC_SUPABASE_URL; ok "env: local URL under another key refused" "$?" 1
+
 g() { git -C "$1" -c user.email=t@t -c user.name=t "${@:2}"; }
 git init -q --bare "$S/origin.git"
 git clone -q "$S/origin.git" "$S/r" 2>/dev/null

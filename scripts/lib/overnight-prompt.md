@@ -12,18 +12,20 @@ Hard rules (the hooks also enforce most of them; a refusal is final, never look 
 For each queue item, in order:
 1. Find its BACKLOG.md entry. Check it has not shipped (`git log -S'<key symbol>'`) and that no test pins the
    opposite (grep supabase/tests and the app tests for its function). Shipped or pinned: log SKIPPED and why.
-2. `git switch -c overnight/<YYYYMMDD>-<n>-<slug> origin/main`. Read the features/<area>.md map for every path
+2. `git status --porcelain` must be empty first. Then `git switch -c overnight/<YYYYMMDD>-<n>-<slug> origin/main`. Read the features/<area>.md map for every path
    you will touch (`scripts/check-feature-maps.sh --show origin/main` once you have a diff).
 3. Build it, with tests proven to fail without the change (§7.25).
 4. Run, for each app you touched: `npm test` and `npm run typecheck`. Then `scripts/check-unattended-scope.sh
    origin/main`, `scripts/check-lint.sh` and `scripts/check-no-comments.sh`.
 5. Commit (end the message with the Co-Authored-By trailer from your instructions), then
-   `scripts/run-change-drivers.sh`. A refusal (an unmapped screen, more than 12 drivers) stops the item:
+   `scripts/run-change-drivers.sh --offline` (GitHub is unreachable on purpose). A refusal (an unmapped screen, more than 12 drivers) stops the item:
    log it as NEEDS DRIVERS with the script's message.
-6. `scripts/codex-review.sh origin/main`. Reproduce each finding before fixing it; commit the fixes; rerun step 4.
+6. `scripts/codex-review.sh origin/main`. Reproduce each finding before fixing it; commit the fixes; rerun steps 4
+   and 5, so the drivers pass on the final tree.
 7. Log DONE with the branch name, the commits, the test and driver counts, and what you could not verify.
 
-Stop an item on its second failure of the same step, log FAILED with the error, and go to the next item.
+Stop an item on its second failure of the same step, commit what is there as `WIP: FAILED <step>` on its own branch,
+log FAILED with the error, and go to the next item. Never carry uncommitted work into the next item.
 Stop the whole loop when the queue is empty or after two FAILED items.
 
 The log: one line per decision, appended with
