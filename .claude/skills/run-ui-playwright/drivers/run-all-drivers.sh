@@ -144,6 +144,7 @@ fixture_for() {
     parent-pay-claim) echo "fixtures-payment-collection.sql" ;;
     smoke-app) echo "fixtures-payment-collection.sql" ;;
     schedule-week) echo "fixtures-stale-screen.sql" ;;
+    child-profile|invoice-detail) echo "fixtures-parent-detail.sql" ;;
     admin-lesson-detail) echo "fixtures-admin-calendar.sql" ;;
     cancel-lesson) echo "fixtures-admin-calendar.sql" ;;
     tenant-branding) ;;

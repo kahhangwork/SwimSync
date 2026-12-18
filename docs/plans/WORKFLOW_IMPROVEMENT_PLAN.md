@@ -49,7 +49,8 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - **The replay, 2026-12-18:** 9 of the last 20 app commits resolved, 11 were refused: 10 over the 12-driver cap, 1 for a screen no driver
   visits (`/home/child/:param`). **The user's rule: flip only at 15 or more.** Re-run: `scripts/drivers-for-change.sh --commit <sha>`.
 - **What blocks the flip is the cap, not the mapping.** A shared component or a sweep across pages needs 13 to 57 drivers.
-  Three screens have no driver by path: `/home/child/:param`, `/billing/invoice/:param`, `/assessment/:param`.
+  The three screens listed here as having no driver were all opened by one (`edit-child`, `app-money`, `assessment`): the URL map could not
+  see a press. The first two had their contents unchecked, so `child-profile` and `invoice-detail` were written (2026-12-18); `assessment` was enough.
 - **The map undercounts, found by the outside review:** it reads the URLs and links in a driver, so `bulk-setall`, which presses its way to
   coach marking, is not listed for that screen.
 - **Visit map BUILT 2026-12-18:** `lib.mjs` appends every main-frame URL a driver's browser opens to `shots-<driver>/visits.txt`

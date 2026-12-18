@@ -410,7 +410,7 @@ which mutate shared seed state — are in the same section.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
 2. **The workflow plan: finish Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). The gate has flipped
    (option 4, cap 15, below). Left: after the next nightly, `scripts/driver-visits.sh --nightly` to fill the visit map (2 of 77 drivers
-   so far), commit it, and re-run the replay; three screens have no driver (`/home/child/:param`, `/billing/invoice/:param`, `/assessment/:param`). `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
+   so far), commit it, and re-run the replay. The three screens once listed as having no driver are covered (`child-profile`, `invoice-detail`, `assessment`). `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 3. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
    has no record in the app, and the backup is deleted. Watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
