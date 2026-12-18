@@ -376,6 +376,15 @@ branch had to be rewritten before the push.
 **Notes:** the overnight loop's candidate line: `node "$ROOT/scripts/lib/comment-ratchet.mjs" HEAD "$(git write-tree)"`; it ran in
 0.2 s with nothing staged, unproven on a real new marker. Prove it red on a commit that adds one.
 
+### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
+A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.
+
+**Why:** the loop's credentials are hidden by environment variables only. A script the loop writes and runs can unset them and reach
+the real keychain, and the hook sees only `bash x.sh`. Today the fences stop a mistake, not a determined workaround.
+
+**Notes:** the user chose to run without it for now (2026-12-18). The new user needs its own Claude login, read access to the repo,
+and the shared Docker stack. The preflight's probes then prove isolation instead of masking.
+
 ### Supabase's new local stack — one database per worktree — **M** `[CLI v3 upgrade, 2026-12-11]`
 CLI 3.6.0's `supabase start` offers it: "faster, lighter, one project per worktree in parallel" — `supabase stop`,
 remove the fixed ports from `config.toml`, set `[experimental.stack] enabled = true`.
