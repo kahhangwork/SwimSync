@@ -423,7 +423,8 @@ SELECT is((SELECT student_id FROM parent_packages WHERE id = '5c700000-0000-0000
           || EXISTS (SELECT 1 FROM parent_students WHERE parent_id = pg_temp.id('P13') AND student_id = pg_temp.kid('15')),
   pg_temp.kid('15') || '/true', '12b: ...the package now belongs to the survivor, who is linked to its parent');
 SELECT pg_temp.as_user('5c100000-0000-0000-0000-0000000000f1');
-SELECT throws_ok($$ SELECT reassign_student_tenant(pg_temp.kid('15'), '5c000000-0000-0000-0000-0000000000b0') $$,
+SELECT throws_ok($$ SELECT reassign_student_tenant(pg_temp.kid('15'), '5c000000-0000-0000-0000-0000000000b0',
+    jsonb_build_object('from_tenant_id','5c000000-0000-0000-0000-0000000000a0','enrolment_ids',NULL,'credit',NULL,'stranded_credit',NULL)) $$,
   'P0001', 'This child holds a one-child package — reassign, refund or cancel their package first',
   '12c: a child holding a one-child package cannot be moved to another business');
 

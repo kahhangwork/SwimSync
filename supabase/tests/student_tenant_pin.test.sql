@@ -75,7 +75,8 @@ SET LOCAL "request.jwt.claims" TO '{"sub":"7c000000-0000-0000-0000-000000000003"
 SELECT lives_ok($$
   SELECT reassign_student_tenant(
     '5c000000-0000-0000-0000-000000000001',
-    '8c000000-0000-0000-0000-000000000002')
+    '8c000000-0000-0000-0000-000000000002',
+    jsonb_build_object('from_tenant_id','8c000000-0000-0000-0000-000000000001','enrolment_ids',NULL,'credit',NULL,'stranded_credit',NULL))
 $$, 'the platform admin''s reassign RPC still moves a student');
 
 SELECT * FROM finish();

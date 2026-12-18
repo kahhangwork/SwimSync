@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(19);
+SELECT plan(21);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -75,6 +75,9 @@ SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown('{"stranded_credit":0}')
   'the same total with a different stranded part refuses the move');
 SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown('{"from_tenant_id":"8ec0de00-0000-0000-0000-000000000002"}')) $$,
   '%no longer at the business shown%', 'a child already moved elsewhere refuses the move');
+SELECT throws_like($$ SELECT reassign_student_tenant('5ec0de00-0000-0000-0000-000000000001','8ec0de00-0000-0000-0000-000000000002') $$,
+  '%page is out of date%', 'a page that does not say what it showed is refused');
+SELECT throws_like($$ SELECT pg_temp.move('null') $$, '%p_shown must name%', 'a JSON null is refused too');
 SELECT throws_like($$ SELECT pg_temp.move('{"credit":15.5}') $$, '%p_shown must name%', 'a partial p_shown is refused');
 SELECT throws_like($$ SELECT pg_temp.move('[]') $$, '%p_shown must name%', 'a p_shown that is not an object is refused');
 SELECT is(pg_temp.home(), '8ec0de00-0000-0000-0000-000000000001'::uuid, 'after every refusal the child has not moved');

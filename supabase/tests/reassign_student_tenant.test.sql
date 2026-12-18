@@ -57,7 +57,8 @@ SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"7d000000-0000-0000-0000-0000000000ff","role":"authenticated"}';
 
 SELECT lives_ok($$
-  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000001','8d000000-0000-0000-0000-000000000002')
+  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000001','8d000000-0000-0000-0000-000000000002',
+    jsonb_build_object('from_tenant_id','8d000000-0000-0000-0000-000000000001','enrolment_ids',NULL,'credit',NULL,'stranded_credit',NULL))
 $$, 'a LEVELLED student can be moved (the old body threw on the level trigger)');
 
 SELECT is((SELECT tenant_id FROM students WHERE id='5d000000-0000-0000-0000-000000000001'),
@@ -78,7 +79,8 @@ SELECT ok((SELECT EXISTS(SELECT 1 FROM parent_tenants pt JOIN parents p ON p.id=
   'the parent''s membership at the OLD business A is left intact');
 
 SELECT lives_ok($$
-  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000002','8d000000-0000-0000-0000-000000000002')
+  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000002','8d000000-0000-0000-0000-000000000002',
+    jsonb_build_object('from_tenant_id','8d000000-0000-0000-0000-000000000001','enrolment_ids',NULL,'credit',NULL,'stranded_credit',NULL))
 $$, 'a two-parent child moves without error');
 SELECT is((SELECT count(*) FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
   WHERE p.profile_id IN ('7d000000-0000-0000-0000-000000000002','7d000000-0000-0000-0000-000000000003')
@@ -86,7 +88,8 @@ SELECT is((SELECT count(*) FROM parent_tenants pt JOIN parents p ON p.id=pt.pare
   2::bigint, 'both linked parents get an active membership at B');
 
 SELECT lives_ok($$
-  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000003','8d000000-0000-0000-0000-000000000002')
+  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000003','8d000000-0000-0000-0000-000000000002',
+    jsonb_build_object('from_tenant_id','8d000000-0000-0000-0000-000000000001','enrolment_ids',NULL,'credit',NULL,'stranded_credit',NULL))
 $$, 'an admin-created child with NO parent moves cleanly (no membership to write)');
 SELECT is((SELECT tenant_id FROM students WHERE id='5d000000-0000-0000-0000-000000000003'),
   '8d000000-0000-0000-0000-000000000002'::uuid, 'the parentless child is now at B');
@@ -95,7 +98,8 @@ SELECT is((SELECT count(*) FROM parent_tenants WHERE tenant_id='8d000000-0000-00
   4::bigint, 'B has exactly four memberships — the parentless move created none');
 
 SELECT lives_ok($$
-  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000004','8d000000-0000-0000-0000-000000000002')
+  SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000004','8d000000-0000-0000-0000-000000000002',
+    jsonb_build_object('from_tenant_id','8d000000-0000-0000-0000-000000000001','enrolment_ids',NULL,'credit',NULL,'stranded_credit',NULL))
 $$, 'a child whose parent was previously offboarded at B moves');
 SELECT is((SELECT pt.is_active FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
   WHERE p.profile_id='7d000000-0000-0000-0000-000000000004' AND pt.tenant_id='8d000000-0000-0000-0000-000000000002'),
