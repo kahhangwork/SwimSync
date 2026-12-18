@@ -38,6 +38,9 @@ t '.github/workflows/ci.yml' REFUSE
 t 'scripts/lib/billing-paths.txt' REFUSE
 t 'scripts/check-unattended-scope.sh' REFUSE
 t 'scripts/billing-freeze.txt' REFUSE
+t 'scripts/lib/overnight-prompt.md' REFUSE
+t 'scripts/run-change-drivers.sh' REFUSE
+t 'scripts/codex-review.sh' REFUSE
 t 'features/INDEX.tsv' REFUSE
 t $'SwimSyncAdmin/app/(admin)/students/page.tsx\nSwimSyncAdmin/app/(admin)/wages/page.tsx' REFUSE
 

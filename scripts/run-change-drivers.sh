@@ -35,7 +35,11 @@ trap 'rm -f "$PART"' EXIT
 printf 'base\t%s\n' "$FROM" >"$PART"
 
 if [[ -n "$NAMES" ]]; then
-  [[ "$(git worktree list --porcelain | grep -c '^worktree ')" == 1 ]] || refuse "another worktree exists, and this resets the database it shares"
+  WTS="$(git worktree list --porcelain | grep -c '^worktree ' || true)"
+  if [[ "$WTS" != 1 ]]; then
+    [[ "${SWIMSYNC_UNATTENDED:-}" == 1 && "$WTS" == 2 && "$ROOT" == */.claude/worktrees/overnight-* ]] \
+      || refuse "another worktree exists, and this resets the database it shares"
+  fi
   PIDS=()
   for url in "${ADMIN_URL:-http://localhost:3000}" "${EXPO_URL:-http://localhost:8081}"; do
     port="${url##*:}"; port="${port%%/*}"
