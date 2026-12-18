@@ -15,6 +15,7 @@ const SWALLOWED = "swimsync/no-swallowed-save";
 const LATE = "swimsync/no-late-answer";
 const BARE_FETCH = "swimsync/no-bare-fetch";
 const GUARD = "swimsync/one-load-guard";
+const SUBTITLE = "swimsync/no-subtitle-literal";
 const UNTYPED = "swimsync/await-untyped-step";
 const FIXTURE = "swimsync-tests/fixture-write-error";
 const ABSENCE = "swimsync-tests/no-absence-wait";
@@ -31,6 +32,7 @@ const ADVICE = {
   [LATE]: "give the effect a cleanup that sets stale = true and check it after every wait, or in the admin use useGuardedLoad() and check isStale()",
   [BARE_FETCH]: "call apiFetch() from lib/apiFetch.ts, which answers { ok: false } instead of throwing",
   [GUARD]: "use useGuardedLoad() from components/useGuardedLoad.ts: it counts the loads and always runs the newest one",
+  [SUBTITLE]: "show a live fact (a count, an amount, a date, a name) or leave the subtitle out",
   [UNTYPED]: "put await in front of it",
   [FIXTURE]: "destructure { error } and throw or assert on it, or end the write with .throwOnError()",
   [ABSENCE]: "name what must be on the page as well as what must be gone, or use waitForNone(locator, { scope })",
@@ -110,6 +112,7 @@ const FIXTURES = `${ENGINE}export { assertRejects };\n`;
 const FN = `${PROJECTS.functions}/_shared/cors.test.ts`;
 const DAO = `${APPS[1]}/app/(admin)/accounting/dao/accounting.rpc.test.ts`;
 const DOMAIN = `${APPS[1]}/app/(admin)/substitutes/domain/useSubstitutes.test.ts`;
+const PAGE = `${APPS[1]}/app/(admin)/parents/page.tsx`;
 const DRIVER = `${PROJECTS.drivers}/example-credit-note-flow.mjs`;
 const CANARIES = [
   ...APPS.flatMap((app) => {
@@ -149,6 +152,8 @@ const CANARIES = [
   [DOMAIN, guarded("    await fill(isStale);").replace("  const load", "  async function fill(gone: () => boolean) {\n    if (!id) return setValue(\"\");\n    const v = await get(id);\n    if (gone()) return;\n    setValue(v);\n  }\n  const load"), []],
   [DOMAIN, LATE_OK[3], [GUARD]],
   [DOMAIN, LATE_OK[4], [GUARD, GUARD]],
+  [PAGE, 'import { PageHeader } from "@/components/PageHeader";\nexport const P = () => <PageHeader title="Parents" subtitle="Everyone who pays you." />;\n', [SUBTITLE]],
+  [PAGE, 'import { PageHeader } from "@/components/PageHeader";\nexport const P = ({ n }: { n: number }) => <PageHeader title="Parents" subtitle={`${n} families`} />;\n', []],
   [FN, DEAD, [UNUSED]],
   [FN, `${ENGINE}db.from("students").delete().eq("id", "1");\nvoid db.rpc("app_now");\nassertRejects(() => Promise.reject());\n`, [FLOATING, FLOATING, FLOATING]],
   [FN, `${ENGINE}await db.from("students").delete().eq("id", "1");\nawait assertRejects(() => Promise.reject());\n`, []],

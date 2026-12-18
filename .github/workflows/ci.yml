@@ -153,6 +153,9 @@ jobs:
         run: |
           [[ -d tools/eslint/node_modules ]] || npm ci --prefix tools/eslint
 
+      - name: A sentence as an admin page subtitle is refused by lint
+        run: node --test tools/eslint/subtitle-literal.test.mjs
+
       - name: No file holds a prose comment (ESLint for JS/TS, the same lexer for SQL and shell)
         run: scripts/check-no-comments.sh
 

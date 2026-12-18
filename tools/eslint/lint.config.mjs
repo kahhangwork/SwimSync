@@ -56,6 +56,10 @@ export default [
     files: ["SwimSyncAdmin/app/**/*.{ts,tsx}"],
     rules: { "swimsync/one-load-guard": "error" },
   },
+  {
+    files: ["SwimSyncAdmin/{app,components}/**/*.tsx"],
+    rules: { "swimsync/no-subtitle-literal": "error" },
+  },
   ...Object.entries(PROJECTS).map(([name, dir]) => ({
     files: [`${dir}/**/*.{ts,mjs}`],
     languageOptions: { parserOptions: { project: [join(HERE, `tsconfig.${name}.json`)], disallowAutomaticSingleRunInference: true } },
