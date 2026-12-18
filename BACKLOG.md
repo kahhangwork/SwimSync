@@ -66,10 +66,10 @@ with the items the comment purge filed (2026-12-13 → 12-16) sitting unranked._
 | Where does a new check on JS/TS code live? | **An ESLint rule in `tools/eslint`**, not another grep script | The home exists since 2026-12-16: `tools/eslint/lint.config.mjs` + `promises.mjs`, run by `scripts/check-lint.sh` |
 | Native builds? | **Still parked** | ~~*Fold `useCoachSettings`'s native `Alert.alert`…*~~ (built 2026-12-17) → *A native smoke test…* → *Native store builds* → *Push notifications* stay parked together, in that order |
 
-#### Wave 15 — the session workflow itself — Units 1, 3, 4 and 5 built, Unit 2 half
+#### Wave 15 — the session workflow itself — all five units built; Unit 2's visit map still filling
 
-**`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Still to build: flip the nightly gate to per-change
-drivers (Unit 2: the picker resolved 9 of 20 app commits on 2026-12-18 and the user's bar is 15). Unit 4's overnight loop is built,
+**`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Unit 2's gate flipped 2026-12-18 (option 4, cap 15):
+per-change drivers, the nightly as backstop. Left: fill `driver-visits.tsv` from the next nightly. Unit 4's overnight loop is built,
 live-probed and closed as not proven (user, 2026-12-18); its first run (2026-12-18) built the red-proof commit hook and the subtitle lint rule, both shipped. **Why:** the nightly gate was waived for three of five app pushes.
 
 #### Any time — no dependencies, pick by value

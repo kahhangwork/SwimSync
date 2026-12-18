@@ -9,6 +9,8 @@ trap 'rm -rf "$S"' EXIT
 git clone -q --depth 3 "file://$ROOT" "$S/c" || { echo "✗ could not clone a scratch repo" >&2; exit 2; }
 cd "$S/c"
 M="$(git rev-parse --absolute-git-dir)/swimsync-deploy-ok"
+git update-ref refs/remotes/origin/main HEAD
+export RDS_NIGHTLY="100 success"
 pass=0; fail=0
 t() {
   local got r
@@ -73,23 +75,58 @@ printf 'garbage notanumber\n' >"$M"
 t 'supabase functions deploy x --yes' BLOCK
 t 'git push origin HEAD:main' BLOCK
 says() {
-  local out; out="$(bash "$H" mark HEAD)" || out="mark failed: $out"
-  if [[ "$out" == *"$1"* ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL mark: want "%s" got "%s"\n' "$1" "$out"; fi
+  local out want="$1"; shift
+  out="$(bash "$H" mark HEAD "$@" 2>&1)" && out="marked: $out" || out="refused: $out"
+  if [[ "$out" == *"$want"* ]]; then pass=$((pass+1)); else fail=$((fail+1)); printf 'FAIL mark: want "%s" got "%s"\n' "$want" "$out"; fi
 }
 git update-ref refs/remotes/origin/main HEAD
 commit() { git -c user.name=t -c user.email=t -c core.hooksPath=/dev/null commit -qm "$1"; }
+echo x >docs-probe.txt; git add docs-probe.txt; commit docs
+says 'marked: ✓ /deploy gate marked'
 echo x >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe
-says 'no UI-driver pass is recorded'
+rm -f "$M"
+says 'refused: ✗ drivers: this changes an app and no UI-driver pass is recorded'
+[[ ! -f "$M" ]] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL mark: a refused mark still wrote the marker"; }
+says 'refused: ✗ --waived needs' --waived "  "
+rm -f "$M"
+says '↷ drivers waived by the user: ship it, the nightly will check' --waived "ship it, the nightly will check"
+[[ -f "$M" ]] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL mark: a waived mark wrote no marker"; }
+W="$(git rev-parse --git-common-dir)/swimsync-drivers/waivers.log"
+grep -q 'ship it, the nightly will check' "$W" && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL mark: the waiver was not logged"; }
+says 'refused: usage' --wavied "typo"
 E="$(git rev-parse --git-common-dir)/swimsync-drivers"; mkdir -p "$E"; F="$E/$(git rev-parse 'HEAD^{tree}')"
-printf 'base\t%s\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
-says '✓ drivers: 1 passed on this exact tree'
-printf 'base\t%s\nx\t1/1\tPASS\n' "$(git rev-parse origin/main)" >"$F"
-says 'no UI-driver pass is recorded'
+printf 'base\t%s\nnightly\t100\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+says 'marked: ✓ drivers: 1 passed on this exact tree'
+printf 'base\t%s\nnightly\t100\nover-cap\tnightly\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+says 'marked: ↷ drivers: over the cap on this exact tree, 0 red-nightly'
+printf 'base\t%s\nnightly\t100\nx\t1/1\tPASS\n' "$(git rev-parse origin/main)" >"$F"
+says 'refused: ✗ drivers: this changes an app'
 printf 'base\t%s\nCOMPLETE\n' "$(git rev-parse HEAD)" >"$F"
-says 'no UI-driver pass is recorded'
+says 'refused: ✗ drivers: this changes an app'
+printf 'base\t%s\nnightly\t100\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+printf 'base\t%s\nnightly\t100\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+RDS_NIGHTLY="101 failure" says 'refused: ✗ drivers: nightly 101 is red and this record read 100'
+RDS_NIGHTLY="100 failure" says 'marked: ✓ drivers: 1 passed'
+RDS_NIGHTLY="101 success" says 'marked: ✓ drivers: 1 passed'
+RDS_NIGHTLY="" says 'marked: ⚠ drivers: could not read the last nightly'
 printf 'base\t%s\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+says 'refused: ✗ drivers: this record names no nightly'
+printf 'base\t%s\nnightly\tnone\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+RDS_NIGHTLY="101 failure" says 'marked: ✓ drivers: 0 passed'
+printf 'base\t%s\nnightly\t100\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main~1)" >"$F"
+says 'refused: ✗ drivers: this changes an app'
+printf 'base\t%s\noffline\tx\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
+says 'refused: ✗ drivers: recorded with --offline'
+out="$(cd SwimSyncAdmin && bash "$H" mark HEAD 2>&1)" && out="marked: $out" || out="refused: $out"
+[[ "$out" == *"recorded with --offline"* ]] && pass=$((pass+1)) || { fail=$((fail+1)); echo "FAIL mark from a subfolder: $out"; }
+printf 'base\t%s\nnightly\t100\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$F"
 echo y >SwimSyncAdmin/evidence-probe.txt; git add SwimSyncAdmin/evidence-probe.txt; commit probe2
-says 'no UI-driver pass is recorded'
+says 'refused: ✗ drivers: this changes an app'
+git revert --no-edit -q HEAD >/dev/null 2>&1 || git -c user.name=t -c user.email=t -c core.hooksPath=/dev/null revert --no-edit HEAD >/dev/null
+printf 'base\t%s\nnightly\t100\nx\t1/1\tPASS\nCOMPLETE\n' "$(git rev-parse origin/main)" >"$E/$(git rev-parse 'HEAD^{tree}')"
+bash "$H" mark HEAD >/dev/null 2>&1
+t 'git push origin HEAD:main' allow
+t 'git push origin HEAD~1:main' BLOCK
 real_after="$( [[ -f "$REAL_M" ]] && cksum <"$REAL_M" || echo absent)"
 [[ "$real_before" == "$real_after" ]] || { echo "✗ the real checkout's marker changed during the test"; fail=$((fail+1)); }
 echo "pass=$pass fail=$fail"

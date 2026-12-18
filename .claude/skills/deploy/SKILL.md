@@ -122,8 +122,9 @@ needed" is a decision, not an omission.
 ```
 
 The hook blocks Claude's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
-and covers the marked commit and its ancestors. `mark` also prints whether a UI-driver pass is recorded for that exact tree: show
-the user a `⚠ drivers` line; it does not block. Push a NEWER commit and the hook blocks again — re-run the skill's
+and covers the marked commit and its ancestors. **`mark` REFUSES an app change with no UI-driver record for its exact tree**
+(`scripts/run-change-drivers.sh` writes one: a pass, or over the cap). Only on the user's own word: `mark <sha> --waived "<what they said>"`,
+logged to `swimsync-drivers/waivers.log`. Never waive to save time. Push a NEWER commit and the hook blocks again — re-run the skill's
 steps, then `mark` the new tip. **Run `mark` as its own call, and never outside this skill.**
 
 ### 3a. Migrations → prod (if any)

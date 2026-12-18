@@ -8,7 +8,7 @@ usage() {
   echo "usage: scripts/run-change-drivers.sh [--offline] [<base>]   (base: origin/main)"
   echo "Runs the UI drivers scripts/drivers-for-change.sh names for HEAD, and records a full pass against HEAD's tree."
   echo "It RESETS the shared local database before every driver."
-  echo "exit: 0 all passed, or none needed · 1 a driver failed · 2 refused to start"
+  echo "exit: 0 all passed, none needed, or over the cap (recorded: the nightly checks it) · 1 a driver failed · 2 refused to start"
 }
 refuse() { echo "✗ $1" >&2; exit 2; }
 
@@ -27,12 +27,20 @@ COMMON="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 FROM="$(git merge-base "$BASE" HEAD)"
 TREE="$(git rev-parse 'HEAD^{tree}')"
 
-NAMES="$(scripts/drivers-for-change.sh ${PICK[@]+"${PICK[@]}"} "$BASE")" || exit 2
+PICKED=0
+NIGHT="$(mktemp)" PART=""
+trap 'rm -f "$NIGHT" ${PART:+"$PART"}' EXIT
+NAMES="$(NIGHTLY_OUT="$NIGHT" scripts/drivers-for-change.sh ${PICK[@]+"${PICK[@]}"} "$BASE")" || PICKED=$?
+[[ $PICKED == 0 || $PICKED == 3 ]] || exit 2
 mkdir -p "$COMMON/swimsync-drivers"
 EVIDENCE="$COMMON/swimsync-drivers/$TREE"
 PART="$(mktemp)"
-trap 'rm -f "$PART"' EXIT
+rm -f "$EVIDENCE"
 printf 'base\t%s\n' "$FROM" >"$PART"
+if [[ ${#PICK[@]} -gt 0 ]]; then printf 'offline\tthe last nightly was not read\n' >>"$PART"
+elif [[ -s "$NIGHT" ]]; then printf 'nightly\t%s\n' "$(cat "$NIGHT")" >>"$PART"
+else printf 'nightly\tnone\n' >>"$PART"; fi
+if [[ $PICKED == 3 ]]; then printf 'over-cap\tnightly\n' >>"$PART"; fi
 
 if [[ -n "$NAMES" ]]; then
   WTS="$(git worktree list --porcelain | grep -c '^worktree ' || true)"
@@ -73,5 +81,6 @@ fi
 [[ "$(git rev-parse 'HEAD^{tree}')" == "$TREE" && -z "$(git status --porcelain)" ]] || refuse "the checkout changed during the run, so nothing is recorded"
 printf 'COMPLETE\n' >>"$PART"
 cp "$PART" "$EVIDENCE"
-echo "✓ recorded for tree ${TREE:0:8}: $(($(wc -l <"$PART") - 2)) driver(s) passed"
+echo "✓ recorded for tree ${TREE:0:8}: $(grep -c $'\tPASS$' "$PART" || true) driver(s) passed"
+if [[ $PICKED == 3 ]]; then echo "  over the cap: the next nightly checks this change (user, 2026-12-18)"; fi
 echo "  A visit is not an assertion (§7.236): open the changed screen's screenshot before you say it works."

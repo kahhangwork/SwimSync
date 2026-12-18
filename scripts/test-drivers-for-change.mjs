@@ -61,15 +61,21 @@ try {
   assert.deepEqual(resolve({ files: [api], graph: without(api), table, known }).opens, ["opens-one"], "a deleted handler still reaches its caller");
   const layout = "SwimSyncAdmin/app/(admin)/layout.tsx";
   assert.deepEqual(resolve({ files: [layout], graph: without(layout), table, known }).opens, ["opens-one"], "a deleted layout still reaches its pages");
-  const many = Array.from({ length: 13 }, (_, i) => `d${i}`);
+  const many = Array.from({ length: 16 }, (_, i) => `d${i}`);
   const over = choose({ opens: many, names: [], refused: [] }, [], []);
   assert.equal(over.byHand, false);
-  assert.match(over.why[0], /13 drivers, more than 12/);
+  assert.match(over.over, /16 drivers, more than 15/);
+  assert.deepEqual([over.drivers, over.why], [[], []], "over the cap runs nothing and is not a refusal: the nightly checks it");
+  assert.equal(choose({ opens: many.slice(1), names: [], refused: [] }, [], []).over, null, "15 drivers is at the cap, not over it");
+  const both = choose({ opens: many, names: [], refused: ["x: nobody visits it"] }, [], []);
+  assert.deepEqual([both.over, both.why.length], [null, 2], "an unvisited screen still refuses, even over the cap");
   assert.deepEqual(choose({ opens: many, names: [], refused: [] }, ["red"], ["mine"]).drivers, ["mine", "red"], "a person's list replaces an over-cap one, and a red nightly still adds");
   assert.deepEqual(choose({ opens: ["a"], names: many, refused: [] }, [], []).drivers, ["a"], "drivers that only name the path give way first");
   assert.deepEqual(choose({ opens: ["a"], names: ["b"], refused: ["x: nobody"] }, [], ["c"]).drivers, ["a", "b", "c"]);
 
-  assert.match(choose({ opens: many.slice(1), names: [], refused: [] }, ["red"], []).why[0], /13 drivers/, "the cap counts the nightly's reds");
+  const red = choose({ opens: many.slice(1), names: [], refused: [] }, ["red"], []);
+  assert.match(red.over, /16 drivers/, "the cap counts the nightly's reds");
+  assert.deepEqual(red.drivers, ["red"], "over the cap, a red nightly's drivers still run: a red stops landings");
   const log = "ui-drivers\tRun every UI driver\t2026-12-01T19:00:00.1Z ✗ 2 of 77 driver(s) failed:\nui-drivers\tRun\t2026-12-01T19:00:00.1Z     coach-roster (check total)\nui-drivers\tRun\t2026-12-01T19:00:00.1Z     trials\nui-drivers\tRun\t2026-12-01T19:00:00.1Z \n";
   assert.deepEqual(failedIn(log), ["coach-roster", "trials"]);
   assert.equal(failedIn("edge runtime never came up"), null, "a red that names no driver is not read as none");

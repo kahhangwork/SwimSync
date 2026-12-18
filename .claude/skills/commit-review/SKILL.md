@@ -120,8 +120,11 @@ scripts/run-change-drivers.sh      # picks the drivers, resets the local DB per 
 
 Both dev servers and the edge functions must be up, with no sibling worktree. Report the checks beside their floors, and open
 the changed screen's screenshot: a visit is not an assertion. `scripts/drivers-for-change.sh` alone only prints the list.
-**It refuses** a UI file no driver visits, and more than 12 drivers. Do not name drivers yourself to get past it: the user answers with a
-`Drivers: <name>, <name>` commit trailer, or says to go on without. **The nightly gate in `HANDOVER.md` §9 still stands.**
+**It refuses** a UI file no driver visits. Do not name drivers yourself to get past it: the user answers with a
+`Drivers: <name>, <name>` commit trailer, or says to go on without (`mark <sha> --waived "<their words>"` in `/deploy`).
+**Over 15 drivers it runs none** (only the last nightly's reds) and records that the next nightly checks the change (user, 2026-12-18).
+There is no wait for a nightly between app changes any more; a red nightly stops app landings until it is fixed, because its drivers join
+every change's set.
 
 **Then invoke `/deploy` for the push itself** — it classifies the change, runs the gate,
 `mark`s the commit, and pushes `git push origin <branch>:main` (fast-forward only:

@@ -21,8 +21,8 @@ For each queue item, in order:
 4. Run, for each app you touched: `npm test` and `npm run typecheck`. Then `git add -A`,
    `scripts/check-unattended-scope.sh --staged`, `scripts/check-lint.sh` and `scripts/check-no-comments.sh`.
 5. Commit (end the message with the Co-Authored-By trailer from your instructions), then
-   `scripts/run-change-drivers.sh --offline` (GitHub is unreachable on purpose). A refusal (an unmapped screen, more than 12 drivers) stops the item:
-   log it as NEEDS DRIVERS with the script's message.
+   `scripts/run-change-drivers.sh --offline` (GitHub is unreachable on purpose). A refusal (a screen no driver visits) stops the item:
+   log it as NEEDS DRIVERS with the script's message. Over 15 drivers it runs none and records that the nightly checks it: say so in DONE.
 6. `scripts/codex-review.sh origin/main`. Reproduce each finding before fixing it; commit the fixes; rerun steps 4
    and 5, so the drivers pass on the final tree.
 7. Log DONE with the branch name, the commits, the test and driver counts, and what you could not verify.

@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -7,12 +7,13 @@ import { appOf, graphOf, isModule, isTest, listFiles, matches, routeOfFile, rout
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const DRIVERS = ".claude/skills/run-ui-playwright/drivers";
-const CAP = 12;
+const CAP = 15;
 const NO_RUNTIME = /(\.md|\/eslint\.config\.mjs|\/vitest\.config\.ts|\/jest\.config\.js|\/tsconfig\.json|\/\.gitignore|\/\.env\.example|\.d\.ts)$/;
 const USAGE = `usage: scripts/drivers-for-change.sh [--offline] [<base>]   the UI drivers this change needs (base: origin/main)
        scripts/drivers-for-change.sh --commit <sha>        the same question for one past commit, no nightly lookup
 prints one driver per line on stdout; the reasoning goes to stderr
-exit: 0 resolved (possibly none needed) · 1 refused: a UI file no driver visits, or more than ${CAP} drivers · 2 cannot say
+exit: 0 resolved (possibly none needed) · 1 refused: a UI file no driver visits · 2 cannot say
+      3 more than ${CAP} drivers: only the last nightly's reds are printed (often none); the next nightly checks the rest (user, 2026-12-18)
 A refusal is answered by a person, in a trailer on the LAST commit:   Drivers: admin-lesson-detail, cancel-lesson`;
 
 const git = (...args) => execFileSync("git", ["-C", ROOT, ...args], { encoding: "utf8", maxBuffer: 1 << 26 });
@@ -92,9 +93,10 @@ export function choose({ opens, names, refused }, extra, named) {
     picked = [...new Set([...opens, ...extra])];
     left = names.filter((n) => !extra.includes(n));
   }
-  if (picked.length > CAP) why.push(`${picked.length} drivers, more than ${CAP}: ${picked.join(", ")}`);
-  if (why.length && named.length) return { drivers: [...new Set([...(picked.length > CAP ? [] : picked), ...named, ...extra])].sort(), left, why, byHand: true };
-  return { drivers: [...new Set([...picked, ...named, ...extra])].sort(), left, why, byHand: false };
+  const over = picked.length > CAP ? `${picked.length} drivers, more than ${CAP}: ${picked.join(", ")}` : null;
+  if (named.length && (why.length || over)) return { drivers: [...new Set([...(over ? [] : picked), ...named, ...extra])].sort(), left, why: over ? [...why, over] : why, byHand: true, over: null };
+  if (over && !why.length) return { drivers: [...new Set(extra)].sort(), left, why, byHand: false, over };
+  return { drivers: [...new Set([...picked, ...named, ...extra])].sort(), left, why: over ? [...why, over] : why, byHand: false, over: null };
 }
 
 export function failedIn(log) {
@@ -163,12 +165,19 @@ function main(argv) {
       const night = nightlyReds();
       extra = night.reds.filter((r) => known.has(r));
       say(extra.length ? `  nightly ${night.id} is red → adding ${extra.join(", ")}` : `  nightly ${night.id} is green`);
+      if (process.env.NIGHTLY_OUT) writeFileSync(process.env.NIGHTLY_OUT, `${night.id}\n`);
     } catch (e) {
       return say(`✗ cannot read the last nightly: ${String(e.stderr || e.message).trim()}\n  --offline skips this and says so`), 2;
     }
   }
   if (offline) say("  ⚠ --offline: the last nightly was not read");
   const pick = choose(found, extra, named);
+  if (pick.over) {
+    say(`↷ over the cap: ${pick.over}`);
+    say(pick.drivers.length ? `  Only the last nightly's reds run here: ${pick.drivers.join(", ")}. The next nightly checks the rest.` : "  None are run here. The change lands and the next nightly checks it.");
+    if (pick.drivers.length) process.stdout.write(`${pick.drivers.join("\n")}\n`);
+    return 3;
+  }
   if (pick.left.length) say(`  not run, they only name the path: ${pick.left.join(", ")}`);
   if (pick.why.length) {
     say(`${pick.byHand ? "  named by hand, because" : "✗ refused"}:`);

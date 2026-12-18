@@ -1,6 +1,6 @@
 # Workflow improvement plan
 
-_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3 and 5 are built; Unit 4 is CLOSED as built, not proven (user, 2026-12-18)._
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2's gate flipped 2026-12-18 (visit map still filling); Units 3 and 5 are built; Unit 4 is CLOSED as built, not proven (user, 2026-12-18)._
 
 ## Goal
 
@@ -38,10 +38,14 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
 - Done when: one real change shipped through Step 1b, each finding marked reproduced or not.
 
-## Unit 2: per-change drivers, then retire the nightly gate — SCRIPTS BUILT 2026-12-18, GATE NOT FLIPPED
+## Unit 2: per-change drivers, then retire the nightly gate — GATE FLIPPED 2026-12-18 (option 4, cap 15)
 
-- **State:** `scripts/drivers-for-change.sh` picks, `scripts/run-change-drivers.sh` runs and records. `mark` prints whether a pass is
-  recorded for the tree; it does not refuse. The nightly gate in `HANDOVER.md` §9 stands.
+- **Decided by the user, 2026-12-18: option 4, cap 15.** The wait for a nightly between app changes is gone. Up to 15 drivers run per
+  change; over 15, none run but the last nightly's reds, and `run-change-drivers.sh` records `over-cap` so the next nightly checks it.
+  A red nightly stops app landings (its drivers join every set). This replaces the "flip only at 15 of 20" replay rule: on the last 25
+  app commits, 15 resolve, 6 go over the cap, 4 are refused for a screen no driver visits.
+- **State:** `mark` REFUSES an app change with no record for its tree, unless `mark <sha> --waived "<user's words>"` (logged to
+  `swimsync-drivers/waivers.log`). `test-require-deploy-skill.sh` holds both; HANDOVER §9 and both skills are rewritten.
 - **The replay, 2026-12-18:** 9 of the last 20 app commits resolved, 11 were refused: 10 over the 12-driver cap, 1 for a screen no driver
   visits (`/home/child/:param`). **The user's rule: flip only at 15 or more.** Re-run: `scripts/drivers-for-change.sh --commit <sha>`.
 - **What blocks the flip is the cap, not the mapping.** A shared component or a sweep across pages needs 13 to 57 drivers.

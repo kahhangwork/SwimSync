@@ -440,9 +440,9 @@ which mutate shared seed state — are in the same section.
      `50176433915` on `f7903390`, covers every billing-path push so far). On 2026-12-28: Deno ×2, `supabase test db`, and
      the eight `--only` drivers with the user's yes.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
-2. **The workflow plan: finish Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). Unit 2 needs a driver map
-   built from the screens a driver really visits, and the user's answer on changes that need more than 12 drivers. Until it flips, run
-   `scripts/run-change-drivers.sh` on an app change AND keep the gate below. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
+2. **The workflow plan: finish Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). The gate has flipped
+   (option 4, cap 15, below). Left: after the next nightly, `scripts/driver-visits.sh --nightly` to fill the visit map (2 of 77 drivers
+   so far), commit it, and re-run the replay; three screens have no driver (`/home/child/:param`, `/billing/invoice/:param`, `/assessment/:param`). `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 3. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
    has no record in the app, and the backup is deleted. Watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
@@ -457,8 +457,10 @@ which mutate shared seed state — are in the same section.
 - **A new staff-creating route must mint a `staff_invitations` row** (§7.289); **a new admin surface must name its
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
-**HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f7903390` (nightly `50176433915`).
-Driver-only units need no gate.
+**HANDOVER §9 GATE (option 4, user 2026-12-18): per-change drivers, the nightly as backstop.** An app change lands after
+`scripts/run-change-drivers.sh` records its drivers passing on its exact tree; over 15 drivers it records that the next nightly checks it.
+`/deploy`'s `mark` refuses an app change without that record unless the user waives it in their own words. No waiting for a nightly
+between app changes. **A red nightly stops app landings until it is fixed** (its drivers join every change's set).
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is
 explained by one line in the commit message), its screen's `--only` drivers passed on that exact commit, and it is not
