@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 (late) — **docs only: ops items out of HANDOVER, the billing freeze explained, workflow Unit 4 closed as
-built, not proven (§8.223).** Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (night) — **workflow Unit 2's gate flipped (option 4, cap 15): no waiting for a nightly between app
+changes; drivers record the pages they really open (§8.224).** Last billing-path push day: 2026-12-25._
 
-_Previously (§8.222, 2026-12-18) — the overnight loop built, probed live, and its first night shipped two items._
+_Previously (§8.223, 2026-12-18) — ops items out of HANDOVER, the billing freeze explained, Unit 4 closed as built, not proven._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.224 (2026-12-18) — Unit 2's gate flipped: per-change drivers, the nightly as backstop
+
+**Live:** `411ec72f`, `750938b5`, tooling and documents only (no app or backend change). Decisions and state: plan Unit 2.
+- **Drivers record the pages they really open** (`lib.mjs` → `visits.txt`; `scripts/driver-visits.sh` → `driver-visits.tsv`, which the
+  picker reads). Proven on `bulk-setall`, which now resolves for coach marking. Seeded from 2 of 77 drivers.
+- **Decided by the user: option 4, cap 15.** Over the cap a change lands and the nightly checks it; `mark` refuses an app change with no
+  record unless waived in the user's words. The cap was 12 for no measured reason.
+- **Two Codex rounds, 11 findings, all reproduced and fixed** with tests red on the code before: tokens in the visit log, port-guessed
+  apps, offline or stale records, an older base, ancestor pushes, a cwd-relative pathspec.
+- **Not done:** the visit map fills from the next nightly; three screens have no driver.
+
 ## 8.223 (2026-12-18) — HANDOVER carries build work only; the freeze explained; Unit 4 closed
 
 **Live:** `fb01c479`, one push, documents only.
@@ -360,54 +371,11 @@ inside a file read at the start of every session.
   what it blocks and how it ends.
 - **Unit 4 closed as built, not proven:** the three-night bar is dropped (`WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4). The loop stays usable.
 
-## 8.222 (2026-12-18) — The overnight loop (workflow Unit 4), built, reviewed and probed live
-
-**Live:** `f7903390..b6104e2f`, five pushes, tooling only (no app or backend change). The plan's Unit 4 section holds the design and state.
-- **The nightly gate is met:** scheduled run `50176433915` went green on `f7903390`, which covers `197b0bc4`.
-- **Built:** the command hook, the file-scope check (pre-commit and `--morning`), and `scripts/overnight.sh` with its credential preflight.
-  Four outside reviews and a live headless probe found 30-odd bypasses and gaps; all are fixed, each with a test red on the code before it.
-- **Decided with the user:** no lock file; the loop starts only on the user's word; it may ADD a check, never change one; Claude's cloud
-  sessions were trialled and rejected (BACKLOG → *Deliberately not doing*); a separate macOS user is deferred (BACKLOG item).
-- **Night 1 (run `20261218-1407`, 5 min):** item 1 stopped at a fence, item 2 done. Wired and fixed by hand, both shipped (`07f37150`):
-  the red-proof `commit-msg` hook and the subtitle lint rule. Then the loop may change a check it added (`3a41e35d`). Plan Unit 4 has the detail.
-- **Not done:** a separate macOS user for the loop (BACKLOG); the amend limit of the red-proof hook stays (`check-script-traps.sh` covers it).
-
 ## 9. Next steps (pick with the user)
 
 > **This is the current shift, not the queue.** The full list of unbuilt ideas — with
 > the reasoning for each — lives in **`BACKLOG.md`**. Don't restate it here; the two
 > will drift.
-
-### The July mission is COMPLETE — this is now an operating rhythm, not a blocker
-
-**2026-08-02: July was billed for real, and real money was collected** (§8.26, §3).
-Everything below is the monthly loop from here on:
-
-1. **July is fully collected** — the live Invoices page showed every invoice Paid,
-   S$0 outstanding, on 2026-08-12. That is a hint, not a count:
-   `SELECT status, count(*) FROM invoices GROUP BY 1;` is the honest scoreboard. The
-   WhatsApp queue (Invoices → *WhatsApp reminders*, with the **Claimed** filter) is the
-   chasing tool when a future month needs it.
-2. **August 2026 is BILLED AND CLOSED** (2026-09-22, §8.117) and Little Orcas September was sealed
-   (2026-10-12, 0 invoices); **its data and that seal were wiped on 2026-12-17 for a restart** (DEPLOYMENT #156). **October: Coach Kah Hang BILLED + SEALED** (2026-11-16, 7 invoices, on v39).
-   **Little Orcas and Epic Swim are NOT ours to bill** — test data, owned by other people; their admins generate. **November:
-   Coach Kah Hang BILLED + SEALED** (9 invoices; `billing_periods` on prod, read 2026-12-12). Next real run: **December**
-   (early January).
-   **Invoices → Billing months is the scoreboard**: every open month, why, and its last runs.
-   > Marking got two small helps on 2026-08-03 (§8.27): today's card now names **guests
-   > apart from students**, so the head-count finally agrees with the number of marks the
-   > lesson actually needs, and the **Classes tab lands on the class list** rather than
-   > whatever lesson was last opened.
-
-*(Whether to enable cron is a decision, not part of the loop — it lives under
-**Worth deciding, not urgent** below, once only.)*
-
-> **"Set a coach rate" is still NOT a to-do.** Production is a private coach; no rate is
-> the finished state (PRD §7.13). It becomes real the day this business hires a second
-> coach — not before.
-
-The join code is **`SWIM-RVM9`** — the only route in for a new family, and the re-entry route
-for one marked inactive.
 
 ### The nightly sweep
 
@@ -517,8 +485,8 @@ stays off. This is a "not yet", not a refusal — it parks the three scheduled-r
 it on later: a blocked month becomes a *silent stall* rather than a button that refuses, and the
 block-notification email **has still never fired in production**.
 
-**Dormant but live, so don't rediscover them as bugs:** prepaid packages (Admin → Packages — first real sale:
-Little Orcas, PKG-2026-0002, wiped 2026-12-17),
+**Dormant but live, so don't rediscover them as bugs:** prepaid packages (Admin → Packages; 0 on prod since the
+Little Orcas reset, 2026-12-17),
 business provisioning (Platform → New business — creating one is immediate and its join code
 works straight away, and there is deliberately no delete button), trial bookings, and parent
 claiming. Each does nothing until first used.

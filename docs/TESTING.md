@@ -1930,6 +1930,16 @@ until a reset, so this caution stands.
 - **Flake to watch:** one unnamed admin vitest failure in 5 full runs on `d98cc46` + lane 2 (929 tests), not
   reproduced in 4 reruns (lane 2). If it recurs, capture the name before rerunning.
 
+### 2026-12-18 — the visit map and the flipped gate (§8.224)
+
+- **`drivers/selftest-lib.mjs`** (every sweep): the recorder logs goto, pushState and a popup as `app<TAB>path`; no query, hash or long
+  path token reaches the log. Red with the recorder unhooked, and with the query kept.
+- **`scripts/test-drivers-for-change.mjs`** gained: the visit map resolves a page no URL names, the importer's pass/keep/drop rule, the
+  cap at 15 (over it: only the nightly's reds), an unvisited screen still refuses.
+- **`.claude/hooks/test-require-deploy-skill.sh`** gained: `mark` refuses an app change without a record, `--waived` logs the user's words,
+  and refuses an offline, older-base, nightly-less or red-since record, an ancestor push without one, and a run from a subfolder.
+- `run-change-drivers.sh` still has no test of its own; its offline and online records were seen once each by hand.
+
 ### 2026-12-18 — the lesson page's pay line, per-change drivers, prototypes, plan links (§8.221)
 
 - **vitest** `CoachesPanel.test.tsx` (2): the pay line shows once a substitute is chosen and not before. Red with the line removed.
