@@ -104,6 +104,18 @@ staged scripts/check-new-thing.sh allow
 echo x >>"$S/scripts/check-unattended-scope.sh"
 staged scripts/check-unattended-scope.sh REFUSE
 git -C "$S" checkout -q -- scripts/check-unattended-scope.sh
+staged scripts/check-new-thing.sh allow
+echo 'exit 1' >"$S/scripts/check-new-thing.sh"
+git -C "$S" add -- scripts/check-new-thing.sh && git -C "$S" -c user.email=t@t -c user.name=t commit -qm "new check"
+echo 'exit 2' >"$S/scripts/check-new-thing.sh"
+staged scripts/check-new-thing.sh REFUSE
+git -C "$S" update-ref refs/remotes/origin/main HEAD~1
+staged scripts/check-new-thing.sh allow
+echo x >>"$S/scripts/check-unattended-scope.sh"
+staged scripts/check-unattended-scope.sh REFUSE
+git -C "$S" checkout -q -- scripts/check-unattended-scope.sh
+rm "$S/scripts/check-new-thing.sh"
+staged scripts/check-new-thing.sh allow
 
 echo "check-unattended-scope: $pass passed, $fail failed"
 ((fail == 0))

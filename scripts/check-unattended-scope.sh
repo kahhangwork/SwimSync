@@ -6,6 +6,7 @@ usage() { echo "usage: $0 [--staged | --paths (stdin: path, or STATUS<tab>path) 
 pairs() { perl -0 -ne 'chomp; if (defined $s) { print "$s\t$_\n"; undef $s } else { $s = substr($_, 0, 1) }'; }
 
 mode="${1:---staged}"
+own=""
 case "$mode" in
   --staged) rows="$(git -C "$ROOT" diff --cached --name-status --no-renames -z | pairs)" ;;
   --paths)  rows="$(awk -F'\t' 'NF == 0 { next } NF >= 2 { print substr($1, 1, 1) "\t" $2; next } { print "M\t" $0 }')" ;;
@@ -26,12 +27,20 @@ never='supabase/|Swim(SyncApp|SyncAdmin)/lib/(paynow|packageCoverage|invoiceLabe
 export SCOPE_DENY="^(${freeze}|${mapped}|${never})"
 export SCOPE_FENCE='^(scripts/(lib/|(check|test)-[^/]*$|[^/]*\.(tsv|txt)$)|tools/eslint/)'
 
+if [[ "$mode" != --paths ]] && git -C "$ROOT" rev-parse --verify --quiet refs/remotes/origin/main >/dev/null; then
+  own="$(printf '%s\n' "$rows" | awk -F'\t' '$1 != "A" && $2 ~ ENVIRON["SCOPE_FENCE"] { print $2 }' | while IFS= read -r p; do
+    git -C "$ROOT" cat-file -e "refs/remotes/origin/main:$p" 2>/dev/null || printf '%s\n' "$p"
+  done)"
+fi
+export SCOPE_OWN="$own"
+
 rc=0
 verdicts="$(printf '%s\n' "$rows" | awk -F'\t' '
+  BEGIN { k = split(ENVIRON["SCOPE_OWN"], o, "\n"); for (i = 1; i <= k; i++) if (o[i] != "") own[o[i]] = 1 }
   NF < 2 { next }
   { n++ }
   $2 ~ ENVIRON["SCOPE_DENY"] { print "R\t" $2 " (" $1 ")"; next }
-  $2 ~ ENVIRON["SCOPE_FENCE"] { if ($1 == "A") print "N\t" $2; else print "R\t" $2 " (" $1 ", an existing fence file)"; next }
+  $2 ~ ENVIRON["SCOPE_FENCE"] { if ($1 == "A" || ($2 in own)) print "N\t" $2; else print "R\t" $2 " (" $1 ", an existing fence file)"; next }
   END { print "C\t" n + 0 }
 ')" || rc=$?
 [[ $rc == 0 ]] || { echo "✗ unattended scope: the pattern failed to run, so nothing passes" >&2; exit 2; }

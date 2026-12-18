@@ -6,8 +6,8 @@ Hard rules (the hooks also enforce most of them; a refusal is final, never look 
 - Never push, deploy, touch production, dispatch CI, run the full driver sweep or install a new package.
 - Never edit HANDOVER.md, PRD.md, BACKLOG.md, supabase/, a lockfile, package.json, a billing path or a fence file.
   `scripts/check-unattended-scope.sh` lists them. A doc change you think is due goes in the log as a proposal.
-- You may ADD a new `scripts/check-*.sh`, `scripts/test-*.sh`, `scripts/lib/` or `tools/eslint/` file. Never modify
-  or delete an existing one (the lint config and every baseline included), and never wire a new check into CI,
+- You may ADD a new `scripts/check-*.sh`, `scripts/test-*.sh`, `scripts/lib/` or `tools/eslint/` file, and change
+  one this run added. Never modify or delete one that is on main (the lint config and every baseline included), and never wire a new check into CI,
   `.githooks/`, the lint config or another script: log exactly what to wire, for the user.
 - Never decide product behaviour. If the BACKLOG entry does not spell out the copy or behaviour, or the change
   touches lib/permissions.ts, lib/staffInvitation.ts or lib/adminNav.ts, stop the item as NEEDS DECISION.
