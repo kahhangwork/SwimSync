@@ -181,3 +181,45 @@ Deno.test("credit and debit NET on the next invoice (50 credit + 30 debit on a 2
     await s.teardown();
   }
 });
+
+Deno.test("a child moved to another business is still invoiced there for lessons already taken, and the credit left behind pays it", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2026-06") });
+  let dest: Awaited<ReturnType<typeof newScenario>> | undefined;
+  try {
+    dest = await newScenario({ billing: monthEnded("2026-06") });
+    const may = await s.addSession("2026-05-02"); await s.mark(may, "present");
+    await s.completeMonth("2026-05");
+    await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2026-05", now: s.now });
+    await s.mark(may, "absent");
+    assertEquals(await s.creditBalance(), 30);
+
+    const june = await s.addSession("2026-06-06"); await s.mark(june, "present");
+    await s.completeMonth("2026-06");
+    await s.db.from("student_class_enrolments")
+      .update({ is_active: false, unenrolled_at: s.now!.toISOString() })
+      .eq("student_id", s.studentId).throwOnError();
+    await s.db.from("students")
+      .update({ tenant_id: dest.tenantId, assignment_status: "unassigned" })
+      .eq("id", s.studentId).throwOnError();
+    const { data: kid } = await s.db.from("students")
+      .select("tenant_id, student_class_enrolments(is_active)")
+      .eq("id", s.studentId).single().throwOnError();
+    assertEquals(kid!.tenant_id, dest.tenantId);
+    assertEquals(kid!.student_class_enrolments, [{ is_active: false }]);
+
+    await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", force: true, billing_month: "2026-06", now: s.now });
+
+    const inv = await getInvoice(s.db, s.parentId, "2026-06");
+    assertEquals(inv!.gross, 30);
+    assertEquals(inv!.credit_applied, 30);
+    assertEquals(await s.creditBalance(), 0);
+  } finally {
+    try {
+      await s.teardown();
+    } finally {
+      await dest?.teardown();
+    }
+  }
+});

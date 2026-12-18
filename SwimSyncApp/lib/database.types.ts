@@ -2188,7 +2188,7 @@ isOneToOne: false
 { Args: { "p_package": string,"p_student": string }; Returns: undefined
                            },
 "reassign_student_tenant":
-{ Args: { "p_student_id": string,"p_tenant_id": string }; Returns: undefined
+{ Args: { "p_shown"?: Json,"p_student_id": string,"p_tenant_id": string }; Returns: undefined
                            },
 "record_carried_over_package":
 { Args: { "p_lessons_remaining": number,"p_original_start": string,"p_parent": string,"p_product": string,"p_student"?: string }; Returns: string
