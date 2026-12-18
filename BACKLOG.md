@@ -70,7 +70,7 @@ with the items the comment purge filed (2026-12-13 → 12-16) sitting unranked._
 
 **`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Still to build: flip the nightly gate to per-change
 drivers (Unit 2: the picker resolved 9 of 20 app commits on 2026-12-18 and the user's bar is 15). Unit 4's overnight loop is built and
-live-probed; its first run (2026-12-18) took the two tooling items below. **Why:** the nightly gate was waived for three of five app pushes.
+live-probed; its first run (2026-12-18) built the red-proof commit hook and the subtitle lint rule, both shipped. **Why:** the nightly gate was waived for three of five app pushes.
 
 #### Any time — no dependencies, pick by value
 
@@ -82,8 +82,7 @@ takes only the child and the business; have it take the enrolments and credit th
 that invoice from the old business, and the credit can pay it, but the confirm already says "unspendable". **Why:** it could prompt a needless
 refund. Read from `domain/tally.ts`, not run. **Notes:** it errs on the cautious side; fix the wording, not the engine.
 
-*Refuse a test commit with no red proof at commit time* (**S**, filed 2026-12-17, unranked) · *Refuse a sentence as a page subtitle* (**S**, filed
-2026-12-17, unranked).
+*Count comment opt-outs at commit time* (**S**, filed 2026-12-17, unranked).
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
@@ -368,32 +367,14 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-### Refuse a test commit with no red proof at commit time — **S** `[raised 2026-12-17, §8.215]`
-A `.githooks/commit-msg` hook that runs `commitHits()` from `scripts/lib/script-traps.mjs` on the message and the staged files,
-and the opt-out count from `scripts/lib/comment-ratchet.mjs` in `pre-commit`.
+### Count comment opt-outs at commit time — **S** `[raised 2026-12-17, §8.215; red-proof half shipped 2026-12-18, §8.222]`
+Run the opt-out count from `scripts/lib/comment-ratchet.mjs` in `.githooks/pre-commit`.
 
-**Why:** both rules run only in `check-repo-invariants.sh`, which a session first runs at `/deploy`. On 2026-12-17 three commits
-without a red proof and one new `sleep-ok` marker were found there, and the branch had to be rewritten before the push.
+**Why:** it runs only in `check-repo-invariants.sh`, first at `/deploy`. On 2026-12-17 a new `sleep-ok` marker was found there, and the
+branch had to be rewritten before the push.
 
-**Notes:** `pre-commit` cannot see the message, so the red-proof half needs `commit-msg`. Prove it red on a commit that adds a test
-and says nothing.
-
-### Refuse a sentence as a page subtitle — **S** `[raised 2026-12-17, §8.216]`
-A lint rule that refuses a plain string literal as the `subtitle` of the admin's `PageHeader`, `MetricCard` or `Drawer`; a computed value passes.
-
-**Why:** the user had about 40 explaining lines removed on 2026-12-17 because they read as filler. `DESIGN.md`'s No Subtitle Rule says so,
-and only a reader enforces it: a new page copied from memory brings one back.
-
-**Notes:** no call site passes a literal today, so there are no old hits to baseline. It cannot see a hand-written `<p>` under a heading.
-
-### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
-A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.
-
-**Why:** the loop's credentials are hidden by environment variables only. A script the loop writes and runs can unset them and reach
-the real keychain, and the hook sees only `bash x.sh`. Today the fences stop a mistake, not a determined workaround.
-
-**Notes:** the user chose to run without it for now (2026-12-18). The new user needs its own Claude login, read access to the repo,
-and the shared Docker stack. The preflight's probes then prove isolation instead of masking.
+**Notes:** the overnight loop's candidate line: `node "$ROOT/scripts/lib/comment-ratchet.mjs" HEAD "$(git write-tree)"`; it ran in
+0.2 s with nothing staged, unproven on a real new marker. Prove it red on a commit that adds one.
 
 ### Supabase's new local stack — one database per worktree — **M** `[CLI v3 upgrade, 2026-12-11]`
 CLI 3.6.0's `supabase start` offers it: "faster, lighter, one project per worktree in parallel" — `supabase stop`,
