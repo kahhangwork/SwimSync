@@ -1,6 +1,6 @@
 # Workflow improvement plan
 
-_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3 and 5 are built; Unit 4's fences are built, its launcher is not._
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3 and 5 are built; Unit 4's fences and launcher are built; no night has run._
 
 ## Goal
 
@@ -88,11 +88,15 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 
 ## Unit 4: overnight loop (after Units 1 and 2) — `scripts/overnight.sh`
 
-- **State, 2026-12-18: the fences are built, the launcher is not.** `.claude/hooks/block-unattended.sh` (62-case test) and
-  `scripts/check-unattended-scope.sh` (35-case test, run by `.githooks/pre-commit` when unattended) are in CI. The freeze list
-  is `scripts/lib/billing-paths.txt`. The scope check also refuses `package.json`, `.claude/hooks/`, `.claude/settings*.json`,
-  `.githooks/`, `.github/` and its own files, so the loop cannot loosen a fence. Not built: `overnight.sh`, its credential
-  preflight, the decision stops, the fence probes.
+- **State, 2026-12-18: the fences and the launcher are built; no night has run.** `scripts/overnight.sh <queue>` checks
+  the root checkout, blanks Supabase/GitHub/Vercel/git credentials and refuses to start unless all five probes fail
+  (proven both ways on the Mac), makes its own worktree, starts the servers, runs headless `claude -p` on
+  `scripts/lib/overnight-prompt.md`, and stops it at 07:00 SGT. `--preflight` probes only; `--morning` checks each
+  `overnight/*` branch with **main's** copy of the scope check. Tests: `test-overnight.sh` (15), hook (97), scope (44).
+  Not done: the fence probes with a live loop (push, migration, wages edit), and the first watched night.
+- **A cloud trial was run and rejected (user, 2026-12-18).** The stack fitted (4.5 of 16 GB), but the Claude GitHub
+  App pushes with the owner's admin rights, so a ruleset cannot keep it off `main`, and Docker plus the edge
+  runtime's proxy certificate needed hand fixes each session. The loop stays on the Mac.
 - **The hook is a pattern match, so it is the first fence, never the only one** (two outside reviews, 2026-12-18, found 12
   bypasses, all closed and tested). The credential preflight is what holds when a pattern misses. Required in the launcher:
   the morning scope check runs **main's** copy of `check-unattended-scope.sh` and its lists against the branch, never the

@@ -207,6 +207,9 @@ jobs:
       - name: The overnight loop's scope check refuses billing, supabase/, lockfiles, living docs and its own fences
         run: bash scripts/test-check-unattended-scope.sh
 
+      - name: The overnight launcher stops at 07:00 SGT, caps its queue, and checks branches with main's copy
+        run: bash scripts/test-overnight.sh
+
       - name: No skill or guide prints a command our own hooks refuse
         run: scripts/check-doc-commands.sh
 
