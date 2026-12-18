@@ -9,8 +9,8 @@ INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
   email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
   updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
 SELECT '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'authenticated', u.email,
-       crypt('password123', gen_salt('bf')), now(),  -- clock-real: auth.users stamps are real time
-       '{"provider":"email","providers":["email"]}', u.meta::jsonb, now(), now(), '', '', '', ''  -- clock-real: auth.users stamps are real time
+       crypt('password123', gen_salt('bf')), app_now(),
+       '{"provider":"email","providers":["email"]}', u.meta::jsonb, app_now(), app_now(), '', '', '', ''
   FROM (VALUES
     ('ac900000-0000-0000-0000-0000000000a1','parent-detail-coach@swimsync.test',
      '{"full_name":"Detail Coach","role":"coach","tenant_id":"ac900000-0000-0000-0000-000000000001"}'),
