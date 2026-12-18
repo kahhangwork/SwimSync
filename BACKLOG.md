@@ -66,11 +66,11 @@ with the items the comment purge filed (2026-12-13 → 12-16) sitting unranked._
 | Where does a new check on JS/TS code live? | **An ESLint rule in `tools/eslint`**, not another grep script | The home exists since 2026-12-16: `tools/eslint/lint.config.mjs` + `promises.mjs`, run by `scripts/check-lint.sh` |
 | Native builds? | **Still parked** | ~~*Fold `useCoachSettings`'s native `Alert.alert`…*~~ (built 2026-12-17) → *A native smoke test…* → *Native store builds* → *Push notifications* stay parked together, in that order |
 
-#### Wave 15 — the session workflow itself — Units 1, 3 and 5 built, Unit 2 half, Unit 4 open
+#### Wave 15 — the session workflow itself — Units 1, 3, 4 and 5 built, Unit 2 half
 
 **`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Still to build: flip the nightly gate to per-change
-drivers (Unit 2: the picker resolved 9 of 20 app commits on 2026-12-18 and the user's bar is 15) → an overnight loop for work outside the
-billing paths (Unit 4). **Why:** the nightly gate was waived for three of five app pushes. The loop's first run takes the two tooling items below.
+drivers (Unit 2: the picker resolved 9 of 20 app commits on 2026-12-18 and the user's bar is 15). Unit 4's overnight loop is built and
+live-probed; its first run (2026-12-18) took the two tooling items below. **Why:** the nightly gate was waived for three of five app pushes.
 
 #### Any time — no dependencies, pick by value
 
@@ -386,6 +386,15 @@ and only a reader enforces it: a new page copied from memory brings one back.
 
 **Notes:** no call site passes a literal today, so there are no old hits to baseline. It cannot see a hand-written `<p>` under a heading.
 
+### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
+A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.
+
+**Why:** the loop's credentials are hidden by environment variables only. A script the loop writes and runs can unset them and reach
+the real keychain, and the hook sees only `bash x.sh`. Today the fences stop a mistake, not a determined workaround.
+
+**Notes:** the user chose to run without it for now (2026-12-18). The new user needs its own Claude login, read access to the repo,
+and the shared Docker stack. The preflight's probes then prove isolation instead of masking.
+
 ### Supabase's new local stack — one database per worktree — **M** `[CLI v3 upgrade, 2026-12-11]`
 CLI 3.6.0's `supabase start` offers it: "faster, lighter, one project per worktree in parallel" — `supabase stop`,
 remove the fixed ports from `config.toml`, set `[experimental.stack] enabled = true`.
@@ -467,4 +476,5 @@ Kept so the reasoning doesn't get re-litigated.
 | **Cancelling TODAY's (or a past) lesson from the admin panel** | Refused 2026-08-22 with the user, closing the last advance-cancel follow-up. Advance-cancel is deliberately *advance only* — `cancel_lesson`'s `p_date <= today_sg()` refusal. A lesson happening today or already past is the **coach's** call, marked `cancelled_rain`/`cancelled_coach`, and the admin can already set that same mark from the lesson page (PRD §7.6, §7.22). A second admin route to call off today's lesson would duplicate the coach's path and buy nothing — worse, the two surfaces would then have to agree on a lesson whose roster may already exist. **Revisit only if** a real admin needs to call off a lesson *that morning, before the coach has touched it*; the one-line change is relaxing that date refusal, and it stays refused until someone actually asks. |
 | **A CI gate on documentation size** (`scripts/check-doc-budget.sh` — byte budget on `HANDOVER.md`, line cap on `CLAUDE.md`, wired into `repo-invariants`) | Built, proven to fail correctly on a one-byte growth, and **reverted the same day** at the user's call (`cb70808` holds it; `6013082` removed it). The case *for* is strong and is recorded in **§7.119**: instruction alone has now failed twice, taking `HANDOVER.md` to 290 KB and then to 91 KB, and the repo already uses exactly this pattern for a rule that kept being forgotten (`check-teardowns.sh`, whose own header says *"A note in a document does not catch that; a failing build does."*). The case *against* won on two counts, both fair: **failing a build on a documentation byte-count is disproportionate** when the same push carries a billing fix, and the ratchet as built was seeded at the file's *exact* current size, so the next session's first legitimate §9 addition would have reddened CI with no headroom at all. What replaced it: the same limits as **countable rules** in `/update-docs` — ledger row ≤200 chars, ≤1 `_Previously,_`, ≤45,000 bytes — measured at the **start** of Step 5 rather than asked as a Final-check question, which is the specific failure the old rule had (five consecutive sessions answered it and waived it). **If `HANDOVER.md` regrows a third time, restore the script from `cb70808` rather than re-wording the rule a fourth time** — that escalation is written into `/update-docs`'s Final check, so it does not depend on anyone remembering this row. |
 | **Making `toSgDate()` degrade instead of throw** (a NaN guard on the shared date primitive, so a malformed value renders a label rather than taking down a React subtree) | Planned 2026-08-30, and **refused by `/plan-review` before it was written**. The kindness is real but aimed at the wrong function: `toSgDate` has **34 call sites and they are overwhelmingly LOGIC** — the coach's unmarked-attendance backlog compares its output lexically, as do class coverage and the assessment round boundary. A raw string returned there flows to `parseDate` → `NaN` → an empty expected-lesson list, and the screen says *"nothing expected"*: coverage looks complete, a billing month is quietly blocked, and **nothing throws, so nothing is noticed**. A loud crash traded for a silent wrong answer. The display need was real and got its own front door instead — `formatSgStamp()`, which degrades and never throws. **Full reasoning and the standing prohibition: §7.229.** |
+| **Running the overnight loop in Claude's cloud sessions** | Trialled 2026-12-18 and rejected with the user. The stack fitted (4.5 of 16 GB), but the Claude GitHub App pushes with the owner's admin rights, so a ruleset could not keep it off `main` (the push bypassed one), and Docker plus the edge runtime's proxy certificate needed hand fixes each session. `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4 |
 | **A `/no-comments` review agent** (Tan's) | Declined 2026-12-16 (§8.203): `check-no-comments.sh` runs at every commit, in `/deploy` and in CI, which is stronger than a review someone must start. |

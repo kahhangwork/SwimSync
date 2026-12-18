@@ -1,10 +1,10 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 — **the lesson page's pay line is live, with Units 2, 3 and 5 of the workflow plan (§8.221).** The nightly gate stands.
-Next: a green scheduled nightly on `197b0bc4` or later before the freeze on 2026-12-28, then December billing.
-Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (afternoon) — **the overnight loop is built and live-probed; its first run starts this afternoon (§8.222).**
+While a `.claude/worktrees/overnight-*` worktree exists: no database work, no dev servers, no drivers (`docs/WORKTREES.md`).
+Next: `scripts/overnight.sh --morning` after the run, then December billing. Last billing-path push day: 2026-12-25._
 
-_Previously (§8.220, 2026-12-18) — three admin warnings back at the point of action._
+_Previously (§8.221, 2026-12-18) — the lesson page's pay line, workflow Units 2, 3 and 5._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -353,6 +353,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.222 (2026-12-18) — The overnight loop (workflow Unit 4), built, reviewed and probed live
+
+**Live:** `f7903390..b6104e2f`, five pushes, tooling only (no app or backend change). The plan's Unit 4 section holds the design and state.
+- **The nightly gate is met:** scheduled run `50176433915` went green on `f7903390`, which covers `197b0bc4`.
+- **Built:** the command hook, the file-scope check (pre-commit and `--morning`), and `scripts/overnight.sh` with its credential preflight.
+  Four outside reviews and a live headless probe found 30-odd bypasses and gaps; all are fixed, each with a test red on the code before it.
+- **Decided with the user:** no lock file; the loop starts only on the user's word; it may ADD a check, never change one; Claude's cloud
+  sessions were trialled and rejected (BACKLOG → *Deliberately not doing*); a separate macOS user is deferred (BACKLOG item).
+- **First run:** the two *Any time* tooling items, queue in `.git/swimsync-overnight/queue-20261218.txt`, new files only, wiring left to the user.
+
 ## 8.221 (2026-12-18) — The lesson page's pay line, and workflow Units 2, 3 and 5
 
 **Live:** `0bb72499..197b0bc4`, one push (DEPLOYMENT #158). One app change: PRD §7.6's lesson page. The rest is tooling and documents.
@@ -361,16 +371,6 @@ inside a file read at the start of every session.
 - **Plans now move when finished** (user's word), to `docs/plans/archive/`; shipped backlog entries are in `docs/BACKLOG_SHIPPED.md`.
 - **Found on the way and fixed:** the `/deploy` hook did not see a quoted ref, so `git push origin "x:main"` passed it.
 - **Left as it is:** if an assignment fails, the pay line stays beside the error. It is the wording the user approved for Substitutes.
-
-## 8.220 (2026-12-18) — Three admin warnings back, where you act
-
-**Live on the admin site:** `425d36c5` (DEPLOYMENT #157). What a user sees: PRD §4.4 (Move a student), plus one pay line each on Substitutes
-and the class roster's shadow. Tests: TESTING §5, `verify-platform-controls`.
-- **What the user decided:** the shadow line says "each lesson that runs" (a cancelled lesson pays no shadow); the credit warning was narrowed;
-  the nightly was skipped for this push.
-- **The outside review earned its place:** it found `verify-platform-admin` broken by the new confirm, which the hand-picked driver list had
-  missed. That is the case for Unit 2's `drivers-for-change.sh`: `driver-routes.tsv` already names that driver for `/platform`.
-- **Not done, filed in BACKLOG → *Any time*:** the confirm can go out of date, and the credit warning can come one invoice early.
 
 ## 9. Next steps (pick with the user)
 
@@ -415,8 +415,7 @@ for one marked inactive.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-17:** GREEN on `f9225748`, 77/77, twice: by hand (`49907724493`) and scheduled (`49945864884`).
-No nightly has run on `5719ea7c`, `8e8eefa0`, the late-answer fixes (`6bc36a18`), `3cb7d2b5`, `b6c19962`, `2efce2f5`, `425d36c5` or `197b0bc4` yet.
+**State on 2026-12-18:** GREEN on `f7903390`, scheduled (`50176433915`), the first nightly to cover every app push since `f9225748`.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -430,8 +429,10 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up
 
-1. **Read the next scheduled nightly** (`gh run list --workflow=ui-drivers.yml`): it must be green on `197b0bc4` or later. It is the
-   first to cover seven app pushes (`8e8eefa0` changed no app file), so a red may belong to any of them. See item 3.
+1. **The overnight loop's first run — finish it with `--morning`.** It ran on the two *Any time* tooling items (queue above). While its
+   worktree exists, see `docs/WORKTREES.md`, *While the overnight loop runs*. Then `scripts/overnight.sh --morning`, read
+   `.git/swimsync-overnight/<stamp>/log.md`, review each `overnight/…` branch, wire any new check in by hand, and ship with
+   `/commit-review` + `/deploy`. Unit 4 is done when three nights ship without rework (WORKFLOW_IMPROVEMENT_PLAN Unit 4).
 2. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
    months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
    Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
@@ -441,13 +442,12 @@ which mutate shared seed state — are in the same section.
    (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
    (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
    (`INVOICE_EMAILS=off`).
-3. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly:
-   `49945864884`, on `f9225748`. **`6bc36a18`, `3cb7d2b5`, `b6c19962`, `2efce2f5` and `197b0bc4` (the lesson page) were billing-path pushes, so a green scheduled nightly on `197b0bc4` or later is needed
-   before the 28th**, and so is one for any later billing-path push.
+3. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly: `50176433915`, on
+   `f7903390`, which covers every billing-path push so far. A later billing-path push needs its own green scheduled nightly before the 28th.
    On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
    The comment purge plan stays open until those checks pass, December is billed and the user deletes
    `scripts/billing-freeze.txt`.
-4. **The workflow plan: finish Unit 2 or start Unit 4** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). Unit 2 needs a driver map
+4. **The workflow plan: finish Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). Unit 2 needs a driver map
    built from the screens a driver really visits, and the user's answer on changes that need more than 12 drivers. Until it flips, run
    `scripts/run-change-drivers.sh` on an app change AND keep the gate below. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
 5. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
@@ -464,9 +464,7 @@ which mutate shared seed state — are in the same section.
 - **A new staff-creating route must mint a `staff_invitations` row** (§7.289); **a new admin surface must name its
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
-**HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f9225748`;
-`5719ea7c` (one line of admin text), `6bc36a18` (17 hooks), `3cb7d2b5` (four fixes), `b6c19962` (five items), `2efce2f5` (admin subtitles), `425d36c5` (admin warnings) and `197b0bc4` (one line on the lesson page) wait for the next
-one. The user waived the gate for `6bc36a18`, `3cb7d2b5`, `2efce2f5`, `425d36c5` and `197b0bc4`; `b6c19962` went out on `/deploy` without the gate being raised.
+**HANDOVER §9 GATE: read the next nightly before the next APP unit merges.** Met for everything up to `f7903390` (nightly `50176433915`).
 Driver-only units need no gate.
 **Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
 waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is

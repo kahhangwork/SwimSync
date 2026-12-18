@@ -136,6 +136,8 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
   (`run-all-drivers.sh` with no `--only`) on your own initiative — not to clear a gate, not after a red. Propose it
   and wait for a yes. Reading a run (`gh run view`, logs, artifacts) is fine, and so is verifying a change with
   single drivers (`run-all-drivers.sh --only <driver>`). (User's rule, 2026-09-24.)
+- **`scripts/overnight.sh` starts only on the user's word, never to fill idle time** (user, 2026-12-18). While its
+  `.claude/worktrees/overnight-*` worktree exists, no database work, dev servers or drivers: `docs/WORKTREES.md`.
 - **Single `main` branch.** Feature branch → implement → verify → merge → push → delete the
   branch. No PRs unless asked.
 - **Worktrees share one database and one set of documents.** A worktree **never authors a

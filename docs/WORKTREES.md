@@ -192,6 +192,13 @@ from editing the living documents: findings are **collected here and written lat
 
 ---
 
+## While the overnight loop runs
+
+A `.claude/worktrees/overnight-*` worktree means `scripts/overnight.sh` is running, or ran and awaits `scripts/overnight.sh --morning`
+(`git worktree list`). It owns the shared database and :3000 / :8081 until `--morning` removes it. A parallel session may edit, commit,
+run `npm test` / typecheck / lint and push through `/deploy`. It must not run `scripts/db-reset.sh`, UI drivers, the Deno `test.sh`
+or `supabase test db`, start dev servers on any port, or touch or remove that worktree. `run-change-drivers.sh` already refuses beside it.
+
 ## Phase 4 — While you work
 
 **Never reset the database.** It rebuilds the one database every worktree shares, from

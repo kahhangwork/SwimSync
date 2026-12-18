@@ -1961,6 +1961,19 @@ until a reset, so this caution stands.
 - **No old hits left for `fixture-write-error` and `no-sleep-after-load`**: 54 engine-test writes now throw on an error, and 77 fixed
   sleeps in 31 drivers became waits for what the next check reads. `gotoAuthed` waits up to 6 s for a bounce to `/login`.
 
+### 2026-12-18 — the overnight loop's fences (§8.222)
+
+All three in CI; every case was red on the code before its fix.
+- **`.claude/hooks/test-block-unattended.sh`**: with `SWIMSYNC_UNATTENDED=1` the hook refuses push, `--no-verify`, `core.hooksPath`,
+  `mark`, Supabase cloud subcommands (global options and redirects included), prod queries, `vercel`, CI dispatch, the full sweep or an
+  empty `--only`, and new packages; commands inside `bash -c`, `eval` and `$(…)` too. Unset, it allows all. It refuses when it cannot run.
+- **`scripts/test-check-unattended-scope.sh`**: billing paths and billing-mapped screens, `supabase/`, lockfiles, living docs, fences
+  and baselines refused; a NEW `scripts/check-*`, `test-*`, `scripts/lib/` or `tools/eslint/` file allowed; `--staged` with a
+  non-ASCII name.
+- **`scripts/test-overnight.sh`**: the 07:00 SGT stop, the queue cap, the env check reading the active URL line, and `--morning`
+  using main's copy of the scope check, nested branches, and a worktree left with uncommitted work.
+- **Live, by hand (not repeatable in CI):** a headless unattended `claude -p` was refused at every fence (WORKFLOW_IMPROVEMENT_PLAN Unit 4).
+
 ### 2026-12-17 — the outside review (§8.219)
 
 - **`scripts/test-codex-review.sh`** (CI, with a fake `codex`): a failed, empty, misshapen or unfinished reply exits 4; an email or a

@@ -1715,3 +1715,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     lesson-detail-guests 29. Both Vercel builds succeeded; the admin's lesson page serves "regular coach is not paid for this lesson", absent from
     that page's chunks before the build (the text alone proves nothing: Substitutes already had it). CI `50113570019` green. Not checked: no
     signed-in page on prod.
+159. **Deploy record (2026-12-18): the overnight loop, workflow Unit 4 (§8.222).** `f7903390..b6104e2f`, five fast-forward pushes
+    (`afdc2e5f`, `17f3820a`, `27e03466`, `b6104e2f` and this docs commit), tooling and docs only: no migration, no function, no app file, so
+    no gate and no bundle check. Before each: repo-invariants green (48/48 at the last). Both Vercel builds succeeded on every push. CI green on
+    `afdc2e5f` (`50187867432`) and `17f3820a` (`50233049493`); `27e03466` and `b6104e2f` were still running when this was written.

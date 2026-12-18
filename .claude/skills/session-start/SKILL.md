@@ -65,6 +65,9 @@ Tell the user, in a few lines:
 - **Anything stale or contradictory** you noticed — a PRD line describing something unbuilt,
   a §9 "next step" that already shipped, a backlog item that now exists, a ledger pointer
   that leads nowhere. Surfacing drift at the start is cheap; it is expensive later.
+- **`git worktree list | grep overnight-`**: a hit means the overnight loop is running, or awaits `scripts/overnight.sh --morning`.
+  Say so FIRST. Until `--morning` removes it, no database work, no dev servers, no drivers: `docs/WORKTREES.md`, *While the overnight
+  loop runs*.
 - **`ls docs/handoff/`** — a file there is a closed worktree's graduate list that
   `/update-docs` has not yet consumed. Name it. It is the first thing `/update-docs` reads.
 

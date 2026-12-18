@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.220** | 2026-12-18 | Three admin warnings back where you act: Move student, Substitutes and shadow pay lines | PRD §4.4 · TESTING §5 · BACKLOG Any time |
 | **8.219** | 2026-12-17 | `/commit-review` gained an outside review by Codex (workflow plan, Unit 1); tooling only | WORKFLOW_IMPROVEMENT_PLAN Unit 1 · TESTING §5 |
 | **8.218** | 2026-12-17 | The workflow improvement plan was written (five units); nothing shipped | `docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` · BACKLOG Wave 15 |
 | **8.217** | 2026-12-17 | Little Orcas reset to empty on prod at its owner's wish; data only, no code | DEPLOYMENT #156 |
