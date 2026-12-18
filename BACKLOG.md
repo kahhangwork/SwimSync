@@ -69,8 +69,8 @@ with the items the comment purge filed (2026-12-13 → 12-16) sitting unranked._
 #### Wave 15 — the session workflow itself — Units 1, 3, 4 and 5 built, Unit 2 half
 
 **`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Still to build: flip the nightly gate to per-change
-drivers (Unit 2: the picker resolved 9 of 20 app commits on 2026-12-18 and the user's bar is 15). Unit 4's overnight loop is built and
-live-probed; its first run (2026-12-18) built the red-proof commit hook and the subtitle lint rule, both shipped. **Why:** the nightly gate was waived for three of five app pushes.
+drivers (Unit 2: the picker resolved 9 of 20 app commits on 2026-12-18 and the user's bar is 15). Unit 4's overnight loop is built,
+live-probed and closed as not proven (user, 2026-12-18); its first run (2026-12-18) built the red-proof commit hook and the subtitle lint rule, both shipped. **Why:** the nightly gate was waived for three of five app pushes.
 
 #### Any time — no dependencies, pick by value
 

@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 (evening) — **the overnight loop ran its first night and both items shipped (§8.222).** Unit 4 closed as built, not proven.
-Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (late) — **docs only: ops items out of HANDOVER, the billing freeze explained, workflow Unit 4 closed as
+built, not proven (§8.223).** Last billing-path push day: 2026-12-25._
 
-_Previously (§8.221, 2026-12-18) — the lesson page's pay line, workflow Units 2, 3 and 5._
+_Previously (§8.222, 2026-12-18) — the overnight loop built, probed live, and its first night shipped two items._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,14 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.223 (2026-12-18) — HANDOVER carries build work only; the freeze explained; Unit 4 closed
+
+**Live:** `fb01c479`, one push, documents only.
+- **December billing is out of §9:** the user handles ops (billing runs, chasing invoices) and wants none of it in HANDOVER.
+- **The freeze stays, by the user's choice,** although the comment purge it guarded is on `main`. §9 item 1 now says why it exists,
+  what it blocks and how it ends.
+- **Unit 4 closed as built, not proven:** the three-night bar is dropped (`WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4). The loop stays usable.
+
 ## 8.222 (2026-12-18) — The overnight loop (workflow Unit 4), built, reviewed and probed live
 
 **Live:** `f7903390..b6104e2f`, five pushes, tooling only (no app or backend change). The plan's Unit 4 section holds the design and state.
@@ -363,15 +371,6 @@ inside a file read at the start of every session.
 - **Night 1 (run `20261218-1407`, 5 min):** item 1 stopped at a fence, item 2 done. Wired and fixed by hand, both shipped (`07f37150`):
   the red-proof `commit-msg` hook and the subtitle lint rule. Then the loop may change a check it added (`3a41e35d`). Plan Unit 4 has the detail.
 - **Not done:** a separate macOS user for the loop (BACKLOG); the amend limit of the red-proof hook stays (`check-script-traps.sh` covers it).
-
-## 8.221 (2026-12-18) — The lesson page's pay line, and workflow Units 2, 3 and 5
-
-**Live:** `0bb72499..197b0bc4`, one push (DEPLOYMENT #158). One app change: PRD §7.6's lesson page. The rest is tooling and documents.
-- **The nightly gate did NOT flip.** The user's bar was 15 of the last 20 app commits; 9 resolved. Reasons and what is left: the plan's Unit 2.
-- **`/prototype-ui` is built and waits for a real UI question.** Unit 4 (overnight loop) is the only unit not started.
-- **Plans now move when finished** (user's word), to `docs/plans/archive/`; shipped backlog entries are in `docs/BACKLOG_SHIPPED.md`.
-- **Found on the way and fixed:** the `/deploy` hook did not see a quoted ref, so `git push origin "x:main"` passed it.
-- **Left as it is:** if an assignment fails, the pay line stays beside the error. It is the wording the user approved for Substitutes.
 
 ## 9. Next steps (pick with the user)
 
