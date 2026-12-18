@@ -1,7 +1,7 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-18 (evening) — **the overnight loop ran its first night and both items shipped (§8.222).** No loop is running.
-Next: December billing (early January); night 2 of the loop only on the user's word. Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-18 (evening) — **the overnight loop ran its first night and both items shipped (§8.222).** Unit 4 closed as built, not proven.
+Last billing-path push day: 2026-12-25._
 
 _Previously (§8.221, 2026-12-18) — the lesson page's pay line, workflow Units 2, 3 and 5._
 
@@ -430,27 +430,21 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up
 
-1. **The overnight loop, night 2 — only on the user's word.** Queue 1-3 BACKLOG items outside billing in a file under
-   `.git/swimsync-overnight/`, stop the dev servers, `scripts/overnight.sh <queue>`, then `--morning`. Unit 4 is done after three
-   nights that ship without rework (`WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4); night 1 needed rework.
-2. **December billing, early January** — FIRST run the runbook's pre-Generate check (`INVOICE_RUNBOOK.md`, *Billing
-   months shows 0 unmarked*) and the plan's prod queries 0.2 / 0.3 (`WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md`) — all 0.
-   Since engine v45 a departed child's untouched lesson BLOCKS (§8.183); a retired class clears by Restore → mark →
-   retire. Then bill Coach Kah Hang only (Little Orcas / Epic Swim are not ours). It is the first real run on engine
-   v48–v50: none has created an invoice on prod yet. November was
-   reconciled after the fact (§8.182); for December, run the prediction BEFORE Generate and reconcile after
-   (`EDGE_FUNCTIONS_REFACTOR_PLAN.md`, the O2/O4 lines). Three November invoices are still open
-   (INV-2026-0034/0036/0039 on 2026-12-12) — chase with Invoices → WhatsApp reminders; no invoice emails go out
-   (`INVOICE_EMAILS=off`).
-3. **The freeze starts 2026-12-28; the last billing-path push is 2026-12-25.** The last green SCHEDULED nightly: `50176433915`, on
-   `f7903390`, which covers every billing-path push so far. A later billing-path push needs its own green scheduled nightly before the 28th.
-   On the 28th: Deno ×2, `supabase test db`, and the eight `--only` drivers with the user's yes (`COMMENT_PURGE_PLAN.md` S1).
-   The comment purge plan stays open until those checks pass, December is billed and the user deletes
-   `scripts/billing-freeze.txt`.
-4. **The workflow plan: finish Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). Unit 2 needs a driver map
+1. **The billing freeze: no billing-path change ships from 2026-12-28 until December is billed.**
+   - *Why it exists:* the comment purge (`COMMENT_PURGE_PLAN.md` S1) rewrote the engine, migrations and attendance code just
+     before the December run, which is also the first real run on engine v48–v50. Freezing that code lets the run happen on
+     code that a green nightly has already tested. The purge's code is all on `main`. The freeze stays, by the user's choice
+     (2026-12-18), as insurance for that first run.
+   - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
+     in `/deploy` and CI. Only a revert the user says yes to may ship.
+   - *Dates:* the last billing-path push is 2026-12-25 (it needs its own green scheduled nightly before the 28th; the last one,
+     `50176433915` on `f7903390`, covers every billing-path push so far). On 2026-12-28: Deno ×2, `supabase test db`, and
+     the eight `--only` drivers with the user's yes.
+   - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
+2. **The workflow plan: finish Unit 2** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`; BACKLOG → Wave 15). Unit 2 needs a driver map
    built from the screens a driver really visits, and the user's answer on changes that need more than 12 drivers. Until it flips, run
    `scripts/run-change-drivers.sh` on an app change AND keep the gate below. `features/pgtap.md`, `drivers.md` and `testing.md` are at the 10-entry limit.
-5. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
+3. **Little Orcas restarted from empty on 2026-12-17** (DEPLOYMENT #156). PKG-2026-0002 went with it, so its extend-or-refund question
    has no record in the app, and the backup is deleted. Watch the next real package / credit-note confirm reach Resend (CORS fix, §7.408).
 
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed

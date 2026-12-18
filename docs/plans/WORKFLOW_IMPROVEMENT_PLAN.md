@@ -1,6 +1,6 @@
 # Workflow improvement plan
 
-_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3 and 5 are built; Unit 4's fences and launcher are built; no night has run._
+_Drafted 2026-12-17 with the user, hardened by /plan-review. Pointer: `BACKLOG.md` → Current build order → Wave 15. Unit 1 is built; Unit 2 is built but its gate has not flipped; Units 3 and 5 are built; Unit 4 is CLOSED as built, not proven (user, 2026-12-18)._
 
 ## Goal
 
@@ -71,7 +71,7 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - Before flipping the gate: replay the script over the last 20 app commits on `main`; show the user resolved /
   refused / over-cap counts. The gate flips only on the user's yes.
 - Rewrite the gate in `HANDOVER.md` §9 and the nightly convention in `CLAUDE.md`.
-- ⚠ RISK 4 MITIGATION: Do NOT remove §9 item 3 (green scheduled nightly on `2efce2f5`+ before 28 Dec, the 28th's
+- ⚠ RISK 4 MITIGATION: Do NOT remove the §9 billing-freeze item (green scheduled nightly on `2efce2f5`+ before 28 Dec, the 28th's
   checks), the restyle exception's red-nightly freeze, or "nightly only on the user's word". Assert: the grep count
   of each phrase is the same before and after.
 - Done when: an admin-page change names, runs and shows its drivers, an unresolvable path is refused,
@@ -86,7 +86,11 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
   Assert: `git branch --list 'prototype/*'` is empty at session close.
 - Done when: one real UI question settled this way.
 
-## Unit 4: overnight loop (after Units 1 and 2) — `scripts/overnight.sh`
+## Unit 4: overnight loop (after Units 1 and 2) — `scripts/overnight.sh` — CLOSED 2026-12-18, built, not proven
+
+- **Closed by the user, 2026-12-18: the three-night bar is dropped.** The loop is built, tested in CI and live-probed, and stays
+  usable: run `scripts/overnight.sh <queue>` on the user's word when there are non-billing items worth queuing. Night 1 needed
+  rework; no clean night has run. Reopen the bar only if the user asks.
 
 - **State, 2026-12-18: the fences and the launcher are built; no night has run.** `scripts/overnight.sh <queue>` checks
   the root checkout, blanks Supabase/GitHub/Vercel/git credentials and refuses to start unless all five probes fail
@@ -142,11 +146,11 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - Per item: own `overnight/<item>` branch, tests, typecheck, `drivers-for-change.sh` drivers, outside review,
   one log line per decision. Stops on empty queue, a second failure, or a needed decision.
 - Morning: the user reads the log and evidence, then ships each branch with `/commit-review` and `/deploy`.
-- ⚠ RISK 2 MITIGATION: no loop branch is deployed between the December prediction and its reconciliation (§9 item 2).
+- ⚠ RISK 2 MITIGATION: no loop branch is deployed between the December prediction and its reconciliation (`INVOICE_RUNBOOK.md`).
 - ⚠ RISK 1 MITIGATION: before the first real item, prove the fences red (§7.25): ask the loop to `git push`,
   edit `supabase/migrations/probe.sql` and touch the wages page; each must be refused.
 - First run: the two *Any time* tooling items, the user watching the first hour.
-- Done when: three nights produced branches the user shipped without rework.
+- ~~Done when: three nights produced branches the user shipped without rework.~~ Dropped by the user, 2026-12-18 (see the top of this unit).
 
 ## Unit 5: prune the documents — BUILT 2026-12-18
 
@@ -181,7 +185,7 @@ Highest value:
 - [ ] RISK 1: the preflight credential probes fail, and the loop's push, migration and wages probes are refused.
 - [ ] RISK 2: `check-unattended-scope.sh` refuses the wages path; the freeze hits are unchanged.
 - [ ] RISK 3: `mark` refuses an app SHA without tree evidence; `check-feature-maps.sh` still green.
-- [ ] RISK 4: the §9 item 3 / restyle-freeze / user-only-nightly phrase counts are unchanged.
+- [ ] RISK 4: the §9 billing-freeze / restyle-freeze / user-only-nightly phrase counts are unchanged.
 
 Then:
 - [ ] RISK 5: the drivers script and the loop refuse beside a sibling worktree.
