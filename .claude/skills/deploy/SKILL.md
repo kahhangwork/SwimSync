@@ -121,7 +121,7 @@ needed" is a decision, not an omission.
 .claude/hooks/require-deploy-skill.sh mark <sha>    # <sha> = the tip being deployed (default HEAD)
 ```
 
-The hook blocks Claude's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
+The active hook blocks the agent's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
 and covers the marked commit and its ancestors. **`mark` REFUSES an app change with no UI-driver record for its exact tree**
 (`scripts/run-change-drivers.sh` writes one: a pass, or over the cap). Only on the user's own word: `mark <sha> --waived "<what they said>"`,
 logged to `swimsync-drivers/waivers.log`. Never waive to save time. Push a NEWER commit and the hook blocks again — re-run the skill's
@@ -234,7 +234,7 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
 
 ## Step 4 — Post-deploy verification
 
-- **Web apps: run `scripts/watch-deploy.sh` under the Monitor tool — never a
+- **Web apps: run `scripts/watch-deploy.sh` in a background terminal (Claude Monitor) — never a
   hand-written polling loop.** Each output line is one event, so the user hears
   "deployed" the moment Vercel finishes and CI as a separate, later line:
 

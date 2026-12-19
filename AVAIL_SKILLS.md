@@ -1,16 +1,21 @@
 # SwimSync — Available Skills
 
-A reference to the **skills** available when working on SwimSync with Claude Code:
+A reference to the **skills** available when working on SwimSync with Claude Code and Codex,
 what each one does, how to invoke it, and when it's useful here.
 
-_Last updated: 2026-07-26_
+_Last updated: 2026-12-19_
 
 > **New here? Read [01_SESSION_WORKFLOW.md](01_SESSION_WORKFLOW.md) first** — one page,
 > what to type and when. This file is the detail behind it.
 
 ## What a skill is & how to run it
 
-A **skill** is a packaged capability Claude can invoke. Two ways they fire:
+Use `$name` in Codex for each project skill shown as `/name` here. The built-in list
+below applies to Claude only. Codex reads relative links in `.agents/skills/`.
+When adding a project skill, link its directory there to `../../.claude/skills/<name>`
+and run `bash scripts/test-agent-setup.sh`.
+
+Claude Code offers two ways to start a skill.
 
 - **You invoke it** by typing a slash command: `/<skill-name>` (optionally with
   args, e.g. `/code-review high`). Or just ask in plain English ("run the app",
@@ -87,7 +92,7 @@ prefers a *structural* mitigation (make the failure impossible) over a *vigilanc
 one (ask someone to remember). That preference is why review findings were being
 read at planning time and forgotten at implementation time.
 
-The review itself runs in the **`plan-reviewer` agent** (`.claude/agents/plan-reviewer.md`, Opus 5.5, read-only);
+The review itself runs in the **`plan-reviewer` agent** (`.claude/agents/plan-reviewer.md`, read-only, Claude agent or fresh Codex subagent);
 the main thread writes its revised plan back into the plan file.
 
 - **Invoke:** `/plan-review` (typed explicitly, or automatically at the end of `/plan-with-confidence`).
@@ -105,8 +110,8 @@ push the prototype.
 
 #### `commit-review` — Senior-Engineer review, then commit **and ship**
 
-Gates a commit behind two reviews: a self-review, then an outside one by Codex
-(a fresh Claude agent only if Codex cannot run). Finds errors / inconsistent
+Each author self-reviews first. Codex reviews Claude changes and Claude reviews Codex changes.
+Report any fresh-agent fallback explicitly. Finds errors / inconsistent
 logic / inefficiencies / bug risks, proves each outside finding, lists them most-critical-first, fixes them,
 then commits, fetches, rebases and re-runs the suites — **then hands the push to
 `/deploy`** (a hook blocks any other push to `main`, §7.409).
@@ -134,7 +139,7 @@ LAST** — and **hard-gates the app push** behind `supabase migration list
 prod DB lacks. Built after that mistake happened more than once (§7.60, §11.9,
 and the `cancel_extension_days` repeat — DEPLOYMENT §11.38). **Every push to `main`
 goes through it, app-only and docs-only included** — a PreToolUse hook
-(`.claude/hooks/require-deploy-skill.sh`) blocks Claude's push, `functions deploy` and
+(`.claude/hooks/require-deploy-skill.sh`) blocks the agent’s push when active, `functions deploy` and
 `db push --remote` until this skill `mark`s the commit (user's rule, 2026-12-11, §7.409).
 For a change with no backend it is short: no gate, straight to the push.
 
@@ -162,7 +167,7 @@ and any drift it spotted.
 
 ### `worktree-start` — begin a parallel worktree without clashing
 
-Only for when you deliberately want a **second Claude session running at the same time**;
+Only for when you deliberately want a **second session running at the same time**;
 a solo session should use the root checkout on a short branch. Checks what siblings already
 own, settles **the migration question** (and if the answer is yes, walks the migration in the
 **root checkout** and lands it on `main` *before* the worktree exists — a worktree never

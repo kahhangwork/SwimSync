@@ -14,13 +14,14 @@ against risk. Do this verbatim to intent:
 
 ## Who runs it — the `plan-reviewer` agent
 
-The review itself is done by the **`plan-reviewer` agent**
-(`.claude/agents/plan-reviewer.md`, Opus 5.5 at high effort), not in the main
-thread. The main thread's job:
+Use the independent reviewer defined in `.claude/agents/plan-reviewer.md`.
+The main thread coordinates the review.
 
 1. **Locate the plan** (step 1 below). No plan → say so and stop.
-2. **Spawn `plan-reviewer`** with the Agent tool (`subagent_type:
-   "plan-reviewer"`). Pass the plan file path if there is one; otherwise paste
+2. **Spawn an independent reviewer.** Claude uses the Agent tool with
+   `subagent_type: "plan-reviewer"`. Codex starts a fresh subagent without inherited
+   conversation context and instructs it to follow the Markdown body of
+   `.claude/agents/plan-reviewer.md` read-only, ignoring Claude-specific frontmatter. Pass the plan file path if there is one; otherwise paste
    the full plan text. Add any context from the conversation the agent can't
    see (user constraints, decisions already made).
 3. **Write its "Revised plan" into the plan file**, replacing the old plan.

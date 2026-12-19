@@ -9,7 +9,7 @@ description: Start a SwimSync worktree safely — check what siblings own, settl
 carries the reasoning and two full worked examples.
 
 > **First, check a worktree is even the right tool.** It is for when the user deliberately
-> wants a **second Claude session running at the same time**. One person working in one
+> wants a **second session running at the same time**. One person working in one
 > session should use the root checkout on a short-lived branch — a worktree buys nothing and
 > costs the whole protocol below. **Say so and stop** if that is the situation.
 
@@ -92,13 +92,13 @@ Only now create the worktree. It will branch from `origin/main` and already have
 
 ## 3. Create it
 
-Prefer the built-in tool — it puts the worktree exactly where this repo expects
+In Claude prefer the built-in tool — it puts the worktree exactly where this repo expects
 (`.claude/worktrees/`, already gitignored) and branches from **`origin/main`** rather than
 local HEAD, which is what you want:
 
 - **`EnterWorktree`** with a `name` — creates it and moves this session into it.
 
-The plain-git equivalent, if the session should stay where it is:
+In Codex use plain Git, then target the new checkout explicitly for each command. Start a session there before shipping.
 
 ```bash
 git worktree add .claude/worktrees/<name> -b <branch> origin/main

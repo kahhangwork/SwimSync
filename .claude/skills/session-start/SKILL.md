@@ -10,7 +10,7 @@ description: Get up to speed at the start of a SwimSync session — read HANDOVE
 `HANDOVER.md` is an index that points at everything else. Recall degrades as context grows, and stale material near
 the right answer competes with it, so do not read the documentation up front.
 
-`CLAUDE.md` is already in your context automatically. You do not need to read it.
+Read `CLAUDE.md` if it is not already in context. Codex reaches it through `AGENTS.md`.
 
 ---
 

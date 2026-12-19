@@ -225,7 +225,10 @@ jobs:
       - name: The deploy watcher never blames the sha for a GitHub outage
         run: scripts/test-watch-deploy.sh
 
-      - name: A failed outside review is never read as a clean one (fake codex)
+      - name: Codex links and shell checks match Claude
+        run: bash scripts/test-agent-setup.sh
+
+      - name: A failed outside review is never read as a clean one (stub CLIs)
         run: scripts/test-codex-review.sh
 
       - name: Every docs/plans link names a file, archived plans included

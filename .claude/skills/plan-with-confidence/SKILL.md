@@ -16,7 +16,7 @@ When invoked, follow this rule before producing **any** plan:
    your confidence that you understand *exactly* what to build — scope,
    constraints, edge cases, definition of done.
 2. **If confidence ≤ 96% — ask, don't plan.** Ask targeted follow-up questions
-   (use the AskUserQuestion tool where it fits) about the specific unknowns.
+   (use the available question tool where it fits) about the specific unknowns.
    Batch related questions; don't drip one at a time. State what you're still
    unsure about so the user can correct your framing.
 3. **Loop.** After each answer, re-assess. Keep asking until you cross the 96%

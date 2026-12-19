@@ -78,7 +78,7 @@ raised but not built**, and **everything else** (refactors, tests, docs). The th
 bucket usually only reaches `HANDOVER.md`.
 
 **Watch for changes you didn't make.** The user edits in their IDE while you work, and
-other Claude sessions may be running against the same repo. If `git status` shows a file
+other Claude or Codex sessions may be running against the same repo. If `git status` shows a file
 you don't recognise, **check its mtime** (`ls -l <file>`) against your own edits before
 assuming it's yours — then **ask**. Don't document it, don't commit it, don't "tidy" it.
 Also check whether the branch is actually merged (`git branch --contains <sha>`,
@@ -97,7 +97,7 @@ describes.** Not if you planned it, started it, or put it on the backlog. If it 
 merged and working, it doesn't go here.
 
 Does **not** belong in the PRD: refactors, test additions, CI, tooling, docs, anything
-under `.claude/`, or anything about how the work was done. Those are `HANDOVER.md`.
+under `.claude/`, `.agents/`, `.codex/` or `AGENTS.md`, or anything about how the work was done. Those are `HANDOVER.md`.
 
 When it does pass the gate:
 

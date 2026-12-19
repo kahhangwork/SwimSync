@@ -41,6 +41,14 @@ t 'scripts/billing-freeze.txt' REFUSE
 t 'scripts/lib/overnight-prompt.md' REFUSE
 t 'scripts/run-change-drivers.sh' REFUSE
 t 'scripts/codex-review.sh' REFUSE
+t 'scripts/claude-review.sh' REFUSE
+t '.codex/hooks.json' REFUSE
+t '.agents/skills/deploy' REFUSE
+t 'AGENTS.md' REFUSE
+t 'AGENTS.override.md' REFUSE
+t 'SwimSyncApp/AGENTS.md' REFUSE
+t 'SwimSyncApp/.agents/skills/demo/SKILL.md' REFUSE
+t 'SwimSyncAdmin/.codex/hooks.json' REFUSE
 t 'features/INDEX.tsv' REFUSE
 t $'SwimSyncAdmin/app/(admin)/students/page.tsx\nSwimSyncAdmin/app/(admin)/wages/page.tsx' REFUSE
 

@@ -155,6 +155,11 @@ in step 6. Carrying the list out of the worktree is all that happens here.
 
 ## 5. Settle the worktree — ask, do not assume
 
+Codex uses the plain Git path below. For **Keep**, leave the checkout in place.
+For **Remove**, first copy the graduate list, confirm the merge and clean status,
+then run the plain Git commands from outside the worktree. Never force removal.
+`ExitWorktree` applies only to Claude-created sessions.
+
 - **Keep** — more work is queued here. Fast-forward it so the next session does not start
   stale:
   ```bash

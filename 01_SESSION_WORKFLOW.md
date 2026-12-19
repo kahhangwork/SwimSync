@@ -4,9 +4,23 @@
 deliberately the shortest document in the repo. What each skill does in detail lives in
 `AVAIL_SKILLS.md`; how the product works lives in `PRD.md`.
 
-_Last updated: 2026-07-26_
+_Last updated: 2026-12-19_
 
 ---
+
+## Using Claude or Codex
+
+The loop below shows Claude syntax. In Codex use `$session-start`, `$commit-review`,
+`$update-docs` and the same prefix for each project skill. Both agents use the same
+handover and rules. When switching mid-task, tell the next agent the branch, author,
+outstanding checks and uncommitted work. Keep one writer per checkout.
+
+Start Codex in the intended checkout. On first use or after hook changes, open `/hooks`
+in Codex CLI, inspect and trust the four project Bash checks. Untrusted hooks are skipped.
+Run `bash scripts/test-agent-setup.sh` to check the files independently of runtime trust.
+
+The author uses the other CLI for review. Sign in to both CLIs for cross-model review.
+Keep overnight runs in Claude.
 
 ## The loop
 
@@ -52,7 +66,7 @@ _Last updated: 2026-07-26_
 ```
 
 **Not using a worktree?** Skip both worktree steps — the loop is unchanged. Most sessions
-should: a worktree is for deliberately running two Claude sessions at once, and buys a solo
+should: a worktree is for deliberately running two sessions at once, and buys a solo
 session nothing.
 
 ---
@@ -136,7 +150,7 @@ The five rules it comes down to:
 5. **Prefix your fixture rows and tear them down.**
 
 Default to working in the **root checkout** on a short-lived branch. Use a worktree only
-when you deliberately want a second Claude session running at the same time.
+when you deliberately want a second session running at the same time.
 
 ---
 
@@ -145,14 +159,14 @@ when you deliberately want a second Claude session running at the same time.
 | Document | For | Rule |
 |---|---|---|
 | `01_SESSION_WORKFLOW.md` | **You** | What to type, and when. This file |
-| `AVAIL_SKILLS.md` | You + Claude | What each skill does in detail |
-| `CLAUDE.md` | Claude | Loaded **automatically** every session — commands, boundaries, the rules that bite. Under 200 lines |
-| `HANDOVER.md` | Claude | The state the next session inherits — **and the index to everything below** |
-| `PRD.md` | Claude | What the product **does** — only what is built |
-| `BACKLOG.md` | Claude | What it **doesn't do yet** — nothing here exists |
-| `features/<area>.md` | Claude | One map per area; its *Gotchas* section is read before touching an unfamiliar area |
-| `docs/ARCHITECTURE.md` · `docs/TESTING.md` · `docs/DEPLOYMENT.md` | Claude | §6/§10/§12, §5, §11 — reference, read on demand |
-| `docs/design/` · `docs/plans/` | Claude | Designs of record, and per-feature plans. Read the one for the area you're changing |
+| `AVAIL_SKILLS.md` | You + both agents | What each skill does in detail |
+| `CLAUDE.md` | Both agents | Claude loads it directly and Codex follows `AGENTS.md` — commands, boundaries, the rules that bite. Under 200 lines |
+| `HANDOVER.md` | Both agents | The state the next session inherits — **and the index to everything below** |
+| `PRD.md` | Both agents | What the product **does** — only what is built |
+| `BACKLOG.md` | Both agents | What it **doesn't do yet** — nothing here exists |
+| `features/<area>.md` | Both agents | One map per area; its *Gotchas* section is read before touching an unfamiliar area |
+| `docs/ARCHITECTURE.md` · `docs/TESTING.md` · `docs/DEPLOYMENT.md` | Both agents | §6/§10/§12, §5, §11 — reference, read on demand |
+| `docs/design/` · `docs/plans/` | Both agents | Designs of record, and per-feature plans. Read the one for the area you're changing |
 | `LOCAL_DEV_GUIDE.md` | Both | How to run and test it; seed logins |
 
 > **Read on demand, not up front.** `/session-start` reads `HANDOVER.md` and stops; it

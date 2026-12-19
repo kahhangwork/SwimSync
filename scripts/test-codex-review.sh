@@ -1,7 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SCRIPT="${CODEX_REVIEW:-$ROOT/scripts/codex-review.sh}"
+if [[ $# == 0 ]]; then
+  bash "$0" codex
+  exec bash "$0" claude
+fi
+reviewer="$1"
+SCRIPT="$ROOT/scripts/$reviewer-review.sh"
+if [[ "$reviewer" == codex ]]; then SCRIPT="${CODEX_REVIEW:-$SCRIPT}"; fi
 S="$(mktemp -d)"
 trap 'rm -rf "$S"' EXIT
 mkdir -p "$S/bin" "$S/repo/scripts"
@@ -39,8 +45,26 @@ esac
 STUB
 chmod +x "$S/bin/codex"
 
+cat >"$S/bin/claude" <<'STUB'
+#!/usr/bin/env bash
+set -eu
+if [[ "$1" == auth ]]; then
+  [[ "$CASE" != signed-out ]] || exit 1
+  echo '{"loggedIn":true}'
+  exit 0
+fi
+[[ "$*" == *"--tools Read,Grep,Glob "* && "$*" == *"--restricted "* && "$*" == *"--strict-mcp-config "* ]]
+out="$PROMPT_FILE.reply"
+rc=0
+codex -o "$out" 2>"$out.log" || rc=$?
+if ((rc)); then cat "$out.log" >&2; exit "$rc"; fi
+jq -n --rawfile result "$out" --arg c "$CASE" '{result:$result,is_error:($c=="api-error"),modelUsage:(if $c=="no-header" then {} else {"stub-model":{}} end)}'
+STUB
+chmod +x "$S/bin/claude"
 cd "$S/repo"
-cp "$SCRIPT" scripts/codex-review.sh
+mkdir scripts/lib
+cp "$ROOT/scripts/lib/outside-review.sh" scripts/lib/
+cp "$SCRIPT" "scripts/$reviewer-review.sh"
 printf '#!/usr/bin/env bash\necho "trap for $2"\n' >scripts/check-feature-maps.sh
 chmod +x scripts/*.sh
 git init -q -b main .
@@ -60,7 +84,7 @@ bad=0
 expect() {
   local name="$1" want="$2" text="$3" got=0
   shift 3
-  OUTPUT="$(PATH="$S/bin:$PATH" CASE="$name" scripts/codex-review.sh "$@" 2>&1)" || got=$?
+  OUTPUT="$(PATH="$S/bin:$PATH" CASE="$name" "scripts/$reviewer-review.sh" "$@" 2>&1)" || got=$?
   if [[ "$got" != "$want" || "$OUTPUT" != *"$text"* ]]; then
     echo "✗ $name: want exit $want with '$text', got exit $got:"; sed 's/^/    /' <<<"$OUTPUT"; bad=1
   fi
@@ -70,8 +94,13 @@ expect clean 0 "NO FINDINGS" main
 [[ "$OUTPUT" == *"stub-model"* ]] || { echo "✗ clean: the model is not named"; bad=1; }
 grep -qF "git diff $FORK" "$PROMPT_FILE" || { echo "✗ the prompt does not diff from the merge-base once main has moved"; bad=1; }
 grep -qF "trap for $FORK" "$PROMPT_FILE" || { echo "✗ the traps are not read from the merge-base"; bad=1; }
-WORDS="$(grep -v '^trap for ' "$PROMPT_FILE" | wc -w | tr -d ' ')"
+WORDS="$(sed '/^REVIEW INPUT$/,$d' "$PROMPT_FILE" | grep -v '^trap for ' | wc -w | tr -d ' ')"
 ((WORDS <= 190)) || { echo "✗ the brief is $WORDS words (limit 190) — keep it short and open-ended: the goal, not a checklist"; bad=1; }
+if [[ "$reviewer" == claude ]]; then
+  grep -qx '+two' "$PROMPT_FILE"
+  expect api-error 4 "NOT a clean review" main
+fi
+SWIMSYNC_REVIEW_ACTIVE=1 expect nested 2 "nested" main
 expect findings 0 "P2" main
 expect numbered 0 "P1" main
 expect fails 4 "usage limit reached" main
@@ -153,5 +182,10 @@ git config diff.mnemonicPrefix true
 leak mnemonic-prefix 5 "$EMAIL"
 [[ "$OUTPUT" == *"    a.txt:2"* ]] || { echo "✗ mnemonic-prefix: the path is not the file's own"; bad=1; }
 
+printf 'Contact %s\n  before\n' "$EMAIL" >context.txt
+git add context.txt && git commit -qm "contact above change"
+printf 'Contact %s\n  after\n' "$EMAIL" >context.txt
+expect heading 5 'context.txt:2 (diff heading)' HEAD
+[[ "$OUTPUT" != *"$EMAIL"* ]] || { echo "✗ heading leaked"; bad=1; }
 ((bad == 0)) || exit 1
-echo "✓ codex-review: a failed or empty run is never a pass, it diffs from the merge-base, and personal data stops it"
+echo "✓ $reviewer-review: a failed or empty run is never a pass, it diffs from the merge-base, and personal data stops it"
