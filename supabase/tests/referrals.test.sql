@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(58);
+SELECT plan(59);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, referral_enabled,
@@ -242,6 +242,16 @@ SELECT is(
       AND status='reserved'),
   date_trunc('day', app_now() - interval '3 days'),
   'FIFO: the earliest-earned reward reserves first');
+
+SAVEPOINT phone_formats;
+UPDATE profiles SET phone='91234567' WHERE id='d1b00000-0000-0000-0000-000000000001';
+UPDATE profiles SET phone='+65 9123 4567' WHERE id='d1b00000-0000-0000-0000-000000000002';
+UPDATE parent_packages SET status='active'
+  WHERE parent_id=(SELECT parent_id FROM pm WHERE profile_id='d1b00000-0000-0000-0000-000000000002');
+SELECT is((SELECT status||'/'||void_reason FROM referrals
+   WHERE referee_parent_id=(SELECT parent_id FROM pm WHERE profile_id='d1b00000-0000-0000-0000-000000000002')),
+   'void/same_household','one number in two formats still identifies one household');
+ROLLBACK TO SAVEPOINT phone_formats;
 
 UPDATE parent_packages SET status='active'
   WHERE parent_id=(SELECT parent_id FROM pm WHERE profile_id='d1b00000-0000-0000-0000-000000000002');

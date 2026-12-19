@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(15);
+SELECT plan(23);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -46,6 +46,8 @@ SELECT p.id, s.id
     ('d0999999-0000-0000-0000-00000000000b'::uuid)) AS s(id)
  WHERE pr.email = 'dup-parent@test.local';
 
+UPDATE parents SET postal_code='520123' WHERE profile_id='d0a00000-0000-0000-0000-0000000000d1';
+
 SET LOCAL ROLE anon;
 SELECT throws_ok(
   $$ SELECT * FROM find_roster_duplicates('d0b11111-0000-0000-0000-000000000001','Anya') $$,
@@ -55,18 +57,26 @@ RESET ROLE;
 SET LOCAL ROLE authenticated;
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"d0a00000-0000-0000-0000-0000000000c1","role":"authenticated"}';
+SELECT throws_ok($$SELECT student_columns('d0b11111-0000-0000-0000-000000000001')$$,'42501','Access denied','coach cannot load admin choices');
+SELECT is_empty($$SELECT * FROM student_postcodes('d0b11111-0000-0000-0000-000000000001',ARRAY['d0999999-0000-0000-0000-000000000002']::uuid[])$$,'coach cannot use Students postcodes');
 SELECT throws_ok(
   $$ SELECT * FROM find_roster_duplicates('d0b11111-0000-0000-0000-000000000001','Anya') $$,
   'not an admin of this business',
   'a COACH caller is refused — do not wire this into the coach path');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"d0a00000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+SELECT throws_ok($$SELECT student_columns('d0b11111-0000-0000-0000-000000000001',ARRAY['age'])$$,'42501','Access denied','no cross-business save');
+SELECT is_empty($$SELECT * FROM student_postcodes('d0b11111-0000-0000-0000-000000000001',ARRAY['d0999999-0000-0000-0000-000000000002']::uuid[])$$,'other admin cannot request A');
 SELECT throws_ok(
   $$ SELECT * FROM find_roster_duplicates('d0b11111-0000-0000-0000-000000000001','Anya') $$,
   'not an admin of this business',
   'another business''s admin cannot probe this business''s roster');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"d0a00000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+SELECT is(student_columns('d0b11111-0000-0000-0000-000000000001'),ARRAY['postal'],'only postal hidden initially');
+SELECT is(student_columns('d0b11111-0000-0000-0000-000000000001',ARRAY['age']),ARRAY['age'],'save columns');
+SELECT is(student_columns('d0b11111-0000-0000-0000-000000000001'),ARRAY['age'],'reload saved columns');
+SELECT results_eq($$SELECT * FROM student_postcodes('d0b11111-0000-0000-0000-000000000001',ARRAY['d0999999-0000-0000-0000-000000000002','d0999999-0000-0000-0000-00000000000b']::uuid[])$$,$$VALUES ('d0999999-0000-0000-0000-000000000002'::uuid,ARRAY['520123'])$$,'shared parent returns only in-scope students');
 
 SELECT is(
   (SELECT reason FROM find_roster_duplicates(

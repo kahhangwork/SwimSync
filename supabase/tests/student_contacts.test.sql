@@ -1,0 +1,13 @@
+BEGIN;
+SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
+CREATE EXTENSION IF NOT EXISTS pgtap;
+SELECT plan(7);
+SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
+SELECT is(normalize_phone('9123 4567'), '+6591234567', 'local SG');
+SELECT is(normalize_phone('0065 9123 4567'), '+6591234567', 'legacy prefix');
+SELECT is(normalize_phone('+61 491 234 567'), '+61491234567', 'international');
+SELECT isnt(normalize_phone('+61491234567'), normalize_phone('91234567'), 'different countries, same suffix');
+SELECT is(normalize_phone('ext 91234567'), NULL, 'reject noise');
+SELECT is(normalize_phone('441234567890'), NULL, 'no guessing');
+SELECT * FROM finish();
+ROLLBACK;

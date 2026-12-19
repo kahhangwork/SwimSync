@@ -158,7 +158,7 @@ SELECT is(
      'c1a11111-0000-0000-0000-000000000001','Bernice Tan', NULL)),
   1, 'a MISSING date of birth still matches — it is not a disagreement');
 
-UPDATE profiles SET phone = '+65 7000 0001' WHERE id = 'c1000000-0000-0000-0000-0000000000d2';
+UPDATE profiles SET phone = '+65 9000 0001' WHERE id = 'c1000000-0000-0000-0000-0000000000d2';
 
 SELECT is(
   (SELECT match_reason FROM find_student_candidates(

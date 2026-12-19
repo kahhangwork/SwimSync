@@ -2293,9 +2293,17 @@ isOneToOne: false
 "sg_date_label":
 { Args: { "p_date": string,"p_format": string }; Returns: string
                            },
+"student_columns":
+{ Args: { "p_hidden"?: (string)[],"p_tenant": string }; Returns: (string)[]
+                           },
 "student_package_coverage":
 { Args: Record<PropertyKey, never>; Returns: {
               "coverage": string,"expires_on": string,"lessons_remaining": number,"low": boolean,"package_id": string,"package_name": string,"parent_id": string,"student_id": string,"tenant_id": string
+            }[]
+                           },
+"student_postcodes":
+{ Args: { "p_students": (string)[],"p_tenant": string }; Returns: {
+              "codes": (string)[],"student_id": string
             }[]
                            },
 "suggest_package_start":
