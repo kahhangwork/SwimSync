@@ -1736,3 +1736,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     fixes. 58 drivers apply, over the cap, so the next nightly checks the change. Both Vercel builds succeeded; the admin serves "Lessons
     this week" on `/dashboard`, "Generate a new code" on `/business` and "Claimed, to check" on `/invoices`. CI `50500577573` green. Not
     checked: no signed-in page on prod.
+162. **Deploy record (2026-12-20): one row height and one text size in every admin table (§8.229).** `3a5d3137..14ec0a35`, one fast-forward push of
+    three commits (`0c9828d4`, `573c4121`, `14ec0a35`); no migration, no function, the app unchanged. Before: admin suite 1802, type check,
+    repo-invariants, and 37 drivers by hand **without a database reset**, because another worktree existed; some ran before the review fixes. 52
+    drivers apply, over the cap, so the next nightly checks the change. The user chose not to wait for the nightly on #161 first. Both Vercel
+    builds succeeded; the admin serves "not shared with siblings" on `/packages` and "WhatsApp chat opened" on `/invoices`. CI `50509019257`
+    green. Not checked: no signed-in page on prod.

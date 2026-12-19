@@ -411,8 +411,8 @@ useAddClass.test.ts`, `trials/domain/useTrialsConvert.test.ts` (RISK 13: the fut
 
 **The money screens — third pass 2026-10-05** (`docs/plans/archive/WAVE3_RENDER_TESTS_PLAN.md`, two lanes). Admin
 (vitest, `app/(admin)/invoices/`): `ui/InvoiceTable.test.tsx` — Package and Credit each a `−S$` deduction in its own
-column; Mark Paid only on outstanding rows and on THAT row; per-row busy; the "parent says paid" / "chat opened"
-stamps are SGT dates (proven under `TZ=UTC`, §7.315) and absent on paid rows; load-error / capped / no-number states.
+column; Mark Paid only on outstanding rows and on THAT row; per-row busy; the "Parent says paid" / "chat opened"
+stamps behind the info button are SGT dates (proven under `TZ=UTC`, §7.315) and absent on paid rows; load-error / capped / no-number states.
 The *Pending charges* two-tenant test (`PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md` RISK 6, deferred since 2026-08-22):
 `dao/invoices.repo.test.ts` pins `fetchPendingDebits`' whole query chain incl. the tenant filter (a chain recorder,
 §7.314); `domain/usePendingDebits.test.ts` — the RPC gets the ROW's tenant, the reload the HOOK's; cancel or a blank
@@ -723,8 +723,8 @@ empty database — §7.62's lesson applied at the driver.
 > it red; `lib/attendanceRoster.test.ts` pins the two mechanisms separately;
 
 `verify-invoice-overdue.mjs` (+ `fixtures-invoice-overdue.sql` and its `-teardown.sql`;
-`docs/plans/archive/OVERDUE_INVOICES_PLAN.md` Unit 5, 28 checks — +2 on 2026-11-18: the moved row's "moved from … by …"
-trail, for the editor and a Billing: View admin) drives due dates and Overdue end to end:
+`docs/plans/archive/OVERDUE_INVOICES_PLAN.md` Unit 5, 28 checks — +2 on 2026-11-18: the moved row's every move,
+in its details since 2026-12-20, for the editor and a Billing: View admin) drives due dates and Overdue end to end:
 the admin's Due column and tag from the database's verdict — Overdue, **Claimed beats Overdue**, and
 a **due-today** invoice that is NOT overdue (the boundary at the UI layer) —, *Days to pay* saved
 through the real tenants PATCH and re-read after a reload, *Change due date* (row menu → modal →
@@ -2226,6 +2226,15 @@ All three in CI; every case was red on the code before its fix.
   not the gap between fetch starts — red 3/3 with the gate disabled. `tierBoundaries.test.ts` fence 4 no longer
   allows `./email.ts` (red on a re-added facade import). Suite 341/341 ×2. Bench IDENTICAL vs `7f3295d` at 4×2, 12×5.
 - **Driver** `verify-admin-calendar` +1 (22): the 1440px week fill.
+
+### 2026-12-20 — one row height and one text size (§8.229)
+
+- **`components/tableCells.drift.test.ts`** scans every admin file with a table cell. It refuses small or mono text, a second line, muted cell
+  text and a `<table>` that sets a small size, and asserts `Td`'s row height. `RoleGrid` is the one named exception.
+- **vitest (admin):** `ui/CellDetails.test.tsx`; `HistoryTable.test.tsx` (an entry with no field changes names its action); `HeldTable` and
+  `PendingPanel` (a name holding a comma is one child; a one-child package says so).
+- **Drivers:** `drivers/cell-details.mjs` `cellDetails(row)` opens each info button and "+N more" and returns the text. `verify-levels-table` expects six
+  columns; `verify-locations` reads the address from its own cell.
 
 ### 2026-12-19 — the title bar, list counts and the to-do dashboard (§8.228)
 

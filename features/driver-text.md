@@ -28,9 +28,9 @@ page text, in `.claude/skills/run-ui-playwright/drivers/verify-*.mjs`. The gener
    invoice never reads Overdue" failed on a correct page because the fixture business is "Overdue Driver Swim".
    Assert the absence of the rendered phrase (`was due`), and name fixture rows so they cannot contain the words
    under test.
-4. **A second line in a table cell breaks an exact `getByText` on its value (§7.400).** Playwright matches the
-   smallest element whose own text is the string; a `<Td>` holding `18 Dec` plus a child `<div>moved from …` no
-   longer has `18 Dec` as its own text. When a cell gains a sub-line, wrap the value in its own `<span>`.
+4. **A row's `innerText` no longer holds everything the row knows (2026-12-20).** Detail sits behind an info button or
+   "+N more" and is not in the DOM until pressed: a second class, a second child, an extension, a refund. Read it with
+   `cellDetails(row)` (`drivers/cell-details.mjs`). An ABSENCE check on the row alone passes for the wrong reason.
 5. **The App screen you left stays mounted, so `document.body.innerText` holds it too (§7.10, §7.98).** React
    Navigation keeps every visited screen in the DOM; a regex on page-wide text can match the previous screen's copy
    (`verify-stale-screen`'s `/today\s*·/i` matched Schedule's `TODAY · <date>`). In an App driver, read

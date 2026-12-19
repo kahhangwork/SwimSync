@@ -1,9 +1,9 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-19 — **the admin panel has one title bar, a count above every list, money cards on Invoices, and a to-do dashboard;
-live, and not yet covered by a nightly (§8.228).** Last billing-path push day: 2026-12-25._
+_Last updated: 2026-12-20 — **every admin table row is one height and one text size, with the detail one click away; live, and not yet covered
+by a nightly (§8.229).** Last billing-path push day: 2026-12-25._
 
-_Previously (§8.227, 2026-12-18) — the repo checks no longer fail beside a running driver batch; the build order has nothing unblocked left._
+_Previously (§8.228, 2026-12-19) — the admin title bar, list counts, money cards on Invoices and a to-do dashboard; also not yet covered._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -352,6 +352,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.229 (2026-12-20) — one row height and one text size in every admin table
+
+**Live:** `0c9828d4`, `573c4121`, `14ec0a35`; the admin only (DEPLOYMENT #162).
+- **The user picked a layout per page from pictures.** The rule: DESIGN.md, *Tables*. What moved where: PRD §14.3, the 2026-12-19 paragraph.
+- **The outside review found six problems before the push**; all fixed.
+- **Not done:** no signed-in page was opened on prod. Two follow-ups are in `BACKLOG.md`, *Any time*.
+
 ## 8.228 (2026-12-19) — the admin title bar, list counts, and a dashboard that says what to do
 
 **Live:** `b87aeb71`, `bb51b4a8`, `776ab600`; web apps only (DEPLOYMENT #161).
@@ -360,12 +367,6 @@ inside a file read at the start of every session.
 - **The outside review found nine real bugs before the push**, most of one kind: a number shown as 0, or as settled, when its read had
   failed or was out of date.
 - **Not done:** no signed-in page was opened on prod; Packages has no count, because it could mean packages sold or packages held.
-
-## 8.227 (2026-12-18) — the hook test ignores a real driver batch
-
-**On `main`:** `44f41624`, one test file; nothing deployed changed.
-- **The last unblocked build-order item is done.** How the test tells its own batch from a real one: TESTING §5, the `block-shell-traps.sh` line.
-- **Proven with a stand-in process**, not beside a real driver run.
 
 ## 9. Next steps (pick with the user)
 
@@ -379,8 +380,9 @@ inside a file read at the start of every session.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**State on 2026-12-19:** GREEN on `3d197d35` (scheduled, `50404252984`), which covers the two move migrations. **The next one is the first to cover
-`b87aeb71..776ab600`**: 58 drivers apply and 18 were run by hand, so a red there is most likely a changed title, button place or label.
+**State on 2026-12-20:** GREEN on `3d197d35` (scheduled, `50404252984`), which covers the two move migrations. **The next one is the first to cover
+`b87aeb71..14ec0a35`**, two admin changes at once. 37 drivers were run by hand on the second, so a red is most likely text a driver expects in a table
+row that is now one click away (`features/driver-text.md` 4), or a changed title or button place.
 `FAIL (check total: …)` is the new floor speaking, not a failed assertion (TESTING §5).
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -394,8 +396,8 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up
 
-**First: read the nightly that covers `b87aeb71..776ab600`.** A red one stops app landings until it is fixed.
-**Then `BACKLOG.md`'s build order has no unblocked item.** The next feature needs the user to unpark one or name a new one.
+**First: read the nightly that covers `b87aeb71..14ec0a35`.** A red one stops app landings until it is fixed.
+**Then `BACKLOG.md`'s *Any time* has two small admin-table items.** The next feature needs the user to unpark one or name a new one.
 
 1. **The billing freeze: no billing-path change ships from 2026-12-28 until December is billed.**
    - *Why it exists:* the comment purge (`COMMENT_PURGE_PLAN.md` S1) rewrote the engine, migrations and attendance code just
@@ -404,8 +406,8 @@ which mutate shared seed state — are in the same section.
      (2026-12-18), as insurance for that first run.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Dates:* the last billing-path push is 2026-12-25 (it needs its own green scheduled nightly before the 28th; `b87aeb71`,
-     which moved Invoices and Credit Notes code, still needs its own). On 2026-12-28: Deno ×2, `supabase test db`, and
+   - *Dates:* the last billing-path push is 2026-12-25 (it needs its own green scheduled nightly before the 28th; `b87aeb71`
+     and `0c9828d4`, which changed Invoices and Credit Notes code, still need theirs). On 2026-12-28: Deno ×2, `supabase test db`, and
      the eight `--only` drivers with the user's yes.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
 2. **The workflow plan is built; Unit 2 closed 2026-12-18** (`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md`). Nothing to pick up. The visit map holds

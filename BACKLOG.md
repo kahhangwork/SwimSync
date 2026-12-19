@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-18 — the two Move student items, the driver hang, the commit-time opt-out count and the hook-test fix shipped and were removed; *Any time* is empty. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-20 — two small admin-table items added to *Any time*. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -74,7 +74,8 @@ live-probed and closed as not proven (user, 2026-12-18); its first run (2026-12-
 
 #### Any time — no dependencies, pick by value
 
-Empty since 2026-12-18.
+- *Credit Notes and Packages held scroll sideways on a laptop* (**S**)
+- *One inline button per row on Holidays and Substitutes* (**S**)
 
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
@@ -303,6 +304,24 @@ constraint is the real gate here, not the feature.
 ---
 
 ## Admin and operations
+
+### Credit Notes and Packages held scroll sideways on a laptop — **S** `[2026-12-20]`
+At 1280px both tables are wider than the page, so the row's actions start off screen.
+
+**Why:** the user's worry when they chose the table layouts was a smaller screen, and these two still fail it. Credit Notes got wider in that
+change: 154px over before, 309px after, with the same test data.
+
+**Notes:** Packages held was about 200px over both before and after. The Credit Notes reason was then cut from 32 to 24 characters and not
+measured again. *Linked Invoice* shows the first 8 characters of a database id, not the `INV-…` reference, so it is the first column to question.
+Credit Notes is a billing path: frozen from 2026-12-28.
+
+### One inline button per row on Holidays and Substitutes — **S** `[2026-12-20]`
+DESIGN.md, *Tables*: one inline action per row, the rest in the "…" menu. Holidays shows *Void lessons* / *Restore* and *Remove*; Substitutes
+shows *Change* and *Clear*.
+
+**Why:** *Remove* sits next to *Void lessons*, and every other admin table keeps a destructive action in the menu.
+
+**Notes:** no check sees this rule. Drivers press these by name: use `rowAction`, which finds a button inline or in the menu.
 
 ### ~~More polished dashboards~~ — **RETIRED 2026-08-16** `[Phase 2]`
 Richer metrics on the admin dashboard. **Retired with the user 2026-08-16** — the item's own

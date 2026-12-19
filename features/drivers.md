@@ -29,8 +29,9 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 2. **A nightly is labelled in UTC and runs in SGT (§7.122).** The schedule `17 19 * * *` runs at 03:17 SGT the next
    day, so a run labelled 2026-08-08 saw Sunday 2026-08-09. Drivers compute dates in SGT. Date a nightly by its SGT
    run day, with the UTC label in brackets, in issues and in `HANDOVER.md`.
-3. **Auth-link drivers need Expo on exactly :8081 (§7.268).** Only that origin is in `additional_redirect_urls`;
-   GoTrue silently swaps an unlisted `redirect_to` for `site_url`. `verify-app-auth.mjs` throws naming the port.
+3. **Auth-link drivers need Expo on exactly :8081 and the admin on exactly :3000 (§7.268).** Only those origins are in
+   `additional_redirect_urls`; GoTrue silently swaps an unlisted `redirect_to` for `site_url`. `verify-app-auth.mjs` throws naming the
+   port; `verify-admins` and `verify-tenant-provisioning` only go red on their `/accept-invite` check, on `main` as well.
 5. **A mutually exclusive pair is asserted both ways (§7.74).** For two states that mean opposite things ("No
    lessons marked yet" / "No lessons have taken place yet"), assert the expected one present AND the other absent,
    after asserting the selected entity's name is on screen, and say which of the two failed
