@@ -4,6 +4,7 @@ import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { UserCheck } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { FirstOfMany } from "@/components/ui/CellDetails";
 import type { CoachRow } from "../types";
 
 type Props = {
@@ -70,19 +71,13 @@ export function CoachesTable(p: Props) {
                   )}
                 </div>
               </Td>
-              <Td className="text-ink-muted">{coach.email}</Td>
-              <Td className="text-ink-muted">{coach.phone ?? "—"}</Td>
+              <Td>{coach.email}</Td>
+              <Td>{coach.phone ?? "—"}</Td>
               <Td>
                 {coach.class_titles.length > 0 ? (
-                  <div className="flex flex-col gap-0.5">
-                    {coach.class_titles.map((t) => (
-                      <span key={t} className="text-label text-ink-secondary">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
+                  <FirstOfMany items={coach.class_titles} about={`classes for ${coach.full_name}`} />
                 ) : (
-                  <span className="text-label text-ink-muted">No classes</span>
+                  "No classes"
                 )}
               </Td>
               <Td>

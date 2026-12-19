@@ -62,6 +62,15 @@ function bodyRows() {
   return screen.getAllByRole("row").slice(1);
 }
 
+function details(row: HTMLElement): string {
+  const info = within(row).queryByRole("button", { name: /^Details: / });
+  if (!info) return "";
+  fireEvent.click(info);
+  const text = row.querySelector("[data-cell-details]")!.textContent!;
+  fireEvent.click(info);
+  return text;
+}
+
 function cells(row: HTMLElement) {
   return within(row).getAllByRole("cell");
 }
@@ -94,14 +103,14 @@ describe("InvoiceTable", () => {
     expect(cells(p)[8].textContent).toBe("Paid");
   });
 
-  it("a claimed outstanding invoice reads Claimed, with the parent's date beneath", () => {
+  it("a claimed outstanding invoice reads Claimed, with the parent's date one click away", () => {
     setup({
       visible: [inv({ id: "inv-1", paid_claimed_at: "2026-10-01T02:00:00Z" })],
     });
     const [c] = bodyRows();
     expect(within(c).getByText("Claimed")).toBeTruthy();
     expect(within(c).queryByText("Outstanding")).toBeNull();
-    expect(within(c).getByText(/parent says paid/)).toBeTruthy();
+    expect(details(c)).toContain("Parent says paid 01/10/2026");
   });
 
   it("Mark Paid appears only on outstanding rows", () => {
@@ -158,9 +167,9 @@ describe("InvoiceTable", () => {
       ],
     });
     const [claimed, paid, unclaimed] = bodyRows();
-    expect(within(claimed).getByText("parent says paid 01/10/2026")).toBeTruthy();
-    expect(within(paid).queryByText(/parent says paid/)).toBeNull();
-    expect(within(unclaimed).queryByText(/parent says paid/)).toBeNull();
+    expect(details(claimed)).toBe("Parent says paid 01/10/2026");
+    expect(details(paid)).toBe("");
+    expect(details(unclaimed)).toBe("");
   });
 
   it("the chat-opened stamp is the SGT date, on outstanding rows only", () => {
@@ -172,9 +181,9 @@ describe("InvoiceTable", () => {
       ],
     });
     const [reminded, paid, never] = bodyRows();
-    expect(within(reminded).getByText("chat opened 01/10/2026")).toBeTruthy();
-    expect(within(paid).queryByText(/chat opened/)).toBeNull();
-    expect(within(never).queryByText(/chat opened/)).toBeNull();
+    expect(details(reminded)).toBe("WhatsApp chat opened 01/10/2026");
+    expect(details(paid)).toBe("");
+    expect(details(never)).toBe("");
   });
 
   it("Mark Paid is the one inline action; WhatsApp and Copy link sit in the row menu", () => {
@@ -273,7 +282,7 @@ describe("InvoiceTable", () => {
     expect(screen.getByText("3 Dec")).toBeTruthy();
   });
 
-  it("a moved due date names the move under it — every move on hover; an unmoved one adds nothing", () => {
+  it("a moved due date lists every move in the details; an unmoved one has no details", () => {
     setup({
       visible: [
         inv({
@@ -287,11 +296,16 @@ describe("InvoiceTable", () => {
         inv({ id: "plain", parent_name: "Carol" }),
       ],
     });
-    const trail = screen.getByText("moved from 3 Dec by an admin (moved 2×)");
-    expect(trail.getAttribute("title")).toBe(
-      "18/11/2026: 20 Nov → 3 Dec by Sam Lee\n19/11/2026: 3 Dec → 10 Dec by an admin — Away"
+    expect(details(bodyRows()[0])).toBe(
+      "Due date moved 18/11/2026: 20 Nov → 3 Dec by Sam LeeDue date moved 19/11/2026: 3 Dec → 10 Dec by an admin — Away"
     );
-    expect(within(bodyRows()[1]).queryByText(/moved from/)).toBeNull();
+    expect(details(bodyRows()[1])).toBe("");
+  });
+
+  it("each student has a line of their own in one invoice row", () => {
+    setup({ visible: [inv({ student_names: "Ben Tan, Amy Tan", student_name_list: ["Ben Tan", "Amy Tan"] })] });
+    expect(bodyRows()).toHaveLength(1);
+    expect([...cells(bodyRows()[0])[1].children].map((c) => c.textContent)).toEqual(["Ben Tan", "Amy Tan"]);
   });
 
   it("Change due date sits in the row menu, acts on THAT row, and only for billing edit", () => {

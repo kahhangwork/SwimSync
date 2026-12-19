@@ -2,6 +2,7 @@
 
 import os from "node:os";
 import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, rowIn, settles, untilText } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/coach-disable-${n}`;
@@ -23,6 +24,11 @@ async function freshAdminLogin() {
 const appLoginDies = (email) => appLoginDiesOn(page, email);
 
 const row = (text) => rowIn(page.locator("table"), text);
+
+const wholeRow = async (text) => {
+  const r = await row(text);
+  return `${await r.innerText()}\n${await cellDetails(r)}`;
+};
 
 const rowSays = (text, word, want) =>
   settles(page, ([t, w, on]) => {
@@ -66,7 +72,7 @@ body = await page.evaluate(() => document.body.innerText);
 check("the target's row now says Disabled",
   (await (await row("DisableCov Target")).innerText()).includes("Disabled"));
 check("the class moved to the replacement's row",
-  (await (await row("DisableCov Replacement")).innerText()).includes("DisableCov Lane"));
+  (await wholeRow("DisableCov Replacement")).includes("DisableCov Lane"));
 check("a disabled row offers Reactivate, not Disable",
   (await (await row("DisableCov Target")).innerText()).includes("Reactivate") &&
     (await rowActionCount(await row("DisableCov Target"), "Disable")) === 0);
@@ -95,7 +101,7 @@ await rowSays("DisableCov Target", "Disabled", false);
 check("the reactivated row no longer says Disabled",
   !(await (await row("DisableCov Target")).innerText()).includes("Disabled"));
 check("…and the class was NOT handed back — it stays the replacement's",
-  (await (await row("DisableCov Replacement")).innerText()).includes("DisableCov Lane"));
+  (await wholeRow("DisableCov Replacement")).includes("DisableCov Lane"));
 await page.screenshot({ path: shot("06-reactivated.png"), fullPage: true });
 
 const targetDiedNow = await appLoginDies("dc-target@swimsync.test");

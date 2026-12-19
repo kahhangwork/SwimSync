@@ -142,7 +142,7 @@ export function PayrollCard({
                         Mark paid
                       </Button>
                     ) : (
-                      <span className="text-label text-ink-muted">Frozen</span>
+                      "Frozen"
                     )}
                   </Td>
                 </Tr>

@@ -18,7 +18,7 @@ export function PayoutBreakdown({ p }: { p: PayoutRow }) {
               key={line.lesson_session_id}
               className="border-b border-border last:border-0"
             >
-              <td className="py-1.5 pr-4 text-ink-muted whitespace-nowrap">
+              <td className="py-1.5 pr-4 text-ink-secondary whitespace-nowrap">
                 {formatSgDate(line.session_date)}
               </td>
               <td className="py-1.5 pr-4 text-ink">
@@ -29,7 +29,7 @@ export function PayoutBreakdown({ p }: { p: PayoutRow }) {
                   </Tag>
                 )}
               </td>
-              <td className="py-1.5 pr-4 text-label text-ink-muted whitespace-nowrap">
+              <td className="py-1.5 pr-4 text-ink-secondary whitespace-nowrap">
                 {lineDetail(line)}
               </td>
               <td

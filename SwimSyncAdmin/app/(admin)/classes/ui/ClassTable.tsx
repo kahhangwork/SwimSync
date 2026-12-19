@@ -94,12 +94,12 @@ export function ClassTable({
                   </Tag>
                 )}
               </Td>
-              <Td className="text-ink-secondary">{cls.coach_name}</Td>
+              <Td>{cls.coach_name}</Td>
               <Td>{capitalize(cls.day_of_week)}</Td>
-              <Td className="text-ink-muted">
+              <Td>
                 {formatTime(cls.start_time)} – {formatTime(cls.end_time)}
               </Td>
-              <Td className="text-ink-muted">{cls.location_name}</Td>
+              <Td>{cls.location_name}</Td>
               <Td className="text-right font-medium tabular-nums text-ink">
                 S${cls.price_per_lesson.toFixed(2)}
               </Td>
@@ -119,7 +119,7 @@ export function ClassTable({
                 </button>
                 {(cls.capacity ?? cls.category_default_capacity) != null && (
                   <span
-                    className="ml-1 text-label text-ink-muted"
+                    className="ml-1 text-ink-muted"
                     title={
                       cls.capacity != null
                         ? "Maximum students for this class"

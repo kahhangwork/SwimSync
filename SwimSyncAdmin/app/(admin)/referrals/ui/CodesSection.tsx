@@ -28,8 +28,8 @@ export function CodesSection({
           <Tbody>
             {memberships.map((m) => (
               <Tr key={m.membership_id}>
-                <Td>{m.name}</Td>
-                <Td><span className="font-mono">{m.code ?? "—"}</span></Td>
+                <Td className="font-medium text-ink">{m.name}</Td>
+                <Td>{m.code ?? "—"}</Td>
                 <Td>{m.disabled_at
                   ? <StatusBadge status="Disabled" />
                   : <StatusBadge status="Active" />}</Td>

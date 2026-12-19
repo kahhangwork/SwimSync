@@ -70,8 +70,9 @@ try {
   check(listed.indexOf(BISHAN) < listed.indexOf(CLEMENTI),
     "the list renders in sort_order, NOT alphabetically",
     `${BISHAN}@${listed.indexOf(BISHAN)} ${CLEMENTI}@${listed.indexOf(CLEMENTI)}`);
-  check(/1 Bishan St 14/.test(listed),
-    "the address is shown under the location name");
+  const bishanCells = await page.getByRole("row").filter({ hasText: BISHAN }).locator("td").allInnerTexts();
+  check(bishanCells.includes(BISHAN) && bishanCells.includes("1 Bishan St 14"),
+    "the address is shown in its own column", JSON.stringify(bishanCells));
 
   await page.getByRole("button", { name: "Add location" }).click();
   await page.waitForTimeout(600);

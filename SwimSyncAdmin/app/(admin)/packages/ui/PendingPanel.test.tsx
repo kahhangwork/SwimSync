@@ -33,7 +33,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     paid_claimed_at: null,
     superseded_by: null,
     public_token: null,
-    children: null,
+    children: [],
     student_id: null,
     student_name: null,
     carried_over_start: null,
@@ -105,9 +105,17 @@ describe("PendingPanel", () => {
     expect(alice.queryByText("Claimed")).toBeNull();
   });
 
+  it("a one-child package names its child and says it is not shared; a shared one has no details", () => {
+    setup({ pending: [purchase({ student_id: "s1", student_name: "Mia" }), BOB] });
+    expect(row("Alice Tan").getByText("Mia")).toBeTruthy();
+    fireEvent.click(row("Alice Tan").getByRole("button", { name: "Details: Alice Tan" }));
+    expect(row("Alice Tan").getByText("For this child only, not shared with siblings")).toBeTruthy();
+    expect(row("Bob Lim").queryByRole("button", { name: /^Details: / })).toBeNull();
+  });
+
   it("a missing reference shows a dash, not a blank", () => {
     setup({ pending: [purchase({ reference_number: null })] });
-    expect(row("Alice Tan").getByText("—")).toBeTruthy();
+    expect(row("Alice Tan").getAllByRole("cell")[3].textContent).toBe("—");
   });
 
   it("the oldest request is first — the longest wait is served next", () => {

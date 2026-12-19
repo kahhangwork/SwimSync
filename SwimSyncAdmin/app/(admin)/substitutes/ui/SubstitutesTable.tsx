@@ -85,7 +85,7 @@ export function SubstitutesTable({
                       Assigned
                     </Tag>
                   ) : (
-                    <span className="ml-1.5 text-label text-ink-muted">
+                    <span className="ml-1.5 text-ink-muted">
                       class coach
                     </span>
                   )}
@@ -122,7 +122,7 @@ export function SubstitutesTable({
                       >
                         Cancel
                       </Button>
-                      <p className="w-full text-label text-ink-muted">
+                      <p className="w-full text-ink-muted">
                         The class&apos;s regular coach is not paid for this lesson.
                       </p>
                     </div>

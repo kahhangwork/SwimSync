@@ -54,23 +54,24 @@ export function mapInvoiceRow(inv: InvoiceSelectRow): InvoiceRow {
   };
 }
 
-export function dueDateTrail(
-  changes: DueDateChange[]
-): { line: string; history: string } | null {
-  if (changes.length === 0) return null;
-  const who = (c: DueDateChange) => c.changed_by_name || "an admin";
-  const last = changes[changes.length - 1];
-  const times = changes.length > 1 ? ` (moved ${changes.length}×)` : "";
-  const line = `moved from ${dayMonthLabel(last.old_due_date)} by ${who(last)}${times}`;
-  const history = changes
-    .map(
-      (c) =>
-        `${formatSgStamp(c.changed_at, DMY)}: ` +
-        `${dayMonthLabel(c.old_due_date)} → ${dayMonthLabel(c.new_due_date)} by ${who(c)}` +
-        (c.reason.trim() ? ` — ${c.reason.trim()}` : "")
-    )
-    .join("\n");
-  return { line, history };
+export function dueDateMoves(changes: DueDateChange[]): string[] {
+  return changes.map(
+    (c) =>
+      `Due date moved ${formatSgStamp(c.changed_at, DMY)}: ` +
+      `${dayMonthLabel(c.old_due_date)} → ${dayMonthLabel(c.new_due_date)} by ${c.changed_by_name || "an admin"}` +
+      (c.reason.trim() ? ` — ${c.reason.trim()}` : "")
+  );
+}
+
+export function invoiceDetails(
+  inv: Pick<InvoiceRow, "status" | "paid_claimed_at" | "reminded_at" | "due_date_changes">
+): string[] {
+  const open = inv.status === "outstanding";
+  return [
+    ...(open && inv.paid_claimed_at ? [`Parent says paid ${formatSgStamp(inv.paid_claimed_at, DMY)}`] : []),
+    ...(open && inv.reminded_at ? [`WhatsApp chat opened ${formatSgStamp(inv.reminded_at, DMY)}`] : []),
+    ...dueDateMoves(inv.due_date_changes),
+  ];
 }
 
 export function filterInvoices(

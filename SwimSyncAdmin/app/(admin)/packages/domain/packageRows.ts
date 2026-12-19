@@ -1,5 +1,7 @@
 
 import { matchesAnyField } from "@/lib/tableSearch";
+import { formatSgStamp } from "@/lib/lessonDates";
+import { DMY, money } from "../constants";
 import type { Category, ChildOption, Product, Purchase, ParentOption, LiveRefund } from "../types";
 import type {
   CategoryRow,
@@ -102,7 +104,7 @@ export function mapPurchases(
     paid_claimed_at: p.paid_claimed_at ?? null,
     superseded_by: p.superseded_by ?? null,
     public_token: p.public_token ?? null,
-    children: (childrenMap.get(p.parent_id) ?? []).join(", ") || null,
+    children: childrenMap.get(p.parent_id) ?? [],
     student_id: p.student_id ?? null,
     student_name: p.student_id ? (p.students?.full_name ?? "One child") : null,
     carried_over_start: p.carried_over_start ?? null,
@@ -173,4 +175,29 @@ export function refundState(
   if (p.status !== "cancelled" || !p.confirmed_at || !(refundCap(p) > 0)) return "none";
   if (refunds.has(p.id)) return canEdit ? "recorded" : "recorded_readonly";
   return canEdit ? "can_record" : "none";
+}
+
+export function packageStudents(p: Pick<Purchase, "student_id" | "student_name" | "children">): string[] {
+  return p.student_id ? [p.student_name ?? "One child"] : p.children;
+}
+
+function extension(days: number, why: string): string[] {
+  return days > 0 ? [`+${days} day${days === 1 ? "" : "s"} · ${why}`] : [];
+}
+
+export function packageDetails(p: Purchase, refund: LiveRefund | undefined): string[] {
+  return [
+    ...(p.student_id ? ["For this child only, not shared with siblings"] : []),
+    ...(p.carried_over_start
+      ? [
+          `Brought in ${p.start_date ? formatSgStamp(p.start_date, DMY) : ""} · ${p.carried_over_lessons} left then`,
+        ]
+      : []),
+    ...extension(p.holiday_extension_days, "public holidays"),
+    ...extension(p.cancel_extension_days, "cancelled lessons"),
+    ...extension(p.manual_extension_days, "manual"),
+    ...(refund
+      ? [`Refunded ${money(refund.amount)} on ${formatSgStamp(refund.refunded_on, DMY)}${refund.note ? ` — ${refund.note}` : ""}`]
+      : []),
+  ];
 }

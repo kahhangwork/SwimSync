@@ -3,7 +3,7 @@
 import { launch, loginAdmin, ADMIN, rowIn } from "./lib.mjs";
 
 const TOLERANCE = 2;
-const EXPECTED_HEADERS = ["Order", "Level", "Skills", "Students", "Actions"];
+const EXPECTED_HEADERS = ["Order", "Level", "Note", "Skills", "Students", "Actions"];
 
 let pass = 0;
 let fail = 0;
@@ -58,7 +58,7 @@ try {
     shape.nestedTrInThead === 0,
     `found ${shape.nestedTrInThead} <tr> inside <thead> <tr>`
   );
-  check("five header cells", shape.thCount === 5, `got ${shape.thCount}`);
+  check("six header cells", shape.thCount === 6, `got ${shape.thCount}`);
   check(
     "the first data row has the same number of cells as the header",
     shape.tdCount === shape.thCount,
@@ -102,7 +102,7 @@ try {
   });
   check("an expanded skills row is present", span !== null);
   if (span) {
-    check("it declares colSpan=5, matching the header count", span.colSpan === 5,
+    check("it declares colSpan=6, matching the header count", span.colSpan === 6,
       `got ${span.colSpan}`);
     check(
       `it spans the full table width (${span.cellWidth} vs ${span.tableWidth})`,

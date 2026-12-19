@@ -1,6 +1,7 @@
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Table, Thead, Th, Tbody, Tr, Td, type TableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { ClippedText } from "@/components/ui/CellDetails";
 import type { Location } from "../types";
 
 type Props = {
@@ -16,27 +17,25 @@ export function LocationsTable({ visible, sort, openEdit, setRemoving }: Props) 
       <Thead>
         <Th sort={sort} sortKey="sort_order">Order</Th>
         <Th sort={sort} sortKey="name">Location</Th>
+        <Th sort={sort} sortKey="address">Address</Th>
+        <Th>Notes</Th>
         <Th sort={sort} sortKey="active_class_count">Classes</Th>
         <Th>Actions</Th>
       </Thead>
       <Tbody>
         {visible.map((l) => (
           <Tr key={l.id}>
-            <Td className="text-ink-muted">{l.sort_order}</Td>
+            <Td>{l.sort_order}</Td>
             <Td className="font-medium text-ink">
               {l.name}
-              {l.address && (
-                <div className="mt-0.5 text-label font-normal text-ink-muted">
-                  {l.address}
-                </div>
-              )}
-              {l.notes && (
-                <div className="mt-0.5 text-label font-normal italic text-ink-muted">
-                  {l.notes}
-                </div>
-              )}
             </Td>
-            <Td className="text-ink-muted">
+            <Td>
+              <ClippedText text={l.address} max={44} about={`address of ${l.name}`} />
+            </Td>
+            <Td>
+              <ClippedText text={l.notes} max={40} about={`notes for ${l.name}`} />
+            </Td>
+            <Td>
               <span
                 title={
                   l.retired_class_count > 0

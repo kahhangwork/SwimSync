@@ -85,7 +85,7 @@ export function StudentMoveSection({
             <Tbody>
               {visibleStudents.map((s) => (
                 <Tr key={s.id}>
-                  <Td>
+                  <Td className="font-medium text-ink">
                     {s.full_name}
                     <span className="ml-1.5">
                       <PackageChip coverage={covMap.get(s.id)} />

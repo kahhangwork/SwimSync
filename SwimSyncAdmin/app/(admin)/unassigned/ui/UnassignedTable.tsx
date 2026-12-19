@@ -41,7 +41,7 @@ export function UnassignedTable(p: Props) {
           visible.map((student) => (
             <Tr key={student.id}>
               <Td className="font-medium text-ink">{student.full_name}</Td>
-              <Td className="text-ink-muted">
+              <Td>
                 {student.parent_name}
                 <span className="ml-1.5">
                   <PackageChip coverage={p.covMap.get(student.id)} />

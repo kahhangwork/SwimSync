@@ -2,6 +2,7 @@
 
 import os from "node:os";
 import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const TENANT = "c0a00000-0000-0000-0000-000000000001";
@@ -57,7 +58,7 @@ try {
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
   await untilText(page, "COP Parent");
   const held = await rowIn(heldTable, "COP Parent");
-  const ht = await held.innerText();
+  const ht = await cellDetails(held);
   check("the held row says it was brought in, with the lessons left then", /Brought in .*· 6 left then/.test(ht), ht);
 
   sql(`INSERT INTO lesson_sessions (class_id, session_date, start_time, end_time) VALUES ('${CLASS}', '${today}', '06:00', '06:45')`);

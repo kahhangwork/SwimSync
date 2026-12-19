@@ -1,6 +1,7 @@
 import React from "react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { ClippedText } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import type { LevelsState } from "../domain/useLevels";
 
@@ -23,6 +24,7 @@ export function LevelsTable(p: { l: LevelsState }) {
           <Thead>
             <Th sort={p.l.sort} sortKey="sort_order">Order</Th>
             <Th sort={p.l.sort} sortKey="label">Level</Th>
+            <Th>Note</Th>
             <Th sort={p.l.sort} sortKey="skills">Skills</Th>
             <Th sort={p.l.sort} sortKey="student_count">Students</Th>
             <Th>Actions</Th>
@@ -31,14 +33,12 @@ export function LevelsTable(p: { l: LevelsState }) {
             {p.l.visible.map((l, li) => (
               <React.Fragment key={l.id}>
                 <Tr>
-                  <Td className="text-ink-muted">{l.sort_order}</Td>
+                  <Td>{l.sort_order}</Td>
                   <Td className="font-medium text-ink">
                     {l.label}
-                    {l.note && (
-                      <div className="mt-0.5 text-label font-normal italic text-ink-muted">
-                        {l.note}
-                      </div>
-                    )}
+                  </Td>
+                  <Td>
+                    <ClippedText text={l.note} max={48} about={`note for ${l.label}`} />
                   </Td>
                   <Td>
                     <button
@@ -55,7 +55,7 @@ export function LevelsTable(p: { l: LevelsState }) {
                       {p.l.expanded === l.id ? " \u25be" : " \u25b8"}
                     </button>
                   </Td>
-                  <Td className="text-ink-muted">
+                  <Td>
                     <span
                       title={
                         l.inactive_count > 0
@@ -70,7 +70,7 @@ export function LevelsTable(p: { l: LevelsState }) {
                   </Td>
                   <Td>
                     <div className="flex items-center gap-1.5">
-                      <Button variant="outline" onClick={() => p.l.openEdit(l)}>
+                      <Button size="sm" variant="outline" onClick={() => p.l.openEdit(l)}>
                         Edit
                       </Button>
                       <RowMenu>
@@ -84,9 +84,9 @@ export function LevelsTable(p: { l: LevelsState }) {
 
                 {p.l.expanded === l.id && (
                   <Tr>
-                    <Td colSpan={5} className="bg-ground">
+                    <Td colSpan={6} className="bg-ground">
                       <div className="py-2">
-                        <p className="mb-2 text-label text-ink-muted">
+                        <p className="mb-2 text-ink-muted">
                           What is taught at this level, in teaching order. The
                           coach and the child&rsquo;s parent both see this.
                         </p>

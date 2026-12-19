@@ -1,10 +1,12 @@
 
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Tag } from "@/components/ui/Tag";
 import { formatSgStamp } from "@/lib/lessonDates";
 import { DMY, money } from "../constants";
+import { packageDetails, packageStudents } from "../domain/packageRows";
 import type { Purchase } from "../types";
 
 export function PendingPanel({
@@ -28,7 +30,10 @@ export function PendingPanel({
   canEdit?: boolean;
   openChangeChild?: (p: Purchase) => void;
 }) {
-  const pendingSort = useTableSort<Purchase>({ key: "requested_at" });
+  const pendingSort = useTableSort<Purchase>({
+    key: "requested_at",
+    accessors: { children: (p) => packageStudents(p).join(", ") || null },
+  });
   const visiblePending = pendingSort.apply(pending);
 
   if (pending.length === 0 && superseded.length === 0) return null;
@@ -55,6 +60,7 @@ export function PendingPanel({
       <Table>
         <Thead>
           <Th sort={pendingSort} sortKey="parent_name">Parent</Th>
+          <Th sort={pendingSort} sortKey="children">Student</Th>
           <Th sort={pendingSort} sortKey="name">Package</Th>
           <Th sort={pendingSort} sortKey="reference_number">Reference</Th>
           <Th sort={pendingSort} sortKey="total_value" firstDir="desc" className="text-right">Price</Th>
@@ -66,6 +72,7 @@ export function PendingPanel({
             <Tr key={p.id}>
               <Td className="font-medium text-ink">
                 {p.parent_name}
+                <CellInfo about={p.parent_name} lines={packageDetails(p, undefined)} />
                 {p.offered_by && (
                   <Tag tone="neutral" className="ml-2">
                     Offer
@@ -77,30 +84,28 @@ export function PendingPanel({
                   </Tag>
                 )}
               </Td>
-              <Td className="text-ink-secondary">
+              <Td>
+                <NameStack names={packageStudents(p)} />
+              </Td>
+              <Td>
                 {p.name}
                 <span className="text-ink-muted">
                   {" "}
                   · {p.lesson_count} × {money(p.rate_per_lesson)}
                 </span>
-                {p.student_id && (
-                  <span className="block text-label text-ink-secondary" data-testid="one-child-label">
-                    {p.student_name ?? "One child"} only
-                  </span>
-                )}
               </Td>
-              <Td className="font-mono text-label text-ink-secondary">
+              <Td className="tabular-nums">
                 {p.reference_number ?? "—"}
               </Td>
               <Td className="text-right tabular-nums text-ink">
                 {money(p.amount_payable)}
                 {p.discount_amount > 0 && (
-                  <span className="ml-1 text-label text-ink-muted">
+                  <span className="ml-1 text-ink-muted">
                     −{money(p.discount_amount)}
                   </span>
                 )}
               </Td>
-              <Td className="text-ink-muted">
+              <Td>
                 {formatSgStamp(p.requested_at, DMY)}
               </Td>
               <Td>
@@ -125,27 +130,30 @@ export function PendingPanel({
           {showSuperseded &&
             superseded.map((p) => (
               <Tr key={p.id} className="opacity-60">
-                <Td className="font-medium text-ink-muted">
+                <Td className="font-medium">
                   {p.parent_name}
                   <Tag tone="neutral" className="ml-2">
                     Superseded
                   </Tag>
                 </Td>
-                <Td className="text-ink-muted">
+                <Td>
+                  <NameStack names={packageStudents(p)} />
+                </Td>
+                <Td>
                   {p.name}
                   <span className="text-ink-muted">
                     {" "}
                     · {p.lesson_count} × {money(p.rate_per_lesson)}
                   </span>
                 </Td>
-                <Td className="font-mono text-label text-ink-muted">
+                <Td className="tabular-nums">
                   {p.reference_number ?? "—"}
                 </Td>
-                <Td className="text-right tabular-nums text-ink-muted">{money(p.total_value)}</Td>
-                <Td className="text-ink-muted">
+                <Td className="text-right tabular-nums">{money(p.total_value)}</Td>
+                <Td>
                   {formatSgStamp(p.requested_at, DMY)}
                 </Td>
-                <Td className="text-label text-ink-muted">
+                <Td>
                   cancelled — a newer request replaced it
                 </Td>
               </Tr>

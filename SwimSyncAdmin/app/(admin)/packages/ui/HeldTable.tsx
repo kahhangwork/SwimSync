@@ -1,11 +1,12 @@
 
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
 import { ROW_LIMIT, money } from "../constants";
-import { refundState } from "../domain/packageRows";
+import { packageDetails, packageStudents, refundState } from "../domain/packageRows";
 import type { LiveRefund, Purchase } from "../types";
 
 const DMY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
@@ -51,7 +52,10 @@ export function HeldTable({
 }) {
   const heldSort = useTableSort<Purchase>({
     key: "parent_name",
-    accessors: { remaining: (p) => (p.status === "active" ? p.lessons_remaining : null) },
+    accessors: {
+      remaining: (p) => (p.status === "active" ? p.lessons_remaining : null),
+      children: (p) => packageStudents(p).join(", ") || null,
+    },
   });
   const visibleHeld = heldSort.apply(heldMatches);
 
@@ -95,6 +99,7 @@ export function HeldTable({
         <Table>
           <Thead>
             <Th sort={heldSort} sortKey="parent_name">Parent</Th>
+            <Th sort={heldSort} sortKey="children">Student</Th>
             <Th sort={heldSort} sortKey="name">Package</Th>
             <Th sort={heldSort} sortKey="reference_number">Reference</Th>
             <Th sort={heldSort} sortKey="remaining">Remaining</Th>
@@ -113,25 +118,19 @@ export function HeldTable({
                 <Tr key={p.id}>
                   <Td className="font-medium text-ink">
                     {p.parent_name}
-                    {p.children && (
-                      <span className="block text-label font-normal text-ink-muted">
-                        {p.children}
-                      </span>
-                    )}
+                    <CellInfo about={p.parent_name} lines={packageDetails(p, refunds?.get(p.id))} />
                   </Td>
-                  <Td className="text-ink-secondary">
+                  <Td>
+                    <NameStack names={packageStudents(p)} />
+                  </Td>
+                  <Td>
                     {p.name}
                     <span className="text-ink-muted">
                       {" "}
                       · {p.category_name ?? "all classes"}
                     </span>
-                    {p.student_id && (
-                      <span className="block text-label text-primary" data-testid="one-child-label">
-                        {p.student_name ?? "One child"} only
-                      </span>
-                    )}
                   </Td>
-                  <Td className="font-mono text-label text-ink-secondary">
+                  <Td className="tabular-nums">
                     {p.reference_number ?? "—"}
                   </Td>
                   <Td>
@@ -153,40 +152,17 @@ export function HeldTable({
                       </span>
                     )}
                   </Td>
-                  <Td className="text-ink-muted">
+                  <Td>
                     {p.carried_over_start
                       ? formatSgStamp(p.carried_over_start, DMY)
                       : p.start_date ? formatSgStamp(p.start_date, DMY) : "—"}
-                    {p.carried_over_start && (
-                      <span className="block text-label" data-testid="held-carried-note">
-                        Brought in {p.start_date ? formatSgStamp(p.start_date, DMY) : ""} · {p.carried_over_lessons} left then
-                      </span>
-                    )}
                   </Td>
-                  <Td className="text-ink-muted">
+                  <Td>
                     {p.expires_on ? formatSgStamp(p.expires_on, DMY) : "—"}
                     {expired && (
-                      <span className="ml-1 text-label text-status-danger-text">
+                      <span className="ml-1 text-status-danger-text">
                         expired
                       </span>
-                    )}
-                    {p.holiday_extension_days > 0 && (
-                      <div className="mt-0.5 text-label text-ink-muted">
-                        +{p.holiday_extension_days} day
-                        {p.holiday_extension_days === 1 ? "" : "s"} · public holidays
-                      </div>
-                    )}
-                    {p.cancel_extension_days > 0 && (
-                      <div className="mt-0.5 text-label text-ink-muted">
-                        +{p.cancel_extension_days} day
-                        {p.cancel_extension_days === 1 ? "" : "s"} · cancelled lessons
-                      </div>
-                    )}
-                    {p.manual_extension_days > 0 && (
-                      <div className="mt-0.5 text-label text-ink-muted">
-                        +{p.manual_extension_days} day
-                        {p.manual_extension_days === 1 ? "" : "s"} · manual
-                      </div>
                     )}
                   </Td>
                   <Td>
@@ -197,14 +173,12 @@ export function HeldTable({
                     />
                   </Td>
                   <Td>
-                    <RefundCell
-                      p={p}
-                      refunds={refunds}
-                      canEdit={canEdit}
-                      busy={busy}
-                      openRefund={openRefund}
-                    />
                     <div className="flex items-center gap-1.5">
+                      {refundState(p, refunds, canEdit) === "can_record" && (
+                        <Button variant="outline" size="sm" onClick={() => openRefund(p)} disabled={busy}>
+                          Record refund
+                        </Button>
+                      )}
                       {p.status === "active" && (
                         <Button
                           variant="outline"
@@ -257,38 +231,6 @@ export function HeldTable({
           Refund details couldn&rsquo;t load — reload the page before recording a refund.
         </p>
       )}
-    </div>
-  );
-}
-
-function RefundCell({
-  p,
-  refunds,
-  canEdit,
-  busy,
-  openRefund,
-}: {
-  p: Purchase;
-  refunds: Map<string, LiveRefund> | null;
-  canEdit: boolean;
-  busy: boolean;
-  openRefund: (p: Purchase) => void;
-}) {
-  const state = refundState(p, refunds, canEdit);
-  if (state === "none") return null;
-  if (state === "can_record") {
-    return (
-      <Button variant="outline" size="sm" onClick={() => openRefund(p)} disabled={busy}>
-        Record refund
-      </Button>
-    );
-  }
-  const r = refunds!.get(p.id)!;
-  return (
-    <div className="flex items-center gap-1" data-testid="refund-recorded">
-      <span className="text-label text-ink-secondary" title={r.note ?? undefined}>
-        Refunded {money(r.amount)} on {formatSgStamp(r.refunded_on, DMY)}
-      </span>
     </div>
   );
 }

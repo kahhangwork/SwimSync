@@ -1,6 +1,7 @@
 "use client";
 
 
+import { Tag } from "@/components/ui/Tag";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { cycleGrade } from "@/lib/skillProgress";
 import {
@@ -343,7 +344,7 @@ export function AssessmentGrid({
                         </td>
 
                         {row.noSkills ? (
-                          <td className="px-2 py-2 text-label text-ink-muted" colSpan={1}>
+                          <td className="px-2 py-2 text-ink-secondary" colSpan={1}>
                             {group.level
                               ? "This level has no skills yet — add them on the Levels page."
                               : "Set a level on the Students page before assessing."}
@@ -397,23 +398,23 @@ export function AssessmentGrid({
 
                         <td className="whitespace-nowrap px-4 py-2">
                           {row.noSkills ? (
-                            <span className="rounded-tag border border-status-neutral-border bg-status-neutral-bg px-1.5 py-0.5 text-label font-medium text-status-neutral-text">
+                            <Tag tone="neutral">
                               Needs a level
-                            </span>
+                            </Tag>
                           ) : row.assessedThisRound ? (
-                            <span className="rounded-tag border border-status-success-border bg-status-success-bg px-1.5 py-0.5 text-label font-medium text-status-success-text">
+                            <Tag tone="success">
                               {row.freshCount}/{row.total} ✓
-                            </span>
+                            </Tag>
                           ) : (
-                            <span className="rounded-tag border border-status-warning-border bg-status-warning-bg px-1.5 py-0.5 text-label font-medium text-status-warning-text">
+                            <Tag tone="warning">
                               {row.freshCount}/{row.total}
-                            </span>
+                            </Tag>
                           )}
 
                           {row.promotedThisRound && row.freshCount === 0 ? (
-                            <span className="ml-2 rounded-tag border border-status-info-border bg-status-info-bg px-1.5 py-0.5 text-label font-medium text-status-info-text">
+                            <Tag tone="info" className="ml-2">
                               Promoted this round
-                            </span>
+                            </Tag>
                           ) : null}
 
                           {armed && !row.noSkills ? (

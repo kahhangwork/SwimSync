@@ -2,6 +2,7 @@
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, rowAction, ADMIN, EXPO } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const API = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
@@ -378,8 +379,9 @@ try {
   await famSearch("PlatCtl Twofam");
   const famRow = (tenant) => famCard.locator("tr", { hasText: "PlatCtl Twofam Parent" }).filter({ hasText: tenant });
   await famRow(ALPHA_NAME).waitFor();
-  const alphaFam = flat(await famRow(ALPHA_NAME).innerText());
-  const bravoFam = (await famRow(BRAVO_NAME).count()) ? flat(await famRow(BRAVO_NAME).innerText()) : "(no row)";
+  const famText = async (tenant) => flat(`${await famRow(tenant).innerText()} ${await cellDetails(famRow(tenant))}`);
+  const alphaFam = await famText(ALPHA_NAME);
+  const bravoFam = (await famRow(BRAVO_NAME).count()) ? await famText(BRAVO_NAME) : "(no row)";
   check("a search returns one row PER BUSINESS for a two-business parent",
     (await famRow(ALPHA_NAME).count()) === 1 && (await famRow(BRAVO_NAME).count()) === 1, `${alphaFam} || ${bravoFam}`);
   check("⚠ each row carries all of THAT business's children and no other's (the tenant narrowing)",

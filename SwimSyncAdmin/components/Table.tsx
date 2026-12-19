@@ -109,7 +109,7 @@ export function Td({
     <td
       colSpan={colSpan}
       className={cn(
-        "px-4 py-3 text-ink-secondary w-px",
+        "h-[3.4375rem] px-4 py-2 text-ink-secondary w-px",
         wrap ? "min-w-48 max-w-xs whitespace-normal" : "whitespace-nowrap",
         className
       )}

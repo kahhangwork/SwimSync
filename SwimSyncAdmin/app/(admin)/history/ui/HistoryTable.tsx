@@ -1,4 +1,5 @@
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
+import { FirstOfMany } from "@/components/ui/CellDetails";
 import { diffSnapshots, formatAuditValue, actorLabel } from "../domain/auditDiff";
 import { formatWhen, KIND_LABEL } from "../domain/historyRows";
 import type { AuditRow } from "../types";
@@ -34,26 +35,26 @@ export function HistoryTable({ rows, loading, anyFilter }: Props) {
             const diff = diffSnapshots(r.old_value, r.new_value);
             return (
               <Tr key={r.id}>
-                <Td className="whitespace-nowrap text-ink-muted text-label">
+                <Td className="tabular-nums">
                   {formatWhen(r.created_at)}
                 </Td>
-                <Td className="text-ink-secondary">
+                <Td>
                   {actorLabel(r.actor_id, r.actor_name)}
                 </Td>
-                <Td className="text-ink-secondary">
-                  <span className="font-medium text-ink">
+                <Td>
+                  <span className="font-medium text-ink" title={r.action}>
                     {KIND_LABEL[diff.kind]}
                   </span>{" "}
                   <span className="text-ink-muted">{r.entity_type}</span>
-                  <div className="mt-0.5 text-label text-ink-muted">{r.action}</div>
                 </Td>
-                <Td className="text-label">
+                <Td>
                   {diff.changes.length === 0 ? (
-                    <span className="text-ink-muted">—</span>
+                    r.action
                   ) : (
-                    <ul className="space-y-0.5">
-                      {diff.changes.map((c) => (
-                        <li key={c.field}>
+                  <FirstOfMany
+                    about={`changes to ${r.entity_type}`}
+                    items={diff.changes.map((c) => (
+                        <span key={c.field}>
                           <span className="font-medium text-ink-secondary">
                             {c.field}
                           </span>
@@ -77,9 +78,9 @@ export function HistoryTable({ rows, loading, anyFilter }: Props) {
                               </span>
                             </>
                           )}
-                        </li>
-                      ))}
-                    </ul>
+                        </span>
+                    ))}
+                  />
                   )}
                 </Td>
               </Tr>

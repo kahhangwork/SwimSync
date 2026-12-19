@@ -2,6 +2,7 @@
 
 import os from "node:os";
 import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql, settles } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const AVA = "a5c00000-0000-0000-0000-0000000005a0";
@@ -76,14 +77,19 @@ try {
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "scp-owner@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await settles(page, () => ["Ava Scp only", "Ben Scp only", "One child only"].every((s) => document.body.innerText.includes(s)));
+  await settles(page, () => ["Ava Scp", "Ben Scp", "One child only"].every((s) => document.body.innerText.includes(s)));
   t = await text(page);
   check("catalogue: 'Who can use it' shows both kinds",
     /Who can use it/i.test(t) && /One child only/.test(t) && /Shared across siblings/.test(t));
-  check("held: 'Ava Scp only'; pending: 'Ben Scp only'", /Ava Scp only/.test(t) && /Ben Scp only/.test(t));
 
   const section = (heading) => page.getByRole("heading", { name: heading, exact: true }).locator("xpath=../..");
-  const avaRow = await rowIn(section("Who holds one"), "Ava Scp only");
+  const avaRow = await rowIn(section("Who holds one"), "Ava Scp");
+  const avaText = await avaRow.innerText();
+  check("held: the Student column names Ava alone, and the details say it is hers only",
+    !/Ben Scp/.test(avaText) && /For this child only/.test(await cellDetails(avaRow)), avaText);
+  const benRow = page.locator("tbody tr", { hasText: "Payment received" }).filter({ hasText: "Ben Scp" });
+  check("pending: the Student column names Ben alone",
+    (await benRow.count()) === 1 && !/Ava Scp/.test(await benRow.innerText()));
   await tap(await rowAction(avaRow, "Change child"), "Change child (Ava)");
   const modal = page.locator("div.fixed.inset-0");
   await modal.locator("select").selectOption({ label: "Ben Scp" });

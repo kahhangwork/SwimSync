@@ -35,7 +35,7 @@ export function ReferralsSection({
           <Tbody>
             {referrals.map((r) => (
               <Tr key={r.id}>
-                <Td>{r.referrer}</Td>
+                <Td className="font-medium text-ink">{r.referrer}</Td>
                 <Td>{r.referee}</Td>
                 <Td>{formatSgStamp(r.created_at, DMY)}</Td>
                 <Td>

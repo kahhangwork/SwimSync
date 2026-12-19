@@ -61,14 +61,14 @@ export function BacklogDrawModal({ form }: { form: BacklogDraw }) {
           </ul>
 
           <div className="mt-3 max-h-48 overflow-y-auto rounded border border-border">
-            <table className="w-full text-label">
+            <table className="w-full text-body">
               <tbody>
                 {backlog.rows.map((r) => (
                   <tr key={`${r.session_date}:${r.student_id}`} className="border-b border-border last:border-0">
                     <td className="px-2 py-1 text-ink-secondary">{formatSgStamp(r.session_date, DM)}</td>
                     <td className="px-2 py-1 text-ink-secondary">{r.student_name}</td>
-                    <td className="px-2 py-1 text-ink-muted">{r.class_title}</td>
-                    <td className="px-2 py-1 text-right text-ink-muted">{backlogRowFunding(r)}</td>
+                    <td className="px-2 py-1 text-ink-secondary">{r.class_title}</td>
+                    <td className="px-2 py-1 text-right text-ink-secondary">{backlogRowFunding(r)}</td>
                   </tr>
                 ))}
               </tbody>

@@ -1,6 +1,7 @@
 
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
+import { FirstOfMany } from "@/components/ui/CellDetails";
 import { formatSgStamp } from "@/lib/lessonDates";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -49,13 +50,13 @@ export function StudentTable(p: StudentTableProps) {
       <Tbody>
         {p.loading ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={7}>
+            <Td className="text-center text-ink-muted py-8" colSpan={10}>
               Loading…
             </Td>
           </Tr>
         ) : visible.length === 0 ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={7}>
+            <Td className="text-center text-ink-muted py-8" colSpan={10}>
               No students found.
               {p.statusFilter !== "All" && ` Showing ${p.statusFilter} only — try All.`}
             </Td>
@@ -72,7 +73,7 @@ export function StudentTable(p: StudentTableProps) {
                   onChange={(levelId) => p.onSetLevel(s, levelId)}
                 />
               </Td>
-              <Td className="text-ink-muted">
+              <Td>
                 {isUnclaimed(s) ? (
                   <Tag
                     tone="warning"
@@ -90,15 +91,15 @@ export function StudentTable(p: StudentTableProps) {
                 const amber = cov?.low ? "text-status-warning-text font-medium" : "text-ink-secondary";
                 return (
                   <>
-                    <Td className={adHoc ? "text-ink-muted" : amber}>
+                    <Td className={adHoc ? undefined : amber}>
                       {adHoc ? "Ad-hoc" : cov?.packageName ?? "Package"}
                     </Td>
-                    <Td className={adHoc ? "text-ink-muted" : amber}>
+                    <Td className={adHoc ? undefined : amber}>
                       {adHoc || cov?.lessonsRemaining == null
                         ? "—"
                         : `${cov.lessonsRemaining} left`}
                     </Td>
-                    <Td className="text-ink-muted">
+                    <Td>
                       {adHoc || !cov?.expiresOn
                         ? "—"
                         : formatSgStamp(cov.expiresOn, { day: "numeric", month: "short", year: "numeric" })}
@@ -113,25 +114,18 @@ export function StudentTable(p: StudentTableProps) {
                   <StatusBadge status={statusLabel(s)} />
                 )}
               </Td>
-              <Td className="text-ink-muted">
-                {s.classes.length === 0 ? (
-                  "—"
-                ) : (
-                  <div className="flex flex-wrap items-center gap-1">
-                    {s.classes.map((c) => (
-                      <span
-                        key={c.id}
-                        title={`${c.title}${c.coach_name ? ` · ${c.coach_name}` : ""}`}
-                        className="inline-flex items-center rounded-tag border border-border bg-ground px-1.5 py-0.5 text-label text-ink-secondary"
-                      >
-                        {c.day ? capitalizeDay(c.day) : c.title}
-                        {c.start ? ` ${c.start}` : ""}
-                      </span>
-                    ))}
-                  </div>
-                )}
+              <Td>
+                <FirstOfMany
+                  about={`classes for ${s.full_name}`}
+                  items={s.classes.map((c) => (
+                    <span key={c.id} title={`${c.title}${c.coach_name ? ` · ${c.coach_name}` : ""}`}>
+                      {c.day ? capitalizeDay(c.day) : c.title}
+                      {c.start ? ` ${c.start}` : ""}
+                    </span>
+                  ))}
+                />
               </Td>
-              <Td className="text-ink-muted">
+              <Td>
                 {[...new Set(s.classes.map((c) => c.coach_name).filter(Boolean))].join(
                   ", "
                 ) || "—"}

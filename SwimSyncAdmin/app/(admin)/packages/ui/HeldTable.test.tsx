@@ -33,7 +33,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     paid_claimed_at: null,
     superseded_by: null,
     public_token: null,
-    children: "Mia, Max",
+    children: ["Mia", "Max"],
     student_id: null,
     student_name: null,
     carried_over_start: null,
@@ -50,7 +50,7 @@ const BOB = purchase({
   status: "exhausted",
   value_remaining: 0,
   lessons_remaining: 0,
-  children: null,
+  children: [],
   category_name: null,
 });
 const CAROL = purchase({
@@ -60,7 +60,7 @@ const CAROL = purchase({
   expires_on: "2020-01-31",
   value_remaining: 90,
   lessons_remaining: 3,
-  children: null,
+  children: [],
   holiday_extension_days: 1,
   cancel_extension_days: 2,
 });
@@ -92,6 +92,10 @@ function setup(over: Partial<Props> = {}) {
 }
 
 const row = (name: string) => within(screen.getByText(name).closest("tr")!);
+const details = (name: string) => {
+  fireEvent.click(row(name).getByRole("button", { name: /^Details: / }));
+  return row(name);
+};
 const menu = (name: string) => {
   fireEvent.click(row(name).getByRole("button", { name: "More actions" }));
   return row(name);
@@ -101,7 +105,8 @@ describe("HeldTable", () => {
   it("rows show parent, children, package, reference and status", () => {
     setup();
     const alice = row("Alice Tan");
-    expect(alice.getByText("Mia, Max")).toBeTruthy();
+    expect(alice.getByText("Mia")).toBeTruthy();
+    expect(alice.getByText("Max")).toBeTruthy();
     expect(alice.getByText("PKG-2026-0001")).toBeTruthy();
     expect(alice.getByText("Active")).toBeTruthy();
     expect(alice.getByText(/Tadpoles/)).toBeTruthy();
@@ -130,8 +135,22 @@ describe("HeldTable", () => {
     setup();
     expect(row("Carol Ng").getByText("expired")).toBeTruthy();
     expect(row("Alice Tan").queryByText("expired")).toBeNull();
-    expect(row("Carol Ng").getByText(/\+1 day · public holidays/)).toBeTruthy();
-    expect(row("Carol Ng").getByText(/\+2 days · cancelled lessons/)).toBeTruthy();
+    expect(row("Carol Ng").queryByText(/public holidays/)).toBeNull();
+    const carol = details("Carol Ng");
+    expect(carol.getByText("+1 day · public holidays")).toBeTruthy();
+    expect(carol.getByText("+2 days · cancelled lessons")).toBeTruthy();
+  });
+
+  it("a child whose name holds a comma is one student", () => {
+    setup({ held: [purchase({ children: ["Tan, Amelia"] })] });
+    expect(row("Alice Tan").getByText("Tan, Amelia")).toBeTruthy();
+  });
+
+  it("a one-child package names only that child, and its details say it is not shared", () => {
+    setup({ held: [purchase({ student_id: "s1", student_name: "Mia" })] });
+    expect(row("Alice Tan").getByText("Mia")).toBeTruthy();
+    expect(row("Alice Tan").queryByText("Max")).toBeNull();
+    expect(details("Alice Tan").getByText("For this child only, not shared with siblings")).toBeTruthy();
   });
 
   it("Extend/Cancel only on an active package, and they act on that row", () => {
@@ -240,7 +259,7 @@ describe("HeldTable refunds", () => {
   it("a recorded refund shows its amount and SGT date, with Reverse refund in the menu", () => {
     const { props } = setup({ held: [CANCELLED], refunds: new Map([["p9", REFUND]]) });
     const dan = row("Dan Koh");
-    expect(dan.getByTestId("refund-recorded").textContent).toContain("Refunded S$120.00 on 20 Sept 2026");
+    expect(details("Dan Koh").getByText(/^Refunded S\$120\.00 on 20\/09\/2026 — moved$/)).toBeTruthy();
     expect(dan.queryByText("Record refund")).toBeNull();
     expect(dan.queryByRole("button", { name: "Reverse refund" })).toBeNull();
     fireEvent.click(menu("Dan Koh").getByRole("button", { name: "Reverse refund" }));
@@ -249,7 +268,7 @@ describe("HeldTable refunds", () => {
 
   it("a view-only admin sees the refund but no Record or Reverse", () => {
     setup({ held: [CANCELLED], canEdit: false, refunds: new Map([["p9", REFUND]]) });
-    expect(row("Dan Koh").getByTestId("refund-recorded")).toBeTruthy();
+    expect(details("Dan Koh").getByText(/^Refunded S\$120\.00/)).toBeTruthy();
     expect(screen.queryByText(/Reverse/)).toBeNull();
     expect(row("Dan Koh").queryByRole("button", { name: "More actions" })).toBeNull();
     setup({ held: [purchase({ ...CANCELLED, id: "p10", parent_name: "Eve Ong" })], canEdit: false });

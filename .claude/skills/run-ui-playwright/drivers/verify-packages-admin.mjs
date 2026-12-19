@@ -2,6 +2,7 @@
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount, pollUntil, fieldSelect } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const API = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
@@ -190,9 +191,10 @@ try {
                    WHERE parent_package_id='${PKG_ALDER}'`);
   check("…and records the extension event with the reason, by this admin",
     ev === `manual|14|PkgAdm goodwill|${OWNER}`, ev);
-  const manualNote = await alderRow.getByText("+14 days · manual").waitFor({ timeout: 8000 })
+  const hasDetails = await alderRow.getByRole("button", { name: /^Details: / }).waitFor({ timeout: 8000 })
     .then(() => true).catch(() => false);
-  check("the held row shows the new expiry and \"+14 days · manual\"",
+  const manualNote = hasDetails && (await cellDetails(alderRow)).includes("+14 days · manual");
+  check("the held row shows the new expiry, and its details \"+14 days · manual\"",
     manualNote && (await alderRow.innerText()).includes(
       sgLabel(sql(`SELECT expires_on FROM parent_packages WHERE id='${PKG_ALDER}'`), { day: "numeric", month: "short", year: "numeric" })),
     flat(await alderRow.innerText().catch(() => "")).slice(0, 200));
@@ -281,9 +283,12 @@ try {
     (v) => v !== "");
   check("⚠ Record refund writes ONE live refund — S$120.00, dated today (SGT), with the note, by this admin",
     refRow === `120.00|true|Driver refund|${OWNER}`, refRow);
-  const recorded = alderHeld.getByTestId("refund-recorded");
-  const recText = await recorded.innerText({ timeout: 8000 }).catch(() => "");
-  check("the row now reads \"Refunded S$120.00 on …\" with Reverse refund (in its menu), and no Record refund",
+  let recText = "";
+  for (let i = 0; i < 16 && !/Refunded/.test(recText); i++) {
+    await page.waitForTimeout(500);
+    recText = await cellDetails(alderHeld);
+  }
+  check("the row's details now read \"Refunded S$120.00 on …\" with Reverse refund (in its menu), and no Record refund",
     /Refunded S\$120\.00 on /.test(recText) &&
       (await rowActionCount(alderHeld, "Reverse refund")) === 1 &&
       (await alderHeld.getByRole("button", { name: "Record refund" }).count()) === 0,

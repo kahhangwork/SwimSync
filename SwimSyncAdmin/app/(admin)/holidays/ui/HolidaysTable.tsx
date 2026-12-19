@@ -44,15 +44,15 @@ export function HolidaysTable({ holidays, voidCounts, loading, busy, onVoid, onU
             return (
               <Tr key={h.id}>
                 <Td className="font-medium text-ink">{h.holiday_date}</Td>
-                <Td className="text-ink-secondary">{h.name}</Td>
+                <Td>{h.name}</Td>
                 <Td>
                   {voided > 0 ? (
-                    <span className="inline-flex items-center gap-1 text-label font-medium text-status-success-text">
+                    <span className="inline-flex items-center gap-1 font-medium text-status-success-text">
                       <Check className="h-3.5 w-3.5" />
                       Voided · {voided} lesson{voided === 1 ? "" : "s"}
                     </span>
                   ) : (
-                    <span className="text-label text-ink-muted">Not voided</span>
+                    "Not voided"
                   )}
                 </Td>
                 <Td>

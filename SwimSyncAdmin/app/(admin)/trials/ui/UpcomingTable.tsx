@@ -29,7 +29,7 @@ export function UpcomingTable(p: { t: TrialsState }) {
         <Tbody>
           {p.t.upcoming.length === 0 ? (
             <Tr>
-              <Td className="text-ink-muted">No trials booked.</Td>
+              <Td>No trials booked.</Td>
               <Td>{""}</Td><Td>{""}</Td><Td>{""}</Td><Td>{""}</Td>
             </Tr>
           ) : (
@@ -41,18 +41,15 @@ export function UpcomingTable(p: { t: TrialsState }) {
                     <PackageChip coverage={p.t.covMap.get(b.student_id)} />
                   </span>
                 </Td>
-                <Td className="text-ink-muted">{b.class_title}</Td>
-                <Td className="text-ink-muted whitespace-nowrap">{formatSgDate(b.session_date)}</Td>
-                <Td className="text-ink-muted">
+                <Td>{b.class_title}</Td>
+                <Td>{formatSgDate(b.session_date)}</Td>
+                <Td>
                   {b.marked ? "Marked" : "Awaiting the lesson"}
                 </Td>
                 <Td>
-                  <button
-                    onClick={() => p.t.handleCancel(b.id)}
-                    className="rounded-control border border-border px-2.5 py-1 text-label font-semibold text-ink-secondary hover:bg-ground"
-                  >
+                  <Button size="sm" variant="outline" onClick={() => p.t.handleCancel(b.id)}>
                     Cancel
-                  </button>
+                  </Button>
                 </Td>
               </Tr>
             ))

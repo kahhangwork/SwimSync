@@ -29,7 +29,7 @@ export function StrandedPanel({ stranded }: { stranded: StrandedParent[] }) {
             <Tbody>
               {visibleStranded.map((p) => (
                 <Tr key={p.parent_id}>
-                  <Td>{p.full_name ?? "—"}</Td>
+                  <Td className="font-medium text-ink">{p.full_name ?? "—"}</Td>
                   <Td>{p.email ?? "—"}</Td>
                   <Td>{formatSgDate(toSgDate(p.joined_at))}</Td>
                 </Tr>

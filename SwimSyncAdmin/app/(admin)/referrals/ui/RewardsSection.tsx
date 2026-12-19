@@ -35,7 +35,7 @@ export function RewardsSection({
               const st = displayStatus(r);
               return (
                 <Tr key={r.id}>
-                  <Td>{r.beneficiary}</Td>
+                  <Td className="font-medium text-ink">{r.beneficiary}</Td>
                   <Td>{r.kind === "referee_first" ? "Friend's first"
                      : r.kind === "referrer" ? "Referrer" : "Manual"}</Td>
                   <Td><StatusBadge status={st[0].toUpperCase() + st.slice(1)} /></Td>

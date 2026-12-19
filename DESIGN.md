@@ -288,6 +288,16 @@ weight; money right-aligned and tabular. **At most one inline action per row** �
 for (Due → *Mark paid*, Claimed → *Confirm payment*); everything else in a row "…" menu, and repeated actions
 across rows go in a bulk-selection bar.
 
+**One text size, one row height** (user, 2026-12-19). `components/tableCells.drift.test.ts` refuses the rest.
+- Every cell is Body, 14px Geist: the key column 500 in Ink, everything else 400 in Ink Secondary. 12px is for column headers, a `Tag` and
+  the label of a small button. Reference numbers and codes are Geist too.
+- Every row is 55px. Nothing sits on a second line under a cell's value. A short fact that matters gets its own column; a fact about one
+  row goes behind the info button (`CellInfo`); a list shows its first item and "+N more" (`FirstOfMany`); long text is cut with "…" and
+  opens in full (`ClippedText`).
+- Two things may make a row taller: the children on an invoice or a package, one line each (`NameStack`), and an error under the button
+  that failed. The role grid is a form: every row has a hint under its name, so its rows are equal.
+- Own columns only where the table still fits a 1280px laptop. Never count on spare width at the right.
+
 ### Title bar (admin)
 Every admin page opens with `PageHeader`: one bar, the same height as the sidebar's logo block, with a 1px line under it that carries the
 sidebar's line across the page (user, 2026-12-18).

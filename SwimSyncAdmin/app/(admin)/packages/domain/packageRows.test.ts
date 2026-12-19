@@ -100,13 +100,13 @@ describe("mapPurchases", () => {
     expect(row.parent_name).toBe("Mum");
     expect(row.value_remaining).toBe(350);
     expect(row.lessons_remaining).toBe(lessonsLeft(350, Number(base.rate_per_lesson)));
-    expect(row.children).toBe("Ali");
+    expect(row.children).toEqual(["Ali"]);
     expect(row.amount_payable).toBe(300);
   });
 
   it("children is null when the parent has none", () => {
     const [row] = mapPurchases([base], new Map());
-    expect(row.children).toBeNull();
+    expect(row.children).toEqual([]);
   });
 
   it("parent_name falls back email → 'Unknown'", () => {

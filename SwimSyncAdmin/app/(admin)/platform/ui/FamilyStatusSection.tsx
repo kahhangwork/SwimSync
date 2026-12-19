@@ -8,6 +8,7 @@ import {
   Td,
   useTableSort,
 } from "@/components/Table";
+import { FirstOfMany } from "@/components/ui/CellDetails";
 import type { FamilyStatusRow } from "../types";
 
 export function FamilyStatusSection({
@@ -61,6 +62,7 @@ export function FamilyStatusSection({
           <Table>
             <Thead>
               <Th sort={familySort} sortKey="parent_name">Parent</Th>
+              <Th sort={familySort} sortKey="email">Email</Th>
               <Th sort={familySort} sortKey="tenant_name">Business</Th>
               <Th sort={familySort} sortKey="family_active">Family</Th>
               <Th sort={familySort} sortKey="children">Children there</Th>
@@ -68,30 +70,22 @@ export function FamilyStatusSection({
             <Tbody>
               {visibleFamilies.map((f, i) => (
                 <Tr key={`${f.email}:${f.tenant_name}:${i}`}>
-                  <Td>
-                    <div className="font-medium text-ink">{f.parent_name}</div>
-                    <div className="text-label text-ink-muted">{f.email}</div>
-                  </Td>
+                  <Td className="font-medium text-ink">{f.parent_name}</Td>
+                  <Td>{f.email}</Td>
                   <Td>{f.tenant_name}</Td>
                   <Td>{f.family_active ? "Active" : "Inactive"}</Td>
                   <Td>
                     {f.children.length === 0 ? (
-                      <span className="text-ink-muted">none</span>
+                      "none"
                     ) : (
-                      <div className="flex flex-wrap gap-1.5">
-                        {f.children.map((c) => (
-                          <span
-                            key={c.full_name}
-                            className={`rounded px-1.5 py-0.5 text-label ${
-                              c.is_active
-                                ? "bg-status-success-bg text-status-success-text"
-                                : "bg-status-neutral-bg text-ink-muted line-through"
-                            }`}
-                          >
+                      <FirstOfMany
+                        about={`children of ${f.parent_name}`}
+                        items={f.children.map((c, n) => (
+                          <span key={n} className={c.is_active ? "" : "text-ink-muted line-through"}>
                             {c.full_name}
                           </span>
                         ))}
-                      </div>
+                      />
                     )}
                   </Td>
                 </Tr>

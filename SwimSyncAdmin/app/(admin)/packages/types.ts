@@ -47,7 +47,7 @@ export type Purchase = {
   paid_claimed_at: string | null;
   superseded_by: string | null;
   public_token: string | null;
-  children: string | null;
+  children: string[];
   student_id: string | null;
   student_name: string | null;
   carried_over_start: string | null;

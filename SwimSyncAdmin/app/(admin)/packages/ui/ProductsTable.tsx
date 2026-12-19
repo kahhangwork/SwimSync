@@ -56,8 +56,8 @@ export function ProductsTable({
             <Th sort={productSort} sortKey="category_name">Valid for</Th>
             <Th sort={productSort} sortKey="kind">Who can use it</Th>
             <Th sort={productSort} sortKey="lesson_count" firstDir="desc">Lessons</Th>
-            <Th sort={productSort} sortKey="rate_per_lesson" firstDir="desc">Rate</Th>
-            <Th sort={productSort} sortKey="price" firstDir="desc">Price</Th>
+            <Th sort={productSort} sortKey="rate_per_lesson" firstDir="desc" className="text-right">Rate</Th>
+            <Th sort={productSort} sortKey="price" firstDir="desc" className="text-right">Price</Th>
             <Th sort={productSort} sortKey="validity_weeks" firstDir="desc">Validity</Th>
             <Th sort={productSort} sortKey="holder_count" firstDir="desc">Held by</Th>
             <Th>&nbsp;</Th>
@@ -68,35 +68,35 @@ export function ProductsTable({
                 <Td className="font-medium text-ink">
                   {p.name}
                   {!p.is_active && (
-                    <span className="ml-2 text-label font-normal text-ink-muted">
+                    <span className="ml-2 font-normal text-ink-muted">
                       retired
                     </span>
                   )}
                 </Td>
-                <Td className="text-ink-muted">
+                <Td>
                   {p.category_name ?? "All classes"}
                 </Td>
-                <Td className="text-ink-muted">
+                <Td>
                   {p.single_child ? "One child only" : "Shared across siblings"}
                   {setProductSingleChild && (
                     <button
                       onClick={() => setFlipping(p)}
                       disabled={busy}
-                      className="ml-2 text-label font-semibold text-primary underline disabled:opacity-50"
+                      className="ml-2 font-medium text-primary underline disabled:opacity-50"
                     >
                       Change
                     </button>
                   )}
                 </Td>
-                <Td className="text-ink-muted">{p.lesson_count}</Td>
-                <Td className="text-ink-muted">{money(p.rate_per_lesson)}</Td>
-                <Td className="text-ink">
+                <Td>{p.lesson_count}</Td>
+                <Td className="text-right tabular-nums">{money(p.rate_per_lesson)}</Td>
+                <Td className="text-right tabular-nums text-ink">
                   {money(p.lesson_count * p.rate_per_lesson)}
                 </Td>
-                <Td className="text-ink-muted">
+                <Td>
                   {p.validity_weeks} week{p.validity_weeks === 1 ? "" : "s"}
                 </Td>
-                <Td className="text-ink-muted">{p.holder_count}</Td>
+                <Td>{p.holder_count}</Td>
                 <Td>
                   <Button
                     variant="outline"

@@ -13,11 +13,12 @@ import {
   type TableSort,
 } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { dayMonthLabel, invoiceTag } from "@/lib/invoiceTag";
 import { DMY, ROW_LIMIT } from "../constants";
 import type { InvoiceRow, SearchField } from "../types";
-import { dueDateTrail, formatBillingMonth } from "../domain/invoiceRows";
+import { formatBillingMonth, invoiceDetails } from "../domain/invoiceRows";
 
 export function InvoiceTable({
   loading,
@@ -74,7 +75,7 @@ export function InvoiceTable({
       <Table>
         <Thead>
           <Th sort={sort} sortKey="parent_name">Parent</Th>
-          <Th sort={sort} sortKey="student_names">Student(s)</Th>
+          <Th sort={sort} sortKey="student_names">Student</Th>
           <Th sort={sort} sortKey="billing_month" firstDir="desc">Month</Th>
           <Th sort={sort} sortKey="gross_amount" firstDir="desc" className="text-right">Gross</Th>
           <Th sort={sort} sortKey="package_applied" firstDir="desc" className="text-right">Package</Th>
@@ -101,7 +102,9 @@ export function InvoiceTable({
             visible.map((inv) => (
               <Tr key={inv.id}>
                 <Td className="font-medium text-ink">{inv.parent_name}</Td>
-                <Td className="text-ink-secondary text-label">{inv.student_names}</Td>
+                <Td>
+                  <NameStack names={inv.student_name_list} />
+                </Td>
                 <Td>{formatBillingMonth(inv.billing_month)}</Td>
                 <Td className="text-right tabular-nums text-ink">S${inv.gross_amount.toFixed(2)}</Td>
                 <Td className="text-right tabular-nums">
@@ -117,28 +120,12 @@ export function InvoiceTable({
                 <Td className="text-right tabular-nums font-semibold text-ink">
                   S${inv.net_amount.toFixed(2)}
                 </Td>
-                <Td className="whitespace-nowrap tabular-nums">
-                  <span>{dayMonthLabel(inv.due_date)}</span>
-                  {(() => {
-                    const trail = dueDateTrail(inv.due_date_changes);
-                    return trail ? (
-                      <div className="mt-0.5 text-label text-ink-muted" title={trail.history}>
-                        {trail.line}
-                      </div>
-                    ) : null;
-                  })()}
+                <Td className="tabular-nums">
+                  {dayMonthLabel(inv.due_date)}
                 </Td>
                 <Td>
                   <StatusBadge status={invoiceTag(inv)} />
-                  {inv.status === "outstanding" && inv.paid_claimed_at && (
-                    <div
-                      className="text-label text-status-info-text mt-0.5"
-                      title="The parent tapped 'I've paid' — check your bank, then Mark Paid"
-                    >
-                      parent says paid{" "}
-                      {formatSgStamp(inv.paid_claimed_at, DMY)}
-                    </div>
-                  )}
+                  <CellInfo about={inv.parent_name} lines={invoiceDetails(inv)} />
                 </Td>
                 <Td>
                   {inv.status === "outstanding" && (
@@ -184,22 +171,16 @@ export function InvoiceTable({
                           </RowMenuItem>
                         )}
                       </RowMenu>
+                      {copiedLink === inv.id && (
+                        <span className="text-status-success-text" role="status">
+                          link copied
+                        </span>
+                      )}
                     </div>
                   )}
                   {payError?.invoiceId === inv.id && (
-                    <div className="text-label text-status-danger-text mt-0.5" role="alert">
+                    <div className="mt-0.5 max-w-xs whitespace-normal text-status-danger-text" role="alert">
                       {payError.message}
-                    </div>
-                  )}
-                  {copiedLink === inv.id && (
-                    <div className="text-label text-status-success-text mt-0.5" role="status">
-                      link copied
-                    </div>
-                  )}
-                  {inv.status === "outstanding" && inv.reminded_at && (
-                    <div className="text-label text-ink-muted mt-0.5">
-                      chat opened{" "}
-                      {formatSgStamp(inv.reminded_at, DMY)}
                     </div>
                   )}
                 </Td>

@@ -31,7 +31,8 @@ export function ParentsTable(p: Props) {
     <Table>
       <Thead>
         <Th sort={sort} sortKey="full_name">Parent</Th>
-        <Th sort={sort} sortKey="email">Contact</Th>
+        <Th sort={sort} sortKey="email">Email</Th>
+        <Th sort={sort} sortKey="phone">Phone</Th>
         <Th sort={sort} sortKey="is_active">Status</Th>
         <Th>Payment</Th>
         <Th sort={sort} sortKey="children">Children here</Th>
@@ -40,13 +41,13 @@ export function ParentsTable(p: Props) {
       <Tbody>
         {p.loading ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={6}>
+            <Td className="text-center text-ink-muted py-8" colSpan={7}>
               Loading…
             </Td>
           </Tr>
         ) : visible.length === 0 ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={6}>
+            <Td className="text-center text-ink-muted py-8" colSpan={7}>
               No families found.
             </Td>
           </Tr>
@@ -54,10 +55,8 @@ export function ParentsTable(p: Props) {
           visible.map((f) => (
             <Tr key={`${f.parent_id}:${f.tenant_id}`}>
               <Td className="font-medium text-ink">{f.full_name}</Td>
-              <Td className="text-ink-muted">
-                <div>{f.email}</div>
-                {f.phone && <div className="text-label">{f.phone}</div>}
-              </Td>
+              <Td>{f.email}</Td>
+              <Td>{f.phone || "—"}</Td>
               <Td>
                 <StatusBadge status={f.is_active ? "Active" : "Inactive"} />
               </Td>
@@ -71,7 +70,7 @@ export function ParentsTable(p: Props) {
                   }
                 />
               </Td>
-              <Td className="text-ink-muted">
+              <Td>
                 {f.children.length === 0 ? (
                   "—"
                 ) : (

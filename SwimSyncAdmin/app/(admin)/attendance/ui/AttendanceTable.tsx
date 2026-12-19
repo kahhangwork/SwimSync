@@ -1,5 +1,6 @@
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
+import { FirstOfMany } from "@/components/ui/CellDetails";
 import { formatSgDate } from "@/lib/lessonDates";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Table, Thead, Th, Tbody, Tr, Td, type useTableSort } from "@/components/Table";
@@ -67,8 +68,8 @@ export function AttendanceTable({
                   <PackageChip coverage={covMap.get(a.student_id)} />
                 </span>
               </Td>
-              <Td className="text-ink-secondary">{a.class_title}</Td>
-              <Td className="text-ink-muted">
+              <Td>{a.class_title}</Td>
+              <Td>
                 {a.main_coach_id ? (
                   <>
                     {coachNameById.get(a.main_coach_id) ?? "Unknown coach"}
@@ -78,18 +79,21 @@ export function AttendanceTable({
                       </Tag>
                     )}
                     {a.shadow_coach_ids.length > 0 && (
-                      <div className="mt-0.5 text-label text-ink-muted">
-                        {a.shadow_coach_ids
-                          .map((id) => `+ ${coachNameById.get(id) ?? "Unknown coach"} (shadow)`)
-                          .join(", ")}
-                      </div>
+                      <span className="ml-1.5">
+                        <FirstOfMany
+                          about={`shadow coaches for ${a.student_name}`}
+                          items={a.shadow_coach_ids.map(
+                            (id) => `+ ${coachNameById.get(id) ?? "Unknown coach"} (shadow)`
+                          )}
+                        />
+                      </span>
                     )}
                   </>
                 ) : (
                   "—"
                 )}
               </Td>
-              <Td className="text-ink-muted">
+              <Td>
                 {formatSgDate(a.session_date, { day: "numeric", month: "short", year: "numeric" })}
               </Td>
               <Td>

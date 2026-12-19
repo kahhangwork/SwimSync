@@ -23,7 +23,7 @@ export function TrialPricesSection(p: { t: TrialsState }) {
               </Td>
               <Td>
                 <div className="flex items-center gap-2">
-                  <span className="text-label text-ink-muted">S$</span>
+                  <span className="text-ink-muted">S$</span>
                   <input
                     value={p.t.rateDraft[c.id] ?? ""}
                     onChange={(e) =>
@@ -32,7 +32,7 @@ export function TrialPricesSection(p: { t: TrialsState }) {
                     inputMode="decimal"
                     placeholder="0.00"
                     aria-label={`New trial price for ${c.name}`}
-                    className="w-20 rounded-control border border-border-strong px-2 py-1.5 text-label"
+                    className="w-20 rounded-control border border-border-strong px-2 py-1 text-body"
                   />
                   <Button
                     variant="outline"

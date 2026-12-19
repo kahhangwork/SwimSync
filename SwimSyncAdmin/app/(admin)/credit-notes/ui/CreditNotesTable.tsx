@@ -4,6 +4,7 @@ import { Table, Thead, Th, Tbody, Tr, Td, type TableSort } from "@/components/Ta
 import { PackageChip } from "@/components/PackageChip";
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/ui/Button";
+import { CellInfo, ClippedText } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { formatSgStamp } from "@/lib/lessonDates";
 import type { StudentCoverage } from "@/lib/packageCoverage";
@@ -56,7 +57,7 @@ export function CreditNotesTable({
         <Th sort={sort} sortKey="student_name">Student</Th>
         <Th sort={sort} sortKey="parent_name">Parent</Th>
         <Th sort={sort} sortKey="amount" firstDir="desc" className="text-right">Amount</Th>
-        <Th sort={sort} sortKey="reason" wrap>Reason</Th>
+        <Th sort={sort} sortKey="reason">Reason</Th>
         <Th sort={sort} sortKey="linked_invoice_id">Linked Invoice</Th>
         <Th sort={sort} sortKey="created_at" firstDir="desc">Date</Th>
         <Th sort={sort} sortKey="status">Status</Th>
@@ -77,10 +78,29 @@ export function CreditNotesTable({
             </Td>
           </Tr>
         ) : (
-          visible.map((cn) => (
+          visible.map((cn) => {
+            const view = creditNoteEmailView(
+              {
+                emailState: cn.email_state,
+                status: cn.status,
+                appliedToInvoiceId: cn.applied_to_invoice_id,
+                hasApplications: cn.has_applications,
+                tenantId: cn.tenant_id,
+              },
+              viewer
+            );
+            const voidView = creditNoteVoidView(
+              {
+                status: cn.status,
+                hasLiveApplications: cn.has_applications,
+                tenantId: cn.tenant_id,
+              },
+              viewer
+            );
+            return (
             <Fragment key={cn.id}>
             <Tr>
-              <Td className="font-mono text-label text-ink-secondary">
+              <Td className="tabular-nums">
                 {cn.reference_number}
               </Td>
               <Td className="font-medium text-ink">
@@ -89,19 +109,19 @@ export function CreditNotesTable({
                   <PackageChip coverage={covMap.get(cn.student_id)} />
                 </span>
               </Td>
-              <Td className="text-ink-muted">{cn.parent_name}</Td>
+              <Td>{cn.parent_name}</Td>
               <Td className="text-right tabular-nums font-semibold text-ink">
                 −S${cn.amount.toFixed(2)}
               </Td>
-              <Td className="text-ink-muted" wrap>
-                {cn.reason ?? "—"}
+              <Td>
+                <ClippedText text={cn.reason} max={24} about={`reason for ${cn.reference_number}`} />
               </Td>
-              <Td className="font-mono text-label text-ink-muted">
+              <Td className="tabular-nums">
                 {cn.linked_invoice_id
                   ? cn.linked_invoice_id.slice(0, 8) + "…"
                   : "—"}
               </Td>
-              <Td className="text-ink-secondary">
+              <Td>
                 {cn.created_at === "—"
                   ? "—"
                   : formatSgStamp(cn.created_at, { day: "numeric", month: "short", year: "numeric" })}
@@ -110,98 +130,60 @@ export function CreditNotesTable({
                 <StatusBadge status={creditNoteStatusLabel(cn.status)} />
               </Td>
               <Td>
-                {(() => {
-                  const view = creditNoteEmailView(
-                    {
-                      emailState: cn.email_state,
-                      status: cn.status,
-                      appliedToInvoiceId: cn.applied_to_invoice_id,
-                      hasApplications: cn.has_applications,
-                      tenantId: cn.tenant_id,
-                    },
-                    viewer
-                  );
-                  if (!view.pill) {
-                    return (
-                      <span className="text-label text-ink-muted">
-                        {resendBlockedLabel(view.blockedReason!)}
-                      </span>
-                    );
-                  }
-                  return (
-                    <div className="flex flex-col gap-1">
-                      <Tag tone={view.pill === "sending" ? "info" : "warning"} className="w-fit">
-                        {emailPillLabel(view.pill)}
-                      </Tag>
-                      {view.pill === "sending" ? null : view.canResend ? (
-                        <Button
-                          size="row"
-                          variant="secondary"
-                          onClick={() => onResend(cn.id, cn.email_state)}
-                          disabled={resending.has(cn.id)}
-                          className="w-fit"
-                        >
-                          {resending.has(cn.id) ? "Sending…" : "Resend"}
-                        </Button>
-                      ) : (
-                        <span className="text-label text-ink-muted">
-                          {resendBlockedLabel(view.blockedReason!)}
-                        </span>
-                      )}
-                      {resendError[cn.id] && (
-                        <span className="text-label text-status-danger-text">
-                          {resendError[cn.id]}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })()}
+                {view.pill ? (
+                  <>
+                    <Tag tone={view.pill === "sending" ? "info" : "warning"}>{emailPillLabel(view.pill)}</Tag>
+                    {view.pill !== "sending" && view.blockedReason && (
+                      <CellInfo
+                        about={`email for ${cn.reference_number}`}
+                        lines={[resendBlockedLabel(view.blockedReason)]}
+                      />
+                    )}
+                  </>
+                ) : (
+                  resendBlockedLabel(view.blockedReason!)
+                )}
               </Td>
               <Td>
-                {(() => {
-                  const vv = creditNoteVoidView(
-                    {
-                      status: cn.status,
-                      hasLiveApplications: cn.has_applications,
-                      tenantId: cn.tenant_id,
-                    },
-                    viewer
-                  );
-                  return (
-                    <RowMenu>
-                      {vv.canVoid && (
-                        <RowMenuItem
-                          destructive
-                          onClick={() => {
-                            setVoidOpen(voidOpen === cn.id ? null : cn.id);
-                            setVoidReason("");
-                          }}
-                        >
-                          Void
-                        </RowMenuItem>
-                      )}
-                    </RowMenu>
-                  );
-                })()}
+                <div className="flex items-center gap-1.5">
+                  {view.canResend && (
+                    <Button
+                      size="row"
+                      variant="secondary"
+                      onClick={() => onResend(cn.id, cn.email_state)}
+                      disabled={resending.has(cn.id)}
+                    >
+                      {resending.has(cn.id) ? "Sending…" : "Resend"}
+                    </Button>
+                  )}
+                  <RowMenu>
+                    {voidView.canVoid && (
+                      <RowMenuItem
+                        destructive
+                        onClick={() => {
+                          setVoidOpen(voidOpen === cn.id ? null : cn.id);
+                          setVoidReason("");
+                        }}
+                      >
+                        Void
+                      </RowMenuItem>
+                    )}
+                  </RowMenu>
+                </div>
+                {resendError[cn.id] && (
+                  <div className="mt-0.5 max-w-xs whitespace-normal text-status-danger-text" role="alert">
+                    {resendError[cn.id]}
+                  </div>
+                )}
               </Td>
             </Tr>
             {voidOpen === cn.id && (
               <Tr>
                 <Td colSpan={10} className="bg-status-danger-bg">
-                  {(() => {
-                    const vv = creditNoteVoidView(
-                      {
-                        status: cn.status,
-                        hasLiveApplications: cn.has_applications,
-                        tenantId: cn.tenant_id,
-                      },
-                      viewer
-                    );
-                    return (
                       <div className="flex flex-col gap-2 py-1">
                         <p className="text-body text-ink-secondary">
                           {voidConfirmMessage(
-                            vv.isDrawn,
+                            voidView.isDrawn,
                             cn.amount,
                             cn.reference_number
                           )}
@@ -234,18 +216,17 @@ export function CreditNotesTable({
                           </Button>
                         </div>
                         {voidError[cn.id] && (
-                          <span className="text-label text-status-danger-text">
+                          <span className="text-status-danger-text">
                             {voidError[cn.id]}
                           </span>
                         )}
                       </div>
-                    );
-                  })()}
                 </Td>
               </Tr>
             )}
             </Fragment>
-          ))
+            );
+          })
         )}
       </Tbody>
     </Table>

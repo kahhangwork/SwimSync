@@ -2,6 +2,7 @@
 
 import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount,
   sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText, waitForAny, settles } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const T = "da200000-0000-0000-0000-000000000001";
 const ID = (n) => `da200000-0000-0000-0000-0000000000c${n}`;
@@ -67,8 +68,9 @@ try {
     (await tagIn(rowOf(page, 1), "Outstanding")) && !(await tagIn(rowOf(page, 1), "Overdue")));
   check("…and its Due cell shows the new date",
     (await rowOf(page, 1).getByText(label(newDue), { exact: true }).count()) === 1, label(newDue));
-  const trail = `moved from ${label(oldDue)} by Overdue Driver Admin`;
-  check("…with the move named under it", (await rowOf(page, 1).getByText(trail, { exact: true }).count()) === 1, trail);
+  const trail = `${label(oldDue)} → ${label(newDue)} by Overdue Driver Admin — driver: family asked`;
+  const moved = await cellDetails(rowOf(page, 1));
+  check("…with the move in the row details", moved.includes(trail), `${moved} vs ${trail}`);
 
   await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
   const overdueTodo = page.getByTestId("todo-overdue");
@@ -82,7 +84,7 @@ try {
   await waitForAny(rowOf(viewer, 4));
   check("viewer: the invoices load (c4 Overdue)", await tagIn(rowOf(viewer, 4), "Overdue"));
   check("viewer: a billing-VIEW admin still reads the move on c1",
-    (await rowOf(viewer, 1).getByText(trail, { exact: true }).count()) === 1, trail);
+    (await cellDetails(rowOf(viewer, 1))).includes(trail), trail);
   check("viewer: no Change due date on an outstanding row",
     (await rowActionCount(rowOf(viewer, 4), "Change due date")) === 0);
   await viewer.close();

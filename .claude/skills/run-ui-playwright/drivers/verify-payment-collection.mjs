@@ -2,6 +2,7 @@
 
 import os from "node:os";
 import { ADMIN, EXPO, launch, loginAdmin, loginExpo, rowAction, rowIn, tap, waitForAny, sql, pollUntil, untilText, onTop, settles } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const TOKEN = "da100000c0ffee00da100000c0ffee00";
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -53,8 +54,8 @@ try {
     decodeURIComponent(waUrl).includes("INV-2026-9901"));
 
   await page.waitForTimeout(1000);
-  const bodyText = await page.locator("body").innerText();
-  check('whatsapp: the stamp reads "chat opened" — never "reminded"',
+  const bodyText = `${await page.locator("body").innerText()}\n${await cellDetails(await rowIn(page.locator("table"), "Pay Driver Parent"))}`;
+  check('whatsapp: the row details read "chat opened" — never "reminded"',
     bodyText.includes("chat opened") && !bodyText.toLowerCase().includes("reminded"));
 
   const anon = await browser.newContext({ viewport: { width: 420, height: 900 } });
@@ -107,9 +108,10 @@ try {
   await parentCtx.close();
 
   await page.reload({ waitUntil: "networkidle" });
-  await untilText(page, "parent says paid");
-  check('admin: the "parent says paid" badge appears',
-    (await page.locator("body").innerText()).includes("parent says paid"));
+  await untilText(page, "Pay Driver Parent");
+  const claimedDetails = await cellDetails(await rowIn(page.locator("table"), "Pay Driver Parent"));
+  check('admin: the row details read "Parent says paid" with the date',
+    /Parent says paid \d\d\/\d\d\/\d{4}/.test(claimedDetails), claimedDetails);
 
   await page.getByRole("button", { name: "Claimed", exact: true }).click();
   await page.waitForTimeout(800);

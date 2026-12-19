@@ -24,7 +24,7 @@ export function RoleGrid({ grid, onChange }: { grid: Grid; onChange?: (g: Grid) 
             <tr key={area} className="border-t border-border">
               <td className="py-2 pr-3">
                 <div className="font-medium text-ink">{AREA_LABELS[area]}</div>
-                <div className="text-label text-ink-muted">{AREA_HINTS[area]}</div>
+                <div className="text-ink-secondary">{AREA_HINTS[area]}</div>
               </td>
               {ADMIN_LEVELS.map((level) => (
                 <td key={level} className="text-center">

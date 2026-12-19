@@ -91,7 +91,7 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
                   </td>
                   <td className="px-4 py-2 text-right">
                     {r.bookingId && (
-                      <button type="button" onClick={() => cancelBooking(r)} className="text-label text-status-danger-text hover:underline">
+                      <button type="button" onClick={() => cancelBooking(r)} className="text-status-danger-text hover:underline">
                         Cancel booking
                       </button>
                     )}

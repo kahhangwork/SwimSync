@@ -66,18 +66,18 @@ export function AdminsTable(p: Props) {
                   </span>
                 </div>
               </Td>
-              <Td className="text-ink-muted">{admin.email}</Td>
-              <Td className="text-ink-muted">{admin.phone ?? "—"}</Td>
-              <Td className="text-ink-muted text-label">
+              <Td>{admin.email}</Td>
+              <Td>{admin.phone ?? "—"}</Td>
+              <Td>
                 {admin.isCoach ? "Admin + Coach" : "Admin"}
               </Td>
-              <Td className="text-label">
+              <Td>
                 {admin.isOwner ? (
                   <span className="text-ink-muted">Everything (owner)</span>
                 ) : p.isOwner && p.assignable.length > 0 ? (
                   <select
                     aria-label={`Role for ${admin.fullName || admin.email}`}
-                    className="h-[1.875rem] rounded-control border border-border-strong bg-surface px-2 text-label text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary"
+                    className="h-[1.875rem] rounded-control border border-border-strong bg-surface px-2 text-body text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary"
                     value={admin.roleId ?? ""}
                     disabled={p.busyRow === admin.id}
                     onChange={(e) => p.changeRole(admin, e.target.value)}
@@ -102,7 +102,7 @@ export function AdminsTable(p: Props) {
                 ) : admin.status ? (
                   <Tag tone={STATUS_TONE[admin.status]}>{admin.status}</Tag>
                 ) : (
-                  <span className="text-label text-ink-muted">—</span>
+                  <span className="text-ink-muted">—</span>
                 )}
               </Td>
               <Td>

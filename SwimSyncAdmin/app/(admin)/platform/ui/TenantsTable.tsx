@@ -64,7 +64,7 @@ export function TenantsTable({
                 <Tr key={t.tenant_id}>
                   <Td>
                     <div className="flex items-center gap-2">
-                      <span>{t.display_name}</span>
+                      <span className="font-medium text-ink">{t.display_name}</span>
                       {t.suspended_at && (
                         <Tag tone="danger">suspended</Tag>
                       )}
@@ -76,23 +76,21 @@ export function TenantsTable({
                         <Tag tone="danger">no admin</Tag>
                         <button
                           onClick={() => onChangeOwner(t)}
-                          className="text-label font-medium text-primary underline-offset-2 hover:underline"
+                          className="font-medium text-primary underline-offset-2 hover:underline"
                         >
                           Set owner
                         </button>
                       </div>
                     ) : (
                       <div className="flex items-center gap-2">
-                        <span className="text-label text-ink-secondary">
-                          {t.admin_email}
-                        </span>
+                        <span>{t.admin_email}</span>
                         {t.admin_status === "invited" ? (
                           <>
                             <Tag tone="info">invited</Tag>
                             <button
                               onClick={() => onResend(t.tenant_id)}
                               disabled={resending === t.tenant_id}
-                              className="text-label font-medium text-primary underline-offset-2 hover:underline disabled:text-ink-muted"
+                              className="font-medium text-primary underline-offset-2 hover:underline disabled:text-ink-muted"
                             >
                               {resending === t.tenant_id ? "Sending…" : "Resend"}
                             </button>
@@ -104,7 +102,7 @@ export function TenantsTable({
                     )}
                   </Td>
                   <Td>
-                    <span className="font-mono">{t.join_code}</span>
+                    {t.join_code}
                   </Td>
                   <Td>{t.active_families}</Td>
                   <Td>{t.active_students}</Td>
@@ -112,18 +110,16 @@ export function TenantsTable({
                   <Td>
                     {t.coaches}
                     {t.staff_without_rate > 0 && (
-                      <span className="ml-2 rounded bg-status-warning-bg px-1.5 py-0.5 text-label font-medium text-status-warning-text">
+                      <Tag tone="warning" className="ml-2">
                         {t.staff_without_rate} unpaid
-                      </span>
+                      </Tag>
                     )}
                   </Td>
                   <Td>
                     {t.last_attendance_date ? (
                       formatSgDate(t.last_attendance_date)
                     ) : (
-                      <span className="rounded bg-status-danger-bg px-1.5 py-0.5 text-label font-semibold text-status-danger-text">
-                        never
-                      </span>
+                      <Tag tone="danger">never</Tag>
                     )}
                   </Td>
                   <Td>

@@ -47,7 +47,7 @@ export function RatesCard({
         <Tbody>
           {visibleCoaches.map((c) => (
             <Tr key={c.id}>
-              <Td>{c.name}</Td>
+              <Td className="font-medium text-ink">{c.name}</Td>
               <Td>
                 {c.rate
                   ? `S$${c.rate.amount.toFixed(2)} per ${c.rate.unit_minutes} min`
@@ -89,14 +89,14 @@ export function RatesCard({
                       onChange={(e) => setRateAmount(e.target.value)}
                       className="w-24 rounded-control border border-border-strong px-2 py-1 text-body"
                     />
-                    <span className="text-label text-ink-muted">per</span>
+                    <span className="text-ink-muted">per</span>
                     <input
                       type="number"
                       value={rateUnit}
                       onChange={(e) => setRateUnit(e.target.value)}
                       className="w-16 rounded-control border border-border-strong px-2 py-1 text-body"
                     />
-                    <span className="text-label text-ink-muted">min, from</span>
+                    <span className="text-ink-muted">min, from</span>
                     <input
                       type="date"
                       value={rateFrom}
