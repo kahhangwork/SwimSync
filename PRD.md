@@ -1402,7 +1402,7 @@ category + nominal-window coverage) has its validity extended by the tenant's
 date) — two children sharing one package, one cancelled date, extends it once — and it never
 cascades past the package's nominal window. The extension is **snapshotted at cancel time**: a
 family that enrols *after* a lesson was cancelled is not retro-extended (they never paid for that
-week). Shown on the admin Packages row and the parent Billing card as *+N days · cancelled lessons*
+week). Shown behind the ⓘ on the admin Packages row and the parent Billing card as *+N days · cancelled lessons*
 alongside the holiday line. The admin may not cancel **today's** lesson (refused 2026-08-22,
 `BACKLOG.md` → *Deliberately not doing*): the coach's rain/coach mark is today's path.
 
@@ -1665,9 +1665,9 @@ queue offers overdue invoices first). **An admin with Billing: Edit can move one
 invoice's due date LATER** (row menu → *Change due date*; at most a year further; an optional reason)
 through `change_invoice_due_date()` only — every change is recorded (who, when, old, new, reason)
 and the family is **not** messaged; the new date simply shows. A due date cannot be moved earlier,
-and a paid invoice's cannot be moved at all. *(since 2026-11-18)* A moved invoice's Due cell says so
-underneath — *"moved from 20 Nov by Sam"*, with *"(moved 2×)"* when there were several — and hovering it lists
-every move with its date, who and the reason; anyone with Billing: View sees it.
+and a paid invoice's cannot be moved at all. *(since 2026-11-18)* A moved invoice has an ⓘ beside its
+status that lists every move with its date, who and the reason *(under the Due date until 2026-12-19)*; anyone with
+Billing: View sees it.
 
 *(implemented)* **Everything in this section happens per business.** The engine runs one
 tenant at a time: it bills, gates, blocks and seals each independently. One school's
@@ -3102,7 +3102,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   (unofficial bridges risk banning the coach's own number; one-click bulk is the
   Cloud API backlog item). A **WhatsApp reminders** queue works down every unpaid
   invoice: never-contacted parents first, then oldest stamp; each click opens the next
-  chat. The stamp deliberately reads **"chat opened"**, never "reminded" — opening a
+  chat. The stamp, behind the row's ⓘ *(2026-12-19)*, deliberately reads **"chat opened"**, never "reminded" — opening a
   chat is not proof a message was sent, so rows never leave the queue until paid. A
   parent with no usable phone number is a **visible "no number" state** (with the
   advisory from `lib/sgPhone.ts`), never a broken link. A **Copy link** action copies the
@@ -3116,7 +3116,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   detail** (`claim_invoice_paid()` RPC) — which records a **timestamped
   claim, never a status change**; claiming twice keeps the first timestamp. The admin
   sees the row's status tag read **Claimed** (blue — *implemented 2026-10-11*; it read *Outstanding*
-  before), with *"parent says paid <date>"* beneath it, and a **Claimed** filter (outstanding + claimed —
+  before), with *"Parent says paid <date>"* behind the ⓘ beside it *(2026-12-19)*, and a **Claimed** filter (outstanding + claimed —
   the rows to check against the bank first). Confirmation goes through **one RPC for
   every client**, `confirm_invoice_paid()` — gate identical to the `invoices_update`
   policy — which writes `status`/`paid_at`/`paid_marked_by` **and** the
@@ -3853,8 +3853,8 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |
 | **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4. A line above the table counts what is shown: "Total active students: 24", or "Showing 2 of 24 active students" once narrowed; every admin list page has one — DESIGN.md, List count, 2026-12-19.)* |
 | **Attendance** | Filter by class, coach, date range; per-student records | Read-only view; audit trail visible |
-| **Invoices** | All invoices with filters; mark as paid; view line items | Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00.)* |
-| **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons |
+| **Invoices** | All invoices with filters; mark as paid; view line items | Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00. Each child on an invoice has a line of their own in its one row.)* |
+| **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons. *(2026-12-19 — Resend sits with the row's actions; why an email cannot be resent, and a long reason, open on an ⓘ.)* |
 | **Coaches** | Coach list; create/edit accounts; view assigned classes | Shows the **business's** PayNow QR *(implemented — read-only here; it is set by the business's admin, §7.10)* |
 
 
@@ -3870,6 +3870,12 @@ when the last Generate was refused the page says why beside the button — the b
 run is in progress. **Wages:** a rate dated 2000-01-01 reads "From the start". **Students:** a business with no levels
 shows a dash, not an empty dropdown. Nothing an admin can do changed — every handler and `disabled=` expression is the
 same.)*
+
+*(implemented 2026-12-19 — **table rows are one height and one text size**, the user's choice per page. Detail that sat on a second line
+moved: behind an ⓘ on Invoices and Packages; into columns of its own on Locations (Address, Notes), Levels (Note) and Parents (Email,
+Phone); and to the first item then "+N more" for a coach's or student's classes, shadow coaches, and the fields of one Change History
+entry. Packages gained a **Student** column: every child who can use a shared package, or the one child of a one-child package. The rule:
+DESIGN.md, Tables.)*
 
 ### 14.4 Key Navigation Patterns
 
