@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.226** | 2026-12-18 | A stale Move student confirm is refused; a stuck browser close no longer hangs a driver | ARCHITECTURE §6aj · TESTING §5 · DEPLOYMENT #160 |
 | **8.225** | 2026-12-18 | Workflow Unit 2 closed; Child Profile and Invoice Detail each got a driver | `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 2 · TESTING §5 |
 | **8.224** | 2026-12-18 | Unit 2's gate flipped: per-change drivers (cap 15), the nightly as backstop; the visit map | `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 2 · TESTING §5 |
 | **8.223** | 2026-12-18 | Ops items out of HANDOVER; the billing freeze explained; workflow Unit 4 closed, not proven | HANDOVER §9 · `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4 |

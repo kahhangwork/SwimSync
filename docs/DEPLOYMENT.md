@@ -1730,3 +1730,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     `/platform` bundle. Then `23717ecd` + `20261218000200`, which refuses a call without it. After each: 0 pending, function md5 on prod
     equals local, ACL `postgres` + `authenticated` only. Both DOWN files rehearsed, body and grants identical. CI green on all four
     (`50290751188`, `50292997827`, `50296634750`, `50297347018`). No engine deploy. No real move was tried on prod.
+161. **Deploy record (2026-12-19): the admin title bar, list counts, invoice cards and the to-do dashboard (§8.228).** `3d197d35..776ab600`, one
+    fast-forward push of three commits (`b87aeb71`, `bb51b4a8`, `776ab600`); no migration, no function, the app unchanged but for a test.
+    Before: admin suite 1749, type check, production build, repo-invariants, and 18 drivers by hand, five of them before the last dashboard
+    fixes. 58 drivers apply, over the cap, so the next nightly checks the change. Both Vercel builds succeeded; the admin serves "Lessons
+    this week" on `/dashboard`, "Generate a new code" on `/business` and "Claimed, to check" on `/invoices`. CI `50500577573` green. Not
+    checked: no signed-in page on prod.

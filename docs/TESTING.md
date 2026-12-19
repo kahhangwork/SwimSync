@@ -603,7 +603,7 @@ in `finally`, and **exits non-zero on a run that asserted nothing**. All three g
 proven by mutation;
 `verify-smoke-admin.mjs` + `verify-smoke-app.mjs` (added 2026-09-13, playbook §7.3) open **every**
 route in each app once — 32 admin routes as tenant admin / platform admin / logged out; every app
-screen as coach / parent / logged out (Register and Forgot password by deep link since 2026-09-25) — and assert the page's own `<h1>` (admin, exact) or a
+screen as coach / parent / logged out (Register and Forgot password by deep link since 2026-09-25) — and assert the page's own `<h1>` (admin, exact; a lesson and a class being assessed also carry their details there) or a
 screen-unique literal (app), plus no `pageerror` and no `console.error` while it loaded (failed
 request URLs attached; `IGNORED_ERRORS` is EMPTY since 2026-09-26, §7.275 — keep it so). The app twin reaches nested-stack screens by PRESSING from the landing tab,
 not by deep link: the root layout's session restore replaces a deep link with the landing tab, so the
@@ -729,7 +729,7 @@ the admin's Due column and tag from the database's verdict — Overdue, **Claime
 a **due-today** invoice that is NOT overdue (the boundary at the UI layer) —, *Days to pay* saved
 through the real tenants PATCH and re-read after a reload, *Change due date* (row menu → modal →
 the DB moved, one audit row, the row re-reads Outstanding), a Billing: **View** admin offered no
-Change due date, the dashboard's "Unpaid · 1 overdue", the parent's Billing list, and the
+Change due date, the dashboard's to-do item for one overdue invoice, the parent's Billing list, and the
 sessionless public page (overdue, and a claimed one reading Due). **Overdue comes from the fixture,
 never from a pinned future clock**: `--now` replays only the past, so each invoice's `generated_at`
 is backdated from `app_now()` and the trigger derives its due date (§7.360). The fixture's business
@@ -1505,9 +1505,7 @@ remaining route units are in `SCOPE_DIRS` — `dashboard`, `locations`, `history
 `login`, `accept-invite`, `reset-password`, `forgot-password`, which are the **first scoped routes outside
 `app/(admin)`**. L0's prove-red therefore included a breaker inside `app/login/`: a walk that never reached
 them would stay green while checking nothing. **Both ledgers are now EMPTY for every admin route.**
-Characterisation files added: **`dashboard/domain/dashboardRows.test.ts` (3)** — `formatBillingMonth`,
-including the zone-independence claim the `sgDisplay` allowance rests on (§7.241: its pin moved to
-`dashboardRows.ts` in **both** app twins) — and **`history/domain/historyRows.test.ts` (6)**, whose
+Characterisation file added: **`history/domain/historyRows.test.ts` (6)**, whose
 load-bearing half pins the audit filter's `+08:00` day bounds so neither can silently become zoneless
 (§7.227); they live in `history/constants.ts` because `dao/` may import the feature root but never `domain/`.
 `auditDiff.ts` and its test moved into `history/domain/` as a pair (§7.250). 819 → 828 vitest.
@@ -1968,7 +1966,6 @@ until a reset, so this caution stands.
 
 - **`lib/studentCounts.test.ts`**: `inactiveLabel` stands alone, with no leading separator. Red with the separator left in.
 - **`accounting/page.test.tsx`** no longer reads the sum line under Revenue (removed); the breakdown lines still carry each amount.
-- **`verify-invoice-overdue`** reads "1 overdue" on the dashboard card, not "Unpaid · 1 overdue".
 
 ### 2026-12-17 — the four "any time" items
 
@@ -2184,7 +2181,7 @@ All three in CI; every case was red on the code before its fix.
 - **Deno:** `speed.test.ts` +1 — `readAllIn` over 350 ids is not a 414 (local refuses 300; §7.391).
 - **vitest (admin):** `lib/embedFilter.drift.test.ts` (every dotted-path filter inner-joins each embed, §7.216),
   `lib/rpcDiscardedError.drift.test.ts` (a data-only `.rpc(` destructure compares `!== true`, all three code trees,
-  §7.172), `dashboard/dao/dashboard.repo.test.ts` (eight head counts, §7.70), `classes/domain/useRoster.test.tsx`
+  §7.172), `dashboard/dao/dashboard.repo.test.ts` (every dashboard figure is a server count, §7.70), `classes/domain/useRoster.test.tsx`
   (a failed roster read says so, §7.52).
 - **repo-invariants:** `drivers/check-fixture-limit.sh` (fixture `LIMIT 1` needs `ORDER BY`, §7.73),
   `scripts/check-migration-drop-column.sh` (a migration newer than `20261213000500` writes `DROP COLUMN IF EXISTS`,
@@ -2229,6 +2226,15 @@ All three in CI; every case was red on the code before its fix.
   not the gap between fetch starts — red 3/3 with the gate disabled. `tierBoundaries.test.ts` fence 4 no longer
   allows `./email.ts` (red on a re-added facade import). Suite 341/341 ×2. Bench IDENTICAL vs `7f3295d` at 4×2, 12×5.
 - **Driver** `verify-admin-calendar` +1 (22): the 1440px week fill.
+
+### 2026-12-19 — the title bar, list counts and the to-do dashboard (§8.228)
+
+- **vitest (admin):** `components/PageHeader.test.tsx` (no button or link inside the bar), `ListCount`, `usePageCount` (a failed load is never 0),
+  `students/ui/StudentCount`, `invoices/ui/OutstandingCards` (an unknown amount reads "—"), `invoiceRows` `coversSearch`. Dashboard: `todos` (a
+  failed check is named; a role sees only its areas), `todayLessons`, `billingAlert`, `useFreshness`. `business/domain/useBusiness` (a slow
+  rename does not bring back the replaced code).
+- **Drivers:** `verify-join-code` reads the business name on `/business`; `verify-invoice-overdue` reads the dashboard's `todo-overdue`;
+  `verify-smoke-admin` floor 66. No driver presses Rename or *Generate a new code* (`batch-e-handchecks.mjs` did, on the old dashboard).
 
 ### 2026-11-18 — admin row menus, due-date trail, modal X (§8.171)
 
