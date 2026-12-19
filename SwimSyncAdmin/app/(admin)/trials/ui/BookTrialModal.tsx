@@ -1,8 +1,9 @@
+import { PhoneInput } from "@/components/PhoneInput";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { ContactHint } from "@/components/ContactHint";
 import { GenderField } from "@/components/GenderField";
-import { checkSgPhone, checkEmail } from "@/lib/sgPhone";
+import { checkEmail } from "@/lib/sgPhone";
 import { formatSgDate } from "@/lib/lessonDates";
 import type { TrialsState } from "../domain/useTrials";
 
@@ -87,15 +88,9 @@ export function BookTrialModal(p: { t: TrialsState }) {
               <div className="mt-2">
                 <GenderField value={p.t.bookGender} onChange={p.t.setBookGender} />
               </div>
-              <div className="mt-2 grid grid-cols-2 gap-2">
+              <div className="mt-2 grid grid-cols-1 gap-2">
                 <div>
-                  <input
-                    value={p.t.bookPhone}
-                    onChange={(e) => p.t.setBookPhone(e.target.value)}
-                    placeholder="Parent's phone *"
-                    className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
-                  />
-                  <ContactHint check={checkSgPhone(p.t.bookPhone)} />
+                  <PhoneInput value={p.t.bookPhone} onChange={p.t.setBookPhone} label="Parent's phone *" placeholder="Parent's phone *" />
                 </div>
                 <div>
                   <input

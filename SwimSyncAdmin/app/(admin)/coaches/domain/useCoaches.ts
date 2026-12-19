@@ -1,4 +1,5 @@
 
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useEffect, useRef, useState } from "react";
 import { todayInSg } from "@/lib/lessonDates";
 import type { CoachRow } from "../types";
@@ -49,6 +50,7 @@ export function useCoaches() {
       setCreateError("Name, email and password are required.");
       return;
     }
+    if (phone.trim() && !contactNumber(phone)) return setCreateError(phoneError);
     setCreating(true);
     setCreateError(null);
 

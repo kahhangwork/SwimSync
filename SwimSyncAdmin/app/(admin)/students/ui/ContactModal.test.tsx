@@ -49,7 +49,7 @@ describe("ContactModal — a pending claim locks the provisional details", () =>
     expect(screen.getByRole("link", { name: "Parent claims" }).getAttribute("href")).toBe("/claims");
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
-    expect(screen.getByText("9123 4567")).toBeTruthy();
+    expect(screen.getByText("+65 9123 4567")).toBeTruthy();
   });
 
   it("without a pending claim the same details are editable with a Save", () => {

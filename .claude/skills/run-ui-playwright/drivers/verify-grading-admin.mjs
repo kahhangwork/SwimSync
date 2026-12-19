@@ -223,6 +223,7 @@ try {
   await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
   await (await rowIn(page.locator("table"), "GradAdm Modalkid"))
     .getByRole("button", { name: "Actions", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
   await page.getByRole("button", { name: "Grade skills", exact: true }).click();
   const gradeModal = modal(page, "Grade GradAdm Modalkid");
   await gradeModal.getByText("Grade GradAdm Modalkid").waitFor({ timeout: 10000 });

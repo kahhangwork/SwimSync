@@ -1,3 +1,4 @@
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useEffect, useState } from "react";
 import { router } from "expo-router";
 import { friendlyAuthError } from "@/lib/authErrors";
@@ -7,6 +8,7 @@ import { fetchInvitedChildName, updateInvitedProfile } from "../dao/acceptInvite
 
 export function useAcceptInvite() {
   const [fullName, setFullName] = useState("");
+  const [passwordSaved, markSaved] = useState(false);
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -21,7 +23,7 @@ export function useAcceptInvite() {
       if (!session) {
         showToast(
           "This invite link is invalid or has already been used. Ask your coach to send a new one.",
-          "error"
+          "error",
         );
         router.replace("/(auth)/login");
         return;
@@ -52,20 +54,30 @@ export function useAcceptInvite() {
       return;
     }
 
+    const canonical = contactNumber(phone);
+    if (phone.trim() && !canonical) return setError(phoneError);
     setLoading(true);
-    const { error: updErr } = await updatePassword(password);
-    if (updErr) {
-      setLoading(false);
-      setError(friendlyAuthError(updErr));
-      return;
-    }
+    if (!passwordSaved) {
+      const { error: updErr } = await updatePassword(password);
+      if (updErr) {
+        setLoading(false);
+        setError(friendlyAuthError(updErr));
+        return;
+      }
 
+      markSaved(true);
+    }
     const { data: me } = await getUser();
-    if (me.user) {
-      await updateInvitedProfile(me.user.id, {
-        full_name: fullName.trim(),
-        phone: phone.trim() || null,
-      });
+    const result = me.user
+      ? await updateInvitedProfile(me.user.id, {
+          full_name: fullName.trim(),
+          phone: canonical,
+        })
+      : null;
+    if (!result || result.error) {
+      setLoading(false);
+      setError("Password saved. Try again to save your contact details, or sign in and edit your profile.");
+      return;
     }
 
     await signOut();
@@ -81,6 +93,7 @@ export function useAcceptInvite() {
     setPhone,
     password,
     setPassword,
+    passwordSaved,
     confirm,
     setConfirm,
     loading,

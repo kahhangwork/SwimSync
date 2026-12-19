@@ -1,3 +1,4 @@
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useEffect, useState } from "react";
 import { useTableSort } from "@/components/Table";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
@@ -106,6 +107,7 @@ export function useTrials() {
       setBookError("Choose the child's gender.");
       return;
     }
+    if (!bookExisting && bookPhone.trim() && !contactNumber(bookPhone)) return setBookError(phoneError);
     setBookBusy(true);
 
     const { error } = bookExisting
@@ -119,7 +121,7 @@ export function useTrials() {
           p_full_name: bookName.trim(),
           p_kind: "trial",
           p_session_date: bookDate,
-          p_contact_phone: bookPhone.trim() || null,
+          p_contact_phone: contactNumber(bookPhone)?.trim() || null,
           p_contact_email: bookEmail.trim() || null,
           p_gender: bookGender as Gender,
         });

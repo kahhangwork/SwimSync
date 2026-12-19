@@ -77,3 +77,21 @@ describe("StudentTable", () => {
     expect(screen.getByText(/No students found\./).textContent).not.toContain("try All");
   });
 });
+
+it("opens the student by name and shows all thirteen defaults without postcodes", () => {
+  const p = setup();
+  expect(screen.getAllByRole("columnheader")).toHaveLength(13);
+  for (const name of ["DOB", "Age", "Gender"]) expect(screen.getByText(name)).toBeTruthy();
+  expect(screen.queryByText("Postal code")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Anna" }));
+  expect(p.onActions).toHaveBeenCalledWith(p.students[0]);
+});
+
+it("respects hidden columns and shows multiple postal codes without exposing addresses", () => {
+  setup({hidden:["gender","dob","left"],codes:new Map([["Anna",["520123","529202"]]])});
+  expect(screen.queryByText("Gender")).toBeNull();
+  expect(screen.queryByText("DOB")).toBeNull();
+  expect(screen.getByText("520123")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button",{name:/more postal codes for Anna/}));
+  expect(screen.getByText("529202")).toBeTruthy();
+});

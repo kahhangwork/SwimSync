@@ -1,10 +1,11 @@
 
+import { PhoneInput } from "@/components/PhoneInput";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { ContactHint } from "@/components/ContactHint";
 import { StartsOnField } from "@/components/StartsOnField";
 import { GenderField } from "@/components/GenderField";
-import { checkSgPhone, checkEmail } from "@/lib/sgPhone";
+import { checkEmail } from "@/lib/sgPhone";
 import type { AddStudentState } from "../domain/useAddStudent";
 import {
   describeCandidate,
@@ -76,18 +77,13 @@ export function AddStudentModal(p: {
 
         <GenderField value={add.addGender} onChange={add.setAddGender} />
 
-        <div className="grid grid-cols-2 gap-3">
-          <label className="block">
+        <div className="grid grid-cols-1 gap-3">
+          <div className="block">
             <span className="text-label font-semibold text-ink-secondary">
               Parent&apos;s phone <span className="text-status-danger-text">*</span>
             </span>
-            <input
-              value={add.addPhone}
-              onChange={(e) => add.setAddPhone(e.target.value)}
-              className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
-            />
-            <ContactHint check={checkSgPhone(add.addPhone)} />
-          </label>
+            <PhoneInput value={add.addPhone} onChange={add.setAddPhone} label="Parent's phone *" placeholder="9123 4567" />
+          </div>
           <label className="block">
             <span className="text-label font-semibold text-ink-secondary">
               Parent&apos;s email <span className="font-normal">(optional)</span>

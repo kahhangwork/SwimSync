@@ -128,3 +128,9 @@ describe("buildWaLink", () => {
     expect(decodeURIComponent(link.split("?text=")[1])).toBe(msg);
   });
 });
+
+it("keeps international destinations intact and refuses ambiguous input", () => {
+  expect(toWaNumber("+61 491 234 567")).toBe("61491234567");
+  expect(toWaNumber("ext 91234567")).toBeNull();
+  expect(toWaNumber("12345678")).toBeNull();
+});

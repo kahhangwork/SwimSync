@@ -1,3 +1,4 @@
+import { PhoneInput } from "@/components/PhoneInput";
 import React from "react";
 import {
   View,
@@ -20,6 +21,7 @@ export default function AcceptInviteScreen() {
     setPhone,
     password,
     setPassword,
+    passwordSaved,
     confirm,
     setConfirm,
     loading,
@@ -77,14 +79,7 @@ export default function AcceptInviteScreen() {
             <Text className="text-body font-medium text-ink mb-1.5">
               Phone number
             </Text>
-            <TextInput
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="9123 4567"
-              keyboardType="phone-pad"
-              className="min-h-11 border border-border-strong rounded-control px-3 text-body text-ink bg-surface"
-              placeholderTextColor="#6b6b6b"
-            />
+            <PhoneInput value={phone} onChange={setPhone} placeholder="9123 4567" />
           </View>
 
           <View>
@@ -95,6 +90,7 @@ export default function AcceptInviteScreen() {
               value={password}
               onChangeText={setPassword}
               placeholder="••••••••"
+              editable={!passwordSaved}
               secureTextEntry
               className="min-h-11 border border-border-strong rounded-control px-3 text-body text-ink bg-surface"
               placeholderTextColor="#6b6b6b"
@@ -109,6 +105,7 @@ export default function AcceptInviteScreen() {
               value={confirm}
               onChangeText={setConfirm}
               placeholder="••••••••"
+              editable={!passwordSaved}
               secureTextEntry
               className="min-h-11 border border-border-strong rounded-control px-3 text-body text-ink bg-surface"
               placeholderTextColor="#6b6b6b"
@@ -122,7 +119,7 @@ export default function AcceptInviteScreen() {
           )}
 
           <Button
-            label={loading ? "Setting up..." : "Set Password"}
+            label={loading ? "Setting up..." : passwordSaved ? "Retry contact details" : "Set Password"}
             onPress={handleSetPassword}
             className="mt-1"
           />

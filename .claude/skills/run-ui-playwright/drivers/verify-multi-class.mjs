@@ -97,6 +97,7 @@ function sqlAsExpectError(profileId, q) {
 
     const benRow = await rowIn(page.locator("table"), "MultiCls Ben");
     await ameliaRow.getByRole("button", { name: /^Actions$/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
     await page.waitForTimeout(400);
     const ameliaChips = await page
       .locator('button[aria-label^="Remove MultiCls Amelia from"]')
@@ -104,6 +105,7 @@ function sqlAsExpectError(profileId, q) {
     await page.keyboard.press("Escape");
     await page.waitForTimeout(300);
     await benRow.getByRole("button", { name: /^Actions$/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
     await page.waitForTimeout(400);
     const benChips = await page
       .locator('button[aria-label^="Remove MultiCls Ben from"]')
@@ -124,6 +126,7 @@ function sqlAsExpectError(profileId, q) {
     );
 
     await ameliaRow.getByRole("button", { name: /^Actions$/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
     await page.waitForTimeout(400);
     check(
       "an Add class control is offered in the Actions drawer",
@@ -247,6 +250,7 @@ function sqlAsExpectError(profileId, q) {
 
     const row2 = await rowIn(page.locator("table"), "MultiCls Amelia", { timeout: 10_000 });
     await row2.getByRole("button", { name: /^Actions$/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
     await page.waitForTimeout(400);
     await page
       .locator('button[aria-label="Remove MultiCls Amelia from MultiCls Wednesday"]')

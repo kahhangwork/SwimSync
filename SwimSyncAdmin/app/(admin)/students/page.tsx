@@ -1,5 +1,9 @@
 "use client";
 
+import { usePermissions } from "@/components/PermissionsProvider";
+
+import { ColumnPicker } from "./ui/ColumnPicker";
+import { useColumns, paymentColumns } from "./domain/useColumns";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
 import { useEffect } from "react";
@@ -35,6 +39,14 @@ import { StudentTable } from "./ui/StudentTable";
 import { StudentCount } from "./ui/StudentCount";
 
 export default function StudentsPage() {
+  const { tenantId, perms } = usePermissions();
+  const edit = perms.levels.operations === "edit";
+  const packages = ["edit", "view"].includes(perms.levels.packages);
+  if (!tenantId || perms.levels.operations === "none") return null;
+  return <Roster key={[tenantId, edit, packages].join("/")} tenant={tenantId} edit={edit} money={packages} />;
+}
+
+function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean; money: boolean }) {
   const {
     students,
     loading,
@@ -60,7 +72,8 @@ export default function StudentsPage() {
   const status = useStudentStatus(load);
   const merge = useMerge(students, load);
 
-  const drawer = useActionsDrawer();
+  const columns = useColumns(tenant, students, money);
+  const drawer = useActionsDrawer(money);
   const packages = usePackageSettings();
   const { tenantId } = packages;
   const grading = useGrading(load);
@@ -69,17 +82,15 @@ export default function StudentsPage() {
   const addStudent = useAddStudent(tenantId, load);
   useEffect(() => {
     grading.loadLevels();
-    packages.loadPackages();
+    packages.loadPackages(money);
     addClass.loadClasses();
   }, []);
 
   const filtered = students.filter((s) =>
-    matchesFilters(s, { statusFilter, lowOnly, unclaimedOnly }, packages.runningLow)
+    matchesFilters(s, { statusFilter, lowOnly, unclaimedOnly }, packages.runningLow),
   );
 
-  const unclaimedCount = students.filter(
-    (s) => s.is_active && isUnclaimed(s)
-  ).length;
+  const unclaimedCount = students.filter((s) => s.is_active && isUnclaimed(s)).length;
 
   return (
     <div>
@@ -91,6 +102,7 @@ export default function StudentsPage() {
       <PageHeader title="Students" />
 
       <StudentToolbar
+        showPackages={money}
         search={search}
         onSearch={setSearch}
         searchField={searchField}
@@ -104,10 +116,10 @@ export default function StudentsPage() {
         onToggleLow={() => setLowOnly(!lowOnly)}
         threshold={packages.threshold}
         expiryDays={packages.expiryDays}
-        action={<Button onClick={addStudent.open}>Add student</Button>}
+        action={edit && <Button onClick={addStudent.open}>Add student</Button>}
       />
 
-      <DuplicateBanner pairs={merge.dupPairs} onReview={merge.review} />
+      {edit && <DuplicateBanner pairs={merge.dupPairs} onReview={merge.review} />}
 
       <ListNotices
         loading={loading}
@@ -118,14 +130,23 @@ export default function StudentsPage() {
         onDismissFlash={status.dismissFlash}
       />
 
-      <StudentCount
-        totals={totals}
-        shown={filtered.length}
-        failed={loadError !== null}
-        filters={{ statusFilter, search, lowOnly, unclaimedOnly }}
-      />
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <StudentCount
+          totals={totals}
+          shown={filtered.length}
+          failed={loadError !== null}
+          filters={{ statusFilter, search, lowOnly, unclaimedOnly }}
+        />
 
+        <ColumnPicker columns={columns} />
+      </div>
       <StudentTable
+        readOnly={!edit}
+        hidden={money ? columns.hidden : Array.from(new Set([...columns.hidden, ...paymentColumns]))}
+        codes={columns.codes}
+        postalError={columns.postalError}
+        packageLoading={packages.packageLoading}
+        packageError={packages.packageError}
         students={filtered}
         loading={loading}
         levels={grading.levels}
@@ -138,6 +159,13 @@ export default function StudentsPage() {
       />
 
       <ActionsDrawer
+        key={drawer.drawerFor?.id ?? "closed"}
+        tenant={tenant}
+        readOnly={!edit}
+        showPackages={money}
+        packageLoading={packages.packageLoading}
+        packageError={packages.packageError}
+        coverage={packages.covMap.get(drawer.drawerFor?.id ?? "")}
         drawer={drawer}
         onInvite={invite.open}
         onContact={contact.openContact}

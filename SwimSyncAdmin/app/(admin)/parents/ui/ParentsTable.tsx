@@ -1,4 +1,5 @@
 
+import { displayPhone } from "@/lib/contactPhone";
 import { Button } from "@/components/Button";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
@@ -56,7 +57,7 @@ export function ParentsTable(p: Props) {
             <Tr key={`${f.parent_id}:${f.tenant_id}`}>
               <Td className="font-medium text-ink">{f.full_name}</Td>
               <Td>{f.email}</Td>
-              <Td>{f.phone || "—"}</Td>
+              <Td>{displayPhone(f.phone) || "—"}</Td>
               <Td>
                 <StatusBadge status={f.is_active ? "Active" : "Inactive"} />
               </Td>

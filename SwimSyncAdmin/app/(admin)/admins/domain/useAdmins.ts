@@ -1,4 +1,5 @@
 
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useCallback, useEffect, useState } from "react";
 import type { AdminRow } from "../types";
 import * as repo from "../dao/admins.repo";
@@ -75,6 +76,7 @@ export function useAdmins() {
       setInviteError("Name and email are required.");
       return;
     }
+    if (phone.trim() && !contactNumber(phone)) return setInviteError(phoneError);
     setInviting(true);
     setInviteError(null);
     const { ok, json } = await authedFetch("/api/invite-admin", {
@@ -97,7 +99,8 @@ export function useAdmins() {
     if (!json.emailSent && json.inviteLink) {
       setInviteLinkWarning(json.inviteLink);
     }
-    loadAdmins();
+    await loadAdmins();
+    if(json.phoneSaved===false)setPageError("Admin created, but the phone was not saved. Ask them to update their contact details.");
   }
 
   async function changeRole(row: AdminRow, roleId: string) {

@@ -14,6 +14,7 @@ function show(is_active: boolean) {
     onInactive: vi.fn(), onActive: vi.fn(), onRemove: vi.fn(), onAddClass: vi.fn(),
   };
   render(<ActionsDrawer drawer={drawer} {...on} />);
+  fireEvent.click(screen.getByRole("button",{name:"Account"}));
   return { student, on };
 }
 

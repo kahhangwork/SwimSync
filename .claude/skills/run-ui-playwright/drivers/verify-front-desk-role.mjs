@@ -146,6 +146,7 @@ try {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
     const caraRow = await rowIn(page.locator("table"), "FD Cara");
     await caraRow.getByRole("button", { name: /^Actions$/ }).click({ timeout: 8000 });
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
     await page.getByRole("button", { name: "+ Add class" }).click({ timeout: 8000 });
     const addModal = modal(page, "Add a class for FD Cara");
     await addModal.getByRole("combobox", { name: /^Class/ }).selectOption({ label: "FD Monday Squad" }, { timeout: 8000 });

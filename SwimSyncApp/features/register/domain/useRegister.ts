@@ -1,3 +1,4 @@
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useState } from "react";
 import { router } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
@@ -42,6 +43,8 @@ export function useRegister() {
       return;
     }
 
+    const canonical = contactNumber(phone);
+    if (!canonical) return setError(phoneError);
     setLoading(true);
 
     const { data, error: signUpError } = await signUp({
@@ -62,7 +65,12 @@ export function useRegister() {
       return;
     }
 
-    await updateProfilePhone(data.user.id, phone.trim());
+    const { error: phoneFailure } = await updateProfilePhone(data.user.id, canonical);
+    if (phoneFailure && data.session) {
+      setLoading(false);
+      setError("Your account was created. Sign in and save your phone and address under Contact Details.");
+      return;
+    }
 
     if (address.trim() || postal.trim()) {
       await updateParentAddress(data.user.id, {

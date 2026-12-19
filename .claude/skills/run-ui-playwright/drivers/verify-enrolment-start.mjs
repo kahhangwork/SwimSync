@@ -82,6 +82,7 @@ try {
     await page.goto(`${ADMIN}/students`, { waitUntil: "networkidle" });
     const r = await rowIn(page.locator("table"), "ES Dana");
     await r.getByRole("button", { name: /^Actions$/ }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
     await page.getByRole("button", { name: "+ Add class" }).click({ timeout: 8000 });
     const m = modal(page, "Add a class for ES Dana");
     await m.getByRole("combobox", { name: /^Class/ }).selectOption({ label: "ES Squad" });

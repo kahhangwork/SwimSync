@@ -1,4 +1,5 @@
 
+import { displayPhone } from "@/lib/contactPhone";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { UserCheck } from "lucide-react";
@@ -72,7 +73,7 @@ export function CoachesTable(p: Props) {
                 </div>
               </Td>
               <Td>{coach.email}</Td>
-              <Td>{coach.phone ?? "—"}</Td>
+              <Td>{displayPhone(coach.phone) || "—"}</Td>
               <Td>
                 {coach.class_titles.length > 0 ? (
                   <FirstOfMany items={coach.class_titles} about={`classes for ${coach.full_name}`} />

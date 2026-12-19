@@ -35,6 +35,7 @@ export function useStudentList() {
     if (isStale()) return;
     setTotals(toTotals(active, inactive));
     if (error) {
+      setStudents([]);
       setLoadError(error.message);
       setCapped(false);
       setLoading(false);

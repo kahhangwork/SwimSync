@@ -35,3 +35,13 @@ describe("usePackageSettings signed out", () => {
     expect(rpc.fetchPackageCoverage).toHaveBeenCalledTimes(1);
   });
 });
+
+it("distinguishes pending coverage from a failed read", async () => {
+  rpc.fetchPackageCoverage.mockResolvedValueOnce({ data: null, error: { message: "offline" } });
+  const { result } = renderHook(() => usePackageSettings());
+  expect(result.current.packageLoading).toBe(true);
+  expect(result.current.packageError).toBe(false);
+  await act(() => result.current.loadPackages());
+  expect(result.current.packageLoading).toBe(false);
+  expect(result.current.packageError).toBe(true);
+});

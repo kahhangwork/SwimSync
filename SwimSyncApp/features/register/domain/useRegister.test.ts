@@ -67,3 +67,11 @@ describe("useRegister — the address write is best-effort", () => {
     expect(result.current.loading).toBe(false);
   });
 });
+
+it("saves a canonical number and reports a failed contact write",async()=>{
+  mockPhone.mockResolvedValueOnce({error:{message:"failed"}});
+  const result=await fillAndSubmit({access_token:"t"});
+  expect(mockPhone).toHaveBeenCalledWith("user-1","+6591234567");
+  expect(result.current.error).toMatch(/account was created/i);
+  expect(mockReplace).not.toHaveBeenCalled();
+});

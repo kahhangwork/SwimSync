@@ -123,3 +123,15 @@ describe("useContact — an unclaimed child", () => {
     expect(result.current.contactFor).toBeNull();
   });
 });
+
+it("keeps an unchanged legacy number while correcting a name but rejects a new partial number",async()=>{
+  const {result}=renderHook(()=>useContact(vi.fn(async()=>{})));
+  await act(()=>result.current.openContact(kid));
+  act(()=>result.current.setParentField("p1","name","Sarah Lim"));
+  await act(()=>result.current.saveParent("p1"));
+  expect(rpc.setParentContact).toHaveBeenCalledWith("p1","Sarah Lim","9123 456");
+  act(()=>result.current.setParentField("p1","phone","964"));
+  await act(()=>result.current.saveParent("p1"));
+  expect(rpc.setParentContact).toHaveBeenCalledTimes(1);
+  expect(result.current.parentError?.message).toMatch(/valid phone/);
+});

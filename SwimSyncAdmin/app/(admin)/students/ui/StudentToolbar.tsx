@@ -17,6 +17,7 @@ export type StudentToolbarProps = {
   onToggleLow: () => void;
   threshold: string;
   expiryDays: string;
+  showPackages?:boolean;
   action?: React.ReactNode;
 };
 
@@ -59,7 +60,7 @@ export function StudentToolbar(p: StudentToolbarProps) {
       </div>
 
       <div className="flex items-center gap-2">
-        <button
+        {p.showPackages!==false&&<button
           onClick={p.onToggleLow}
           aria-pressed={p.lowOnly}
           className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
@@ -70,7 +71,7 @@ export function StudentToolbar(p: StudentToolbarProps) {
           title="Families whose prepaid package is nearly used up — time to remind them to renew. Counts lessons attended but not yet invoiced."
         >
           Package running low
-        </button>
+        </button>}
         {p.lowOnly && (
           <span className="text-label text-ink-secondary">
             at {p.threshold} lessons or fewer, or expiring within {p.expiryDays} days ·{" "}

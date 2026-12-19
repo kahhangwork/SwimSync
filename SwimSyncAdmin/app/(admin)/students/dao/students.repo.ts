@@ -134,7 +134,7 @@ export const updateStudentContact = (
     provisional_contact_phone: string | null;
     provisional_contact_email: string | null;
   }
-) => supabase.from("students").update(contact).eq("id", studentId);
+) => supabase.from("students").update(contact).eq("id", studentId).select("id").single();
 
 
 export const countReferredBy = (parentId: string) =>
@@ -162,3 +162,16 @@ export const fetchTenantPackageSettings = (userId: string) =>
 
 export const countStudents = (isActive: boolean) =>
   supabase.from("students").select("id", { count: "exact", head: true }).eq("is_active", isActive);
+
+export const studentColumns = (tenant:string, hidden?:string[]) =>
+  supabase.rpc("student_columns",{p_tenant:tenant,...(hidden ? {p_hidden:hidden} : {})});
+
+export const postcodes = (tenant:string, ids:string[]) =>
+  supabase.rpc("student_postcodes",{p_tenant:tenant,p_students:ids});
+
+export const studentDetails = (tenant:string,id:string) =>
+  supabase.from("students").select(`
+    id, notes, provisional_contact_name, provisional_contact_phone, provisional_contact_email,
+    parent_students(parents(id,address,postal_code,profiles(full_name,email,phone))),
+    student_class_enrolments(is_active,enrolled_at,unenrolled_at,classes(title))
+  `).eq("id",id).eq("tenant_id",tenant).single();

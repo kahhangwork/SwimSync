@@ -1,4 +1,5 @@
 
+import { displayPhone } from "@/lib/contactPhone";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { ShieldCheck } from "lucide-react";
@@ -67,7 +68,7 @@ export function AdminsTable(p: Props) {
                 </div>
               </Td>
               <Td>{admin.email}</Td>
-              <Td>{admin.phone ?? "—"}</Td>
+              <Td>{displayPhone(admin.phone) || "—"}</Td>
               <Td>
                 {admin.isCoach ? "Admin + Coach" : "Admin"}
               </Td>

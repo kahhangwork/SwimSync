@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { usePermissions } from "@/components/PermissionsProvider";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { LogOut, ChevronDown, Menu, X } from "lucide-react";
+import { LogOut, ChevronDown, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { supabase } from "@/lib/supabase";
 import { fetchUnmarkedLessonCount } from "@/lib/unmarkedLessonCount";
@@ -172,6 +172,7 @@ export function Sidebar() {
     });
   }
 
+  const [compact,collapse]=useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   useEffect(() => setMenuOpen(false), [pathname]);
   useEffect(() => {
@@ -207,17 +208,18 @@ export function Sidebar() {
     return pathname === href || pathname.startsWith(href + "/");
   }
 
-  function renderLink(item: NavItem) {
+  function renderLink(item: NavItem,mini=false) {
     const active = isActive(item.href);
     const Icon = item.icon;
     const count = badges[item.href] ?? 0;
     return (
       <Link
         key={item.href}
+        title={mini?item.label:undefined}
         href={item.href}
         aria-current={active ? "page" : undefined}
         className={cn(
-          "flex items-center gap-3 rounded-control px-3 py-2 text-body transition-colors",
+          "relative flex items-center gap-3 rounded-control px-3 py-2 text-body transition-colors",
           active
             ? "bg-selected font-semibold text-ink"
             : "text-ink-secondary hover:bg-selected hover:text-ink"
@@ -229,11 +231,11 @@ export function Sidebar() {
             active ? "text-ink" : "text-ink-muted"
           )}
         />
-        {item.label}
+        <span className={mini?"sr-only":undefined}>{item.label}</span>
         {count > 0 && (
           <Tag
             tone={BADGE_TONE[item.href] ?? "warning"}
-            className="ml-auto"
+            className={mini?"absolute right-1 text-label":"ml-auto"}
             title={badgeTitle(item.href, count)}
           >
             {count}
@@ -257,7 +259,7 @@ export function Sidebar() {
     <>
 
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-0.5">
-        {grouped.topLevel.map(renderLink)}
+        {grouped.topLevel.map(item=>renderLink(item))}
 
         {grouped.groups.map(({ group, items }) => {
           const open = openGroups.has(group.id);
@@ -306,7 +308,7 @@ export function Sidebar() {
                   role="list"
                   className="mt-0.5 space-y-0.5 pl-3"
                 >
-                  {items.map(renderLink)}
+                  {items.map(item=>renderLink(item))}
                 </div>
               )}
             </div>
@@ -341,10 +343,16 @@ export function Sidebar() {
 
   return (
     <>
-      <aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-ground min-[800px]:flex">
-        <div className={cn("flex items-center border-b border-border px-6", TITLE_BAR_HEIGHT)}>{brand}</div>
+      {compact?<aside className="hidden h-screen w-16 shrink-0 flex-col border-r border-border bg-ground min-[800px]:flex">
+        <button aria-label="Expand sidebar" onClick={()=>collapse(false)} className={cn("flex items-center justify-center border-b border-border",TITLE_BAR_HEIGHT)}><PanelLeftOpen size={18}/></button>
+        <nav className="flex-1 space-y-1 overflow-y-auto p-2">
+          {[...grouped.topLevel,...grouped.groups.flatMap(g=>g.items)].map(item=>renderLink(item,true))}
+        </nav>
+        <button aria-label="Sign Out" title="Sign Out" onClick={handleSignOut} className="flex justify-center border-t border-border py-4 text-status-danger-text"><LogOut size={16}/></button>
+      </aside>:<aside className="hidden h-screen w-64 shrink-0 flex-col border-r border-border bg-ground min-[800px]:flex">
+        <div className={cn("flex items-center border-b border-border px-6", TITLE_BAR_HEIGHT)}>{brand}<button className="ml-auto p-1" aria-label="Collapse sidebar" onClick={()=>collapse(true)}><PanelLeftClose size={17}/></button></div>
         {panel}
-      </aside>
+      </aside>}
 
       <header className="flex items-center justify-between border-b border-border bg-ground px-4 py-3 min-[800px]:hidden">
         {brand}

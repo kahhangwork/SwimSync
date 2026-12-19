@@ -1,3 +1,4 @@
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { NextRequest, NextResponse } from "next/server";
 import { requireArea } from "@/lib/adminManagementGate";
 import { sendCoAdminInviteEmail } from "@/lib/coAdminInviteEmail";
@@ -8,7 +9,11 @@ export async function POST(req: NextRequest) {
   if (!gate.ok) return gate.response;
   const { tenantId, adminClient, callerId, callerClient } = gate;
 
-  const { name, email: rawEmail, phone, isCoach, roleId } = await req.json();
+  const { name, email: rawEmail, phone: rawPhone, isCoach, roleId } = await req.json();
+  const phone = typeof rawPhone === "string" ? contactNumber(rawPhone) : null;
+  if (rawPhone != null && (typeof rawPhone !== "string" || (rawPhone.trim() && !phone))) {
+    return NextResponse.json({error:phoneError},{status:400});
+  }
   if (!name?.trim() || !rawEmail?.trim()) {
     return NextResponse.json(
       { error: "name and email are required" },
@@ -87,11 +92,13 @@ export async function POST(req: NextRequest) {
     );
   }
 
+  let phoneSaved=true;
   if (phone?.trim()) {
-    await adminClient
+    const {error: phoneFailure} = await adminClient
       .from("profiles")
       .update({ phone: phone.trim() })
-      .eq("email", email);
+      .eq("email", email).select("id").single();
+    phoneSaved=!phoneFailure;
   }
 
   const sendResult = await sendCoAdminInviteEmail({
@@ -105,6 +112,7 @@ export async function POST(req: NextRequest) {
   return NextResponse.json({
     success: true,
     adminEmail: email,
+    phoneSaved,
     emailSent: sendResult.sent,
     emailReason: sendResult.reason ?? null,
     inviteLink: sendResult.sent ? null : link.properties.action_link,

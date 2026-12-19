@@ -1,4 +1,4 @@
-
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useRef, useState } from "react";
 import { blankToNull } from "@/lib/sgPhone";
 import * as repo from "../dao/students.repo";
@@ -32,6 +32,7 @@ export function useContact(reload: () => Promise<void>) {
   const [contactBusy, setContactBusy] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactLoadFailed, setContactLoadFailed] = useState(false);
+  const initialPhone = useRef("");
   const contactRequestFor = useRef<string | null>(null);
 
   async function openContact(student: StudentRow) {
@@ -64,9 +65,7 @@ export function useContact(reload: () => Promise<void>) {
     }
 
     const row: ContactSelectRow = data;
-    const parents = (row.parent_students ?? [])
-      .map((ps) => ps.parents)
-      .filter(Boolean) as ContactParentRow[];
+    const parents = (row.parent_students ?? []).map((ps) => ps.parents).filter(Boolean) as ContactParentRow[];
     const claimed = parents.length > 0;
     setContactClaimed(claimed);
 
@@ -79,14 +78,15 @@ export function useContact(reload: () => Promise<void>) {
       }));
       setContactParents(shown);
       setParentEdits(
-        Object.fromEntries(shown.map((p) => [p.id, { name: p.full_name ?? "", phone: p.phone ?? "" }]))
+        Object.fromEntries(shown.map((p) => [p.id, { name: p.full_name ?? "", phone: p.phone ?? "" }])),
       );
       setContactLoading(false);
       return;
     }
 
     setContactName(row.provisional_contact_name ?? "");
-    setContactPhone(row.provisional_contact_phone ?? "");
+    initialPhone.current = row.provisional_contact_phone ?? "";
+    setContactPhone(initialPhone.current);
     setContactEmail(row.provisional_contact_email ?? "");
 
     const { count, error: claimError } = await repo.countPendingClaims(student.id);
@@ -97,7 +97,7 @@ export function useContact(reload: () => Promise<void>) {
       setContactLoading(false);
       setContactLoadFailed(true);
       setContactError(
-        "Could not check whether a parent is claiming this child, so editing is locked. Reopen to try again."
+        "Could not check whether a parent is claiming this child, so editing is locked. Reopen to try again.",
       );
       return;
     }
@@ -108,12 +108,14 @@ export function useContact(reload: () => Promise<void>) {
 
   async function handleSaveContact() {
     if (!contactFor) return;
+    const nextPhone = contactPhone === initialPhone.current ? contactPhone : contactNumber(contactPhone);
+    if (contactPhone.trim() && !nextPhone) return setContactError(phoneError);
     setContactBusy(true);
     setContactError(null);
 
     const { error } = await repo.updateStudentContact(contactFor.id, {
       provisional_contact_name: blankToNull(contactName),
-      provisional_contact_phone: blankToNull(contactPhone),
+      provisional_contact_phone: blankToNull(nextPhone),
       provisional_contact_email: blankToNull(contactEmail),
     });
 
@@ -123,6 +125,7 @@ export function useContact(reload: () => Promise<void>) {
       return;
     }
     setContactFor(null);
+    await reload();
   }
 
   function setParentField(parentId: string, field: keyof ParentEdit, value: string) {
@@ -137,17 +140,22 @@ export function useContact(reload: () => Promise<void>) {
       setParentError({ id: parentId, message: "Enter the parent's name." });
       return;
     }
+    const previous = contactParents.find((p) => p.id === parentId)?.phone;
+    const nextPhone = edit.phone === previous ? previous : contactNumber(edit.phone);
+    if (edit.phone.trim() && !nextPhone) return setParentError({ id: parentId, message: phoneError });
     setParentBusy(parentId);
     setParentError(null);
     setParentSaved(null);
-    const { error } = await rpc.setParentContact(parentId, edit.name.trim(), blankToNull(edit.phone));
+    const { error } = await rpc.setParentContact(parentId, edit.name.trim(), blankToNull(nextPhone));
     setParentBusy(null);
     if (error) {
       setParentError({ id: parentId, message: error.message });
       return;
     }
     setContactParents((ps) =>
-      ps.map((p) => (p.id === parentId ? { ...p, full_name: edit.name.trim(), phone: blankToNull(edit.phone) } : p))
+      ps.map((p) =>
+        p.id === parentId ? { ...p, full_name: edit.name.trim(), phone: blankToNull(nextPhone) } : p,
+      ),
     );
     setParentSaved(parentId);
     await reload();

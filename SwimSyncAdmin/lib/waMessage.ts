@@ -1,11 +1,9 @@
 
-import { normalizeSgPhone } from "./sgPhone";
+import { contactNumber } from "./contactPhone";
 import { dayMonthLabel } from "./invoiceTag";
 
 export function toWaNumber(input: string | null | undefined): string | null {
-  if (!input) return null;
-  const bare = normalizeSgPhone(input);
-  return /^\d{8}$/.test(bare) ? `65${bare}` : null;
+  return contactNumber(input)?.slice(1) ?? null;
 }
 
 export interface ReminderMessageOpts {

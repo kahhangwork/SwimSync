@@ -1,8 +1,7 @@
-
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
 import { FirstOfMany } from "@/components/ui/CellDetails";
-import { formatSgStamp } from "@/lib/lessonDates";
+import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { StudentCoverage } from "@/lib/packageCoverage";
@@ -13,6 +12,12 @@ import { capitalizeDay } from "@/lib/utils";
 
 export type StudentTableProps = {
   students: StudentRow[];
+  hidden?: string[];
+  codes?: Map<string, string[]> | null;
+  postalError?: boolean;
+  readOnly?: boolean;
+  packageLoading?: boolean;
+  packageError?: boolean;
   loading: boolean;
   levels: { id: string; label: string }[];
   savingLevelFor: string | null;
@@ -27,36 +32,77 @@ export function StudentTable(p: StudentTableProps) {
   const sort = useTableSort<StudentRow>({
     key: "class_sort_key",
     accessors: {
+      age: (s) => ageFromDob(s.date_of_birth),
       status: (s) => statusLabel(s),
       parent_name: (s) => (isUnclaimed(s) ? "No parent account" : s.parent_name),
     },
   });
+  const show = (id: string) => !(p.hidden ?? ["postal"]).includes(id);
+  const packageMessage = p.packageLoading ? "Loading…" : p.packageError ? "Unavailable" : null;
   const visible = sort.apply(p.students);
 
   return (
-    <Table>
+    <Table className="isolate [&_td]:px-3 [&_th]:px-3">
       <Thead>
-        <Th sort={sort} sortKey="full_name">Student</Th>
-        <Th sort={sort} sortKey="level_label">Level</Th>
-        <Th sort={sort} sortKey="parent_name">Parent</Th>
-        <Th>Package</Th>
-        <Th>Left</Th>
-        <Th>Expires</Th>
-        <Th sort={sort} sortKey="status">Status</Th>
-        <Th sort={sort} sortKey="class_sort_key">Class</Th>
-        <Th sort={sort} sortKey="coach_name">Coach</Th>
-        <Th>Actions</Th>
+        <Th className="sticky left-0 z-10 border-r border-border bg-ground" sort={sort} sortKey="full_name">
+          Student
+        </Th>
+        {show("age") && (
+          <Th sort={sort} sortKey="age">
+            Age
+          </Th>
+        )}
+        {show("gender") && (
+          <Th sort={sort} sortKey="gender">
+            Gender
+          </Th>
+        )}
+        {show("dob") && (
+          <Th sort={sort} sortKey="date_of_birth">
+            DOB
+          </Th>
+        )}
+        {show("level") && (
+          <Th sort={sort} sortKey="level_label">
+            Level
+          </Th>
+        )}
+        {show("parent") && (
+          <Th sort={sort} sortKey="parent_name">
+            Parent
+          </Th>
+        )}
+        {show("postal") && <Th>Postal code</Th>}
+        {show("package") && <Th>Package</Th>}
+        {show("left") && <Th>Left</Th>}
+        {show("expires") && <Th>Expires</Th>}
+        {show("status") && (
+          <Th sort={sort} sortKey="status">
+            Status
+          </Th>
+        )}
+        {show("class") && (
+          <Th sort={sort} sortKey="class_sort_key">
+            Class
+          </Th>
+        )}
+        {show("coach") && (
+          <Th sort={sort} sortKey="coach_name">
+            Coach
+          </Th>
+        )}
+        <Th className="sticky right-0 z-10 border-l border-border bg-ground">Actions</Th>
       </Thead>
       <Tbody>
         {p.loading ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={10}>
+            <Td className="text-center text-ink-muted py-8" colSpan={14 - (p.hidden ?? ["postal"]).length}>
               Loading…
             </Td>
           </Tr>
         ) : visible.length === 0 ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={10}>
+            <Td className="text-center text-ink-muted py-8" colSpan={14 - (p.hidden ?? ["postal"]).length}>
               No students found.
               {p.statusFilter !== "All" && ` Showing ${p.statusFilter} only — try All.`}
             </Td>
@@ -64,74 +110,132 @@ export function StudentTable(p: StudentTableProps) {
         ) : (
           visible.map((s) => (
             <Tr key={s.id}>
-              <Td className="font-medium text-ink">{s.full_name}</Td>
-              <Td>
-                <LevelSelect
-                  student={s}
-                  levels={p.levels}
-                  saving={p.savingLevelFor === s.id}
-                  onChange={(levelId) => p.onSetLevel(s, levelId)}
-                />
+              <Td className="sticky left-0 z-10 border-r border-border bg-surface font-medium text-ink">
+                <button
+                  className="max-w-32 min-[600px]:max-w-48 truncate align-middle text-primary hover:underline"
+                  title={s.full_name}
+                  onClick={() => p.onActions(s)}
+                  disabled={p.busyId === s.id}
+                >
+                  {s.full_name}
+                </button>
               </Td>
-              <Td>
-                {isUnclaimed(s) ? (
-                  <Tag
-                    tone="warning"
-                    title="Added by a coach before this family registered. Their billable lessons cannot be invoiced until the parent has an account."
-                  >
-                    No parent account
-                  </Tag>
-                ) : (
-                  s.parent_name
-                )}
-              </Td>
+              {show("age") && <Td>{ageFromDob(s.date_of_birth) ?? "—"}</Td>}
+              {show("gender") && <Td className="capitalize">{s.gender ?? "—"}</Td>}
+              {show("dob") && (
+                <Td>
+                  {s.date_of_birth
+                    ? formatSgStamp(s.date_of_birth, { day: "numeric", month: "short", year: "numeric" })
+                    : "—"}
+                </Td>
+              )}
+              {show("level") && (
+                <Td>
+                  {p.readOnly ? (
+                    (s.level_label ?? "—")
+                  ) : (
+                    <LevelSelect
+                      student={s}
+                      levels={p.levels}
+                      saving={p.savingLevelFor === s.id}
+                      onChange={(levelId) => p.onSetLevel(s, levelId)}
+                    />
+                  )}
+                </Td>
+              )}
+              {show("parent") && (
+                <Td>
+                  {isUnclaimed(s) ? (
+                    <Tag
+                      tone="warning"
+                      title="Added by a coach before this family registered. Their billable lessons cannot be invoiced until the parent has an account."
+                    >
+                      No parent account
+                    </Tag>
+                  ) : (
+                    s.parent_name
+                  )}
+                </Td>
+              )}
+              {show("postal") && (
+                <Td>
+                  {p.postalError ? (
+                    "Unavailable"
+                  ) : !p.codes ? (
+                    "Loading…"
+                  ) : (
+                    <FirstOfMany about={"postal codes for " + s.full_name} items={p.codes.get(s.id) ?? []} />
+                  )}
+                </Td>
+              )}
               {(() => {
                 const cov = p.covMap.get(s.id);
                 const adHoc = !cov || cov.coverage === "ad_hoc";
                 const amber = cov?.low ? "text-status-warning-text font-medium" : "text-ink-secondary";
                 return (
                   <>
-                    <Td className={adHoc ? undefined : amber}>
-                      {adHoc ? "Ad-hoc" : cov?.packageName ?? "Package"}
-                    </Td>
-                    <Td className={adHoc ? undefined : amber}>
-                      {adHoc || cov?.lessonsRemaining == null
-                        ? "—"
-                        : `${cov.lessonsRemaining} left`}
-                    </Td>
-                    <Td>
-                      {adHoc || !cov?.expiresOn
-                        ? "—"
-                        : formatSgStamp(cov.expiresOn, { day: "numeric", month: "short", year: "numeric" })}
-                    </Td>
+                    {show("package") && (
+                      <Td className={adHoc ? undefined : amber}>
+                        {packageMessage ? packageMessage : adHoc ? "Ad-hoc" : (cov?.packageName ?? "Package")}
+                      </Td>
+                    )}
+                    {show("left") && (
+                      <Td className={adHoc ? undefined : amber}>
+                        {packageMessage
+                          ? packageMessage
+                          : adHoc || cov?.lessonsRemaining == null
+                            ? "—"
+                            : `${cov.lessonsRemaining} left`}
+                      </Td>
+                    )}
+                    {show("expires") && (
+                      <Td>
+                        {packageMessage
+                          ? packageMessage
+                          : adHoc || !cov?.expiresOn
+                            ? "—"
+                            : formatSgStamp(cov.expiresOn, {
+                                day: "numeric",
+                                month: "short",
+                                year: "numeric",
+                              })}
+                      </Td>
+                    )}
                   </>
                 );
               })()}
-              <Td>
-                {statusLabel(s) === "Assigned" ? (
-                  <span className="text-ink-secondary">Assigned</span>
-                ) : (
-                  <StatusBadge status={statusLabel(s)} />
-                )}
-              </Td>
-              <Td>
-                <FirstOfMany
-                  about={`classes for ${s.full_name}`}
-                  items={s.classes.map((c) => (
-                    <span key={c.id} title={`${c.title}${c.coach_name ? ` · ${c.coach_name}` : ""}`}>
-                      {c.day ? capitalizeDay(c.day) : c.title}
-                      {c.start ? ` ${c.start}` : ""}
-                    </span>
-                  ))}
-                />
-              </Td>
-              <Td>
-                {[...new Set(s.classes.map((c) => c.coach_name).filter(Boolean))].join(
-                  ", "
-                ) || "—"}
-              </Td>
-              <Td>
-                <Button size="sm" variant="outline" onClick={() => p.onActions(s)} disabled={p.busyId === s.id}>
+              {show("status") && (
+                <Td>
+                  {statusLabel(s) === "Assigned" ? (
+                    <span className="text-ink-secondary">Assigned</span>
+                  ) : (
+                    <StatusBadge status={statusLabel(s)} />
+                  )}
+                </Td>
+              )}
+              {show("class") && (
+                <Td>
+                  <FirstOfMany
+                    about={`classes for ${s.full_name}`}
+                    items={s.classes.map((c) => (
+                      <span key={c.id} title={`${c.title}${c.coach_name ? ` · ${c.coach_name}` : ""}`}>
+                        {c.day ? capitalizeDay(c.day) : c.title}
+                        {c.start ? ` ${c.start}` : ""}
+                      </span>
+                    ))}
+                  />
+                </Td>
+              )}
+              {show("coach") && (
+                <Td>{[...new Set(s.classes.map((c) => c.coach_name).filter(Boolean))].join(", ") || "—"}</Td>
+              )}
+              <Td className="sticky right-0 z-10 border-l border-border bg-surface">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => p.onActions(s)}
+                  disabled={p.busyId === s.id}
+                >
                   Actions
                 </Button>
               </Td>

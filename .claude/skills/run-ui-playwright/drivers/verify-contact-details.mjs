@@ -41,6 +41,7 @@ const rowFor = (page, name) =>
 
 const openContact = async (page, name) => {
   await rowFor(page, name).getByRole("button", { name: /^Actions$/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Family", exact: true }).click();
   await page.waitForTimeout(400);
   await page.getByRole("button", { name: "Contact details" }).click();
   await page.waitForTimeout(1200);
@@ -114,7 +115,7 @@ const saved = sql(`SELECT provisional_contact_name || '|' ||
                      FROM students WHERE id = '${WANDA}'`);
 check(
   "all three fields persisted",
-  saved === "Sarah Lim|+65 9123 4567|sarah.lim@example.com",
+  saved === "Sarah Lim|+6591234567|sarah.lim@example.com",
   saved
 );
 
@@ -150,7 +151,7 @@ check(
   "a claimed child shows the parent's REAL details, exactly as stored",
   values.includes("Priya Raman") &&
     text.includes("cdparenta@swimsync.test") &&
-    values.includes("+65 8123 4567"),
+    values.includes("8123 4567"),
   "asserted as exact strings: a blank field is what the any-typed join fails to"
 );
 check(
@@ -180,14 +181,14 @@ await deviCard.getByRole("button", { name: "Save parent details" }).click();
 await page.waitForTimeout(1500);
 check(
   "a linked parent's phone is corrected on their own profile",
-  sql(`SELECT phone FROM profiles WHERE id = '${DEVI_PROFILE}'`) === "8222 4444" &&
+  sql(`SELECT phone FROM profiles WHERE id = '${DEVI_PROFILE}'`) === "+6582224444" &&
     sql(`SELECT phone FROM profiles WHERE id = 'cd000000-0000-0000-0000-0000000000a1'`) === "+65 8123 4567",
   "Devi's Save must not touch Priya — each card saves its own parent"
 );
 check(
   "…and the correction is audited against this business",
   sql(`SELECT count(*) FROM audit_log WHERE action = 'parent_contact_corrected'
-        AND new_value->>'phone' = '8222 4444'
+        AND new_value->>'phone' = '+6582224444'
         AND tenant_id = '70000000-0000-0000-0000-000000000001'`) !== "0"
 );
 
@@ -240,7 +241,7 @@ check(
 );
 check(
   "…while still showing what the details ARE",
-  text.includes("Locked Contact") && text.includes("91110000"),
+  text.includes("Locked Contact") && text.includes("+65 9111 0000"),
   "locked is not the same as hidden — the admin still needs to reach the family"
 );
 check(
@@ -264,8 +265,7 @@ const modal = page.locator("div.relative.z-10");
 await modal.locator("label").filter({ hasText: "Child's full name" })
   .locator("input").fill("Quentin Newkid");
 await modal.locator("select").selectOption({ label: "Saturday Beginners" });
-await modal.locator("label").filter({ hasText: "Parent's phone" })
-  .locator("input").fill("964");
+await modal.getByLabel(/^Parent.s phone/).fill("964");
 await page.waitForTimeout(400);
 
 text = await page.evaluate(() => document.body.innerText);
@@ -281,12 +281,10 @@ check(
     (await modal.getByRole("button", { name: "Female", exact: true }).getAttribute("aria-pressed")) === "false"
 );
 await modal.getByRole("button", { name: "Female", exact: true }).click();
-check(
-  "…but the Add button stays enabled — the shape never gates submit",
-  await addBtn.isEnabled(),
-  "the phone is required; its FORMAT is advice"
-);
-
+await addBtn.click();
+await modal.getByText(/Enter a valid phone number/).waitFor();
+check("A changed invalid phone blocks creation", sql(`SELECT count(*) FROM students WHERE full_name = 'Quentin Newkid'`) === "0");
+await modal.getByLabel(/^Parent.s phone/).fill("91239876");
 await addBtn.click();
 await pollUntil(() => sql(`SELECT count(*) FROM students WHERE full_name = 'Quentin Newkid'`) === "1");
 check(

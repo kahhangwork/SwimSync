@@ -4,7 +4,7 @@ export const updateProfilePhone = (userId: string, phone: string) =>
   supabase
     .from("profiles")
     .update({ phone })
-    .eq("id", userId);
+    .eq("id", userId).select("id").single();
 
 export const updateParentAddress = (
   userId: string,

@@ -1,3 +1,4 @@
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useCallback, useState } from "react";
 import { router, useFocusEffect } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
@@ -10,6 +11,7 @@ import {
 
 export function useContactDetails() {
   const [fullName, setFullName] = useState("");
+  const [original, remember] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [postal, setPostal] = useState("");
@@ -33,6 +35,7 @@ export function useContactDetails() {
         setPostal(data?.postal_code ?? "");
         setFullName(prof?.full_name ?? "");
         setPhone(prof?.phone ?? "");
+        remember(prof?.phone ?? "");
         setReady(true);
       })();
       return () => {
@@ -51,6 +54,8 @@ export function useContactDetails() {
       return;
     }
 
+    const canonical = phone === original ? phone : contactNumber(phone);
+    if (phone.trim() && !canonical) return showToast(phoneError,"error");
     setSaving(true);
     const [{ error }, { error: profErr }] = await Promise.all([
       updateParentAddress(session?.id!, {
@@ -59,7 +64,7 @@ export function useContactDetails() {
       }),
       updateProfileContact(session?.id!, {
         full_name: fullName.trim(),
-        phone: phone.trim() || null,
+        phone: canonical || null,
       }),
     ]);
     setSaving(false);

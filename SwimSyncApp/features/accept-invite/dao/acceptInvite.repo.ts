@@ -13,4 +13,4 @@ export const updateInvitedProfile = (
   supabase
     .from("profiles")
     .update(fields)
-    .eq("id", userId);
+    .eq("id", userId).select("id").single();

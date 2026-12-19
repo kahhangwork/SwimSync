@@ -30,4 +30,4 @@ export const updateProfileContact = (
   supabase
     .from("profiles")
     .update(fields)
-    .eq("id", profileId);
+    .eq("id", profileId).select("id").single();

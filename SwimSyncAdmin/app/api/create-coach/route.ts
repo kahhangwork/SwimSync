@@ -1,3 +1,4 @@
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { NextRequest, NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { createClient } from "@supabase/supabase-js";
@@ -50,7 +51,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Your role doesn't include adding coaches." }, { status: 403 });
   }
 
-  const { name, email, phone, password } = await req.json();
+  const { name, email, phone: rawPhone, password } = await req.json();
+  const phone = typeof rawPhone === "string" ? contactNumber(rawPhone) : null;
+  if (rawPhone != null && (typeof rawPhone !== "string" || (rawPhone.trim() && !phone))) {
+    return NextResponse.json({error:phoneError},{status:400});
+  }
   if (!name || !email || !password) {
     return NextResponse.json(
       { error: "name, email and password are required" },
@@ -91,10 +96,11 @@ export async function POST(req: NextRequest) {
   const userId = newUser.user.id;
 
   if (phone) {
-    await adminClient
+    const {error: phoneFailure} = await adminClient
       .from("profiles")
       .update({ phone })
-      .eq("id", userId);
+      .eq("id", userId).select("id").single();
+    if (phoneFailure) return NextResponse.json({error:"Account created, but phone was not saved. Check the account before retrying."},{status:500});
   }
 
   return NextResponse.json({ success: true });

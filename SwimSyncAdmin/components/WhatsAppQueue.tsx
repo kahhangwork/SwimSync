@@ -6,7 +6,7 @@ import { formatSgStamp } from "@/lib/lessonDates";
 import { MessageCircle } from "lucide-react";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
-import { checkSgPhone } from "@/lib/sgPhone";
+
 
 const DMY: Intl.DateTimeFormatOptions = {
   day: "2-digit",
@@ -109,11 +109,7 @@ export function WhatsAppQueue({
                 {r.parentName}
                 {r.subtitle ? ` · ${r.subtitle}` : ""}
                 {r.rawPhone
-                  ? ` — "${r.rawPhone}"${
-                      checkSgPhone(r.rawPhone).message
-                        ? ` (${checkSgPhone(r.rawPhone).message})`
-                        : ""
-                    }`
+                  ? ` — "${r.rawPhone}" (check the country code and number)`
                   : " — no phone on file"}
               </div>
             ))}

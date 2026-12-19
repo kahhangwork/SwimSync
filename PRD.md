@@ -1043,6 +1043,10 @@ the day after its lesson; chasing an unmarked past trial is the Trials page's jo
 
 ### 7.4 Student Management
 
+*(Implemented locally 2026-12-20)* Students opens with Age, Gender and DOB alongside the ten existing columns for admins with package access. Age comes from the date of birth using the Singapore calendar. Unknown values show a dash. **Columns** opens a floating checklist. **Done** saves choices for this admin and business across devices. **Reset to default** restores the initial selection when saved. Postal code is optional and groups additional distinct codes under **+N more**. The student name and Actions stay pinned during horizontal scrolling. Desktop admins can collapse the sidebar to icons.
+
+Select a name or **Actions** to open one drawer. **Profile** contains identity, level and notes. **Family** lists every linked parent's phone, email and read-only home address with postal code, even when a parent search matched just one person. Unclaimed children show the provisional contact. **Swimming** holds skill grades, enrolments and class actions. **Account** holds activity status and permitted package details. All business admins with Operations View can view the family's address. Changes require Operations Edit, and package details and referrals require Packages access.
+
 SwimSync shall allow **parents to create student profiles** and **superadmin to manage assignment** of those students.
 
 - Parent can create and edit student profiles
@@ -2109,7 +2113,7 @@ Rejoining restores **status only**. Children stay inactive and the admin places 
 deliberately — guessing which class a returning child belongs in is how a roster ends up
 wrong.
 
-**The admin restores a child with Set active** *(2026-12-16)*: Students → **Inactive** → Actions →
+**The admin restores a child with Set active** *(2026-12-16)*: Students → **Inactive** → Actions → Account →
 **Set active**. The child comes back in no class, with their history, and the admin adds them to one.
 Their family is active again at this business too.
 
@@ -2584,7 +2588,7 @@ can a coach from another business.
 
 *(implemented 2026-10-16)* **Both forms require the child's gender, and neither pre-selects one** — the same rule
 as the parent's Add / Edit Child. Before this neither asked, so every admin-added child had none (27 on prod). For
-those, and any child, the admin sets it from the student's row: **Actions → Set gender** (the button reads *Set
+those, and any child, the admin sets it from the student's row: **Actions → Profile → Set gender** (the button reads *Set
 gender (not recorded)* when none is). A trial booked for a child already in SwimSync asks nothing — they are on
 file. Setting is audited; a gender is never cleared. *(implemented 2026-11-11)* **The database refuses a new child
 without one too** — both the admin's add and the parent's Add Child (every mode, a claim included) are refused with
@@ -2816,7 +2820,7 @@ next:
 | Rank | Signal | Why it is where it is |
 |---|---|---|
 | 1 | The parent's **email** matches the address the coach recorded | Exact and unique — it is the address they sign in with |
-| 2 | The parent's **phone** matches the number the coach recorded | Independent of how the name is written; compared on the last 8 digits, so `+65` is irrelevant |
+| 2 | The parent's **phone** matches the number the coach recorded | Independent of how the name is written; compared on the complete international number, including the calling code |
 | 3 | **Name + date of birth** both match | |
 | 4 | **Name** alone — the given name, or two matching name parts | Last resort |
 
@@ -2953,12 +2957,9 @@ undone once the child has been invoiced.
 
 #### Checking the number
 
-A number that is not a plausible Singapore one is **flagged, never refused** — 8 digits
-beginning 6 (landline), 8 or 9 (mobile), or 3 (VoIP), with `+65` optional. Too short to
-match at all is called out as exactly that. The same check appears under *Add a student*
-and *Book a trial*, where a phone is still **required**; only its *shape* is advisory. The
-admin is usually typing the only number a family gave them, and the product's job is to say
-the number looks wrong, not to withhold the record.
+*(Implemented locally 2026-12-20)* Registration, invitations, profile edits, staff setup, student contacts and trials accept international numbers. Singapore (+65) is selected initially. Search the flag picker by name or calling code, then enter the local number. Pasting a full international number selects its country when recognised. Mobile uses a bottom sheet and admin uses a dropdown.
+
+The forms validate new or changed numbers for the chosen country and save E.164. A phone remains required at parent registration, Add a student and Book a trial for a new child. Existing incomplete contacts may be left unchanged. PayNow retains its Singapore rules. Family matching and duplicate detection use the full normalised number. International WhatsApp destinations use digits only. Ambiguous records need correction before a chat can open.
 
 ---
 
@@ -3104,8 +3105,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   invoice: never-contacted parents first, then oldest stamp; each click opens the next
   chat. The stamp, behind the row's ⓘ *(2026-12-19)*, deliberately reads **"chat opened"**, never "reminded" — opening a
   chat is not proof a message was sent, so rows never leave the queue until paid. A
-  parent with no usable phone number is a **visible "no number" state** (with the
-  advisory from `lib/sgPhone.ts`), never a broken link. A **Copy link** action copies the
+  parent with no usable phone number is a **visible "no number" state** with an explanation, never a broken link. A **Copy link** action copies the
   invoice's public URL for any other channel (a "link copied" line confirms it). *(since
   2026-11-18 WhatsApp and Copy link sit in the row's "…" menu; Mark Paid is the row's one
   inline action, and a failed Mark Paid says why in that row.)*

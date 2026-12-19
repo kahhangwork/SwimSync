@@ -1,4 +1,5 @@
 
+import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useEffect, useState } from "react";
 import { useStartsOn } from "@/components/StartsOnField";
 import * as rpc from "../dao/students.rpc";
@@ -51,6 +52,7 @@ export function useAddStudent(tenantId: string | null, reload: () => Promise<voi
     const name = addName.trim();
     if (!name || !addClassId || !addPhone.trim() || !addGender) return;
     if (start.holdForConfirmation()) return;
+    if (addPhone.trim() && !contactNumber(addPhone)) return setAddError(phoneError);
     setAddBusy(true);
     setAddError(null);
 
@@ -59,7 +61,7 @@ export function useAddStudent(tenantId: string | null, reload: () => Promise<voi
         const { data, error } = await rpc.findRosterDuplicates({
           p_tenant_id: tenantId,
           p_full_name: name,
-          p_phone: addPhone.trim() || null,
+          p_phone: contactNumber(addPhone)?.trim() || null,
           p_dob: addDob || null,
         });
         if (!error && Array.isArray(data) && data.length > 0) {
@@ -77,7 +79,7 @@ export function useAddStudent(tenantId: string | null, reload: () => Promise<voi
       p_full_name: name,
       p_kind: "ongoing",
       p_date_of_birth: addDob || null,
-      p_contact_phone: addPhone.trim() || null,
+      p_contact_phone: contactNumber(addPhone)?.trim() || null,
       p_contact_email: addEmail.trim() || null,
       p_starts_on: start.startsOnParam(),
       p_gender: addGender,

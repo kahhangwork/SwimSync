@@ -214,6 +214,7 @@ try {
   const actions = (await rowIn(studentsTable, STALE)).getByRole("button", { name: "Actions", exact: true });
   if ((await actions.count()) > 0) {
     await actions.click();
+    await page.getByRole("dialog").getByRole("button", { name: "Swimming", exact: true }).click();
     await page.waitForTimeout(800);
     const drawer = await page.evaluate(() => document.body.innerText);
     check("the Students drawer offers 'Grade skills'", /Grade skills/i.test(drawer));

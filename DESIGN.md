@@ -298,6 +298,8 @@ across rows go in a bulk-selection bar.
   that failed. The role grid is a form: every row has a hint under its name, so its rows are equal.
 - Own columns only where the table still fits a 1280px laptop. Never count on spare width at the right.
 
+The Students table can scroll horizontally with Student and Actions pinned. The column picker floats above the table. On desktop the admin sidebar can collapse to icons. A student name opens the same tabbed drawer as Actions. International contact fields use a searchable country dropdown on admin and a bottom sheet in the mobile app, with the calling code on the left.
+
 ### Title bar (admin)
 Every admin page opens with `PageHeader`: one bar, the same height as the sidebar's logo block, with a 1px line under it that carries the
 sidebar's line across the page (user, 2026-12-18).

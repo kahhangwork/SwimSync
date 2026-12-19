@@ -1,4 +1,5 @@
 
+import { displayPhone } from "@/lib/contactPhone";
 import { Button } from "@/components/Button";
 import { PackageChip } from "@/components/PackageChip";
 import { formatSgDate } from "@/lib/lessonDates";
@@ -56,7 +57,7 @@ export function PendingClaimCard(p: Props) {
           </p>
           <p className="text-body text-ink-muted">{c.parent_email}</p>
           <p className="text-body text-ink-muted">
-            {c.parent_phone ?? "No phone on file"}
+            {displayPhone(c.parent_phone) || "No phone on file"}
           </p>
           <p className="mt-2 text-label text-ink-muted">
             {c.certainty === "confirmed"

@@ -1,0 +1,59 @@
+# Student details and international phone numbers
+
+2026-12-20 · IN PROGRESS · Design approved. Local implementation on db/student-contacts. No production changes authorised.
+
+Chosen design combines a collapsible sidebar, pinned student and action cells, floating column picker, Profile / Family / Swimming / Account tabs, a mobile bottom sheet and an admin dropdown. Existing records require separate approval.
+
+The additive migration is local. Keep scripts/student-phone-contract.sql outside the deployment queue until older clients and fixtures are compatible. Rehearse scripts/rehearse-contact-phones.sql locally in a transaction. Before any real conversion rerun scripts/preview-contact-phones.sql read only, validate the candidates against the pinned parser and review exclusions. The aggregate report alone cannot approve a write. A conversion must also exclude pending claims, linked provisional contacts, stale versions and concurrent changes. Protect before-images outside the repository and retain the original version and the version after each update for rollback.
+
+## 1. Establish the baseline
+
+Inventory contact reads and writes across both apps, server routes, signup metadata, database triggers and RPCs for parents, trial and provisional contacts, coaches and admins. Record required and optional fields. Exclude PayNow and authentication identifiers. Read live local function definitions with `pg_get_functiondef` and capture privileges and settings before changes.
+
+Prototype the phone picker, Students table and combined drawer for user selection before implementation. Include narrow screens, multiple parents and view-only access.
+
+## 2. Make phone consumers safe first
+
+Use a maintained international parser and common fixtures across both apps. Support legacy Singapore formats where country is unambiguous. Preserve uncertain values for correction.
+
+**⚠ RISK 1 MITIGATION** Update `normalize_phone`, claim matching, `find_roster_duplicates` and `waMessage.toWaNumber` before enabling international writes. Compare complete canonical numbers only. Keep matching decisions in SQL and preserve existing name, DOB, email and claim evidence, review steps and pending locks. Never match by suffix or automatically link a shared number. Generate digits-only invoice and package WhatsApp destinations only for unambiguous valid numbers. Show why a link is unavailable. Test equal suffixes across countries, shared numbers, mismatched names, legacy SG forms, foreign numbers, blanks and malformed inputs. Assert exact destinations without sending messages.
+
+## 3. Capture and store contacts
+
+Provide an accessible searchable flag, country name and calling code picker with Singapore selected initially and local input on the right. Parse international paste without doubling prefixes. Validate against the selected country, store E.164 and display international spacing. Preserve the global parent edit warning and audit.
+
+**⚠ RISK 4 MITIGATION** Validate before account or password changes. In `useAcceptInvite`, check the profile update result and provide recovery after password success. Never report completion on a failed save. Test signup, invite, profile, trial and staff flows including direct writes, older clients and unchanged invalid legacy contacts. Expand compatible readers first, then writers. Enforce canonical shape in SQL on new or changed nonempty values after proving compatibility. Exercise upserts and unrelated edits. Keep existing requiredness and optional clearing rules.
+
+## 4. Convert existing records separately
+
+**⚠ RISK 3 MITIGATION** Dry-run against representative dirty fixtures and produce a restricted preview counting canonical, clearly convertible, missing and uncertain values. Never infer an ambiguous country or include personal data in public files or logs. Obtain separate explicit user approval for conversion after preview. Preserve protected before-images. Within a transaction recheck original values and versions, skip changed or locked records and reconcile totals. A repeat run must convert zero unchanged records. Rehearse rollback under the new validation rules and prove later edits survive.
+
+## 5. Build Students
+
+**⚠ RISK 2 MITIGATION** Permit every tenant admin with Operations View to see linked parents’ read-only addresses. Verify SQL permissions as actual authenticated roles using two businesses, a shared parent, a non-admin coach, a parent, disabled staff and view/edit admins. Scope new reads to the selected tenant and student using `has_admin_area`. Fetch full addresses only for the drawer. Request only postal data for the optional column. Preserve separate package and edit permissions. Prove unauthorised requests disclose no new data.
+
+**⚠ RISK 5 MITIGATION** Open one drawer from Student or Actions. Fetch all linked parents independently of the filtered `fetchStudents` parent embed. Group each parent’s name, email, phone, address and postal code by ID. Keep provisional contacts distinct. Include personal details, notes, level, skill progress, enrolments, classes, coaches, status and permitted package information alongside existing actions and referrals. Clear stale results on selection, tenant or access changes. Ignore late responses, refresh after saves and distinguish missing data from errors. Test rapid switching, parent search, multiple parents, revoked access and correct action targets.
+
+**⚠ RISK 6 MITIGATION** Default to Student, Level, Parent, Package, Left, Expires, Status, Class, Coach, Actions, Age, Gender and DOB. Allow horizontal scrolling. Keep Student and Actions available. Preserve 55px rows, search and sorting. Show optional Postal code with `+N more` for additional codes. Derive age from DOB using Singapore dates. Show a dash for unknown values. Test birthdays around Singapore midnight and leap days.
+
+Persist allowed column choices per authenticated admin and business with SQL isolation, reset and safe defaults for malformed or unavailable preferences. Test two devices, separate admins, failed saves, keyboard access and `verify-admin-table-geometry`.
+
+## 6. Delivery
+
+Use root `db/…` branches, one migration at a time. Regenerate and check types, verify grants and rehearse rollback. Respect the billing freeze for migrations, lockfiles and affected billing paths. Run focused tests red then green, pgTAP, both app suites and typechecks, and the applicable change drivers under HANDOVER §9. Use synthetic contacts and local services. Update documentation. Obtain release approval separately and use `$deploy` in migration, affected function and app order. Stage any contract separately.
+
+## Pre-commit gate
+
+Every applicable unchecked box blocks the commit.
+
+**Highest priority**
+
+- [ ] Exact phone matches and destinations verified. No unintended links or messages.
+- [ ] Tenant, role, parent and student isolation proven.
+- [ ] Conversion preview, approval before execution and guarded rollback verified for conversion work.
+
+**Remaining checks**
+
+- [ ] Legacy compatibility, failed saves and invite recovery tested.
+- [ ] Approved design, table defaults, drawer actions and cross-device preferences verified.
+- [ ] Applicable schema, test, driver and freeze checks pass.

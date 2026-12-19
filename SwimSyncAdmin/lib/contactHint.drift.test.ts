@@ -50,7 +50,7 @@ function parenConditions(src: string): string[] {
 
 const callers = files.filter((f) => CHECK.test(readFileSync(f, "utf8")));
 
-describe("contact checks are advisory — no save is ever refused on a phone or email's shape", () => {
+describe("email and PayNow hints remain advisory", () => {
   it("finds the screens that render the checks", () => {
     expect(callers.length).toBeGreaterThanOrEqual(4);
   });

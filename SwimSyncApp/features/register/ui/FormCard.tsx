@@ -1,3 +1,4 @@
+import { PhoneInput } from "@/components/PhoneInput";
 import React from "react";
 import { View, Text, TextInput } from "react-native";
 import { router } from "expo-router";
@@ -56,14 +57,7 @@ export function FormCard(p: Pick<Register, "emailSent" | "email" | "setEmail" | 
           <Text className="text-body font-medium text-ink mb-1.5">
             Phone Number
           </Text>
-          <TextInput
-            value={phone}
-            onChangeText={setPhone}
-            placeholder="e.g. 9123 4567"
-            keyboardType="phone-pad"
-            className="min-h-11 border border-border-strong rounded-control px-3 text-body text-ink bg-surface"
-            placeholderTextColor="#6b6b6b"
-          />
+          <PhoneInput value={phone} onChange={setPhone} placeholder="e.g. 9123 4567" />
         </View>
 
         <View>

@@ -1,9 +1,11 @@
 
+import { displayPhone } from "@/lib/contactPhone";
+import { PhoneInput } from "@/components/PhoneInput";
 import Link from "next/link";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { ContactHint } from "@/components/ContactHint";
-import { checkSgPhone, checkEmail } from "@/lib/sgPhone";
+import { checkEmail } from "@/lib/sgPhone";
 import type { ContactState } from "../domain/useContact";
 
 export function ContactModal({ contact: c }: { contact: ContactState }) {
@@ -51,16 +53,10 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
                     className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
                   />
                 </label>
-                <label className="block">
+                <div className="block">
                   <span className="text-label font-semibold text-ink-secondary">Phone</span>
-                  <input
-                    value={edit.phone}
-                    onChange={(e) => c.setParentField(parent.id, "phone", e.target.value)}
-                    placeholder="9123 4567"
-                    className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
-                  />
-                  <ContactHint check={checkSgPhone(edit.phone)} />
-                </label>
+                  <PhoneInput value={edit.phone} onChange={v=>c.setParentField(parent.id, "phone", v)} label="Phone" placeholder="9123 4567" />
+                </div>
                 <div className="text-body">
                   <span className="text-label font-semibold text-ink-secondary">Email (their login)</span>
                   <p className="mt-1 text-ink">
@@ -142,7 +138,7 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
               <dl className="divide-y divide-divider rounded-control border border-border">
                 {[
                   ["Name", c.contactName],
-                  ["Phone", c.contactPhone],
+                  ["Phone", displayPhone(c.contactPhone)],
                   ["Email", c.contactEmail],
                 ].map(([label, value]) => (
                   <div key={label} className="flex gap-3 px-3 py-2 text-body">
@@ -174,18 +170,12 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
                 </p>
               </label>
 
-              <label className="block">
+              <div className="block">
                 <span className="text-label font-semibold text-ink-secondary">
                   Parent&apos;s phone
                 </span>
-                <input
-                  value={c.contactPhone}
-                  onChange={(e) => c.setContactPhone(e.target.value)}
-                  placeholder="9123 4567"
-                  className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
-                />
-                <ContactHint check={checkSgPhone(c.contactPhone)} />
-              </label>
+                <PhoneInput value={c.contactPhone} onChange={c.setContactPhone} label="Parent's phone" placeholder="9123 4567" />
+              </div>
 
               <label className="block">
                 <span className="text-label font-semibold text-ink-secondary">

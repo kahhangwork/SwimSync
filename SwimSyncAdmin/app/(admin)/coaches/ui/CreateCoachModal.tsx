@@ -1,4 +1,5 @@
 
+import { PhoneInput } from "@/components/PhoneInput";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { Field } from "./Field";
@@ -31,7 +32,7 @@ export function CreateCoachModal(p: Props) {
           value={p.email}
           onChange={p.setEmail}
         />
-        <Field label="Phone" placeholder="+65 9876 5432" value={p.phone} onChange={p.setPhone} />
+        <div className="text-body font-medium">Phone (optional)<PhoneInput value={p.phone} onChange={p.setPhone} label="Phone" placeholder="9123 4567" /></div>
         <Field
           label="Temp Password"
           placeholder="••••••••"

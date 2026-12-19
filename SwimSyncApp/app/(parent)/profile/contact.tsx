@@ -1,3 +1,4 @@
+import { PhoneInput } from "@/components/PhoneInput";
 import React from "react";
 import {
   View,
@@ -79,14 +80,7 @@ export default function ContactDetailsScreen() {
             <Text className="text-body font-medium text-ink mb-1.5">
               Phone number
             </Text>
-            <TextInput
-              value={phone}
-              onChangeText={setPhone}
-              placeholder="e.g. 9123 4567"
-              keyboardType="phone-pad"
-              className="min-h-11 border border-border-strong rounded-control px-3 text-body text-ink bg-surface"
-              placeholderTextColor="#6b6b6b"
-            />
+            <PhoneInput value={phone} onChange={setPhone} placeholder="e.g. 9123 4567" />
             <Text className="mt-1.5 text-body-secondary text-ink-secondary">
               Helps your coach match you to a child they have already added.
             </Text>
