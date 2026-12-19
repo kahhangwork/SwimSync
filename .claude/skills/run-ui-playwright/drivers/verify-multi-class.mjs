@@ -2,6 +2,7 @@
 
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, loginExpo, ADMIN, EXPO, visibleText, rowIn } from "./lib.mjs";
+import { cellDetails } from "./cell-details.mjs";
 
 const AMELIA = "c6000000-0000-0000-0000-00000000000e";
 const BEN = "c6000000-0000-0000-0000-00000000000f";
@@ -87,10 +88,11 @@ function sqlAsExpectError(profileId, q) {
       ameliaRowText.slice(0, 160)
     );
 
+    const moreClasses = await cellDetails(ameliaRow);
     check(
-      "Amelia's Class cell shows BOTH classes (Mon and Wed)",
-      ameliaRowText.includes("Mon") && ameliaRowText.includes("Wed"),
-      ameliaRowText.slice(0, 200)
+      "Amelia's Class cell shows the first class, and the other behind +1 more (Mon, then Wed)",
+      ameliaRowText.includes("Mon") && ameliaRowText.includes("+1 more") && moreClasses.includes("Wed"),
+      `${ameliaRowText.slice(0, 200)} · ${moreClasses}`
     );
 
     const benRow = await rowIn(page.locator("table"), "MultiCls Ben");
