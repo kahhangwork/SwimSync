@@ -66,6 +66,41 @@ try {
       continue;
     }
 
+    if (route === "students") {
+      const expected = ["Student", "Age", "Gender", "DOB", "Level", "Parent", "Package", "Left", "Expires", "Status", "Class", "Coach", "Actions"];
+      check("Students shows the default columns", shape.thCount === expected.length &&
+        expected.every((name) => shape.headerTexts.includes(name)), JSON.stringify(shape.headerTexts));
+      const viewport = page.viewportSize();
+      await page.setViewportSize({ width: 960, height: viewport.height });
+      await settleForMeasurement(page);
+      const edges = await page.getByRole("table").filter({ has: page.getByRole("columnheader", { name: "Student", exact: true }) }).evaluate((table) => {
+        const scroller = table.parentElement;
+        const row = [...table.tBodies[0].rows].find((r) => r.cells.length > 1);
+        const first = row.cells[0];
+        const last = row.cells[row.cells.length - 1];
+        const visible = (cell) => {
+          const box = cell.getBoundingClientRect();
+          const x = box.left + box.width / 2;
+          const y = box.top + box.height / 2;
+          return cell.contains(document.elementFromPoint(x, y));
+        };
+        const start = first.getBoundingClientRect().left;
+        const action = last.querySelector("button");
+        const actions = action && !action.disabled && action.innerText === "Actions" && visible(action) && scroller.scrollLeft === 0;
+        scroller.scrollLeft = scroller.scrollWidth;
+        return {
+          actions,
+          scroll: scroller.scrollLeft,
+          pinned: visible(first) && Math.abs(first.getBoundingClientRect().left - start) < 1,
+        };
+      });
+      check("Students scrolls horizontally on a narrow laptop", edges.scroll > 0);
+      check("Student stays visible at the far end", edges.pinned);
+      check("Actions is reachable before scrolling", edges.actions);
+      await page.screenshot({path: `${process.env.SHOT_DIR ?? "/tmp"}/students-scrolled.png`});
+      await page.setViewportSize(viewport);
+    }
+
     measured.push(route);
     console.log(`\n  ── /${route} — ${shape.thCount} columns`);
 

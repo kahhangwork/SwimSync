@@ -85,13 +85,15 @@ function sqlAs(uid, q) {
     );
 
     await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-    const childBadge = page.locator('a[href="/invoices"] span');
+    const invoices = page.locator('nav a[href="/invoices"]');
+    const childBadge = invoices.locator('span[title]');
     await childBadge.waitFor({ timeout: 10000 }).catch(() => {});
     check(
       "expanded, the Invoices child link carries its own badge (2)",
       (await childBadge.count()) === 1 && (await childBadge.innerText()) === "2",
       `count=${await childBadge.count()}`
     );
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/orphan-report-open.png` });
     const report = page.locator('[data-testid="orphan-report"]');
     await report.waitFor({ timeout: 10000 });
     check("report section renders on /invoices", true);
@@ -153,14 +155,19 @@ function sqlAs(uid, q) {
     const answered = page.waitForResponse((r) => r.url().includes("/rpc/unbilled_sealed_lessons"));
     await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
     await answered;
-    await page.waitForTimeout(500);
+    const billing = page.getByTestId("navgroup-billing");
+    await billing.waitFor({ state: "visible" });
+    if (await billing.getAttribute("aria-expanded") === "false") await billing.click();
+    await invoices.waitFor({ state: "visible" });
+    const cleared = (await childBadge.count()) === 0;
+    await billing.click();
+    await invoices.waitFor({ state: "hidden" });
     check(
-      "sidebar badge is gone once everything is settled",
-      (await page.locator('a[href="/invoices"] span').count()) === 0 &&
-        (await page.locator('[data-testid="navgroup-billing-badge"]').count()) === 0
+      "sidebar badges are gone in both states once everything is settled",
+      cleared && (await billing.getAttribute("aria-expanded")) === "false" && (await badge.count()) === 0
     );
   } finally {
-    await page.screenshot({ path: "/tmp/orphan-report-final.png" }).catch(() => {});
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/orphan-report-final.png` }).catch(() => {});
     await browser.close();
   }
 
