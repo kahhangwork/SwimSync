@@ -679,6 +679,8 @@ the shape of the system changes:_
 | Path | What |
 |------|------|
 | `DESIGN.md` · `docs/plans/UI_RESTYLE_PLAN.md` | The visual system (final) and the restyle's step-by-step plan; §3 of the plan is the landing state |
+| `SwimSyncAdmin/app/(admin)/students/` | `useColumns` persists choices per user and business through `student_columns`. `student_postcodes` returns only codes. `loadDetails` reads all parents independently of roster search, so filtering by one parent keeps the others visible in the drawer. |
+| Both apps’ `lib/contactPhone.ts`, `lib/usePhoneInput.ts`, `lib/phoneRegions.json` | Shared rules and English country names, checked for drift by `contactPhone.test.ts`. SQL `normalize_phone` compares complete numbers. WhatsApp requires a validated destination. PayNow keeps `sgPhone.ts`. |
 | `scripts/codex-review.sh [--allow-data] [<base>]` | The outside review in `/commit-review` Step 1b. Needs the Codex CLI installed and signed in on this Mac; sends the change to OpenAI. Exit codes: `--help`. |
 | `scripts/drivers-for-change.sh [<base>]` · `scripts/run-change-drivers.sh [<base>]` | Which UI drivers a change needs, and the run that records a pass for HEAD's tree in `.git/swimsync-drivers/`. The graph is `scripts/lib/ui-routes.mjs`. The second resets the local DB. `/commit-review` Step 5. |
 | `scripts/overnight.sh <queue> \| --preflight \| --morning` | The overnight loop (WORKFLOW_IMPROVEMENT_PLAN Unit 4): credential preflight, own worktree under `.claude/worktrees/overnight-*`, headless `claude -p` on `scripts/lib/overnight-prompt.md`, hard stop 07:00 SGT; logs in `.git/swimsync-overnight/`. Started only on the user's word. |

@@ -1043,7 +1043,7 @@ the day after its lesson; chasing an unmarked past trial is the Trials page's jo
 
 ### 7.4 Student Management
 
-*(Implemented locally 2026-12-20)* Students opens with Age, Gender and DOB alongside the ten existing columns for admins with package access. Age comes from the date of birth using the Singapore calendar. Unknown values show a dash. **Columns** opens a floating checklist. **Done** saves choices for this admin and business across devices. **Reset to default** restores the initial selection when saved. Postal code is optional and groups additional distinct codes under **+N more**. The student name and Actions stay pinned during horizontal scrolling. Desktop admins can collapse the sidebar to icons.
+*(Implemented 2026-12-20)* Students opens with Age, Gender and DOB alongside the ten existing columns for admins with package access. Age comes from the date of birth using the Singapore calendar. Unknown values show a dash. **Columns** opens a floating checklist. **Done** saves choices for this admin and business across devices. **Reset to default** restores the initial selection when saved. Postal code is optional and groups additional distinct codes under **+N more**. The student name and Actions stay pinned during horizontal scrolling. Desktop admins can collapse the sidebar to icons.
 
 Select a name or **Actions** to open one drawer. **Profile** contains identity, level and notes. **Family** lists every linked parent's phone, email and read-only home address with postal code, even when a parent search matched just one person. Unclaimed children show the provisional contact. **Swimming** holds skill grades, enrolments and class actions. **Account** holds activity status and permitted package details. All business admins with Operations View can view the family's address. Changes require Operations Edit, and package details and referrals require Packages access.
 
@@ -2263,7 +2263,7 @@ silently vanishing from one sub-table. And **re-confirming** a grade counts as g
 round: painting last round's *Mastered* again makes the row fresh at once, so *Move up*
 appears without reloading the page.
 
-A single child can also be graded from the **Students** page's Actions drawer — the same
+A single child can also be graded from **Students → Actions → Swimming → Grade skills** — the same
 grid, for the one-off correction rather than the tour.
 
 *(This replaces the original fixed beginner/intermediate/advanced field, which was never
@@ -2518,7 +2518,9 @@ cash paid always equals value granted — nothing to reconcile.
   admin ticks against the bank, all from **one** price source so the preview, the WhatsApp
   price and the pay-page headline always agree. A referral whose friend shares a **student,
   phone or postal code** with the referrer is **not** rewarded (same-household guard; the manual
-  *Grant* is the override for a legitimate case). The referrer is emailed when they earn a
+  *Grant* is the override for a legitimate case). At package activation the guard also recognises
+  two spellings of the same full phone number, such as a Singapore mobile with and without +65.
+  The referrer is emailed when they earn a
   reward — that email carries only the discount and the business name, never the friend's
   package. *(No cron: the "your reward expires soon" nudge and any unprompted low-balance email
   are out of scope, filed in `BACKLOG.md`. Referrals are package-only by design — monthly-billed
@@ -2957,9 +2959,9 @@ undone once the child has been invoiced.
 
 #### Checking the number
 
-*(Implemented locally 2026-12-20)* Registration, invitations, profile edits, staff setup, student contacts and trials accept international numbers. Singapore (+65) is selected initially. Search the flag picker by name or calling code, then enter the local number. Pasting a full international number selects its country when recognised. Mobile uses a bottom sheet and admin uses a dropdown.
+*(Implemented 2026-12-20)* Registration, invitations, profile edits, staff setup, student contacts and trials accept international numbers. Singapore (+65) is selected initially. Search the flag picker by name or calling code, then enter the local number. Pasting a full international number selects its country when recognised. Mobile uses a bottom sheet and admin uses a dropdown.
 
-The forms validate new or changed numbers for the chosen country and save E.164. A phone remains required at parent registration, Add a student and Book a trial for a new child. Existing incomplete contacts may be left unchanged. PayNow retains its Singapore rules. Family matching and duplicate detection use the full normalised number. International WhatsApp destinations use digits only. Ambiguous records need correction before a chat can open.
+The forms validate new or changed numbers for the chosen country and save E.164. A phone remains required at parent registration, Add a student and Book a trial for a new child. Existing incomplete contacts may be left unchanged. PayNow retains its Singapore rules. Family matching and duplicate detection use the full normalised number. International WhatsApp destinations use digits only. The Family tab flags numbers the app cannot validate. Check the number with the family before correcting it. The WhatsApp queue skips these records. A name-only match still needs manual review when there is no usable phone evidence.
 
 ---
 

@@ -1,10 +1,16 @@
 # Student details and international phone numbers
 
-2026-12-20 · IN PROGRESS · Design approved. Local implementation on db/student-contacts. No production changes authorised.
+2026-12-20 · IN PROGRESS · The roster and contact forms are live. See PRD §§7.4, 7.19 and DEPLOYMENT #163.
 
-Chosen design combines a collapsible sidebar, pinned student and action cells, floating column picker, Profile / Family / Swimming / Account tabs, a mobile bottom sheet and an admin dropdown. Existing records require separate approval.
+## Outstanding decisions
 
-The additive migration is local. Keep scripts/student-phone-contract.sql outside the deployment queue until older clients and fixtures are compatible. Rehearse scripts/rehearse-contact-phones.sql locally in a transaction. Before any real conversion rerun scripts/preview-contact-phones.sql read only, validate the candidates against the pinned parser and review exclusions. The aggregate report alone cannot approve a write. A conversion must also exclude pending claims, linked provisional contacts, stale versions and concurrent changes. Protect before-images outside the repository and retain the original version and the version after each update for rollback.
+- **Conversion requires separate user approval.** The read-only preview groups records by format only. Even malformed Singapore numbers can fall under `international_shape`, so the `review` count can understate the work. Keep production counts and contact data outside the public repository. Re-run `scripts/preview-contact-phones.sql` read-only before deciding. Validate every populated entry with the pinned parser before either approval. Flag every failure for manual review. Exclude pending claims, linked provisional contacts, stale versions and concurrent edits. Preserve restricted before-images and both versions outside Git. The aggregate report and synthetic rehearsal do not authorise or implement a production batch.
+- **Stricter database validation requires its own approval.** Keep `scripts/student-phone-contract.sql` out of migrations until older clients, fixtures and direct writers are compatible. The current database accepts legacy data. The proposed trigger checks shape only. The apps validate numbering plans.
+- **Rollback and verification.** Rehearse `scripts/rehearse-contact-phones.sql` only on the local seed stack. Its transaction rolls back. The savepoint gives a later edit a different row version so a name-only correction also blocks restoration. Before any real batch, prove rollback on both profiles and provisional contacts. Schema rollback restores the old matching rules and archives column choices in the private schema. Revert dependent apps first.
+
+## Known consequences
+
+Annotated numbers and foreign numbers without an explicit calling code can lose a phone match or a WhatsApp link. Do not infer a destination from the last eight digits. Family contact edits affect all businesses sharing that profile. PayNow remains Singapore-specific.
 
 ## 1. Establish the baseline
 
@@ -42,7 +48,7 @@ Persist allowed column choices per authenticated admin and business with SQL iso
 
 Use root `db/…` branches, one migration at a time. Regenerate and check types, verify grants and rehearse rollback. Respect the billing freeze for migrations, lockfiles and affected billing paths. Run focused tests red then green, pgTAP, both app suites and typechecks, and the applicable change drivers under HANDOVER §9. Use synthetic contacts and local services. Update documentation. Obtain release approval separately and use `$deploy` in migration, affected function and app order. Stage any contract separately.
 
-## Pre-commit gate
+## Pre-commit gate for remaining work
 
 Every applicable unchecked box blocks the commit.
 

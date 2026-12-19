@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.228** | 2026-12-19 | Admin title bar, list counts and to-do dashboard | DESIGN.md · PRD §14.3 · DEPLOYMENT #161 |
 | **8.227** | 2026-12-18 | The shell-trap hook test ignores a real driver batch; the build order has nothing unblocked left | TESTING §5 |
 | **8.226** | 2026-12-18 | A stale Move student confirm is refused; a stuck browser close no longer hangs a driver | ARCHITECTURE §6aj · TESTING §5 · DEPLOYMENT #160 |
 | **8.225** | 2026-12-18 | Workflow Unit 2 closed; Child Profile and Invoice Detail each got a driver | `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 2 · TESTING §5 |
