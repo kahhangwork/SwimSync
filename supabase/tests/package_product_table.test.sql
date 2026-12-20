@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(31);
+SELECT plan(33);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -157,6 +157,15 @@ SELECT is(pg_temp.query_state(patch::jsonb,col),'22023',label) FROM (VALUES
   ('{"filters":{"other":["a"]}}','','unknown filter rejected'),
   ('{}','other','unknown choice rejected')
 ) bad(patch,col,label);
+
+SELECT is(package_product_table(pg_temp.q('{"search":"Twin"}'),'name')->'rows',
+  jsonb_build_array(
+    jsonb_build_object('value',pg_temp.sid(1001),'label','Twin · Pool · S$100.00 · Shared across siblings'),
+    jsonb_build_object('value',pg_temp.sid(1002),'label','Twin · Pool · S$25.00 · One child only')),
+  'namesakes show total price and sharing terms in product ID order');
+UPDATE package_products SET is_active=false WHERE id=pg_temp.sid(1002);
+SELECT is(package_product_table(pg_temp.q('{"search":"Twin"}'),'name')#>>'{rows,1,label}',
+  'Twin · Pool · S$25.00 · One child only · Retired','retired namesake remains identifiable');
 
 SELECT pg_temp.as_user(11);
 SELECT is(pg_temp.ids(package_product_table(pg_temp.q())),ARRAY[pg_temp.sid(2003)],'other owner sees own product');
