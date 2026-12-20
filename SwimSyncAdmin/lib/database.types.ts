@@ -2019,6 +2019,9 @@ isOneToOne: false
 "invoice_email_state":
 { Args: { "": Database["public"]['Tables']["invoices"]['Row'] }; Returns: { error: true } & "the function public.invoice_email_state with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
                            },
+"invoice_table":
+{ Args: { "p_column"?: string,"p_query": Json }; Returns: Json
+                           },
 "is_overdue":
 { Args: { "": Database["public"]['Tables']["invoices"]['Row'] }; Returns: { error: true } & "the function public.is_overdue with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
                            },

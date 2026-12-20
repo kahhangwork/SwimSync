@@ -174,22 +174,22 @@ SELECT is(
 
 SELECT throws_ok(
   $$SELECT public.student_table_page(pg_temp.student_query('{"offset":1}'))$$,
-  '22023', NULL, 'reject misaligned offset'
+  '22023', 'invalid_parameter_value', 'reject misaligned offset'
 );
 
 SELECT throws_ok(
   $$SELECT public.student_table_page(pg_temp.student_query('{"limit":1001}'))$$,
-  '22023', NULL, 'reject oversized page'
+  '22023', 'invalid_parameter_value', 'reject oversized page'
 );
 
 SELECT throws_ok(
   $$SELECT public.student_table_page(pg_temp.student_query('{"sort":{"key":"postal","dir":"asc"}}'))$$,
-  '22023', NULL, 'reject filter-only sort key'
+  '22023', 'invalid_parameter_value', 'reject filter-only sort key'
 );
 
 SELECT throws_ok(
   $$SELECT public.student_table_choices(pg_temp.student_query(), 'tenant_id')$$,
-  '22023', NULL, 'reject unknown choice column'
+  '22023', 'invalid_parameter_value', 'reject unknown choice column'
 );
 
 RESET ROLE;
@@ -217,5 +217,7 @@ SELECT is(
   format('%s names place padded dashes, NBSP and tab last in ascending ID order', direction)
 ) FROM cases ORDER BY direction;
 
+RESET ROLE;
+SET CONSTRAINTS ALL IMMEDIATE;
 SELECT * FROM finish();
 ROLLBACK;

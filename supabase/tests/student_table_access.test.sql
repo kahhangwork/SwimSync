@@ -25,10 +25,10 @@ CREATE FUNCTION pg_temp.denied(persona text) RETURNS SETOF text LANGUAGE plpgsql
 BEGIN
   RETURN NEXT throws_ok(
     'SELECT public.student_table_page(pg_temp.q())',
-    '42501', NULL, persona || ' cannot read pages or counts');
+    '42501', 'insufficient_privilege', persona || ' cannot read pages or counts');
   RETURN NEXT throws_ok(
     'SELECT public.student_table_choices(pg_temp.q(), ''full_name'')',
-    '42501', NULL, persona || ' cannot enumerate names');
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate names');
 END
 $$;
 
@@ -216,7 +216,7 @@ SELECT is(public.student_table_page(pg_temp.q(jsonb_build_object('filters',
   '[]'::jsonb, 'foreign student ID cannot select a namesake');
 
 SELECT throws_ok(format(call_sql, pg_temp.q(patch)),
-  '42501', NULL, 'Packages None refuses ' || target || ' request ' || patch::text)
+  '42501', 'insufficient_privilege', 'Packages None refuses ' || target || ' request ' || patch::text)
 FROM (VALUES
   ('{"lowOnly":true}'::jsonb),
   ('{"filters":{"package":[null]}}'),
@@ -229,7 +229,7 @@ CROSS JOIN (VALUES
 ) AS calls(target, call_sql);
 
 SELECT throws_ok(format('SELECT public.student_table_choices(pg_temp.q(), %L)', col),
-  '42501', NULL, 'Packages None cannot enumerate ' || col)
+  '42501', 'insufficient_privilege', 'Packages None cannot enumerate ' || col)
 FROM (VALUES ('package'), ('left'), ('expires')) AS v(col);
 
 SELECT pg_temp.as_user(19);
@@ -242,10 +242,10 @@ SELECT is(public.student_table_choices(pg_temp.q(), 'full_name') -> 'total',
   '3'::jsonb, 'Operations Edit can enumerate authorised student names');
 SELECT throws_ok(
   $$ SELECT public.student_table_page(pg_temp.q('{"lowOnly":true}')) $$,
-  '42501', NULL, 'Operations Edit alone cannot query low balances');
+  '42501', 'insufficient_privilege', 'Operations Edit alone cannot query low balances');
 SELECT throws_ok(
   $$ SELECT public.student_table_choices(pg_temp.q(), 'left') $$,
-  '42501', NULL, 'Operations Edit alone cannot enumerate balances');
+  '42501', 'insufficient_privilege', 'Operations Edit alone cannot enumerate balances');
 
 SELECT pg_temp.as_user(20);
 SELECT ok(has_admin_area(pg_temp.sid(1), 'packages', 'view')
@@ -265,7 +265,7 @@ SELECT lives_ok(
   'Packages View permits low balance filtering');
 
 SELECT throws_ok(format(call_sql, q),
-  '22023', NULL, target || ' rejects invalid query ' || q::text)
+  '22023', 'invalid_parameter_value', target || ' rejects invalid query ' || q::text)
 FROM (VALUES
   (pg_temp.q(jsonb_build_object('tenant_id', pg_temp.sid(2)))),
   (pg_temp.q(jsonb_build_object('tenantId', pg_temp.sid(2)))),
@@ -294,7 +294,7 @@ CROSS JOIN (VALUES
 
 SELECT throws_ok(
   $$ SELECT public.student_table_choices(pg_temp.q(), 'tenant_id') $$,
-  '22023', NULL, 'unknown choice column is rejected');
+  '22023', 'invalid_parameter_value', 'unknown choice column is rejected');
 
 RESET ROLE;
 SELECT pg_temp.as_user(10);
