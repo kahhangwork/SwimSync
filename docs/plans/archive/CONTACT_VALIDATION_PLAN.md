@@ -1,6 +1,6 @@
 # Stricter contact phone validation
 
-2026-12-20 · Enforcement approved · Follow-up to [Student details and international phone numbers](STUDENT_DETAILS_AND_PHONE_PLAN.md). No backfill. The general database rule checks shape. Web writers also validate numbering plans.
+2026-12-20 · DONE · Live in DEPLOYMENT #165 · Follow-up to [Student details and international phone numbers](STUDENT_DETAILS_AND_PHONE_PLAN.md). No backfill. The general database rule checks shape. Web writers also validate numbering plans.
 
 ### Release sequence
 

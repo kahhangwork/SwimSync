@@ -1,11 +1,11 @@
 # Student details and international phone numbers
 
-2026-12-20 · IN PROGRESS · The roster and contact forms are live. See PRD §§7.4, 7.19 and DEPLOYMENT #163.
+2026-12-20 · DONE · The roster and contact forms are live. See PRD §§7.4, 7.19 and DEPLOYMENT #163.
 
-## Conversion status and remaining work
+## Conversion and enforcement
 
 - **The reviewed conversion was completed and verified on 2026-12-20.** The separately reviewed linked exceptions were specific to that batch. Do not rerun it. Any future conversion requires separate approval. The read-only preview groups records by format only. Even malformed Singapore numbers can fall under `international_shape`, so the `review` count can understate the work. Keep production counts and contact data outside the public repository. Re-run `scripts/preview-contact-phones.sql` read-only before deciding. Validate every populated entry with the pinned parser before either approval. Flag every failure for manual review. Exclude pending claims, linked provisional contacts, stale versions and concurrent edits. Preserve restricted before-images and both versions outside Git. The aggregate report and synthetic rehearsal do not authorise or implement a production batch.
-- **Database enforcement approved separately.** See the [validation plan](CONTACT_VALIDATION_PLAN.md) for compatibility evidence, fixture setup and rollback order.
+- **Database enforcement shipped in DEPLOYMENT #165.** See the [validation plan](CONTACT_VALIDATION_PLAN.md) for compatibility evidence, fixture setup and rollback order.
 - **Rollback and verification.** Rehearse `scripts/rehearse-contact-phones.sql` only on the local seed stack. Its transaction rolls back. The savepoint gives a later edit a different row version so a name-only correction also blocks restoration. Before any real batch, prove rollback on both profiles and provisional contacts. Schema rollback restores the old matching rules and archives column choices in the private schema. Revert dependent apps first.
 
 ## Known consequences
@@ -57,18 +57,11 @@ Persist allowed column choices per authenticated admin and business with SQL iso
 
 Use root `db/…` branches, one migration at a time. Regenerate and check types, verify grants and rehearse rollback. Respect the billing freeze for migrations, lockfiles and affected billing paths. Run focused tests red then green, pgTAP, both app suites and typechecks, and the applicable change drivers under HANDOVER §9. Use synthetic contacts and local services. Update documentation. Obtain release approval separately and use `$deploy` in migration, affected function and app order. Stage any contract separately.
 
-## Pre-commit gate for remaining work
+## Release evidence
 
-Every applicable unchecked box blocks the commit.
-
-**Highest priority**
-
-- [ ] Exact phone matches and destinations verified. No unintended links or messages.
-- [ ] Tenant, role, parent and student isolation proven.
-- [ ] Conversion preview, approval before execution and guarded rollback verified for conversion work.
-
-**Remaining checks**
-
-- [ ] Legacy compatibility, failed saves and invite recovery tested.
-- [ ] Approved design, table defaults, drawer actions and cross-device preferences verified.
-- [ ] Applicable schema, test, driver and freeze checks pass.
+- [x] Exact matching and WhatsApp destinations are covered by the shared phone cases and app tests in the [validation plan](CONTACT_VALIDATION_PLAN.md).
+- [x] `find_roster_duplicates.test.sql` covers coach refusal, cross-business access and student scope for shared parents. See also `student_contacts.test.sql` and `student_merge.test.sql`.
+- [x] The reviewed conversion is complete. See the conversion section above for the separate approval and local guarded rollback rehearsal. DEPLOYMENT #164 records the read-only verification.
+- [x] Legacy compatibility, failed saves and invitation recovery are covered by the validation plan and DEPLOYMENT #164–165.
+- [x] PRD §7.4 describes the roster. The database tests above verify defaults and reloading server preferences. The contact-details driver covers drawer actions. Reloading saved choices is the evidence for persistence across devices.
+- [x] DEPLOYMENT #163–165 records the schema, test and driver checks. The billing freeze check passed before release.
