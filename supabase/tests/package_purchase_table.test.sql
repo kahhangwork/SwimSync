@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(43);
+SELECT plan(53);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -133,7 +133,9 @@ SELECT pg_temp.sid(50), pg_temp.sid(2), id, pg_temp.sid(42) FROM parents WHERE p
 
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
+SELECT set_config('swimsync.now', '2026-09-15 09:00+08', true);
 SELECT create_package_offer((SELECT id FROM parents WHERE profile_id=pg_temp.sid(14)), pg_temp.sid(40), app_today());
+SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 SELECT pg_temp.as_user(14);
 INSERT INTO parent_packages (id, tenant_id, parent_id, product_id)
 SELECT pg_temp.sid(51), pg_temp.sid(1), id, pg_temp.sid(41) FROM parents WHERE profile_id=pg_temp.sid(14);
@@ -271,5 +273,35 @@ SELECT ok(package_purchase_table(pg_temp.q(),'held','parent_name')
   @> '{"total":2,"rows":[{"label":"Family Alpha · tap-purchases-14@test.local"},{"label":"Family Alpha · tap-purchases-19@test.local"}]}',
   'namesake parents remain identifiable by email');
 
+SELECT pg_temp.as_user(10);
+SELECT is(package_purchase_table(pg_temp.q(jsonb_build_object(
+  'sort',jsonb_build_object('key',k,'dir',d),'limit',1,'offset',n)),'pending','',true)#>>'{rows,0,status}',
+  CASE WHEN n=0 THEN 'pending' ELSE 'cancelled' END,
+  format('actionable requests precede superseded offers for %s %s page %s',k,d,n+1))
+FROM (VALUES ('requested_at'),('name')) keys(k)
+CROSS JOIN (VALUES ('asc'),('desc')) dirs(d)
+CROSS JOIN (VALUES (0),(1)) pages(n);
+
+UPDATE parent_packages SET status='active' WHERE id=pg_temp.sid(51);
+RESET ROLE;
+SELECT set_config('request.jwt.claims', '{}', true);
+SELECT set_config('swimsync.now', '2026-09-15 10:03+08', true);
+INSERT INTO parent_packages (id,tenant_id,parent_id,product_id,requested_at)
+SELECT pg_temp.sid(49),pg_temp.sid(1),id,pg_temp.sid(40),'2026-09-15 10:01+08'
+FROM parents WHERE profile_id=pg_temp.sid(14);
+UPDATE parent_packages SET status='cancelled' WHERE id=pg_temp.sid(49);
+INSERT INTO parent_packages (id,tenant_id,parent_id,product_id,requested_at)
+SELECT pg_temp.sid(2100),pg_temp.sid(1),id,pg_temp.sid(40),'2026-09-15 10:02+08'
+FROM parents WHERE profile_id=pg_temp.sid(14);
+UPDATE parent_packages SET status='cancelled' WHERE id=pg_temp.sid(2100);
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user(10);
+SELECT is(pg_temp.ids(package_purchase_table(pg_temp.q(jsonb_build_object(
+  'sort',jsonb_build_object('key','parent_name','dir',d),'limit',5)),'held')),
+  ARRAY[pg_temp.sid(51),pg_temp.sid(2100),pg_temp.sid(49),pg_temp.sid(1001),pg_temp.sid(1002)],
+  format('same parent %s prioritises active then newest requests then ascending purchase ID',d))
+FROM (VALUES ('asc'),('desc')) dirs(d);
+
+SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 SELECT * FROM finish();
 ROLLBACK;
