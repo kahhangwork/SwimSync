@@ -2105,6 +2105,9 @@ isOneToOne: false
               "class_title": string,"funding_package_id": string,"funding_package_name": string,"funds_this": boolean,"session_date": string,"student_id": string,"student_name": string
             }[]
                            },
+"package_backlog_table":
+{ Args: { "p_column"?: string,"p_package": string,"p_query": Json }; Returns: Json
+                           },
 "package_candidates_for":
 { Args: { "p_session": string,"p_student": string }; Returns: {
               "confirmed_at": string,"draw_rank": number,"expires_on": string,"lesson_date": string,"package_id": string,"rate": number,"tenant_id": string,"value_remaining": number

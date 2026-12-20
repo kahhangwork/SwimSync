@@ -71,7 +71,7 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - *Excel-style filters on every table column* (**M**)
 
 Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
-Check table widths with the filter controls visible. Resolve [same-day package draws](#same-day-package-draw-order) before paging the marked-lesson preview.
+Check table widths with the filter controls visible.
 
 #### Wave 17 — Package coverage and absence notice
 
@@ -442,12 +442,6 @@ the app's limits. Filtering a capped list in the browser can silently hide a rea
   row in batches for CSV exports, preserving the selected sort order.
 - Verify with more than 1,000 rows, a match beyond the first 1,000, tied sort values across
   pages and records with identical labels. Check for missing or duplicate rows in exports.
-
-### Same-day package draw order
-
-**S** `[2026-12-21]` — Use the same deterministic priority in the backdated preview and draw for two eligible lessons taken by one student on the same day. The existing order ends at date and student. The tie-break needs a product decision.
-
-**Why:** With one credit left, which lesson stays ad hoc can change the family’s invoice. No incorrect charge has been confirmed.
 
 ### Excel-style filters on every table column — **M** `[2026-12-20]`
 Extend the shared controls to the remaining tables. Let admins filter every data column, select multiple values in a column and combine filters across columns.

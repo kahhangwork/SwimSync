@@ -158,17 +158,21 @@ SELECT ok(NOT has_function_privilege('authenticated', 'public.package_candidates
       AND NOT has_function_privilege('service_role', 'public.package_candidates_for(uuid,uuid)', 'EXECUTE'),
   '1d: package_candidates_for keeps its owner-only ACL after the DROP + CREATE');
 SELECT is((SELECT COALESCE(string_agg(proname, ', ' ORDER BY proname), '') FROM pg_proc
-            WHERE pronamespace = 'public'::regnamespace
+            WHERE pronamespace IN ('public'::regnamespace, to_regnamespace('admin_tables'))
               AND prosrc ~ 'package_candidates_for\('
               AND prosrc ~* '\mORDER\s+BY\M'
               AND prosrc ~* '(\mLIMIT\s+1\M|\mEXIT\M)'
               AND prosrc !~ 'draw_rank'),
   '', '1e: every function that picks from package_candidates_for orders by draw_rank (RISK 1)');
 SELECT is((SELECT count(*)::int FROM pg_proc
-            WHERE pronamespace = 'public'::regnamespace
+            WHERE pronamespace IN ('public'::regnamespace, to_regnamespace('admin_tables'))
               AND prosrc ~ 'package_candidates_for\('
               AND prosrc ~* '\mORDER\s+BY\M'
-              AND prosrc ~* '(\mLIMIT\s+1\M|\mEXIT\M)'),
+              AND prosrc ~* '(\mLIMIT\s+1\M|\mEXIT\M)'
+           HAVING bool_or(oid = to_regprocedure('public.package_draw_for(uuid,uuid)'))
+              AND bool_or(oid = to_regprocedure('public.guard_package_draw_order()'))
+              AND bool_or(oid IN (to_regprocedure('public.package_backlog_preview(uuid)'),
+                                  to_regprocedure('admin_tables.backlog_source(uuid)')))),
   3, '1f: ...and the census is not vacuous — it sees the draw, PK001 and the preview');
 SELECT is(pg_get_function_result('public.merge_students(uuid,uuid)'::regprocedure),
   'TABLE(moved_parent_links integer, moved_trial_bookings integer, moved_makeup_bookings integer, moved_settlements integer, moved_claims integer, moved_skill_progress integer, dropped_collisions integer)',

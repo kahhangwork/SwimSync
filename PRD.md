@@ -2383,7 +2383,9 @@ cash paid always equals value granted — nothing to reconcile.
   lessons bill at the next run; lessons already on an invoice stay invoiced. It is asked automatically once, at
   activation, and can be asked again any time from the held package's row — **Check marked lessons**
   *(implemented 2026-10-09; packages:edit)* — which opens the same dialog, or says *Nothing to draw* when no such
-  lesson is waiting. Lessons already drawn are never listed again.
+  lesson is waiting. Lessons already drawn are never listed again. The preview and the draw
+  process lessons by date, then student ID. For the same student and date, the earlier
+  recorded session start wins. Equal start times use ascending lesson session ID.
 - **The parent can see what their package paid for** *(implemented 2026-10-06)*: on Billing → Packages each
   active package expands to **Show lessons used** — a dated line per lesson (child, class), returned lessons
   struck through and labelled, and lessons paid under the old monthly model marked *On a monthly invoice*.

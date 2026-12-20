@@ -16,7 +16,7 @@ The scan still finds 35 consumers. Four are live in v1.1.0. Three more are verif
 
 Local Packages work covers active defaults, 1280px actions and full details. The purchase query keeps pending rows ahead of superseded rows. Parent sorting puts active purchases first within ties, then newest requests. Other held sorts break ties by purchase ID.
 
-BacklogDrawModal needs lesson session and student IDs. The local database enforces uniqueness per session and student. The existing `package_backlog_lessons` order stops at date and student. When two classes tie, the preview and the later draw have no guaranteed order. Resolve which lesson receives the last credit for the same student and date before changing the shared preview and draw order. Preserve the whole-purchase action and make its scope visible when filtering.
+BacklogDrawModal uses lesson session and student IDs. The database enforces uniqueness per session and student. The 2026-12-21 decision keeps date and student priority, then uses the lesson session’s stored start time and ID. Filtering the preview must leave the whole-purchase action and its totals intact.
 
 ## Current tables
 

@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(62);
+SELECT plan(77);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE TEMP TABLE f AS
@@ -150,6 +150,72 @@ CREATE OR REPLACE FUNCTION pg_temp.rem(p_pkg UUID) RETURNS NUMERIC AS $$
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_uid TEXT) RETURNS VOID AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$ LANGUAGE sql;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT), pg_temp.id(TEXT) TO authenticated;
+
+SAVEPOINT backlog_ties;
+INSERT INTO classes (id,tenant_id,coach_id,title,day_of_week,start_time,end_time,location_id,price_per_lesson,category_id)
+SELECT ('f6500000-0000-0000-0000-00000000001'||n)::uuid,'f6000000-0000-0000-0000-0000000000a0',
+  pg_temp.id(coach),label,'tuesday',st,st+interval '30 minutes','f6800000-0000-0000-0000-000000000001',
+  price,'f6400000-0000-0000-0000-000000000001'
+FROM (VALUES (1,'coach1','Later',time '08:00',60),(3,'coach2','Tied',time '07:00',50),
+             (2,'coach1','Earlier',time '07:00',30)) v(n,coach,label,st,price);
+INSERT INTO lesson_sessions (id,class_id,session_date,start_time,end_time)
+SELECT ('f6900000-0000-0000-0000-00000000001'||right(id::text,1))::uuid,id,app_today(),start_time,end_time
+FROM classes WHERE id::text LIKE 'f6500000-0000-0000-0000-00000000001%' ORDER BY start_time DESC,id DESC;
+INSERT INTO attendance (lesson_session_id,student_id,status,marked_by)
+SELECT id,'f6300000-0000-0000-0000-000000000004','present','f6100000-0000-0000-0000-0000000000c1'
+FROM lesson_sessions WHERE id::text LIKE 'f6900000-0000-0000-0000-00000000001%' ORDER BY start_time DESC,id DESC;
+SELECT pg_temp.sell('f6700000-0000-0000-0000-000000000011','P3','f6600000-0000-0000-0000-000000000003',(SELECT d7 FROM f));
+
+CREATE FUNCTION pg_temp.backlog(patch jsonb DEFAULT '{}',col text DEFAULT '') RETURNS jsonb LANGUAGE plpgsql AS $$
+BEGIN
+  RETURN package_backlog_table('f6700000-0000-0000-0000-000000000011',
+    '{"search":"","searchField":"all","filters":{},"sort":{"key":"session_date","dir":"asc"},"offset":0,"limit":1}'::jsonb || patch,col);
+END
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.backlog(jsonb,text) TO authenticated;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
+SELECT is((SELECT array_agg(class_title ORDER BY ord) FROM package_backlog_preview(
+  'f6700000-0000-0000-0000-000000000011') WITH ORDINALITY t(d,s,n,class_title,p,pn,paid,ord)),
+  ARRAY['Earlier','Tied','Later'],'same child and day use lesson start then session ID');
+SELECT is((SELECT class_title FROM package_backlog_preview('f6700000-0000-0000-0000-000000000011') WHERE funds_this),
+  'Earlier','the single credit pays the earlier S$30 class before the S$60 class');
+SELECT is((SELECT array_agg(pg_temp.backlog(jsonb_build_object('offset',n))#>>'{rows,0,class_title}' ORDER BY n)
+           FROM generate_series(0,2) n),ARRAY['Earlier','Tied','Later'],'one-row pages preserve draw priority');
+SELECT ok(pg_temp.backlog() @> '{"total":3,"rows":[{"funds_this":true,
+  "id":"f6900000-0000-0000-0000-000000000012:f6300000-0000-0000-0000-000000000004"}]}',
+  'preview identity includes session and student');
+SELECT ok(pg_temp.backlog('{"filters":{"class_title":["f6500000-0000-0000-0000-000000000011"]}}')
+  @> '{"total":1,"scopeTotal":3,"rows":[{"class_title":"Later","funds_this":false}],
+    "summary":{"total":3,"thisPackage":1,"otherPackage":0,"adhoc":2}}',
+  'filtering out the funded class never redirects the credit or narrows the draw summary');
+SELECT ok(pg_temp.backlog('{}','student_name') @> '{"total":1,"rows":[{"value":"f6300000-0000-0000-0000-000000000004"}]}',
+  'student choices identify the child');
+SELECT ok(pg_temp.backlog('{"limit":3}','class_title') @> '{"total":3,"rows":[{"value":"f6500000-0000-0000-0000-000000000013"}]}',
+  'class choices include lessons beyond the first page');
+SELECT throws_ok($$SELECT pg_temp.backlog('{"tenant_id":"other"}')$$,'22023',NULL,'reject injected scope');
+SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000b1');
+SELECT throws_ok('SELECT pg_temp.backlog()','42501',NULL,'another tenant cannot see lessons or totals');
+SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000d3');
+SELECT throws_ok($$SELECT pg_temp.backlog('{}','student_name')$$,'42501',NULL,'a parent cannot enumerate choices');
+SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000c1');
+SELECT throws_ok('SELECT pg_temp.backlog()','42501',NULL,'coach cannot read the preview');
+SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
+SELECT is(draw_package_backlog('f6700000-0000-0000-0000-000000000011'),1,'draw spends exactly one lesson');
+RESET ROLE;
+SELECT is((SELECT lesson_session_id FROM package_applications
+  WHERE parent_package_id='f6700000-0000-0000-0000-000000000011' AND reversed_at IS NULL),
+  'f6900000-0000-0000-0000-000000000012'::uuid,'actual debit matches the preview');
+SELECT is(pg_temp.rem('f6700000-0000-0000-0000-000000000011'),0::numeric,'no credit remains');
+SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000012',app_today(),'f6300000-0000-0000-0000-000000000005','present');
+SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000011',(SELECT d7 FROM f),'f6300000-0000-0000-0000-000000000005','present');
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT array_agg(student_name||'/'||class_title ORDER BY ord)
+  FROM package_backlog_preview('f6700000-0000-0000-0000-000000000011')
+    WITH ORDINALITY t(d,s,student_name,class_title,p,pn,paid,ord)),
+  ARRAY['W6 Eli/Later','W6 Dee/Tied','W6 Dee/Later','W6 Eli/Earlier'],'date and student still take priority over time');
+RESET ROLE;
+ROLLBACK TO SAVEPOINT backlog_ties;
 
 SELECT pg_temp.mark('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001', 'absent');
 SELECT is(pg_temp.apps('f6500000-0000-0000-0000-000000000001', (SELECT d42 FROM f), 'f6300000-0000-0000-0000-000000000001'),
