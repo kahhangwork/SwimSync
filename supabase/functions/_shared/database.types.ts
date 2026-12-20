@@ -2362,6 +2362,9 @@ isOneToOne: false
 "trial_rate_on":
 { Args: { "p_category_id": string,"p_on": string }; Returns: number
                            },
+"unassigned_table":
+{ Args: { "p_column"?: string,"p_query": Json }; Returns: Json
+                           },
 "unbilled_sealed_lessons":
 { Args: { "p_tenant": string }; Returns: {
               "billing_month": string,"earliest_session_date": string,"latest_session_date": string,"lessons": number,"student_id": string,"student_name": string
