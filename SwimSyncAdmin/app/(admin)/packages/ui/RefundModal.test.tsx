@@ -22,6 +22,7 @@ vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => permS
 
 const PKG = {
   id: "k1",
+  reference_number: "PKG-2026-0101",
   parent_name: "Dan Koh",
   name: "10 Lesson Package",
   amount_payable: 350,
@@ -103,6 +104,14 @@ describe("RefundModal", () => {
 });
 
 describe("ReverseRefundModal", () => {
+  it("identifies the purchase before reversing its refund", () => {
+    const { container } = render(<Harness />);
+    fireEvent.click(screen.getByText("open-reverse"));
+    expect(container.textContent).toContain(PKG.parent_name);
+    expect(container.textContent).toContain(PKG.name);
+    expect(container.textContent).toContain(PKG.reference_number);
+  });
+
   it("Keep it does nothing; Reverse refund calls the RPC for that refund", async () => {
     rpc.reversePackageRefund.mockResolvedValue({ error: null });
     render(<Harness />);

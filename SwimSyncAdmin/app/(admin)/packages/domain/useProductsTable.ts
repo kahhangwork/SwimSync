@@ -1,13 +1,17 @@
-import { useCallback, useLayoutEffect, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useServerTable } from "@/components/useServerTable";
 import { fetchProductPage, fetchProductChoices } from "../dao/productPage.rpc";
-import type { Product, ProductColumn } from "../types";
+import type { Product, ProductColumn, ProductQuery } from "../types";
 
 export function useProductsTable(products: Product[], refreshVersion: number) {
+  const [showRetired, setShowRetired] = useState(false);
+  const read = useCallback((query: ProductQuery) =>
+    fetchProductPage(query, showRetired), [showRetired]);
+  const readChoices = useCallback((query: ProductQuery, column: ProductColumn) =>
+    fetchProductChoices(query, column, showRetired), [showRetired]);
   const table = useServerTable<Product, ProductColumn, ProductColumn, "name">(
     { search: "", searchField: "name", filters: {}, sort: { key: "name", dir: "asc" }, offset: 0, limit: 50 },
-    fetchProductPage,
-    fetchProductChoices,
+    read, readChoices,
   );
   const { reload, loadChoices } = table;
   const previousVersion = useRef(refreshVersion);
@@ -38,5 +42,15 @@ export function useProductsTable(products: Product[], refreshVersion: number) {
     });
   }, [products, loadChoices]);
 
-  return { ...table, loadChoices: choices };
+  function toggleRetired() {
+    setShowRetired(value => !value);
+    table.setOffset(0);
+  }
+
+  function clearAll() {
+    setShowRetired(false);
+    table.clearAll();
+  }
+
+  return { ...table, loadChoices: choices, showRetired, toggleRetired, clearAll };
 }

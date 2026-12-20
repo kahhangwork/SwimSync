@@ -99,10 +99,12 @@ function setup({ held = [ALICE, BOB, CAROL], heldMatches = held, heldSearch = ""
   return { props, list, ...utils };
 }
 
-const row = (name: string) => within(screen.getByText(name).closest("tr")!);
+const detailButton = (name: string) => screen.getByRole("button", { name: "Details: " + name });
+const row = (name: string) => within(detailButton(name).closest("tr")!);
 const details = (name: string) => {
-  fireEvent.click(row(name).getByRole("button", { name: /^Details: / }));
-  return row(name);
+  const button = detailButton(name);
+  fireEvent.click(button);
+  return within(button.closest("tr")!.querySelector<HTMLElement>("[data-cell-details]")!);
 };
 const menu = (name: string) => {
   fireEvent.click(row(name).getByRole("button", { name: "More actions" }));
@@ -149,6 +151,13 @@ describe("HeldTable", () => {
     expect(carol.getByText("+2 days · cancelled lessons")).toBeTruthy();
   });
 
+  it("keeps the complete reference and balance in the details panel", () => {
+    setup({ held: [purchase({ reference_number: "PKG-2026-123456789012", value_remaining: 123456.78 })] });
+    const panel = details("Alice Tan");
+    expect(panel.getByText("PKG-2026-123456789012")).toBeTruthy();
+    expect(panel.getByText(/S\$123456\.78/)).toBeTruthy();
+  });
+
   it("a child whose name holds a comma is one student", () => {
     setup({ held: [purchase({ children: ["Tan, Amelia"] })] });
     expect(row("Alice Tan").getByText("Tan, Amelia")).toBeTruthy();
@@ -163,7 +172,7 @@ describe("HeldTable", () => {
 
   it("Extend/Cancel only on an active package, and they act on that row", () => {
     const { props } = setup();
-    expect(row("Bob Lim").queryAllByRole("button")).toHaveLength(0);
+    expect(row("Bob Lim").getAllByRole("button")).toEqual([detailButton("Bob Lim")]);
     fireEvent.click(row("Carol Ng").getByRole("button", { name: "Extend" }));
     expect(props.openExtend).toHaveBeenCalledWith(CAROL);
     expect(row("Alice Tan").queryByRole("button", { name: "Cancel" })).toBeNull();

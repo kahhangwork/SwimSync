@@ -69,11 +69,8 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 
 - [Server-side pagination, search, filtering and sorting](#server-side-pagination-search-filtering-and-sorting) (**L**)
 - *Excel-style filters on every table column* (**M**)
-- *Packages held scrolls sideways on a laptop* (**S**)
-- *Show active packages by default* (**S**)
 
 Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
-Add the active-only default to the filtered package catalogue.
 Check table widths with the filter controls visible.
 
 #### Wave 17 — Package coverage and absence notice
@@ -466,16 +463,6 @@ Each row keeps the class, times, mark and remarks together.
 
 **Notes:** Use the official level effective on the lesson date from *Student progress timeline*.
 A later promotion must leave earlier lessons unchanged. Default to blank when history is unavailable.
-
-### Show active packages by default — **S** `[2026-12-20]`
-Open the package catalogue with only active packages visible. Add a Show retired option like the
-inactive-student control.
-
-**Why:** Admins can find packages available for sale quickly and still look up retired products when needed.
-
-### Packages held scrolls sideways on a laptop — **S** `[2026-12-20]`
-Fit the held package filters, data and row actions at 1280px. The last measurement put
-the actions about 200px off screen. Verify again with the column filters visible.
 
 ### ~~More polished dashboards~~ — **RETIRED 2026-08-16** `[Phase 2]`
 Richer metrics on the admin dashboard. **Retired with the user 2026-08-16** — the item's own

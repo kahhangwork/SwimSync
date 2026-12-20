@@ -13,6 +13,25 @@ import type { LiveRefund, Purchase } from "../types";
 
 const DMY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 
+function ParentDetails({ purchase, refund }: { purchase: Purchase; refund?: LiveRefund }) {
+  const lines = [
+    "Parent · " + purchase.parent_name,
+    ...packageStudents(purchase),
+    purchase.name + " · " + (purchase.category_name ?? "all classes"),
+    purchase.reference_number ?? "—",
+    purchase.status === "active"
+      ? `${purchase.lessons_remaining} ${purchase.lessons_remaining === 1 ? "lesson" : "lessons"} · ${money(purchase.value_remaining)}`
+      : money(purchase.value_remaining),
+    ...packageDetails(purchase, refund),
+  ];
+  return (
+    <div className="flex items-center">
+      <span className="truncate">{purchase.parent_name}</span>
+      <CellInfo about={purchase.parent_name} lines={lines} />
+    </div>
+  );
+}
+
 export function HeldTable({
   refreshVersion,
   saleDisabled,
@@ -75,16 +94,16 @@ export function HeldTable({
             : "No held package matches these filters."}
         </p>
       ) : (
-        <Table>
+        <Table className="[&_table]:table-fixed [&_table]:min-w-[960px] [&_th]:px-1 [&_td]:px-1 [&_th:last-child]:!w-[116px]">
           <Thead>
-            <Th sort={heldSort} sortKey="parent_name">Parent</Th>
-            <Th sort={heldSort} sortKey="children">Student</Th>
-            <Th sort={heldSort} sortKey="name">Package</Th>
-            <Th sort={heldSort} sortKey="reference_number">Reference</Th>
-            <Th sort={heldSort} sortKey="remaining">Remaining</Th>
-            <Th sort={heldSort} sortKey="start_date">Starts</Th>
-            <Th sort={heldSort} sortKey="expires_on">Expires</Th>
-            <Th sort={heldSort} sortKey="status">Status</Th>
+            <Th sort={heldSort} sortKey="parent_name" className="w-auto">Parent</Th>
+            <Th sort={heldSort} sortKey="children" className="w-auto">Student</Th>
+            <Th sort={heldSort} sortKey="name" className="w-auto">Package</Th>
+            <Th sort={heldSort} sortKey="reference_number" className="w-[120px]">Reference</Th>
+            <Th sort={heldSort} sortKey="remaining" className="w-[156px] text-right">Remaining</Th>
+            <Th sort={heldSort} sortKey="start_date" className="w-[96px]">Starts</Th>
+            <Th sort={heldSort} sortKey="expires_on" className="w-[146px]">Expires</Th>
+            <Th sort={heldSort} sortKey="status" className="w-[84px]">Status</Th>
             <Th>&nbsp;</Th>
           </Thead>
           <Tbody>
@@ -96,40 +115,42 @@ export function HeldTable({
               return (
                 <Tr key={p.id}>
                   <Td className="font-medium text-ink">
-                    {p.parent_name}
-                    <CellInfo about={p.parent_name} lines={packageDetails(p, refunds.get(p.id))} />
+                    <ParentDetails purchase={p} refund={refunds.get(p.id)} />
                   </Td>
                   <Td>
-                    <NameStack names={packageStudents(p)} />
+                    <div className="[&>div]:truncate">
+                      <NameStack names={packageStudents(p)} />
+                    </div>
                   </Td>
                   <Td>
-                    {p.name}
-                    <span className="text-ink-muted">
-                      {" "}
-                      · {p.category_name ?? "all classes"}
-                    </span>
+                    <div className="truncate">
+                      {p.name}
+                      <span className="text-ink-muted"> · {p.category_name ?? "all classes"}</span>
+                    </div>
                   </Td>
                   <Td className="tabular-nums">
-                    {p.reference_number ?? "—"}
+                    <div className="truncate">{p.reference_number ?? "—"}</div>
                   </Td>
-                  <Td>
-                    {p.status === "active" ? (
-                      <span
-                        className="font-medium text-ink"
-                        data-testid="live-remaining"
-                      >
-                        {p.lessons_remaining} lesson
-                        {p.lessons_remaining === 1 ? "" : "s"}
-                        <span className="font-normal text-ink-muted">
-                          {" "}
-                          · {money(p.value_remaining)}
+                  <Td className="text-right tabular-nums">
+                    <div className="truncate">
+                      {p.status === "active" ? (
+                        <span
+                          className="font-medium text-ink"
+                          data-testid="live-remaining"
+                        >
+                          {p.lessons_remaining} lesson
+                          {p.lessons_remaining === 1 ? "" : "s"}
+                          <span className="font-normal text-ink-muted">
+                            {" "}
+                            · {money(p.value_remaining)}
+                          </span>
                         </span>
-                      </span>
-                    ) : (
-                      <span className="text-ink-muted">
-                        {money(p.value_remaining)}
-                      </span>
-                    )}
+                      ) : (
+                        <span className="text-ink-muted">
+                          {money(p.value_remaining)}
+                        </span>
+                      )}
+                    </div>
                   </Td>
                   <Td>
                     {p.carried_over_start
@@ -152,9 +173,9 @@ export function HeldTable({
                     />
                   </Td>
                   <Td>
-                    <div className="flex items-center gap-1.5">
+                    <div className="flex items-center justify-end gap-1">
                       {refundState(p, refunds, canEdit) === "can_record" && (
-                        <Button variant="outline" size="sm" onClick={() => openRefund(p)} disabled={busy}>
+                        <Button variant="outline" size="sm" className="px-2" onClick={() => openRefund(p)} disabled={busy}>
                           Record refund
                         </Button>
                       )}

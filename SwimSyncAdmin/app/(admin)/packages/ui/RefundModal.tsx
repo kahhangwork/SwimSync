@@ -103,6 +103,12 @@ export function ReverseRefundModal({ form, busy }: { form: RefundForm; busy: boo
       onClose={() => setReversing(null)}
       title="Reverse this refund?"
     >
+      {reversing && (
+        <p className="mb-3 break-words text-body text-ink">
+          <strong>{reversing.purchase.parent_name}</strong> · {reversing.purchase.name}
+          {reversing.purchase.reference_number && ` · ${reversing.purchase.reference_number}`}
+        </p>
+      )}
       <p className="text-body text-ink-secondary">
         The refund of <strong>{money(reversing?.refund.amount ?? 0)}</strong> on{" "}
         {reversing ? formatSgStamp(reversing.refund.refunded_on, DMY) : ""} is kept

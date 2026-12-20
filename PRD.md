@@ -3966,7 +3966,9 @@ DESIGN.md, Tables.)*
   The Classes table searches loaded rows and warns if results are truncated. Every filter keys on **id, not title**, so
   two classes sharing a name stay distinct.
 - **Package catalogue** *(implemented)* — What you sell searches package names and filters all
-  eight data columns before sorting into pages of 50. Held by counts all purchases except
+  eight data columns before sorting into pages of 50. The catalogue opens with active packages.
+  Confirm retirement before removing a product from sale. Show retired includes previous packages.
+  Clear all restores the active view. Held by counts all purchases except
   cancellations. Sales, category defaults and renewals use the complete active catalogue
   regardless of the current page or filters.
 - **Package purchases** *(implemented)* — Awaiting confirmation and Who holds one each
@@ -3974,7 +3976,8 @@ DESIGN.md, Tables.)*
   and 50-row pages. The pending count excludes superseded offers even when shown.
   Price uses the amount payable for pending requests. Starts uses the original date
   for a carried-over package. Refund details travel with the matching purchase.
-  Recording a sale requires a complete list of pending offers.
+  Recording a sale requires a complete list of pending offers. The held table keeps its actions
+  visible at 1280px. Open the information buttons for full details.
 - **Change History** *(implemented 2026-08-17)* — a read-only `/history` page surfacing the
   `audit_log` trail so a disputed charge can be answered without SQL: who changed what, and
   when. One global list filtered by entity type and a date range (both applied in the database

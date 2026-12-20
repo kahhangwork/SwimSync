@@ -39,6 +39,7 @@ export function ProductsTable({
   setProductSingleChild?: (p: Product, singleChild: boolean) => void;
   openProductModal: () => void;
 }) {
+  const [retiring, setRetiring] = useState<Product | null>(null);
   const [flipping, setFlipping] = useState<Product | null>(null);
   const list = useProductsTable(products, refreshVersion);
   const { query, page, sort: productSort } = list;
@@ -60,8 +61,12 @@ export function ProductsTable({
           onChange={event => list.change({ search: event.target.value })}
           className="h-9 w-56 rounded-control border border-border-strong bg-surface px-3 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
         />
+        <label className="inline-flex h-9 items-center gap-2 px-1 text-body text-ink-secondary">
+          <input type="checkbox" checked={list.showRetired} onChange={list.toggleRetired} />
+          Show retired
+        </label>
         <TableFilters columns={columns} filters={query.filters} loadChoices={list.loadChoices}
-          narrowed={narrowed} onChange={list.setFilters} onClear={list.clearAll} />
+          narrowed={narrowed || list.showRetired} onChange={list.setFilters} onClear={list.clearAll} />
       </div>
       {!loading && catalogueFailed && !list.error && (
         <div role="alert" className="text-body text-status-danger-text">
@@ -70,7 +75,7 @@ export function ProductsTable({
       )}
       <div className="mb-2 min-h-5">
         <ListCount noun="packages" total={loading || list.pending ? undefined : page?.scopeTotal}
-          shown={page?.total} narrowed={narrowed} />
+          shown={page?.total} narrowed={narrowed || !list.showRetired} />
       </div>
       {loading || (list.pending && !list.total) ? (
         <p className="text-body text-ink-muted">Loading…</p>
@@ -88,7 +93,10 @@ export function ProductsTable({
           </p>
         </div>
       ) : page?.total === 0 ? (
-        <p className="text-body text-ink-muted">No packages match these filters.</p>
+        <p className="text-body text-ink-muted">
+          {narrowed ? "No packages match these filters." : "No active packages."}
+          {!list.showRetired && " Select Show retired to include previous packages."}
+        </p>
       ) : (
         <Table>
           <Thead>
@@ -141,7 +149,7 @@ export function ProductsTable({
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setProductActive(p, !p.is_active)}
+                    onClick={() => p.is_active ? setRetiring(p) : setProductActive(p, true)}
                     disabled={busy}
                   >
                     {p.is_active ? "Retire" : "Reoffer"}
@@ -156,6 +164,27 @@ export function ProductsTable({
         <TablePager offset={query.offset} limit={query.limit} total={list.total}
           pending={list.pending} disabled={list.pending} onOffset={list.setOffset} />
       )}
+      <Modal open={!!retiring} onClose={() => setRetiring(null)} title="Retire this package?">
+        {retiring && (
+          <div className="space-y-4">
+            <p className="break-words text-body text-ink-secondary">
+              <strong>{retiring.name}</strong> · {retiring.category_name ?? "All classes"} · {retiring.lesson_count} lesson{retiring.lesson_count === 1 ? "" : "s"}
+              {" · "}{money(retiring.lesson_count * retiring.rate_per_lesson)} · {retiring.validity_weeks} week{retiring.validity_weeks === 1 ? "" : "s"}
+            </p>
+            <p className="text-body text-ink-secondary">
+              This package will no longer be available for new sales. Existing purchases keep their terms.
+              Select Show retired to offer it again.
+            </p>
+            <div className="flex justify-end gap-2">
+              <Button variant="outline" onClick={() => setRetiring(null)}>Keep it</Button>
+              <Button variant="danger" disabled={busy} onClick={() => {
+                setProductActive(retiring, false);
+                setRetiring(null);
+              }}>Retire package</Button>
+            </div>
+          </div>
+        )}
+      </Modal>
       <Modal
         open={flipping !== null}
         onClose={() => setFlipping(null)}

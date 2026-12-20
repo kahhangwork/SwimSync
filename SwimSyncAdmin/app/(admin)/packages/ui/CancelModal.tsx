@@ -25,6 +25,12 @@ export function CancelModal({
           : "Cancel this package?"
       }
     >
+      {cancelling && (
+        <p className="mb-3 break-words text-body text-ink">
+          <strong>{cancelling.parent_name}</strong> · {cancelling.name}
+          {cancelling.reference_number && ` · ${cancelling.reference_number}`}
+        </p>
+      )}
       <p className="text-body text-ink-secondary">
         {cancelling?.status === "pending" ? (
           "The request is withdrawn. Nothing was charged."

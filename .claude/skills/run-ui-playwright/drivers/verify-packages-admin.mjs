@@ -12,7 +12,8 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 56;
+const EXPECTED_CHECKS = 60;
+const laptopWidth = 1280;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -85,6 +86,21 @@ async function refsUntil(loc, want, ms = 8000) {
   return v;
 }
 const sorted = (...r) => [...r].sort().join(",");
+async function checkHeldWidth(action) {
+  const section = held();
+  await section.locator("tr", { hasText: REF_ALDER }).getByRole("button", { name: action, exact: true }).waitFor();
+  await section.getByRole("button", { name: "Filters", exact: true }).waitFor();
+  const size = await section.evaluate(node => {
+    const wrapper = node.querySelector("table").parentElement;
+    const controls = [...node.querySelectorAll("input, button")];
+    return {
+      width: window.innerWidth, overflow: wrapper.scrollWidth - wrapper.clientWidth,
+      offscreen: controls.some(control => control.getBoundingClientRect().right > node.getBoundingClientRect().right + 1),
+    };
+  });
+  check(`Held packages fit with ${action} at 1280px`,
+    size.width === laptopWidth && size.overflow <= 1 && !size.offscreen, JSON.stringify(size));
+}
 const errorBanner = page.locator('p[role="alert"]');
 
 try {
@@ -99,6 +115,10 @@ try {
   check("Who-holds-one lists ONLY Alder's active package — not the pending request, not the superseded offer",
     heldStart === REF_ALDER && /PkgAdm Kid Alder/.test(await held().innerText()), heldStart);
 
+  await checkHeldWidth("Extend");
+  const heldDetails = await cellDetails(held().locator("tr", { hasText: REF_ALDER }));
+  check("Clipped held values open in full", ["PkgAdm Parent Alder", "PkgAdm Kid Alder", "PkgAdm 10 Group", REF_ALDER, "S$300.00"]
+    .every(text => heldDetails.includes(text)), heldDetails);
   const awaitingStart = await refsUntil(awaiting(), REF_REQUEST);
   check("Awaiting shows the pending request only; the superseded offer is hidden by default",
     awaitingStart === REF_REQUEST && /Awaiting confirmation \(1\)/.test(await awaiting().innerText()), awaitingStart);
@@ -192,12 +212,11 @@ try {
                    WHERE parent_package_id='${PKG_ALDER}'`);
   check("…and records the extension event with the reason, by this admin",
     ev === `manual|14|PkgAdm goodwill|${OWNER}`, ev);
-  const hasDetails = await alderRow.getByRole("button", { name: /^Details: / }).waitFor({ timeout: 8000 })
-    .then(() => true).catch(() => false);
-  const manualNote = hasDetails && (await cellDetails(alderRow)).includes("+14 days · manual");
-  check("the held row shows the new expiry, and its details \"+14 days · manual\"",
-    manualNote && (await alderRow.innerText()).includes(
-      sgLabel(sql(`SELECT expires_on FROM parent_packages WHERE id='${PKG_ALDER}'`), { day: "numeric", month: "short", year: "numeric" })),
+  const newExpiry = sgLabel(sql(`SELECT expires_on FROM parent_packages WHERE id='${PKG_ALDER}'`),
+    { day: "numeric", month: "short", year: "numeric" });
+  const updated = await pollUntil(async () => (await alderRow.innerText().catch(() => "")).includes(newExpiry), 8000);
+  const manualNote = updated && (await cellDetails(alderRow)).includes("+14 days · manual");
+  check("the held row shows the new expiry and the manual extension in its details", manualNote,
     flat(await alderRow.innerText().catch(() => "")).slice(0, 200));
 
   check("PRECONDITION: Alder's package is active", sql(statusQ(PKG_ALDER)) === "active", sql(statusQ(PKG_ALDER)));
@@ -262,6 +281,7 @@ try {
       (await reqHeld.getByRole("button", { name: "Record refund" }).count()) === 0,
     flat(await alderHeld.innerText().catch(() => "")).slice(0, 160));
 
+  await checkHeldWidth("Record refund");
   const month = sql(`SELECT to_char(app_now() AT TIME ZONE 'Asia/Singapore','YYYY-MM')`);
   sql(`INSERT INTO billing_periods (billing_month, tenant_id, invoices_issued) VALUES ('${month}','${TENANT}',1)`);
   await alderHeld.getByRole("button", { name: "Record refund" }).click();
@@ -315,7 +335,13 @@ try {
   const retRow = products.locator("tr", { hasText: "PkgAdm Retiree" });
   const privDefault = page.locator(`li:has(#cap-${CAT_PRIVATE}) select`);
   await retRow.getByRole("button", { name: "Retire", exact: true }).click();
+  await modal(page, "Retire this package?").getByRole("button", { name: "Retire package" }).click();
   const retired = await dbUntil(retQ, (v) => v === "false");
+  const showRetired = products.getByRole("checkbox", { name: "Show retired" });
+  const hiddenRetired = await pollUntil(async () =>
+    (await retRow.count()) === 0 && (await products.locator("tbody tr").count()) === 2, 8000);
+  check("The active catalogue hides retired products by default", hiddenRetired && !(await showRetired.isChecked()));
+  await showRetired.check();
   const reofferBtn = await retRow.getByRole("button", { name: "Reoffer", exact: true })
     .waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
   check("Retire takes it off offer (DB), marks the row retired and offers Reoffer",
