@@ -1,15 +1,13 @@
 # Information help across SwimSync
 
-See the [111 copy decisions](INFORMATION_TOOLTIP_INVENTORY.csv), [66 routes](INFORMATION_TOOLTIP_COVERAGE.csv) and [design and enforcement proposal](../design/INFORMATION_TOOLTIP.md). The source audit used `964dfbe4`. Recheck the entries against the latest Wave 16 changes before editing. Planning baseline is `b71f302b`. Cover Admin, Parent and Coach. Keep changes local. No migrations, production changes or full driver sweep.
+See the [111 copy decisions](../INFORMATION_TOOLTIP_INVENTORY.csv), [66 routes](../INFORMATION_TOOLTIP_COVERAGE.csv) and [design and enforcement proposal](../../design/INFORMATION_TOOLTIP.md). The source audit used `964dfbe4`. Recheck the entries against the latest Wave 16 changes before editing. Planning baseline is `b71f302b`. Cover Admin, Parent and Coach. Keep changes local. No migrations, production changes or full driver sweep.
 
 ### Local implementation and verification
 
 Admin uses an anchored panel. Parent and Coach share a dismissible Expo modal. The approved title exception applies only to ⓘ.
 The coverage CSV is a static map. Keep warnings visible and test conditional states before relying on route coverage.
-Wave 16 owns the combined driver record for Invoices, Attendance and information help. Run the project selector on the integrated tree
-from a single checkout. Keep the over-cap nightly rule and verify the two changed driver assertions during that coordinated check.
-No project drivers run in the tooltip session. Reconcile any concurrent Wave 16 edits before landing.
-The plan remains open pending integrated verification. The review moved the import-only product retirement
+The combined run passed 13 drivers including accounting and parent attendance on `93741222`.
+The review moved the import-only product retirement
 reminder back inline, made fixed terms explicit at creation, clarified full-class enrolment limits and kept the
 no-levels instruction once above the table. Treat the CSV as the original decisions before these refinements.
 Isolated browser pilots checked 360px touch, 1280px keyboard, focus return, accessible heading names and form edits.

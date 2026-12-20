@@ -3732,9 +3732,15 @@ If a student is unenrolled and the parent has an outstanding credit balance with
 
 ## 12. UI / UX Notes
 
-**Release information** *(implemented locally, activation pending)* — The expanded Admin sidebar,
+**Release information** *(implemented)* — The expanded Admin sidebar,
 coach Settings and parent Profile show the live product version separately from the build
 loaded on the device. If the live version is unavailable, the build remains visible.
+
+**Contextual help** *(implemented)* — Admin, Coach and Parent screens use
+information buttons for optional explanations. Required steps, payment consequences
+and warnings stay visible. Help opens without submitting a form or discarding edits.
+Registration and Join distinguish school codes from referral codes. Joining connects
+a family to the school. A coach or admin still assigns the child to a class.
 
 ### Parent Experience
 
@@ -3934,7 +3940,7 @@ DESIGN.md, Tables.)*
   (closes on navigation or Esc), so the page gets the full width of a phone.
 - Persistent search bar and filter controls on all table views
 - Bulk action support where relevant (e.g. batch assign, batch mark paid)
-- **Students** *(implemented locally, Wave 16)* — The database searches by student or
+- **Students** *(implemented)* — The database searches by student or
   linked parent and applies shortcuts and column filters before sorting into pages of 50.
   The initial view shows active students in first-class order. Filters offers every data
   column permitted for this admin, including hidden columns. Apply matches any selected
@@ -3973,7 +3979,7 @@ DESIGN.md, Tables.)*
 - **Export to CSV** *(implemented)* — the Invoices, Credit Notes, and Attendance tables each
   carry an **Export CSV** button. Money is numeric, the file includes a UTF-8 BOM, and
   text starting with `=`, `+`, `-`, `@`, tab or return receives an apostrophe for Excel safety.
-  Credit Notes *(implemented locally, Wave 16)* shows 50 rows per page, with column filters
+  Credit Notes *(implemented)* shows 50 rows per page, with column filters
   alongside Student, Parent and Reference search. Export includes every match in the selected
   order. It stops without a file if the selection changes, a batch fails or a row is missing.
   Long values and package details open from the information buttons. Editors use the row

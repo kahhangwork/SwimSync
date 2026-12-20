@@ -1,6 +1,8 @@
 # Release versioning
 
-Implement phases 1–4 in the isolated worktree. Leave sibling checkouts, production, databases and drivers untouched. No merge, publishing, schema changes or public release site.
+Completed in v1.1.0. See [the release runbook](../../RELEASES.md) for live procedures.
+
+Original scope was to implement phases 1–4 in the isolated worktree. Leave sibling checkouts, production, databases and drivers untouched. No merge, publishing, schema changes or public release site.
 
 ### 1. Release CLI and internal notes
 

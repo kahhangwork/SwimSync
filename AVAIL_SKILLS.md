@@ -148,7 +148,8 @@ and the `cancel_extension_days` repeat — DEPLOYMENT §11.38). **Every push to 
 goes through it, app-only and docs-only included** — a PreToolUse hook
 (`.claude/hooks/require-deploy-skill.sh`) blocks the agent’s push when active, `functions deploy` and
 `db push --remote` until this skill `mark`s the commit (user's rule, 2026-12-11, §7.409).
-For a change with no backend it is short: no gate, straight to the push.
+Preview the [product release](docs/RELEASES.md) before each push. Verify the deployed
+surfaces before tagging. A docs-only preview skips versioning. All push checks still apply.
 
 - **Invoke:** `/deploy`, or ask to "deploy" / "ship to prod".
 - **Details:** [.claude/skills/deploy/SKILL.md](.claude/skills/deploy/SKILL.md)

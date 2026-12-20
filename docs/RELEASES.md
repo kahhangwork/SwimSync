@@ -4,6 +4,8 @@ Only use publication inside the shared deploy workflow on an authorised producti
 
 ## One-time activation
 
+Completed on 2026-12-20 with v1.0.0 at `f090f67f`. For subsequent releases use [Each deploy](#each-deploy). The procedure below records the initial setup.
+
 1. Configure `SWIMSYNC_RELEASE_TOKEN` on the Admin server in production only. Use a fine-grained GitHub credential limited to this repository with read-only Contents permission. Never use a public environment variable for it. Both Vercel builds need `VERCEL_GIT_COMMIT_SHA`. Keep tag pushes for `v*` and `swimsync-live` restricted to release operators and allow atomic updates of the live pointer. Do not enable production deploys on tag events.
 2. Before the first new release, obtain explicit approval to label the current verified production state. Use a clean checkout whose HEAD equals remote main with full history. If the CLI has not landed yet, run it by absolute path from the implementation checkout while keeping the working directory at that clean tip. Never label local work that is ahead. Run `node scripts/release.mjs baseline` to preview v1.0.0. Verify both existing web bundles, remote migrations and all deployed functions against this source. Account for documentation-only commits by checking identical product content. If parity cannot be established, stop and reconcile.
 3. Use the evidence procedure below. Publish the baseline only once. Check the endpoint after the release that installs it. A missing token or tag leaves the display unavailable without blocking normal app use.

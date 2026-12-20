@@ -23,11 +23,9 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
-| INFORMATION_TOOLTIP_PLAN.md | IN PROGRESS | [Admin, Parent and Coach information help](INFORMATION_TOOLTIP_PLAN.md) · [copy decisions](INFORMATION_TOOLTIP_INVENTORY.csv) · [coverage](INFORMATION_TOOLTIP_COVERAGE.csv) |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_TABLES_T0.md | IN PROGRESS | [Admin table inventory and Students query contract](ADMIN_TABLES_T0.md) |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
-| RELEASE_VERSIONING.md | IN PROGRESS — local implementation, activation pending | Verified product releases, private notes and live version displays |
 | COMMENT_PURGE_PLAN.md | IN PROGRESS — all phases on `main`, Phase 6 closed 2026-12-16 (nightly `49731703311` green); open until the 12-28 checks and the December run | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2026-12-28 |
 | EDGE_FUNCTIONS_REFACTOR_PLAN.md | DONE — kept here: the December run uses its O2/O4 lines | Tiered Edge Functions (engine v41 on) |
 | FENCE_TRIAGE.md | REFERENCE — with `FENCE_RULINGS.tsv`, read by `scripts/lib/fences.mjs` | The comment purge's fence ledger |
@@ -44,6 +42,8 @@ _The first 2026-09-27 audit checked these against SESSIONS / BACKLOG / git / mig
 
 | Plan | Status | Shipped |
 |---|---|---|
+| RELEASE_VERSIONING.md | DONE | [Verified product releases](archive/RELEASE_VERSIONING.md) · [runbook](../RELEASES.md) |
+| INFORMATION_TOOLTIP_PLAN.md | DONE | [Contextual help](archive/INFORMATION_TOOLTIP_PLAN.md) · [audit](INFORMATION_TOOLTIP_INVENTORY.csv) · [coverage](INFORMATION_TOOLTIP_COVERAGE.csv) |
 | CONTACT_VALIDATION_PLAN.md | DONE | §§8.231–232 |
 | STUDENT_DETAILS_AND_PHONE_PLAN.md | DONE | §§8.230–232 |
 | ACCOUNTING_PAGE_PLAN.md | DONE | §8.87 |

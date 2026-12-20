@@ -1,5 +1,5 @@
 # Information help · implementation notes
-Prepared from 964dfbe4. The inventory records the audit snapshot. The current components and DESIGN.md govern final wording and placement. The [companion plan](../plans/INFORMATION_TOOLTIP_PLAN.md), including permanent interaction tests, remains the gate.
+Prepared from 964dfbe4. The inventory records the audit snapshot. The current components and DESIGN.md govern final wording and placement. The [completed plan](../plans/archive/INFORMATION_TOOLTIP_PLAN.md) records the original interaction tests.
 
 ## DESIGN.md amendment
 Use clickable ⓘ for optional explanations. Keep what people need to act safely visible before they act. Split a passage when it does both. Remove text that merely repeats the heading. Keep live facts, essential instructions, irreversible consequences, active restrictions, unique links, errors and empty-state next steps visible. Do not hide warnings behind help.

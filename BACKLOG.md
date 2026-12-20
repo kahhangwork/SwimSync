@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-20 — Settled Waves 16–19 and added absence notice to Wave 17. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-20 — Updated remaining table work and recorded customer documentation and accessibility follow-ups. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -72,9 +72,9 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - *Packages held scrolls sideways on a laptop* (**S**)
 - *Show active packages by default* (**S**)
 
-Students and Credit Notes are implemented locally. Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
+Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
 Apply the shared filters to the package catalogue before adding its active-only default.
-The two layout fixes can ship in either order. Check table widths with the filter controls visible.
+Check table widths with the filter controls visible.
 
 #### Wave 17 — Package coverage and absence notice
 
@@ -430,7 +430,7 @@ constraint is the real gate here, not the feature.
 
 ### Server-side pagination, search, filtering and sorting
 
-**L** `[2026-12-20]` — Extend the Students and Credit Notes pilots to the remaining tables. Admins should be able to find any matching record, even beyond the
+**L** `[2026-12-20]` — Extend server paging beyond Students, Credit Notes, Invoices and Attendance. Admins should be able to find any matching record, even beyond the
 first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
 The page size is illustrative.
 
@@ -443,15 +443,11 @@ the app's limits. Filtering a capped list in the browser can silently hide a rea
   Filter choices must include values beyond the visible page. Use IDs for namesakes.
 - Preserve the scope of existing totals and summaries across pages. Fetch every matching
   row in batches for CSV exports, preserving the selected sort order.
-- Preserve complete invoice details. Today invoice student search runs in the browser
-  because filtering embedded invoice items can drop siblings from reminders and exports
-  (commit `a6389839`, PRD §14). Match invoice IDs by student separately, then retrieve all
-  items for those invoices. Keep the Student/Parent selector.
 - Verify with more than 1,000 rows, a match beyond the first 1,000, tied sort values across
-  pages and an invoice covering siblings. Check for missing or duplicate rows in exports.
+  pages and records with identical labels. Check for missing or duplicate rows in exports.
 
 ### Excel-style filters on every table column — **M** `[2026-12-20]`
-Extend the Students and Credit Notes controls to the remaining tables. Let admins filter every data column, select multiple values in a column and combine filters across columns.
+Extend the shared controls to the remaining tables. Let admins filter every data column, select multiple values in a column and combine filters across columns.
 Match any selected value within a column and require a match in every filtered column. Include Clear all.
 Show active filters alongside the existing search box and field selector where present. Keep
 frequent shortcuts such as Active/Inactive and consolidate redundant standalone dropdowns.
@@ -499,6 +495,28 @@ role with an area at View; every standard role is Edit or None on each area exce
 roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
+
+### Customer documentation website — **L** `[2026-12-20, release-versioning handoff]`
+
+**Why** Tenant admins, coaches and parents need searchable instructions for the version
+they use and a way to see what changed between releases.
+
+**Notes** Consider a separate `SwimSyncDocs/` project deployed independently to
+`docs.swimsync.sg`. Use the [PrivX documentation](https://privx.docs.ssh.com/v46/docs/deployment/)
+as a reference for task-based guides and version selection. Default to current guides,
+keep customer release notes for each product version and retain older major or minor
+guides when workflows differ. Use the customer summary and guide impact from the
+[release workflow](docs/RELEASES.md) to draft updates. Check every step against the app
+and review before publication, especially billing. Keep clone-local records, evidence
+and customer data private. This project is separate from release activation.
+
+### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
+
+**Why** Browser checks and native component tests cannot establish whether VoiceOver
+and TalkBack announce each help button and return to the right form field on a phone.
+
+**Notes** Follow the [information help plan](docs/plans/archive/INFORMATION_TOOLTIP_PLAN.md).
+Check reading order, focus return, Back, edited forms and nested dialogs.
 
 ### A native smoke test before the first store build — **M** `[raised 2026-12-15, comment purge Phase 4]`
 Every UI driver runs in a browser against RN-web; nothing exercises the native build. The 2026-12-15 fence proofs

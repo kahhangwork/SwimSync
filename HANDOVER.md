@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-20 — **Database contact enforcement is live (§8.232).** Wave 16 is underway locally. See §9 for release constraints._
+_Last updated: 2026-12-20 — **v1.1.0 is live (§8.233).** Resume Wave 16 from §9._
 
-_Previously (§8.231, 2026-12-20) — web contact validation and merge recovery._
+_Previously (§8.232, 2026-12-20) — database enforcement of international contact numbers._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -135,7 +135,7 @@ behaviour is deployed to production; the rest is verified on the local stack onl
 | The attendance window is a DB rule; a mid-month joiner no longer blocks a month | pgTAP, LIVE | PRD §7.5 · §8.15 |
 | A month billed LATE can no longer be permanently unbillable (`markable_floor`) | pgTAP 18, LIVE | PRD §7.6 · §8.32 |
 | The coach's landing tab is a WEEK, not a day | jest 308 + 19-check driver, LIVE | PRD §14.2, §7.5 · §8.34 |
-| **A lesson recorded into an already-BILLED month is reported, and settled** | pgTAP 18 + vitest + 13-check driver, LIVE 2026-08-12 | PRD §7.17 · §8.48 |
+| **A lesson recorded into an already-BILLED month is reported, and settled** | pgTAP 18 + vitest + 15-check driver, LIVE 2026-08-12 | PRD §7.17 · §8.48 |
 | Every audit row knows which business it is about | pgTAP, LIVE | `docs/ARCHITECTURE.md` §6 · §8.28 |
 | Every EDIT to a child is recorded (`SECURITY DEFINER` trigger) | pgTAP 11 + 4 drivers, LIVE 2026-08-09 | §7.104 · §8.38 |
 | `anon` holds EXECUTE on no callable function, and gets none for free | grant dump, LIVE | §7.82, §7.85 · §8.28 |
@@ -351,13 +351,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.233 (2026-12-20) — Wave 16 tables, information help and releases
+
+**v1.1.0 shipped.** Students, Credit Notes, Invoices and Attendance now page on the server. Holiday and substitute actions moved to row menus. Credit Notes fits at 1280px. The release includes information help on both apps. [Deployment #166](docs/DEPLOYMENT.md) records the rollout and CI repair. See PRD §§12 and 14, [release procedure](docs/RELEASES.md) and [remaining scope](BACKLOG.md#admin-and-operations). The 13-driver selection covered changed paths and both prior nightly failures. Authenticated production checks and device screen-reader checks remain separate.
+
 ## 8.232 (2026-12-20) — database contact enforcement
 
 **Live.** New and changed profile and provisional student numbers must use international format. Existing values are unchanged. If a tab sends local digits, refresh and submit again. See [deployment #165](docs/DEPLOYMENT.md) and PRD §7.19.
-
-## 8.231 (2026-12-20) — contact validation and merge recovery
-
-**Live.** See [deployment #164](docs/DEPLOYMENT.md) and PRD §§7.18–19. The reviewed conversion is complete.
 
 ## 9. Next steps (pick with the user)
 
@@ -371,7 +371,7 @@ inside a file read at the start of every session.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**2026-12-20:** [scheduled run 50545567099](https://github.com/kahhangwork/SwimSync/actions/runs/50545567099) on `49f512d9` failed 2 of 79 drivers. Both failures reproduced locally. `80f07675` restored `admin-table-geometry` to 61/61 and `orphan-report` to 14/14 with unchanged floors. No full rerun was requested.
+**2026-12-20:** [scheduled run 50545567099](https://github.com/kahhangwork/SwimSync/actions/runs/50545567099) on `49f512d9` failed 2 of 79 drivers. Both passed in the 13-driver release selection on `93741222`. The revised orphan-report driver verifies the dashboard response and collapsed state (15/15). Geometry passed 61/61. A full scheduled result is still pending.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -384,13 +384,13 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up
 
-1. Check the next scheduled nightly containing `6963afa2` and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29). The full suite still needs a green result.
+1. Check the next scheduled nightly containing `93741222` and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29). The full suite still needs a green result.
 2. **Billing release policy needs reconciliation before crossing the cutoff.** On 2026-12-20 the user accepted continued verified billing releases beyond the original cutoff. The repository still enforces the 2026-12-28 SGT freeze. December is the first real run on engine v48–v50. Only the user changes or removes `scripts/billing-freeze.txt`. Resolve any conflict with S1 and project instructions with the user before crossing the cutoff. Preserve December billing checks. Do not bypass the gate.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Current S1 dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `6963afa2`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
+   - *Current S1 dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `6d8a3021`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
-3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. **Wave 16 local work** · [Inventory and contract](docs/plans/ADMIN_TABLES_T0.md). T0 `34443cae` + `490531ea`, T1 Students `ba3ba51e`, H `67cc99d6`, T2 Credit Notes `e174d55e` + `65e40e81` including T3 Credit Notes fit, all on local main. Through Credit Notes, 2,650 pgTAP, 384 Deno twice, 1,972 Admin, 1,034 App, money-admin 44/44 and required driver records. Chrome checked 1,004 students and a 1,001-row CSV, including no file on a denied batch. Over-cap changes still need a scheduled nightly after future release. T2 invoice SQL `b71f302b` landed locally with 2,704 pgTAP checks, Deno 384 twice and both selected drivers green. Release versioning merged locally at `964dfbe4` (five drivers passed), test isolation `bd291f7c` (53 repository checks passed), with release activation pending separate approval ([setup](docs/RELEASES.md)). Invoices now uses server paging, complete CSV and search-wide unpaid reminders. Invoices UI `e9c83cef` and Attendance SQL `d1a2700e` are stacked locally. Attendance UI adds complete exports with lesson-date coaches. Verify the combined tree including information help before local merge. Next up are the remaining inventory and T3 Packages held and catalogue. Recheck siblings and database ownership before continuing. No resets beside siblings. Local commits and verified local merges only. No production changes authorised.
+3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. Resume T2 with [the remaining tables](docs/plans/ADMIN_TABLES_T0.md), one page per slice. Start with Packages. Land catalogue filters before the active default and check Packages held at 1280px. Finish T3 by reconciling the inventory. The expanded Attendance export belongs to Wave 19.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
@@ -414,7 +414,7 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**Local only** · `20261220000500` Students query, `20261220000600` sort and choice correction, `20261220000700` Credit Notes and `20261220000800` Invoices await future release approval. Last production check on 2026-12-20 was `20261220000400` (contact enforcement). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 211 migrations through `20261220000900` verified on 2026-12-20. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

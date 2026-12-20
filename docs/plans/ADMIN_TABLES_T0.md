@@ -1,6 +1,6 @@
 # Wave 16 · T0 table inventory and Students query contract
 
-Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Contract `34443cae` and migrations `20261220000500` and `20261220000600` are local. T1 connects Students to the RPCs. The inventory records the pre-rollout behaviour.
+Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Contract `34443cae` and migrations `20261220000500` and `20261220000600` are live. v1.1.0 covers Students, Credit Notes, Invoices and Attendance, the Credit Notes layout and H. T2 rollout and the remaining T3 checks continue. The inventory records the pre-rollout behaviour.
 
 ## Current tables
 
