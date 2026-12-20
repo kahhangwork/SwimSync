@@ -325,7 +325,7 @@ jobs:
       - name: DB tests (pgTAP)
         run: supabase test db
 
-      - name: Rehearse staged contact checks with legacy data
+      - name: Test enforced contact checks with legacy data
         run: scripts/test-contact-contract.sh
 
       # A public sign-up can never create staff or a platform admin

@@ -46,12 +46,12 @@ INSERT INTO auth.users (
   NOW(), NOW(), '', '', '', ''  -- clock-real: auth.users stamps are real time
 ) ON CONFLICT (id) DO NOTHING;
 
-UPDATE profiles SET full_name = 'Devi Raman', phone = '8222 3333'
+UPDATE profiles SET full_name = 'Devi Raman', phone = '+6582223333'
  WHERE id = 'cd000000-0000-0000-0000-0000000000c1';
 
-UPDATE profiles SET full_name = 'Priya Raman', phone = '+65 8123 4567'
+UPDATE profiles SET full_name = 'Priya Raman', phone = '+6581234567'
  WHERE id = 'cd000000-0000-0000-0000-0000000000a1';
-UPDATE profiles SET full_name = 'Marcus Chen', phone = '9876 5432'
+UPDATE profiles SET full_name = 'Marcus Chen', phone = '+6598765432'
  WHERE id = 'cd000000-0000-0000-0000-0000000000b1';
 
 INSERT INTO parent_tenants (parent_id, tenant_id)
@@ -68,15 +68,15 @@ VALUES
   ('cd000000-0000-0000-0000-000000000044', 'Zane Pendingclaim', '2015-09-10', :tenant, 'unassigned', TRUE)
 ON CONFLICT (id) DO NOTHING;
 
+SELECT private.seed_legacy_phone('public.students','cd000000-0000-0000-0000-000000000011','964');
 UPDATE students SET
   provisional_contact_name  = 'Old Contact Name',
-  provisional_contact_phone = '964',
   provisional_contact_email = 'old@example.com'
  WHERE id = 'cd000000-0000-0000-0000-000000000011';
 
 UPDATE students SET
   provisional_contact_name  = 'Locked Contact',
-  provisional_contact_phone = '91110000',
+  provisional_contact_phone = '+6591110000',
   provisional_contact_email = 'locked@example.com'
  WHERE id = 'cd000000-0000-0000-0000-000000000044';
 

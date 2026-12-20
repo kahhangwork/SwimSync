@@ -94,3 +94,26 @@ WHERE co.profile_id = 'c0000000-0000-0000-0000-000000000001';
 -- so prod's table stays empty and a pin there RAISEs (lock 1). `supabase migration up` does NOT run this file —
 -- after a no-reset apply, insert the row by hand (§7.334).
 INSERT INTO private.clock_override_enabled VALUES (true) ON CONFLICT DO NOTHING;
+
+CREATE OR REPLACE FUNCTION private.seed_legacy_phone(target regclass, row_id uuid, raw text)
+RETURNS void LANGUAGE plpgsql SECURITY INVOKER SET search_path = '' AS $$
+BEGIN
+  IF current_user <> 'postgres' OR NOT EXISTS (SELECT FROM private.clock_override_enabled) THEN
+    RAISE EXCEPTION 'Local seed stack required';
+  END IF;
+  IF target='public.profiles'::regclass THEN
+    ALTER TABLE public.profiles DISABLE TRIGGER require_profile_contact_number;
+    UPDATE public.profiles SET phone=raw WHERE id=row_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Missing synthetic profile'; END IF;
+    ALTER TABLE public.profiles ENABLE TRIGGER require_profile_contact_number;
+  ELSIF target='public.students'::regclass THEN
+    ALTER TABLE public.students DISABLE TRIGGER require_student_contact_number;
+    UPDATE public.students SET provisional_contact_phone=raw WHERE id=row_id;
+    IF NOT FOUND THEN RAISE EXCEPTION 'Missing synthetic student'; END IF;
+    ALTER TABLE public.students ENABLE TRIGGER require_student_contact_number;
+  ELSE
+    RAISE EXCEPTION 'Unexpected fixture table';
+  END IF;
+END
+$$;
+REVOKE ALL ON FUNCTION private.seed_legacy_phone(regclass,uuid,text) FROM PUBLIC,anon,authenticated,service_role;

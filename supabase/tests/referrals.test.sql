@@ -244,8 +244,9 @@ SELECT is(
   'FIFO: the earliest-earned reward reserves first');
 
 SAVEPOINT phone_formats;
-UPDATE profiles SET phone='91234567' WHERE id='d1b00000-0000-0000-0000-000000000001';
-UPDATE profiles SET phone='+65 9123 4567' WHERE id='d1b00000-0000-0000-0000-000000000002';
+SET CONSTRAINTS ALL IMMEDIATE;
+SELECT private.seed_legacy_phone('public.profiles','d1b00000-0000-0000-0000-000000000001','91234567');
+SELECT private.seed_legacy_phone('public.profiles','d1b00000-0000-0000-0000-000000000002','+65 9123 4567');
 UPDATE parent_packages SET status='active'
   WHERE parent_id=(SELECT parent_id FROM pm WHERE profile_id='d1b00000-0000-0000-0000-000000000002');
 SELECT is((SELECT status||'/'||void_reason FROM referrals

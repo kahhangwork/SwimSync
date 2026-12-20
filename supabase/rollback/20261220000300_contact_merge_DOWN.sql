@@ -1,3 +1,11 @@
+BEGIN;
+DO $$
+BEGIN
+  IF to_regprocedure('private.require_contact_number()') IS NOT NULL THEN
+    RAISE EXCEPTION 'Roll back 20261220000400 contact enforcement before removing its phone validator.';
+  END IF;
+END
+$$;
 CREATE OR REPLACE FUNCTION public.merge_students(p_survivor_id uuid, p_duplicate_id uuid)
  RETURNS TABLE(moved_parent_links integer, moved_trial_bookings integer, moved_makeup_bookings integer, moved_settlements integer, moved_claims integer, moved_skill_progress integer, dropped_collisions integer)
  LANGUAGE plpgsql
@@ -308,3 +316,4 @@ $function$
 DROP FUNCTION public.student_merge_contact(uuid,uuid,text,text,text);
 DROP FUNCTION private.lock_student_merge(uuid,uuid);
 DROP FUNCTION private.contact_shape(text);
+COMMIT;

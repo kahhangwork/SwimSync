@@ -3,7 +3,7 @@ BEGIN;
 SET LOCAL lock_timeout = '2s';
 DO $$
 BEGIN
-  IF NOT EXISTS (SELECT FROM profiles WHERE email='coach@swimsync.test') THEN
+  IF NOT EXISTS (SELECT FROM private.clock_override_enabled) OR NOT EXISTS (SELECT FROM profiles WHERE email='coach@swimsync.test') THEN
     RAISE EXCEPTION 'Local seed required';
   END IF;
 END
@@ -17,9 +17,11 @@ CROSS JOIN (VALUES (1,'9123 4567'),(2,'964'),(3,'+6581234567'),(4,'0065 8222 444
 
 INSERT INTO auth.users(id,email,raw_user_meta_data)
 SELECT profile_id,'contact-'||n||'@swimsync.test','{"full_name":"Contact rehearsal","role":"parent"}' FROM sample;
-UPDATE profiles p SET phone=s.value FROM sample s WHERE p.id=s.profile_id;
-INSERT INTO students(id,full_name,tenant_id,gender,provisional_contact_phone)
-SELECT student_id,'Contact rehearsal '||n,tenant_id,'female',value FROM sample;
+SET CONSTRAINTS ALL IMMEDIATE;
+SELECT private.seed_legacy_phone('public.profiles',profile_id,value) FROM sample;
+INSERT INTO students(id,full_name,tenant_id,gender)
+SELECT student_id,'Contact rehearsal '||n,tenant_id,'female' FROM sample;
+SELECT private.seed_legacy_phone('public.students',student_id,value) FROM sample;
 
 CREATE TEMP TABLE phone_review ON COMMIT DROP AS
 SELECT n,kind,id,original,normalize_phone(original) AS proposed,original_version,NULL::xid AS saved_version
@@ -41,9 +43,7 @@ UPDATE profiles SET full_name='Changed' WHERE id IN (SELECT profile_id FROM samp
 UPDATE students SET provisional_contact_name='Changed' WHERE id IN (SELECT student_id FROM sample WHERE n=6);
 RELEASE SAVEPOINT stale;
 
-\ir student-phone-contract.sql
 SAVEPOINT contract_probe;
-\if :{?contact_cases}
 CREATE TEMP TABLE cases AS
 SELECT item->>0 AS phone,(item->>1)::boolean AS valid FROM jsonb_array_elements(:'contact_cases'::jsonb) item;
 DO $$
@@ -72,7 +72,6 @@ BEGIN
 END
 $$;
 ROLLBACK TO contract_probe;
-\endif
 DO $$
 BEGIN
   BEGIN
@@ -179,15 +178,13 @@ UPDATE students SET provisional_contact_name='Later edit' WHERE id IN (SELECT st
 UPDATE students SET provisional_contact_phone='+6591112222' WHERE id IN (SELECT student_id FROM sample WHERE n=4);
 RELEASE SAVEPOINT later_edit;
 
-SET CONSTRAINTS ALL IMMEDIATE;
-ALTER TABLE profiles DISABLE TRIGGER require_profile_contact_number;
-UPDATE profiles p SET phone=r.original FROM phone_review r
-WHERE r.kind='profile' AND p.id=r.id AND p.xmin=r.saved_version AND p.phone=r.proposed;
-ALTER TABLE profiles ENABLE TRIGGER require_profile_contact_number;
-ALTER TABLE students DISABLE TRIGGER require_student_contact_number;
-UPDATE students s SET provisional_contact_phone=r.original FROM phone_review r
-WHERE r.kind='student' AND s.id=r.id AND s.xmin=r.saved_version AND s.provisional_contact_phone=r.proposed;
-ALTER TABLE students ENABLE TRIGGER require_student_contact_number;
+CREATE TEMP TABLE restore_contacts ON COMMIT DROP AS
+SELECT 'public.profiles'::regclass AS target,p.id,r.original FROM profiles p JOIN phone_review r USING(id)
+WHERE r.kind='profile' AND p.xmin=r.saved_version AND p.phone=r.proposed
+UNION ALL
+SELECT 'public.students'::regclass,s.id,r.original FROM students s JOIN phone_review r USING(id)
+WHERE r.kind='student' AND s.xmin=r.saved_version AND s.provisional_contact_phone=r.proposed;
+SELECT private.seed_legacy_phone(target,id,original) FROM restore_contacts;
 DO $$
 BEGIN
   IF (SELECT count(*) FROM sample s JOIN profiles p ON p.id=s.profile_id JOIN students t ON t.id=s.student_id

@@ -207,7 +207,7 @@ RESET ROLE;
 DROP TABLE zz_future_cascade;
 SAVEPOINT legacy_contact;
 UPDATE students SET full_name='Ethan Tan' WHERE id='4e299999-0000-0000-0000-000000000002';
-UPDATE students SET provisional_contact_phone='964' WHERE id='4e299999-0000-0000-0000-000000000002';
+SELECT private.seed_legacy_phone('public.students','4e299999-0000-0000-0000-000000000002','964');
 CREATE TEMP TABLE before_contact AS
 SELECT (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM students s WHERE s.tenant_id='4e211111-0000-0000-0000-000000000001') AS kids,
        (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM profiles p WHERE email='merge-parent@test.local') AS family;

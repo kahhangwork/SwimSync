@@ -264,6 +264,14 @@ docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -c \
 ```
 (Or just browse in Studio → http://127.0.0.1:54323.)
 
+### Local phone fixtures after an in-place upgrade
+
+A fresh seed includes `private.seed_legacy_phone`. If you applied `20261220000400` to an older seeded local database with `supabase migration up`, install just this test helper before running database or UI tests. This preserves existing test rows. Never install it on a hosted database.
+
+```bash
+sed -n '/^CREATE OR REPLACE FUNCTION private.seed_legacy_phone/,/^REVOKE ALL ON FUNCTION private.seed_legacy_phone/p' supabase/seed.sql | docker exec -i supabase_db_SwimSync psql -X -U postgres -d postgres -v ON_ERROR_STOP=1
+```
+
 ### Running the tests
 Integration tests for the billing/credit engine. **Prereq:** the local stack is
 running (`supabase start`). Two suites:
@@ -272,7 +280,7 @@ running (`supabase start`). Two suites:
 # 1. Database tests (pgTAP) — credit-note trigger, RLS isolation, constraints.
 supabase test db
 
-# Staged phone rules and rollback on the local seed stack only
+# Phone enforcement and historical fixtures on the local seed stack
 scripts/test-contact-contract.sh
 
 # 2. Function tests (Deno) — generate-invoices billing math + credit ledger + package

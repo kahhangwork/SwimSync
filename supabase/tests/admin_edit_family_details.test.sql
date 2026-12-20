@@ -234,7 +234,8 @@ SELECT ok(EXISTS (SELECT 1 FROM audit_log WHERE entity_id = '7f300000-0000-0000-
   '33: the DOB change is in the audit log, against the admin');
 
 RESET ROLE;
-UPDATE profiles SET phone=' 964 ' WHERE id='7f100000-0000-0000-0000-0000000000d1';
+SET CONSTRAINTS ALL IMMEDIATE;
+SELECT private.seed_legacy_phone('public.profiles','7f100000-0000-0000-0000-0000000000d1',' 964 ');
 SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT set_parent_contact((SELECT v FROM pid WHERE k='d1'),'Corrected',' 964 ');

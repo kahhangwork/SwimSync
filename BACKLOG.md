@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-20 — Contact conversion is complete. Database enforcement needs separate approval. The two *Any time* table items remain open. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-20 — Contact validation is complete. The two *Any time* table items remain open. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -304,14 +304,6 @@ constraint is the real gate here, not the feature.
 ---
 
 ## Admin and operations
-
-### Enforce phone format in the database — **M** `[2026-12-20, parked]`
-
-Apply the staged checks to new and changed contact numbers after verifying the web rollout and stale tabs.
-
-**Why:** Direct database writers can still save malformed contacts that break matching and WhatsApp links. Premature enforcement can interrupt saves.
-
-**Notes:** Requires separate approval. Follow the [validation plan](docs/plans/CONTACT_VALIDATION_PLAN.md), including historical test setup and rollback. Keep PayNow separate.
 
 ### Credit Notes and Packages held scroll sideways on a laptop — **S** `[2026-12-20]`
 At 1280px both tables are wider than the page, so the row's actions start off screen.

@@ -26,13 +26,13 @@ const DEVI_PROFILE = "cd000000-0000-0000-0000-0000000000c1";
 const modalValues = (page) =>
   page.locator("div.relative.z-10 input").evaluateAll((els) => els.map((e) => e.value));
 
+sql(`SELECT private.seed_legacy_phone('public.students','${WANDA}','964')`);
 sql(`UPDATE students SET provisional_contact_name  = 'Old Contact Name',
-                        provisional_contact_phone = '964',
                         provisional_contact_email = 'old@example.com'
       WHERE id = '${WANDA}'`);
 sql(`UPDATE students SET gender = NULL WHERE id = '${WANDA}'`);
 sql(`UPDATE students SET date_of_birth = '2017-03-04' WHERE id = '${WANDA}'`);
-sql(`UPDATE profiles SET full_name = 'Devi Raman', phone = '8222 3333' WHERE id = '${DEVI_PROFILE}'`);
+sql(`UPDATE profiles SET full_name = 'Devi Raman', phone = '+6582223333' WHERE id = '${DEVI_PROFILE}'`);
 sql(`INSERT INTO parent_students (parent_id, student_id)
      SELECT p.id, '${XAVIER}' FROM parents p WHERE p.profile_id = '${DEVI_PROFILE}' ON CONFLICT DO NOTHING`);
 
@@ -106,6 +106,31 @@ check(
   !/Too short to be a phone number/i.test(text)
 );
 
+const stalePhone = /\/rest\/v1\/students\?.*/;
+let legacySent = false;
+const submitLegacy = async (route) => {
+  const request = route.request();
+  if (request.method() !== "PATCH" || !request.url().includes(WANDA)) return route.continue();
+  const body = request.postDataJSON();
+  if (body.provisional_contact_phone !== "+6591234567") return route.continue();
+  legacySent = true;
+  return route.continue({ postData: JSON.stringify({ ...body, provisional_contact_phone: "91234567" }) });
+};
+await page.route(stalePhone, submitLegacy);
+await saveBtn.click();
+await page.getByText(/Please refresh and enter a valid international phone number/).waitFor();
+await page.unroute(stalePhone, submitLegacy);
+check(
+  "an older tab's local number is refused without partially saving the edit",
+  legacySent && (await nameInput.inputValue()) === "Sarah Lim" &&
+    sql(`SELECT provisional_contact_name || '|' || provisional_contact_phone || '|' || provisional_contact_email
+         FROM students WHERE id = '${WANDA}'`) === "Old Contact Name|964|old@example.com"
+);
+await page.reload({ waitUntil: "networkidle" });
+await openContact(page, "Wanda Unclaimed");
+await nameInput.fill("Sarah Lim");
+await phoneInput.fill("+65 9123 4567");
+await emailInput.fill("sarah.lim@example.com");
 await saveBtn.click();
 await page.waitForTimeout(1500);
 
@@ -182,7 +207,7 @@ await page.waitForTimeout(1500);
 check(
   "a linked parent's phone is corrected on their own profile",
   sql(`SELECT phone FROM profiles WHERE id = '${DEVI_PROFILE}'`) === "+6582224444" &&
-    sql(`SELECT phone FROM profiles WHERE id = 'cd000000-0000-0000-0000-0000000000a1'`) === "+65 8123 4567",
+    sql(`SELECT phone FROM profiles WHERE id = 'cd000000-0000-0000-0000-0000000000a1'`) === "+6581234567",
   "Devi's Save must not touch Priya — each card saves its own parent"
 );
 check(

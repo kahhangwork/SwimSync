@@ -1,16 +1,12 @@
 # Stricter contact phone validation
 
-2026-12-20 · Web validation and merge recovery live, database enforcement staged · Follow-up to [Student details and international phone numbers](STUDENT_DETAILS_AND_PHONE_PLAN.md). Conversion is complete. Leave historical data and the dummy coach alone. See DEPLOYMENT #164. Enabling the database triggers requires separate approval.
+2026-12-20 · Enforcement approved · Follow-up to [Student details and international phone numbers](STUDENT_DETAILS_AND_PHONE_PLAN.md). No backfill. The general database rule checks shape. Web writers also validate numbering plans.
 
-### Shipped checks and remaining enforcement work
+### Release sequence
 
-**Rollback order.** Revert the admin web app to a build that calls only `merge_students` and verify it before running the merge DOWN script. The script removes `student_merge_contact`, which the current admin needs to review and submit a merge. Refresh open admin tabs. Keep the completed conversion intact.
+The web and merge expansion shipped in DEPLOYMENT #164. The user separately approved `20261220000400_contact_enforcement.sql`. The local seed creates a private fixture helper, which is absent from the release migration. For in-place local upgrades see LOCAL_DEV_GUIDE.md.
 
-The deployed migration is `20261220000300_contact_merge.sql`. Its DOWN script restored both previous function bodies and grants in a transactional rehearsal. The public `student_merge_contact` RPC checks both student versions and the parent links on each action. The existing `merge_students` signature remains available. SQL checks shape only. The web editor additionally validates the numbering plan.
-
-Run `scripts/test-contact-contract.sh` on the local seed stack. It installs the staged checks inside transactions after creating historical examples, then rolls back. The app tests use the same `scripts/contact-phone-cases.json` inputs. The parent-claim, contact-details and app-auth browser flows passed locally. Separate synthetic browser runs verified refusal, correction and confirmed clearing with a fresh review.
-
-Both web bundles were verified. Before enabling enforcement, rehearse recovery from a pre-update tab. Move the staged historical setup into the isolated test bootstrap before installing the permanent triggers. Do not ship a test exception or add a second copy of the triggers. The current SQL file under `scripts/` is not an applied migration. Use a separately approved migration with a DOWN script that removes only the two enforcement triggers and their trigger function.
+**Rollback order.** Run `20261220000400_contact_enforcement_DOWN.sql` first. This removes the two triggers and their function atomically. Before running `20261220000300_contact_merge_DOWN.sql`, revert the admin web app to the prior merge API and verify it. The merge rollback drops both `student_merge_contact` and the shared validator. Keep the completed data conversion intact.
 
 ### 1. Define and prove the write contract
 
@@ -40,11 +36,11 @@ Inject failures after account creation, after password save and on either branch
 
 ### 4. Stage database enforcement and rehearse
 
-**⚠ RISK 5 MITIGATION** Keep `scripts/student-phone-contract.sql` outside migrations until compatible. Use root `db/…` branches, one schema change at a time. Land any backward-compatible merge recovery expansion before dependent UI, preserving the existing callable signature. Hold the stricter contract separately until both web bundles and recovery are verified.
+**⚠ RISK 5 MITIGATION** Use the shared `private.contact_shape` check. Use root `db/…` branches, one schema change at a time. Land any backward-compatible merge recovery expansion before dependent UI, preserving the existing callable signature. Hold the stricter contract separately until both web bundles and recovery are verified.
 
 Check final inserted and changed values with row-level AFTER triggers, including upserts. Preserve null and unchanged legacy values. Require canonical international shape and the Singapore rule. Never guess a country in SQL. Test both tables, direct writes, service-role writers, `set_parent_contact`, `add_unclaimed_student`, merge and mixed batch rollback.
 
-Rehearse on isolated synthetic data seeded before enforcement. Preserve the distinct-format household assertion in `referrals.test.sql` and incomplete-phone correction in `fixtures-contact-details.sql` and `verify-contact-details.mjs`. Prove historical preconditions before exercising them. No production bypass or bulk update. Run UP, DOWN, compare prior definitions and grants, rerun baseline tests, then reapply UP.
+Create synthetic historical values in the local seed environment. Require the triggers to be active when exercising user writes. Preserve the distinct-format household assertion in `referrals.test.sql` and incomplete-phone correction in `fixtures-contact-details.sql` and `verify-contact-details.mjs`. Prove historical preconditions before exercising them. No production bypass or bulk update. Run UP, DOWN, compare prior definitions and grants, rerun baseline tests, then reapply UP.
 
 ### 5. Verify and release separately
 
@@ -56,14 +52,12 @@ Prove each new regression test fails without its fix. Run pgTAP, HTTP signup and
 
 - [x] Failed merges preserve the records. Correction and confirmed clearing require a fresh review and leave the parent profile intact.
 - [x] Invalid submissions stop before signup or invitation. Tests cover partial account creation and address or profile write failures.
-- [x] Shared Singapore and international cases pass both parsers and the staged SQL checks. Unchanged historical phones survive.
+- [x] Shared Singapore and international cases pass both parsers and SQL checks. Unchanged historical phones survive.
 - [x] Matching, WhatsApp destinations, permissions, historical examples, app suites, types and rollback were checked. See DEPLOYMENT #164.
 
 ### Pre-commit gate for database enforcement
 
-Each unchecked item blocks enforcement.
-
-- [ ] Rehearse a stale tab submitting a legacy value, refresh and retry without duplicate accounts or lost edits.
-- [ ] Prepare synthetic legacy records before installing the permanent triggers. Run the suites and fixtures with enforcement active.
-- [ ] Prove the enforcement migration and its own rollback independently. Verify grants, types and affected drivers.
-- [ ] Confirm freeze clearance and explicit approval before shipping enforcement.
+- [x] Stale student and profile saves refused. Refreshed retries saved canonical numbers without duplicate accounts.
+- [x] Historical fixtures verified with enforcement active for user writes. Database suite, signup, grants, types, fixture roundtrip and consecutive backend runs passed.
+- [x] Production enforcement authorised on 2026-12-20 before the billing freeze.
+- [x] Verified standalone DOWN, prior tests, exact reapplication and refusal of the unsafe rollback order.
