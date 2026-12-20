@@ -1,12 +1,14 @@
 "use client";
 
 
+import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { useSubstitutes } from "./domain/useSubstitutes";
 import { SubstitutesFilters } from "./ui/SubstitutesFilters";
 import { SubstitutesTable } from "./ui/SubstitutesTable";
 
 export default function LessonCoachesPage() {
+  const readOnly = usePermissions().perms.levels.operations !== "edit";
   const s = useSubstitutes();
 
   return (
@@ -48,6 +50,7 @@ export default function LessonCoachesPage() {
         </div>
       ) : (
         <SubstitutesTable
+          readOnly={readOnly}
           selected={s.selected}
           coaches={s.coaches}
           lessons={s.lessons}

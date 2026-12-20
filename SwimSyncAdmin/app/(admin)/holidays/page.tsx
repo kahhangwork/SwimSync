@@ -1,6 +1,7 @@
 "use client";
 
 
+import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { ListCount } from "@/components/ListCount";
 import { usePageCount } from "@/components/usePageCount";
@@ -13,6 +14,8 @@ const DATA_GOV_SG_URL =
   "https://data.gov.sg/datasets?query=public+holidays&resultId=d_3751791452397f1b1c80c451447e40b7";
 
 export default function HolidaysPage() {
+  const { perms } = usePermissions();
+  const readOnly = perms.levels.operations !== "edit";
   const h = useHolidays();
   const count = usePageCount(h.holidays.length, { loading: h.loading, failed: h.loadFailed });
 
@@ -29,19 +32,20 @@ export default function HolidaysPage() {
           (columns <span className="font-mono text-label">date, day, holiday</span>),
           or add dates by hand — including your own closures.
         </p>
-        <div className="shrink-0">
+        {!readOnly && <div className="shrink-0">
           <HolidaysActions
             fileInput={h.fileInput}
             busy={h.busy}
             onCsvChosen={h.onCsvChosen}
             onAdd={h.openAddModal}
           />
-        </div>
+        </div>}
       </div>
 
       <div className="mb-4 flex items-center gap-2 rounded-control bg-ground px-3 py-2 text-body text-ink-secondary">
         <label htmlFor="ext-days">A voided holiday extends each affected package by</label>
         <input
+          disabled={perms.levels.packages !== "edit"}
           id="ext-days"
           type="number"
           min={0}
@@ -83,6 +87,7 @@ export default function HolidaysPage() {
       <ListCount className="mb-2" noun="holidays" total={count} />
 
       <HolidaysTable
+        readOnly={readOnly}
         holidays={h.holidays}
         voidCounts={h.voidCounts}
         loading={h.loading}
@@ -93,7 +98,7 @@ export default function HolidaysPage() {
       />
 
       <AddHolidayModal
-        open={h.addModal}
+        open={!readOnly && h.addModal}
         newDate={h.newDate}
         newName={h.newName}
         formError={h.formError}

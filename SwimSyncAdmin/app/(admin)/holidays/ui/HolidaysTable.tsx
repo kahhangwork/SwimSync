@@ -1,9 +1,11 @@
-import { Check, Trash2 } from "lucide-react";
+import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
+import { Check } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
 import type { Holiday } from "../types";
 
 type Props = {
+  readOnly?: boolean;
   holidays: Holiday[];
   voidCounts: Record<string, number>;
   loading: boolean;
@@ -13,7 +15,7 @@ type Props = {
   onRemove: (h: Holiday) => void;
 };
 
-export function HolidaysTable({ holidays, voidCounts, loading, busy, onVoid, onUnvoid, onRemove }: Props) {
+export function HolidaysTable({ readOnly, holidays, voidCounts, loading, busy, onVoid, onUnvoid, onRemove }: Props) {
   const sort = useTableSort<Holiday>({ key: "holiday_date" });
   const visible = sort.apply(holidays);
 
@@ -23,18 +25,18 @@ export function HolidaysTable({ holidays, voidCounts, loading, busy, onVoid, onU
         <Th sort={sort} sortKey="holiday_date">Date</Th>
         <Th sort={sort} sortKey="name">Holiday</Th>
         <Th>Lessons</Th>
-        <Th>&nbsp;</Th>
+        {!readOnly && <Th>Actions</Th>}
       </Thead>
       <Tbody>
         {loading ? (
           <Tr>
-            <Td className="py-8 text-center text-ink-muted" colSpan={4}>
+            <Td className="py-8 text-center text-ink-muted" colSpan={readOnly ? 3 : 4}>
               Loading…
             </Td>
           </Tr>
         ) : visible.length === 0 ? (
           <Tr>
-            <Td className="py-8 text-center text-ink-muted" colSpan={4}>
+            <Td className="py-8 text-center text-ink-muted" colSpan={readOnly ? 3 : 4}>
               No holidays yet. Import a CSV or add one.
             </Td>
           </Tr>
@@ -55,8 +57,8 @@ export function HolidaysTable({ holidays, voidCounts, loading, busy, onVoid, onU
                     "Not voided"
                   )}
                 </Td>
-                <Td>
-                  <div className="flex justify-end gap-1">
+                {!readOnly && <Td>
+                  <div className="flex items-center justify-end gap-1">
                     {voided > 0 ? (
                       <Button size="sm" variant="ghost" onClick={() => onUnvoid(h)} disabled={busy}>
                         Restore
@@ -66,18 +68,13 @@ export function HolidaysTable({ holidays, voidCounts, loading, busy, onVoid, onU
                         Void lessons
                       </Button>
                     )}
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className="text-status-danger-text hover:bg-status-danger-bg"
-                      onClick={() => onRemove(h)}
-                      disabled={busy}
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Remove
-                    </Button>
+                    <RowMenu>
+                      <RowMenuItem destructive disabled={busy} onClick={() => onRemove(h)}>
+                        Remove
+                      </RowMenuItem>
+                    </RowMenu>
                   </div>
-                </Td>
+                </Td>}
               </Tr>
             );
           })

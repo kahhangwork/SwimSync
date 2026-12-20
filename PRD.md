@@ -1981,8 +1981,8 @@ because they are different shapes:
 
 - **Substitutes** *(labelled "Lesson Coaches" until 2026-08-17; route `/substitutes`, old
   `/lesson-coaches` permanently redirects)* picks a class and a month and shows who is teaching
-  each lesson, with assign / change / clear for the substitute. It no longer mentions shadows
-  at all.
+  each lesson. Editors assign or change the substitute inline and use **More actions → Clear**
+  to return to the regular coach. View-only admins see the roster without edit controls.
 - **Classes → a class → Shadow coaches** adds a shadow with a start date, ends an active one,
   and lists past assignments with their date ranges. Ended ones stay visible because they
   still explain money. The class's own coach is not offered.
@@ -2430,8 +2430,9 @@ cash paid always equals value granted — nothing to reconcile.
   2026-08-15)*. Each business still keeps its own **holiday calendar** (Admin → Holidays:
   add by hand or **import a data.gov.sg CSV**), and it still hides holiday dates from the
   parent's upcoming-lessons list. What changed is the mechanism: on the Holidays page the
-  admin presses **Void lessons** for a date (each row shows whether it is already voided
-  and how many lessons; a single **Restore** undoes it). Voiding marks every scheduled
+  admin presses **Void lessons** for a date. Each row shows the number of voided lessons.
+  **Restore** undoes the void. Operations editors remove a holiday through **More actions → Remove**.
+  Changing the extension days requires Packages Edit. Voiding marks every scheduled
   lesson that day — for every class still running on that date, judged by its **SGT
   retirement date, inclusive** *(2026-08-20; a class retired 00:00–08:00 SGT was previously
   missed by a day, so its already-marked lessons kept billing)* — and every expected

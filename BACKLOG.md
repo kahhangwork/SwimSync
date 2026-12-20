@@ -70,7 +70,6 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - [Server-side pagination, search, filtering and sorting](#server-side-pagination-search-filtering-and-sorting) (**L**)
 - *Excel-style filters on every table column* (**M**)
 - *Credit Notes and Packages held scroll sideways on a laptop* (**S**)
-- *One inline button per row on Holidays and Substitutes* (**S**)
 - *Show active packages by default* (**S**)
 
 Students is the local pilot. Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
@@ -487,14 +486,6 @@ change: 154px over before, 309px after, with the same test data.
 **Notes:** Packages held was about 200px over both before and after. The Credit Notes reason was then cut from 32 to 24 characters and not
 measured again. *Linked Invoice* shows the first 8 characters of a database id, not the `INV-…` reference, so it is the first column to question.
 Credit Notes is a billing path: frozen from 2026-12-28.
-
-### One inline button per row on Holidays and Substitutes — **S** `[2026-12-20]`
-DESIGN.md, *Tables*: one inline action per row, the rest in the "…" menu. Holidays shows *Void lessons* / *Restore* and *Remove*; Substitutes
-shows *Change* and *Clear*.
-
-**Why:** *Remove* sits next to *Void lessons*, and every other admin table keeps a destructive action in the menu.
-
-**Notes:** no check sees this rule. Drivers press these by name: use `rowAction`, which finds a button inline or in the menu.
 
 ### ~~More polished dashboards~~ — **RETIRED 2026-08-16** `[Phase 2]`
 Richer metrics on the admin dashboard. **Retired with the user 2026-08-16** — the item's own

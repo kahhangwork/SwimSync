@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText, unmarkedOnMarking, settles, untilText, pollUntil, fieldSelect, waitForAny, tap, inRowOf } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText, unmarkedOnMarking, settles, untilText, pollUntil, fieldSelect, waitForAny, tap, inRowOf, rowAction } from "./lib.mjs";
 
 const CLASS_A = "c7000000-0000-0000-0000-00000000000a";
 const CLASS_A_TITLE = "RosterCov Lane";
@@ -206,7 +206,8 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await ap.goto(`${ADMIN}/substitutes`, { waitUntil: "domcontentloaded" });
   await settles(ap, (id) => !!document.querySelector(`option[value="${id}"]`), CLASS_A);
   await openRoster();
-  await row(LESSON_LABEL).getByRole("button", { name: "Clear" }).click();
+  await row(LESSON_LABEL).getByRole("button", { name: "More actions" }).waitFor();
+  await (await rowAction(row(LESSON_LABEL), "Clear")).click();
   await untilText(ap, "is back with");
   atext = await ap.locator("body").innerText();
   check(

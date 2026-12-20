@@ -1,3 +1,4 @@
+import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
@@ -7,6 +8,7 @@ import type { ClassRow, Coach } from "../domain/substituteRows";
 import type { Picking } from "../domain/useSubstitutes";
 
 type Props = {
+  readOnly?: boolean;
   selected: ClassRow;
   coaches: Coach[];
   lessons: LessonRoster[];
@@ -23,6 +25,7 @@ type Props = {
 };
 
 export function SubstitutesTable({
+  readOnly,
   selected,
   coaches,
   lessons,
@@ -42,18 +45,18 @@ export function SubstitutesTable({
       <Thead>
         <Th>Lesson</Th>
         <Th>Teaching</Th>
-        <Th>Actions</Th>
+        {!readOnly && <Th>Actions</Th>}
       </Thead>
       <Tbody>
         {loading ? (
           <Tr>
-            <Td className="py-8 text-center text-ink-muted" colSpan={3}>
+            <Td className="py-8 text-center text-ink-muted" colSpan={readOnly ? 2 : 3}>
               Loading…
             </Td>
           </Tr>
         ) : lessons.length === 0 ? (
           <Tr>
-            <Td className="py-8 text-center text-ink-muted" colSpan={3}>
+            <Td className="py-8 text-center text-ink-muted" colSpan={readOnly ? 2 : 3}>
               {loadError
                 ? "Could not load the lessons — see the error above."
                 : "This class has no lessons in that month."}
@@ -91,7 +94,7 @@ export function SubstitutesTable({
                   )}
                 </Td>
 
-                <Td>
+                {!readOnly && <Td>
                   {pickingHere ? (
                     <div className="flex flex-wrap items-center gap-2">
                       <select
@@ -130,29 +133,29 @@ export function SubstitutesTable({
                     <div className="flex flex-wrap items-center gap-3">
                       <button
                         type="button"
+                        disabled={busy}
                         onClick={() => openPicker(lesson.session_date)}
-                        className="text-body font-medium text-primary underline"
+                        className="text-body font-medium text-primary underline disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {lesson.main.assigned ? "Change" : "Assign a substitute"}
                       </button>
                       {lesson.main.assigned && lesson.main.row_id && (
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() =>
-                            handleRemove(
+                        <RowMenu>
+                          <RowMenuItem
+                            destructive
+                            disabled={busy}
+                            onClick={() => handleRemove(
                               lesson.main.row_id!,
                               `${formatSgDate(lesson.session_date)} is back with ${selected.coach_name}.`
-                            )
-                          }
-                          className="text-body font-medium text-ink-muted underline disabled:opacity-50"
-                        >
-                          Clear
-                        </button>
+                            )}
+                          >
+                            Clear
+                          </RowMenuItem>
+                        </RowMenu>
                       )}
                     </div>
                   )}
-                </Td>
+                </Td>}
               </Tr>
             );
           })
