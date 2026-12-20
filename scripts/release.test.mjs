@@ -195,6 +195,12 @@ test("releases use the verified remote tip and a single atomic tag transaction",
   const current = git("--git-dir=remote.git", "rev-parse", "swimsync-live");
   git(
     "--git-dir=remote.git",
+    "-c",
+    "user.useConfigOnly=true",
+    "-c",
+    "user.name=Test",
+    "-c",
+    "user.email=test@example.test",
     "tag",
     "-f",
     "-a",
