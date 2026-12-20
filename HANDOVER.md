@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-20 — **Student details and international contacts are live. Two nightly driver fixes passed locally (§8.230).** Last billing-path push day is 2026-12-25._
+_Last updated: 2026-12-20 — **Web contact validation and student merge recovery are live (§8.231).** Database enforcement awaits approval. Last billing-path push day is 2026-12-25._
 
-_Previously (§8.229, 2026-12-20) — consistent admin table rows with details one click away._
+_Previously (§8.230, 2026-12-20) — student details and international contacts._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -131,7 +131,7 @@ behaviour is deployed to production; the rest is verified on the local stack onl
 | Creating a business in-app | UI + backend, LIVE 2026-07-21 | PRD §4.4 · §8.9 |
 | A child can exist before their parent | pgTAP + Deno + driver, LIVE | PRD §7.17 · §8.10 |
 | A parent can claim the child their coach already added | pgTAP + vitest + driver, LIVE | PRD §7.18 · §8.12 |
-| Student details, multiple parents, saved columns and international contacts | Local UI, pgTAP, both app suites, LIVE. Production signup picker verified. | PRD §§7.4, 7.19 · §8.230 |
+| Student details, multiple parents, international contacts and merge recovery | LIVE. Registration checked in production. Signed-in merges verified locally. | PRD §§7.4, 7.18–19 · §8.231 |
 | The attendance window is a DB rule; a mid-month joiner no longer blocks a month | pgTAP, LIVE | PRD §7.5 · §8.15 |
 | A month billed LATE can no longer be permanently unbillable (`markable_floor`) | pgTAP 18, LIVE | PRD §7.6 · §8.32 |
 | The coach's landing tab is a WEEK, not a day | jest 308 + 19-check driver, LIVE | PRD §14.2, §7.5 · §8.34 |
@@ -351,17 +351,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.231 (2026-12-20) — contact validation and merge recovery
+
+**Live.** See [deployment #164](docs/DEPLOYMENT.md) and PRD §§7.18–19. The conversion is complete. The [validation plan](docs/plans/CONTACT_VALIDATION_PLAN.md) covers the remaining database checks.
+
 ## 8.230 (2026-12-20) — student details and international contacts
 
-**Live.** Deployment #163 covers the schema, both apps and verification. PRD §§7.4 and 7.19 describe the screens.
-The nightly exposed two driver assumptions. See TESTING §5 for the updated checks. The two held phone decisions remain in the [open plan](docs/plans/STUDENT_DETAILS_AND_PHONE_PLAN.md).
-
-## 8.229 (2026-12-20) — one row height and one text size in every admin table
-
-**Live:** `0c9828d4`, `573c4121`, `14ec0a35`; the admin only (DEPLOYMENT #162).
-- **The user picked a layout per page from pictures.** The rule: DESIGN.md, *Tables*. What moved where: PRD §14.3, the 2026-12-19 paragraph.
-- **The outside review found six problems before the push**; all fixed.
-- **Not done:** no signed-in page was opened on prod. Two follow-ups are in `BACKLOG.md`, *Any time*.
+**Live.** Deployment #163 covers the schema and apps. See PRD §§7.4 and 7.19 and TESTING §5 for the nightly fixes.
 
 ## 9. Next steps (pick with the user)
 
@@ -388,8 +384,8 @@ which mutate shared seed state — are in the same section.
 
 ### What to pick up
 
-1. Check the next scheduled nightly containing `80f07675` and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29). The full suite still needs a green result.
-2. Leave existing phone conversion and stricter database validation parked. Each needs separate user approval. See the [student contacts plan](docs/plans/STUDENT_DETAILS_AND_PHONE_PLAN.md).
+1. Check the next scheduled nightly containing `6245ef73` and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29). The full suite still needs a green result.
+2. Keep the phone triggers outside migrations pending stale-tab and fixture checks and separate approval. See the [validation plan](docs/plans/CONTACT_VALIDATION_PLAN.md).
 3. **The billing freeze: no billing-path change ships from 2026-12-28 until December is billed.**
    - *Why it exists:* the comment purge (`COMMENT_PURGE_PLAN.md` S1) rewrote the engine, migrations and attendance code just
      before the December run, which is also the first real run on engine v48–v50. Freezing that code lets the run happen on
@@ -397,7 +393,7 @@ which mutate shared seed state — are in the same section.
      (2026-12-18), as insurance for that first run.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `49f512d9`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
+   - *Dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `8f3d9a74`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
@@ -422,7 +418,7 @@ explained by one line in the commit message), its screen's `--only` drivers pass
 a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
 attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
 
-**No migration is HELD or in flight.** Latest applied is `20261220000100` (student contacts), zero pending on production (2026-12-20). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**No migration is HELD or in flight.** Latest applied is `20261220000300` (student merge recovery), zero pending on production (2026-12-20). Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

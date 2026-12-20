@@ -272,6 +272,9 @@ running (`supabase start`). Two suites:
 # 1. Database tests (pgTAP) — credit-note trigger, RLS isolation, constraints.
 supabase test db
 
+# Staged phone rules and rollback on the local seed stack only
+scripts/test-contact-contract.sh
+
 # 2. Function tests (Deno) — generate-invoices billing math + credit ledger + package
 #    drawdown, plus the invoice- and package-email builders/senders + orchestration.
 #    test.sh exports SERVICE_ROLE_KEY from `supabase status` and runs deno test. (Local

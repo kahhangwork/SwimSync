@@ -1344,12 +1344,12 @@ applied in-transaction); mutation — the gender `IF` moved above the gates → 
 
 ### Admins correct a linked family's details (2026-11-18)
 
-**`supabase/tests/admin_edit_family_details.test.sql` (34).** `set_parent_contact` (name + phone on the profile, email
+**`supabase/tests/admin_edit_family_details.test.sql`.** `set_parent_contact` (name + phone on the profile, email
 untouched, own business's families only, locked under a pending claim, audited under `'ParentTenant'`);
 `unlink_parent_from_student` (refused once invoiced OR package-drawn for that pair, a claim-made link routed through
 `undo_student_claim` — claim declined, filled DOB reverted); `set_student_date_of_birth` (future, duplicate, pending
 claim refused; audited). Each refuses another business's admin, a view-only role, a coach, a parent. Red with the
-functions dropped; 4 body mutations red (listed in the file). Admin vitest: `useContact.test.ts` (5), `useDob.test.ts`
+functions dropped; 4 body mutations red (listed in the file). Admin vitest covers `useMerge.test.ts`, `useContact.test.ts` and `useDob.test.ts`
 (4), 4 mutations red. `verify-contact-details` (now 32) reads input VALUES (§7.397), edits Devi's phone, unlinks
 her from Xavier, and sets Wanda's DOB; it re-seeds all three at its top, so it re-runs green.
 

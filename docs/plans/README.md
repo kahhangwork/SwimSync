@@ -23,7 +23,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
-| CONTACT_VALIDATION_PLAN.md | IN PROGRESS | Local web validation and student merge recovery implemented. Database enforcement staged for separate approval |
+| CONTACT_VALIDATION_PLAN.md | IN PROGRESS | Web validation and merge recovery live. Database enforcement awaits separate approval |
 | STUDENT_DETAILS_AND_PHONE_PLAN.md | IN PROGRESS | Student details and international forms live. Reviewed conversion complete. Remaining validation work tracked in CONTACT_VALIDATION_PLAN.md |
 | COMMENT_PURGE_PLAN.md | IN PROGRESS — all phases on `main`, Phase 6 closed 2026-12-16 (nightly `49731703311` green); open until the 12-28 checks and the December run | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2026-12-28 |
 | EDGE_FUNCTIONS_REFACTOR_PLAN.md | DONE — kept here: the December run uses its O2/O4 lines | Tiered Edge Functions (engine v41 on) |

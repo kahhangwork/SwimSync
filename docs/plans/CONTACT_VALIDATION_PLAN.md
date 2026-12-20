@@ -1,14 +1,16 @@
 # Stricter contact phone validation
 
-2026-12-20 · Implemented locally, enforcement staged · Follow-up to [Student details and international phone numbers](STUDENT_DETAILS_AND_PHONE_PLAN.md). Conversion is complete. Leave historical data and the dummy coach alone. Production release and enforcement require separate approval.
+2026-12-20 · Web validation and merge recovery live, database enforcement staged · Follow-up to [Student details and international phone numbers](STUDENT_DETAILS_AND_PHONE_PLAN.md). Conversion is complete. Leave historical data and the dummy coach alone. See DEPLOYMENT #164. Enabling the database triggers requires separate approval.
 
-### Local verification and remaining release work
+### Shipped checks and remaining enforcement work
 
-The local expansion is `20261220000300_contact_merge.sql`. Its DOWN script restored both previous function bodies and grants in a transactional rehearsal. The public `student_merge_contact` RPC checks both student versions and the parent links on each action. The existing `merge_students` signature remains available. SQL checks shape only. The web editor additionally validates the numbering plan.
+**Rollback order.** Revert the admin web app to a build that calls only `merge_students` and verify it before running the merge DOWN script. The script removes `student_merge_contact`, which the current admin needs to review and submit a merge. Refresh open admin tabs. Keep the completed conversion intact.
+
+The deployed migration is `20261220000300_contact_merge.sql`. Its DOWN script restored both previous function bodies and grants in a transactional rehearsal. The public `student_merge_contact` RPC checks both student versions and the parent links on each action. The existing `merge_students` signature remains available. SQL checks shape only. The web editor additionally validates the numbering plan.
 
 Run `scripts/test-contact-contract.sh` on the local seed stack. It installs the staged checks inside transactions after creating historical examples, then rolls back. The app tests use the same `scripts/contact-phone-cases.json` inputs. The parent-claim, contact-details and app-auth browser flows passed locally. Separate synthetic browser runs verified refusal, correction and confirmed clearing with a fresh review.
 
-Before enabling enforcement, verify both deployed bundles and a pre-update tab against the new server. Move the staged historical setup into the isolated test bootstrap before installing the permanent triggers. Do not ship a test exception or add a second copy of the triggers. The current SQL file under `scripts/` is not an applied migration. Use a separately approved migration with a DOWN script that removes only the two enforcement triggers and their trigger function.
+Both web bundles were verified. Before enabling enforcement, rehearse recovery from a pre-update tab. Move the staged historical setup into the isolated test bootstrap before installing the permanent triggers. Do not ship a test exception or add a second copy of the triggers. The current SQL file under `scripts/` is not an applied migration. Use a separately approved migration with a DOWN script that removes only the two enforcement triggers and their trigger function.
 
 ### 1. Define and prove the write contract
 
@@ -50,18 +52,18 @@ Prove each new regression test fails without its fix. Run pgTAP, HTTP signup and
 
 **⚠ RISK 5 MITIGATION** Rehearse stale web tabs submitting old payloads, refresh and recovery. No permanent support for older releases. Verify both served bundles by unique strings before separately approved enforcement. Check trusted hooks, pending migrations, function drift and the billing freeze covering all migrations. Last billing-path push day is 2026-12-25. Use `$deploy`, verify remote grants after privilege changes and keep private data out of reports. Roll back enforcement before withdrawing client support. Never reverse the completed conversion.
 
-### Pre-commit gate
+### Verified for the web release
 
-Every unchecked applicable item blocks its change.
+- [x] Failed merges preserve the records. Correction and confirmed clearing require a fresh review and leave the parent profile intact.
+- [x] Invalid submissions stop before signup or invitation. Tests cover partial account creation and address or profile write failures.
+- [x] Shared Singapore and international cases pass both parsers and the staged SQL checks. Unchanged historical phones survive.
+- [x] Matching, WhatsApp destinations, permissions, historical examples, app suites, types and rollback were checked. See DEPLOYMENT #164.
 
-**Highest priority**
+### Pre-commit gate for database enforcement
 
-- [ ] Failed merges are atomic. Authorised correction and clearing work without touching parent profiles or bypassing claims.
-- [ ] Invalid submissions cause zero initial writes. Partial account and contact failures recover safely.
-- [ ] Both parsers and SQL agree on Singapore formats. Unchanged legacy data survives.
+Each unchecked item blocks enforcement.
 
-**Remaining checks**
-
-- [ ] Matching, exact WhatsApp destinations, permissions and synthetic historical scenarios pass.
-- [ ] Red-to-green evidence, affected suites, types, grants and rollback rehearsal are recorded.
-- [ ] Release stages remain separate. Enforcement waits for verified web rollout, freeze clearance and explicit approval.
+- [ ] Rehearse a stale tab submitting a legacy value, refresh and retry without duplicate accounts or lost edits.
+- [ ] Prepare synthetic legacy records before installing the permanent triggers. Run the suites and fixtures with enforcement active.
+- [ ] Prove the enforcement migration and its own rollback independently. Verify grants, types and affected drivers.
+- [ ] Confirm freeze clearance and explicit approval before shipping enforcement.
