@@ -3967,14 +3967,13 @@ DESIGN.md, Tables.)*
   cannot see renders as *"unknown user"*, never as *"system"* — an audit view must not relabel a
   real person.
 - **Export to CSV** *(implemented)* — the Invoices, Credit Notes, and Attendance tables each
-  carry an **Export CSV** button that downloads exactly what is on screen (post-search,
-  filter, and sort), for handing to an accountant. Money is exported as raw numbers so the
-  columns sum in Excel; the file carries a UTF-8 BOM so unicode names open correctly. Two
-  safeguards are deliberate: a field beginning with `=`, `+`, `-`, `@`, tab, or return is
-  prefixed with an apostrophe so a parent-entered name can never execute as an Excel formula;
-  and when the underlying list was capped (the tables fetch at most ~1000 rows) the export is
-  **refused** with a "narrow the range" message rather than silently writing an incomplete
-  financial file.
+  carry an **Export CSV** button. Money is numeric, the file includes a UTF-8 BOM, and
+  text starting with `=`, `+`, `-`, `@`, tab or return receives an apostrophe for Excel safety.
+  Credit Notes *(implemented locally, Wave 16)* shows 50 rows per page, with column filters
+  alongside Student, Parent and Reference search. Export includes every match in the selected
+  order. It stops without a file if the selection changes, a batch fails or a row is missing.
+  Long values and package details open from the information buttons. Editors use the row
+  menu for Void and Resend. Invoices and Attendance still refuse capped responses.
 
 ---
 

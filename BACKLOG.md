@@ -69,10 +69,10 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 
 - [Server-side pagination, search, filtering and sorting](#server-side-pagination-search-filtering-and-sorting) (**L**)
 - *Excel-style filters on every table column* (**M**)
-- *Credit Notes and Packages held scroll sideways on a laptop* (**S**)
+- *Packages held scrolls sideways on a laptop* (**S**)
 - *Show active packages by default* (**S**)
 
-Students is the local pilot. Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
+Students and Credit Notes are implemented locally. Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
 Apply the shared filters to the package catalogue before adding its active-only default.
 The two layout fixes can ship in either order. Check table widths with the filter controls visible.
 
@@ -430,7 +430,7 @@ constraint is the real gate here, not the feature.
 
 ### Server-side pagination, search, filtering and sorting
 
-**L** `[2026-12-20]` — Extend the Students pilot to the remaining tables. Admins should be able to find any matching record, even beyond the
+**L** `[2026-12-20]` — Extend the Students and Credit Notes pilots to the remaining tables. Admins should be able to find any matching record, even beyond the
 first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
 The page size is illustrative.
 
@@ -451,7 +451,7 @@ the app's limits. Filtering a capped list in the browser can silently hide a rea
   pages and an invoice covering siblings. Check for missing or duplicate rows in exports.
 
 ### Excel-style filters on every table column — **M** `[2026-12-20]`
-Extend the Students controls to the remaining tables. Let admins filter every data column, select multiple values in a column and combine filters across columns.
+Extend the Students and Credit Notes controls to the remaining tables. Let admins filter every data column, select multiple values in a column and combine filters across columns.
 Match any selected value within a column and require a match in every filtered column. Include Clear all.
 Show active filters alongside the existing search box and field selector where present. Keep
 frequent shortcuts such as Active/Inactive and consolidate redundant standalone dropdowns.
@@ -477,15 +477,9 @@ inactive-student control.
 
 **Why:** Admins can find packages available for sale quickly and still look up retired products when needed.
 
-### Credit Notes and Packages held scroll sideways on a laptop — **S** `[2026-12-20]`
-At 1280px both tables are wider than the page, so the row's actions start off screen.
-
-**Why:** the user's worry when they chose the table layouts was a smaller screen, and these two still fail it. Credit Notes got wider in that
-change: 154px over before, 309px after, with the same test data.
-
-**Notes:** Packages held was about 200px over both before and after. The Credit Notes reason was then cut from 32 to 24 characters and not
-measured again. *Linked Invoice* shows the first 8 characters of a database id, not the `INV-…` reference, so it is the first column to question.
-Credit Notes is a billing path: frozen from 2026-12-28.
+### Packages held scrolls sideways on a laptop — **S** `[2026-12-20]`
+Fit the held package filters, data and row actions at 1280px. The last measurement put
+the actions about 200px off screen. Verify again with the column filters visible.
 
 ### ~~More polished dashboards~~ — **RETIRED 2026-08-16** `[Phase 2]`
 Richer metrics on the admin dashboard. **Retired with the user 2026-08-16** — the item's own

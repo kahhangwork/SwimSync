@@ -1,3 +1,5 @@
+import type { SearchQuery } from "@/lib/tableQuery";
+
 export type SearchField = "student" | "parent" | "reference";
 
 export type EmailDeliveryState = "SENT" | "UNSENT" | "SENDING" | "RETRYABLE" | "MAY_HAVE_SENT";
@@ -25,3 +27,8 @@ export type Viewer = {
   tenantId: string | null;
   adminDisabled: boolean;
 };
+
+export type NoteSort = "reference_number" | "student_name" | "parent_name" | "amount" |
+  "reason" | "linked_invoice_id" | "created_at" | "status";
+export type NoteColumn = NoteSort | "email_state";
+export type NoteQuery = SearchQuery<NoteColumn, NoteSort, SearchField>;

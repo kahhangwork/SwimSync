@@ -45,6 +45,7 @@ export function useVoidNote(setNotes: Dispatch<SetStateAction<CreditNoteRow[]>>)
     );
     setVoidOpen(null);
     setVoidReason("");
+    return true;
   }
 
   return { voidOpen, setVoidOpen, voidReason, setVoidReason, voiding, voidError, voidNote };

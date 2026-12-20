@@ -3,18 +3,38 @@
 
 import { PageHeader } from "@/components/PageHeader";
 import { ListCount } from "@/components/ListCount";
-import { ROW_LIMIT } from "./constants";
+import { TableFilters } from "@/components/TableFilters";
+import { TablePager } from "@/components/TablePager";
+import { usePermissions } from "@/components/PermissionsProvider";
+import { Button } from "@/components/ui/Button";
+import type { NoteColumn } from "./types";
 import { useCreditNoteList } from "./domain/useCreditNoteList";
 import { useResend } from "./domain/useResend";
 import { useVoidNote } from "./domain/useVoidNote";
 import { CreditNotesToolbar } from "./ui/CreditNotesToolbar";
 import { CreditNotesTable } from "./ui/CreditNotesTable";
 
+const columns = [
+  { key: "reference_number", label: "Reference" }, { key: "student_name", label: "Student" },
+  { key: "parent_name", label: "Parent" }, { key: "amount", label: "Amount" },
+  { key: "reason", label: "Reason" }, { key: "linked_invoice_id", label: "Linked Invoice" },
+  { key: "created_at", label: "Date" }, { key: "status", label: "Status" },
+  { key: "email_state", label: "Parent notified" },
+] satisfies { key: NoteColumn; label: string }[];
+
 export default function CreditNotesPage() {
-  const list = useCreditNoteList();
-  const { resending, resendError, resend } = useResend(list.setNotes);
-  const v = useVoidNote(list.setNotes);
-  const { loading, search, capped, loadError, exportNotice } = list;
+  const { perms, tenantId } = usePermissions();
+  if (!tenantId || perms.levels.billing === "none") return null;
+  return <Notes key={[tenantId, perms.levels.billing, perms.levels.packages].join("/")}
+    packages={perms.levels.packages !== "none"} readOnly={perms.levels.billing !== "edit"} />;
+}
+
+function Notes({ packages, readOnly }: { packages: boolean; readOnly: boolean }) {
+  const list = useCreditNoteList(packages);
+  const { resending, resendError, resend } = useResend(list.setRows);
+  const v = useVoidNote(list.setRows);
+  const { loading, search, query, error: loadError, exportNotice } = list;
+  const narrowed = !!search.trim() || Object.keys(query.filters).length > 0;
 
   return (
     <div>
@@ -22,7 +42,8 @@ export default function CreditNotesPage() {
 
       {loadError && (
         <div className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          {loadError}
+          Could not load credit notes: {loadError}
+          <Button variant="link" onClick={list.reload}>Retry</Button>
         </div>
       )}
 
@@ -33,34 +54,28 @@ export default function CreditNotesPage() {
         setSearch={list.setSearch}
         statusFilter={list.statusFilter}
         setStatusFilter={list.setStatusFilter}
-        visibleCount={list.visible.length}
+        filters={<TableFilters columns={columns} filters={query.filters} narrowed={narrowed}
+          loadChoices={list.loadChoices} onChange={list.setFilters} onClear={list.clearAll} />}
+        exporting={list.exporting}
+        visibleCount={list.pending || resending.size || v.voiding.size ? 0 : list.visible.length}
         onExport={list.handleExportCsv}
       />
       {exportNotice && (
         <div className="mb-4 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-2.5 text-body text-status-warning-text">
-          {exportNotice}
+          {exportNotice} <Button variant="link" onClick={list.reload}>Refresh</Button>
         </div>
-      )}
-
-      {!loading && capped && (
-        <p className="mb-3 text-body text-status-warning-text">
-          Showing the first {ROW_LIMIT}{" "}
-          {search.trim() ? "matches" : "credit notes"}.{" "}
-          {search.trim()
-            ? "Refine your search to narrow them."
-            : "Search to find a specific one."}
-        </p>
       )}
 
       <ListCount
         className="mb-2"
         noun="credit notes"
-        total={list.total}
-        shown={list.visible.length}
-        narrowed={search.trim() !== "" || list.statusFilter !== "All"}
+        total={list.page?.scopeTotal}
+        shown={list.total}
+        narrowed={narrowed}
       />
 
-      <CreditNotesTable
+      {!loadError && <CreditNotesTable
+        readOnly={readOnly}
         sort={list.sort}
         loading={loading}
         visible={list.visible}
@@ -72,11 +87,18 @@ export default function CreditNotesPage() {
         setVoidReason={v.setVoidReason}
         voiding={v.voiding}
         voidError={v.voidError}
-        onVoid={v.voidNote}
+        onVoid={async note => {
+          if (await v.voidNote(note)) list.reload();
+        }}
         resending={resending}
         resendError={resendError}
-        onResend={resend}
-      />
+        onResend={async (id, prior) => {
+          await resend(id, prior);
+          list.reload();
+        }}
+      />}
+      <TablePager offset={query.offset} limit={query.limit} total={list.total} disabled={list.pending || list.exporting}
+        onOffset={list.setOffset} />
     </div>
   );
 }

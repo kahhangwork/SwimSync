@@ -10,6 +10,8 @@ export function CreditNotesToolbar({
   setSearch,
   statusFilter,
   setStatusFilter,
+  filters,
+  exporting,
   visibleCount,
   onExport,
 }: {
@@ -19,6 +21,8 @@ export function CreditNotesToolbar({
   setSearch: (s: string) => void;
   statusFilter: string;
   setStatusFilter: (f: string) => void;
+  filters: React.ReactNode;
+  exporting: boolean;
   visibleCount: number;
   onExport: () => void;
 }) {
@@ -49,10 +53,12 @@ export function CreditNotesToolbar({
           className="w-52 px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none"
         />
       </div>
-      <div className="flex gap-1.5">
+      <div className="flex flex-wrap gap-1.5">
         {STATUS_FILTERS.map((f) => (
           <button
             key={f}
+            type="button"
+            aria-pressed={statusFilter === f}
             onClick={() => setStatusFilter(f)}
             className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
               statusFilter === f
@@ -64,14 +70,15 @@ export function CreditNotesToolbar({
           </button>
         ))}
       </div>
+      {filters}
       <div className="ml-auto">
         <Button
           variant="outline"
-          disabled={visibleCount === 0}
+          disabled={exporting || visibleCount === 0}
           onClick={onExport}
         >
           <Download className="h-4 w-4" />
-          Export CSV
+          {exporting ? "Exporting…" : "Export CSV"}
         </Button>
       </div>
     </div>

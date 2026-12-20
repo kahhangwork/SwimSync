@@ -4,7 +4,7 @@ import { Table, Thead, Th, Tbody, Tr, Td, type TableSort } from "@/components/Ta
 import { PackageChip } from "@/components/PackageChip";
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/ui/Button";
-import { CellInfo, ClippedText } from "@/components/ui/CellDetails";
+import { CellInfo } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { formatSgStamp } from "@/lib/lessonDates";
 import type { StudentCoverage } from "@/lib/packageCoverage";
@@ -17,7 +17,23 @@ import {
 import { creditNoteVoidView, voidConfirmMessage } from "../domain/creditNoteVoidState";
 import type { CreditNoteRow, EmailDeliveryState, Viewer } from "../types";
 
+function NoteDetail({ text, about, extra, className }: {
+  text: string | null;
+  about: string;
+  extra?: React.ReactNode;
+  className: string;
+}) {
+  if (!text) return <>—</>;
+  return (
+    <span className={`inline-flex items-center align-middle ${className}`}>
+      <span className="truncate">{text}</span>
+      <CellInfo about={about} lines={extra ? [text, extra] : [text]} />
+    </span>
+  );
+}
+
 export function CreditNotesTable({
+  readOnly = false,
   sort,
   loading,
   visible,
@@ -34,6 +50,7 @@ export function CreditNotesTable({
   resendError,
   onResend,
 }: {
+  readOnly?: boolean;
   sort: TableSort<CreditNoteRow>;
   loading: boolean;
   visible: CreditNoteRow[];
@@ -51,7 +68,7 @@ export function CreditNotesTable({
   onResend: (id: string, prior: EmailDeliveryState) => void;
 }) {
   return (
-    <Table>
+    <Table className="[&_td]:px-1.5 [&_th]:px-1.5 2xl:[&_td]:px-2 2xl:[&_th]:px-2">
       <Thead>
         <Th sort={sort} sortKey="reference_number">Reference</Th>
         <Th sort={sort} sortKey="student_name">Student</Th>
@@ -61,7 +78,7 @@ export function CreditNotesTable({
         <Th sort={sort} sortKey="linked_invoice_id">Linked Invoice</Th>
         <Th sort={sort} sortKey="created_at" firstDir="desc">Date</Th>
         <Th sort={sort} sortKey="status">Status</Th>
-        <Th>Parent notified</Th>
+        <Th>Email</Th>
         <Th>{""}</Th>
       </Thead>
       <Tbody>
@@ -97,6 +114,12 @@ export function CreditNotesTable({
               },
               viewer
             );
+            const coverage = covMap.get(cn.student_id);
+            const emailDetails = [];
+            if (view.pill === "may-have-sent") emailDetails.push(emailPillLabel(view.pill));
+            if (view.pill && view.pill !== "sending" && view.blockedReason) {
+              emailDetails.push(resendBlockedLabel(view.blockedReason));
+            }
             return (
             <Fragment key={cn.id}>
             <Tr>
@@ -104,22 +127,36 @@ export function CreditNotesTable({
                 {cn.reference_number}
               </Td>
               <Td className="font-medium text-ink">
-                {cn.student_name}
-                <span className="ml-1.5">
-                  <PackageChip coverage={covMap.get(cn.student_id)} />
-                </span>
+                <NoteDetail
+                  text={cn.student_name}
+                  about={`student for ${cn.reference_number}`}
+                  extra={coverage && <PackageChip coverage={coverage} />}
+                  className="w-28 min-[1400px]:w-32 2xl:w-36"
+                />
               </Td>
-              <Td>{cn.parent_name}</Td>
+              <Td>
+                <NoteDetail
+                  text={cn.parent_name}
+                  about={`parent for ${cn.reference_number}`}
+                  className="w-28 min-[1400px]:w-32 2xl:w-36"
+                />
+              </Td>
               <Td className="text-right tabular-nums font-semibold text-ink">
                 −S${cn.amount.toFixed(2)}
               </Td>
               <Td>
-                <ClippedText text={cn.reason} max={24} about={`reason for ${cn.reference_number}`} />
+                <NoteDetail
+                  text={cn.reason}
+                  about={`reason for ${cn.reference_number}`}
+                  className="w-24 min-[1400px]:w-28 2xl:w-28"
+                />
               </Td>
               <Td className="tabular-nums">
-                {cn.linked_invoice_id
-                  ? cn.linked_invoice_id.slice(0, 8) + "…"
-                  : "—"}
+                <NoteDetail
+                  text={cn.linked_invoice_id}
+                  about={`linked invoice for ${cn.reference_number}`}
+                  className="w-24"
+                />
               </Td>
               <Td>
                 {cn.created_at === "—"
@@ -132,31 +169,28 @@ export function CreditNotesTable({
               <Td>
                 {view.pill ? (
                   <>
-                    <Tag tone={view.pill === "sending" ? "info" : "warning"}>{emailPillLabel(view.pill)}</Tag>
-                    {view.pill !== "sending" && view.blockedReason && (
-                      <CellInfo
-                        about={`email for ${cn.reference_number}`}
-                        lines={[resendBlockedLabel(view.blockedReason)]}
-                      />
-                    )}
+                    <Tag tone={view.pill === "sending" ? "info" : "warning"}>
+                      {view.pill === "may-have-sent" ? "Possibly sent" : emailPillLabel(view.pill)}
+                    </Tag>
+                    <CellInfo about={`email for ${cn.reference_number}`} lines={emailDetails} />
                   </>
                 ) : (
                   resendBlockedLabel(view.blockedReason!)
                 )}
               </Td>
               <Td>
-                <div className="flex items-center gap-1.5">
-                  {view.canResend && (
-                    <Button
-                      size="row"
-                      variant="secondary"
-                      onClick={() => onResend(cn.id, cn.email_state)}
-                      disabled={resending.has(cn.id)}
-                    >
-                      {resending.has(cn.id) ? "Sending…" : "Resend"}
-                    </Button>
-                  )}
+                {!readOnly && (
                   <RowMenu>
+                    {view.canResend && (
+                      <RowMenuItem
+                        onClick={() => onResend(cn.id, cn.email_state)}
+                        disabled={resending.has(cn.id)}
+                      >
+                        {resending.has(cn.id) ? "Sending…" : view.pill === "may-have-sent"
+                          ? emailPillLabel(view.pill)
+                          : "Resend"}
+                      </RowMenuItem>
+                    )}
                     {voidView.canVoid && (
                       <RowMenuItem
                         destructive
@@ -169,17 +203,19 @@ export function CreditNotesTable({
                       </RowMenuItem>
                     )}
                   </RowMenu>
-                </div>
-                {resendError[cn.id] && (
-                  <div className="mt-0.5 max-w-xs whitespace-normal text-status-danger-text" role="alert">
-                    {resendError[cn.id]}
-                  </div>
                 )}
               </Td>
             </Tr>
-            {voidOpen === cn.id && (
+            {resendError[cn.id] && (
               <Tr>
-                <Td colSpan={10} className="bg-status-danger-bg">
+                <Td colSpan={10} className="whitespace-normal break-words text-status-danger-text">
+                  <div role="alert">{resendError[cn.id]}</div>
+                </Td>
+              </Tr>
+            )}
+            {!readOnly && voidView.canVoid && voidOpen === cn.id && (
+              <Tr>
+                <Td colSpan={10} className="bg-status-danger-bg whitespace-normal break-words">
                       <div className="flex flex-col gap-2 py-1">
                         <p className="text-body text-ink-secondary">
                           {voidConfirmMessage(

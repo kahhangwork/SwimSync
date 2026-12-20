@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, waitFor } from "@testing-library/react";
 
 const { repo, rpc } = vi.hoisted(() => ({
-  repo: { getAuthUser: vi.fn(), loadViewerProfile: vi.fn(), loadNotes: vi.fn(), countNotes: vi.fn() },
-  rpc: { studentPackageCoverage: vi.fn(), voidCreditNote: vi.fn(), resendCreditNoteEmail: vi.fn() },
+  repo: { getAuthUser: vi.fn(), loadViewerProfile: vi.fn() },
+  rpc: { fetchNotes: vi.fn(), fetchNoteChoices: vi.fn(), studentPackageCoverage: vi.fn(), voidCreditNote: vi.fn(), resendCreditNoteEmail: vi.fn() },
 }));
 vi.mock("../dao/creditNotes.repo", () => repo);
 vi.mock("../dao/creditNotes.rpc", () => rpc);
@@ -16,22 +16,23 @@ import { creditNoteEmailView } from "./creditNoteEmailState";
 import { creditNoteVoidView } from "./creditNoteVoidState";
 import type { CreditNoteRow, Viewer } from "../types";
 
-function noteRow(id: string, tenantId: string) {
+function noteRow(id: string, tenantId: string): CreditNoteRow {
   return {
     id,
     reference_number: `CN-${id}`,
-    amount: "20.00",
+    amount: 20,
     reason: null,
     status: "available",
     applied_to_invoice_id: null,
-    issued_at: "2026-12-01T02:00:00Z",
+    created_at: "2026-12-01",
     student_name: "Kid",
     email_sent_at: null,
-    credit_note_email_state: "UNSENT",
+    email_state: "UNSENT",
     tenant_id: tenantId,
-    credit_applications: [],
-    students: { id: "s1", full_name: "Kid" },
-    parents: null,
+    has_applications: false,
+    student_id: "s1",
+    parent_name: "—",
+    linked_invoice_id: null,
   };
 }
 
@@ -48,8 +49,10 @@ function authority(rows: CreditNoteRow[], viewer: Viewer) {
 beforeEach(() => {
   rpc.studentPackageCoverage.mockResolvedValue({ data: [], error: null });
   repo.getAuthUser.mockResolvedValue({ data: { user: { id: "me" } } });
-  repo.loadNotes.mockResolvedValue({ data: [noteRow("1", "tenant-A"), noteRow("2", "tenant-A")], error: null });
-  repo.countNotes.mockResolvedValue({ count: 2, error: null });
+  rpc.fetchNotes.mockResolvedValue({
+    total: 2, scopeTotal: 2, offset: 0, revision: "a".repeat(64),
+    rows: [noteRow("1", "tenant-A"), noteRow("2", "tenant-A")],
+  });
   repo.loadViewerProfile.mockImplementation(() => undefined);
 });
 

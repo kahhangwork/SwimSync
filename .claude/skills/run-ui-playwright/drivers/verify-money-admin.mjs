@@ -68,7 +68,7 @@ const resendCalls = [];
 const noteQueries = [];
 page.on("request", (r) => {
   if (r.url().includes("/functions/v1/credit-note-emails")) resendCalls.push(r.postData() ?? "");
-  if (r.method() === "GET" && r.url().includes("/rest/v1/credit_notes")) noteQueries.push(decodeURIComponent(r.url()));
+  if (r.method() === "POST" && r.url().includes("/rest/v1/rpc/credit_note_table")) noteQueries.push(r.postDataJSON().p_query);
 });
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
@@ -99,9 +99,9 @@ try {
   const searchBox = page.getByPlaceholder(/^Search (student name|parent name|reference)…$/);
   await searchBox.fill("Availkid");
   const byStudent = await refsUntil("CN-MA-0002");
-  check("Student search narrows to that child's note, IN the DB query (student_name=ilike)",
-    byStudent === "CN-MA-0002" && noteQueries.some((u) => /student_name=ilike\.[^&]*Availkid/.test(u)),
-    `${byStudent} · query seen ${noteQueries.some((u) => u.includes("student_name=ilike"))}`);
+  check("Student search narrows to that child's note in the database query",
+    byStudent === "CN-MA-0002" && noteQueries.some(q => q.searchField === "student" && q.search === "Availkid"),
+    `${byStudent} · scoped requests ${noteQueries.length}`);
   await searchBy.selectOption("parent");
   await searchBox.fill("Parent One");
   const byParent = await refsUntil("CN-MA-0001");

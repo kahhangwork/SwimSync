@@ -1,3 +1,4 @@
+import { completeTable, type ServerPage } from "./tableQuery";
 
 export type CsvValue = string | number | null | undefined;
 export type CsvColumn<T> = { header: string; value: (row: T) => CsvValue };
@@ -54,4 +55,19 @@ export function downloadCsv(filename: string, csv: string): void {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+export async function exportCompleteCsv<Row extends { id: string }>(
+  filename: string,
+  columns: CsvColumn<Row>[],
+  load: (offset: number, limit: number) => Promise<ServerPage<Row>>,
+  expected: Pick<ServerPage<Row>, "total" | "revision">,
+  current: () => boolean,
+): Promise<void> {
+  const rows = await completeTable(load, row => {
+    if (!row || typeof row.id !== "string" || !row.id) throw new Error("Missing row identity");
+    return row.id;
+  }, current, expected);
+  if (!current() || rows.length !== expected.total || !rows.length) throw new Error("Export cancelled");
+  downloadCsv(filename, toCsv(rows, columns));
 }
