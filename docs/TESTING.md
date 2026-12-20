@@ -69,6 +69,8 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 
 | File | Covers |
 |------|--------|
+| `parent_table.test.sql` | Family visibility, inactive scope, linked children, payment permissions and 1,002 ordered rows |
+| `unassigned_table.test.sql` | Trial exclusions at 00:30 SGT, namesakes, linked family balances, access changes and 1,001 tied students |
 | `package_product_table.test.sql` | Package permissions, non-cancelled holder counts, active scope, named choices and 1,002 tied products |
 | `package_purchase_table.test.sql` | Pending and superseded ordering, 1,001 held ties, scoped student and parent choices, discounted prices, carried-over dates and refund reversal |
 | `constraints.test.sql` (12) | one-invoice-per-parent-per-month, one active enrolment per student **PER CLASS** (plus the positive case — a second, non-overlapping class is allowed — and the overlap refusal; the old wording said "two active class enrolments" and would have gone on passing while describing a rule Wave 2 deleted, because the statement re-inserts the SAME class), positive-only credit applications, **never-negative credit notes** (3a/3b; 3c pins that correcting a S$0 lesson still issues a S$0 note — the reason the check is `>= 0`, 2026-11-18), credit notes immutable to app roles — that last one asserts a **`42501`** now, not a silent zero-row UPDATE: since `20260804000600` the grant is gone as well as the policy, so the privilege check fails first (§7.88) |

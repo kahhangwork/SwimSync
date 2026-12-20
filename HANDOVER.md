@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-21 — **Wave 16 Packages is verified locally (§8.234).** Resume from §9._
+_Last updated: 2026-12-21 — **Wave 16 Packages and Parents verified locally (§8.234).** Resume from §9._
 
 _Previously (§8.233, 2026-12-20) — v1.1.0 is live._
 
@@ -68,7 +68,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes four unreleased Packages migrations. Check the entire outgoing range before any push.
+- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes nine unreleased migrations through `20261221000700`. Check the entire outgoing range before any push.
 - Use short branches and verified local merges. Do not push this checkout to production until all Wave 16 gates pass. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -347,9 +347,9 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
-## 8.234 (2026-12-21) — Wave 16 Packages checkpoint
+## 8.234 (2026-12-21) — Wave 16 tables checkpoint
 
-**Local main only.** The catalogue and both purchase panels are verified through `e0e679c9`. See PRD §14, [inventory](docs/plans/ADMIN_TABLES_T0.md) and [tests](docs/TESTING.md). Production stays on v1.1.0 until the complete Wave 16 release passes its gates.
+**Local main only.** Packages and Parents are verified. Unassigned has a tested database query. Its UI awaits agreement with Students on linked families. See PRD §14, [inventory](docs/plans/ADMIN_TABLES_T0.md) and [tests](docs/TESTING.md). Production stays on v1.1.0 until the complete Wave 16 release passes its gates.
 
 ## 8.233 (2026-12-20) — Wave 16 tables, information help and releases
 
@@ -384,10 +384,12 @@ which mutate shared seed state — are in the same section.
 2. **Billing release policy needs reconciliation before crossing the cutoff.** On 2026-12-20 the user accepted continued verified billing releases beyond the original cutoff. The repository still enforces the 2026-12-28 SGT freeze. December is the first real run on engine v48–v50. Only the user changes or removes `scripts/billing-freeze.txt`. Resolve any conflict with S1 and project instructions with the user before crossing the cutoff. Preserve December billing checks. Do not bypass the gate.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Current S1 dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (live `6d8a3021`, local `e0e679c9` at the Packages checkpoint). Recompute the latest billing-path commit from the released range after shipping. Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
+   - *Current S1 dates:* last billing-path push due by 2026-12-25 SGT. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (live `6d8a3021`, local `41eed37a` at the Unassigned database checkpoint). Recompute the latest billing-path commit from the released range after shipping. Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
 3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. T0, T1, H and T2 Credit Notes, Invoices and Attendance are live. T2 Packages catalogue (`dab1e08f`, `124c252e`, `43465e0a`), purchases (`b3ad0741`, `2aa04a45`, `0171dbf5`) and T3 Packages defaults and layout (`e0e679c9`) are on local main. Verified 2,854 pgTAP, 2,093 Admin tests, type and lint gates, rollback rehearsals and 11 drivers on tree `a8d33c8b`. The prior nightly remains red.
-   - Coordinator resumes T2 BacklogDrawModal on `db/package-backlog-page` from `e0e679c9` after the same-day credit priority decision. No migration started there. See [remaining inventory](docs/plans/ADMIN_TABLES_T0.md). Continue one page per slice and finish the T3 reconciliation.
+   - Local main now includes the marked lesson preview (`588794e0`, `461773b5`, package draw 33/33, Deno 384 twice), Parents (`9e348ad3`, `b0ddda01`, 2,121 Admin tests, five drivers on `171fe384`) and the Unassigned query (`41eed37a`, 43 focused checks, 2,943 pgTAP overall). Rollbacks, grants and generated types passed.
+   - Coordinator resumes T2 from local main. Resolve the Students running-low decision for two linked families before integrating Unassigned. The last fixture in `supabase/tests/unassigned_table.test.sql` gives one child 2 and 8 lessons. Unassigned reports 10 and Students reports 2. With the earlier balance exhausted the figures are 8 and 0. Three local S$50 lessons with 2 and 8 credits drew 2 and 1, with no invoices. Confirm whether one low family or all eligible families trigger the warning. Reversing the two rows flips the warning in `coverageByStudent`. Check the dashboard, class roster, attendance, credit notes, trials, platform and student readers for parity. Keep billing and renewal offers unchanged pending the decision below. Continue one page per slice through the [remaining inventory](docs/plans/ADMIN_TABLES_T0.md) and finish T3.
+   - **Billing decision before release.** A local synthetic child linked to two parents with one credit each attended on 2, 9 and 16 January 2027. The first two drew one credit each. Manual generation created two S$50 invoices for 16 January, one per parent. Reproduced twice with the Deno scenario helpers and teardown. The 2026-12-21 read-only production count found zero students linked to multiple parents and zero student lessons invoiced to multiple parents. Confirm how to handle an uncovered lesson without a designated payer before changing billing. See `generate-invoices/domain/tally.ts` and BACKLOG on split invoicing.
    - The user authorised production only after all Wave 16 work, individual reviews, integration, UI and release gates pass. Recheck hooks and freeze. Run `$deploy` in full, verify production and CI, and update docs. Stop before Wave 17.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
