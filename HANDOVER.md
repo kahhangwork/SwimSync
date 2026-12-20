@@ -1,8 +1,8 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-20 — **v1.1.0 is live (§8.233).** Resume Wave 16 from §9._
+_Last updated: 2026-12-21 — **Wave 16 Packages is verified locally (§8.234).** Resume from §9._
 
-_Previously (§8.232, 2026-12-20) — database enforcement of international contact numbers._
+_Previously (§8.233, 2026-12-20) — v1.1.0 is live._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -68,12 +68,8 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Single `main` branch** — all work is merged there and pushed; `main` local
-  and remote are in sync.
-- **Workflow used this session (no PRs):** create a feature branch off `main`
-  → implement → verify → `git checkout main && git merge <branch>` → push
-  → delete the merged branch (local + remote). Keep using this unless the user
-  asks for PRs.
+- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes four unreleased Packages migrations. Check the entire outgoing range before any push.
+- Use short branches and verified local merges. Do not push this checkout to production until all Wave 16 gates pass. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
 
@@ -351,13 +347,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.234 (2026-12-21) — Wave 16 Packages checkpoint
+
+**Local main only.** The catalogue and both purchase panels are verified through `e0e679c9`. See PRD §14, [inventory](docs/plans/ADMIN_TABLES_T0.md) and [tests](docs/TESTING.md). Production stays on v1.1.0 until the complete Wave 16 release passes its gates.
+
 ## 8.233 (2026-12-20) — Wave 16 tables, information help and releases
 
 **v1.1.0 shipped.** Students, Credit Notes, Invoices and Attendance now page on the server. Holiday and substitute actions moved to row menus. Credit Notes fits at 1280px. The release includes information help on both apps. [Deployment #166](docs/DEPLOYMENT.md) records the rollout and CI repair. See PRD §§12 and 14, [release procedure](docs/RELEASES.md) and [remaining scope](BACKLOG.md#admin-and-operations). The 13-driver selection covered changed paths and both prior nightly failures. Authenticated production checks and device screen-reader checks remain separate.
-
-## 8.232 (2026-12-20) — database contact enforcement
-
-**Live.** New and changed profile and provisional student numbers must use international format. Existing values are unchanged. If a tab sends local digits, refresh and submit again. See [deployment #165](docs/DEPLOYMENT.md) and PRD §7.19.
 
 ## 9. Next steps (pick with the user)
 
@@ -388,9 +384,11 @@ which mutate shared seed state — are in the same section.
 2. **Billing release policy needs reconciliation before crossing the cutoff.** On 2026-12-20 the user accepted continued verified billing releases beyond the original cutoff. The repository still enforces the 2026-12-28 SGT freeze. December is the first real run on engine v48–v50. Only the user changes or removes `scripts/billing-freeze.txt`. Resolve any conflict with S1 and project instructions with the user before crossing the cutoff. Preserve December billing checks. Do not bypass the gate.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Current S1 dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `6d8a3021`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
+   - *Current S1 dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (live `6d8a3021`, local `e0e679c9` at the Packages checkpoint). Recompute the latest billing-path commit from the released range after shipping. Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
-3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. Resume T2 with [the remaining tables](docs/plans/ADMIN_TABLES_T0.md), one page per slice. Start with Packages. Land catalogue filters before the active default and check Packages held at 1280px. Finish T3 by reconciling the inventory. The expanded Attendance export belongs to Wave 19.
+3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. T0, T1, H and T2 Credit Notes, Invoices and Attendance are live. T2 Packages catalogue (`dab1e08f`, `124c252e`, `43465e0a`), purchases (`b3ad0741`, `2aa04a45`, `0171dbf5`) and T3 Packages defaults and layout (`e0e679c9`) are on local main. Verified 2,854 pgTAP, 2,093 Admin tests, type and lint gates, rollback rehearsals and 11 drivers on tree `a8d33c8b`. The prior nightly remains red.
+   - Coordinator resumes T2 BacklogDrawModal on `db/package-backlog-page` from `e0e679c9` after the same-day credit priority decision. No migration started there. See [remaining inventory](docs/plans/ADMIN_TABLES_T0.md). Continue one page per slice and finish the T3 reconciliation.
+   - The user authorised production only after all Wave 16 work, individual reviews, integration, UI and release gates pass. Recheck hooks and freeze. Run `$deploy` in full, verify production and CI, and update docs. Stop before Wave 17.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed

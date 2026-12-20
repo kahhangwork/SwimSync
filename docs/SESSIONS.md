@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.232** | 2026-12-20 | Database enforcement of international contact numbers | PRD §7.19 · DEPLOYMENT #165 |
 | **8.231** | 2026-12-20 | Contact validation and merge recovery | PRD §§7.18–19 · DEPLOYMENT #164 |
 | **8.230** | 2026-12-20 | Student details and international contacts | PRD §§7.4, 7.19 · DEPLOYMENT #163 |
 | **8.229** | 2026-12-20 | Consistent admin table rows with details one click away | DESIGN Tables · PRD §14.3 · DEPLOYMENT #162 |

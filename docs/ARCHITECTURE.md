@@ -106,7 +106,7 @@ the shape of the system changes:_
     *(Superseded in part since Wave 6 / `20261013000100`: lessons draw AT MARKING, so the stored
     `value_remaining` IS live and `package_live_balances()` returns it unchanged. The admin
     Packages page reads the stored column and derives lessons left as floor(value ÷ rate) IN
-    CENTS — `lessonsLeft()`, `packages/domain/packageRows.ts`, 2026-11-18 — the RPC's own
+    CENTS — `lessonsLeft()`, `packages/constants.ts`, 2026-11-18 — the RPC's own
     formula, never arithmetic with attendance. Other callers still read the RPC.)*
   - **Instance terms are snapshotted from the product BY THE DB at request time**
     (lifecycle trigger, NOT SECURITY DEFINER — §7.38); product money terms are immutable
@@ -799,7 +799,7 @@ the shape of the system changes:_
 | `supabase/tests/lesson_packages.test.sql` · `package_corrections.test.sql` | The package money rules + the correction paths (30 + 12) |
 | `supabase/functions/generate-invoices/packages.test.ts` | Engine drawdown incl. the no-package TRIPWIRE and the fault-injection unsealed-month test |
 | `supabase/functions/package-emails/` | Purchase emails (request + confirm), caller-authorized, own deploy |
-| `SwimSyncAdmin/app/(admin)/packages/page.tsx` | Admin: pending queue, products, held packages (live balances), class categories |
+| `SwimSyncAdmin/app/(admin)/packages/page.tsx` | Admin package tables use `dao/productPage.rpc.ts` and `dao/purchasePage.rpc.ts` for server paging. Sales read all pending offers and products independently of the visible pages. |
 | `supabase/migrations/20260801000200_student_package_coverage.sql` | `student_package_coverage()` — the per-child payment-method verdict (package/mixed/ad_hoc + family-shared count). Category *matching* over `package_live_balances()`, never a second balance derivation; coverage is category + date ONLY (the engine's affordability rule must not decide a label) |
 | `SwimSyncAdmin/lib/packageCoverage.ts` · `SwimSyncApp/lib/packageCoverage.ts` | The chip/badge row-shapers (mirrored, logic stays in SQL): `coverageByStudent` (null-tolerant — an RPC error renders no chip, never a broken page), `isRunningLow`, and admin-only `familyLessonsByParent`/`familyLabel` for the two family-grain surfaces (Parents, Claims) |
 | `SwimSyncAdmin/components/PackageChip.tsx` · `SwimSyncApp/components/PackageBadge.tsx` | "Package · N left" / "Ad-hoc" — explicit both ways; renders nothing only with no coverage row (unclaimed child / failed RPC) |

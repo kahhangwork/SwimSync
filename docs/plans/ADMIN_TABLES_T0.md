@@ -2,6 +2,22 @@
 
 Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Contract `34443cae` and migrations `20261220000500` and `20261220000600` are live. v1.1.0 covers Students, Credit Notes, Invoices and Attendance, the Credit Notes layout and H. T2 rollout and the remaining T3 checks continue. The inventory records the pre-rollout behaviour.
 
+## Wave 16 checkpoint · 2026-12-21
+
+The scan still finds 35 consumers. Four are live in v1.1.0. Three more are verified on local main. The remaining 28 include the preview and editable matrices. The table below describes each original surface.
+
+| State | Consumers |
+|---|---|
+| Live | Students, Credit Notes, Invoices, Attendance |
+| Local | Packages catalogue, Awaiting confirmation, Who holds one |
+| Remaining · 12 | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid |
+| Remaining · 7 | BacklogDrawModal, three Wages tables, three Referrals tables |
+| Remaining · 9 | Four Platform tables, Trials and Make-ups upcoming tables, TrialPricesSection, ClassChecklist, AssessmentGrid |
+
+Local Packages work covers active defaults, 1280px actions and full details. The purchase query keeps pending rows ahead of superseded rows. Parent sorting puts active purchases first within ties, then newest requests. Other held sorts break ties by purchase ID.
+
+BacklogDrawModal needs lesson session and student IDs. The local database enforces uniqueness per session and student. The existing `package_backlog_lessons` order stops at date and student. When two classes tie, the preview and the later draw have no guaranteed order. Resolve which lesson receives the last credit for the same student and date before changing the shared preview and draw order. Preserve the whole-purchase action and make its scope visible when filtering.
+
 ## Current tables
 
 Search production TSX in SwimSyncAdmin for `<(Table|table)\b`, excluding the wrapper in components/Table.tsx. There are 35 consumers including five native tables. Paths below start at app/(admin), normally under each route's ui directory. Recheck at T3 including any new grid renderers. Treat editable matrices and transaction previews as whole units until their save semantics are proven across pages.
