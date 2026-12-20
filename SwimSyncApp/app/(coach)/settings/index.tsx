@@ -1,3 +1,4 @@
+import { ReleaseVersion } from "@/components/ReleaseVersion";
 import React, { useEffect } from "react";
 import { ScrollView, SafeAreaView } from "react-native";
 import { useCoachSettings } from "@/features/coach-settings/domain/useCoachSettings";
@@ -46,6 +47,7 @@ export default function CoachSettingsScreen() {
         <MenuCard />
 
         <SignOutButton confirmLogout={confirmLogout} />
+        <ReleaseVersion />
       </ScrollView>
     </SafeAreaView>
   );

@@ -3732,6 +3732,10 @@ If a student is unenrolled and the parent has an outstanding credit balance with
 
 ## 12. UI / UX Notes
 
+**Release information** *(implemented locally, activation pending)* — The expanded Admin sidebar,
+coach Settings and parent Profile show the live product version separately from the build
+loaded on the device. If the live version is unavailable, the build remains visible.
+
 ### Parent Experience
 
 The SwimSync parent onboarding should be simple:

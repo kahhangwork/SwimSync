@@ -98,6 +98,25 @@ ignores. Write it down as the first gate.
 
 ---
 
+## Step 2a — Preview the product release
+
+Use [the release runbook](../../../docs/RELEASES.md) for setup and recovery.
+Run `node scripts/release.mjs` at the candidate HEAD before unlocking the deploy.
+It reads remote tags without writing. Default to patch. Recommend minor for a new
+capability or major for an incompatible change and explain why in the deploy plan.
+Only pass `minor` or `major` instead when the user selects it. Retain the preview
+JSON for Step 5 in a private temporary file. Print and retain its absolute path. A skip still goes through all applicable deployment gates.
+
+If uninitialised, stop for the explicit baseline procedure. For an urgent fix
+before activation, follow the runbook’s deferral procedure only with explicit
+user approval. Every existing deployment and verification gate still applies.
+Compare the listed surfaces with Step 1. Include every change since the last
+release in verification, even when it was deployed in an earlier partial attempt.
+Include dependent bundles and changed function settings in Step 3. For example,
+`package-emails` imports `generate-invoices/dates.ts`. Check changed JWT settings
+against production. Reconcile differences first. Never redeploy unchanged functions
+just to get a tag.
+
 ## Step 3 — Print the ordered plan, then execute top-down
 
 State the plan back before running it — the order is the deliverable:
@@ -256,6 +275,18 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
 - **Migrations:** `supabase migration list --remote` remote filled, 0 pending (again,
   from the linked project, not memory).
 - **Engine/functions:** served-bundle grep.
+
+## Step 5 — Record the verified release
+
+For an approved deferral, report activation pending and leave all tags untouched.
+For a non-skipped, non-deferred product deployment, complete the preview with evidence from
+Step 4 and draft the customer summary and guide impact as described in
+[the release runbook](../../../docs/RELEASES.md). Run
+`node scripts/release.mjs publish "<retained absolute proof path>"` once after all affected surfaces
+are verified and origin/main is the exact candidate. This includes backend-only
+releases. A partial, superseded or unverified deploy must remain untagged.
+Recheck the version endpoint after the cache interval. Report any mismatch
+separately from deployment success. Never bump again to repair a failed check.
 
 Report: what deployed, in what order, each verification that passed, and anything
 left (a follow-up deploy, a manual step).

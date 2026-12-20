@@ -12,6 +12,8 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
 - `scripts/watch-deploy.sh <sha> --expect <route-url> '<string>'` under Monitor; `scripts/watch-run.sh <id>`.
 - Prod reads: `scripts/prod-query-ro.sh "<one statement>"`.
 
+- [Product releases](../docs/RELEASES.md) covers baseline setup, evidence and recovery. `node scripts/release.mjs history` reads verified tags and private notes from this clone.
+
 ## How to drive it
 
 - Before any push: `scripts/check-repo-invariants.sh`.
