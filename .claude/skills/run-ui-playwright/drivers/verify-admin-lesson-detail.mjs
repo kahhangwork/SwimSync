@@ -1,4 +1,5 @@
 // clock: pinnable
+import { readFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
@@ -104,14 +105,24 @@ try {
   check("DB: an audit_log attendance_saved row exists for the admin's save (RISK 1)", auditRows === "1", `rows=${auditRows}`);
 
   await page.goto(`${ADMIN}/attendance`, { waitUntil: "networkidle" });
-  await page.waitForTimeout(1500);
-  const searchBox = page.getByPlaceholder("Search by student...", { exact: true });
-  if ((await searchBox.count()) > 0) {
-    await searchBox.fill("Calkid Charlie");
-    await page.waitForTimeout(800);
-  }
-  const auditText = await page.locator("body").innerText();
-  check("/attendance audit page lists the admin-marked row", /Calkid Charlie/.test(auditText));
+  await page.getByPlaceholder("Search by student...", { exact: true }).fill("Calkid Charlie");
+  await page.getByLabel("From", { exact: true }).fill(lastWeek);
+  await page.getByLabel("To", { exact: true }).fill(lastWeek);
+  await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("present");
+  const attendanceRows = page.locator("tbody tr");
+  await attendanceRows.filter({ hasText: "Calkid Charlie" }).waitFor();
+  const auditText = await attendanceRows.allInnerTexts();
+  check("/attendance shows only the searched mark on the selected day",
+    auditText.length === 1 && /Calkid Charlie/.test(auditText[0]) && /present/i.test(auditText[0]), auditText.join());
+  const count = await page.getByTestId("list-count").innerText();
+  check("Attendance counts the one filtered mark against the full history", /^Showing 1 of [1-9]\d* attendance records$/.test(count), count);
+  const download = page.waitForEvent("download", { timeout: 15000 });
+  await page.getByRole("button", { name: "Export CSV" }).click();
+  const csv = readFileSync(await (await download).path(), "utf8").split("\r\n");
+  check("Attendance exports the searched student, date and mark alone",
+    csv.length === 2 && csv[0] === "\ufeffStudent,Class,Coach,Date,Status" &&
+    csv[1].startsWith("Calkid Charlie,") && csv[1].endsWith(`,${lastWeek},Present`), csv.join());
+  await page.screenshot({ path: shot("attendance-filters.png"), fullPage: true });
 
   await page.goto(`${ADMIN}/lessons/${ROSE}/${cn001Date}`, { waitUntil: "networkidle" });
   await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });

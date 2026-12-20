@@ -11,5 +11,3 @@ export const STATUS_LABELS: Record<string, string> = {
   trial_free: "Trial (Free)",
   holiday: "Public Holiday",
 };
-
-export const ROW_LIMIT = 1000;

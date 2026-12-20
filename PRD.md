@@ -3866,7 +3866,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |
 | **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4. A line above the table counts what is shown: "Total active students: 24", or "Showing 2 of 24 active students" once narrowed; every admin list page has one — DESIGN.md, List count, 2026-12-19.)* |
-| **Attendance** | Filter by class, coach, date range; per-student records | Read-only view; audit trail visible |
+| **Attendance** | Filter by class, coach, date range; per-student records | Read-only marks with a paged history. Operations editors can book eligible make-ups. |
 | **Invoices** | All invoices with filters; mark as paid; view line items | Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00. Each child on an invoice has a line of their own in its one row.)* |
 | **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons. *(2026-12-19 — Resend sits with the row's actions; why an email cannot be resent, and a long reason, open on an ⓘ.)* |
 | **Coaches** | Coach list; create/edit accounts; view assigned classes | Shows the **business's** PayNow QR *(implemented — read-only here; it is set by the business's admin, §7.10)* |
@@ -3979,7 +3979,10 @@ DESIGN.md, Tables.)*
   Long values and package details open from the information buttons. Editors use the row
   menu for Void and Resend. Invoices also pages in groups of 50 and exports all matching
   invoices in the selected order, including every child. Outstanding includes overdue and
-  claimed invoices. Attendance still refuses capped responses.
+  claimed invoices. Attendance uses the same complete export checks.
+  Search by student, class or coach and combine column filters with inclusive dates.
+  Coach matches include the cover and any shadows who attended the session. The file
+  keeps the Student, Class, Coach, Date and Status columns.
 
 ---
 

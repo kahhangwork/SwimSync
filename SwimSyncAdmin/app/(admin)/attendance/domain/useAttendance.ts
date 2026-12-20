@@ -1,36 +1,35 @@
 import { useEffect, useState } from "react";
-import { exportCsv, type CsvColumn } from "@/lib/csv";
+import type { CsvColumn } from "@/lib/csv";
 import { todayInSg, expectedLessonDates } from "@/lib/lessonDates";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
-import { attributeLessons, type LessonAttribution } from "@/lib/lessonAttribution";
-import { useTableSort } from "@/components/Table";
-import { useDebouncedValue } from "@/components/useDebouncedValue";
-import {
-  bookMakeup,
-  loadAttendanceRows,
-  loadAttributionInputs,
-  loadFilterOptions,
-  loadMakeupData,
-  loadPackageCoverage,
-  loadShadowAbsences,
-} from "../dao/attendance.repo";
-import {
-  applyAttribution,
-  buildLessonRefs,
-  filterRows,
-  mapAttendanceRows,
-  mapFilterClasses,
-  mapFilterCoaches,
-  mapMakeupData,
-} from "./attendanceRows";
+import { useServerTable } from "@/components/useServerTable";
+import { bookMakeup, loadMakeupData, loadPackageCoverage } from "../dao/attendance.repo";
+import { fetchAttendancePage, fetchAttendanceChoices } from "../dao/attendancePage.rpc";
+import { mapMakeupData } from "./attendanceRows";
 import { canBookMakeupFromRow, makeupHostChoices } from "./makeupFromAttendance";
-import { STATUS_LABELS, ROW_LIMIT } from "../constants";
-import type { AttendanceRow, MakeupClass } from "../types";
+import { STATUS_LABELS } from "../constants";
+import type { AttendanceQuery, AttendanceRecord, AttendanceRow, MakeupClass } from "../types";
+
+const initial: AttendanceQuery = {
+  search: "", searchField: "student", filters: {}, sort: { key: "session_date", dir: "desc" },
+  offset: 0, limit: 50,
+};
+
+const columns: CsvColumn<AttendanceRecord>[] = [
+  { header: "Student", value: a => a.student_name },
+  { header: "Class", value: a => a.class_title },
+  { header: "Coach", value: a => [
+    ...(a.coach_name ? [a.coach_name + (a.is_cover ? " (cover)" : "")] : []),
+    ...a.shadow_coach_names.map(name => "+" + name + " (shadow)"),
+  ].join("; ") },
+  { header: "Date", value: a => a.session_date },
+  { header: "Status", value: a => STATUS_LABELS[a.status] ?? a.status },
+];
 
 export function useAttendance() {
-  const [rows, setRows] = useState<AttendanceRow[]>([]);
-  const [coaches, setCoaches] = useState<{ id: string; full_name: string }[]>([]);
-  const [classes, setClasses] = useState<{ id: string; label: string }[]>([]);
+  const table = useServerTable(initial, fetchAttendancePage, fetchAttendanceChoices);
+  const { query, page } = table;
+  const [seedError, setSeedError] = useState(false);
   const [makeupClasses, setMakeupClasses] = useState<MakeupClass[]>([]);
   const [enrolmentSet, setEnrolmentSet] = useState<Set<string>>(new Set());
   const [ownClassesByStudent, setOwnClassesByStudent] = useState<Map<string, Set<string>>>(new Map());
@@ -40,170 +39,31 @@ export function useAttendance() {
   const [mkBusy, setMkBusy] = useState(false);
   const [mkError, setMkError] = useState<string | null>(null);
   const [mkSuccess, setMkSuccess] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const debouncedSearch = useDebouncedValue(search);
-  const [coachFilter, setCoachFilter] = useState("All");
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [classFilter, setClassFilter] = useState("All");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
-  const [attribError, setAttribError] = useState<string | null>(null);
   const [covMap, setCovMap] = useState<Map<string, StudentCoverage>>(new Map());
 
   useEffect(() => {
-    loadPackageCoverage().then((cov) => setCovMap(coverageByStudent(cov)));
-  }, []);
-
-  const coachNameById = new Map(coaches.map((c) => [c.id, c.full_name]));
-
-  const sort = useTableSort<AttendanceRow>({
-    key: "session_date",
-    dir: "desc",
-    accessors: {
-      status: (r) => STATUS_LABELS[r.status] ?? r.status,
-      coach_name: (r) => (r.main_coach_id ? coachNameById.get(r.main_coach_id) ?? "" : ""),
-    },
-  });
+    let current = true;
+    setCovMap(new Map());
+    if (page?.rows.length) {
+      const ids = [...new Set(page.rows.map(row => row.student_id))];
+      loadPackageCoverage(ids).then(cov => {
+        if (current) setCovMap(coverageByStudent(cov));
+      }).catch(() => { if (current) setCovMap(new Map()); });
+    }
+    return () => { current = false; };
+  }, [page]);
 
   useEffect(() => {
-    async function loadFilters() {
-      const { coachRows, classRows, error } = await loadFilterOptions();
-      if (error) setLoadError(error);
-      setCoaches(mapFilterCoaches(coachRows));
-      setClasses(mapFilterClasses(classRows));
-    }
-    loadFilters();
-    loadMakeupSeed();
+    let current = true;
+    loadMakeupData().then(({ classRows, enrolRows }) => {
+      if (!current) return;
+      const mapped = mapMakeupData(classRows, enrolRows);
+      setMakeupClasses(mapped.makeupClasses);
+      setEnrolmentSet(mapped.enrolmentSet);
+      setOwnClassesByStudent(mapped.ownClassesByStudent);
+    }).catch(() => { if (current) setSeedError(true); });
+    return () => { current = false; };
   }, []);
-
-  async function loadMakeupSeed() {
-    const { classRows, enrolRows } = await loadMakeupData();
-    const mapped = mapMakeupData(classRows, enrolRows);
-    setMakeupClasses(mapped.makeupClasses);
-    setEnrolmentSet(mapped.enrolmentSet);
-    setOwnClassesByStudent(mapped.ownClassesByStudent);
-  }
-
-  useEffect(() => {
-    let cancelled = false;
-
-    async function loadRows() {
-      setLoading(true);
-
-      const { data, error } = await loadAttendanceRows({ dateFrom, dateTo, term: search });
-      if (cancelled) return;
-
-      if (error) {
-        setLoadError(error);
-        setAttribError(null);
-        setRows([]);
-        setLoading(false);
-        return;
-      }
-      setLoadError(null);
-
-      const rawRows = mapAttendanceRows(data ?? []);
-      const { lessons, classIds } = buildLessonRefs(rawRows);
-
-      const { attribution, attributionError } = await loadAttribution(lessons, classIds);
-      if (cancelled) return;
-
-      setAttribError(attributionError);
-      setRows(applyAttribution(rawRows, attribution));
-      setLoading(false);
-    }
-
-    async function loadAttribution(
-      lessons: ReturnType<typeof buildLessonRefs>["lessons"],
-      classIds: string[]
-    ): Promise<{ attribution: Map<string, LessonAttribution> | null; attributionError: string | null }> {
-      if (lessons.length === 0) {
-        return { attribution: new Map(), attributionError: null };
-      }
-
-      const { subs, rates, shadows, error } = await loadAttributionInputs(classIds);
-      if (error) {
-        return { attribution: null, attributionError: `Could not resolve who taught each lesson: ${error}` };
-      }
-
-      if (subs.length >= ROW_LIMIT || rates.length >= ROW_LIMIT || shadows.length >= ROW_LIMIT) {
-        return {
-          attribution: null,
-          attributionError: "Too many coaching records to resolve who taught each lesson reliably.",
-        };
-      }
-
-      const shadowCoachIds = [...new Set(shadows.map((s) => s.coach_id))];
-      let absences: Awaited<ReturnType<typeof loadShadowAbsences>>["data"] = [];
-      if (shadowCoachIds.length > 0) {
-        const { data: absData, error: absErr } = await loadShadowAbsences(shadowCoachIds);
-        if (absErr) {
-          return { attribution: null, attributionError: `Could not resolve shadow attendance: ${absErr}` };
-        }
-        if ((absData ?? []).length >= ROW_LIMIT) {
-          return { attribution: null, attributionError: "Too many shadow-absence records to resolve reliably." };
-        }
-        absences = absData ?? [];
-      }
-
-      return {
-        attribution: attributeLessons({ lessons, substitutes: subs, classRates: rates, shadows, absences: absences ?? [] }),
-        attributionError: null,
-      };
-    }
-
-    loadRows();
-    return () => {
-      cancelled = true;
-    };
-  }, [dateFrom, dateTo, debouncedSearch]);
-
-  const filtered = filterRows(rows, { coachFilter, statusFilter, classFilter });
-  const visible = sort.apply(filtered);
-
-  const anyFilter =
-    search !== "" ||
-    coachFilter !== "All" ||
-    statusFilter !== "All" ||
-    classFilter !== "All" ||
-    dateFrom !== "" ||
-    dateTo !== "";
-
-  function clearFilters() {
-    setSearch("");
-    setCoachFilter("All");
-    setStatusFilter("All");
-    setClassFilter("All");
-    setDateFrom("");
-    setDateTo("");
-  }
-
-  function handleExportCsv() {
-    const coachText = (a: AttendanceRow): string => {
-      if (!a.main_coach_id) return "";
-      let s = coachNameById.get(a.main_coach_id) ?? "Unknown coach";
-      if (a.is_cover) s += " (cover)";
-      for (const id of a.shadow_coach_ids) s += `; +${coachNameById.get(id) ?? "Unknown coach"} (shadow)`;
-      return s;
-    };
-    const columns: CsvColumn<AttendanceRow>[] = [
-      { header: "Student", value: (a) => a.student_name },
-      { header: "Class", value: (a) => a.class_title },
-      { header: "Coach", value: coachText },
-      { header: "Date", value: (a) => a.session_date },
-      { header: "Status", value: (a) => STATUS_LABELS[a.status] ?? a.status },
-    ];
-    const res = exportCsv(`attendance-${todayInSg()}.csv`, visible, columns, { sourceCount: rows.length });
-    setExportNotice(
-      res.ok
-        ? null
-        : `Too many records to export at once (capped at ${res.cap} most recent). ` +
-            `Narrow the date range or filters, then export again.`
-    );
-  }
 
   function canBookMakeup(a: AttendanceRow): boolean {
     return canBookMakeupFromRow(a.status, enrolmentSet.has(`${a.student_id}:${a.class_id}`));
@@ -262,34 +122,9 @@ export function useAttendance() {
   }
 
   return {
-    rows,
-    coaches,
-    classes,
-    covMap,
-    coachNameById,
-    sort,
-    visible,
-    loading,
-    loadError,
-    attribError,
-    exportNotice,
-    mkSuccess,
-    anyFilter,
-    search,
-    coachFilter,
-    statusFilter,
-    classFilter,
-    dateFrom,
-    dateTo,
-    setSearch,
-    setCoachFilter,
-    setStatusFilter,
-    setClassFilter,
-    setDateFrom,
-    setDateTo,
-    clearFilters,
-    handleExportCsv,
-    setExportNotice,
+    ...table, seedError, covMap, visible: page?.rows ?? [], mkSuccess,
+    anyFilter: !!query.search.trim() || Object.values(query.filters).some(values => values?.length),
+    handleExportCsv: () => table.exportAll(`attendance-${todayInSg()}.csv`, columns),
     setMkSuccess,
     makeupRow,
     makeupHosts,

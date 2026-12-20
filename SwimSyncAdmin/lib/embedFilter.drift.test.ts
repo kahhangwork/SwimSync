@@ -24,7 +24,12 @@ const sites = [join(ROOT, "app"), join(ROOT, "lib"), join(ROOT, "components")].f
 
 describe("a filter on an embedded column inner-joins every embed on its path (§7.216)", () => {
   it("finds the search sites it guards", () => {
-    expect(sites.length).toBeGreaterThanOrEqual(5);
+    expect(sites.map(site => site.where)).toEqual(expect.arrayContaining([
+      'app/(admin)/platform/dao/platform.repo.ts: .eq("students.tenant_id")',
+      'app/(admin)/platform/dao/platform.repo.ts: .eq("students.is_active")',
+      'app/(admin)/holidays/dao/holidays.repo.ts: .eq("lesson_sessions.classes.tenant_id")',
+      'app/(admin)/students/dao/students.repo.ts: .ilike("parent_students.parents.profiles.full_name")',
+    ]));
   });
 
   it.each(sites.map((s) => [s.where, s] as const))("%s", (_where, s) => {

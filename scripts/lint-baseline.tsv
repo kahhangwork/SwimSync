@@ -19,7 +19,6 @@
 SwimSyncAdmin/app/(admin)/accounting/dao/accounting.rpc.test.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncAdmin/app/(admin)/accounting/domain/useAccounting.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/admins/domain/useAdmins.ts	@typescript-eslint/no-floating-promises	4
-SwimSyncAdmin/app/(admin)/attendance/domain/useAttendance.ts	@typescript-eslint/no-floating-promises	4
 SwimSyncAdmin/app/(admin)/calendar/domain/useCalendar.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/claims/domain/useClaims.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncAdmin/app/(admin)/classes/domain/useClassForm.ts	@typescript-eslint/no-floating-promises	1

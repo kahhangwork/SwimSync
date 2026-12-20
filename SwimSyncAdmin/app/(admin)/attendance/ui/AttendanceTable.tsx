@@ -3,20 +3,19 @@ import { Button } from "@/components/Button";
 import { FirstOfMany } from "@/components/ui/CellDetails";
 import { formatSgDate } from "@/lib/lessonDates";
 import { StatusBadge } from "@/components/StatusBadge";
-import { Table, Thead, Th, Tbody, Tr, Td, type useTableSort } from "@/components/Table";
+import { Table, Thead, Th, Tbody, Tr, Td, type TableSort } from "@/components/Table";
 import { PackageChip } from "@/components/PackageChip";
 import type { StudentCoverage } from "@/lib/packageCoverage";
 import { STATUS_LABELS } from "../constants";
-import type { AttendanceRow } from "../types";
+import type { AttendanceRecord, AttendanceRow } from "../types";
 
 type Props = {
   loading: boolean;
-  visible: AttendanceRow[];
+  visible: AttendanceRecord[];
   loadError: string | null;
   anyFilter: boolean;
   covMap: Map<string, StudentCoverage>;
-  coachNameById: Map<string, string>;
-  sort: ReturnType<typeof useTableSort<AttendanceRow>>;
+  sort: TableSort<AttendanceRecord>;
   canBookMakeup: (a: AttendanceRow) => boolean;
   openMakeup: (a: AttendanceRow) => void;
 };
@@ -27,7 +26,6 @@ export function AttendanceTable({
   loadError,
   anyFilter,
   covMap,
-  coachNameById,
   sort,
   canBookMakeup,
   openMakeup,
@@ -70,27 +68,19 @@ export function AttendanceTable({
               </Td>
               <Td>{a.class_title}</Td>
               <Td>
-                {a.main_coach_id ? (
-                  <>
-                    {coachNameById.get(a.main_coach_id) ?? "Unknown coach"}
-                    {a.is_cover && (
-                      <Tag tone="info" className="ml-1.5">
-                        Cover
-                      </Tag>
-                    )}
-                    {a.shadow_coach_ids.length > 0 && (
-                      <span className="ml-1.5">
-                        <FirstOfMany
-                          about={`shadow coaches for ${a.student_name}`}
-                          items={a.shadow_coach_ids.map(
-                            (id) => `+ ${coachNameById.get(id) ?? "Unknown coach"} (shadow)`
-                          )}
-                        />
-                      </span>
-                    )}
-                  </>
-                ) : (
-                  "—"
+                {a.coach_name ?? (a.main_coach_id ? "Unknown coach" : "—")}
+                {a.is_cover && a.main_coach_id && (
+                  <Tag tone="info" className="ml-1.5">
+                    Cover
+                  </Tag>
+                )}
+                {a.shadow_coach_names.length > 0 && (
+                  <span className="ml-1.5">
+                    <FirstOfMany
+                      about={`shadow coaches for ${a.student_name}`}
+                      items={a.shadow_coach_names.map(name => `+ ${name} (shadow)`)}
+                    />
+                  </span>
                 )}
               </Td>
               <Td>

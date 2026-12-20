@@ -6,39 +6,33 @@ import { useAttendance } from "./domain/useAttendance";
 import { AttendanceFilters } from "./ui/AttendanceFilters";
 import { AttendanceTable } from "./ui/AttendanceTable";
 import { MakeupModal } from "./ui/MakeupModal";
-import { ROW_LIMIT } from "./constants";
+import { ListCount } from "@/components/ListCount";
+import { TablePager } from "@/components/TablePager";
+import { usePermissions } from "@/components/PermissionsProvider";
 
 export default function AttendancePage() {
   const a = useAttendance();
+  const { perms } = usePermissions();
+  const { from, to } = a.query.filters;
+  const reversed = from?.[0] && to?.[0] && from[0] > to[0];
+  const editable = perms.levels.operations === "edit";
 
   return (
     <div>
       <PageHeader title="Attendance" />
 
       <AttendanceFilters
-        search={a.search}
-        coachFilter={a.coachFilter}
-        classFilter={a.classFilter}
-        statusFilter={a.statusFilter}
-        dateFrom={a.dateFrom}
-        dateTo={a.dateTo}
-        coaches={a.coaches}
-        classes={a.classes}
-        anyFilter={a.anyFilter}
-        exportDisabled={a.visible.length === 0}
-        onSearch={a.setSearch}
-        onCoach={a.setCoachFilter}
-        onClass={a.setClassFilter}
-        onStatus={a.setStatusFilter}
-        onDateFrom={a.setDateFrom}
-        onDateTo={a.setDateTo}
-        onClear={a.clearFilters}
+        query={a.query}
+        change={a.change}
+        loadChoices={a.loadChoices}
+        exportDisabled={a.pending || a.exporting || !a.visible.length}
+        onClear={a.clearAll}
         onExport={a.handleExportCsv}
       />
 
       {a.exportNotice && (
         <div className="mb-3 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-3 text-body text-status-warning-text">
-          {a.exportNotice}
+          {a.exportNotice} If coaches are still recording marks, try a date range that ends before today.
         </div>
       )}
 
@@ -51,38 +45,25 @@ export default function AttendancePage() {
         </div>
       )}
 
-      {a.loadError && (
-        <div className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          Could not load the attendance records: {a.loadError}. The table below is
-          incomplete — do not read it as the full trail.
-        </div>
-      )}
+      {a.error && <p role="alert" className="mb-3 text-status-danger-text">Could not load attendance records. {a.error}</p>}
+      {((a.error && !reversed) || a.exportNotice) && <button type="button" onClick={a.reload} className="text-primary">Refresh attendance</button>}
+      {editable && a.seedError && <p role="alert">Could not load make-up options. Reload the page to try again.</p>}
 
-      {a.attribError && !a.loadError && (
-        <div className="mb-3 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-3 text-body text-status-warning-text">
-          {a.attribError} The records below are complete, but the Coach column is
-          shown as &ldquo;—&rdquo; rather than risk naming the wrong coach.
-        </div>
-      )}
-
-      {!a.loading && !a.loadError && a.rows.length === ROW_LIMIT && (
-        <p className="mb-3 text-body text-status-warning-text">
-          Showing the {ROW_LIMIT} most recent records. Narrow the date range to
-          see earlier ones.
-        </p>
-      )}
-
+      <ListCount noun="attendance records" className="mb-2" total={a.page?.scopeTotal}
+        shown={a.total} narrowed={a.anyFilter} />
       <AttendanceTable
         loading={a.loading}
         visible={a.visible}
-        loadError={a.loadError}
+        loadError={a.error}
         anyFilter={a.anyFilter}
         covMap={a.covMap}
-        coachNameById={a.coachNameById}
         sort={a.sort}
-        canBookMakeup={a.canBookMakeup}
+        canBookMakeup={row => editable && a.canBookMakeup(row)}
         openMakeup={a.openMakeup}
       />
+
+      {a.page && <TablePager offset={a.query.offset} limit={a.query.limit} total={a.total}
+        disabled={a.pending || a.exporting} onOffset={a.setOffset} />}
 
       <MakeupModal
         makeupRow={a.makeupRow}

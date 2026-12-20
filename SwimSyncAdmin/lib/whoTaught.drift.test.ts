@@ -32,10 +32,24 @@ describe("who-taught readers", () => {
     expect(offenders).toEqual([]);
   });
 
-  it("the three known readers call class_coach_terms", () => {
+  it("Attendance resolves teaching assignments in its scoped database query", () => {
+    const dao = readFileSync(join(ADMIN, "app/(admin)/attendance/dao/attendancePage.rpc.ts"), "utf8");
+    expect(dao).toMatch(/\.rpc\(\s*"attendance_table"/);
+    const dir = join(ADMIN, "../supabase/migrations");
+    const changes = readdirSync(dir).filter(name => name.endsWith(".sql")).sort().reverse();
+    const definition = /create\s+(?:or\s+replace\s+)?function\s+(?:public\.)?attendance_table\s*\([\s\S]*?\bas\s+(\$\w*\$)([\s\S]*?)\1/i;
+    for (const name of changes) {
+      const body = readFileSync(join(dir, name), "utf8").match(definition)?.[2];
+      if (!body) continue;
+      expect(body, name).toMatch(/FROM\s+public\.class_coach_terms\s*\(/i);
+      return;
+    }
+    throw new Error("Missing attendance_table definition");
+  });
+
+  it("calendar and lesson detail call class_coach_terms directly", () => {
     for (const f of [
       "lib/calendarData.ts",
-      "app/(admin)/attendance/dao/attendance.repo.ts",
       "app/(admin)/lessons/[classId]/[date]/dao/lessonDetail.repo.ts",
     ]) {
       expect(readFileSync(join(ADMIN, f), "utf8"), f).toMatch(/\.rpc\(\s*"class_coach_terms"/);
