@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-20 — Ranked seven new requests and two table fixes in Waves 16–19. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-20 — Settled Waves 16–19 and added absence notice to Wave 17. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -55,62 +55,57 @@ theme.
 
 ### Current build order — re-ranked 2026-12-20 with the user
 
-Seven new requests share work with two existing table fixes. Build reusable filters early and settle
-package coverage and level history before finalising the Attendance Log export.
+The new absence notice rule changes both package balances and ad-hoc invoices. Build it with
+optional expiry before make-ups and reporting so each uses the same decision about who pays.
 
-#### Open decisions before coding each affected feature
+[Decisions for Waves 16–19](#decisions-settled-2026-12-20) cover search, pagination, filters, missed lessons, progression and exports.
 
-**Awaiting the user's answers.** The user approved the build order only. Ask the relevant questions
-before implementing each feature, starting with table filters for Wave 16. Move each answer to
-the settled decisions below with its date and consequences.
-
-| Question | Proposed approach | Affects |
-|---|---|---|
-| Which package pays first? | Use eligible dated packages in earliest-expiry order, then packages without expiry. Skip expiry reminders for undated packages. | Package coverage, extensions, make-ups, reminders |
-| How precise should an extension be? | Keep weekly extensions and consider a specific end date in the same action. | Extensions, make-ups |
-| Should an exception cover one make-up or extend the whole package? How long after expiry should it last? | Let an admin approve one booking against a specific miss and prevent a second draw for the same lesson. The time limit is open. | Make-ups, billing, reporting |
-| Should a coach's level change take effect immediately or require admin approval? Who can correct it? | Apply dated coach entries immediately. Let admins correct them while preserving previous entries. | Student profiles, assessments, CSV |
-| Should the CSV show the current level or the lesson-date level? What if history is missing? | Use the level on the lesson date and leave it blank if unknown. | Level history, CSV |
-| How should two lessons on one day appear? | Keep one row per student per day with each lesson's class, times, attendance and remarks in matching order. | CSV layout |
-| How should filters combine? | Match any selected value within a column and require a match across columns. Offer Clear all. | Admin tables, package visibility, CSV |
-
-**Release timing.** The last planned billing-path push is 2026-12-25. The freeze starts 2026-12-28
-and covers migrations, Packages, Credit Notes and Attendance among other paths (HANDOVER §9).
-Start with filter design and the extension review. Leave substantial package billing changes until
-the freeze lifts after December billing.
+Use the [Waves 16–19 execution plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) for agent ownership,
+dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER §9.
+The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
+Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
 
 #### Wave 16 — Shared table functionality
 
+- [Server-side pagination, search, filtering and sorting](#server-side-pagination-search-filtering-and-sorting) (**L**)
 - *Excel-style filters on every table column* (**M**)
 - *Credit Notes and Packages held scroll sideways on a laptop* (**S**)
 - *One inline button per row on Holidays and Substitutes* (**S**)
 - *Show active packages by default* (**S**)
 
-Build the shared filter first so each new table can reuse it, including the package catalogue.
+Define how the database selects, sorts and pages matching rows before building shared column
+filters. Reuse the same query for CSV exports so the first page never limits the export.
+Apply the shared filters to the package catalogue before adding its active-only default.
 The two layout fixes can ship in either order. Check table widths with the filter controls visible.
 
-#### Wave 17 — Package rules
+#### Wave 17 — Package coverage and absence notice
 
-1. *Review case-by-case package extensions* (**S**). Check Packages held → Extend now to identify any gaps.
-2. *Optional package expiry* (**L**). Establish how coverage works when a package has no end date.
-3. If the review finds a gap, improve the existing Extend action (**S**) using those validity rules.
-4. *Make up a missed lesson after package expiry* (**M**). Apply the agreed exception to the same coverage rules.
-
-The review can start independently of Wave 16. Settling expiry first avoids rewriting extension and make-up logic.
+- Review *case-by-case package extensions* (**S**) independently of Wave 16.
+- Design *Optional package expiry* (**L**) and *Absence notice and missed lesson charges* (**L**)
+  together. Identify eligible coverage on the lesson date before deciding what an absence costs.
+  Include parent and staff notice entry in the first release.
+- Once expiry rules are in place, add the exact end date option to Extend (**S**).
+- Build *Make up a missed lesson after package expiry* (**M**) once the original absence's
+  charge and package are known. A replacement must account for any credit already used.
 
 #### Wave 18 — Student progression
 
-- *Coach-recorded swimming level history* (**M**)
+- *Student progress timeline* (**L**)
 
 This can run alongside Waves 16 and 17. Start recording dated changes early because past levels
 may be impossible to reconstruct from a student's current level.
 
 #### Wave 19 — Attendance reporting
 
-- *Attendance Log CSV by student and date* (**M**)
+- *Attendance Log CSV by student and lesson* (**M**)
 
 Finish the export once the table filters, payment rules and level history are ready. That lets the
-daily rows reflect the filtered lessons and the agreed payment model and swimming level for each lesson.
+rows reflect the filtered lessons and the agreed payment model and swimming level for each lesson.
+
+#### Wave 15 — workflow reference
+
+All five units were built. See the [workflow plan](docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md)
+for the verification status and HANDOVER §9 for the current driver gate.
 
 #### Parked work
 
@@ -120,6 +115,22 @@ daily rows reflect the filtered lessons and the agreed payment model and swimmin
 - Keep scheduled reminders and low-balance nudges parked while cron is off. Revisit bulk WhatsApp on tenant request.
 - Revisit Supabase's new local stack when it leaves experimental status.
 - *Run the overnight loop as a separate macOS user* remains deferred by user choice (2026-12-18).
+
+#### Decisions settled 2026-12-20
+
+| Decision | Answer | Consequence |
+|---|---|---|
+| Search and filters | Keep the search box and existing field selectors. Combine the chosen search field with column filters. | An admin can find a student by name within a filtered group. Keep useful shortcuts and consolidate duplicate controls. |
+| Large tables | Keep the 1,000-row API limit. Search, filter and sort in the database before paging. | All matching rows remain reachable. Export them in batches using the same filters and order. |
+| Table filters | Match any value within a column and all filtered columns. Offer Clear all. | Monday and Tuesday plus Coach Lee shows only Lee’s lessons on either day. |
+| Package draw order | Use eligible packages in earliest-expiry order, then those without expiry. | Skip expiry reminders for packages without an end date. |
+| Package extensions | Offer whole weeks or an exact end date in Extend. | Admins can extend an individual purchase by part of a week. |
+| Absence notice | One notice period in hours per business for ad-hoc and non-expiring packages. Parents and staff can both give or record notice from launch. | Timely notice avoids the charge. Absence never consumes a dated package credit. |
+| Post-expiry make-up | An admin links one booking to a specific miss and sets its deadline. | Only that lesson can use a remaining credit from the expired package. |
+| Charged absence | A free replacement requires an admin to waive the original charge or restore the credit. | Otherwise the replacement is charged separately. |
+| Student progress | Coaches post dated updates. Admins see them immediately and review them before sharing with parents. | Admins retain control of grades, promotions and corrections. Show assessment results and level changes on the timeline. |
+| CSV swimming level | Use the official level effective on the lesson date. | A June promotion leaves March unchanged. Proposed fallback for missing history is a blank cell. |
+| CSV layout | Export one row per student per lesson. | Two lessons on one day produce two independently sortable rows for that student. |
 
 #### Decisions settled 2026-12-16
 
@@ -182,14 +193,18 @@ Household split billing needs a credit-splitting rule first. For automatic PayNo
 
 ## Coach workflow
 
-### Coach-recorded swimming level history — **M** `[2026-12-20]`
-Let coaches record a student's level changes and see a dated history on the student profile.
+### Student progress timeline — **L** `[2026-12-20]`
+Show dated coach updates, assessment results and official level changes together on the student
+profile. Let admins read new updates immediately. Show parents the child's progress in their app,
+including only coach updates an admin has reviewed and shared.
 
-**Why:** A new coach can see when the student progressed, even if they stayed in the same class.
+**Why:** When parents ask how their child is progressing, staff can explain what has improved
+and what the child is practising next, even between assessments or while the level stays the same.
 
-**Notes:** Explore a timeline showing the effective date, level and coach. Decide how coaches correct mistakes
-and whether a new entry updates the current level directly or needs admin approval. Use the business's existing
-levels and limit coach edits to level records (PRD §7.15).
+**Notes:** Prompt coaches for what improved and what comes next. Keep official grading, promotion
+and corrections with admins. Reuse the school's skills, grade scale and assessment workflow
+(PRD §7.15). Preserve dated results and level changes so an admin can compare assessments.
+Keep unshared updates private and preserve the existing parent view of official grades.
 
 ### ~~A child in EVERY class of their kind has no per-child make-up~~ — **S/M** — **NOT DOING 2026-09-27** → *Deliberately not doing*
 When a child is enrolled in every class of their category, there is nowhere to guest them
@@ -228,7 +243,33 @@ Let admins offer packages with no expiry date. Keep the lesson limit in place.
 **Why:** Families who buy lessons without a time limit should be able to use their remaining balance
 without asking for repeated extensions.
 
-**Notes:** Decide how to draw from a mix of dated and undated packages and skip expiry reminders for undated ones.
+**Notes:** Among eligible packages, draw from the earliest expiry first. Use packages without expiry
+last and skip expiry reminders for them.
+
+### Absence notice and missed lesson charges — **L** `[2026-12-20]`
+Let parents report an upcoming absence for a child and lesson in the parent app. Let staff record
+notice received elsewhere, including when the family contacted them. Use one business-wide
+cutoff of X hours before the scheduled lesson start. Package creation only needs the expiry choice
+for this rule. Show the consequence of that choice.
+
+| Coverage on the lesson date | At least X hours of notice | Late or no notice |
+|---|---|---|
+| Package with expiry | Keep the credit | Keep the credit |
+| Package without expiry | Keep the credit | Deduct one credit |
+| Ad-hoc | No charge | Bill the lesson once |
+
+**Why:** A dated package already limits the time available to use credits. For other lessons,
+a family can avoid paying for a missed slot by giving sufficient notice.
+
+A late or unreported absence that cost a credit or an ad-hoc charge gives no automatic free
+replacement. Only an admin can waive that charge or restore the credit to allow one.
+
+**Design checks:** Keep notice separate from the attendance mark. A charged absence still counts
+as absent. Preserve who recorded notice, when it was received and the rule used so later settings
+changes cannot reprice past lessons. Resolve coverage before applying the rule, including mixed
+packages. Keep school cancellations separate. Check repeat saves, corrected notice, credit notes,
+package returns, make-ups and coach pay against PRD §§7.6–8, 7.13, 7.16 and 7.20. Existing
+package correction and credit note tests assume an absence reverses the charge.
 
 ### Review case-by-case package extensions — **S** `[2026-12-20]`
 Check whether admins can find and use the existing extension action for individual exceptions.
@@ -236,7 +277,7 @@ Check whether admins can find and use the existing extension action for individu
 **Why:** A family may need extra time without changing the terms for everyone who bought the same package.
 
 **Notes:** Packages held → Extend already adds whole weeks to one purchase with an optional reason and audit trail.
-Check whether admins need a specific end date or a more visible action before changing the workflow.
+Keep weekly extensions and add an exact end date option in the same action. Review how easily admins can find it.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.
@@ -244,8 +285,10 @@ Allow an eligible missed lesson to be made up after expiry against the original 
 **Why:** A student misses the final lesson on Monday, the package expires on Tuesday and the first
 available make-up is Wednesday. The family risks an extra charge because coverage uses the lesson date.
 
-**Notes:** Decide how long the exception lasts and how to link the make-up to the miss so the lesson
-counts once. Consider whether the exception should cover only that booking or extend the whole package.
+**Notes:** An admin sets a deadline for one make-up linked to the missed lesson and its original
+dated package. The make-up must take place by that deadline. On attendance, draw one remaining
+credit from that package, even if a renewal is active. Prevent duplicate use of the miss.
+The package's expiry and the availability of its other credits stay unchanged.
 
 ### Adjustment invoices need an `invoices.kind` before anyone issues one — **M** `[raised 2026-12-13, comment purge triage §7.208]`
 One invoice per parent per month is a UNIQUE constraint (`invoices_parent_tenant_month_key`, `20260718001100`), and the
@@ -387,22 +430,48 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
+### Server-side pagination, search, filtering and sorting
+
+**L** `[2026-12-20]` — Admins should be able to find any matching record, even beyond the
+first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
+The page size is illustrative.
+
+**Why:** Supabase limits rows per API response. SwimSync also sets explicit query limits.
+Keep the 1,000-row safeguard and page through results. A plan upgrade alone cannot remove
+the app's limits. Filtering a capped list in the browser can silently hide a real match.
+
+- Apply scoped search and column filters across all authorised records, then sort with a
+  stable tie-breaker before fetching a page. Reset to page one when criteria change.
+  Filter choices must include values beyond the visible page. Use IDs for namesakes.
+- Preserve the scope of existing totals and summaries across pages. Fetch every matching
+  row in batches for CSV exports, preserving the selected sort order.
+- Preserve complete invoice details. Today invoice student search runs in the browser
+  because filtering embedded invoice items can drop siblings from reminders and exports
+  (commit `a6389839`, PRD §14). Match invoice IDs by student separately, then retrieve all
+  items for those invoices. Keep the Student/Parent selector.
+- Verify with more than 1,000 rows, a match beyond the first 1,000, tied sort values across
+  pages and an invoice covering siblings. Check for missing or duplicate rows in exports.
+
 ### Excel-style filters on every table column — **M** `[2026-12-20]`
 Let admins filter every data column, select multiple values in a column and combine filters across columns.
+Match any selected value within a column and require a match in every filtered column. Include Clear all.
+Show active filters alongside the existing search box and field selector where present. Keep
+frequent shortcuts such as Active/Inactive and consolidate redundant standalone dropdowns.
 
 **Why:** An admin can select two coaches together and narrow the results to one location without
 switching between separate views.
 
-### Attendance Log CSV by student and date — **M** `[2026-12-20]`
-Export one row per student per day. Group by student ID and lesson date so students with the same name
-stay separate. Use the ID internally. Keep the Student name column and include Payment model, Class type,
+### Attendance Log CSV by student and lesson — **M** `[2026-12-20]`
+Export one row per student per lesson, preserving the Attendance Log filters. Identify students
+internally by ID so namesakes stay separate. Keep Student name, Class title and Coach (including cover
+and shadows). Include Payment model, Class type,
 Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Attendance and Remarks.
 
-**Why:** Admins can review daily attendance alongside payment and class details without matching separate reports.
+**Why:** Admins can sort and filter lessons independently, including two lessons on the same day.
+Each row keeps the class, times, mark and remarks together.
 
-**Notes:** Preserve the existing export filters. Decide how to show multiple lessons on the same day
-without losing any class IDs, times, marks or remarks. Coordinate with *Coach-recorded swimming level history*
-to decide whether the export shows the level on the lesson date or the current level.
+**Notes:** Use the official level effective on the lesson date from *Student progress timeline*.
+A later promotion must leave earlier lessons unchanged. Default to blank when history is unavailable.
 
 ### Show active packages by default — **S** `[2026-12-20]`
 Open the package catalogue with only active packages visible. Add a Show retired option like the

@@ -1,0 +1,109 @@
+# Waves 16–19 execution plan
+
+2026-12-20 · Status in [plan index](README.md). Product decisions and scope live in [BACKLOG](../../BACKLOG.md#decisions-settled-2026-12-20). These are future changes.
+
+## Start or resume
+
+Use `$session-start`. Read CLAUDE.md, HANDOVER §9, the current backlog item and matching maps from `features/INDEX.tsv`, including Gotchas. Inspect status, worktrees, HEAD, `origin/main`, open migration, latest scheduled nightly and issue #29. Check code and tests for prior work. Preserve local commits and inspect the complete outgoing range before any push. Reading this plan grants no deployment authority.
+
+Start at T0. At close record the cursor in HANDOVER §9 with completed IDs, commits, evidence, unfinished owner and branch, remaining gates, next ready ID and pending decisions. On resume verify against Git and deployed behaviour. A missing backlog row alone cannot establish delivery.
+
+## Dispatch protocol
+
+One Codex session, one root coordinator and up to three agents. Use a short branch per releasable slice. Each brief names ID, base SHA, exclusive files, forbidden paths, dependencies, acceptance tests and stop conditions. Agents return changed files, test evidence and unresolved decisions. Root owns shared interfaces, routes, manifests, fixtures, shared drivers, generated files, docs, Git and releases.
+
+**⚠ RISK 5 MITIGATION** Pin interfaces before parallel edits. Separate test and implementation files. Stop on overlap, foreign edits, unexpected HEAD or a shared change. When isolation is uncertain, have agents return proposed diffs read-only. Join writers, inspect the combined diff and freeze edits through integration and review. Other agents can trace dependencies or prepare test cases read-only for the next slice. Keep future changes out of the release tree.
+
+Use `$worktree-start` and `$worktree-close` for separate sessions. Avoid sibling worktrees for app batches because selected drivers refuse siblings and close requires landed work. Coordinate any existing sibling with its owner. Never force-remove, bypass or reset beside one. Assign one owner for DB, ports, Mailpit and drivers. An overnight worktree blocks DB work, servers and drivers until user-directed morning cleanup.
+
+For each ID take the smallest end-to-end slice. Prove regression tests fail without the fix and pass with it. When blocked take another eligible task. H, P0 and the B0 extension inspection can start independently of T0. Release and verify one change before shipping another.
+
+## T0–T3 · Wave 16
+
+### T0 · Inventory and query contract
+
+Inventory all admin data tables, including nested and platform lists. Record source, role scope, row identity, displayed sort semantics, filters, limits, totals and exports. Trace `Table.tsx`, `tableSearch.ts`, `tableSort.ts` and `csv.ts`. Pilot Students. Root fixes query and result types and decides any RPC before UI. A owns the query adapter, B pager and filters, C parity tests. Preserve unmigrated consumers.
+
+**⚠ RISK 2 MITIGATION** Enforce scope in SQL for rows, counts, choices and exports. Allowlist query fields and exercise literal search punctuation. Test direct requests across two tenants, distinct families, platform and tenant roles, None/View/Edit and revoked access. Include authorised matching rows so denial tests cannot pass on an empty fixture.
+
+### T1 · Students pilot
+
+Keep search and field selectors. Combine search with Excel-style filters on every data column. Match any selected value within a column and all filtered columns. Show active state and Clear all. Resolve choices across authorised matches, distinguishing namesakes by ID. Keep frequent shortcuts and consolidate duplicate controls.
+
+**⚠ RISK 4 MITIGATION** Filter and sort in the database before paging. Keep the 1,000-row API limit. Use a unique tie-breaker and disable client re-sorting of server pages. Compare both directions against blank-last, numeric, label, weekday and SGT semantics. Assert exact ordered IDs, range and count past 1,000. Reset on changes, ignore stale responses and test empty results, failed loads and deletion of the last row on a page.
+
+### T2 · Rollout and CSV
+
+Migrate one page per slice. A owns page DAO, B domain and UI, C tests. Preserve role shortcuts and existing totals’ scopes. Match invoice IDs by child separately, then hydrate all siblings for reminders and exports. Include invoices, credit notes and attendance.
+
+**⚠ RISK 4 MITIGATION** Reuse the ordered query for batched CSV. Keep existing single-response truncation protection for legacy callers. Add a complete-export path retaining `toCsv` quoting, formula protection and UTF-8 download. Test 999, 1,000, 1,001 and multiple full batches, duplicate labels, ties, missing embeds and overlapping parents. Compare exact IDs and totals against independent expectations. Use a consistent snapshot or detect source changes and abort. A failed batch, incomplete hydration or lost access must produce no partial file.
+
+### T3 · Defaults and layout · H independent
+
+**⚠ RISK 7 MITIGATION** After catalogue filters land, default to active packages and offer Show retired. Fit Credit Notes and Packages held at 1280px with filters visible and actions reachable. H moves Remove and Clear into Holidays and Substitutes menus, retaining one primary action. Run geometry and `rowAction` coverage across role states. Inspect hidden details through `cellDetails`. Close T3 when the inventory has no gaps.
+
+## B0–B3 · Wave 17
+
+### B0 · Decisions and extension review
+
+Inspect Packages held → Extend, discoverability, optional reason and audit trail. A traces marking and corrections, B ad-hoc billing, credits and wages, C parent notice and make-ups.
+
+**⚠ RISK 1 MITIGATION** Before money changes document examples and resolve only open decisions around business defaults, activation date, notice evidence and correction rights, sealed months, trial and make-up no-shows, wages, exhausted or competing purchases and cancellation/rebooking. Trace PRD §§7.6–8, 7.13, 7.16 and 7.20 and tests assuming absence always reverses a charge.
+
+### B1 · Compatible coverage
+
+**⚠ RISK 3 MITIGATION** Root lands compatible coverage first. Preserve existing dated purchases, starts, categories, child eligibility, balances and locked rates. Select earliest eligible expiry then undated, with deterministic ties. Test mixed purchases, holiday, cancellation, renewal and refund paths. Update readers including `familyLessonsByParent`, which currently drops null expiry. Verify positive balances through authenticated parent reads and both apps. Skip expiry reminders for undated purchases. Keep new products disabled until B2 works.
+
+After expiry rules land, offer whole weeks or an exact later end date for a dated purchase. Assert only that purchase changes and the audit records the change.
+
+### B2 · Notice and charging
+
+A owns parent self-service, B staff entry, C tests. Root owns shared rules. Show consequences at package creation. Enable only after both inputs work. Record child, lesson, actor, receipt time including contact recorded by staff, recording time and applicable terms. Notice never marks attendance.
+
+Identify a scheduled occurrence by business, child, class and Singapore lesson date. Verify eligibility without requiring or creating a lesson session. Test next week's regular lesson before attendance exists and a scheduled extra lesson. Capture the scheduled start when notice is received. Settle which time governs reschedules at B0 and test that case.
+
+**⚠ RISK 1 MITIGATION** Resolve lesson-date coverage and apply one business threshold in hours against scheduled start. Test immediately before, at and after cutoff in SGT. At cutoff is timely. A dated absence always keeps credit. Timely notice avoids undated and ad-hoc charges. Late or missing notice costs exactly one undated credit or one ad-hoc charge. Keep the mark absent and school cancellations separate.
+
+Use the same charge decision in `orderingGuard.ts` and `domain/tally.ts` under `supabase/functions/generate-invoices/`. Never make all absences billable. With only late chargeable ad-hoc absences in month M, assert M+1 is blocked until M is billed, then verify exactly one charge per qualifying miss. Repeat with only excused absences and assert no block or charge.
+
+Persist the decision atomically with any immediate financial effect and have monthly billing consume that decision once. Race repeated saves and corrections. Assert balances, invoices, credit notes, payouts and prior months after each transition. Later settings changes cannot reprice past lessons. Preserve marking, completed-month and seal guards with no bypass. Pause activation on any mismatch.
+
+### B3 · Post-expiry make-up
+
+**⚠ RISK 3 MITIGATION** After B2 link one admin-approved booking to the miss, original dated purchase and deadline. Enforce unique use and check lesson date against deadline. Draw one remaining original credit atomically on attendance even with a renewal. Leave expiry and other credits unchanged. Test simultaneous bookings, exhausted balance, deadline boundaries, cancellation and rebooking. A charged absence requires admin waiver or restoration for free replacement. Otherwise charge separately. On failure pause new exceptions and reconcile existing obligations.
+
+## P0–P2 · Wave 18
+
+P0 traces assessment, Students, roster and child-profile writers. Resolve correction visibility and publication workflow before writes.
+
+**⚠ RISK 6 MITIGATION** P1 root records official dated changes early, preserving current grades and admin control of grades, promotions and corrections. Keep coach observations separate. Distinguish effective date from recording time. Test corrections, same-day changes and later promotions against earlier dates. Never invent historical dates.
+
+P2 assigns A coach observations, B admin timeline and review, C parent timeline. Integrate separately after P1. Serialize Students with T1 and child-profile with B2.
+
+**⚠ RISK 2 MITIGATION** Admins see dated coach updates immediately. Require admin review before parent publication. Test direct reads and writes across roles, families, businesses and revoked access with a coach who is not also admin. Prove published results visible and drafts inaccessible. Compare assessments and level changes over time before enabling publication.
+
+## E · Wave 19
+
+After T2 Attendance, B rules and P1 history stabilise, reuse the shared export path.
+
+**⚠ RISK 4 MITIGATION** Assert one row per student ID and lesson identity, preserving filters and order. Retain Class title and Coach including cover and shadows. Include Student name, Payment model, Class type, Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Attendance and Remarks. Use official lesson-date level, blank when unknown. Compare exact IDs, marks, payment models, remarks and totals across boundaries, same-day lessons, namesakes and later promotions.
+
+## Integration and release
+
+**⚠ RISK 5 MITIGATION** Root alone authors one migration at a time on `db/…`. Read current database function bodies, preserve deployed signatures, use expand/contract, explicit grants, RLS and generated types. Verify pending migrations before deployment. Land schema before dependent code. Run applicable pgTAP, grants, type drift, consecutive Deno twice for billing, app suites, lint and typechecks. Use `$commit-review`. Rebase and rerun on the integrated tree, then `scripts/run-change-drivers.sh` with exclusive DB and verified local bundles.
+
+Follow HANDOVER §9 and `$deploy` with trusted active hooks. Apply migrations, named functions then apps. Verify served changes, function versions and remote grant dump where relevant. No full nightly without explicit request. Stop on regression, preserve data and use reviewed forward fixes. Update PRD, both backlog locations and cursor via `$update-docs`.
+
+User accepts verified billing releases beyond Dec 25. Reconcile S1 in `COMMENT_PURGE_PLAN.md`, project instructions and tracked freeze separately before crossing their limits. Never bypass the Dec 28 SGT automated freeze. Preserve December verification and continue eligible work.
+
+Classify the entire outgoing diff with `scripts/lib/billing-paths.txt` and `scripts/check-billing-freeze.sh`. The freeze includes every migration (even T0/T1 query work and P1 history), T2 Invoices, Credit Notes, Packages and Attendance, T3 package and credit note changes, B1–B3 billing paths and E Attendance. Check shared dependencies and lockfiles too. Continue read-only T0, B0 and P0 discovery or eligible changes such as H while releases are blocked.
+
+## Pre-commit gate
+
+Block on any unmet applicable box.
+
+- [ ] **Money** — exact charges, balances, corrections, concurrency and seals proven.
+- [ ] **Access** — authorised results present and forbidden rows, drafts and actions denied.
+- [ ] **Completeness** — independent ordered IDs and totals match, failed export produces no file.
+- [ ] Exclusive paths, prerequisites, integrated diff, red/green evidence and recovery verified.
+- [ ] No unresolved business decision affects this slice. Review and release checks assigned.

@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-20 — **Database contact enforcement is live (§8.232).** Last billing-path push day is 2026-12-25._
+_Last updated: 2026-12-20 — **Database contact enforcement is live (§8.232).** Waves 16–19 are planned. See §9 for release constraints._
 
 _Previously (§8.231, 2026-12-20) — web contact validation and merge recovery._
 
@@ -385,16 +385,12 @@ which mutate shared seed state — are in the same section.
 ### What to pick up
 
 1. Check the next scheduled nightly containing `6963afa2` and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29). The full suite still needs a green result.
-2. **The billing freeze: no billing-path change ships from 2026-12-28 until December is billed.**
-   - *Why it exists:* the comment purge (`COMMENT_PURGE_PLAN.md` S1) rewrote the engine, migrations and attendance code just
-     before the December run, which is also the first real run on engine v48–v50. Freezing that code lets the run happen on
-     code that a green nightly has already tested. The purge's code is all on `main`. The freeze stays, by the user's choice
-     (2026-12-18), as insurance for that first run.
+2. **Billing release policy needs reconciliation before crossing the cutoff.** On 2026-12-20 the user accepted continued verified billing releases beyond the original cutoff. The repository still enforces the 2026-12-28 SGT freeze. Reconcile S1, project instructions and the tracked freeze setting in a separate reviewed change before shipping outside those controls. Preserve December billing checks. Do not bypass the gate.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `6963afa2`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
+   - *Current S1 dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `6963afa2`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
-3. **Ask the user about the [open backlog decisions](BACKLOG.md#open-decisions-before-coding-each-affected-feature)** before implementing the affected work. Start with Wave 16 filters. Record answers in the backlog. Only the build order is approved.
+3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). No implementation started. Begin at T0. Keep the next task, ownership, evidence and blockers here at handoff.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
