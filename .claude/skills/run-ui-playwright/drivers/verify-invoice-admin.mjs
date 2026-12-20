@@ -12,7 +12,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 33;
+const EXPECTED_CHECKS = 34;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -79,8 +79,8 @@ async function payMsgUntil(re, ms = 8000) {
   return v;
 }
 const exportBtn = page.getByRole("button", { name: "Export CSV" });
-const capBanner = page.getByText(/^Too many invoices to export at once/);
-const cappedNote = page.getByText(/^Showing the first 1000 invoices\./);
+const exportError = page.getByText(/^Could not export the complete list/);
+const largeRange = page.getByText("1–50 of 1001", { exact: true });
 const rowSig = async () => (await page.locator("tbody tr", { hasText: "InvAdm" }).evaluateAll((trs) =>
   trs.map((tr) => [...tr.querySelectorAll("td")].map((td) => td.innerText.trim()))
     .map((c) => `${c[0]}|${c[2]}|${c[8]}`))).sort().join(",");
@@ -207,7 +207,7 @@ try {
 
   const invCountQ = `SELECT count(*) FROM invoices WHERE tenant_id='${TENANT}'`;
   check("PRECONDITION: the list shows this business's three invoices, uncapped",
-    (await rowSig()) === ROWS && !(await cappedNote.isVisible()) && sql(invCountQ) === "3",
+    (await rowSig()) === ROWS && !(await largeRange.isVisible()) && sql(invCountQ) === "3",
     `${await rowSig()} · DB ${sql(invCountQ)}`);
 
   const file = await exportAndCatch();
@@ -216,48 +216,54 @@ try {
     !!file && /^﻿?Parent,Students,Month,Gross,Package,Credit,Adjustment,Net,Due,Status,Parent says paid,Reference/.test(file.body) &&
       fileRefs === REFS && /^invoices-\d{4}-\d{2}-\d{2}\.csv$/.test(file.name),
     file ? `${file.name} · ${fileRefs}` : "(no download)");
-  check("…with no cap banner", !(await capBanner.isVisible()));
+  check("…with no export error", !(await exportError.isVisible()));
 
-  let hits = 0;
-  const isListGet = (url) => {
-    const u = new URL(url);
-    return u.origin === API && u.pathname === "/rest/v1/invoices" && (u.searchParams.get("select") ?? "").includes("invoice_items(") &&
-      u.searchParams.get("order") === "generated_at.desc";
-  };
+  const requests = [];
+  let deny = false;
+  const isInvoicePage = (u) => u.origin === API && u.pathname === "/rest/v1/rpc/invoice_table";
+  const refs = Array.from({ length: 1001 }, (_, i) => "INV-BATCH-" + String(i).padStart(4, "0"));
+  let original;
   const handler = async (route) => {
-    if (route.request().method() !== "GET") return route.fallback();
-    hits++;
-    const real = await route.fetch();
-    const rows = await real.json();
-    if (!Array.isArray(rows) || rows.length === 0) throw new Error(`list GET returned ${JSON.stringify(rows).slice(0, 80)}`);
-    const many = Array.from({ length: 1000 }, (_, i) => ({
-      ...rows[i % rows.length],
-      id: `d3000000-0000-0000-0000-${(0x900000000000 + i).toString(16)}`,
+    if (route.request().method() !== "POST") return route.fallback();
+    const { p_query: query, p_column: column } = route.request().postDataJSON();
+    if (column) return route.fallback();
+    const { offset, limit } = query;
+    requests.push([offset, limit]);
+    if (deny && offset === 1000) {
+      return route.fulfill({ status: 403, json: { message: "Access revoked", code: "42501" } });
+    }
+    if (!original) original = await (await route.fetch()).json();
+    const rows = refs.slice(offset, offset + limit).map((reference_number, i) => ({
+      ...original.rows[i % original.rows.length], reference_number,
+      id: `d3000000-0000-0000-0000-${(0x900000000000 + offset + i).toString(16)}`,
     }));
-    return route.fulfill({ response: real, json: many });
+    return route.fulfill({ json: { ...original, rows, offset, total: refs.length, scopeTotal: refs.length } });
   };
-  await page.route(isListGet, handler);
+  await page.route(isInvoicePage, handler);
   await page.getByLabel("Search by").selectOption("student");
-  const cappedShown = await cappedNote.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
-  check("the 1000-row list lands (the page's own 'Showing the first 1000' note)", cappedShown && hits === 1,
-    `note ${cappedShown} · route hits ${hits}`);
-
+  const shown = await largeRange.waitFor({ timeout: 10000 }).then(() => true).catch(() => false);
+  check("the invoice list pages 1001 matches", shown && requests.length === 1, JSON.stringify(requests));
+  const full = await exportAndCatch(10000);
+  const actual = full?.body.match(/INV-BATCH-\d{4}/g) ?? [];
+  check("the complete CSV preserves all 1001 references in server order",
+    actual.join() === refs.join() && full.body.charCodeAt(0) === 65279, String(actual.length));
+  deny = true;
   const refused = await exportAndCatch(2500);
-  const banner = flat(await capBanner.innerText({ timeout: 3000 }).catch(() => "(no banner)"));
-  check("⚠ Export CSV at the cap is REFUSED — no download, and the banner says why",
-    refused === null && banner === "Too many invoices to export at once (the list is capped at 1000). " +
-      "Narrow it with the status filter, search, or a month, then export again.",
+  const banner = flat(await exportError.innerText({ timeout: 3000 }).catch(() => "(no banner)"));
+  check("a denied second batch downloads nothing and explains the failure",
+    refused === null && banner === "Could not export the complete list. Refresh the list and try again.",
     `${refused ? `DOWNLOADED ${refused.name}` : "no download"} · ${banner}`);
-  await page.unroute(isListGet, handler);
-  check("the route matched exactly the one list GET", hits === 1, `hits ${hits}`);
+  await page.unroute(isInvoicePage, handler);
+  check("the list and both exports request the exact windows",
+    JSON.stringify(requests) === "[[0,50],[0,1000],[1000,1000],[0,1000],[1000,1000]]", JSON.stringify(requests));
 
   await page.getByLabel("Search by").selectOption("parent");
   const endReal = Date.now() + 10000; // clock-real: a poll deadline (elapsed time, not a date)
   while ((await rowSig()) !== ROWS && Date.now() < endReal) await page.waitForTimeout(250); // clock-real: a poll deadline (elapsed time, not a date)
-  const uncapped = (await rowSig()) === ROWS && !(await cappedNote.isVisible());
+  const uncapped = (await rowSig()) === ROWS && !(await largeRange.isVisible());
   const again = await exportAndCatch();
   check("back on the real list, Export downloads again and the banner clears",
-    uncapped && !!again && !(await capBanner.isVisible()) && (await rowSig()) === ROWS,
+    uncapped && !!again && !(await exportError.isVisible()) && (await rowSig()) === ROWS,
     `uncapped ${uncapped} · ${again ? again.name : "(no download)"} · rows ${await rowSig()}`);
   check("the export wrote nothing (invoices still 3)", sql(invCountQ) === "3", sql(invCountQ));
 

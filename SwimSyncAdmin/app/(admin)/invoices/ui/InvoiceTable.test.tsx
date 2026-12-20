@@ -39,13 +39,10 @@ function setup(over: Partial<Props> = {}) {
   const props: Props = {
     loading: false,
     loadError: null,
-    capped: false,
-    searchField: "parent",
-    search: "",
     visible: [inv()],
     sort: { key: null, dir: "asc", toggle: vi.fn(), apply: (r) => [...r] },
-    markingPaid: null,
-    payError: null,
+    markingPaid: new Set(),
+    payErrors: new Map(),
     copiedLink: null,
     canChangeDue: true,
     onMarkPaid: vi.fn(),
@@ -139,7 +136,7 @@ describe("InvoiceTable", () => {
   it("a failed Mark Paid says why in that row only", () => {
     setup({
       visible: [inv({ id: "inv-1" }), inv({ id: "inv-2" })],
-      payError: { invoiceId: "inv-2", message: "Not marked paid: invoice is already paid." },
+      payErrors: new Map([["inv-2", "Not marked paid: invoice is already paid."]]),
     });
     const [other, failed] = bodyRows();
     expect(within(failed).getByRole("alert").textContent).toBe("Not marked paid: invoice is already paid.");
@@ -149,7 +146,7 @@ describe("InvoiceTable", () => {
   it("while one row saves, only that row is busy", () => {
     setup({
       visible: [inv({ id: "inv-1" }), inv({ id: "inv-2" }), inv({ id: "inv-3" })],
-      markingPaid: "inv-2",
+      markingPaid: new Set(["inv-2"]),
     });
     const buttons = bodyRows().map(
       (r) => within(r).getAllByRole("button")[0] as HTMLButtonElement
@@ -238,19 +235,10 @@ describe("InvoiceTable", () => {
     expect(props.onWhatsApp).not.toHaveBeenCalled();
   });
 
-  it("a failed load says the list is incomplete, and hides the capped notice", () => {
-    setup({ loadError: "boom", capped: true });
-    expect(screen.getByText(/Could not load the invoices: boom\./).textContent).toContain(
-      "do not read it as the full set"
-    );
-    expect(screen.queryByText(/Showing the first/)).toBeNull();
-  });
-
-  it("a capped list says how to reach past the limit", () => {
-    setup({ capped: true });
-    expect(screen.getByText(/Showing the first/).textContent).toBe(
-      "Showing the first 1000 invoices. Search by parent to reach invoices past this limit."
-    );
+  it("a failed load shows the error without reporting an empty result", () => {
+    setup({ loadError: "boom", visible: [] });
+    expect(screen.getByText(/Could not load the invoices: boom/)).toBeTruthy();
+    expect(screen.queryByText("No invoices found.")).toBeNull();
   });
 
   it("loading and empty each have their own line", () => {

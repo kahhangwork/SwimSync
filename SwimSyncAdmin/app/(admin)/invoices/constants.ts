@@ -7,8 +7,6 @@ export const DMY: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-export const ROW_LIMIT = 1000;
-
 export const INVOICE_CSV_COLUMNS: CsvColumn<InvoiceRow>[] = [
   { header: "Parent", value: (r) => r.parent_name },
   { header: "Students", value: (r) => r.student_names },

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { TablePager } from "@/components/TablePager";
 import { PageHeader } from "@/components/PageHeader";
 import { useInvoiceList } from "./domain/useInvoiceList";
 import { useTenantBilling } from "./domain/useTenantBilling";
@@ -38,7 +39,7 @@ export default function InvoicesPage() {
     tenantId,
     setUnclaimed: unclaimed.setUnclaimed,
     afterGenerate: async () => {
-      await list.load();
+      list.load();
       if (tenantId) await debits.loadPendingDebits(tenantId);
     },
     afterAnyRun: () => {
@@ -72,7 +73,6 @@ export default function InvoicesPage() {
         summary={list.summary}
         known={list.summaryKnown}
         search={list.search}
-        capped={list.capped}
       />
 
       {isPlatformAdmin && !tenantId && (
@@ -173,46 +173,36 @@ export default function InvoicesPage() {
         setSearch={list.setSearch}
         statusFilter={list.statusFilter}
         setStatusFilter={list.setStatusFilter}
-        exportDisabled={list.visible.length === 0}
-        remindersDisabled={list.invoices.every((i) => i.status !== "outstanding")}
+        filters={list.query.filters}
+        setFilters={list.setFilters}
+        loadChoices={list.loadChoices}
+        clearAll={list.clearAll}
+        exportDisabled={list.pending || list.exporting || !list.visible.length}
+        remindersDisabled={!list.summaryKnown || !list.summary.total.invoices || list.queueLoading}
         onExportCsv={list.handleExportCsv}
-        onOpenQueue={() => list.setQueueOpen(true)}
+        onOpenQueue={list.openQueue}
         exportNotice={list.exportNotice}
       />
 
+      {list.queueLoading && <p role="status">Loading all unpaid invoices…</p>}
+      {list.queueError && <p role="alert">{list.queueError}</p>}
       <ReminderQueue
         open={list.queueOpen}
-        onClose={() => list.setQueueOpen(false)}
-        rows={list.invoices
-          .filter((i) => i.status === "outstanding")
-          .map((i) => ({
-            id: i.id,
-            parent_name: i.parent_name,
-            student_names: i.student_names,
-            net_amount: i.net_amount,
-            reference_number: i.reference_number,
-            reminded_at: i.reminded_at,
-            wa_number: i.wa_number,
-            raw_phone: i.raw_phone,
-            due_date: i.due_date,
-            is_overdue: i.is_overdue,
-          }))}
+        onClose={list.closeQueue}
+        rows={list.queueRows}
         onOpenChat={(id) => {
-          const inv = list.invoices.find((i) => i.id === id);
+          const inv = list.queueRows.find((i) => i.id === id);
           if (inv) list.handleWhatsApp(inv, businessName);
         }}
       />
 
       <InvoiceTable
-        loading={list.loading}
+        loading={list.pending}
         loadError={list.loadError}
-        capped={list.capped}
-        searchField={list.searchField}
-        search={list.search}
         visible={list.visible}
         sort={list.sort}
         markingPaid={list.markingPaid}
-        payError={list.payError}
+        payErrors={list.payErrors}
         copiedLink={list.copiedLink}
         canChangeDue={canChangeDue}
         onMarkPaid={list.handleMarkPaid}
@@ -220,6 +210,10 @@ export default function InvoicesPage() {
         onCopyLink={list.copyLink}
         onChangeDue={list.openChangeDue}
       />
+
+      {(list.error || list.exportNotice || list.queueError) && <button type="button" onClick={list.reload} className="text-primary">Refresh invoices</button>}
+      {list.page && <TablePager offset={list.query.offset} limit={list.query.limit} total={list.total}
+        disabled={list.pending || list.exporting} onOffset={list.setOffset} />}
 
       <ChangeDueDateModal
         invoice={list.dueTarget}

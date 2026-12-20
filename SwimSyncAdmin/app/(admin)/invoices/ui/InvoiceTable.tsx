@@ -16,20 +16,17 @@ import { Button } from "@/components/Button";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { dayMonthLabel, invoiceTag } from "@/lib/invoiceTag";
-import { DMY, ROW_LIMIT } from "../constants";
-import type { InvoiceRow, SearchField } from "../types";
+import { DMY } from "../constants";
+import type { InvoiceRow } from "../types";
 import { formatBillingMonth, invoiceDetails } from "../domain/invoiceRows";
 
 export function InvoiceTable({
   loading,
   loadError,
-  capped,
-  searchField,
-  search,
   visible,
   sort,
   markingPaid,
-  payError,
+  payErrors,
   copiedLink,
   canChangeDue,
   onMarkPaid,
@@ -39,13 +36,10 @@ export function InvoiceTable({
 }: {
   loading: boolean;
   loadError: string | null;
-  capped: boolean;
-  searchField: SearchField;
-  search: string;
   visible: InvoiceRow[];
   sort: TableSort<InvoiceRow>;
-  markingPaid: string | null;
-  payError: { invoiceId: string; message: string } | null;
+  markingPaid: ReadonlySet<string>;
+  payErrors: ReadonlyMap<string, string>;
   copiedLink: string | null;
   canChangeDue: boolean;
   onMarkPaid: (id: string) => void;
@@ -53,25 +47,16 @@ export function InvoiceTable({
   onCopyLink: (inv: InvoiceRow) => void;
   onChangeDue: (inv: InvoiceRow) => void;
 }) {
+  if (loadError) {
+    return (
+      <div role="alert" className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
+        Could not load the invoices: {loadError}
+      </div>
+    );
+  }
+
   return (
     <>
-      {loadError && (
-        <div className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          Could not load the invoices: {loadError}. The list below is incomplete
-          — do not read it as the full set.
-        </div>
-      )}
-
-      {!loading && !loadError && capped && (
-        <p className="mb-3 text-body text-status-warning-text">
-          Showing the first {ROW_LIMIT}{" "}
-          {searchField === "parent" && search.trim() ? "matches" : "invoices"}.{" "}
-          {searchField === "parent" && search.trim()
-            ? "Refine your search to narrow them."
-            : "Search by parent to reach invoices past this limit."}
-        </p>
-      )}
-
       <Table>
         <Thead>
           <Th sort={sort} sortKey="parent_name">Parent</Th>
@@ -133,11 +118,11 @@ export function InvoiceTable({
                       <Button
                         size="sm"
                         variant="outline"
-                        disabled={markingPaid === inv.id}
+                        disabled={markingPaid.has(inv.id)}
                         onClick={() => onMarkPaid(inv.id)}
                       >
                         <CheckCircle className="h-3.5 w-3.5" />
-                        {markingPaid === inv.id ? "Saving…" : "Mark Paid"}
+                        {markingPaid.has(inv.id) ? "Saving…" : "Mark Paid"}
                       </Button>
                       <RowMenu>
                         {inv.wa_number ? (
@@ -178,9 +163,9 @@ export function InvoiceTable({
                       )}
                     </div>
                   )}
-                  {payError?.invoiceId === inv.id && (
+                  {payErrors.has(inv.id) && (
                     <div className="mt-0.5 max-w-xs whitespace-normal text-status-danger-text" role="alert">
-                      {payError.message}
+                      {payErrors.get(inv.id)}
                     </div>
                   )}
                 </Td>

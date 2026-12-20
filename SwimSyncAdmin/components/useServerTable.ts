@@ -5,14 +5,14 @@ import { exportCompleteCsv, type CsvColumn } from "@/lib/csv";
 import { controlledTableSort } from "./Table";
 import { useDebouncedValue } from "./useDebouncedValue";
 
-export function useServerTable<Row extends { id: string }, Column extends string, Sort extends string, Field extends string>(
+export function useServerTable<Row extends { id: string }, Column extends string, Sort extends string, Field extends string, Summary = never>(
   initial: SearchQuery<Column, Sort, Field>,
-  fetchPage: (query: SearchQuery<Column, Sort, Field>) => Promise<ServerPage<Row>>,
+  fetchPage: (query: SearchQuery<Column, Sort, Field>) => Promise<ServerPage<Row> & { summary?: Summary }>,
   fetchChoices: (query: SearchQuery<Column, Sort, Field>, column: Column) => Promise<ServerPage<TableChoice>>,
 ) {
   type Query = typeof initial;
   const [query, setQuery] = useState(initial);
-  const [loaded, setLoaded] = useState<{ query: Query; page: ServerPage<Row> }>();
+  const [loaded, setLoaded] = useState<{ query: Query; page: ServerPage<Row> & { summary?: Summary } }>();
   const [pending, setPending] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [exportNotice, setExportNotice] = useState<string | null>(null);

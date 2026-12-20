@@ -3954,9 +3954,9 @@ DESIGN.md, Tables.)*
   picks the one column to search (Student / Parent / Reference), and the term is pushed
   into the **database** rather than filtered in the browser, so it reaches the whole table
   instead of the first ~1000 rows PostgREST returns (that cap is **silent** — a browser
-  search over it answers "not found" for a row that exists). A search on a joined name
-  (the parent behind an invoice) rides an inner join so non-matches are excluded, never
-  returned blank. The platform admin's cross-business **family search** works the same way.
+  search over it answers "not found" for a row that exists). On Invoices a child search finds matching invoices first,
+  then displays every sibling on those invoices. The cards reflect the search before
+  column and status filters. WhatsApp reminders load all unpaid invoices in that search. The platform admin's cross-business **family search** works the same way.
   Classes and Packages, whose lists are small, keep an instant in-browser search but now
   show a banner if a fetch is ever truncated. Every filter keys on **id, not title**, so
   two classes sharing a name stay distinct.
@@ -3977,7 +3977,9 @@ DESIGN.md, Tables.)*
   alongside Student, Parent and Reference search. Export includes every match in the selected
   order. It stops without a file if the selection changes, a batch fails or a row is missing.
   Long values and package details open from the information buttons. Editors use the row
-  menu for Void and Resend. Invoices and Attendance still refuse capped responses.
+  menu for Void and Resend. Invoices also pages in groups of 50 and exports all matching
+  invoices in the selected order, including every child. Outstanding includes overdue and
+  claimed invoices. Attendance still refuses capped responses.
 
 ---
 

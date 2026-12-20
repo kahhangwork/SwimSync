@@ -3,8 +3,8 @@ import { toWaNumber } from "@/lib/waMessage";
 import { dayMonthLabel, invoiceTag } from "@/lib/invoiceTag";
 import { formatSgStamp } from "@/lib/lessonDates";
 import { DMY } from "../constants";
-import type { DueDateChange, InvoiceRow, SearchField } from "../types";
-import type { InvoiceSelectRow } from "../dao/invoices.repo";
+import type { DueDateChange, InvoiceRow } from "../types";
+import type { InvoiceData } from "../types";
 
 export function formatBillingMonth(ym: string): string {
   const [year, month] = ym.split("-");
@@ -14,14 +14,14 @@ export function formatBillingMonth(ym: string): string {
   );
 }
 
-export function mapInvoiceRow(inv: InvoiceSelectRow): InvoiceRow {
-  const nameList: string[] = [
-    ...new Set(
-      (inv.invoice_items ?? [])
-        .map((item) => item.student_name ?? item.students?.full_name)
-        .filter(Boolean)
-    ),
-  ] as string[];
+export function mapInvoiceRow(inv: InvoiceData): InvoiceRow {
+  const names = new Map<string, string>();
+  for (const item of inv.invoice_items ?? []) {
+    const label = item.student_name ?? item.students?.full_name;
+    const id = item.student_id;
+    if (label) names.set(JSON.stringify([id, label]), label);
+  }
+  const nameList = [...names.values()];
   return {
     id: inv.id,
     billing_month: inv.billing_month,
@@ -74,41 +74,9 @@ export function invoiceDetails(
   ];
 }
 
-export function filterInvoices(
-  invoices: InvoiceRow[],
-  searchField: SearchField,
-  search: string,
-  statusFilter: string
-): InvoiceRow[] {
-  const studentTerm = searchField === "student" ? search.trim() : "";
-  return invoices.filter((inv) => {
-    const matchStudent =
-      studentTerm === "" ||
-      inv.student_names.toLowerCase().includes(studentTerm.toLowerCase());
-    const matchStatus =
-      statusFilter === "All" ||
-      (statusFilter === "Claimed"
-        ? inv.status === "outstanding" && inv.paid_claimed_at !== null
-        : inv.status.toLowerCase() === statusFilter.toLowerCase());
-    return matchStudent && matchStatus;
-  });
-}
-
 export function invoiceLink(inv: InvoiceRow): string {
   const base = process.env.NEXT_PUBLIC_APP_URL ?? "https://swimsync.sg";
   return `${base}/invoice/${inv.public_token}`;
-}
-
-export function matchingSearch(invoices: InvoiceRow[], searchField: SearchField, search: string): InvoiceRow[] {
-  const term = search.trim().toLowerCase();
-  return invoices.filter((i) =>
-    (searchField === "parent" ? i.parent_name : i.student_names).toLowerCase().includes(term)
-  );
-}
-
-export function coversSearch(loadedParentTerm: string, searchField: SearchField, search: string): boolean {
-  const loaded = loadedParentTerm.toLowerCase();
-  return loaded === "" || (searchField === "parent" && search.trim().toLowerCase().includes(loaded));
 }
 
 export type MoneyLine = { amount: number; invoices: number };

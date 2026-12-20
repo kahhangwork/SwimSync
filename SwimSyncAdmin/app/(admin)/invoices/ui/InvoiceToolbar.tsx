@@ -2,8 +2,18 @@
 
 import { Download, MessageCircle } from "lucide-react";
 import { Button } from "@/components/Button";
+import { TableFilters } from "@/components/TableFilters";
+import type { TableChoice } from "@/lib/tableQuery";
 import { STATUS_FILTERS } from "../constants";
-import type { SearchField } from "../types";
+import type { InvoiceColumn, InvoiceQuery, SearchField } from "../types";
+
+const columns = [
+  { key: "parent_name", label: "Parent" }, { key: "student_names", label: "Student" },
+  { key: "billing_month", label: "Month" }, { key: "gross_amount", label: "Gross" },
+  { key: "package_applied", label: "Package" }, { key: "credit_applied", label: "Credit" },
+  { key: "net_amount", label: "Net" }, { key: "due_date", label: "Due" },
+  { key: "status", label: "Status" },
+] satisfies { key: InvoiceColumn; label: string }[];
 
 export function InvoiceToolbar({
   searchField,
@@ -12,6 +22,10 @@ export function InvoiceToolbar({
   setSearch,
   statusFilter,
   setStatusFilter,
+  filters,
+  setFilters,
+  loadChoices,
+  clearAll,
   exportDisabled,
   remindersDisabled,
   onExportCsv,
@@ -24,6 +38,10 @@ export function InvoiceToolbar({
   setSearch: (s: string) => void;
   statusFilter: string;
   setStatusFilter: (s: string) => void;
+  filters: InvoiceQuery["filters"];
+  setFilters: (filters: InvoiceQuery["filters"]) => void;
+  loadChoices: (column: InvoiceColumn) => Promise<TableChoice[]>;
+  clearAll: () => void;
   exportDisabled: boolean;
   remindersDisabled: boolean;
   onExportCsv: () => void;
@@ -32,7 +50,7 @@ export function InvoiceToolbar({
 }) {
   return (
     <>
-      <div className="flex flex-wrap gap-3 mb-4">
+      <div className="flex flex-wrap items-center gap-3 mb-4">
         <div className="flex overflow-hidden rounded-control border border-border-strong bg-surface focus-within:ring-2 focus-within:ring-primary">
           <select
             value={searchField}
@@ -51,10 +69,12 @@ export function InvoiceToolbar({
             className="w-52 px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none"
           />
         </div>
-        <div className="flex gap-1.5">
+        <div className="flex flex-wrap gap-1.5">
           {STATUS_FILTERS.map((f) => (
             <button
               key={f}
+              type="button"
+              aria-pressed={statusFilter === f}
               onClick={() => setStatusFilter(f)}
               className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
                 statusFilter === f
@@ -66,7 +86,15 @@ export function InvoiceToolbar({
             </button>
           ))}
         </div>
-        <div className="ml-auto flex gap-2">
+        <TableFilters
+          columns={columns}
+          filters={filters}
+          loadChoices={loadChoices}
+          onChange={setFilters}
+          onClear={clearAll}
+          narrowed={!!search.trim() || statusFilter !== "All"}
+        />
+        <div className="ml-auto flex flex-wrap gap-2">
           <Button variant="outline" disabled={exportDisabled} onClick={onExportCsv}>
             <Download className="h-4 w-4" />
             Export CSV

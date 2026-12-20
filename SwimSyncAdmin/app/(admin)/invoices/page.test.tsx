@@ -17,7 +17,7 @@ const stub = (named: Record<string, unknown>) =>
   new Proxy(named, { get: (t, p) => (p in t ? (t as any)[p] : () => {}) });
 
 vi.mock("./domain/useInvoiceList", () => ({
-  useInvoiceList: () => stub({ load: h.listLoad, summary: { total: h.none, overdue: h.none, claimed: h.none }, loadError: null, loading: false, capped: false, search: "", summaryKnown: true, visible: [], invoices: [] }),
+  useInvoiceList: () => stub({ load: h.listLoad, summary: { total: h.none, overdue: h.none, claimed: h.none }, loadError: null, loading: false, query: { filters: {} }, queueLoading: false, queueError: null, queueRows: [], page: undefined, error: null, search: "", summaryKnown: true, visible: [], invoices: [] }),
 }));
 vi.mock("./domain/useTenantBilling", () => ({
   useTenantBilling: () =>

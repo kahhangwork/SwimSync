@@ -19,8 +19,7 @@ vi.mock("@/lib/supabase", () => {
   return { supabase: chain };
 });
 
-import { fetchInvoiceMonths, fetchInvoices, fetchMayNotHaveArrived, fetchPendingDebits } from "./invoices.repo";
-import { ROW_LIMIT } from "../constants";
+import { fetchInvoiceMonths, fetchMayNotHaveArrived, fetchPendingDebits } from "./invoices.repo";
 
 beforeEach(() => {
   log.length = 0;
@@ -34,29 +33,6 @@ describe("fetchPendingDebits", () => {
       ["select", "parent_id, tenant_id, debit_balance, parents(profiles(full_name))"],
       ["eq", "tenant_id", "tenant-A"],
       ["gt", "debit_balance", 0],
-    ]);
-  });
-});
-
-describe("fetchInvoices — the invoice list (money)", () => {
-  it("fetchInvoices — no search reads every money column, LEFT-joined, newest first, capped", () => {
-    fetchInvoices("", "parent");
-    expect(log).toEqual([
-      ["from", "invoices"],
-      ["select", "id, billing_month, gross_amount, package_applied, credit_applied, balance_adjustment, net_amount, status, reference_number, public_token, reminded_at, paid_claimed_at, due_date, is_overdue, parents(profiles(full_name, phone)), invoice_items(student_name, students(full_name)), invoice_due_date_changes(old_due_date, new_due_date, reason, changed_at, profiles(full_name))"],
-      ["order", "generated_at", { ascending: false }],
-      ["limit", ROW_LIMIT],
-    ]);
-  });
-
-  it("fetchInvoices — a parent search inner-joins and filters in the DB", () => {
-    fetchInvoices("ann", "parent");
-    expect(log).toEqual([
-      ["from", "invoices"],
-      ["select", "id, billing_month, gross_amount, package_applied, credit_applied, balance_adjustment, net_amount, status, reference_number, public_token, reminded_at, paid_claimed_at, due_date, is_overdue, parents!inner(profiles!inner(full_name, phone)), invoice_items(student_name, students(full_name)), invoice_due_date_changes(old_due_date, new_due_date, reason, changed_at, profiles(full_name))"],
-      ["order", "generated_at", { ascending: false }],
-      ["limit", ROW_LIMIT],
-      ["ilike", "parents.profiles.full_name", "%ann%"],
     ]);
   });
 });

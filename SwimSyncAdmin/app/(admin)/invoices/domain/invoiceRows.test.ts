@@ -3,10 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatBillingMonth,
   mapInvoiceRow,
-  filterInvoices,
   invoiceLink,
-  coversSearch,
-  matchingSearch,
   outstandingSummary,
 } from "./invoiceRows";
 import type { InvoiceRow } from "../types";
@@ -75,6 +72,15 @@ describe("mapInvoiceRow", () => {
     expect(mapped.wa_number).toBe("6598765432");
   });
 
+  it("preserves namesakes and distinct snapshots while collapsing repeated lessons", () => {
+    const first = { student_id: "a", student_name: "Sam", students: { full_name: "New" } };
+    const mapped = mapLoose({
+      invoice_items: [first, first, { ...first, student_id: "b" }, { ...first, student_name: "Older" }],
+    });
+    expect(mapped.student_name_list).toEqual(["Sam", "Sam", "Older"]);
+    expect(mapped.student_names).toBe("Sam, Sam, Older");
+  });
+
   it("falls back to em-dashes when embeds are missing", () => {
     const mapped = mapLoose({
       id: "i0",
@@ -94,52 +100,11 @@ describe("mapInvoiceRow", () => {
   });
 });
 
-describe("filterInvoices", () => {
-  const rows = [
-    row({ id: "a", parent_name: "Alice", student_names: "Bob", status: "outstanding", paid_claimed_at: null }),
-    row({ id: "b", parent_name: "Zoe", student_names: "Yan", status: "paid", paid_claimed_at: null }),
-    row({ id: "c", parent_name: "Cara", student_names: "Bobby", status: "outstanding", paid_claimed_at: "2026-08-01T00:00:00Z" }),
-  ];
-
-  it("student search matches on student_names, case-insensitive; parent search does not filter here", () => {
-    expect(filterInvoices(rows, "student", "bob", "All").map((r) => r.id)).toEqual(["a", "c"]);
-    expect(filterInvoices(rows, "parent", "alice", "All").map((r) => r.id)).toEqual(["a", "b", "c"]);
-  });
-
-  it("status filter: Paid / Outstanding / Claimed", () => {
-    expect(filterInvoices(rows, "student", "", "Paid").map((r) => r.id)).toEqual(["b"]);
-    expect(filterInvoices(rows, "student", "", "Outstanding").map((r) => r.id)).toEqual(["a", "c"]);
-    expect(filterInvoices(rows, "student", "", "Claimed").map((r) => r.id)).toEqual(["c"]);
-  });
-});
-
 describe("invoiceLink", () => {
   it("builds the tokenized public invoice URL", () => {
     expect(invoiceLink(row({ public_token: "xyz" }))).toBe(
       `${process.env.NEXT_PUBLIC_APP_URL ?? "https://swimsync.sg"}/invoice/xyz`
     );
-  });
-});
-
-describe("matchingSearch", () => {
-  it("narrows by the field being searched at once, before the server has answered", () => {
-    const rows = [
-      row({ id: "a", parent_name: "Tan Mei", student_names: "Chloe" }),
-      row({ id: "b", parent_name: "Lim Wei", student_names: "Aiden Tan" }),
-    ];
-    expect(matchingSearch(rows, "parent", " tan ").map((r) => r.id)).toEqual(["a"]);
-    expect(matchingSearch(rows, "student", "tan").map((r) => r.id)).toEqual(["b"]);
-    expect(matchingSearch(rows, "parent", "")).toHaveLength(2);
-  });
-});
-
-describe("coversSearch", () => {
-  it("knows when the loaded rows cannot answer for what is typed, so the cards never show a false S$0.00", () => {
-    expect(coversSearch("", "parent", "tan")).toBe(true);
-    expect(coversSearch("Tan", "parent", "tan mei")).toBe(true);
-    expect(coversSearch("tan", "parent", "lim")).toBe(false);
-    expect(coversSearch("tan", "parent", "")).toBe(false);
-    expect(coversSearch("tan", "student", "tan")).toBe(false);
   });
 });
 

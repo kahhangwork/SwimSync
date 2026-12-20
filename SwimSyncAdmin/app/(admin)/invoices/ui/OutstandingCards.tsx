@@ -1,5 +1,4 @@
 import { MetricCard } from "@/components/MetricCard";
-import { ROW_LIMIT } from "../constants";
 import type { MoneyLine, outstandingSummary } from "../domain/invoiceRows";
 
 const cents = new Intl.NumberFormat("en-SG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -9,12 +8,10 @@ export function OutstandingCards({
   summary,
   known,
   search,
-  capped,
 }: {
   summary: ReturnType<typeof outstandingSummary>;
   known: boolean;
   search: string;
-  capped: boolean;
 }) {
   const term = search.trim();
   const value = (line: MoneyLine) => (known ? money(line.amount) : "—");
@@ -22,7 +19,7 @@ export function OutstandingCards({
     if (!known) return undefined;
     const count = `${line.invoices} ${line.invoices === 1 ? "invoice" : "invoices"}`;
     const matching = term === "" ? "" : ` matching “${term}”`;
-    return `${count}${matching}${capped ? ` in the latest ${ROW_LIMIT}` : ""}`;
+    return `${count}${matching}`;
   };
   const tone = (line: MoneyLine, colour: "danger" | "info") => (known && line.amount > 0 ? colour : undefined);
 

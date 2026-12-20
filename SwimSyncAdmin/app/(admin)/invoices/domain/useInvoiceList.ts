@@ -1,70 +1,92 @@
-import { useEffect, useState } from "react";
-import { exportCsv } from "@/lib/csv";
+import { useLayoutEffect, useRef, useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { useServerTable } from "@/components/useServerTable";
+import { completeTable } from "@/lib/tableQuery";
 import { todayInSg } from "@/lib/lessonDates";
 import { buildReminderMessage, buildWaLink } from "@/lib/waMessage";
-import { useTableSort } from "@/components/Table";
-import { invoiceTag } from "@/lib/invoiceTag";
-import { useDebouncedValue } from "@/components/useDebouncedValue";
-import { useGuardedLoad } from "@/components/useGuardedLoad";
-import { ROW_LIMIT, INVOICE_CSV_COLUMNS } from "../constants";
-import type { InvoiceRow, SearchField } from "../types";
+import { INVOICE_CSV_COLUMNS } from "../constants";
+import type { InvoiceQuery, InvoiceRow, SearchField } from "../types";
 import * as repo from "../dao/invoices.repo";
 import * as rpc from "../dao/invoices.rpc";
-import {
-  mapInvoiceRow,
-  filterInvoices,
-  invoiceLink,
-  coversSearch,
-  matchingSearch,
-  outstandingSummary,
-} from "./invoiceRows";
+import { fetchInvoicePage, fetchInvoiceChoices } from "../dao/invoicePage.rpc";
+import { invoiceLink, outstandingSummary } from "./invoiceRows";
+
+const initial: InvoiceQuery = {
+  search: "", searchField: "parent", filters: {}, sort: { key: "billing_month", dir: "desc" },
+  offset: 0, limit: 50,
+};
+const unpaid = ["Outstanding", "Overdue", "Claimed"];
+const empty = outstandingSummary([]);
 
 const PAY_UNREACHABLE =
   "Could not reach the server. Reload to see whether this invoice was marked paid.";
 
 export function useInvoiceList() {
-  const [invoices, setInvoices] = useState<InvoiceRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [searchField, setSearchField] = useState<SearchField>("parent");
-  const debouncedSearch = useDebouncedValue(search);
-  const [capped, setCapped] = useState(false);
-  const [loadedTerm, setLoadedTerm] = useState("");
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState("All");
-  const [exportNotice, setExportNotice] = useState<string | null>(null);
-  const [markingPaid, setMarkingPaid] = useState<string | null>(null);
-  const [payError, setPayError] = useState<{ invoiceId: string; message: string } | null>(null);
+  const table = useServerTable(initial, fetchInvoicePage, fetchInvoiceChoices);
+  const { page, query, change, reload, pending } = table;
+  const statuses = query.filters.status ?? [];
+  const statusFilter = !statuses.length ? "All"
+    : statuses.length === unpaid.length && unpaid.every(tag => statuses.includes(tag)) ? "Outstanding"
+    : statuses.length === 1 && statuses[0] !== "Outstanding" ? statuses[0] ?? "" : "";
+  const invoices = page?.rows ?? [];
+  const [queueRows, setQueueRows] = useState<InvoiceRow[]>([]);
+  const [queueError, setQueueError] = useState<string | null>(null);
+  const [queueLoading, setQueueLoading] = useState(false);
+  const showingQueue = useRef(false);
+  const refreshAfterQueue = useRef(false);
+  const paying = useRef(new Set<string>());
+  const [markingPaid, setMarkingPaid] = useState(new Set<string>());
+  const [payErrors, setPayErrors] = useState(new Map<string, string>());
   const [queueOpen, setQueueOpen] = useState(false);
   const [copiedLink, setCopiedLink] = useState<string | null>(null);
   const [dueTarget, setDueTarget] = useState<InvoiceRow | null>(null);
   const [savingDue, setSavingDue] = useState(false);
   const [dueError, setDueError] = useState<string | null>(null);
 
-  const load = useGuardedLoad(async (isStale) => {
-    setLoading(true);
-    setPayError(null);
-    const term = search.trim();
+  function closeQueue() {
+    showingQueue.current = false;
+    setQueueOpen(false);
+    setQueueRows([]);
+    if (refreshAfterQueue.current) reload();
+    refreshAfterQueue.current = false;
+  }
 
-    const { data, error } = await repo.fetchInvoices(term, searchField);
-    if (isStale()) return;
-    if (error) {
-      setLoadError(error.message);
-      setInvoices([]);
-      setCapped(false);
-      setLoading(false);
-      return;
+  const loadQueue = useGuardedLoad(async (isStale, open: boolean) => {
+    if (!open) return;
+    const current = () => !isStale();
+    setQueueLoading(true);
+    setQueueError(null);
+    setQueueRows([]);
+    try {
+      const rows = await completeTable(
+        (offset, limit) => fetchInvoicePage({ ...query, filters: { status: unpaid }, offset, limit }),
+        row => row.id, current,
+      );
+      if (!current()) return;
+      if (!rows.length || rows.some(row => row.status !== "outstanding")) throw new Error();
+      setQueueRows(rows);
+      showingQueue.current = true;
+      setQueueOpen(true);
+    } catch {
+      if (current()) setQueueError("Could not load all unpaid invoices. Refresh and try again.");
+    } finally {
+      if (current()) setQueueLoading(false);
     }
-    setLoadError(null);
-    setCapped((data ?? []).length >= ROW_LIMIT);
-    setLoadedTerm(searchField === "parent" ? term : "");
-    setInvoices((data ?? []).map(mapInvoiceRow));
-    setLoading(false);
   });
 
-  useEffect(() => {
-    void load();
-  }, [debouncedSearch, searchField]);
+  function openQueue() {
+    if (page && !pending && !queueLoading) return loadQueue(true);
+  }
+
+  useLayoutEffect(() => {
+    showingQueue.current = false;
+    refreshAfterQueue.current = false;
+    setQueueOpen(false);
+    setQueueRows([]);
+    setQueueLoading(false);
+    setQueueError(null);
+    return () => { void loadQueue(false); };
+  }, [query, pending, loadQueue]);
 
   async function handleWhatsApp(inv: InvoiceRow, businessName: string) {
     if (!inv.wa_number) return;
@@ -82,27 +104,39 @@ export function useInvoiceList() {
     const stamp = new Date().toISOString();
     const { error } = await repo.updateInvoiceReminded(inv.id, stamp);
     if (!error) {
-      setInvoices((prev) =>
-        prev.map((row) => (row.id === inv.id ? { ...row, reminded_at: stamp } : row))
-      );
+      const update = (rows: InvoiceRow[]) =>
+        rows.map(row => row.id === inv.id ? { ...row, reminded_at: stamp } : row);
+      table.setRows(update);
+      setQueueRows(update);
+      if (showingQueue.current) refreshAfterQueue.current = true;
+      else reload();
     }
   }
 
   async function handleMarkPaid(invoiceId: string) {
-    setMarkingPaid(invoiceId);
-    setPayError(null);
-    const { error } = await rpc.confirmInvoicePaid(invoiceId);
-    setMarkingPaid(null);
-    if (error) {
-      setPayError({
-        invoiceId,
-        message: error.code ? `Not marked paid: ${error.message}.` : PAY_UNREACHABLE,
-      });
-      return;
+    if (pending || paying.current.has(invoiceId)) return;
+    paying.current.add(invoiceId);
+    setMarkingPaid(new Set(paying.current));
+    setPayErrors(previous => {
+      const next = new Map(previous);
+      next.delete(invoiceId);
+      return next;
+    });
+    try {
+      const { error } = await rpc.confirmInvoicePaid(invoiceId);
+      if (error) {
+        const message = error.code ? `Not marked paid: ${error.message}.` : PAY_UNREACHABLE;
+        setPayErrors(previous => new Map(previous).set(invoiceId, message));
+        return;
+      }
+      table.setRows(rows => rows.map(row => row.id === invoiceId ? { ...row, status: "paid" } : row));
+      reload();
+    } catch {
+      setPayErrors(previous => new Map(previous).set(invoiceId, PAY_UNREACHABLE));
+    } finally {
+      paying.current.delete(invoiceId);
+      setMarkingPaid(new Set(paying.current));
     }
-    setInvoices((prev) =>
-      prev.map((inv) => (inv.id === invoiceId ? { ...inv, status: "paid" } : inv))
-    );
   }
 
   function openChangeDue(inv: InvoiceRow) {
@@ -126,7 +160,7 @@ export function useInvoiceList() {
       return;
     }
     setDueTarget(null);
-    await load();
+    reload();
   }
 
   function copyLink(inv: InvoiceRow) {
@@ -135,61 +169,22 @@ export function useInvoiceList() {
     setTimeout(() => setCopiedLink(null), 1500);
   }
 
-  const filtered = filterInvoices(invoices, searchField, search, statusFilter);
-
-  const sort = useTableSort<InvoiceRow>({
-    key: "billing_month",
-    dir: "desc",
-    accessors: {
-      status: (inv) => invoiceTag(inv),
-    },
-  });
-  const visible = sort.apply(filtered);
-
-  function handleExportCsv() {
-    const res = exportCsv(`invoices-${todayInSg()}.csv`, visible, INVOICE_CSV_COLUMNS, {
-      sourceCount: invoices.length,
-    });
-    setExportNotice(
-      res.ok
-        ? null
-        : `Too many invoices to export at once (the list is capped at ${res.cap}). ` +
-            `Narrow it with the status filter, search, or a month, then export again.`
-    );
-  }
-
   return {
-    invoices,
-    loading,
-    search,
-    setSearch,
-    summaryKnown: loadError === null && !(loading && invoices.length === 0) && coversSearch(loadedTerm, searchField, search),
-    searchField,
-    setSearchField,
-    capped,
-    loadError,
+    ...table,
+    invoices, visible: invoices, load: reload, loadError: table.error,
+    search: query.search, setSearch: (search: string) => change({ search }),
+    searchField: query.searchField, setSearchField: (searchField: SearchField) => change({ searchField }),
+    summaryKnown: !!page?.summary && !pending, summary: page?.summary ?? empty,
     statusFilter,
-    setStatusFilter,
-    exportNotice,
-    markingPaid,
-    payError,
-    queueOpen,
-    setQueueOpen,
-    copiedLink,
-    copyLink,
-    dueTarget,
-    savingDue,
-    dueError,
-    openChangeDue,
-    closeChangeDue,
-    handleChangeDue,
-    load,
-    handleWhatsApp,
-    handleMarkPaid,
-    handleExportCsv,
-    filtered,
-    sort,
-    visible,
-    summary: outstandingSummary(matchingSearch(invoices, searchField, search)),
+    setStatusFilter(value: string) {
+      const filters = { ...query.filters };
+      if (value === "All") delete filters.status;
+      else filters.status = value === "Outstanding" ? unpaid : [value];
+      change({ filters });
+    },
+    handleExportCsv: () => table.exportAll(`invoices-${todayInSg()}.csv`, INVOICE_CSV_COLUMNS),
+    markingPaid, payErrors, queueRows, queueError, queueLoading, openQueue, queueOpen, closeQueue,
+    copiedLink, copyLink, dueTarget, savingDue, dueError, openChangeDue, closeChangeDue,
+    handleChangeDue, handleWhatsApp, handleMarkPaid,
   };
 }

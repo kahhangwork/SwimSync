@@ -1,19 +1,6 @@
 
 import { supabase } from "@/lib/supabase";
-import type { DataOf, RlsNullable, TablesInsert } from "@/lib/database.overrides";
-import { ilikeContains } from "@/lib/tableSearch";
-import { ROW_LIMIT } from "../constants";
-import type { SearchField } from "../types";
-
-type InvoiceSelected = DataOf<typeof fetchInvoices>[number];
-type InvoiceParent = NonNullable<InvoiceSelected["parents"]>;
-type InvoiceItem = InvoiceSelected["invoice_items"][number];
-type InvoiceDueChange = InvoiceSelected["invoice_due_date_changes"][number];
-export type InvoiceSelectRow = Omit<InvoiceSelected, "parents" | "invoice_items" | "invoice_due_date_changes"> & {
-  parents: RlsNullable<InvoiceParent, "profiles"> | null;
-  invoice_items: RlsNullable<InvoiceItem, "students">[];
-  invoice_due_date_changes: RlsNullable<InvoiceDueChange, "profiles">[];
-};
+import type { DataOf, TablesInsert } from "@/lib/database.overrides";
 type UndeliveredSelected = DataOf<typeof fetchMayNotHaveArrived>[number];
 type UndeliveredParent = NonNullable<UndeliveredSelected["parents"]>;
 type UndeliveredProfile = NonNullable<UndeliveredParent["profiles"]>;
@@ -112,27 +99,6 @@ export const fetchPendingDebits = (tenantId: string) =>
     .select("parent_id, tenant_id, debit_balance, parents(profiles(full_name))")
     .eq("tenant_id", tenantId)
     .gt("debit_balance", 0);
-
-export const fetchInvoices = (term: string, searchField: SearchField) => {
-  const parentEmbed =
-    term !== "" && searchField === "parent"
-      ? "parents!inner(profiles!inner(full_name, phone))"
-      : "parents(profiles(full_name, phone))";
-
-  let query = supabase
-    .from("invoices")
-    .select(
-      `id, billing_month, gross_amount, package_applied, credit_applied, balance_adjustment, net_amount, status, reference_number, public_token, reminded_at, paid_claimed_at, due_date, is_overdue, ${parentEmbed}, invoice_items(student_name, students(full_name)), invoice_due_date_changes(old_due_date, new_due_date, reason, changed_at, profiles(full_name))`
-    )
-    .order("generated_at", { ascending: false })
-    .limit(ROW_LIMIT);
-
-  if (term !== "" && searchField === "parent") {
-    query = query.ilike("parents.profiles.full_name", ilikeContains(term));
-  }
-
-  return query;
-};
 
 export const updateInvoiceReminded = (invoiceId: string, stamp: string) =>
   supabase.from("invoices").update({ reminded_at: stamp }).eq("id", invoiceId);
