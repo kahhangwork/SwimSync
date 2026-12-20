@@ -222,6 +222,9 @@ jobs:
       - name: No skill or guide prints a command our own hooks refuse
         run: scripts/check-doc-commands.sh
 
+      - name: Verify release tags and retries against a temporary local remote
+        run: node --test scripts/release.test.mjs
+
       - name: The deploy watcher never blames the sha for a GitHub outage
         run: scripts/test-watch-deploy.sh
 

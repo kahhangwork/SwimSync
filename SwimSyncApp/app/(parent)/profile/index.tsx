@@ -1,3 +1,4 @@
+import { ReleaseVersion } from "@/components/ReleaseVersion";
 import React from "react";
 import {
   View,
@@ -65,6 +66,7 @@ export default function ParentProfileScreen() {
           <Ionicons name="log-out-outline" size={18} color="#b91c1c" />
           <Text className="text-body font-semibold text-status-danger-text">Sign Out</Text>
         </TouchableOpacity>
+        <ReleaseVersion />
       </ScrollView>
     </SafeAreaView>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import { ReleaseVersion } from "@/components/ReleaseVersion";
 import { useEffect, useState } from "react";
 import { usePermissions } from "@/components/PermissionsProvider";
 import Link from "next/link";
@@ -337,6 +338,7 @@ export function Sidebar() {
           <LogOut className="h-4 w-4" />
           Sign Out
         </button>
+        <ReleaseVersion />
       </div>
     </>
   );
