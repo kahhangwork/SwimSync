@@ -1927,6 +1927,9 @@ isOneToOne: false
 "credit_note_email_state":
 { Args: { "": Database["public"]['Tables']["credit_notes"]['Row'] }; Returns: { error: true } & "the function public.credit_note_email_state with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
                            },
+"credit_note_table":
+{ Args: { "p_column"?: string,"p_query": Json }; Returns: Json
+                           },
 "current_coach_id":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
