@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-11-18 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(34);
+SELECT plan(36);
 SELECT is(app_today(), '2026-11-18'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, created_at) VALUES
@@ -37,7 +37,7 @@ SELECT pg_temp.mkuser('7f100000-0000-0000-0000-0000000000e1','fd-viewer@test.loc
   '{"full_name":"FD Viewer","role":"tenant_admin","tenant_id":"7f000000-0000-0000-0000-0000000000a0","admin_role_id":"7f200000-0000-0000-0000-000000000001"}');
 UPDATE tenants SET owner_profile_id = '7f100000-0000-0000-0000-0000000000a1' WHERE id = '7f000000-0000-0000-0000-0000000000a0';
 UPDATE tenants SET owner_profile_id = '7f100000-0000-0000-0000-0000000000b1' WHERE id = '7f000000-0000-0000-0000-0000000000b0';
-UPDATE profiles SET phone = '9123 456' WHERE id = '7f100000-0000-0000-0000-0000000000d1';
+UPDATE profiles SET phone = '+6591234000' WHERE id = '7f100000-0000-0000-0000-0000000000d1';
 
 CREATE TEMP TABLE pid (k TEXT PRIMARY KEY, v UUID);
 GRANT ALL ON pid TO PUBLIC;
@@ -112,18 +112,18 @@ SELECT is((SELECT COALESCE(string_agg(sig, ', ' ORDER BY sig), '') FROM unnest(A
 
 SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
-SELECT lives_ok($$ SELECT set_parent_contact((SELECT v FROM pid WHERE k = 'd1'), '  FD Parent ', ' 9123 4567 ') $$,
+SELECT lives_ok($$ SELECT set_parent_contact((SELECT v FROM pid WHERE k = 'd1'), '  FD Parent ', ' +6591234567 ') $$,
   '2: the admin of the parent''s business corrects the name and phone');
 RESET ROLE;
 SELECT is((SELECT full_name || '|' || phone FROM profiles WHERE id = '7f100000-0000-0000-0000-0000000000d1'),
-  'FD Parent|9123 4567', '3: both are stored on the parent''s profile, trimmed');
+  'FD Parent|+6591234567', '3: both are stored on the parent''s profile, trimmed');
 SELECT is((SELECT email FROM profiles WHERE id = '7f100000-0000-0000-0000-0000000000d1'),
   'fd-parent@test.local', '4: the email (the login) is untouched');
 SELECT ok(EXISTS (SELECT 1 FROM audit_log WHERE action = 'parent_contact_corrected'
                     AND entity_id = (SELECT v FROM pid WHERE k = 'd1')
                     AND tenant_id = '7f000000-0000-0000-0000-0000000000a0'
                     AND actor_id = '7f100000-0000-0000-0000-0000000000a1'
-                    AND old_value->>'full_name' = 'FD Parnet' AND new_value->>'phone' = '9123 4567'),
+                    AND old_value->>'full_name' = 'FD Parnet' AND new_value->>'phone' = '+6591234567'),
   '5: audited against the business, old and new values');
 
 SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000a1');
@@ -151,6 +151,8 @@ SELECT throws_ok($$ SELECT set_parent_contact((SELECT v FROM pid WHERE k = 'd1')
 RESET ROLE;
 SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000e1');
 SET LOCAL ROLE authenticated;
+SELECT throws_like($$ SELECT * FROM student_merge_contact('7f300000-0000-0000-0000-000000000001',
+  '7f300000-0000-0000-0000-000000000006','review') $$,'%only this business%', 'view-only admin cannot inspect merge contact');
 SELECT throws_ok($$ SELECT set_parent_contact((SELECT v FROM pid WHERE k = 'd1'), 'Hijack', NULL) $$,
   'P0001', 'only a business''s admin may correct a parent''s details', '12: a view-only admin is refused');
 RESET ROLE;
@@ -231,6 +233,13 @@ SELECT ok(EXISTS (SELECT 1 FROM audit_log WHERE entity_id = '7f300000-0000-0000-
                     AND new_value->>'date_of_birth' = '2018-02-02'),
   '33: the DOB change is in the audit log, against the admin');
 
+RESET ROLE;
+UPDATE profiles SET phone=' 964 ' WHERE id='7f100000-0000-0000-0000-0000000000d1';
+SELECT pg_temp.as_user('7f100000-0000-0000-0000-0000000000a1');
+SET LOCAL ROLE authenticated;
+SELECT set_parent_contact((SELECT v FROM pid WHERE k='d1'),'Corrected',' 964 ');
+RESET ROLE;
+SELECT is((SELECT phone FROM profiles WHERE id='7f100000-0000-0000-0000-0000000000d1'),' 964 ','unchanged historical whitespace survives a name edit');
 SELECT * FROM finish();
 ROLLBACK;
 

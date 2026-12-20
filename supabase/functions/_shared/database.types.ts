@@ -2296,6 +2296,11 @@ isOneToOne: false
 "student_columns":
 { Args: { "p_hidden"?: (string)[],"p_tenant": string }; Returns: (string)[]
                            },
+"student_merge_contact":
+{ Args: { "p_action": string,"p_duplicate_id": string,"p_phone"?: string,"p_survivor_id": string,"p_version"?: string }; Returns: {
+              "inherited_phone": string,"review_version": string
+            }[]
+                           },
 "student_package_coverage":
 { Args: Record<PropertyKey, never>; Returns: {
               "coverage": string,"expires_on": string,"lessons_remaining": number,"low": boolean,"package_id": string,"package_name": string,"parent_id": string,"student_id": string,"tenant_id": string

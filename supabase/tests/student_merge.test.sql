@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(24);
+SELECT plan(43);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -205,6 +205,71 @@ SELECT throws_like(
 
 RESET ROLE;
 DROP TABLE zz_future_cascade;
+SAVEPOINT legacy_contact;
+UPDATE students SET full_name='Ethan Tan' WHERE id='4e299999-0000-0000-0000-000000000002';
+UPDATE students SET provisional_contact_phone='964' WHERE id='4e299999-0000-0000-0000-000000000002';
+CREATE TEMP TABLE before_contact AS
+SELECT (SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM students s WHERE s.tenant_id='4e211111-0000-0000-0000-000000000001') AS kids,
+       (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM profiles p WHERE email='merge-parent@test.local') AS family;
+GRANT SELECT ON before_contact TO authenticated;
+CREATE FUNCTION pg_temp.contact(act text, ver text DEFAULT '', phone text DEFAULT '') RETURNS text
+LANGUAGE sql AS $$
+  SELECT review_version FROM student_merge_contact('4e299999-0000-0000-0000-000000000001',
+    '4e299999-0000-0000-0000-000000000002',act,ver,phone)
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.contact(text,text,text) TO authenticated;
+SET LOCAL ROLE authenticated;
+SET LOCAL "request.jwt.claims" TO '{"sub":"4e200000-0000-0000-0000-0000000000d1","role":"authenticated"}';
+SELECT throws_like($$ SELECT pg_temp.contact('review') $$,'%only this business%', 'parent cannot inspect merge contact');
+SET LOCAL "request.jwt.claims" TO '{"sub":"4e200000-0000-0000-0000-0000000000a2","role":"authenticated"}';
+SELECT throws_like($$ SELECT pg_temp.contact('review') $$,'%only this business%', 'unrelated admin cannot inspect merge contact');
+SET LOCAL "request.jwt.claims" TO '{"sub":"4e200000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+SELECT throws_ok($$ SELECT * FROM merge_students('4e299999-0000-0000-0000-000000000001',
+ '4e299999-0000-0000-0000-000000000002') $$,'PM001','Correct or clear the duplicate provisional phone before merging.','original RPC refuses an invalid inherited phone');
+SELECT throws_ok($$ SELECT pg_temp.contact('merge',pg_temp.contact('review')) $$,'PM001','Correct or clear the duplicate provisional phone before merging.','reviewed merge also refuses');
+RESET ROLE;
+SELECT is((SELECT jsonb_agg(to_jsonb(s) ORDER BY s.id) FROM students s WHERE s.tenant_id='4e211111-0000-0000-0000-000000000001'),
+  (SELECT kids FROM before_contact),'failed merge preserves both records');
+SELECT ok(EXISTS(SELECT FROM parent_students WHERE student_id='4e299999-0000-0000-0000-000000000002')
+  AND EXISTS(SELECT FROM student_settlements WHERE student_id='4e299999-0000-0000-0000-000000000002')
+  AND EXISTS(SELECT FROM trial_bookings WHERE student_id='4e299999-0000-0000-0000-000000000002')
+  AND EXISTS(SELECT FROM student_skill_progress WHERE student_id='4e299999-0000-0000-0000-000000000002')
+  AND NOT EXISTS(SELECT FROM audit_log WHERE action='students_merged' AND entity_id='4e299999-0000-0000-0000-000000000001'),
+  'failed merge moves no links, settlements, bookings or grades and leaves no merge audit');
+SET LOCAL ROLE authenticated;
+SELECT set_config('test.review',pg_temp.contact('review'),true);
+SELECT throws_ok($$ SELECT pg_temp.contact('correct',current_setting('test.review'),'964') $$,'PM001','Enter a valid international phone number.','bad correction refused');
+SAVEPOINT edited;
+RESET ROLE;
+UPDATE students SET notes='later edit' WHERE id='4e299999-0000-0000-0000-000000000001';
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT pg_temp.contact('clear',current_setting('test.review')) $$,'PM002','The records changed. Close and review them again.','stale clear refused');
+SELECT throws_ok($$ SELECT pg_temp.contact('merge',current_setting('test.review')) $$,'PM002','The records changed. Close and review them again.','stale merge refused');
+ROLLBACK TO edited;
+SAVEPOINT pending;
+RESET ROLE;
+INSERT INTO student_claims(tenant_id,student_id,parent_id,claimed_name,certainty,match_reason)
+SELECT '4e211111-0000-0000-0000-000000000001',student_id,parent_id,'Pending','unsure','name'
+FROM parent_students WHERE student_id='4e299999-0000-0000-0000-000000000002';
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT pg_temp.contact('clear',current_setting('test.review')) $$,'PM003','Resolve the pending parent request before merging.','pending claim blocks repair');
+ROLLBACK TO pending;
+SAVEPOINT cleared;
+SELECT lives_ok($$ SELECT pg_temp.contact('clear',current_setting('test.review')) $$,'explicit clear allowed');
+SELECT is((SELECT provisional_contact_phone FROM students WHERE id='4e299999-0000-0000-0000-000000000002'),NULL,'only the duplicate phone clears');
+ROLLBACK TO cleared;
+SELECT lives_ok($$ SELECT pg_temp.contact('correct',current_setting('test.review'),'+61491234567') $$,'correct a linked provisional contact');
+SELECT throws_ok($$ SELECT pg_temp.contact('merge',current_setting('test.review')) $$,'PM002','The records changed. Close and review them again.','correction requires fresh review');
+SELECT lives_ok($$ SELECT pg_temp.contact('merge',pg_temp.contact('review')) $$,'retry after correction succeeds');
+RESET ROLE;
+SELECT is((SELECT provisional_contact_phone FROM students WHERE id='4e299999-0000-0000-0000-000000000001'),'+61491234567','corrected number inherited');
+SELECT is((SELECT (date_of_birth,gender::text,notes) FROM students WHERE id='4e299999-0000-0000-0000-000000000001'),
+  ('2019-01-01'::date,'male'::text,'Coach note kept'::text),'same-name merge fills identity fields without overwriting notes');
+SELECT is((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM profiles p WHERE email='merge-parent@test.local'),
+  (SELECT family FROM before_contact),'the linked parent profile is unchanged');
+SELECT is((SELECT count(*) FROM audit_log WHERE action='students_merged' AND entity_id='4e299999-0000-0000-0000-000000000001'),1::bigint,'exactly one merge');
+ROLLBACK TO legacy_contact;
+
 SET LOCAL ROLE authenticated;
 
 SELECT is(
