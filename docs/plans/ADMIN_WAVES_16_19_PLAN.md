@@ -10,7 +10,9 @@ Start at T0. At close record the cursor in HANDOVER §9 with completed IDs, comm
 
 ## Dispatch protocol
 
-One Codex session, one root coordinator and up to three agents. Use a short branch per releasable slice. Each brief names ID, base SHA, exclusive files, forbidden paths, dependencies, acceptance tests and stop conditions. Agents return changed files, test evidence and unresolved decisions. Root owns shared interfaces, routes, manifests, fixtures, shared drivers, generated files, docs, Git and releases.
+For explicitly requested parallel implementation use [parallel-build](../../.claude/skills/parallel-build/SKILL.md) with one coordinator and up to three concurrent workers within client capacity. Assign A, B and C implementation or test-writing work to fresh `engineer` instances. After all writers finish, dispatch a separate read-only `verifier` for the combined change. Keep `plan-reviewer` for plans.
+
+Use a short branch per releasable slice. Each brief names ID, base SHA, exclusive files, forbidden paths, dependencies, acceptance tests and stop conditions. Agents return changed files, test evidence and unresolved decisions. Root owns shared interfaces, routes, manifests, fixtures, shared drivers, generated files, docs, Git and releases.
 
 **⚠ RISK 5 MITIGATION** Pin interfaces before parallel edits. Separate test and implementation files. Stop on overlap, foreign edits, unexpected HEAD or a shared change. When isolation is uncertain, have agents return proposed diffs read-only. Join writers, inspect the combined diff and freeze edits through integration and review. Other agents can trace dependencies or prepare test cases read-only for the next slice. Keep future changes out of the release tree.
 
@@ -66,6 +68,8 @@ Identify a scheduled occurrence by business, child, class and Singapore lesson d
 
 Use the same charge decision in `orderingGuard.ts` and `domain/tally.ts` under `supabase/functions/generate-invoices/`. Never make all absences billable. With only late chargeable ad-hoc absences in month M, assert M+1 is blocked until M is billed, then verify exactly one charge per qualifying miss. Repeat with only excused absences and assert no block or charge.
 
+Inspect current DB bodies before changing billability. Test `unbilled_sealed_lessons` for a missing charge in a sealed month, `guard_package_draw_order` for an undated debit, and the credit-note trigger for a billed present corrected to chargeable versus excused absence. Test both apps’ `mayHaveIssuedCreditNote` helpers and update `billableStatuses.drift.test.ts` to guard the shared decision.
+
 Persist the decision atomically with any immediate financial effect and have monthly billing consume that decision once. Race repeated saves and corrections. Assert balances, invoices, credit notes, payouts and prior months after each transition. Later settings changes cannot reprice past lessons. Preserve marking, completed-month and seal guards with no bypass. Pause activation on any mismatch.
 
 ### B3 · Post-expiry make-up
@@ -94,7 +98,7 @@ After T2 Attendance, B rules and P1 history stabilise, reuse the shared export p
 
 Follow HANDOVER §9 and `$deploy` with trusted active hooks. Apply migrations, named functions then apps. Verify served changes, function versions and remote grant dump where relevant. No full nightly without explicit request. Stop on regression, preserve data and use reviewed forward fixes. Update PRD, both backlog locations and cursor via `$update-docs`.
 
-User accepts verified billing releases beyond Dec 25. Reconcile S1 in `COMMENT_PURGE_PLAN.md`, project instructions and tracked freeze separately before crossing their limits. Never bypass the Dec 28 SGT automated freeze. Preserve December verification and continue eligible work.
+User accepts verified billing releases beyond Dec 25. Resolve S1 and project instruction conflicts with the user before crossing their limits. Only the user changes the freeze file. Never bypass the Dec 28 SGT automated freeze. Preserve December verification and continue eligible work.
 
 Classify the entire outgoing diff with `scripts/lib/billing-paths.txt` and `scripts/check-billing-freeze.sh`. The freeze includes every migration (even T0/T1 query work and P1 history), T2 Invoices, Credit Notes, Packages and Attendance, T3 package and credit note changes, B1–B3 billing paths and E Attendance. Check shared dependencies and lockfiles too. Continue read-only T0, B0 and P0 discovery or eligible changes such as H while releases are blocked.
 

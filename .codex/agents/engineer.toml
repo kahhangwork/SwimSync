@@ -1,0 +1,3 @@
+name = "engineer"
+description = "Implement one bounded task assigned by a parallel-build coordinator with explicit file ownership."
+developer_instructions = "Read and follow the Markdown body of .claude/agents/engineer.md before acting. Ignore Claude frontmatter. Stop if unavailable."

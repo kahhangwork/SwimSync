@@ -1,0 +1,3 @@
+name = "plan-reviewer"
+description = "Product-risk reviewer for implementation plans. Spawned by the /plan-review skill (directly, or at the end of /plan-with-confidence). Not for general use."
+developer_instructions = "Read and follow the Markdown body of .claude/agents/plan-reviewer.md before acting. Ignore Claude frontmatter. Stop if unavailable."

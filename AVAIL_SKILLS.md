@@ -58,8 +58,8 @@ the **real UI** across parent / coach / superadmin roles — not just tests.
 ### Workflow skills — plan → build → ship → reconcile → close
 
 Prompt-driven skills that enforce a disciplined workflow.
-`/plan-with-confidence` and `/plan-review` are **explicit-invocation only** (type the
-slash command); the rest also respond to plain requests.
+Invoke `plan-with-confidence`, `plan-review` and `parallel-build` explicitly with
+`/` in Claude Code or `$` in Codex. Confidence planning also runs plan review automatically.
 
 > **The order, and where each one runs:** see **[01_SESSION_WORKFLOW.md](01_SESSION_WORKFLOW.md)**
 > — the one-page cheat sheet for what to type and when. The short version:
@@ -97,6 +97,13 @@ the main thread writes its revised plan back into the plan file.
 
 - **Invoke:** `/plan-review` (typed explicitly, or automatically at the end of `/plan-with-confidence`).
 - **Details:** [.claude/skills/plan-review/SKILL.md](.claude/skills/plan-review/SKILL.md)
+
+#### `parallel-build` — coordinate one change with independent verification
+
+Invoke `/parallel-build` in Claude Code or `$parallel-build` in Codex. The coordinator
+assigns exclusive files to engineers and hands the combined change to a fresh read-only
+verifier. Existing approval, commit review and release rules still apply.
+See the [workflow](.claude/skills/parallel-build/SKILL.md).
 
 #### `prototype-ui` — two or three working variants, side by side, you pick
 
@@ -314,6 +321,7 @@ login, decisions deliberately left open.
 /plan-with-confidence     don't plan until >96% sure (asks questions first)     [per change]
 /plan-review              rank a plan's product risk + add mitigations           [per plan]
 /worktree-start           start a parallel worktree safely (AFTER planning)  [per worktree]
+/parallel-build           assign independent tasks and verify the result      [on request]
 /commit-review            review, commit, AND push to main                     [per change]
 /worktree-close           retire it + carry the graduate list out (BEFORE      [per worktree]
                           /update-docs)

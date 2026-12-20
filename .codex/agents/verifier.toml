@@ -1,0 +1,3 @@
+name = "verifier"
+description = "Independently inspect the combined change against a parallel-build brief after writers finish. Read only."
+developer_instructions = "Read and follow the Markdown body of .claude/agents/verifier.md before acting. Ignore Claude frontmatter. Stop if unavailable."
