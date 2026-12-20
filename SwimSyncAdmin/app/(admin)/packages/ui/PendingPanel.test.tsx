@@ -2,8 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { PendingPanel } from "./PendingPanel";
-import type { Purchase } from "../types";
+import type { PurchaseRecord as Purchase } from "../types";
 
+
+const table = vi.hoisted(() => vi.fn());
+vi.mock("../domain/usePurchaseTable", () => ({ usePurchaseTable: table }));
 
 function purchase(over: Partial<Purchase>): Purchase {
   return {
@@ -32,7 +35,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     offered_by: null,
     paid_claimed_at: null,
     superseded_by: null,
-    public_token: null,
+    refund: null,
     children: [],
     student_id: null,
     student_name: null,
@@ -63,19 +66,29 @@ const OLD_OFFER = purchase({
 });
 
 type Props = ComponentProps<typeof PendingPanel>;
-function setup(over: Partial<Props> = {}) {
+function setup({ loading = false, pending = [BOB, ALICE], superseded = [], showSuperseded = false, error = null,
+  total = pending.length + (showSuperseded ? superseded.length : 0), ...over }: Partial<Props> & {
+  loading?: boolean; pending?: Purchase[]; superseded?: Purchase[]; showSuperseded?: boolean; total?: number; error?: string | null;
+} = {}) {
+  const sort = { key: "requested_at", dir: "asc", toggle: vi.fn() };
+  const list = {
+    query: { search: "", searchField: "all", filters: {}, offset: 0, limit: 50, sort },
+    page: loading || error ? undefined : { rows: showSuperseded ? [...pending, ...superseded] : pending, total,
+      scopeTotal: pending.length, summary: { pending: pending.length, superseded: superseded.length } },
+    total, error, loading, pending: loading, sort, reload: vi.fn(), setOffset: vi.fn(), change: vi.fn(),
+    clearAll: vi.fn(), setFilters: vi.fn(), loadChoices: vi.fn(async () => []),
+    showSuperseded, toggleSuperseded: vi.fn(),
+  };
+  table.mockReturnValue(list);
   const props: Props = {
-    pending: [ALICE, BOB],
-    superseded: [],
-    showSuperseded: false,
-    setShowSuperseded: vi.fn(),
+    refreshVersion: 0,
     busy: false,
     setConfirming: vi.fn(),
     setCancelling: vi.fn(),
     ...over,
   };
   const utils = render(<PendingPanel {...props} />);
-  return { props, ...utils };
+  return { props, list, ...utils };
 }
 
 const row = (name: string) => within(screen.getByText(name).closest("tr")!);
@@ -154,9 +167,7 @@ describe("PendingPanel", () => {
     const hidden = setup({ superseded: [OLD_OFFER] });
     expect(screen.queryByText("Carol Ng")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Show superseded (1)" }));
-    const updater = (hidden.props.setShowSuperseded as ReturnType<typeof vi.fn>).mock
-      .calls[0][0] as (v: boolean) => boolean;
-    expect(updater(false)).toBe(true);
+    expect(hidden.list.toggleSuperseded).toHaveBeenCalledOnce();
     hidden.unmount();
 
     setup({ superseded: [OLD_OFFER], showSuperseded: true });
@@ -171,4 +182,35 @@ describe("PendingPanel", () => {
     setup({ pending: [], superseded: [OLD_OFFER] });
     expect(screen.getByText("Awaiting confirmation (0)")).toBeTruthy();
   });
+});
+
+it("offers server filters", () => {
+  setup();
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  expect(screen.getAllByRole("option")).toHaveLength(6);
+});
+
+it("pages past the first 50 purchases", () => {
+  const { list } = setup({ total: 51 });
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(list.setOffset).toHaveBeenCalledWith(50);
+});
+
+it("keeps failed requests unavailable until retry", () => {
+  const { list } = setup({ error: "offline" });
+  expect(screen.queryByText("Payment received")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  expect(list.reload).toHaveBeenCalledOnce();
+});
+
+it("sends parent sorting to the server and preserves response order", () => {
+  const { list } = setup({ pending: [BOB, ALICE] });
+  fireEvent.click(screen.getByRole("button", { name: "Parent" }));
+  expect(list.sort.toggle).toHaveBeenCalledWith("parent_name", "asc");
+  expect(within(screen.getAllByRole("row")[1]).getByText("Bob Lim")).toBeTruthy();
+});
+
+it("does not flash a confirmation panel before the initial page arrives", () => {
+  const { container } = setup({ loading: true, pending: [] });
+  expect(container.innerHTML).toBe("");
 });

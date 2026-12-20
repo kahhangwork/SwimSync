@@ -1,28 +1,25 @@
 
-import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
+import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
+import { usePurchaseTable } from "../domain/usePurchaseTable";
+import { PurchaseControls, PurchasePager } from "./PurchaseControls";
 import { Button } from "@/components/Button";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
-import { ROW_LIMIT, money } from "../constants";
+import { money } from "../constants";
 import { packageDetails, packageStudents, refundState } from "../domain/packageRows";
 import type { LiveRefund, Purchase } from "../types";
 
 const DMY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 
 export function HeldTable({
-  held,
-  heldMatches,
-  heldSearch,
-  setHeldSearch,
-  loading,
-  capped,
+  refreshVersion,
+  saleDisabled,
   busy,
   openExtend,
   setCancelling,
   setSaleModal,
-  refunds,
   canEdit,
   openRefund,
   openReverse,
@@ -31,17 +28,12 @@ export function HeldTable({
   openChangeChild,
   action,
 }: {
-  held: Purchase[];
-  heldMatches: Purchase[];
-  heldSearch: string;
-  setHeldSearch: (v: string) => void;
-  loading: boolean;
-  capped: boolean;
+  refreshVersion: number;
+  saleDisabled?: boolean;
   busy: boolean;
   openExtend: (p: Purchase) => void;
   setCancelling: (p: Purchase | null) => void;
   setSaleModal: (open: boolean) => void;
-  refunds: Map<string, LiveRefund> | null;
   canEdit: boolean;
   openRefund: (p: Purchase) => void;
   openReverse: (p: Purchase, r: LiveRefund) => void;
@@ -50,50 +42,37 @@ export function HeldTable({
   openChangeChild?: (p: Purchase) => void;
   action?: React.ReactNode;
 }) {
-  const heldSort = useTableSort<Purchase>({
-    key: "parent_name",
-    accessors: {
-      remaining: (p) => (p.status === "active" ? p.lessons_remaining : null),
-      children: (p) => packageStudents(p).join(", ") || null,
-    },
-  });
-  const visibleHeld = heldSort.apply(heldMatches);
+  const list = usePurchaseTable("held", refreshVersion);
+  const { sort: heldSort, pending, error, page } = list;
+  const rows = pending ? [] : page?.rows ?? [];
+  const refunds = new Map<string, LiveRefund>();
+  for (const row of rows) if (row.refund) refunds.set(row.id, row.refund);
 
   return (
     <div className="mb-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-headline font-semibold text-ink">Who holds one</h2>
         <div className="flex flex-wrap items-center gap-2">
-          {held.length > 0 && (
-            <input
-              type="text"
-              placeholder="Search parent, package or ref…"
-              value={heldSearch}
-              onChange={(e) => setHeldSearch(e.target.value)}
-              className="w-56 rounded-control border border-border-strong bg-surface px-3 py-2 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
-            />
-          )}
           {action}
-          <Button variant="outline" onClick={() => setSaleModal(true)}>
+          <Button variant="outline" disabled={saleDisabled} onClick={() => setSaleModal(true)}>
             Record a sale
           </Button>
         </div>
       </div>
-      {!loading && capped && (
-        <p className="mb-3 text-body text-status-warning-text">
-          Showing the first {ROW_LIMIT} packages — the list is truncated. This
-          is not expected; contact support if you see it.
-        </p>
-      )}
-      {loading ? (
+      <PurchaseControls panel="held" list={list} />
+      {error ? (
+        <div role="alert" className="text-body text-status-danger-text">
+          Could not load held packages and refunds. <Button variant="ghost" onClick={list.reload}>Retry</Button>
+        </div>
+      ) : pending && !list.total ? (
         <p className="text-body text-ink-muted">Loading…</p>
-      ) : held.length === 0 ? (
+      ) : page?.scopeTotal === 0 && !pending ? (
+        <p className="text-body text-ink-muted">Nobody holds a package yet.</p>
+      ) : page?.total === 0 && !pending ? (
         <p className="text-body text-ink-muted">
-          Nobody holds a package yet.
-        </p>
-      ) : heldMatches.length === 0 ? (
-        <p className="text-body text-ink-muted">
-          No held package matches &ldquo;{heldSearch}&rdquo;.
+          {list.query.search && !Object.keys(list.query.filters).length
+            ? <>No held package matches &ldquo;{list.query.search}&rdquo;.</>
+            : "No held package matches these filters."}
         </p>
       ) : (
         <Table>
@@ -109,7 +88,7 @@ export function HeldTable({
             <Th>&nbsp;</Th>
           </Thead>
           <Tbody>
-            {visibleHeld.map((p) => {
+            {pending ? <Tr><Td colSpan={9}>Loading…</Td></Tr> : rows.map((p) => {
               const expired =
                 p.status === "active" &&
                 p.expires_on !== null &&
@@ -118,7 +97,7 @@ export function HeldTable({
                 <Tr key={p.id}>
                   <Td className="font-medium text-ink">
                     {p.parent_name}
-                    <CellInfo about={p.parent_name} lines={packageDetails(p, refunds?.get(p.id))} />
+                    <CellInfo about={p.parent_name} lines={packageDetails(p, refunds.get(p.id))} />
                   </Td>
                   <Td>
                     <NameStack names={packageStudents(p)} />
@@ -206,7 +185,7 @@ export function HeldTable({
                         {refundState(p, refunds, canEdit) === "recorded" && (
                           <RowMenuItem
                             destructive
-                            onClick={() => openReverse(p, refunds!.get(p.id)!)}
+                            onClick={() => openReverse(p, refunds.get(p.id)!)}
                             disabled={busy}
                           >
                             Reverse refund
@@ -226,11 +205,7 @@ export function HeldTable({
           </Tbody>
         </Table>
       )}
-      {refunds === null && (
-        <p className="mt-1 text-label text-status-warning-text" data-testid="refunds-unavailable">
-          Refund details couldn&rsquo;t load — reload the page before recording a refund.
-        </p>
-      )}
+      {!error && <PurchasePager list={list} />}
     </div>
   );
 }

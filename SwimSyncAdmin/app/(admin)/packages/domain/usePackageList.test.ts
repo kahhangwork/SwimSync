@@ -3,6 +3,8 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { usePackageList } from "./usePackageList";
 import type { Product } from "../types";
 
+const pendingRequests = vi.hoisted(() => vi.fn());
+vi.mock("../dao/purchasePage.rpc", () => ({ loadAllPending: pendingRequests }));
 const catalogue = vi.hoisted(() => vi.fn());
 vi.mock("../dao/productPage.rpc", () => ({ loadAllProducts: catalogue }));
 vi.mock("../dao/packages.rpc", () => ({ myTenantId: async () => null }));
@@ -10,7 +12,7 @@ vi.mock("../dao/packages.repo", () => {
   const empty = async () => ({ data: [] });
   const denied = async () => ({ error: { message: "denied" } });
   return {
-    loadCategories: empty, loadPurchases: empty, loadParentOptions: empty, loadChildren: empty, loadRefunds: empty,
+    loadCategories: empty, loadParentOptions: empty, loadChildren: empty,
     updateProductActive: denied, updateProductSingleChild: denied,
   };
 });
@@ -20,7 +22,28 @@ const product: Product = {
   validity_weeks: 12, rate_per_lesson: 10, single_child: false, is_active: true, holder_count: 0,
 };
 
-beforeEach(() => { catalogue.mockReset().mockResolvedValue([product]); });
+beforeEach(() => {
+  catalogue.mockReset().mockResolvedValue([product]);
+  pendingRequests.mockReset().mockResolvedValue([]);
+});
+
+it("blocks sales on incomplete pending data until a successful reload", async () => {
+  const requests = [{ id: "offer", status: "pending" }];
+  pendingRequests.mockResolvedValue(requests);
+  const { result } = renderHook(usePackageList);
+  await waitFor(() => expect(result.current.pending).toEqual(requests));
+  expect(result.current.pendingFailed).toBe(false);
+
+  pendingRequests.mockRejectedValueOnce(new Error("access revoked"));
+  await act(async () => { await result.current.load(); });
+  expect(result.current.pendingFailed).toBe(true);
+  expect(result.current.pending).toEqual([]);
+  expect(result.current.loading).toBe(false);
+
+  await act(async () => { await result.current.load(); });
+  expect(result.current.pendingFailed).toBe(false);
+  expect(result.current.pending).toEqual(requests);
+});
 
 it.each(["setProductActive", "setProductSingleChild"] as const)("keeps %s failures visible", async action => {
   const { result } = renderHook(usePackageList);

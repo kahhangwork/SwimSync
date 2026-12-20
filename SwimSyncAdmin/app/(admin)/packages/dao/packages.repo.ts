@@ -1,16 +1,8 @@
 
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable, TablesInsert } from "@/lib/database.overrides";
-import { ROW_LIMIT } from "../constants";
 
 export type CategoryRow = DataOf<typeof loadCategories>[number];
-type PurchaseSelected = DataOf<typeof loadPurchases>[number];
-type ParentEmbed = RlsNullable<NonNullable<PurchaseSelected["parents"]>, "profiles">;
-export type PurchaseRow = RlsNullable<
-  Omit<PurchaseSelected, "parents"> & { parents: ParentEmbed | null },
-  "class_categories" | "students"
->;
-export type RefundRow = DataOf<typeof loadRefunds>[number];
 type ParentOptionSelected = DataOf<typeof loadParentOptions>[number];
 export type ParentOptionRow = {
   parents: RlsNullable<NonNullable<ParentOptionSelected["parents"]>, "profiles"> | null;
@@ -43,22 +35,6 @@ export const loadCategories = () =>
     .from("class_categories")
     .select("id, name, default_product_id, default_capacity, classes(id)")
     .order("name");
-
-export const loadPurchases = () =>
-  supabase
-    .from("parent_packages")
-    .select(
-      "id, parent_id, product_id, name, lesson_count, rate_per_lesson, total_value, amount_payable, discount_amount, value_remaining, status, confirmed_at, requested_at, start_date, expires_on, holiday_extension_days, cancel_extension_days, manual_extension_days, reference_number, offered_by, paid_claimed_at, superseded_by, public_token, student_id, carried_over_start, carried_over_lessons, students!student_id(full_name), class_categories(name), parents(profiles(full_name, email))"
-    )
-    .order("status")
-    .order("requested_at", { ascending: false })
-    .limit(ROW_LIMIT);
-
-export const loadRefunds = () =>
-  supabase
-    .from("package_refunds")
-    .select("id, parent_package_id, amount, refunded_on, note")
-    .is("reversed_at", null);
 
 export const loadParentOptions = () =>
   supabase

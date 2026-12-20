@@ -143,10 +143,11 @@ try {
     sold === `active|PkgAdm 10 Group|300.00|${saleStart}|${OWNER}`, sold || "(no row)");
   const REF_CEDAR = sql(`SELECT reference_number FROM parent_packages WHERE parent_id='${CEDAR}' AND tenant_id='${TENANT}'`);
   const heldAfterSale = await refsUntil(held(), sorted(REF_ALDER, REF_CEDAR));
+  const pendingAfterSale = await refsUntil(awaiting(), REF_REQUEST);
   check("the sale lands in Who-holds-one as Active, not in the Awaiting queue",
     heldAfterSale === sorted(REF_ALDER, REF_CEDAR) &&
       /Active/.test(await held().locator("tr", { hasText: REF_CEDAR }).innerText()) &&
-      (await refsIn(awaiting())) === REF_REQUEST, `held ${heldAfterSale} · awaiting ${await refsIn(awaiting())}`);
+      pendingAfterSale === REF_REQUEST, `held ${heldAfterSale} · awaiting ${pendingAfterSale}`);
 
   const search = held().getByPlaceholder("Search parent, package or ref…");
   await search.fill("Cedar");

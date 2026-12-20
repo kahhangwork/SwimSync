@@ -26,6 +26,13 @@ export type Product = {
   single_child: boolean;
 };
 
+export type PurchasePanel = "held" | "pending";
+export type PurchaseColumn = "parent_name" | "children" | "name" | "reference_number" |
+  "remaining" | "start_date" | "expires_on" | "status" | "total_value" | "requested_at";
+export type PurchaseQuery = SearchQuery<PurchaseColumn, PurchaseColumn, "all">;
+export type PurchaseSummary = { pending: number; superseded: number };
+export type PurchaseRecord = Purchase & { refund: LiveRefund | null };
+
 export type Purchase = {
   id: string;
   parent_id: string;
@@ -52,7 +59,7 @@ export type Purchase = {
   offered_by: string | null;
   paid_claimed_at: string | null;
   superseded_by: string | null;
-  public_token: string | null;
+  public_token?: string | null;
   children: string[];
   student_id: string | null;
   student_name: string | null;

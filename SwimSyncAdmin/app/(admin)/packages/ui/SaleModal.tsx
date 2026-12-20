@@ -12,12 +12,14 @@ export function SaleModal({
   parents,
   activeProducts,
   busy,
+  unavailable = false,
   pending = [],
 }: {
   form: SaleForm;
   parents: ParentOption[];
   activeProducts: Product[];
   busy: boolean;
+  unavailable?: boolean;
   pending?: Purchase[];
 }) {
   const {
@@ -229,6 +231,11 @@ export function SaleModal({
         )}
         </>
         )}
+        {unavailable && (
+          <p className="text-body text-status-danger-text" role="alert">
+            Sale details are unavailable. Close this form and retry after the package list loads.
+          </p>
+        )}
         {saleError && (
           <p className="text-body text-status-danger-text" role="alert">
             {saleError}
@@ -245,14 +252,14 @@ export function SaleModal({
           {carried ? (
             <Button
               onClick={recordCarried}
-              disabled={busy || !saleParent || !saleProduct || (needsChild && !saleChild) || !carriedStart || !carriedLessons}
+              disabled={busy || unavailable || !saleParent || !saleProduct || (needsChild && !saleChild) || !carriedStart || !carriedLessons}
             >
               {busy ? "Saving…" : "Bring in package"}
             </Button>
           ) : (
             <Button
               onClick={recordSale}
-              disabled={busy || !saleParent || !saleProduct || !saleStart || (needsChild && !saleChild)}
+              disabled={busy || unavailable || !saleParent || !saleProduct || !saleStart || (needsChild && !saleChild)}
             >
               {busy ? "Saving…" : "Record sale"}
             </Button>

@@ -5,6 +5,10 @@ export const DMY: Intl.DateTimeFormatOptions = {
   year: "numeric",
 };
 
-export const ROW_LIMIT = 1000;
-
 export const money = (n: number) => `S$${Number(n).toFixed(2)}`;
+
+export function lessonsLeft(valueRemaining: number, ratePerLesson: number): number {
+  const rate = Math.round(ratePerLesson * 100);
+  if (!(rate > 0)) return 0;
+  return Math.max(0, Math.floor(Math.round(valueRemaining * 100) / rate));
+}

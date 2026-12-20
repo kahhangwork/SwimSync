@@ -3963,13 +3963,18 @@ DESIGN.md, Tables.)*
   search over it answers "not found" for a row that exists). On Invoices a child search finds matching invoices first,
   then displays every sibling on those invoices. The cards reflect the search before
   column and status filters. WhatsApp reminders load all unpaid invoices in that search. The platform admin's cross-business **family search** works the same way.
-  Classes and Packages held keep an instant in-browser search and
-  show a banner if a fetch is ever truncated. Every filter keys on **id, not title**, so
+  The Classes table searches loaded rows and warns if results are truncated. Every filter keys on **id, not title**, so
   two classes sharing a name stay distinct.
 - **Package catalogue** *(implemented)* — What you sell searches package names and filters all
   eight data columns before sorting into pages of 50. Held by counts all purchases except
   cancellations. Sales, category defaults and renewals use the complete active catalogue
   regardless of the current page or filters.
+- **Package purchases** *(implemented)* — Awaiting confirmation and Who holds one each
+  search parent, package and reference across all pages. Both support column filters
+  and 50-row pages. The pending count excludes superseded offers even when shown.
+  Price uses the amount payable for pending requests. Starts uses the original date
+  for a carried-over package. Refund details travel with the matching purchase.
+  Recording a sale requires a complete list of pending offers.
 - **Change History** *(implemented 2026-08-17)* — a read-only `/history` page surfacing the
   `audit_log` trail so a disputed charge can be answered without SQL: who changed what, and
   when. One global list filtered by entity type and a date range (both applied in the database

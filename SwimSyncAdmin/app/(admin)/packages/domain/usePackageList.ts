@@ -1,23 +1,16 @@
 
 import { useEffect, useState } from "react";
 import type { WaQueueRow } from "@/components/WhatsAppQueue";
-import { ROW_LIMIT } from "../constants";
-import type { Category, ChildOption, Product, Purchase, ParentOption, LiveRefund } from "../types";
+import { loadAllPending } from "../dao/purchasePage.rpc";
+import type { Category, ChildOption, Product, Purchase, ParentOption } from "../types";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { loadAllProducts } from "../dao/productPage.rpc";
 import * as repo from "../dao/packages.repo";
 import * as rpc from "../dao/packages.rpc";
 import {
   mapCategories,
-  childrenByParent,
   childOptionsByParent,
-  refundsByPackage,
-  mapPurchases,
   mapParents,
-  pendingPurchases,
-  supersededPurchases,
-  heldPurchases,
-  heldMatching,
   activeProducts,
 } from "./packageRows";
 
@@ -31,8 +24,9 @@ export function usePackageList() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [catalogueFailed, setCatalogueFailed] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
-  const [purchases, setPurchases] = useState<Purchase[]>([]);
-  const [refunds, setRefunds] = useState<Map<string, LiveRefund> | null>(new Map());
+  const [optionsFailed, setOptionsFailed] = useState(false);
+  const [pendingFailed, setPendingFailed] = useState(false);
+  const [pending, setPending] = useState<Purchase[]>([]);
   const [parents, setParents] = useState<ParentOption[]>([]);
   const [childOptions, setChildOptions] = useState<Map<string, ChildOption[]>>(new Map());
   const [businessName, setBusinessName] = useState("your swim school");
@@ -45,10 +39,7 @@ export function usePackageList() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [heldSearch, setHeldSearch] = useState("");
-  const [capped, setCapped] = useState(false);
   const [queue, setQueue] = useState<(WaQueueRow & { link: string | null })[]>([]);
-  const [showSuperseded, setShowSuperseded] = useState(false);
 
   const [refreshVersion, setRefreshVersion] = useState(0);
   const loadData = useGuardedLoad(async (isStale) => {
@@ -69,13 +60,12 @@ export function usePackageList() {
       });
     }
 
-    const [catRes, prodRes, purRes, ptRes, childRes, refRes] = await Promise.all([
+    const [catRes, prodRes, purRes, ptRes, childRes] = await Promise.all([
       repo.loadCategories(),
       loadAllProducts().then(data => ({ data, error: null }), error => ({ data: null, error })),
-      repo.loadPurchases(),
+      loadAllPending().then(data => ({ data, error: null }), error => ({ data: null, error })),
       repo.loadParentOptions(),
       repo.loadChildren(),
-      repo.loadRefunds(),
     ]);
 
     if (isStale()) return;
@@ -85,15 +75,14 @@ export function usePackageList() {
       setError("Couldn't load the package catalogue — please reload the page.");
     }
 
-    const childMap = childrenByParent(childRes.data);
+    setOptionsFailed(!!childRes.error || !!ptRes.error);
     setChildOptions(childOptionsByParent(childRes.data));
     setCategories(mapCategories(catRes.data));
     setProducts(prodRes.data ?? []);
-    setCapped((purRes.data ?? []).length >= ROW_LIMIT);
-    setPurchases(mapPurchases(purRes.data, childMap));
+    if (!purRes.data) console.error("Pending offers could not load", purRes.error);
+    setPendingFailed(!purRes.data);
+    setPending(purRes.data ?? []);
     setParents(mapParents(ptRes.data));
-    if (refRes.error) console.error("package_refunds fetch failed", refRes.error);
-    setRefunds(refRes.error ? null : refundsByPackage(refRes.data));
 
     setLoading(false);
   });
@@ -129,10 +118,6 @@ export function usePackageList() {
     await load();
   }
 
-  const pending = pendingPurchases(purchases);
-  const superseded = supersededPurchases(purchases);
-  const held = heldPurchases(purchases);
-  const heldMatches = heldMatching(held, heldSearch);
   const active = activeProducts(products);
 
   return {
@@ -140,8 +125,6 @@ export function usePackageList() {
     products,
     catalogueFailed,
     refreshVersion,
-    purchases,
-    refunds,
     parents,
     childOptions,
     businessName,
@@ -150,20 +133,14 @@ export function usePackageList() {
     loading,
     error,
     busy,
-    heldSearch,
-    capped,
     queue,
-    showSuperseded,
     pending,
-    superseded,
-    held,
-    heldMatches,
+    pendingFailed,
+    optionsFailed,
     activeProducts: active,
     setError,
     setBusy,
     setQueue,
-    setHeldSearch,
-    setShowSuperseded,
     load,
     setProductActive,
     setProductSingleChild,

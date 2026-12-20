@@ -2,8 +2,11 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { HeldTable } from "./HeldTable";
-import type { Purchase } from "../types";
+import type { PurchaseRecord as Purchase } from "../types";
 
+
+const table = vi.hoisted(() => vi.fn());
+vi.mock("../domain/usePurchaseTable", () => ({ usePurchaseTable: table }));
 
 function purchase(over: Partial<Purchase>): Purchase {
   return {
@@ -32,7 +35,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     offered_by: null,
     paid_claimed_at: null,
     superseded_by: null,
-    public_token: null,
+    refund: null,
     children: ["Mia", "Max"],
     student_id: null,
     student_name: null,
@@ -66,20 +69,25 @@ const CAROL = purchase({
 });
 
 type Props = ComponentProps<typeof HeldTable>;
-function setup(over: Partial<Props> = {}) {
-  const held = over.held ?? [ALICE, BOB, CAROL];
+function setup({ held = [ALICE, BOB, CAROL], heldMatches = held, heldSearch = "", loading = false,
+  total = heldMatches.length, error = null, ...over }: Partial<Props> & {
+  held?: Purchase[]; heldMatches?: Purchase[]; heldSearch?: string; loading?: boolean; total?: number; error?: string | null;
+} = {}) {
+  const sort = { key: "parent_name", dir: "asc", toggle: vi.fn() };
+  const list = {
+    query: { search: heldSearch, searchField: "all", filters: {}, offset: 0, limit: 50, sort },
+    page: loading || error ? undefined : { rows: heldMatches, total, scopeTotal: Math.max(total, held.length),
+      summary: { pending: 0, superseded: 0 } },
+    total, error, loading, pending: loading, sort, reload: vi.fn(), setOffset: vi.fn(), change: vi.fn(),
+    clearAll: vi.fn(), setFilters: vi.fn(), loadChoices: vi.fn(async () => []),
+  };
+  table.mockReturnValue(list);
   const props: Props = {
-    held,
-    heldMatches: held,
-    heldSearch: "",
-    setHeldSearch: vi.fn(),
-    loading: false,
-    capped: false,
+    refreshVersion: 0,
     busy: false,
     openExtend: vi.fn(),
     setCancelling: vi.fn(),
     setSaleModal: vi.fn(),
-    refunds: new Map(),
     canEdit: true,
     openRefund: vi.fn(),
     openReverse: vi.fn(),
@@ -88,7 +96,7 @@ function setup(over: Partial<Props> = {}) {
     ...over,
   };
   const utils = render(<HeldTable {...props} />);
-  return { props, ...utils };
+  return { props, list, ...utils };
 }
 
 const row = (name: string) => within(screen.getByText(name).closest("tr")!);
@@ -202,24 +210,24 @@ describe("HeldTable", () => {
   });
 
   it("Record a sale opens the sale modal; search reports what was typed", () => {
-    const { props } = setup();
+    const { props, list } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Record a sale" }));
     expect(props.setSaleModal).toHaveBeenCalledWith(true);
     fireEvent.change(screen.getByPlaceholderText("Search parent, package or ref…"), {
       target: { value: "PKG-2026-0002" },
     });
-    expect(props.setHeldSearch).toHaveBeenCalledWith("PKG-2026-0002");
+    expect(list.change).toHaveBeenCalledWith({ search: "PKG-2026-0002" });
   });
 
   it("the three empty states are distinct", () => {
-    const loading = setup({ loading: true });
+    const loading = setup({ loading: true, held: [] });
     expect(screen.getByText("Loading…")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByPlaceholderText("Search parent, package or ref…")).toBeTruthy();
     loading.unmount();
 
     const none = setup({ held: [] });
     expect(screen.getByText("Nobody holds a package yet.")).toBeTruthy();
-    expect(screen.queryByPlaceholderText("Search parent, package or ref…")).toBeNull();
     expect(screen.getByRole("button", { name: "Record a sale" })).toBeTruthy();
     none.unmount();
 
@@ -228,13 +236,6 @@ describe("HeldTable", () => {
     expect(screen.queryByRole("table")).toBeNull();
   });
 
-  it("a capped fetch is never a silent slice", () => {
-    const capped = setup({ capped: true });
-    expect(screen.getByText(/Showing the first 1000 packages/)).toBeTruthy();
-    capped.unmount();
-    setup({ capped: false });
-    expect(screen.queryByText(/Showing the first/)).toBeNull();
-  });
 });
 
 describe("HeldTable refunds", () => {
@@ -257,17 +258,17 @@ describe("HeldTable refunds", () => {
   });
 
   it("a recorded refund shows its amount and SGT date, with Reverse refund in the menu", () => {
-    const { props } = setup({ held: [CANCELLED], refunds: new Map([["p9", REFUND]]) });
+    const { props } = setup({ held: [{ ...CANCELLED, refund: REFUND }] });
     const dan = row("Dan Koh");
     expect(details("Dan Koh").getByText(/^Refunded S\$120\.00 on 20\/09\/2026 — moved$/)).toBeTruthy();
     expect(dan.queryByText("Record refund")).toBeNull();
     expect(dan.queryByRole("button", { name: "Reverse refund" })).toBeNull();
     fireEvent.click(menu("Dan Koh").getByRole("button", { name: "Reverse refund" }));
-    expect(props.openReverse).toHaveBeenCalledWith(CANCELLED, REFUND);
+    expect(props.openReverse).toHaveBeenCalledWith({ ...CANCELLED, refund: REFUND }, REFUND);
   });
 
   it("a view-only admin sees the refund but no Record or Reverse", () => {
-    setup({ held: [CANCELLED], canEdit: false, refunds: new Map([["p9", REFUND]]) });
+    setup({ held: [{ ...CANCELLED, refund: REFUND }], canEdit: false });
     expect(details("Dan Koh").getByText(/^Refunded S\$120\.00/)).toBeTruthy();
     expect(screen.queryByText(/Reverse/)).toBeNull();
     expect(row("Dan Koh").queryByRole("button", { name: "More actions" })).toBeNull();
@@ -276,8 +277,37 @@ describe("HeldTable refunds", () => {
   });
 
   it("a failed refunds read hides every refund control and says so", () => {
-    setup({ held: [CANCELLED], refunds: null });
+    const { list } = setup({ held: [CANCELLED], error: "offline" });
     expect(screen.queryByText("Record refund")).toBeNull();
-    expect(screen.getByTestId("refunds-unavailable")).toBeTruthy();
+    expect(screen.queryByText("Dan Koh")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+    expect(list.reload).toHaveBeenCalledOnce();
   });
+});
+
+it("offers server filters", () => {
+  setup();
+  fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+  expect(screen.getAllByRole("option")).toHaveLength(8);
+});
+
+it("pages past the first 50 purchases", () => {
+  const { list } = setup({ total: 51 });
+  fireEvent.click(screen.getByRole("button", { name: "Next" }));
+  expect(list.setOffset).toHaveBeenCalledWith(50);
+});
+
+it("sends parent sorting to the server and preserves response order", () => {
+  const { list } = setup({ held: [BOB, ALICE] });
+  fireEvent.click(screen.getByRole("button", { name: "Parent" }));
+  expect(list.sort.toggle).toHaveBeenCalledWith("parent_name", "asc");
+  expect(within(screen.getAllByRole("row")[1]).getByText("Bob Lim")).toBeTruthy();
+});
+
+it("does not open a sale when the picker data is unavailable", () => {
+  const { props } = setup({ saleDisabled: true });
+  const button = screen.getByRole("button", { name: "Record a sale" });
+  expect((button as HTMLButtonElement).disabled).toBe(true);
+  fireEvent.click(button);
+  expect(props.setSaleModal).not.toHaveBeenCalled();
 });

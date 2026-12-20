@@ -1,17 +1,9 @@
-
+import { lessonsLeft } from "../constants";
 import { describe, expect, it } from "vitest";
 import {
   mapCategories,
-  childrenByParent,
-  lessonsLeft,
-  mapPurchases,
   mapParents,
-  pendingPurchases,
-  supersededPurchases,
-  heldPurchases,
-  heldMatching,
   activeProducts,
-  refundsByPackage,
   refundState,
 } from "./packageRows";
 import type { LiveRefund, Purchase } from "../types";
@@ -31,66 +23,6 @@ describe("mapCategories", () => {
   });
   it("is empty for null", () => {
     expect(mapCategories(null)).toEqual([]);
-  });
-});
-
-describe("childrenByParent", () => {
-  it("keeps only active, named children, grouped by parent", () => {
-    const map = childrenByParent([
-      { parent_id: "p1", students: { id: "s1", full_name: "Ali", is_active: true } },
-      { parent_id: "p1", students: [{ full_name: "Bo", is_active: true }] },
-      { parent_id: "p1", students: { full_name: "Cy", is_active: false } },
-      { parent_id: "p2", students: { full_name: null, is_active: true } },
-    ] as any);
-    expect(map.get("p1")).toEqual(["Ali", "Bo"]);
-    expect(map.has("p2")).toBe(false);
-  });
-});
-
-describe("mapPurchases", () => {
-  const base = {
-    id: "pp1",
-    parent_id: "p1",
-    name: "10-pack",
-    lesson_count: 10,
-    rate_per_lesson: "35",
-    total_value: "350",
-    amount_payable: "300",
-    discount_amount: "50",
-    value_remaining: "350",
-    status: "active",
-    product_id: "prod1",
-    requested_at: "2026-09-01",
-  } as any;
-
-  it("reads the stored balance, derives lessons left from it, and joins children", () => {
-    const kids = childrenByParent([
-      { parent_id: "p1", students: { id: "s1", full_name: "Ali", is_active: true } },
-    ]);
-    const [row] = mapPurchases(
-      [{ ...base, parents: { profiles: { full_name: "Mum" } } }],
-      kids
-    );
-    expect(row.parent_name).toBe("Mum");
-    expect(row.value_remaining).toBe(350);
-    expect(row.lessons_remaining).toBe(lessonsLeft(350, Number(base.rate_per_lesson)));
-    expect(row.children).toEqual(["Ali"]);
-    expect(row.amount_payable).toBe(300);
-  });
-
-  it("children is null when the parent has none", () => {
-    const [row] = mapPurchases([base], new Map());
-    expect(row.children).toEqual([]);
-  });
-
-  it("parent_name falls back email → 'Unknown'", () => {
-    const [email] = mapPurchases(
-      [{ ...base, parents: { profiles: { full_name: null, email: "a@b.co" } } }],
-      new Map()
-    );
-    expect(email.parent_name).toBe("a@b.co");
-    const [unknown] = mapPurchases([{ ...base, parents: null }], new Map());
-    expect(unknown.parent_name).toBe("Unknown");
   });
 });
 
@@ -114,42 +46,6 @@ describe("mapParents", () => {
       { parents: null },
     ] as any);
     expect(out).toEqual([{ id: "p1", name: "Mum" }]);
-  });
-});
-
-describe("purchase buckets", () => {
-  const rows: Purchase[] = [
-    { status: "pending", superseded_by: null } as Purchase,
-    { status: "active", superseded_by: null } as Purchase,
-    { status: "cancelled", superseded_by: "newer" } as Purchase,
-    { status: "cancelled", superseded_by: null } as Purchase,
-  ];
-  it("pending = only pending", () => {
-    expect(pendingPurchases(rows)).toHaveLength(1);
-  });
-  it("superseded = cancelled AND superseded_by set", () => {
-    expect(supersededPurchases(rows)).toHaveLength(1);
-  });
-  it("held = not pending AND not a superseded offer (a plain cancelled stays)", () => {
-    const held = heldPurchases(rows);
-    expect(held).toHaveLength(2);
-    expect(held.some((p) => p.status === "pending")).toBe(false);
-    expect(held.some((p) => p.status === "cancelled" && p.superseded_by)).toBe(false);
-  });
-});
-
-describe("heldMatching", () => {
-  const held: Purchase[] = [
-    { parent_name: "Alice", name: "10-pack", reference_number: "PKG-1" } as Purchase,
-    { parent_name: "Bob", name: "5-pack", reference_number: "PKG-2" } as Purchase,
-  ];
-  it("blank term matches everyone", () => {
-    expect(heldMatching(held, "")).toHaveLength(2);
-  });
-  it("narrows by parent name, package name, or reference", () => {
-    expect(heldMatching(held, "alice")).toHaveLength(1);
-    expect(heldMatching(held, "5-pack")).toHaveLength(1);
-    expect(heldMatching(held, "PKG-2")).toHaveLength(1);
   });
 });
 
@@ -190,9 +86,5 @@ describe("refundState", () => {
   });
   it("fails CLOSED when refunds could not be loaded — never a Record button", () => {
     expect(refundState(base, null, true)).toBe("none");
-  });
-  it("refundsByPackage keys live refunds by package, numbers as numbers", () => {
-    const m = refundsByPackage([{ id: "r1", parent_package_id: "k1", amount: "100.00", refunded_on: "2026-09-20", note: null }] as any);
-    expect(m.get("k1")).toEqual({ id: "r1", parent_package_id: "k1", amount: 100, refunded_on: "2026-09-20", note: null });
   });
 });

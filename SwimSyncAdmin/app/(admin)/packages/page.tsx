@@ -37,8 +37,6 @@ export default function PackagesPage() {
     products,
     catalogueFailed,
     refreshVersion,
-    purchases,
-    refunds,
     parents,
     childOptions,
     businessName,
@@ -47,20 +45,14 @@ export default function PackagesPage() {
     loading,
     error,
     busy,
-    heldSearch,
-    capped,
     queue,
-    showSuperseded,
     pending,
-    superseded,
-    held,
-    heldMatches,
+    pendingFailed,
+    optionsFailed,
     activeProducts,
     setError,
     setBusy,
     setQueue,
-    setHeldSearch,
-    setShowSuperseded,
     load,
     setProductActive,
     setProductSingleChild,
@@ -118,6 +110,8 @@ export default function PackagesPage() {
   const changeChild = useChangeChild({ setBusy, reload: load, childOptions });
 
   const low = useLowSettings();
+  const saleUnavailable = loading || pendingFailed || catalogueFailed || optionsFailed;
+  const openChangeChild = loading || optionsFailed ? undefined : changeChild.openChangeChild;
 
   return (
     <div>
@@ -126,16 +120,19 @@ export default function PackagesPage() {
       <ListNotices error={error} />
 
 
+      {(pendingFailed || optionsFailed) && (
+        <div role="alert" className="mb-4 text-body text-status-danger-text">
+          Sales are unavailable because family details or pending offers could not be loaded.{" "}
+          <Button variant="ghost" onClick={load} disabled={loading}>Retry</Button>
+        </div>
+      )}
       <PendingPanel
-        pending={pending}
-        superseded={superseded}
-        showSuperseded={showSuperseded}
-        setShowSuperseded={setShowSuperseded}
+        refreshVersion={refreshVersion}
         busy={busy}
         setConfirming={setConfirming}
         setCancelling={setCancelling}
         canEdit={refund.canEdit}
-        openChangeChild={changeChild.openChangeChild}
+        openChangeChild={openChangeChild}
       />
 
       <CategoriesSection
@@ -165,23 +162,18 @@ export default function PackagesPage() {
       />
 
       <HeldTable
-        held={held}
-        heldMatches={heldMatches}
-        heldSearch={heldSearch}
-        setHeldSearch={setHeldSearch}
-        loading={loading}
-        capped={capped}
+        refreshVersion={refreshVersion}
+        saleDisabled={busy || saleUnavailable}
         busy={busy}
         openExtend={openExtend}
         setCancelling={setCancelling}
         setSaleModal={setSaleModal}
-        refunds={refunds}
         canEdit={refund.canEdit}
         openRefund={refund.openRefund}
         openReverse={refund.openReverse}
         checkBacklog={(p) => backlog.check(p.id, p.name)}
         checking={backlog.checking}
-        openChangeChild={changeChild.openChangeChild}
+        openChangeChild={openChangeChild}
         action={
           <Button variant="outline" onClick={openGenerateAll} disabled={genBusy || loading}>
             {genBusy ? "Loading…" : "Generate renewal offers"}
@@ -199,6 +191,7 @@ export default function PackagesPage() {
       />
 
       <SaleModal
+        unavailable={saleUnavailable}
         form={sale}
         parents={parents}
         activeProducts={activeProducts}
