@@ -74,13 +74,25 @@ function sqlAs(uid, q) {
 
   const { browser, page } = await launch();
   try {
+    const initialLines = page.waitForResponse(r =>
+      r.url().endsWith("/rpc/unbilled_sealed_lessons") && r.request().method() === "POST" &&
+      r.request().postDataJSON()?.p_tenant === TENANT && r.ok(),
+      { timeout: 45000 }
+    ).then(r => r.json()).catch(() => null);
     await loginAdmin(page, ADMIN_EMAIL);
+    const initial = await initialLines;
+    check("dashboard loaded both unbilled lines for this business",
+      Array.isArray(initial) && initial.length === 2, `lines=${initial?.length}`);
+    const billing = page.getByTestId("navgroup-billing");
+    await billing.waitFor({ state: "visible" });
+    if (await billing.getAttribute("aria-expanded") === "true") await billing.click();
 
     const badge = page.locator('[data-testid="navgroup-billing-badge"]');
-    await badge.waitFor({ timeout: 10000 }).catch(() => {});
+    const visible = await badge.waitFor({ state: "visible", timeout: 15000 }).then(() => true).catch(() => false);
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/orphan-report-collapsed.png` });
     check(
       "Billing group header shows the badge (2) from the dashboard, collapsed",
-      (await badge.count()) === 1 && (await badge.innerText()) === "2",
+      visible && (await billing.getAttribute("aria-expanded")) === "false" && (await badge.count()) === 1 && (await badge.innerText()) === "2",
       `count=${await badge.count()}`
     );
 
@@ -155,7 +167,6 @@ function sqlAs(uid, q) {
     const answered = page.waitForResponse((r) => r.url().includes("/rpc/unbilled_sealed_lessons"));
     await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
     await answered;
-    const billing = page.getByTestId("navgroup-billing");
     await billing.waitFor({ state: "visible" });
     if (await billing.getAttribute("aria-expanded") === "false") await billing.click();
     await invoices.waitFor({ state: "visible" });
