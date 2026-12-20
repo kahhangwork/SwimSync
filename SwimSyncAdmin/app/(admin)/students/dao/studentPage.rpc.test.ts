@@ -1,9 +1,9 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import type { StudentQuery } from "../domain/studentTableContract";
 import { fetchStudentChoices, fetchStudentPage } from "./studentPage.rpc";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
+let rpc: Mock;
+vi.mock("@/lib/supabase", () => ({ supabase: { get rpc() { return rpc; } } }));
 
 const query: StudentQuery = {
   offset: 50, limit: 50, search: " a%,_ ", searchField: "parent", statusFilter: "Active",
@@ -15,7 +15,7 @@ const choices = Array.from({ length: 1001 }, (_, i) => ({ value: String(i), labe
 const second = { offset: 1000, total: 1001, rows: choices.slice(1000) };
 
 beforeEach(() => {
-  rpc.mockReset();
+  rpc = vi.fn();
 });
 
 it("passes search punctuation, paging, filters and sort to the page RPC", async () => {

@@ -1,12 +1,12 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
 import type { StudentPage, StudentQuery } from "./studentTableContract";
 
-const { fetchStudentPage } = vi.hoisted(() => ({
-  fetchStudentPage: vi.fn<(query: StudentQuery) => Promise<StudentPage>>(),
+let fetchStudentPage: Mock<(query: StudentQuery) => Promise<StudentPage>>;
+vi.mock("../dao/studentPage.rpc", () => ({
+  get fetchStudentPage() { return fetchStudentPage; },
 }));
-vi.mock("../dao/studentPage.rpc", () => ({ fetchStudentPage }));
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useStudentList test reached the real supabase client");
 });
@@ -33,7 +33,7 @@ let local = recordingStorage();
 let session = recordingStorage();
 
 beforeEach(() => {
-  fetchStudentPage.mockReset().mockImplementation(async ({ offset }) => page(offset));
+  fetchStudentPage = vi.fn<(query: StudentQuery) => Promise<StudentPage>>().mockImplementation(async ({ offset }) => page(offset));
   local = recordingStorage();
   session = recordingStorage();
   vi.stubGlobal("localStorage", local);

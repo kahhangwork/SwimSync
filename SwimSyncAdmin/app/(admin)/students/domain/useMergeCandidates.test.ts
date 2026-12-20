@@ -1,11 +1,13 @@
 import { findDuplicatePairs } from "./duplicateStudents";
 import { renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import type { StudentPage, StudentQuery } from "./studentTableContract";
 import { useMergeCandidates } from "./useMergeCandidates";
 
-const { fetchStudentPage } = vi.hoisted(() => ({ fetchStudentPage: vi.fn() }));
-vi.mock("../dao/studentPage.rpc", () => ({ fetchStudentPage }));
+let fetchStudentPage: Mock;
+vi.mock("../dao/studentPage.rpc", () => ({
+  get fetchStudentPage() { return fetchStudentPage; },
+}));
 
 const query: StudentQuery = {
   search: "Sam", searchField: "student", statusFilter: "Active",
@@ -21,7 +23,7 @@ const rows: StudentPage["rows"] = Array.from({ length: 1001 }, (_, i) => ({
 const visible = rows.slice(0, 50);
 
 beforeEach(() => {
-  fetchStudentPage.mockReset();
+  fetchStudentPage = vi.fn();
 });
 
 it("reuses the complete active roster without another request", () => {

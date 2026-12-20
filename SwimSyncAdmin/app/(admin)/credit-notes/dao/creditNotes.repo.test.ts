@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, type Mock } from "vitest";
 import { fetchNotes, fetchNoteChoices, studentPackageCoverage } from "./creditNotes.rpc";
 import type { CreditNoteRow, NoteQuery } from "../types";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
+let rpc: Mock;
+vi.mock("@/lib/supabase", () => ({ supabase: { get rpc() { return rpc; } } }));
 
 const query: NoteQuery = {
   offset: 2, limit: 1, search: "mum", searchField: "parent",
@@ -21,7 +21,7 @@ const note: CreditNoteRow = {
 const page = { total: 3, scopeTotal: 10, revision: "a".repeat(64), offset: 2, rows: [note] };
 
 beforeEach(() => {
-  rpc.mockReset().mockResolvedValue({ data: page, error: null });
+  rpc = vi.fn().mockResolvedValue({ data: page, error: null });
 });
 
 describe("credit_note_table", () => {
