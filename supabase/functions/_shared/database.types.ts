@@ -1793,6 +1793,9 @@ isOneToOne: false
 "assign_session_coach":
 { Args: { "p_class_id": string,"p_coach_id": string,"p_session_date": string }; Returns: string
                            },
+"attendance_table":
+{ Args: { "p_column"?: string,"p_from"?: string,"p_query": Json,"p_to"?: string }; Returns: Json
+                           },
 "audit_log_tenant_of":
 { Args: { "p_entity_id": string,"p_entity_type": string }; Returns: string
                            },
