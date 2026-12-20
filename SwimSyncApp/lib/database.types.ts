@@ -2311,6 +2311,12 @@ isOneToOne: false
               "codes": (string)[],"student_id": string
             }[]
                            },
+"student_table_choices":
+{ Args: { "p_column": string,"p_query": Json }; Returns: Json
+                           },
+"student_table_page":
+{ Args: { "p_query": Json }; Returns: Json
+                           },
 "suggest_package_start":
 { Args: { "p_parent_id": string,"p_product_id": string,"p_student_id"?: string }; Returns: string
                            },
