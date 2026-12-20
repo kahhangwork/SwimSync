@@ -69,3 +69,13 @@ describe("GenerationPanel — generation", () => {
     expect(screen.queryByTestId("generate-blocked-reason")).toBeNull();
   });
 });
+
+it("explains manual billing without generating or changing the billing month", () => {
+  const { props } = setup();
+  expect(screen.queryByText(/required attendance/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "About manual billing" }));
+  expect(screen.getByText(/required attendance/).textContent).toMatch(/automatic billing off/);
+  expect(screen.getAllByRole("button", { name: /generate invoices/i })).toHaveLength(1);
+  expect(props.onGenerate).not.toHaveBeenCalled();
+  expect(props.setGenMonth).not.toHaveBeenCalled();
+});

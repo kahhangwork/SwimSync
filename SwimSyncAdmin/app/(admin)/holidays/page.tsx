@@ -1,6 +1,7 @@
 "use client";
 
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { ListCount } from "@/components/ListCount";
@@ -25,12 +26,10 @@ export default function HolidaysPage() {
 
       <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 min-[1100px]:flex-nowrap">
         <p className="text-body text-ink-muted">
-          Import Singapore&rsquo;s public holidays as a CSV from{" "}
+          Download Singapore public holidays from{" "}
           <a href={DATA_GOV_SG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">
             data.gov.sg
-          </a>{" "}
-          (columns <span className="font-mono text-label">date, day, holiday</span>),
-          or add dates by hand — including your own closures.
+          </a><InfoTip about="CSV import" text="Use the Singapore holidays CSV with columns date, day and holiday. You can also add closures by hand." />
         </p>
         {!readOnly && <div className="shrink-0">
           <HolidaysActions

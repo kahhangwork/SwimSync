@@ -1,5 +1,6 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import React from "react";
-import { Text } from "react-native";
+import { Text, View } from "react-native";
 import { Surface } from "@/components/ui/Surface";
 import { MenuItem } from "./MenuItem";
 import type { useCoachSettings } from "../domain/useCoachSettings";
@@ -18,10 +19,10 @@ export function AdminPanelCard(p: Pick<Settings, "isAdmin" | "openAdminPanel">) 
             onPress={openAdminPanel}
             last
           />
-          <Text className="text-body-secondary text-ink-secondary mt-2">
-            Classes, students, invoices and your PayNow ID are managed at
-            admin.swimsync.sg.
-          </Text>
+          <View className="flex-row flex-wrap items-center">
+            <Text className="text-body-secondary text-ink-secondary">admin.swimsync.sg</Text>
+            <InfoTip about="the admin panel" text="Manage classes, students, invoices and your PayNow ID in the admin panel." />
+          </View>
         </Surface>
       )}
     </>

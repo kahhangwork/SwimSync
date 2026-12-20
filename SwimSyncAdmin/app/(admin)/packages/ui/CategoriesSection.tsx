@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import type { Category, Product } from "../types";
 
@@ -29,9 +30,10 @@ export function CategoriesSection({
 }) {
   return (
     <div className="mb-8">
-      <h2 className="mb-3 text-headline font-semibold text-ink">
-        Class categories
-      </h2>
+      <div className="flex items-center mb-3">
+        <h2 className="text-headline font-semibold text-ink">Class categories</h2>
+        <InfoTip about="default capacity" text="Each class can set a different maximum." />
+      </div>
       <div className="mb-3 flex gap-2">
         <input
           value={newCategory}
@@ -74,7 +76,7 @@ export function CategoriesSection({
                     ))}
                   </select>
                   <label className="text-label text-ink-muted" htmlFor={`cap-${c.id}`}>
-                    Max:
+                    Max (blank for no limit):
                   </label>
                   <input
                     key={`${c.id}-${c.default_capacity ?? ""}`}
@@ -90,7 +92,7 @@ export function CategoriesSection({
                       const cur = c.default_capacity == null ? "" : String(c.default_capacity);
                       if (next !== cur) setCategoryCapacity(c.id, next);
                     }}
-                    title="Default max students per class in this category (blank = no limit). Each class can override it."
+                    aria-label={`Max students for ${c.name}`}
                     className="w-14 rounded-control border border-border-strong px-2 py-1 text-label"
                   />
                   <span className="text-label text-ink-muted">

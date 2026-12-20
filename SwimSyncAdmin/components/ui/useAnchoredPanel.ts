@@ -4,7 +4,7 @@ type Pos = { top: number; left?: number; right?: number };
 
 const GAP = 4;
 
-export function useAnchoredPanel(align: "left" | "right") {
+export function useAnchoredPanel(align: "left" | "right", shielded = false) {
   const [pos, setPos] = useState<Pos | null>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const panel = useRef<HTMLDivElement>(null);
@@ -34,6 +34,7 @@ export function useAnchoredPanel(align: "left" | "right") {
   useEffect(() => {
     if (!open) return;
     const onDown = (e: MouseEvent) => {
+      if (shielded) return;
       const t = e.target as Node;
       if (panel.current?.contains(t) || trigger.current?.contains(t)) return;
       close();
@@ -42,7 +43,7 @@ export function useAnchoredPanel(align: "left" | "right") {
       if (e.key === "Escape") {
         e.stopPropagation();
         close();
-        trigger.current?.focus();
+        if (!shielded || panel.current?.contains(document.activeElement)) trigger.current?.focus();
       }
     };
     const follow = place;
@@ -56,7 +57,7 @@ export function useAnchoredPanel(align: "left" | "right") {
       window.removeEventListener("resize", follow);
       window.removeEventListener("scroll", follow, true);
     };
-  }, [open]);
+  }, [open, shielded]);
 
   return { pos, open, trigger, panel, close, toggle: () => (open ? close() : place()) };
 }

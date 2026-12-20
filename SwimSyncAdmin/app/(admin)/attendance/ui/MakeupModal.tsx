@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { formatSgDate } from "@/lib/lessonDates";
@@ -66,9 +67,9 @@ export function MakeupModal({
             )}
           </label>
 
-          <label className="block">
-            <span className="text-label font-semibold text-ink-secondary">Lesson</span>
-            <select
+          <div className="block">
+            <label htmlFor="makeup-host-date" className="text-label font-semibold text-ink-secondary">Lesson</label><InfoTip about="Host lesson" text="Only scheduled days for this class are available." />
+            <select id="makeup-host-date"
               value={mkDate}
               onChange={(e) => onDate(e.target.value)}
               disabled={!mkHost}
@@ -81,10 +82,7 @@ export function MakeupModal({
                 </option>
               ))}
             </select>
-            <span className="mt-1 block text-label text-ink-muted">
-              Only the days the host class actually runs.
-            </span>
-          </label>
+          </div>
 
           {mkError && (
             <p className="rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-label text-status-danger-text">

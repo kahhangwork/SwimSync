@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/Button";
 import { SectionHeading } from "@/components/ui/SectionHeading";
@@ -25,7 +26,10 @@ export function GenerationPanel({
 }) {
   return (
     <div className="mb-5 rounded-card border border-border bg-surface p-4">
-      <SectionHeading>Generate invoices</SectionHeading>
+      <div className="flex items-center">
+        <SectionHeading>Generate invoices</SectionHeading>
+        <InfoTip about="manual billing" text="The month must have ended and required attendance must be marked. Each parent gets one invoice for all their children. Manual billing works even with automatic billing off and leaves the schedule unchanged." />
+      </div>
       <div className="mt-3 flex flex-wrap items-end gap-4">
         <div>
           <label className="block text-label font-medium text-ink-muted mb-1">
@@ -58,11 +62,6 @@ export function GenerationPanel({
         )}
       </div>
 
-      <p className="mt-3 text-body-secondary text-ink-secondary">
-        Manual generation bills whatever attendance is marked for the chosen
-        month (one invoice per parent, across all their children). It ignores
-        the automatic on/off switch and never blocks the scheduled run.
-      </p>
       {genResult && (
         <p
           className={`mt-2 text-body font-medium ${

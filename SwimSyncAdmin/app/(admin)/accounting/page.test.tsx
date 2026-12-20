@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, fireEvent } from "@testing-library/react";
 import AccountingPage from "./page";
 
 const { state, rpcMock } = vi.hoisted(() => {
@@ -132,11 +132,12 @@ describe("AccountingPage package revenue (Wave 2 U1)", () => {
     const sold = screen.getByText("+ Packages sold (paid this month)");
     expect(sold.nextElementSibling?.textContent).toBe("S$270.00");
     const applied = screen.getByText("− Packages applied");
-    expect(applied.getAttribute("title")).toMatch(/counted when sold/);
+    fireEvent.click(screen.getByRole("button", { name: "About packages applied" }));
+    expect(screen.getByText(/sale already counts towards revenue/)).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(applied.nextElementSibling?.textContent).toBe("S$10.00");
-    expect(screen.getByTestId("revenue-basis-note").textContent).toContain(
-      "packages count the month they were paid",
-    );
+    fireEvent.click(screen.getByRole("button", { name: "About revenue timing" }));
+    expect(screen.getByText(/month billed/).textContent).toContain("month paid");
   });
 });
 

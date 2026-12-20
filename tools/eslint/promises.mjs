@@ -1,6 +1,7 @@
 import ts from "typescript";
 import { noLateAnswer } from "./late-answer.mjs";
 import { oneLoadGuard } from "./load-guard.mjs";
+import { noInlineExplanation, noNestedInfoTip } from "./info-tip.mjs";
 import { noSubtitleLiteral } from "./subtitle-literal.mjs";
 
 const WRITES = new Set(["insert", "update", "upsert", "delete", "upload", "remove", "invoke"]);
@@ -194,4 +195,4 @@ const noBareFetch = {
   },
 };
 
-export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "no-swallowed-save": noSwallowedSave, "await-untyped-step": awaitUntypedStep, "no-late-answer": noLateAnswer, "no-bare-fetch": noBareFetch, "one-load-guard": oneLoadGuard, "no-subtitle-literal": noSubtitleLiteral } };
+export default { meta: { name: "eslint-plugin-swimsync-promises" }, rules: { "no-void-save": noVoidSave, "no-swallowed-save": noSwallowedSave, "await-untyped-step": awaitUntypedStep, "no-late-answer": noLateAnswer, "no-bare-fetch": noBareFetch, "one-load-guard": oneLoadGuard, "no-subtitle-literal": noSubtitleLiteral, "no-inline-explanation": noInlineExplanation, "no-nested-info-tip": noNestedInfoTip } };

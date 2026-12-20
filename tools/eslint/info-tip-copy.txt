@@ -1,0 +1,97 @@
+4+1/6 means four enrolled, one guest and six places. No maximum appears for unlimited classes. (Sub) means substitute. Faded means a public holiday void.
+A coach added this child before registration. A parent account is needed to invoice their lessons.
+A goodwill discount for a family — e.g. a friend who forgot to enter the code. It joins the queue like any earned reward.
+A guest attends one lesson. Enrolling them makes attendance expected every week.
+A lesson pays if anyone attends. There is no pay if everyone is absent or the coach cancels. Rain follows your setting. You can override a single session. Expand a payout to see cover and shadow lessons.
+A package's lessons, rate and validity can't be edited — families already hold them at those terms. To change the price, retire the package and create a new one; renewals then buy the new terms.
+Add an email now to use for the parent invitation.
+Add an extra lesson outside the usual schedule, or cancel an upcoming lesson so parents see it crossed out. Retiring stops future lessons. Past lessons still bill. Restore returns the class to the schedule.
+Add progression rules here. List individual skills on the previous screen.
+Added by a coach before this family registered. Their billable lessons cannot be invoiced until the parent has an account.
+All assigned classes
+An admin sets the grading scale.
+An attended make-up uses eligible package credit. Otherwise the child’s usual class rate applies.
+Available dates include regular and extra lessons.
+Booking checks eligibility again when you confirm.
+Call off one upcoming lesson of this class — parents see it struck out
+Cancel one upcoming lesson. Parents see it crossed out.
+Category determines eligible packages and trial pricing. Set the regular lesson price on the class.
+Children a coach added before the family registered. Their billable lessons cannot be invoiced, and they hold the billing month open until the parent is invited or the money is recorded as settled.
+Choose a new password for your account
+Coaches grade skills from lowest to highest. The top grade marks a skill complete.
+Correcting a paid invoice can leave a balance due.
+Each class can set a different maximum.
+Enter a code from your coach or friend to connect when you sign in.
+Families appear on Students for renewal when either threshold is reached.
+Families whose prepaid package is nearly used up — time to remind them to renew. Counts lessons attended but not yet invoiced.
+For anything about the level that isn't a skill — usually a progression rule. Skills go in the list on the previous screen.
+Grades from this date count towards this round. Earlier grades appear in grey with their dates.
+Grades recorded on or after this date count as this round. Anything older is shown greyed with its date, so a child assessed months ago is never mistaken for one you have already seen today.
+Have a code from your coach or a friend? Add it and we'll connect you when you sign in.
+Helps your coach match you to a child they have already added.
+Identify whose number this is, such as a parent, grandparent or helper.
+If you created a product just for this import, retire it afterwards so families cannot buy it.
+Invite the parent later to connect the attendance already recorded.
+Invoices and credit notes
+Invoices count in the month billed. Packages count in the month paid and appear after that month closes.
+Invoices count the month they bill; packages count the month they were paid. A package paid this month appears once the month closes.
+Invoices show a PayNow QR with the amount and reference locked in. A UEN (business account) is preferred when you have one — the reference then always reaches your bank statement. A personal mobile number works too; reference visibility depends on the bank.
+Lesson count, rate and validity are fixed. To change the price, retire this package and create another. Existing purchases keep their terms. Renewals use the new terms.
+Lessons paid from a package — the package itself is counted when sold.
+Levels follow this order instead of alphabetical order.
+List skills in teaching order. Coaches and parents can see them.
+Made a product just for this? Retire it afterwards so families can't buy it.
+Manage classes, students, invoices and your PayNow ID in the admin panel.
+Manual generation bills whatever attendance is marked for the chosen month (one invoice per parent, across all their children). It ignores the automatic on/off switch and never blocks the scheduled run.
+Older grades appear in grey with the date recorded.
+Only scheduled days for this class are available.
+Only the days the host class actually runs.
+Only the days this class actually runs.
+Parents get a QR with the amount and reference filled in.
+Parents see this when no PayNow ID QR can be built.
+Put this class back on the schedule
+Replace a temporary roster name with the name provided by the parent.
+Return this class to the schedule.
+Saving writes attendance exactly as the coach app does; the marking window, weekday rule, capacity and credit-note lock are enforced by the database and cannot be overridden here. Substitutes and shadows follow the Lesson Coaches rules.
+Schedule a lesson on a day this class does not normally run
+Schedule a lesson outside this class’s usual days.
+Search by child or class name.
+See upcoming lessons and attendance history for your children.
+Share it with a friend — they get a discount on their first package, and you get one on your next.
+Share your code with a friend. They can get a discount on their first package, and you can earn one towards your next.
+Stop scheduling this class. Lessons it already taught still bill.
+Stop scheduling this class. Past lessons still count towards billing.
+Students flags these families for renewal when either threshold is reached.
+Suggested from when this parent's current coverage ends — adjust it freely.
+Swim Coach Attendance & Billing
+The QR fixes the amount and reference. Use a UEN so the reference appears on your bank statement. With a mobile number, this depends on the bank.
+The balance includes lessons attended but not yet invoiced. Use this filter to find families due for renewal.
+The calendar shows the current count and maximum. A full class blocks new enrolments and can block guest bookings.
+The date records when the chat opened. Invoices stay here until paid.
+The days this class runs, plus any extra lesson its admin has scheduled.
+The month must have ended and required attendance must be marked. Each parent gets one invoice for all their children. Manual billing works even with automatic billing off and leaves the schedule unchanged.
+The phone number helps match the child to a parent even if names are spelled differently. The optional email helps confirm the match and receives invitations.
+The referrer's reward can expire; a friend's first-package discount never does. A per-product override lives on each product (Packages page).
+The referrer’s reward can expire. A friend’s first-package discount never expires. You can set a different discount for each product on Packages.
+The role controls what this admin can view and change. Manage permissions on Roles.
+The same rules apply as in the coach app. You cannot override date, weekday, capacity or credit-note limits. Lesson Coaches rules apply to substitutes and shadows.
+The suggested date uses the end of the family’s current coverage. You can change it.
+These children were added before the family registered. Unresolved billable lessons keep the month open until the family is linked or payment is settled.
+These families have a package running low or one that expired recently.
+These lessons were paid for by a package. The sale already counts towards revenue.
+This controls the order in every location list.
+This includes edits to attendance, students and classes. Some system fixes and removed admins’ actions may be missing.
+Upcoming lessons and history for your children
+Use a goodwill discount if someone forgot their code. It joins the same queue as earned rewards.
+Use a school code such as SWIM-1234 or a friend’s referral code such as REF-ABCDE. Spaces and capitalisation don’t matter.
+Use the Singapore holidays CSV with columns date, day and holiday. You can also add closures by hand.
+Use this for a rescheduled lesson or a public holiday change.
+Used with the name to tell children apart on a coach's roster.
+What is taught at this level, in teaching order. The coach and the child's parent both see this.
+What kind of class this is. It decides which prepaid packages can pay for it, and what a trial of this class costs. It does not set the lesson price — that is per class, above.
+What you're paid for teaching
+Who the number belongs to — a parent, a grandparent, a helper.
+With an offer, use its proposed start unless it needs changing. Otherwise the suggestion uses the end of the family’s current coverage.
+Your child’s name and birth date help the coach tell children apart.
+Your coach uses these details to contact you and find convenient pools.
+Your number helps your coach match you to a child already on the roster.

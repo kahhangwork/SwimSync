@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { CalendarToolbar } from "@/components/calendar/CalendarToolbar";
 import { TimeGrid } from "@/components/calendar/TimeGrid";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
@@ -102,9 +103,7 @@ export function CalendarBody(c: CalendarState) {
       )}
 
       <p className="mt-2 text-label font-normal text-ink-muted">
-        Legend: <span className="font-semibold">4+1/6</span> = enrolled + guests / max (no max when the class has no
-        limit) · <span className="font-semibold">(Sub)</span> = substitute coach · dashed border = attendance not
-        fully marked · <span className="font-semibold">✓</span> = fully marked · faded = public-holiday void.
+        Dashed border = attendance incomplete · ✓ = fully marked<InfoTip about="calendar symbols" text="4+1/6 means four enrolled, one guest and six places. No maximum appears for unlimited classes. (Sub) means substitute. Faded means a public holiday void." />
       </p>
     </>
   );

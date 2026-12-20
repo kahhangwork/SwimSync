@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { CLASS_COLOURS } from "@/lib/classColours";
@@ -112,10 +113,9 @@ export function ClassFormModal({
         </div>
 
         <div>
-          <label className="block text-body font-medium text-ink-secondary mb-1.5">
-            Category <span className="text-status-danger-text">*</span>
-          </label>
-          <select
+          <label htmlFor="class-category" className="inline-block text-body font-medium text-ink-secondary mb-1">Category <span className="text-status-danger-text">*</span></label>
+          <InfoTip about="Category" text="Category determines eligible packages and trial pricing. Set the regular lesson price on the class." />
+          <select id="class-category"
             value={categoryId}
             onChange={(e) => setCategoryId(e.target.value)}
             className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary"
@@ -127,12 +127,6 @@ export function ClassFormModal({
               </option>
             ))}
           </select>
-          <p className="mt-1 text-label text-ink-muted">
-            What kind of class this is. It decides which prepaid packages can
-            pay for it, and what a <strong>trial</strong> of this class costs.
-            It does <em>not</em> set the lesson price — that is per class,
-            above.
-          </p>
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -189,10 +183,9 @@ export function ClassFormModal({
 
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label className="block text-body font-medium text-ink-secondary mb-1.5">
-              Max students
-            </label>
-            <input
+            <label htmlFor="class-max-students" className="inline-block text-body font-medium text-ink-secondary mb-1">Max students</label>
+            <InfoTip about="Capacity" text="The calendar shows the current count and maximum. A full class blocks new enrolments and can block guest bookings." />
+            <input id="class-max-students"
               type="number"
               min={1}
               step={1}
@@ -205,8 +198,7 @@ export function ClassFormModal({
               className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary"
             />
             <p className="mt-1 text-label text-ink-muted">
-              Blank = the category&apos;s default. Shown on the calendar as
-              &ldquo;students / max&rdquo;; nothing is refused on it.
+              Leave blank for the category default. Full classes cannot accept new enrolments.
             </p>
           </div>
           <div>

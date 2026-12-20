@@ -18,7 +18,11 @@ await loginExpo(page, "parent@swimsync.test", "password123");
 await page.waitForTimeout(3000);
 
 await tap(page.locator('a[href="/attendance"]'), "Attendance tab");
-await untilText(page, "Upcoming lessons and history for your children", { visible: true });
+const scope = page.getByRole("button", { name: "About Attendance", exact: true });
+await tap(scope, "attendance help");
+await untilText(page, "See upcoming lessons and attendance history for your children.", { visible: true });
+await tap(page.getByRole("button", { name: "Close help", exact: true }), "close attendance help");
+await scope.waitFor({ state: "visible" });
 
 const results = [];
 const check = (label, pass, detail = "") => {

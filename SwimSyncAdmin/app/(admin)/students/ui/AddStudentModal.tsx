@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { PhoneInput } from "@/components/PhoneInput";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
@@ -22,10 +23,7 @@ export function AddStudentModal(p: {
     <Modal title="Add a student" open={add.addOpen} onClose={add.close}>
       <div className="space-y-4">
         <p className="text-body text-ink-secondary">
-          For a child who is already attending but whose parent hasn&apos;t
-          signed up yet. They&apos;ll appear on the coach&apos;s roster
-          straight away; invite the parent whenever they&apos;re ready and
-          everything already marked becomes theirs.
+          Use this for a child already attending whose parent hasn’t signed up. They appear on the coach’s roster immediately.<InfoTip about="adding a student" text="Invite the parent later to connect the attendance already recorded." />
         </p>
 
         <label className="block">
@@ -98,8 +96,7 @@ export function AddStudentModal(p: {
           </label>
         </div>
         <p className="-mt-1 text-label text-ink-muted">
-          The phone is required. The email is optional, but it is what the invite
-          goes to, so adding it now saves you work later.
+          Phone required · Email optional<InfoTip about="parent invitations" text="Add an email now to use for the parent invitation." />
         </p>
 
         {add.addError && (

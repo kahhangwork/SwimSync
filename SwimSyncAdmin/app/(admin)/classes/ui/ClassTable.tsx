@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
@@ -51,7 +52,7 @@ export function ClassTable({
         <Th sort={sort} sortKey="location_name">Location</Th>
         <Th sort={sort} sortKey="price_per_lesson" firstDir="desc" className="text-right">Rate</Th>
         <Th sort={sort} sortKey="student_count" firstDir="desc">Students</Th>
-        <Th>Actions</Th>
+        <Th>Actions<InfoTip about="class actions" text="Add an extra lesson outside the usual schedule, or cancel an upcoming lesson so parents see it crossed out. Retiring stops future lessons. Past lessons still bill. Restore returns the class to the schedule." /></Th>
       </Thead>
       <Tbody>
         {loading ? (
@@ -143,7 +144,6 @@ export function ClassTable({
                       variant="outline"
                       onClick={() => onRestore(cls)}
                       className="whitespace-nowrap"
-                      title="Put this class back on the schedule"
                     >
                       <RotateCcw className="h-3.5 w-3.5 shrink-0" />
                       {restoringId === cls.id ? "Restoring…" : "Restore"}
@@ -157,7 +157,6 @@ export function ClassTable({
                     {cls.is_active && (
                       <RowMenuItem
                         onClick={() => onExtra(cls)}
-                        title="Schedule a lesson on a day this class does not normally run"
                       >
                         Extra lesson
                       </RowMenuItem>
@@ -166,7 +165,6 @@ export function ClassTable({
                       <RowMenuItem
                         onClick={() => onCancel(cls)}
                         data-testid="cancel-lesson-entry"
-                        title="Call off one upcoming lesson of this class — parents see it struck out"
                       >
                         Cancel a lesson
                       </RowMenuItem>
@@ -175,7 +173,6 @@ export function ClassTable({
                       <RowMenuItem
                         destructive
                         onClick={() => onRetire(cls)}
-                        title="Stop scheduling this class. Lessons it already taught still bill."
                       >
                         Retire
                       </RowMenuItem>

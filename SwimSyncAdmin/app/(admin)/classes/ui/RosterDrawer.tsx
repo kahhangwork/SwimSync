@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Tag } from "@/components/ui/Tag";
 import { Drawer } from "@/components/Drawer";
 import { PackageChip } from "@/components/PackageChip";
@@ -271,9 +272,10 @@ export function RosterDrawer({
 
           {openRoster.trials.length > 0 && (
             <section>
-              <h3 className="mb-3 text-label font-semibold uppercase tracking-wide text-ink-muted">
-                Trials coming up ({openRoster.trials.length})
-              </h3>
+              <div className="flex items-center mb-3">
+                <h3 className="text-label font-semibold uppercase tracking-wide text-ink-muted">Trials coming up ({openRoster.trials.length})</h3>
+                <InfoTip about="trial guests" text="A guest attends one lesson. Enrolling them makes attendance expected every week." />
+              </div>
               <ul className="divide-y divide-divider">
                 {openRoster.trials.map((t) => (
                   <li key={t.student_id} className="py-2.5">
@@ -291,9 +293,7 @@ export function RosterDrawer({
                 ))}
               </ul>
               <p className="mt-3 rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-label text-status-warning-text">
-                A guest for this one lesson — not part of the class. Adding
-                them to it would make them expected every week, and a lesson
-                nobody marks blocks the whole month from being invoiced.
+                A trial is for one lesson only. Enrolment creates a weekly commitment. Unmarked lessons block billing for the month.
               </p>
             </section>
           )}

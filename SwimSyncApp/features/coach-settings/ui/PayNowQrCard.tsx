@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import React from "react";
 import { View, Text, TouchableOpacity, Image } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,18 +15,15 @@ export function PayNowQrCard(p: Pick<Settings, "hasPaynowId" | "showQrUpload" | 
       <Surface className="mb-4">
         <View className="flex-row items-center gap-2 mb-3">
           <Ionicons name="qr-code-outline" size={20} color="#0a0a0a" />
-          <Text className="text-headline font-semibold text-ink">
+          <Text className="shrink text-headline font-semibold text-ink">
             PayNow QR Code
           </Text>
+          {hasPaynowId && <InfoTip about="PayNow QR Code" text="Parents get a QR with the amount and reference filled in." />}
         </View>
 
         {hasPaynowId ? (
           <View className="rounded-control border border-status-success-border bg-status-success-bg p-3 mb-3">
-            <Text className="text-body-secondary text-ink">
-              Your PayNow ID is set. Parents get a QR with the amount and
-              reference already filled in, so payments arrive matched to the
-              right bill.
-            </Text>
+            <Text className="text-body-secondary text-ink">Your PayNow ID is set.</Text>
           </View>
         ) : (
           <View className="rounded-control border border-status-warning-border bg-status-warning-bg p-3 mb-3">
@@ -67,9 +65,6 @@ export function PayNowQrCard(p: Pick<Settings, "hasPaynowId" | "showQrUpload" | 
                   className="w-36 h-36 rounded-card border border-border mb-3"
                   resizeMode="contain"
                 />
-                <Text className="text-body-secondary text-ink-secondary">
-                  Parents see this when no PayNow ID QR can be built.
-                </Text>
               </View>
             ) : null}
 

@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { moneyOrDash } from "../domain/accounting";
 import type { Summary } from "../types";
 import { Tile } from "./Tile";
@@ -43,13 +44,13 @@ export function Figures({ summary }: { summary: Summary }) {
 
       <div className="mt-6 rounded-card border border-border bg-surface p-4">
         <p className="text-headline font-semibold text-ink">
-          Revenue breakdown
+          Revenue breakdown<InfoTip about="revenue timing" text="Invoices count in the month billed. Packages count in the month paid and appear after that month closes." />
         </p>
         <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-1.5 text-body sm:max-w-md">
           <Line label="Gross billed" v={moneyOrDash(summary.revenue_gross)} />
           <Line
             label="− Packages applied"
-            title="Lessons paid from a package — the package itself is counted when sold."
+            help="These lessons were paid for by a package. The sale already counts towards revenue."
             v={moneyOrDash(summary.revenue_package_applied)}
           />
           <Line label="− Credit applied" v={moneyOrDash(summary.revenue_credit_applied)} />
@@ -60,20 +61,16 @@ export function Figures({ summary }: { summary: Summary }) {
           <Line label="− Package refunds (paid out this month)" v={moneyOrDash(summary.revenue_package_refunds)} />
           <Line label="= Revenue" v={moneyOrDash(summary.revenue)} strong />
         </dl>
-        <p className="mt-3 text-label text-ink-muted" data-testid="revenue-basis-note">
-          Invoices count the month they bill; packages count the month they were paid.
-          A package paid this month appears once the month closes.
-        </p>
       </div>
     </>
   );
 }
 
-function Line({ label, v, strong, title }: { label: string; v: string; strong?: boolean; title?: string }) {
+function Line({ label, v, strong, help }: { label: string; v: string; strong?: boolean; help?: string }) {
   return (
     <>
-      <dt title={title} className={`text-ink-muted ${strong ? "font-semibold text-ink-secondary" : ""}`}>
-        {label}
+      <dt className={`text-ink-muted ${strong ? "font-semibold text-ink-secondary" : ""}`}>
+        {label}{help && <InfoTip about="packages applied" text={help} />}
       </dt>
       <dd className={`text-right tabular-nums ${strong ? "font-semibold text-ink" : "text-ink-secondary"}`}>
         {v}

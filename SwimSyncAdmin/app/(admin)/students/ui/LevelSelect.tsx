@@ -9,9 +9,7 @@ export function LevelSelect(p: {
 }) {
   if (p.levels.length === 0) {
     return (
-      <span className="text-ink-muted" title="No levels defined — add them on the Levels page">
-        —
-      </span>
+      <span className="text-ink-muted">—</span>
     );
   }
   return (

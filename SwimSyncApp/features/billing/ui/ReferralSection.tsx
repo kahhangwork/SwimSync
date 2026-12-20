@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import React from "react";
 import { Text, TouchableOpacity, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
@@ -14,11 +15,10 @@ export function ReferralSection() {
 
   return (
     <View className="mt-6">
-      <Text className="text-headline font-semibold text-ink mb-1">Your referral code</Text>
-      <Text className="text-body-secondary text-ink-secondary mb-3">
-        Share it with a friend — they get a discount on their first package, and
-        you get one on your next.
-      </Text>
+      <View className="flex-row flex-wrap items-center">
+        <Text className="text-headline font-semibold text-ink mb-1">Your referral code</Text>
+        <InfoTip about="your referral code" text="Share your code with a friend. They can get a discount on their first package, and you can earn one towards your next." />
+      </View>
 
       {withCode.map((m) => {
         const disabled = !!m.referral_code_disabled_at;
@@ -31,8 +31,7 @@ export function ReferralSection() {
 
             {disabled ? (
               <Text className="text-body text-ink-secondary">
-                This code has been turned off by {m.business_name}. Ask them for a
-                new one.
+                This code has been turned off by {m.business_name}. Contact your coach or school for help.
               </Text>
             ) : (
               <>

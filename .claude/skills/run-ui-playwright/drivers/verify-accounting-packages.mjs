@@ -45,9 +45,11 @@ const applied = await lineValue(page, "− Packages applied");
 check("'− Packages applied' is still its own line (S$60.00), not merged with the sale",
   applied === "S$60.00", `got ${applied}`);
 
-const note = await page.getByTestId("revenue-basis-note").innerText().catch(() => "");
+await page.getByRole("button", { name: "About revenue timing" }).click();
+const note = await page.getByText(/Invoices count in the month billed/).innerText();
+await page.keyboard.press("Escape");
 check("the basis note says packages count the month they were paid",
-  note.includes("packages count the month they were paid"), note);
+  note.includes("Packages count in the month paid"), note);
 await page.screenshot({ path: shot("01-breakdown.png"), fullPage: true });
 
 await browser.close();

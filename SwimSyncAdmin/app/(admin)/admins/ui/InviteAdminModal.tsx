@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { PhoneInput } from "@/components/PhoneInput";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -29,9 +30,7 @@ export function InviteAdminModal(p: Props) {
     <Modal title="Invite an admin" open={p.open} onClose={p.onClose}>
       <div className="space-y-4">
         <p className="text-body text-ink-muted">
-          They&apos;ll get an email with a link to set their password. What
-          they can see and change is set by the role you give them — manage
-          roles on the Roles page.
+          They’ll receive an email link to set their password.<InfoTip about="admin roles" text="The role controls what this admin can view and change. Manage permissions on Roles." />
         </p>
         <Field
           label="Full Name"

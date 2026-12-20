@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import type { RenameState } from "../domain/useRename";
@@ -12,10 +13,7 @@ export function RenameModal({ rename }: { rename: RenameState }) {
     >
       <div className="space-y-4">
         <p className="text-body text-ink-secondary">
-          Set this child&apos;s name — for example, replacing a coach&apos;s
-          placeholder with the full name their parent provided. This changes
-          the name shown across SwimSync. Invoices already issued keep the name
-          they were billed under.
+          This updates the name across SwimSync. Issued invoices keep the original name.<InfoTip about="renaming a child" text="Replace a temporary roster name with the name provided by the parent." />
         </p>
         <label className="block">
           <span className="text-label font-semibold text-ink-secondary">

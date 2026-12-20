@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -10,7 +11,7 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
     <Modal title="Book a make-up" open={p.m.bookOpen} onClose={() => p.m.setBookOpen(false)}>
       <div className="space-y-4">
         <div>
-          <span className="text-label font-semibold text-ink-secondary">Child</span>
+          <span className="text-label font-semibold text-ink-secondary">Child</span><InfoTip about="finding a child" text="Search by child or class name." />
           {p.m.kid ? (
             <div className="mt-1 flex items-center justify-between rounded-card border border-status-info-border bg-status-info-bg px-3 py-2">
               <span className="text-body text-status-info-text">
@@ -75,8 +76,7 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
                 )}
               </div>
               <span className="mt-1 block text-label text-ink-muted">
-                Only children currently enrolled in a class. The search matches
-                the child&apos;s name or their class&apos;s name.
+                Only currently enrolled children are listed.
               </span>
             </>
           )}
@@ -157,9 +157,9 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
               </span>
             </label>
 
-            <label className="block">
-              <span className="text-label font-semibold text-ink-secondary">Lesson</span>
-              <select
+            <div className="block">
+              <label htmlFor="makeup-lesson-date" className="text-label font-semibold text-ink-secondary">Lesson</label><InfoTip about="Lesson" text="Available dates include regular and extra lessons." />
+              <select id="makeup-lesson-date"
                 value={p.m.bookDate}
                 onChange={(e) => p.m.setBookDate(e.target.value)}
                 disabled={!p.m.bookClass}
@@ -174,11 +174,7 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
                   </option>
                 ))}
               </select>
-              <span className="mt-1 block text-label text-ink-muted">
-                The days this class runs, plus any extra lesson its admin has
-                scheduled.
-              </span>
-            </label>
+            </div>
           </>
         )}
 

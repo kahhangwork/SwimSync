@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import type { PendingDebit } from "../types";
 
@@ -31,13 +32,10 @@ export function PendingDebits({
           className="mb-5 rounded-card border border-status-info-border bg-status-info-bg p-4"
         >
           <p className="text-body font-semibold text-status-info-text">
-            Pending charges — not yet invoiced
+            Pending charges — not yet invoiced<InfoTip about="pending charges" text="Correcting a paid invoice can leave a balance due." />
           </p>
           <p className="mt-1 text-label text-status-info-text">
-            A correction to an already-paid invoice left this amount owing. It is
-            folded onto the family&apos;s next invoice automatically. If the family
-            is leaving and has no next invoice, collect it directly, then write it
-            off here so they can be offboarded.
+            This amount goes on the next invoice automatically. If there won’t be one, collect it directly before writing it off here.
           </p>
 
           <ul className="mt-3 space-y-3">

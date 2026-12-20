@@ -88,9 +88,6 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
       <HolidayConfirmModal ld={ld} sv={sv} />
       <BookGuestModal date={date} cls={cls} ld={ld} gb={gb} />
       <LeaveConfirmModal nav={nav} />
-
-      <p className="mt-3 text-label text-ink-muted">
-        Saving writes attendance exactly as the coach app does; the marking window, weekday rule, capacity and credit-note lock are enforced by the database and cannot be overridden here. Substitutes and shadows follow the Lesson Coaches rules.
-      </p>    </div>
+    </div>
   );
 }

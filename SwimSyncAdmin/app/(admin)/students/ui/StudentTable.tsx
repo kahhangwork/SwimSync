@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import type { StudentQuery } from "../domain/studentTableContract";
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
@@ -48,6 +49,10 @@ export function StudentTable(p: StudentTableProps) {
   const visible = sort.apply(p.students);
 
   return (
+    <>
+      {show("level") && p.levels.length === 0 && !p.loading && !p.readOnly && (
+        <p className="mb-2 text-body text-ink-muted">No levels defined. Add them on the Levels page.</p>
+      )}
     <Table className="isolate [&_td]:px-3 [&_th]:px-3">
       <Thead>
         <Th className="sticky left-0 z-10 border-r border-border bg-ground" sort={sort} sortKey="full_name">
@@ -152,12 +157,10 @@ export function StudentTable(p: StudentTableProps) {
               {show("parent") && (
                 <Td>
                   {isUnclaimed(s) ? (
-                    <Tag
-                      tone="warning"
-                      title="Added by a coach before this family registered. Their billable lessons cannot be invoiced until the parent has an account."
-                    >
-                      No parent account
-                    </Tag>
+                    <>
+                      <Tag tone="warning">No parent account</Tag>
+                      <InfoTip about="the missing parent account" text="A coach added this child before registration. A parent account is needed to invoice their lessons." />
+                    </>
                   ) : (
                     s.parent_name
                   )}
@@ -250,5 +253,6 @@ export function StudentTable(p: StudentTableProps) {
         )}
       </Tbody>
     </Table>
+    </>
   );
 }

@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { toWaNumber } from "@/lib/waMessage";
@@ -40,9 +41,7 @@ export function GenerateOffersModal({
       ) : (
         <div className="space-y-3">
           <p className="text-label text-ink-muted">
-            Each family below is running low or has recently expired. Tick the
-            ones to offer, adjust the package or start date, then confirm. An
-            email goes out and a WhatsApp queue opens for the rest.
+            Select families and check the package and start date. Confirming sends emails and opens a WhatsApp queue for the rest.<InfoTip about="renewal eligibility" text="These families have a package running low or one that expired recently." />
           </p>
           <div className="max-h-[420px] space-y-2 overflow-y-auto">
             {candidates.map((c) => (

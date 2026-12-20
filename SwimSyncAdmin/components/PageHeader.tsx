@@ -1,3 +1,4 @@
+import { InfoTip } from "./ui/InfoTip";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -7,6 +8,7 @@ export const TITLE_BAR_HEIGHT = "min-[800px]:min-h-[4.875rem]";
 type PageLink = { href: string; label: string };
 
 interface Props {
+  help?: { about: string; text: string };
   title: React.ReactNode;
   count?: React.ReactNode;
   subtitle?: string;
@@ -15,13 +17,13 @@ interface Props {
   related?: PageLink;
 }
 
-export function PageHeader({ title, subtitle, count, action, back, related }: Props) {
+export function PageHeader({ title, help, subtitle, count, action, back, related }: Props) {
   return (
     <>
       <div
         data-testid="title-bar"
         className={cn(
-          "-mx-4 -mt-4 mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border px-4 py-3 min-[800px]:-mx-8 min-[800px]:-mt-8 min-[800px]:px-8",
+          "-mx-4 -mt-4 mb-5 flex flex-wrap items-center gap-y-2 border-b border-border px-4 py-3 min-[800px]:-mx-8 min-[800px]:-mt-8 min-[800px]:px-8",
           TITLE_BAR_HEIGHT
         )}
       >
@@ -31,6 +33,7 @@ export function PageHeader({ title, subtitle, count, action, back, related }: Pr
             <span className="text-[1.375rem] font-normal tracking-[-0.01em] text-ink-secondary"> · {subtitle}</span>
           )}
         </h1>
+        {help && <InfoTip {...help} />}
       </div>
       {(back || related || count || action) && (
         <div data-testid="title-links" className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">

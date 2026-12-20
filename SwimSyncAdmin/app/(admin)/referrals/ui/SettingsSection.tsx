@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import type { DiscountType } from "@/lib/referralDiscount";
 import type { Settings } from "../types";
@@ -15,7 +16,10 @@ export function SettingsSection({
 }) {
   return (
     <section className="mb-8 rounded-card border border-border bg-surface p-5">
-      <h2 className="text-headline font-semibold text-ink mb-3">Programme settings</h2>
+      <div className="flex items-center mb-3">
+        <h2 className="text-headline font-semibold text-ink">Programme settings</h2>
+        <InfoTip about="referral settings" text="The referrer’s reward can expire. A friend’s first-package discount never expires. You can set a different discount for each product on Packages." />
+      </div>
       <div className="flex flex-wrap items-end gap-4">
         <label className="flex items-center gap-2 text-body">
           <input
@@ -77,11 +81,6 @@ export function SettingsSection({
           {saving ? "Saving…" : "Save"}
         </Button>
       </div>
-      <p className="mt-3 text-label text-ink-muted">
-        The referrer&rsquo;s reward can expire; a friend&rsquo;s first-package
-        discount never does. A per-product override lives on each product
-        (Packages page).
-      </p>
     </section>
   );
 }

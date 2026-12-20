@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import React from "react";
 import { View, Text, TextInput, TouchableOpacity } from "react-native";
 import { router } from "expo-router";
@@ -30,13 +31,13 @@ export function EditForm(p: Pick<EditChild, "name" | "setName" | "dob" | "setDob
       </View>
 
       <View>
-        <Text className={LABEL}>
-          Date of Birth <Text className="text-ink-muted">*</Text>
-        </Text>
+        <View className="flex-row flex-wrap items-center">
+          <Text className={LABEL}>
+            Date of Birth <Text className="text-ink-muted">*</Text>
+          </Text>
+          <InfoTip about="date of birth" text="Your child’s name and birth date help the coach tell children apart." />
+        </View>
         <DateField value={dob} onChange={setDob} accessibilityLabel="Date of Birth" />
-        <Text className="text-body-secondary text-ink-secondary mt-1.5">
-          Used with the name to tell children apart on a coach&rsquo;s roster.
-        </Text>
       </View>
 
       <View>

@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { useState } from "react";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { Button } from "@/components/Button";
@@ -34,9 +35,10 @@ export function ProductsTable({
 
   return (
     <div className="mb-8">
-      <div className="mb-3 flex items-center justify-between">
+      <div className="mb-3 flex flex-wrap items-center">
         <h2 className="text-headline font-semibold text-ink">What you sell</h2>
-        <Button onClick={openProductModal}>Add package</Button>
+        <InfoTip about="package terms" text="Lesson count, rate and validity are fixed. To change the price, retire this package and create another. Existing purchases keep their terms. Renewals use the new terms." />
+        <Button className="ml-auto" onClick={openProductModal}>Add package</Button>
       </div>
       {loading ? (
         <p className="text-body text-ink-muted">Loading…</p>
@@ -143,12 +145,6 @@ export function ProductsTable({
           </div>
         )}
       </Modal>
-      <p className="mt-2 text-label text-ink-muted">
-        A package&rsquo;s lessons, rate and validity can&rsquo;t be edited —
-        families already hold them at those terms. To change the price,
-        retire the package and create a new one; renewals then buy the new
-        terms.
-      </p>
     </div>
   );
 }

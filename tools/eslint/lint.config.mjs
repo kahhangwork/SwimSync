@@ -60,6 +60,11 @@ export default [
     files: ["SwimSyncAdmin/{app,components}/**/*.tsx"],
     rules: { "swimsync/no-subtitle-literal": "error" },
   },
+  {
+    files: ["SwimSyncAdmin/{app,components}/**/*.tsx", "SwimSyncApp/{app,components,features}/**/*.tsx"],
+    ignores: ["**/*.{test,spec,fixture}.tsx", "**/{__tests__,__mocks__,test}/**"],
+    rules: { "swimsync/no-inline-explanation": "error", "swimsync/no-nested-info-tip": "error" },
+  },
   ...Object.entries(PROJECTS).map(([name, dir]) => ({
     files: [`${dir}/**/*.{ts,mjs}`],
     languageOptions: { parserOptions: { project: [join(HERE, `tsconfig.${name}.json`)], disallowAutomaticSingleRunInference: true } },

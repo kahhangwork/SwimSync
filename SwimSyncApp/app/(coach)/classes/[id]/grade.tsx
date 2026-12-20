@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import React, { useCallback } from "react";
 import {
   View,
@@ -90,10 +91,12 @@ export default function StudentSkillsScreen() {
             {student.level_note ? (
               <Text className="text-body-secondary italic text-ink-secondary mb-3">{student.level_note}</Text>
             ) : null}
-            <Text className="text-body-secondary text-ink-secondary mb-3">
-              Grades are set by an admin
-              {scale.length > 0 ? ` (${scale.map((g) => g.label).join(" → ")})` : ""}.
-            </Text>
+            <View className="flex-row flex-wrap items-center mb-3">
+              <Text className="text-body-secondary text-ink-secondary">
+                Grades{scale.length > 0 ? ` · ${scale.map((g) => g.label).join(" → ")}` : ""}
+              </Text>
+              <InfoTip about="grades" text="An admin sets the grading scale." />
+            </View>
             <View className="gap-2">
               {summary.skills.map((sk, i) => (
                 <Surface key={sk.id}>

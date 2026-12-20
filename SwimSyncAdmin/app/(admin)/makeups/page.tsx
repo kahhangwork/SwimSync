@@ -16,22 +16,17 @@ export default function MakeupsPage() {
 
   return (
     <div>
-      <PageHeader title="Make-ups" />
+      <PageHeader title="Make-ups" help={{ about: "make-ups", text: "An attended make-up uses eligible package credit. Otherwise the child’s usual class rate applies." }} />
 
       <PastUnmarkedPanel m={m} />
 
       <UpcomingTable m={m} />
 
       <p className="mt-4 max-w-2xl text-label text-ink-muted">
-        A make-up stays in the child&apos;s own kind of class — group with
-        group, private with private. If the family has a prepaid package, the
-        attended make-up draws from it; otherwise it bills at the child&apos;s
-        own class price. To repeat a lesson with the child&apos;s <em>own</em>{" "}
-        class on another day, use <strong>Extra lesson</strong> on the{" "}
+        Choose the same class type. For another date with the same class, use <strong>Extra lesson</strong> on{" "}
         <Link href="/classes" className="font-semibold text-primary hover:underline">
           Classes
-        </Link>{" "}
-        page instead.
+        </Link>.
       </p>
 
       <BookMakeupModal m={m} />

@@ -1,6 +1,7 @@
 "use client";
 
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { WhatsAppQueue, type WaQueueRow } from "@/components/WhatsAppQueue";
 import { dayMonthLabel } from "@/lib/invoiceTag";
 
@@ -48,10 +49,7 @@ export function ReminderQueue({
       title="WhatsApp reminders — unpaid invoices"
       intro={
         <>
-          Each click opens a pre-filled chat in a new tab — <b>you still press
-          Send there</b>. A row is stamped when its chat was opened, which is
-          not proof a message went out, so rows never leave this list until the
-          invoice is paid.
+          Open the prepared chat and press Send in WhatsApp. Opening it does not send a message.<InfoTip about="WhatsApp reminders" text="The date records when the chat opened. Invoices stay here until paid." />
         </>
       }
       rows={waRows}

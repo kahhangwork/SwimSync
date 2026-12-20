@@ -72,3 +72,12 @@ describe("coach Settings UI", () => {
     expect(screen.queryByText(/Coach Coach/)).toBeNull();
   });
 });
+
+it("explains the PayNow QR without changing the fallback setting", () => {
+  const { setShowQrUpload, handleUploadQR } = renderCard({ hasPaynowId: true });
+  expect(screen.getByText("Your PayNow ID is set.")).toBeTruthy();
+  fireEvent.press(screen.getByLabelText("About PayNow QR Code"));
+  expect(screen.getByText(/amount and reference filled in/)).toBeTruthy();
+  expect(setShowQrUpload).not.toHaveBeenCalled();
+  expect(handleUploadQR).not.toHaveBeenCalled();
+});

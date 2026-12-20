@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import type { Location } from "../types";
@@ -79,17 +80,16 @@ export function LocationFormModal({
           />
         </div>
         <div>
-          <label className="mb-1 block text-body font-medium text-ink-secondary">
-            Order
-          </label>
-          <input
+          <label htmlFor="location-order" className="inline-block text-body font-medium text-ink-secondary mb-1">Order</label>
+          <InfoTip about="Order" text="This controls the order in every location list." />
+          <input id="location-order"
             value={sortOrder}
             onChange={(e) => setSortOrder(e.target.value)}
             inputMode="numeric"
             className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
           />
           <p className="mt-1 text-label text-ink-muted">
-            Lowest first — the order locations appear in every dropdown.
+            Lowest first.
           </p>
         </div>
 
