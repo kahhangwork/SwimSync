@@ -2129,6 +2129,9 @@ isOneToOne: false
 "package_product_table":
 { Args: { "p_column"?: string,"p_query": Json,"p_show_retired"?: boolean }; Returns: Json
                            },
+"package_purchase_table":
+{ Args: { "p_column"?: string,"p_panel": string,"p_query": Json,"p_show_superseded"?: boolean }; Returns: Json
+                           },
 "package_renewal_candidates":
 { Args: Record<PropertyKey, never>; Returns: {
               "children": string,"expired_days_ago": number,"expires_on": string,"has_open_offer": boolean,"lessons_left": number,"original_product_id": string,"package_name": string,"parent_id": string,"parent_name": string,"parent_phone": string,"student_id": string,"suggested_product_id": string,"tenant_id": string
