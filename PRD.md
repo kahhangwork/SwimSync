@@ -2386,6 +2386,8 @@ cash paid always equals value granted — nothing to reconcile.
   lesson is waiting. Lessons already drawn are never listed again. The preview and the draw
   process lessons by date, then student ID. For the same student and date, the earlier
   recorded session start wins. Equal start times use ascending lesson session ID.
+  Search, column filters and sorting in the preview affect the list only. The summary
+  and Draw from package cover all eligible lessons across pages, including hidden rows.
 - **The parent can see what their package paid for** *(implemented 2026-10-06)*: on Billing → Packages each
   active package expands to **Show lessons used** — a dated line per lesson (child, class), returned lessons
   struck through and labelled, and lessons paid under the old monthly model marked *On a monthly invoice*.

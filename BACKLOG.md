@@ -427,7 +427,7 @@ constraint is the real gate here, not the feature.
 
 ### Server-side pagination, search, filtering and sorting
 
-**L** `[2026-12-20]` — Extend server paging beyond Students, Credit Notes, Invoices, Attendance, the package catalogue and the pending and held package tables. Admins should be able to find any matching record, even beyond the
+**L** `[2026-12-20]` — Extend server paging beyond Students, Credit Notes, Invoices, Attendance and the four Packages tables. Admins should be able to find any matching record, even beyond the
 first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
 The page size is illustrative.
 

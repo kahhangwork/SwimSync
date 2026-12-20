@@ -108,8 +108,5 @@ export const recordPackageRefund = (
 export const reversePackageRefund = (refundId: string) =>
   supabase.rpc("reverse_package_refund", { p_refund: refundId });
 
-export const packageBacklogPreview = (packageId: string) =>
-  supabase.rpc("package_backlog_preview", { p_package: packageId });
-
 export const drawPackageBacklog = (packageId: string) =>
   supabase.rpc("draw_package_backlog", { p_package: packageId });

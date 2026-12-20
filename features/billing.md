@@ -41,7 +41,7 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
    check can see the duplicate. App: `markAttendance.rpc.ts` (`coach_is_active_class_shadow()`,
    `session_shadow_coaches()`, the save RPCs). Admin: `invoices.rpc.ts` (mark-paid, settlement, write-off),
    `creditNotes.rpc.ts` (`void_credit_note`), `packages.rpc.ts`, and `backlogDraw.ts`, where only
-   `package_backlog_preview` decides who pays a backlog lesson and TypeScript only counts and words the rows. A dao also
+   `admin_tables.backlog_source` simulates funding for both preview RPCs. Filtering never changes the draw. A dao also
    passes the answer through untouched: returning `[]` for an error (`lessonDetail.repo.ts`) hides the failure from
    the first-load error state. Call the RPC and render its answer.
    Engine: `create_invoice_with_items()` writes an invoice, its line items and its credit draw together;

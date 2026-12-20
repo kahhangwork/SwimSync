@@ -1,3 +1,17 @@
+import type { SearchQuery, ServerPage } from "@/lib/tableQuery";
+
+export type BacklogColumn = "session_date" | "student_name" | "class_title" | "funding";
+export type BacklogQuery = SearchQuery<BacklogColumn, BacklogColumn, "all">;
+export type BacklogRecord = BacklogRow & {
+  id: string;
+  lesson_session_id: string;
+  class_id: string;
+  start_time: string;
+};
+export type BacklogPage = ServerPage<BacklogRecord> & { summary: BacklogSummary };
+export const initialBacklogQuery: BacklogQuery = {
+  search: "", searchField: "all", filters: {}, sort: { key: "session_date", dir: "asc" }, offset: 0, limit: 50,
+};
 
 export type BacklogRow = {
   session_date: string;

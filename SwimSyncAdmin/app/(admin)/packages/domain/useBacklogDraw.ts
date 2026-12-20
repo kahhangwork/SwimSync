@@ -1,12 +1,13 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as rpc from "../dao/packages.rpc";
-import type { BacklogRow } from "./backlogDraw";
+import { fetchBacklogPage } from "../dao/backlogPage.rpc";
+import { initialBacklogQuery, type BacklogPage } from "./backlogDraw";
 
 export type Backlog = {
   packageId: string;
   packageName: string;
-  rows: BacklogRow[];
+  initialPage: BacklogPage;
   drawn: number | null;
   error: string | null;
   source: "activation" | "check";
@@ -22,50 +23,72 @@ export function useBacklogDraw({ setError, reload }: Shared) {
   const [drawing, setDrawing] = useState(false);
   const [checking, setChecking] = useState<string | null>(null);
 
-  async function offer(packageId: string, packageName: string) {
-    const { data, error } = await rpc.packageBacklogPreview(packageId);
-    if (error) {
-      setError(
-        `${packageName} is active, but checking for lessons already marked since its start date failed (${error.message}). Any such lessons will bill as ad-hoc.`
-      );
-      return;
+  const saving = useRef(false);
+  type Request = Pick<Backlog, "packageId" | "packageName" | "source">;
+  const queue = useRef<Request[]>([]);
+  const active = useRef<Request | null>(null);
+
+  async function next() {
+    while (!active.current && queue.current.length) {
+      const request = queue.current.shift()!;
+      active.current = request;
+      const { packageId, packageName, source } = request;
+      setChecking(packageId);
+      try {
+        const initialPage = await fetchBacklogPage(packageId, initialBacklogQuery);
+        if (source === "check" || initialPage.scopeTotal > 0) {
+          setBacklog({ ...request, initialPage, drawn: null, error: null });
+          return;
+        }
+      } catch (cause) {
+        const detail = cause instanceof Error ? cause.message : "Please try again";
+        setError(source === "activation"
+          ? `${packageName} is active, but checking for lessons already marked since its start date failed (${detail}). Any such lessons will bill as ad-hoc.`
+          : `Checking ${packageName} for lessons already marked failed (${detail}). Nothing was drawn.`);
+      } finally {
+        setChecking(null);
+      }
+      active.current = null;
     }
-    const rows = (data ?? []) as BacklogRow[];
-    if (!rows.length) return;
-    setBacklog({ packageId, packageName, rows, drawn: null, error: null, source: "activation" });
+  }
+
+  function offer(packageId: string, packageName: string) {
+    queue.current.push({ packageId, packageName, source: "activation" });
+    return next();
   }
 
   async function check(packageId: string, packageName: string) {
-    if (checking) return;
-    setChecking(packageId);
+    if (active.current || saving.current) return;
     setError(null);
-    const { data, error } = await rpc.packageBacklogPreview(packageId);
-    setChecking(null);
-    if (error) {
-      setError(
-        `Checking ${packageName} for lessons already marked failed (${error.message}). Nothing was drawn.`
-      );
-      return;
-    }
-    const rows = (data ?? []) as BacklogRow[];
-    setBacklog({ packageId, packageName, rows, drawn: null, error: null, source: "check" });
+    queue.current.push({ packageId, packageName, source: "check" });
+    await next();
   }
 
   async function draw() {
-    if (!backlog || drawing || backlog.drawn !== null) return;
+    if (!backlog?.initialPage.scopeTotal || saving.current || backlog.drawn !== null) return;
+    saving.current = true;
     setDrawing(true);
-    const { data, error } = await rpc.drawPackageBacklog(backlog.packageId);
-    setDrawing(false);
-    if (error) {
-      setBacklog({ ...backlog, error: error.message });
-      return;
+    try {
+      const { data, error } = await rpc.drawPackageBacklog(backlog.packageId);
+      if (error) throw new Error(error.message);
+      if (typeof data !== "number" || !Number.isSafeInteger(data) || data < 0) {
+        throw new Error("Check the package balance before trying again.");
+      }
+      setBacklog({ ...backlog, drawn: data, error: null });
+      reload();
+    } catch (cause) {
+      setBacklog({ ...backlog, error: cause instanceof Error ? cause.message : "Could not draw lessons." });
+    } finally {
+      saving.current = false;
+      setDrawing(false);
     }
-    setBacklog({ ...backlog, drawn: Number(data ?? 0), error: null });
-    reload();
   }
 
   function dismiss() {
+    if (saving.current || !backlog || active.current?.packageId !== backlog.packageId) return;
+    active.current = null;
     setBacklog(null);
+    if (queue.current.length) return next();
   }
 
   return { backlog, drawing, checking, offer, check, draw, dismiss };
