@@ -2157,6 +2157,9 @@ isOneToOne: false
 "parent_owns_student":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
+"parent_table":
+{ Args: { "p_column"?: string,"p_query": Json,"p_show_inactive"?: boolean }; Returns: Json
+                           },
 "platform_reassign_owner":
 { Args: { "p_new_owner_profile_id": string,"p_tenant_id": string }; Returns: undefined
                            },
