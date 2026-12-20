@@ -127,6 +127,20 @@ export type TableSort<T> = {
   apply: (rows: readonly T[]) => T[];
 };
 
+export function controlledTableSort<Row, Key extends string>(
+  sort: { key: Key; dir: SortDir },
+  change: (next: { key: Key; dir: SortDir }) => void,
+): TableSort<Row> {
+  return {
+    ...sort,
+    toggle(key, firstDir = "asc") {
+      const dir = key === sort.key ? (sort.dir === "asc" ? "desc" : "asc") : firstDir;
+      change({ key: key as Key, dir });
+    },
+    apply: (rows) => [...rows],
+  };
+}
+
 export function useTableSort<T>({
   key: initialKey = null,
   dir: initialDir = "asc",

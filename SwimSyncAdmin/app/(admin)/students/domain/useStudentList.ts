@@ -1,72 +1,105 @@
-
-import { useEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { useDebouncedValue } from "@/components/useDebouncedValue";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
-import * as repo from "../dao/students.repo";
-import { DEFAULT_STATUS_FILTER, ROW_LIMIT } from "../constants";
-import type { SearchField, StudentRow } from "../types";
-import { countLessons, toStudentRow } from "./studentRows";
-import { toTotals, type StudentTotals } from "./studentScope";
+import { changeCriteria, pageRange } from "@/lib/tablePage";
+import { DEFAULT_STATUS_FILTER } from "../constants";
+import type { StudentCoverage } from "@/lib/packageCoverage";
+import { fetchStudentPage, fetchStudentChoices } from "../dao/studentPage.rpc";
+import type { StudentPage, StudentQuery, StudentColumn } from "./studentTableContract";
+
+const initialQuery: StudentQuery = {
+  search: "",
+  searchField: "student",
+  statusFilter: DEFAULT_STATUS_FILTER,
+  lowOnly: false,
+  unclaimedOnly: false,
+  filters: {},
+  sort: { key: "class_sort_key", dir: "asc" },
+  offset: 0,
+  limit: 50,
+};
+
+const emptyRows: StudentPage["rows"] = [];
 
 export function useStudentList() {
-  const [students, setStudents] = useState<StudentRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState("");
-  const [searchField, setSearchField] = useState<SearchField>("student");
-  const debouncedSearch = useDebouncedValue(search);
-  const [capped, setCapped] = useState(false);
-  const [totals, setTotals] = useState<StudentTotals | null>(null);
+  const [query, setQuery] = useState(initialQuery);
+  const [page, setPage] = useState<StudentPage | null>(null);
+  const [pending, setPending] = useState(true);
+  const [loadedQuery, setLoadedQuery] = useState<StudentQuery>();
   const [loadError, setLoadError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState(DEFAULT_STATUS_FILTER);
-  const [lowOnly, setLowOnly] = useState(false);
-  const [unclaimedOnly, setUnclaimedOnly] = useState(false);
+  const debouncedSearch = useDebouncedValue(query.search);
+  const waitingForSearch = query.search !== "" && query.search !== debouncedSearch;
 
-  const load = useGuardedLoad(async (isStale) => {
-    const term = search.trim();
-
-    const { data, error } = await repo.fetchStudents(term, searchField);
-    const [{ data: att }, active, inactive] = await Promise.all([
-      repo.fetchAttendanceStudentIds(),
-      repo.countStudents(true),
-      repo.countStudents(false),
-    ]);
-    const lessonCount = countLessons(att as { student_id: string }[] | null);
-
-    if (isStale()) return;
-    setTotals(toTotals(active, inactive));
-    if (error) {
-      setStudents([]);
-      setLoadError(error.message);
-      setCapped(false);
-      setLoading(false);
-      return;
-    }
+  const request = useGuardedLoad(async (isStale, defer: boolean) => {
+    setPending(true);
     setLoadError(null);
-    setCapped((data ?? []).length >= ROW_LIMIT);
-    setStudents((data ?? []).map((s) => toStudentRow(s, lessonCount)));
-    setLoading(false);
+    if (defer) return;
+    try {
+      const result = await fetchStudentPage({ ...query, search: query.search.trim() });
+      if (isStale()) return;
+      const { offset } = pageRange(query, result.total);
+      if (offset !== query.offset) {
+        setQuery(current => current === query ? { ...current, offset } : current);
+        return;
+      }
+      setLoadedQuery(query);
+      setPage(result);
+    } catch (error) {
+      if (isStale()) return;
+      setPage(null);
+      setLoadError(error instanceof Error && error.message ? error.message : "Could not load students");
+    }
+    setPending(false);
   });
 
-  useEffect(() => {
-    void load();
-  }, [debouncedSearch, searchField]);
+  const [revision, setRevision] = useState(0);
+  const load = useCallback(() => {
+    setRevision(n => n + 1);
+    return request(false);
+  }, [request]);
+  const loadChoices = useCallback((key: StudentColumn) => fetchStudentChoices(query, key), [query]);
+  const loading = pending && loadedQuery !== query;
+  const students = loading ? emptyRows : page?.rows ?? emptyRows;
+  const { covMap, codes } = useMemo(() => {
+    const covMap = new Map<string, StudentCoverage>();
+    const codes = new Map<string, string[]>();
+    for (const row of students) {
+      if (row.coverage) covMap.set(row.id, row.coverage);
+      codes.set(row.id, row.postalCodes);
+    }
+    return { covMap, codes };
+  }, [students]);
+
+  useLayoutEffect(() => {
+    void request(waitingForSearch);
+  }, [query, waitingForSearch, request]);
+
+  function change(patch: Partial<Omit<StudentQuery, "offset">>) {
+    setQuery(current => changeCriteria(current, patch));
+  }
 
   return {
-    students,
-    loading,
+    query,
+    students, revision, covMap, codes, loadChoices,
+    totals: loading ? null : page?.totals ?? null,
+    total: page?.total ?? 0,
+    unclaimedCount: page?.unclaimedCount ?? 0,
+    loading, pending,
     loadError,
-    capped,
-    search,
-    setSearch,
-    totals,
-    searchField,
-    setSearchField,
-    statusFilter,
-    setStatusFilter,
-    lowOnly,
-    setLowOnly,
-    unclaimedOnly,
-    setUnclaimedOnly,
+    search: query.search,
+    setSearch: (search: string) => change({ search }),
+    searchField: query.searchField,
+    setSearchField: (searchField: StudentQuery["searchField"]) => change({ searchField }),
+    statusFilter: query.statusFilter,
+    setStatusFilter: (statusFilter: StudentQuery["statusFilter"]) => change({ statusFilter }),
+    lowOnly: query.lowOnly,
+    setLowOnly: (lowOnly: boolean) => change({ lowOnly }),
+    unclaimedOnly: query.unclaimedOnly,
+    setUnclaimedOnly: (unclaimedOnly: boolean) => change({ unclaimedOnly }),
+    setFilters: (filters: StudentQuery["filters"]) => change({ filters }),
+    setSort: (sort: StudentQuery["sort"]) => change({ sort }),
+    setOffset: (offset: number) => setQuery(current => ({ ...current, offset })),
+    clearAll: () => change({ ...initialQuery, statusFilter: "All", sort: query.sort }),
     load,
   };
 }

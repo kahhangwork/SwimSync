@@ -8,7 +8,10 @@ import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
 import { useEffect } from "react";
 import { useStudentList } from "./domain/useStudentList";
-import { isUnclaimed, matchesFilters } from "./domain/studentRows";
+import { TableFilters } from "@/components/TableFilters";
+import { TablePager } from "@/components/TablePager";
+import { useMergeCandidates } from "./domain/useMergeCandidates";
+import type { StudentColumn } from "./domain/studentTableContract";
 import { StudentToolbar } from "./ui/StudentToolbar";
 import { ListNotices } from "./ui/ListNotices";
 import { useRename } from "./domain/useRename";
@@ -38,6 +41,17 @@ import { ActionsDrawer } from "./ui/ActionsDrawer";
 import { StudentTable } from "./ui/StudentTable";
 import { StudentCount } from "./ui/StudentCount";
 
+const filterColumns = [
+  { key: "full_name", label: "Student" }, { key: "age", label: "Age" },
+  { key: "gender", label: "Gender" }, { key: "date_of_birth", label: "DOB" },
+  { key: "level_label", label: "Level" }, { key: "parent_name", label: "Parent" },
+  { key: "postal", label: "Postal code" }, { key: "package", label: "Package" },
+  { key: "left", label: "Left" }, { key: "expires", label: "Expires" },
+  { key: "status", label: "Status" }, { key: "class_sort_key", label: "Class" },
+  { key: "coach_name", label: "Coach" },
+] satisfies { key: StudentColumn; label: string }[];
+const operationsColumns = filterColumns.filter(c => !paymentColumns.includes(c.key));
+
 export default function StudentsPage() {
   const { tenantId, perms } = usePermissions();
   const edit = perms.levels.operations === "edit";
@@ -49,9 +63,9 @@ export default function StudentsPage() {
 function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean; money: boolean }) {
   const {
     students,
-    loading,
+    loading, pending,
     loadError,
-    capped,
+    query, total, unclaimedCount, setFilters, setSort, setOffset, clearAll,
     search,
     setSearch,
     totals,
@@ -63,16 +77,17 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
     setLowOnly,
     unclaimedOnly,
     setUnclaimedOnly,
-    load,
+    load, loadChoices, revision, covMap, codes,
   } = useStudentList();
   const rename = useRename(load);
   const gender = useGender(load);
   const dob = useDob(load);
   const addClass = useAddClass(load);
   const status = useStudentStatus(load);
-  const merge = useMerge(students, load);
+  const candidates = useMergeCandidates(edit, query, students, total, !pending && !loadError, revision);
+  const merge = useMerge(candidates.rows, load);
 
-  const columns = useColumns(tenant, students, money);
+  const columns = useColumns(tenant, money);
   const drawer = useActionsDrawer(money);
   const packages = usePackageSettings();
   const { tenantId } = packages;
@@ -82,15 +97,9 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
   const addStudent = useAddStudent(tenantId, load);
   useEffect(() => {
     grading.loadLevels();
-    packages.loadPackages(money);
+    packages.loadPackages(false);
     addClass.loadClasses();
   }, []);
-
-  const filtered = students.filter((s) =>
-    matchesFilters(s, { statusFilter, lowOnly, unclaimedOnly }, packages.runningLow),
-  );
-
-  const unclaimedCount = students.filter((s) => s.is_active && isUnclaimed(s)).length;
 
   return (
     <div>
@@ -116,16 +125,25 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
         onToggleLow={() => setLowOnly(!lowOnly)}
         threshold={packages.threshold}
         expiryDays={packages.expiryDays}
+        filters={
+          <TableFilters
+            columns={money ? filterColumns : operationsColumns}
+            filters={query.filters}
+            loadChoices={loadChoices}
+            onChange={setFilters}
+            onClear={clearAll}
+            narrowed={!!search.trim() || statusFilter !== "All" || lowOnly || unclaimedOnly}
+          />
+        }
         action={edit && <Button onClick={addStudent.open}>Add student</Button>}
       />
 
+      {candidates.failed && <p role="alert">Could not check for duplicate students. Reload to try again.</p>}
       {edit && <DuplicateBanner pairs={merge.dupPairs} onReview={merge.review} />}
 
+      {loadError && <Button variant="outline" onClick={load}>Retry loading students</Button>}
       <ListNotices
-        loading={loading}
         loadError={loadError}
-        capped={capped}
-        searching={search.trim() !== ""}
         flash={status.flash}
         onDismissFlash={status.dismissFlash}
       />
@@ -133,7 +151,8 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
       <div className="mb-2 flex items-center justify-between gap-3">
         <StudentCount
           totals={totals}
-          shown={filtered.length}
+          shown={total}
+          columnFilters={Object.keys(query.filters).length > 0}
           failed={loadError !== null}
           filters={{ statusFilter, search, lowOnly, unclaimedOnly }}
         />
@@ -143,29 +162,32 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
       <StudentTable
         readOnly={!edit}
         hidden={money ? columns.hidden : Array.from(new Set([...columns.hidden, ...paymentColumns]))}
-        codes={columns.codes}
-        postalError={columns.postalError}
-        packageLoading={packages.packageLoading}
-        packageError={packages.packageError}
-        students={filtered}
+        serverSort={query.sort}
+        onSort={setSort}
+        codes={codes}
+        packageLoading={loading}
+        packageError={!!loadError}
+        students={students}
         loading={loading}
         levels={grading.levels}
         savingLevelFor={grading.savingLevelFor}
         onSetLevel={grading.setLevel}
-        covMap={packages.covMap}
+        covMap={covMap}
         busyId={status.busyId}
         onActions={drawer.open}
         statusFilter={statusFilter}
       />
+
+      <TablePager offset={query.offset} limit={query.limit} total={total} onOffset={setOffset} disabled={pending} />
 
       <ActionsDrawer
         key={drawer.drawerFor?.id ?? "closed"}
         tenant={tenant}
         readOnly={!edit}
         showPackages={money}
-        packageLoading={packages.packageLoading}
-        packageError={packages.packageError}
-        coverage={packages.covMap.get(drawer.drawerFor?.id ?? "")}
+        packageLoading={loading}
+        packageError={!!loadError}
+        coverage={covMap.get(drawer.drawerFor?.id ?? "")}
         drawer={drawer}
         onInvite={invite.open}
         onContact={contact.openContact}

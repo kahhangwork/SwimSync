@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-20 — **Database contact enforcement is live (§8.232).** Wave 16 T0 is underway. See §9 for release constraints._
+_Last updated: 2026-12-20 — **Database contact enforcement is live (§8.232).** Wave 16 is underway locally. See §9 for release constraints._
 
 _Previously (§8.231, 2026-12-20) — web contact validation and merge recovery._
 
@@ -390,7 +390,7 @@ which mutate shared seed state — are in the same section.
      in `/deploy` and CI. Only a revert the user says yes to may ship.
    - *Current S1 dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `6963afa2`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
-3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. **Wave 16 local work** · [T0 inventory and Students contract](docs/plans/ADMIN_TABLES_T0.md) landed locally at `34443cae` with 14 drivers green. Coordinator owns `db/w16-student-query`, migrations `20261220000500` and `20261220000600` together by user approval, 124 new pgTAP checks, grants, rollback and type drift verified. Next T1 Students UI after local merge. Local commits and verified local merges only. No production changes authorised. No new product decision pending.
+3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. **Wave 16 local work** · [T0 inventory and contract](docs/plans/ADMIN_TABLES_T0.md) `34443cae`, SQL `490531ea` on local main with 2,607 pgTAP checks and selected drivers green. Coordinator owns T1 `feat/w16-students`. Browser checked 1,004 synthetic rows, both directions, choices, combined filters and clearing. Next H and T2 after T1 review, drivers and local landing. Local commits and verified local merges only. No production changes authorised.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed

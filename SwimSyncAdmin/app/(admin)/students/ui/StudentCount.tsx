@@ -4,6 +4,7 @@ import { narrowsScope, SCOPE_NOUN, studentScope, type StudentTotals } from "../d
 export function StudentCount(p: {
   totals: StudentTotals | null;
   shown: number;
+  columnFilters?: boolean;
   failed: boolean;
   filters: { statusFilter: string; search: string; lowOnly: boolean; unclaimedOnly: boolean };
 }) {
@@ -14,7 +15,7 @@ export function StudentCount(p: {
       noun={SCOPE_NOUN[scope]}
       total={p.failed ? undefined : p.totals?.[scope]}
       shown={p.shown}
-      narrowed={narrowsScope(p.filters)}
+      narrowed={p.columnFilters || narrowsScope(p.filters)}
     />
   );
 }

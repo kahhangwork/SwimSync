@@ -73,8 +73,7 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - *One inline button per row on Holidays and Substitutes* (**S**)
 - *Show active packages by default* (**S**)
 
-Define how the database selects, sorts and pages matching rows before building shared column
-filters. Reuse the same query for CSV exports so the first page never limits the export.
+Students is the local pilot. Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
 Apply the shared filters to the package catalogue before adding its active-only default.
 The two layout fixes can ship in either order. Check table widths with the filter controls visible.
 
@@ -432,7 +431,7 @@ constraint is the real gate here, not the feature.
 
 ### Server-side pagination, search, filtering and sorting
 
-**L** `[2026-12-20]` — Admins should be able to find any matching record, even beyond the
+**L** `[2026-12-20]` — Extend the Students pilot to the remaining tables. Admins should be able to find any matching record, even beyond the
 first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
 The page size is illustrative.
 
@@ -453,7 +452,7 @@ the app's limits. Filtering a capped list in the browser can silently hide a rea
   pages and an invoice covering siblings. Check for missing or duplicate rows in exports.
 
 ### Excel-style filters on every table column — **M** `[2026-12-20]`
-Let admins filter every data column, select multiple values in a column and combine filters across columns.
+Extend the Students controls to the remaining tables. Let admins filter every data column, select multiple values in a column and combine filters across columns.
 Match any selected value within a column and require a match in every filtered column. Include Clear all.
 Show active filters alongside the existing search box and field selector where present. Keep
 frequent shortcuts such as Active/Inactive and consolidate redundant standalone dropdowns.

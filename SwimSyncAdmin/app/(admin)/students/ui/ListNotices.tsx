@@ -1,11 +1,5 @@
-
-import { ROW_LIMIT } from "../constants";
-
 export function ListNotices(p: {
-  loading: boolean;
   loadError: string | null;
-  capped: boolean;
-  searching: boolean;
   flash: string | null;
   onDismissFlash: () => void;
 }) {
@@ -30,14 +24,6 @@ export function ListNotices(p: {
         </div>
       )}
 
-      {!p.loading && !p.loadError && p.capped && (
-        <p className="mb-3 text-body text-status-warning-text">
-          Showing the first {ROW_LIMIT} {p.searching ? "matches" : "students"}.{" "}
-          {p.searching
-            ? "Refine your search to narrow them."
-            : "Use the search box to find a specific student."}
-        </p>
-      )}
     </>
   );
 }

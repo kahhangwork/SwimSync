@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { postcodes, studentColumns } from "../dao/students.repo";
-import type { StudentRow } from "../types";
+import { studentColumns } from "../dao/students.repo";
+
 
 export const labels = {
   age: "Age",
@@ -19,13 +19,10 @@ export const labels = {
 export const paymentColumns = ["package", "left", "expires"];
 export const defaults = ["postal"];
 
-export function useColumns(tenant: string | null, students: StudentRow[], packages: boolean) {
+export function useColumns(tenant: string | null, packages: boolean) {
   const [hidden, setHidden] = useState(defaults);
   const [pending, busy] = useState(true);
   const [error, fail] = useState("");
-  const [codes, store] = useState<Map<string, string[]> | null>(null);
-  const [postalError, postalFail] = useState(false);
-  const postal = !hidden.includes("postal");
   useEffect(() => {
     if (!tenant) return;
     let active = true;
@@ -51,27 +48,6 @@ export function useColumns(tenant: string | null, students: StudentRow[], packag
       active = false;
     };
   }, [tenant]);
-  useEffect(() => {
-    store(null);
-    postalFail(false);
-    if (!postal || !tenant || !students.length) return;
-    let active = true;
-    async function read(id: string) {
-      const { data, error } = await postcodes(
-        id,
-        students.map((s) => s.id),
-      );
-      if (!active) return;
-      if (error || !data) postalFail(true);
-      else store(new Map(data.map((r) => [r.student_id, r.codes])));
-    }
-    read(tenant).catch(() => {
-      if (active) postalFail(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [tenant, postal, students]);
   async function save(next: string[]) {
     if (!tenant || pending) return false;
     busy(true);
@@ -88,5 +64,5 @@ export function useColumns(tenant: string | null, students: StudentRow[], packag
       busy(false);
     }
   }
-  return { pending, hidden, save, error, codes, postalError, packages };
+  return { pending, hidden, save, error, packages };
 }

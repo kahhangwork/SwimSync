@@ -9,7 +9,7 @@ export type StudentToolbarProps = {
   searchField: SearchField;
   onSearchField: (v: SearchField) => void;
   statusFilter: string;
-  onStatusFilter: (v: string) => void;
+  onStatusFilter: (v: typeof STATUS_FILTERS[number]) => void;
   unclaimedCount: number;
   unclaimedOnly: boolean;
   onToggleUnclaimed: () => void;
@@ -18,6 +18,7 @@ export type StudentToolbarProps = {
   threshold: string;
   expiryDays: string;
   showPackages?:boolean;
+  filters?: React.ReactNode;
   action?: React.ReactNode;
 };
 
@@ -80,7 +81,7 @@ export function StudentToolbar(p: StudentToolbarProps) {
             </Link>
           </span>
         )}
-        {p.unclaimedCount > 0 && (
+        {(p.unclaimedCount > 0 || p.unclaimedOnly) && (
           <button
             onClick={p.onToggleUnclaimed}
             aria-pressed={p.unclaimedOnly}
@@ -95,6 +96,7 @@ export function StudentToolbar(p: StudentToolbarProps) {
           </button>
         )}
       </div>
+      {p.filters}
       {p.action && <div className="ml-auto">{p.action}</div>}
     </div>
   );

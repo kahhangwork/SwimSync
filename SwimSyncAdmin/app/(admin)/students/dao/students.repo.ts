@@ -59,11 +59,6 @@ export function fetchStudents(term: string, searchField: SearchField) {
   return query;
 }
 
-export const fetchAttendanceStudentIds = () =>
-  supabase.from("attendance").select("student_id");
-
-
-
 export const fetchActiveClasses = () =>
   supabase
     .from("classes")
@@ -160,14 +155,8 @@ export const fetchTenantPackageSettings = (userId: string) =>
     .eq("id", userId)
     .single();
 
-export const countStudents = (isActive: boolean) =>
-  supabase.from("students").select("id", { count: "exact", head: true }).eq("is_active", isActive);
-
 export const studentColumns = (tenant:string, hidden?:string[]) =>
   supabase.rpc("student_columns",{p_tenant:tenant,...(hidden ? {p_hidden:hidden} : {})});
-
-export const postcodes = (tenant:string, ids:string[]) =>
-  supabase.rpc("student_postcodes",{p_tenant:tenant,p_students:ids});
 
 export const studentDetails = (tenant:string,id:string) =>
   supabase.from("students").select(`

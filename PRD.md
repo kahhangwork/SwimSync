@@ -3929,8 +3929,15 @@ DESIGN.md, Tables.)*
   (closes on navigation or Esc), so the page gets the full width of a phone.
 - Persistent search bar and filter controls on all table views
 - Bulk action support where relevant (e.g. batch assign, batch mark paid)
-- **Every column is sortable and every cell hugs its content** *(implemented)* — one
-  comparison rule applied across all 22 tables. Blanks stay last in **both** directions
+- **Students** *(implemented locally, Wave 16)* — The database searches by student or
+  linked parent and applies shortcuts and column filters before sorting into pages of 50.
+  The initial view shows active students in first-class order. Filters offers every data
+  column permitted for this admin, including hidden columns. Apply matches any selected
+  value within one column and every filtered column together. Clear all returns to All,
+  clears the search and shortcuts and keeps the selected sort. The nine sortable columns
+  use the student ID to break ties. Global totals keep their scope, and duplicate review
+  covers active search matches across pages.
+- **Table sorting and fit** *(implemented)* — Sortable headers share comparison rules. Blanks stay last in **both** directions
   so reversing a half-empty column never fills the screen with rows nobody can act on;
   sorting is numeric-aware (`Sun 845am` before `Sun 930am`, `Level 2` before `Level 10`),
   weekdays sort in week order rather than alphabetically, and it is stable, so a second

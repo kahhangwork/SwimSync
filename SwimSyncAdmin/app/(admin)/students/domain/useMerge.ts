@@ -1,5 +1,5 @@
 
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import * as rpc from "../dao/students.rpc";
@@ -11,7 +11,7 @@ export function useMerge(students: StudentRow[], reload: () => Promise<void>) {
   const [mergeBusy, setMergeBusy] = useState(false);
   const [mergeError, setMergeError] = useState<string | null>(null);
 
-  const dupPairs = findDuplicatePairs(
+  const dupPairs = useMemo(() => findDuplicatePairs(
     students.map((s) => ({
       id: s.id,
       full_name: s.full_name,
@@ -20,7 +20,7 @@ export function useMerge(students: StudentRow[], reload: () => Promise<void>) {
       lessons: s.lessons,
       isActive: s.is_active,
     }))
-  );
+  ), [students]);
 
   const [snapshot, setSnapshot] = useState<{ review_version: string; inherited_phone: string | null } | null>(null);
   const [phone, setPhone] = useState("");

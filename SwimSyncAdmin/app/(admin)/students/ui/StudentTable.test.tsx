@@ -44,8 +44,8 @@ function setup(over: Partial<Props> = {}) {
     statusFilter: "Active",
     ...over,
   };
-  render(<StudentTable {...props} />);
-  return props;
+  const { rerender } = render(<StudentTable {...props} />);
+  return { ...props, rerender };
 }
 
 const order = () =>
@@ -94,4 +94,27 @@ it("respects hidden columns and shows multiple postal codes without exposing add
   expect(screen.getByText("520123")).toBeTruthy();
   fireEvent.click(screen.getByRole("button",{name:/more postal codes for Anna/}));
   expect(screen.getByText("529202")).toBeTruthy();
+});
+
+it("preserves server order even when the local comparator disagrees", () => {
+  setup({ serverSort: { key: "full_name", dir: "asc" }, onSort: vi.fn(),
+    students: [kid("Zulu", "sunday", "10:00:00"), kid("Alpha", "monday", "10:00:00")] });
+  expect(order()).toEqual(["Zulu", "Alpha"]);
+});
+
+it.each([
+  ["Student", "full_name"], ["Age", "age"], ["Gender", "gender"], ["DOB", "date_of_birth"],
+  ["Level", "level_label"], ["Parent", "parent_name"], ["Status", "status"],
+  ["Class", "class_sort_key"], ["Coach", "coach_name"],
+] as const)("requests both directions for %s and waits for the controlled sort", (label, key) => {
+  const onSort = vi.fn();
+  const { rerender, ...props } = setup({ serverSort: { key, dir: "asc" }, onSort });
+  const button = screen.getByTitle("Sort by " + label);
+  fireEvent.click(button);
+  expect(onSort).toHaveBeenCalledWith({ key, dir: "desc" });
+  expect(button.closest("th")?.getAttribute("aria-sort")).toBe("ascending");
+  rerender(<StudentTable {...props} serverSort={{ key, dir: "desc" }} onSort={onSort} />);
+  expect(button.closest("th")?.getAttribute("aria-sort")).toBe("descending");
+  fireEvent.click(button);
+  expect(onSort).toHaveBeenLastCalledWith({ key, dir: "asc" });
 });
