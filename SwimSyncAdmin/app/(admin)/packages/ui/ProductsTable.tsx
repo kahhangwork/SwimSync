@@ -1,14 +1,28 @@
 
 import { InfoTip } from "@/components/ui/InfoTip";
 import { useState } from "react";
-import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
+import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { money } from "../constants";
-import type { Product } from "../types";
+import { ListCount } from "@/components/ListCount";
+import { TableFilters } from "@/components/TableFilters";
+import { TablePager } from "@/components/TablePager";
+import { useProductsTable } from "../domain/useProductsTable";
+import type { Product, ProductColumn } from "../types";
+
+const columns = [
+  { key: "name", label: "Package" }, { key: "category_name", label: "Valid for" },
+  { key: "kind", label: "Who can use it" }, { key: "lesson_count", label: "Lessons" },
+  { key: "rate_per_lesson", label: "Rate" }, { key: "price", label: "Price" },
+  { key: "validity_weeks", label: "Validity" }, { key: "holder_count", label: "Held by" },
+] satisfies { key: ProductColumn; label: string }[];
 
 export function ProductsTable({
   products,
+  refreshVersion = 0,
+  catalogueFailed,
+  reloadAll,
   loading,
   busy,
   setProductActive,
@@ -16,6 +30,9 @@ export function ProductsTable({
   openProductModal,
 }: {
   products: Product[];
+  refreshVersion?: number;
+  catalogueFailed?: boolean;
+  reloadAll?: () => Promise<void>;
   loading: boolean;
   busy: boolean;
   setProductActive: (p: Product, active: boolean) => void;
@@ -23,15 +40,9 @@ export function ProductsTable({
   openProductModal: () => void;
 }) {
   const [flipping, setFlipping] = useState<Product | null>(null);
-  const productSort = useTableSort<Product>({
-    key: "name",
-    accessors: {
-      category_name: (p) => p.category_name ?? "All classes",
-      kind: (p) => (p.single_child ? 1 : 0),
-      price: (p) => p.lesson_count * p.rate_per_lesson,
-    },
-  });
-  const visibleProducts = productSort.apply(products);
+  const list = useProductsTable(products, refreshVersion);
+  const { query, page, sort: productSort } = list;
+  const narrowed = !!query.search || Object.keys(query.filters).length > 0;
 
   return (
     <div className="mb-8">
@@ -40,9 +51,34 @@ export function ProductsTable({
         <InfoTip about="package terms" text="Lesson count, rate and validity are fixed. To change the price, retire this package and create another. Existing purchases keep their terms. Renewals use the new terms." />
         <Button className="ml-auto" onClick={openProductModal}>Add package</Button>
       </div>
-      {loading ? (
+      <div className="mb-3 flex flex-wrap items-center gap-2">
+        <input
+          type="search"
+          aria-label="Search packages"
+          placeholder="Search packages…"
+          value={query.search}
+          onChange={event => list.change({ search: event.target.value })}
+          className="h-9 w-56 rounded-control border border-border-strong bg-surface px-3 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
+        />
+        <TableFilters columns={columns} filters={query.filters} loadChoices={list.loadChoices}
+          narrowed={narrowed} onChange={list.setFilters} onClear={list.clearAll} />
+      </div>
+      {!loading && catalogueFailed && !list.error && (
+        <div role="alert" className="text-body text-status-danger-text">
+          Could not load packages for forms. <Button variant="ghost" onClick={reloadAll}>Retry</Button>
+        </div>
+      )}
+      <div className="mb-2 min-h-5">
+        <ListCount noun="packages" total={loading || list.pending ? undefined : page?.scopeTotal}
+          shown={page?.total} narrowed={narrowed} />
+      </div>
+      {loading || (list.pending && !list.total) ? (
         <p className="text-body text-ink-muted">Loading…</p>
-      ) : products.length === 0 ? (
+      ) : list.error ? (
+        <div role="alert" className="text-body text-status-danger-text">
+          Could not load the package catalogue. <Button variant="ghost" onClick={reloadAll ?? list.reload}>Retry</Button>
+        </div>
+      ) : page?.scopeTotal === 0 ? (
         <div className="rounded-control border border-border bg-surface p-8 text-center">
           <p className="font-medium text-ink">No packages defined</p>
           <p className="mt-1 text-body text-ink-muted">
@@ -51,6 +87,8 @@ export function ProductsTable({
             by PayNow; families without one simply stay on monthly invoices.
           </p>
         </div>
+      ) : page?.total === 0 ? (
+        <p className="text-body text-ink-muted">No packages match these filters.</p>
       ) : (
         <Table>
           <Thead>
@@ -65,7 +103,7 @@ export function ProductsTable({
             <Th>&nbsp;</Th>
           </Thead>
           <Tbody>
-            {visibleProducts.map((p) => (
+            {list.pending ? <Tr><Td colSpan={9}>Loading…</Td></Tr> : page?.rows.map((p) => (
               <Tr key={p.id} className={p.is_active ? "" : "opacity-50"}>
                 <Td className="font-medium text-ink">
                   {p.name}
@@ -113,6 +151,10 @@ export function ProductsTable({
             ))}
           </Tbody>
         </Table>
+      )}
+      {!loading && !list.error && (
+        <TablePager offset={query.offset} limit={query.limit} total={list.total}
+          pending={list.pending} disabled={list.pending} onOffset={list.setOffset} />
       )}
       <Modal
         open={flipping !== null}

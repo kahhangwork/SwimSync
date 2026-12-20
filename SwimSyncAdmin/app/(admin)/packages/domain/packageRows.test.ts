@@ -2,7 +2,6 @@
 import { describe, expect, it } from "vitest";
 import {
   mapCategories,
-  mapProducts,
   childrenByParent,
   lessonsLeft,
   mapPurchases,
@@ -32,31 +31,6 @@ describe("mapCategories", () => {
   });
   it("is empty for null", () => {
     expect(mapCategories(null)).toEqual([]);
-  });
-});
-
-describe("mapProducts", () => {
-  it("holder_count excludes cancelled packages and reads category name off the FK", () => {
-    const [p] = mapProducts([
-      {
-        id: "p1",
-        name: "10-pack",
-        category_id: "c1",
-        class_categories: { name: "Squad" },
-        lesson_count: 10,
-        rate_per_lesson: "35.5",
-        validity_weeks: 12,
-        is_active: true,
-        parent_packages: [
-          { id: "a", status: "active" },
-          { id: "b", status: "cancelled" },
-          { id: "c", status: "pending" },
-        ],
-      },
-    ] as any);
-    expect(p.category_name).toBe("Squad");
-    expect(p.rate_per_lesson).toBe(35.5);
-    expect(p.holder_count).toBe(2);
   });
 });
 

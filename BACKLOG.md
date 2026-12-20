@@ -73,7 +73,7 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - *Show active packages by default* (**S**)
 
 Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
-Apply the shared filters to the package catalogue before adding its active-only default.
+Add the active-only default to the filtered package catalogue.
 Check table widths with the filter controls visible.
 
 #### Wave 17 — Package coverage and absence notice
@@ -430,7 +430,7 @@ constraint is the real gate here, not the feature.
 
 ### Server-side pagination, search, filtering and sorting
 
-**L** `[2026-12-20]` — Extend server paging beyond Students, Credit Notes, Invoices and Attendance. Admins should be able to find any matching record, even beyond the
+**L** `[2026-12-20]` — Extend server paging beyond Students, Credit Notes, Invoices, Attendance and the package catalogue. Admins should be able to find any matching record, even beyond the
 first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
 The page size is illustrative.
 

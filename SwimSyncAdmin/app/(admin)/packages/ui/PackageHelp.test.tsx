@@ -21,3 +21,8 @@ it("keeps category help separate from the category heading", () => {
   expect(screen.getByRole("heading", { name: "Class categories" }).querySelector("button")).toBeNull();
   expect(screen.getByRole("button", { name: "About default capacity" })).toBeTruthy();
 });
+
+vi.mock("../dao/productPage.rpc", () => ({
+  fetchProductPage: async () => ({ rows: [], offset: 0, total: 0, scopeTotal: 0, revision: "a".repeat(64) }),
+  fetchProductChoices: vi.fn(),
+}));

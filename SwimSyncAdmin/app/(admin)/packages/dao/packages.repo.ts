@@ -4,7 +4,6 @@ import type { DataOf, RlsNullable, TablesInsert } from "@/lib/database.overrides
 import { ROW_LIMIT } from "../constants";
 
 export type CategoryRow = DataOf<typeof loadCategories>[number];
-export type ProductRow = RlsNullable<DataOf<typeof loadProducts>[number], "class_categories">;
 type PurchaseSelected = DataOf<typeof loadPurchases>[number];
 type ParentEmbed = RlsNullable<NonNullable<PurchaseSelected["parents"]>, "profiles">;
 export type PurchaseRow = RlsNullable<
@@ -43,15 +42,6 @@ export const loadCategories = () =>
   supabase
     .from("class_categories")
     .select("id, name, default_product_id, default_capacity, classes(id)")
-    .order("name");
-
-export const loadProducts = () =>
-  supabase
-    .from("package_products")
-    .select(
-      "id, name, category_id, lesson_count, rate_per_lesson, validity_weeks, is_active, single_child, class_categories!package_products_category_id_fkey(name), parent_packages(id, status)"
-    )
-    .order("is_active", { ascending: false })
     .order("name");
 
 export const loadPurchases = () =>
@@ -124,10 +114,10 @@ export const insertProduct = (row: TablesInsert<"package_products">) =>
   supabase.from("package_products").insert(row);
 
 export const updateProductActive = (id: string, active: boolean) =>
-  supabase.from("package_products").update({ is_active: active }).eq("id", id);
+  supabase.from("package_products").update({ is_active: active }).eq("id", id).select("id").single();
 
 export const updateProductSingleChild = (id: string, singleChild: boolean) =>
-  supabase.from("package_products").update({ single_child: singleChild }).eq("id", id);
+  supabase.from("package_products").update({ single_child: singleChild }).eq("id", id).select("id").single();
 
 
 export const insertPurchase = (row: TablesInsert<"parent_packages">) =>

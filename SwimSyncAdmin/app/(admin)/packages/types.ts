@@ -1,3 +1,9 @@
+import type { SearchQuery } from "@/lib/tableQuery";
+
+export type ProductColumn = "name" | "category_name" | "kind" | "lesson_count" |
+  "rate_per_lesson" | "price" | "validity_weeks" | "holder_count";
+
+export type ProductQuery = SearchQuery<ProductColumn, ProductColumn, "name">;
 
 export type Category = {
   id: string;

@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase", () => {
   return { supabase: chain };
 });
 
-import { loadProducts, loadPurchases, loadRefunds } from "./packages.repo";
+import { loadPurchases, loadRefunds, updateProductActive, updateProductSingleChild } from "./packages.repo";
 import { renewalCandidates } from "./packages.rpc";
 import { ROW_LIMIT } from "../constants";
 
@@ -42,19 +42,6 @@ describe("packages money reads", () => {
     ]);
   });
 
-  it("loadProducts names the category FK (never bare — PGRST201) and reads holders", () => {
-    loadProducts();
-    expect(log).toEqual([
-      ["from", "package_products"],
-      [
-        "select",
-        "id, name, category_id, lesson_count, rate_per_lesson, validity_weeks, is_active, single_child, class_categories!package_products_category_id_fkey(name), parent_packages(id, status)",
-      ],
-      ["order", "is_active", { ascending: false }],
-      ["order", "name"],
-    ]);
-  });
-
   it("loadRefunds reads live (non-reversed) refunds only", () => {
     loadRefunds();
     expect(log).toEqual([
@@ -68,4 +55,15 @@ describe("packages money reads", () => {
     renewalCandidates();
     expect(log).toEqual([["rpc", "package_renewal_candidates"]]);
   });
+});
+
+it.each([
+  ["is_active", updateProductActive],
+  ["single_child", updateProductSingleChild],
+] as const)("requires exactly one updated product for %s", async (field, update) => {
+  await update("product", true);
+  expect(log).toEqual([
+    ["from", "package_products"], ["update", { [field]: true }], ["eq", "id", "product"],
+    ["select", "id"], ["single"],
+  ]);
 });

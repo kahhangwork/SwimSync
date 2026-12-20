@@ -35,6 +35,8 @@ export default function PackagesPage() {
   const {
     categories,
     products,
+    catalogueFailed,
+    refreshVersion,
     purchases,
     refunds,
     parents,
@@ -151,6 +153,9 @@ export default function PackagesPage() {
       />
 
       <ProductsTable
+        refreshVersion={refreshVersion}
+        catalogueFailed={catalogueFailed}
+        reloadAll={load}
         products={products}
         loading={loading}
         busy={busy}

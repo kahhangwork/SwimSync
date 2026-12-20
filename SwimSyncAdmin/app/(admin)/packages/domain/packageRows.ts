@@ -7,7 +7,6 @@ import type {
   CategoryRow,
   ChildRow,
   ParentOptionRow,
-  ProductRow,
   PurchaseRow,
   RefundRow,
 } from "../dao/packages.repo";
@@ -19,23 +18,6 @@ export function mapCategories(rows: CategoryRow[] | null): Category[] {
     class_count: (c.classes ?? []).length,
     default_product_id: c.default_product_id ?? null,
     default_capacity: c.default_capacity ?? null,
-  }));
-}
-
-export function mapProducts(rows: ProductRow[] | null): Product[] {
-  return (rows ?? []).map((p) => ({
-    id: p.id,
-    name: p.name,
-    category_id: p.category_id,
-    category_name: p.class_categories?.name ?? null,
-    lesson_count: p.lesson_count,
-    rate_per_lesson: Number(p.rate_per_lesson),
-    validity_weeks: p.validity_weeks,
-    is_active: p.is_active,
-    holder_count: (p.parent_packages ?? []).filter(
-      (x) => x.status !== "cancelled"
-    ).length,
-    single_child: !!p.single_child,
   }));
 }
 

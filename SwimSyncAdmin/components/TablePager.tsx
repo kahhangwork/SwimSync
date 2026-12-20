@@ -9,16 +9,17 @@ type Props = {
   total: number;
   onOffset: (offset: number) => void;
   disabled?: boolean;
+  pending?: boolean;
 };
 
-export function TablePager({ offset, limit, total, onOffset, disabled }: Props) {
+export function TablePager({ offset, limit, total, onOffset, disabled, pending }: Props) {
   if (total <= limit) return null;
   const range = pageRange({ offset, limit }, total);
 
   return (
     <nav aria-label="Table pages" className="flex flex-wrap items-center justify-end gap-3 text-body">
       <span aria-live="polite" className="tabular-nums text-ink-secondary">
-        {range.from}–{range.to} of {total}
+        {pending ? "Loading…" : `${range.from}–${range.to} of ${total}`}
       </span>
       <Button variant="secondary" aria-disabled={disabled || range.offset === 0}
         className="aria-disabled:opacity-50" onClick={() => { if (!disabled && range.offset > 0) onOffset(range.offset - limit); }}>
