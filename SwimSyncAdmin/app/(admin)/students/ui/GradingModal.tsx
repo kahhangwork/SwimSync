@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { AssessmentGrid } from "@/components/AssessmentGrid";
 import { todayInSg } from "@/lib/lessonDates";
@@ -24,8 +25,7 @@ export function GradingModal(p: { grading: GradingState; tenantId: string | null
       ) : p.tenantId && g.gradingFor ? (
         <div aria-busy={g.gradeLoading} className={`space-y-3${g.gradeLoading ? " pointer-events-none opacity-60" : ""}`}>
           <p className="text-body text-ink-secondary">
-            Click a grade to cycle it. Changes save straight away. Grades from
-            before today show greyed with the date they were given.
+            Click a grade to cycle it. Changes save immediately.<InfoTip about="earlier grades" text="Older grades appear in grey with the date recorded." />
           </p>
           <AssessmentGrid
             tenantId={p.tenantId}

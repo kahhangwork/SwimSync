@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { PhoneInput } from "@/components/PhoneInput";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -30,9 +31,9 @@ export function BookTrialModal(p: { t: TrialsState }) {
           </select>
         </label>
 
-        <label className="block">
-          <span className="text-label font-semibold text-ink-secondary">Lesson</span>
-          <select
+        <div className="block">
+          <label htmlFor="trial-lesson-date" className="text-label font-semibold text-ink-secondary">Lesson</label><InfoTip about="Lesson" text="Only scheduled days for this class are available." />
+          <select id="trial-lesson-date"
             value={p.t.bookDate}
             onChange={(e) => p.t.setBookDate(e.target.value)}
             disabled={!p.t.bookClass}
@@ -47,10 +48,7 @@ export function BookTrialModal(p: { t: TrialsState }) {
               </option>
             ))}
           </select>
-          <span className="mt-1 block text-label text-ink-muted">
-            Only the days this class actually runs.
-          </span>
-        </label>
+        </div>
 
         <div className="rounded-card border border-border p-3">
           <p className="mb-2 text-label font-semibold text-ink-secondary">Who is trying?</p>
@@ -104,10 +102,7 @@ export function BookTrialModal(p: { t: TrialsState }) {
                 </div>
               </div>
               <p className="mt-1 text-label text-ink-muted">
-                The phone is required: it is how this child is matched to
-                their parent&apos;s account later, because names get written
-                many different ways. The email is optional — it makes that
-                match certain, and it is where an invite goes if they join.
+                Phone required · Email optional<InfoTip about="matching a parent" text="The phone number helps match the child to a parent even if names are spelled differently. The optional email helps confirm the match and receives invitations." />
               </p>
             </>
           )}

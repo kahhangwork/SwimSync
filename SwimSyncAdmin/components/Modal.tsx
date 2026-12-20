@@ -1,8 +1,10 @@
 "use client";
 
+import { InfoTip } from "./ui/InfoTip";
 import { X } from "lucide-react";
 
 interface Props {
+  help?: { about: string; text: string };
   title: string;
   open: boolean;
   onClose: () => void;
@@ -11,7 +13,7 @@ interface Props {
   size?: "md" | "lg";
 }
 
-export function Modal({ title, open, onClose, dismissDisabled = false, children, size = "md" }: Props) {
+export function Modal({ title, help, open, onClose, dismissDisabled = false, children, size = "md" }: Props) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
@@ -25,7 +27,10 @@ export function Modal({ title, open, onClose, dismissDisabled = false, children,
         }`}
       >
         <div className="flex items-center justify-between px-6 pt-5 pb-3">
-          <h2 className="text-headline font-semibold text-ink">{title}</h2>
+          <div className="flex items-center">
+            <h2 className="text-headline font-semibold text-ink">{title}</h2>
+            {help && <InfoTip {...help} />}
+          </div>
           <button
             type="button"
             aria-label="Dismiss"

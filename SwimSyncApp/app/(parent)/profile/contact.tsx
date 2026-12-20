@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { PhoneInput } from "@/components/PhoneInput";
 import React from "react";
 import {
@@ -49,7 +50,8 @@ export default function ContactDetailsScreen() {
         >
           <Ionicons name="chevron-back" size={24} color="#2563eb" />
         </TouchableOpacity>
-        <Text className="text-headline font-semibold text-ink">Contact Details</Text>
+        <Text className="shrink text-headline font-semibold text-ink">Contact Details</Text>
+        <InfoTip about="contact details" text="Your coach uses these details to contact you and find convenient pools." />
       </View>
 
       <ScrollView
@@ -59,8 +61,7 @@ export default function ContactDetailsScreen() {
       >
         <Surface className="gap-4">
           <Text className="text-body text-ink-secondary">
-            Your coach uses this to reach you and to know which pools are
-            convenient. It is not shown to other families.
+            Other families cannot see these details.
           </Text>
 
           <View>
@@ -77,13 +78,13 @@ export default function ContactDetailsScreen() {
           </View>
 
           <View>
-            <Text className="text-body font-medium text-ink mb-1.5">
-              Phone number
-            </Text>
+            <View className="flex-row flex-wrap items-center">
+              <Text className="text-body font-medium text-ink mb-1.5">
+                Phone number
+              </Text>
+              <InfoTip about="phone number" text="Your number helps your coach match you to a child already on the roster." />
+            </View>
             <PhoneInput value={phone} onChange={setPhone} placeholder="e.g. 9123 4567" />
-            <Text className="mt-1.5 text-body-secondary text-ink-secondary">
-              Helps your coach match you to a child they have already added.
-            </Text>
           </View>
 
           <View>

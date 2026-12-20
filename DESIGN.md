@@ -221,6 +221,14 @@ red only while something blocks it; an open month that just has not been generat
 date, a name — or it is not there. Never a sentence explaining the page. Kept exceptions: a warning or a link that exists nowhere
 else (History's "not a complete legal audit", the holiday CSV source, "a leaked code cannot be rotated").
 
+**The Information Tooltip Rule** (Admin, Parent and Coach). If the text explains how something works, put it behind ⓘ.
+If a person needs it before acting, keep it visible. Split mixed passages. Remove repeated headings.
+Keep amounts, dates, payment and access consequences, warnings, manual steps, errors, empty states and unique links visible.
+Place one `InfoTip` beside the nearest relevant heading, field label or action, outside the interactive element.
+Give it a distinct accessible name and concise text. Keep shared table details on `CellInfo`.
+Use click, tap or keyboard. Never rely on hover. Dismiss with an outside press, Escape or native Back without losing edits.
+When migrating another passage, add its optional wording to `tools/eslint/info-tip-copy.txt` and check both open and closed states.
+
 **The Aligned Money Rule.** Every amount uses tabular figures (`font-variant-numeric: tabular-nums`), is
 right-aligned in tables and rows, and is written `S$1,260.00`; a reduction is `−S$30.00` with a true minus.
 
@@ -303,9 +311,9 @@ The Students table can scroll horizontally with Student and Actions pinned. The 
 ### Title bar (admin)
 Every admin page opens with `PageHeader`: one bar, the same height as the sidebar's logo block, with a 1px line under it that carries the
 sidebar's line across the page (user, 2026-12-18).
-- **In the bar:** the title only, at the same spot on every page. A lesson or a class being assessed carries its date, time and place in the
+- **In the bar:** the title and optional contextual ⓘ, at the same spot on every page. A lesson or a class being assessed carries its date, time and place in the
   title, a step smaller, in regular weight and Ink Secondary (`subtitle`).
-- **No buttons in the bar.** A button goes on the first row below it, at the right end: beside the filters, the section heading it belongs
+- **Only contextual help may be a button in the bar.** Every other button goes on the first row below it, at the right end: beside the filters, the section heading it belongs
   to, the count, or the back link.
 - A back link goes on the line **under** the bar (`back`), never above the title, with a related page at the right end (`related`).
 

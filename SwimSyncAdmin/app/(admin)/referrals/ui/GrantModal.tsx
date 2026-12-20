@@ -24,11 +24,7 @@ export function GrantModal({
   onGrant: () => void;
 }) {
   return (
-    <Modal title="Grant a referral reward" open={open} onClose={onClose}>
-      <p className="text-body text-ink-secondary mb-3">
-        A goodwill discount for a family — e.g. a friend who forgot to enter the
-        code. It joins the queue like any earned reward.
-      </p>
+    <Modal help={{ about: "goodwill discounts", text: "Use a goodwill discount if someone forgot their code. It joins the same queue as earned rewards." }} title="Grant a referral reward" open={open} onClose={onClose}>
       <div className="mb-3">
         <div className="text-label font-semibold text-ink-muted mb-1">Family</div>
         <select

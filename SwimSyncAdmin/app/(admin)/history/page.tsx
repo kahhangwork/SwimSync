@@ -11,13 +11,10 @@ export default function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title="Change History" />
+      <PageHeader title="Change History" help={{ about: "change history", text: "This includes edits to attendance, students and classes. Some system fixes and removed admins’ actions may be missing." }} />
 
       <p className="mb-4 max-w-2xl text-label text-ink-muted">
-        A record of edits across your business — attendance, students, classes and
-        more. Not a complete legal audit: some actions (a removed admin&apos;s
-        history, a system data-fix) are not shown, so a gap here does not prove
-        nothing happened.
+        This is not a complete legal audit. Gaps do not prove that nothing happened.
       </p>
 
       <HistoryFilters

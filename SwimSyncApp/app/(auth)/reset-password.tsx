@@ -47,9 +47,6 @@ export default function ResetPasswordScreen() {
           <Text className="text-display font-semibold text-ink">
             Set New Password
           </Text>
-          <Text className="text-body text-ink-secondary mt-1 text-center">
-            Choose a new password for your account
-          </Text>
         </View>
 
         <Surface className="gap-4">

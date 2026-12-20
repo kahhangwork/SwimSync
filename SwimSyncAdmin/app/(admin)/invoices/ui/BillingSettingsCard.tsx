@@ -1,5 +1,6 @@
 "use client";
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { checkSgPhone } from "@/lib/sgPhone";
 import { SectionHeading } from "@/components/ui/SectionHeading";
 
@@ -141,7 +142,7 @@ export function BillingSettingsCard({
 
       <div className="mt-4 border-t border-divider pt-3">
         <div className="text-body font-medium text-ink mb-1">
-          PayNow details for invoice QR codes
+          PayNow details for invoice QR codes<InfoTip about="PayNow details" text="The QR fixes the amount and reference. Use a UEN so the reference appears on your bank statement. With a mobile number, this depends on the bank." />
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <label htmlFor="paynow-uen" className="text-body text-ink-secondary">
@@ -177,12 +178,6 @@ export function BillingSettingsCard({
             ) : null;
           })()}
         </div>
-        <p className="mt-1 text-label font-normal text-ink-muted">
-          Invoices show a PayNow QR with the amount and reference locked in.
-          A UEN (business account) is preferred when you have one — the
-          reference then always reaches your bank statement. A personal
-          mobile number works too; reference visibility depends on the bank.
-        </p>
         {paynowSaved && (
           <p
             className={`mt-1 text-body font-medium ${

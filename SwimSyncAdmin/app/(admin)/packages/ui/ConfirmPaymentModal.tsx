@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { money } from "../constants";
@@ -42,25 +43,19 @@ export function ConfirmPaymentModal({
         )}
       </p>
       <div className="mt-4">
-        <label className="mb-1 block text-body font-medium text-ink-secondary">
-          Start date
-        </label>
+        <label htmlFor="confirm-start" className="inline-block text-body font-medium text-ink-secondary mb-1">Start date</label>
+        <InfoTip about="Start date" text="With an offer, use its proposed start unless it needs changing. Otherwise the suggestion uses the end of the family’s current coverage." />
         {confirming?.offered_by && confirming?.start_date && (
           <p className="mb-1 text-label font-medium text-primary">
             Offered start: {confirming.start_date}
           </p>
         )}
-        <input
+        <input id="confirm-start"
           type="date"
           value={confirmStart}
           onChange={(e) => setConfirmStart(e.target.value)}
           className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
         />
-        <p className="mt-1 text-label text-ink-muted">
-          {confirming?.offered_by
-            ? "Defaults to the offered start above — change only if needed."
-            : "Suggested from when this parent’s current coverage ends — adjust it freely."}
-        </p>
       </div>
       <div className="mt-4 flex justify-end gap-2">
         <Button

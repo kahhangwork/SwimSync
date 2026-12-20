@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { PhoneInput } from "@/components/PhoneInput";
 import React from "react";
 import { View, Text, TextInput } from "react-native";
@@ -89,9 +90,12 @@ export function FormCard(p: Pick<Register, "accountCreated" | "emailSent" | "ema
         </View>
 
         <View>
-          <Text className="text-body font-medium text-ink mb-1.5">
-            Join or referral code <Text className="text-ink-muted">(optional)</Text>
-          </Text>
+          <View className="flex-row flex-wrap items-center">
+            <Text className="text-body font-medium text-ink mb-1.5">
+              Join or referral code <Text className="text-ink-muted">(optional)</Text>
+            </Text>
+            <InfoTip about="join and referral codes" text="Enter a code from your coach or friend to connect when you sign in." />
+          </View>
           <TextInput
             value={joinCode}
             onChangeText={setJoinCode}
@@ -101,10 +105,6 @@ export function FormCard(p: Pick<Register, "accountCreated" | "emailSent" | "ema
             className="min-h-11 border border-border-strong rounded-control px-3 text-body text-ink bg-surface tracking-widest"
             placeholderTextColor="#6b6b6b"
           />
-          <Text className="mt-1.5 text-body-secondary text-ink-secondary">
-            Have a code from your coach or a friend? Add it and we&rsquo;ll
-            connect you when you sign in.
-          </Text>
         </View>
 
         <View>

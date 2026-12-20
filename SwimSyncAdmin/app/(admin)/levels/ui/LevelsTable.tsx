@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import React from "react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
@@ -86,10 +87,7 @@ export function LevelsTable(p: { l: LevelsState }) {
                   <Tr>
                     <Td colSpan={6} className="bg-ground">
                       <div className="py-2">
-                        <p className="mb-2 text-ink-muted">
-                          What is taught at this level, in teaching order. The
-                          coach and the child&rsquo;s parent both see this.
-                        </p>
+                        <p className="mb-2 font-medium">Skills<InfoTip about="skills" text="List skills in teaching order. Coaches and parents can see them." /></p>
 
                         {l.skills.length === 0 ? (
                           <p className="mb-3 text-body text-ink-muted">

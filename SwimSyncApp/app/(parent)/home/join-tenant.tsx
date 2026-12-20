@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import React from "react";
 import {
   View,
@@ -36,14 +37,16 @@ export default function JoinTenantScreen() {
           Join your coach
         </Text>
         <Text className="mt-2 text-body text-ink-secondary">
-          Your coach or swim school will give you a join code. Enter it here to
-          add your children to their classes.
+          Enter a code to join your coach or school.
         </Text>
 
         <View className="mt-6">
-          <Text className="mb-1.5 text-body font-medium text-ink">
-            Join code
-          </Text>
+          <View className="flex-row flex-wrap items-center">
+            <Text className="mb-1.5 text-body font-medium text-ink">
+              Join or referral code
+            </Text>
+            <InfoTip about="join and referral codes" text="Use a school code such as SWIM-1234 or a friend’s referral code such as REF-ABCDE. Spaces and capitalisation don’t matter." />
+          </View>
           <TextInput
             value={code}
             onChangeText={setCode}
@@ -53,10 +56,6 @@ export default function JoinTenantScreen() {
             autoCorrect={false}
             className="min-h-11 rounded-control border border-border-strong bg-surface px-3 text-headline tracking-widest text-ink"
           />
-          <Text className="mt-1.5 text-body-secondary text-ink-secondary">
-            A join code (SWIM-1234) or a friend&rsquo;s referral code (REF-ABCDE).
-            Capitals and spaces don&rsquo;t matter.
-          </Text>
         </View>
 
         <View className="mt-6">
@@ -72,9 +71,7 @@ export default function JoinTenantScreen() {
             Don&rsquo;t have a code?
           </Text>
           <Text className="mt-1 text-body text-ink-secondary">
-            Ask your coach or swim school for it. Joining doesn&rsquo;t enrol
-            your child in a class on its own — they&rsquo;ll assign the class
-            once you&rsquo;ve added your child&rsquo;s details.
+            Ask your coach or school for a code. Joining alone doesn’t enrol your child. After you add your child, the school or coach assigns a class.
           </Text>
         </Surface>
       </ScrollView>

@@ -23,8 +23,13 @@ describe("ReminderQueue copy: a reminded row is a chat opened, never a message s
     const onOpenChat = vi.fn();
     render(<ReminderQueue open onClose={() => {}} rows={[row()]} onOpenChat={onOpenChat} />);
     const text = document.body.textContent ?? "";
-    expect(text).toContain("A row is stamped when its chat was opened");
-    expect(text).toContain("not proof a message went out");
+    expect(text).toContain("press Send in WhatsApp");
+    expect(text).toContain("Opening it does not send a message");
+    fireEvent.click(screen.getByRole("button", { name: "About WhatsApp reminders" }));
+    expect(screen.getByText(/when the chat opened/)).toBeTruthy();
+    expect(document.body.textContent).not.toMatch(/\b(sent|reminded)\b/i);
+    expect(onOpenChat).not.toHaveBeenCalled();
+    fireEvent.keyDown(document, { key: "Escape" });
     expect(text).toContain("chat opened 01/10/2026");
     expect(text).not.toMatch(/\bsent\b/i);
     expect(text).not.toMatch(/\breminded\b/i);

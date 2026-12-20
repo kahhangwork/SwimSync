@@ -23,6 +23,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
+| INFORMATION_TOOLTIP_PLAN.md | IN PROGRESS | [Admin, Parent and Coach information help](INFORMATION_TOOLTIP_PLAN.md) · [copy decisions](INFORMATION_TOOLTIP_INVENTORY.csv) · [coverage](INFORMATION_TOOLTIP_COVERAGE.csv) |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_TABLES_T0.md | IN PROGRESS | [Admin table inventory and Students query contract](ADMIN_TABLES_T0.md) |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |

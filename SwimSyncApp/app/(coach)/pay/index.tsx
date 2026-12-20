@@ -30,9 +30,6 @@ export default function CoachPayScreen() {
       >
         <View className="mb-5">
           <Text className="text-display font-semibold text-ink">My Pay</Text>
-          <Text className="text-body-secondary text-ink-secondary mt-0.5">
-            What you&apos;re paid for teaching
-          </Text>
         </View>
 
         {loading ? (

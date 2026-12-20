@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { displayPhone } from "@/lib/contactPhone";
 import { PhoneInput } from "@/components/PhoneInput";
 import Link from "next/link";
@@ -154,21 +155,15 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
             </div>
           ) : (
             <>
-              <label className="block">
-                <span className="text-label font-semibold text-ink-secondary">
-                  Parent&apos;s name
-                </span>
-                <input
+              <div className="block">
+                <label htmlFor="contact-name" className="text-label font-semibold text-ink-secondary">Parent&apos;s name</label><InfoTip about="contact name" text="Identify whose number this is, such as a parent, grandparent or helper." />
+                <input id="contact-name"
                   value={c.contactName}
                   onChange={(e) => c.setContactName(e.target.value)}
                   placeholder="Sarah Lim"
                   className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
                 />
-                <p className="mt-1 text-label text-ink-muted">
-                  Who the number belongs to — a parent, a grandparent, a
-                  helper.
-                </p>
-              </label>
+              </div>
 
               <div className="block">
                 <span className="text-label font-semibold text-ink-secondary">

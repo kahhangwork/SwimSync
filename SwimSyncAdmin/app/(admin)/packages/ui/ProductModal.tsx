@@ -193,6 +193,9 @@ export function ProductModal({
           )}
         </div>
 
+        <p className="text-label text-ink-secondary">
+          Once created, the lesson count, rate and validity are fixed. To change them, retire the package and create another.
+        </p>
         {formError && <p className="text-body text-status-danger-text">{formError}</p>}
         <div className="flex justify-end gap-2">
           <Button

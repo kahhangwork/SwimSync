@@ -1,3 +1,5 @@
+import { InfoTip } from "@/components/ui/InfoTip";
+
 export function PolicyCard({
   rainPays,
   setRainPays,
@@ -13,7 +15,13 @@ export function PolicyCard({
 }) {
   return (
     <div className="mb-6 rounded-card border border-border bg-surface p-4">
-      <h2 className="mb-3 text-headline font-semibold text-ink">Policy</h2>
+      <div className="flex items-center mb-3">
+        <h2 className="text-headline font-semibold text-ink">Policy</h2>
+        <InfoTip about="lesson pay" text="You can override a single session. Expand a payout to see cover and shadow lessons." />
+      </div>
+      <p className="mb-3 text-body text-ink-secondary">
+        Coaches earn pay when anyone attends. They earn no pay if everyone is absent or the coach cancels.
+      </p>
       <div className="flex flex-wrap items-center gap-6">
         <label className="flex items-center gap-2 text-body text-ink-secondary">
           <input
@@ -45,12 +53,7 @@ export function PolicyCard({
         </label>
       </div>
       <p className="mt-3 text-label text-ink-muted">
-        A lesson pays when at least one student attended. Everyone absent
-        doesn&rsquo;t pay; a lesson the coach cancelled never does. Rain
-        follows the setting above, and any single session can be overridden.
-        Where a lesson was covered or shadowed (see Substitutes), each
-        coach is paid their own rate and the coach they replaced is paid
-        nothing for it — expand a payout below to see which lessons those are.
+        Substitutes and shadow coaches earn their own rates. The replaced coach receives no pay for that lesson.
       </p>
     </div>
   );

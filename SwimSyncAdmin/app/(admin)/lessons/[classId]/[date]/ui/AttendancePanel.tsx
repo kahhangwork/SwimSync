@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import { formatCount } from "@/lib/calendarLessons";
 import { cn } from "@/lib/utils";
@@ -20,6 +21,7 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
     <section className="lg:col-span-2 rounded-card border border-border bg-surface">
       <div className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
         <h2 className="text-headline font-semibold text-ink">Attendance</h2>
+        <InfoTip about="attendance rules" text="The same rules apply as in the coach app. You cannot override date, weekday, capacity or credit-note limits. Lesson Coaches rules apply to substitutes and shadows." />
         <span data-testid="lesson-count" className={cn("rounded-tag border border-status-neutral-border bg-status-neutral-bg px-1.5 py-0.5 text-label font-semibold tabular-nums text-status-neutral-text", full && "border-status-warning-border bg-status-warning-bg text-status-warning-text")} title="enrolled + guests / max">
           {countText}
           {full && " · FULL"}

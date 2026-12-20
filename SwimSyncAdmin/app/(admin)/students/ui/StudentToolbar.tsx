@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import Link from "next/link";
 import { STATUS_FILTERS } from "../constants";
 import type { SearchField } from "../types";
@@ -60,7 +61,7 @@ export function StudentToolbar(p: StudentToolbarProps) {
         ))}
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         {p.showPackages!==false&&<button
           onClick={p.onToggleLow}
           aria-pressed={p.lowOnly}
@@ -69,10 +70,10 @@ export function StudentToolbar(p: StudentToolbarProps) {
               ? "bg-selected text-ink border border-border-strong"
               : "bg-surface border border-border text-ink-secondary hover:bg-ground"
           }`}
-          title="Families whose prepaid package is nearly used up — time to remind them to renew. Counts lessons attended but not yet invoiced."
         >
           Package running low
         </button>}
+        {p.showPackages !== false && <InfoTip about="low packages" text="The balance includes lessons attended but not yet invoiced. Use this filter to find families due for renewal." />}
         {p.lowOnly && (
           <span className="text-label text-ink-secondary">
             at {p.threshold} lessons or fewer, or expiring within {p.expiryDays} days ·{" "}
@@ -90,11 +91,11 @@ export function StudentToolbar(p: StudentToolbarProps) {
                 ? "bg-selected text-ink border border-border-strong"
                 : "bg-surface border border-border text-ink-secondary hover:bg-ground"
             }`}
-            title="Children a coach added before the family registered. Their billable lessons cannot be invoiced, and they hold the billing month open until the parent is invited or the money is recorded as settled."
           >
             No parent account ({p.unclaimedCount})
           </button>
         )}
+        {(p.unclaimedCount > 0 || p.unclaimedOnly) && <InfoTip about="unclaimed students" text="These children were added before the family registered. Unresolved billable lessons keep the month open until the family is linked or payment is settled." />}
       </div>
       {p.filters}
       {p.action && <div className="ml-auto">{p.action}</div>}

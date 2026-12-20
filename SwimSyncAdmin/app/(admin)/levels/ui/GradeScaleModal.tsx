@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import type { LevelsState } from "../domain/useLevels";
@@ -7,10 +8,7 @@ export function GradeScaleModal(p: { l: LevelsState }) {
     <Modal open={p.l.scaleOpen} onClose={() => p.l.setScaleOpen(false)} title="Grading scale">
       <div className="space-y-4">
         <p className="text-body text-ink-secondary">
-          The scale coaches grade each child&rsquo;s skills against, lowest
-          first. The <span className="font-medium">top</span> grade counts a
-          skill as done. Rename freely; a grade a child has been given
-          can&rsquo;t be removed — their records are kept.
+          You can rename grades. Grades already used cannot be deleted.<InfoTip about="the grade scale" text="Coaches grade skills from lowest to highest. The top grade marks a skill complete." />
         </p>
 
         {p.l.gradeScale.length === 0 ? (

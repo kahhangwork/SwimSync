@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { money } from "../constants";
@@ -100,10 +101,13 @@ export function SaleModal({
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-body font-medium text-ink-secondary">
-            Package
-          </label>
-          <select
+          {carried && (
+            <p className="mb-2 text-label text-ink-secondary">
+              If you created a package just for this import, retire it afterwards so families cannot buy it.
+            </p>
+          )}
+          <label htmlFor="sale-package" className="inline-block text-body font-medium text-ink-secondary mb-1">Package</label>
+          <select id="sale-package"
             value={saleProduct}
             onChange={(e) => setSaleProduct(e.target.value)}
             className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
@@ -117,11 +121,6 @@ export function SaleModal({
             ))}
           </select>
         </div>
-        {carried && (
-          <p className="-mt-2 text-label text-ink-muted">
-            Made a product just for this? Retire it afterwards so families can&rsquo;t buy it.
-          </p>
-        )}
         {needsChild && saleParent && (
           <div>
             {saleChildren.length === 0 ? (
@@ -202,19 +201,14 @@ export function SaleModal({
         ) : (
         <>
         <div>
-          <label className="mb-1 block text-body font-medium text-ink-secondary">
-            Start date
-          </label>
-          <input
+          <label htmlFor="sale-start" className="inline-block text-body font-medium text-ink-secondary mb-1">Start date</label>
+          <InfoTip about="Start date" text="The suggested date uses the end of the family’s current coverage. You can change it." />
+          <input id="sale-start"
             type="date"
             value={saleStart}
             onChange={(e) => setSaleStart(e.target.value)}
             className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
           />
-          <p className="mt-1 text-label text-ink-muted">
-            Suggested from when this parent&rsquo;s current coverage ends —
-            adjust it freely.
-          </p>
         </div>
         {salePreview && (
           <div className="rounded-control bg-ground px-3 py-2 text-body">

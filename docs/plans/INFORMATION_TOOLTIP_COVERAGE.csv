@@ -1,0 +1,67 @@
+Route file,Route,Review IDs,Route drivers,Mentions only
+SwimSyncAdmin/app/forgot-password/page.tsx,/forgot-password,,,admin-reset-password · smoke-admin
+SwimSyncAdmin/app/reset-password/page.tsx,/reset-password,,admin-reset-password,smoke-admin
+SwimSyncAdmin/app/accept-invite/page.tsx,/accept-invite,,,admins · smoke-admin
+SwimSyncAdmin/app/page.tsx,/,,admin-lesson-nav · enrolment-start · front-desk-role · platform-admin-scope · roles · smoke-admin · tenant-admin,
+SwimSyncAdmin/app/login/page.tsx,/login,,accounting-packages · admins · assessment · coach-disable · invoice-controls · platform-admin · platform-admin-scope · roles · tenant-admin · tenant-provisioning · tenant-suspension,admin-reset-password · coach-wages · smoke-admin
+SwimSyncAdmin/app/(admin)/attendance/page.tsx,/attendance,23,admin-lesson-detail · attendance-guard,platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/accounting/page.tsx,/accounting,10 · 54,accounting-packages,front-desk-role · smoke-admin
+SwimSyncAdmin/app/(admin)/parents/page.tsx,/parents,,active-inactive,platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/trials/page.tsx,/trials,51 · 52 · 53,contact-details · grading-admin · trials,front-desk-role · smoke-admin
+SwimSyncAdmin/app/(admin)/calendar/page.tsx,/calendar,16,admin-calendar · cancel-lesson · front-desk-role,smoke-admin
+SwimSyncAdmin/app/(admin)/invoices/page.tsx,/invoices,1 · 2 · 3 · 4,front-desk-role · generate-invoices · invoice-admin · invoice-controls · invoice-overdue · orphan-report · package-draw-at-marking · packages · payment-collection · tenant-admin · trial-onboarding · unmarked-lessons,platform-admin-scope · roles · smoke-admin
+SwimSyncAdmin/app/(admin)/classes/page.tsx,/classes,20 · 21 · 24 · 25 · 26 · 27 · 59 · 60 · 61 · 62,attendance-guard · cancel-lesson · class-admin · class-deactivation · class-edit · class-students · class-terms · coach-roster · enrolment-start · locations,front-desk-role · platform-admin-scope · roles · smoke-admin · tenant-admin
+SwimSyncAdmin/app/(admin)/referrals/page.tsx,/referrals,8 · 9,carried-over-package · money-admin · referrals,front-desk-role · smoke-admin
+SwimSyncAdmin/app/(admin)/holidays/page.tsx,/holidays,17,,smoke-admin
+SwimSyncAdmin/app/(admin)/coaches/page.tsx,/coaches,,coach-disable,platform-admin-scope · smoke-admin · tenant-admin
+SwimSyncAdmin/app/(admin)/platform/page.tsx,/platform,,platform-admin · platform-controls · tenant-provisioning · tenant-suspension,platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/business/page.tsx,/business,,,smoke-admin
+SwimSyncAdmin/app/(admin)/roles/page.tsx,/roles,,,front-desk-role · roles
+SwimSyncAdmin/app/(admin)/admins/page.tsx,/admins,22,admins,front-desk-role · platform-admin-scope · roles · smoke-admin
+SwimSyncAdmin/app/(admin)/assessment/[classId]/page.tsx,/assessment/:param,,assessment,
+SwimSyncAdmin/app/(admin)/assessment/page.tsx,/assessment,13,assessment · grading-admin,smoke-admin
+SwimSyncAdmin/app/(admin)/substitutes/page.tsx,/substitutes,,coach-roster,smoke-admin
+SwimSyncAdmin/app/(admin)/dashboard/page.tsx,/dashboard,,active-inactive · assessment · invoice-overdue · join-code · orphan-report · platform-admin,platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/students/page.tsx,/students,44 · 45 · 46 · 47 · 48 · 49 · 50 · 56 · 57 · 58 · 63,active-inactive · assessment · contact-details · enrolment-start · front-desk-role · grading-admin · level-skills · levels · multi-class · packages · parent-claim · trial-onboarding,platform-admin-scope · smoke-admin · tenant-admin
+SwimSyncAdmin/app/(admin)/unassigned/page.tsx,/unassigned,,active-inactive · trial-visibility,front-desk-role · platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/locations/page.tsx,/locations,33 · 34,locations,smoke-admin
+SwimSyncAdmin/app/(admin)/packages/page.tsx,/packages,5 · 6 · 7 · 38 · 39 · 40 · 41 · 42 · 43 · 55,carried-over-package · package-draw-at-marking · package-renewal · packages · packages-admin · referrals · single-child-packages,front-desk-role · smoke-admin
+SwimSyncAdmin/app/(admin)/history/page.tsx,/history,15,,smoke-admin
+SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/page.tsx,/lessons/:param/:param,14 · 28 · 29 · 30,admin-lesson-detail · admin-lesson-nav · cancel-lesson · enrolment-start · front-desk-role · generate-invoices · lesson-detail-guests,
+SwimSyncAdmin/app/(admin)/lessons/page.tsx,/lessons,,admin-lesson-detail,front-desk-role · roles · smoke-admin
+SwimSyncAdmin/app/(admin)/makeups/page.tsx,/makeups,12 · 35 · 36 · 37,grading-admin · makeups,front-desk-role · smoke-admin
+SwimSyncAdmin/app/(admin)/wages/page.tsx,/wages,11,coach-wages · money-admin,front-desk-role · platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/levels/page.tsx,/levels,18 · 19 · 31 · 32,grading-admin · level-skills · levels · levels-table,platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/credit-notes/page.tsx,/credit-notes,,money-admin,front-desk-role · platform-admin-scope · smoke-admin
+SwimSyncAdmin/app/(admin)/claims/page.tsx,/claims,,parent-claim,smoke-admin
+SwimSyncApp/app/index.tsx,/,,package-draw-at-marking · smoke-app,
+SwimSyncApp/app/welcome.tsx,/welcome,105,,smoke-app
+SwimSyncApp/app/(auth)/login.tsx,/login,106,app-auth · app-home-writes · app-money · bulk-setall · child-profile · coach-roster · coach-wages · edit-child · invoice-detail · join-code · level-skills · levels · parent-address · paynow-fallback · smoke-app · student-identity · tenant-branding,admin-reset-password · app-coach-settings
+SwimSyncApp/app/(auth)/register.tsx,/register,103 · 104,,join-code · smoke-app · tenant-branding
+SwimSyncApp/app/(auth)/reset-password.tsx,/reset-password,108,app-auth,
+SwimSyncApp/app/(auth)/forgot-password.tsx,/forgot-password,107,app-auth,admin-reset-password · smoke-app
+SwimSyncApp/app/(auth)/accept-invite.tsx,/accept-invite,109,app-auth,
+SwimSyncApp/app/(parent)/attendance/index.tsx,/attendance,64 · 87,attendance-guard · child-profile · parent-attendance,schedule-week · smoke-app
+SwimSyncApp/app/(parent)/home/add-child.tsx,/home/add-child,81 · 82 · 83,,smoke-app
+SwimSyncApp/app/(parent)/home/index.tsx,/home,73 · 74 · 84 · 85,app-auth · app-money · child-profile · edit-child · invoice-detail · parent-claim,app-home-writes · smoke-app
+SwimSyncApp/app/(parent)/home/join-tenant.tsx,/home/join-tenant,75 · 76 · 77,,smoke-app
+SwimSyncApp/app/(parent)/home/child/[id].tsx,/home/child/:param,86,child-profile · edit-child,
+SwimSyncApp/app/(parent)/home/edit-child.tsx,/home/edit-child,80,edit-child,smoke-app
+SwimSyncApp/app/(parent)/profile/add-child.tsx,/profile/add-child,81 · 82 · 83,,smoke-app
+SwimSyncApp/app/(parent)/profile/index.tsx,/profile,,app-auth,smoke-app
+SwimSyncApp/app/(parent)/profile/change-password.tsx,/profile/change-password,,app-auth,smoke-app
+SwimSyncApp/app/(parent)/profile/contact.tsx,/profile/contact,78 · 79,,smoke-app
+SwimSyncApp/app/(parent)/profile/join-tenant.tsx,/profile/join-tenant,75 · 76 · 77,,smoke-app
+SwimSyncApp/app/(parent)/billing/index.tsx,/billing,65 · 66 · 67 · 68 · 69 · 70 · 71,app-money · child-profile · invoice-detail · payment-collection,invoice-overdue · parent-pay-claim · smoke-app · tenant-branding
+SwimSyncApp/app/(parent)/billing/paynow.tsx,/billing/paynow,88,app-money · invoice-detail,parent-pay-claim
+SwimSyncApp/app/(parent)/billing/invoice/[id].tsx,/billing/invoice/:param,72,app-money · invoice-detail,
+SwimSyncApp/app/package/[token].tsx,/package/:param,111,app-money,smoke-app
+SwimSyncApp/app/invoice/[token].tsx,/invoice/:param,110,invoice-overdue · payment-collection,
+SwimSyncApp/app/(coach)/settings/index.tsx,/settings,92 · 93 · 94 · 95 · 96,app-auth · coach-roster,paynow-fallback · smoke-app
+SwimSyncApp/app/(coach)/settings/change-password.tsx,/settings/change-password,,app-auth,smoke-app
+SwimSyncApp/app/(coach)/schedule/index.tsx,/schedule,101 · 102,app-auth · bulk-setall · cancel-lesson · coach-roster · unmarked-lessons,attendance-guard · coach-marking · package-draw-at-marking · schedule-week · smoke-app
+SwimSyncApp/app/(coach)/classes/index.tsx,/classes,89,,smoke-app · stale-screen
+SwimSyncApp/app/(coach)/classes/[id]/attendance.tsx,/classes/:param/attendance,99 · 100,admin-lesson-detail · attendance-guard · bulk-setall · coach-marking · coach-roster · makeups · package-draw-at-marking · trial-onboarding,
+SwimSyncApp/app/(coach)/classes/[id]/grade.tsx,/classes/:param/grade,97,app-auth,
+SwimSyncApp/app/(coach)/classes/[id]/roster.tsx,/classes/:param/roster,98,attendance-guard · makeups,
+SwimSyncApp/app/(coach)/pay/index.tsx,/pay,90 · 91,coach-wages,smoke-app

@@ -51,7 +51,7 @@ describe("StudentToolbar", () => {
 
   it("puts No parent account last, after Package running low", () => {
     setup({ lowOnly: true });
-    const buttons = screen.getAllByRole("button");
+    const buttons = screen.getAllByRole("button").filter(b => b.hasAttribute("aria-pressed"));
     expect(buttons[buttons.length - 1].textContent).toBe("No parent account (2)");
   });
 

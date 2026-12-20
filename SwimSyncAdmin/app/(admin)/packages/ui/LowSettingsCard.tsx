@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import type { KeyboardEvent } from "react";
 import type { LowSettingsState } from "../domain/useLowSettings";
 
@@ -9,10 +10,10 @@ const blurOnEnter = (e: KeyboardEvent<HTMLInputElement>) => {
 export function LowSettingsCard({ low }: { low: LowSettingsState }) {
   return (
     <div className="mt-6 rounded-card border border-border bg-surface p-4">
-      <h2 className="text-headline font-semibold text-ink">When is a package running low?</h2>
-      <p className="mt-1 text-label text-ink-muted">
-        A family is due a renewal offer — and flagged on the Students page — when its package has
-      </p>
+      <div className="flex items-center">
+        <h2 className="text-headline font-semibold text-ink">When is a package running low?</h2>
+        <InfoTip about="renewal thresholds" text="Families appear on Students for renewal when either threshold is reached." />
+      </div>
       <label className="mt-3 flex flex-wrap items-center gap-1.5 text-body text-ink-secondary">
         <input
           value={low.threshold}

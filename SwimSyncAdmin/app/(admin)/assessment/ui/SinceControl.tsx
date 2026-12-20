@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { todayInSg } from "@/lib/lessonDates";
 
 export function SinceControl(p: { since: string; setSince: (v: string) => void }) {
@@ -15,12 +16,7 @@ export function SinceControl(p: { since: string; setSince: (v: string) => void }
             className="mt-1 block rounded-control border border-border-strong px-3 py-2 text-body"
           />
         </label>
-        <p className="max-w-md text-label text-ink-muted">
-          Grades recorded on or after this date count as{" "}
-          <span className="font-semibold">this round</span>. Anything older is
-          shown greyed with its date, so a child assessed months ago is never
-          mistaken for one you have already seen today.
-        </p>
+        <InfoTip about="the assessment date" text="Grades from this date count towards this round. Earlier grades appear in grey with their dates." />
       </div>
     </div>
   );

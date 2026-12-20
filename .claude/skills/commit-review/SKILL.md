@@ -33,6 +33,9 @@ Review the **full diff** of those changes (not just a summary). Consider:
 - **Correctness** — off-by-one, null/undefined, wrong operators, bad conditionals, error paths.
 - **Inconsistent logic** — code that contradicts itself or the surrounding patterns.
 - **Bug risk** — race conditions, unhandled rejections, resource leaks, missing `await`, RLS/permission gaps.
+- **Information help** — for Admin, Parent or Coach UI, read the screen with help closed. Keep instructions, unique links,
+  warnings and consequences visible. Check optional explanations against the Information Tooltip Rule in `DESIGN.md`.
+  Open each changed tip and verify that it leaves edits, actions and navigation intact. Check new prose manually even if lint passes.
 - **Inefficiencies** — needless loops, N+1 queries, redundant work, re-renders.
 
 ## Step 1b — A second review, by a reviewer that did not write the code

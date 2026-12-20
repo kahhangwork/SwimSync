@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { Field } from "./Field";
@@ -35,13 +36,7 @@ export function ExtraLessonModal({
     >
       <div className="space-y-4">
         <p className="text-body text-ink-muted">
-          A lesson on a day this class does not normally run — a makeup, or a
-          public-holiday shift.{" "}
-          <span className="text-ink-secondary">
-            {extraFor ? capitalize(extraFor.day_of_week) : ""} lessons need no
-            scheduling
-          </span>
-          ; the coach marks those as usual.
+          Only add dates outside the usual {extraFor ? capitalize(extraFor.day_of_week) : ""} schedule. The coach marks regular lessons as usual.<InfoTip about="extra lessons" text="Use this for a rescheduled lesson or a public holiday change." />
         </p>
 
         <Field

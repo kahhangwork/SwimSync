@@ -1,4 +1,5 @@
 
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { formatCount } from "@/lib/calendarLessons";
@@ -60,7 +61,9 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
                   ))}
                 </select>
               )}
-              <p className="text-label text-ink-muted">Only children enrolled in another same-category class are offered; the booking rules are re-checked when you book.</p>
+              <p className="text-label text-ink-muted">
+                Choose a child enrolled in another class of the same category.<InfoTip about="booking eligibility" text="Booking checks eligibility again when you confirm." />
+              </p>
             </>
           ) : (
             <>
