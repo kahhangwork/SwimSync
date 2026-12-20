@@ -3969,6 +3969,10 @@ DESIGN.md, Tables.)*
   column and status filters. WhatsApp reminders load all unpaid invoices in that search. The platform admin's cross-business **family search** works the same way.
   The Classes table searches loaded rows and warns if results are truncated. Every filter keys on **id, not title**, so
   two classes sharing a name stay distinct.
+- **Parents** *(implemented)* — Search by name or email and filter each visible data column
+  across the business. The list includes inactive families by default. Its count reflects
+  Include inactive before search and filters. Payment details require Packages access.
+  Family status actions use only the children linked at this business.
 - **Package catalogue** *(implemented)* — What you sell searches package names and filters all
   eight data columns before sorting into pages of 50. The catalogue opens with active packages.
   Confirm retirement before removing a product from sale. Show retired includes previous packages.

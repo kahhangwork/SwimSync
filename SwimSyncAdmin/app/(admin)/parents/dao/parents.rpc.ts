@@ -1,10 +1,5 @@
-
 import { supabase } from "@/lib/supabase";
 import { setFamilyActive } from "@/lib/studentStatus";
-
-export function loadLiveBalances() {
-  return supabase.rpc("package_live_balances");
-}
 
 export function setFamilyActiveDao(
   parentId: string,

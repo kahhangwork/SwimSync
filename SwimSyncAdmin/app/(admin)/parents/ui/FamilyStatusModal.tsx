@@ -24,6 +24,7 @@ export function FamilyStatusModal(p: Props) {
           : `Reactivate ${pending?.full_name}?`
       }
       open={pending !== null}
+      dismissDisabled={p.busy}
       onClose={p.onClose}
     >
       {pending && (
@@ -46,6 +47,7 @@ export function FamilyStatusModal(p: Props) {
                   <label className="flex items-start gap-2 text-body text-status-warning-text">
                     <input
                       type="radio"
+                      disabled={p.busy}
                       className="mt-1"
                       checked={p.takeChildren}
                       onChange={() => p.setTakeChildren(true)}
@@ -62,6 +64,7 @@ export function FamilyStatusModal(p: Props) {
                   <label className="flex items-start gap-2 text-body text-status-warning-text">
                     <input
                       type="radio"
+                      disabled={p.busy}
                       className="mt-1"
                       checked={!p.takeChildren}
                       onChange={() => p.setTakeChildren(false)}
@@ -99,7 +102,7 @@ export function FamilyStatusModal(p: Props) {
           )}
 
           <div className="flex gap-3">
-            <Button variant="outline" className="flex-1" onClick={p.onClose}>
+            <Button variant="outline" className="flex-1" disabled={p.busy} onClick={p.onClose}>
               Cancel
             </Button>
             <Button className="flex-1" disabled={p.busy} onClick={p.apply}>

@@ -1,90 +1,92 @@
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useServerTable } from "@/components/useServerTable";
+import type { FamilyColumn, FamilyQuery, FamilyRecord, FamilyRow, FamilySummary } from "../types";
+import { fetchFamilyChoices, fetchFamilyPage } from "../dao/parents.repo";
+import { setFamilyActiveDao } from "../dao/parents.rpc";
 
-import { useEffect, useState } from "react";
-import { familyLessonsByParent } from "@/lib/packageCoverage";
-import { todayInSg } from "@/lib/lessonDates";
-import type { FamilyRow } from "../types";
-import { loadFamilies, loadKids } from "../dao/parents.repo";
-import { loadLiveBalances, setFamilyActiveDao } from "../dao/parents.rpc";
-import { filterFamilies, toFamilyRows } from "./parentsRows";
+const initial: FamilyQuery = {
+  search: "", searchField: "all", filters: {}, sort: { key: "full_name", dir: "asc" }, offset: 0, limit: 50,
+};
 
 export function useParents() {
-  const [families, setFamilies] = useState<FamilyRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const [search, setSearch] = useState("");
-  const [showInactive, setShowInactive] = useState(true);
+  const [scope, setScope] = useState({ showInactive: true, revision: 0 });
+  const { showInactive } = scope;
+  const [canSeePayment, setCanSeePayment] = useState(false);
+  const read = useCallback((query: FamilyQuery) =>
+    fetchFamilyPage(query, scope.showInactive), [scope]);
+  const choices = useCallback(async (query: FamilyQuery, column: FamilyColumn) => {
+    function invalidate() {
+      setCanSeePayment(false);
+      setScope(previous => ({ ...previous, revision: previous.revision + 1 }));
+    }
+    try {
+      const result = await fetchFamilyChoices(query, column, scope.showInactive);
+      if (canSeePayment && !result.summary.canSeePayment) invalidate();
+      return result;
+    } catch (error) {
+      if (error instanceof Error && "code" in error && error.code === "42501") invalidate();
+      throw error;
+    }
+  }, [scope, canSeePayment]);
+  const list = useServerTable<FamilyRecord, FamilyColumn, FamilyColumn, "all", FamilySummary>(
+    initial, read, choices,
+  );
+  useLayoutEffect(() => {
+    if (list.page || list.error) setCanSeePayment(list.page?.summary?.canSeePayment === true);
+  }, [list.page, list.error]);
+
   const [pending, setPending] = useState<FamilyRow | null>(null);
-  const [pkgByParent, setPkgByParent] = useState<Map<string, number>>(new Map());
   const [takeChildren, setTakeChildren] = useState(true);
   const [busy, setBusy] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const saving = useRef(false);
 
-  useEffect(() => {
-    load();
-  }, []);
+  function toggleInactive() {
+    setScope({ ...scope, showInactive: !showInactive });
+    list.setOffset(0);
+  }
 
-  async function load() {
-    setLoading(true);
-    const { data, error } = await loadFamilies();
-    setLoadFailed(!!error);
-
-    const rows = data ?? [];
-    const parentIds = rows.map((r) => r.parent_id);
-
-    const { data: live } = await loadLiveBalances();
-    setPkgByParent(familyLessonsByParent(live ?? [], todayInSg()));
-
-    const { data: kids } = await loadKids(parentIds);
-
-    setFamilies(toFamilyRows(rows, kids ?? []));
-    setLoading(false);
+  function clearAll() {
+    setScope({ ...scope, showInactive: true });
+    list.change({ search: "", filters: {}, sort: list.error ? initial.sort : list.query.sort });
   }
 
   function openModal(f: FamilyRow) {
+    if (saving.current) return;
     setTakeChildren(true);
     setActionError(null);
     setPending(f);
   }
 
   async function apply() {
-    if (!pending) return;
+    if (!pending || saving.current) return;
+    saving.current = true;
     setBusy(true);
     setActionError(null);
-    const activeKids = pending.children.filter((c) => c.is_active).map((c) => c.id);
-    const { error } = await setFamilyActiveDao(
-      pending.parent_id,
-      pending.tenant_id,
-      !pending.is_active,
-      pending.is_active && takeChildren ? activeKids : []
-    );
-    setBusy(false);
-    if (error) {
-      setActionError(error);
-      return;
+    try {
+      const activeKids = pending.children.filter((c) => c.is_active).map((c) => c.id);
+      const { error } = await setFamilyActiveDao(
+        pending.parent_id,
+        pending.tenant_id,
+        !pending.is_active,
+        pending.is_active && takeChildren ? activeKids : []
+      );
+      if (error) {
+        setActionError(error);
+        return;
+      }
+      setPending(null);
+      list.reload();
+    } catch (cause) {
+      setActionError(cause instanceof Error ? cause.message : "Could not update this family.");
+    } finally {
+      saving.current = false;
+      setBusy(false);
     }
-    setPending(null);
-    await load();
   }
 
-  const filtered = filterFamilies(families, search, showInactive);
-
   return {
-    families,
-    loading,
-    loadFailed,
-    search,
-    setSearch,
-    showInactive,
-    setShowInactive,
-    pending,
-    setPending,
-    openModal,
-    pkgByParent,
-    takeChildren,
-    setTakeChildren,
-    busy,
-    actionError,
-    apply,
-    filtered,
+    list, showInactive, filterRevision: scope.revision, canSeePayment, toggleInactive, clearAll,
+    pending, setPending, openModal, takeChildren, setTakeChildren, busy, actionError, apply,
   };
 }
