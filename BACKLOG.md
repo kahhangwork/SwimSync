@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-20 — Contact validation is complete. The two *Any time* table items remain open. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-20 — Added seven unranked requests for admin tables, attendance, swimming levels and packages. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -77,6 +77,16 @@ live-probed and closed as not proven (user, 2026-12-18); its first run (2026-12-
 - *Credit Notes and Packages held scroll sideways on a laptop* (**S**)
 - *One inline button per row on Holidays and Substitutes* (**S**)
 
+#### New requests — awaiting prioritisation
+
+- *Coach-recorded swimming level history* (**M**)
+- *Optional package expiry* (**L**)
+- *Review case-by-case package extensions* (**S**)
+- *Make up a missed lesson after package expiry* (**M**)
+- *Excel-style filters on every table column* (**M**)
+- *Attendance Log CSV by student and date* (**M**)
+- *Show active packages by default* (**S**)
+
 **Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
 one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
 reminders) · Bulk WhatsApp · *Supabase's new local stack* (until it leaves experimental).
@@ -134,6 +144,15 @@ Household split billing needs a credit-splitting rule first. For automatic PayNo
 
 ## Coach workflow
 
+### Coach-recorded swimming level history — **M** `[2026-12-20]`
+Let coaches record a student's level changes and see a dated history on the student profile.
+
+**Why:** A new coach can see when the student progressed, even if they stayed in the same class.
+
+**Notes:** Explore a timeline showing the effective date, level and coach. Decide how coaches correct mistakes
+and whether a new entry updates the current level directly or needs admin approval. Use the business's existing
+levels and limit coach edits to level records (PRD §7.15).
+
 ### ~~A child in EVERY class of their kind has no per-child make-up~~ — **S/M** — **NOT DOING 2026-09-27** → *Deliberately not doing*
 When a child is enrolled in every class of their category, there is nowhere to guest them
 into, so a missed lesson has no per-child remedy at all.
@@ -164,6 +183,31 @@ and cleanup) or a per-lesson coach override. Deliberately deferred from the gues
 work: real complexity, no requester yet.
 
 ## Billing and payments
+
+### Optional package expiry — **L** `[2026-12-20]`
+Let admins offer packages with no expiry date. Keep the lesson limit in place.
+
+**Why:** Families who buy lessons without a time limit should be able to use their remaining balance
+without asking for repeated extensions.
+
+**Notes:** Decide how to draw from a mix of dated and undated packages and skip expiry reminders for undated ones.
+
+### Review case-by-case package extensions — **S** `[2026-12-20]`
+Check whether admins can find and use the existing extension action for individual exceptions.
+
+**Why:** A family may need extra time without changing the terms for everyone who bought the same package.
+
+**Notes:** Packages held → Extend already adds whole weeks to one purchase with an optional reason and audit trail.
+Check whether admins need a specific end date or a more visible action before changing the workflow.
+
+### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
+Allow an eligible missed lesson to be made up after expiry against the original package.
+
+**Why:** A student misses the final lesson on Monday, the package expires on Tuesday and the first
+available make-up is Wednesday. The family risks an extra charge because coverage uses the lesson date.
+
+**Notes:** Decide how long the exception lasts and how to link the make-up to the miss so the lesson
+counts once. Consider whether the exception should cover only that booking or extend the whole package.
 
 ### Adjustment invoices need an `invoices.kind` before anyone issues one — **M** `[raised 2026-12-13, comment purge triage §7.208]`
 One invoice per parent per month is a UNIQUE constraint (`invoices_parent_tenant_month_key`, `20260718001100`), and the
@@ -304,6 +348,28 @@ constraint is the real gate here, not the feature.
 ---
 
 ## Admin and operations
+
+### Excel-style filters on every table column — **M** `[2026-12-20]`
+Let admins filter every data column, select multiple values in a column and combine filters across columns.
+
+**Why:** An admin can select two coaches together and narrow the results to one location without
+switching between separate views.
+
+### Attendance Log CSV by student and date — **M** `[2026-12-20]`
+Export one row per student per day. Keep the student identifier and include Payment model, Class type,
+Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Attendance and Remarks.
+
+**Why:** Admins can review daily attendance alongside payment and class details without matching separate reports.
+
+**Notes:** Preserve the existing export filters. Decide how to show multiple lessons on the same day
+without losing any class IDs, times, marks or remarks. Coordinate with *Coach-recorded swimming level history*
+to decide whether the export shows the level on the lesson date or the current level.
+
+### Show active packages by default — **S** `[2026-12-20]`
+Open the package catalogue with only active packages visible. Add a Show retired option like the
+inactive-student control.
+
+**Why:** Admins can find packages available for sale quickly and still look up retired products when needed.
 
 ### Credit Notes and Packages held scroll sideways on a laptop — **S** `[2026-12-20]`
 At 1280px both tables are wider than the page, so the row's actions start off screen.
