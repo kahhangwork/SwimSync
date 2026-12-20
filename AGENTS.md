@@ -5,8 +5,12 @@ Start with [HANDOVER.md](HANDOVER.md) and the relevant feature maps as directed 
 
 - Use `$name` for a project skill written as `/name`. The links under `.agents/skills`
   point to the originals in `.claude/skills`. Edit the originals. Add a relative link for each new skill.
-- For interactive questions use the available question tool or ask in chat. For Monitor or
-  background Bash use the same watcher scripts in a background terminal and poll the process.
+- When you have multiple clarification questions, ask them together as a numbered list
+  in one chat message. If the user answers only some, acknowledge their answers and
+  wait for the rest before proceeding. Use the interactive question tool only for a
+  single standalone question.
+- For Monitor or background Bash use the same watcher scripts in a background terminal
+  and poll the process.
 - Use the plain Git worktree procedures in the skills. Keep the session in its own checkout.
   Claude and Codex share the database, ports, branch ownership and documentation rules.
 - During `$commit-review`, Codex authors use `scripts/claude-review.sh`. I authorise Codex
