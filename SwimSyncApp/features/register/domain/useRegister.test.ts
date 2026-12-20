@@ -75,3 +75,18 @@ it("saves a canonical number and reports a failed contact write",async()=>{
   expect(result.current.error).toMatch(/account was created/i);
   expect(mockReplace).not.toHaveBeenCalled();
 });
+
+it("never submits signup twice after a refused profile write", async () => {
+  mockPhone.mockResolvedValueOnce({error:{code:"23514"}});
+  const result = await fillAndSubmit({ access_token: "t" });
+  await act(async () => result.current.handleRegister());
+  expect(mockSignUp).toHaveBeenCalledTimes(1);
+  expect(mockReplace).not.toHaveBeenCalled();
+});
+
+it("does not attempt authenticated contact writes before email confirmation", async () => {
+  const result = await fillAndSubmit(null);
+  expect(result.current.emailSent).toBe(true);
+  expect(mockPhone).not.toHaveBeenCalled();
+  expect(mockAddress).not.toHaveBeenCalled();
+});

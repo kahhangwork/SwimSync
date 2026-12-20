@@ -38,7 +38,7 @@ ON CONFLICT DO NOTHING;
 UPDATE profiles SET admin_role_id = 'da200000-0000-0000-0000-0000000000e1'
  WHERE id = 'da200000-0000-0000-0000-0000000000a2';
 
-UPDATE profiles SET phone = '91113333'
+UPDATE profiles SET phone = '+6591113333'
  WHERE id = 'da200000-0000-0000-0000-0000000000b1';
 
 INSERT INTO parent_tenants (parent_id, tenant_id)

@@ -31,6 +31,7 @@ export function useCoaches() {
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [creating, setCreating] = useState(false);
+  const [createWarning, setCreateWarning] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,19 +56,20 @@ export function useCoaches() {
     setCreateError(null);
 
     const { ok, json } = await api.createCoach({ name, email, phone, password });
-    if (!ok) {
+    if (!ok && !json.accountCreated) {
       setCreateError(json.error ?? "Failed to create coach.");
       setCreating(false);
       return;
     }
 
+    setCreateWarning(json.phoneSaved === false ? name.trim() + " — " + json.error : null);
     setCreating(false);
     setShowCreate(false);
     setName("");
     setEmail("");
     setPhone("");
     setPassword("");
-    loadCoaches();
+    await loadCoaches();
   }
 
   function openDisable(coach: CoachRow) {
@@ -162,6 +164,7 @@ export function useCoaches() {
   }
 
   function openCreate() {
+    setCreateWarning(null);
     setName("");
     setEmail("");
     setPhone("");
@@ -201,6 +204,7 @@ export function useCoaches() {
     setPassword,
     creating,
     createError,
+    createWarning,
     handleCreate,
     openDisable,
     handleDisable,

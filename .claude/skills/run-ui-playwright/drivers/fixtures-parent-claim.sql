@@ -14,7 +14,7 @@ INSERT INTO auth.users (
   NOW(), NOW(), '', '', '', ''  -- clock-real: auth.users stamps are real time
 ) ON CONFLICT (id) DO NOTHING;
 
-UPDATE profiles SET phone = '+65 9123 4567'
+UPDATE profiles SET phone = '+6591234567'
  WHERE id = 'c1a00000-0000-0000-0000-00000000d001';
 
 INSERT INTO parent_tenants (parent_id, tenant_id)
@@ -29,7 +29,7 @@ INSERT INTO students (
   'c1a00000-0000-0000-0000-00000000e001',
   'Ethan Tan Wei Ming', NULL,
   '70000000-0000-0000-0000-000000000001', 'unassigned', TRUE,
-  'Claim Parent', '91234567'
+  'Claim Parent', '+6591234567'
 ) ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO lesson_sessions (id, class_id, session_date)

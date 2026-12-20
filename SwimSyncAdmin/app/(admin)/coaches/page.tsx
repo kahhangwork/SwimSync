@@ -22,6 +22,12 @@ export default function CoachesPage() {
         action={<NewCoachButton onOpen={p.openCreate} />}
       />
 
+      {p.createWarning && (
+        <p role="alert" className="mb-4 rounded-card bg-status-warning-bg p-3 text-body text-status-warning-text">
+          {p.createWarning}
+        </p>
+      )}
+
       <CoachesTable
         coaches={p.coaches}
         loading={p.loading}

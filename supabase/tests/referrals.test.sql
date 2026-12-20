@@ -52,7 +52,7 @@ INSERT INTO parent_tenants (parent_id, tenant_id)
    WHERE profile_id='d1b00000-0000-0000-0000-000000000003';
 UPDATE tenants SET suspended_at = app_now() WHERE id = 'd1000000-0000-0000-0000-000000000003';
 
-UPDATE profiles SET phone = '90000009'
+UPDATE profiles SET phone = '+6590000009'
   WHERE id IN ('d1b00000-0000-0000-0000-000000000009','d1b00000-0000-0000-0000-000000000010');
 
 INSERT INTO class_categories (id, tenant_id, name) VALUES

@@ -21,13 +21,13 @@ INSERT INTO students (id, full_name, tenant_id, assignment_status, is_active,
                       provisional_contact_phone)
 VALUES
   ('7d099999-0000-0000-0000-000000000001','Trialvis Mine',
-   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '91110001'),
+   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '+6591110001'),
   ('7d099999-0000-0000-0000-000000000002','Trialvis Guest',
-   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '91110002'),
+   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '+6591110002'),
   ('7d099999-0000-0000-0000-000000000003','Trialvis Pasttrial',
-   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '91110003'),
+   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '+6591110003'),
   ('7d099999-0000-0000-0000-000000000004','Trialvis Plain',
-   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '91110004')
+   '70000000-0000-0000-0000-000000000001','unassigned', TRUE, '+6591110004')
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO parent_students (parent_id, student_id)

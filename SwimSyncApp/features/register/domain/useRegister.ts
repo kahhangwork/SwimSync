@@ -1,5 +1,5 @@
 import { contactNumber, phoneError } from "@/lib/contactPhone";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { router } from "expo-router";
 import { useAppStore } from "@/store/useAppStore";
 import { friendlyAuthError } from "@/lib/authErrors";
@@ -15,12 +15,14 @@ export function useRegister() {
   const [joinCode, setJoinCode] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
+  const submitted = useRef(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
   const setSession = useAppStore((s) => s.setSession);
 
   async function handleRegister() {
+    if (submitted.current) return;
     setError(null);
 
     if (!name || !email || !phone || !password || !confirm) {
@@ -45,6 +47,7 @@ export function useRegister() {
 
     const canonical = contactNumber(phone);
     if (!canonical) return setError(phoneError);
+    submitted.current = true;
     setLoading(true);
 
     const { data, error: signUpError } = await signUp({
@@ -60,13 +63,20 @@ export function useRegister() {
     });
 
     if (signUpError || !data.user) {
+      submitted.current = false;
       setLoading(false);
       setError(friendlyAuthError(signUpError));
       return;
     }
 
+    if (!data.session) {
+      setLoading(false);
+      setEmailSent(true);
+      return;
+    }
+
     const { error: phoneFailure } = await updateProfilePhone(data.user.id, canonical);
-    if (phoneFailure && data.session) {
+    if (phoneFailure) {
       setLoading(false);
       setError("Your account was created. Sign in and save your phone and address under Contact Details.");
       return;
@@ -80,11 +90,6 @@ export function useRegister() {
     }
 
     setLoading(false);
-
-    if (!data.session) {
-      setEmailSent(true);
-      return;
-    }
 
     setSession({
       id: data.user.id,
@@ -116,6 +121,7 @@ export function useRegister() {
     loading,
     error,
     emailSent,
+    accountCreated: submitted.current && !loading,
     handleRegister,
   };
 }

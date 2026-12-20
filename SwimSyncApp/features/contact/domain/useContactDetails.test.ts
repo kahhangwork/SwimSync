@@ -67,3 +67,78 @@ it("a Save reached without an id (unreachable through contact.tsx) fails VISIBLY
   expect(mockShowToast).not.toHaveBeenCalledWith("Your details have been saved.", "success");
   expect(mockBack).not.toHaveBeenCalled();
 });
+
+async function loadLegacyContact() {
+  mockSession = { id: "p1" };
+  mockFetchContact.mockResolvedValueOnce({ data: { full_name: "Pat Lee", phone: "964" }, error: null });
+  mockUpdateAddress.mockResolvedValue({ error: null });
+  mockUpdateContact.mockResolvedValue({ error: null });
+  const { result } = renderHook(() => useContactDetails());
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  return result;
+}
+
+it.each<[string, string | null]>([
+  ["964", "964"],
+  ["9123 4567", "+6591234567"],
+  ["+61 491 234 567", "+61491234567"],
+  ["", null],
+])("preserves a legacy phone or saves the canonical edit for %s", async (input, expected) => {
+  const result = await loadLegacyContact();
+  act(() => {
+    result.current.setFullName("Pat Lim");
+    result.current.setPhone(input);
+  });
+  await act(() => result.current.handleSave());
+  expect(mockUpdateContact).toHaveBeenCalledWith("p1", { full_name: "Pat Lim", phone: expected });
+  expect(mockBack).toHaveBeenCalledTimes(1);
+});
+
+it("rejects a different malformed number before either write", async () => {
+  const result = await loadLegacyContact();
+  act(() => result.current.setPhone("965"));
+  await act(() => result.current.handleSave());
+  expect(mockUpdateAddress).not.toHaveBeenCalled();
+  expect(mockUpdateContact).not.toHaveBeenCalled();
+  expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/valid phone/), "error");
+});
+
+it("keeps the editor open if the database refuses a changed phone", async () => {
+  const result = await loadLegacyContact();
+  mockUpdateContact.mockResolvedValueOnce({ error: { code: "23514", message: "Invalid phone" } });
+  act(() => result.current.setPhone("91234567"));
+  await act(() => result.current.handleSave());
+  expect(mockUpdateContact).toHaveBeenCalledTimes(1);
+  expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/could not save/i), "error");
+  expect(mockBack).not.toHaveBeenCalled();
+  expect(result.current.saving).toBe(false);
+});
+
+it("keeps the editor open and identifies an address-only failure", async () => {
+  const result = await loadLegacyContact();
+  mockUpdateAddress.mockResolvedValueOnce({ error: { message: "refused" } });
+  await act(() => result.current.handleSave());
+  expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/profile saved.*address/i), "error");
+  expect(mockBack).not.toHaveBeenCalled();
+});
+
+it("reports a phone constraint separately from other profile failures", async () => {
+  const result = await loadLegacyContact();
+  mockUpdateContact.mockResolvedValueOnce({ error: { code: "23514", message: "Please refresh and enter a valid international phone number." } });
+  act(() => result.current.setPhone("91234567"));
+  await act(() => result.current.handleSave());
+  expect(mockShowToast).toHaveBeenCalledWith(expect.stringMatching(/address saved.*phone number/i), "error");
+  expect(mockBack).not.toHaveBeenCalled();
+});
+
+it("preserves an existing empty string on a name-only edit", async () => {
+  mockSession = { id: "p1" };
+  mockFetchContact.mockResolvedValueOnce({ data: { full_name: "Pat Lee", phone: "" }, error: null });
+  mockUpdateAddress.mockResolvedValue({ error: null });
+  mockUpdateContact.mockResolvedValue({ error: null });
+  const { result } = renderHook(() => useContactDetails());
+  await waitFor(() => expect(result.current.ready).toBe(true));
+  act(() => result.current.setFullName("Pat Lim"));
+  await act(() => result.current.handleSave());
+  expect(mockUpdateContact).toHaveBeenCalledWith("p1", { full_name: "Pat Lim", phone: "" });
+});

@@ -60,7 +60,8 @@ export function checkEmail(input: string | null | undefined): ContactCheck {
   };
 }
 
-export function blankToNull(input: string | null | undefined): string | null {
+export function blankToNull(input: string | null | undefined, original?: string | null): string | null {
+  if (original !== undefined && original === input) return original;
   const value = (input ?? "").trim();
   return value === "" ? null : value;
 }

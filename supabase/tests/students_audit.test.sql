@@ -28,7 +28,7 @@ VALUES ('adb00000-0000-0000-0000-0000000000e1','adb00000-0000-0000-0000-00000000
 INSERT INTO students (id, tenant_id, full_name, date_of_birth,
                       provisional_contact_phone)
 VALUES ('adb00000-0000-0000-0000-0000000000d1','adb00000-0000-0000-0000-000000000001',
-        'Audit Child','2017-03-03','91110000');
+        'Audit Child','2017-03-03','+6591110000');
 
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, 'adb00000-0000-0000-0000-0000000000d1'
@@ -74,7 +74,7 @@ SELECT is(
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"adb00000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
-UPDATE students SET provisional_contact_phone = '98887777'
+UPDATE students SET provisional_contact_phone = '+6598887777'
  WHERE id = 'adb00000-0000-0000-0000-0000000000d1';
 
 RESET ROLE;
@@ -82,14 +82,14 @@ RESET ROLE;
 SELECT is(
   (SELECT old_value ->> 'provisional_contact_phone' FROM audit_log
     WHERE entity_id = 'adb00000-0000-0000-0000-0000000000d1'
-      AND new_value ->> 'provisional_contact_phone' = '98887777'),
-  '91110000',
+      AND new_value ->> 'provisional_contact_phone' = '+6598887777'),
+  '+6591110000',
   'the trail answers "what was the number before" — the dispute it exists for');
 
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"adb00000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 
-UPDATE students SET provisional_contact_phone = '98887777'
+UPDATE students SET provisional_contact_phone = '+6598887777'
  WHERE id = 'adb00000-0000-0000-0000-0000000000d1';
 
 RESET ROLE;

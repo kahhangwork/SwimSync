@@ -21,7 +21,7 @@ export const updateParentAddress = (
   supabase
     .from("parents")
     .update(fields)
-    .eq("profile_id", profileId);
+    .eq("profile_id", profileId).select("id").single();
 
 export const updateProfileContact = (
   profileId: string,

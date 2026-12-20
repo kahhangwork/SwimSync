@@ -6,9 +6,15 @@ const { generateLink, mint } = vi.hoisted(() => ({
   mint: vi.fn(),
 }));
 
+const profileUpdate = vi.fn();
+
 function chain(result: unknown): unknown {
   const self: Record<string, unknown> = {};
-  for (const m of ["select", "eq", "update"]) self[m] = () => self;
+  for (const m of ["select", "eq"]) self[m] = () => self;
+  self.update = (fields: unknown) => {
+    profileUpdate(fields);
+    return self;
+  };
   self.maybeSingle = async () => result;
   self.single = async () => result;
   self.then = (resolve: (v: unknown) => unknown) => resolve(result);
@@ -48,6 +54,7 @@ const req = (body: unknown) =>
   }) as unknown as NextRequest;
 
 beforeEach(() => {
+  vi.clearAllMocks();
   generateLink.mockResolvedValue({ data: { properties: { action_link: "https://link" } }, error: null });
   mint.mockResolvedValue({ ok: true, nonce: "n1" });
 });
@@ -63,4 +70,31 @@ describe("invite-admin: the new admin's tenant is the caller's", () => {
     expect(mint.mock.calls[mints][1]).toMatchObject({ tenantId: "tenant-A", role: "tenant_admin", email: "ada@example.com" });
     expect(generateLink.mock.calls[links][0].options.data).toMatchObject({ tenant_id: "tenant-A", invitation_nonce: "n1" });
   });
+});
+
+const invitation = { name: "Ada", email: "ada@example.com", roleId: "role-1" };
+
+it("canonicalises a local number before updating the invited profile", async () => {
+  const response = await POST(req({ ...invitation, phone: "9123 4567" }));
+  expect(response.status).toBe(200);
+  expect(profileUpdate).toHaveBeenCalledWith({ phone: "+6591234567" });
+  expect(await response.json()).toMatchObject({ phoneSaved: true });
+});
+
+it("rejects an invalid phone before creating an invitation", async () => {
+  const response = await POST(req({ ...invitation, phone: "964" }));
+  expect(response.status).toBe(400);
+  expect(mint).not.toHaveBeenCalled();
+  expect(generateLink).not.toHaveBeenCalled();
+  expect(profileUpdate).not.toHaveBeenCalled();
+});
+
+it("reports a refused phone write even when the invitation succeeded", async () => {
+  adminClient.from
+    .mockReturnValueOnce(chain({ data: null, error: null }))
+    .mockReturnValueOnce(chain({ data: { display_name: "Orcas" }, error: null }))
+    .mockReturnValueOnce(chain({ data: null, error: { code: "23514" } }));
+  const response = await POST(req({ ...invitation, phone: "+61 491 234 567" }));
+  expect(profileUpdate).toHaveBeenCalledWith({ phone: "+61491234567" });
+  expect(await response.json()).toMatchObject({ success: true, phoneSaved: false });
 });

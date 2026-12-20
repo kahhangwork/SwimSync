@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-20 — two contact follow-ups await individual approval. The two *Any time* table items remain open. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-20 — Contact conversion is complete. Database enforcement needs separate approval. The two *Any time* table items remain open. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -305,11 +305,13 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### Existing contact conversion and stricter database validation — **M** `[2026-12-20, parked]`
+### Enforce phone format in the database — **M** `[2026-12-20, parked]`
 
-**Why:** older phone entries still use mixed formats. Numbers with annotations can lose automatic matches and WhatsApp links. Enforcing the new format too early can also prevent older clients from saving changes.
+Apply the staged checks to new and changed contact numbers after verifying the web rollout and stale tabs.
 
-**Notes:** these are two independent decisions. Obtain separate user approval for each. Follow [the student contacts plan](docs/plans/STUDENT_DETAILS_AND_PHONE_PLAN.md) for the preview, exclusions, rollback and compatibility checks. PayNow stays separate.
+**Why:** Direct database writers can still save malformed contacts that break matching and WhatsApp links. Premature enforcement can interrupt saves.
+
+**Notes:** Requires separate approval. Follow the [validation plan](docs/plans/CONTACT_VALIDATION_PLAN.md), including historical test setup and rollback. Keep PayNow separate.
 
 ### Credit Notes and Packages held scroll sideways on a laptop — **S** `[2026-12-20]`
 At 1280px both tables are wider than the page, so the row's actions start off screen.

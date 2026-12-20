@@ -27,6 +27,7 @@ export default function RegisterScreen() {
     loading,
     error,
     emailSent,
+    accountCreated,
     handleRegister,
   } = useRegister();
 
@@ -43,7 +44,7 @@ export default function RegisterScreen() {
 
         <Heading />
 
-        <FormCard emailSent={emailSent} email={email} setEmail={setEmail} name={name} setName={setName} phone={phone} setPhone={setPhone} address={address} setAddress={setAddress} postal={postal} setPostal={setPostal} joinCode={joinCode} setJoinCode={setJoinCode} password={password} setPassword={setPassword} confirm={confirm} setConfirm={setConfirm} error={error} loading={loading} handleRegister={handleRegister} />
+        <FormCard accountCreated={accountCreated} emailSent={emailSent} email={email} setEmail={setEmail} name={name} setName={setName} phone={phone} setPhone={setPhone} address={address} setAddress={setAddress} postal={postal} setPostal={setPostal} joinCode={joinCode} setJoinCode={setJoinCode} password={password} setPassword={setPassword} confirm={confirm} setConfirm={setConfirm} error={error} loading={loading} handleRegister={handleRegister} />
 
         <SignInLink />
       </ScrollView>

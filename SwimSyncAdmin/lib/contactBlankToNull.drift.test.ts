@@ -49,7 +49,7 @@ describe("every contact field the admin writes goes through blank→NULL", () =>
       }))
     );
     expect(calls.length).toBeGreaterThanOrEqual(1);
-    const bad = calls.filter((c) => !/,\s*blankToNull\([^,]*\)\s*$/.test(c.args)).map((c) => `${c.where}: ${c.args}`);
+    const bad = calls.filter((c) => !/,\s*blankToNull\([^,]*(?:,\s*previous)?\)\s*$/.test(c.args)).map((c) => `${c.where}: ${c.args}`);
     expect(bad).toEqual([]);
   });
 });

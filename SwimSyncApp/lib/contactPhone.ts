@@ -14,7 +14,11 @@ export function parseContact(input?: string | null) {
   return parsed?.isValid() && parsed.number === value ? parsed : null;
 }
 
-export const contactNumber = (input?: string | null) => parseContact(input)?.number ?? null;
+export function contactNumber(input?: string | null) {
+  const phone = parseContact(input);
+  if (!phone || (phone.countryCallingCode === "65" && !/^[3689]\d{7}$/.test(phone.nationalNumber))) return null;
+  return phone.number;
+}
 export const displayPhone = (input?: string | null) =>
   parseContact(input)?.formatInternational() ?? input ?? "";
 export const phoneError = "Enter a valid phone number for the selected country.";
@@ -41,6 +45,8 @@ export function phoneDraft(text: string, country: CountryCode) {
   if (!/^(?:\+)?[\d\s().-]+$/.test(raw)) return raw;
   const value = raw.replace(/^00/, "+");
   const phone = parsePhoneNumberFromString(value, { defaultCountry: country, extract: false });
-  if (phone?.isValid() && (value.startsWith("+") || phone.country === country)) return phone.number;
+  if (phone && (value.startsWith("+") || phone.country === country) && contactNumber(phone.number)) {
+    return phone.number;
+  }
   return "!" + raw;
 }

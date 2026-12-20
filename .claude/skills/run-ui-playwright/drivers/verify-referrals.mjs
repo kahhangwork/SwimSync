@@ -192,7 +192,7 @@ try {
   check(/already paid/.test(voidErr),
     "RISK 6: void is refused on a claimed package", voidErr.slice(0, 160));
 
-  sql(`UPDATE profiles SET phone='90000909' WHERE id IN ('${R}','${H}')`);
+  sql(`UPDATE profiles SET phone='+6590000909' WHERE id IN ('${R}','${H}')`);
   sql(`INSERT INTO referrals (tenant_id, referrer_parent_id, referee_parent_id, code_used)
        VALUES ('${T}', ${parentId(R)}, ${parentId(H)}, 'REF-SEEDED')`);
   sql(`INSERT INTO parent_packages (id, tenant_id, parent_id, product_id, status)

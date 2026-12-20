@@ -8,7 +8,7 @@ BEGIN
   END IF;
   IF value IS NOT NULL AND (value !~ '^[+][1-9][0-9]{6,14}$'
      OR (value LIKE '+65%' AND value !~ '^[+]65[3689][0-9]{7}$')) THEN
-    RAISE EXCEPTION 'Please update your app and enter an international phone number.' USING ERRCODE = '23514';
+    RAISE EXCEPTION 'Please refresh and enter a valid international phone number.' USING ERRCODE = '23514';
   END IF;
   RETURN NEW;
 END

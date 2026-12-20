@@ -6,17 +6,18 @@ interface Props {
   title: string;
   open: boolean;
   onClose: () => void;
+  dismissDisabled?: boolean;
   children: React.ReactNode;
   size?: "md" | "lg";
 }
 
-export function Modal({ title, open, onClose, children, size = "md" }: Props) {
+export function Modal({ title, open, onClose, dismissDisabled = false, children, size = "md" }: Props) {
   if (!open) return null;
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3">
       <div
         className="absolute inset-0 bg-black/40"
-        onClick={onClose}
+        onClick={dismissDisabled ? undefined : onClose}
       />
       <div
         className={`relative z-10 flex w-full max-h-[90vh] flex-col rounded-card border border-border bg-surface shadow-float ${
@@ -28,6 +29,7 @@ export function Modal({ title, open, onClose, children, size = "md" }: Props) {
           <button
             type="button"
             aria-label="Dismiss"
+            disabled={dismissDisabled}
             onClick={onClose}
             className="rounded-control p-1.5 text-ink-muted hover:bg-selected hover:text-ink transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >

@@ -11,7 +11,7 @@ import {
 
 export function useContactDetails() {
   const [fullName, setFullName] = useState("");
-  const [original, remember] = useState("");
+  const [original, remember] = useState<string | null>(null);
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [postal, setPostal] = useState("");
@@ -35,7 +35,7 @@ export function useContactDetails() {
         setPostal(data?.postal_code ?? "");
         setFullName(prof?.full_name ?? "");
         setPhone(prof?.phone ?? "");
-        remember(prof?.phone ?? "");
+        remember(prof?.phone ?? null);
         setReady(true);
       })();
       return () => {
@@ -64,11 +64,22 @@ export function useContactDetails() {
       }),
       updateProfileContact(session?.id!, {
         full_name: fullName.trim(),
-        phone: canonical || null,
+        phone: canonical,
       }),
     ]);
     setSaving(false);
 
+    if (profErr && !error) {
+      const reason = profErr.code === "23514" && profErr.message.includes("international phone number")
+        ? "Refresh and enter a valid international phone number."
+        : "Could not save your profile. Check your details and retry.";
+      showToast("Address saved. " + reason, "error");
+      return;
+    }
+    if (error && !profErr) {
+      showToast("Profile saved. Could not save your address. Please retry.", "error");
+      return;
+    }
     if (error || profErr) {
       showToast("Could not save your details. Please try again.", "error");
       return;

@@ -2870,6 +2870,13 @@ contents written to the audit log first. Merging **refuses** when both records h
 lessons recorded, or when the duplicate already appears on an invoice — those need a
 person, not a button.
 
+*(Implemented 2026-12-20)* When the kept record has no provisional phone, a merge pauses if
+the duplicate’s number needs correction. An admin with Operations Edit can correct or
+explicitly clear that provisional number, then review the pair again. The linked parent’s
+profile stays unchanged. Resolve any pending claim on either record before transferring a
+phone. A concurrent edit requires fresh review. The merge fills missing details even when
+the records have the same name. An identity conflict with a third record cancels the merge.
+
 *(Implemented 2026-08-14: the banner compares only rows in the **same parent situation** —
 both un-claimed, or both linked to the **same** parent. A child a family has **claimed** is a
 confirmed, distinct child and is never flagged against an un-claimed look-alike; that was a
@@ -2961,7 +2968,7 @@ undone once the child has been invoiced.
 
 *(Implemented 2026-12-20)* Registration, invitations, profile edits, staff setup, student contacts and trials accept international numbers. Singapore (+65) is selected initially. Search the flag picker by name or calling code, then enter the local number. Pasting a full international number selects its country when recognised. Mobile uses a bottom sheet and admin uses a dropdown.
 
-The forms validate new or changed numbers for the chosen country and save E.164. A phone remains required at parent registration, Add a student and Book a trial for a new child. Existing incomplete contacts may be left unchanged. PayNow retains its Singapore rules. Family matching and duplicate detection use the full normalised number. International WhatsApp destinations use digits only. The Family tab flags numbers the app cannot validate. Check the number with the family before correcting it. The WhatsApp queue skips these records. A name-only match still needs manual review when there is no usable phone evidence.
+The forms validate new or changed numbers for the chosen country and save E.164. *(Implemented 2026-12-20)* Singapore contacts must be valid eight-digit numbers starting with 3, 6, 8 or 9. Longer Singapore service numbers are refused. Valid international numbers remain supported. Name-only edits preserve the original phone. A failed phone save after signup or staff creation identifies the existing account so users avoid creating it again. Contact Details distinguishes a failed profile save from a failed address save. A phone remains required at parent registration, Add a student and Book a trial for a new child. Existing incomplete contacts may be left unchanged. PayNow retains its Singapore rules. Family matching and duplicate detection use the full normalised number. International WhatsApp destinations use digits only. The Family tab flags numbers the app cannot validate. Check the number with the family before correcting it. The WhatsApp queue skips these records. A name-only match still needs manual review when there is no usable phone evidence.
 
 ---
 

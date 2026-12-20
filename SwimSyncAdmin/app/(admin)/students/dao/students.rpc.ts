@@ -13,10 +13,19 @@ export const setStudentsActive = (studentIds: string[], active: boolean) =>
 export const removeFromClass = (studentId: string, classId: string) =>
   studentStatus.removeFromClass(supabase, studentId, classId);
 
-export const mergeStudents = (survivorId: string, duplicateId: string) =>
-  supabase.rpc("merge_students", {
+export const studentMergeContact = (
+  survivorId: string,
+  duplicateId: string,
+  action: "review" | "merge" | "correct" | "clear",
+  version = "",
+  phone = "",
+) =>
+  supabase.rpc("student_merge_contact", {
     p_survivor_id: survivorId,
     p_duplicate_id: duplicateId,
+    p_action: action,
+    p_version: version,
+    p_phone: phone,
   });
 
 export const renameStudent = (studentId: string, newName: string) =>

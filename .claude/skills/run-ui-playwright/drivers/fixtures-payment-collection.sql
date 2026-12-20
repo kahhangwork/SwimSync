@@ -22,7 +22,7 @@ VALUES
    now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 
-UPDATE profiles SET phone = '91112222'
+UPDATE profiles SET phone = '+6591112222'
  WHERE id = 'da100000-0000-0000-0000-0000000000b1';
 
 INSERT INTO parent_tenants (parent_id, tenant_id)

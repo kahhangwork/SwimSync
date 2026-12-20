@@ -73,19 +73,19 @@ SELECT ok(can_restore_admin('e0000000-0000-0000-0000-0000000000d3'), 'can_restor
 SELECT ok(NOT can_restore_admin('e0000000-0000-0000-0000-0000000000d2'), 'can_restore_admin: not a Full admin''s');
 SELECT ok(NOT can_restore_admin('e0000000-0000-0000-0000-0000000000a1'), 'can_restore_admin: never the owner');
 
-SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d3', '81110001'), 1, 'MGR edits a co-admin''s profile (admins:edit)');
-SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000a1', '81110002'), 0, 'MGR cannot edit the OWNER''s profile');
-SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000c1', '81110003'), 1, 'MGR edits a coach''s profile (operations:edit)');
+SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d3', '+6581110001'), 1, 'MGR edits a co-admin''s profile (admins:edit)');
+SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000a1', '+6581110002'), 0, 'MGR cannot edit the OWNER''s profile');
+SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000c1', '+6581110003'), 1, 'MGR edits a coach''s profile (operations:edit)');
 SELECT pg_temp.as_user('e0000000-0000-0000-0000-0000000000d4');
-SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d3', '81110004'), 0, 'as-before co-admin cannot edit another admin''s profile (P12)');
-SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000c1', '81110005'), 1, 'as-before co-admin still edits a coach (operations:edit)');
-SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d4', '81110006'), 1, 'everyone edits their own profile');
+SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d3', '+6581110004'), 0, 'as-before co-admin cannot edit another admin''s profile (P12)');
+SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000c1', '+6581110005'), 1, 'as-before co-admin still edits a coach (operations:edit)');
+SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d4', '+6581110006'), 1, 'everyone edits their own profile');
 
 SELECT pg_temp.as_user('e0000000-0000-0000-0000-0000000000a1');
 SELECT ok(can_assign_role(pg_temp.std('full_admin')), 'OWNER: may assign any role');
 SELECT lives_ok($$ SELECT reactivate_admin('e0000000-0000-0000-0000-0000000000d2') $$, 'OWNER reactivates the Full admin');
 SELECT lives_ok($$ SELECT deactivate_admin('e0000000-0000-0000-0000-0000000000d1') $$, 'OWNER deactivates the manager');
-SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d2', '81110007'), 1, 'OWNER edits any co-admin''s profile');
+SELECT is(pg_temp.phone('e0000000-0000-0000-0000-0000000000d2', '+6581110007'), 1, 'OWNER edits any co-admin''s profile');
 RESET ROLE;
 
 SELECT * FROM finish();

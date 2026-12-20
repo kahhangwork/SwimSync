@@ -32,7 +32,7 @@ VALUES
    'authenticated','authenticated','claim-p3@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}',
    '{"full_name":"CLAIM Parent Three","role":"parent"}', app_now(), app_now(), '', '', '', '');
 
-UPDATE profiles SET phone = '+65 9111 2222' WHERE id = 'c1000000-0000-0000-0000-0000000000d1';
+UPDATE profiles SET phone = '+6591112222' WHERE id = 'c1000000-0000-0000-0000-0000000000d1';
 
 
 INSERT INTO parent_tenants (parent_id, tenant_id)
@@ -66,7 +66,7 @@ INSERT INTO students (id, full_name, date_of_birth, tenant_id, assignment_status
                       is_active, provisional_contact_phone)
 VALUES
   ('c1a99999-0000-0000-0000-000000000001','Ethan Tan Wei Ming', NULL,
-   'c1a11111-0000-0000-0000-000000000001','unassigned', TRUE, '91112222'),
+   'c1a11111-0000-0000-0000-000000000001','unassigned', TRUE, '+6591112222'),
   ('c1a99999-0000-0000-0000-000000000002','Sophia Lim','2019-03-04',
    'c1a11111-0000-0000-0000-000000000001','unassigned', TRUE, NULL),
   ('c1a99999-0000-0000-0000-000000000003','Bernice Tan','2018-05-06',
@@ -158,7 +158,7 @@ SELECT is(
      'c1a11111-0000-0000-0000-000000000001','Bernice Tan', NULL)),
   1, 'a MISSING date of birth still matches — it is not a disagreement');
 
-UPDATE profiles SET phone = '+65 9000 0001' WHERE id = 'c1000000-0000-0000-0000-0000000000d2';
+UPDATE profiles SET phone = '+6590000001' WHERE id = 'c1000000-0000-0000-0000-0000000000d2';
 
 SELECT is(
   (SELECT match_reason FROM find_student_candidates(

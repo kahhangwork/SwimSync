@@ -2,15 +2,24 @@
 
 2026-12-20 · IN PROGRESS · The roster and contact forms are live. See PRD §§7.4, 7.19 and DEPLOYMENT #163.
 
-## Outstanding decisions
+## Conversion status and remaining work
 
-- **Conversion requires separate user approval.** The read-only preview groups records by format only. Even malformed Singapore numbers can fall under `international_shape`, so the `review` count can understate the work. Keep production counts and contact data outside the public repository. Re-run `scripts/preview-contact-phones.sql` read-only before deciding. Validate every populated entry with the pinned parser before either approval. Flag every failure for manual review. Exclude pending claims, linked provisional contacts, stale versions and concurrent edits. Preserve restricted before-images and both versions outside Git. The aggregate report and synthetic rehearsal do not authorise or implement a production batch.
-- **Stricter database validation requires its own approval.** Keep `scripts/student-phone-contract.sql` out of migrations until older clients, fixtures and direct writers are compatible. The current database accepts legacy data. The proposed trigger checks shape only. The apps validate numbering plans.
+- **The reviewed conversion was completed and verified on 2026-12-20.** The separately reviewed linked exceptions were specific to that batch. Do not rerun it. Any future conversion requires separate approval. The read-only preview groups records by format only. Even malformed Singapore numbers can fall under `international_shape`, so the `review` count can understate the work. Keep production counts and contact data outside the public repository. Re-run `scripts/preview-contact-phones.sql` read-only before deciding. Validate every populated entry with the pinned parser before either approval. Flag every failure for manual review. Exclude pending claims, linked provisional contacts, stale versions and concurrent edits. Preserve restricted before-images and both versions outside Git. The aggregate report and synthetic rehearsal do not authorise or implement a production batch.
+- **Stricter database validation requires its own approval.** See the [validation plan](CONTACT_VALIDATION_PLAN.md). Keep `scripts/student-phone-contract.sql` out of migrations until the web transition, fixtures and direct writers have passed compatibility checks. The current database accepts legacy data. The proposed trigger checks shape only. The apps validate numbering plans.
 - **Rollback and verification.** Rehearse `scripts/rehearse-contact-phones.sql` only on the local seed stack. Its transaction rolls back. The savepoint gives a later edit a different row version so a name-only correction also blocks restoration. Before any real batch, prove rollback on both profiles and provisional contacts. Schema rollback restores the old matching rules and archives column choices in the private schema. Revert dependent apps first.
 
 ## Known consequences
 
 Annotated numbers and foreign numbers without an explicit calling code can lose a phone match or a WhatsApp link. Do not infer a destination from the last eight digits. Family contact edits affect all businesses sharing that profile. PayNow remains Singapore-specific.
+
+## Local compatibility findings (2026-12-20)
+
+Keep enforcement staged. The proposed triggers ran inside transactions that rolled back. The checks used synthetic contacts.
+
+- The app parser accepts Singapore service numbers such as `+6518001234567`. The draft trigger and `normalize_phone` only recognise eight national digits for Singapore. The user chose to reject new Singapore service numbers before signup and invitation writes.
+- An unchanged malformed phone survives a name edit and an upsert. An older client writing eight local digits to a changed field gets SQLSTATE `23514`. The same rejection occurs through `set_parent_contact` and `add_unclaimed_student`. Current app writers format ordinary numbers before sending them. The tests exercised old payloads directly, without running old clients.
+- `merge_students` copies the duplicate's provisional phone when the survivor has none. The final merge in `student_merge.test.sql` fails if the duplicate holds an eight-digit local number seeded before installing the triggers. It succeeds with canonical Singapore and Australian mobile numbers. Preserve uncertain values for manual correction.
+- Two test scenarios still need pre-existing legacy data. `referrals.test.sql` proves that two formats identify the same household. `fixtures-contact-details.sql` and `verify-contact-details.mjs` exercise correction of an incomplete phone. Preserve those assertions when changing how the cases are seeded.
 
 ## 1. Establish the baseline
 
@@ -30,7 +39,7 @@ Provide an accessible searchable flag, country name and calling code picker with
 
 **⚠ RISK 4 MITIGATION** Validate before account or password changes. In `useAcceptInvite`, check the profile update result and provide recovery after password success. Never report completion on a failed save. Test signup, invite, profile, trial and staff flows including direct writes, older clients and unchanged invalid legacy contacts. Expand compatible readers first, then writers. Enforce canonical shape in SQL on new or changed nonempty values after proving compatibility. Exercise upserts and unrelated edits. Keep existing requiredness and optional clearing rules.
 
-## 4. Convert existing records separately
+## 4. Convert existing records separately (completed)
 
 **⚠ RISK 3 MITIGATION** Dry-run against representative dirty fixtures and produce a restricted preview counting canonical, clearly convertible, missing and uncertain values. Never infer an ambiguous country or include personal data in public files or logs. Obtain separate explicit user approval for conversion after preview. Preserve protected before-images. Within a transaction recheck original values and versions, skip changed or locked records and reconcile totals. A repeat run must convert zero unchanged records. Rehearse rollback under the new validation rules and prove later edits survive.
 

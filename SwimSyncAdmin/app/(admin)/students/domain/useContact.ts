@@ -32,7 +32,7 @@ export function useContact(reload: () => Promise<void>) {
   const [contactBusy, setContactBusy] = useState(false);
   const [contactError, setContactError] = useState<string | null>(null);
   const [contactLoadFailed, setContactLoadFailed] = useState(false);
-  const initialPhone = useRef("");
+  const initialPhone = useRef<string | null>(null);
   const contactRequestFor = useRef<string | null>(null);
 
   async function openContact(student: StudentRow) {
@@ -85,8 +85,8 @@ export function useContact(reload: () => Promise<void>) {
     }
 
     setContactName(row.provisional_contact_name ?? "");
-    initialPhone.current = row.provisional_contact_phone ?? "";
-    setContactPhone(initialPhone.current);
+    initialPhone.current = row.provisional_contact_phone;
+    setContactPhone(initialPhone.current ?? "");
     setContactEmail(row.provisional_contact_email ?? "");
 
     const { count, error: claimError } = await repo.countPendingClaims(student.id);
@@ -115,7 +115,7 @@ export function useContact(reload: () => Promise<void>) {
 
     const { error } = await repo.updateStudentContact(contactFor.id, {
       provisional_contact_name: blankToNull(contactName),
-      provisional_contact_phone: blankToNull(nextPhone),
+      provisional_contact_phone: blankToNull(nextPhone, initialPhone.current),
       provisional_contact_email: blankToNull(contactEmail),
     });
 
@@ -146,7 +146,7 @@ export function useContact(reload: () => Promise<void>) {
     setParentBusy(parentId);
     setParentError(null);
     setParentSaved(null);
-    const { error } = await rpc.setParentContact(parentId, edit.name.trim(), blankToNull(nextPhone));
+    const { error } = await rpc.setParentContact(parentId, edit.name.trim(), blankToNull(nextPhone, previous));
     setParentBusy(null);
     if (error) {
       setParentError({ id: parentId, message: error.message });
@@ -154,7 +154,7 @@ export function useContact(reload: () => Promise<void>) {
     }
     setContactParents((ps) =>
       ps.map((p) =>
-        p.id === parentId ? { ...p, full_name: edit.name.trim(), phone: blankToNull(nextPhone) } : p,
+        p.id === parentId ? { ...p, full_name: edit.name.trim(), phone: blankToNull(nextPhone, previous) } : p,
       ),
     );
     setParentSaved(parentId);

@@ -36,3 +36,21 @@ it("keeps country search usable without Intl.DisplayNames", async () => {
     vi.unstubAllGlobals();
   }
 });
+
+it("rejects Singapore service numbers for new contacts without blocking international numbers", () => {
+  const cases: [string, boolean][] = JSON.parse(readFileSync(join(__dirname, "../../scripts/contact-phone-cases.json"), "utf8"));
+  expect(cases.length).toBeGreaterThan(10);
+  for (const [raw, valid] of cases) {
+    expect(contactNumber(raw)).toBe(valid ? raw : null);
+    if (valid || !raw.startsWith("+65")) continue;
+    expect(contactNumber(raw)).toBeNull();
+    expect(contactNumber(phoneDraft(raw, "SG"))).toBeNull();
+    expect(contactNumber(phoneDraft(raw.slice(3), "SG"))).toBeNull();
+  }
+  const versions = ["SwimSyncAdmin", "SwimSyncApp"].map((app) =>
+    JSON.parse(readFileSync(join(__dirname, "../..", app, "package.json"), "utf8")).dependencies["libphonenumber-js"]
+  );
+  expect(versions[0]).toMatch(/^\d+\.\d+\.\d+$/);
+  expect(versions[0]).toBe(versions[1]);
+  expect(displayPhone("+6518001234567")).toContain("+65");
+});

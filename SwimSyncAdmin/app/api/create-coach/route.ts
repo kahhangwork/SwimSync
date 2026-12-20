@@ -100,7 +100,13 @@ export async function POST(req: NextRequest) {
       .from("profiles")
       .update({ phone })
       .eq("id", userId).select("id").single();
-    if (phoneFailure) return NextResponse.json({error:"Account created, but phone was not saved. Check the account before retrying."},{status:500});
+    if (phoneFailure) {
+      return NextResponse.json({
+        accountCreated: true,
+        phoneSaved: false,
+        error: "Coach created. The phone number was not saved. Contact support to add it. Do not create the coach again.",
+      }, { status: 500 });
+    }
   }
 
   return NextResponse.json({ success: true });

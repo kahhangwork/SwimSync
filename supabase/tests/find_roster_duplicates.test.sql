@@ -26,11 +26,11 @@ VALUES
    'authenticated','authenticated','dup-parent@test.local', crypt('x', gen_salt('bf')), app_now(), '{"provider":"email"}',
    '{"full_name":"DUP Parent P","role":"parent"}', app_now(), app_now(), '', '', '', '');
 
-UPDATE profiles SET phone = '93334444' WHERE email = 'dup-parent@test.local';
+UPDATE profiles SET phone = '+6593334444' WHERE email = 'dup-parent@test.local';
 
 INSERT INTO students (id, full_name, date_of_birth, tenant_id, assignment_status, is_active,
                       provisional_contact_phone) VALUES
-  ('d0999999-0000-0000-0000-000000000001','Alpha One',      NULL,             'd0b11111-0000-0000-0000-000000000001','unassigned', TRUE,  '91112222'),
+  ('d0999999-0000-0000-0000-000000000001','Alpha One',      NULL,             'd0b11111-0000-0000-0000-000000000001','unassigned', TRUE,  '+6591112222'),
   ('d0999999-0000-0000-0000-000000000002','Anya Gundecha',  NULL,             'd0b11111-0000-0000-0000-000000000001','unassigned', TRUE,  NULL),
   ('d0999999-0000-0000-0000-000000000003','Anya',           NULL,             'd0b11111-0000-0000-0000-000000000001','unassigned', TRUE,  NULL),
   ('d0999999-0000-0000-0000-000000000004','Ethan Tan',      DATE '2020-01-01','d0b11111-0000-0000-0000-000000000001','unassigned', TRUE,  NULL),

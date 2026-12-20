@@ -135,3 +135,17 @@ it("keeps an unchanged legacy number while correcting a name but rejects a new p
   expect(rpc.setParentContact).toHaveBeenCalledTimes(1);
   expect(result.current.parentError?.message).toMatch(/valid phone/);
 });
+
+it("preserves the exact provisional phone on a name-only edit", async () => {
+  repo.fetchStudentContact.mockResolvedValueOnce({
+    data: { ...linked.data, provisional_contact_phone: " 964 ", parent_students: [] }, error: null,
+  });
+  repo.updateStudentContact.mockResolvedValueOnce({ error: null });
+  const { result } = renderHook(() => useContact(vi.fn(async () => {})));
+  await act(() => result.current.openContact(kid));
+  act(() => result.current.setContactName("Pat"));
+  await act(() => result.current.handleSaveContact());
+  expect(repo.updateStudentContact).toHaveBeenCalledWith("s1", expect.objectContaining({
+    provisional_contact_phone: " 964 ",
+  }));
+});

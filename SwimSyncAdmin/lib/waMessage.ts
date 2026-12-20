@@ -1,9 +1,9 @@
 
-import { contactNumber } from "./contactPhone";
+import { parseContact } from "./contactPhone";
 import { dayMonthLabel } from "./invoiceTag";
 
 export function toWaNumber(input: string | null | undefined): string | null {
-  return contactNumber(input)?.slice(1) ?? null;
+  return parseContact(input)?.number.slice(1) ?? null;
 }
 
 export interface ReminderMessageOpts {

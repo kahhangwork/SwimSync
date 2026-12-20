@@ -8,7 +8,7 @@ import type { useRegister } from "../domain/useRegister";
 
 type Register = ReturnType<typeof useRegister>;
 
-export function FormCard(p: Pick<Register, "emailSent" | "email" | "setEmail" | "name" | "setName" | "phone" | "setPhone" | "address" | "setAddress" | "postal" | "setPostal" | "joinCode" | "setJoinCode" | "password" | "setPassword" | "confirm" | "setConfirm" | "error" | "loading" | "handleRegister">) {
+export function FormCard(p: Pick<Register, "accountCreated" | "emailSent" | "email" | "setEmail" | "name" | "setName" | "phone" | "setPhone" | "address" | "setAddress" | "postal" | "setPostal" | "joinCode" | "setJoinCode" | "password" | "setPassword" | "confirm" | "setConfirm" | "error" | "loading" | "handleRegister">) {
   const { emailSent, email, setEmail, name, setName, phone, setPhone, address, setAddress, postal, setPostal, joinCode, setJoinCode, password, setPassword, confirm, setConfirm, error, loading, handleRegister } = p;
   return (
     <>
@@ -20,7 +20,7 @@ export function FormCard(p: Pick<Register, "emailSent" | "email" | "setEmail" | 
             </Text>
             <Text className="text-body text-ink-secondary mb-5">
               We've sent a confirmation link to {email.trim()}. Please verify
-              your email, then sign in.
+              your email, then sign in and save your phone and address under Contact Details.
             </Text>
             <Button
               label="Back to Sign In"
@@ -139,11 +139,15 @@ export function FormCard(p: Pick<Register, "emailSent" | "email" | "setEmail" | 
           </Text>
         )}
 
-        <Button
-          label={loading ? "Creating account..." : "Create Account"}
-          onPress={handleRegister}
-          className="mt-1"
-        />
+        {p.accountCreated ? (
+          <Button label="Back to Sign In" onPress={() => router.replace("/(auth)/login")} />
+        ) : (
+          <Button
+            label={loading ? "Creating account..." : "Create Account"}
+            onPress={handleRegister}
+            className="mt-1"
+          />
+        )}
         </>
         )}
       </Surface>
