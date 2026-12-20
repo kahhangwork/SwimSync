@@ -394,6 +394,7 @@ which mutate shared seed state — are in the same section.
      in `/deploy` and CI. Only a revert the user says yes to may ship.
    - *Dates:* last billing-path push 2026-12-25. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (currently `6963afa2`). Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
+3. **Ask the user about the [open backlog decisions](BACKLOG.md#open-decisions-before-coding-each-affected-feature)** before implementing the affected work. Start with Wave 16 filters. Record answers in the backlog. Only the build order is approved.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed

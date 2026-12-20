@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-20 — Added seven unranked requests for admin tables, attendance, swimming levels and packages. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-20 — Ranked seven new requests and two table fixes in Waves 16–19. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -53,10 +53,73 @@ theme.
 > someone picking work actually reads. **When an item ships, delete it here and in its own section, then grep this
 > document for its name before you close the file.**
 
-### Current build order — re-ranked 2026-12-16 with the user
+### Current build order — re-ranked 2026-12-20 with the user
 
-_Supersedes every older ranking (`docs/BACKLOG_SHIPPED.md`). Forced by: Wave 11 complete and the Build order empty,
-with the items the comment purge filed (2026-12-13 → 12-16) sitting unranked._
+Seven new requests share work with two existing table fixes. Build reusable filters early and settle
+package coverage and level history before finalising the Attendance Log export.
+
+#### Open decisions before coding each affected feature
+
+**Awaiting the user's answers.** The user approved the build order only. Ask the relevant questions
+before implementing each feature, starting with table filters for Wave 16. Move each answer to
+the settled decisions below with its date and consequences.
+
+| Question | Proposed approach | Affects |
+|---|---|---|
+| Which package pays first? | Use eligible dated packages in earliest-expiry order, then packages without expiry. Skip expiry reminders for undated packages. | Package coverage, extensions, make-ups, reminders |
+| How precise should an extension be? | Keep weekly extensions and consider a specific end date in the same action. | Extensions, make-ups |
+| Should an exception cover one make-up or extend the whole package? How long after expiry should it last? | Let an admin approve one booking against a specific miss and prevent a second draw for the same lesson. The time limit is open. | Make-ups, billing, reporting |
+| Should a coach's level change take effect immediately or require admin approval? Who can correct it? | Apply dated coach entries immediately. Let admins correct them while preserving previous entries. | Student profiles, assessments, CSV |
+| Should the CSV show the current level or the lesson-date level? What if history is missing? | Use the level on the lesson date and leave it blank if unknown. | Level history, CSV |
+| How should two lessons on one day appear? | Keep one row per student per day with each lesson's class, times, attendance and remarks in matching order. | CSV layout |
+| How should filters combine? | Match any selected value within a column and require a match across columns. Offer Clear all. | Admin tables, package visibility, CSV |
+
+**Release timing.** The last planned billing-path push is 2026-12-25. The freeze starts 2026-12-28
+and covers migrations, Packages, Credit Notes and Attendance among other paths (HANDOVER §9).
+Start with filter design and the extension review. Leave substantial package billing changes until
+the freeze lifts after December billing.
+
+#### Wave 16 — Shared table functionality
+
+- *Excel-style filters on every table column* (**M**)
+- *Credit Notes and Packages held scroll sideways on a laptop* (**S**)
+- *One inline button per row on Holidays and Substitutes* (**S**)
+- *Show active packages by default* (**S**)
+
+Build the shared filter first so each new table can reuse it, including the package catalogue.
+The two layout fixes can ship in either order. Check table widths with the filter controls visible.
+
+#### Wave 17 — Package rules
+
+1. *Review case-by-case package extensions* (**S**). Check Packages held → Extend now to identify any gaps.
+2. *Optional package expiry* (**L**). Establish how coverage works when a package has no end date.
+3. If the review finds a gap, improve the existing Extend action (**S**) using those validity rules.
+4. *Make up a missed lesson after package expiry* (**M**). Apply the agreed exception to the same coverage rules.
+
+The review can start independently of Wave 16. Settling expiry first avoids rewriting extension and make-up logic.
+
+#### Wave 18 — Student progression
+
+- *Coach-recorded swimming level history* (**M**)
+
+This can run alongside Waves 16 and 17. Start recording dated changes early because past levels
+may be impossible to reconstruct from a student's current level.
+
+#### Wave 19 — Attendance reporting
+
+- *Attendance Log CSV by student and date* (**M**)
+
+Finish the export once the table filters, payment rules and level history are ready. That lets the
+daily rows reflect the filtered lessons and the agreed payment model and swimming level for each lesson.
+
+#### Parked work
+
+- Native smoke test → native store builds → push notifications.
+- Adjustment invoices need an `invoices.kind` as the first step of the feature that issues one.
+- PayNow statement import and household split billing remain parked. Agree how to split credits before splitting invoices.
+- Keep scheduled reminders and low-balance nudges parked while cron is off. Revisit bulk WhatsApp on tenant request.
+- Revisit Supabase's new local stack when it leaves experimental status.
+- *Run the overnight loop as a separate macOS user* remains deferred by user choice (2026-12-18).
 
 #### Decisions settled 2026-12-16
 
@@ -64,32 +127,7 @@ with the items the comment purge filed (2026-12-13 → 12-16) sitting unranked._
 |---|---|---|
 | Does the duplicate-child guard also refuse a match with an INACTIVE child? | **Yes** — tell the admin to restore the child or add a birthday | Prod's one real duplicate (Little Orcas) was re-added two minutes after the first record was set inactive, so an active-only probe would have missed it |
 | Where does a new check on JS/TS code live? | **An ESLint rule in `tools/eslint`**, not another grep script | The home exists since 2026-12-16: `tools/eslint/lint.config.mjs` + `promises.mjs`, run by `scripts/check-lint.sh` |
-| Native builds? | **Still parked** | ~~*Fold `useCoachSettings`'s native `Alert.alert`…*~~ (built 2026-12-17) → *A native smoke test…* → *Native store builds* → *Push notifications* stay parked together, in that order |
-
-#### Wave 15 — the session workflow itself — all five units built
-
-**`docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md` is the whole of it: read that, not this.** Unit 2's gate flipped 2026-12-18 (option 4, cap 15):
-per-change drivers, the nightly as backstop. Unit 2 closed the same day; topping up `driver-visits.tsv` from a nightly is optional. Unit 4's overnight loop is built,
-live-probed and closed as not proven (user, 2026-12-18); its first run (2026-12-18) built the red-proof commit hook and the subtitle lint rule, both shipped. **Why:** the nightly gate was waived for three of five app pushes.
-
-#### Any time — no dependencies, pick by value
-
-- *Credit Notes and Packages held scroll sideways on a laptop* (**S**)
-- *One inline button per row on Holidays and Substitutes* (**S**)
-
-#### New requests — awaiting prioritisation
-
-- *Coach-recorded swimming level history* (**M**)
-- *Optional package expiry* (**L**)
-- *Review case-by-case package extensions* (**S**)
-- *Make up a missed lesson after package expiry* (**M**)
-- *Excel-style filters on every table column* (**M**)
-- *Attendance Log CSV by student and date* (**M**)
-- *Show active packages by default* (**S**)
-
-**Parked:** the native chain (above) · *Adjustment invoices need an `invoices.kind`* (step 1 of whatever feature first issues
-one, never on its own) · PayNow statement import · Household split billing · the cron tail (low-balance nudge, automated
-reminders) · Bulk WhatsApp · *Supabase's new local stack* (until it leaves experimental).
+| Native builds? | **Still parked** | Keep the order in *Parked work* above. |
 
 ### Decisions from the older rankings that still bind
 
@@ -356,7 +394,8 @@ Let admins filter every data column, select multiple values in a column and comb
 switching between separate views.
 
 ### Attendance Log CSV by student and date — **M** `[2026-12-20]`
-Export one row per student per day. Keep the student identifier and include Payment model, Class type,
+Export one row per student per day. Group by student ID and lesson date so students with the same name
+stay separate. Use the ID internally. Keep the Student name column and include Payment model, Class type,
 Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Attendance and Remarks.
 
 **Why:** Admins can review daily attendance alongside payment and class details without matching separate reports.
