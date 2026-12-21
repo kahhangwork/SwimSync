@@ -18,3 +18,5 @@ Report changed paths, evidence for each criterion (command and observed result),
 checks, unresolved decisions and blockers. The coordinator accepts the work.
 
 On each follow-up confirm the new ID, current base, exclusive paths and permitted checks. Previous write grants expire on handoff. Recheck changed assumptions and relevant traps. Return concise deltas, red and green proof and the next safe action. Report lost context before editing.
+
+In an isolated assignment confirm the absolute candidate directory and HEAD. Work only there. Never inspect sibling candidates, use the shared stack or transfer your own patch. Return dependency changes and test evidence with the ID.

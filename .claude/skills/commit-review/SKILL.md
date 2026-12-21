@@ -51,8 +51,9 @@ For parallel-build atomic local commits with a clean reviewed parent, replace or
 in the commands and fallback below with the pinned parent SHA. Check HEAD matches it.
 The reviewer reads the entire checkout diff, including untracked files. Stop on unrelated
 edits. Screen paths and contents first. If preceding work lacks review, recover individual
-reviews before batching. Reproduce findings safely, rerun checks and repeat outside review
-on corrected content before committing. Require cross-model review for every parallel-build acceptance
+reviews before batching. For [isolated candidates](../parallel-build/candidates.md), review
+in the candidate checkout from its exact HEAD before serial transfer. Reproduce findings
+safely. Follow the closure rules below. Require cross-model review for every parallel-build acceptance
 even if the standard unavailable-CLI fallback provided interim feedback.
 
 For mixed work, use the other CLI from the current implementer and disclose the overlap.
@@ -88,6 +89,24 @@ found it. If neither review finds anything substantive, say so explicitly.
 Fix the findings, hardest/most-critical first. Keep fixes minimal and in the
 style of the surrounding code. If a finding is out of scope or intentional,
 note why instead of changing it.
+
+### Close findings in parallel-build
+
+Every atomic change gets its own initial opposite-CLI review. Keep the model, reviewed
+tree, finding, evidence and disposition. Never issue a second identical review simply
+to get a clean reply. Apply the highest applicable rule before committing.
+
+- Strict work, new scope, changed assumptions, uncertain interaction or safety risk →
+  full checks and renewed full outside review on corrected contents.
+- Contained low-risk behaviour correction → rerun affected tests and give a fresh
+  independent reader the reviewed baseline, exact correction, surrounding context,
+  criteria and evidence. Require supported PASS for changed behaviour and interactions.
+  Prove all other criteria unchanged. Escalate to full review on uncertainty.
+- Pure typo or formatting correction with no semantic, command or user-facing impact →
+  coordinator compares the exact delta and reruns applicable checks.
+- Already adjudicated with unchanged facts → link prior proof. Investigate unproven
+  reports safely, record disposition and escalate unresolved risks. No retry quota
+  overrides a failure. A new commit always starts its own review cycle.
 
 ## Step 4 — The documentation gate
 

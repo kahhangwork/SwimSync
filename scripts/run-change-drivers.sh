@@ -2,20 +2,22 @@
 set -euo pipefail
 ROOT="$(git rev-parse --show-toplevel)"
 cd "$ROOT"
+[[ ! -e "$ROOT/.git/swimsync-candidate" ]] || { echo "Isolated candidate: shared stack forbidden" >&2; exit 2; }
 DRIVERS=.claude/skills/run-ui-playwright/drivers
 
 usage() {
-  echo "usage: scripts/run-change-drivers.sh [--offline] [<base>]   (base: origin/main)"
+  echo "usage: scripts/run-change-drivers.sh [--offline | --batch-picks=<directory>] [<base>]   (base: origin/main)"
   echo "Runs the UI drivers scripts/drivers-for-change.sh names for HEAD, and records a full pass against HEAD's tree."
   echo "It RESETS the shared local database before every driver."
   echo "exit: 0 all passed, none needed, or over the cap (recorded: the nightly checks it) · 1 a driver failed · 2 refused to start"
 }
 refuse() { echo "✗ $1" >&2; exit 2; }
 
-PICK=() BASE=origin/main
+PICK=() BASE=origin/main BATCH=""
 for arg in "$@"; do
   case "$arg" in
     -h|--help) usage; exit 0 ;;
+    --batch-picks=*) BATCH="${arg#*=}"; [[ -n "$BATCH" ]] || refuse "Missing picks directory" ;;
     --offline) PICK+=(--offline) ;;
     -*) usage >&2; exit 2 ;;
     *) BASE="$arg" ;;
@@ -32,6 +34,13 @@ NIGHT="$(mktemp)" PART=""
 trap 'rm -f "$NIGHT" ${PART:+"$PART"}' EXIT
 NAMES="$(NIGHTLY_OUT="$NIGHT" scripts/drivers-for-change.sh ${PICK[@]+"${PICK[@]}"} "$BASE")" || PICKED=$?
 [[ $PICKED == 0 || $PICKED == 3 ]] || exit 2
+if [[ -n "$BATCH" ]]; then
+  [[ "$PICKED" == 0 && ${#PICK[@]} == 0 && -s "$NIGHT" && -z "${SWIMSYNC_UNATTENDED:-}" ]] || refuse "Need an attended, online, under-cap selection"
+  union="$(node scripts/check-batch-drivers.mjs "$FROM" union "$BATCH")" || refuse "Batch selection failed"
+  NAMES="$(jq -er --arg tree "$TREE" --arg nightly "$(cat "$NIGHT")" --arg names "$NAMES" '
+    select(.tree == $tree and .nightly == $nightly and (.selected | join("\n")) == $names) | .all[]
+  ' <<<"$union")" || refuse "Batch selection changed"
+fi
 mkdir -p "$COMMON/swimsync-drivers"
 EVIDENCE="$COMMON/swimsync-drivers/$TREE"
 PART="$(mktemp)"

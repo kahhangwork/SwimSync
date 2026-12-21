@@ -18,9 +18,11 @@ all applicable grants, rollback, type, security, freeze and December checks. Roo
 authors one migration at a time on db/… and lands it before dependent work.
 
 1. Start a clean local branch from an identified integration base with prior work accounted
-   for. Per slice prove meaningful failure without the fix and green with it. Run required
-   suites, including consecutive Deno twice where applicable. Use /commit-review through
-   local commit for each slice. Review from its pinned parent only when all preceding
+   for. Per slice prove meaningful failure without the fix and green with it. Run focused
+   suites and all mandatory per-change checks. Run shared full suites once at integration
+   where no earlier gate requires them. Keep consecutive Deno twice where applicable.
+   Follow [candidate transfer](candidates.md) for isolated work. Use /commit-review through
+   local commit for each slice. Review from the pinned implementation base only when all preceding
    changes have their own reviews. Preserve the full outgoing review otherwise. Record
    each actual app selector result on its clean commit with the parent SHA. Keep nightly
    reds. For eligible groups create a private directory once with `PICKS=$(mktemp -d)`
@@ -37,7 +39,7 @@ authors one migration at a time on db/… and lands it before dependent work.
 
    On any failure stop consolidation. Preserve existing selections. Use ordinary
    verification for an empty selection. Never reconstruct historical reds from today's run.
-2. Freeze a clean integrated tip. Rerun required suites and use the
+2. Freeze a clean integrated tip. Run full applicable suites and use the
    [UI procedure](../run-ui-playwright/SKILL.md#integrated-local-checks) for app work.
    Use a fresh verifier for every batch, delegated singleton and strict change. This is
    acceptance against requirements, interactions and evidence, separate from individual

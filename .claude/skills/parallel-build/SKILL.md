@@ -11,7 +11,10 @@ One session coordinator owns the queue through recovery. Read project instructio
 
 ## Choose the work
 
-Orient once. Keep a small private checkpoint outside tracked files. Record branch, HEAD,
+Orient once per wave. Keep a private queue outside tracked files with ready, assigned,
+reviewing, blocked and accepted IDs. Maintain one page of verified contracts, source
+pointers and decisions. Key each fact by revision and dependencies. Share only relevant
+deltas. Prioritise ready work that unblocks others, then related work with cheap checks. Record branch, HEAD,
 tree, staged, unstaged and untracked changes, owners, applicable rules and map paths.
 Check live status, changed dependencies, rules and assumptions before each assignment.
 Refresh affected sources only. Keep sensitive data out of briefs, logs and reviews.
@@ -19,18 +22,21 @@ Refresh affected sources only. Keep sensitive data out of briefs, logs and revie
 - Trivial, isolated fix → coordinator alone writes and tests. Keep individual checks and
   independent outside review. Add integration verification for interaction risk or if required.
 - Default → group typically 3–5 similar independent low-risk slices with stable contracts,
-  common checks and one local integration target. Shrink for dependencies, uncertain
+  common checks and one local integration target. Grow while isolation, review capacity,
+  context and the driver budget hold. Shrink for dependencies, uncertain
   coverage, contention or expensive failure recovery. Never pad a batch.
 - Strict → one change with full independent verification. Use on request, doubt, risk
   escalation or any project exclusion. Stop grouping immediately on new risk.
 
 ## Dispatch
 
-Use the fewest useful engineers. Pin interfaces first. Parallelize disjoint code and test
-paths within one atomic slice, respecting red proof before the fix. For independent future
-slices prepare requirements, test cases and dependency traces read-only while checks or
-reviews run. Keep proposals outside the checkout. Never mix pending slices in a review.
-Coordinator owns shared files and integration. Serialize when capacity or isolation is limited.
+Pin interfaces and assign each write path once across the wave. Dispatch independent
+features concurrently using the [isolated procedure](candidates.md) when it saves time.
+Keep stable engineers across batches. As each finishes, freeze only that candidate,
+start its review and refill the slot with ready work in a separate checkout. Other
+candidates can still write and test. Keep integration serial. On one shared checkout
+parallelize only disjoint work within one slice. Prepare future dependencies read-only.
+Coordinator owns shared files. Serialize when capacity or isolation is limited.
 
 Send one bounded brief per assignment, reusing verified knowledge by reference.
 
@@ -53,11 +59,11 @@ Reserve plan-reviewer for planning.
 ## Accept and recover
 
 On overlap, unexpected edits, HEAD drift or changed contracts, pause affected work,
-preserve edits, reconcile and renew ownership. Join writers, inspect full staged, unstaged
+preserve edits, reconcile and renew ownership. Join the relevant checkout’s writers, inspect full staged, unstaged
 and new files against baseline, then freeze writes through checks and review. Follow the
 project's per-slice commit and integrated verification sequence. No partial batch landing.
 
-Give a fresh read-only verifier requirements by ID, base, final HEAD and tree, full changes
+Join all batch writers before integrated verification. Give a fresh read-only verifier requirements by ID, base, final HEAD and tree, full changes
 including new files and screened evidence. Supply the diff directly without shell access.
 Verify interactions and every criterion. Missing evidence, FAIL or BLOCKED prevents
 acceptance. Fix in a new reviewed slice after commit. After a full review, a fresh verifier
@@ -66,6 +72,7 @@ criteria, proof of unchanged dependencies and checks for the delta and its inter
 Any doubt, strict work, rebase, new behaviour or broader change requires full fresh review.
 Require a supported PASS for every criterion on the final tree.
 
+Record [local measurements](candidates.md#measure-the-wave) separately from proof.
 Checkpoint after each gate and before pauses. Record ID, owner and paths, base → commit
 and tree, red/green commands and results, outside model and findings, verifier decisions,
 driver record, scores and screenshot paths, blockers, remaining gates and next action.

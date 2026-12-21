@@ -186,26 +186,37 @@ identity per HANDOVER §9. Never use an isolated clone to infer exclusive DB own
 1. Use the private PICKS directory from [project constraints](../parallel-build/project.md).
    From repo root set BASE to the full verified batch parent SHA. For a grouped release
    use the fetched origin/main merge base. Compare retained per-slice online selections
-   with `node scripts/check-batch-drivers.mjs "$BASE" preview "$PICKS"`. It replays each commit
+   with `node scripts/check-batch-drivers.mjs "$BASE" union "$PICKS"`. It replays each commit
    without nightly through the existing selector and compares with today's online set.
    Require all retained drivers too. Missing historical picks block consolidation. Keep mapping, driver and fixture changes separate.
 2. The official runner replaces the tree record even on a different base. Before running,
    check the existing record under the Git common directory in swimsync-drivers for this
    tree. If release verification already began, stay on the release base and revalidate
    that complete range. Never overwrite release evidence with a narrower local run.
-   If covered, run `scripts/run-change-drivers.sh "$BASE"` once on the integrated tip,
-   then `node scripts/check-batch-drivers.mjs "$BASE" check "$PICKS"`. Confirm the same selection,
-   nightly ID, base, HEAD and tree throughout. Inspect actual passes against every
+   For a valid union of at most 15 drivers run
+   `scripts/run-change-drivers.sh --batch-picks="$PICKS" "$BASE"` once on the integrated
+   tip. The runner adds retained drivers to the online selection before its normal
+   bundle and ownership checks. A single failed driver prevents a complete record.
+   Run `node scripts/check-batch-drivers.mjs "$BASE" check "$PICKS"` and repeat the
+   union query. Require the same sets, nightly ID, base, HEAD and tree throughout.
+   Inspect actual passes against every
    retained name and floor. Open each changed screen's PNG, inspect states and record
    assertions per slice. Preserve pinned and unpinned proof for new drivers.
 3. On failure stop acceptance. Inspect screenshots and logs first. A focused --only
    replay diagnoses. After correction rerun the full required selection and inspection.
    Never combine partial passes. Repeat after drift, including a new scheduled nightly during the run. Never edit records.
-4. A refusal, lost coverage, trailer, merge or over-cap blocks automatic consolidation.
-   Split into smaller independently verified groups. For an already authorised grouped
+4. A refusal, unresolved coverage gap, trailer, merge or over-cap blocks automatic consolidation.
+   If an older record lacks any retained pass, rerun the complete union. Never fill
+   gaps by editing records. Split over-cap batches at dependency-safe commit boundaries.
+   Use a clean private integration branch in the same exclusive checkout per contiguous
+   group. Start from the earliest tip and advance in order, keeping servers on the
+   correct revision. Set BASE to the first commit’s parent in each group. Keep original
+   picks by SHA. Record base, tip, tree, nightly, checks and screenshots separately.
+   Singletons follow ordinary gates. Rerun integrated suites and verification at the
+   final tip. Group records never replace final release evidence.
+   For an already authorised grouped
    release still run the complete outgoing runner and inspect its actual record.
-   Additionally run every missing retained driver serially with --only on that same
-   frozen tip, recording floors and screenshots separately. Never override a refusal
-   or substitute supplemental evidence for the official record. Keep normal singleton
+   Require separate verified groups before release if the union cannot run. Never
+   override a refusal or substitute manual passes for the official record. Keep normal singleton
    and release cap rules, nightly reds, user-only driver choices and waiver rules.
    An over-cap record means deferred coverage. Never describe it as a full pass.

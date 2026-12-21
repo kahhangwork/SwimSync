@@ -1,8 +1,14 @@
 import { execFileSync } from "node:child_process";
 import { tmpdir } from "node:os";
-import { mkdtempSync, rmSync, readFileSync } from "node:fs";
+import { mkdtempSync, rmSync, readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+
+export function unionOf(slices, selected) {
+  const all = [...new Set([...selected, ...slices.flat()])].sort();
+  if (all.length > 15) throw Error("Combined selection over cap");
+  return {all, extra:all.filter(name => !selected.includes(name))};
+}
 
 export function checkCoverage(slices, selected, record, base, nightly) {
   const missing = [...new Set(slices.flat())].filter(name => !selected.includes(name));
@@ -20,9 +26,9 @@ export function checkCoverage(slices, selected, record, base, nightly) {
   return selected.length;
 }
 
-function main(base, mode, retained, ...extra) {
-  if (!/^[a-f0-9]{40}$/.test(base) || !["preview", "check"].includes(mode) || !retained || extra.length)
-    throw Error("Usage from root: node scripts/check-batch-drivers.mjs <full-base-sha> preview|check <selection-directory>");
+function main(base, mode, retained, ...unused) {
+  if (!/^[a-f0-9]{40}$/.test(base) || !["preview", "check", "union"].includes(mode) || !retained || unused.length)
+    throw Error("Usage from root: node scripts/check-batch-drivers.mjs <full-base-sha> preview|check|union <selection-directory>");
   const run = (cmd, ...args) => execFileSync(cmd, args, {encoding: "utf8", stdio: ["ignore", "pipe", "inherit"]}).trim();
   const git = (...args) => run("git", ...args);
   const head = git("rev-parse", "HEAD");
@@ -73,9 +79,21 @@ function main(base, mode, retained, ...extra) {
       throw Error("Missing tree record or unreadable evidence");
     }
   }
-  const count = checkCoverage(slices, selected, record, base, nightly);
+  const {all, extra} = unionOf(slices, selected);
+  if (mode === "union") {
+    for (const name of all) {
+      if (!/^[a-z0-9-]+$/.test(name) || !existsSync(".claude/skills/run-ui-playwright/drivers/verify-" + name + ".mjs"))
+        throw Error("Unknown driver " + name);
+    }
+    checkCoverage([], selected, record, base, nightly);
+    stable();
+    console.log(JSON.stringify({mode, base, head, tree, nightly, selected, all, extra}));
+    return;
+  }
+  const required = mode === "check" ? all : selected;
+  const count = checkCoverage(slices, required, record, base, nightly);
   stable();
-  console.log(mode, head, tree, "nightly", nightly, count, "drivers", selected.join(" "));
+  console.log(mode, head, tree, "nightly", nightly, count, "drivers", required.join(" "));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

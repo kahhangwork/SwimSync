@@ -105,6 +105,7 @@ USAGE
 SELF="$(cd "$(dirname "$0")" && pwd)/$(basename "$0")"
 cd "$(dirname "$SELF")"
 ROOT="$(git rev-parse --show-toplevel)"
+[[ ! -e "$ROOT/.git/swimsync-candidate" ]] || { echo "Isolated candidate: shared stack forbidden" >&2; exit 2; }
 
 ONLY=""
 NOW_IN=""
