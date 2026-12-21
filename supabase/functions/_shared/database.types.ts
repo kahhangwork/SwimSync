@@ -1910,6 +1910,9 @@ isOneToOne: false
 "coach_shadowed_class_on":
 { Args: { "p_class_id": string,"p_coach_id": string,"p_date": string }; Returns: boolean
                            },
+"coach_table":
+{ Args: { "p_column"?: string,"p_query": Json }; Returns: Json
+                           },
 "coach_taught_student":
 { Args: { "p_student_id": string }; Returns: boolean
                            },
