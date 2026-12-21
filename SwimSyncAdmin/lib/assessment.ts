@@ -193,7 +193,7 @@ type WriteResult = PromiseLike<{ error: { message: string } | null }>;
 export type GradeWrites = {
   upsertGrades: (cells: StrokeCell[]) => WriteResult;
   clearGrade: (studentId: string, skillId: string) => WriteResult;
-  promoteStudent: (studentId: string, levelId: string) => WriteResult;
+  promoteStudent: (studentId: string, levelId: string, currentLevel: string) => WriteResult;
 };
 
 export function dedupeStroke(cells: StrokeCell[]): StrokeCell[] {

@@ -20,6 +20,7 @@ const page = { rows: [row], offset: 0, total: 1, scopeTotal: 9, revision: "a".re
   summary: { active: 7, retired: 2 } };
 
 it("keeps retired class status independent of its enrolments and passes the same scope to choices", async () => {
+  rpc.mockClear();
   const retired = { ...page, rows: [{ ...row, deactivated_at: "2026-12-20T01:00:00+00:00" }] };
   const choices = { ...page, rows: [{ value: id, label: "North" }] };
   rpc.mockResolvedValueOnce({ data: retired }).mockResolvedValueOnce({ data: choices });

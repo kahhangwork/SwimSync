@@ -40,7 +40,6 @@ SwimSyncAdmin/app/(admin)/packages/domain/usePackageList.ts	@typescript-eslint/n
 SwimSyncAdmin/app/(admin)/packages/domain/usePurchaseActions.ts	swimsync/no-swallowed-save	3
 SwimSyncAdmin/app/(admin)/students/domain/useActionsDrawer.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/students/domain/useAddClass.ts	@typescript-eslint/no-floating-promises	1
-SwimSyncAdmin/app/(admin)/students/domain/useGrading.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/students/page.tsx	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/students/page.tsx	swimsync/no-void-save	1
 SwimSyncAdmin/app/(admin)/substitutes/domain/useSubstitutes.ts	@typescript-eslint/no-floating-promises	1

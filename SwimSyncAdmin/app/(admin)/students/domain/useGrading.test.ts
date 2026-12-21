@@ -49,3 +49,18 @@ it("a late save after dismissal cannot invalidate the next child loading", async
   expect(result.current.gradeLoading).toBe(false);
   expect(result.current.gradeRoster[0].id).toBe("new");
 });
+
+it("holds the student level lock until the refresh settles", async () => {
+  const { updateStudentLevel } = await import("../dao/students.repo");
+  vi.mocked(updateStudentLevel).mockResolvedValueOnce({ error: null });
+  let done!: () => void;
+  const refresh = new Promise<void>(resolve => { done = resolve; });
+  const { result } = renderHook(() => useGrading(() => refresh));
+  const child = { id: "child", level_id: "old" } as StudentRow;
+  let saving!: Promise<void>;
+  await act(async () => { saving = result.current.setLevel(child, "next"); });
+  expect(updateStudentLevel).toHaveBeenCalledWith("child", "next", "old");
+  expect(result.current.savingLevelFor).toBe("child");
+  await act(async () => { done(); await saving; });
+  expect(result.current.savingLevelFor).toBeNull();
+});

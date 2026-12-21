@@ -78,8 +78,7 @@ export const fetchLevels = () =>
 export { loadLevels as fetchLevelsWithSkills, loadGradeScale as fetchGradeScale } from "@/lib/assessmentReads.repo";
 export const fetchSkillProgress = (studentId: string) => loadProgress([studentId]);
 
-export const updateStudentLevel = (studentId: string, levelId: string | null) =>
-  supabase.from("students").update({ level_id: levelId }).eq("id", studentId);
+export { updateStudentLevel } from "@/lib/studentLevel.repo";
 
 export const upsertGrades = (cells: StrokeCell[]) =>
   supabase

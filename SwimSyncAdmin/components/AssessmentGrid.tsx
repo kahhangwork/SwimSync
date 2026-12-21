@@ -198,9 +198,10 @@ export function AssessmentGrid({
   }
 
   async function onPromote(row: StudentRow, to: Level) {
+    if (!row.student.level_id) return;
     setPromoting(row.student.id);
     setError(null);
-    const { error: err } = await writes.promoteStudent(row.student.id, to.id);
+    const { error: err } = await writes.promoteStudent(row.student.id, to.id, row.student.level_id);
     if (err) {
       setPromoting(null);
       setError(`Could not move ${row.student.full_name} up: ${err.message}`);

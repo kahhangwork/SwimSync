@@ -34,7 +34,7 @@ function fakeWrites(fail = false) {
   return {
     upsertGrades: vi.fn((_cells: StrokeCell[]) => res()),
     clearGrade: vi.fn((_studentId: string, _skillId: string) => res()),
-    promoteStudent: vi.fn((_studentId: string, _levelId: string) => res()),
+    promoteStudent: vi.fn((_studentId: string, _levelId: string, _currentLevel: string) => res()),
   } satisfies GradeWrites;
 }
 
@@ -133,7 +133,7 @@ describe("AssessmentGrid — injected writes", () => {
     expect(screen.getByText(/none of them were/)).toBeTruthy();
   });
 
-  it("(e) Move up promotes through promoteStudent(studentId, nextLevelId)", async () => {
+  it("(e) Move up promotes through promoteStudent(studentId, nextLevelId, currentLevel)", async () => {
     const w = fakeWrites();
     const onReload = vi.fn();
     mount(
@@ -149,7 +149,7 @@ describe("AssessmentGrid — injected writes", () => {
     await flush();
 
     expect(w.promoteStudent).toHaveBeenCalledTimes(1);
-    expect(w.promoteStudent).toHaveBeenCalledWith("s1", "L2");
+    expect(w.promoteStudent).toHaveBeenCalledWith("s1", "L2", "L1");
     expect(onReload).toHaveBeenCalledTimes(1);
     expect(screen.getByText("Maya moved up to Dolphin.")).toBeTruthy();
   });
@@ -305,7 +305,7 @@ it("keeps promotion and cycling locked until a queued stroke settles, including 
   expect(w.upsertGrades.mock.calls[0][0].map(cell => cell.student_id)).toEqual(["0", "0"]);
   fireEvent.click(screen.getByText(/Move up to/));
   await flush();
-  expect(w.promoteStudent).toHaveBeenCalledWith("0", "L2");
+  expect(w.promoteStudent).toHaveBeenCalledWith("0", "L2", "L1");
 });
 
 it("spans the guidance column for an empty unlevelled group", () => {

@@ -82,18 +82,21 @@ export function useGrading(reload: () => Promise<void>) {
   async function setLevel(student: StudentRow, levelId: string | null) {
     setSavingLevelFor(student.id);
     setLevelError(null);
-    const { error } = await repo.updateStudentLevel(student.id, levelId);
-    setSavingLevelFor(null);
-
+    const { error } = await repo.updateStudentLevel(student.id, levelId, student.level_id);
     if (error) {
+      setSavingLevelFor(null);
       setLevelError(
         error.code === "23514"
           ? "That level belongs to a different business."
-          : `Could not update ${student.full_name}'s level.`
+          : `Could not update ${student.full_name}'s level. Reload before trying again.`
       );
       return;
     }
-    reload();
+    try {
+      await reload();
+    } finally {
+      setSavingLevelFor(null);
+    }
   }
 
   return {

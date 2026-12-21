@@ -11,20 +11,24 @@ export function useRosterLevel(onDone: () => Promise<void> | void) {
     setLevels(data ?? []);
   }
 
-  async function setLevel(studentId: string, fullName: string, levelId: string | null) {
+  async function setLevel(studentId: string, fullName: string, levelId: string | null, currentLevel: string | null) {
     setSavingFor(studentId);
     setError(null);
-    const { error: err } = await repo.updateStudentLevel(studentId, levelId);
-    setSavingFor(null);
+    const { error: err } = await repo.updateStudentLevel(studentId, levelId, currentLevel);
     if (err) {
+      setSavingFor(null);
       setError(
         err.code === "23514"
           ? "That level belongs to a different business."
-          : `Could not update ${fullName}'s level.`
+          : `Could not update ${fullName}'s level. Reload before trying again.`
       );
       return;
     }
-    await onDone();
+    try {
+      await onDone();
+    } finally {
+      setSavingFor(null);
+    }
   }
 
   return { levels, savingFor, error, loadLevels, setLevel, clearError: () => setError(null) };

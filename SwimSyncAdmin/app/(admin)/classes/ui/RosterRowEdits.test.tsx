@@ -57,7 +57,7 @@ describe("RosterDrawer — enrolled row edits", () => {
     const sel = screen.getByRole("combobox", { name: "Level for Kai" }) as HTMLSelectElement;
     expect(sel.value).toBe("L1");
     fireEvent.change(sel, { target: { value: "L2" } });
-    expect(p.onSetLevel).toHaveBeenCalledWith("s1", "Kai", "L2");
+    expect(p.onSetLevel).toHaveBeenCalledWith("s1", "Kai", "L2", "L1");
     expect(screen.queryByRole("combobox", { name: "Level for Dev" })).toBeNull();
   });
 
@@ -109,7 +109,7 @@ describe("useRosterLevel", () => {
     repo.updateStudentLevel.mockResolvedValueOnce({ error: { code: "23514" } });
     const onDone = vi.fn();
     const { result } = renderHook(() => useRosterLevel(onDone));
-    await act(() => result.current.setLevel("s1", "Kai", "L9"));
+    await act(() => result.current.setLevel("s1", "Kai", "L9", "L1"));
     expect(result.current.error).toBe("That level belongs to a different business.");
     expect(onDone).not.toHaveBeenCalled();
   });
@@ -118,8 +118,8 @@ describe("useRosterLevel", () => {
     repo.updateStudentLevel.mockResolvedValueOnce({ error: null });
     const onDone = vi.fn();
     const { result } = renderHook(() => useRosterLevel(onDone));
-    await act(() => result.current.setLevel("s1", "Kai", "L2"));
-    expect(repo.updateStudentLevel).toHaveBeenLastCalledWith("s1", "L2");
+    await act(() => result.current.setLevel("s1", "Kai", "L2", "L1"));
+    expect(repo.updateStudentLevel).toHaveBeenLastCalledWith("s1", "L2", "L1");
     expect(onDone).toHaveBeenCalledTimes(1);
   });
 });
@@ -161,4 +161,16 @@ describe("RosterDrawer — the shadow-rate warning is a date comparison against 
     drawer({ coaches: coach(null) as never, shadowPick: "", shadowFrom: "2026-02-01" });
     expect(screen.queryByRole("status")).toBeNull();
   });
+});
+
+it("holds the roster level lock until the refresh settles", async () => {
+  let done!: () => void;
+  const refresh = new Promise<void>(resolve => { done = resolve; });
+  const { result } = renderHook(() => useRosterLevel(() => refresh));
+  repo.updateStudentLevel.mockResolvedValueOnce({ error: null });
+  let saving!: Promise<void>;
+  await act(async () => { saving = result.current.setLevel("s1", "Child", "next", "old"); });
+  expect(result.current.savingFor).toBe("s1");
+  await act(async () => { done(); await saving; });
+  expect(result.current.savingFor).toBeNull();
 });

@@ -45,9 +45,4 @@ export function clearGrade(studentId: string, skillId: string) {
     .eq("skill_id", skillId);
 }
 
-export function promoteStudent(studentId: string, levelId: string) {
-  return supabase
-    .from("students")
-    .update({ level_id: levelId })
-    .eq("id", studentId);
-}
+export { updateStudentLevel as promoteStudent } from "@/lib/studentLevel.repo";

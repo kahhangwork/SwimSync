@@ -48,7 +48,7 @@ export function RosterDrawer({
   levels: { id: string; label: string }[];
   savingLevelFor: string | null;
   levelError: string | null;
-  onSetLevel: (studentId: string, fullName: string, levelId: string | null) => void;
+  onSetLevel: (studentId: string, fullName: string, levelId: string | null, currentLevel: string | null) => void;
   rosterError: string | null;
   pending?: boolean;
   coverageError?: boolean;
@@ -233,9 +233,9 @@ export function RosterDrawer({
                         ) : (
                           <select
                             value={s.level_id ?? ""}
-                            disabled={savingLevelFor === s.student_id}
+                            disabled={savingLevelFor !== null}
                             onChange={(e) =>
-                              onSetLevel(s.student_id, s.full_name, e.target.value || null)
+                              onSetLevel(s.student_id, s.full_name, e.target.value || null, s.level_id)
                             }
                             aria-label={`Level for ${s.full_name}`}
                             className="h-[1.625rem] rounded-control border border-border-strong bg-surface px-1.5 text-label text-ink focus:outline-none focus:ring-2 focus:ring-primary disabled:text-ink-muted"

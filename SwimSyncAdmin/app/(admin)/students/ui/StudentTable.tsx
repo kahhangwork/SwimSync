@@ -148,7 +148,7 @@ export function StudentTable(p: StudentTableProps) {
                     <LevelSelect
                       student={s}
                       levels={p.levels}
-                      saving={p.savingLevelFor === s.id}
+                      saving={p.savingLevelFor !== null}
                       onChange={(levelId) => p.onSetLevel(s, levelId)}
                     />
                   )}

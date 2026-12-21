@@ -137,9 +137,7 @@ export function fetchLevels() {
     .order("label");
 }
 
-export function updateStudentLevel(studentId: string, levelId: string | null) {
-  return supabase.from("students").update({ level_id: levelId }).eq("id", studentId);
-}
+export { updateStudentLevel } from "@/lib/studentLevel.repo";
 
 export function loadUpcomingBookings(today: string, from: number, to: number) {
   return supabase

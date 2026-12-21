@@ -1489,7 +1489,7 @@ component's writes.** `SCOPE_FILES = ["components/AssessmentGrid.tsx"]` scans th
 is its own `SCOPE_DIRS` entry (§7.247). **`components/AssessmentGrid.test.tsx` (5)** drives the grid with a fake
 injected `writes`: a cycle upserts ONE cell carrying `tenant_id`; cycling past the top grade CLEARS (a delete); a
 paint stroke is ONE deduped upsert (§7.221); a failed stroke restores every painted cell and reloads once; promote
-calls `promoteStudent(studentId, nextLevelId)` — each proven red by breaking the grid. Characterisation files
+calls `promoteStudent(studentId, nextLevelId, currentLevel)` — each proven red by breaking the grid. Characterisation files
 `assessmentRows` (5), `assessClassRows` (5), `makeupRows` (11), `trialRows` (5), each proven red by
 a planted break; `skillScale.test.ts` and `trialConvert.test.ts` moved into their page's `domain/`.
 **Wave 16 Coaches.** `coaches.repo.test.ts` checks complete paged reads, invalid IDs, calendar dates, enrolment times and booking ranges. `coachesRows.test.ts` checks missing or ambiguous lesson details. `useCoaches.test.ts` verifies that an incomplete check blocks disabling until retry succeeds. Valid unmarked lessons remain an admin warning. `CoachesTable.test.tsx` covers search, filters and paging.
