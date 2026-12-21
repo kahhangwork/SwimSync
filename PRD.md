@@ -2439,7 +2439,8 @@ cash paid always equals value granted — nothing to reconcile.
   2026-08-15)*. Each business still keeps its own **holiday calendar** (Admin → Holidays:
   add by hand or **import a data.gov.sg CSV**), and it still hides holiday dates from the
   parent's upcoming-lessons list. What changed is the mechanism: on the Holidays page the
-  admin presses **Void lessons** for a date. Each row shows the number of voided lessons.
+  admin presses **Void lessons** for a date. Each row counts voided student attendance records.
+  Admins can search by holiday name or ISO date and combine date, holiday and attendance filters across all pages.
   **Restore** undoes the void. Operations editors remove a holiday through **More actions → Remove**.
   Changing the extension days requires Packages Edit. Voiding marks every scheduled
   lesson that day — for every class still running on that date, judged by its **SGT

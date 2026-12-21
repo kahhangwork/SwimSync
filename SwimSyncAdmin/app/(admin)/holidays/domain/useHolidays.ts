@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import { parseHolidaysCsv } from "./holidaysCsv";
-import { buildVoidCounts, clampExtDays } from "./holidayRows";
+import { clampExtDays } from "./holidayRows";
 import {
   deleteHoliday,
   insertHoliday,
   loadExtensionDays,
-  loadHolidays,
-  loadVoidedRows,
+  fetchHolidayPage,
+  fetchHolidayChoices,
   markDayHoliday,
   myTenantId,
   saveExtensionDays,
@@ -16,16 +16,27 @@ import {
   type Holiday,
 } from "../dao/holidays.repo";
 
+import { useServerTable } from "@/components/useServerTable";
+import type { HolidayColumn, HolidayQuery } from "../types";
+
+const initial: HolidayQuery = {
+  search: "", searchField: "all", filters: {}, sort: { key: "holiday_date", dir: "asc" }, offset: 0, limit: 50,
+};
+
 export function useHolidays() {
-  const [holidays, setHolidays] = useState<Holiday[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const table = useServerTable<Holiday, HolidayColumn, HolidayColumn, "all">(
+    initial, fetchHolidayPage, fetchHolidayChoices,
+  );
+  const [settingsPending, setSettingsPending] = useState(true);
+  const loading = settingsPending || table.pending;
+  const loadFailed = table.error !== null;
+  const holidays = loading || loadFailed ? [] : table.page?.rows ?? [];
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tenantId, setTenantId] = useState<string | null>(null);
-  const [extDays, setExtDays] = useState<number>(7);
+  const [extDays, setExtDays] = useState<number | null>(null);
+  const extensionUnavailable = extDays === null;
   const [voidMsg, setVoidMsg] = useState<string | null>(null);
-  const [voidCounts, setVoidCounts] = useState<Record<string, number>>({});
 
   const [addModal, setAddModal] = useState(false);
   const [newDate, setNewDate] = useState("");
@@ -36,26 +47,24 @@ export function useHolidays() {
   const fileInput = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    load();
-  }, []);
-
-  async function load() {
-    setLoading(true);
-    const tenant = await myTenantId();
-    setTenantId(tenant);
-    if (tenant) {
-      const ext = await loadExtensionDays(tenant);
+    let active = true;
+    async function settings() {
+      const tenant = await myTenantId();
+      if (!active) return;
+      setTenantId(tenant);
+      if (!tenant) setError(NO_TENANT_MESSAGE);
+      const ext = tenant ? await loadExtensionDays(tenant) : null;
+      if (!active) return;
       if (ext !== null) setExtDays(ext);
+      setSettingsPending(false);
     }
-    const rows = await loadHolidays();
-    setLoadFailed(rows === null);
-    setHolidays(rows ?? []);
-
-    if (tenant) {
-      setVoidCounts(buildVoidCounts(await loadVoidedRows(tenant)));
-    }
-    setLoading(false);
-  }
+    settings().catch(() => {
+      if (!active) return;
+      setError("Could not load holiday settings. Refresh the page to try again.");
+      setSettingsPending(false);
+    });
+    return () => { active = false; };
+  }, []);
 
   async function voidDay(h: Holiday) {
     if (!tenantId) return;
@@ -67,8 +76,8 @@ export function useHolidays() {
       setError(err || "Could not void that day.");
       return;
     }
-    setVoidMsg(`Voided ${count ?? 0} lesson${count === 1 ? "" : "s"} on ${h.holiday_date}.`);
-    load();
+    setVoidMsg(`Voided ${count ?? 0} attendance record${count === 1 ? "" : "s"} on ${h.holiday_date}.`);
+    table.reload();
   }
 
   async function unvoidDay(h: Holiday) {
@@ -81,12 +90,12 @@ export function useHolidays() {
       setError(err || "Could not un-void that day.");
       return;
     }
-    setVoidMsg(`Restored ${count ?? 0} lesson${count === 1 ? "" : "s"} on ${h.holiday_date}.`);
-    load();
+    setVoidMsg(`Restored ${count ?? 0} attendance record${count === 1 ? "" : "s"} on ${h.holiday_date}.`);
+    table.reload();
   }
 
   async function saveExtDays(next: number) {
-    if (!tenantId) return;
+    if (!tenantId || extensionUnavailable) return;
     const clamped = clampExtDays(next);
     setExtDays(clamped);
     const err = await saveExtensionDays(tenantId, clamped);
@@ -112,7 +121,7 @@ export function useHolidays() {
     setAddModal(false);
     setNewDate("");
     setNewName("");
-    load();
+    table.reload();
   }
 
   async function removeHoliday(h: Holiday) {
@@ -120,7 +129,7 @@ export function useHolidays() {
     const err = await deleteHoliday(h.id);
     setBusy(false);
     if (err) setError("Could not remove that holiday.");
-    load();
+    table.reload();
   }
 
   async function onCsvChosen(e: React.ChangeEvent<HTMLInputElement>) {
@@ -155,7 +164,7 @@ export function useHolidays() {
 
     setBusy(false);
     setImportResult({ added, errors });
-    load();
+    table.reload();
   }
 
   function openAddModal() {
@@ -173,7 +182,10 @@ export function useHolidays() {
     busy,
     extDays,
     voidMsg,
-    voidCounts,
+    table,
+    settingsPending,
+    extensionUnavailable,
+    tenantAvailable: !!tenantId,
     addModal,
     newDate,
     newName,

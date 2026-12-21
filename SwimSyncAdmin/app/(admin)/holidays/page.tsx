@@ -18,7 +18,7 @@ export default function HolidaysPage() {
   const { perms } = usePermissions();
   const readOnly = perms.levels.operations !== "edit";
   const h = useHolidays();
-  const count = usePageCount(h.holidays.length, { loading: h.loading, failed: h.loadFailed });
+  const count = usePageCount(h.table.page?.scopeTotal ?? 0, { loading: h.loading, failed: h.loadFailed });
 
   return (
     <div>
@@ -44,18 +44,24 @@ export default function HolidaysPage() {
       <div className="mb-4 flex items-center gap-2 rounded-control bg-ground px-3 py-2 text-body text-ink-secondary">
         <label htmlFor="ext-days">A voided holiday extends each affected package by</label>
         <input
-          disabled={perms.levels.packages !== "edit"}
+          disabled={h.extensionUnavailable || perms.levels.packages !== "edit"}
           id="ext-days"
           type="number"
           min={0}
           max={90}
-          value={h.extDays}
+          value={h.extDays ?? ""}
           onChange={(e) => h.setExtDays(Number(e.target.value))}
           onBlur={(e) => h.saveExtDays(Number(e.target.value))}
           className="w-16 rounded-control border border-border-strong px-2 py-1 text-body"
         />
         <span>day{h.extDays === 1 ? "" : "s"}.</span>
       </div>
+
+      {!h.settingsPending && h.extensionUnavailable && h.tenantAvailable && (
+        <p role="alert" className="mb-4 text-body text-status-danger-text">
+          Could not load the package extension. Refresh the page to try again.
+        </p>
+      )}
 
       {h.voidMsg && (
         <p className="mb-4 rounded-card bg-status-success-bg px-3 py-2 text-body text-status-success-text">{h.voidMsg}</p>
@@ -83,14 +89,16 @@ export default function HolidaysPage() {
         </div>
       )}
 
-      <ListCount className="mb-2" noun="holidays" total={count} />
+      <ListCount className="mb-2" noun="holidays" total={count}
+        shown={h.loading || h.loadFailed ? undefined : h.table.total}
+        narrowed={!!h.table.query.search.trim() || Object.keys(h.table.query.filters).length > 0} />
 
       <HolidaysTable
         readOnly={readOnly}
         holidays={h.holidays}
-        voidCounts={h.voidCounts}
+        table={h.table}
         loading={h.loading}
-        busy={h.busy}
+        busy={h.busy || !h.tenantAvailable}
         onVoid={h.voidDay}
         onUnvoid={h.unvoidDay}
         onRemove={h.removeHoliday}

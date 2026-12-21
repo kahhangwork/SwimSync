@@ -27,7 +27,6 @@ describe("a filter on an embedded column inner-joins every embed on its path (§
     expect(sites.map(site => site.where)).toEqual(expect.arrayContaining([
       'app/(admin)/platform/dao/platform.repo.ts: .eq("students.tenant_id")',
       'app/(admin)/platform/dao/platform.repo.ts: .eq("students.is_active")',
-      'app/(admin)/holidays/dao/holidays.repo.ts: .eq("lesson_sessions.classes.tenant_id")',
       'app/(admin)/students/dao/students.repo.ts: .ilike("parent_students.parents.profiles.full_name")',
     ]));
   });
