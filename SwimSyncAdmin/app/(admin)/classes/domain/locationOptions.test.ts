@@ -1,32 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { locationFilterOptions, formLocationOptions } from "./locationOptions";
-
-describe("locationFilterOptions", () => {
-  it("returns the distinct locations on the classes, sorted by name", () => {
-    const opts = locationFilterOptions([
-      { location_id: "b", location_name: "Bishan" },
-      { location_id: "a", location_name: "Aljunied" },
-      { location_id: "b", location_name: "Bishan" },
-    ]);
-    expect(opts).toEqual([
-      { id: "a", name: "Aljunied" },
-      { id: "b", name: "Bishan" },
-    ]);
-  });
-
-  it("includes an archived location while a (retired) class still sits on it", () => {
-    const opts = locationFilterOptions([
-      { location_id: "arch", location_name: "Old Pool" },
-    ]);
-    expect(opts).toEqual([{ id: "arch", name: "Old Pool" }]);
-  });
-
-  it("ignores classes with no location_id", () => {
-    expect(
-      locationFilterOptions([{ location_id: "", location_name: "" }])
-    ).toEqual([]);
-  });
-});
+import { formLocationOptions } from "./locationOptions";
 
 describe("formLocationOptions", () => {
   const active = { id: "a", name: "Active", archived_at: null };

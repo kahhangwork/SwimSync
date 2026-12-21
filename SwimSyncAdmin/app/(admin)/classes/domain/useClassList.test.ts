@@ -1,51 +1,36 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
-
-const { repo } = vi.hoisted(() => ({
-  repo: {
-    loadClasses: vi.fn(),
-    loadCoaches: vi.fn(() => Promise.resolve({ data: [], error: null })),
-    loadShadowRates: vi.fn(() => Promise.resolve({ data: [], error: null })),
-  },
-}));
-vi.mock("../dao/classes.repo", () => repo);
-vi.mock("@/lib/supabase", () => {
-  throw new Error("tripwire: useClassList test reached the real supabase client");
-});
-
+import { expect, it, vi } from "vitest";
+import { renderHook, act, waitFor } from "@testing-library/react";
+import type { ClassQuery } from "../types";
 import { useClassList } from "./useClassList";
-import { ROW_LIMIT } from "../constants";
 
-function rows(n: number) {
-  return Array.from({ length: n }, (_, i) => ({
-    id: `c${i}`, coach_id: "k1", title: `Class ${i}`, day_of_week: "monday", start_time: "09:00:00",
-    end_time: "10:00:00", location_id: "l1", price_per_lesson: 30, category_id: "cat1", capacity: null,
-    colour: null, is_active: true, deactivated_at: null, coaches: null, locations: null,
-    class_categories: null, student_class_enrolments: [],
-  }));
-}
+const { read, choices } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn() }));
+vi.mock("../dao/classes.repo", () => ({ fetchClassPage: read, fetchClassChoices: choices }));
 
-beforeEach(() => {
-  vi.clearAllMocks();
-});
+const page = { rows: [], total: 0, scopeTotal: 1001, offset: 0, revision: "a".repeat(64),
+  summary: { active: 1001, retired: 3 } };
 
-describe("useClassList — the row cap is surfaced", () => {
-  it("the cap is 1000, PostgREST's max_rows", () => {
-    expect(ROW_LIMIT).toBe(1000);
+it("uses server totals and scopes choices to the same search and retirement criteria", async () => {
+  read.mockImplementation(async ({ offset, limit, search }: ClassQuery) => {
+    const total = search ? 0 : 1001;
+    const rows = Array.from({ length: Math.min(limit, total - offset) }, (_, i) => ({ id: String(offset + i) }));
+    return { ...page, offset, total, rows };
   });
-
-  it("a fetch that comes back with exactly 1000 rows is flagged capped", async () => {
-    repo.loadClasses.mockImplementation(() => Promise.resolve({ data: rows(1000), error: null }));
-    const { result } = renderHook(() => useClassList());
-    await act(() => result.current.load());
-    expect(result.current.classes).toHaveLength(1000);
-    expect(result.current.capped).toBe(true);
-  });
-
-  it("a fetch with 999 rows is not capped", async () => {
-    repo.loadClasses.mockImplementation(() => Promise.resolve({ data: rows(999), error: null }));
-    const { result } = renderHook(() => useClassList());
-    await act(() => result.current.load());
-    expect(result.current.capped).toBe(false);
-  });
+  choices.mockResolvedValue({ ...page, total: 1, rows: [{ value: "north", label: "North" }] });
+  const { result } = renderHook(() => useClassList());
+  await waitFor(() => expect(result.current.list.page?.summary).toEqual(page.summary));
+  expect(read.mock.calls[0]).toEqual([expect.objectContaining({
+    offset: 0, limit: 50, searchField: "all", sort: { key: "start_time", dir: "asc" },
+  }), false]);
+  act(() => result.current.list.setOffset(1000));
+  await waitFor(() => expect(result.current.classes).toEqual([{ id: "1000" }]));
+  act(() => result.current.setShowRetired(true));
+  await waitFor(() => expect(read.mock.lastCall).toEqual([expect.objectContaining({ offset: 0 }), true]));
+  act(() => result.current.list.change({ search: "Swim" }));
+  await waitFor(() => expect(read.mock.lastCall).toEqual([expect.objectContaining({ search: "Swim" }), true]));
+  await act(async () => { await result.current.list.loadChoices("coach_name"); });
+  expect(choices).toHaveBeenCalledWith(expect.objectContaining({ search: "Swim" }), "coach_name", true);
+  act(() => result.current.setLocationFilter("north"));
+  await waitFor(() => expect(read.mock.lastCall?.[0].filters).toEqual({ location_name: ["north"] }));
+  act(() => result.current.clearAll());
+  await waitFor(() => expect(read.mock.lastCall).toEqual([expect.objectContaining({ search: "", filters: {} }), false]));
 });

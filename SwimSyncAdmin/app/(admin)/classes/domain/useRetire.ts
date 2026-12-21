@@ -2,7 +2,7 @@ import { useState } from "react";
 import * as rpc from "../dao/classes.rpc";
 import type { ClassRow } from "../types";
 
-export function useRetire(load: () => Promise<void>) {
+export function useRetire(load: () => void) {
   const [retireFor, setRetireFor] = useState<ClassRow | null>(null);
   const [retireSaving, setRetireSaving] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -23,7 +23,7 @@ export function useRetire(load: () => Promise<void>) {
       return;
     }
     setRetireFor(null);
-    await load();
+    load();
   }
 
   async function handleRestore(cls: ClassRow) {
@@ -40,7 +40,7 @@ export function useRetire(load: () => Promise<void>) {
       setRetireError(`Could not restore ${cls.title}: ${error.message}`);
       return;
     }
-    await load();
+    load();
   }
 
   return {

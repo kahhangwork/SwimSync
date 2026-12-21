@@ -6,7 +6,7 @@ import * as rpc from "../dao/classes.rpc";
 import type { ClassRow, LocationOpt } from "../types";
 import type { Enums } from "@/lib/database.overrides";
 
-export function useClassForm(load: () => Promise<void>) {
+export function useClassForm(load: () => void) {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);

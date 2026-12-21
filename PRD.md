@@ -3966,7 +3966,7 @@ DESIGN.md, Tables.)*
   search over it answers "not found" for a row that exists). On Invoices a child search finds matching invoices first,
   then displays every sibling on those invoices. The cards reflect the search before
   column and status filters. WhatsApp reminders load all unpaid invoices in that search. The platform admin's cross-business **family search** works the same way.
-  The Classes table searches loaded rows and warns if results are truncated. Every filter keys on **id, not title**, so
+  The Classes table searches class and coach names across the business, with column filters, a Location shortcut and a Show retired option. It sorts before paging in groups of 50. The Students column sorts and filters by active enrolment count, with upcoming trial guests shown separately. Class and location filters use IDs, so
   two classes sharing a name stay distinct.
 - **Parents** *(implemented)* — Search by name or email and filter each visible data column
   across the business. The list includes inactive families by default. Its count reflects

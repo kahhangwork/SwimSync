@@ -1,3 +1,4 @@
+import type { SearchQuery } from "@/lib/tableQuery";
 import type { Enums } from "@/lib/database.overrides";
 
 export type ClassRow = {
@@ -19,6 +20,11 @@ export type ClassRow = {
   is_active: boolean;
   deactivated_at: string | null;
 };
+
+export type ClassColumn = "title" | "coach_name" | "day_of_week" | "start_time" | "location_name" | "price_per_lesson" | "student_count";
+export type ClassQuery = SearchQuery<ClassColumn, ClassColumn, "all">;
+export type ClassRecord = ClassRow & { trial_count: number };
+export type ClassSummary = { active: number; retired: number };
 
 export type LocationOpt = { id: string; name: string; address: string | null; archived_at: string | null };
 

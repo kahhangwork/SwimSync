@@ -1,0 +1,44 @@
+import { expect, it, vi } from "vitest";
+import { fetchClassChoices, fetchClassPage } from "./classes.repo";
+import type { ClassQuery, ClassRecord } from "../types";
+
+const rpc = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
+
+const id = "16800000-0000-0000-0000-000000000001";
+const row: ClassRecord = {
+  id, title: "Beginners", coach_id: id, coach_name: "—", day_of_week: "monday",
+  start_time: "09:00:00", end_time: "10:00:00", location_id: id, location_name: "North",
+  price_per_lesson: 35, category_id: null, category_default_capacity: null, capacity: null,
+  colour: null, student_count: 2, trial_count: 1, is_active: false, deactivated_at: null,
+};
+const query: ClassQuery = {
+  search: "%_,", searchField: "all", sort: { key: "student_count", dir: "desc" },
+  offset: 0, limit: 50, filters: { location_name: [id] },
+};
+const page = { rows: [row], offset: 0, total: 1, scopeTotal: 9, revision: "a".repeat(64),
+  summary: { active: 7, retired: 2 } };
+
+it("keeps retired class status independent of its enrolments and passes the same scope to choices", async () => {
+  const retired = { ...page, rows: [{ ...row, deactivated_at: "2026-12-20T01:00:00+00:00" }] };
+  const choices = { ...page, rows: [{ value: id, label: "North" }] };
+  rpc.mockResolvedValueOnce({ data: retired }).mockResolvedValueOnce({ data: choices });
+  expect(await fetchClassPage(query, true)).toMatchObject(retired);
+  expect(await fetchClassChoices(query, "location_name", true)).toMatchObject(choices);
+  expect(rpc.mock.calls).toEqual(["", "location_name"].map(p_column => ["class_table", {
+    p_query: query, p_column, p_show_retired: true,
+  }]));
+});
+
+it.each([{ id: "" }, { trial_count: -1 }, { student_count: null }, { is_active: 1 }])(
+  "rejects malformed class data %j", async patch => {
+    rpc.mockResolvedValueOnce({ data: { ...page, rows: [{ ...row, ...patch }] } });
+    await expect(fetchClassPage(query, true)).rejects.toThrow();
+  });
+
+it("rejects missing totals and malformed choices", async () => {
+  rpc.mockResolvedValueOnce({ data: { ...page, summary: null } })
+    .mockResolvedValueOnce({ data: { ...page, rows: [{ label: "North" }] } });
+  await expect(fetchClassPage(query, true)).rejects.toThrow();
+  await expect(fetchClassChoices(query, "location_name", true)).rejects.toThrow();
+});

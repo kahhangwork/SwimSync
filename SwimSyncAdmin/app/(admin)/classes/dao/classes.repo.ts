@@ -1,24 +1,95 @@
 import { supabase } from "@/lib/supabase";
-import type { DataOf, RlsNullable, TablesInsert } from "@/lib/database.overrides";
-import { ROW_LIMIT } from "../constants";
+import type { Rpc, TablesInsert } from "@/lib/database.overrides";
+import { checkServerPage, type ServerPage, type TableChoice } from "@/lib/tableQuery";
+import { DAYS } from "../constants";
+import type { ClassColumn, ClassQuery, ClassRecord, ClassSummary } from "../types";
 
-type ClassSelected = DataOf<typeof loadClasses>[number];
-export type ClassSelectRow = RlsNullable<
-  Omit<ClassSelected, "coaches"> & {
-    coaches: RlsNullable<NonNullable<ClassSelected["coaches"]>, "profiles"> | null;
-  },
-  "locations" | "class_categories"
->;
+function incomplete(): never {
+  throw new Error("Incomplete class response");
+}
 
-export function loadClasses() {
-  return supabase
-    .from("classes")
-    .select(
-      "id, coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id, capacity, colour, is_active, deactivated_at, coaches(profiles(full_name)), locations(name), class_categories(default_capacity), student_class_enrolments(id, is_active)"
-    )
-    .order("day_of_week")
-    .order("start_time")
-    .limit(ROW_LIMIT);
+function uuid(value: unknown) {
+  return typeof value === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+}
+
+function count(value: number) {
+  return Number.isSafeInteger(value) && value >= 0;
+}
+
+function capacity(value: number | null) {
+  return value === null || (count(value) && value > 0);
+}
+
+function time(value: string) {
+  return typeof value === "string" && /^(?:(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d{1,6})?|24:00:00)$/.test(value);
+}
+
+function validTimestamp(value: string | null) {
+  return value === null || (typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value) &&
+    Number.isFinite(Date.parse(value)));
+}
+
+async function read<Row>(query: ClassQuery, column: ClassColumn | "", showRetired: boolean) {
+  const args = {
+    p_query: query, p_column: column, p_show_retired: showRetired,
+  } satisfies Required<Rpc<"class_table">["Args"]>;
+  const { data, error } = await supabase.rpc("class_table", args);
+  if (error) throw Object.assign(new Error(error.message), { code: error.code });
+  const page = data as ServerPage<Row> & { summary: ClassSummary };
+  checkServerPage(page, query.offset, query.limit);
+  if (!page.summary || !count(page.summary.active) || !count(page.summary.retired) ||
+    page.scopeTotal !== page.summary.active + (showRetired ? page.summary.retired : 0) ||
+    page.total > page.scopeTotal || !/^[a-f0-9]{64}$/.test(page.revision)) incomplete();
+  return page;
+}
+
+export async function fetchClassPage(query: ClassQuery, showRetired: boolean) {
+  const page = await read<ClassRecord>(query, "", showRetired);
+  const seen = new Set<string>();
+  let active = 0;
+  for (const row of page.rows) {
+    if (!row || !uuid(row.id) || seen.has(row.id) || typeof row.title !== "string" ||
+      !uuid(row.coach_id) || typeof row.coach_name !== "string" ||
+      !uuid(row.location_id) || typeof row.location_name !== "string" ||
+      !DAYS.includes(row.day_of_week) || !time(row.start_time) || !time(row.end_time) ||
+      !Number.isFinite(row.price_per_lesson) || row.price_per_lesson < 0 ||
+      (row.category_id !== null && !uuid(row.category_id)) ||
+      !capacity(row.capacity) || !capacity(row.category_default_capacity) ||
+      (row.colour !== null && typeof row.colour !== "string") ||
+      !count(row.student_count) || !count(row.trial_count) ||
+      typeof row.is_active !== "boolean" || (!showRetired && !row.is_active) ||
+      !validTimestamp(row.deactivated_at)) incomplete();
+    if (row.is_active) active++;
+    seen.add(row.id);
+  }
+  if (active > page.summary.active || page.rows.length - active > page.summary.retired) incomplete();
+  return page;
+}
+
+function validChoice(column: ClassColumn, value: string | null) {
+  if (typeof value !== "string") return false;
+  switch (column) {
+    case "title":
+    case "coach_name":
+    case "location_name": return uuid(value);
+    case "day_of_week": return DAYS.some(day => day === value);
+    case "start_time": {
+      const range = value.split("/");
+      return range.length === 2 && range.every(time);
+    }
+    case "price_per_lesson": return /^\d+(?:\.\d+)?$/.test(value) && Number.isFinite(Number(value));
+    case "student_count": return /^\d+$/.test(value) && count(Number(value));
+  }
+}
+
+export async function fetchClassChoices(query: ClassQuery, column: ClassColumn, showRetired: boolean) {
+  const page = await read<TableChoice>(query, column, showRetired);
+  const seen = new Set<string | null>();
+  for (const row of page.rows) {
+    if (!row || typeof row.label !== "string" || !validChoice(column, row.value) || seen.has(row.value)) incomplete();
+    seen.add(row.value);
+  }
+  return page;
 }
 
 export function loadCoaches() {
