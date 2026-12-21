@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-21 — Updated the remaining Wave 16 tables after local Packages verification. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-21 — Wave 16 scope below follows local main. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the

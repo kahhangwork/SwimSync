@@ -27,7 +27,7 @@ Keep overnight runs in Claude.
 
 ## Local UAT
 
-Local user acceptance testing (UAT) is the default for both apps, including parallel
+By user decision on 2026-12-21, local user acceptance testing (UAT) is the default for both apps, including parallel
 builds. GitHub Actions runs browser regression on its own isolated stack after
 deployment. Production receives non-destructive smoke checks only for this purpose.
 

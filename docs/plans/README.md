@@ -32,7 +32,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 | GOTCHA_TRIAGE.md | REFERENCE — its `.json` is read by `scripts/lib/fences.mjs`; `features/pgtap.md` runs `comment-purge-phase4/` | The comment purge's gotcha ledger |
 | PIN_DRIVER_CLOCK_PLAN.md | DONE except step 5 — engine v35 on prod (deploy #81), proof = the next real Generate (§8.144) | Pin the clock for UI drivers — `run-all-drivers.sh --now`: browser + PostgREST (local-only lock-2 row) + engine reads `app_now()`; full driver sweep |
 | ROLES_ENFORCEMENT_MAP.md | CURRENT | Step 0 of the roles plan — every admin-gated policy/function/route → area + level |
-| UI_RESTYLE_PLAN.md | DONE 2026-10-14 — kept here: HANDOVER §9 cites its §6 for the visual-only exception | Every surface to `DESIGN.md` |
+| UI_RESTYLE_PLAN.md | DONE 2026-10-14 — retained as the DESIGN.md reference. The current UAT policy supersedes its release rules | Every surface to `DESIGN.md` |
 | WAVE11_CLOSED_SPAN_PROJECTION_PLAN.md | DONE — kept here: the December run uses its prod queries 0.2 / 0.3 | Closed enrolment spans in the engine's weekday projection (§8.183) |
 | WORKFLOW_IMPROVEMENT_PLAN.md | IN PROGRESS — all units built; Unit 2 closed, Unit 4 closed not proven, Unit 3 not yet used on a real question | Outside review, local UAT and optional drivers, prototypes, overnight loop, this prune |
 
