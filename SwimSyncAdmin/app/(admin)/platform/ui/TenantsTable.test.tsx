@@ -90,3 +90,76 @@ describe("TenantsTable", () => {
     expect(row("Bravo Swim").queryByText("never")).toBeNull();
   });
 });
+
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const search = (value: string) => fireEvent.change(screen.getByLabelText("Search businesses"), { target: { value } });
+
+it("sorts metrics numerically before paging and searches dates, admin, unpaid and attendance details", () => {
+  const tenants = Array.from({ length: 51 }, (_, n) => tenant({
+    tenant_id: String(n), display_name: "Pool " + n, active_students: n, sessions_this_month: n,
+    sessions_fully_marked: n ? n - 1 : 0, staff_without_rate: n === 50 ? 1 : 0,
+    last_attendance_date: n === 50 ? "2026-12-25" : null, admin_email: "desk-" + n,
+  }));
+  setup(tenants);
+  expect(screen.queryByText("Pool 50")).toBeNull();
+  click("Next");
+  expect(screen.getByText("Pool 50")).toBeTruthy();
+  click("Students");
+  expect(screen.getAllByRole("row")[1].textContent).toContain("Pool 50");
+  for (const term of ["49/50 marked", "1 unpaid", "desk-50", "2026-12-25", "25 Dec"]) {
+    search(term);
+    expect(screen.getAllByRole("row")).toHaveLength(2);
+    expect(screen.getByText("Pool 50")).toBeTruthy();
+  }
+  search("none recorded");
+  expect(screen.getByText("Pool 0")).toBeTruthy();
+  search("%_,");
+  expect(screen.getByText("No matching businesses.")).toBeTruthy();
+  click("Clear all");
+  expect(screen.getByText("1–50 of 51")).toBeTruthy();
+});
+
+it("filters all ten data columns and selects namesakes by tenant ID for management actions", async () => {
+  const b = tenant({ tenant_id: "b", join_code: "SWIM-BBBB", suspended_at: "2026-12-01T00:00:00Z" });
+  const props = setup([tenant({}), b]);
+  click("Filters");
+  expect(screen.getAllByRole("option").map(o => o.textContent)).toEqual([
+    "Name", "Admin", "Join code", "Families", "Students", "Classes", "Coaches", "Last attendance",
+    "Sessions this month", "Last month's billing",
+  ]);
+  fireEvent.click(await screen.findByRole("checkbox", { name: /Alpha Swim.*SWIM-BBBB/ }));
+  click("Apply");
+  expect(screen.getByText("suspended")).toBeTruthy();
+  expect(screen.queryByText("SWIM-AAAA")).toBeNull();
+  click("More actions");
+  click("Change owner");
+  expect(props.onChangeOwner.mock.calls[0][0]).toBe(b);
+});
+
+it("intersects admin state and marked session choices", async () => {
+  setup([
+    tenant({ admin_status: "invited" }),
+    tenant({ tenant_id: "b", display_name: "Second", admin_status: "invited", sessions_fully_marked: 1 }),
+    tenant({ tenant_id: "c", display_name: "Third", admin_status: "none", admin_email: null }),
+  ]);
+  click("Filters");
+  fireEvent.change(screen.getByLabelText("Filter column"), { target: { value: "admin_status" } });
+  fireEvent.click(await screen.findByRole("checkbox", { name: /invited/i }));
+  click("Apply");
+  expect(screen.queryByText("Third")).toBeNull();
+  click("Filters");
+  fireEvent.change(screen.getByLabelText("Filter column"), { target: { value: "sessions_this_month" } });
+  fireEvent.click(await screen.findByRole("checkbox", { name: "1/2 marked" }));
+  click("Apply");
+  expect(screen.getAllByRole("row")).toHaveLength(2);
+  expect(screen.getByText("Second")).toBeTruthy();
+});
+
+it("keeps last attendance choices distinct across years with identical weekday, day and month", async () => {
+  setup([tenant({}), tenant({ tenant_id: "t2", display_name: "Old", last_attendance_date: "2020-11-01" })]);
+  click("Filters");
+  fireEvent.change(screen.getByLabelText("Filter column"), { target: { value: "last_attendance_date" } });
+  const dates = await screen.findAllByRole("checkbox");
+  expect(dates).toHaveLength(2);
+  expect(dates[0].closest("label")!.textContent).not.toBe(dates[1].closest("label")!.textContent);
+});

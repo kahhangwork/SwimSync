@@ -396,7 +396,7 @@ to ~1 hour; the login ban is what ends it.
 ### 4.4 Platform Admin *(implemented)*
 
 SwimSync's own operator. Belongs to no tenant, sees every tenant, and exists for
-support rather than daily operation.
+support rather than daily operation. Search and filter all businesses and parents without a business. Family and student searches still require a term. Sort and filter all matching results across pages before choosing a move destination.
 
 - **An operations view of every business** *(implemented 2026-07-19)* — one row each with
   its join code, families, students, classes and coaches, plus the signals that say which

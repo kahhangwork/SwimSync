@@ -55,3 +55,17 @@ describe("StudentMoveSection picker", () => {
     expect(names).toEqual(["Choose…", "New Swim"]);
   });
 });
+
+it("targets the chosen namesake beyond the first page by ID", async () => {
+  const students = Array.from({ length: 51 }, (_, i) => ({ ...KID, id: "s" + String(i).padStart(2, "0") }));
+  const onMove = vi.fn();
+  render(<StudentMoveSection {...props(0, onMove)} students={students} />);
+  const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+  expect(screen.getByText("1–50 of 51")).toBeTruthy();
+  click("Filters");
+  fireEvent.click(await screen.findByRole("checkbox", { name: /Kim.*s50/ }));
+  click("Apply");
+  expect(screen.getAllByRole("row")).toHaveLength(2);
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "new" } });
+  expect(onMove.mock.calls).toEqual([["s50", "new"]]);
+});

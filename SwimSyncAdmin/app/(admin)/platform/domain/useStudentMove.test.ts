@@ -226,3 +226,48 @@ describe("useStudentMove", () => {
     expect(result.current.moveNonce).toBe(before + 1);
   });
 });
+
+it("clears move targets while typing and ignores stale search results", async () => {
+  const { result } = await searched();
+  let finish!: (data: unknown) => void;
+  repo.searchStudents.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  let pending!: Promise<void>;
+  act(() => { pending = result.current.handleSearch(); });
+  act(() => result.current.setSearch("new"));
+  expect(result.current.students).toEqual([]);
+  await act(async () => { finish({ data: [KID], error: null }); await pending; });
+  expect(result.current.students).toEqual([]);
+  await act(async () => { await result.current.handleMove("s1", "new"); });
+  expect(result.current.pendingMove).toBeNull();
+});
+
+it("scopes coverage to matching students and reports a failed search", async () => {
+  const { result } = await searched();
+  expect(rpc.studentPackageCoverage).toHaveBeenCalledWith(["s1"]);
+  repo.searchStudents.mockResolvedValueOnce({ data: null, error: { message: "denied" } });
+  await act(async () => { await result.current.handleSearch(); });
+  expect(result.current.students).toEqual([]);
+  expect(setMessage.mock.lastCall?.[0]).toMatch(/could not search/i);
+});
+
+it("distinguishes matching children and same-name destinations at confirmation", async () => {
+  repo.searchStudents.mockResolvedValue({ data: [KID, { ...KID, id: "s2" }] });
+  const { result } = renderHook(() => useStudentMove([
+    ...TENANTS, { ...TENANTS[1], tenant_id: "another", join_code: "OTHER" },
+  ], setMessage));
+  act(() => result.current.setSearch("Kim"));
+  await act(async () => { await result.current.handleSearch(); });
+  await act(async () => { await result.current.handleMove("s2", "another"); });
+  expect(result.current.pendingMove?.studentName).toContain("s2");
+  expect(result.current.pendingMove?.newTenantName).toContain("OTHER");
+});
+
+it("does not present a previous result as actionable after an uncertain move", async () => {
+  rpc.reassignStudentTenant.mockResolvedValueOnce({ status: 0, error: { message: "offline" } });
+  const { result } = await searched();
+  await act(async () => { await result.current.handleMove("s1", "new"); });
+  await act(async () => { await result.current.doMove(result.current.pendingMove!); });
+  expect(result.current.students).toEqual([]);
+  expect(result.current.moving).toBeNull();
+  expect(setMessage.mock.lastCall?.[0]).toMatch(/search again/i);
+});

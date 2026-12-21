@@ -18,7 +18,7 @@ beforeEach(() => {
 });
 
 describe("useTenants load", () => {
-  it("a failed stranded-parents read is swallowed and the businesses table still loads", async () => {
+  it("a failed stranded-parents read is reported separately and the businesses table still loads", async () => {
     rpc.loadOverview.mockResolvedValue([
       { data: [ROW], error: null },
       { data: null, error: { message: "stranded boom" } },
@@ -30,6 +30,7 @@ describe("useTenants load", () => {
     expect(result.current.loadError).toBeNull();
     expect(result.current.tenants).toEqual([ROW]);
     expect(result.current.stranded).toEqual([]);
+    expect(result.current.strandedError).toBe("stranded boom");
   });
 
   it("an overview failure is surfaced as loadError", async () => {
@@ -44,7 +45,7 @@ describe("useTenants load", () => {
     expect(result.current.loadError).toBe("overview boom");
   });
 
-  it("an overview failure keeps the previously loaded businesses under the banner", async () => {
+  it("an overview failure clears previously loaded businesses and stranded accounts", async () => {
     rpc.loadOverview.mockResolvedValueOnce([
       { data: [ROW], error: null },
       { data: [STRANDED], error: null },
@@ -61,7 +62,7 @@ describe("useTenants load", () => {
       await result.current.load();
     });
     expect(result.current.loadError).toBe("overview boom");
-    expect(result.current.tenants).toEqual([ROW]);
-    expect(result.current.stranded).toEqual([STRANDED]);
+    expect(result.current.tenants).toEqual([]);
+    expect(result.current.stranded).toEqual([]);
   });
 });

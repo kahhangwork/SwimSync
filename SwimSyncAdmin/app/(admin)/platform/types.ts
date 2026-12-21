@@ -61,6 +61,8 @@ export type PendingMove = {
 };
 
 export type FamilyStatusRow = {
+  parent_id: string;
+  tenant_id: string;
   parent_name: string;
   email: string;
   tenant_name: string;

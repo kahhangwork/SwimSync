@@ -1,4 +1,8 @@
 
+import { useMemo } from "react";
+import { TableFilters } from "@/components/TableFilters";
+import { TablePager } from "@/components/TablePager";
+import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import {
   Table,
   Thead,
@@ -6,10 +10,12 @@ import {
   Tbody,
   Tr,
   Td,
-  useTableSort,
+
 } from "@/components/Table";
 import { FirstOfMany } from "@/components/ui/CellDetails";
 import type { FamilyStatusRow } from "../types";
+
+const familyId = (f: FamilyStatusRow) => JSON.stringify([f.parent_id, f.tenant_id]);
 
 export function FamilyStatusSection({
   famSearch,
@@ -24,14 +30,27 @@ export function FamilyStatusSection({
   famMessage: string | null;
   onSearch: () => void;
 }) {
-  const familySort = useTableSort<FamilyStatusRow>({
-    key: "parent_name",
-    accessors: {
-      family_active: (f) => !f.family_active,
-      children: (f) => f.children.length,
-    },
-  });
-  const visibleFamilies = familySort.apply(families);
+  type Key = "parent_name" | "email" | "tenant_name" | "family_active" | "children";
+  const columns = useMemo<LocalColumn<FamilyStatusRow, Key>[]>(() => {
+    const names = new Map<string, Set<string>>();
+    for (const f of families) {
+      const ids = names.get(f.tenant_name) ?? new Set<string>();
+      ids.add(f.tenant_id);
+      names.set(f.tenant_name, ids);
+    }
+    return [
+      { key: "parent_name", label: "Parent", value: f => f.parent_id, sort: f => f.parent_name,
+        text: f => f.parent_name + " · " + (f.email === "—" ? f.parent_id : f.email) },
+      { key: "email", label: "Email", text: f => f.email === "—" ? null : f.email },
+      { key: "tenant_name", label: "Business", value: f => f.tenant_id, sort: f => f.tenant_name,
+        text: f => names.get(f.tenant_name)?.size === 1 ? f.tenant_name : f.tenant_name + " · " + f.tenant_id },
+      { key: "family_active", label: "Family", text: f => f.family_active ? "Active" : "Inactive", sort: f => !f.family_active },
+      { key: "children", label: "Children there", sort: f => f.children.length,
+        text: f => f.children.map(c => c.full_name + (c.is_active ? "" : " (inactive)")).join(", ") || "none" },
+    ];
+  }, [families]);
+  const table = useLocalTable(families, columns, familyId, { key: "parent_name", dir: "asc" });
+  const { sort: familySort, visible: visibleFamilies } = table;
 
   return (
       <div data-platform-card className="mt-8 rounded-card border border-border bg-surface p-4">
@@ -39,7 +58,7 @@ export function FamilyStatusSection({
         <div className="mb-4 flex gap-2">
           <input
             value={famSearch}
-            onChange={(e) => setFamSearch(e.target.value)}
+            onChange={(e) => { table.filterProps.onClear(); setFamSearch(e.target.value); }}
             onKeyDown={(e) => e.key === "Enter" && onSearch()}
             placeholder="Search a parent's name or email"
             className="flex-1 rounded-control border border-border-strong px-3 py-2 text-body"
@@ -59,6 +78,11 @@ export function FamilyStatusSection({
         )}
 
         {families.length > 0 && (
+          <>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <TableFilters {...table.filterProps} />
+            {!table.total && <span>No matching results.</span>}
+          </div>
           <Table>
             <Thead>
               <Th sort={familySort} sortKey="parent_name">Parent</Th>
@@ -68,8 +92,8 @@ export function FamilyStatusSection({
               <Th sort={familySort} sortKey="children">Children there</Th>
             </Thead>
             <Tbody>
-              {visibleFamilies.map((f, i) => (
-                <Tr key={`${f.email}:${f.tenant_name}:${i}`}>
+              {visibleFamilies.map((f) => (
+                <Tr key={familyId(f)}>
                   <Td className="font-medium text-ink">{f.parent_name}</Td>
                   <Td>{f.email}</Td>
                   <Td>{f.tenant_name}</Td>
@@ -92,6 +116,8 @@ export function FamilyStatusSection({
               ))}
             </Tbody>
           </Table>
+          <TablePager {...table.pager} />
+          </>
         )}
       </div>
   );

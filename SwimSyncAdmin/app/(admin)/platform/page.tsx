@@ -25,7 +25,7 @@ import { TenantsTable } from "./ui/TenantsTable";
 export default function PlatformPage() {
   const { allowed, check } = usePlatformAccess();
   const { message, setMessage } = useNotice();
-  const { tenants, stranded, loadError, load: loadTenants } = useTenants();
+  const { tenants, stranded, loadError, strandedError, load: loadTenants } = useTenants();
   const {
     showNew,
     setShowNew,
@@ -64,6 +64,7 @@ export default function PlatformPage() {
     setSearch,
     students,
     covMap,
+    coverageError,
     moving,
     moveNonce,
     pendingMove,
@@ -76,7 +77,7 @@ export default function PlatformPage() {
     useFamilyStatus();
 
   useEffect(() => {
-    (async () => {
+    void (async () => {
       if (await check()) await loadTenants();
     })();
   }, []);
@@ -92,7 +93,7 @@ export default function PlatformPage() {
 
       {loadError && (
         <div className="mb-6 rounded-card border border-status-danger-border bg-status-danger-bg p-3 text-body text-status-danger-text">
-          Could not load the overview: {loadError}
+          Could not load the overview: {loadError} <button type="button" onClick={() => loadTenants()}>Retry</button>
         </div>
       )}
 
@@ -157,8 +158,10 @@ export default function PlatformPage() {
         />
       </div>
 
+      {strandedError && <div role="alert">Could not load parents without a business. <button type="button" onClick={() => loadTenants()}>Retry</button></div>}
       {stranded.length > 0 && <StrandedPanel stranded={stranded} />}
 
+      {coverageError && <p role="alert">Could not load package details. Search again to retry.</p>}
       <StudentMoveSection
         tenants={tenants}
         students={students}
