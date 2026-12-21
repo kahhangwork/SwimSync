@@ -1488,6 +1488,8 @@ paint stroke is ONE deduped upsert (§7.221); a failed stroke restores every pai
 calls `promoteStudent(studentId, nextLevelId)` — each proven red by breaking the grid. Characterisation files
 `assessmentRows` (5), `assessClassRows` (5), `makeupRows` (11), `trialRows` (5), each proven red by
 a planted break; `skillScale.test.ts` and `trialConvert.test.ts` moved into their page's `domain/`.
+**Wave 16 Coaches.** `coaches.repo.test.ts` checks complete paged reads, invalid IDs, calendar dates, enrolment times and booking ranges. `coachesRows.test.ts` checks missing or ambiguous lesson details. `useCoaches.test.ts` verifies that an incomplete check blocks disabling until retry succeeds. Valid unmarked lessons remain an admin warning. `CoachesTable.test.tsx` covers search, filters and paging.
+
 Levels now uses `level_table.test.sql`, `levels.repo.test.ts`, `useLevels.test.ts` and `LevelsTable.test.tsx` for ordering, counts, paging and edits.
 **`components/Table.test.tsx`'s Thead guard now scans every non-test `.tsx` under `app/(admin)`**, not only
 `page.tsx` — it had lost 24 tables to the refactor (§7.248).
@@ -2006,9 +2008,7 @@ All three in CI; every case was red on the code before its fix.
 
 ### 2026-12-17 — the outside review (§8.219)
 
-- **`scripts/test-codex-review.sh`** (CI, with a fake `codex`): a failed, empty, misshapen or unfinished reply exits 4; an email or a
-  Singapore phone number in an added line, a removed line or a changed file name exits 5 without printing it; the diff starts at the
-  merge-base; the brief stays under 190 words. Red with each guard removed. It cannot say whether a real review is any good.
+- **`scripts/test-codex-review.sh`** exercises both reviewer CLIs in CI with test doubles. It checks the protocol and data guards, not review quality. Nested runs and invalid bases return 2. A signed-out CLI returns 3. A clean review must return only `NO FINDINGS` and `REVIEW COMPLETE` on separate lines. Extra prose on a clean reply, a failed command or an incomplete review returns 4. The data check returns 5 for a flagged email or Singapore number in a changed line, path or diff heading without printing it. Tests also check the merge base and 190-word brief limit. Removing individual guards made their tests fail.
 
 ### 2026-12-17 — `showNotice` (§8.215)
 
