@@ -27,3 +27,5 @@ Start with [HANDOVER.md](HANDOVER.md) and the relevant feature maps as directed 
 - Overnight automation remains Claude-only. Respect the shared overnight restrictions.
 
 - For explicit $parallel-build use the shared skill and role bodies. Reuse available engineers through follow-up tasks. Start independent verifiers without inherited conversation.
+
+Coordinators follow [subagent cleanup](01_SESSION_WORKFLOW.md#subagent-cleanup) from dispatch through session close. Only the main session coordinator may delete its own completed children.

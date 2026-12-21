@@ -1,10 +1,9 @@
 # SwimSync — Session Workflow
 
-**What to type, and when.** This is a cheat sheet for the *skills*, nothing else — it is
-deliberately the shortest document in the repo. What each skill does in detail lives in
+**What to type, when to run each skill and how to retire subagents.** Skill details live in
 `AVAIL_SKILLS.md`; how the product works lives in `PRD.md`.
 
-_Last updated: 2026-12-19_
+_Last updated: 2026-12-21_
 
 ---
 
@@ -25,6 +24,48 @@ Run `bash scripts/test-agent-setup.sh` to check the files independently of runti
 
 The author uses the other CLI for review. Sign in to both CLIs for cross-model review.
 Keep overnight runs in Claude.
+
+## Subagent cleanup
+
+The main session coordinator deletes completed subagents by default once their work is accepted
+and their evidence is saved outside the child thread. Keep the main chat. Respect
+explicit retention requests. This policy applies only to children the coordinator
+created for this session, including general-purpose agents. It grants no permission to delegate or to clean up older sessions.
+
+| Role | Earliest cleanup point |
+|---|---|
+| Explorer | Useful findings and source references are incorporated. |
+| Engineer | Changes are accepted, checks recorded and no further assignment is planned. Reuse available engineers during the wave. |
+| Independent verifier or commit review fallback | Record the reviewed revision, verdict, supporting checks and disposition of findings. Resolve failures first. Use a fresh verifier for each required independent pass. |
+| Plan reviewer | Incorporate the revised plan and preserve risks and recommendations. |
+
+Keep failed or blocked agents until resolution. For complex billing, security or
+migration investigations, wait for verification of the whole change. Recheck
+retained agents at batch boundaries and session close. Cleanup never waives a gate.
+
+1. At dispatch record the role, task and exact child ID in the coordinator's private
+   session checkpoint outside the repo. Revalidate after resuming. If Codex returns only an agent path, resolve it through read-only session
+   metadata using the current parent ID and exact path. Require a unique match.
+2. Immediately before deletion, confirm the ID still belongs directly to this
+   coordinator and the child has finished. Check for outstanding work, uncollected
+   edits, running processes and pending follow-ups. **Require zero descendants**
+   including archived children. Deletion cascades. Never target a parent, sibling
+   session, name, wildcard or ID supplied only by a worker.
+   In Codex check the current session index read-only (locally `~/.codex/state_5.sqlite`).
+   Match `threads.source` spawn metadata and `thread_spawn_edges` to the parent
+   and child UUIDs. Require no edges with the child as `parent_thread_id` and
+   no threads naming it as spawn parent, regardless of archive status. If the
+   index is incomplete, unavailable or ambiguous, retain the child.
+3. Use only a supported per-child operation. In Codex check `codex delete --help`
+   for UUID support, then run `codex delete <child-uuid>` only with a TTY (Codex `tty: true`).
+   Confirm only if the prompt names that exact UUID. Never bypass the prompt or
+   approval controls. In Claude Code or any client without a verified individual
+   operation, retain the child and report that limitation once at handoff.
+   Never edit session storage directly or purge a project.
+4. Verify the saved record is gone and the parent remains active. Absence from the
+   live list alone can also mean archived. If identity, safety, permission, tooling
+   or verification is uncertain, retain the thread where possible and report the
+   reason. Report deleted, retained and unconfirmed outcomes separately.
 
 ## The loop
 
@@ -162,7 +203,7 @@ when you deliberately want a second session running at the same time.
 
 | Document | For | Rule |
 |---|---|---|
-| `01_SESSION_WORKFLOW.md` | **You** | What to type, and when. This file |
+| `01_SESSION_WORKFLOW.md` | **You** | Skill order and subagent cleanup |
 | `AVAIL_SKILLS.md` | You + both agents | What each skill does in detail |
 | `CLAUDE.md` | Both agents | Claude loads it directly and Codex follows `AGENTS.md` — commands, boundaries, the rules that bite. Under 200 lines |
 | `HANDOVER.md` | Both agents | The state the next session inherits — **and the index to everything below** |

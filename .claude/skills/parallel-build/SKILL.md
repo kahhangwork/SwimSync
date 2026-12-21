@@ -30,6 +30,9 @@ Refresh affected sources only. Keep sensitive data out of briefs, logs and revie
 
 ## Dispatch
 
+Follow [subagent cleanup](../../../01_SESSION_WORKFLOW.md#subagent-cleanup) from dispatch. Record each child ID and keep the
+evidence needed for acceptance outside the child thread.
+
 Pin interfaces and assign each write path once across the wave. Dispatch independent
 features concurrently using the [isolated procedure](candidates.md) when it saves time.
 Keep stable engineers across batches. As each finishes, freeze only that candidate,
@@ -72,6 +75,11 @@ criteria, proof of unchanged dependencies and checks for the delta and its inter
 Any doubt, strict work, rebase, new behaviour or broader change requires full fresh review.
 Require a supported PASS for every criterion on the final tree.
 
+After recording each decision, apply [subagent cleanup](../../../01_SESSION_WORKFLOW.md#subagent-cleanup) to eligible reviewers.
+At batch boundaries keep an accepted engineer if the wave queue still contains
+planned work for that responsibility, even when blocked. Otherwise retire eligible
+engineers. Recheck retained agents at wave end.
+
 Record [local measurements](candidates.md#measure-the-wave) separately from proof.
 Checkpoint after each gate and before pauses. Record ID, owner and paths, base → commit
 and tree, red/green commands and results, outside model and findings, verifier decisions,
@@ -79,5 +87,6 @@ driver record, scores and screenshot paths, blockers, remaining gates and next a
 On resume compare live branch, history, diff, ownership, resources, rules and evidence.
 Reconcile drift and repeat stale or missing gates before continuing. Never infer success
 from a checkpoint. Report milestones, failures and decisions concisely. Resolve routine
-choices and continue eligible work. Escalate business decisions, destructive actions,
+choices and continue eligible work. The user has authorised routine deletion only for children
+that pass every subagent cleanup check. Escalate business decisions, other destructive actions,
 unresolved risk or concrete blockers while pursuing independent safe work.

@@ -35,6 +35,10 @@ Is there a docs commit for this session's work? If the session shipped **anythin
 behaviour, a bug fix, a new check — and `HANDOVER.md` has no entry for it, **stop and run
 `/update-docs` first.** Coming back to it tomorrow does not happen.
 
+Before releasing resources, check this session's outstanding assignments and apply
+[subagent cleanup](../../../01_SESSION_WORKFLOW.md#subagent-cleanup). Preserve unresolved work and report any running children
+and their resources before shutdown. Include cleanup outcomes in the final handoff.
+
 If the session only read code and changed nothing, say so and skip to step 5.
 
 ```bash

@@ -157,3 +157,5 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
   `/worktree-close` (**before** `/update-docs`). See `01_SESSION_WORKFLOW.md`.
 
 Explicit /parallel-build uses [shared orchestration](.claude/skills/parallel-build/SKILL.md). Review every atomic commit. Shipping instructions apply within the user’s release authority. Report local-only checkpoints as unshipped with all pending gates. Local batches confer no release authority. Keep local and production evidence separate.
+
+Coordinators follow [subagent cleanup](01_SESSION_WORKFLOW.md#subagent-cleanup) from dispatch through session close. Only the main session coordinator may delete its own completed children.
