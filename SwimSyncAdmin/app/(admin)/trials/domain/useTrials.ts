@@ -158,26 +158,33 @@ export function useTrials() {
     if (!bookExisting && bookPhone.trim() && !contactNumber(bookPhone)) return setBookError(phoneError);
     setBookBusy(true);
 
-    const { error } = bookExisting
-      ? await rpc.bookTrial({
-          p_class_id: bookClass,
-          p_session_date: bookDate,
-          p_student_id: bookExisting,
-        })
-      : await rpc.addUnclaimedStudent({
-          p_class_id: bookClass,
-          p_full_name: bookName.trim(),
-          p_kind: "trial",
-          p_session_date: bookDate,
-          p_contact_phone: contactNumber(bookPhone)?.trim() || null,
-          p_contact_email: bookEmail.trim() || null,
-          p_gender: bookGender as Gender,
-        });
+    const fallback = "Could not confirm the booking. Reload to check before trying again.";
+    try {
+      const { error } = bookExisting
+        ? await rpc.bookTrial({
+            p_class_id: bookClass,
+            p_session_date: bookDate,
+            p_student_id: bookExisting,
+          })
+        : await rpc.addUnclaimedStudent({
+            p_class_id: bookClass,
+            p_full_name: bookName.trim(),
+            p_kind: "trial",
+            p_session_date: bookDate,
+            p_contact_phone: contactNumber(bookPhone)?.trim() || null,
+            p_contact_email: bookEmail.trim() || null,
+            p_gender: bookGender as Gender,
+          });
 
-    setBookBusy(false);
-    if (error) {
-      setBookError(error.message);
+      if (error) {
+        setBookError(error.message.trim() || fallback);
+        return;
+      }
+    } catch {
+      setBookError(fallback);
       return;
+    } finally {
+      setBookBusy(false);
     }
     setBookOpen(false);
     setBookName("");
@@ -194,7 +201,7 @@ export function useTrials() {
     setCancelError(null);
     try {
       const { error } = await rpc.cancelTrialBooking({ p_booking_id: id });
-      if (error) setCancelError(error.message);
+      if (error) setCancelError(error.message.trim() || "Could not cancel this trial. Reload to check the booking.");
       else await loadAll();
     } catch {
       setCancelError("Could not confirm cancellation. Reload to check the booking.");
@@ -260,18 +267,24 @@ export function useTrials() {
       return;
     }
 
-    const { error: enrolError } = await setEnrolmentStart(
-      kid,
-      classId,
-      convertStart.startsOnParam(),
-      "add",
-    );
-    setConvertBusy(false);
-    if (enrolError) {
-      setConvertError(enrolError.message);
+    const fallback = "Could not confirm enrolment. Reload to check before trying again.";
+    try {
+      const { error: enrolError } = await setEnrolmentStart(
+        kid,
+        classId,
+        convertStart.startsOnParam(),
+        "add",
+      );
+      if (enrolError) {
+        setConvertError(enrolError.message.trim() || fallback);
+        return;
+      }
+    } catch {
+      setConvertError(fallback);
       return;
+    } finally {
+      setConvertBusy(false);
     }
-
     setConvertTarget(null);
     setConvertConfirmed(false);
     await loadAll();
@@ -298,7 +311,7 @@ export function useTrials() {
         effective_from: todayInSg(), created_by: auth.user.id,
       });
       if (error) {
-        setRateError(error.message);
+        setRateError(error.message.trim() || "Could not save the trial price. Reload to check the price.");
         return;
       }
       setRateDraft(p => ({ ...p, [categoryId]: "" }));

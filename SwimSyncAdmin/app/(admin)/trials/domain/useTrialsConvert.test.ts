@@ -3,7 +3,7 @@ import { renderHook, act } from "@testing-library/react";
 
 
 const { repo, rpc, start } = vi.hoisted(() => {
-  const ok = (data: unknown = []) => vi.fn(() => Promise.resolve({ data, error: null }));
+  const ok = (data: unknown = []) => vi.fn(() => Promise.resolve({ data, error: null as { message: string } | null }));
   return {
     repo: {
       getAuthUser: ok({ user: { id: "u1" } }),
@@ -25,7 +25,7 @@ const { repo, rpc, start } = vi.hoisted(() => {
     },
     start: {
       fetchStartBounds: vi.fn(() => Promise.resolve({ data: null, error: { message: "n/a" } })),
-      setEnrolmentStart: vi.fn(() => Promise.resolve({ data: {}, error: null })),
+      setEnrolmentStart: vi.fn(() => Promise.resolve({ data: {}, error: null as { message: string } | null })),
     },
   };
 });
@@ -59,7 +59,7 @@ describe("useTrials.handleConvert", () => {
   });
 
   it("no future trial → one add, today as null", async () => {
-    repo.loadFutureLiveTrial.mockImplementation(() => Promise.resolve({ data: [], error: null }));
+    repo.loadFutureLiveTrial.mockImplementation(() => Promise.resolve({ data: [], error: null as { message: string } | null }));
     const { result } = renderHook(() => useTrials());
     await settle();
     act(() => result.current.openConvert(booking));
@@ -119,4 +119,51 @@ it("keeps bookings visible while choices or prices fail", async () => {
   expect(result.current.upcoming).toHaveLength(1);
   expect(result.current.pickerFailed).toBe(false);
   expect(result.current.pricesFailed).toBe(false);
+});
+
+it.each(["", "  "])("makes blank cancellation and price refusals visible (%j)", async message => {
+  const refused = async () => ({ data: null, error: { message } });
+  rpc.cancelTrialBooking.mockImplementationOnce(refused);
+  repo.insertTrialRate.mockImplementationOnce(refused);
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  act(() => result.current.setRateDraft({ category: "20" }));
+  await act(() => result.current.handleCancel("booking"));
+  await act(() => result.current.handleSaveRate("category"));
+  expect(rpc.cancelTrialBooking).toHaveBeenLastCalledWith({ p_booking_id: "booking" });
+  expect(result.current.cancelError).toBe("Could not cancel this trial. Reload to check the booking.");
+  expect(repo.insertTrialRate).toHaveBeenLastCalledWith(expect.objectContaining({ category_id: "category", rate: 20 }));
+  expect(result.current.rateError).toBe("Could not save the trial price. Reload to check the price.");
+  expect(result.current.rateDraft.category).toBe("20");
+});
+
+it.each(["blank", "offline"])("reports %s booking failures and unlocks", async mode => {
+  if (mode === "blank") rpc.bookTrial.mockResolvedValueOnce({ data: null, error: { message: " " } });
+  else rpc.bookTrial.mockRejectedValueOnce(new Error("offline"));
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  act(() => {
+    result.current.setBookExisting("s1");
+    result.current.setBookClass("c1");
+    result.current.setBookDate("2099-01-01");
+  });
+  await act(() => result.current.handleBook());
+  expect(rpc.bookTrial).toHaveBeenLastCalledWith(expect.objectContaining({ p_student_id: "s1" }));
+  expect(result.current.bookError).toBe("Could not confirm the booking. Reload to check before trying again.");
+  expect(result.current.bookBusy).toBe(false);
+});
+
+it.each(["blank", "offline"])("reports %s conversion failures and unlocks", async mode => {
+  repo.loadFutureLiveTrial.mockResolvedValueOnce({ data: [], error: null });
+  if (mode === "blank") start.setEnrolmentStart.mockResolvedValueOnce({ data: {}, error: { message: " " } });
+  else start.setEnrolmentStart.mockRejectedValueOnce(new Error("offline"));
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  act(() => result.current.openConvert(booking));
+  await settle();
+  const previous = start.setEnrolmentStart.mock.calls.length;
+  await act(() => result.current.handleConvert());
+  expect(start.setEnrolmentStart.mock.calls.length).toBe(previous + 1);
+  expect(result.current.convertError).toBe("Could not confirm enrolment. Reload to check before trying again.");
+  expect(result.current.convertBusy).toBe(false);
 });
