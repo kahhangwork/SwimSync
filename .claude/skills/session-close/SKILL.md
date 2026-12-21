@@ -86,19 +86,24 @@ summary which rows you are leaving and under what prefix.
 
 ## 4. Release the ports
 
+Stop your own recorded foreground jobs via their original terminal first. Verify no listener restarts. For each remaining PID recorded at startup, verify its command and `lsof -a -p <pid> -d cwd`
+against the recorded command, process start time and exact physical app directory.
+A checkout prefix can include nested siblings. Only after matching all fields and
+confirming ownership run `kill <pid>`.
+Leave unknown and sibling processes alone.
+
 ```bash
-pkill -f "next dev"      # admin
-pkill -f "expo start"    # mobile
+lsof -nP -iTCP -sTCP:LISTEN  # stop only this session’s verified PIDs after checking cwd
 ```
 
 Then confirm they are actually down — a backgrounded server can outlive the command that
 started it:
 
 ```bash
-curl -s -o /dev/null -w "%{http_code}\n" http://localhost:3000  # 000 = free
+lsof -nP -a -p <owned-pid> -iTCP -sTCP:LISTEN  # expect no listener
 ```
 
-Leave nothing listening. Mention any long-running job you are deliberately leaving up.
+Confirm your own listeners are gone. Mention any long-running job you are deliberately leaving up.
 
 ## 5. Settle the worktree — **normally already done by `/worktree-close`**
 

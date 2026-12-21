@@ -136,6 +136,8 @@ cd .claude/worktrees/<name>/SwimSyncAdmin && npm install
 cd ../SwimSyncApp && npm install
 ```
 
+Record server identity at startup and follow the exact PID and directory checks in `/worktree-close` at shutdown.
+
 **Take a non-default port** if a sibling may hold 3000:
 
 ```bash
@@ -299,7 +301,7 @@ worktree has to be finished with before `/update-docs` runs.
      < .claude/skills/run-ui-playwright/drivers/fixtures-<name>-teardown.sql
    ```
    Verify: `SELECT count(*) … WHERE full_name LIKE 'wt-<name>-%'` → expect 0.
-3. **Release the ports** — `pkill -f "next dev"`, `pkill -f "expo start"`.
+3. **Release the ports** — stop only server PIDs owned by this session after confirming their working directories.
 4. **Write the graduate list to `docs/handoff/<name>.md`, commit, push to `main`** — a
    copy of `WORKTREE.md` plus anything the session turned up since. This is the hand-off
    artefact for step 6, and the only one: a chat message does not reach the root session.
@@ -427,7 +429,7 @@ git -C /Users/kahhang/Documents/Code/SwimSync merge --ff-only origin/main
 ```bash
 docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
   < .claude/skills/run-ui-playwright/drivers/fixtures-<name>-teardown.sql
-pkill -f "expo start"; pkill -f "next dev"
+lsof -nP -iTCP -sTCP:LISTEN  # apply /worktree-close Step 3 to each owned PID
 cat $WT/WORKTREE.md          # ← copy the "graduate" list somewhere you can still read it
 ```
 

@@ -1,51 +1,76 @@
 ---
 name: parallel-build
-description: Only on explicit request, coordinate bounded engineering tasks and independent verification for one change.
+description: On explicit request, coordinate reusable engineers, atomic reviews and independent integration verification.
 disable-model-invocation: true
 ---
 
 # Parallel build
 
-The main session coordinates. Read the project instructions and [project constraints](project.md)
-first. Stop if missing. This workflow grants no permission to commit, push or deploy.
+One session coordinator owns the queue through recovery. Read project instructions and
+[constraints](project.md) first. Stop if unavailable. No additional Git or release authority.
 
-1. Pick one independently testable change. Record branch, HEAD, status including staged
-   and untracked files, existing edits and owners. Exclude unrelated work. Pin shared
-   contracts and assign each write path once, including new tests. Keep shared files with
-   the coordinator. Order dependent tasks. Use the fewest independent writers needed,
-   within available slots. With limited capacity, queue tasks or implement serially.
-2. Start fresh workers named by task, such as engineer-pagination. Pass the brief below
-   and applicable project rules. Use the named role when available. For a generic fallback
-   start a fresh worker without inherited conversation and supply the corresponding
-   `.claude/agents/<role>.md` body, excluding frontmatter. Report fallback use. Require
-   the worker to confirm the role and scope. If a role cannot be honoured, stop.
-   Workers never delegate. Reserve plan-reviewer for the separate planning workflow.
-3. On conflict, unexpected edits, changed HEAD or missing dependency, stop affected writers,
-   preserve work and reconcile ownership before redispatch. Do not discard anyone's edits.
-   Join all writers. Check status and the full staged, unstaged and new-file contents
-   against the baseline and ownership list. Resolve integration issues and run the required
-   checks as coordinator. Freeze writes during verification.
-4. Start a fresh independent verifier with no writer history. Provide the requirements,
-   baseline, exact changes (including new files) and check evidence, screened for sensitive
-   data. For readers without shell access supply the diff directly. Never send credentials
-   or real customer records. A verifier gets no write paths. Require a supported PASS for
-   every criterion. Missing evidence or independence blocks completion. Repair failures,
-   rerun affected checks and repeat with a fresh verifier on the final change.
-5. Coordinator reports task owners, results, gaps and remaining gates. Follow project
-   review and release rules separately. On interruption hand off base, paths, progress,
-   evidence and next safe action. Recheck the live checkout on resume.
+## Choose the work
 
-## Brief to copy
+Orient once. Keep a small private checkpoint outside tracked files. Record branch, HEAD,
+tree, staged, unstaged and untracked changes, owners, applicable rules and map paths.
+Check live status, changed dependencies, rules and assumptions before each assignment.
+Refresh affected sources only. Keep sensitive data out of briefs, logs and reviews.
 
-- Task ID, role, goal and base SHA
-- Existing edits, exact write paths (or none), forbidden paths and resources
-- Dependencies, shared contracts and relevant project instructions
-- Acceptance examples, negative cases and permitted checks
-- Stop conditions, evidence to return and outstanding decisions
+- Trivial, isolated fix → coordinator alone writes and tests. Keep individual checks and
+  independent outside review. Add integration verification for interaction risk or if required.
+- Default → group typically 3–5 similar independent low-risk slices with stable contracts,
+  common checks and one local integration target. Shrink for dependencies, uncertain
+  coverage, contention or expensive failure recovery. Never pad a batch.
+- Strict → one change with full independent verification. Use on request, doubt, risk
+  escalation or any project exclusion. Stop grouping immediately on new risk.
 
-## Reuse
+## Dispatch
 
-Copy the engineer and verifier Markdown files, matching Codex adapters, this skill and
-its relative link into a project. Replace project.md with its local rules before use.
-The plan reviewer depends on the separate plan-review skill. Role instructions express
-responsibilities. They do not create a permission sandbox.
+Use the fewest useful engineers. Pin interfaces first. Parallelize disjoint code and test
+paths within one atomic slice, respecting red proof before the fix. For independent future
+slices prepare requirements, test cases and dependency traces read-only while checks or
+reviews run. Keep proposals outside the checkout. Never mix pending slices in a review.
+Coordinator owns shared files and integration. Serialize when capacity or isolation is limited.
+
+Send one bounded brief per assignment, reusing verified knowledge by reference.
+
+- ID, role, goal, exact base SHA, existing edits and owner
+- Exclusive paths including tests, exclusions, resources, dependencies and pinned interfaces
+- Applicable rules and map sections, acceptance and negative cases, permitted checks
+- Stop conditions and requested evidence, changes since last assignment and open decisions
+
+Require acknowledgement of role and scope. Keep the same engineer per responsibility.
+Claude Code can resume by agent ID when available. Codex can use followup_task on an
+idle agent when exposed. Confirm completion before reassignment. Never assume persistence
+across sessions. If unavailable, start a fresh named engineer with a compact handoff.
+Replace on material domain change, lost context, repeated stale assumptions or overload.
+For independence always start fresh. Codex uses fork_turns=none for fresh roles. In Claude
+use a new isolated Agent with the named role. If missing, report fallback and provide
+the corresponding .claude/agents Markdown body without frontmatter to a fresh isolated
+generic worker. Stop if constraints or independence cannot be honoured. Engineers and verifiers never delegate.
+Reserve plan-reviewer for planning.
+
+## Accept and recover
+
+On overlap, unexpected edits, HEAD drift or changed contracts, pause affected work,
+preserve edits, reconcile and renew ownership. Join writers, inspect full staged, unstaged
+and new files against baseline, then freeze writes through checks and review. Follow the
+project's per-slice commit and integrated verification sequence. No partial batch landing.
+
+Give a fresh read-only verifier requirements by ID, base, final HEAD and tree, full changes
+including new files and screened evidence. Supply the diff directly without shell access.
+Verify interactions and every criterion. Missing evidence, FAIL or BLOCKED prevents
+acceptance. Fix in a new reviewed slice after commit. After a full review, a fresh verifier
+may target a contained low-risk correction only with prior results mapped to unchanged
+criteria, proof of unchanged dependencies and checks for the delta and its interactions.
+Any doubt, strict work, rebase, new behaviour or broader change requires full fresh review.
+Require a supported PASS for every criterion on the final tree.
+
+Checkpoint after each gate and before pauses. Record ID, owner and paths, base → commit
+and tree, red/green commands and results, outside model and findings, verifier decisions,
+driver record, scores and screenshot paths, blockers, remaining gates and next action.
+On resume compare live branch, history, diff, ownership, resources, rules and evidence.
+Reconcile drift and repeat stale or missing gates before continuing. Never infer success
+from a checkpoint. Report milestones, failures and decisions concisely. Resolve routine
+choices and continue eligible work. Escalate business decisions, destructive actions,
+unresolved risk or concrete blockers while pursuing independent safe work.

@@ -155,3 +155,5 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 - Run `/session-start` to orient, `/commit-review` to ship each change, `/update-docs` near
   the end. Running two sessions in parallel: `/worktree-start` (after planning) and
   `/worktree-close` (**before** `/update-docs`). See `01_SESSION_WORKFLOW.md`.
+
+Explicit /parallel-build uses [shared orchestration](.claude/skills/parallel-build/SKILL.md). Review every atomic commit. Shipping instructions apply within the user’s release authority. Report local-only checkpoints as unshipped with all pending gates. Local batches confer no release authority. Keep local and production evidence separate.
