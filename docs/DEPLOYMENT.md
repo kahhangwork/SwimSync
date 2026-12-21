@@ -1775,5 +1775,4 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     v1.1.0 did not order the embedded enrolments explicitly. v1.2.0 pages them by generated enrolment ID.
     The picker retains that order and shows only class titles. Same-title choices can cause a wrong selection.
     A read-only production count on Dec 21 found zero active students with multiple active enrolments
-    in distinct same-category classes sharing a title. [Picker follow-up](../BACKLOG.md#lesson-guest-picker-order)
-    remains open. Scheduled billing coverage remains a separate check.
+    in distinct same-category classes sharing a title. See [lesson picker release status](../HANDOVER.md#9-next-steps-pick-with-the-user). Scheduled billing coverage remains a separate check.

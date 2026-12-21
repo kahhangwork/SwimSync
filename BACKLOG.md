@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-21 — Open work after v1.2.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-22 — Open work after v1.2.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -420,10 +420,17 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### Lesson guest picker order
+### Make-up class pickers
 
-The picker fix is local pending release. Until it ships, pause bookings when home class
-titles match and arrange distinct titles before booking.
+**S** [2026-12-22]
+
+The standalone Make-ups page lists home classes in enrolment order using titles alone.
+Both Make-ups and Attendance also list host classes by title alone. Apply the lesson
+picker’s ordering and schedule labels to these three selectors. Test duplicate titles
+and verify saved home and host IDs. Block indistinguishable choices. Until each picker
+is fixed, pause when titles match. Never choose by position.
+
+**Why** — The home class determines price and package category. The host determines the lesson slot (PRD §7.20).
 
 ### Driver assertion floors
 

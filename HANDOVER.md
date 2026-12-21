@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-21 — **Wave 16 live as v1.2.0. Push CI passed. Manual nightly failed one option-order assertion.** See §9 before any further work._
+_Last updated: 2026-12-22 — **Lesson guest picker fixed on local main. Production remains v1.2.0.** See §9 for release and scheduled coverage._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -66,7 +66,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Production v1.2.0** and `origin/main` were verified at `ae549281`. This session's release notes stay local. Check Git before any push.
+- **Production v1.2.0** and `origin/main` were verified at `ae549281`. The release notes and guest picker fix remain local. Check Git before any push.
 - Use short branches and verified local merges. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -345,19 +345,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.239 (2026-12-22) — Lesson guest picker
+
+**Fixed locally in `6ce567b0`.** See PRD §7.6 and [test coverage](docs/TESTING.md).
+The targeted driver passed 29/29 with reversed enrolment IDs. No deployment or full rerun was requested.
+
 ## 8.238 (2026-12-21) — Wave 16 production release
 
 **v1.2.0 is live.** [Deployment #167](docs/DEPLOYMENT.md) records database, app, CI and version evidence.
 The [table inventory](docs/plans/archive/ADMIN_TABLES_T0.md#t3-reconciliation) is archived.
 The authorised manual regression finished with one failure. No rerun or Wave 17 was authorised.
-
-## 8.237 (2026-12-21) — Wave 16 local milestone
-
-**All 35 tables reconciled locally.** The [inventory](docs/plans/archive/ADMIN_TABLES_T0.md#t3-reconciliation)
-records how each group pages data. The separate Claude and Codex workflow change
-`680cb487` centralises [verification](01_SESSION_WORKFLOW.md#verification).
-Independent checks caught stale booking drafts and unconfirmed level changes.
-Production remained on v1.1.0 until §8.238.
 
 ## 9. Next steps (pick with the user)
 
@@ -373,12 +370,9 @@ Production remained on v1.1.0 until §8.238.
 
 **Manual regression · failed.** [50805639603](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603)
 ran against deployed `main` at `ae549281` on Dec 21. 78/79 drivers passed. Only
-`lesson-detail-guests` failed (28/29). Both choices were present in reverse order.
-The form refused an empty selection and saved the chosen home and host IDs. The fixture generates
-random enrolment IDs and the page orders by those IDs. The screenshot shows the final
-attendance state. The option order comes from the driver log.
+`lesson-detail-guests` failed (28/29). The local fix passed the targeted driver and lesson tests. The release owner should verify it after deployment.
 
-**Scheduled regression · outstanding.** Last checked Dec 21. [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527)
+**Scheduled regression · outstanding.** Last checked Dec 22. [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527)
 on `3a02fbe6` failed admin-lesson-detail and class-students. Both passed in the manual run.
 [Issue #29](https://github.com/kahhangwork/SwimSync/issues/29) remains open.
 
@@ -395,12 +389,12 @@ which mutate shared seed state — are in the same section.
 
 **Stop before Wave 17.** The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Next maintainer owns the [guest picker check](BACKLOG.md#lesson-guest-picker-order). Address ordering and same-title choices, then verify the affected driver. If home-class titles match, pause the booking until they can be distinguished. See the same backlog item for two passing drivers above their minimums.
-2. The release owner must check the next scheduled run against the latest billing commit under S1. A manual pass cannot satisfy scheduled coverage. Keep the [large-list follow-ups](BACKLOG.md#admin-list-follow-ups) separate.
+1. Release owner to obtain approval and complete release checks before deploying `6ce567b0` by Dec 25 SGT under S1. Until deployment, pause lesson-page bookings with identical home titles. On [Make-ups and Attendance](BACKLOG.md#make-up-class-pickers), keep pausing bookings with identical home or host choices even after this release.
+2. Release owner to check the next scheduled run against the latest deployed billing commit under S1. A manual run cannot satisfy scheduled coverage.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit at release was `bb9ed438`, live in `ae549281`. Recompute after further changes. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit at release was `bb9ed438`, live in `ae549281`. Local main’s latest billing commit is `6ce567b0`. Include it in scheduled coverage if released. Recompute after further changes. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
