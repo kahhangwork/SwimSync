@@ -193,13 +193,13 @@ SELECT ok(pg_temp.backlog('{}','student_name') @> '{"total":1,"rows":[{"value":"
   'student choices identify the child');
 SELECT ok(pg_temp.backlog('{"limit":3}','class_title') @> '{"total":3,"rows":[{"value":"f6500000-0000-0000-0000-000000000013"}]}',
   'class choices include lessons beyond the first page');
-SELECT throws_ok($$SELECT pg_temp.backlog('{"tenant_id":"other"}')$$,'22023',NULL,'reject injected scope');
+SELECT throws_ok($$SELECT pg_temp.backlog('{"tenant_id":"other"}')$$,'22023','invalid_parameter_value','reject injected scope');
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000b1');
-SELECT throws_ok('SELECT pg_temp.backlog()','42501',NULL,'another tenant cannot see lessons or totals');
+SELECT throws_ok('SELECT pg_temp.backlog()','42501','insufficient_privilege','another tenant cannot see lessons or totals');
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000d3');
-SELECT throws_ok($$SELECT pg_temp.backlog('{}','student_name')$$,'42501',NULL,'a parent cannot enumerate choices');
+SELECT throws_ok($$SELECT pg_temp.backlog('{}','student_name')$$,'42501','insufficient_privilege','a parent cannot enumerate choices');
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000c1');
-SELECT throws_ok('SELECT pg_temp.backlog()','42501',NULL,'coach cannot read the preview');
+SELECT throws_ok('SELECT pg_temp.backlog()','42501','insufficient_privilege','coach cannot read the preview');
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
 SELECT is(draw_package_backlog('f6700000-0000-0000-0000-000000000011'),1,'draw spends exactly one lesson');
 RESET ROLE;

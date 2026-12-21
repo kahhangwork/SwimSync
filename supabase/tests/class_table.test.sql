@@ -25,10 +25,10 @@ CREATE FUNCTION pg_temp.denied(persona text) RETURNS SETOF text LANGUAGE plpgsql
 BEGIN
   RETURN NEXT throws_ok(
     'SELECT public.class_table(pg_temp.q())',
-    '42501', NULL, persona || ' cannot read pages or counts');
+    '42501', 'insufficient_privilege', persona || ' cannot read pages or counts');
   RETURN NEXT throws_ok(
     'SELECT public.class_table(pg_temp.q(), ''title'')',
-    '42501', NULL, persona || ' cannot enumerate names');
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate names');
 END
 $$;
 
@@ -184,8 +184,8 @@ FROM (VALUES ('asc',41,40,42),('desc',40,42,41)) v(direction,a,b,c);
 RESET ROLE;
 UPDATE profiles SET full_name='Twin' WHERE id=pg_temp.sid(14);
 SET LOCAL ROLE authenticated;
-SELECT throws_ok($$SELECT class_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023',NULL,'no tenant override');
-SELECT throws_ok($$SELECT class_table(pg_temp.q(),'email')$$,'22023',NULL,'unknown choice rejected');
+SELECT throws_ok($$SELECT class_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023','invalid_parameter_value','no tenant override');
+SELECT throws_ok($$SELECT class_table(pg_temp.q(),'email')$$,'22023','invalid_parameter_value','unknown choice rejected');
 
 SELECT pg_temp.as_user(11);
 CREATE TEMP TABLE pages AS

@@ -25,10 +25,10 @@ CREATE FUNCTION pg_temp.denied(persona text) RETURNS SETOF text LANGUAGE plpgsql
 BEGIN
   RETURN NEXT throws_ok(
     'SELECT public.unassigned_table(pg_temp.q())',
-    '42501', NULL, persona || ' cannot read pages or counts');
+    '42501', 'insufficient_privilege', persona || ' cannot read pages or counts');
   RETURN NEXT throws_ok(
     'SELECT public.unassigned_table(pg_temp.q(), ''full_name'')',
-    '42501', NULL, persona || ' cannot enumerate names');
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate names');
 END
 $$;
 
@@ -189,8 +189,8 @@ FROM (VALUES
   ('parent_name','asc',32,30),('parent_name','desc',30,32),
   ('payment','asc',32,30),('payment','desc',30,32)
 ) v(col,direction,first_id,second_id);
-SELECT throws_ok($$SELECT unassigned_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023',NULL,'no scope override');
-SELECT throws_ok($$SELECT unassigned_table(pg_temp.q(),'email')$$,'22023',NULL,'unknown column rejected');
+SELECT throws_ok($$SELECT unassigned_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023','invalid_parameter_value','no scope override');
+SELECT throws_ok($$SELECT unassigned_table(pg_temp.q(),'email')$$,'22023','invalid_parameter_value','unknown column rejected');
 
 SELECT pg_temp.as_user(11);
 CREATE TEMP TABLE pages AS SELECT n,unassigned_table(pg_temp.q(jsonb_build_object('offset',n))) AS page
@@ -211,11 +211,11 @@ SELECT pg_temp.as_user(18);
 SELECT ok(unassigned_table(pg_temp.q('{"search":"Alpha"}')) @>
   '{"total":1,"summary":{"canSeePayment":false},"rows":[{"coverage":null}]}',
   'Operations View sees covered student without balance');
-SELECT throws_ok($$SELECT unassigned_table(pg_temp.q(),'payment')$$,'42501',NULL,'payment choices denied');
+SELECT throws_ok($$SELECT unassigned_table(pg_temp.q(),'payment')$$,'42501','insufficient_privilege','payment choices denied');
 SELECT throws_ok($$SELECT unassigned_table(pg_temp.q('{"filters":{"payment":["package"]}}'))$$,
-  '42501',NULL,'payment filters denied');
+  '42501','insufficient_privilege','payment filters denied');
 SELECT throws_ok($$SELECT unassigned_table(pg_temp.q('{"sort":{"key":"payment","dir":"asc"}}'))$$,
-  '42501',NULL,'payment sort denied');
+  '42501','insufficient_privilege','payment sort denied');
 SELECT pg_temp.as_user(19);
 SELECT is(unassigned_table(pg_temp.q())->>'total','4','Operations Edit sees local unassigned students');
 SELECT pg_temp.as_user(20);

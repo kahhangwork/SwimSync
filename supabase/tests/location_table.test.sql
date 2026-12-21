@@ -25,10 +25,10 @@ CREATE FUNCTION pg_temp.denied(persona text) RETURNS SETOF text LANGUAGE plpgsql
 BEGIN
   RETURN NEXT throws_ok(
     'SELECT public.location_table(pg_temp.q())',
-    '42501', NULL, persona || ' cannot read pages or counts');
+    '42501', 'insufficient_privilege', persona || ' cannot read pages or counts');
   RETURN NEXT throws_ok(
     'SELECT public.location_table(pg_temp.q(), ''name'')',
-    '42501', NULL, persona || ' cannot enumerate name');
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate name');
 END
 $$;
 
@@ -161,8 +161,8 @@ FROM (VALUES
   ('notes','asc',40,41,42),('notes','desc',41,40,42),
   ('active_class_count','asc',42,40,41),('active_class_count','desc',41,40,42)
 ) v(col,direction,a,b,c);
-SELECT throws_ok($$SELECT location_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023',NULL,'no tenant override');
-SELECT throws_ok($$SELECT location_table(pg_temp.q(),'email')$$,'22023',NULL,'unknown choice rejected');
+SELECT throws_ok($$SELECT location_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023','invalid_parameter_value','no tenant override');
+SELECT throws_ok($$SELECT location_table(pg_temp.q(),'email')$$,'22023','invalid_parameter_value','unknown choice rejected');
 
 SELECT pg_temp.as_user(11);
 CREATE TEMP TABLE pages AS

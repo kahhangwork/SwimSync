@@ -38,9 +38,9 @@ CREATE FUNCTION pg_temp.denied(n integer, persona text) RETURNS SETOF text LANGU
 BEGIN
   PERFORM pg_temp.as_user(n);
   RETURN NEXT throws_ok('SELECT public.package_purchase_table(pg_temp.q(),''pending'')',
-    '42501', NULL, persona || ' cannot read purchases or counts');
+    '42501', 'insufficient_privilege', persona || ' cannot read purchases or counts');
   RETURN NEXT throws_ok($sql$SELECT public.package_purchase_table(pg_temp.q(), 'held', 'name')$sql$,
-    '42501', NULL, persona || ' cannot enumerate packages');
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate packages');
 END
 $$;
 
@@ -179,7 +179,7 @@ SELECT is(pg_temp.query_state(patch::jsonb,col),'22023',label) FROM (VALUES
   ('{"filters":{"other":["a"]}}','','unknown filter rejected'),
   ('{}','other','unknown choice rejected')
 ) bad(patch,col,label);
-SELECT throws_ok($sql$SELECT package_purchase_table(pg_temp.q(),'other')$sql$,'22023',NULL,'invalid panel rejected');
+SELECT throws_ok($sql$SELECT package_purchase_table(pg_temp.q(),'other')$sql$,'22023','invalid_parameter_value','invalid panel rejected');
 
 SELECT pg_temp.as_user(11);
 SELECT is(pg_temp.ids(package_purchase_table(pg_temp.q(),'pending')),ARRAY[pg_temp.sid(50)],'other tenant pending');

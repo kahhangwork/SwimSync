@@ -25,10 +25,10 @@ CREATE FUNCTION pg_temp.denied(persona text) RETURNS SETOF text LANGUAGE plpgsql
 BEGIN
   RETURN NEXT throws_ok(
     'SELECT public.coach_table(pg_temp.q())',
-    '42501', NULL, persona || ' cannot read pages or counts');
+    '42501', 'insufficient_privilege', persona || ' cannot read pages or counts');
   RETURN NEXT throws_ok(
     'SELECT public.coach_table(pg_temp.q(), ''full_name'')',
-    '42501', NULL, persona || ' cannot enumerate names');
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate names');
 END
 $$;
 
@@ -160,8 +160,8 @@ SELECT isnt(coach_table(pg_temp.q('{"search":"Dormant"}'))#>>'{rows,0,disabled_a
 SELECT ok(coach_table(pg_temp.q('{"filters":{"phone":[null,"+6581113333"],"status":["active"]}}'))
   @> '{"total":1,"scopeTotal":3,"rows":[{"phone":"+6581113333"}]}',
   'OR within phones and AND across status');
-SELECT throws_ok($$SELECT coach_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023',NULL,'no tenant override');
-SELECT throws_ok($$SELECT coach_table(pg_temp.q(),'profile_id')$$,'22023',NULL,'unknown choice rejected');
+SELECT throws_ok($$SELECT coach_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023','invalid_parameter_value','no tenant override');
+SELECT throws_ok($$SELECT coach_table(pg_temp.q(),'profile_id')$$,'22023','invalid_parameter_value','unknown choice rejected');
 
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '{}', true);

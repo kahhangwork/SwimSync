@@ -25,10 +25,10 @@ CREATE FUNCTION pg_temp.denied(persona text) RETURNS SETOF text LANGUAGE plpgsql
 BEGIN
   RETURN NEXT throws_ok(
     'SELECT public.parent_table(pg_temp.q())',
-    '42501', NULL, persona || ' cannot read pages or counts');
+    '42501', 'insufficient_privilege', persona || ' cannot read pages or counts');
   RETURN NEXT throws_ok(
     'SELECT public.parent_table(pg_temp.q(), ''full_name'')',
-    '42501', NULL, persona || ' cannot enumerate names');
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate names');
 END
 $$;
 
@@ -128,7 +128,7 @@ SELECT is((SELECT count(DISTINCT item->>'label')::int FROM jsonb_array_elements(
 SELECT is(parent_table(pg_temp.q(jsonb_build_object('filters',jsonb_build_object('full_name',
   jsonb_build_array((SELECT id FROM families WHERE n=14))))))#>>'{rows,0,email}',
   'tap-families-14@test.local','select one namesake by parent ID');
-SELECT throws_ok($$SELECT parent_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023',NULL,'no scope override');
+SELECT throws_ok($$SELECT parent_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023','invalid_parameter_value','no scope override');
 
 SELECT pg_temp.as_user(11);
 CREATE TEMP TABLE pages AS SELECT n,parent_table(pg_temp.q(jsonb_build_object('offset',n))) AS page
@@ -151,9 +151,9 @@ SELECT pg_temp.as_user(18);
 SELECT ok(parent_table(pg_temp.q('{"search":"families-13@"}'))
   @> '{"total":1,"summary":{"canSeePayment":false},"rows":[{"lessons_remaining":null}]}',
   'Operations View sees the covered family without its balance');
-SELECT throws_ok($$SELECT parent_table(pg_temp.q(),'payment')$$,'42501',NULL,'payment choices denied');
-SELECT throws_ok($$SELECT parent_table(pg_temp.q('{"filters":{"payment":["8"]}}'))$$,'42501',NULL,'payment filters denied');
-SELECT throws_ok($$SELECT parent_table(pg_temp.q('{"sort":{"key":"payment","dir":"asc"}}'))$$,'42501',NULL,'payment sort denied');
+SELECT throws_ok($$SELECT parent_table(pg_temp.q(),'payment')$$,'42501','insufficient_privilege','payment choices denied');
+SELECT throws_ok($$SELECT parent_table(pg_temp.q('{"filters":{"payment":["8"]}}'))$$,'42501','insufficient_privilege','payment filters denied');
+SELECT throws_ok($$SELECT parent_table(pg_temp.q('{"sort":{"key":"payment","dir":"asc"}}'))$$,'42501','insufficient_privilege','payment sort denied');
 SELECT pg_temp.as_user(19);
 SELECT is(parent_table(pg_temp.q())->>'total','3','Operations Edit sees all local families');
 SELECT pg_temp.as_user(20);
