@@ -119,3 +119,28 @@ it("keeps booking errors visible and releases busy after lost requests", async (
   expect(result.current.cancelError).toMatch(/check/i);
   expect(result.current.cancelling).toBe(false);
 });
+
+it("never submits a dismissed draft with a newly substituted home after cancellation", async () => {
+  const { result } = renderHook(useMakeups);
+  await waitFor(() => expect(result.current.pickerLoading).toBe(false));
+  act(() => {
+    result.current.setBookOpen(true);
+    result.current.setBookKid("s1");
+    result.current.setBookHome("c1");
+    result.current.setBookClass("c2");
+    result.current.setBookDate("2099-01-01");
+  });
+  expect([result.current.bookKid, result.current.bookHome, result.current.bookClass, result.current.bookDate]).toEqual(["s1", "c1", "c2", "2099-01-01"]);
+  act(() => result.current.setBookOpen(false));
+  repo.loadStudents.mockResolvedValueOnce({ data: [{
+    id: "s1", full_name: "Child", is_active: true,
+    student_class_enrolments: [{ is_active: true, classes: { id: "c3", title: "Other", category_id: "cat" } }],
+  }] });
+  rpc.cancelMakeupBooking.mockResolvedValueOnce({ error: null });
+  await act(async () => { await result.current.handleCancel("guest"); });
+  expect(result.current.kidMatches[0].home_classes[0].id).toBe("c3");
+  act(() => result.current.setBookOpen(true));
+  await act(async () => { await result.current.handleBook(); });
+  expect(rpc.bookMakeup).not.toHaveBeenCalled();
+  expect([result.current.bookKid, result.current.bookHome, result.current.bookClass, result.current.bookDate]).toEqual(["", "", "", ""]);
+});

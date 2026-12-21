@@ -46,6 +46,12 @@ export function useMakeups() {
   const [cancelError, setCancelError] = useState<string | null>(null);
 
   const retryPicker = useGuardedLoad(async isStale => {
+    setBookKid("");
+    setKidQuery("");
+    setBookHome("");
+    setBookClass("");
+    setBookDate("");
+    setBookError(null);
     setPickerLoading(true);
     setPickerFailed(false);
     setCheckingExpiry(false);
@@ -172,11 +178,6 @@ export function useMakeups() {
       setBookBusy(false);
     }
     setBookOpen(false);
-    setBookKid("");
-    setKidQuery("");
-    setBookHome("");
-    setBookClass("");
-    setBookDate("");
     await loadAll();
   }
 
