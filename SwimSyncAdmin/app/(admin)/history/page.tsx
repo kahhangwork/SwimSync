@@ -1,13 +1,18 @@
 "use client";
 
 import { PageHeader } from "@/components/PageHeader";
-import { ROW_LIMIT } from "./constants";
+import { TableFilters } from "@/components/TableFilters";
+import { TablePager } from "@/components/TablePager";
+import { ListCount } from "@/components/ListCount";
+import { Button } from "@/components/Button";
+import type { HistoryColumn } from "./types";
 import { useHistory } from "./domain/useHistory";
 import { HistoryFilters } from "./ui/HistoryFilters";
 import { HistoryTable } from "./ui/HistoryTable";
 
 export default function HistoryPage() {
   const h = useHistory();
+  const { query, page, error, pending, sort } = h.table;
 
   return (
     <div>
@@ -24,29 +29,38 @@ export default function HistoryPage() {
         setDateFrom={h.setDateFrom}
         dateTo={h.dateTo}
         setDateTo={h.setDateTo}
-        anyFilter={h.anyFilter}
-        clearFilters={h.clearFilters}
       />
 
-      {h.loadError && (
-        <div className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          Could not load the history: {h.loadError}. The list below is incomplete —
-          do not read it as the full trail.
+      <div className="mb-3 flex flex-wrap items-center gap-3">
+        <input aria-label="Search history" placeholder="Search history or YYYY-MM-DD"
+          value={query.search} onChange={event => h.table.change({ search: event.target.value })}
+          className="w-80 max-w-full rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary" />
+        <TableFilters<HistoryColumn>
+          columns={[
+            { key: "created_at", label: "When" }, { key: "actor", label: "Who" },
+            { key: "what", label: "What" }, { key: "change", label: "Change" },
+          ]}
+          filters={query.filters} loadChoices={h.table.loadChoices} onChange={h.table.setFilters}
+          narrowed={h.anyFilter} onClear={h.clearFilters}
+        />
+        {!pending && error === null && page && (
+          <ListCount noun="changes" total={page.scopeTotal} shown={page.total}
+            narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0} />
+        )}
+      </div>
+      {error !== null ? (
+        <div role="alert" className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
+          {h.invalidRange ? "Check the date range. Use four-digit years and choose an end date on or after the start date." : (
+            <>Could not load the history. <Button variant="ghost" onClick={h.table.reload}>Retry</Button></>
+          )}
         </div>
+      ) : (
+        <>
+          <HistoryTable sort={sort} rows={h.rows} loading={pending} anyFilter={h.anyFilter} />
+          <TablePager offset={query.offset} limit={query.limit} total={h.table.total}
+            pending={pending} disabled={pending} onOffset={h.table.setOffset} />
+        </>
       )}
-
-      {!h.loading && !h.loadError && h.rows.length === ROW_LIMIT && (
-        <p className="mb-3 text-body text-status-warning-text">
-          Showing the {ROW_LIMIT} most recent changes. Narrow the date range or
-          type to see earlier ones.
-        </p>
-      )}
-
-      <HistoryTable
-        rows={h.rows}
-        loading={h.loading}
-        anyFilter={h.anyFilter}
-      />
     </div>
   );
 }

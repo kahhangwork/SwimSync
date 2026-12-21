@@ -22,7 +22,6 @@ SwimSyncAdmin/app/(admin)/admins/domain/useAdmins.ts	@typescript-eslint/no-float
 SwimSyncAdmin/app/(admin)/calendar/domain/useCalendar.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/claims/domain/useClaims.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncAdmin/app/(admin)/classes/ui/RenameChildModal.tsx	@typescript-eslint/no-floating-promises	1
-SwimSyncAdmin/app/(admin)/history/domain/useHistory.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/invoices/dao/invoices.repo.test.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/invoices/domain/useInvoiceList.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/invoices/page.tsx	@typescript-eslint/no-floating-promises	8

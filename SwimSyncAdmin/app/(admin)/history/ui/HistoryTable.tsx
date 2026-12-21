@@ -1,19 +1,19 @@
-import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
+import { Table, Thead, Th, Tbody, Tr, Td, type TableSort } from "@/components/Table";
 import { FirstOfMany } from "@/components/ui/CellDetails";
 import { diffSnapshots, formatAuditValue, actorLabel } from "../domain/auditDiff";
 import { formatWhen, KIND_LABEL } from "../domain/historyRows";
 import type { AuditRow } from "../types";
 
-type Props = { rows: AuditRow[]; loading: boolean; anyFilter: boolean };
+type Props = { sort?: TableSort<AuditRow>; rows: AuditRow[]; loading: boolean; anyFilter: boolean };
 
-export function HistoryTable({ rows, loading, anyFilter }: Props) {
+export function HistoryTable({ sort, rows, loading, anyFilter }: Props) {
   return (
     <Table>
       <Thead>
-        <Th>When</Th>
-        <Th>Who</Th>
-        <Th>What</Th>
-        <Th>Change</Th>
+        <Th sort={sort} sortKey="created_at" firstDir="desc">When</Th>
+        <Th sort={sort} sortKey="actor">Who</Th>
+        <Th sort={sort} sortKey="what">What</Th>
+        <Th sort={sort} sortKey="change">Change</Th>
       </Thead>
       <Tbody>
         {loading ? (

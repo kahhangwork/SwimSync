@@ -3995,8 +3995,10 @@ DESIGN.md, Tables.)*
   visible at 1280px. Open the information buttons for full details.
 - **Change History** *(implemented 2026-08-17)* — a read-only `/history` page surfacing the
   `audit_log` trail so a disputed charge can be answered without SQL: who changed what, and
-  when. One global list filtered by entity type and a date range (both applied in the database
-  so the 1000-row cap bites after filtering). Each row **diffs** the `to_jsonb` before/after
+  when. The list pages through every matching change, newest first by default.
+  Type and inclusive Singapore dates narrow the scope. Search by ISO date, actor, action or changed
+  fields and values. Filter by day, actor, kind and entity, or changed field. Change sorts by the
+  first changed field, falling back to the action. Each row **diffs** the `to_jsonb` before/after
   snapshots — a change shows only the fields that moved, with the old value struck through — so
   the answer to "what was the number before" is on screen. It is deliberately **"Change
   History", not "Audit log"**: the trail has holes by design (a removed admin's rows are purged;

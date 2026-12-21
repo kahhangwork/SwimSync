@@ -1,73 +1,47 @@
-import { useEffect, useState } from "react";
-import { loadAuditLog } from "../dao/history.repo";
-import type { AuditRow } from "../types";
+import { useCallback, useState } from "react";
+import { useServerTable } from "@/components/useServerTable";
+import { fetchHistoryChoices, fetchHistoryPage } from "../dao/history.repo";
+import type { AuditRow, HistoryColumn, HistoryQuery, HistoryScope } from "../types";
+
+const defaults: HistoryScope = { entityFilter: "All", dateFrom: "", dateTo: "" };
+const initial: HistoryQuery = {
+  search: "", searchField: "all", filters: {}, sort: { key: "created_at", dir: "desc" }, offset: 0, limit: 50,
+};
 
 export function useHistory() {
-  const [rows, setRows] = useState<AuditRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [entityFilter, setEntityFilter] = useState("All");
-  const [dateFrom, setDateFrom] = useState("");
-  const [dateTo, setDateTo] = useState("");
+  const [scope, setScope] = useState(defaults);
+  const invalidRange = [scope.dateFrom, scope.dateTo].some(value => value !== "" && !/^\d{4}-\d{2}-\d{2}$/.test(value)) ||
+    (!!scope.dateTo && scope.dateFrom > scope.dateTo);
+  const read = useCallback(async (query: HistoryQuery) => {
+    if (invalidRange) throw new Error("Invalid date range.");
+    return fetchHistoryPage(query, scope);
+  }, [scope, invalidRange]);
+  const choices = useCallback((query: HistoryQuery, column: HistoryColumn) =>
+    fetchHistoryChoices(query, column, scope), [scope]);
+  const table = useServerTable<AuditRow, HistoryColumn, HistoryColumn, "all">(initial, read, choices);
+  const { query, pending, error, page } = table;
+  const anyFilter = scope.entityFilter !== "All" || !!scope.dateFrom || !!scope.dateTo ||
+    !!query.search.trim() || Object.keys(query.filters).length > 0;
 
-  useEffect(() => {
-    let cancelled = false;
-
-    async function load() {
-      setLoading(true);
-
-      const { data, error } = await loadAuditLog(entityFilter, dateFrom, dateTo);
-      if (cancelled) return;
-
-      if (error) {
-        setLoadError(error.message);
-        setRows([]);
-        setLoading(false);
-        return;
-      }
-
-      setLoadError(null);
-      setRows(
-        (data ?? []).map((r) => ({
-          id: r.id,
-          created_at: r.created_at,
-          actor_id: r.actor_id ?? null,
-          actor_name: r.profiles?.full_name ?? null,
-          action: r.action,
-          entity_type: r.entity_type,
-          entity_id: r.entity_id,
-          old_value: r.old_value,
-          new_value: r.new_value,
-        })),
-      );
-      setLoading(false);
-    }
-
-    load();
-    return () => {
-      cancelled = true;
-    };
-  }, [entityFilter, dateFrom, dateTo]);
-
-  const anyFilter = entityFilter !== "All" || dateFrom !== "" || dateTo !== "";
+  function change(patch: Partial<HistoryScope>) {
+    setScope(current => ({ ...current, ...patch }));
+    table.setOffset(0);
+  }
 
   function clearFilters() {
-    setEntityFilter("All");
-    setDateFrom("");
-    setDateTo("");
+    setScope(defaults);
+    table.clearAll();
   }
 
   return {
-    rows,
-    loading,
-    loadError,
-    entityFilter,
-    setEntityFilter,
-    dateFrom,
-    setDateFrom,
-    dateTo,
-    setDateTo,
+    ...scope,
+    invalidRange,
+    table,
+    rows: pending || error !== null ? [] : page?.rows ?? [],
     anyFilter,
     clearFilters,
+    setEntityFilter: (entityFilter: string) => change({ entityFilter }),
+    setDateFrom: (dateFrom: string) => change({ dateFrom }),
+    setDateTo: (dateTo: string) => change({ dateTo }),
   };
 }

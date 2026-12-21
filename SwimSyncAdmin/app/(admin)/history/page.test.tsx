@@ -1,0 +1,118 @@
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
+import HistoryPage from "./page";
+
+let read: Mock;
+let choices: Mock;
+vi.mock("./dao/history.repo", () => ({
+  fetchHistoryPage: (...args: unknown[]) => read(...args),
+  fetchHistoryChoices: (...args: unknown[]) => choices(...args),
+}));
+
+const actor = "16950000-0000-0000-0000-000000000011";
+const rows = Array.from({ length: 51 }, (_, i) => ({
+  id: String(i), created_at: "2026-09-15T00:30:00+08:00", actor_id: i === 0 ? actor : null,
+  actor_name: null, action: "edit", entity_type: "Class", entity_id: "class",
+  old_value: { title: "Old" }, new_value: { title: "Revision " + i },
+}));
+const page = { offset: 0, total: 51, scopeTotal: 51, revision: "a".repeat(64) };
+const initial = { entityFilter: "All", dateFrom: "", dateTo: "" };
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+
+beforeEach(() => {
+  read = vi.fn().mockImplementation(async ({ offset }) => ({
+    ...page, offset, rows: rows.slice(offset, offset + 50),
+  }));
+  choices = vi.fn().mockImplementation(async (_, column) => {
+    const options = column === "actor"
+      ? [{ value: actor, label: "unknown user (16950000…)" }, { value: null, label: "system" }]
+      : [{ value: "title", label: "title" }];
+    return { ...page, rows: options, total: options.length };
+  });
+});
+
+it("pages newest first, distinguishes hidden actors and resets the offset on literal search", async () => {
+  render(<HistoryPage />);
+  await screen.findByText("Revision 0");
+  expect(read.mock.lastCall).toEqual([expect.objectContaining({
+    offset: 0, limit: 50, sort: { key: "created_at", dir: "desc" },
+  }), initial]);
+  const visible = screen.getAllByRole("row");
+  expect(within(visible[1]).getByText("unknown user (16950000…)")).toBeTruthy();
+  expect(within(visible[2]).getByText("system")).toBeTruthy();
+  expect(screen.queryByText("Revision 50")).toBeNull();
+  click("Next");
+  await screen.findByText("Revision 50");
+  expect(screen.queryByText("Revision 0")).toBeNull();
+  expect(read.mock.lastCall?.[0].offset).toBe(50);
+  change("Search history", "%_,");
+  await waitFor(() => expect(read.mock.lastCall?.[0]).toMatchObject({ offset: 0, search: "%_," }));
+});
+
+it("combines Type and SGT dates with actor and field filters and resets all criteria", async () => {
+  render(<HistoryPage />);
+  await screen.findByText("Revision 0");
+  change("Type", "Class");
+  change("From", "2026-09-14");
+  change("To", "2026-09-15");
+  const scope = { entityFilter: "Class", dateFrom: "2026-09-14", dateTo: "2026-09-15" };
+  await waitFor(() => expect(read.mock.lastCall?.[1]).toEqual(scope));
+  await screen.findByText("Revision 0");
+  click("Filters");
+  for (const [name, key] of [["When", "created_at"], ["Who", "actor"], ["What", "what"], ["Change", "change"]]) {
+    expect(screen.getByRole("option", { name })).toHaveProperty("value", key);
+  }
+  change("Filter column", "actor");
+  fireEvent.click(await screen.findByRole("checkbox", { name: /unknown user/ }));
+  fireEvent.click(screen.getByRole("checkbox", { name: "system" }));
+  expect(choices.mock.lastCall).toEqual([expect.anything(), "actor", scope]);
+  click("Apply");
+  await screen.findByText("Revision 0");
+  click("Filters");
+  change("Filter column", "change");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "title" }));
+  expect(choices.mock.lastCall).toEqual([expect.objectContaining({ filters: { actor: [actor, null] } }), "change", scope]);
+  click("Apply");
+  change("Search history", "Revision");
+  await waitFor(() => expect(read.mock.lastCall).toEqual([
+    expect.objectContaining({ search: "Revision", filters: { actor: [actor, null], change: ["title"] } }), scope,
+  ]));
+  click("Clear all");
+  await waitFor(() => expect(read.mock.lastCall).toEqual([
+    expect.objectContaining({ offset: 0, search: "", filters: {} }), initial,
+  ]));
+  expect(screen.getByLabelText("Type")).toHaveProperty("value", "All");
+  for (const label of ["From", "To", "Search history"]) expect(screen.getByLabelText(label)).toHaveProperty("value", "");
+});
+
+it("hides stale results during a failed sort and retries the same criteria", async () => {
+  render(<HistoryPage />);
+  await screen.findByText("Revision 0");
+  let fail!: (e: Error) => void;
+  read.mockReturnValueOnce(new Promise((_, reject) => { fail = reject; }));
+  click("Who");
+  expect(screen.queryByText("Revision 0")).toBeNull();
+  const failed = read.mock.lastCall;
+  expect(failed?.[0].sort.key).toBe("actor");
+  fail(new Error("offline"));
+  await screen.findByRole("alert");
+  expect(screen.queryByText("Revision 0")).toBeNull();
+  expect(screen.queryByText("No changes recorded.")).toBeNull();
+  click("Retry");
+  await screen.findByText("Revision 0");
+  expect(read.mock.lastCall).toEqual(failed);
+});
+
+it("explains an invalid date range and recovers when it is corrected", async () => {
+  render(<HistoryPage />);
+  await screen.findByText("Revision 0");
+  change("From", "2026-11-30");
+  change("To", "2026-11-29");
+  expect((await screen.findByRole("alert")).textContent).toMatch(/date range/);
+  expect(screen.queryByText("Retry")).toBeNull();
+  expect(screen.queryByText("Revision 0")).toBeNull();
+  change("To", "2026-11-30");
+  await screen.findByText("Revision 0");
+  expect(screen.queryByRole("alert")).toBeNull();
+});

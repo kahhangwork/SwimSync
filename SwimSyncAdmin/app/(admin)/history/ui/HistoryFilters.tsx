@@ -7,8 +7,6 @@ type Props = {
   setDateFrom: (v: string) => void;
   dateTo: string;
   setDateTo: (v: string) => void;
-  anyFilter: boolean;
-  clearFilters: () => void;
 };
 
 const inputClass =
@@ -21,8 +19,6 @@ export function HistoryFilters({
   setDateFrom,
   dateTo,
   setDateTo,
-  anyFilter,
-  clearFilters,
 }: Props) {
   return (
     <div className="mb-4 flex flex-wrap items-end gap-3">
@@ -61,15 +57,6 @@ export function HistoryFilters({
           className={inputClass}
         />
       </label>
-      {anyFilter && (
-        <button
-          type="button"
-          onClick={clearFilters}
-          className="px-3 py-2.5 text-body font-medium text-primary hover:text-primary-hover hover:underline"
-        >
-          Clear filters
-        </button>
-      )}
     </div>
   );
 }

@@ -1,3 +1,5 @@
+import type { SearchQuery } from "@/lib/tableQuery";
+
 export type AuditRow = {
   id: string;
   created_at: string;
@@ -9,3 +11,7 @@ export type AuditRow = {
   old_value: unknown;
   new_value: unknown;
 };
+
+export type HistoryColumn = "created_at" | "actor" | "what" | "change";
+export type HistoryQuery = SearchQuery<HistoryColumn, HistoryColumn, "all">;
+export type HistoryScope = { entityFilter: string; dateFrom: string; dateTo: string };
