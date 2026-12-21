@@ -73,6 +73,7 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 |------|--------|
 | `level_table.test.sql` | Level and skill choices, ordered skill details, equal order numbers resolved by Assessment label order then ID, current and former students, global next order and tenant isolation |
 | `location_table.test.sql` | Location filters, active and retired class counts, archive exclusion, next order, tenant isolation and paging beyond 1,000 |
+| `history_table.test.sql` | SGT date boundaries, hidden actors, changed fields, tenant access, exact order across 1,001 tied timestamps |
 | `holiday_table.test.sql` | Holiday dates, namesakes and voided attendance counts across pages, roles and tenants, including 1,001 dates |
 | `coach_table.test.sql` | Coach access, disabled status, namesakes, complete active class lists, filter choices and page boundaries |
 | `class_table.test.sql` | Active and retired scope, coach and location choices, weekday and numeric sorts, enrolments, upcoming trials and 1,001 tied classes |

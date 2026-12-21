@@ -1,0 +1,157 @@
+BEGIN;
+SELECT set_config('swimsync.now', '2026-09-15 00:30+08', true);
+CREATE EXTENSION IF NOT EXISTS pgtap;
+SELECT plan(44);
+SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
+
+CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
+  SELECT ('16950000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
+$$;
+
+CREATE FUNCTION pg_temp.as_user(n integer) RETURNS void LANGUAGE sql AS $$
+  SELECT set_config('request.jwt.claims',
+    json_build_object('sub', pg_temp.sid(n), 'role', 'authenticated')::text, true)
+$$;
+
+CREATE FUNCTION pg_temp.q(patch jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql IMMUTABLE AS $$
+  SELECT '{
+    "search":"","searchField":"all",
+    "filters":{},
+    "sort":{"key":"created_at","dir":"desc"},"offset":0,"limit":1000
+  }'::jsonb || patch
+$$;
+
+CREATE FUNCTION pg_temp.denied(persona text) RETURNS SETOF text LANGUAGE plpgsql AS $$
+BEGIN
+  RETURN NEXT throws_ok(
+    'SELECT public.history_table(pg_temp.q())',
+    '42501', 'insufficient_privilege', persona || ' cannot read pages or counts');
+  RETURN NEXT throws_ok(
+    'SELECT public.history_table(pg_temp.q(), ''actor'')',
+    '42501', 'insufficient_privilege', persona || ' cannot enumerate actors');
+END
+$$;
+
+GRANT EXECUTE ON FUNCTION pg_temp.sid(integer), pg_temp.as_user(integer),
+  pg_temp.q(jsonb), pg_temp.denied(text) TO authenticated;
+
+INSERT INTO tenants (id, slug, display_name, join_code) VALUES
+  (pg_temp.sid(1), 'tap-history-a', 'TAP History A', 'SWIM-PA16'),
+  (pg_temp.sid(2), 'tap-history-b', 'TAP History B', 'SWIM-PB16');
+
+CREATE FUNCTION pg_temp.make_user(n integer, label text, kind text,
+  business integer DEFAULT NULL, role_name text DEFAULT NULL)
+RETURNS void LANGUAGE sql AS $$
+  INSERT INTO auth.users (
+    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change_token_new, email_change
+  )
+  VALUES (
+    '00000000-0000-0000-0000-000000000000', pg_temp.sid(n),
+    'authenticated', 'authenticated', 'tap-history-' || n || '@test.local',
+    'x', app_now(), '{"provider":"email"}',
+    jsonb_strip_nulls(jsonb_build_object(
+      'full_name', label, 'role', kind, 'tenant_id', pg_temp.sid(business),
+      'admin_role_id', (SELECT id FROM tenant_roles
+        WHERE tenant_id = pg_temp.sid(business) AND name = role_name)
+    )), app_now(), app_now(), '', '', '', ''
+  )
+$$;
+
+SELECT pg_temp.make_user(10, 'Owner A', 'tenant_admin', 1);
+SELECT pg_temp.make_user(11, 'Owner B', 'tenant_admin', 2);
+SELECT pg_temp.make_user(12, 'Twin', 'coach', 1);
+SELECT pg_temp.make_user(13, 'Twin', 'parent');
+SELECT pg_temp.make_user(16, 'Platform Only', 'platform_admin');
+
+SELECT pg_temp.as_user(10);
+SELECT create_role(label, jsonb_build_object(
+  'operations', ops, 'packages', packages, 'profile', 'none', 'admins', 'none',
+  'pricing', 'none', 'billing', 'none', 'wages', 'none', 'accounting', 'none'
+))
+FROM (VALUES
+  ('History None', 'none', 'none'),
+  ('History View', 'view', 'none'),
+  ('History Edit', 'edit', 'none')
+) AS r(label, ops, packages);
+
+SELECT pg_temp.make_user(17, 'None A', 'tenant_admin', 1, 'History None');
+SELECT pg_temp.make_user(18, 'View A', 'tenant_admin', 1, 'History View');
+SELECT pg_temp.make_user(19, 'Edit A', 'tenant_admin', 1, 'History Edit');
+
+SELECT set_config('request.jwt.claims', '{}', true);
+
+DELETE FROM audit_log WHERE tenant_id IN (pg_temp.sid(1),pg_temp.sid(2));
+INSERT INTO audit_log(id,tenant_id,actor_id,entity_type,entity_id,created_at,action,old_value,new_value) VALUES
+ (pg_temp.sid(40),pg_temp.sid(1),pg_temp.sid(10),'Tenant',pg_temp.sid(1),'2026-09-15 00:00+08','insert',NULL,'{"title":"Lane 10","active":true}'),
+ (pg_temp.sid(41),pg_temp.sid(1),pg_temp.sid(11),'ParentTenant',pg_temp.sid(30),'2026-09-15 23:59:59.999999+08','edit','{"title":"Lane 10","stable":3}','{"title":"Lane %_,","stable":3}'),
+ (pg_temp.sid(42),pg_temp.sid(1),pg_temp.sid(10),'Tenant',pg_temp.sid(1),'2026-09-16 00:00+08','erase','{"name":"Lane 2"}',NULL);
+INSERT INTO audit_log(id,tenant_id,actor_id,entity_type,entity_id,created_at,action,new_value)
+SELECT pg_temp.sid(k),pg_temp.sid(2),pg_temp.sid(11),'Tenant',pg_temp.sid(2),app_now(),'bulk',jsonb_build_object('foreign',k)
+FROM generate_series(2001,1001,-1) k;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user(10);
+SELECT ok(history_table(pg_temp.q()) @> '{"scopeTotal":3,"total":3}', 'tenant scope');
+SELECT is(history_table(pg_temp.q(),'','All','2026-09-15','2026-09-15')->>'total','2','SGT full day includes subseconds');
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q(),'','All','2026-09-15','2026-09-15'),'$.rows[*].id'),
+ jsonb_build_array(pg_temp.sid(41),pg_temp.sid(40)),'SGT includes midnight and excludes the next midnight by ID');
+SELECT ok(history_table(pg_temp.q(),'created_at','All','2026-09-15','2026-09-15') @>
+ '{"total":1,"rows":[{"value":"2026-09-15"}]}','date choices use SGT and the same shortcut bounds');
+SELECT is(history_table(pg_temp.q(),'','ParentTenant')->>'total','1','entity shortcut');
+SELECT is(history_table(pg_temp.q('{"search":"%_,"}'))->>'total','1','literal value');
+SELECT is(history_table(pg_temp.q('{"search":"stable"}'))->>'total','0','unchanged fields excluded');
+SELECT is(history_table(pg_temp.q('{"search":"Owner B"}'))->>'total','0','hidden actor not searchable');
+SELECT ok(history_table(pg_temp.q(),'actor')->'rows' @> jsonb_build_array(jsonb_build_object(
+ 'value',pg_temp.sid(11),'label','unknown user (16950000…)')),'unknown actor distinct from system');
+SELECT ok(history_table(pg_temp.q(),'change') @> '{"total":3,"rows":[{"value":"title"},{"value":"active"},{"value":"name"}]}','changed field choices');
+SELECT is(history_table(pg_temp.q('{"filters":{"created_at":["2026-09-15"],"change":["title","name"]}}'))->>'total','2','union and intersection');
+SELECT is(history_table(pg_temp.q('{"filters":{"what":["Changed ParentTenant"]}}'))->>'total','1','kind and entity filter');
+SELECT is(history_table(pg_temp.q(jsonb_build_object('filters',jsonb_build_object('actor',jsonb_build_array(pg_temp.sid(10))))))->>'total','2','actor by ID');
+SELECT is(history_table(pg_temp.q('{"filters":{"change":["title"],"created_at":["2026-09-15"]}}'),'change')->>'total','2','choices omit own filter');
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q(jsonb_build_object('sort',
+  jsonb_build_object('key',col,'dir',direction)))),'$.rows[*].id'),
+  jsonb_build_array(pg_temp.sid(a),pg_temp.sid(b),pg_temp.sid(c)),col||' '||direction)
+FROM (VALUES
+ ('created_at','asc',40,41,42),('created_at','desc',42,41,40),
+ ('actor','asc',40,42,41),('actor','desc',41,40,42),
+ ('what','asc',41,40,42),('what','desc',42,40,41),
+ ('change','asc',40,42,41),('change','desc',41,42,40)
+) v(col,direction,a,b,c);
+SELECT throws_ok($$SELECT history_table(pg_temp.q('{"tenant_id":"other"}'))$$,'22023','invalid_parameter_value','no override');
+SELECT throws_ok($$SELECT history_table(pg_temp.q(),'email')$$,'22023','invalid_parameter_value','invalid choice');
+RESET ROLE;
+SELECT is(history_table(pg_temp.q())->>'scopeTotal','3','scope without RLS');
+SELECT is(history_table(pg_temp.q('{"search":"foreign"}'),'change')->>'total','0','no foreign choices without RLS');
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user(11);
+CREATE TEMP TABLE pages AS
+SELECT n,history_table(pg_temp.q(jsonb_build_object('offset',n))) AS page FROM (VALUES (0),(1000)) v(n);
+SELECT ok(bool_and(page @> jsonb_build_object('total',1001,'scopeTotal',1001,'offset',n)
+  AND jsonb_array_length(page->'rows')=least(1000,1001-n)), 'second tenant page ranges') FROM pages;
+SELECT is((SELECT array_agg((item->>'id')::uuid ORDER BY n,pos)
+ FROM pages,jsonb_array_elements(page->'rows') WITH ORDINALITY AS r(item,pos)),
+ ARRAY(SELECT pg_temp.sid(k) FROM generate_series(1001,2001) k ORDER BY k),'tied timestamps across pages');
+SELECT is(history_table(pg_temp.q('{"search":"2001"}'))->>'total','1','search last row');
+SELECT pg_temp.as_user(18);
+SELECT is(history_table(pg_temp.q())->>'total','3','Operations View');
+SELECT pg_temp.as_user(19);
+SELECT is(history_table(pg_temp.q())->>'total','3','Operations Edit');
+SELECT pg_temp.as_user(12);
+SELECT pg_temp.denied('Coach');
+SELECT pg_temp.as_user(13);
+SELECT pg_temp.denied('Parent');
+SELECT pg_temp.as_user(16);
+SELECT pg_temp.denied('Platform only');
+SELECT pg_temp.as_user(17);
+SELECT pg_temp.denied('Operations None');
+SELECT pg_temp.as_user(10);
+SELECT deactivate_admin(pg_temp.sid(18));
+SELECT pg_temp.as_user(18);
+SELECT pg_temp.denied('Revoked viewer');
+SELECT pg_temp.as_user(16);
+SELECT suspend_tenant(pg_temp.sid(1));
+SELECT pg_temp.as_user(10);
+SELECT pg_temp.denied('Suspended tenant owner');
+SELECT * FROM finish();
+ROLLBACK;

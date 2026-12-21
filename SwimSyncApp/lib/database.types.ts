@@ -2019,6 +2019,9 @@ isOneToOne: false
 "has_admin_area":
 { Args: { "p_area": Database["public"]['Enums']["admin_area"],"p_level": Database["public"]['Enums']["admin_level"],"p_tenant": string }; Returns: boolean
                            },
+"history_table":
+{ Args: { "p_column"?: string,"p_entity"?: string,"p_from"?: string,"p_query": Json,"p_to"?: string }; Returns: Json
+                           },
 "holiday_covering_package":
 { Args: { "p_category_id": string,"p_date": string,"p_student_id": string,"p_tenant_id": string }; Returns: string
                            },
