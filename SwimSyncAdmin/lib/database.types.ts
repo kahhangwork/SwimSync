@@ -2059,6 +2059,9 @@ isOneToOne: false
               "certainty": string,"claimed_dob": string,"claimed_name": string,"created_at": string,"decided_at": string,"id": string,"lessons": number,"match_reason": string,"parent_email": string,"parent_id": string,"parent_name": string,"parent_phone": string,"status": string,"student_dob": string,"student_id": string,"student_name": string
             }[]
                            },
+"location_table":
+{ Args: { "p_column"?: string,"p_query": Json }; Returns: Json
+                           },
 "mark_day_holiday":
 { Args: { "p_date": string,"p_tenant": string }; Returns: number
                            },
