@@ -17,6 +17,9 @@ export function RosterDrawer({
   drawerClass,
   onClose,
   rosterError,
+  pending,
+  coverageError,
+  onRetry,
   shadows,
   shadowError,
   shadowBusy,
@@ -47,6 +50,9 @@ export function RosterDrawer({
   levelError: string | null;
   onSetLevel: (studentId: string, fullName: string, levelId: string | null) => void;
   rosterError: string | null;
+  pending?: boolean;
+  coverageError?: boolean;
+  onRetry?: () => void;
   shadows: ShadowAssignment[];
   shadowError: string | null;
   shadowBusy: boolean;
@@ -75,12 +81,18 @@ export function RosterDrawer({
           : undefined
       }
     >
-      {rosterError ? (
+      {pending ? (
+        <p role="status">Loading roster…</p>
+      ) : rosterError ? (
         <p className="rounded-card bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">
-          Couldn&apos;t load the roster: {rosterError}
+          Couldn&apos;t load the roster: {rosterError}{" "}
+          <button type="button" className="underline" onClick={onRetry}>Retry</button>
         </p>
       ) : (
         <div className="space-y-8">
+          {coverageError && (
+            <p role="alert">Could not load package details. <button type="button" className="underline" onClick={onRetry}>Retry</button></p>
+          )}
           <section>
             <h3 className="text-headline font-semibold text-ink">
               Shadow coaches

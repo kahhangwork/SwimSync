@@ -2,8 +2,8 @@ import { supabase } from "@/lib/supabase";
 import * as studentStatus from "@/lib/studentStatus";
 import type { Assert, Enums, Extends, Rpc } from "@/lib/database.overrides";
 
-export function studentPackageCoverage() {
-  return supabase.rpc("student_package_coverage");
+export function studentPackageCoverage(from: number, to: number) {
+  return supabase.rpc("student_package_coverage", {}, { count: "exact" }).order("student_id").range(from, to);
 }
 
 export type AssignClassShadowArgs = {

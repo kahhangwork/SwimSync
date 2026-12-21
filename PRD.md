@@ -1015,7 +1015,7 @@ Terms also cannot be dated into the future.
 
 Each class row has a **See students** action opening a panel that lists the children
 **currently enrolled** in that class — name, swimming level, and the date they joined —
-and, in a **separate** list below it, children with a **trial booked for a future date**.
+and, in a **separate** list below it, children with a **trial booked for today or later**. The panel loads the complete roster across batches and offers Retry if a batch fails. Package details require Packages access.
 The Students column reads **`2+1`**: two enrolled, one trial. The panel never **adds** a
 child. *(implemented 2026-12-11)* Each **enrolled** child can be edited where the admin
 already is — they came to the class, not to the child:

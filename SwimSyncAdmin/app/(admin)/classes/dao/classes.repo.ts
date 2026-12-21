@@ -118,13 +118,15 @@ export function loadLocations() {
     .order("name");
 }
 
-export function loadEnrolments() {
+export function loadEnrolments(from: number, to: number) {
   return supabase
     .from("student_class_enrolments")
     .select(
-      "class_id, is_active, enrolled_at, student_id, students(full_name, level_id, tenant_levels(label))"
+      "id, class_id, is_active, enrolled_at, student_id, students(full_name, level_id, tenant_levels(label))",
+      { count: "exact" }
     )
-    .eq("is_active", true);
+    .eq("is_active", true)
+    .order("id").range(from, to);
 }
 
 export function fetchLevels() {
@@ -139,14 +141,16 @@ export function updateStudentLevel(studentId: string, levelId: string | null) {
   return supabase.from("students").update({ level_id: levelId }).eq("id", studentId);
 }
 
-export function loadUpcomingBookings(today: string) {
+export function loadUpcomingBookings(today: string, from: number, to: number) {
   return supabase
     .from("trial_bookings")
     .select(
-      "class_id, session_date, student_id, cancelled_at, students(full_name, tenant_levels(label))"
+      "id, class_id, session_date, student_id, cancelled_at, students(full_name, tenant_levels(label))",
+      { count: "exact" }
     )
     .is("cancelled_at", null)
-    .gte("session_date", today);
+    .gte("session_date", today)
+    .order("id").range(from, to);
 }
 
 export function loadShadows(classId: string) {

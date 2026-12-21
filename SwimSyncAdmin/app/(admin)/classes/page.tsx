@@ -140,6 +140,9 @@ export default function ClassesPage() {
           level.clearError();
         }}
         rosterError={roster.rosterError}
+        pending={roster.pending}
+        coverageError={roster.coverageError}
+        onRetry={roster.loadRoster}
         shadows={drawer.shadows}
         shadowError={drawer.shadowError}
         shadowBusy={drawer.shadowBusy}
