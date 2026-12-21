@@ -1,15 +1,67 @@
 import { supabase } from "@/lib/supabase";
-import type { Skill } from "../types";
-import type { DataOf } from "@/lib/database.overrides";
+import type { Rpc } from "@/lib/database.overrides";
+import { checkServerPage, type ServerPage, type TableChoice } from "@/lib/tableQuery";
+import type { Level, LevelColumn, LevelQuery, LevelSummary, Skill } from "../types";
 
-export type LevelSelectRow = DataOf<typeof loadLevels>[number];
+function incomplete(): never {
+  throw new Error("Incomplete level response");
+}
 
-export function loadLevels() {
-  return supabase
-    .from("tenant_levels")
-    .select("id, label, sort_order, note, students(id, is_active), tenant_level_skills(id, label, sort_order)")
-    .order("sort_order")
-    .order("label");
+function uuid(value: unknown) {
+  return typeof value === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+}
+
+async function read<Row>(query: LevelQuery, column: LevelColumn | "") {
+  const args = { p_query: query, p_column: column } satisfies Required<Rpc<"level_table">["Args"]>;
+  const { data, error } = await supabase.rpc("level_table", args);
+  if (error) throw Object.assign(new Error(error.message || "Could not load levels."), { code: error.code });
+  const page = data as ServerPage<Row>;
+  checkServerPage(page, query.offset, query.limit);
+  if (!/^[a-f0-9]{64}$/.test(page.revision) ||
+    (column !== "skills" && page.total > page.scopeTotal)) incomplete();
+  return page;
+}
+
+function checkOrderedItem(item: Skill, seen: Set<string>) {
+  if (!item || !uuid(item.id) || seen.has(item.id) || typeof item.label !== "string" ||
+    !Number.isSafeInteger(item.sort_order)) incomplete();
+  seen.add(item.id);
+}
+
+export async function fetchLevelPage(query: LevelQuery) {
+  const page = await read<Level>(query, "") as ServerPage<Level> & { summary: LevelSummary };
+  if (!Number.isSafeInteger(page.summary?.nextOrder)) incomplete();
+  const levels = new Set<string>();
+  const skills = new Set<string>();
+  for (const row of page.rows) {
+    checkOrderedItem(row, levels);
+    if ((row.note !== null && typeof row.note !== "string") ||
+      !Number.isSafeInteger(row.student_count) || row.student_count < 0 ||
+      !Number.isSafeInteger(row.inactive_count) || row.inactive_count < 0 ||
+      !Array.isArray(row.skills)) incomplete();
+    for (const skill of row.skills) checkOrderedItem(skill, skills);
+  }
+  return page;
+}
+
+function validChoice(column: LevelColumn, value: string | null) {
+  if (value === null) return column === "skills" || column === "note";
+  if (typeof value !== "string") return false;
+  if (column === "label" || column === "skills") return uuid(value);
+  if (column === "note") return true;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && String(number) === value &&
+    (column === "sort_order" || number >= 0);
+}
+
+export async function fetchLevelChoices(query: LevelQuery, column: LevelColumn) {
+  const page = await read<TableChoice>(query, column);
+  const seen = new Set<string | null>();
+  for (const row of page.rows) {
+    if (!row || typeof row.label !== "string" || seen.has(row.value) || !validChoice(column, row.value)) incomplete();
+    seen.add(row.value);
+  }
+  return page;
 }
 
 export function getAuthUser() {

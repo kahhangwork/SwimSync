@@ -1,15 +1,19 @@
 import { useEffect, useState } from "react";
-import { useTableSort } from "@/components/Table";
+import { useServerTable } from "@/components/useServerTable";
 import * as repo from "../dao/levels.repo";
-import { toLevels } from "./levelRows";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import { nextRank, describeDeleteError, type GradeLevel } from "./skillScale";
-import type { Level, Skill } from "../types";
+import type { Level, LevelColumn, LevelQuery, LevelSummary, Skill } from "../types";
+
+const initial: LevelQuery = {
+  search: "", searchField: "all", filters: {}, sort: { key: "sort_order", dir: "asc" }, offset: 0, limit: 50,
+};
 
 export function useLevels() {
-  const [levels, setLevels] = useState<Level[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const list = useServerTable<Level, LevelColumn, LevelColumn, "all", LevelSummary>(
+    initial, repo.fetchLevelPage, repo.fetchLevelChoices,
+  );
+  const levels = list.pending ? [] : list.page?.rows ?? [];
   const [editing, setEditing] = useState<Level | null>(null);
   const [creating, setCreating] = useState(false);
   const [label, setLabel] = useState("");
@@ -19,10 +23,15 @@ export function useLevels() {
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Level | null>(null);
   const [removeError, setRemoveError] = useState<string | null>(null);
-  const [expanded, setExpanded] = useState<string | null>(null);
-  const [newSkill, setNewSkill] = useState("");
+  const [editor, setEditor] = useState<{
+    expanded: string | null;
+    changed: boolean;
+    navigation: symbol;
+    draft: { text: string };
+    skillError: string | null;
+  }>({ changed: false, navigation: Symbol(), expanded: null, draft: { text: "" }, skillError: null });
+  const { expanded, draft: { text: newSkill }, skillError } = editor;
   const [skillBusy, setSkillBusy] = useState(false);
-  const [skillError, setSkillError] = useState<string | null>(null);
 
   const [gradeScale, setGradeScale] = useState<GradeLevel[]>([]);
   const [scaleOpen, setScaleOpen] = useState(false);
@@ -31,7 +40,6 @@ export function useLevels() {
   const [scaleError, setScaleError] = useState<string | null>(null);
 
   useEffect(() => {
-    load();
     loadScale();
   }, []);
 
@@ -41,20 +49,20 @@ export function useLevels() {
     return (await repo.profileTenant(userId)).data?.tenant_id ?? null;
   }
 
-  async function load() {
-    setLoading(true);
-    const { data, error: failed } = await repo.loadLevels();
-    setLoadFailed(!!failed);
+  function setExpanded(id: string | null) {
+    setEditor({ changed: false, navigation: Symbol(), expanded: id, draft: { text: "" }, skillError: null });
+  }
 
-    setLevels(toLevels(data));
-    setLoading(false);
+  function setNewSkill(value: string) {
+    setEditor(current => ({ ...current, draft: { text: value }, skillError: null }));
   }
 
   function openCreate() {
+    if (list.pending || !list.page?.summary) return;
     setEditing(null);
     setCreating(true);
     setLabel("");
-    setSortOrder(String((levels.at(-1)?.sort_order ?? 0) + 1));
+    setSortOrder(String(list.page.summary.nextOrder));
     setNote("");
     setError(null);
   }
@@ -113,7 +121,8 @@ export function useLevels() {
       return;
     }
     close();
-    load();
+    setEditor(current => ({ ...current, changed: false, navigation: Symbol() }));
+    list.reload();
   }
 
   async function remove(l: Level) {
@@ -126,7 +135,10 @@ export function useLevels() {
       return;
     }
     setRemoving(null);
-    load();
+    setEditor(current => current.expanded === l.id
+      ? { expanded: null, changed: false, navigation: Symbol(), draft: { text: "" }, skillError: null }
+      : { ...current, changed: false, navigation: Symbol() });
+    list.reload();
   }
 
   async function loadScale() {
@@ -195,10 +207,11 @@ export function useLevels() {
 
   async function addSkill(level: Level) {
     const trimmed = newSkill.trim();
-    if (!trimmed) return;
+    if (!trimmed || skillBusy || expanded !== level.id) return;
 
+    const submitted = { ...editor, skillError: null };
+    setEditor(submitted);
     setSkillBusy(true);
-    setSkillError(null);
     const { error: err } = await repo.insertSkill({
       level_id: level.id,
       label: trimmed,
@@ -207,27 +220,31 @@ export function useLevels() {
     setSkillBusy(false);
 
     if (err) {
-      setSkillError(
-        err.code === "23505"
-          ? `"${trimmed}" is already listed at this level.`
-          : "Could not add that skill."
-      );
+      const message = err.code === "23505"
+        ? `"${trimmed}" is already listed at this level.`
+        : `Could not add "${trimmed}". Please try again.`;
+      setEditor(current => current.expanded === submitted.expanded ? { ...current, skillError: message } : current);
       return;
     }
-    setNewSkill("");
-    load();
+    setEditor(current => current.expanded === submitted.expanded
+      ? { ...current, changed: current.navigation === submitted.navigation, draft: current.draft === submitted.draft ? { text: "" } : current.draft }
+      : current);
+    list.reload();
   }
 
   async function removeSkill(skill: Skill) {
+    const submitted = { ...editor, skillError: null };
+    setEditor(submitted);
     setSkillBusy(true);
-    setSkillError(null);
     const { error: err } = await repo.deleteSkill(skill);
     setSkillBusy(false);
     if (err) {
-      setSkillError(describeDeleteError(err, "skill"));
+      const message = describeDeleteError(err, "skill");
+      setEditor(current => current.expanded === submitted.expanded ? { ...current, skillError: message } : current);
       return;
     }
-    load();
+    setEditor(current => current.expanded === submitted.expanded ? { ...current, changed: current.navigation === submitted.navigation } : current);
+    list.reload();
   }
 
   async function moveSkill(level: Level, index: number, delta: number) {
@@ -239,19 +256,46 @@ export function useLevels() {
     await repo.setSkillSortOrder(a.id, b.sort_order);
     await repo.setSkillSortOrder(b.id, a.sort_order);
     setSkillBusy(false);
-    load();
+    list.reload();
   }
 
-  const sort = useTableSort<Level>({
-    key: "sort_order",
-    accessors: { skills: (l) => l.skills.length },
-  });
-  const visible = sort.apply(levels);
+  function navigate() {
+    setEditor(current => ({ ...current, changed: false, navigation: Symbol() }));
+  }
 
   return {
+    list: {
+      ...list,
+      sort: {
+        ...list.sort,
+        toggle(key: string, firstDir?: "asc" | "desc") {
+          navigate();
+          list.sort.toggle(key, firstDir);
+        },
+      },
+      setOffset(offset: number) {
+        navigate();
+        list.setOffset(offset);
+      },
+      change(patch: Parameters<typeof list.change>[0]) {
+        navigate();
+        list.change(patch);
+      },
+      setFilters(filters: LevelQuery["filters"]) {
+        navigate();
+        list.setFilters(filters);
+      },
+      clearAll() {
+        navigate();
+        list.clearAll();
+      },
+    },
     levels,
-    loading,
-    loadFailed,
+    loading: list.pending,
+    loadFailed: list.error !== null,
+    dismissMoved: () => setEditor(current => ({ ...current, changed: false })),
+    moved: editor.changed && !list.pending &&
+      list.error === null && !levels.some(level => level.id === expanded),
     editing,
     creating,
     label,
@@ -291,8 +335,7 @@ export function useLevels() {
     addSkill,
     removeSkill,
     moveSkill,
-    sort,
-    visible,
+    visible: levels,
   };
 }
 

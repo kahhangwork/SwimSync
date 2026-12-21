@@ -13,7 +13,8 @@ import { GradeScaleModal } from "./ui/GradeScaleModal";
 
 export default function LevelsPage() {
   const lv = useLevels();
-  const count = usePageCount(lv.levels.length, { loading: lv.loading, failed: lv.loadFailed });
+  const { page, query, pending, error } = lv.list;
+  const count = usePageCount(page?.scopeTotal ?? 0, { loading: pending || !page, failed: error !== null });
 
   return (
     <div>
@@ -32,11 +33,12 @@ export default function LevelsPage() {
           <Button variant="outline" onClick={() => { lv.setScaleError(null); lv.setScaleOpen(true); }}>
             Grading scale
           </Button>
-          <Button onClick={lv.openCreate}>Add level</Button>
+          <Button disabled={pending || !page?.summary} onClick={lv.openCreate}>Add level</Button>
         </div>
       </div>
 
-      <ListCount className="mb-2" noun="levels" total={count} />
+      <ListCount className="mb-2" noun="levels" total={count} shown={pending ? undefined : page?.total}
+        narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0} />
 
       <LevelsTable l={lv} />
 

@@ -2132,6 +2132,8 @@ is revoking a **staff** account — a coach who leaves a school — and it is fi
 Each business defines **its own level ladder** — "Seahorse", "SwimSafer Level 3", whatever
 it actually calls them — and places each child on a rung.
 
+Admins can search levels by name, note or skill and filter by any data column across the business. A matching level keeps its full skill list and student counts. New levels default to the next order number across the whole ladder, even when filters hide the last rung.
+
 Until this existed the **class name** carried the level. That works for one coach with four
 classes and stops working the moment anyone wants to track progress *within* a class, or a
 second business uses different names for the same thing.

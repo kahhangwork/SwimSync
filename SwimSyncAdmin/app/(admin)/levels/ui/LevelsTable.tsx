@@ -4,13 +4,56 @@ import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { ClippedText } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
+import { TableFilters } from "@/components/TableFilters";
+import { TablePager } from "@/components/TablePager";
+import type { LevelColumn } from "../types";
 import type { LevelsState } from "../domain/useLevels";
 
+const columns = [
+  { key: "sort_order", label: "Order" }, { key: "label", label: "Level" },
+  { key: "note", label: "Note" }, { key: "skills", label: "Skills" },
+  { key: "student_count", label: "Students" },
+] satisfies { key: LevelColumn; label: string }[];
+
 export function LevelsTable(p: { l: LevelsState }) {
+  const { list } = p.l;
+  const { query, sort, pending, error } = list;
+  const narrowed = !!query.search.trim() || Object.keys(query.filters).length > 0;
+
   return (
     <>
-      {p.l.loading ? (
+      <div className="flex flex-wrap items-center gap-3 mb-4">
+        <input
+          type="text"
+          aria-label="Search levels"
+          placeholder="Search levels..."
+          value={query.search}
+          onChange={event => list.change({ search: event.target.value })}
+          className="rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary w-72"
+        />
+        <TableFilters<LevelColumn>
+          columns={columns}
+          filters={query.filters}
+          loadChoices={list.loadChoices}
+          onChange={list.setFilters}
+          onClear={list.clearAll}
+          narrowed={narrowed}
+        />
+      </div>
+      {p.l.moved && (
+        <div role="status" className="mb-3 text-body text-ink-muted">
+          Skill list updated. This level is outside the current page.
+          <Button variant="ghost" onClick={p.l.dismissMoved}>Dismiss</Button>
+        </div>
+      )}
+      {error !== null ? (
+        <div role="alert" className="text-body text-status-danger-text">
+          Could not load levels. <Button variant="ghost" onClick={list.reload}>Retry</Button>
+        </div>
+      ) : pending ? (
         <p className="text-body text-ink-muted">Loading…</p>
+      ) : !p.l.levels.length && narrowed ? (
+        <p className="text-body text-ink-muted">No matching levels.</p>
       ) : p.l.levels.length === 0 ? (
         <div className="rounded-control border border-border bg-surface p-8 text-center">
           <p className="font-medium text-ink">No levels yet</p>
@@ -23,15 +66,13 @@ export function LevelsTable(p: { l: LevelsState }) {
       ) : (
         <Table>
           <Thead>
-            <Th sort={p.l.sort} sortKey="sort_order">Order</Th>
-            <Th sort={p.l.sort} sortKey="label">Level</Th>
-            <Th>Note</Th>
-            <Th sort={p.l.sort} sortKey="skills">Skills</Th>
-            <Th sort={p.l.sort} sortKey="student_count">Students</Th>
+            {columns.map(column => (
+              <Th key={column.key} sort={sort} sortKey={column.key}>{column.label}</Th>
+            ))}
             <Th>Actions</Th>
           </Thead>
           <Tbody>
-            {p.l.visible.map((l, li) => (
+            {p.l.visible.map((l) => (
               <React.Fragment key={l.id}>
                 <Tr>
                   <Td>{l.sort_order}</Td>
@@ -135,7 +176,7 @@ export function LevelsTable(p: { l: LevelsState }) {
 
                         <div className="flex gap-2">
                           <input
-                            value={p.l.expanded === l.id ? p.l.newSkill : ""}
+                            value={p.l.newSkill}
                             onChange={(e) => p.l.setNewSkill(e.target.value)}
                             onKeyDown={(e) => {
                               if (e.key === "Enter") p.l.addSkill(l);
@@ -161,6 +202,10 @@ export function LevelsTable(p: { l: LevelsState }) {
             ))}
           </Tbody>
         </Table>
+      )}
+      {error === null && (
+        <TablePager offset={query.offset} limit={query.limit} total={list.total}
+          pending={pending} disabled={pending} onOffset={list.setOffset} />
       )}
     </>
   );

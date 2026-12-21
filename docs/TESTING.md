@@ -1486,8 +1486,9 @@ is its own `SCOPE_DIRS` entry (§7.247). **`components/AssessmentGrid.test.tsx` 
 injected `writes`: a cycle upserts ONE cell carrying `tenant_id`; cycling past the top grade CLEARS (a delete); a
 paint stroke is ONE deduped upsert (§7.221); a failed stroke restores every painted cell and reloads once; promote
 calls `promoteStudent(studentId, nextLevelId)` — each proven red by breaking the grid. Characterisation files
-`assessmentRows` (5), `assessClassRows` (5), `makeupRows` (11), `levelRows` (5), `trialRows` (5), each proven red by
+`assessmentRows` (5), `assessClassRows` (5), `makeupRows` (11), `trialRows` (5), each proven red by
 a planted break; `skillScale.test.ts` and `trialConvert.test.ts` moved into their page's `domain/`.
+Levels now uses `level_table.test.sql`, `levels.repo.test.ts`, `useLevels.test.ts` and `LevelsTable.test.tsx` for ordering, counts, paging and edits.
 **`components/Table.test.tsx`'s Thead guard now scans every non-test `.tsx` under `app/(admin)`**, not only
 `page.tsx` — it had lost 24 tables to the refactor (§7.248).
 

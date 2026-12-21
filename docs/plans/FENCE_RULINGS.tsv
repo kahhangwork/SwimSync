@@ -616,7 +616,6 @@ SwimSyncAdmin/app/(admin)/attendance/domain/useAttendance.ts#7f190f53b9	restates
 SwimSyncAdmin/app/(admin)/classes/domain/useClassForm.ts#0bd34a2679	restates	null-empty
 SwimSyncAdmin/app/(admin)/classes/types.ts#bcfc5c024d	restates	null-empty
 SwimSyncAdmin/app/(admin)/coaches/domain/useCoaches.ts#e81a7f2066	restates	null-empty
-SwimSyncAdmin/app/(admin)/levels/domain/levelRows.ts#1f0b2e489e	restates	null-empty
 SwimSyncAdmin/app/(admin)/makeups/dao/makeups.rpc.ts#73bf1d3105	restates	null-empty
 SwimSyncAdmin/app/(admin)/makeups/domain/useMakeups.ts#73bf1d3105	restates	null-empty
 SwimSyncAdmin/app/(admin)/packages/domain/packageOffers.ts#61d5dfaba6	restates	null-empty
@@ -891,7 +890,6 @@ SwimSyncAdmin/app/(admin)/invoices/domain/useGenerate.ts#98c520e81b	enforced	an 
 SwimSyncAdmin/app/(admin)/invoices/domain/useInvoiceList.ts#b47289bd21	enforced	a due-date change refetches and shows the DB's due_date/is_overdue; a refusal is shown verbatim with no refetch; replacing await load() with a local due_date pa → app/(admin)/invoices/domain/useInvoiceList.test.ts "refetches and shows the database" red
 SwimSyncAdmin/app/(admin)/invoices/ui/InvoiceTable.tsx#a304b533d7	enforced	WhatsApp stays offered and pressable after the reminded_at stamp (title 'Chat opened <SGT date>'); hiding it once stamped goes red → app/(admin)/invoices/ui/InvoiceTable.test.tsx "stays pressable after the chat-opened stamp" red
 SwimSyncAdmin/app/(admin)/invoices/ui/ReminderQueue.tsx#d7c3f33221	enforced	queue copy says a row is stamped when its chat was OPENED and never says sent/reminded; rewording the explainer to 'stamped when the reminder was sent' goes red → app/(admin)/invoices/ui/ReminderQueue.test.tsx "never a message sent" red
-SwimSyncAdmin/app/(admin)/levels/domain/useLevels.ts#67d94fc14c	enforced	the ladder's first render is in sort_order, not label or load order; default sort key -> label goes red → app/(admin)/levels/domain/useLevels.test.ts "shows in sort_order on first render" red
 SwimSyncAdmin/app/(admin)/makeups/domain/useMakeups.ts#3d5c868dbb	enforced	with loadParentLinks / packageLiveBalances hung, loading still ends and a make-up books; awaiting either advisory read goes red (also proven with await on the P → app/(admin)/makeups/domain/useMakeups.test.ts "never holds up the page" red
 SwimSyncAdmin/app/(admin)/packages/domain/useSale.ts#94344214b3	enforced	the start-date suggestion fails open to todayInSg() on RPC error/throw/empty (pinned at an SGT-vs-UTC day boundary) and the price preview to null; the contract  → app/(admin)/packages/dao/packages.rpc.test.ts "fails open to today" red
 SwimSyncAdmin/app/(admin)/referrals/domain/useReferrals.ts#00f331c89c	enforced	every write (saveSettings, toggleCode, grant, voidReward) re-reads on success and keeps the refusal on error; dropping the reload from saveSettings goes red (ea → app/(admin)/referrals/domain/useReferrals.test.ts "re-reads after a successful write" red
