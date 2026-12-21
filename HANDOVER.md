@@ -68,7 +68,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes ten unreleased migrations through `20261221000800`. Check the entire outgoing range before any push.
+- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes eleven unreleased migrations through `20261221000900`. Check the entire outgoing range before any push.
 - Use short branches and verified local merges. Do not push this checkout to production until all Wave 16 gates pass. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -390,7 +390,7 @@ which mutate shared seed state — are in the same section.
    - Local main now includes the marked lesson preview (`588794e0`, `461773b5`, package draw 33/33, Deno 384 twice), Parents (`9e348ad3`, `b0ddda01`, 2,121 Admin tests, five drivers on `171fe384`) and the Unassigned query (`41eed37a`, 43 focused checks, 2,943 pgTAP overall). Rollbacks, grants and generated types passed.
    - The user chose at most one linked account per student. Migration `20261221000800` enforces that rule. Unclaimed children and siblings remain supported. This prevents two accounts receiving bills for the same uncovered lesson, reproduced locally on the old schema. Billing and renewal calculations stay unchanged.
    - **Before the release batch** repeat the read-only production count of students with multiple links (zero on 2026-12-21). If any exist, stop before applying migrations and get a decision. Never choose a payer or remove a link automatically.
-   - Coordinator resumes on local main with friendly handling of competing invitations and stale merges, then T2 Unassigned UI. Continue one page per slice through the [remaining inventory](docs/plans/ADMIN_TABLES_T0.md) and finish T3.
+   - Competing invitations now serialize on the student and merges across parent accounts explain the conflict. Coordinator resumes T2 Unassigned UI from local main. Continue one page per slice through the [remaining inventory](docs/plans/ADMIN_TABLES_T0.md) and finish T3.
    - The user authorised production only after all Wave 16 work, individual reviews, integration, UI and release gates pass. Recheck hooks and freeze. Run `$deploy` in full, verify production and CI, and update docs. Stop before Wave 17.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).

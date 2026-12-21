@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(11);
+SELECT plan(14);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -94,9 +94,19 @@ SET LOCAL ROLE authenticated;
 SELECT throws_ok(
   $$ SELECT * FROM merge_students('aba99999-0000-0000-0000-000000000001',
                                   'aba99999-0000-0000-0000-000000000004') $$,
-  '23505', 'duplicate key value violates unique constraint "parent_students_one_parent_per_child"',
+  'P0001', 'These students are linked to different parent accounts. Review their family details before merging.',
   'a merge cannot combine the two different parent accounts');
+SELECT lives_ok(
+  $$ SELECT * FROM merge_students('aba99999-0000-0000-0000-000000000002',
+                                  'aba99999-0000-0000-0000-000000000004') $$,
+  'an admin can merge students linked to the same parent');
 RESET ROLE;
+
+SELECT is((SELECT p.profile_id FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
+  WHERE ps.student_id = 'aba99999-0000-0000-0000-000000000002'),
+  'aba00000-0000-0000-0000-0000000000d1'::uuid, 'the survivor retains exactly one link to the shared parent');
+SELECT is((SELECT count(*) FROM students WHERE id = 'aba99999-0000-0000-0000-000000000004'),
+  0::bigint, 'the same-parent merge removes the duplicate student');
 
 SELECT * FROM finish();
 ROLLBACK;
