@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-21 — **Wave 16 Packages and Parents verified locally (§8.234).** Resume from §9._
+_Last updated: 2026-12-21 — **Wave 16 paused at Levels browser verification (§8.234).** Resume from §9._
 
 _Previously (§8.233, 2026-12-20) — v1.1.0 is live._
 
@@ -349,7 +349,7 @@ inside a file read at the start of every session.
 
 ## 8.234 (2026-12-21) — Wave 16 tables checkpoint
 
-**Local main only.** Packages and Parents are verified. Unassigned has a tested database query. Its UI awaits agreement with Students on linked families. See PRD §14, [inventory](docs/plans/ADMIN_TABLES_T0.md) and [tests](docs/TESTING.md). Production stays on v1.1.0 until the complete Wave 16 release passes its gates.
+**Local only.** Packages, Parents, Unassigned, Classes and Coaches passed selected browser checks. Levels and Locations are pending integration. The single-parent decision is implemented. See PRD §14, [inventory](docs/plans/ADMIN_TABLES_T0.md) and [tests](docs/TESTING.md). Production stays on v1.1.0 until the complete Wave 16 release passes its gates.
 
 ## 8.233 (2026-12-20) — Wave 16 tables, information help and releases
 
@@ -367,6 +367,8 @@ inside a file read at the start of every session.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
+**Last observed 2026-12-21** — Scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527) failed admin-lesson-detail and class-students. Both passed locally. Check for a newer run on resume.
+
 **2026-12-20:** [scheduled run 50545567099](https://github.com/kahhangwork/SwimSync/actions/runs/50545567099) on `49f512d9` failed 2 of 79 drivers. Both passed in the 13-driver release selection on `93741222`. The revised orphan-report driver verifies the dashboard response and collapsed state (15/15). Geometry passed 61/61. A full scheduled result is still pending.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -381,17 +383,30 @@ which mutate shared seed state — are in the same section.
 ### What to pick up
 
 1. Check the next scheduled nightly containing `93741222` and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29). The full suite still needs a green result.
+   - That target was included in the Dec 21 run above. Check the next scheduled result.
 2. **Billing release policy needs reconciliation before crossing the cutoff.** On 2026-12-20 the user accepted continued verified billing releases beyond the original cutoff. The repository still enforces the 2026-12-28 SGT freeze. December is the first real run on engine v48–v50. Only the user changes or removes `scripts/billing-freeze.txt`. Resolve any conflict with S1 and project instructions with the user before crossing the cutoff. Preserve December billing checks. Do not bypass the gate.
    - *What it blocks:* any push touching `scripts/lib/billing-paths.txt`'s paths, refused by `scripts/check-billing-freeze.sh`
      in `/deploy` and CI. Only a revert the user says yes to may ship.
-   - *Current S1 dates:* last billing-path push due by 2026-12-25 SGT. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (live `6d8a3021`, local `41eed37a` at the Unassigned database checkpoint). Recompute the latest billing-path commit from the released range after shipping. Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
+   - *Current S1 dates:* last billing-path push due by 2026-12-25 SGT. Before 2026-12-28 00:00 SGT, confirm a successful scheduled nightly contains the latest billing-path commit (live `6d8a3021`, local `e77869a2` at the Locations database checkpoint). Recompute the latest billing-path commit from the released range after shipping. Check ancestry with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. On 2026-12-28 follow [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) for Deno twice, pgTAP and the eight named drivers with the user's approval.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
 3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. T0, T1, H and T2 Credit Notes, Invoices and Attendance are live. T2 Packages catalogue (`dab1e08f`, `124c252e`, `43465e0a`), purchases (`b3ad0741`, `2aa04a45`, `0171dbf5`) and T3 Packages defaults and layout (`e0e679c9`) are on local main. Verified 2,854 pgTAP, 2,093 Admin tests, type and lint gates, rollback rehearsals and 11 drivers on tree `a8d33c8b`. The prior nightly remains red.
    - Local main now includes the marked lesson preview (`588794e0`, `461773b5`, package draw 33/33, Deno 384 twice), Parents (`9e348ad3`, `b0ddda01`, 2,121 Admin tests, five drivers on `171fe384`) and the Unassigned query (`41eed37a`, 43 focused checks, 2,943 pgTAP overall). Rollbacks, grants and generated types passed.
    - The user chose at most one linked account per student. Migration `20261221000800` enforces that rule. Unclaimed children and siblings remain supported. This prevents two accounts receiving bills for the same uncovered lesson, reproduced locally on the old schema. Billing and renewal calculations stay unchanged.
    - **Before the release batch** repeat the read-only production count of students with multiple links (zero on 2026-12-21). If any exist, stop before applying migrations and get a decision. Never choose a payer or remove a link automatically.
-   - Competing invitations now serialize on the student and merges across parent accounts explain the conflict. Coordinator resumes T2 Unassigned UI from local main. Continue one page per slice through the [remaining inventory](docs/plans/ADMIN_TABLES_T0.md) and finish T3.
-   - The user authorised production only after all Wave 16 work, individual reviews, integration, UI and release gates pass. Recheck hooks and freeze. Run `$deploy` in full, verify production and CI, and update docs. Stop before Wave 17.
+   - `de3e6dbd` enforces one linked account per student. `127a46e6` serializes competing invitations and explains cross-account merge conflicts. The user chose earlier lesson start then lesson ID for same-child, same-day credit ties. Unassigned UI `679dd5b4` and trial coverage `e4534480` passed seven drivers. Classes `784da4b1`, `e1bc6087` and `403d38da` passed eleven.
+
+### Wave 16 paused · 2026-12-21 13:47 SGT
+
+**The user asked to pause. Wait for a resume instruction. No push or deployment.** This checkpoint on `integration/w16-levels-final` supersedes the older pause at `81df3f62`. No active workers, drivers or development servers. Shared Supabase remains running. The last observed `origin/main` is `3a02fbe6` (v1.1.0). Local `main` at `e5bd6b9e` is 35 commits ahead.
+
+- Local main includes the updated workflow `bad79099`, SQL and Vitest test fixes `c15bafef` and `ea3b590e`, and the stricter review reply instructions `3185b542`. The review parser and data protections remain unchanged. Coaches, Levels and Locations database commits `9addf0b8`, `e220809a`, `e77869a2` are applied locally through `20261221001500`. Grants, rollback rehearsals, generated types and 3,202 pgTAP tests passed. Keep applied migrations immutable.
+- Coaches UI `d52cf1a1`, `4c23f9fc`, `cfcd1e58` and `e5bd6b9e` are verified locally. Malformed lesson, booking, enrolment and attendance data blocks disabling until retry succeeds. Valid unmarked lessons warn the admin. Six drivers passed on tree `aa95b0ca` including both failures from scheduled run `50687775527`. Check the latest nightly and issue #29 again on resume.
+- **Resume Levels first.** `b9745a01` replays the reviewed Levels UI. `bc6854c2` isolates test mocks. Both are on this branch only, followed by this handover. The code tree `19bc586d` passed 2,293 Admin tests, typecheck, lint and all 53 repository checks. A separate Chrome check passed with 55 synthetic levels, second-page navigation, filtering across pages, global next order and Clear all. Its rows were removed.
+- The selected run stopped after admin-lesson-detail passed 30/30 and its fixtures were removed. Class-students stopped in preflight before reset. No COMPLETE record. Log `/private/tmp/swimsync-levels-selected.log`. On resume use `$session-start` and `$parallel-build`, check ancestry, worktrees and ownership, restart local services and run the full `scripts/run-change-drivers.sh main` selection on the clean integrated tip. Inspect screenshots, resolve failures and obtain fresh integrated verification before a local fast-forward. Never combine partial results.
+- **Then Locations.** Replay only `6fe519da` from `feature/locations-table` onto verified main in a new branch. Preserve the older checkpoint. Check spy resets and shuffled order, repeat suites and reviews as applicable, verify search and filters across 55 synthetic locations and run selected drivers. The [inventory](docs/plans/ADMIN_TABLES_T0.md) here counts four live, nine local including Levels and 22 remaining including Locations. After Locations, continue T2 at Holidays, reconcile all 35 and finish T3. No Wave 17.
+- Integration, release gates, production conflict count above, production verification, CI and release docs remain outstanding. Follow the Dec 25 SGT cutoff and Dec 28 freeze above. Raise any cutoff conflict with the user. Never bypass a gate.
+
+### Standing checks
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).
 - **Reading prod:** `scripts/prod-query-ro.sh "<one statement>"` — `--read-only`, as `supabase_read_only_user`, allowed
