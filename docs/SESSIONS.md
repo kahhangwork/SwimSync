@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.235** | 2026-12-21 | Local workflow, Coaches checks and Levels pause | .claude/skills/parallel-build/project.md · docs/TESTING.md (Wave 16 Coaches) |
 | **8.234** | 2026-12-21 | Local Packages, Parents, Unassigned and Classes checks | ADMIN_TABLES_T0.md · ARCHITECTURE §6ae |
 | **8.233** | 2026-12-20 | v1.1.0 shipped four server-paged tables, row menus and contextual help | DEPLOYMENT #166 · ADMIN_TABLES_T0.md |
 | **8.232** | 2026-12-20 | Database enforcement of international contact numbers | PRD §7.19 · DEPLOYMENT #165 |

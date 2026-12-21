@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-21 — **Local verification workflow revised. Wave 16 through History on local main.** Resume from §9._
+_Last updated: 2026-12-21 — **Wave 16 passed locally. Scheduled run on origin/main failed. Await explicit deployment instructions.** See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -66,7 +66,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes 19 unreleased migrations through `20261221001500`. Check the entire outgoing range before any push.
+- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes 21 unreleased migrations through `20261221001700`. Check the entire outgoing range before any push.
 - Use short branches and verified local merges. Do not push this checkout to production until all Wave 16 gates pass. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -345,13 +345,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.237 (2026-12-21) — Wave 16 local milestone
+
+**All 35 tables reconciled locally.** The [inventory](docs/plans/ADMIN_TABLES_T0.md#t3-reconciliation)
+records how each group pages data. The separate Claude and Codex workflow change
+`680cb487` centralises [verification](01_SESSION_WORKFLOW.md#verification).
+Independent checks caught stale booking drafts and unconfirmed level changes.
+Production stays on v1.1.0 at the user's request.
+
 ## 8.236 (2026-12-21) — Local UAT and post-deployment regression
 
-**Local only.** The [verification workflow](01_SESSION_WORKFLOW.md#local-uat) and [hook tests](docs/TESTING.md#2026-12-21--local-uat-and-optional-driver-diagnostics) changed. The user paused Wave 16 for this decision. Levels remains separate and production stays on v1.1.0.
-
-## 8.235 (2026-12-21) — Workflow integration and Levels pause
-
-**Coaches passed local verification.** The [workflow](.claude/skills/parallel-build/project.md) is integrated on local main. Coach tests catch malformed records and isolate mock calls. Levels passed automated checks and a focused browser exercise. The user paused the selected run before it finished, so Levels remains unmerged and production stays on v1.1.0.
+**Local only.** The [verification workflow](01_SESSION_WORKFLOW.md#local-uat) and [hook tests](docs/TESTING.md#2026-12-21--local-uat-and-optional-driver-diagnostics) changed. The user paused Wave 16 for this decision. Levels was still separate at that checkpoint.
 
 ## 9. Next steps (pick with the user)
 
@@ -365,7 +369,7 @@ inside a file read at the start of every session.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Last observed 2026-12-21** — Scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527) failed admin-lesson-detail and class-students. Both passed locally. A green full scheduled run remains outstanding. Check the latest result and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29) on resume. Triage any remaining failures separately from Levels UAT.
+**Last observed 2026-12-21** — Scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527) failed admin-lesson-detail and class-students. Both passed locally. A green full scheduled run remains outstanding. Check the latest result and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29) on resume. Recheck before release.
 
 **2026-12-20:** [scheduled run 50545567099](https://github.com/kahhangwork/SwimSync/actions/runs/50545567099) on `49f512d9` failed 2 of 79 drivers. Both passed in the 13-driver release selection on `93741222`. The revised orphan-report driver verifies the dashboard response and collapsed state (15/15). Geometry passed 61/61. A full scheduled result is still pending.
 
@@ -380,28 +384,32 @@ which mutate shared seed state — are in the same section.
 
 ### Wave 16 · local only · 2026-12-21
 
-**No push, deployment, nightly or Wave 17.** Local main through `6b76aae7` has 17 of 35 tables.
-Levels `a330a0a3`, Locations `dc422d7d`, Holidays `2142eb6a`, Substitutes `d80b3374` and History
-`6b76aae7` passed local tests, Chrome UAT and independent verification. The local database is
-through `20261221001700`. Never edit applied migrations. The last local checks passed 3,290 pgTAP,
-384 Deno twice, 1,040 App and 2,407 Admin tests. Reuse valid evidence.
+**Stop here. Wait for explicit deployment instructions. No push, deploy, nightly or Wave 17.**
+T0–T3 and H are complete through `bb9ed438` on local main. No unfinished implementation assignments.
+Levels `a330a0a3`, Locations `dc422d7d`, History `6b76aae7`, Assessment `e9cc86b2` and `867d289a`, and
+Packages `2caa80d5` are included. See the [plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md)
+and [inventory](docs/plans/ADMIN_TABLES_T0.md). The database is at `20261221001700` locally.
+Never edit applied migrations.
 
-1. Continue T2 at lesson AttendancePanel from the verified local main. No lesson attendance edits
-   were made before the workflow pause. Recheck ancestry, worktrees and shared service ownership.
-   Use the [plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) and [inventory](docs/plans/ADMIN_TABLES_T0.md).
-2. Finish T3 and reconcile all 35 tables. Wave 16 completion is an explicitly requested
-   [integrated milestone](01_SESSION_WORKFLOW.md#release-and-milestone-verification).
-   Check the complete outgoing range and report risks and readiness. Wait for deployment instructions.
-3. Before migrations recheck production for students with multiple parent links via a read-only
-   aggregate. Last count zero on Dec 21. Stop for a decision if any exist. Never choose a payer or unlink automatically.
-   Production verification, CI and release documentation remain outstanding.
+- Local milestone passed with earlier evidence retained for unchanged paths. App 1,040,
+  Admin 2,773, pgTAP 3,290, Deno 384 twice, both app typechecks, 53 Edge modules,
+  schema and grant checks, HTTP safeguards, contact rollback, lint and independent integration verification.
+  Of 53 repository checks, 51 passed initially. Generated-type imports and test traps passed
+  after corrections. T3 Chrome geometry 61/61 across 14 routes, Packages 60/60.
+  Credit Notes and held Packages fit at 1280px across permitted roles. The None role was denied access on both routes.
+- On authorisation follow `$deploy` for the entire outgoing range, including hook trust, release preview,
+  migrations before apps, production verification, CI and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
+  Before migrations repeat the read-only production count of students with multiple parent links
+  (last zero on Dec 21). Stop if any exist. Never guess a payer or unlink automatically.
+- See [remaining limitations](BACKLOG.md#server-side-pagination-search-filtering-and-sorting).
+  The last scheduled run remains red. Local evidence does not establish production or scheduled coverage.
 
 The Claude-only overnight launcher uses `origin/main`. While local migrations are
 ahead, its checkout lacks the shared schema. Do not run it against this database.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. Last observed matching commits were `6d8a3021` live and `40109f2f` local. Recompute after release. Local-only billing work remains uncovered until it ships and a scheduled run includes it. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. Last observed matching commits were `6d8a3021` live and `bb9ed438` local. Recompute after release. Local-only billing work remains uncovered until it ships and a scheduled run includes it. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 

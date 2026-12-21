@@ -1,6 +1,6 @@
 # Wave 16 · T0 table inventory and Students query contract
 
-Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Contract `34443cae` and migrations `20261220000500` and `20261220000600` are live. v1.1.0 covers Students, Credit Notes, Invoices and Attendance, the Credit Notes layout and H. T2 rollout and the remaining T3 checks continue. The inventory records the pre-rollout behaviour.
+Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Contract `34443cae` and migrations `20261220000500` and `20261220000600` are live. v1.1.0 covers Students, Credit Notes, Invoices and Attendance, the Credit Notes layout and H. The remaining rollout and T3 checks passed locally. Release is pending. The inventory records the pre-rollout behaviour.
 
 ## Wave 16 checkpoint · 2026-12-21
 
@@ -45,7 +45,7 @@ Packages View keeps details and filters while write actions require Edit.
 
 ## Current tables
 
-Search production TSX in SwimSyncAdmin for `<(Table|table)\b`, excluding the wrapper in components/Table.tsx. There are 35 consumers including five native tables. Paths below start at app/(admin), normally under each route's ui directory. Recheck at T3 including any new grid renderers. Treat editable matrices and transaction previews as whole units until their save semantics are proven across pages.
+Search production TSX in SwimSyncAdmin for `<(Table|table)\b`, excluding the wrapper in components/Table.tsx. There are 35 consumers including four native tables. Paths below start at app/(admin), normally under each route's ui directory. Rechecked at T3. Filtering or paging a draft or transaction preview preserves its whole save scope.
 
 Scope follows lib/adminNav.ts. Default is tenant Operations, with other areas named below. View permits reads, Edit applies to mutations subject to each action's own checks. These are route scopes, not proof of SQL access. Unless specified, the API ceiling is 1,000 per list request, there is no CSV export or extra summary, and interactive sorts are local ascending by the first named field. Counts of loaded rows can be truncated. IDs are scoped to the authorised tenant unless platform-wide.
 

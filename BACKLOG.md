@@ -70,8 +70,9 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - [Server-side pagination, search, filtering and sorting](#server-side-pagination-search-filtering-and-sorting) (**L**)
 - *Excel-style filters on every table column* (**M**)
 
-Roll the shared controls out to the [remaining tables](docs/plans/ADMIN_TABLES_T0.md). Reuse the same query for CSV exports so the first page never limits the export.
-Check table widths with the filter controls visible.
+The [35-table inventory](docs/plans/ADMIN_TABLES_T0.md) is reconciled locally. Geometry covered 14 routes.
+Credit Notes and held Packages fit with filters visible at 1280px. The scheduled run on the prior release failed.
+See [release checks](HANDOVER.md#9-next-steps-pick-with-the-user) before shipping.
 
 #### Wave 17 — Package coverage and absence notice
 
@@ -426,7 +427,7 @@ constraint is the real gate here, not the feature.
 
 ### Server-side pagination, search, filtering and sorting
 
-**L** `[2026-12-20]` — All 35 tables are implemented locally or live. Complete Wave 16 integrated verification and release. Admins should be able to find any matching record, even beyond the
+**L** `[2026-12-20]` — All 35 tables are implemented locally or live. Release remains pending. Admins should be able to find any matching record, even beyond the
 first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
 The page size is illustrative.
 
@@ -442,8 +443,16 @@ the app's limits. Filtering a capped list in the browser can silently hide a rea
 - Verify with more than 1,000 rows, a match beyond the first 1,000, tied sort values across
   pages and records with identical labels. Check for missing or duplicate rows in exports.
 
+**Remaining limitations (2026-12-21).** Measure latency on large authorised lists that need
+complete reads before display. Separate requests can see different revisions. Multi-page
+reads reject detected drift and may require retry during concurrent edits. Check the
+separate sale and class pickers and lesson coach history beyond 1,000 rows.
+Keep settings-dependent referral and renewal wording accurate when the business read fails.
+Review dashboard and Students links that suggest edits to Packages View users.
+Role changes in another session require a refresh for updated controls. Server permissions still apply.
+
 ### Excel-style filters on every table column — **M** `[2026-12-20]`
-Extend the shared controls to the remaining tables. Let admins filter every data column, select multiple values in a column and combine filters across columns.
+Release the locally verified shared controls. Let admins filter every data column, select multiple values in a column and combine filters across columns.
 Match any selected value within a column and require a match in every filtered column. Include Clear all.
 Show active filters alongside the existing search box and field selector where present. Keep
 frequent shortcuts such as Active/Inactive and consolidate redundant standalone dropdowns.
