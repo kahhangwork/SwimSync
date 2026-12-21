@@ -31,7 +31,8 @@ export function loadTenantPolicy(tenantId: string) {
 }
 
 export function updateTenant(tenantId: string, patch: Record<string, unknown>) {
-  return supabase.from("tenants").update(patch).eq("id", tenantId);
+  return supabase.from("tenants").update(patch).eq("id", tenantId)
+    .select("rain_pays_coach, wage_run_day").single();
 }
 
 function incomplete(): never {

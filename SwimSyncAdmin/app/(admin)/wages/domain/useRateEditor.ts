@@ -1,3 +1,4 @@
+import { unknownWriteOutcome } from "./wageRows";
 import { useState } from "react";
 import * as repo from "../dao/wages.repo";
 
@@ -26,13 +27,14 @@ export function useRateEditor(
     }
     setBusy(true);
     try {
-      const { error } = await repo.insertCoachRate({
+      const { error, status } = await repo.insertCoachRate({
         coach_id: coachId,
         amount,
         unit_minutes: unit,
         effective_from: rateFrom,
         role: rateRole,
       });
+      if (unknownWriteOutcome(status)) throw new Error("Unknown rate outcome");
       if (error) {
         setMessage(`Could not save rate: ${error.message}`);
         return;

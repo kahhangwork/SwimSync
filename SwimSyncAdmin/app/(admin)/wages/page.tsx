@@ -65,6 +65,7 @@ export default function WagesPage() {
       />
 
       <PolicyCard
+        busy={w.busy}
         rainPays={w.rainPays}
         setRainPays={w.setRainPays}
         runDay={w.runDay}

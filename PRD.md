@@ -2009,7 +2009,7 @@ as "no payouts this month yet") and a stored gross that disagrees with its items
 Search, filter and sort coach rates, monthly payouts and the lesson lines within one payout.
 Filtering lines leaves the payout total and payment scope unchanged. A draft whose gross
 disagrees with its items must be recalculated before it can be marked paid here.
-If the roster or lesson details fail to load, retry before paying.
+If the roster or lesson details fail to load, retry before paying. An unconfirmed policy save also requires a fresh read before continuing.
 
 #### What a lesson pays
 

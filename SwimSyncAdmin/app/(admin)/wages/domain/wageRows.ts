@@ -82,3 +82,7 @@ export function toPayoutItems(p: PayoutSelectRow): PayoutItem[] {
     original_period: i.original_period,
   }));
 }
+
+export function unknownWriteOutcome(status: number) {
+  return status === 0 || status === 408 || status >= 500;
+}

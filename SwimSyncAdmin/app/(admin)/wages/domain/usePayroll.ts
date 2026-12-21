@@ -11,7 +11,7 @@ import {
   type PayoutItem,
   type SessionRosterRow,
 } from "./payoutItems";
-import { currentMonth, toPayoutItems } from "./wageRows";
+import { currentMonth, toPayoutItems, unknownWriteOutcome } from "./wageRows";
 
 export function usePayroll(
   tenantId: string | null,
@@ -134,9 +134,10 @@ export function usePayroll(
     setBusy(true);
     setMessage(null);
     try {
-      const { error } = id === undefined
+      const { error, status } = id === undefined
         ? await rpc.generateCoachPayouts({ p_tenant_id: tenantId, p_period_month: period })
         : await rpc.markPayoutPaid({ p_payout_id: id });
+      if (unknownWriteOutcome(status)) throw new Error("Unknown payroll outcome");
       if (error) {
         setMessage(`Could not ${id === undefined ? "run payroll" : "mark paid"}: ${error.message}`);
         return;

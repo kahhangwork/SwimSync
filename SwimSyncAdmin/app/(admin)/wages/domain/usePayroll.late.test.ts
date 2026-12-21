@@ -104,3 +104,24 @@ it("allows the server to rebuild a failed month but blocks paying until recovery
   expect(rpc.generateCoachPayouts).toHaveBeenCalledOnce();
   expect(result.current.loadError).toBeNull();
 });
+
+it.each(["mark", "run"])("requires a fresh read after a resolved transport error on %s", async action => {
+  const busy = vi.fn();
+  repo.loadPayouts.mockResolvedValue(payout("valid"));
+  const send = action === "mark" ? rpc.markPayoutPaid : rpc.generateCoachPayouts;
+  send.mockResolvedValueOnce({ status: 0, error: { message: "Failed to fetch" } });
+  const { result } = renderHook(() => usePayroll("t1", coaches, busy, () => {}));
+  await waitFor(() => expect(result.current.payouts).toHaveLength(1));
+  await act(async () => {
+    if (action === "mark") await result.current.handleMarkPaid("p-valid");
+    else await result.current.handleRun();
+  });
+  expect(busy.mock.lastCall).toEqual([false]);
+  expect(result.current.payouts).toEqual([]);
+  expect(result.current.loadError).toMatch(/retry/i);
+  await act(async () => { await result.current.handleMarkPaid("p-valid"); });
+  expect(rpc.markPayoutPaid).toHaveBeenCalledTimes(action === "mark" ? 1 : 0);
+  expect(send).toHaveBeenCalledOnce();
+  await act(async () => { await result.current.retry(); });
+  expect(result.current.payouts).toHaveLength(1);
+});

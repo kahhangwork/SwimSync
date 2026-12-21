@@ -1,18 +1,24 @@
+import { usePermissions } from "@/components/PermissionsProvider";
+import { can } from "@/lib/permissions";
 import { InfoTip } from "@/components/ui/InfoTip";
 
 export function PolicyCard({
+  busy,
   rainPays,
   setRainPays,
   runDay,
   setRunDay,
   updateTenant,
 }: {
+  busy: boolean;
   rainPays: boolean;
   setRainPays: (v: boolean) => void;
   runDay: number;
   setRunDay: (v: number) => void;
   updateTenant: (patch: Record<string, unknown>) => Promise<void>;
 }) {
+  const { perms } = usePermissions();
+  const disabled = busy || !can(perms, "wages", "edit");
   return (
     <div className="mb-6 rounded-card border border-border bg-surface p-4">
       <div className="flex items-center mb-3">
@@ -25,6 +31,7 @@ export function PolicyCard({
       <div className="flex flex-wrap items-center gap-6">
         <label className="flex items-center gap-2 text-body text-ink-secondary">
           <input
+            disabled={disabled}
             type="checkbox"
             checked={rainPays}
             onChange={async (e) => {
@@ -37,6 +44,7 @@ export function PolicyCard({
         <label className="flex items-center gap-2 text-body text-ink-secondary">
           Pay coaches on day
           <input
+            disabled={disabled}
             type="number"
             min={1}
             max={28}
@@ -44,6 +52,7 @@ export function PolicyCard({
             onChange={(e) => setRunDay(Number(e.target.value))}
             onBlur={async () => {
               const v = Math.min(28, Math.max(1, Math.trunc(runDay)));
+              if (disabled) return;
               setRunDay(v);
               await updateTenant({ wage_run_day: v });
             }}

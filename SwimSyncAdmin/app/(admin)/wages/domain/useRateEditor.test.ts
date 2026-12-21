@@ -71,3 +71,16 @@ it("releases the editor and warns before retrying a rate after a rejected reques
   expect(setMessage.mock.lastCall?.[0]).toMatch(/check/i);
   expect(loadCoaches).not.toHaveBeenCalled();
 });
+
+it.each([0, 408, 500, 504])("reports status %i as an unknown rate outcome", async status => {
+  dao.insertCoachRate.mockResolvedValueOnce({ status, error: { message: "Failed to fetch" } });
+  await save("30");
+  expect(setMessage.mock.lastCall?.[0]).toMatch(/check/i);
+  expect(loadCoaches).not.toHaveBeenCalled();
+});
+
+it.each([400, 409])("preserves the server refusal for status %i", async status => {
+  dao.insertCoachRate.mockResolvedValueOnce({ status, error: { message: "Refused" } });
+  await save("30");
+  expect(setMessage.mock.lastCall?.[0]).toContain("Refused");
+});
