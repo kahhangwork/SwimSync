@@ -13,12 +13,17 @@ export default function WagesPage() {
   const pay = usePayroll(w.tenantId, w.coaches, w.setBusy, w.setMessage);
   const rate = useRateEditor(w.tenantId, w.loadCoaches, w.setBusy, w.setMessage);
 
-  if (!w.tenantId) {
+  if (w.loading) return <p>Loading wages…</p>;
+  if (w.failed || !w.tenantId) {
     return (
       <div>
         <PageHeader title="Wages" />
         <div className="rounded-card border border-border bg-surface p-6 text-ink-secondary">
-          Wages are run per business, and your account is not attached to one.
+          {w.failed ? (
+            <div role="alert">
+              {w.message} Could not load wages. <button className="font-semibold text-primary" onClick={() => w.retry()}>Retry</button>
+            </div>
+          ) : "Wages are run per business, and your account is not attached to one."}
         </div>
       </div>
     );
@@ -37,16 +42,14 @@ export default function WagesPage() {
         loadError={pay.loadError}
         loadingPayouts={pay.loadingPayouts}
         payouts={pay.payouts}
-        payoutSort={pay.payoutSort}
-        visiblePayouts={pay.visiblePayouts}
+        retry={pay.retry}
         expanded={pay.expanded}
         setExpanded={pay.setExpanded}
         handleMarkPaid={pay.handleMarkPaid}
       />
 
       <RatesCard
-        rateSort={w.rateSort}
-        visibleCoaches={w.visibleCoaches}
+        coaches={w.coaches}
         rateFor={rate.rateFor}
         setRateFor={rate.setRateFor}
         rateRole={rate.rateRole}

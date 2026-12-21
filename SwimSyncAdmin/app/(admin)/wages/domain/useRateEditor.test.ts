@@ -63,3 +63,11 @@ describe("useRateEditor never saves a $0 rate from an empty field (§7.22: Numbe
     expect(loadCoaches).toHaveBeenCalledWith("tenant-A");
   });
 });
+
+it("releases the editor and warns before retrying a rate after a rejected request", async () => {
+  dao.insertCoachRate.mockRejectedValueOnce(new Error("offline"));
+  await save("30");
+  expect(setBusy.mock.lastCall).toEqual([false]);
+  expect(setMessage.mock.lastCall?.[0]).toMatch(/check/i);
+  expect(loadCoaches).not.toHaveBeenCalled();
+});

@@ -1,9 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { resolveShadows } from "@/lib/lessonAttribution";
-import { useTableSort } from "@/components/Table";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import * as repo from "../dao/wages.repo";
-import type { LessonSessionSelectRow } from "../dao/wages.repo";
 import * as rpc from "../dao/wages.rpc";
 import type { CoachRow, PayoutRow } from "../types";
 import {
@@ -32,8 +30,8 @@ export function usePayroll(
 
     if (isStale()) return;
 
-    if (error) {
-      setLoadError(error.message);
+    if (error || !data) {
+      setLoadError(error?.message ?? "Incomplete payout data.");
       setPayouts([]);
       return;
     }
@@ -47,60 +45,43 @@ export function usePayroll(
     );
 
     let rosterRows: SessionRosterRow[] = [];
-    let rosterError: string | null = null;
-    if (sessionIds.size > 0) {
-      const { data: roster, error: rosterErr } = await repo.loadSessionCoaches(tenantId);
-
-      if (isStale()) return;
-
-      if (rosterErr) rosterError = `Could not label covers: ${rosterErr.message}`;
-      else
-        rosterRows = ((roster ?? []) as SessionRosterRow[]).filter((r) =>
-          sessionIds.has(r.lesson_session_id)
-        );
-    }
-
     let shadowedByCoach = new Map<string, Set<string>>();
     if (sessionIds.size > 0) {
-      const [
-        { data: assigns, error: assignErr },
-        { data: absences, error: absErr },
-      ] = await Promise.all([
-        repo.loadClassShadowCoaches(tenantId),
-        repo.loadSessionCoachAbsences(tenantId),
+      const ids = [...sessionIds];
+      const [roster, absences, lessons] = await Promise.all([
+        repo.loadSessionCoaches(tenantId, ids),
+        repo.loadSessionCoachAbsences(tenantId, ids),
+        repo.loadLessonSessions(ids),
       ]);
-
       if (isStale()) return;
-
-      const shadowClassIds = [
-        ...new Set((assigns ?? []).map((a) => a.class_id as string)),
-      ];
-      const { data: lessonRows, error: lessonErr } =
-        shadowClassIds.length > 0
-          ? await repo.loadLessonSessionsForClasses(shadowClassIds)
-          : { data: [] as LessonSessionSelectRow[], error: null };
-
-      if (isStale()) return;
-
-      const shadowErr = assignErr ?? absErr ?? lessonErr;
-      if (shadowErr) {
-        rosterError = [rosterError, `Could not label shadow lessons: ${shadowErr.message}`]
-          .filter(Boolean)
-          .join(" · ");
+      if (roster.error || !roster.data || absences.error || !absences.data || lessons.error || !lessons.data) {
+        setLoadError("Could not load the lesson and cover details for these payouts.");
+        return;
       }
-
+      rosterRows = roster.data;
+      const classIds = [...new Set(lessons.data.map(row => row.class_id))];
+      const assignments = await repo.loadClassShadowCoaches(tenantId, classIds);
+      if (isStale()) return;
+      if (assignments.error || !assignments.data) {
+        setLoadError("Could not load the shadow assignments for these payouts.");
+        return;
+      }
       shadowedByCoach = resolveShadows({
-        lessons: (lessonRows ?? []).map((ls) => ({
-          lesson_session_id: ls.id,
-          class_id: ls.class_id,
-          session_date: ls.session_date,
+        lessons: lessons.data.map(ls => ({
+          lesson_session_id: ls.id, class_id: ls.class_id, session_date: ls.session_date,
         })),
-        shadows: assigns ?? [],
-        absences: absences ?? [],
+        shadows: assignments.data,
+        absences: absences.data,
       }).shadowedByCoach;
     }
 
-    setLoadError(rosterError);
+    const names = new Map(coaches.map(c => [c.id, c.name]));
+    if (data.some(row => !names.has(row.coach_id))) {
+      setLoadError("Missing coach for this payout.");
+      setPayouts([]);
+      return;
+    }
+    setLoadError(null);
 
     setPayouts(
       (data ?? []).map((p) => {
@@ -115,7 +96,7 @@ export function usePayroll(
         return {
           id: p.id,
           coach_id: p.coach_id,
-          coach_name: coaches.find((c) => c.id === p.coach_id)?.name ?? "—",
+          coach_name: names.get(p.coach_id) ?? "—",
           gross_amount,
           status: p.status,
           lines,
@@ -127,71 +108,67 @@ export function usePayroll(
   }
 
   const loadPayouts = useGuardedLoad(async (isStale) => {
+    setExpanded(null);
+    setPayouts([]);
+    setLoadError(null);
+    setLoadingPayouts(true);
     try {
-      if (tenantId && coaches.length) await fillPayouts(tenantId, isStale);
+      if (tenantId && period) await fillPayouts(tenantId, isStale);
+    } catch {
+      if (!isStale()) setLoadError("Could not load payouts. Please try again.");
     } finally {
       if (!isStale()) setLoadingPayouts(false);
     }
   });
 
+  const rosterKey = JSON.stringify(coaches.map(c => [c.id, c.name]));
   useEffect(() => {
-    if (tenantId && coaches.length) {
-      setExpanded(null);
-      setLoadingPayouts(true);
-    }
     void loadPayouts();
-  }, [tenantId, period, coaches.length]);
+  }, [tenantId, period, rosterKey, loadPayouts]);
 
-  async function handleRun() {
-    if (!tenantId) return;
+  const pending = useRef(false);
+  async function writePayout(id?: string) {
+    if (!tenantId || !period || pending.current || loadingPayouts || (id !== undefined && loadError)) return;
+    if (id !== undefined && !payouts.some(p => p.id === id && p.grossOk && p.status === "draft")) return;
+    pending.current = true;
     setBusy(true);
     setMessage(null);
-    const { error } = await rpc.generateCoachPayouts({
-      p_tenant_id: tenantId,
-      p_period_month: period,
-    });
-    if (error) {
+    try {
+      const { error } = id === undefined
+        ? await rpc.generateCoachPayouts({ p_tenant_id: tenantId, p_period_month: period })
+        : await rpc.markPayoutPaid({ p_payout_id: id });
+      if (error) {
+        setMessage(`Could not ${id === undefined ? "run payroll" : "mark paid"}: ${error.message}`);
+        return;
+      }
+      await loadPayouts();
+      setMessage(id === undefined
+        ? "Payroll calculated. Draft payouts recalculate every run."
+        : "Marked paid and frozen. A later correction to this month becomes an adjustment on the next one.");
+    } catch {
+      setPayouts([]);
+      setLoadError("Connection lost. Retry to check whether the payout changed before trying again.");
+    } finally {
+      pending.current = false;
       setBusy(false);
-      setMessage(`Could not run payroll: ${error.message}`);
-      return;
     }
-    await loadPayouts();
-    setBusy(false);
-    setMessage("Payroll calculated. Draft payouts recalculate every run.");
   }
-
-  async function handleMarkPaid(id: string) {
-    setBusy(true);
-    const { error } = await rpc.markPayoutPaid({ p_payout_id: id });
-    if (error) {
-      setBusy(false);
-      setMessage(`Could not mark paid: ${error.message}`);
-      return;
-    }
-    await loadPayouts();
-    setBusy(false);
-    setMessage(
-      "Marked paid and frozen. A later correction to this month becomes an adjustment on the next one."
-    );
-  }
-
-  const payoutSort = useTableSort<PayoutRow>({
-    key: "coach_name",
-    accessors: {
-      status: (p) => (p.status === "paid" ? "Paid" : "Draft"),
-      lessons: (p) => p.summary.lessons,
-    },
-  });
-  const visiblePayouts = payoutSort.apply(payouts);
 
   return {
-    period, setPeriod,
+    period,
+    setPeriod: (next: string) => {
+      if (next === period) return;
+      setLoadingPayouts(true);
+      setPayouts([]);
+      setMessage(null);
+      setPeriod(next);
+    },
     payouts,
     loadError,
     loadingPayouts,
     expanded, setExpanded,
-    handleRun,
-    handleMarkPaid,
-    payoutSort, visiblePayouts,
+    handleRun: () => writePayout(),
+    handleMarkPaid: (id: string) => writePayout(id),
+    retry: loadPayouts,
   };
 }

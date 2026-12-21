@@ -1,8 +1,8 @@
-import { act, renderHook } from "@testing-library/react";
-import { expect, it, vi } from "vitest";
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
 
 const { repo, rpc } = vi.hoisted(() => ({
-  repo: { loadPayouts: vi.fn() },
+  repo: { loadLessonSessions: vi.fn(), loadPayouts: vi.fn(), loadSessionCoaches: vi.fn(), loadClassShadowCoaches: vi.fn(), loadSessionCoachAbsences: vi.fn() },
   rpc: { generateCoachPayouts: vi.fn(), markPayoutPaid: vi.fn() },
 }));
 vi.mock("../dao/wages.repo", () => repo);
@@ -13,6 +13,8 @@ vi.mock("@/lib/supabase", () => {
 
 import { usePayroll } from "./usePayroll";
 import type { CoachRow } from "../types";
+
+beforeEach(() => { vi.resetAllMocks(); });
 
 const coaches = [{ id: "k1", name: "Ann" }] as CoachRow[];
 const payout = (period: string) => ({
@@ -39,4 +41,66 @@ it("payroll run for one month never fills the table after the month was changed"
 
   expect(result.current.payouts.map((p) => p.id)).toEqual(["p-2026-11-01"]);
   expect(result.current.loadingPayouts).toBe(false);
+});
+
+it("does not publish incomplete cover labels or allow paying an inconsistent amount", async () => {
+  const row = payout("sample").data[0];
+  const item = { id: "item", lesson_session_id: "session", class_title: "Test", session_date: "2026-11-01",
+    basis: "flat", minutes: null, amount: 10, is_adjustment: false, original_period: null };
+  repo.loadPayouts.mockResolvedValue({ data: [{ ...row, coach_payout_items: [item] }], error: null });
+  const empty = { data: [], error: null };
+  repo.loadSessionCoaches.mockResolvedValueOnce({ data: null, error: { message: "unavailable" } }).mockResolvedValue(empty);
+  repo.loadLessonSessions.mockResolvedValue({ data: [{ id: "session", class_id: "class", session_date: item.session_date }], error: null });
+  repo.loadClassShadowCoaches.mockResolvedValue(empty);
+  repo.loadSessionCoachAbsences.mockResolvedValue(empty);
+  rpc.markPayoutPaid.mockResolvedValue({ error: null });
+  const { result } = renderHook(() => usePayroll("t1", coaches, () => {}, () => {}));
+  await waitFor(() => expect(result.current.loadError).toBeTruthy());
+  expect(result.current.payouts).toEqual([]);
+  await act(async () => { await result.current.retry(); });
+  expect(result.current.payouts[0].grossOk).toBe(false);
+  expect(repo.loadSessionCoaches).toHaveBeenCalledWith("t1", ["session"]);
+  expect(repo.loadSessionCoachAbsences).toHaveBeenCalledWith("t1", ["session"]);
+  expect(repo.loadClassShadowCoaches).toHaveBeenCalledWith("t1", ["class"]);
+  await act(async () => { await result.current.handleMarkPaid(row.id); });
+  expect(rpc.markPayoutPaid).not.toHaveBeenCalled();
+});
+
+it.each(["mark", "run"])("releases busy and clears stale actions on an unconfirmed %s", async action => {
+  const busy = vi.fn();
+  const message = vi.fn();
+  repo.loadPayouts.mockResolvedValue(payout("valid"));
+  const send = action === "mark" ? rpc.markPayoutPaid : rpc.generateCoachPayouts;
+  send.mockRejectedValueOnce(new Error("lost"));
+  const { result } = renderHook(() => usePayroll("t1", coaches, busy, message));
+  await waitFor(() => expect(result.current.payouts).toHaveLength(1));
+  await act(async () => {
+    if (action === "mark") await result.current.handleMarkPaid("p-valid");
+    else await result.current.handleRun();
+  });
+  expect(busy.mock.lastCall).toEqual([false]);
+  expect(result.current.payouts).toEqual([]);
+  expect(result.current.loadError).toBeTruthy();
+});
+
+it("keeps a payout open across an unrelated coach rate refresh", async () => {
+  repo.loadPayouts.mockResolvedValue(payout("open"));
+  const { result, rerender } = renderHook((list: CoachRow[]) => usePayroll("t1", list, () => {}, () => {}), { initialProps: coaches });
+  await waitFor(() => expect(result.current.payouts).toHaveLength(1));
+  act(() => result.current.setExpanded("p-open"));
+  rerender([{ ...coaches[0], rate: { amount: 10, unit_minutes: 45, effective_from: "2026-09-01" } }]);
+  await waitFor(() => expect(result.current.loadingPayouts).toBe(false));
+  expect(result.current.expanded).toBe("p-open");
+});
+
+it("allows the server to rebuild a failed month but blocks paying until recovery", async () => {
+  repo.loadPayouts.mockResolvedValueOnce({ error: { message: "unavailable" }, data: null }).mockResolvedValue(payout("ok"));
+  rpc.generateCoachPayouts.mockResolvedValue({ error: null });
+  const { result } = renderHook(() => usePayroll("t1", coaches, () => {}, () => {}));
+  await waitFor(() => expect(result.current.loadError).toBeTruthy());
+  await act(async () => { await result.current.handleMarkPaid("p-ok"); });
+  expect(rpc.markPayoutPaid).not.toHaveBeenCalled();
+  await act(async () => { await result.current.handleRun(); });
+  expect(rpc.generateCoachPayouts).toHaveBeenCalledOnce();
+  expect(result.current.loadError).toBeNull();
 });

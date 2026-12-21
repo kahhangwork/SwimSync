@@ -25,17 +25,23 @@ export function useRateEditor(
       return;
     }
     setBusy(true);
-    const { error } = await repo.insertCoachRate({
-      coach_id: coachId,
-      amount,
-      unit_minutes: unit,
-      effective_from: rateFrom,
-      role: rateRole,
-    });
-    setBusy(false);
-    if (error) {
-      setMessage(`Could not save rate: ${error.message}`);
+    try {
+      const { error } = await repo.insertCoachRate({
+        coach_id: coachId,
+        amount,
+        unit_minutes: unit,
+        effective_from: rateFrom,
+        role: rateRole,
+      });
+      if (error) {
+        setMessage(`Could not save rate: ${error.message}`);
+        return;
+      }
+    } catch {
+      setMessage("Connection lost. Reload to check the rate before trying again.");
       return;
+    } finally {
+      setBusy(false);
     }
     setRateFor(null);
     setRateAmount("");

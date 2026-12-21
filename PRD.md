@@ -2006,6 +2006,11 @@ labels every line — *Assigned to cover*, *Shadowing*, *Reassigned to another c
 surfaces two failures it previously swallowed: a payout that failed to load (it used to render
 as "no payouts this month yet") and a stored gross that disagrees with its items.
 
+Search, filter and sort coach rates, monthly payouts and the lesson lines within one payout.
+Filtering lines leaves the payout total and payment scope unchanged. A draft whose gross
+disagrees with its items must be recalculated before it can be marked paid here.
+If the roster or lesson details fail to load, retry before paying.
+
 #### What a lesson pays
 
 Evaluated per session, in this order:
