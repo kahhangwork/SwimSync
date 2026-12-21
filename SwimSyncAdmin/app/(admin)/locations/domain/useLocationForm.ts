@@ -9,13 +9,13 @@ import type { Location } from "../types";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 
 type Deps = {
-  locations: Location[];
+  nextOrder: number | undefined;
   setBusy: (v: boolean) => void;
   setError: (v: string | null) => void;
   load: () => void;
 };
 
-export function useLocationForm({ locations, setBusy, setError, load }: Deps) {
+export function useLocationForm({ nextOrder, setBusy, setError, load }: Deps) {
   const [editing, setEditing] = useState<Location | null>(null);
   const [creating, setCreating] = useState(false);
   const [name, setName] = useState("");
@@ -24,12 +24,13 @@ export function useLocationForm({ locations, setBusy, setError, load }: Deps) {
   const [sortOrder, setSortOrder] = useState("");
 
   function openCreate() {
+    if (nextOrder === undefined) return;
     setEditing(null);
     setCreating(true);
     setName("");
     setAddress("");
     setNotes("");
-    setSortOrder(String((locations.at(-1)?.sort_order ?? 0) + 1));
+    setSortOrder(String(nextOrder));
     setError(null);
   }
 

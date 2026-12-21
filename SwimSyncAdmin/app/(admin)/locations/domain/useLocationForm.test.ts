@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase", () => {
 import { useLocationForm } from "./useLocationForm";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 
-const deps = { locations: [], setBusy: vi.fn(), setError: vi.fn(), load: vi.fn() };
+const deps = { nextOrder: 94, setBusy: vi.fn(), setError: vi.fn(), load: vi.fn() };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -44,4 +44,26 @@ describe("useLocationForm with no business", () => {
     expect(deps.setBusy).toHaveBeenLastCalledWith(false);
     expect(deps.load).not.toHaveBeenCalled();
   });
+});
+
+it("blocks creation until the business-wide next order is available", () => {
+  const { result } = renderHook(() => useLocationForm({ ...deps, nextOrder: undefined }));
+  act(() => result.current.openCreate());
+  expect(result.current.creating).toBe(false);
+});
+
+it("saves with the server's next order and refreshes after creation", async () => {
+  dao.getAuthUser.mockResolvedValue({ data: { user: { id: "user" } } });
+  dao.loadProfileTenantId.mockResolvedValue({ data: { tenant_id: "business" } });
+  dao.insertLocation.mockResolvedValue({ error: null });
+  const { result } = renderHook(() => useLocationForm(deps));
+  act(() => result.current.openCreate());
+  expect(result.current.sortOrder).toBe("94");
+  act(() => result.current.setName("  Bay  "));
+  await act(async () => { await result.current.save(); });
+  expect(dao.insertLocation).toHaveBeenCalledWith(expect.objectContaining({
+    name: "Bay", sort_order: 94, address: null, notes: null,
+  }), "business");
+  expect(result.current.creating).toBe(false);
+  expect(deps.load).toHaveBeenCalledTimes(1);
 });

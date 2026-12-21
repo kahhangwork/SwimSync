@@ -13,9 +13,11 @@ import { RemoveLocationModal } from "./ui/RemoveLocationModal";
 
 export default function LocationsPage() {
   const list = useLocations();
-  const count = usePageCount(list.locations.length, { loading: list.loading, failed: list.loadFailed });
+  const { page, query, pending, error } = list.table;
+  const count = usePageCount(page?.scopeTotal ?? 0, { loading: pending || !page, failed: error !== null });
+  const nextOrder = pending || error !== null ? undefined : page?.summary?.nextOrder;
   const form = useLocationForm({
-    locations: list.locations,
+    nextOrder,
     setBusy: list.setBusy,
     setError: list.setError,
     load: list.load,
@@ -25,8 +27,9 @@ export default function LocationsPage() {
     <div>
       <PageHeader
         title="Locations"
-        count={<ListCount noun="locations" total={count} />}
-        action={<Button onClick={form.openCreate}>Add location</Button>}
+        count={<ListCount noun="locations" total={count} shown={pending ? undefined : page?.total}
+          narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0} />}
+        action={<Button disabled={nextOrder === undefined} onClick={form.openCreate}>Add location</Button>}
       />
 
       {list.error &&
@@ -38,24 +41,7 @@ export default function LocationsPage() {
           </div>
         )}
 
-      {list.loading ? (
-        <p className="text-body text-ink-muted">Loading…</p>
-      ) : list.locations.length === 0 ? (
-        <div className="rounded-control border border-border bg-surface p-8 text-center">
-          <p className="font-medium text-ink">No locations yet</p>
-          <p className="mt-1 text-body text-ink-muted">
-            Add the pools and centres you teach at. Every class is then set to one
-            of them, and parents see where their child&rsquo;s class is held.
-          </p>
-        </div>
-      ) : (
-        <LocationsTable
-          visible={list.visible}
-          sort={list.sort}
-          openEdit={form.openEdit}
-          setRemoving={list.setRemoving}
-        />
-      )}
+      <LocationsTable model={list} openEdit={form.openEdit} />
 
       <LocationFormModal
         open={form.creating || form.editing !== null}

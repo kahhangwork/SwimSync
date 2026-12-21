@@ -1,38 +1,20 @@
-import { useEffect, useState } from "react";
-import { useTableSort } from "@/components/Table";
-import { archiveLocation, loadLocations } from "../dao/locations.repo";
-import type { Location } from "../types";
+import { useState } from "react";
+import { useServerTable } from "@/components/useServerTable";
+import { archiveLocation, fetchLocationPage, fetchLocationChoices } from "../dao/locations.repo";
+import type { Location, LocationColumn, LocationQuery, LocationSummary } from "../types";
+
+const initial: LocationQuery = {
+  search: "", searchField: "all", filters: {}, sort: { key: "sort_order", dir: "asc" }, offset: 0, limit: 50,
+};
 
 export function useLocations() {
-  const [locations, setLocations] = useState<Location[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const table = useServerTable<Location, LocationColumn, LocationColumn, "all", LocationSummary>(
+    initial, fetchLocationPage, fetchLocationChoices,
+  );
+  const visible = table.pending || table.error !== null ? [] : table.page?.rows ?? [];
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [removing, setRemoving] = useState<Location | null>(null);
-
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function load() {
-    setLoading(true);
-    const { data, error: failed } = await loadLocations();
-    setLoadFailed(!!failed);
-
-    setLocations(
-      (data ?? []).map((l) => ({
-        id: l.id,
-        name: l.name,
-        address: l.address,
-        notes: l.notes,
-        sort_order: l.sort_order,
-        active_class_count: (l.classes ?? []).filter((c) => c.is_active).length,
-        retired_class_count: (l.classes ?? []).filter((c) => !c.is_active).length,
-      }))
-    );
-    setLoading(false);
-  }
 
   async function remove(l: Location) {
     if (l.active_class_count > 0) {
@@ -49,6 +31,7 @@ export function useLocations() {
     setBusy(false);
     setRemoving(null);
     if (err) {
+      if (err.code === "23514") table.reload();
       setError(
         err.code === "23514"
           ? `"${l.name}" is still used by an active class.`
@@ -56,18 +39,16 @@ export function useLocations() {
       );
       return;
     }
-    load();
+    table.reload();
   }
 
-  const sort = useTableSort<Location>({ key: "sort_order" });
-  const visible = sort.apply(locations);
-
   return {
-    locations,
+    table,
+    locations: visible,
     visible,
-    sort,
-    loading,
-    loadFailed,
+    sort: table.sort,
+    loading: table.pending,
+    loadFailed: table.error !== null,
     busy,
     setBusy,
     error,
@@ -75,6 +56,6 @@ export function useLocations() {
     removing,
     setRemoving,
     remove,
-    load,
+    load: table.reload,
   };
 }

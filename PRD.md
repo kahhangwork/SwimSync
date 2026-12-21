@@ -3239,6 +3239,8 @@ business), an optional **address**, optional **notes** (parking, which gate), an
 order. Every class is set to one location from this list on the class form, rather than a
 typist re-inventing "Clementi" vs "Clementi SC".
 
+Admins can search the full list by name, address or notes and combine filters across all five data columns. The Classes column counts active classes. New locations default to the next order number across all unarchived locations, even when some are hidden by filters.
+
 **Where it shows.** The admin **Classes** list, **Calendar** and **Lessons** all filter by
 location; the **coach app** filters their classes and week by location (a chip row that
 appears only when they teach at more than one). A **parent** sees the location **name,

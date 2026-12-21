@@ -36,7 +36,6 @@ SwimSyncAdmin/app/(admin)/lessons/domain/useLessons.ts	@typescript-eslint/no-flo
 SwimSyncAdmin/app/(admin)/levels/domain/useLevels.ts	@typescript-eslint/no-floating-promises	4
 SwimSyncAdmin/app/(admin)/levels/ui/GradeScaleModal.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/levels/ui/LevelsTable.tsx	@typescript-eslint/no-floating-promises	1
-SwimSyncAdmin/app/(admin)/locations/domain/useLocations.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncAdmin/app/(admin)/makeups/domain/useMakeups.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/packages/dao/packages.repo.test.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/packages/domain/useGenerateOffers.ts	@typescript-eslint/no-floating-promises	1
