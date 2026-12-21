@@ -49,11 +49,12 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
   const sub = useSubstitute({ classId, date, cls, coaches: ld.coaches, termsCoachId: ld.termsCoachId, attr: ld.attr, reload });
   const gb = useGuestBooking({ classId, date, cls, kids: ld.kids, trialKids: ld.trialKids, reload, setSaveMsg: sv.setSaveMsg });
   const cx = useCancelLesson(classId, date, reload, sv.setSaveMsg);
+  const busy = sv.saving || cx.cancelBusy || sub.coachBusy || gb.bookBusy;
   const nav = useLessonNav({
     classId,
     date,
     ld,
-    busy: sv.saving || cx.cancelBusy || sub.coachBusy || gb.bookBusy,
+    busy,
   });
 
   if (loading) return <LessonLoading />;
@@ -62,27 +63,29 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
   return (
     <div>
       <LessonHeader date={date} cls={cls} />
-      <div className="flex flex-wrap items-start justify-between gap-x-4">
-        <LessonNavStrip nav={nav} />
-        <div className="mb-4 ml-auto">
-          <LessonAction cls={cls} ld={ld} cx={cx} />
-        </div>
-      </div>
-
-      {cancelled && <CancelledBanner cancelled={cancelled} />}
-
-      {notALesson ? (
-        <NotALesson date={date} cls={cls} />
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-3">
-          <AttendancePanel cls={cls} ld={ld} sv={sv} gb={gb} />
-
-          <div className="space-y-4">
-            <CoachesPanel ld={ld} sub={sub} />
-            <GuestsPanel date={date} ld={ld} gb={gb} />
+      <fieldset disabled={busy} aria-busy={busy} className="min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-x-4">
+          <LessonNavStrip nav={nav} />
+          <div className="mb-4 ml-auto">
+            <LessonAction cls={cls} ld={ld} cx={cx} />
           </div>
         </div>
-      )}
+
+        {cancelled && <CancelledBanner cancelled={cancelled} />}
+
+        {notALesson ? (
+          <NotALesson date={date} cls={cls} />
+        ) : (
+          <div className="grid gap-4 lg:grid-cols-3">
+            <AttendancePanel cls={cls} ld={ld} sv={sv} gb={gb} />
+
+            <div className="space-y-4">
+              <CoachesPanel ld={ld} sub={sub} />
+              <GuestsPanel date={date} ld={ld} gb={gb} />
+            </div>
+          </div>
+        )}
+      </fieldset>
 
       <CancelLessonModal date={date} cls={cls} cx={cx} />
       <HolidayConfirmModal ld={ld} sv={sv} />

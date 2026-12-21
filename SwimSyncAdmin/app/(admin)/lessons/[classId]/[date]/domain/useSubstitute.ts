@@ -1,7 +1,7 @@
 "use client";
 
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { assignSessionCoach } from "../dao/lessonDetail.rpc";
 import { deleteSessionCoach } from "../dao/lessonDetail.repo";
 import type { ClassInfo, CoachOpt } from "../types";
@@ -17,6 +17,7 @@ export function useSubstitute(input: {
 }) {
   const { classId, date, cls, coaches, termsCoachId, attr, reload } = input;
   const [coachPick, setCoachPick] = useState("");
+  const pending = useRef(false);
   const [coachBusy, setCoachBusy] = useState(false);
   const [coachMsg, setCoachMsg] = useState<string | null>(null);
 
@@ -24,29 +25,33 @@ export function useSubstitute(input: {
   const classCoachName = coaches.find((c) => c.id === excludedCoachId)?.name ?? "the class's coach";
   const substituteOptions = coaches.filter((c) => c.id !== excludedCoachId);
 
-  async function assignCoach() {
-    if (!coachPick) return;
+  async function changeCover(action: "assign" | "remove", send: () => PromiseLike<{ error: { message: string } | null }>) {
+    if (pending.current) return;
+    pending.current = true;
     setCoachBusy(true);
-    setCoachMsg(null);
-    const { error } = await assignSessionCoach(classId, date, coachPick);
-    setCoachBusy(false);
-    if (error) {
-      setCoachMsg(`Could not assign: ${error.message}`);
+    if (action === "assign") setCoachMsg(null);
+    try {
+      const { error } = await send();
+      if (error) {
+        setCoachMsg(`Could not ${action}: ${error.message}`);
+        return;
+      }
+    } catch {
+      setCoachMsg("Connection lost. Reload to check the substitute before trying again.");
       return;
+    } finally {
+      pending.current = false;
+      setCoachBusy(false);
     }
-    setCoachPick("");
+    if (action === "assign") setCoachPick("");
     reload();
   }
+  async function assignCoach() {
+    if (coachPick) await changeCover("assign", () => assignSessionCoach(classId, date, coachPick));
+  }
   async function removeCover() {
-    if (!attr?.subRowId) return;
-    setCoachBusy(true);
-    const { error } = await deleteSessionCoach(attr.subRowId);
-    setCoachBusy(false);
-    if (error) {
-      setCoachMsg(`Could not remove: ${error.message}`);
-      return;
-    }
-    reload();
+    const id = attr?.subRowId;
+    if (id) await changeCover("remove", () => deleteSessionCoach(id));
   }
 
   return { coachPick, setCoachPick, coachBusy, coachMsg, classCoachName, substituteOptions, assignCoach, removeCover };

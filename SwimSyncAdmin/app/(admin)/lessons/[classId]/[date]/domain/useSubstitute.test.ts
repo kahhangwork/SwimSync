@@ -79,3 +79,28 @@ describe("useSubstitute — removeCover keeps the last message until its delete 
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+it.each(["assign", "remove"])("unlocks attendance on a rejected %s request", async action => {
+  const { result, reload } = setup({ attr: { subRowId: "sub1" } });
+  const request = action === "assign" ? rpc.assignSessionCoach : repo.deleteSessionCoach;
+  request.mockRejectedValueOnce(new Error("offline"));
+  act(() => result.current.setCoachPick("other"));
+  await act(async () => {
+    await (action === "assign" ? result.current.assignCoach() : result.current.removeCover());
+  });
+  expect(result.current.coachBusy).toBe(false);
+  expect(result.current.coachMsg).toBeTruthy();
+  expect(reload).not.toHaveBeenCalled();
+});
+
+it("prevents overlapping substitute changes before the next render", async () => {
+  const { result } = setup({ attr: { subRowId: "cover" } });
+  rpc.assignSessionCoach.mockResolvedValue({ error: null });
+  repo.deleteSessionCoach.mockResolvedValue({ error: null });
+  act(() => result.current.setCoachPick("other"));
+  await act(async () => {
+    await Promise.all([result.current.assignCoach(), result.current.assignCoach(), result.current.removeCover()]);
+  });
+  expect(rpc.assignSessionCoach).toHaveBeenCalledOnce();
+  expect(repo.deleteSessionCoach).not.toHaveBeenCalled();
+});

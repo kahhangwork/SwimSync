@@ -26,7 +26,6 @@ SwimSyncAdmin/app/(admin)/invoices/dao/invoices.repo.test.ts	@typescript-eslint/
 SwimSyncAdmin/app/(admin)/invoices/domain/useInvoiceList.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/invoices/page.tsx	@typescript-eslint/no-floating-promises	8
 SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/useAttendanceSave.ts	swimsync/no-void-save	1
-SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/useGuestBooking.ts	swimsync/no-void-save	1
 SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/useLessonDetail.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/useLessonNav.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/ui/HolidayConfirmModal.tsx	swimsync/no-void-save	1

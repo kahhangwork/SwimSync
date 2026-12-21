@@ -29,8 +29,8 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
 
   return (
     <>
-      <Modal title={bookKind === "trial" ? "Book a trial into this lesson" : "Book a make-up into this lesson"} open={bookKind !== null} onClose={() => setBookKind(null)}>
-        <div className="space-y-3">
+      <Modal title={bookKind === "trial" ? "Book a trial into this lesson" : "Book a make-up into this lesson"} open={bookKind !== null} dismissDisabled={bookBusy} onClose={() => setBookKind(null)}>
+        <fieldset className="min-w-0 space-y-3" disabled={bookBusy}>
           <p className="text-label text-ink-muted">
             {cls.title} · {formatSgDate(date)} · currently {countText}{full ? " (full)" : ""}
           </p>
@@ -85,14 +85,14 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
           )}
           {bookError && <p className="rounded-card bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">{bookError}</p>}
           <div className="flex gap-2 pt-1">
-            <Button variant="outline" className="flex-1" onClick={() => setBookKind(null)}>
+            <Button variant="outline" className="flex-1" disabled={bookBusy} onClick={() => setBookKind(null)}>
               Cancel
             </Button>
             <Button className="flex-1" onClick={requestBook} disabled={bookBusy} data-testid="book-guest">
               {bookBusy ? "Booking…" : "Book"}
             </Button>
           </div>
-        </div>
+        </fieldset>
       </Modal>
     </>
   );

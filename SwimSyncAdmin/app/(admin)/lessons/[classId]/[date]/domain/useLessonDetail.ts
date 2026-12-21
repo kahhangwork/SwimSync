@@ -158,7 +158,10 @@ export function useLessonDetail(classId: string, date: string) {
     };
   }, [classId, date, validDate, reloadTick]);
 
-  const reload = useCallback(() => setReloadTick((t) => t + 1), []);
+  const reload = useCallback(() => {
+    setLoading(true);
+    setReloadTick(t => t + 1);
+  }, []);
 
   const markability = useMemo(
     () =>

@@ -1,7 +1,7 @@
 "use client";
 
 
-import { useMemo, useState, type Dispatch, type SetStateAction } from "react";
+import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { filterEligibleKids } from "@/lib/makeupSearch";
 import { bookMakeup, bookTrial, cancelMakeupBooking, cancelTrialBooking } from "../dao/lessonDetail.rpc";
 import type { ClassInfo, EligibleKid, RosterRow, SaveMsg } from "../types";
@@ -20,6 +20,7 @@ export function useGuestBooking(input: {
   const [bookQuery, setBookQuery] = useState("");
   const [bookKid, setBookKid] = useState("");
   const [bookHome, setBookHome] = useState("");
+  const pending = useRef(false);
   const [bookBusy, setBookBusy] = useState(false);
   const [bookError, setBookError] = useState<string | null>(null);
 
@@ -35,26 +36,32 @@ export function useGuestBooking(input: {
     );
   }, [kids, cls, bookQuery]);
 
-  async function doBook() {
-    if (!cls) return;
+  async function runBooking(
+    send: () => PromiseLike<{ error: { message: string } | null }>,
+    reportError: (message: string) => void,
+    onSuccess: () => void,
+  ) {
+    if (pending.current) return;
+    pending.current = true;
     setBookBusy(true);
-    setBookError(null);
-    const { error } =
-      bookKind === "makeup"
-        ? await bookMakeup(classId, date, bookKid, homeClass?.id ?? null)
-        : await bookTrial(classId, date, bookKid);
-    setBookBusy(false);
-    if (error) {
-      setBookError(error.message);
+    try {
+      const { error } = await send();
+      if (error) {
+        reportError(error.message.trim() || "Please try again.");
+        return;
+      }
+    } catch {
+      reportError("Connection lost. Refresh to check the booking.");
       return;
+    } finally {
+      pending.current = false;
+      setBookBusy(false);
     }
-    setBookKind(null);
-    setBookKid("");
-    setBookHome("");
-    setBookQuery("");
-    reload();
+    onSuccess();
   }
+
   function requestBook() {
+    if (pending.current || !cls) return;
     const candidates = bookKind === "trial" ? trialKids : makeupCandidates;
     const replacedHome = bookKind === "makeup" && bookHome && homeClass && homeClass.id !== bookHome;
     if (!bookKind || !bookKid || !candidates.some(kid => kid.id === bookKid) || replacedHome) {
@@ -67,17 +74,31 @@ export function useGuestBooking(input: {
       setBookError("Choose which class this make-up replaces.");
       return;
     }
-    void doBook();
+    setBookError(null);
+    return runBooking(
+      () => bookKind === "makeup"
+        ? bookMakeup(classId, date, bookKid, homeClass?.id ?? null)
+        : bookTrial(classId, date, bookKid),
+      setBookError,
+      () => {
+        setBookKind(null);
+        setBookKid("");
+        setBookHome("");
+        setBookQuery("");
+        reload();
+      },
+    );
   }
+
   async function cancelBooking(row: RosterRow) {
-    if (!row.bookingId) return;
+    const { bookingId } = row;
+    if (!bookingId) return;
     const fn = row.kind === "trial" ? cancelTrialBooking : cancelMakeupBooking;
-    const { error } = await fn(row.bookingId);
-    if (error) {
-      setSaveMsg({ kind: "error", text: `Could not cancel the booking: ${error.message}` });
-      return;
-    }
-    reload();
+    await runBooking(
+      () => fn(bookingId),
+      message => setSaveMsg({ kind: "error", text: `Could not cancel the booking: ${message}` }),
+      reload,
+    );
   }
 
   return {
