@@ -1,11 +1,12 @@
 "use client";
 
 
+import { useRosterTable } from "./useRosterTable";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { dayOfWeekOf, todayInSg } from "@/lib/lessonDates";
 import { isFull } from "@/lib/calendarLessons";
 import { attributeLessons, termsCoachOn, type AbsenceRow, type ClassRateRow, type ClassShadowRow, type SubstituteRow } from "@/lib/lessonAttribution";
-import { fetchMarkableFloor, loadLessonReads, loadSessionReads } from "../dao/lessonDetail.repo";
+import { fetchMarkableFloor, loadLessonReads, loadSessionReads, loadStudentPicker } from "../dao/lessonDetail.repo";
 import { lessonMarkability, type DbStatus } from "./lessonMarking";
 import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, trialKidsFrom } from "./lessonDetailRows";
 import { firstLoadError, SIGNED_OUT_MESSAGE } from "./lessonLoadErrors";
@@ -18,6 +19,7 @@ export function useLessonDetail(classId: string, date: string) {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [cancelled, setCancelled] = useState<{ reason: string | null } | null>(null);
   const [roster, setRoster] = useState<RosterRow[]>([]);
+  const table = useRosterTable(roster);
   const [draft, setDraft] = useState<Record<string, DbStatus | null>>({});
   const [coaches, setCoaches] = useState<CoachOpt[]>([]);
   const [attr, setAttr] = useState<{ mainId: string | null; isCover: boolean; subRowId: string | null; shadowIds: string[] } | null>(null);
@@ -25,12 +27,38 @@ export function useLessonDetail(classId: string, date: string) {
   const [floor, setFloor] = useState<string | null>(null);
   const [actorId, setActorId] = useState<string | null>(null);
   const [holidayDays, setHolidayDays] = useState<number>(7);
-  const [kids, setKids] = useState<EligibleKid[]>([]);
-  const [trialKids, setTrialKids] = useState<{ id: string; full_name: string }[]>([]);
+  const [pickerTick, setPickerTick] = useState(0);
+  const [picker, setPicker] = useState<{
+    key: symbol;
+    kids: EligibleKid[];
+    trialKids: ReturnType<typeof trialKidsFrom>;
+    error: string | null;
+  }>();
   const [reloadTick, setReloadTick] = useState(0);
 
   const today = todayInSg();
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(date);
+
+  const canBook = validDate && date >= today;
+  const pickerKey = useMemo(() => Symbol(), [classId, date, reloadTick, pickerTick]);
+  const currentPicker = picker?.key === pickerKey ? picker : undefined;
+
+  useEffect(() => {
+    if (!canBook) return;
+    let stale = false;
+    async function readStudents() {
+      try {
+        const { data, error } = await loadStudentPicker();
+        if (stale) return;
+        if (error || !data) throw new Error("Incomplete student list");
+        setPicker({ key: pickerKey, kids: eligibleKidsFrom(data), trialKids: trialKidsFrom(data), error: null });
+      } catch {
+        if (!stale) setPicker({ key: pickerKey, kids: [], trialKids: [], error: "Could not load students for guest bookings." });
+      }
+    }
+    void readStudents();
+    return () => { stale = true; };
+  }, [pickerKey, canBook]);
 
   useEffect(() => {
     if (!validDate) {
@@ -43,13 +71,13 @@ export function useLessonDetail(classId: string, date: string) {
     setLoadError(null);
     (async () => {
       const floorP = fetchMarkableFloor();
-      const [sessRes, clsRes, sessionRes, coachesRes, enrolRes, trialsRes, makeupsRes, ratesRes, shadowsRes, tenantRes, kidsRes] =
+      const [sessRes, clsRes, sessionRes, coachesRes, enrolRes, trialsRes, makeupsRes, ratesRes, shadowsRes, tenantRes] =
         await loadLessonReads(classId, date);
       if (stale) return;
 
       const firstErr = firstLoadError([
         clsRes, sessionRes, coachesRes, enrolRes, trialsRes, makeupsRes, ratesRes, shadowsRes,
-        sessRes, tenantRes, kidsRes,
+        sessRes, tenantRes,
       ]);
       if (firstErr) {
         setLoadError(firstErr);
@@ -120,10 +148,6 @@ export function useLessonDetail(classId: string, date: string) {
       setAttr({ mainId: a?.main_coach_id ?? null, isCover: a?.is_cover ?? false, subRowId, shadowIds: a?.shadow_coach_ids ?? [] });
       setTermsCoachId(termsCoachOn((ratesRes.data ?? []) as ClassRateRow[], classId, date));
 
-      const kidRows = kidsRes.data ?? [];
-      setKids(eligibleKidsFrom(kidRows));
-      setTrialKids(trialKidsFrom(kidRows));
-
       const loadedFloor = await floorP;
       if (stale) return;
       setFloor(loadedFloor);
@@ -161,6 +185,7 @@ export function useLessonDetail(classId: string, date: string) {
     sessionId,
     cancelled,
     roster,
+    table,
     draft,
     setDraft,
     coaches,
@@ -168,8 +193,11 @@ export function useLessonDetail(classId: string, date: string) {
     termsCoachId,
     actorId,
     holidayDays,
-    kids,
-    trialKids,
+    kids: currentPicker?.kids ?? [],
+    trialKids: currentPicker?.trialKids ?? [],
+    pickerPending: canBook && !currentPicker,
+    pickerError: currentPicker?.error ?? null,
+    retryPicker: () => setPickerTick(t => t + 1),
     reload,
     today,
     markability,

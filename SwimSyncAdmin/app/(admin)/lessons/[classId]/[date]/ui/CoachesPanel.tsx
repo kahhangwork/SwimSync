@@ -24,8 +24,9 @@ export function CoachesPanel({ ld, sub }: { ld: LessonDetail; sub: SubstituteSta
         <p className="mt-0.5 text-label text-ink-muted">
           Covers this one lesson only — it does not change {classCoachName}, the class&apos;s regular coach.
         </p>
+        {ld.dirty && <p className="text-label text-ink-muted">Save attendance before changing substitutes.</p>}
         <div className="mt-2 flex items-center gap-2">
-          <select aria-label="Substitute coach" className="flex-1 rounded-control border border-border-strong bg-surface px-2 py-1.5 text-body" value={coachPick} onChange={(e) => setCoachPick(e.target.value)} disabled={coachBusy}>
+          <select aria-label="Substitute coach" className="flex-1 rounded-control border border-border-strong bg-surface px-2 py-1.5 text-body" value={coachPick} onChange={(e) => setCoachPick(e.target.value)} disabled={coachBusy || ld.dirty}>
             <option value="">Choose a substitute…</option>
             {substituteOptions.map((c) => (
               <option key={c.id} value={c.id}>
@@ -33,7 +34,7 @@ export function CoachesPanel({ ld, sub }: { ld: LessonDetail; sub: SubstituteSta
               </option>
             ))}
           </select>
-          <Button size="sm" onClick={assignCoach} disabled={!coachPick || coachBusy}>
+          <Button size="sm" onClick={assignCoach} disabled={!coachPick || coachBusy || ld.dirty}>
             Assign
           </Button>
         </div>
@@ -42,7 +43,7 @@ export function CoachesPanel({ ld, sub }: { ld: LessonDetail; sub: SubstituteSta
         )}
       </div>
       {attr?.subRowId && (
-        <Button variant="outline" size="sm" onClick={removeCover} disabled={coachBusy} className="mt-3">
+        <Button variant="outline" size="sm" onClick={removeCover} disabled={coachBusy || ld.dirty} className="mt-3">
           Remove substitute (back to {classCoachName})
         </Button>
       )}

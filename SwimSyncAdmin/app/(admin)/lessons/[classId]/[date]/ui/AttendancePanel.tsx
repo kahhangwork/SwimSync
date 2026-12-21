@@ -1,4 +1,6 @@
-
+import { TableFilters } from "@/components/TableFilters";
+import { TablePager } from "@/components/TablePager";
+import { Th } from "@/components/Table";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
 import { formatCount } from "@/lib/calendarLessons";
@@ -15,6 +17,9 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
   const { roster, draft, setDraft, cancelled, isFuture, markability, newRowsAllowed, full, enrolledCount, guestCount, dirty } = ld;
   const { saving, saveMsg, requestSave, setAll } = sv;
   const { cancelBooking } = gb;
+  const { table } = ld;
+  const shown = new Set(table.visible.map(row => row.studentId));
+  const hidden = roster.filter(row => !shown.has(row.studentId) && (draft[row.studentId] ?? null) !== row.prev).length;
   const countText = formatCount(enrolledCount, guestCount, cls.capacity);
 
   return (
@@ -33,7 +38,7 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
             aria-label="Set all to"
             className="rounded-control border border-border-strong bg-surface px-2 py-1 text-label"
             value=""
-            disabled={isFuture || roster.length === 0 || !!cancelled}
+            disabled={table.narrowed || saving || isFuture || roster.length === 0 || !!cancelled}
             onChange={(e) => {
               if (e.target.value) setAll(e.target.value as DbStatus);
             }}
@@ -57,52 +62,91 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
         </div>
       )}
 
+      {roster.length > 0 && (
+        <div className="space-y-2 px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <input aria-label="Search roster" placeholder="Search roster" value={table.search}
+              onChange={event => table.onSearch(event.target.value)}
+              className="w-56 max-w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-body focus:outline-none focus:ring-2 focus:ring-primary" />
+            <TableFilters columns={[{ key: "studentId", label: "Student" }, { key: "status", label: "Status" }]}
+              {...table.filterProps} />
+            {table.narrowed && <span className="text-body text-ink-secondary">Showing {table.total} of {roster.length}</span>}
+          </div>
+          <p className="text-label text-ink-muted">
+            Search, filters and sorting use saved marks. {table.narrowed
+              ? "Clear filters to use Set all."
+              : roster.length > table.pager.limit ? "Set all applies to every page." : null}
+          </p>
+        </div>
+      )}
+
       {roster.length === 0 ? (
         <p className="px-4 py-6 text-body text-ink-muted">Nobody is expected at this lesson — no enrolled children on this date and no guests booked.</p>
+      ) : !table.visible.length ? (
+        <p className="px-4 py-6 text-body text-ink-muted">No matching students.</p>
       ) : (
-        <table className="w-full text-body">
-          <thead>
-            <tr className="text-left text-label uppercase tracking-wide text-ink-muted">
-              <th className="px-4 py-2">Student</th>
-              <th className="px-4 py-2">Status</th>
-              <th className="px-4 py-2 text-right"></th>
-            </tr>
-          </thead>
-          <tbody>
-            {roster.map((r) => {
-              const editable = !isFuture && rowEditable(r.prev !== null, newRowsAllowed);
-              const changed = (draft[r.studentId] ?? null) !== r.prev;
-              return (
-                <tr key={r.studentId} data-testid="roster-row" data-student={r.studentId} className={cn("border-t border-border", changed && "bg-status-warning-bg")}>
-                  <td className="px-4 py-2">
-                    <span className="font-medium text-ink">{r.name}</span>
-                    {r.kind !== "enrolled" && (
-                      <Tag tone="info" className="ml-2">
-                        {r.kind === "trial" ? "Trial" : "Make-up"}
-                      </Tag>
-                    )}
-                  </td>
-                  <td className="px-4 py-2">
-                    <StatusButtons
-                      name={r.name}
-                      kind={r.kind}
-                      value={draft[r.studentId] ?? null}
-                      disabled={!editable}
-                      onChange={(next) => setDraft((d) => ({ ...d, [r.studentId]: next }))}
-                    />
-                  </td>
-                  <td className="px-4 py-2 text-right">
-                    {r.bookingId && (
-                      <button type="button" onClick={() => cancelBooking(r)} className="text-status-danger-text hover:underline">
-                        Cancel booking
-                      </button>
-                    )}
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="overflow-x-auto">
+          <table className="w-full text-body">
+            <thead>
+              <tr className="text-left text-label uppercase tracking-wide text-ink-muted">
+                <Th sort={table.sort} sortKey="studentId">Student</Th>
+                <Th sort={table.sort} sortKey="status">Status</Th>
+                <th className="px-4 py-2 text-right"></th>
+              </tr>
+            </thead>
+            <tbody>
+              {table.visible.map((r) => {
+                const editable = !cancelled && !isFuture && rowEditable(r.prev !== null, newRowsAllowed);
+                const changed = (draft[r.studentId] ?? null) !== r.prev;
+                return (
+                  <tr key={r.studentId} data-testid="roster-row" data-student={r.studentId} className={cn("border-t border-border", changed && "bg-status-warning-bg")}>
+                    <td className="px-4 py-2">
+                      <span className="font-medium text-ink">{table.labels.get(r.studentId) ?? r.name}</span>
+                      {r.kind !== "enrolled" && (
+                        <Tag tone="info" className="ml-2">
+                          {r.kind === "trial" ? "Trial" : "Make-up"}
+                        </Tag>
+                      )}
+                    </td>
+                    <td className="px-4 py-2">
+                      <StatusButtons
+                        name={table.labels.get(r.studentId) ?? r.name}
+                        kind={r.kind}
+                        value={draft[r.studentId] ?? null}
+                        disabled={saving || !editable}
+                        onChange={(next) => setDraft((d) => ({ ...d, [r.studentId]: next }))}
+                      />
+                    </td>
+                    <td className="px-4 py-2 text-right">
+                      {changed && (
+                        <button type="button" disabled={saving}
+                          aria-label={`Undo mark for ${table.labels.get(r.studentId) ?? r.name}`}
+                          className="mr-2 text-primary hover:underline disabled:opacity-50"
+                          onClick={() => setDraft(d => ({ ...d, [r.studentId]: r.prev }))}>
+                          Undo
+                        </button>
+                      )}
+                      {r.bookingId && (
+                        <button type="button" disabled={saving || dirty} onClick={() => cancelBooking(r)} className="text-status-danger-text hover:underline disabled:opacity-50">
+                          Cancel booking
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <TablePager {...table.pager} />
+      {dirty && roster.some(row => row.bookingId) && (
+        <p className="px-4 py-2 text-body text-ink-secondary">Save or undo your marks before cancelling a booking.</p>
+      )}
+      {hidden > 0 && (
+        <p role="status" className="px-4 py-2 text-body text-status-warning-text">
+          Save attendance includes {hidden} hidden {hidden === 1 ? "change" : "changes"}.
+        </p>
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">

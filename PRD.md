@@ -1426,7 +1426,10 @@ session id — the row may not exist yet). There the admin:
 
 - **Marks attendance** per expected student (enrolled by span + trial/make-up guests, the
   billing gate's own set) with *Present / Absent / Cancelled (rain|coach) / Trial (paid|free —
-  trial guests only) / Public holiday* and **Set all**. Saving is the coach app's exact path —
+  trial guests only) / Public holiday* and **Set all**. Search by student, guest type or saved mark and combine Student
+  and Status filters. Sorting and filtering use saved marks. Set all applies across pages
+  and is disabled while filtering. Saving includes edits on other pages and hidden rows.
+  Undo restores one saved mark, including an unmarked row. Save or undo edits before changing guest bookings or substitutes. Saving is the coach app's exact path —
   create the `lesson_sessions` row if missing, **one upsert of only the rows that changed**,
   an `audit_log` row (`attendance_saved`, actor the admin), then the bounded credit-note
   email when a billed status was left. **Every database guard applies unchanged and there is

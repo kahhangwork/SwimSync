@@ -11,10 +11,11 @@ export function useGuestBooking(input: {
   date: string;
   cls: ClassInfo | null;
   kids: EligibleKid[];
+  trialKids: { id: string; full_name: string }[];
   reload: () => void;
   setSaveMsg: Dispatch<SetStateAction<SaveMsg>>;
 }) {
-  const { classId, date, cls, kids, reload, setSaveMsg } = input;
+  const { classId, date, cls, kids, trialKids, reload, setSaveMsg } = input;
   const [bookKind, setBookKind] = useState<"makeup" | "trial" | null>(null);
   const [bookQuery, setBookQuery] = useState("");
   const [bookKid, setBookKid] = useState("");
@@ -54,11 +55,15 @@ export function useGuestBooking(input: {
     reload();
   }
   function requestBook() {
-    if (!bookKid) {
+    const candidates = bookKind === "trial" ? trialKids : makeupCandidates;
+    const replacedHome = bookKind === "makeup" && bookHome && homeClass && homeClass.id !== bookHome;
+    if (!bookKind || !bookKid || !candidates.some(kid => kid.id === bookKid) || replacedHome) {
+      setBookKid("");
+      setBookHome("");
       setBookError("Choose a child.");
       return;
     }
-    if (bookKind === "makeup" && bookKidRow && bookKidRow.home_classes.length > 1 && !homeClass) {
+    if (bookKind === "makeup" && (!homeClass || homeClass.category_id !== cls?.category_id)) {
       setBookError("Choose which class this make-up replaces.");
       return;
     }

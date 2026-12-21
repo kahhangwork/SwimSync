@@ -1,5 +1,6 @@
+import type { ComponentProps } from "react";
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { CoachesPanel } from "./CoachesPanel";
 import type { LessonDetail } from "../domain/useLessonDetail";
 import type { SubstituteState } from "../domain/useSubstitute";
@@ -33,4 +34,22 @@ describe("CoachesPanel — the pay line beside Assign", () => {
     panel("");
     expect(screen.queryByText(LINE)).toBeNull();
   });
+});
+
+it("prevents cover changes from reloading an edited roster", () => {
+  const assignCoach = vi.fn();
+  const removeCover = vi.fn();
+  const props = {
+    ld: { dirty: true, attr: { shadowIds: [], subRowId: "cover" } },
+    sub: { coachPick: "standin", substituteOptions: [], assignCoach, removeCover },
+  } as unknown as ComponentProps<typeof CoachesPanel>;
+  const { rerender } = render(<CoachesPanel {...props} />);
+  const act = () => screen.getAllByRole("button").forEach(button => fireEvent.click(button));
+  act();
+  expect(assignCoach).not.toHaveBeenCalled();
+  expect(removeCover).not.toHaveBeenCalled();
+  rerender(<CoachesPanel {...props} ld={{ ...props.ld, dirty: false }} />);
+  act();
+  expect(assignCoach).toHaveBeenCalledOnce();
+  expect(removeCover).toHaveBeenCalledOnce();
 });

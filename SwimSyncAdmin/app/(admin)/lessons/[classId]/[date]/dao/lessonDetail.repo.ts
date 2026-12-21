@@ -1,8 +1,102 @@
-
+import { Constants } from "@/lib/database.types";
+import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { RlsNullable } from "@/lib/database.overrides";
 
 export { fetchMarkableFloor } from "@/lib/markableFloor";
+
+function incomplete(): never {
+  throw new Error("Incomplete lesson details. Please try again.");
+}
+
+function validId(id: unknown) {
+  return typeof id === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id);
+}
+
+function checkedId(id: string) {
+  if (!validId(id)) incomplete();
+  return id;
+}
+
+function timestamp(value: unknown) {
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
+  if (!match || !Number.isFinite(Date.parse(value))) return false;
+  const [, year, month, day] = match.map(Number);
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  return year > 0 && day > 0 && day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
+}
+
+async function readList<T>(load: () => Promise<T[]>) {
+  try {
+    return { data: await load(), error: null };
+  } catch (cause) {
+    return { data: null, error: { message: (cause instanceof Error && cause.message.trim()) || "Could not load lesson details." } };
+  }
+}
+
+function rosterId(row: { id: string; student_id: string; students: { full_name: string } | null }) {
+  if (!validId(row.student_id) || (row.students !== null && typeof row.students?.full_name !== "string")) incomplete();
+  return checkedId(row.id);
+}
+
+async function enrolments(classId: string) {
+  const rows = await readTableRows((from, to) => supabase
+    .from("student_class_enrolments")
+    .select("id, student_id, enrolled_at, unenrolled_at, students(full_name)", { count: "exact" })
+    .eq("class_id", classId).order("id").range(from, to), row => {
+    if (!timestamp(row.enrolled_at) || (row.unenrolled_at !== null && !timestamp(row.unenrolled_at))) incomplete();
+    return rosterId(row);
+  });
+  return rows.map(({ student_id, enrolled_at, unenrolled_at, students }) =>
+    ({ student_id, enrolled_at, unenrolled_at, students }));
+}
+
+function bookings(table: "trial_bookings" | "makeup_bookings", classId: string, date: string) {
+  return readTableRows((from, to) => supabase.from(table)
+    .select("id, student_id, students(full_name)", { count: "exact" })
+    .eq("class_id", classId).eq("session_date", date).is("cancelled_at", null)
+    .order("id").range(from, to), row => rosterId(row));
+}
+
+function homeClasses(studentIds: string[]) {
+  const scope = new Set(studentIds);
+  return readTableRows((from, to) => supabase.from("student_class_enrolments")
+    .select("id, student_id, is_active, classes(id, title, category_id)", { count: "exact" })
+    .in("student_id", studentIds).order("id").range(from, to), row => {
+    if (!scope.has(row.student_id) || typeof row.is_active !== "boolean" ||
+      !validId(row.classes?.id) || !validId(row.classes?.category_id) || typeof row.classes?.title !== "string") incomplete();
+    return checkedId(row.id);
+  });
+}
+
+async function studentPicker() {
+  const students = await readTableRows((from, to) => supabase.from("students")
+    .select("id, full_name, is_active", { count: "exact" }).order("full_name").order("id").range(from, to), row => {
+    if (typeof row.full_name !== "string" || typeof row.is_active !== "boolean") incomplete();
+    return checkedId(row.id);
+  });
+  type Home = Pick<Awaited<ReturnType<typeof homeClasses>>[number], "is_active" | "classes">;
+  const homes = new Map<string, Home[]>();
+  for (let start = 0; start < students.length; start += 400) {
+    const group = students.slice(start, start + 400);
+    const requests = [];
+    for (let i = 0; i < group.length; i += 100) {
+      requests.push(homeClasses(group.slice(i, i + 100).map(s => s.id)));
+    }
+    const batches = await Promise.all(requests);
+    for (const { student_id, is_active, classes } of batches.flat()) {
+      const list = homes.get(student_id) ?? [];
+      list.push({ is_active, classes });
+      homes.set(student_id, list);
+    }
+  }
+  return students.map(s => ({ ...s, student_class_enrolments: homes.get(s.id) ?? [] }));
+}
+
+export function loadStudentPicker() {
+  return readList(studentPicker);
+}
 
 export function loadLessonReads(classId: string, date: string) {
   return Promise.all([
@@ -13,30 +107,29 @@ export function loadLessonReads(classId: string, date: string) {
       .eq("id", classId)
       .maybeSingle(),
     supabase.from("lesson_sessions").select("id, cancelled_at, cancellation_reason").eq("class_id", classId).eq("session_date", date).maybeSingle(),
-    supabase.from("coaches").select("id, profiles(full_name)"),
-    supabase
-      .from("student_class_enrolments")
-      .select("student_id, enrolled_at, unenrolled_at, students(full_name)")
-      .eq("class_id", classId),
-    supabase.from("trial_bookings").select("id, student_id, students(full_name)").eq("class_id", classId).eq("session_date", date).is("cancelled_at", null),
-    supabase.from("makeup_bookings").select("id, student_id, students(full_name)").eq("class_id", classId).eq("session_date", date).is("cancelled_at", null),
+    readList(() => readTableRows((from, to) => supabase.from("coaches")
+      .select("id, profiles(full_name)", { count: "exact" }).order("id").range(from, to), row => {
+      if (row.profiles !== null && typeof row.profiles?.full_name !== "string") incomplete();
+      return checkedId(row.id);
+    })),
+    readList(() => enrolments(classId)),
+    readList(() => bookings("trial_bookings", classId, date)),
+    readList(() => bookings("makeup_bookings", classId, date)),
     supabase.rpc("class_coach_terms", { p_class_ids: [classId] }),
-    supabase.from("class_shadow_coaches").select("class_id, coach_id, effective_from, effective_to").eq("class_id", classId),
+    readList(() => readTableRows((from, to) => supabase.from("class_shadow_coaches")
+      .select("id, class_id, coach_id, effective_from, effective_to", { count: "exact" })
+      .eq("class_id", classId).order("id").range(from, to), row => checkedId(row.id))),
     supabase.from("tenants").select("holiday_extension_days").limit(1).maybeSingle(),
-    supabase
-      .from("students")
-      .select("id, full_name, is_active, student_class_enrolments(is_active, classes(id, title, category_id))")
-      .order("full_name"),
   ]);
 }
 
 type LessonReads = Awaited<ReturnType<typeof loadLessonReads>>;
-type DataAt<I extends 1 | 3 | 4 | 5 | 10> = NonNullable<LessonReads[I]["data"]>;
+type DataAt<I extends 1 | 3 | 4 | 5> = NonNullable<LessonReads[I]["data"]>;
 export type ClassReadRow = RlsNullable<DataAt<1>, "locations" | "class_categories">;
 export type CoachReadRow = RlsNullable<DataAt<3>[number], "profiles">;
 export type EnrolmentReadRow = RlsNullable<DataAt<4>[number], "students">;
 export type GuestReadRow = RlsNullable<DataAt<5>[number], "students">;
-type KidSelected = DataAt<10>[number];
+type KidSelected = Awaited<ReturnType<typeof studentPicker>>[number];
 type KidEnrolment = KidSelected["student_class_enrolments"][number];
 export type KidReadRow = Omit<KidSelected, "student_class_enrolments"> & {
   student_class_enrolments: RlsNullable<KidEnrolment, "classes">[];
@@ -44,9 +137,18 @@ export type KidReadRow = Omit<KidSelected, "student_class_enrolments"> & {
 
 export function loadSessionReads(sid: string) {
   return Promise.all([
-    supabase.from("attendance").select("student_id, status").eq("lesson_session_id", sid),
-    supabase.from("session_coaches").select("id, lesson_session_id, coach_id").eq("lesson_session_id", sid),
-    supabase.from("session_coach_absences").select("lesson_session_id, coach_id").eq("lesson_session_id", sid),
+    readList(() => readTableRows((from, to) => supabase.from("attendance")
+      .select("student_id, status", { count: "exact" }).eq("lesson_session_id", sid)
+      .order("student_id").range(from, to), row => {
+      if (!Constants.public.Enums.attendance_status.includes(row.status)) incomplete();
+      return checkedId(row.student_id);
+    })),
+    readList(() => readTableRows((from, to) => supabase.from("session_coaches")
+      .select("id, lesson_session_id, coach_id", { count: "exact" }).eq("lesson_session_id", sid)
+      .order("id").range(from, to), row => checkedId(row.id))),
+    readList(() => readTableRows((from, to) => supabase.from("session_coach_absences")
+      .select("lesson_session_id, coach_id", { count: "exact" }).eq("lesson_session_id", sid)
+      .order("coach_id").range(from, to), row => checkedId(row.coach_id))),
   ]);
 }
 

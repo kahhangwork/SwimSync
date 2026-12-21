@@ -47,7 +47,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
     reload,
   });
   const sub = useSubstitute({ classId, date, cls, coaches: ld.coaches, termsCoachId: ld.termsCoachId, attr: ld.attr, reload });
-  const gb = useGuestBooking({ classId, date, cls, kids: ld.kids, reload, setSaveMsg: sv.setSaveMsg });
+  const gb = useGuestBooking({ classId, date, cls, kids: ld.kids, trialKids: ld.trialKids, reload, setSaveMsg: sv.setSaveMsg });
   const cx = useCancelLesson(classId, date, reload, sv.setSaveMsg);
   const nav = useLessonNav({
     classId,
