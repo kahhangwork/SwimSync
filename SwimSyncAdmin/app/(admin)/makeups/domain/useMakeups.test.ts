@@ -24,6 +24,7 @@ import { useMakeups } from "./useMakeups";
 const never = () => new Promise<never>(() => {});
 
 beforeEach(() => {
+  vi.resetAllMocks();
   repo.loadActiveClasses.mockResolvedValue({ data: [], error: null });
   repo.loadBookings.mockResolvedValue({ data: [], error: null });
   repo.loadOffScheduleSessions.mockResolvedValue({ data: [], error: null });
@@ -60,6 +61,7 @@ describe("useMakeups: the expiry advisory never holds up the page", () => {
       h.result.current.setBookDate("2026-12-20");
     });
     expect(h.result.current.expiryWarning).toBeNull();
+    expect(h.result.current.checkingExpiry).toBe(true);
     await act(() => h.result.current.handleBook());
     expect(rpc.bookMakeup.mock.calls.slice(books)).toContainEqual([{
       p_class_id: "c2",
@@ -69,4 +71,51 @@ describe("useMakeups: the expiry advisory never holds up the page", () => {
     }]);
     expect(h.result.current.bookError).toBeNull();
   });
+});
+
+const row = { id: "guest", student_id: "s1", session_date: "2099-01-01", class_id: "c2" };
+
+it("does not mark a booking unmarked after failed attendance reads", async () => {
+  repo.loadBookings.mockResolvedValue({ data: [row] });
+  repo.loadAttendance.mockResolvedValueOnce({ data: null, error: { message: "offline" } }).mockResolvedValue({ data: [] });
+  const { result } = renderHook(useMakeups);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.loadFailed).toBe(true);
+  expect(result.current.upcoming).toEqual([]);
+  await act(async () => { await result.current.retry(); });
+  expect(result.current.upcoming[0].class_id).toBe("c2");
+  expect(repo.loadAttendance).toHaveBeenCalledWith([row]);
+});
+
+it("keeps booking rows independent of the picker and package advice", async () => {
+  repo.loadBookings.mockResolvedValue({ data: [row] });
+  repo.loadAttendance.mockResolvedValue({ data: [] });
+  repo.loadStudents.mockResolvedValueOnce({ data: null, error: { message: "denied" } });
+  rpc.packageLiveBalances.mockRejectedValueOnce(new Error("offline"));
+  const { result } = renderHook(useMakeups);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.upcoming).toHaveLength(1);
+  expect(result.current.pickerFailed).toBe(true);
+  await act(async () => { await result.current.retryPicker(); });
+  expect(result.current.pickerFailed).toBe(false);
+  await waitFor(() => expect(result.current.advisoryFailed).toBe(true));
+  expect(result.current.kidMatches.map(k => k.id)).toEqual(["s1"]);
+});
+
+it("keeps booking errors visible and releases busy after lost requests", async () => {
+  rpc.bookMakeup.mockRejectedValueOnce(new Error("offline"));
+  rpc.cancelMakeupBooking.mockResolvedValueOnce({ error: { message: " " } });
+  const { result } = renderHook(useMakeups);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  act(() => {
+    result.current.setBookKid("s1");
+    result.current.setBookClass("c2");
+    result.current.setBookDate("2099-01-01");
+  });
+  await act(async () => { await result.current.handleBook(); });
+  expect(result.current.bookBusy).toBe(false);
+  expect(result.current.bookError).toMatch(/check/i);
+  await act(async () => { await result.current.handleCancel("guest"); });
+  expect(result.current.cancelError).toMatch(/check/i);
+  expect(result.current.cancelling).toBe(false);
 });

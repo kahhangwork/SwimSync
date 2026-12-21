@@ -31,6 +31,7 @@ export function toBookings(books: BookingSelectRow[] | null, att: AttendanceSele
     session_date: b.session_date,
     student_id: b.student_id ?? "",
     student_name: b.students?.full_name ?? "—",
+    class_id: b.class_id ?? "",
     class_title: b.classes?.title ?? "—",
     marked: markedKeys.has(`${b.student_id}:${b.session_date}`),
   }));

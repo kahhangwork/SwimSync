@@ -3020,7 +3020,7 @@ page, which stays the primary home (a booking you cannot see is forgotten). The 
 carries the *host* class, not an enrolment, so seeding a make-up from it would be refused.
 
 **Booked by the admin, from the Make-ups page** (the Trials mirror, including its
-"Past — needs marking" list). The form is child-first — one search box finds the child
+"Past — needs marking" list). Upcoming bookings support search, filters, sorting and paging across all visible bookings. If package expiry cannot be checked, the form warns without blocking booking. The form is child-first — one search box finds the child
 by **their name or their class's name** (a dropdown stops working at a few dozen
 children; the admin often knows the class, not the spelling — and the search matches
 **any** of their classes, not just the first), then the child's home class decides the

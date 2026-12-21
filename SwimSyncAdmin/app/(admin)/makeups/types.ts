@@ -5,6 +5,7 @@ export type Booking = {
   session_date: string;
   student_id: string;
   student_name: string;
+  class_id: string;
   class_title: string;
   marked: boolean;
 };

@@ -8,8 +8,8 @@ import type { MakeupsState } from "../domain/useMakeups";
 
 export function BookMakeupModal(p: { m: MakeupsState }) {
   return (
-    <Modal title="Book a make-up" open={p.m.bookOpen} onClose={() => p.m.setBookOpen(false)}>
-      <div className="space-y-4">
+    <Modal title="Book a make-up" dismissDisabled={p.m.bookBusy} open={p.m.bookOpen} onClose={() => p.m.setBookOpen(false)}>
+      <fieldset disabled={p.m.bookBusy} className="min-w-0 space-y-4">
         <div>
           <span className="text-label font-semibold text-ink-secondary">Child</span><InfoTip about="finding a child" text="Search by child or class name." />
           {p.m.kid ? (
@@ -178,6 +178,8 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
           </>
         )}
 
+        {p.m.checkingExpiry && <p role="status">Checking package expiry…</p>}
+        {p.m.advisoryFailed && <p role="alert">Could not check package expiry. You can still book this make-up.</p>}
         {p.m.expiryWarning && (
           <p className="rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-label text-status-warning-text">
             {p.m.expiryWarning}
@@ -197,7 +199,7 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
         >
           {p.m.bookBusy ? "Booking…" : "Book the make-up"}
         </Button>
-      </div>
+      </fieldset>
     </Modal>
   );
 }

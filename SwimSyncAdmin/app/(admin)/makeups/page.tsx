@@ -10,10 +10,6 @@ import { BookMakeupModal } from "./ui/BookMakeupModal";
 export default function MakeupsPage() {
   const m = useMakeups();
 
-  if (m.loading) {
-    return <p className="text-body text-ink-muted">Loading…</p>;
-  }
-
   return (
     <div>
       <PageHeader title="Make-ups" />
@@ -21,9 +17,14 @@ export default function MakeupsPage() {
         An attended make-up uses eligible package credit. Without credit, the child pays the usual rate for their home class.
       </p>
 
-      <PastUnmarkedPanel m={m} />
-
-      <UpcomingTable m={m} />
+      {m.loading && <p>Loading…</p>}
+      {m.loadFailed && <p role="alert">Could not load make-ups. <button type="button" onClick={() => m.retry()}>Retry</button></p>}
+      {m.pickerFailed && <p role="alert">Could not load booking choices. <button type="button" onClick={() => m.retryPicker()}>Retry</button></p>}
+      {m.cancelError && <p role="alert">{m.cancelError}</p>}
+      <fieldset className="min-w-0" hidden={m.loading || m.loadFailed} disabled={m.cancelling || m.bookBusy}>
+        <PastUnmarkedPanel m={m} />
+        <UpcomingTable m={m} />
+      </fieldset>
 
       <p className="mt-4 max-w-2xl text-label text-ink-muted">
         Choose the same class type. For another date with the same class, use <strong>Extra lesson</strong> on{" "}

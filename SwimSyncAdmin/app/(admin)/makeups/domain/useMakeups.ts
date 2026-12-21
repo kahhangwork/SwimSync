@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
-import { useTableSort } from "@/components/Table";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { todayInSg } from "@/lib/lessonDates";
 import { filterEligibleKids } from "@/lib/makeupSearch";
 import * as repo from "../dao/makeups.repo";
-import type { AttendanceSelectRow } from "../dao/makeups.repo";
 import * as rpc from "../dao/makeups.rpc";
 import {
   datesForClass,
@@ -39,56 +38,86 @@ export function useMakeups() {
   const [livePackages, setLivePackages] = useState<LivePackage[]>([]);
   const [extraDates, setExtraDates] = useState<Map<string, string[]>>(new Map());
 
-  useEffect(() => {
-    loadAll();
-  }, []);
+  const [pickerLoading, setPickerLoading] = useState(true);
+  const [pickerFailed, setPickerFailed] = useState(false);
+  const [checkingExpiry, setCheckingExpiry] = useState(false);
+  const [advisoryFailed, setAdvisoryFailed] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
 
-  async function loadAll() {
-    setLoading(true);
-
-    const [{ data: cls }, { data: books, error: booksError }, { data: kids }, { data: extras }] =
-      await Promise.all([
-        repo.loadActiveClasses(),
-        repo.loadBookings(),
-        repo.loadStudents(),
-        repo.loadOffScheduleSessions(todayInSg()),
+  const retryPicker = useGuardedLoad(async isStale => {
+    setPickerLoading(true);
+    setPickerFailed(false);
+    setCheckingExpiry(false);
+    setAdvisoryFailed(false);
+    setParentsOf(new Map());
+    setLivePackages([]);
+    try {
+      const [cls, kids, extras] = await Promise.all([
+        repo.loadActiveClasses(), repo.loadStudents(), repo.loadOffScheduleSessions(todayInSg()),
       ]);
-
-    setLoadFailed(!!booksError);
-    setClasses((cls ?? []) as ClassRow[]);
-
-    setExtraDates(toExtraMap(extras));
-
-    const today = todayInSg();
-    const ids = (books ?? []).map((b) => b.student_id);
-    const { data: att } = ids.length
-      ? await repo.loadAttendance(ids)
-      : { data: [] as AttendanceSelectRow[] };
-
-    const rows: Booking[] = toBookings(books, att);
-    setUpcoming(rows.filter((r) => r.session_date >= today));
-    setPast(rows.filter((r) => r.session_date < today && !r.marked));
-
-    setEligible(toEligible(kids));
-
-    const kidIds = (kids ?? []).map((k) => k.id);
-    if (kidIds.length) {
-      repo.loadParentLinks(kidIds).then(({ data }) => {
-        setParentsOf(toParentsOf(data));
-      });
-    }
-    Promise.all([rpc.packageLiveBalances(), repo.loadPackageChildren()]).then(
-      ([{ data }, { data: owners }]) => {
-        const today2 = todayInSg();
-        const childOf = new Map(
-          (owners ?? []).filter((o) => o.student_id).map((o) => [o.id, o.student_id as string])
-        );
-        setLivePackages(toLivePackages(data, today2, childOf));
+      if (isStale()) return;
+      if (cls.error || kids.error || extras.error || !cls.data || !kids.data || !extras.data) throw new Error();
+      setClasses(cls.data);
+      setExtraDates(toExtraMap(extras.data));
+      const candidates = toEligible(kids.data);
+      setEligible(candidates);
+      async function loadAdvice() {
+        setCheckingExpiry(true);
+        try {
+          const [parents, balances, owners] = await Promise.all([
+            repo.loadParentLinks(candidates.map(k => k.id)), rpc.packageLiveBalances(), repo.loadPackageChildren(),
+          ]);
+          if (isStale()) return;
+          if (parents.error || balances.error || owners.error || !parents.data || !balances.data || !owners.data) throw new Error();
+          const childOf = new Map(owners.data.flatMap(o => o.student_id ? [[o.id, o.student_id] as const] : []));
+          setParentsOf(toParentsOf(parents.data));
+          setLivePackages(toLivePackages(balances.data, todayInSg(), childOf));
+        } catch {
+          if (!isStale()) setAdvisoryFailed(true);
+        } finally {
+          if (!isStale()) setCheckingExpiry(false);
+        }
       }
-    );
+      if (candidates.length) void loadAdvice();
+    } catch {
+      if (isStale()) return;
+      setPickerFailed(true);
+      setClasses([]);
+      setEligible([]);
+      setExtraDates(new Map());
+    } finally {
+      if (!isStale()) setPickerLoading(false);
+    }
+  });
 
-    setLoading(false);
-  }
+  const loadAll = useGuardedLoad(async isStale => {
+    setLoading(true);
+    setLoadFailed(false);
+    setCancelError(null);
+    void retryPicker();
+    try {
+      const books = await repo.loadBookings();
+      if (isStale()) return;
+      if (books.error || !books.data) throw new Error();
+      const att = books.data.length ? await repo.loadAttendance(books.data) : { data: [], error: null };
+      if (isStale()) return;
+      if (att.error || !att.data) throw new Error();
+      const rows = toBookings(books.data, att.data);
+      const today = todayInSg();
+      setUpcoming(rows.filter(row => row.session_date >= today));
+      setPast(rows.filter(row => row.session_date < today && !row.marked));
+    } catch {
+      if (isStale()) return;
+      setUpcoming([]);
+      setPast([]);
+      setLoadFailed(true);
+    } finally {
+      if (!isStale()) setLoading(false);
+    }
+  });
+
+  useEffect(() => { void loadAll(); }, [loadAll]);
 
   const kid = eligible.find((k) => k.id === bookKid);
 
@@ -105,7 +134,7 @@ export function useMakeups() {
 
   const expiryWarning = useMemo(
     () => expiryWarningFor(kid, bookDate, parentsOf, livePackages, homeClass),
-    [kid, bookDate, parentsOf, livePackages]
+    [kid, bookDate, parentsOf, livePackages, homeClass]
   );
 
   const kidMatches = useMemo(
@@ -124,16 +153,23 @@ export function useMakeups() {
     setBookError(null);
     if (!bookKid || !bookClass || !bookDate) return;
     setBookBusy(true);
-    const { error } = await rpc.bookMakeup({
-      p_class_id: bookClass,
-      p_session_date: bookDate,
-      p_student_id: bookKid,
-      p_home_class_id: homeClass?.id ?? null,
-    });
-    setBookBusy(false);
-    if (error) {
-      setBookError(error.message);
+    const fallback = "Could not confirm the booking. Reload to check before trying again.";
+    try {
+      const { error } = await rpc.bookMakeup({
+        p_class_id: bookClass,
+        p_session_date: bookDate,
+        p_student_id: bookKid,
+        p_home_class_id: homeClass?.id ?? null,
+      });
+      if (error) {
+        setBookError(error.message.trim() || fallback);
+        return;
+      }
+    } catch {
+      setBookError(fallback);
       return;
+    } finally {
+      setBookBusy(false);
     }
     setBookOpen(false);
     setBookKid("");
@@ -145,27 +181,27 @@ export function useMakeups() {
   }
 
   async function handleCancel(id: string) {
-    const { error } = await rpc.cancelMakeupBooking({
-      p_booking_id: id,
-    });
-    if (!error) await loadAll();
+    if (cancelling) return;
+    setCancelling(true);
+    setCancelError(null);
+    const fallback = "Could not confirm cancellation. Reload to check the booking.";
+    try {
+      const { error } = await rpc.cancelMakeupBooking({ p_booking_id: id });
+      if (error) setCancelError(error.message.trim() || fallback);
+      else await loadAll();
+    } catch {
+      setCancelError(fallback);
+    } finally {
+      setCancelling(false);
+    }
   }
-
-  const makeupSort = useTableSort<Booking>({
-    key: "session_date",
-    accessors: {
-      marked: (b) => (b.marked ? "Marked" : "Awaiting the lesson"),
-    },
-  });
-  const visibleUpcoming = makeupSort.apply(upcoming);
 
   return {
     loading,
     loadFailed,
     upcoming,
     past,
-    visibleUpcoming,
-    makeupSort,
+    retry: loadAll, cancelling, cancelError, pickerFailed, pickerLoading, retryPicker, checkingExpiry, advisoryFailed,
     handleCancel,
     bookOpen,
     setBookOpen,

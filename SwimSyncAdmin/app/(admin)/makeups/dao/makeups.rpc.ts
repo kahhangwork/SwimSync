@@ -1,8 +1,20 @@
+import { readTableRows } from "@/lib/readTableRows";
+import { calendarDate, checkedId, readMakeupList } from "./makeups.repo";
 import { supabase } from "@/lib/supabase";
 import type { Assert, DataOf, Extends, Rpc } from "@/lib/database.overrides";
 
 export function packageLiveBalances() {
-  return supabase.rpc("package_live_balances");
+  return readMakeupList(() => readTableRows((from, to) =>
+    supabase.rpc("package_live_balances", {}, { count: "exact" })
+      .order("parent_package_id").range(from, to), row => {
+    checkedId(row.parent_id);
+    checkedId(row.tenant_id);
+    if (row.category_id !== null) checkedId(row.category_id);
+    if (!Number.isSafeInteger(row.live_lessons_remaining) || !calendarDate(row.expires_on)) {
+      throw new Error("Incomplete package balances.");
+    }
+    return checkedId(row.parent_package_id);
+  }));
 }
 export type LiveBalanceRow = DataOf<typeof packageLiveBalances>[number];
 
