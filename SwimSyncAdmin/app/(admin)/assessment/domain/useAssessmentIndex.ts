@@ -74,7 +74,7 @@ export function useAssessmentIndex() {
   const today = dayOfWeekOf(todayInSg()) as DayOfWeek | null;
   const outstanding = rows.filter((r) => r.assessed < r.total).length;
 
-  return { since, setSince, rows, loading, error, today, outstanding };
+  return { retry: load, since, setSince, rows, loading, error, today, outstanding };
 }
 
 export type AssessmentIndexState = ReturnType<typeof useAssessmentIndex>;

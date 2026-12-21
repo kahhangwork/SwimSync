@@ -14,9 +14,9 @@ const LEVELS = toLevels([
 ]);
 
 const classes: ClassRowIn[] = [
-  { id: "c-mon", title: "Mon 9am", day_of_week: "monday", start_time: "09:00:00", is_active: true, locations: { name: "Pool A" }, coaches: { profiles: { full_name: "Coach K" } } },
-  { id: "c-sat-late", title: "Sat 11am", day_of_week: "saturday", start_time: "11:00:00", is_active: true, locations: null, coaches: null },
-  { id: "c-sat-early", title: "Sat 8am", day_of_week: "saturday", start_time: "08:00:00", is_active: true, locations: null, coaches: null },
+  { id: "c-mon", title: "Mon 9am", day_of_week: "monday", start_time: "09:00:00", is_active: true, coach_id: "coach", location_id: "pool", locations: { name: "Pool A" }, coaches: { profiles: { full_name: "Coach K" } } },
+  { id: "c-sat-late", title: "Sat 11am", day_of_week: "saturday", start_time: "11:00:00", is_active: true, coach_id: "coach", location_id: "pool", locations: null, coaches: null },
+  { id: "c-sat-early", title: "Sat 8am", day_of_week: "saturday", start_time: "08:00:00", is_active: true, coach_id: "coach", location_id: "pool", locations: null, coaches: null },
 ];
 const enrolments = [
   { class_id: "c-mon", students: { id: "s1", full_name: "Fresh", level_id: "L1" } },
@@ -54,7 +54,7 @@ describe("buildClassRows", () => {
     const mon = rows.find((r) => r.id === "c-mon")!;
     expect(mon).toEqual({
       id: "c-mon", title: "Mon 9am", day_of_week: "monday", start_time: "09:00:00",
-      location: "Pool A", coach: "Coach K", assessed: 1, total: 3, blocked: 1,
+      coach_id: "coach", location_id: "pool", location: "Pool A", coach: "Coach K", assessed: 1, total: 3, blocked: 1,
     });
     expect(rows.find((r) => r.id === "c-sat-early")).toMatchObject({ assessed: 0, total: 0, blocked: 0, location: null, coach: null });
   });

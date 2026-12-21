@@ -1,6 +1,10 @@
 "use client";
 
 
+import { Th } from "./Table";
+import { TableFilters } from "./TableFilters";
+import { TablePager } from "./TablePager";
+import { useLocalTable, type LocalColumn } from "./useLocalTable";
 import { Tag } from "@/components/ui/Tag";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { cycleGrade } from "@/lib/skillProgress";
@@ -13,6 +17,7 @@ import {
   type GradeLevel,
   type GradeWrites,
   type Level,
+  type LevelGroup,
   type RosterStudent,
   type StudentRow,
   type StrokeCell,
@@ -29,7 +34,7 @@ type Props = {
   levels: Level[];
   scale: GradeLevel[];
   since: string;
-  onReload: () => void | Promise<void>;
+  onReload: (outcome: string, promotedTo?: string) => void | Promise<void>;
   compact?: boolean;
   writes: GradeWrites;
 };
@@ -46,6 +51,7 @@ export function AssessmentGrid({
 }: Props) {
   const [grades, setGrades] = useState<Record<string, Record<string, string>>>({});
   const [armed, setArmed] = useState<GradeLevel | null>(null);
+  const [queued, setQueued] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [promoting, setPromoting] = useState<string | null>(null);
@@ -98,6 +104,7 @@ export function AssessmentGrid({
     strokeSnapshot.current = null;
     if (cells.length === 0) return;
 
+    setQueued(false);
     setBusy(true);
     const { error: err } = await writes.upsertGrades(cells);
     setBusy(false);
@@ -107,12 +114,13 @@ export function AssessmentGrid({
       setError(
         "That batch of grades could not be saved, so none of them were. The grid has been reloaded from the server."
       );
-      await onReload();
+      await onReload("Could not save the painted grades.");
     }
   }, [onReload]);
 
   function queueStroke(next: StrokeCell, snapshot: Record<string, Record<string, string>>) {
     if (stroke.current.length === 0) strokeSnapshot.current = snapshot;
+    setQueued(true);
     stroke.current.push(next);
     if (timer.current) clearTimeout(timer.current);
     timer.current = setTimeout(() => void flushStroke(), STROKE_IDLE_MS);
@@ -129,7 +137,7 @@ export function AssessmentGrid({
     if (err) {
       setGrades(snapshot);
       setError("Could not save that grade. The grid has been reloaded.");
-      await onReload();
+      await onReload("Could not save that grade.");
     }
   }
 
@@ -193,14 +201,14 @@ export function AssessmentGrid({
     setPromoting(row.student.id);
     setError(null);
     const { error: err } = await writes.promoteStudent(row.student.id, to.id);
-    setPromoting(null);
-
     if (err) {
+      setPromoting(null);
       setError(`Could not move ${row.student.full_name} up: ${err.message}`);
       return;
     }
     setFlash(`${row.student.full_name} moved up to ${to.label}.`);
-    await onReload();
+    await onReload("Promotion saved.", to.id);
+    setPromoting(null);
   }
 
   const optimisticRoster: RosterStudent[] = roster.map((s) => {
@@ -222,6 +230,7 @@ export function AssessmentGrid({
     return { ...s, progress };
   });
 
+  const saved = groupRosterByLevel(roster, levels, scale, since);
   const groups = groupRosterByLevel(optimisticRoster, levels, scale, since);
 
   return (
@@ -288,166 +297,196 @@ export function AssessmentGrid({
       ) : null}
 
       <div className="space-y-6">
-        {groups.map((group) => {
+        {groups.map((group, index) => {
           const up = group.level ? nextLevel(levels, group.level.id) : null;
           return (
-            <div
-              key={group.level?.id ?? "no-level"}
-              className="overflow-hidden rounded-card border border-border bg-surface"
-            >
-              <div className="border-b border-border bg-ground px-4 py-2.5">
-                <h3 className="text-body font-semibold text-ink">
-                  {group.level ? group.level.label : "No level set"}
-                </h3>
-                <p className="text-label text-ink-muted">
-                  {group.rows.length}{" "}
-                  {group.rows.length === 1 ? "child" : "children"}
-                  {group.level ? ` · ${group.level.skills.length} skills` : ""}
-                </p>
-              </div>
+            <AssessmentTable key={JSON.stringify([group.level?.id, group.rows[0].cells.map(c => c.skill.id)])}
+              group={group} saved={saved[index]} compact={compact}>
+              {(row, name) => (
+                <tr key={row.student.id} className="border-b border-border">
+                  <td
+                    title={name}
+                    className="max-w-[8rem] truncate bg-surface px-4 py-2 font-medium text-ink sm:max-w-none sm:sticky sm:left-0 sm:z-10"
+                  >
+                    {name}
+                  </td>
 
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-max text-body">
-                  <thead>
-                    <tr className="border-b border-border text-left">
-                      <th className="bg-surface px-4 py-2 text-label font-semibold text-ink-muted sm:sticky sm:left-0 sm:z-10">
-                        Child
-                      </th>
-                      {(group.level?.skills ?? [])
-                        .slice()
-                        .sort(
-                          (a, b) =>
-                            a.sort_order - b.sort_order ||
-                            a.label.localeCompare(b.label)
-                        )
-                        .map((s) => (
-                          <th
-                            key={s.id}
-                            className="px-2 py-2 text-label font-semibold text-ink-muted"
-                          >
-                            {s.label}
-                          </th>
-                        ))}
-                      <th className="px-4 py-2 text-label font-semibold text-ink-muted">
-                        This round
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {group.rows.map((row) => (
-                      <tr key={row.student.id} className="border-b border-border">
-                        <td
-                          title={row.student.full_name}
-                          className="max-w-[8rem] truncate bg-surface px-4 py-2 font-medium text-ink sm:max-w-none sm:sticky sm:left-0 sm:z-10"
+                  {row.noSkills ? (
+                    <td className="px-2 py-2 text-ink-secondary">
+                      {group.level
+                        ? "This level has no skills yet — add them on the Levels page."
+                        : "Set a level on the Students page before assessing."}
+                    </td>
+                  ) : (
+                    row.cells.map((cell) => (
+                      <td key={cell.skill.id} className="px-2 py-2">
+                        <button
+                          onClick={() =>
+                            onCellClick(row.student.id, cell.skill.id)
+                          }
+                          disabled={busy || promoting !== null || (queued && !armed)}
+                          title={
+                            cell.gradedAt
+                              ? `Last graded ${formatSgDate(
+                                  toSgDate(cell.gradedAt),
+                                  {
+                                    day: "numeric",
+                                    month: "short",
+                                    year: "numeric",
+                                  }
+                                )}`
+                              : "Not yet graded"
+                          }
+                          className={
+                            "min-w-[5.5rem] rounded-control px-3 py-1.5 text-label font-semibold transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary " +
+                            (!cell.grade
+                              ? "bg-status-neutral-bg text-ink-muted hover:bg-selected"
+                              : !cell.fresh
+                              ?
+                                "bg-ground text-ink-muted ring-1 ring-inset ring-border hover:bg-selected"
+                              : cell.done
+                              ? "bg-status-success-bg text-status-success-text ring-1 ring-inset ring-status-success-border"
+                              : "bg-status-info-bg text-status-info-text ring-1 ring-inset ring-status-info-border")
+                          }
                         >
-                          {row.student.full_name}
-                        </td>
-
-                        {row.noSkills ? (
-                          <td className="px-2 py-2 text-ink-secondary" colSpan={1}>
-                            {group.level
-                              ? "This level has no skills yet — add them on the Levels page."
-                              : "Set a level on the Students page before assessing."}
-                          </td>
-                        ) : (
-                          row.cells.map((cell) => (
-                            <td key={cell.skill.id} className="px-2 py-2">
-                              <button
-                                onClick={() =>
-                                  onCellClick(row.student.id, cell.skill.id)
-                                }
-                                disabled={busy}
-                                title={
-                                  cell.gradedAt
-                                    ? `Last graded ${formatSgDate(
-                                        toSgDate(cell.gradedAt),
-                                        {
-                                          day: "numeric",
-                                          month: "short",
-                                          year: "numeric",
-                                        }
-                                      )}`
-                                    : "Not yet graded"
-                                }
-                                className={
-                                  "min-w-[5.5rem] rounded-control px-3 py-1.5 text-label font-semibold transition disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary " +
-                                  (!cell.grade
-                                    ? "bg-status-neutral-bg text-ink-muted hover:bg-selected"
-                                    : !cell.fresh
-                                    ?
-                                      "bg-ground text-ink-muted ring-1 ring-inset ring-border hover:bg-selected"
-                                    : cell.done
-                                    ? "bg-status-success-bg text-status-success-text ring-1 ring-inset ring-status-success-border"
-                                    : "bg-status-info-bg text-status-info-text ring-1 ring-inset ring-status-info-border")
-                                }
-                              >
-                                {cell.grade ? cell.grade.label : "—"}
-                                {cell.grade && !cell.fresh && cell.gradedAt ? (
-                                  <span className="ml-1 font-normal">
-                                    ·{" "}
-                                    {formatSgDate(toSgDate(cell.gradedAt), {
-                                      day: "numeric",
-                                      month: "short",
-                                    })}
-                                  </span>
-                                ) : null}
-                              </button>
-                            </td>
-                          ))
-                        )}
-
-                        <td className="whitespace-nowrap px-4 py-2">
-                          {row.noSkills ? (
-                            <Tag tone="neutral">
-                              Needs a level
-                            </Tag>
-                          ) : row.assessedThisRound ? (
-                            <Tag tone="success">
-                              {row.freshCount}/{row.total} ✓
-                            </Tag>
-                          ) : (
-                            <Tag tone="warning">
-                              {row.freshCount}/{row.total}
-                            </Tag>
-                          )}
-
-                          {row.promotedThisRound && row.freshCount === 0 ? (
-                            <Tag tone="info" className="ml-2">
-                              Promoted this round
-                            </Tag>
+                          {cell.grade ? cell.grade.label : "—"}
+                          {cell.grade && !cell.fresh && cell.gradedAt ? (
+                            <span className="ml-1 font-normal">
+                              ·{" "}
+                              {formatSgDate(toSgDate(cell.gradedAt), {
+                                day: "numeric",
+                                month: "short",
+                              })}
+                            </span>
                           ) : null}
+                        </button>
+                      </td>
+                    ))
+                  )}
 
-                          {armed && !row.noSkills ? (
-                            <button
-                              onClick={() => onPaintRow(row)}
-                              disabled={busy}
-                              className="ml-2 rounded-card border border-status-info-border bg-status-info-bg px-2 py-0.5 text-label font-semibold text-primary hover:bg-status-info-bg disabled:opacity-50"
-                            >
-                              All {armed.label}
-                            </button>
-                          ) : null}
+                  <td className="whitespace-nowrap px-4 py-2">
+                    {row.noSkills ? (
+                      <Tag tone="neutral">
+                        Needs a level
+                      </Tag>
+                    ) : row.assessedThisRound ? (
+                      <Tag tone="success">
+                        {row.freshCount}/{row.total} ✓
+                      </Tag>
+                    ) : (
+                      <Tag tone="warning">
+                        {row.freshCount}/{row.total}
+                      </Tag>
+                    )}
 
-                          {up && canPromote(row) ? (
-                            <button
-                              onClick={() => void onPromote(row, up)}
-                              disabled={promoting === row.student.id}
-                              className="ml-2 rounded-card border border-status-success-border bg-status-success-bg px-2 py-0.5 text-label font-semibold text-status-success-text hover:bg-status-success-bg disabled:opacity-50"
-                            >
-                              {promoting === row.student.id
-                                ? "Moving…"
-                                : `Move up to ${up.label} →`}
-                            </button>
-                          ) : null}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            </div>
+                    {row.promotedThisRound && row.freshCount === 0 ? (
+                      <Tag tone="info" className="ml-2">
+                        Promoted this round
+                      </Tag>
+                    ) : null}
+
+                    {armed && !row.noSkills ? (
+                      <button
+                        onClick={() => onPaintRow(row)}
+                        disabled={busy || promoting !== null || (queued && !armed)}
+                        className="ml-2 rounded-card border border-status-info-border bg-status-info-bg px-2 py-0.5 text-label font-semibold text-primary hover:bg-status-info-bg disabled:opacity-50"
+                      >
+                        All {armed.label}
+                      </button>
+                    ) : null}
+
+                    {up && canPromote(row) ? (
+                      <button
+                        onClick={() => void onPromote(row, up)}
+                        disabled={busy || queued || promoting !== null}
+                        className="ml-2 rounded-card border border-status-success-border bg-status-success-bg px-2 py-0.5 text-label font-semibold text-status-success-text hover:bg-status-success-bg disabled:opacity-50"
+                      >
+                        {promoting === row.student.id
+                          ? "Moving…"
+                          : `Move up to ${up.label} →`}
+                      </button>
+                    ) : null}
+                  </td>
+                </tr>
+              )}
+            </AssessmentTable>
           );
         })}
       </div>
+    </div>
+  );
+}
+
+function AssessmentTable({ group, saved, compact, children }: {
+  group: LevelGroup;
+  saved: LevelGroup;
+  compact: boolean;
+  children: (row: StudentRow, name: string) => React.ReactNode;
+}) {
+  const label = group.level?.label ?? "No level set";
+  const cells = saved.rows[0].cells;
+  const repeated = new Set(saved.rows.filter((row, index, rows) =>
+    rows[index - 1]?.student.full_name === row.student.full_name ||
+    rows[index + 1]?.student.full_name === row.student.full_name
+  ).map(row => row.student.full_name));
+  const name = ({ student }: StudentRow) => repeated.has(student.full_name)
+    ? student.full_name + " · " + student.id : student.full_name;
+  const columns: LocalColumn<StudentRow, string>[] = [
+    { key: "child", label: "Child", text: name, value: row => row.student.id, sort: row => row.student.full_name },
+    ...cells.map(({ skill }, index): LocalColumn<StudentRow, string> => ({
+      key: skill.id,
+      label: skill.label,
+      text: row => row.cells[index].grade?.label ?? null,
+      value: row => row.cells[index].grade?.id ?? null,
+      sort: row => row.cells[index].grade?.rank ?? null,
+    })),
+    { key: "round", label: "This round",
+      text: row => row.noSkills ? "Needs a level" :
+        row.freshCount + "/" + row.total + (row.promotedThisRound && !row.freshCount ? " · Promoted this round" : ""),
+      sort: row => row.noSkills ? null : row.freshCount },
+  ];
+  const table = useLocalTable(saved.rows, columns, row => row.student.id, { key: "child", dir: "asc" });
+  const current = new Map(group.rows.map(row => [row.student.id, row]));
+  return (
+    <div className="overflow-hidden rounded-card border border-border bg-surface">
+      <div className="border-b border-border bg-ground px-4 py-2.5">
+        <h3 className="text-body font-semibold text-ink">{label}</h3>
+        <p className="text-label text-ink-muted">
+          {table.narrowed ? table.total + " of " : ""}{group.rows.length} {group.rows.length === 1 ? "child" : "children"}
+          {group.level ? " · " + cells.length + " skills" : ""}
+        </p>
+        {!compact && (
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <input aria-label={"Search " + label} placeholder="Search children or grades" value={table.search}
+              className="h-9 rounded-control border border-border-strong bg-surface px-3 text-body"
+              onChange={event => table.onSearch(event.target.value)} />
+            <TableFilters {...table.filterProps} />
+            <span className="text-label text-ink-muted">Search, filters and order use grades from when the grid opened.</span>
+          </div>
+        )}
+      </div>
+      <div className="overflow-x-auto">
+        <table className="w-full min-w-max text-body">
+          <thead>
+            <tr className="border-b border-border text-left">
+              {columns.map((column, i) => (
+                <React.Fragment key={column.key}>
+                {i === 1 && !cells.length && <th className="px-2">Guidance</th>}
+                <Th key={column.key} sort={compact ? undefined : table.sort} sortKey={column.key}
+                  className={i ? "px-2 py-2" : "bg-surface sm:sticky sm:left-0 sm:z-10"}>
+                  {column.label}
+                </Th>
+                </React.Fragment>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {table.visible.map(row => children(current.get(row.student.id)!, name(row)))}
+            {!table.total && <tr><td colSpan={columns.length + (cells.length ? 0 : 1)} className="p-4">No matching children.</td></tr>}
+          </tbody>
+        </table>
+      </div>
+      <TablePager {...table.pager} />
     </div>
   );
 }

@@ -1,5 +1,7 @@
 export type ClassRow = {
   id: string;
+  coach_id: string;
+  location_id: string;
   title: string;
   day_of_week: string;
   start_time: string;

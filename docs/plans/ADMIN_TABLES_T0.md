@@ -4,13 +4,12 @@ Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Con
 
 ## Wave 16 checkpoint · 2026-12-21
 
-The scan still finds 35 consumers. Four are live in v1.1.0. Twenty-nine more are implemented locally. The remaining two cover assessments. The table below describes each original surface.
+The scan still finds 35 consumers. Four are live in v1.1.0. The other 31 are implemented locally. The table below describes each original surface.
 
 | State | Consumers |
 |---|---|
 | Live | Students, Credit Notes, Invoices, Attendance |
-| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid, all three Wages tables, all three Referrals tables, all four Platform tables, Trials upcoming and prices, Make-ups upcoming, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
-| Remaining · 2 | ClassChecklist, AssessmentGrid |
+| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid, all three Wages tables, all three Referrals tables, all four Platform tables, Trials upcoming and prices, Make-ups upcoming, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal, ClassChecklist, AssessmentGrid |
 
 Lesson attendance uses the complete editable roster for its counts, draft, holiday confirmation and save. Student IDs tie-break sorting. Filters and sorting use saved marks so editing a status leaves the student in place.
 
@@ -29,6 +28,10 @@ Wages resolves complete rates, payouts and lesson groups before filtering and di
 Referrals uses the complete family list for names and manual grants. The three lists page after name resolution and reward expiry calculation. The count covers all referrals.
 
 Platform keeps required server search terms for student moves and family status. The complete result is enriched with business names, children and coverage. Family rows use the parent and tenant IDs. The business and stranded lists page their full RPC results.
+
+Trials and Make-ups use complete booking and attendance reads. Past bookings needing marks stay separate. Prices retain effective dates. Make-up expiry checks are advisory.
+
+Assessment preserves today-first ordering and whole-class totals. Each level pages by child and filters saved grades by skill. Single-child grading shares the complete reads and needs no navigation. A pending stroke survives page changes and blocks promotion until saved.
 
 ## Current tables
 

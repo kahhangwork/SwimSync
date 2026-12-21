@@ -1,3 +1,7 @@
+import { checkedId, incomplete, loadLevels, loadProgress, readList, scopedRows } from "@/lib/assessmentReads.repo";
+export { loadGradeScale, loadLevels, loadProgress } from "@/lib/assessmentReads.repo";
+import { Constants } from "@/lib/database.types";
+import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
@@ -12,39 +16,36 @@ export type ClassRowIn = RlsNullable<
 export type EnrolmentRow = RlsNullable<DataOf<typeof loadEnrolments>[number], "students">;
 export type ProgressRow = DataOf<typeof loadProgress>[number];
 
-export function loadLevels() {
-  return supabase
-    .from("tenant_levels")
-    .select("id, label, sort_order, tenant_level_skills(id, label, sort_order)")
-    .order("sort_order");
-}
-
-export function loadGradeScale() {
-  return supabase.from("skill_grade_levels").select("id, rank, label").order("rank");
-}
-
 export function loadActiveClasses() {
-  return supabase
-    .from("classes")
-    .select(
-      "id, title, day_of_week, start_time, is_active, coaches(profiles(full_name)), locations(name)"
-    )
-    .eq("is_active", true)
-    .order("day_of_week")
-    .order("start_time");
+  return readList(() => readTableRows((from, to) => supabase.from("classes")
+    .select("id, title, day_of_week, start_time, is_active, coach_id, location_id, coaches(profiles(full_name)), locations(name)",
+      { count: "exact" })
+    .eq("is_active", true).order("day_of_week").order("start_time").order("id").range(from, to), row => {
+    checkedId(row.coach_id);
+    checkedId(row.location_id);
+    if (row.is_active !== true || typeof row.title !== "string" || typeof row.start_time !== "string" ||
+      !Constants.public.Enums.day_of_week.includes(row.day_of_week) ||
+      (row.locations !== null && typeof row.locations?.name !== "string") ||
+      (row.coaches !== null && row.coaches?.profiles !== null &&
+        typeof row.coaches?.profiles?.full_name !== "string")) incomplete();
+    return checkedId(row.id);
+  }));
 }
 
 export function loadEnrolments(classIds: string[]) {
-  return supabase
-    .from("student_class_enrolments")
-    .select("class_id, students(id, full_name, level_id)")
-    .in("class_id", classIds)
-    .eq("is_active", true);
-}
-
-export function loadProgress(studentIds: string[]) {
-  return supabase
-    .from("student_skill_progress")
-    .select("student_id, skill_id, grade_level_id, graded_at")
-    .in("student_id", studentIds);
+  return readList(async () => {
+    const rows = await scopedRows(classIds, batch =>
+      readTableRows((from, to) => supabase.from("student_class_enrolments")
+        .select("id, class_id, students(id, full_name, level_id)", { count: "exact" })
+        .in("class_id", batch).eq("is_active", true).order("id").range(from, to), row => {
+        if (row.students !== null) {
+          checkedId(row.students?.id);
+          if (typeof row.students?.full_name !== "string") incomplete();
+          if (row.students.level_id !== null) checkedId(row.students.level_id);
+        }
+        return checkedId(row.id);
+      }), row => row.class_id);
+    if (new Set(rows.map(row => row.id)).size !== rows.length) incomplete();
+    return rows.map(({ class_id, students }) => ({ class_id, students }));
+  });
 }

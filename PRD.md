@@ -2242,7 +2242,10 @@ page says so plainly) — tidying the curriculum must not erase a child's histor
 Grading in practice is not a daily chore but a **periodic event**: every few months an
 admin tours every class and grades each child. The **Assessment** tab is built for that
 tour. It lists the active classes — today's first — with what is still outstanding in each,
-and opens each one as a grid: a row per child, a column per skill.
+and opens each one as a grid: a row per child, a column per skill. The checklist and each level support
+search, filters, sorting and pages of 50. The grid uses grades at load time for those
+controls so edits stay in place. A child's grades must finish saving before promotion.
+The class totals always cover the full roster.
 
 **A class has no level of its own,** because a level belongs to a *child*; so a real roster
 is ragged, and the grid is a stack of per-level tables rather than one wide matrix.

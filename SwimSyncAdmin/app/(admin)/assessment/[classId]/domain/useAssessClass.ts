@@ -37,7 +37,8 @@ export function useAssessClass() {
   const [error, setError] = useState<string | null>(null);
   const [loadedFor, setLoadedFor] = useState<string | null>(null);
 
-  const load = useGuardedLoad(async (isStale) => {
+  const load = useGuardedLoad(async (isStale, outcome?: string) => {
+    const prefix = outcome ? outcome + " " : "";
     setLoading(true);
     setError(null);
 
@@ -52,15 +53,13 @@ export function useAssessClass() {
     const failed =
       classRes.error || levelsRes.error || scaleRes.error || enrolRes.error;
     if (failed) {
-      setError(failed.message);
+      setInfo(null);
+      setLoadedFor(null);
+      setRoster([]);
+      setError(prefix + (failed.message || "Class unavailable."));
       setLoading(false);
       return;
     }
-
-    setInfo(toClassInfo(classRes.data!));
-
-    setLevels(toLevels(levelsRes.data));
-    setScale(scaleRes.data ?? []);
 
     const students = studentsOf(enrolRes.data);
     const ids = students.map((s) => s.id);
@@ -71,10 +70,18 @@ export function useAssessClass() {
     if (isStale()) return;
 
     if (progRes.error) {
-      setError(progRes.error.message);
+      setInfo(null);
+      setLoadedFor(null);
+      setRoster([]);
+      setError(prefix + (progRes.error.message || "Grades unavailable."));
       setLoading(false);
       return;
     }
+
+    setInfo(toClassInfo(classRes.data!));
+
+    setLevels(toLevels(levelsRes.data));
+    setScale(scaleRes.data ?? []);
 
     setRoster(toRoster(students, progRes.data));
     setLoadedFor(classId);
@@ -85,10 +92,11 @@ export function useAssessClass() {
     void load();
   }, [classId]);
 
-  const progress = roundProgress(groupRosterByLevel(roster, levels, scale, since));
+  const visibleRoster = loadedFor === classId ? roster : [];
+  const progress = roundProgress(groupRosterByLevel(visibleRoster, levels, scale, since));
   const pct = percentGraded(progress.gradedSkills, progress.totalSkills);
 
-  return { since, setSince, info, roster, levels, scale, loading, error, load, progress, pct, gradeWrites, classId, loadedFor };
+  return { since, setSince, info: loadedFor === classId ? info : null, roster: visibleRoster, levels, scale, loading, error, load, progress, pct, gradeWrites, classId, loadedFor };
 }
 
 export type AssessClassState = ReturnType<typeof useAssessClass>;

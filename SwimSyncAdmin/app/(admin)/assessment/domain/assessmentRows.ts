@@ -63,6 +63,8 @@ export function buildClassRows(
     const p = roundProgress(groupRosterByLevel(roster, levels, scale, since));
     return {
       id: c.id,
+      coach_id: c.coach_id,
+      location_id: c.location_id,
       title: c.title,
       day_of_week: c.day_of_week,
       start_time: c.start_time,

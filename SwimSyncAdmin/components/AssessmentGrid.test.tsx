@@ -249,3 +249,67 @@ describe("AssessmentGrid — leaving before the paint stroke is sent", () => {
     expect(w.upsertGrades).not.toHaveBeenCalled();
   });
 });
+
+describe("assessment table controls", () => {
+  const roster = Array.from({ length: 51 }, (_, i) => ({
+    id: "s" + i, full_name: "Child " + String(i).padStart(2, "0"), level_id: "L1",
+    progress: i === 50 ? [{ skill_id: "k1", grade_level_id: "g1", graded_at: NOW }] : [],
+  }));
+
+  it("finds grades beyond the first page and keeps edits on the selected student", async () => {
+    const writes = fakeWrites();
+    const { container } = mount(roster, writes);
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(50);
+    fireEvent.click(screen.getByText("Next"));
+    expect(screen.getByText("Child 50")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Search Seahorse"), { target: { value: "learning" } });
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+    fireEvent.click(container.querySelector("tbody button")!);
+    await flush();
+    expect(writes.upsertGrades).toHaveBeenCalledWith([expect.objectContaining({ student_id: "s50", skill_id: "k1", grade_level_id: "g2" })]);
+    expect(container.querySelector("tbody button")?.textContent).toBe("Mastered");
+    fireEvent.click(screen.getByText("Clear all"));
+    expect(screen.getByText("Child 00")).toBeTruthy();
+  });
+
+  it("orders by grade with blank last and filters by the selected skill", async () => {
+    const { container } = mount(roster, fakeWrites());
+    fireEvent.click(screen.getByTitle("Sort by Kick"));
+    expect(container.querySelector("tbody td")?.textContent).toBe("Child 50");
+    fireEvent.click(screen.getByText("Filters"));
+    fireEvent.change(screen.getByLabelText("Filter column"), { target: { value: "k1" } });
+    fireEvent.click(await screen.findByRole("checkbox", { name: "Learning" }));
+    fireEvent.click(screen.getByText("Apply"));
+    expect(container.querySelectorAll("tbody tr")).toHaveLength(1);
+    expect(screen.getByText("Child 50")).toBeTruthy();
+  });
+});
+
+
+it("keeps promotion and cycling locked until a queued stroke settles, including after paging", async () => {
+  vi.useFakeTimers();
+  const w = fakeWrites();
+  const { container } = mount(Array.from({ length: 51 }, (_, i) => ({
+    ...child()[0], id: String(i), full_name: "Child " + String(i).padStart(2, "0"),
+  })), w);
+  fireEvent.click(screen.getByText("Mastered"));
+  fireEvent.click(screen.getAllByText("All Mastered")[0]);
+  fireEvent.click(screen.getByText("Next"));
+  fireEvent.click(screen.getByText("Previous"));
+  fireEvent.click(screen.getByText(/Done painting/));
+  fireEvent.click(screen.getByText(/Move up to/));
+  fireEvent.click(container.querySelector("tbody button")!);
+  expect(w.promoteStudent).not.toHaveBeenCalled();
+  expect(w.clearGrade).not.toHaveBeenCalled();
+  await act(async () => { vi.advanceTimersByTime(350); });
+  expect(w.upsertGrades.mock.calls[0][0].map(cell => cell.student_id)).toEqual(["0", "0"]);
+  fireEvent.click(screen.getByText(/Move up to/));
+  await flush();
+  expect(w.promoteStudent).toHaveBeenCalledWith("0", "L2");
+});
+
+it("spans the guidance column for an empty unlevelled group", () => {
+  const { container } = mount([{ ...child()[0], level_id: null }], fakeWrites());
+  fireEvent.change(screen.getByLabelText("Search No level set"), { target: { value: "missing" } });
+  expect(container.querySelector("td")?.colSpan).toBe(container.querySelectorAll("th").length);
+});

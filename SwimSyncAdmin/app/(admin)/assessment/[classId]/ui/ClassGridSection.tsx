@@ -7,7 +7,7 @@ export function ClassGridSection(p: { s: AssessClassState }) {
     <>
       {p.s.error ? (
         <div className="mb-6 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          Could not load this class: {p.s.error}. Reload before assessing — an empty
+          Could not load this class: {p.s.error.replace(/\.+$/, "")}. Reload before assessing — an empty
           grid here is a failed query, not an empty roster.
         </div>
       ) : null}

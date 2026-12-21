@@ -1,5 +1,6 @@
 
-import { useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { useRef, useState } from "react";
 import type {
   GradeLevel as SkillGradeLevel,
   GradeWrites,
@@ -31,8 +32,11 @@ export function useGrading(reload: () => Promise<void>) {
     setLevels(data ?? []);
   }
 
-  async function openGrading(student: StudentRow) {
-    setGradingFor(student);
+  const active = useRef<StudentRow | null>(null);
+  const loadGrades = useGuardedLoad(async (isStale, student: StudentRow, outcome?: string, promotedTo?: string) => {
+    if (!outcome) setGradeRoster([]);
+    active.current = promotedTo ? { ...student, level_id: promotedTo } : student;
+    setGradingFor(active.current);
     setGradeLoading(true);
     setGradeError(null);
 
@@ -42,9 +46,10 @@ export function useGrading(reload: () => Promise<void>) {
       repo.fetchSkillProgress(student.id),
     ]);
 
+    if (isStale() || !active.current) return;
     const failed = levelsRes.error || scaleRes.error || progRes.error;
     if (failed) {
-      setGradeError(failed.message);
+      setGradeError((outcome ? outcome + " " : "") + failed.message);
       setGradeLoading(false);
       return;
     }
@@ -62,11 +67,16 @@ export function useGrading(reload: () => Promise<void>) {
       {
         id: student.id,
         full_name: student.full_name,
-        level_id: student.level_id,
+        level_id: promotedTo ?? student.level_id,
         progress: progRes.data ?? [],
       },
     ]);
     setGradeLoading(false);
+  });
+
+  async function openGrading(student: StudentRow, outcome?: string, promotedTo?: string) {
+    const current = !outcome || active.current === student;
+    await Promise.all([current && loadGrades(student, outcome, promotedTo), promotedTo && reload()]);
   }
 
   async function setLevel(student: StudentRow, levelId: string | null) {
@@ -99,6 +109,7 @@ export function useGrading(reload: () => Promise<void>) {
     levelError,
     openGrading,
     closeGrading: () => {
+      active.current = null;
       setGradingFor(null);
       setGradeError(null);
     },

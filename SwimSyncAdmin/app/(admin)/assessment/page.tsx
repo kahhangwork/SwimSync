@@ -17,8 +17,9 @@ export default function AssessmentIndexPage() {
 
       {a.error ? (
         <div className="mb-6 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          Could not load the class list: {a.error}. Nothing here is a count you can
-          trust until this succeeds — reload before assessing.
+          Could not load the class list: {a.error.replace(/\.+$/, "")}. Nothing here is a count you can
+          trust until this succeeds — reload before assessing.{" "}
+          <button type="button" className="underline" onClick={() => void a.retry()}>Retry</button>
         </div>
       ) : null}
 
@@ -32,7 +33,7 @@ export default function AssessmentIndexPage() {
         </p>
       ) : null}
 
-      <ClassChecklist rows={a.rows} loading={a.loading} since={a.since} today={a.today} />
+      {!a.error && <ClassChecklist rows={a.rows} loading={a.loading} since={a.since} today={a.today} />}
     </div>
   );
 }

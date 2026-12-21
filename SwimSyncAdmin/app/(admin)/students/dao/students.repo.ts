@@ -1,3 +1,4 @@
+import { loadProgress } from "@/lib/assessmentReads.repo";
 
 import { supabase } from "@/lib/supabase";
 import type { StrokeCell } from "@/lib/assessment";
@@ -74,20 +75,8 @@ export const fetchLevels = () =>
     .order("sort_order")
     .order("label");
 
-export const fetchLevelsWithSkills = () =>
-  supabase
-    .from("tenant_levels")
-    .select("id, label, sort_order, tenant_level_skills(id, label, sort_order)")
-    .order("sort_order");
-
-export const fetchGradeScale = () =>
-  supabase.from("skill_grade_levels").select("id, rank, label").order("rank");
-
-export const fetchSkillProgress = (studentId: string) =>
-  supabase
-    .from("student_skill_progress")
-    .select("student_id, skill_id, grade_level_id, graded_at")
-    .eq("student_id", studentId);
+export { loadLevels as fetchLevelsWithSkills, loadGradeScale as fetchGradeScale } from "@/lib/assessmentReads.repo";
+export const fetchSkillProgress = (studentId: string) => loadProgress([studentId]);
 
 export const updateStudentLevel = (studentId: string, levelId: string | null) =>
   supabase.from("students").update({ level_id: levelId }).eq("id", studentId);
