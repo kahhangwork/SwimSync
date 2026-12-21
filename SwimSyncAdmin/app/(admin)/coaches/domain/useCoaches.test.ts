@@ -1,15 +1,20 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import { useCoaches } from "./useCoaches";
 
-const { read, disable, reactivate, sessions } = vi.hoisted(() => ({
-  read: vi.fn(), disable: vi.fn(), reactivate: vi.fn(), sessions: vi.fn(),
-}));
+let read: Mock;
+let disable: Mock;
+let reactivate: Mock;
+let sessions: Mock;
 vi.mock("../dao/coaches.repo", () => ({
-  fetchCoachPage: read, fetchCoachChoices: vi.fn(),
-  loadSessionCoaches: sessions,
+  fetchCoachPage: (...args: unknown[]) => read(...args),
+  fetchCoachChoices: () => undefined,
+  loadSessionCoaches: (...args: unknown[]) => sessions(...args),
 }));
-vi.mock("../dao/coaches.api", () => ({ disableCoach: disable, reactivateCoach: reactivate }));
+vi.mock("../dao/coaches.api", () => ({
+  disableCoach: (...args: unknown[]) => disable(...args),
+  reactivateCoach: (...args: unknown[]) => reactivate(...args),
+}));
 
 const rows = Array.from({ length: 1001 }, (_, i) => ({
   id: String(i), profile_id: "p" + i, full_name: "Coach " + i, phone: null,
@@ -18,10 +23,10 @@ const rows = Array.from({ length: 1001 }, (_, i) => ({
 const page = { total: 1, scopeTotal: rows.length, revision: "a".repeat(64), offset: 0, rows: [rows[0]] };
 
 beforeEach(() => {
-  sessions.mockReset().mockResolvedValue({ data: [], error: null });
-  reactivate.mockReset().mockResolvedValue({ ok: true, json: {} });
-  disable.mockReset().mockResolvedValue({ ok: true, json: {} });
-  read.mockReset().mockResolvedValue(page);
+  sessions = vi.fn().mockResolvedValue({ data: [], error: null });
+  reactivate = vi.fn().mockResolvedValue({ ok: true, json: {} });
+  disable = vi.fn().mockResolvedValue({ ok: true, json: {} });
+  read = vi.fn().mockResolvedValue(page);
 });
 
 it("collects every other active coach independently of the visible query and refreshes after disable", async () => {
@@ -142,6 +147,6 @@ it("blocks disable when an override is missing its lesson details", async () => 
   expect(sessions).toHaveBeenCalledWith(coach.id);
   await act(async () => { await result.current.handleDisable(); });
   expect(disable).not.toHaveBeenCalled();
-  expect(result.current.impactError).toBeTruthy();
+  expect(result.current.impactError).toBe("Lesson details are missing.");
   expect(result.current.disableModal).toEqual(coach);
 });

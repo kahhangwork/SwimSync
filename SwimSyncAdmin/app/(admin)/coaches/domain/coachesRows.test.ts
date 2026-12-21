@@ -14,7 +14,14 @@ describe("coaches domain — pure mapping", () => {
   });
 
   it("rejects an override with missing lesson details", () => {
-    expect(() => toOverrideSessions([{ lesson_sessions: null }], "2026-06-01")).toThrow();
+    expect(() => toOverrideSessions([{ lesson_sessions: null }], "2026-06-01"))
+      .toThrow(new Error("Lesson details are missing."));
+  });
+
+  it("rejects a dated override with no class ID", () => {
+    const session = { id: "s1", class_id: "", session_date: "2026-01-01", classes: null };
+    expect(() => toOverrideSessions([{ lesson_sessions: session }], "2026-06-01"))
+      .toThrow(new Error("Lesson details are missing."));
   });
 
   it("offers active OTHER coaches as replacements", () => {

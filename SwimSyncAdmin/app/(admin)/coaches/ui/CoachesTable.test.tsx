@@ -1,12 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import { useCoaches } from "../domain/useCoaches";
 import { CoachesTable } from "./CoachesTable";
 
-const { read, choices } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn() }));
+let read: Mock;
+let choices: Mock;
 vi.mock("../dao/coaches.api", () => ({}));
 vi.mock("../dao/coaches.repo", () => ({
-  fetchCoachPage: read, fetchCoachChoices: choices,
+  fetchCoachPage: (...args: unknown[]) => read(...args),
+  fetchCoachChoices: (...args: unknown[]) => choices(...args),
 }));
 
 const rows = Array.from({ length: 51 }, (_, i) => ({
@@ -19,8 +21,8 @@ function Table() {
   return <CoachesTable model={useCoaches()} />;
 }
 beforeEach(() => {
-  read.mockReset().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
-  choices.mockReset().mockResolvedValue({ ...page, rows: [], total: 0 });
+  read = vi.fn().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
+  choices = vi.fn().mockResolvedValue({ ...page, rows: [], total: 0 });
 });
 
 it("preserves server order, pages through disabled coaches and resets the offset on search", async () => {
