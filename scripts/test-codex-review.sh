@@ -38,6 +38,7 @@ case "$CASE" in
   not-complete) printf 'P1 a.txt:1 Access denied.\nNOT REVIEW COMPLETE\n' >"$out" ;;
   no-marker) echo "NO FINDINGS" >"$out" ;;
   marker-only) echo "REVIEW COMPLETE" >"$out" ;;
+  clean-with-prose) printf 'NO FINDINGS\nI read the diff.\nREVIEW COMPLETE\n' >"$out" ;;
   findings) printf 'P2 — a.txt:1 — wrong value.\n\nREVIEW COMPLETE\n' >"$out" ;;
   numbered) printf '1. **P1** a.txt:1 wrong value.\n**REVIEW COMPLETE**' >"$out" ;;
   *) printf 'NO FINDINGS\nREVIEW COMPLETE\n' >"$out" ;;
@@ -94,6 +95,7 @@ expect clean 0 "NO FINDINGS" main
 [[ "$OUTPUT" == *"stub-model"* ]] || { echo "✗ clean: the model is not named"; bad=1; }
 grep -qF "git diff $FORK" "$PROMPT_FILE" || { echo "✗ the prompt does not diff from the merge-base once main has moved"; bad=1; }
 grep -qF "trap for $FORK" "$PROMPT_FILE" || { echo "✗ the traps are not read from the merge-base"; bad=1; }
+grep -qF 'exactly two lines' "$PROMPT_FILE" || { echo "✗ the clean reply format must specify exactly two lines"; bad=1; }
 WORDS="$(sed '/^REVIEW INPUT$/,$d' "$PROMPT_FILE" | grep -v '^trap for ' | wc -w | tr -d ' ')"
 ((WORDS <= 190)) || { echo "✗ the brief is $WORDS words (limit 190) — keep it short and open-ended: the goal, not a checklist"; bad=1; }
 if [[ "$reviewer" == claude ]]; then
@@ -114,6 +116,7 @@ expect shaped-chatter 4 "NOT a clean review" main
 expect not-complete 4 "NOT a clean review" main
 expect no-marker 4 "NOT a clean review" main
 expect marker-only 4 "NOT a clean review" main
+expect clean-with-prose 4 "NOT a clean review" main
 expect no-header 0 "model not reported" main
 expect signed-out 3 "fallback" main
 expect bad-base 2 "unknown base" no-such-ref
