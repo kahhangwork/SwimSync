@@ -1,11 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import { useLevels } from "../domain/useLevels";
 import { LevelsTable } from "./LevelsTable";
 
-const { read, choices } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn() }));
+let read: Mock;
+let choices: Mock;
 vi.mock("../dao/levels.repo", () => ({
-  fetchLevelPage: read, fetchLevelChoices: choices,
+  fetchLevelPage: (...args: unknown[]) => read(...args),
+  fetchLevelChoices: (...args: unknown[]) => choices(...args),
   loadGradeScale: async () => ({ data: [] }),
 }));
 
@@ -18,8 +20,8 @@ function Table() {
   return <LevelsTable l={useLevels()} />;
 }
 beforeEach(() => {
-  read.mockReset().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
-  choices.mockReset().mockResolvedValue({ ...page, rows: [], total: 0 });
+  read = vi.fn().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
+  choices = vi.fn().mockResolvedValue({ ...page, rows: [], total: 0 });
 });
 
 it("pages in server order and resets the offset on literal search", async () => {

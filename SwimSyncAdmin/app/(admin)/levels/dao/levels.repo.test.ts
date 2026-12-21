@@ -1,8 +1,12 @@
-import { expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import { fetchLevelChoices, fetchLevelPage } from "./levels.repo";
 
-const { rpc } = vi.hoisted(() => ({ rpc: vi.fn() }));
-vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
+let rpc: Mock;
+vi.mock("@/lib/supabase", () => ({ supabase: { rpc: (...args: unknown[]) => rpc(...args) } }));
+
+beforeEach(() => {
+  rpc = vi.fn();
+});
 
 const id = "16800000-0000-0000-0000-000000000001";
 const skills = [

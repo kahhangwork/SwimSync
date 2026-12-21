@@ -1,24 +1,36 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act, waitFor } from "@testing-library/react";
 
-
-const { repo } = vi.hoisted(() => ({
-  repo: {
-    fetchLevelPage: vi.fn(),
+function createRepo() {
+  return {
+    fetchLevelPage: vi.fn().mockResolvedValue(page),
     fetchLevelChoices: vi.fn(),
     insertSkill: vi.fn(),
     deleteSkill: vi.fn(),
     deleteLevel: vi.fn(),
-    loadGradeScale: vi.fn(),
-    getAuthUser: vi.fn(),
-    profileTenant: vi.fn(),
-    insertLevel: vi.fn(),
-    insertGrade: vi.fn(),
+    loadGradeScale: vi.fn().mockResolvedValue({ data: [] }),
+    getAuthUser: vi.fn().mockResolvedValue({ data: { user: null } }),
+    profileTenant: vi.fn().mockResolvedValue({ data: null, error: { message: "400" } }),
+    insertLevel: vi.fn().mockResolvedValue({ error: { code: "23502", message: "null tenant_id" } }),
+    insertGrade: vi.fn().mockResolvedValue({ error: { code: "23502", message: "null tenant_id" } }),
     updateLevel: vi.fn(),
-  },
-}));
+  };
+}
 
-vi.mock("../dao/levels.repo", () => repo);
+let repo: ReturnType<typeof createRepo>;
+vi.mock("../dao/levels.repo", () => ({
+  fetchLevelPage: (...args: unknown[]) => repo.fetchLevelPage(...args),
+  fetchLevelChoices: (...args: unknown[]) => repo.fetchLevelChoices(...args),
+  insertSkill: (...args: unknown[]) => repo.insertSkill(...args),
+  deleteSkill: (...args: unknown[]) => repo.deleteSkill(...args),
+  deleteLevel: (...args: unknown[]) => repo.deleteLevel(...args),
+  loadGradeScale: (...args: unknown[]) => repo.loadGradeScale(...args),
+  getAuthUser: (...args: unknown[]) => repo.getAuthUser(...args),
+  profileTenant: (...args: unknown[]) => repo.profileTenant(...args),
+  insertLevel: (...args: unknown[]) => repo.insertLevel(...args),
+  insertGrade: (...args: unknown[]) => repo.insertGrade(...args),
+  updateLevel: (...args: unknown[]) => repo.updateLevel(...args),
+}));
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useLevels test reached the real supabase client");
 });
@@ -32,13 +44,7 @@ const rows = ["Wave", "Bubble"].map((label, i) => ({
 const page = { rows, offset: 0, total: 2, scopeTotal: 80, revision: "a".repeat(64), summary: { nextOrder: 94 } };
 
 beforeEach(() => {
-  repo.fetchLevelPage.mockReset().mockResolvedValue(page);
-  vi.clearAllMocks();
-  repo.loadGradeScale.mockResolvedValue({ data: [] });
-  repo.getAuthUser.mockResolvedValue({ data: { user: null } });
-  repo.profileTenant.mockResolvedValue({ data: null, error: { message: "400" } });
-  repo.insertLevel.mockResolvedValue({ error: { code: "23502", message: "null tenant_id" } });
-  repo.insertGrade.mockResolvedValue({ error: { code: "23502", message: "null tenant_id" } });
+  repo = createRepo();
 });
 
 async function mounted() {
