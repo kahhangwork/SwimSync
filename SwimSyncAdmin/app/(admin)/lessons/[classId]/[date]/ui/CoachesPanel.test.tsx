@@ -41,15 +41,27 @@ it("prevents cover changes from reloading an edited roster", () => {
   const removeCover = vi.fn();
   const props = {
     ld: { dirty: true, attr: { shadowIds: [], subRowId: "cover" } },
-    sub: { coachPick: "standin", substituteOptions: [], assignCoach, removeCover },
+    sub: {
+      classCoachName: "Lead", coachPick: "standin", substituteOptions: [{ id: "standin", name: "Cover" }],
+      assignCoach, removeCover,
+    },
   } as unknown as ComponentProps<typeof CoachesPanel>;
   const { rerender } = render(<CoachesPanel {...props} />);
-  const act = () => screen.getAllByRole("button").forEach(button => fireEvent.click(button));
-  act();
+  const assign = () => screen.getByRole("button", { name: "Assign" });
+  const remove = () => screen.getByRole("button", { name: "Remove substitute (back to Lead)" });
+  expect(assign()).toHaveProperty("disabled", true);
+  expect(remove()).toHaveProperty("disabled", true);
+  fireEvent.click(assign());
+  fireEvent.click(remove());
   expect(assignCoach).not.toHaveBeenCalled();
   expect(removeCover).not.toHaveBeenCalled();
   rerender(<CoachesPanel {...props} ld={{ ...props.ld, dirty: false }} />);
-  act();
+  expect(assign()).toHaveProperty("disabled", false);
+  expect(remove()).toHaveProperty("disabled", false);
+  fireEvent.click(assign());
+  expect(assignCoach).toHaveBeenCalledOnce();
+  expect(removeCover).not.toHaveBeenCalled();
+  fireEvent.click(remove());
   expect(assignCoach).toHaveBeenCalledOnce();
   expect(removeCover).toHaveBeenCalledOnce();
 });

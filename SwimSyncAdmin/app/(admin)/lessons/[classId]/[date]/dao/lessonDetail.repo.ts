@@ -1,4 +1,4 @@
-import { Constants } from "@/lib/database.types";
+import { STATUS_LABELS } from "@/lib/attendanceLabels";
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { RlsNullable } from "@/lib/database.overrides";
@@ -140,7 +140,7 @@ export function loadSessionReads(sid: string) {
     readList(() => readTableRows((from, to) => supabase.from("attendance")
       .select("student_id, status", { count: "exact" }).eq("lesson_session_id", sid)
       .order("student_id").range(from, to), row => {
-      if (!Constants.public.Enums.attendance_status.includes(row.status)) incomplete();
+      if (typeof row.status !== "string" || !Object.prototype.hasOwnProperty.call(STATUS_LABELS, row.status)) incomplete();
       return checkedId(row.student_id);
     })),
     readList(() => readTableRows((from, to) => supabase.from("session_coaches")

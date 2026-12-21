@@ -1,6 +1,6 @@
 import { checkedId, incomplete, loadLevels, loadProgress, readList, scopedRows } from "@/lib/assessmentReads.repo";
 export { loadGradeScale, loadLevels, loadProgress } from "@/lib/assessmentReads.repo";
-import { Constants } from "@/lib/database.types";
+import { isDayOfWeek } from "@/lib/tableSort";
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
@@ -24,7 +24,7 @@ export function loadActiveClasses() {
     checkedId(row.coach_id);
     checkedId(row.location_id);
     if (row.is_active !== true || typeof row.title !== "string" || typeof row.start_time !== "string" ||
-      !Constants.public.Enums.day_of_week.includes(row.day_of_week) ||
+      !isDayOfWeek(row.day_of_week) ||
       (row.locations !== null && typeof row.locations?.name !== "string") ||
       (row.coaches !== null && row.coaches?.profiles !== null &&
         typeof row.coaches?.profiles?.full_name !== "string")) incomplete();

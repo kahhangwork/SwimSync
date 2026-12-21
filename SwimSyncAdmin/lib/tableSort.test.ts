@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isBlank, compareValues, sortRows, dayOfWeekOrder } from "./tableSort";
+import { isDayOfWeek, isBlank, compareValues, sortRows, dayOfWeekOrder } from "./tableSort";
 
 describe("isBlank", () => {
   it("treats absent values and dash placeholders as blank", () => {
@@ -133,4 +133,10 @@ describe("sortRows", () => {
       "b",
     ]);
   });
+});
+
+it("accepts only canonical weekdays from database rows", () => {
+  expect(isDayOfWeek("monday")).toBe(true);
+  expect(isDayOfWeek("sunday")).toBe(true);
+  for (const day of [" Sunday ", "MONDAY", "other", "constructor", null, 0]) expect(isDayOfWeek(day)).toBe(false);
 });

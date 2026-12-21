@@ -1,5 +1,5 @@
 import { loadAttendance } from "@/lib/bookingAttendance.repo";
-import { Constants } from "@/lib/database.types";
+import { isDayOfWeek } from "@/lib/tableSort";
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
@@ -59,7 +59,7 @@ export function loadActiveClasses() {
     .select("id, title, day_of_week, category_id", { count: "exact" })
     .eq("is_active", true).order("title").order("id").range(from, to), row => {
     checkedId(row.category_id);
-    if (typeof row.title !== "string" || !Constants.public.Enums.day_of_week.includes(row.day_of_week)) incomplete();
+    if (typeof row.title !== "string" || !isDayOfWeek(row.day_of_week)) incomplete();
     return checkedId(row.id);
   }));
 }

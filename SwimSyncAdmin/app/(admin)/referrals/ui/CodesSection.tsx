@@ -4,11 +4,12 @@ import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
+import { CODE_STATUS } from "../constants";
 import type { Membership } from "../types";
 
 type Column = "name" | "code" | "status";
 const identity = (m: Membership) => m.membership_id;
-const status = (m: Membership) => m.disabled_at ? "Disabled" : "Active";
+const status = (m: Membership) => m.disabled_at ? CODE_STATUS.disabled : CODE_STATUS.active;
 const columns: LocalColumn<Membership, Column>[] = [
   { key: "name", label: "Family", text: m => m.name, value: identity },
   { key: "code", label: "Code", text: m => m.code },

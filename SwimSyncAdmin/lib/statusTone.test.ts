@@ -40,6 +40,7 @@ describe("statusTone twin", () => {
 
 import { readdirSync } from "node:fs";
 import { knownTone } from "@/lib/statusTone";
+import { CODE_STATUS } from "@/app/(admin)/referrals/constants";
 import { STATUS_LABELS } from "@/app/(admin)/attendance/constants";
 
 const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
@@ -87,11 +88,12 @@ function invoiceTagWords(): string[] {
 
 describe("every rendered status word has a decided tone", () => {
   const enums = ["invoice_status", "assignment_status", "claim_status"].map((n) => [n, enumValues(n)] as const);
-  const literals = [...badgeLiterals(), ...invoiceTagWords()];
+  const literals = [...badgeLiterals(), ...Object.values(CODE_STATUS), ...invoiceTagWords()];
 
   it("found the sources (guards a silent zero-row pass)", () => {
     for (const [n, v] of enums) expect([n, v.length >= 2]).toEqual([n, true]);
     expect(Object.keys(STATUS_LABELS).length).toBeGreaterThanOrEqual(7);
+    expect(Object.values(CODE_STATUS).sort()).toEqual(["Active", "Disabled"]);
     expect(new Set(literals).size).toBeGreaterThanOrEqual(10);
     expect(invoiceTagWords().filter((w) => w === "Overdue").length).toBe(2);
   });

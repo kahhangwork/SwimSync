@@ -1,3 +1,4 @@
+import type { Assert, Enums, Extends } from "./database.overrides";
 
 export type SortDir = "asc" | "desc";
 
@@ -34,7 +35,13 @@ const DAY_ORDER = [
   "friday",
   "saturday",
   "sunday",
-] as const;
+] as const satisfies readonly Enums<"day_of_week">[];
+
+type _CheckDays = Assert<Extends<Enums<"day_of_week">, typeof DAY_ORDER[number]>>;
+
+export function isDayOfWeek(value: unknown): value is typeof DAY_ORDER[number] {
+  return DAY_ORDER.some(day => day === value);
+}
 
 export function dayOfWeekOrder(day: string | null | undefined): number | null {
   if (!day) return null;
