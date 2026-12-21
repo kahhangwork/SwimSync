@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-21 — **Wave 16 passed locally. Scheduled run on origin/main failed. Await explicit deployment instructions.** See §9._
+_Last updated: 2026-12-21 — **Wave 16 live as v1.2.0. Push CI passed. Manual nightly failed one option-order assertion.** See §9 before any further work._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -66,8 +66,8 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes 21 unreleased migrations through `20261221001700`. Check the entire outgoing range before any push.
-- Use short branches and verified local merges. Do not push this checkout to production until all Wave 16 gates pass. Follow `$deploy` with migrations first and apps last. See §9.
+- **Production v1.2.0** and `origin/main` were verified at `ae549281`. This session's release notes stay local. Check Git before any push.
+- Use short branches and verified local merges. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
 
@@ -345,17 +345,19 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.238 (2026-12-21) — Wave 16 production release
+
+**v1.2.0 is live.** [Deployment #167](docs/DEPLOYMENT.md) records database, app, CI and version evidence.
+The [table inventory](docs/plans/archive/ADMIN_TABLES_T0.md#t3-reconciliation) is archived.
+The authorised manual regression finished with one failure. No rerun or Wave 17 was authorised.
+
 ## 8.237 (2026-12-21) — Wave 16 local milestone
 
-**All 35 tables reconciled locally.** The [inventory](docs/plans/ADMIN_TABLES_T0.md#t3-reconciliation)
+**All 35 tables reconciled locally.** The [inventory](docs/plans/archive/ADMIN_TABLES_T0.md#t3-reconciliation)
 records how each group pages data. The separate Claude and Codex workflow change
 `680cb487` centralises [verification](01_SESSION_WORKFLOW.md#verification).
 Independent checks caught stale booking drafts and unconfirmed level changes.
-Production stays on v1.1.0 at the user's request.
-
-## 8.236 (2026-12-21) — Local UAT and post-deployment regression
-
-**Local only.** The [verification workflow](01_SESSION_WORKFLOW.md#local-uat) and [hook tests](docs/TESTING.md#2026-12-21--local-uat-and-optional-driver-diagnostics) changed. The user paused Wave 16 for this decision. Levels was still separate at that checkpoint.
+Production remained on v1.1.0 until §8.238.
 
 ## 9. Next steps (pick with the user)
 
@@ -369,9 +371,16 @@ Production stays on v1.1.0 at the user's request.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Last observed 2026-12-21** — Scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527) failed admin-lesson-detail and class-students. Both passed locally. A green full scheduled run remains outstanding. Check the latest result and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29) on resume. Recheck before release.
+**Manual regression · failed.** [50805639603](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603)
+ran against deployed `main` at `ae549281` on Dec 21. 78/79 drivers passed. Only
+`lesson-detail-guests` failed (28/29). Both choices were present in reverse order.
+The form refused an empty selection and saved the chosen home and host IDs. The fixture generates
+random enrolment IDs and the page orders by those IDs. The screenshot shows the final
+attendance state. The option order comes from the driver log.
 
-**2026-12-20:** [scheduled run 50545567099](https://github.com/kahhangwork/SwimSync/actions/runs/50545567099) on `49f512d9` failed 2 of 79 drivers. Both passed in the 13-driver release selection on `93741222`. The revised orphan-report driver verifies the dashboard response and collapsed state (15/15). Geometry passed 61/61. A full scheduled result is still pending.
+**Scheduled regression · outstanding.** Last checked Dec 21. [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527)
+on `3a02fbe6` failed admin-lesson-detail and class-students. Both passed in the manual run.
+[Issue #29](https://github.com/kahhangwork/SwimSync/issues/29) remains open.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -382,34 +391,16 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Wave 16 · local only · 2026-12-21
+### Wave 16 · released on 2026-12-21
 
-**Stop here. Wait for explicit deployment instructions. No push, deploy, nightly or Wave 17.**
-T0–T3 and H are complete through `bb9ed438` on local main. No unfinished implementation assignments.
-Levels `a330a0a3`, Locations `dc422d7d`, History `6b76aae7`, Assessment `e9cc86b2` and `867d289a`, and
-Packages `2caa80d5` are included. See the [plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md)
-and [inventory](docs/plans/ADMIN_TABLES_T0.md). The database is at `20261221001700` locally.
-Never edit applied migrations.
+**Stop before Wave 17.** The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-- Local milestone passed with earlier evidence retained for unchanged paths. App 1,040,
-  Admin 2,773, pgTAP 3,290, Deno 384 twice, both app typechecks, 53 Edge modules,
-  schema and grant checks, HTTP safeguards, contact rollback, lint and independent integration verification.
-  Of 53 repository checks, 51 passed initially. Generated-type imports and test traps passed
-  after corrections. T3 Chrome geometry 61/61 across 14 routes, Packages 60/60.
-  Credit Notes and held Packages fit at 1280px across permitted roles. The None role was denied access on both routes.
-- On authorisation follow `$deploy` for the entire outgoing range, including hook trust, release preview,
-  migrations before apps, production verification, CI and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
-  Before migrations repeat the read-only production count of students with multiple parent links
-  (last zero on Dec 21). Stop if any exist. Never guess a payer or unlink automatically.
-- See [remaining limitations](BACKLOG.md#server-side-pagination-search-filtering-and-sorting).
-  The last scheduled run remains red. Local evidence does not establish production or scheduled coverage.
-
-The Claude-only overnight launcher uses `origin/main`. While local migrations are
-ahead, its checkout lacks the shared schema. Do not run it against this database.
+1. Next maintainer owns the [guest picker check](BACKLOG.md#lesson-guest-picker-order). Address ordering and same-title choices, then verify the affected driver. If home-class titles match, pause the booking until they can be distinguished. See the same backlog item for two passing drivers above their minimums.
+2. The release owner must check the next scheduled run against the latest billing commit under S1. A manual pass cannot satisfy scheduled coverage. Keep the [large-list follow-ups](BACKLOG.md#admin-list-follow-ups) separate.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. Last observed matching commits were `6d8a3021` live and `bb9ed438` local. Recompute after release. Local-only billing work remains uncovered until it ships and a scheduled run includes it. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit at release was `bb9ed438`, live in `ae549281`. Recompute after further changes. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -428,7 +419,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 Keep December billing checks and scheduled nightly coverage separate from manual runs.
 
-**Production** · All 211 migrations through `20261220000900` verified on 2026-12-20. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 232 migrations through `20261221001700` verified on 2026-12-21. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

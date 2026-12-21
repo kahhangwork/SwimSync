@@ -3963,7 +3963,12 @@ DESIGN.md, Tables.)*
   It stops at 87.5% (≤1280px wide) so body text never drops below ~12px *(implemented 2026-10-14; a 13px step was removed)*.
   **Below 800px** the sidebar becomes a top bar with a **Menu** button that opens the same navigation as a drawer
   (closes on navigation or Esc), so the page gets the full width of a phone.
-- Persistent search bar and filter controls on all table views
+- **Admin tables** *(implemented in v1.2.0)* — All 35 tables support search and column filters
+  over the records the user can access. Select several values within a column and combine filters
+  across columns. Clear all removes the filters. Sixteen tables page in the database, 17 page
+  after loading complete authorised results, and the monthly substitute and role grids have
+  fixed bounds. Sorting applies before paging. Attendance, Credit Notes and Invoices export
+  every matching row in order. An incomplete or changing export stops before download.
 - Bulk action support where relevant (e.g. batch assign, batch mark paid)
 - **Students** *(implemented)* — The database searches by student or
   linked parent and applies shortcuts and column filters before sorting into pages of 50.

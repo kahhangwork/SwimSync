@@ -1,6 +1,6 @@
 # Waves 16–19 execution plan
 
-2026-12-20 · Status in [plan index](README.md). Product decisions and scope live in [BACKLOG](../../BACKLOG.md#decisions-settled-2026-12-20). These are future changes.
+2026-12-20 · Status in [plan index](README.md). Product decisions and scope live in [BACKLOG](../../BACKLOG.md#decisions-settled-2026-12-20). Wave 16 shipped in v1.2.0. Later waves remain pending.
 
 ## Start or resume
 
@@ -21,6 +21,8 @@ Use `$worktree-start` and `$worktree-close` for separate sessions. Keep shared b
 For each ID take the smallest end-to-end slice. Prove regression tests fail without the fix and pass with it. When blocked take another eligible task. H, P0 and the B0 extension inspection can start independently of T0. Follow [project constraints](../../.claude/skills/parallel-build/project.md) for local checkpoints and recovery. Release and verify one change before shipping another unless the user explicitly authorises a grouped release. Preserve wave stop points.
 
 ## T0–T3 · Wave 16
+
+Shipped on 2026-12-21. See the [archived inventory](archive/ADMIN_TABLES_T0.md) and HANDOVER §9 for regression follow-up.
 
 ### T0 · Inventory and query contract
 

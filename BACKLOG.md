@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-21 — Wave 16 scope below follows local main. Entries shipped before today, the finished build orders and the old filing history: `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-21 — Open work after v1.2.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -65,14 +65,10 @@ dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER
 The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
 Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
 
-#### Wave 16 — Shared table functionality
+#### Post-release checks
 
-- [Server-side pagination, search, filtering and sorting](#server-side-pagination-search-filtering-and-sorting) (**L**)
-- *Excel-style filters on every table column* (**M**)
-
-The [35-table inventory](docs/plans/ADMIN_TABLES_T0.md) is reconciled locally. Geometry covered 14 routes.
-Credit Notes and held Packages fit with filters visible at 1280px. The scheduled run on the prior release failed.
-See [release checks](HANDOVER.md#9-next-steps-pick-with-the-user) before shipping.
+- Prioritise [lesson guest picker order and duplicate labels](#lesson-guest-picker-order) after the failed manual regression.
+- Track [admin list follow-ups](#admin-list-follow-ups) separately.
 
 #### Wave 17 — Package coverage and absence notice
 
@@ -425,40 +421,29 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### Server-side pagination, search, filtering and sorting
+### Lesson guest picker order
 
-**L** `[2026-12-20]` — All 35 tables are implemented locally or live. Release remains pending. Admins should be able to find any matching record, even beyond the
-first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
-The page size is illustrative.
+**S** [2026-12-21] — [Manual run 50805639603](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603)
+reported the two home classes in reverse order. The picker follows generated enrolment IDs,
+so the order can differ between children. Class titles can repeat and the picker shows only titles.
+Give admins a predictable order and distinguish same-title classes. Test both options with reversed
+enrolment IDs and a same-title case. Verify the prompt, order, labels and IDs, the no-choice refusal
+and the persisted booking. Include a child with two categories and just one eligible class.
+Until labels distinguish the choices, do not book by position if titles match. Confirm the intended
+class and arrange distinct labels before booking.
 
-**Why:** Supabase limits rows per API response. SwimSync also sets explicit query limits.
-Keep the 1,000-row safeguard and page through results. A plan upgrade alone cannot remove
-the app's limits. Filtering a capped list in the browser can silently hide a real match.
+Two passing drivers exceeded their minimums. Verify the extra assertions before raising
+levels-table from 12 to 13 and single-child-packages from 19 to 20.
 
-- Apply scoped search and column filters across all authorised records, then sort with a
-  stable tie-breaker before fetching a page. Reset to page one when criteria change.
-  Filter choices must include values beyond the visible page. Use IDs for namesakes.
-- Preserve the scope of existing totals and summaries across pages. Fetch every matching
-  row in batches for CSV exports, preserving the selected sort order.
-- Verify with more than 1,000 rows, a match beyond the first 1,000, tied sort values across
-  pages and records with identical labels. Check for missing or duplicate rows in exports.
+### Admin list follow-ups
 
-**Remaining limitations (2026-12-21).** Measure latency on large authorised lists that need
+**M** [2026-12-21] — Measure latency on large authorised lists that need
 complete reads before display. Separate requests can see different revisions. Multi-page
 reads reject detected drift and may require retry during concurrent edits. Check the
 separate sale and class pickers and lesson coach history beyond 1,000 rows.
 Keep settings-dependent referral and renewal wording accurate when the business read fails.
 Review dashboard and Students links that suggest edits to Packages View users.
 Role changes in another session require a refresh for updated controls. Server permissions still apply.
-
-### Excel-style filters on every table column — **M** `[2026-12-20]`
-Release the locally verified shared controls. Let admins filter every data column, select multiple values in a column and combine filters across columns.
-Match any selected value within a column and require a match in every filtered column. Include Clear all.
-Show active filters alongside the existing search box and field selector where present. Keep
-frequent shortcuts such as Active/Inactive and consolidate redundant standalone dropdowns.
-
-**Why:** An admin can select two coaches together and narrow the results to one location without
-switching between separate views.
 
 ### Attendance Log CSV by student and lesson — **M** `[2026-12-20]`
 Export one row per student per lesson, preserving the Attendance Log filters. Identify students

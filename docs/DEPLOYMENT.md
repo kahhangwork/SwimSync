@@ -1755,3 +1755,25 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
 
 166. **Wave 16 tables and contextual help (§8.233, 2026-12-20).** Verified `f090f67f` as v1.0.0 against both Vercel aliases, 206 migrations and the five active functions. Rehearsed the five rollbacks in reverse order, checked isolation and restored all nine function definitions and grants. Applied `20261220000500` through `20261220000900` before pushing `93741222`. Production has 211 migrations, none pending. All five table RPCs require authenticated access. The 49 hosted TypeScript files matched after transpilation. No function redeployment was needed.
     The 13 selected drivers passed, including 15 orphan-report checks after synchronising the dashboard check with the tenant response. CI exposed an unset tagger identity in the temporary bare repository. `405edd96` fixed that test and passed [CI](https://github.com/kahhangwork/SwimSync/actions/runs/50641590351). Both live domains served that build. Signed-out Chrome loaded each new table RPC in its production bundle and redirected to login. Signed-in behaviour was tested locally. Published v1.1.0 and verified the [version endpoint](https://admin.swimsync.sg/api/version). See [release operations](RELEASES.md).
+
+167. **Wave 16 · v1.2.0 (§8.238, 2026-12-21).** Production had zero students with multiple parent links.
+    The local rehearsal matched function definitions across the 21 ordered migrations and their rollbacks.
+    All 399 previous-release assertions passed on the rolled-back schema. The remote dry run matched the
+    exact set from `20261220001000` through `20261221001700`. After application all 232 migrations were
+    present. The remote grant dump and read-only comparisons confirmed 17 function bodies and privileges.
+    The new public RPCs require authenticated access. All 49 hosted Edge modules matched after transpilation.
+    All five entry points were included. The 53 local checks also covered the test helper and three
+    files absent from the hosted sources (`clientBrands.ts`, `database.overrides.ts`, `database.types.ts`).
+    The shared type change required no redeploy. Billing stayed at v50.
+
+    Both Vercel domains served `ae549281`. Signed-out Chrome confirmed the build ID, 11 Admin routes
+    redirecting to login and all 11 new table RPC names in their served bundles. Signed-in tests ran locally.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50803133643) passed. Both tags resolve
+    to that commit and the [version endpoint](https://admin.swimsync.sg/api/version) returned v1.2.0.
+    [Manual nightly](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603) failed one guest
+    picker order assertion across 79 drivers. Both options appeared, an empty selection was refused and the chosen home class was saved.
+    v1.1.0 did not order the embedded enrolments explicitly. v1.2.0 pages them by generated enrolment ID.
+    The picker retains that order and shows only class titles. Same-title choices can cause a wrong selection.
+    A read-only production count on Dec 21 found zero active students with multiple active enrolments
+    in distinct same-category classes sharing a title. [Picker follow-up](../BACKLOG.md#lesson-guest-picker-order)
+    remains open. Scheduled billing coverage remains a separate check.

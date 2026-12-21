@@ -1,21 +1,21 @@
 # Wave 16 · T0 table inventory and Students query contract
 
-Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Contract `34443cae` and migrations `20261220000500` and `20261220000600` are live. v1.1.0 covers Students, Credit Notes, Invoices and Attendance, the Credit Notes layout and H. The remaining rollout and T3 checks passed locally. Release is pending. The inventory records the pre-rollout behaviour.
+Baseline `6b817302`. [Execution order and gates](../ADMIN_WAVES_16_19_PLAN.md). Contract `34443cae` and migrations `20261220000500` and `20261220000600` are live. v1.1.0 covers Students, Credit Notes, Invoices and Attendance, the Credit Notes layout and H. v1.2.0 shipped the remaining tables on 2026-12-21. The inventory records the pre-rollout behaviour.
 
 ## Wave 16 checkpoint · 2026-12-21
 
-The scan still finds 35 consumers. Four are live in v1.1.0. The other 31 are implemented locally. The table below describes each original surface.
+The scan still finds 35 consumers. Four shipped in v1.1.0 and 31 in v1.2.0. The table below describes each original surface.
 
 | State | Consumers |
 |---|---|
-| Live | Students, Credit Notes, Invoices, Attendance |
-| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid, all three Wages tables, all three Referrals tables, all four Platform tables, Trials upcoming and prices, Make-ups upcoming, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal, ClassChecklist, AssessmentGrid |
+| v1.1.0 | Students, Credit Notes, Invoices, Attendance |
+| v1.2.0 | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid, all three Wages tables, all three Referrals tables, all four Platform tables, Trials upcoming and prices, Make-ups upcoming, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal, ClassChecklist, AssessmentGrid |
 
 Lesson attendance uses the complete editable roster for its counts, draft, holiday confirmation and save. Student IDs tie-break sorting. Filters and sorting use saved marks so editing a status leaves the student in place.
 
 Substitutes generates one lesson per date in a selected calendar month, including off-pattern dates. At most 31 rows exist, so the full month is one page. Search, choices and sorting operate on that complete set. Class and coach pickers read in ordered batches.
 
-Local Packages work covers active defaults, 1280px actions and full details. The purchase query keeps pending rows ahead of superseded rows. Parent sorting puts active purchases first within ties, then newest requests. Other held sorts break ties by purchase ID.
+Packages covers active defaults, 1280px actions and full details. The purchase query keeps pending rows ahead of superseded rows. Parent sorting puts active purchases first within ties, then newest requests. Other held sorts break ties by purchase ID.
 
 BacklogDrawModal uses lesson session and student IDs. The database enforces uniqueness per session and student. The 2026-12-21 decision keeps date and student priority, then uses the lesson session’s stored start time and ID. Filtering the preview must leave the whole-purchase action and its totals intact.
 
