@@ -1,28 +1,96 @@
+import { createElement } from "react";
+import AdminsPage from "../page";
+import { act, fireEvent, render, screen, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
+import { ADMIN_AREAS, NO_ACCESS } from "@/lib/permissions";
+import { useAdmins } from "./useAdmins";
 
-import { describe, expect, it } from "vitest";
-import { mergeStatuses, toAdminRows } from "./adminsRows";
-import type { AdminRow } from "../types";
+let list: Mock;
+vi.mock("../dao/admins.api", () => ({ listAdmins: () => list(), authedFetch: async () => ({ ok: true, json: { phoneSaved: false } }) }));
+vi.mock("../dao/admins.rpc", () => ({}));
+vi.mock("../dao/admins.repo", () => ({
+  getUser: async () => ({ data: { user: null } }),
+  loadProfiles: async () => ({ data: [] }),
+  loadTenants: async () => ({ data: [] }),
+  loadRoles: async () => ({ data: [] }),
+  loadCoaches: async () => ({ data: [] }),
+  loadRolePermissions: async () => ({ data: [] }),
+}));
+vi.mock("@/components/PermissionsProvider", () => ({
+  usePermissions: () => ({ perms: { levels: { ...NO_ACCESS, operations: "view", admins: "edit" } }, isOwner: false }),
+}));
 
-describe("admins domain — pure mapping", () => {
-  it("maps profiles, flags owner + coach, and reads deactivated from the column", () => {
-    const profiles = [
-      { id: "p1", full_name: "Owner", email: "o@x.sg", phone: "1", admin_disabled_at: null },
-      { id: "p2", full_name: "Coach Admin", email: "c@x.sg", phone: null, admin_disabled_at: null },
-      { id: "p3", full_name: "Gone", email: "g@x.sg", phone: null, admin_disabled_at: "2026-01-01" },
-    ] as any;
-    const rows = toAdminRows(profiles, "p1", new Set(["p2"]));
-    expect(rows[0]).toMatchObject({ id: "p1", isOwner: true, isCoach: false, status: null });
-    expect(rows[1]).toMatchObject({ id: "p2", isOwner: false, isCoach: true, status: null });
-    expect(rows[2]).toMatchObject({ id: "p3", isOwner: false, status: "deactivated" });
+const account = { id: "profile", fullName: "Test", email: "test@example.invalid", phone: null,
+  status: "deactivated", roleId: "role", isCoach: true, isOwner: false };
+const payload = {
+  admins: [account], callerIsOwner: false,
+  roles: [{ id: "role", name: "Admin", standard_key: null }],
+  permissions: ADMIN_AREAS.map(area => ({ role_id: "role", area, level: "edit" })),
+};
+beforeEach(() => { list = vi.fn(); });
+
+it("publishes a complete result and respects assignment ceilings", async () => {
+  list.mockResolvedValue(payload);
+  const { result } = renderHook(useAdmins);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.admins).toEqual([account]);
+  expect(result.current.roles).toHaveLength(1);
+  expect(result.current.assignable).toEqual([]);
+  expect(result.current.canManage).toBe(true);
+});
+
+it.each([null, {}, { ...payload, admins: [account, account] }, { ...payload, permissions: payload.permissions.slice(1) },
+  { ...payload, admins: [{ ...account, status: "unknown" }] }])("refuses incomplete or denied data %#", async data => {
+  list.mockResolvedValue(data);
+  const { result } = renderHook(useAdmins);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.loadFailed).toBe(true);
+  expect(result.current.admins).toEqual([]);
+  expect(result.current.canManage).toBe(false);
+  expect(result.current.pageError).toBeTruthy();
+});
+
+it("discards a late response after a newer denial and supports retry", async () => {
+  let resolve!: (data: unknown) => void;
+  list.mockReturnValueOnce(new Promise(done => { resolve = done; })).mockRejectedValueOnce(new Error("offline")).mockResolvedValue(payload);
+  const { result } = renderHook(useAdmins);
+  await act(async () => { await result.current.reload(); });
+  await act(async () => { resolve(payload); });
+  expect(result.current.loadFailed).toBe(true);
+  expect(result.current.admins).toEqual([]);
+  await act(async () => { await result.current.reload(); });
+  expect(result.current.loadFailed).toBe(false);
+  expect(result.current.admins).toEqual([account]);
+});
+
+it("loads a reassigned owner who still has a role", async () => {
+  list.mockResolvedValue({ ...payload, admins: [{ ...account, isOwner: true, status: "active" }] });
+  const { result } = renderHook(useAdmins);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.admins[0]?.isOwner).toBe(true);
+});
+
+it("retains the load failure alongside a partial invite warning", async () => {
+  list.mockResolvedValueOnce(payload).mockResolvedValue(null);
+  const { result } = renderHook(useAdmins);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  act(() => {
+    result.current.setName("Test");
+    result.current.setEmail("test@example.invalid");
   });
+  await act(async () => { await result.current.handleInvite(); });
+  expect(result.current.pageError).toMatch(/could not load/i);
+  expect(result.current.pageError).toMatch(/phone/i);
+});
 
-  it("merges phase-2 statuses, keeping the existing value when the server omits a row", () => {
-    const rows = [
-      { id: "p1", status: null },
-      { id: "p2", status: "deactivated" },
-    ] as AdminRow[];
-    const merged = mergeStatuses(rows, [{ id: "p1", status: "active" } as AdminRow]);
-    expect(merged[0].status).toBe("active");
-    expect(merged[1].status).toBe("deactivated");
-  });
+it("restores the same search after a failed refresh and retry", async () => {
+  list.mockResolvedValueOnce(payload).mockResolvedValueOnce(null).mockResolvedValueOnce(payload);
+  render(createElement(AdminsPage));
+  await screen.findByText(account.email);
+  fireEvent.change(screen.getByLabelText("Search admins"), { target: { value: "Test" } });
+  fireEvent.click(screen.getByRole("button", { name: "Reactivate" }));
+  expect(await screen.findByText(/change succeeded/i)).toBeTruthy();
+  fireEvent.click(await screen.findByRole("button", { name: "Retry" }));
+  await screen.findByText(account.email);
+  expect(screen.getByLabelText("Search admins")).toHaveProperty("value", "Test");
 });

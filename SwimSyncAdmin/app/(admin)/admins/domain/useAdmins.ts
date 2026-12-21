@@ -1,15 +1,16 @@
 
 import { contactNumber, phoneError } from "@/lib/contactPhone";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import type { AdminRow } from "../types";
 import * as repo from "../dao/admins.repo";
 import { removeAdminRole } from "../dao/admins.rpc";
 import { authedFetch, listAdmins } from "../dao/admins.api";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { can } from "@/lib/permissions";
-import { assignableRoles, defaultInviteRoleId, toRoleOptions } from "./adminRoles";
+import { assignableRoles, defaultInviteRoleId } from "./adminRoles";
 import type { RoleOption } from "../types";
-import { mergeStatuses, toAdminRows } from "./adminsRows";
+import { adminList } from "./adminsRows";
 
 export function useAdmins() {
   const [admins, setAdmins] = useState<AdminRow[]>([]);
@@ -17,10 +18,10 @@ export function useAdmins() {
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [inviteRoleId, setInviteRoleId] = useState<string | null>(null);
   const { perms, isOwner: iAmOwner } = usePermissions();
-  const canManage = can(perms, "admins", "edit");
-  const assignable = assignableRoles(roles, iAmOwner, perms.levels);
+  const assignable = assignableRoles(roles, iAmOwner && isOwner, perms.levels);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
+  const canManage = !loading && !loadFailed && can(perms, "admins", "edit");
   const [pageError, setPageError] = useState<string | null>(null);
 
   const [showInvite, setShowInvite] = useState(false);
@@ -39,36 +40,31 @@ export function useAdmins() {
 
   const [busyRow, setBusyRow] = useState<string | null>(null);
 
-  const loadAdmins = useCallback(async () => {
+  const loadAdmins = useGuardedLoad(async (isStale, changed = false) => {
     setPageError(null);
-    const { data: auth } = await repo.getUser();
-    const myId = auth.user?.id;
-
-    const [{ data: profiles, error: profilesError }, { data: tenants }, { data: coachRows }, { data: roleRows }, { data: permRows }] =
-      await Promise.all([
-        repo.loadProfiles(),
-        repo.loadTenants(),
-        repo.loadCoaches(),
-        repo.loadRoles(),
-        repo.loadRolePermissions(),
-      ]);
-    setLoadFailed(!!profilesError);
-    setRoles(toRoleOptions(roleRows ?? [], permRows ?? []));
-
-    const ownerId = (tenants ?? [])[0]?.owner_profile_id ?? null;
-    const coachIds = new Set((coachRows ?? []).map((c) => c.profile_id));
-
-    setAdmins(toAdminRows(profiles ?? [], ownerId, coachIds));
-    setIsOwner(!!myId && myId === ownerId);
-    setLoading(false);
-
-    const json = await listAdmins();
-    if (!json?.admins) return;
-    setAdmins((rows) => mergeStatuses(rows, json.admins as AdminRow[]));
-  }, []);
+    setLoading(true);
+    setLoadFailed(false);
+    setAdmins([]);
+    setRoles([]);
+    setIsOwner(false);
+    setInviteRoleId(null);
+    try {
+      const result = adminList(await listAdmins());
+      if (isStale()) return;
+      setAdmins(result.admins);
+      setIsOwner(result.isOwner);
+      setRoles(result.roles);
+    } catch {
+      if (isStale()) return;
+      setLoadFailed(true);
+      setPageError(changed ? "The change succeeded. Could not load admin accounts. Please try again." : "Could not load admin accounts. Please try again.");
+    } finally {
+      if (!isStale()) setLoading(false);
+    }
+  });
 
   useEffect(() => {
-    loadAdmins();
+    void loadAdmins();
   }, [loadAdmins]);
 
   async function handleInvite() {
@@ -99,8 +95,10 @@ export function useAdmins() {
     if (!json.emailSent && json.inviteLink) {
       setInviteLinkWarning(json.inviteLink);
     }
-    await loadAdmins();
-    if(json.phoneSaved===false)setPageError("Admin created, but the phone was not saved. Ask them to update their contact details.");
+    await loadAdmins(true);
+    if (json.phoneSaved === false) {
+      setPageError(previous => [previous, "Admin created, but the phone was not saved. Ask them to update their contact details."].filter(Boolean).join(" "));
+    }
   }
 
   async function changeRole(row: AdminRow, roleId: string) {
@@ -112,7 +110,7 @@ export function useAdmins() {
       setPageError(error.message);
       return;
     }
-    loadAdmins();
+    await loadAdmins(true);
   }
 
   async function rowAction(row: AdminRow, path: string) {
@@ -126,7 +124,7 @@ export function useAdmins() {
       return;
     }
     if (json.inviteLink) setInviteLinkWarning(json.inviteLink);
-    loadAdmins();
+    await loadAdmins(true);
   }
 
   async function handleDelete() {
@@ -154,7 +152,7 @@ export function useAdmins() {
 
     setDeleteTarget(null);
     setDeleteWord("");
-    loadAdmins();
+    await loadAdmins(true);
   }
 
   function openInvite() {
@@ -183,6 +181,7 @@ export function useAdmins() {
     isOwner,
     loading,
     loadFailed,
+    reload: () => loadAdmins(),
     pageError,
     showInvite,
     setShowInvite,

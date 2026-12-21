@@ -35,17 +35,22 @@ export default function AdminsPage() {
         />
       )}
 
-      <AdminsTable
-        admins={p.admins}
-        loading={p.loading}
-        isOwner={p.canManage}
-        roles={p.roles}
-        assignable={p.assignable}
-        changeRole={p.changeRole}
-        busyRow={p.busyRow}
-        rowAction={p.rowAction}
-        openDelete={p.openDelete}
-      />
+      {p.loadFailed && (
+        <button type="button" className="font-semibold text-primary" onClick={p.reload}>Retry</button>
+      )}
+      <div hidden={p.loadFailed}>
+        <AdminsTable
+          admins={p.admins}
+          loading={p.loading}
+          isOwner={p.canManage}
+          roles={p.roles}
+          assignable={p.assignable}
+          changeRole={p.changeRole}
+          busyRow={p.busyRow}
+          rowAction={p.rowAction}
+          openDelete={p.openDelete}
+        />
+      </div>
 
       <InviteAdminModal
         open={p.showInvite}

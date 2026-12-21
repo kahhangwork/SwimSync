@@ -145,10 +145,13 @@ check("the modal says the audit trail refuses the delete, not that it is purged"
 
 await page.getByPlaceholder("DELETE").fill("DELETE");
 await confirmBtn.click();
-await bodySettles(() => !document.body.innerText.includes("admindelete@swimsync.test"));
+await bodySettles(() => {
+  const roster = document.querySelector("table")?.innerText;
+  return !!roster?.includes("adminpure@swimsync.test") && !roster.includes("admindelete@swimsync.test");
+});
 body = await page.evaluate(() => document.body.innerText);
 check("the deleted admin is gone from the roster",
-  !body.includes("admindelete@swimsync.test"));
+  body.includes("adminpure@swimsync.test") && !body.includes("admindelete@swimsync.test"));
 await page.screenshot({ path: shot("06-deleted.png"), fullPage: true });
 
 check("the deleted admin's login is dead",

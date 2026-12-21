@@ -264,7 +264,7 @@ admin invited at provisioning — is the **owner** (recorded on the business its
 a separate role), and the hierarchy is: platform admin → **owner** → co-admins →
 coaches/parents. From the **Admins** page the owner invites co-admins by email —
 optionally *also a coach*, the same question provisioning asks — **on a role**, and
-resends un-actioned invites, deactivates/reactivates, and deletes.
+resends un-actioned invites, deactivates/reactivates, and deletes. Admins with viewing access can search, sort and filter the complete account list by name, email, phone, type, role and status. If a read fails, retry loads the list again.
 
 *(implemented 2026-09-27 — replaces "a co-admin can do everything the owner can, except
 manage admin accounts")* **Every co-admin holds a ROLE**, which decides what they can see

@@ -4,13 +4,13 @@ Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Con
 
 ## Wave 16 checkpoint · 2026-12-21
 
-The scan still finds 35 consumers. Four are live in v1.1.0. Fourteen more are implemented locally. The remaining 17 include editable matrices. The table below describes each original surface.
+The scan still finds 35 consumers. Four are live in v1.1.0. Fifteen more are implemented locally. The remaining 16 include editable matrices. The table below describes each original surface.
 
 | State | Consumers |
 |---|---|
 | Live | Students, Credit Notes, Invoices, Attendance |
-| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
-| Remaining · 2 | Admins, RoleGrid |
+| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
+| Remaining · 1 | RoleGrid |
 | Remaining · 6 | Three Wages tables, three Referrals tables |
 | Remaining · 9 | Four Platform tables, Trials and Make-ups upcoming tables, TrialPricesSection, ClassChecklist, AssessmentGrid |
 
@@ -21,6 +21,8 @@ Substitutes generates one lesson per date in a selected calendar month, includin
 Local Packages work covers active defaults, 1280px actions and full details. The purchase query keeps pending rows ahead of superseded rows. Parent sorting puts active purchases first within ties, then newest requests. Other held sorts break ties by purchase ID.
 
 BacklogDrawModal uses lesson session and student IDs. The database enforces uniqueness per session and student. The 2026-12-21 decision keeps date and student priority, then uses the lesson session’s stored start time and ID. Filtering the preview must leave the whole-purchase action and its totals intact.
+
+Admins combines tenant-scoped profiles, coach flags, caller-visible roles and Auth status in a single authorised response. Because sign-in status comes from Auth, the table filters and sorts the complete response before displaying a page.
 
 ## Current tables
 
