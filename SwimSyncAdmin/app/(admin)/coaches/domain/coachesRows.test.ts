@@ -1,31 +1,20 @@
 
 import { describe, expect, it } from "vitest";
-import { replacementOptions, toCoachRows, toOverrideSessions } from "./coachesRows";
+import { replacementOptions, toOverrideSessions } from "./coachesRows";
 import type { CoachRow } from "../types";
 
 describe("coaches domain — pure mapping", () => {
-  it("maps coach rows, keeping only ACTIVE class titles, defaulting profile fields", () => {
-    const data = [
-      {
-        id: "c1", profile_id: "p1", disabled_at: null,
-        profiles: { full_name: "Amy", email: "a@x.sg", phone: "9" },
-        classes: [{ title: "Fish", is_active: true }, { title: "Old", is_active: false }],
-      },
-      { id: "c2", profile_id: "p2", disabled_at: "2026-01-01", profiles: null, classes: [] },
-    ];
-    const rows = toCoachRows(data);
-    expect(rows[0]).toMatchObject({ id: "c1", full_name: "Amy", class_titles: ["Fish"], disabled_at: null });
-    expect(rows[1]).toMatchObject({ id: "c2", full_name: "—", email: "—", phone: null, class_titles: [], disabled_at: "2026-01-01" });
-  });
-
   it("builds override sessions, flattening embeds and keeping only <= today", () => {
     const scData = [
       { lesson_sessions: { id: "s1", class_id: "cl1", session_date: "2026-01-01", classes: { title: "Fish" } } },
       { lesson_sessions: [{ id: "s2", class_id: "cl2", session_date: "2999-01-01", classes: [{ title: "Future" }] }] },
-      { lesson_sessions: null },
     ];
     const out = toOverrideSessions(scData, "2026-06-01");
     expect(out).toEqual([{ id: "s1", class_id: "cl1", title: "Fish", session_date: "2026-01-01" }]);
+  });
+
+  it("rejects an override with missing lesson details", () => {
+    expect(() => toOverrideSessions([{ lesson_sessions: null }], "2026-06-01")).toThrow();
   });
 
   it("offers active OTHER coaches as replacements", () => {

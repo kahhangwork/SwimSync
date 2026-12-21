@@ -1,3 +1,7 @@
+import type { SearchQuery } from "@/lib/tableQuery";
+
+export type CoachColumn = "full_name" | "email" | "phone" | "classes" | "status";
+export type CoachQuery = SearchQuery<CoachColumn, CoachColumn, "all">;
 
 export type CoachRow = {
   id: string;

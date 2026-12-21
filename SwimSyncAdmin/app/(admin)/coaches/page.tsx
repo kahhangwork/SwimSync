@@ -12,13 +12,15 @@ import { ReactivateCoachModal } from "./ui/ReactivateCoachModal";
 
 export default function CoachesPage() {
   const p = useCoaches();
-  const count = usePageCount(p.coaches.length, { loading: p.loading, failed: p.loadFailed });
+  const { page, pending, error, query } = p.list;
+  const count = usePageCount(page?.scopeTotal ?? 0, { loading: pending || !page, failed: !!error });
 
   return (
     <div>
       <PageHeader
         title="Coaches"
-        count={<ListCount noun="coaches" total={count} />}
+        count={<ListCount noun="coaches" total={count} shown={pending ? undefined : page?.total}
+          narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0} />}
         action={<NewCoachButton onOpen={p.openCreate} />}
       />
 
@@ -28,12 +30,7 @@ export default function CoachesPage() {
         </p>
       )}
 
-      <CoachesTable
-        coaches={p.coaches}
-        loading={p.loading}
-        openDisable={p.openDisable}
-        openReactivate={p.openReactivate}
-      />
+      <CoachesTable model={p} />
 
       <CreateCoachModal
         open={p.showCreate}
@@ -57,11 +54,14 @@ export default function CoachesPage() {
         replacementId={p.replacementId}
         setReplacementId={p.setReplacementId}
         replacementOptions={p.replacementOptions}
+        replacementError={p.replacementError}
+        replacementLoading={p.replacementLoading}
         impact={p.impact}
         impactError={p.impactError}
         actionError={p.actionError}
         actionBusy={p.actionBusy}
         handleDisable={p.handleDisable}
+        onRetry={p.retryDisableChecks}
       />
 
       <ReactivateCoachModal

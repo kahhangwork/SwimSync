@@ -15,7 +15,9 @@ vi.mock("@/app/(admin)/admins/dao/admins.repo", () => ({
 }));
 vi.mock("@/app/(admin)/admins/dao/admins.rpc", () => ({ removeAdminRole: vi.fn() }));
 vi.mock("@/app/(admin)/coaches/dao/coaches.repo", () => ({
-  loadCoaches: rows, loadSessionCoaches: rows,
+  fetchCoachPage: async () => ({ rows: [], total: 0, scopeTotal: 0, offset: 0, revision: "a".repeat(64) }),
+  fetchCoachChoices: vi.fn(),
+  loadSessionCoaches: rows,
 }));
 
 import { CONNECTION_LOST } from "./apiFetch";

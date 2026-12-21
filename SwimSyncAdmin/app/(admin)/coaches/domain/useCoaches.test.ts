@@ -1,0 +1,147 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, expect, it, vi } from "vitest";
+import { useCoaches } from "./useCoaches";
+
+const { read, disable, reactivate, sessions } = vi.hoisted(() => ({
+  read: vi.fn(), disable: vi.fn(), reactivate: vi.fn(), sessions: vi.fn(),
+}));
+vi.mock("../dao/coaches.repo", () => ({
+  fetchCoachPage: read, fetchCoachChoices: vi.fn(),
+  loadSessionCoaches: sessions,
+}));
+vi.mock("../dao/coaches.api", () => ({ disableCoach: disable, reactivateCoach: reactivate }));
+
+const rows = Array.from({ length: 1001 }, (_, i) => ({
+  id: String(i), profile_id: "p" + i, full_name: "Coach " + i, phone: null,
+  email: "—", class_titles: ["Lane"], disabled_at: null,
+}));
+const page = { total: 1, scopeTotal: rows.length, revision: "a".repeat(64), offset: 0, rows: [rows[0]] };
+
+beforeEach(() => {
+  sessions.mockReset().mockResolvedValue({ data: [], error: null });
+  reactivate.mockReset().mockResolvedValue({ ok: true, json: {} });
+  disable.mockReset().mockResolvedValue({ ok: true, json: {} });
+  read.mockReset().mockResolvedValue(page);
+});
+
+it("collects every other active coach independently of the visible query and refreshes after disable", async () => {
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  act(() => result.current.list.change({ search: "Coach 0", filters: { classes: ["lane"] } }));
+  await waitFor(() => expect(read.mock.lastCall?.[0].search).toBe("Coach 0"));
+  read.mockResolvedValueOnce({ ...page, rows: rows.slice(0, 1000), total: rows.length })
+    .mockResolvedValueOnce({ ...page, offset: 1000, rows: rows.slice(1000), total: rows.length });
+  act(() => result.current.openDisable(rows[0]));
+  await waitFor(() => expect(result.current.replacementOptions).toHaveLength(1000));
+  expect(result.current.replacementOptions.map(row => row.id)).toEqual(rows.slice(1).map(row => row.id));
+  expect(read.mock.calls.slice(-2).map(([query]) => query)).toEqual([0, 1000].map(offset => expect.objectContaining({
+    offset, limit: 1000, search: "", filters: { status: ["active"] },
+  })));
+  act(() => result.current.setReplacementId("1000"));
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).toHaveBeenCalledWith("0", "1000");
+  expect(read.mock.lastCall?.[0].search).toBe("Coach 0");
+});
+
+it("withholds partial replacements and prevents disable if the second page fails", async () => {
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  read.mockResolvedValueOnce({ ...page, rows: rows.slice(0, 1000), total: rows.length })
+    .mockRejectedValueOnce(new Error("offline"));
+  act(() => result.current.openDisable(rows[0]));
+  await waitFor(() => expect(result.current.replacementError).toBeTruthy());
+  expect(result.current.replacementOptions).toEqual([]);
+  act(() => result.current.setReplacementId("1"));
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).not.toHaveBeenCalled();
+});
+
+it("ignores a late replacement list after opening a different coach", async () => {
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  let finish!: (data: typeof page) => void;
+  read.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }))
+    .mockResolvedValueOnce({ ...page, rows: [rows[2]] });
+  act(() => result.current.openDisable(rows[0]));
+  await waitFor(() => expect(read).toHaveBeenCalledTimes(2));
+  act(() => result.current.openDisable(rows[1]));
+  await waitFor(() => expect(result.current.replacementOptions).toEqual([rows[2]]));
+  await act(async () => { finish({ ...page, rows: [rows[1]] }); });
+  expect(result.current.replacementOptions).toEqual([rows[2]]);
+});
+
+it("can disable a coach without classes without requesting replacements", async () => {
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  act(() => result.current.openDisable({ ...rows[0], class_titles: [] }));
+  await waitFor(() => expect(result.current.impact).toEqual([]));
+  expect(read).toHaveBeenCalledTimes(1);
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).toHaveBeenCalledWith("0", null);
+});
+
+it.each(["disable", "reactivate"] as const)("blocks duplicate %s requests and allows retry after rejection", async action => {
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  if (action === "disable") {
+    act(() => result.current.openDisable({ ...rows[0], class_titles: [] }));
+    await waitFor(() => expect(result.current.impact).toEqual([]));
+  } else {
+    act(() => result.current.openReactivate({ ...rows[0], disabled_at: "2026-01-01" }));
+  }
+
+  const request = action === "disable" ? disable : reactivate;
+  const submit = () => action === "disable" ? result.current.handleDisable() : result.current.handleReactivate();
+  const modal = () => action === "disable" ? result.current.disableModal : result.current.reactivateModal;
+  let reject!: (error: Error) => void;
+  request.mockReturnValueOnce(new Promise((_, fail) => { reject = fail; }));
+  let pending!: Promise<void[]>;
+  act(() => { pending = Promise.all([submit(), submit()]); });
+  expect(request).toHaveBeenCalledTimes(1);
+  expect(result.current.actionBusy).toBe(true);
+  await act(async () => {
+    reject(new Error("offline"));
+    await pending;
+  });
+  expect(result.current.actionBusy).toBe(false);
+  expect(result.current.actionError).toBeTruthy();
+  expect(modal()?.id).toBe("0");
+
+  await act(async () => { await submit(); });
+  expect(request).toHaveBeenCalledTimes(2);
+  expect(result.current.actionError).toBeNull();
+  expect(modal()).toBeNull();
+});
+
+it("blocks disable after a failed impact check until retry succeeds for the same coach", async () => {
+  sessions.mockResolvedValueOnce({ data: null, error: new Error("offline") });
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  const coach = { ...rows[0], class_titles: [] };
+  act(() => result.current.openDisable(coach));
+  await waitFor(() => expect(result.current.impactError).toBeTruthy());
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).not.toHaveBeenCalled();
+  expect(result.current.disableModal).toEqual(coach);
+
+  act(() => result.current.retryDisableChecks());
+  await waitFor(() => expect(result.current.impact).toEqual([]));
+  expect(sessions.mock.calls).toEqual([[coach.id], [coach.id]]);
+  expect(result.current.impactError).toBeNull();
+  expect(result.current.disableModal).toEqual(coach);
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).toHaveBeenCalledWith(coach.id, null);
+});
+
+it("blocks disable when an override is missing its lesson details", async () => {
+  sessions.mockResolvedValueOnce({ data: [{ id: "override", lesson_sessions: null }], error: null });
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  const coach = { ...rows[0], class_titles: [] };
+  await act(async () => { result.current.openDisable(coach); });
+  expect(sessions).toHaveBeenCalledWith(coach.id);
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).not.toHaveBeenCalled();
+  expect(result.current.impactError).toBeTruthy();
+  expect(result.current.disableModal).toEqual(coach);
+});

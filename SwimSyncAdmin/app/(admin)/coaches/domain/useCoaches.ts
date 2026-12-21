@@ -1,30 +1,40 @@
 
 import { contactNumber, phoneError } from "@/lib/contactPhone";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { todayInSg } from "@/lib/lessonDates";
-import type { CoachRow } from "../types";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { useServerTable } from "@/components/useServerTable";
+import { completeTable } from "@/lib/tableQuery";
+import type { CoachColumn, CoachQuery, CoachRow } from "../types";
 import * as repo from "../dao/coaches.repo";
 import * as api from "../dao/coaches.api";
 import {
   unmarkedOverrideLessons,
   type UnmarkedOverrideLesson,
 } from "./coachDisableImpact";
-import { replacementOptions, toCoachRows, toOverrideSessions } from "./coachesRows";
+import { replacementOptions, toOverrideSessions } from "./coachesRows";
+
+const initial: CoachQuery = {
+  search: "", searchField: "all", filters: {}, sort: { key: "full_name", dir: "asc" }, offset: 0, limit: 50,
+};
 
 export function useCoaches() {
-  const [coaches, setCoaches] = useState<CoachRow[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [loadFailed, setLoadFailed] = useState(false);
+  const list = useServerTable<CoachRow, CoachColumn, CoachColumn, "all">(
+    initial, repo.fetchCoachPage, repo.fetchCoachChoices,
+  );
+  const [replacements, setReplacements] = useState<CoachRow[]>([]);
+  const [replacementError, setReplacementError] = useState<string | null>(null);
+  const [replacementLoading, setReplacementLoading] = useState(false);
   const [showCreate, setShowCreate] = useState(false);
 
-  const [disableModal, setDisableModal] = useState<CoachRow | null>(null);
+  const [disableModal, setDisableTarget] = useState<CoachRow | null>(null);
   const [replacementId, setReplacementId] = useState("");
   const [impact, setImpact] = useState<UnmarkedOverrideLesson[] | null>(null);
   const [impactError, setImpactError] = useState<string | null>(null);
   const [reactivateModal, setReactivateModal] = useState<CoachRow | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+  const saving = useRef(false);
   const [actionBusy, setActionBusy] = useState(false);
-  const impactCoachRef = useRef<string | null>(null);
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -33,18 +43,6 @@ export function useCoaches() {
   const [creating, setCreating] = useState(false);
   const [createWarning, setCreateWarning] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
-
-  useEffect(() => {
-    loadCoaches();
-  }, []);
-
-  async function loadCoaches() {
-    setLoading(true);
-    const { data, error } = await repo.loadCoaches();
-    setLoadFailed(!!error);
-    setCoaches(toCoachRows(data ?? []));
-    setLoading(false);
-  }
 
   async function handleCreate() {
     if (!name || !email || !password) {
@@ -69,30 +67,50 @@ export function useCoaches() {
     setEmail("");
     setPhone("");
     setPassword("");
-    await loadCoaches();
+    list.reload();
   }
 
-  function openDisable(coach: CoachRow) {
-    setDisableModal(coach);
+  function setDisableModal(coach: CoachRow | null) {
+    setDisableTarget(coach);
     setReplacementId("");
     setActionError(null);
     setImpact(null);
     setImpactError(null);
-    loadImpact(coach);
+    setReplacements([]);
+    setReplacementError(null);
+    setReplacementLoading(!!coach?.class_titles.length);
+    void loadReplacements(coach);
+    void loadImpact(coach);
   }
 
-  async function loadImpact(coach: CoachRow) {
-    impactCoachRef.current = coach.id;
-    const isStale = () => impactCoachRef.current !== coach.id;
+  const loadReplacements = useGuardedLoad(async (isStale, coach: CoachRow | null) => {
+    if (!coach?.class_titles.length) return;
+    try {
+      const rows = await completeTable(
+        (offset, limit) => repo.fetchCoachPage({ ...initial, offset, limit, filters: { status: ["active"] } }),
+        row => row.id,
+        () => !isStale(),
+      );
+      if (!isStale()) setReplacements(replacementOptions(rows, coach.id));
+    } catch {
+      if (!isStale()) setReplacementError("Could not load replacement coaches.");
+    } finally {
+      if (!isStale()) setReplacementLoading(false);
+    }
+  });
+
+  const loadImpact = useGuardedLoad(async (isStale, coach: CoachRow | null) => {
+    if (!coach) return;
     try {
       const scRes = await repo.loadSessionCoaches(coach.id);
+      if (isStale()) return;
       if (scRes.error) throw scRes.error;
 
       const today = todayInSg();
       const sessions = toOverrideSessions(scRes.data ?? [], today);
 
       if (sessions.length === 0) {
-        if (!isStale()) setImpact([]);
+        setImpact([]);
         return;
       }
 
@@ -127,40 +145,56 @@ export function useCoaches() {
         e instanceof Error ? e.message : "could not read the marking backlog"
       );
     }
-  }
+  });
 
   async function handleDisable() {
-    if (!disableModal) return;
-    if (disableModal.class_titles.length > 0 && !replacementId) return;
+    if (!disableModal || saving.current || impact === null || impactError) return;
+    if (disableModal.class_titles.length && (
+      replacementLoading || replacementError || !replacements.some(row => row.id === replacementId)
+    )) return;
+    saving.current = true;
     setActionBusy(true);
     setActionError(null);
 
-    const { ok, json } = await api.disableCoach(
-      disableModal.id,
-      replacementId || null
-    );
-    setActionBusy(false);
-    if (!ok) {
-      setActionError(json.error ?? "Failed to disable the coach.");
-      return;
+    try {
+      const { ok, json } = await api.disableCoach(
+        disableModal.id,
+        replacementId || null
+      );
+      if (!ok) {
+        setActionError(json.error ?? "Failed to disable the coach.");
+        return;
+      }
+      setDisableModal(null);
+      list.reload();
+    } catch {
+      setActionError("Failed to disable the coach.");
+    } finally {
+      saving.current = false;
+      setActionBusy(false);
     }
-    setDisableModal(null);
-    loadCoaches();
   }
 
   async function handleReactivate() {
-    if (!reactivateModal) return;
+    if (!reactivateModal || saving.current) return;
+    saving.current = true;
     setActionBusy(true);
     setActionError(null);
 
-    const { ok, json } = await api.reactivateCoach(reactivateModal.id);
-    setActionBusy(false);
-    if (!ok) {
-      setActionError(json.error ?? "Failed to reactivate the coach.");
-      return;
+    try {
+      const { ok, json } = await api.reactivateCoach(reactivateModal.id);
+      if (!ok) {
+        setActionError(json.error ?? "Failed to reactivate the coach.");
+        return;
+      }
+      setReactivateModal(null);
+      list.reload();
+    } catch {
+      setActionError("Failed to reactivate the coach.");
+    } finally {
+      saving.current = false;
+      setActionBusy(false);
     }
-    setReactivateModal(null);
-    loadCoaches();
   }
 
   function openCreate() {
@@ -179,9 +213,9 @@ export function useCoaches() {
   }
 
   return {
-    coaches,
-    loading,
-    loadFailed,
+    list,
+    replacementError,
+    replacementLoading,
     showCreate,
     setShowCreate,
     disableModal,
@@ -206,11 +240,12 @@ export function useCoaches() {
     createError,
     createWarning,
     handleCreate,
-    openDisable,
+    openDisable: setDisableModal,
+    retryDisableChecks: () => { if (disableModal && !saving.current) setDisableModal(disableModal); },
     handleDisable,
     handleReactivate,
     openCreate,
     openReactivate,
-    replacementOptions: replacementOptions(coaches, disableModal?.id),
+    replacementOptions: replacements,
   };
 }

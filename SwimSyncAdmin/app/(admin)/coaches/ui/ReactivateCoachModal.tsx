@@ -17,6 +17,7 @@ export function ReactivateCoachModal(p: Props) {
       title={`Reactivate ${p.reactivateModal?.full_name ?? ""}?`}
       open={!!p.reactivateModal}
       onClose={p.onClose}
+      dismissDisabled={p.actionBusy}
     >
       <div className="space-y-4">
         <p className="text-body text-ink-secondary">
@@ -32,7 +33,7 @@ export function ReactivateCoachModal(p: Props) {
         )}
 
         <div className="flex gap-3 pt-2">
-          <Button variant="outline" className="flex-1" onClick={p.onClose}>
+          <Button variant="outline" className="flex-1" disabled={p.actionBusy} onClick={p.onClose}>
             Cancel
           </Button>
           <Button className="flex-1" disabled={p.actionBusy} onClick={p.handleReactivate}>

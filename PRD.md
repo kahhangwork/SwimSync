@@ -347,6 +347,8 @@ coach's credentials used to reach.
 
 #### Disabling a coach *(implemented 2026-08-13)*
 
+The Coaches table includes active and disabled coaches. Search by name, email, phone or active class, and combine filters across the business. A class match keeps the coach’s full active class list. The replacement picker includes eligible coaches outside the current page and filters.
+
 **Any active admin of the business** — not just the owner — disables a coach from the
 **Coaches** page (staffing is the business's own; the admin half above is owner-only
 because it guards the owner). Disabling is the coach twin of admin deactivation:
