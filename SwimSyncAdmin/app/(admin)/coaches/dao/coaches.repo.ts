@@ -11,10 +11,10 @@ function incomplete(): never {
 }
 
 function timestamp(value: string | null) {
-  return value === null || (typeof value === "string" &&
-    isLessonDate(value.slice(0, 10)) &&
-    /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.test(value) &&
-    Number.isFinite(Date.parse(value)));
+  if (value === null) return true;
+  if (typeof value !== "string") return false;
+  const match = /^(\d{4}-\d{2}-\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
+  return !!match && isLessonDate(match[1]) && Number.isFinite(Date.parse(value));
 }
 
 async function read<Row>(query: CoachQuery, column: CoachColumn | "") {
