@@ -69,6 +69,7 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 
 | File | Covers |
 |------|--------|
+| `level_table.test.sql` | Level and skill choices, ordered skill details, equal order numbers resolved by Assessment label order then ID, current and former students, global next order and tenant isolation |
 | `coach_table.test.sql` | Coach access, disabled status, namesakes, complete active class lists, filter choices and page boundaries |
 | `class_table.test.sql` | Active and retired scope, coach and location choices, weekday and numeric sorts, enrolments, upcoming trials and 1,001 tied classes |
 | `one_parent_per_child.test.sql` | Reject second parent links by insert, update or merge. Allow unclaimed students, siblings, repeated invitations and relinking after unlinking |

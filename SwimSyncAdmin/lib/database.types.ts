@@ -2048,6 +2048,9 @@ isOneToOne: false
               "display_name": string,"referred": boolean,"tenant_id": string
             }[]
                            },
+"level_table":
+{ Args: { "p_column"?: string,"p_query": Json }; Returns: Json
+                           },
 "link_invited_parent":
 { Args: { "p_profile_id": string,"p_student_id": string }; Returns: undefined
                            },
