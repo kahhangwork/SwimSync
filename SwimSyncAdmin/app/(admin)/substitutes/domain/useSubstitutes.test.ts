@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useSubstitutes } from "./useSubstitutes";
 
 vi.mock("@/lib/lessonDates", async (orig) => ({
@@ -11,6 +11,11 @@ const h = vi.hoisted(() => {
   type Sessions = { data: { id: string; session_date: string }[]; error: null };
   const pending: { classId: string; resolve: (v: Sessions) => void }[] = [];
   return { pending, assigned: null as Promise<null> | null };
+});
+
+beforeEach(() => {
+  h.pending.length = 0;
+  h.assigned = null;
 });
 
 const SENTINEL: Record<string, string> = { X: "2026-09-05", Y: "2026-09-06" };
@@ -68,7 +73,6 @@ describe("§7.133 — one generation counter covers the effect's load and reload
   });
 
   it("a save of class X that finishes after the picker moved to Y reloads Y, never X", async () => {
-    h.pending.length = 0;
     let saved: (v: null) => void = () => {};
     h.assigned = new Promise((r) => { saved = r; });
     const { result } = renderHook(() => useSubstitutes());

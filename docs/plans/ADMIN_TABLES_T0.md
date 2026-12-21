@@ -4,15 +4,17 @@ Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Con
 
 ## Wave 16 checkpoint · 2026-12-21
 
-The scan still finds 35 consumers. Four are live in v1.1.0. Eleven more are implemented locally. The remaining 20 include editable matrices. The table below describes each original surface.
+The scan still finds 35 consumers. Four are live in v1.1.0. Twelve more are implemented locally. The remaining 19 include editable matrices. The table below describes each original surface.
 
 | State | Consumers |
 |---|---|
 | Live | Students, Credit Notes, Invoices, Attendance |
-| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
-| Remaining · 5 | Substitutes, History, lesson AttendancePanel, Admins, RoleGrid |
+| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
+| Remaining · 4 | History, lesson AttendancePanel, Admins, RoleGrid |
 | Remaining · 6 | Three Wages tables, three Referrals tables |
 | Remaining · 9 | Four Platform tables, Trials and Make-ups upcoming tables, TrialPricesSection, ClassChecklist, AssessmentGrid |
+
+Substitutes generates one lesson per date in a selected calendar month, including off-pattern dates. At most 31 rows exist, so the full month is one page. Search, choices and sorting operate on that complete set. Class and coach pickers read in ordered batches.
 
 Local Packages work covers active defaults, 1280px actions and full details. The purchase query keeps pending rows ahead of superseded rows. Parent sorting puts active purchases first within ties, then newest requests. Other held sorts break ties by purchase ID.
 

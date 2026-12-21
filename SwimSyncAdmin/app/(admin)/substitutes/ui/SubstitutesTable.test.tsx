@@ -13,7 +13,7 @@ const lesson = (session_date: string) => ({
 
 const date = "2026-12-06";
 
-function table(picking: { date: string } | null, { busy = false, readOnly = false } = {}) {
+function table(picking: { date: string } | null, { busy = false, readOnly = false, extra = false } = {}) {
   const actions = {
     setPickedCoach: vi.fn(),
     setPicking: vi.fn(),
@@ -24,13 +24,24 @@ function table(picking: { date: string } | null, { busy = false, readOnly = fals
   render(
     <SubstitutesTable
       selected={{ id: "c1", title: "Sun 9am", coach_id: "k1", coach_name: "Lead", day_of_week: "sunday", is_active: true }}
-      coaches={[{ id: "k2", name: "Sam" }]}
+      coaches={[{ id: "k2", name: "Sam" }, { id: "k3", name: "Sam" }, { id: "k4", name: "A%_," }]}
       lessons={[
         {
           ...lesson(date),
           main: { coach_id: "k2", name: "Sam", is_cover: true, assigned: true, row_id: "assignment" },
         },
         lesson("2026-12-13"),
+        ...(extra ? [
+          {
+            ...lesson("2026-12-20"),
+            main: { coach_id: "k3", name: "Sam", is_cover: true, assigned: true, row_id: "other" },
+          },
+          {
+            ...lesson("2026-12-21"),
+            off_pattern: true,
+            main: { coach_id: "k4", name: "A%_,", is_cover: true, assigned: true, row_id: "extra" },
+          },
+        ] : []),
       ]}
       loading={false}
       loadError={null}
@@ -84,8 +95,79 @@ describe("SubstitutesTable row actions", () => {
     table({ date: "2026-12-13" }, { readOnly: true });
     expect(screen.getByText("Sam")).toBeTruthy();
     expect(screen.getByText("class coach")).toBeTruthy();
-    expect(screen.queryByRole("button")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Assign a substitute|Change|More actions|Clear|Save|Cancel/ })).toBeNull();
     expect(screen.queryByRole("combobox")).toBeNull();
+  });
+});
+
+const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const search = (value: string) => fireEvent.change(screen.getByLabelText("Search lessons"), { target: { value } });
+const dates = () => screen.getAllByRole("row").slice(1)
+  .map(row => row.textContent?.match(/(\d+) Dec/)?.[1]);
+
+describe("SubstitutesTable month", () => {
+  it("searches coach, punctuation, covering name, ISO date and Extra in read-only mode", () => {
+    table(null, { readOnly: true, extra: true });
+    search("20");
+    expect(dates()).toEqual(["20"]);
+    search("sam");
+    expect(dates()).toEqual(["6", "20"]);
+    search("%_,");
+    expect(dates()).toEqual(["21"]);
+    search("Extra");
+    expect(dates()).toEqual(["21"]);
+    search("2026-12-13");
+    expect(dates()).toEqual(["13"]);
+    search("Lead");
+    expect(dates()).toEqual(["6", "13", "20", "21"]);
+    search("absent");
+    expect(screen.getByText(/No matching lessons/i)).toBeTruthy();
+    click("Clear all");
+    expect(screen.getByLabelText("Search lessons")).toHaveProperty("value", "");
+    expect(dates()).toEqual(["6", "13", "20", "21"]);
+  });
+
+  it("keeps the picker and pay warning on their lesson when sorting either column", () => {
+    const { handleAssign } = table({ date });
+    expect(dates()).toEqual(["6", "13"]);
+    click("Lesson");
+    expect(dates()).toEqual(["13", "6"]);
+    click("Teaching");
+    expect(dates()).toEqual(["13", "6"]);
+    click("Teaching");
+    expect(dates()).toEqual(["6", "13"]);
+    expect(screen.getByText(LINE).closest("tr")!.textContent).toContain(formatSgDate(date));
+    click("Save");
+    expect(handleAssign.mock.calls).toEqual([[date]]);
+  });
+
+  it("separates namesake teachers, unions selected IDs and intersects with Lesson", async () => {
+    const { openPicker } = table(null, { extra: true });
+    click("Filters");
+    expect(screen.getByRole("option", { name: "Lesson" })).toHaveProperty("value", "session_date");
+    expect(screen.getByRole("option", { name: "Teaching" })).toHaveProperty("value", "coach_id");
+    fireEvent.change(screen.getByLabelText("Filter column"), { target: { value: "coach_id" } });
+    const sams = await screen.findAllByRole("checkbox", { name: /Sam/ });
+    expect(sams).toHaveLength(2);
+    expect(sams.map(box => box.closest("label")!.textContent).join(" ")).toMatch(/20 Dec/);
+    expect(sams[0].closest("label")!.textContent).not.toBe(sams[1].closest("label")!.textContent);
+    fireEvent.click(screen.getByRole("checkbox", { name: /Sam.*20 Dec/ }));
+    click("Apply");
+    expect(dates()).toEqual(["20"]);
+    click("Filters");
+    const other = await screen.findByRole("checkbox", { name: /Sam/, checked: false });
+    fireEvent.click(other);
+    click("Apply");
+    expect(dates()).toEqual(["6", "20"]);
+    click("Filters");
+    fireEvent.change(screen.getByLabelText("Filter column"), { target: { value: "session_date" } });
+    fireEvent.click(await screen.findByRole("checkbox", { name: /20 Dec|2026-12-20/ }));
+    click("Apply");
+    expect(dates()).toEqual(["20"]);
+    click("Change");
+    expect(openPicker.mock.calls).toEqual([["2026-12-20"]]);
+    click("Clear all");
+    expect(dates()).toEqual(["6", "13", "20", "21"]);
   });
 });
 
@@ -101,4 +183,22 @@ describe("SubstitutesTable — the pay line beside Save", () => {
     table(null);
     expect(screen.queryByText(LINE)).toBeNull();
   });
+});
+
+it("keeps a hidden picker reachable without losing its draft", () => {
+  table({ date });
+  search("2026-12-13");
+  expect(screen.getByRole("status").textContent).toMatch(/6 Dec/);
+  click("Clear all");
+  expect(screen.getByText(LINE)).toBeTruthy();
+});
+
+it("orders eligible coaches by name and keeps namesake lesson labels attached to their IDs", () => {
+  const { setPickedCoach } = table({ date }, { extra: true });
+  const options = screen.getAllByRole("option") as HTMLOptionElement[];
+  expect(options.map(option => option.value)).toEqual(["", "k4", "k2", "k3"]);
+  expect(options[2].textContent).toMatch(/Sam.*6 Dec/);
+  expect(options[3].textContent).toMatch(/Sam.*20 Dec/);
+  fireEvent.change(screen.getByRole("combobox"), { target: { value: "k3" } });
+  expect(setPickedCoach.mock.calls).toEqual([["k3"]]);
 });

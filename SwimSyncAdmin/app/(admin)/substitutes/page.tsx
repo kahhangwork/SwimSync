@@ -25,16 +25,13 @@ export default function LessonCoachesPage() {
 
       {s.pickerError && (
         <div className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          Could not load the classes and coaches: {s.pickerError}. Names may show
-          as &ldquo;Unknown coach&rdquo; and the pickers may be empty — reload
-          before assigning anybody.
+          Could not load the classes and coaches. {s.pickerError}
         </div>
       )}
 
       {s.loadError && (
         <div className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          Could not load the roster: {s.loadError}. The lessons below are
-          incomplete — do not read an empty row as &ldquo;no substitute&rdquo;.
+          Could not load the roster. {s.loadError}
         </div>
       )}
 
@@ -50,6 +47,7 @@ export default function LessonCoachesPage() {
         </div>
       ) : (
         <SubstitutesTable
+          key={`${s.classId}:${s.month}`}
           readOnly={readOnly}
           selected={s.selected}
           coaches={s.coaches}

@@ -1984,7 +1984,8 @@ because they are different shapes:
 
 - **Substitutes** *(labelled "Lesson Coaches" until 2026-08-17; route `/substitutes`, old
   `/lesson-coaches` permanently redirects)* picks a class and a month and shows who is teaching
-  each lesson. Editors assign or change the substitute inline and use **More actions → Clear**
+  each lesson. Admins can search the whole month by date, coach or teaching status, sort either column
+  and combine lesson and teacher filters. Editors assign or change the substitute inline and use **More actions → Clear**
   to return to the regular coach. View-only admins see the roster without edit controls.
 - **Classes → a class → Shadow coaches** adds a shadow with a start date, ends an active one,
   and lists past assignments with their date ranges. Ended ones stay visible because they
