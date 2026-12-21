@@ -2703,6 +2703,8 @@ more than a group one. A category with no price set charges the class's own less
 which is what happened before this existed — so a business that never sets one is
 unaffected. A *free* trial is free: it is an attendance status, not a price.
 
+Search and filter upcoming trials by child, class, date and marking status. The total covers all upcoming bookings. Filter trial prices by category and current price. Unsaved prices stay attached to their categories when hidden.
+
 Trial prices are **effective-dated**: changing one applies from that day forward and never
 re-values a lesson already taught. This matters because invoices are generated up to five
 weeks after a lesson (§5.5), so a price edited on the 3rd would otherwise silently change

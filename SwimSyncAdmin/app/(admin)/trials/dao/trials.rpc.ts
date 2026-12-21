@@ -1,9 +1,16 @@
+import { readTableRows } from "@/lib/readTableRows";
+import { checkedId, readTrialList } from "./trials.repo";
 import type { Gender } from "@/lib/gender";
 import { supabase } from "@/lib/supabase";
 import type { Assert, Extends, Rpc } from "@/lib/database.overrides";
 
 export function studentPackageCoverage() {
-  return supabase.rpc("student_package_coverage");
+  return readTrialList(() => readTableRows((from, to) =>
+    supabase.rpc("student_package_coverage", {}, { count: "exact" })
+      .order("student_id").order("parent_id").order("tenant_id").range(from, to), row => {
+    if (!["package", "mixed", "ad_hoc"].includes(row.coverage)) throw new Error("Incomplete package coverage.");
+    return [row.student_id, row.parent_id, row.tenant_id].map(checkedId).join(":");
+  }));
 }
 
 export type BookTrialArgs = {

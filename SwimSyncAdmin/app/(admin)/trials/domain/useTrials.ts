@@ -1,10 +1,9 @@
 import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useEffect, useState } from "react";
-import { useTableSort } from "@/components/Table";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
 import { todayInSg, formatSgDate } from "@/lib/lessonDates";
 import * as repo from "../dao/trials.repo";
-import type { AttendanceSelectRow } from "../dao/trials.repo";
 import * as rpc from "../dao/trials.rpc";
 import { datesForClass, toBookings, toCategories, toEligible } from "./trialRows";
 import { needsConvertConfirmation } from "./trialConvert";
@@ -42,51 +41,100 @@ export function useTrials() {
     new Map()
   );
 
-  useEffect(() => {
-    rpc
-      .studentPackageCoverage()
-      .then(({ data: cov }) => setCovMap(coverageByStudent(cov ?? [])));
-  }, []);
+  const [coverageError, setCoverageError] = useState(false);
+  const [cancelError, setCancelError] = useState<string | null>(null);
+  const [cancelling, setCancelling] = useState(false);
 
-  useEffect(() => {
-    loadAll();
-  }, []);
+  const [pickerFailed, setPickerFailed] = useState(false);
+  const [pickerLoading, setPickerLoading] = useState(true);
+  const [pricesFailed, setPricesFailed] = useState(false);
+  const [pricesLoading, setPricesLoading] = useState(true);
 
-  async function loadAll() {
+  const retryPicker = useGuardedLoad(async isStale => {
+    setPickerLoading(true);
+    setPickerFailed(false);
+    try {
+      const [cls, kids] = await Promise.all([repo.loadActiveClasses(), repo.loadStudents()]);
+      if (isStale()) return;
+      if (cls.error || kids.error || !cls.data || !kids.data) throw new Error();
+      setClasses(cls.data);
+      setEligible(toEligible(kids.data));
+    } catch {
+      if (!isStale()) {
+        setPickerFailed(true);
+        setClasses([]);
+        setEligible([]);
+      }
+    } finally {
+      if (!isStale()) setPickerLoading(false);
+    }
+  });
+
+  const retryPrices = useGuardedLoad(async isStale => {
+    setPricesLoading(true);
+    setPricesFailed(false);
+    try {
+      const [cats, rates] = await Promise.all([repo.loadCategories(), repo.loadTrialRates()]);
+      if (isStale()) return;
+      if (cats.error || rates.error || !cats.data || !rates.data) throw new Error();
+      setCategories(toCategories(cats.data, rates.data, todayInSg()));
+    } catch {
+      if (!isStale()) {
+        setPricesFailed(true);
+        setCategories([]);
+      }
+    } finally {
+      if (!isStale()) setPricesLoading(false);
+    }
+  });
+
+  const retryCoverage = useGuardedLoad(async isStale => {
+    setCoverageError(false);
+    setCovMap(new Map());
+    try {
+      const result = await rpc.studentPackageCoverage();
+      if (isStale()) return;
+      if (result.error || !result.data) throw new Error();
+      setCovMap(coverageByStudent(result.data));
+    } catch {
+      if (!isStale()) setCoverageError(true);
+    }
+  });
+
+  const loadAll = useGuardedLoad(async isStale => {
     setLoading(true);
-    const { data: auth } = await repo.getAuthUser();
-    const { data: profile } = await repo.profileTenant(auth.user?.id ?? "");
-    const tid = (profile?.tenant_id as string | null) ?? null;
-    setTenantId(tid);
+    setLoadFailed(false);
+    setCancelError(null);
+    try {
+      const { data: auth, error } = await repo.getAuthUser();
+      if (error || !auth.user) throw new Error();
+      const profile = await repo.profileTenant(auth.user.id);
+      if (profile.error || !profile.data?.tenant_id || isStale()) throw new Error();
+      setTenantId(profile.data.tenant_id);
+      void retryPicker();
+      void retryCoverage();
+      const books = await repo.loadBookings();
+      if (isStale()) return;
+      if (books.error || !books.data) throw new Error();
+      const att = books.data.length ? await repo.loadAttendance(books.data) : { data: [], error: null };
+      if (isStale()) return;
+      if (att.error || !att.data) throw new Error();
+      const today = todayInSg();
+      const rows = toBookings(books.data, att.data);
+      setUpcoming(rows.filter(row => row.session_date >= today));
+      setPast(rows.filter(row => row.session_date < today && !row.marked));
+    } catch {
+      if (isStale()) return;
+      setLoadFailed(true);
+      setUpcoming([]);
+      setPast([]);
+    } finally {
+      if (!isStale()) setLoading(false);
+    }
+  });
 
-    const [{ data: cls }, { data: cats }, { data: rates }, { data: books, error: booksError }] =
-      await Promise.all([
-        repo.loadActiveClasses(),
-        repo.loadCategories(),
-        repo.loadTrialRates(),
-        repo.loadBookings(),
-      ]);
-
-    setLoadFailed(!!booksError);
-    setClasses((cls ?? []) as ClassRow[]);
-
-    const today = todayInSg();
-    setCategories(toCategories(cats, rates, today));
-
-    const ids = (books ?? []).map((b) => b.student_id);
-    const { data: att } = ids.length
-      ? await repo.loadAttendance(ids)
-      : { data: [] as AttendanceSelectRow[] };
-    const rows: Booking[] = toBookings(books, att);
-
-    setUpcoming(rows.filter((r) => r.session_date >= today));
-    setPast(rows.filter((r) => r.session_date < today && !r.marked));
-
-    const { data: kids } = await repo.loadStudents();
-    setEligible(toEligible(kids));
-
-    setLoading(false);
-  }
+  useEffect(() => { void loadAll(); }, [loadAll]);
+  useEffect(() => { if (tenantId) void retryPrices(); }, [tenantId, retryPrices]);
 
   function datesFor(classId: string): string[] {
     return datesForClass(classes, classId, todayInSg());
@@ -141,10 +189,18 @@ export function useTrials() {
   }
 
   async function handleCancel(id: string) {
-    const { error } = await rpc.cancelTrialBooking({
-      p_booking_id: id,
-    });
-    if (!error) await loadAll();
+    if (cancelling) return;
+    setCancelling(true);
+    setCancelError(null);
+    try {
+      const { error } = await rpc.cancelTrialBooking({ p_booking_id: id });
+      if (error) setCancelError(error.message);
+      else await loadAll();
+    } catch {
+      setCancelError("Could not confirm cancellation. Reload to check the booking.");
+    } finally {
+      setCancelling(false);
+    }
   }
 
   const [convertTarget, setConvertTarget] = useState<Booking | null>(null);
@@ -176,7 +232,16 @@ export function useTrials() {
     setConvertError(null);
 
     const todaySg = todayInSg();
-    const { data: liveTrial } = await repo.loadFutureLiveTrial(kid, todaySg);
+    let liveTrial;
+    try {
+      const { data, error } = await repo.loadFutureLiveTrial(kid, todaySg);
+      if (error || !data) throw new Error();
+      liveTrial = data;
+    } catch {
+      setConvertError("Could not check future trials. Please try again.");
+      setConvertBusy(false);
+      return;
+    }
 
     if (
       needsConvertConfirmation({
@@ -215,7 +280,7 @@ export function useTrials() {
   async function handleSaveRate(categoryId: string) {
     const raw = rateDraft[categoryId];
     const value = Number(raw);
-    if (!(value > 0)) {
+    if (!Number.isFinite(value) || !(value > 0)) {
       setRateError("A trial price must be more than zero.");
       return;
     }
@@ -225,35 +290,27 @@ export function useTrials() {
     }
     setRateBusy(categoryId);
     setRateError(null);
-    const { data: auth } = await repo.getAuthUser();
-    const { error } = await repo.insertTrialRate({
-      tenant_id: tenantId,
-      category_id: categoryId,
-      rate: value,
-      effective_from: todayInSg(),
-      created_by: auth.user?.id,
-    });
-    setRateBusy(null);
-    if (error) {
-      setRateError(error.message);
-      return;
+    try {
+      const { data: auth, error: authError } = await repo.getAuthUser();
+      if (authError || !auth.user) throw new Error();
+      const { error } = await repo.insertTrialRate({
+        tenant_id: tenantId, category_id: categoryId, rate: value,
+        effective_from: todayInSg(), created_by: auth.user.id,
+      });
+      if (error) {
+        setRateError(error.message);
+        return;
+      }
+      setRateDraft(p => ({ ...p, [categoryId]: "" }));
+      await retryPrices();
+    } catch {
+      setRateError("Could not confirm the trial price. Reload to check before saving again.");
+    } finally {
+      setRateBusy(null);
     }
-    setRateDraft((p) => ({ ...p, [categoryId]: "" }));
-    await loadAll();
   }
 
   const unpriced = categories.filter((c) => c.rate === null);
-
-  const trialSort = useTableSort<Booking>({
-    key: "session_date",
-    accessors: {
-      marked: (b) => (b.marked ? "Marked" : "Awaiting the lesson"),
-    },
-  });
-  const visibleTrials = trialSort.apply(upcoming);
-
-  const categorySort = useTableSort<Category>({ key: "name" });
-  const visibleCategories = categorySort.apply(categories);
 
   return {
     loading,
@@ -298,10 +355,8 @@ export function useTrials() {
     handleConvert,
     handleSaveRate,
     unpriced,
-    trialSort,
-    visibleTrials,
-    categorySort,
-    visibleCategories,
+    pickerLoading, pickerFailed, retryPicker, pricesLoading, pricesFailed, retryPrices, retryCoverage,
+    categories, coverageError, cancelling, cancelError, retry: loadAll,
   };
 }
 

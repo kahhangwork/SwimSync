@@ -45,7 +45,6 @@ SwimSyncAdmin/app/(admin)/students/domain/useGrading.ts	@typescript-eslint/no-fl
 SwimSyncAdmin/app/(admin)/students/page.tsx	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/students/page.tsx	swimsync/no-void-save	1
 SwimSyncAdmin/app/(admin)/substitutes/domain/useSubstitutes.ts	@typescript-eslint/no-floating-promises	1
-SwimSyncAdmin/app/(admin)/trials/domain/useTrials.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncAdmin/app/accept-invite/domain/useAcceptInvite.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/api/ownerTargetGate.test.ts	swimsync/no-swallowed-save	1
 SwimSyncAdmin/app/reset-password/domain/useResetPassword.ts	@typescript-eslint/no-floating-promises	1

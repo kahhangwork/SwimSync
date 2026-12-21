@@ -70,3 +70,53 @@ describe("useTrials.handleConvert", () => {
   });
 });
 
+
+it("does not enrol when the future trial check failed", async () => {
+  repo.loadFutureLiveTrial.mockRejectedValueOnce(new Error("offline"));
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  act(() => result.current.openConvert(booking));
+  await settle();
+  const previous = start.setEnrolmentStart.mock.calls.length;
+  await act(() => result.current.handleConvert());
+  expect(start.setEnrolmentStart.mock.calls.length).toBe(previous);
+  expect(result.current.convertBusy).toBe(false);
+  expect(result.current.convertError).toBeTruthy();
+});
+
+it("refuses to label bookings unmarked after a failed attendance read and supports retry", async () => {
+  repo.loadBookings.mockResolvedValueOnce({ data: [{ id: "b1", student_id: "s1", session_date: "2099-01-01" }], error: null });
+  repo.loadAttendance.mockRejectedValueOnce(new Error("offline"));
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  expect(result.current.loadFailed).toBe(true);
+  expect(result.current.upcoming).toEqual([]);
+  await act(() => result.current.retry());
+  expect(result.current.loadFailed).toBe(false);
+});
+
+it("reports an unsuccessful trial cancellation", async () => {
+  rpc.cancelTrialBooking.mockRejectedValueOnce(new Error("offline"));
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  await act(() => result.current.handleCancel("booking"));
+  expect(result.current.cancelError).toBeTruthy();
+  expect(result.current.cancelling).toBe(false);
+});
+
+it("keeps bookings visible while choices or prices fail", async () => {
+  repo.loadStudents.mockRejectedValueOnce(new Error("offline"));
+  repo.loadTrialRates.mockRejectedValueOnce(new Error("offline"));
+  repo.loadBookings.mockResolvedValueOnce({ data: [{ id: "b", student_id: "s", class_id: "c", session_date: "2099-01-01" }], error: null });
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  expect(result.current.loadFailed).toBe(false);
+  expect(result.current.upcoming.map(row => row.id)).toEqual(["b"]);
+  expect(result.current.pickerFailed).toBe(true);
+  expect(result.current.pricesFailed).toBe(true);
+  await act(() => result.current.retryPicker());
+  await act(() => result.current.retryPrices());
+  expect(result.current.upcoming).toHaveLength(1);
+  expect(result.current.pickerFailed).toBe(false);
+  expect(result.current.pricesFailed).toBe(false);
+});
