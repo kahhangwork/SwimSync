@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, fireEvent, waitFor, act } from "@testing-library/react";
+import { describe, it, expect, beforeEach, vi, type Mock } from "vitest";
+import { render, screen, fireEvent, waitFor, act, renderHook } from "@testing-library/react";
 import { useLowSettings } from "../domain/useLowSettings";
 import { LowSettingsCard } from "./LowSettingsCard";
 
@@ -14,11 +14,11 @@ const { writes, updateLowPackageLessons, updatePackageExpiryDays } = vi.hoisted(
   };
 });
 
-vi.mock("../dao/packages.rpc", () => ({ myTenantId: async () => "t1" }));
+let tenant: Mock;
+let load: Mock;
+vi.mock("../dao/packages.rpc", () => ({ myTenantId: () => tenant() }));
 vi.mock("../dao/packages.repo", () => ({
-  loadLowSettings: async () => ({
-    data: { low_package_lessons: 3, package_expiry_warning_days: 14 },
-  }),
+  loadLowSettings: (id: string) => load(id),
   updateLowPackageLessons,
   updatePackageExpiryDays,
 }));
@@ -38,6 +38,10 @@ async function setup() {
 const type = (field: HTMLInputElement, v: string) => fireEvent.change(field, { target: { value: v } });
 
 beforeEach(() => {
+  tenant = vi.fn().mockResolvedValue("t1");
+  load = vi.fn().mockResolvedValue({
+    data: { low_package_lessons: 3, package_expiry_warning_days: 14 }, error: null,
+  });
   writes.length = 0;
   updateLowPackageLessons.mockClear();
   updatePackageExpiryDays.mockClear();
@@ -109,4 +113,69 @@ describe("LowSettingsCard — a thrown save does not wedge the queue", () => {
     fireEvent.blur(field);
     await waitFor(() => expect(writes.map((w) => w.n)).toEqual([6]));
   });
+});
+
+it("keeps both values blank until the business settings arrive", async () => {
+  load.mockImplementationOnce(() => new Promise(() => {}));
+  render(<Harness />);
+  await waitFor(() => expect(load).toHaveBeenCalledWith("t1"));
+  for (const input of screen.getAllByRole("textbox") as HTMLInputElement[]) {
+    expect(input.disabled).toBe(true);
+    expect(input.value).toBe("");
+  }
+  expect(screen.getAllByRole("textbox")).toHaveLength(2);
+});
+
+it.each([
+  { data: null, error: null },
+  { data: { low_package_lessons: 0, package_expiry_warning_days: null } },
+  { data: { low_package_lessons: -1, package_expiry_warning_days: 7 } },
+  { data: { low_package_lessons: 3, package_expiry_warning_days: 7 }, error: { message: "" } },
+])("blocks both commits after a missing or failed settings read %j", async response => {
+  load.mockResolvedValueOnce(response);
+  const { result } = renderHook(() => useLowSettings());
+  await act(async () => {});
+  act(() => {
+    result.current.setThreshold("8");
+    result.current.setExpiryDays("9");
+  });
+  await act(async () => {
+    result.current.commitThreshold();
+    result.current.commitExpiryDays();
+  });
+  expect(writes).toHaveLength(0);
+  expect(result.current.loaded).toBe(false);
+  expect(result.current.loadError).toBeTruthy();
+});
+
+it.each(["business", "settings", "network"])("shows an error with help and a working retry for %s failure", async source => {
+  if (source === "business") tenant.mockResolvedValueOnce(null);
+  if (source === "settings") load.mockResolvedValueOnce({ data: null, error: { message: "Denied" } });
+  if (source === "network") load.mockRejectedValueOnce(new Error("Offline"));
+  render(<Harness />);
+  await act(async () => {});
+  expect(screen.getByRole("alert").textContent).toMatch(/could not load/i);
+  expect(screen.queryByRole("textbox")).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "About renewal thresholds" }));
+  expect(screen.getByText(/Families appear on Students/)).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await screen.findByDisplayValue("3");
+  expect(screen.queryByRole("alert")).toBeNull();
+  expect(writes).toHaveLength(0);
+});
+
+it("shows actual zero settings to View without wiring writes", async () => {
+  load.mockResolvedValueOnce({ data: { low_package_lessons: 0, package_expiry_warning_days: 0 } });
+  function View() {
+    return <LowSettingsCard low={useLowSettings()} readOnly />;
+  }
+  render(<View />);
+  await waitFor(() => expect(screen.getAllByDisplayValue("0")).toHaveLength(2));
+  for (const input of screen.getAllByRole("textbox") as HTMLInputElement[]) {
+    expect(input.disabled).toBe(true);
+    type(input, "9");
+    fireEvent.blur(input);
+  }
+  await act(async () => {});
+  expect(writes).toHaveLength(0);
 });

@@ -30,7 +30,7 @@ it("pages and sorts on the server and reoffers the retired product from the seco
     const rows = products.filter(p => include || p.is_active);
     return { offset, total: rows.length, scopeTotal: 51, revision: "a".repeat(64), rows: rows.slice(offset, offset + 50) };
   });
-  render(<ProductsTable products={products} loading={false} busy={false}
+  render(<ProductsTable canEdit products={products} loading={false} busy={false}
     setProductActive={setProductActive} openProductModal={vi.fn()} />);
   await screen.findAllByRole("button", { name: "Retire" });
   expect(fetchProductPage.mock.lastCall?.[1]).toBe(false);
@@ -64,7 +64,7 @@ it("distinguishes equal-price namesakes by terms, filters by ID and clears the s
   fetchProductChoices.mockResolvedValue({ ...page, rows: [
     { value: twin.id, label: "Twin · All classes · S$100.00 · Shared across siblings · Retired · " + twin.id },
   ] });
-  render(<ProductsTable products={products} loading={false} busy={false}
+  render(<ProductsTable canEdit products={products} loading={false} busy={false}
     setProductActive={vi.fn()} openProductModal={vi.fn()} />);
   await screen.findByRole("button", { name: "Filters" });
   fireEvent.click(retired());
@@ -83,7 +83,7 @@ it("distinguishes equal-price namesakes by terms, filters by ID and clears the s
   expect(retired().checked).toBe(false);
 });
 
-const props = { products, busy: false, loading: false, setProductActive: vi.fn(), openProductModal: vi.fn() };
+const props = { canEdit: true, products, busy: false, loading: false, setProductActive: vi.fn(), openProductModal: vi.fn() };
 
 it.each(["Next", "Price"])("keeps keyboard focus on %s while loading the new query", async name => {
   fetchProductPage.mockResolvedValueOnce({
@@ -207,4 +207,58 @@ it("suggests Show retired when an active-only search finds no matches", async ()
   fireEvent.change(screen.getByRole("searchbox"), { target: { value: "Former" } });
   await screen.findByText(/show retired/i, { selector: "p" });
   expect(fetchProductPage.mock.lastCall).toEqual([expect.objectContaining({ search: "Former" }), false]);
+});
+
+it("keeps the full catalogue readable and filterable without package writes for View", async () => {
+  const active = products[0];
+  const previous = { ...products[50], name: "Previous", single_child: true };
+  const writes = { openProductModal: vi.fn(), setProductSingleChild: vi.fn(), setProductActive: vi.fn() };
+  fetchProductPage.mockImplementation(async (_, include) => ({
+    ...firstPage, rows: include ? [active, previous] : [active], total: include ? 2 : 1, scopeTotal: 2,
+  }));
+  fetchProductChoices.mockResolvedValue({ ...firstPage, rows: [{ value: active.id, label: active.name }] });
+  render(<ProductsTable {...props} {...writes} canEdit={false} />);
+  await screen.findByText("Shared across siblings");
+  expect(screen.getByText("12 weeks")).toBeTruthy();
+  expect(screen.getByRole("searchbox", { name: "Search packages" })).toBeTruthy();
+  fireEvent.click(retired());
+  await screen.findByText("One child only");
+  expect(screen.getByText("24 weeks")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /^(Add package|Change|Retire|Reoffer)$/ })).toBeNull();
+  expect(screen.getAllByRole("columnheader")).toHaveLength(8);
+  press("Filters");
+  fireEvent.click(await screen.findByRole("checkbox", { name: "Twin" }));
+  press("Apply");
+  await waitFor(() => expect(fetchProductPage.mock.lastCall?.[0].filters).toEqual({ name: [active.id] }));
+  for (const write of Object.values(writes)) expect(write).not.toHaveBeenCalled();
+});
+
+it.each([
+  ["Retire", "Retire this package?"],
+  ["Change", "Make it one child only?"],
+])("removes the open %s confirmation when edit permission is revoked", async (action, heading) => {
+  fetchProductPage.mockResolvedValue(firstPage);
+  const writes = { setProductActive: vi.fn(), setProductSingleChild: vi.fn() };
+  const { rerender } = render(<ProductsTable {...props} {...writes} />);
+  fireEvent.click(await screen.findByRole("button", { name: action }));
+  expect(screen.getByRole("heading", { name: heading })).toBeTruthy();
+  rerender(<ProductsTable {...props} {...writes} canEdit={false} />);
+  expect(screen.queryByRole("heading", { name: heading })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^(Retire package|Change)$/ })).toBeNull();
+  expect(writes.setProductActive).not.toHaveBeenCalled();
+  expect(writes.setProductSingleChild).not.toHaveBeenCalled();
+});
+
+it("allows an editor to add a package and confirm a change to sharing", async () => {
+  fetchProductPage.mockResolvedValue(firstPage);
+  const openProductModal = vi.fn();
+  const setProductSingleChild = vi.fn();
+  render(<ProductsTable {...props} openProductModal={openProductModal} setProductSingleChild={setProductSingleChild} />);
+  await screen.findByRole("button", { name: "Change" });
+  press("Add package");
+  expect(openProductModal).toHaveBeenCalledOnce();
+  press("Change");
+  expect(setProductSingleChild).not.toHaveBeenCalled();
+  fireEvent.click(screen.getAllByRole("button", { name: "Change" })[1]);
+  expect(setProductSingleChild).toHaveBeenCalledWith(products[0], true);
 });

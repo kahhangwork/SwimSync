@@ -20,6 +20,7 @@ const page = {
 };
 
 it("sends the same package, literal search and filters for data and choices", async () => {
+  rpc.mockClear();
   const options = { ...page, rows: [{ value: id(3), label: "Group" }] };
   rpc.mockResolvedValueOnce({ data: page }).mockResolvedValueOnce({ data: options });
   expect(await fetchBacklogPage(id(4), query)).toMatchObject(page);

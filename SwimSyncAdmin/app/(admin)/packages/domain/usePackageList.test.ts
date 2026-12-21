@@ -7,11 +7,13 @@ let pendingRequests: Mock;
 vi.mock("../dao/purchasePage.rpc", () => ({ get loadAllPending() { return pendingRequests; } }));
 let catalogue: Mock;
 vi.mock("../dao/productPage.rpc", () => ({ get loadAllProducts() { return catalogue; } }));
-vi.mock("../dao/packages.rpc", () => ({ myTenantId: async () => null }));
+const getTenant = vi.hoisted(() => vi.fn());
+vi.mock("../dao/packages.rpc", () => ({ myTenantId: () => getTenant() }));
 vi.mock("../dao/packages.repo", () => {
   const empty = async () => ({ data: [] });
   const denied = async () => ({ error: { message: "denied" } });
   return {
+    loadTenantSettings: async () => ({ data: { default_package_product_id: "p" } }),
     loadCategories: empty, loadParentOptions: empty, loadChildren: empty,
     updateProductActive: denied, updateProductSingleChild: denied,
   };
@@ -23,6 +25,7 @@ const product: Product = {
 };
 
 beforeEach(() => {
+  getTenant.mockResolvedValue(null);
   catalogue = vi.fn().mockResolvedValue([product]);
   pendingRequests = vi.fn().mockResolvedValue([]);
 });
@@ -70,5 +73,20 @@ it("ignores the older catalogue when refreshes overlap", async () => {
   await waitFor(() => expect(catalogue).toHaveBeenCalledOnce());
   await act(async () => { await result.current.load(); });
   await act(async () => { finish([]); });
+  expect(result.current.activeProducts).toEqual([product]);
+});
+
+it("does not claim to know default settings without the business", async () => {
+  const { result } = renderHook(usePackageList);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.defaultsFailed).toBe(true);
+});
+
+it("shows the real default after a successful settings and catalogue read", async () => {
+  getTenant.mockResolvedValue("tenant");
+  const { result } = renderHook(usePackageList);
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.defaultsFailed).toBe(false);
+  expect(result.current.tenantDefaultProduct).toBe("p");
   expect(result.current.activeProducts).toEqual([product]);
 });

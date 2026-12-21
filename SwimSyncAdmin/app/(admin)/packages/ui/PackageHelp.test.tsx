@@ -5,7 +5,7 @@ import { CategoriesSection } from "./CategoriesSection";
 
 it("keeps the catalogue heading and its actions together when help opens", () => {
   const add = vi.fn();
-  render(<ProductsTable products={[]} loading={false} busy={false} setProductActive={vi.fn()} openProductModal={add} />);
+  render(<ProductsTable canEdit products={[]} loading={false} busy={false} setProductActive={vi.fn()} openProductModal={add} />);
   const heading = screen.getByRole("heading", { name: "What you sell" });
   expect(heading.querySelector("button")).toBeNull();
   expect(heading.parentElement?.parentElement?.classList.contains("mb-8")).toBe(true);

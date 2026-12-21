@@ -3996,6 +3996,10 @@ DESIGN.md, Tables.)*
   Family status actions use only the children linked at this business.
 - **Package catalogue** *(implemented)* — What you sell searches package names and filters all
   eight data columns before sorting into pages of 50. The catalogue opens with active packages.
+  Packages View retains filters, purchase details and read-only settings. Changing products,
+  recording sales, managing payments or issuing offers requires Packages Edit.
+  On the same page Operations Edit controls class categories, capacities and category defaults.
+  The all-classes default and renewal thresholds require Packages Edit.
   Confirm retirement before removing a product from sale. Show retired includes previous packages.
   Clear all restores the active view. Held by counts all purchases except
   cancellations. Sales, category defaults and renewals use the complete active catalogue

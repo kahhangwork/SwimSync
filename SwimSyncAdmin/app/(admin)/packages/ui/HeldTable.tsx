@@ -71,12 +71,14 @@ export function HeldTable({
     <div className="mb-8">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-headline font-semibold text-ink">Who holds one</h2>
-        <div className="flex flex-wrap items-center gap-2">
-          {action}
-          <Button variant="outline" disabled={saleDisabled} onClick={() => setSaleModal(true)}>
-            Record a sale
-          </Button>
-        </div>
+        {canEdit && (
+          <div className="flex flex-wrap items-center gap-2">
+            {action}
+            <Button variant="outline" disabled={saleDisabled} onClick={() => setSaleModal(true)}>
+              Record a sale
+            </Button>
+          </div>
+        )}
       </div>
       <PurchaseControls panel="held" list={list} />
       {error ? (
@@ -94,7 +96,9 @@ export function HeldTable({
             : "No held package matches these filters."}
         </p>
       ) : (
-        <Table className="[&_table]:table-fixed [&_table]:min-w-[960px] [&_th]:px-1 [&_td]:px-1 [&_th:last-child]:!w-[116px]">
+        <Table className={`[&_table]:table-fixed [&_th]:px-1 [&_td]:px-1 ${canEdit
+          ? "[&_table]:min-w-[960px] [&_th:last-child]:!w-[116px]"
+          : "[&_table]:min-w-[844px] [&_th:last-child]:!w-[84px]"}`}>
           <Thead>
             <Th sort={heldSort} sortKey="parent_name" className="w-auto">Parent</Th>
             <Th sort={heldSort} sortKey="children" className="w-auto">Student</Th>
@@ -104,10 +108,10 @@ export function HeldTable({
             <Th sort={heldSort} sortKey="start_date" className="w-[96px]">Starts</Th>
             <Th sort={heldSort} sortKey="expires_on" className="w-[146px]">Expires</Th>
             <Th sort={heldSort} sortKey="status" className="w-[84px]">Status</Th>
-            <Th>&nbsp;</Th>
+            {canEdit && <Th>&nbsp;</Th>}
           </Thead>
           <Tbody>
-            {pending ? <Tr><Td colSpan={9}>Loading…</Td></Tr> : rows.map((p) => {
+            {pending ? <Tr><Td colSpan={canEdit ? 9 : 8}>Loading…</Td></Tr> : rows.map((p) => {
               const expired =
                 p.status === "active" &&
                 p.expires_on !== null &&
@@ -172,54 +176,56 @@ export function HeldTable({
                       }
                     />
                   </Td>
-                  <Td>
-                    <div className="flex items-center justify-end gap-1">
-                      {refundState(p, refunds, canEdit) === "can_record" && (
-                        <Button variant="outline" size="sm" className="px-2" onClick={() => openRefund(p)} disabled={busy}>
-                          Record refund
-                        </Button>
-                      )}
-                      {p.status === "active" && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openExtend(p)}
-                          disabled={busy}
-                        >
-                          Extend
-                        </Button>
-                      )}
-                      <RowMenu>
-                        {p.status === "active" && canEdit && (
-                          <RowMenuItem
-                            onClick={() => checkBacklog(p)}
-                            disabled={busy || checking !== null}
-                          >
-                            {checking === p.id ? "Checking…" : "Check marked lessons"}
-                          </RowMenuItem>
-                        )}
-                        {canEdit && openChangeChild && p.student_id && p.status !== "cancelled" && (
-                          <RowMenuItem onClick={() => openChangeChild(p)} disabled={busy}>
-                            Change child
-                          </RowMenuItem>
-                        )}
-                        {refundState(p, refunds, canEdit) === "recorded" && (
-                          <RowMenuItem
-                            destructive
-                            onClick={() => openReverse(p, refunds.get(p.id)!)}
-                            disabled={busy}
-                          >
-                            Reverse refund
-                          </RowMenuItem>
+                  {canEdit && (
+                    <Td>
+                      <div className="flex items-center justify-end gap-1">
+                        {refundState(p, refunds, canEdit) === "can_record" && (
+                          <Button variant="outline" size="sm" className="px-2" onClick={() => openRefund(p)} disabled={busy}>
+                            Record refund
+                          </Button>
                         )}
                         {p.status === "active" && (
-                          <RowMenuItem destructive onClick={() => setCancelling(p)} disabled={busy}>
-                            Cancel
-                          </RowMenuItem>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openExtend(p)}
+                            disabled={busy}
+                          >
+                            Extend
+                          </Button>
                         )}
-                      </RowMenu>
-                    </div>
-                  </Td>
+                        <RowMenu>
+                          {p.status === "active" && (
+                            <RowMenuItem
+                              onClick={() => checkBacklog(p)}
+                              disabled={busy || checking !== null}
+                            >
+                              {checking === p.id ? "Checking…" : "Check marked lessons"}
+                            </RowMenuItem>
+                          )}
+                          {openChangeChild && p.student_id && p.status !== "cancelled" && (
+                            <RowMenuItem onClick={() => openChangeChild(p)} disabled={busy}>
+                              Change child
+                            </RowMenuItem>
+                          )}
+                          {refundState(p, refunds, canEdit) === "recorded" && (
+                            <RowMenuItem
+                              destructive
+                              onClick={() => openReverse(p, refunds.get(p.id)!)}
+                              disabled={busy}
+                            >
+                              Reverse refund
+                            </RowMenuItem>
+                          )}
+                          {p.status === "active" && (
+                            <RowMenuItem destructive onClick={() => setCancelling(p)} disabled={busy}>
+                              Cancel
+                            </RowMenuItem>
+                          )}
+                        </RowMenu>
+                      </div>
+                    </Td>
+                  )}
                 </Tr>
               );
             })}

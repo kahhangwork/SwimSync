@@ -17,18 +17,19 @@ export function PendingPanel({
   busy,
   setConfirming,
   setCancelling,
-  canEdit = false,
+  canEdit,
   openChangeChild,
 }: {
   refreshVersion: number;
   busy: boolean;
   setConfirming: (p: Purchase | null) => void;
   setCancelling: (p: Purchase | null) => void;
-  canEdit?: boolean;
+  canEdit: boolean;
   openChangeChild?: (p: Purchase) => void;
 }) {
   const list = usePurchaseTable("pending", refreshVersion);
   const { sort: pendingSort, page, pending, error, showSuperseded } = list;
+  const replaced = "cancelled — a newer request replaced it";
   const previous = useRef(page?.summary);
   useLayoutEffect(() => {
     if (page?.summary) previous.current = page.summary;
@@ -52,10 +53,12 @@ export function PendingPanel({
           </button>
         )}
       </div>
-      <p className="mb-3 text-body-secondary text-status-info-text">
-        Confirm once the parent&rsquo;s PayNow transfer has landed in your
-        account. Confirming starts the validity period.
-      </p>
+      {canEdit && (
+        <p className="mb-3 text-body-secondary text-status-info-text">
+          Confirm once the parent&rsquo;s PayNow transfer has landed in your
+          account. Confirming starts the validity period.
+        </p>
+      )}
       <PurchaseControls panel="pending" list={list} />
       {error ? (
         <div role="alert" className="text-body text-status-danger-text">
@@ -70,11 +73,11 @@ export function PendingPanel({
             <Th sort={pendingSort} sortKey="reference_number">Reference</Th>
             <Th sort={pendingSort} sortKey="total_value" firstDir="desc" className="text-right">Price</Th>
             <Th sort={pendingSort} sortKey="requested_at">Requested</Th>
-            <Th>&nbsp;</Th>
+            {canEdit && <Th>&nbsp;</Th>}
           </Thead>
           <Tbody>
-            {pending ? <Tr><Td colSpan={7}>Loading…</Td></Tr>
-              : !page?.total ? <Tr><Td colSpan={7}>No matching requests.</Td></Tr>
+            {pending ? <Tr><Td colSpan={canEdit ? 7 : 6}>Loading…</Td></Tr>
+              : !page?.total ? <Tr><Td colSpan={canEdit ? 7 : 6}>No matching requests.</Td></Tr>
               : page.rows.map((p) => p.status === "pending" ? (
               <Tr key={p.id}>
                 <Td className="font-medium text-ink">
@@ -115,23 +118,25 @@ export function PendingPanel({
                 <Td>
                   {formatSgStamp(p.requested_at, DMY)}
                 </Td>
-                <Td>
-                  <div className="flex items-center gap-1.5">
-                    <Button variant="outline" size="sm" onClick={() => setConfirming(p)} disabled={busy}>
-                      Payment received
-                    </Button>
-                    <RowMenu>
-                      {canEdit && openChangeChild && p.student_id && (
-                        <RowMenuItem onClick={() => openChangeChild(p)} disabled={busy}>
-                          Change child
+                {canEdit && (
+                  <Td>
+                    <div className="flex items-center gap-1.5">
+                      <Button variant="outline" size="sm" onClick={() => setConfirming(p)} disabled={busy}>
+                        Payment received
+                      </Button>
+                      <RowMenu>
+                        {openChangeChild && p.student_id && (
+                          <RowMenuItem onClick={() => openChangeChild(p)} disabled={busy}>
+                            Change child
+                          </RowMenuItem>
+                        )}
+                        <RowMenuItem destructive onClick={() => setCancelling(p)} disabled={busy}>
+                          Decline
                         </RowMenuItem>
-                      )}
-                      <RowMenuItem destructive onClick={() => setCancelling(p)} disabled={busy}>
-                        Decline
-                      </RowMenuItem>
-                    </RowMenu>
-                  </div>
-                </Td>
+                      </RowMenu>
+                    </div>
+                  </Td>
+                )}
               </Tr>
             ) : (
                 <Tr key={p.id} className="opacity-60">
@@ -140,6 +145,7 @@ export function PendingPanel({
                     <Tag tone="neutral" className="ml-2">
                       Superseded
                     </Tag>
+                    {!canEdit && <span className="ml-2 text-ink-muted">{replaced}</span>}
                   </Td>
                   <Td>
                     <NameStack names={packageStudents(p)} />
@@ -158,9 +164,7 @@ export function PendingPanel({
                   <Td>
                     {formatSgStamp(p.requested_at, DMY)}
                   </Td>
-                  <Td>
-                    cancelled — a newer request replaced it
-                  </Td>
+                  {canEdit && <Td>{replaced}</Td>}
                 </Tr>
               ))}
           </Tbody>

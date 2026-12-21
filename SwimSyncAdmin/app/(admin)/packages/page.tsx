@@ -1,6 +1,7 @@
 "use client";
 
 
+import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";
 import { WhatsAppQueue } from "@/components/WhatsAppQueue";
@@ -32,10 +33,20 @@ import { RefundModal, ReverseRefundModal } from "./ui/RefundModal";
 import { ChangeChildModal } from "./ui/ChangeChildModal";
 
 export default function PackagesPage() {
+  const { status, tenantId, perms } = usePermissions();
+  if (status !== "ready" || !tenantId || !["view", "edit"].includes(perms.levels.packages)) return null;
+  return <Packages key={[tenantId, perms.levels.packages, perms.levels.operations].join("/")}
+    operationsEdit={perms.levels.operations === "edit"} />;
+}
+
+function Packages({ operationsEdit }: { operationsEdit: boolean }) {
   const {
     categories,
     products,
     catalogueFailed,
+    defaultsFailed,
+    categoriesFailed,
+    defaultsReady,
     refreshVersion,
     parents,
     childOptions,
@@ -120,7 +131,7 @@ export default function PackagesPage() {
       <ListNotices error={error} />
 
 
-      {(pendingFailed || optionsFailed) && (
+      {refund.canEdit && (pendingFailed || optionsFailed) && (
         <div role="alert" className="mb-4 text-body text-status-danger-text">
           Sales are unavailable because family details or pending offers could not be loaded.{" "}
           <Button variant="ghost" onClick={load} disabled={loading}>Retry</Button>
@@ -135,7 +146,19 @@ export default function PackagesPage() {
         openChangeChild={openChangeChild}
       />
 
-      <CategoriesSection
+      {(defaultsFailed || categoriesFailed) && (
+        <div role="alert" className="mb-4 text-body text-status-danger-text">
+          {categoriesFailed && <p>Could not load class categories.</p>}
+          {defaultsFailed && <p>Could not load package defaults.</p>}
+          <Button variant="ghost" onClick={load} disabled={loading}>Retry</Button>
+        </div>
+      )}
+      {loading && !defaultsReady ? <p>Loading package defaults…</p> : <CategoriesSection
+        categoriesFailed={categoriesFailed}
+        catalogueFailed={catalogueFailed}
+        defaultsFailed={defaultsFailed}
+        readOnly={!operationsEdit}
+        fallbackReadOnly={!refund.canEdit}
         categories={categories}
         activeProducts={activeProducts}
         tenantDefaultProduct={tenantDefaultProduct}
@@ -147,9 +170,10 @@ export default function PackagesPage() {
         setCategoryDefault={setCategoryDefault}
         setCategoryCapacity={setCategoryCapacity}
         setAllClassesDefault={setAllClassesDefault}
-      />
+      />}
 
       <ProductsTable
+        canEdit={refund.canEdit}
         refreshVersion={refreshVersion}
         catalogueFailed={catalogueFailed}
         reloadAll={load}
@@ -181,8 +205,9 @@ export default function PackagesPage() {
         }
       />
 
-      <LowSettingsCard low={low} />
+      <LowSettingsCard low={low} readOnly={!refund.canEdit} />
 
+      {refund.canEdit && <>
       <ProductModal
         form={productForm}
         categories={categories}
@@ -243,6 +268,7 @@ export default function PackagesPage() {
           if (row?.link) window.open(row.link, "_blank", "noopener,noreferrer");
         }}
       />
+      </>}
     </div>
   );
 }

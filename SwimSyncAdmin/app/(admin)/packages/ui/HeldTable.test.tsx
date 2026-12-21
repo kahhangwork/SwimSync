@@ -192,7 +192,7 @@ describe("HeldTable", () => {
     unmount();
 
     setup({ canEdit: false });
-    expect(menu("Carol Ng").queryByRole("button", CHECK)).toBeNull();
+    expect(row("Carol Ng").queryByRole("button", { name: "More actions" })).toBeNull();
   });
 
   it("a check in flight says so on its row and locks every row's Check", () => {
@@ -319,4 +319,31 @@ it("does not open a sale when the picker data is unavailable", () => {
   expect((button as HTMLButtonElement).disabled).toBe(true);
   fireEvent.click(button);
   expect(props.setSaleModal).not.toHaveBeenCalled();
+});
+
+it("removes sale, renewal and open row actions on permission loss while retaining held details and filters", () => {
+  const item = purchase({ student_id: "child", student_name: "Student" });
+  const { props, rerender } = setup({
+    held: [item], openChangeChild: vi.fn(), action: <button>Generate renewal offers</button>,
+  });
+  const writes = /Generate renewal offers|Record a sale|Extend|More actions|Check marked lessons|Change child|Cancel/;
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  expect(screen.getAllByRole("button", { name: writes })).toHaveLength(7);
+  rerender(<HeldTable {...props} canEdit={false} />);
+  expect(screen.queryAllByRole("button", { name: writes })).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+  expect(details(item.parent_name).getByText("For this child only, not shared with siblings")).toBeTruthy();
+});
+
+it("drops the reserved action width and column in View while preserving Edit geometry", () => {
+  const { props, rerender } = setup({ held: [ALICE] });
+  const wrapper = screen.getByRole("table").parentElement!;
+  expect(wrapper.className).toContain("!w-[116px]");
+  expect(screen.getAllByRole("columnheader")).toHaveLength(9);
+  expect(screen.getAllByRole("cell")).toHaveLength(9);
+  rerender(<HeldTable {...props} canEdit={false} />);
+  expect(wrapper.className).not.toContain("!w-[116px]");
+  expect(screen.getAllByRole("columnheader")).toHaveLength(8);
+  expect(screen.getAllByRole("cell")).toHaveLength(8);
+  expect(screen.getAllByRole("columnheader")[7].textContent).toBe("Status");
 });

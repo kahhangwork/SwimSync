@@ -11,10 +11,12 @@ type Field = "threshold" | "expiryDays";
 
 export function useLowSettings() {
   const [tenantId, setTenantId] = useState<string | null>(null);
-  const [threshold, setThreshold] = useState("2");
-  const [expiryDays, setExpiryDays] = useState("14");
+  const [threshold, setThreshold] = useState("");
+  const [expiryDays, setExpiryDays] = useState("");
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const loaded = tenantId !== null;
   const saved = useRef<Record<Field, number | null>>({ threshold: null, expiryDays: null });
   const queue = useRef<Record<Field, Promise<void>>>({
     threshold: Promise.resolve(),
@@ -22,22 +24,35 @@ export function useLowSettings() {
   });
 
   useEffect(() => {
-    (async () => {
-      const tenant = await rpc.myTenantId();
-      if (!tenant) return;
-      setTenantId(tenant);
-      const { data } = await repo.loadLowSettings(tenant);
-      if (data?.low_package_lessons != null) {
+    let stale = false;
+    async function load() {
+      try {
+        const tenant = await rpc.myTenantId();
+        if (stale) return;
+        if (!tenant) throw new Error("Missing business");
+        const { data, error } = await repo.loadLowSettings(tenant);
+        if (stale) return;
+        if (error || !data || !Number.isSafeInteger(data.low_package_lessons) || data.low_package_lessons < 0 ||
+          !Number.isSafeInteger(data.package_expiry_warning_days) || data.package_expiry_warning_days < 0) {
+          throw new Error("Incomplete settings");
+        }
         setThreshold(String(data.low_package_lessons));
-        saved.current.threshold = data.low_package_lessons;
-      }
-      if (data?.package_expiry_warning_days != null) {
         setExpiryDays(String(data.package_expiry_warning_days));
-        saved.current.expiryDays = data.package_expiry_warning_days;
+        saved.current = { threshold: data.low_package_lessons, expiryDays: data.package_expiry_warning_days };
+        setTenantId(tenant);
+      } catch {
+        if (!stale) setLoadError("Could not load renewal thresholds.");
       }
-      setLoaded(true);
-    })();
-  }, []);
+    }
+    void load();
+    return () => { stale = true; };
+  }, [attempt]);
+
+  function retry() {
+    if (!loadError) return;
+    setLoadError(null);
+    setAttempt(value => value + 1);
+  }
 
   function commit(field: Field, value: string, write: Write) {
     const n = parseCount(value);
@@ -58,6 +73,8 @@ export function useLowSettings() {
     threshold,
     expiryDays,
     saveError,
+    loadError,
+    retry,
     loaded,
     setThreshold,
     setExpiryDays,

@@ -4,6 +4,11 @@ import { Button } from "@/components/Button";
 import type { Category, Product } from "../types";
 
 export function CategoriesSection({
+  defaultsFailed,
+  categoriesFailed,
+  catalogueFailed,
+  readOnly,
+  fallbackReadOnly = readOnly,
   categories,
   activeProducts,
   tenantDefaultProduct,
@@ -16,6 +21,11 @@ export function CategoriesSection({
   setCategoryCapacity,
   setAllClassesDefault,
 }: {
+  defaultsFailed?: boolean;
+  categoriesFailed?: boolean;
+  catalogueFailed?: boolean;
+  readOnly?: boolean;
+  fallbackReadOnly?: boolean;
   categories: Category[];
   activeProducts: Product[];
   tenantDefaultProduct: string | null;
@@ -34,7 +44,7 @@ export function CategoriesSection({
         <h2 className="text-headline font-semibold text-ink">Class categories</h2>
         <InfoTip about="default capacity" text="Each class can set a different maximum." />
       </div>
-      <div className="mb-3 flex gap-2">
+      {!categoriesFailed && !readOnly && <div className="mb-3 flex gap-2">
         <input
           value={newCategory}
           onChange={(e) => setNewCategory(e.target.value)}
@@ -47,8 +57,8 @@ export function CategoriesSection({
         <Button onClick={addCategory} disabled={busy || !newCategory.trim()}>
           Add category
         </Button>
-      </div>
-      {categories.length > 0 && (
+      </div>}
+      {!categoriesFailed && categories.length > 0 && (
         <ul className="space-y-1">
           {categories.map((c) => {
             const eligible = activeProducts.filter(
@@ -61,11 +71,12 @@ export function CategoriesSection({
               >
                 <span className="font-medium text-ink">{c.name}</span>
                 <div className="flex items-center gap-2">
+                  {!catalogueFailed && <>
                   <label className="text-label text-ink-muted">Default:</label>
                   <select
                     value={c.default_product_id ?? ""}
                     onChange={(e) => setCategoryDefault(c.id, e.target.value)}
-                    disabled={busy}
+                    disabled={readOnly || busy}
                     className="rounded-control border border-border-strong px-2 py-1 text-label"
                   >
                     <option value="">None</option>
@@ -75,6 +86,7 @@ export function CategoriesSection({
                       </option>
                     ))}
                   </select>
+                  </>}
                   <label className="text-label text-ink-muted" htmlFor={`cap-${c.id}`}>
                     Max (blank for no limit):
                   </label>
@@ -86,7 +98,7 @@ export function CategoriesSection({
                     step={1}
                     placeholder="∞"
                     defaultValue={c.default_capacity ?? ""}
-                    disabled={busy}
+                    disabled={readOnly || busy}
                     onBlur={(e) => {
                       const next = e.target.value.trim();
                       const cur = c.default_capacity == null ? "" : String(c.default_capacity);
@@ -98,14 +110,14 @@ export function CategoriesSection({
                   <span className="text-label text-ink-muted">
                     {c.class_count} class{c.class_count === 1 ? "" : "es"}
                   </span>
-                  <button
+                  {!readOnly && <button
                     onClick={() => removeCategory(c)}
-                    disabled={busy}
+                    disabled={readOnly || busy}
                     className="text-ink-muted hover:text-status-danger-text"
                     aria-label={`Remove ${c.name}`}
                   >
                     &times;
-                  </button>
+                  </button>}
                 </div>
               </li>
             );
@@ -113,14 +125,14 @@ export function CategoriesSection({
         </ul>
       )}
 
-      <div className="mt-3 flex w-full max-w-[36rem] flex-wrap items-center gap-2 text-body">
+      {!catalogueFailed && !defaultsFailed && <div className="mt-3 flex w-full max-w-[36rem] flex-wrap items-center gap-2 text-body">
         <label className="text-label text-ink-muted">
           All-classes default (fallback):
         </label>
         <select
           value={tenantDefaultProduct ?? ""}
           onChange={(e) => setAllClassesDefault(e.target.value)}
-          disabled={busy}
+          disabled={fallbackReadOnly || busy}
           className="rounded-control border border-border-strong px-2 py-1 text-label"
         >
           <option value="">None</option>
@@ -132,7 +144,7 @@ export function CategoriesSection({
               </option>
             ))}
         </select>
-      </div>
+      </div>}
     </div>
   );
 }

@@ -82,6 +82,7 @@ function setup({ loading = false, pending = [BOB, ALICE], superseded = [], showS
   table.mockReturnValue(list);
   const props: Props = {
     refreshVersion: 0,
+    canEdit: true,
     busy: false,
     setConfirming: vi.fn(),
     setCancelling: vi.fn(),
@@ -213,4 +214,30 @@ it("sends parent sorting to the server and preserves response order", () => {
 it("does not flash a confirmation panel before the initial page arrives", () => {
   const { container } = setup({ loading: true, pending: [] });
   expect(container.innerHTML).toBe("");
+});
+
+it("removes confirmation and open write actions on permission loss without hiding details or filters", () => {
+  const item = purchase({ student_id: "child", student_name: "Student" });
+  const { props, rerender } = setup({ pending: [item], superseded: [OLD_OFFER], openChangeChild: vi.fn() });
+  const writes = /Payment received|More actions|Change child|Decline/;
+  fireEvent.click(screen.getByRole("button", { name: "More actions" }));
+  expect(screen.getAllByRole("button", { name: writes })).toHaveLength(4);
+  rerender(<PendingPanel {...props} canEdit={false} />);
+  expect(screen.queryAllByRole("button", { name: writes })).toHaveLength(0);
+  expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
+  expect(screen.getByRole("button", { name: "Show superseded (1)" })).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Details: " + item.parent_name }));
+  expect(screen.getByText("For this child only, not shared with siblings")).toBeTruthy();
+});
+
+it("keeps superseded context but drops write guidance and the action column in View", () => {
+  const { props, rerender } = setup({ pending: [ALICE], superseded: [OLD_OFFER], showSuperseded: true });
+  expect(screen.getByText(/Confirm once the parent/)).toBeTruthy();
+  expect(screen.getAllByRole("columnheader")).toHaveLength(7);
+  for (const tr of bodyRows()) expect(within(tr).getAllByRole("cell")).toHaveLength(7);
+  rerender(<PendingPanel {...props} canEdit={false} />);
+  expect(screen.queryByText(/Confirm once the parent/)).toBeNull();
+  expect(screen.getAllByRole("columnheader")).toHaveLength(6);
+  for (const tr of bodyRows()) expect(within(tr).getAllByRole("cell")).toHaveLength(6);
+  expect(screen.getByText(/a newer request replaced it/)).toBeTruthy();
 });

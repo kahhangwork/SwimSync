@@ -33,6 +33,16 @@ Trials and Make-ups use complete booking and attendance reads. Past bookings nee
 
 Assessment preserves today-first ordering and whole-class totals. Each level pages by child and filters saved grades by skill. Single-child grading shares the complete reads and needs no navigation. A pending stroke survives page changes and blocks promotion until saved.
 
+## T3 reconciliation
+
+All 35 production consumers are accounted for. Sixteen page in SQL (Students, Parents,
+Unassigned, Classes, Coaches, Levels, Locations, Holidays, History, Attendance, Credit Notes,
+Invoices and four Packages tables). Seventeen filter and sort complete authorised reads
+before slicing (lesson attendance, Admins, three Wages, three Referrals, four Platform,
+two Trials, Make-ups and two Assessment tables). Substitutes and RoleGrid have fixed bounds.
+Attendance, Credit Notes and Invoices export all matches with revision, count and identity checks.
+Packages View keeps details and filters while write actions require Edit.
+
 ## Current tables
 
 Search production TSX in SwimSyncAdmin for `<(Table|table)\b`, excluding the wrapper in components/Table.tsx. There are 35 consumers including five native tables. Paths below start at app/(admin), normally under each route's ui directory. Recheck at T3 including any new grid renderers. Treat editable matrices and transaction previews as whole units until their save semantics are proven across pages.

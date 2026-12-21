@@ -22,6 +22,9 @@ export type TenantReferral = {
 
 export function usePackageList() {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [defaultsReady, setDefaultsReady] = useState(false);
+  const [categoriesFailed, setCategoriesFailed] = useState(false);
+  const [defaultsFailed, setDefaultsFailed] = useState(false);
   const [catalogueFailed, setCatalogueFailed] = useState(false);
   const [products, setProducts] = useState<Product[]>([]);
   const [optionsFailed, setOptionsFailed] = useState(false);
@@ -46,10 +49,13 @@ export function usePackageList() {
     setLoading(true);
     setError(null);
 
-    const tenant = await rpc.myTenantId();
+    const tenant = await Promise.resolve(rpc.myTenantId()).catch(() => null);
+    let settingsAvailable = false;
     if (isStale()) return;
     if (tenant) {
-      const { data: t } = await repo.loadTenantSettings(tenant);
+      const settings = await Promise.resolve(repo.loadTenantSettings(tenant)).catch(() => null);
+      const t = settings?.error ? null : settings?.data;
+      settingsAvailable = !!t;
       if (isStale()) return;
       if (t?.display_name) setBusinessName(t.display_name);
       setTenantDefaultProduct(t?.default_package_product_id ?? null);
@@ -69,6 +75,9 @@ export function usePackageList() {
     ]);
 
     if (isStale()) return;
+    setDefaultsReady(true);
+    setDefaultsFailed(!settingsAvailable);
+    setCategoriesFailed(!!catRes.error || !catRes.data);
     setCatalogueFailed(!prodRes.data);
     if (!prodRes.data) {
       console.error("package_products fetch failed", prodRes.error);
@@ -124,6 +133,9 @@ export function usePackageList() {
     categories,
     products,
     catalogueFailed,
+    defaultsFailed,
+    categoriesFailed,
+    defaultsReady,
     refreshVersion,
     parents,
     childOptions,

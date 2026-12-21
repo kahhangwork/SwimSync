@@ -20,6 +20,7 @@ const columns = [
 
 export function ProductsTable({
   products,
+  canEdit,
   refreshVersion = 0,
   catalogueFailed,
   reloadAll,
@@ -30,6 +31,7 @@ export function ProductsTable({
   openProductModal,
 }: {
   products: Product[];
+  canEdit: boolean;
   refreshVersion?: number;
   catalogueFailed?: boolean;
   reloadAll?: () => Promise<void>;
@@ -50,7 +52,7 @@ export function ProductsTable({
       <div className="mb-3 flex flex-wrap items-center">
         <h2 className="text-headline font-semibold text-ink">What you sell</h2>
         <InfoTip about="package terms" text="Lesson count, rate and validity are fixed. To change the price, retire this package and create another. Existing purchases keep their terms. Renewals use the new terms." />
-        <Button className="ml-auto" onClick={openProductModal}>Add package</Button>
+        {canEdit && <Button className="ml-auto" onClick={openProductModal}>Add package</Button>}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input
@@ -108,10 +110,10 @@ export function ProductsTable({
             <Th sort={productSort} sortKey="price" firstDir="desc" className="text-right">Price</Th>
             <Th sort={productSort} sortKey="validity_weeks" firstDir="desc">Validity</Th>
             <Th sort={productSort} sortKey="holder_count" firstDir="desc">Held by</Th>
-            <Th>&nbsp;</Th>
+            {canEdit && <Th>&nbsp;</Th>}
           </Thead>
           <Tbody>
-            {list.pending ? <Tr><Td colSpan={9}>Loading…</Td></Tr> : page?.rows.map((p) => (
+            {list.pending ? <Tr><Td colSpan={canEdit ? 9 : 8}>Loading…</Td></Tr> : page?.rows.map((p) => (
               <Tr key={p.id} className={p.is_active ? "" : "opacity-50"}>
                 <Td className="font-medium text-ink">
                   {p.name}
@@ -126,7 +128,7 @@ export function ProductsTable({
                 </Td>
                 <Td>
                   {p.single_child ? "One child only" : "Shared across siblings"}
-                  {setProductSingleChild && (
+                  {canEdit && setProductSingleChild && (
                     <button
                       onClick={() => setFlipping(p)}
                       disabled={busy}
@@ -145,16 +147,18 @@ export function ProductsTable({
                   {p.validity_weeks} week{p.validity_weeks === 1 ? "" : "s"}
                 </Td>
                 <Td>{p.holder_count}</Td>
-                <Td>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => p.is_active ? setRetiring(p) : setProductActive(p, true)}
-                    disabled={busy}
-                  >
-                    {p.is_active ? "Retire" : "Reoffer"}
-                  </Button>
-                </Td>
+                {canEdit && (
+                  <Td>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => p.is_active ? setRetiring(p) : setProductActive(p, true)}
+                      disabled={busy}
+                    >
+                      {p.is_active ? "Retire" : "Reoffer"}
+                    </Button>
+                  </Td>
+                )}
               </Tr>
             ))}
           </Tbody>
@@ -164,8 +168,8 @@ export function ProductsTable({
         <TablePager offset={query.offset} limit={query.limit} total={list.total}
           pending={list.pending} disabled={list.pending} onOffset={list.setOffset} />
       )}
-      <Modal open={!!retiring} onClose={() => setRetiring(null)} title="Retire this package?">
-        {retiring && (
+      <Modal open={canEdit && !!retiring} onClose={() => setRetiring(null)} title="Retire this package?">
+        {canEdit && retiring && (
           <div className="space-y-4">
             <p className="break-words text-body text-ink-secondary">
               <strong>{retiring.name}</strong> · {retiring.category_name ?? "All classes"} · {retiring.lesson_count} lesson{retiring.lesson_count === 1 ? "" : "s"}
@@ -186,11 +190,11 @@ export function ProductsTable({
         )}
       </Modal>
       <Modal
-        open={flipping !== null}
+        open={canEdit && !!setProductSingleChild && flipping !== null}
         onClose={() => setFlipping(null)}
         title={flipping?.single_child ? "Make it shared across siblings?" : "Make it one child only?"}
       >
-        {flipping && (
+        {canEdit && setProductSingleChild && flipping && (
           <div className="space-y-4">
             <p className="text-body text-ink-secondary">
               {flipping.name} becomes{" "}
@@ -205,7 +209,7 @@ export function ProductsTable({
               </Button>
               <Button
                 onClick={() => {
-                  setProductSingleChild?.(flipping, !flipping.single_child);
+                  setProductSingleChild(flipping, !flipping.single_child);
                   setFlipping(null);
                 }}
                 disabled={busy}
