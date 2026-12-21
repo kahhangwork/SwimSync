@@ -142,7 +142,7 @@ export function useCoaches() {
     } catch (e) {
       if (isStale()) return;
       setImpactError(
-        e instanceof Error ? e.message : "could not read the marking backlog"
+        e instanceof Error && e.message ? e.message : "could not read the marking backlog"
       );
     }
   });

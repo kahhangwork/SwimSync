@@ -2,14 +2,16 @@
 import type { CoachRow } from "../types";
 import type { OverrideSession } from "./coachDisableImpact";
 import type { SessionCoachRow } from "../dao/coaches.repo";
+import { hasImpactId, isLessonDate } from "../impactFields";
 
 export function toOverrideSessions(scData: SessionCoachRow[], today: string): OverrideSession[] {
   return (scData ?? [])
     .map((r) => {
-      const ls = Array.isArray(r.lesson_sessions)
-        ? r.lesson_sessions[0]
-        : r.lesson_sessions;
-      if (!ls?.id || !ls.session_date || !ls.class_id) throw new Error("Lesson details are missing.");
+      const embed = r.lesson_sessions;
+      const ls = Array.isArray(embed) ? (embed.length === 1 ? embed[0] : null) : embed;
+      if (!ls || !hasImpactId(ls.id) || !hasImpactId(ls.class_id) || !isLessonDate(ls.session_date)) {
+        throw new Error("Lesson details are missing.");
+      }
       const cls = Array.isArray(ls.classes) ? ls.classes[0] : ls.classes;
       return {
         id: ls.id,

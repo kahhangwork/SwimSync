@@ -6,10 +6,18 @@ let read: Mock;
 let disable: Mock;
 let reactivate: Mock;
 let sessions: Mock;
+let enrolments: Mock;
+let attendance: Mock;
+let trials: Mock;
+let makeups: Mock;
 vi.mock("../dao/coaches.repo", () => ({
   fetchCoachPage: (...args: unknown[]) => read(...args),
   fetchCoachChoices: () => undefined,
   loadSessionCoaches: (...args: unknown[]) => sessions(...args),
+  loadEnrolments: (...args: unknown[]) => enrolments(...args),
+  loadAttendance: (...args: unknown[]) => attendance(...args),
+  loadTrials: (...args: unknown[]) => trials(...args),
+  loadMakeups: (...args: unknown[]) => makeups(...args),
 }));
 vi.mock("../dao/coaches.api", () => ({
   disableCoach: (...args: unknown[]) => disable(...args),
@@ -24,6 +32,10 @@ const page = { total: 1, scopeTotal: rows.length, revision: "a".repeat(64), offs
 
 beforeEach(() => {
   sessions = vi.fn().mockResolvedValue({ data: [], error: null });
+  enrolments = vi.fn().mockResolvedValue({ data: [], error: null });
+  attendance = vi.fn().mockResolvedValue({ data: [], error: null });
+  trials = vi.fn().mockResolvedValue({ data: [], error: null });
+  makeups = vi.fn().mockResolvedValue({ data: [], error: null });
   reactivate = vi.fn().mockResolvedValue({ ok: true, json: {} });
   disable = vi.fn().mockResolvedValue({ ok: true, json: {} });
   read = vi.fn().mockResolvedValue(page);
@@ -138,8 +150,15 @@ it("blocks disable after a failed impact check until retry succeeds for the same
   expect(disable).toHaveBeenCalledWith(coach.id, null);
 });
 
-it("blocks disable when an override is missing its lesson details", async () => {
-  sessions.mockResolvedValueOnce({ data: [{ id: "override", lesson_sessions: null }], error: null });
+const overrideId = "16800003-0000-4000-8000-000000000001";
+const sessionId = "16800001-0000-4000-8000-000000000001";
+const classId = "16800002-0000-4000-8000-000000000001";
+
+it.each([
+  null,
+  { id: sessionId, class_id: classId, session_date: "unknown", classes: null },
+])("blocks disable when an override is missing its lesson details until retry succeeds %j", async lesson => {
+  sessions.mockResolvedValueOnce({ data: [{ id: overrideId, lesson_sessions: lesson }], error: null });
   const { result } = renderHook(useCoaches);
   await waitFor(() => expect(result.current.list.page?.total).toBe(1));
   const coach = { ...rows[0], class_titles: [] };
@@ -149,4 +168,49 @@ it("blocks disable when an override is missing its lesson details", async () => 
   expect(disable).not.toHaveBeenCalled();
   expect(result.current.impactError).toBe("Lesson details are missing.");
   expect(result.current.disableModal).toEqual(coach);
+  expect(result.current.impact).toBeNull();
+  act(() => result.current.retryDisableChecks());
+  await waitFor(() => expect(result.current.impact).toEqual([]));
+  expect(sessions.mock.calls).toEqual([[coach.id], [coach.id]]);
+  expect(result.current.impactError).toBeNull();
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).toHaveBeenCalledExactlyOnceWith(coach.id, null);
+  expect(result.current.disableModal).toBeNull();
+});
+
+it.each(["trial", "makeup"])("blocks disable until a failed %s booking check succeeds", async kind => {
+  const lesson = { id: sessionId, class_id: classId, session_date: "2000-02-29", classes: null };
+  sessions.mockResolvedValue({ data: [{ id: overrideId, lesson_sessions: lesson }], error: null });
+  const bookings = kind === "trial" ? trials : makeups;
+  bookings.mockResolvedValueOnce({ data: null, error: new Error("Booking details are missing.") });
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  const coach = { ...rows[0], class_titles: [] };
+  act(() => result.current.openDisable(coach));
+  await waitFor(() => expect(result.current.impactError).toBe("Booking details are missing."));
+  expect(enrolments).toHaveBeenCalledExactlyOnceWith([classId]);
+  expect(attendance).toHaveBeenCalledExactlyOnceWith([sessionId]);
+  expect(trials).toHaveBeenCalledExactlyOnceWith([classId], ["2000-02-29"]);
+  expect(makeups).toHaveBeenCalledExactlyOnceWith([classId], ["2000-02-29"]);
+  expect(result.current.impact).toBeNull();
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).not.toHaveBeenCalled();
+  expect(result.current.disableModal).toEqual(coach);
+  act(() => result.current.retryDisableChecks());
+  await waitFor(() => expect(result.current.impact).toEqual([]));
+  expect(bookings).toHaveBeenCalledTimes(2);
+  expect(result.current.impactError).toBeNull();
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).toHaveBeenCalledExactlyOnceWith(coach.id, null);
+  expect(result.current.disableModal).toBeNull();
+});
+
+it("shows a fallback and blocks disable when the impact error has no message", async () => {
+  sessions.mockResolvedValueOnce({ data: null, error: new Error() });
+  const { result } = renderHook(useCoaches);
+  await waitFor(() => expect(result.current.list.page?.total).toBe(1));
+  act(() => result.current.openDisable({ ...rows[0], class_titles: [] }));
+  await waitFor(() => expect(result.current.impactError).toBe("could not read the marking backlog"));
+  await act(async () => { await result.current.handleDisable(); });
+  expect(disable).not.toHaveBeenCalled();
 });
