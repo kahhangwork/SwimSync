@@ -2022,6 +2022,9 @@ isOneToOne: false
 "holiday_covering_package":
 { Args: { "p_category_id": string,"p_date": string,"p_student_id": string,"p_tenant_id": string }; Returns: string
                            },
+"holiday_table":
+{ Args: { "p_column"?: string,"p_query": Json }; Returns: Json
+                           },
 "invoice_due_date_for":
 { Args: { "p_generated_at": string,"p_tenant": string }; Returns: string
                            },
