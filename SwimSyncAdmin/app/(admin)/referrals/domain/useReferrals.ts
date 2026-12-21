@@ -42,6 +42,7 @@ export function useReferrals() {
       setTenant(t);
       if (!keepSettings) setSettings(policy.data as Settings);
       setMemberships(mems);
+      setGrantParent(current => names.has(current) ? current : "");
       setReferrals(records);
       setRewards(grants);
       setLoadFailed(false);
@@ -115,7 +116,11 @@ export function useReferrals() {
   }
 
   async function grant() {
-    if (!grantParent) return;
+    if (!memberships.some(m => m.parent_id === grantParent)) {
+      setGrantParent("");
+      setError("Choose a family from the current list.");
+      return;
+    }
     await write(() => rpc.grantReferralReward({
       p_parent_id: grantParent, p_reason: grantReason.trim() || "Goodwill",
     }), "grant");
@@ -142,6 +147,10 @@ export function useReferrals() {
     memberships, referrals, rewards,
     grantModal, setGrantModal: (open: boolean) => {
       setError(null);
+      if (!open) {
+        setGrantParent("");
+        setGrantReason("");
+      }
       setGrantModal(open);
     },
     grantParent, setGrantParent, grantReason, setGrantReason,

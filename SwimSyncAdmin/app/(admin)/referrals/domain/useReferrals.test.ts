@@ -34,7 +34,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   repo.myTenantId.mockResolvedValue("t1");
   repo.loadSettings.mockResolvedValue({ data: { referral_enabled: true }, error: null });
-  repo.loadMemberships.mockResolvedValue({ data: [], error: null });
+  repo.loadMemberships.mockResolvedValue({ data: [{ id: "m1", parent_id: "p1", parents: null }], error: null });
   repo.loadReferrals.mockResolvedValue({ data: [], error: null });
   repo.loadRewards.mockResolvedValue({ data: [], error: null });
   repo.saveSettings.mockResolvedValue({ error: null });
@@ -136,4 +136,27 @@ it("keeps the loaded sections mounted and locked during a post-write refresh", a
   expect(h.result.current.loading).toBe(false);
   await act(async () => { finish({ data: [], error: null }); await pending; });
   expect(h.result.current.busy).toBe(false);
+});
+
+it("clears a cancelled grant and refuses a family removed from a later read", async () => {
+  const h = await mounted();
+  act(() => { h.result.current.setGrantReason("Test"); h.result.current.setGrantModal(false); });
+  expect(h.result.current.grantParent).toBe("");
+  expect(h.result.current.grantReason).toBe("");
+  repo.loadMemberships.mockResolvedValueOnce({ data: [{ id: "m2", parent_id: "p2", parents: null }], error: null });
+  await act(async () => { await h.result.current.retry(); });
+  act(() => { h.result.current.setGrantModal(true); h.result.current.setGrantParent("p1"); });
+  await act(async () => { await h.result.current.grant(); });
+  expect(rpc.grantReferralReward).not.toHaveBeenCalled();
+  expect(h.result.current.grantParent).toBe("");
+  expect(h.result.current.error).toMatch(/family/i);
+});
+
+it("removes a grant target when a refresh drops it from the open dialog", async () => {
+  const h = await mounted();
+  act(() => h.result.current.setGrantModal(true));
+  expect(h.result.current.grantParent).toBe("p1");
+  repo.loadMemberships.mockResolvedValueOnce({ data: [], error: null });
+  await act(async () => { await h.result.current.retry(); });
+  expect(h.result.current.grantParent).toBe("");
 });

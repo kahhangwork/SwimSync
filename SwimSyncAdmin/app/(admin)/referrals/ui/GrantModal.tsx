@@ -25,6 +25,7 @@ export function GrantModal({
   busy: boolean;
   onGrant: () => void;
 }) {
+  const selected = memberships.some(m => m.parent_id === grantParent) ? grantParent : "";
   return (
     <Modal help={{ about: "goodwill discounts", text: "Use a goodwill discount if someone forgot their code. It joins the same queue as earned rewards." }} title="Grant a referral reward" dismissDisabled={busy} open={open} onClose={onClose}>
       {error && <p role="alert" className="text-status-danger-text">{error}</p>}
@@ -32,7 +33,7 @@ export function GrantModal({
         <div className="text-label font-semibold text-ink-muted mb-1">Family</div>
         <select
           disabled={busy}
-          value={grantParent}
+          value={selected}
           onChange={(e) => setGrantParent(e.target.value)}
           className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
         >
@@ -54,7 +55,7 @@ export function GrantModal({
       </div>
       <div className="flex justify-end gap-2">
         <Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
-        <Button onClick={onGrant} disabled={busy || !grantParent}>Grant</Button>
+        <Button onClick={onGrant} disabled={busy || !selected}>Grant</Button>
       </div>
     </Modal>
   );
