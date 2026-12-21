@@ -108,6 +108,11 @@ to get a clean reply. Apply the highest applicable rule before committing.
   reports safely, record disposition and escalate unresolved risks. No retry quota
   overrides a failure. A new commit always starts its own review cycle.
 
+### Finish any fallback review
+
+If a fallback subagent reviewed this change, the coordinator applies [subagent cleanup](../../../01_SESSION_WORKFLOW.md#subagent-cleanup)
+after recording the review and resolving findings. External CLI reviews are outside this policy.
+
 ## Step 4 — The documentation gate
 
 **Ask, before staging: does this change what a user can do?**

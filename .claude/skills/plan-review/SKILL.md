@@ -28,6 +28,7 @@ The main thread coordinates the review.
    If there is no plan file, present the revised plan as the plan.
 4. **Show the user its "Ranked risks"** list in your response.
 5. **Offer, don't auto-apply,** any "Promote to a check" items.
+6. The coordinator follows [subagent cleanup](../../../01_SESSION_WORKFLOW.md#subagent-cleanup) for the plan reviewer after preserving its output.
 
 Do NOT do the review yourself in the main thread, even if it looks quick. If
 the agent can't be spawned, say so and stop.
