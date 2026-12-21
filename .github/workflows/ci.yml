@@ -237,7 +237,7 @@ jobs:
       - name: Every docs/plans link names a file, archived plans included
         run: scripts/check-plan-links.sh
 
-      - name: The per-change driver picker refuses what it cannot resolve
+      - name: Local driver suggestions include mapped screens and identify coverage gaps
         run: node scripts/test-drivers-for-change.mjs
 
       - name: The proof runner refuses a red that no assertion caused (§7.393)

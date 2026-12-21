@@ -56,6 +56,10 @@ past leads there, and skip both in a repo-wide search. A migration that names a 
 
 ---
 
+For a pending [post-deploy nightly](../../../01_SESSION_WORKFLOW.md#post-deploy-nightly),
+recheck the recorded manual run by ID and deployed SHA. Report unresolved failures
+or missing coverage separately from the scheduled nightly.
+
 ## Step 3 — Confirm you're oriented
 
 Tell the user, in a few lines:

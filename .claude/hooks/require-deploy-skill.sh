@@ -5,65 +5,12 @@ TTL_SECS=7200
 
 marker_path() { printf '%s/swimsync-deploy-ok' "$(git rev-parse --absolute-git-dir)"; }
 
-nightly_after() {
-  local file="$1" seen got id conclusion
-  seen="$(awk -F'\t' '$1 == "nightly" { print $2 }' "$file")"
-  if [[ -z "$seen" ]]; then echo "✗ drivers: this record names no nightly (an older runner wrote it) — re-run scripts/run-change-drivers.sh"; return 1; fi
-  [[ "$seen" == none ]] && return 0
-  got="${RDS_NIGHTLY-$(perl -e 'alarm 20; exec @ARGV' gh run list --workflow=ui-drivers.yml --event=schedule --status=completed --limit=10 \
-    --json databaseId,conclusion --jq '[.[] | select(.conclusion == "success" or .conclusion == "failure")][0] | "\(.databaseId) \(.conclusion)"' 2>/dev/null || true)}"
-  read -r id conclusion <<<"$got"
-  if [[ ! "${id:-}" =~ ^[0-9]+$ ]]; then echo "⚠ drivers: could not read the last nightly, so a red one since this record is not ruled out"; return 0; fi
-  if [[ "$id" != "$seen" && "$conclusion" == failure ]]; then
-    echo "✗ drivers: nightly $id is red and this record read $seen — re-run scripts/run-change-drivers.sh, which adds its failing drivers"
-    return 1
-  fi
-}
-
-driver_evidence() {
-  local sha="$1" from file base
-  from="$(git merge-base origin/main "$sha" 2>/dev/null)" || { echo "✗ drivers: cannot read origin/main, so cannot say whether this changes an app"; return 1; }
-  git diff --quiet "$from" "$sha" -- :/SwimSyncApp :/SwimSyncAdmin && return 0
-  file="$(git rev-parse --git-common-dir)/swimsync-drivers/$(git rev-parse "$sha^{tree}")"
-  if [[ -f "$file" && "$(tail -1 "$file")" == COMPLETE ]]; then
-    base="$(awk -F'\t' '$1 == "base" { print $2 }' "$file")"
-    if grep -q $'^offline\t' "$file"; then
-      echo "✗ drivers: recorded with --offline, so the last nightly's reds were never added — re-run scripts/run-change-drivers.sh online"
-      return 1
-    fi
-    if [[ "$base" == "$from" ]]; then
-      nightly_after "$file" || return 1
-      if grep -q $'^over-cap\t' "$file"; then
-        echo "↷ drivers: over the cap on this exact tree, $(grep -c 'PASS$' "$file" || true) red-nightly driver(s) passed; the next nightly checks the rest"
-      else
-        echo "✓ drivers: $(grep -c 'PASS$' "$file" || true) passed on this exact tree"
-      fi
-      return 0
-    fi
-  fi
-  echo "✗ drivers: this changes an app and no UI-driver pass is recorded for its tree — scripts/run-change-drivers.sh"
-  return 1
-}
-
 if [[ "${1:-}" == "mark" ]]; then
-  sha="$(git rev-parse "${2:-HEAD}")"
-  waived=""
-  if [[ "${3:-}" == "--waived" ]]; then
-    waived="${4:-}"
-    [[ -n "${waived// /}" ]] || { echo "✗ --waived needs the user's own words: mark <sha> --waived \"<what they said>\"" >&2; exit 1; }
-  elif [[ -n "${3:-}" ]]; then
-    echo "usage: require-deploy-skill.sh mark [<sha>] [--waived \"<the user's words>\"]" >&2; exit 1
+  if (( $# > 2 )) || [[ "${2:-HEAD}" == -* ]]; then
+    echo "usage: require-deploy-skill.sh mark [<sha>]" >&2
+    exit 1
   fi
-  if ! driver_evidence "$sha"; then
-    if [[ -z "$waived" ]]; then
-      echo "✗ not marked. Run the drivers, or only on the user's word: mark ${sha:0:8} --waived \"<what they said>\"" >&2
-      exit 1
-    fi
-    log="$(git rev-parse --git-common-dir)/swimsync-drivers/waivers.log"
-    mkdir -p "$(dirname "$log")"
-    printf '%s\t%s\t%s\n' "$(date -u +%FT%TZ)" "$sha" "$waived" >>"$log"
-    echo "↷ drivers waived by the user: $waived"
-  fi
+  sha="$(git rev-parse --verify "${2:-HEAD}^{commit}")"
   printf '%s %s\n' "$sha" "$(date +%s)" >"$(marker_path)"
   echo "✓ /deploy gate marked for ${sha:0:8} — push to main / functions deploy / db push --remote allowed for 2 h"
   exit 0
@@ -103,8 +50,7 @@ marker_ok() {
   (( $(date +%s) - mts <= TTL_SECS )) || return 1
   [[ -z "${1:-}" ]] && return 0
   [[ "$1" == "$msha" ]] && return 0
-  git merge-base --is-ancestor "$1" "$msha" 2>/dev/null || return 1
-  driver_evidence "$1" >/dev/null
+  git merge-base --is-ancestor "$1" "$msha" 2>/dev/null
 }
 
 for seg in ${segs[@]+"${segs[@]}"}; do

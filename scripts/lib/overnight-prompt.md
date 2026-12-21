@@ -21,10 +21,10 @@ For each queue item, in order:
 4. Run, for each app you touched: `npm test` and `npm run typecheck`. Then `git add -A`,
    `scripts/check-unattended-scope.sh --staged`, `scripts/check-lint.sh` and `scripts/check-no-comments.sh`.
 5. Commit (end the message with the Co-Authored-By trailer from your instructions), then
-   `scripts/run-change-drivers.sh --offline` (GitHub is unreachable on purpose). A refusal (a screen no driver visits) stops the item:
-   log it as NEEDS DRIVERS with the script's message. Over 15 drivers it runs none and records that the nightly checks it: say so in DONE.
+   `scripts/run-change-drivers.sh` (local only). On an unmapped screen or an overnight limit skip
+   (exit 3), stop the item and log NEEDS DRIVERS for morning review. Never count a skip as a pass.
 6. `scripts/codex-review.sh origin/main`. Reproduce each finding before fixing it; commit the fixes; rerun steps 4
-   and 5, so the drivers pass on the final tree.
+   and 5. Report only the checks that actually passed on the final tree.
 7. Log DONE with the branch name, the commits, the test and driver counts, and what you could not verify.
 
 A scope refusal is final for that file. Undo it before anything else, never with `git reset --hard`: a modified file

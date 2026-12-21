@@ -17,4 +17,4 @@ file locations, evidence and reproduction steps for failures. Unknown is BLOCKED
 
 Require integrated HEAD and tree. Map every slice and interaction to evidence. For a targeted low-risk recheck validate prior coverage, unchanged dependencies and the correction against the final tree. Require full fresh verification for strict work or uncertain impact. Never accept a writer role on the work you verify.
 
-For isolated work trace each reviewed candidate to the integrated patch, intervening changes and final tree. Check every required driver including retained drivers in the official record. A pending driver list alone is BLOCKED.
+For isolated work trace each reviewed candidate to the integrated patch, intervening changes and final tree. For affected user flows check local UAT evidence against [the workflow](../../01_SESSION_WORKFLOW.md#local-uat), including expected and observed behaviour and relevant screenshots. Automated local driver results are optional. Report pending post-deployment checks separately.

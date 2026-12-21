@@ -405,15 +405,9 @@ which mutate shared seed state — are in the same section.
 - **A new staff-creating route must mint a `staff_invitations` row** (§7.289); **a new admin surface must name its
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
-**HANDOVER §9 GATE (option 4, user 2026-12-18): per-change drivers, the nightly as backstop.** An app change lands after
-`scripts/run-change-drivers.sh` records its drivers passing on its exact tree; over 15 drivers it records that the next nightly checks it.
-`/deploy`'s `mark` refuses an app change without that record unless the user waives it in their own words. No waiting for a nightly
-between app changes. **A red nightly stops app landings until it is fixed** (its drivers join every change's set).
-**Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
-waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is
-explained by one line in the commit message), its screen's `--only` drivers passed on that exact commit, and it is not
-a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
-attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
+**Project-wide verification** · Follow [local UAT and post-deploy regression](01_SESSION_WORKFLOW.md#local-uat).
+Local drivers are optional for routine releases. Keep the December billing checks above.
+Record pending manual sweeps separately from scheduled runs.
 
 **Production** · All 211 migrations through `20261220000900` verified on 2026-12-20. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**

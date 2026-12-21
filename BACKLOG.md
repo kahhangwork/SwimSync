@@ -100,7 +100,7 @@ rows reflect the filtered lessons and the agreed payment model and swimming leve
 #### Wave 15 — workflow reference
 
 All five units were built. See the [workflow plan](docs/plans/WORKFLOW_IMPROVEMENT_PLAN.md)
-for the verification status and HANDOVER §9 for the current driver gate.
+for the verification status and HANDOVER §9 for the current verification workflow.
 
 #### Parked work
 

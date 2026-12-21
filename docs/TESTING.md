@@ -1,5 +1,7 @@
 # SwimSync — Test catalog and UI drivers (§5)
 
+Follow [local UAT and post-deploy regression](../01_SESSION_WORKFLOW.md#local-uat) for current releases. Local browser drivers are optional diagnostics. Full regression runs on the isolated GitHub Actions stack.
+
 _Split out of `HANDOVER.md` on 2026-07-26. This is the **catalog**: what each suite covers
 and which UI driver proves what. The **commands** for running them live in
 `LOCAL_DEV_GUIDE.md`._
@@ -1944,6 +1946,12 @@ until a reset, so this caution stands.
   `check-driver-floors.sh` refuses a driver with no `process.exit()`. The hang is real (`locations`, 2026-12-18); its cause is unknown.
 - **`scripts/test-check-comment-ratchet.sh` (CI)** — the pre-commit hook runs `check-comment-ratchet.sh --staged`, which refuses a new opt-out
   marker or prose comment in the staged tree.
+
+### 2026-12-21 — local UAT and optional driver diagnostics
+
+- `scripts/test-drivers-for-change.mjs` checks uncapped local suggestions and coverage warnings. Unattended work still stops on unmapped changes.
+- `scripts/test-run-change-drivers.mjs` uses a scratch repository and stand-ins to verify skips, full-sweep protection, stale bundles, sibling worktrees, failures and per-run reports.
+- `.claude/hooks/test-require-deploy-skill.sh` verifies deployment authorisation independently of driver records. It rejects the retired waiver flag. Earlier driver requirements below are historical.
 
 ### 2026-12-18 — the visit map and the flipped gate (§8.224)
 

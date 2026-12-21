@@ -17,8 +17,8 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 ## How to drive it
 
 - One driver: `run-all-drivers.sh --only <driver>`. It resets the local DB first.
-- The drivers one change needs: `scripts/drivers-for-change.sh` prints them, `scripts/run-change-drivers.sh` runs them on
-  a committed tree. It follows imports from each changed file to the screens that load it.
+- Optional local diagnostics for [UAT](../01_SESSION_WORKFLOW.md#local-uat): `scripts/drivers-for-change.sh` prints them, `scripts/run-change-drivers.sh` runs them on
+  a committed tree. The picker follows imports, reports gaps and works offline. Cover gaps directly in Chrome.
 - All drivers: the nightly (`ui-drivers.yml`) or `run-all-drivers.sh` with no `--only`. Both run only on the user's
   word (CLAUDE.md).
 - Add or remove a check: change the driver's row in `driver-check-floors.tsv` in the same commit. The runner fails a
