@@ -946,7 +946,9 @@ re-loading the fixture does not undo those rows;
 `-teardown.sql`) drives the admin Classes page's **"See students" drawer** — the badge
 reads `2+1` (and is asserted *not* to read 3 / 2+2 / 2+3 / 3+1, each a specific way the
 rule could have been got wrong), the drawer lists the two enrolled children with level and
-joined date plus the one upcoming trial, and the three negative controls — a **closed**
+joined date plus the one upcoming trial. The visible warning in the trial section must
+explain the weekly commitment and the effect of unmarked lessons on billing. The three
+negative controls — a **closed**
 enrolment, a **past** trial and a **cancelled** future trial — appear nowhere. **Its first
 six checks are database checks that those three rows EXIST**, because an absence assertion
 against a row that was never created passes while proving nothing. **Since 2026-12-12 it

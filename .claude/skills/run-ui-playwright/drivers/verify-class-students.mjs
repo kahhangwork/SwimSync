@@ -171,8 +171,13 @@ function sql(q) {
     check("Escape closes the menu and leaves the drawer open",
       (await page.locator("[data-row-menu]").count()) === 0 && (await drawer.isVisible()));
 
-    check("the trials panel states the consequence of enrolling them",
-      /expected every week/i.test(text) && /invoiced/i.test(text));
+    const trialWarning = await drawer.locator("section")
+      .filter({ has: page.getByRole("heading", { name: /Trials coming up/i }) })
+      .locator("p:visible").filter({ hasText: /A trial is for one lesson/i }).allInnerTexts();
+    check("the trial warning explains weekly enrolment and the billing consequence",
+      trialWarning.length === 1 && /weekly commitment/i.test(trialWarning[0]) &&
+        /unmarked lessons block billing for the month/i.test(trialWarning[0]),
+      JSON.stringify(trialWarning));
 
     console.log("\n3a. Set Ben's level inline");
     levelChanged = true;
