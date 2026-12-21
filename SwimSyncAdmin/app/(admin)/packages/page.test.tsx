@@ -20,12 +20,12 @@ vi.mock("./ui/ProductsTable", () => ({ ProductsTable: ({ canEdit, openProductMod
 
 beforeEach(() => {
   access.perms.levels = { packages: "none", operations: "edit" };
-  list.mockClear();
 });
 
 it("refuses before data loads, preserves view data and discards edit dialogs on downgrade", () => {
+  const calls = list.mock.calls.length;
   const { rerender } = render(<PackagesPage />);
-  expect(list).not.toHaveBeenCalled();
+  expect(list.mock.calls).toHaveLength(calls);
   access.perms.levels.packages = "edit";
   rerender(<PackagesPage />);
   expect(screen.getByText("Add category")).toBeTruthy();

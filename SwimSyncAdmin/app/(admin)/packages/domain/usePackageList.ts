@@ -49,14 +49,20 @@ export function usePackageList() {
     setLoading(true);
     setError(null);
 
-    const tenant = await Promise.resolve(rpc.myTenantId()).catch(() => null);
-    let settingsAvailable = false;
+    const tenant = await Promise.resolve().then(() => rpc.myTenantId()).catch(() => null);
     if (isStale()) return;
-    if (tenant) {
-      const settings = await Promise.resolve(repo.loadTenantSettings(tenant)).catch(() => null);
-      const t = settings?.error ? null : settings?.data;
-      settingsAvailable = !!t;
-      if (isStale()) return;
+    const [settings, catRes, prodRes, purRes, ptRes, childRes] = await Promise.all([
+      tenant ? Promise.resolve().then(() => repo.loadTenantSettings(tenant)).catch(() => null) : null,
+      Promise.resolve().then(() => repo.loadCategories()).catch(() => null),
+      loadAllProducts().then(data => ({ data, error: null }), error => ({ data: null, error })),
+      loadAllPending().then(data => ({ data, error: null }), error => ({ data: null, error })),
+      Promise.resolve().then(() => repo.loadParentOptions()).catch(() => null),
+      Promise.resolve().then(() => repo.loadChildren()).catch(() => null),
+    ]);
+
+    if (isStale()) return;
+    const t = settings?.error ? null : settings?.data;
+    if (t) {
       if (t?.display_name) setBusinessName(t.display_name);
       setTenantDefaultProduct(t?.default_package_product_id ?? null);
       setTenantReferral({
@@ -65,33 +71,23 @@ export function usePackageList() {
         value: t?.referral_discount_value != null ? Number(t.referral_discount_value) : null,
       });
     }
-
-    const [catRes, prodRes, purRes, ptRes, childRes] = await Promise.all([
-      repo.loadCategories(),
-      loadAllProducts().then(data => ({ data, error: null }), error => ({ data: null, error })),
-      loadAllPending().then(data => ({ data, error: null }), error => ({ data: null, error })),
-      repo.loadParentOptions(),
-      repo.loadChildren(),
-    ]);
-
-    if (isStale()) return;
     setDefaultsReady(true);
-    setDefaultsFailed(!settingsAvailable);
-    setCategoriesFailed(!!catRes.error || !catRes.data);
+    setDefaultsFailed(!t);
+    setCategoriesFailed(!!catRes?.error || !catRes?.data);
     setCatalogueFailed(!prodRes.data);
     if (!prodRes.data) {
       console.error("package_products fetch failed", prodRes.error);
       setError("Couldn't load the package catalogue — please reload the page.");
     }
 
-    setOptionsFailed(!!childRes.error || !!ptRes.error);
-    setChildOptions(childOptionsByParent(childRes.data));
-    setCategories(mapCategories(catRes.data));
+    setOptionsFailed(!!childRes?.error || !childRes?.data || !!ptRes?.error || !ptRes?.data);
+    setChildOptions(childOptionsByParent(childRes?.data ?? null));
+    setCategories(mapCategories(catRes?.data ?? null));
     setProducts(prodRes.data ?? []);
     if (!purRes.data) console.error("Pending offers could not load", purRes.error);
     setPendingFailed(!purRes.data);
     setPending(purRes.data ?? []);
-    setParents(mapParents(ptRes.data));
+    setParents(mapParents(ptRes?.data ?? null));
 
     setLoading(false);
   });
