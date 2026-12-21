@@ -72,8 +72,12 @@ VALUES
   ('b3000000-0000-0000-0000-0000000000d6','LGuest Fullkid','b3000000-0000-0000-0000-000000000001','assigned',TRUE)
 ON CONFLICT (id) DO UPDATE SET is_active = TRUE, assignment_status = EXCLUDED.assignment_status;
 
-INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at)
-SELECT v.sid, v.cid, TRUE, app_now() - interval '30 days'
+INSERT INTO student_class_enrolments (id, student_id, class_id, is_active, enrolled_at)
+SELECT CASE v.cid
+         WHEN 'b3000000-0000-0000-0000-0000000000c2' THEN 'b3000000-0000-0000-0000-0000000000e2'::uuid
+         WHEN 'b3000000-0000-0000-0000-0000000000c3' THEN 'b3000000-0000-0000-0000-0000000000e1'::uuid
+         ELSE gen_random_uuid()
+       END, v.sid, v.cid, TRUE, app_now() - interval '30 days'
   FROM (VALUES
     ('b3000000-0000-0000-0000-0000000000d3'::uuid,'b3000000-0000-0000-0000-0000000000c2'::uuid),
     ('b3000000-0000-0000-0000-0000000000d3'::uuid,'b3000000-0000-0000-0000-0000000000c3'::uuid),

@@ -116,7 +116,7 @@ describe("coachListFrom", () => {
 });
 
 describe("eligibleKidsFrom / trialKidsFrom — two filters that look alike (RISK 4)", () => {
-  const cls = (id: string, title: string, category_id = "cat") => ({ id, title, category_id });
+  const cls = (id: string, title: string, category_id = "cat") => ({ id, title, category_id, day_of_week: "monday" as const, start_time: "07:00" });
   const kids = [
     { id: "a", full_name: "Active two homes", is_active: true, student_class_enrolments: [{ is_active: true, classes: cls("c1", "Rose") }, { is_active: true, classes: cls("c2", "Lily") }] },
     { id: "b", full_name: "Inactive kid", is_active: false, student_class_enrolments: [{ is_active: true, classes: cls("c1", "Rose") }] },

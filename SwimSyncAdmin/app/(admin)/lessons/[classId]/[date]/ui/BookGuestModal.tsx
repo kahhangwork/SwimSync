@@ -22,6 +22,7 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
     bookBusy,
     bookError,
     bookKidRow,
+    choices,
     makeupCandidates,
     requestBook,
   } = gb;
@@ -51,12 +52,14 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
                   </option>
                 ))}
               </select>
-              {bookKidRow && bookKidRow.home_classes.length > 1 && (
+              {!choices ? (
+                <p role="alert">These classes look identical. Give them distinct titles before booking.</p>
+              ) : bookKidRow && bookKidRow.home_classes.length > 1 && (
                 <select aria-label="Which class does this make-up replace" className="w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-body" value={bookHome} onChange={(e) => setBookHome(e.target.value)}>
                   <option value="">Which class does this make-up replace?</option>
-                  {bookKidRow.home_classes.filter((c) => c.category_id === cls.category_id).map((c) => (
+                  {choices.map((c) => (
                     <option key={c.id} value={c.id}>
-                      {c.title}
+                      {c.label}
                     </option>
                   ))}
                 </select>
@@ -88,7 +91,7 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
             <Button variant="outline" className="flex-1" disabled={bookBusy} onClick={() => setBookKind(null)}>
               Cancel
             </Button>
-            <Button className="flex-1" onClick={requestBook} disabled={bookBusy} data-testid="book-guest">
+            <Button className="flex-1" onClick={requestBook} disabled={bookBusy || (bookKind === "makeup" && !choices)} data-testid="book-guest">
               {bookBusy ? "Booking…" : "Book"}
             </Button>
           </div>

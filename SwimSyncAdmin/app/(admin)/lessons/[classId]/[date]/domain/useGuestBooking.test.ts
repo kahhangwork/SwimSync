@@ -26,7 +26,7 @@ const cls: ClassInfo = {
   location_name: "Test", coach_id: "coach", category_id: "group", colour: null,
   capacity: 10, is_active: true, deactivated_at: null,
 };
-const home = { id: "home", title: "Lane", category_id: "group" };
+const home = { id: "home", title: "Lane", category_id: "group", day_of_week: "monday" as const, start_time: "07:00" };
 const kid: EligibleKid = { id: "kid", full_name: "Test child", home_classes: [home], home_class_titles: ["Lane"] };
 
 function selected(kind: "trial" | "makeup", initial = kid) {
@@ -145,4 +145,14 @@ it.each(["book", "cancel"] as const)("reports returned and rejected %s failures 
   expect(rpc).toHaveBeenCalledTimes(3);
   expect(result.current.bookBusy).toBe(false);
   expect(input.reload).toHaveBeenCalledOnce();
+});
+
+it("blocks a selected home if the class labels become indistinguishable", async () => {
+  const other = { ...home, id: "second" };
+  const { result, rerender, input } = selected("makeup", { ...kid, home_classes: [home, { ...other, title: "Pool" }] });
+  act(() => result.current.setBookHome(home.id));
+  rerender({ ...input, kids: [{ ...kid, home_classes: [home, other] }] });
+  await act(async () => { await result.current.requestBook(); });
+  expect(makeup).not.toHaveBeenCalled();
+  expect(result.current.choices).toBeNull();
 });

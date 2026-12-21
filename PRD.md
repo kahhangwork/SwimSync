@@ -1450,7 +1450,10 @@ session id — the row may not exist yet). There the admin:
   to go back to the class's own coach, use **Remove substitute** (§7.13). Once a substitute is chosen, the page says the
   class's regular coach is not paid for this lesson *(implemented 2026-12-18)*.
 - **Books a make-up or a trial into this lesson** (host class and date fixed; a make-up asks
-  which class it replaces when the child has more than one). *(enforced 2026-08-20)* A full
+  which class it replaces when the child has more than one). The picker lists eligible home
+  classes alphabetically, adding weekday and start time for repeated titles. If labels still
+  match, booking pauses until the titles are distinct. A child with multiple classes still
+  requires an explicit choice when only one class matches the host category. *(enforced 2026-08-20)* A full
   lesson (`x/max`) is **refused by the database** — an inline notice says so and points at
   raising the class's maximum; there is no "Book anyway". Capacity is a hard limit for everyone,
   the admin included (§7.3).

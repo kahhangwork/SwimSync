@@ -29,6 +29,7 @@ async function dbUntil(q, ok, ms = 10000) {
 }
 
 const HOST = "b3000000-0000-0000-0000-0000000000c1";
+const EARLY = "b3000000-0000-0000-0000-0000000000c2";
 const LATE = "b3000000-0000-0000-0000-0000000000c3";
 const FULL = "b3000000-0000-0000-0000-0000000000c4";
 const TRIALKID = "b3000000-0000-0000-0000-0000000000d1";
@@ -111,9 +112,11 @@ try {
   await page.getByRole("button", { name: "Book a make-up into this lesson" }).click();
   await modal(page, "Book a make-up into this lesson").getByLabel("Child", { exact: true }).selectOption(TWOHOME);
   const homeSel = modal(page, "Book a make-up into this lesson").getByLabel("Which class does this make-up replace");
-  const homeOpts = (await homeSel.locator("option").allInnerTexts().catch(() => [])).join(",");
+  const homeOpts = await homeSel.evaluate(select => Array.from(select.options, o => [o.text, o.value]));
   check("a child in TWO same-category classes is asked which class the make-up replaces",
-    homeOpts === "Which class does this make-up replace?,LGuest Early,LGuest Late", homeOpts);
+    JSON.stringify(homeOpts) === JSON.stringify([
+      ["Which class does this make-up replace?", ""], ["LGuest Early", EARLY], ["LGuest Late", LATE],
+    ]), JSON.stringify(homeOpts));
 
   await page.getByTestId("book-guest").click();
   const refusal = await modal(page, "Book a make-up into this lesson").getByText("Choose which class this make-up replaces.")

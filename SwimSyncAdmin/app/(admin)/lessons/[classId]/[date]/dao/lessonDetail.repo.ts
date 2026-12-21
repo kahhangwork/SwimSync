@@ -1,3 +1,4 @@
+import { isDayOfWeek } from "@/lib/tableSort";
 import { STATUS_LABELS } from "@/lib/attendanceLabels";
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
@@ -62,10 +63,11 @@ function bookings(table: "trial_bookings" | "makeup_bookings", classId: string, 
 function homeClasses(studentIds: string[]) {
   const scope = new Set(studentIds);
   return readTableRows((from, to) => supabase.from("student_class_enrolments")
-    .select("id, student_id, is_active, classes(id, title, category_id)", { count: "exact" })
+    .select("id, student_id, is_active, classes(id, title, category_id, day_of_week, start_time)", { count: "exact" })
     .in("student_id", studentIds).order("id").range(from, to), row => {
     if (!scope.has(row.student_id) || typeof row.is_active !== "boolean" ||
-      !validId(row.classes?.id) || !validId(row.classes?.category_id) || typeof row.classes?.title !== "string") incomplete();
+      !validId(row.classes?.id) || !validId(row.classes?.category_id) || typeof row.classes?.title !== "string" ||
+      !isDayOfWeek(row.classes.day_of_week) || typeof row.classes.start_time !== "string") incomplete();
     return checkedId(row.id);
   });
 }

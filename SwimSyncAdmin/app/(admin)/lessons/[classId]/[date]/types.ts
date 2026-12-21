@@ -31,7 +31,7 @@ export type CoachOpt = { id: string; name: string };
 export type EligibleKid = {
   id: string;
   full_name: string;
-  home_classes: { id: string; title: string; category_id: string }[];
+  home_classes: Pick<ClassInfo, "id" | "title" | "category_id" | "day_of_week" | "start_time">[];
   home_class_titles: string[];
 };
 

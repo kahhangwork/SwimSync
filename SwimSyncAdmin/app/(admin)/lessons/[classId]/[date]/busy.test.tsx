@@ -4,6 +4,7 @@ import { dayOfWeekOf, todayInSg } from "@/lib/lessonDates";
 import LessonPage from "./page";
 
 const date = todayInSg();
+let picker: Mock;
 let reads: Mock;
 let assign: Mock;
 let remove: Mock;
@@ -23,23 +24,25 @@ vi.mock("./dao/lessonDetail.repo", () => ({
     ok([{ id: "original", coach_id: "cover", lesson_session_id: "session" }]),
     ok([]),
   ],
-  loadStudentPicker: async () => ok([{ id: "new", is_active: true, full_name: "New", student_class_enrolments: [] }]),
+  loadStudentPicker: () => picker(),
   deleteSessionCoach: (...args: unknown[]) => remove(...args),
 }));
 vi.mock("./dao/lessonDetail.rpc", () => ({
   assignSessionCoach: (...args: unknown[]) => assign(...args),
   cancelTrialBooking: (...args: unknown[]) => cancel(...args),
+  bookMakeup: (...args: unknown[]) => book(...args),
   bookTrial: (...args: unknown[]) => book(...args),
 }));
 
 beforeEach(() => {
+  picker = vi.fn().mockResolvedValue(ok([{ id: "new", is_active: true, full_name: "New", student_class_enrolments: [] }]));
   assign = vi.fn();
   remove = vi.fn();
   cancel = vi.fn();
   book = vi.fn();
   reads = vi.fn().mockResolvedValue([
     ok({ session: { user: { id: "operator" } } }),
-    ok({ id: "class", coach_id: "regular", day_of_week: dayOfWeekOf(date), title: "Morning",
+    ok({ id: "class", category_id: "group", coach_id: "regular", day_of_week: dayOfWeekOf(date), title: "Morning",
       start_time: "09:00", end_time: "10:00", is_active: true }),
     ok({ id: "session" }),
     ok([{ id: "other", profiles: { full_name: "Replacement" } }]), ok([]),
@@ -114,4 +117,33 @@ it("keeps booking refusals visible after an attempted dismissal", async () => {
   click("Dismiss");
   expect(screen.queryByLabelText("Trial child")).toBeNull();
   expectLocked(false);
+});
+
+it.each([
+  ["Late", "group", [["Early", "early"], ["Late", "late"]]],
+  ["Early", "group", [["Early · Mon 7:00 AM", "early"], ["Early · Mon 1:00 PM", "late"]]],
+  ["Early", "other", [["Early", "early"]]],
+] as const)("asks for the exact home with a second class named %s in %s", async (title, category, options) => {
+  const home = (id: string, title: string, category_id: string, start_time: string) => ({
+    is_active: true, classes: { id, title, category_id, start_time, day_of_week: "monday" },
+  });
+  picker.mockResolvedValue(ok([{ id: "kid", full_name: "Child A", is_active: true, student_class_enrolments: [
+    home("late", title, category, "13:00"), home("early", "Early", "group", "07:00"),
+  ] }]));
+  book.mockResolvedValue(ok(null));
+  render(<LessonPage />);
+  await screen.findByTestId("roster-row");
+  click(/Book a make-up/);
+  await screen.findByRole("option", { name: /Child A/ });
+  change("Child", "kid");
+  const label = "Which class does this make-up replace";
+  const select = screen.getByLabelText<HTMLSelectElement>(label);
+  expect(Array.from(select.options, o => [o.text, o.value])).toEqual([[label + "?", ""], ...options]);
+  click("Book");
+  expect(book).not.toHaveBeenCalled();
+  expect(screen.getByText("Choose which class this make-up replaces.")).toBeTruthy();
+  const chosen = options[options.length - 1][1];
+  change(label, chosen);
+  await act(async () => { click("Book"); });
+  expect(book).toHaveBeenCalledWith("class", date, "kid", chosen);
 });

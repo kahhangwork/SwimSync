@@ -75,7 +75,7 @@ export function eligibleKidsFrom(kidRows: KidReadRow[]): EligibleKid[] {
     .map((k) => {
       const enrolled = (k.student_class_enrolments ?? [])
         .filter((e) => e.is_active && e.classes)
-        .map((e) => ({ id: e.classes!.id, title: e.classes!.title, category_id: e.classes!.category_id }));
+        .map((e) => e.classes!);
       if (enrolled.length === 0) return null;
       return { id: k.id, full_name: k.full_name, home_classes: enrolled, home_class_titles: enrolled.map((e) => e.title) };
     })

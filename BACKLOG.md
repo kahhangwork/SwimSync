@@ -67,7 +67,6 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 
 #### Post-release checks
 
-- Prioritise [lesson guest picker order and duplicate labels](#lesson-guest-picker-order) after the failed manual regression.
 - Track [admin list follow-ups](#admin-list-follow-ups) separately.
 
 #### Wave 17 — Package coverage and absence notice
@@ -423,14 +422,10 @@ constraint is the real gate here, not the feature.
 
 ### Lesson guest picker order
 
-**S** [2026-12-21] — [Manual run 50805639603](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603)
-reported the two home classes in reverse order. The picker follows generated enrolment IDs,
-so the order can differ between children. Class titles can repeat and the picker shows only titles.
-Give admins a predictable order and distinguish same-title classes. Test both options with reversed
-enrolment IDs and a same-title case. Verify the prompt, order, labels and IDs, the no-choice refusal
-and the persisted booking. Include a child with two categories and just one eligible class.
-Until labels distinguish the choices, do not book by position if titles match. Confirm the intended
-class and arrange distinct labels before booking.
+The picker fix is local pending release. Until it ships, pause bookings when home class
+titles match and arrange distinct titles before booking.
+
+### Driver assertion floors
 
 Two passing drivers exceeded their minimums. Verify the extra assertions before raising
 levels-table from 12 to 13 and single-child-packages from 19 to 20.

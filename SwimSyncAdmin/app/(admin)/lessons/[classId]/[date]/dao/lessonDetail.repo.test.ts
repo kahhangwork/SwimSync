@@ -128,7 +128,7 @@ it("loads the full student picker and checks each student's class embeds", async
   read = r => {
     if (r.table === "students") return { data: kids.slice(r.from, r.to + 1), count: kids.length };
     if (r.table === "student_class_enrolments" && (r.filters.student_id as string[])?.includes(id(1020))) {
-      const classes = broken ? null : { id: classId, category_id: id(6), title: "Test class" };
+      const classes = broken ? null : { id: classId, category_id: id(6), title: "Test class", day_of_week: "monday", start_time: "07:00" };
       return { data: [{ id: id(7), student_id: id(1020), is_active: true, classes }], count: 1 };
     }
     return empty;
@@ -144,7 +144,7 @@ it("loads the full student picker and checks each student's class embeds", async
   expect(complete.error).toBeNull();
   expect(complete.data?.map(kid => kid.id)).toEqual(kids.map(kid => kid.id));
   expect(complete.data?.[1000].student_class_enrolments).toEqual([
-    { is_active: true, classes: { id: classId, category_id: id(6), title: "Test class" } },
+    { is_active: true, classes: { id: classId, category_id: id(6), title: "Test class", day_of_week: "monday", start_time: "07:00" } },
   ]);
 });
 
