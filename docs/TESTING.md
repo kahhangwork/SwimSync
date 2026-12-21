@@ -69,6 +69,7 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 
 | File | Covers |
 |------|--------|
+| `class_table.test.sql` | Active and retired scope, coach and location choices, weekday and numeric sorts, enrolments, upcoming trials and 1,001 tied classes |
 | `one_parent_per_child.test.sql` | Reject second parent links by insert, update or merge. Allow unclaimed students, siblings, repeated invitations and relinking after unlinking |
 | `parent_table.test.sql` | Family visibility, inactive scope, linked children, payment permissions and 1,002 ordered rows |
 | `unassigned_table.test.sql` | Trial exclusions at 00:30 SGT, namesakes, shared sibling balances, access changes and 1,001 tied students |

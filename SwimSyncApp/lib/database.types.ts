@@ -1855,6 +1855,9 @@ isOneToOne: false
               "paid_coach_id": string,"price_per_lesson": number
             }[]
                            },
+"class_table":
+{ Args: { "p_column"?: string,"p_query": Json,"p_show_retired"?: boolean }; Returns: Json
+                           },
 "class_tenant":
 { Args: { "p_class_id": string }; Returns: string
                            },
