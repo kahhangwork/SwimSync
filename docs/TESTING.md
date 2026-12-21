@@ -1,6 +1,6 @@
 # SwimSync — Test catalog and UI drivers (§5)
 
-Follow [local UAT and post-deploy regression](../01_SESSION_WORKFLOW.md#local-uat) for current releases. Local browser drivers are optional diagnostics. Full regression runs on the isolated GitHub Actions stack.
+Follow [verification](../01_SESSION_WORKFLOW.md#verification), [Local UAT](../01_SESSION_WORKFLOW.md#local-uat) and [post-deploy regression](../01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
 _Split out of `HANDOVER.md` on 2026-07-26. This is the **catalog**: what each suite covers
 and which UI driver proves what. The **commands** for running them live in

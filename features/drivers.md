@@ -16,9 +16,10 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 
 ## How to drive it
 
-- One driver: `run-all-drivers.sh --only <driver>`. It resets the local DB first.
-- Optional local diagnostics for [UAT](../01_SESSION_WORKFLOW.md#local-uat): `scripts/drivers-for-change.sh` prints them, `scripts/run-change-drivers.sh` runs them on
-  a committed tree. The picker follows imports, reports gaps and works offline. Cover gaps directly in Chrome.
+- Apply [Local UAT](../01_SESSION_WORKFLOW.md#local-uat) first. A targeted
+  `run-all-drivers.sh --only <driver>` resets the local DB.
+- `scripts/drivers-for-change.sh` previews suggestions and `scripts/run-change-drivers.sh`
+  runs a selection on a committed tree. A mapping gap does not require a browser run.
 - If the preview covers the full suite, the change runner refuses it. Use `run-all-drivers.sh --only <name>` for a single diagnostic or seek explicit full-sweep authority. Each successful selection writes its own report with the base, tree and warnings. Use the path printed by that run.
 - An unmapped change warns during attended use. In the unattended loop the selector exits 1 for that gap and `scripts/run-change-drivers.sh` returns 2. Read stderr because usage and infrastructure errors also return 2. Both scripts return 3 for an overnight limit skip.
 - All drivers: the nightly (`ui-drivers.yml`) or `run-all-drivers.sh` with no `--only`. Both run only on the user's

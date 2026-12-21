@@ -117,8 +117,8 @@ Include dependent bundles and changed function settings in Step 3. For example,
 against production. Reconcile differences first. Never redeploy unchanged functions
 just to get a tag.
 
-Before marking, verify [local UAT](../../../01_SESSION_WORKFLOW.md#local-uat)
-for changed flows and all applicable test and release checks. Include the
+Before marking, confirm [release verification](../../../01_SESSION_WORKFLOW.md#release-and-milestone-verification)
+for the complete candidate and all mandatory checks in this skill. Include the
 post-deployment regression plan and any dispatch authority in the ordered plan.
 
 ## Step 3 — Print the ordered plan, then execute top-down
@@ -145,14 +145,23 @@ needed" is a decision, not an omission.
 ```
 
 The active hook blocks the agent's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
-and covers the marked commit and its ancestors. Local driver results are optional.
+and covers the marked commit and its ancestors.
 For a newer tip repeat the applicable checks and mark the new tip.
 **Run `mark` as its own call, and never outside this skill.**
 
 ### 3a. Migrations → prod (if any)
 
-Migrations do NOT ride a git push. Land the migration commit on `main` first
-(it is the root checkout's to push — §7.55), then:
+Each migration must already be committed on local main in the root checkout (§7.55).
+A Git push deploys apps. Never push a mixed range to publish the migration first.
+For an authorised grouped release, compare the dry run against **every** pending
+migration in timestamp order. Rehearse the sequence and rollback and confirm
+compatibility with the live apps and functions at each step. Stop on an unexpected
+migration or a required intermediate release. Keep expand and contract separate.
+Only push apps after all backend steps and the zero-pending check.
+If production advances but the Git push fails, preserve the reviewed commits,
+report the deployed versions and pause dependent releases. Fetch and reconcile
+the remote tip, recheck the actual production state and repeat affected checks
+before resuming under release authority. Never force-push or edit applied migrations.
 
 - **Rehearse the rollback FIRST** (§7.93): apply UP, apply the committed `DOWN`,
   diff every touched function with `pg_get_functiondef()` **byte-identical**, re-run
@@ -167,7 +176,7 @@ Migrations do NOT ride a git push. Land the migration commit on `main` first
   prompt, which is why the push carries `--yes`.
 
   ```
-  supabase db push --remote --dry-run     # lists ONLY this branch's new migrations, or do not push
+  supabase db push --remote --dry-run     # must match the approved pending set exactly
   supabase db push --yes --remote
   supabase migration list --remote        # THE FACT: remote column filled, 0 pending
   ```
@@ -227,8 +236,11 @@ backend steps first.
 
 ```bash
 git push origin <branch>:main      # fast-forward only — REJECTS if a sibling pushed first
-git -C <root> merge --ff-only origin/main
 ```
+
+Only the root owner may fast-forward a clean root checkout on main after
+confirming the remote SHA. Preserve any local commits ahead of the release.
+If the histories diverge, stop and reconcile ownership and changes.
 
 Push **branch-to-branch** (`<branch>:main`), never by checking out `main`. The
 fast-forward-only push is the safety property — it fails loudly instead of merging

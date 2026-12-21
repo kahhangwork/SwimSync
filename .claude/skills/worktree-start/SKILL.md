@@ -82,33 +82,27 @@ clue why. Then:
 ```bash
 scripts/db-reset.sh
 supabase test db                      # green before it leaves your machine
-git add supabase/migrations/<file> supabase/tests/
-git commit -m "feat(db): <what the schema now guarantees>"
-git fetch origin && git rebase origin/main
-supabase test db                      # re-run: the merged tree is not your tree
-git push origin db/<short-name>:main   # via /deploy (hook-enforced)
-git branch -d db/<short-name>
+git add supabase/migrations/<file> supabase/tests/<test>
+# Use /commit-review and complete independent migration verification.
 ```
 
-Only now create the worktree. It will branch from `origin/main` and already have the schema.
-
----
+The root owner lands the verified migration alone by fast-forward on clean local
+`main` before any dependent checkout. Confirm the applied migration list and
+generated types match. If releasing, follow /deploy including its remote checks.
 
 ## 3. Create it
 
-In Claude prefer the built-in tool — it puts the worktree exactly where this repo expects
-(`.claude/worktrees/`, already gitignored) and branches from **`origin/main`** rather than
-local HEAD, which is what you want:
-
-- **`EnterWorktree`** with a `name` — creates it and moves this session into it.
-
-In Codex use plain Git, then target the new checkout explicitly for each command. Start a session there before shipping.
+Pin the verified base with the root owner. For local work use the full local
+`main` SHA including all schema dependencies. Never substitute a stale remote
+tip. Use plain Git in Codex and whenever Claude's default base differs.
 
 ```bash
-git worktree add .claude/worktrees/<name> -b <branch> origin/main
+git worktree add .claude/worktrees/<name> -b <branch> <verified-sha>
+git -C .claude/worktrees/<name> rev-parse HEAD
 ```
 
----
+Claude may use `EnterWorktree` when its base matches. Confirm HEAD matches
+before editing. Target the checkout explicitly and start there before shipping.
 
 ## 4. Set it up — it has no `.env` and no `node_modules`
 
@@ -230,8 +224,7 @@ the only thing that crosses to the root session.
 - **Whether a migration was landed first**, and its filename if so.
 - Which ports are theirs.
 - What the brief says they own, and what a sibling already owns.
-- The reminder that follows: build, then **`/commit-review` per change, not batched** —
-  `main` moves under you when siblings run, and three small rebases beat one large one.
+- Use `/commit-review` per local commit. Release only through `/deploy` when authorised.
 
 ---
 

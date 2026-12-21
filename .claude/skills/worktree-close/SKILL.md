@@ -21,11 +21,11 @@ Settle the worktree after the documentation pass and the list is already gone.
 **With two sessions live, `/update-docs` has ONE writer.** `HANDOVER.md` is one file; two
 sessions editing it at once conflict on the push. So:
 
-1. Hand the graduate list (step 4) to the user in full — it is the artefact.
+1. Give the user the handoff path and any outstanding items.
 2. If the root session is still live, **it runs `/update-docs`** and this list goes into that
    pass. Do not race it.
 3. If you run it yourself, do so only after `ExitWorktree`, from the root, on `main`, with
-   `git status` clean and `git pull --ff-only` done — the root may be sitting on the
+   `git status` clean and the verified work landed — the root may be sitting on the
    sibling's branch (it was: `fix/nightly-driver-date-drift`). Then write ONLY what the
    earlier pass missed: grep each destination for each item first.
 
@@ -37,36 +37,16 @@ sessions editing it at once conflict on the push. So:
 
 ## 1. Did the code actually land?
 
-A worktree whose branch still holds commits is not finished, and a `HANDOVER.md` that calls
-that work "done" is a lie the next session will believe.
+Check `git status --porcelain` and branch ownership. Preserve unrelated work.
+For local integration, the root owner confirms the destination is clean, on
+`main` and an ancestor of the verified tip, then runs `git merge --ff-only <verified-sha>`
+from the root. Confirm the resulting SHA and tree. A worktree session hands off
+the SHA to the root owner and waits for confirmation. Never switch another session’s branch. If the base changed, resolve
+ownership and repeat affected checks first. For authorised shipping follow
+`/deploy` and confirm the landed revision on `origin/main` as well.
 
-```bash
-cd <worktree>
-git status --porcelain                      # must be empty
-git log --oneline origin/main..HEAD         # must be empty
-```
-
-**If either is non-empty, stop.** Without release authority keep the worktree and hand off pending gates.
-Immediately notify the user that its registration blocks all selected UI runs. Record
-the owner, branch, next action and agreed review point in WORKTREE.md. Resolve before
-the next UI run. Never force removal or assume inactivity grants permission. Only with release authority proceed. Ship it with `/commit-review` first (which hands the push to `/deploy`) — it carries the change
-to `main` (`git push origin <branch>:main`, fast-forward only) and fast-forwards the root
-checkout. **Two things the sandbox refuses from inside a worktree session**, both seen
-2026-09-12: the push to `main` itself (the auto-mode classifier calls it a production deploy —
-Vercel builds from `main`), and any `git -C <root> …`. Hand both to the user as one line each:
-
-```
-! git -C /Users/kahhang/Documents/Code/SwimSync/.claude/worktrees/<name> push origin <branch>:main
-! git -C /Users/kahhang/Documents/Code/SwimSync merge --ff-only origin/main
-```
-
-Keep per-change pushes unless the user explicitly authorises a grouped release. Do not "just remove the worktree" — `ExitWorktree` will refuse anyway, which is the
-behaviour working as intended.
-
-**Anything in the working tree that is not yours** — the user's editor, a sibling — say whose
-you think it is and leave it. Never `git add -A` to tidy up.
-
----
+If work remains unmerged, keep the worktree and record the outstanding work and
+owner. Its registration blocks driver resets. Release owned fixtures and ports.
 
 ## 2. Give the shared database back
 
@@ -128,24 +108,21 @@ leaving up.
 cat <worktree>/WORKTREE.md
 ```
 
-**Write it to a TRACKED file and push it to `main` — a chat message is not a hand-off:** the root session cannot
-read your reply.
+**Write the handoff to a tracked file.** The root session cannot read your reply.
+For local work preserve the branch until the root has consumed the handoff.
 
 ```bash
 mkdir -p docs/handoff
 cp <worktree>/WORKTREE.md docs/handoff/<worktree-name>.md       # the whole brief; the graduate section is what matters
 # add anything the session turned up that never reached WORKTREE.md, then:
 git add docs/handoff/<worktree-name>.md
-git commit -m "handoff(<worktree-name>): graduate list for /update-docs"
-git push origin <branch>:main        # via /deploy (hook-gated), or the user runs it with a leading !
+# Use /commit-review for the handoff commit and /deploy only when authorised.
 ```
 
-That file is the artefact. **`/update-docs` (Step 0) consumes it and `git rm`s it in the
-same commit** — so a file still in `docs/handoff/` on `main` means an ungraduated list, and
-`/session-start` and `/session-close` both flag one. Nothing depends on anyone remembering.
-
-Also copy the *"To graduate at session close"* section into your reply to the user, and
-add anything the session turned up that never made it into the file. Then check the list is
+Land the reviewed handoff by the same Step 1 procedure. Confirm
+`git show main:docs/handoff/<worktree-name>.md` from the root before retiring
+the checkout. If it cannot land, keep the branch and checkout and tell the root
+owner where to find it. Before committing the list, add anything the session turned up that never made it into the file. Then check the list is
 actually complete — walk the session and ask:
 
 - A trap that cost real time, or could bite again → **a check**, or a `BACKLOG.md` S-item that names it
@@ -171,24 +148,16 @@ then run the plain Git commands from outside the worktree. Never force removal.
 - **Keep** — more work is queued here. Fast-forward it so the next session does not start
   stale:
   ```bash
-  git -C <worktree> fetch && git -C <worktree> merge --ff-only origin/main
+  git -C <worktree> merge --ff-only <verified-base>
   ```
   Use `ExitWorktree` with `action: "keep"` to return the session to the root.
 - **Remove** — merged and done. Confirm it truly merged first:
   ```bash
-  git merge-base --is-ancestor <branch> origin/main && echo "merged"
+  git merge-base --is-ancestor <branch> main && echo "merged locally"
   ```
   Then `ExitWorktree` with `action: "remove"`. It **refuses** if the worktree holds
   uncommitted or unmerged work — that refusal is a safety property. If it fires, go back to
   step 1 rather than reaching for `discard_changes`.
-
-  **Except for this false positive, seen 2026-09-12:** the tool compares the branch against the
-  LOCAL `main` the worktree was created from, not `origin/main`. If the root checkout has not
-  been fast-forwarded (or is on a sibling's branch), every commit you pushed shows as "N
-  commits … removing will discard this work". They are not lost. The check is the line above:
-  `git merge-base --is-ancestor <branch> origin/main && echo merged`. If that prints `merged`
-  and `git log origin/main..HEAD` is empty, tell the user exactly that, get a yes, and
-  re-invoke with `discard_changes: true`. The root catches up on its next `git pull --ff-only`.
 
 A merged worktree left lying around is the one that quietly rots: it drifts behind `main`,
 and its next occupant branches from a stale base.
@@ -203,15 +172,15 @@ and its next occupant branches from a stale base.
 
 Tell the user, plainly:
 
-- What landed on `main`, and that CI is green (or that it is still running).
-- **The graduate list**, in full — it is now only in this conversation.
+- What landed locally, what shipped and the actual CI status if a release occurred.
+- The tracked handoff path and any outstanding items.
 - What you left in the shared database, if anything, and under what prefix.
 - The worktree's disposition: kept (and fast-forwarded) or removed.
 
 Then the documentation pass — **one of**:
 
 - the root session is live → it runs `/update-docs`; give it the graduate list and stop here;
-- you are the only session left → `git status` clean, `git checkout main && git pull --ff-only`,
+- you are the only session left → `git status` clean, verified local main checked out,
   then `/update-docs`, writing only what is not already in each document.
 
 Finish with **`/session-close`**.

@@ -9,10 +9,6 @@ _Last updated: 2026-12-21_
 
 ## Using Claude or Codex
 
-For explicit [parallel-build](.claude/skills/parallel-build/SKILL.md) the local loop stops
-after each reviewed atomic commit until integrated verification. Shipping steps below
-apply only with release authority. Only explicit user approval groups releases.
-
 The loop below shows Claude syntax. In Codex use `$session-start`, `$commit-review`,
 `$update-docs` and the same prefix for each project skill. Both agents use the same
 handover and rules. When switching mid-task, tell the next agent the branch, author,
@@ -25,28 +21,60 @@ Run `bash scripts/test-agent-setup.sh` to check the files independently of runti
 The author uses the other CLI for review. Sign in to both CLIs for cross-model review.
 Keep overnight runs in Claude.
 
+## Verification
+
+Claude and Codex use the same checks for solo and delegated work. Prefer architecture, types, lint and automated tests, in that order.
+Use instructions as a last resort for rules those controls cannot enforce.
+
+### Development
+
+- For each behavioural change, show the focused test failing without the change
+  and passing with it. Run the relevant checks for other changes.
+- Use [commit-review](.claude/skills/commit-review/SKILL.md) for independent cross-model
+  review of every commit. Keep Git hooks and applicable specialist checks in place.
+  Commit locally and continue. Ordinary changes need no full application suite,
+  repository invariant sweep or additional integration verifier.
+- Billing, migrations, authentication, security, permissions and data integrity
+  require additional independent verification before acceptance. Use a fresh
+  [read-only verifier](.claude/agents/verifier.md) on the frozen result. Retain the
+  existing specialist requirements, including the billing freeze, consecutive Deno
+  runs, pgTAP, grants, rollback rehearsal, type checks and migration sequencing
+  where applicable. Delegation and batch size never add verification requirements.
+
+### Release and milestone verification
+
+Run comprehensive integrated verification once against the complete intended
+release candidate or an explicitly requested milestone. Freeze the combined tree,
+inspect the whole range and interactions, run applicable full suites, typechecks,
+lint, repository invariants and specialist checks. Final wave integration also
+requires a fresh independent verifier. A local milestone confers no release authority.
+
+Reuse valid results. After a correction, merge or dependency change, repeat checks
+whose evidence was invalidated, including affected interactions. A changed patch
+needs review. Keep all mandatory pre-deployment checks, including every check that
+[deploy](.claude/skills/deploy/SKILL.md) requires on the actual outgoing revision.
+Only ship with authority. Report local results, production smoke checks and CI separately.
+
 ## Local UAT
 
-By user decision on 2026-12-21, local user acceptance testing (UAT) is the default for both apps, including parallel
-builds. GitHub Actions runs browser regression on its own isolated stack after
-deployment. Production receives non-destructive smoke checks only for this purpose.
+By user decision on 2026-12-21, the local machine remains the development and UAT
+environment. This replaces routine browser testing for changed flows. Run local
+browser tests **only** when one of these conditions applies.
 
-1. During development prove focused tests red and green and review each commit
-   independently. Keep strict changes isolated. Run mandatory specialist checks
-   for billing, auth, permissions, security, data integrity and migrations.
-2. Before release run full applicable suites, typechecks, lint and repository
-   checks on the integrated candidate. Follow [local browser verification](.claude/skills/run-ui-playwright/SKILL.md#integrated-local-checks)
-   for changed user flows. Record results, including unresolved risks. Fix
-   confirmed regressions before shipping affected work. Repeat affected checks
-   if the candidate or dependencies change.
-3. Automated local UI drivers are optional for exploration, debugging and targeted
-   retests. No routine selection, per-commit run, batch limit, waiver or driver
-   receipt is required. Keep tests for driver changes, fixture and assertion
-   checks, explicit billing milestones and Claude-only overnight restrictions.
-4. Only with release authority, follow /deploy including hook checks, release
-   preview, freeze rules, rollback preparation, backend-first sequencing, normal
-   push CI and live verification of the intended version and critical routes.
-   Report local UAT, production smoke checks and CI outcomes separately.
+- an explicit user request
+- reproducing or verifying a browser-specific defect
+- explicit visual acceptance criteria
+- a new interaction pattern without automated coverage, once per pattern
+- a change to a browser driver
+- an existing mandatory specialist milestone
+
+Otherwise skip the browser, including at release or milestone verification.
+No routine temporary Playwright scripts, screenshots, receipts or waivers.
+Missing browser evidence outside these cases cannot block acceptance.
+For required checks use the [local browser procedure](.claude/skills/run-ui-playwright/SKILL.md#integrated-local-checks).
+Keep shared-resource restrictions, driver fixture checks and assertion floors.
+Production regression smoke checks remain non-destructive. Full browser regression
+runs on the isolated GitHub Actions stack under the policy below.
 
 ## Post-deploy nightly
 
@@ -135,15 +163,13 @@ retained agents at batch boundaries and session close. Cleanup never waives a ga
         │                                parallel. Plan FIRST — the plan is what
         │                                answers "does this need a migration?"
         ▼
-  ┌── build it ───────────────────────────────────────┐
-  │                                                   │
-  │   /run-ui-playwright   ← if it touches a screen   │
-  │         │                                         │
-  │         ▼                                         │
-  │   /commit-review       ← reviews, commits,        │   ⟲ repeat this block
-  │                          AND pushes to main          once per change
-  │                                                   │
-  └───────────────────────────────────────────────────┘
+  build → focused checks → /commit-review → local commit → repeat
+        │
+        ▼
+  integrated verification             ← release candidate or requested milestone
+        │
+        ▼
+  /deploy                             ← only when authorised
         │
         ▼
   /worktree-close                     ← if you started one. MUST precede
@@ -174,19 +200,19 @@ session nothing.
 | **`/plan-review`** | After a plan exists, before building. Ranks the plan's risks and folds mitigations into it | Per plan |
 | **`/prototype-ui`** | When a plan hinges on how a screen should look: 2-3 variants, side by side, you pick | Per question |
 | **`/worktree-start`** | Only when running a second session in parallel. **After** planning — the plan answers its migration question | Per worktree |
-| **`/run-ui-playwright`** | To see a change working in the real UI, not just in tests | As needed |
-| **`/commit-review`** | Every time a change is finished. Reviews it and commits it, **then hands the push to `main` to `/deploy`** (hook-enforced, §7.409). Already worktree-safe — there is no separate worktree-commit step | **Per change** |
+| **`/run-ui-playwright`** | Follow [Local UAT](#local-uat) | Only when required |
+| **`/commit-review`** | Review and commit locally | Per commit |
+| **`/deploy`** | All authorised pushes to main and production deployments | Per release |
 | **`/worktree-close`** | When the worktree's work is done — **before `/update-docs`** | Per worktree |
-| **`/update-docs`** | Near the end, after the code has shipped. **From the root checkout** | Once |
+| **`/update-docs`** | Near the end, distinguishing local work from shipped changes. **From the root checkout** | Once |
 | **`/session-close`** | Last thing before you close the terminal | Once |
 
 ---
 
 ## Four things that are easy to get wrong
 
-**① Shipping is per change, not per session.** `/commit-review` carries each change all the
-way to `main`. Do not save up three changes and push them together — `main` moves under you
-when other worktrees are running, and a big rebase is far worse than three small ones.
+**① A local commit leaves shipping pending.** Follow the user's release scope.
+Ship per change unless a grouped release is authorised. Always use `/deploy`.
 
 **② `/update-docs` is not the same as documenting a feature.** If a change alters *what a
 user can do*, its `PRD.md` and `BACKLOG.md` updates go out **in the same push as the code**
@@ -198,7 +224,7 @@ the session log, next steps, test counts, drift between documents.
 > came.
 
 **③ `/session-close` does not write documentation.** It shuts things down: fixtures torn
-out of the shared database, dev servers stopped, nothing left unpushed, worktree settled.
+out of the shared database, dev servers stopped, local-only commits recorded, worktree settled.
 Run `/update-docs` *before* it.
 
 **④ `/worktree-close` runs BEFORE `/update-docs`, not after.** `WORKTREE.md` is gitignored,
@@ -206,7 +232,7 @@ so it dies with the worktree — and it holds the *graduate list*, the findings 
 to reach a check, `BACKLOG.md`, the plan and the PRD. `/worktree-close` carries
 that list out; `/update-docs` then writes it, **from the root checkout on `main`** — by ONE
 session: the root session if it is live (it will already have written the session entry from
-your commits), else you, after `ExitWorktree` and `git pull --ff-only`, writing only what its
+your commits), else you, after leaving the worktree and confirming the verified local main, writing only what its
 pass missed (`docs/WORKTREES.md` Phase 6) — because no
 worktree edits the living documents. Reverse the two and you are documenting from a list that
 no longer exists.
@@ -218,8 +244,7 @@ no longer exists.
 `/plan-with-confidence` and `/plan-review` are optional and you should skip them for small,
 obvious changes — running them on a one-line fix is theatre.
 
-`/commit-review` is **not** optional: it is the only gate between a change and production,
-because a push to `main` deploys both web apps.
+Every commit goes through `/commit-review`. Every push to main goes through `/deploy`.
 
 `/update-docs` and `/session-close` are not optional either, and they are the two most
 often skipped. Both are quick when the session was small.
@@ -240,7 +265,7 @@ The five rules it comes down to:
 2. **Never `supabase db reset`** while a sibling is running.
 3. **No worktree edits `HANDOVER.md` / `PRD.md` / `BACKLOG.md`** — collect findings in
    `WORKTREE.md`, write them from `main` at close.
-4. **Push per change, fast-forward only, `<branch>:main`.**
+4. **When authorised, push fast-forward only, `<branch>:main`, through `/deploy`.**
 5. **Prefix your fixture rows and tear them down.**
 
 Default to working in the **root checkout** on a short-lived branch. Use a worktree only

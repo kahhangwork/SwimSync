@@ -51,7 +51,7 @@ not a skipped step. Prefer deleting a stale line to adding a new one.
 ls docs/handoff/ 2>/dev/null
 ```
 
-Each `docs/handoff/<worktree>.md` is a closed worktree's graduate list, pushed to `main` by
+Each `docs/handoff/<worktree>.md` is a closed worktree's graduate list, landed on `main` by
 `/worktree-close` because its session could not write the living documents itself. Read
 every one now. Its items go through Steps 2–6 exactly like your own session's findings —
 each to its permanent home, with the worktree named as provenance. **Then `git rm` the file
@@ -327,18 +327,13 @@ git diff --cached --name-only   # must contain only your files
 git diff --name-only            # what you're leaving behind — check it's intentional
 ```
 
-Then commit. **Use `/commit-review`** so the doc changes get the same read as code —
-**unless the working tree holds changes that aren't yours**, in which case commit the
-staged set directly: `/commit-review` reads the whole working diff and will review, and
-possibly "fix", someone else's unfinished work.
-
-`/commit-review` carries the change through to `main` (fetch → rebase → re-run the suites
-→ fast-forward-only push). **Ship this doc commit the same way you shipped the code**, and
-**confirm the merge with the user** rather than assuming — another session may own the
-branch. Don't re-derive the git steps here; they live in `/commit-review` Step 5.
-
-Then run **`/session-close`** — fixtures torn down, servers stopped, nothing unpushed,
-worktree disposition.
+Use `/commit-review` for the documentation commit. If a checkout contains someone
+else's work, leave it intact. Use a clean checkout at the same verified base and
+transfer only your reviewed paths with `git diff HEAD -- <paths>` and `git apply --check`
+before applying. Copy only your own new files. Keep living documents in the root
+checkout and defer their commit until it is clean if necessary. Never send unrelated edits.
+Keep local commits unshipped unless release is authorised. Follow `/deploy` for any push
+to main. Then run `/session-close` to clean up and record outstanding work.
 
 ---
 

@@ -1,6 +1,6 @@
 # SwimSync — Cloud deployment (§11)
 
-Follow [local UAT and post-deploy regression](../01_SESSION_WORKFLOW.md#local-uat) for current releases. Local browser drivers are optional diagnostics. Full regression runs on the isolated GitHub Actions stack.
+Follow [verification](../01_SESSION_WORKFLOW.md#verification), [Local UAT](../01_SESSION_WORKFLOW.md#local-uat) and [post-deploy regression](../01_SESSION_WORKFLOW.md#post-deploy-nightly).
 
 _Split out of `HANDOVER.md` on 2026-07-26. What is live, where it lives, and the config
 traps hit while getting it there._

@@ -28,7 +28,7 @@ This neither starts nor changes overnight automation. The path filter is only a 
 
 ## Review independently as ready
 
-Join that candidate's writers. Run focused checks, prove red and green, inspect the
+Join that candidate's writers. Run focused checks, prove behavioural tests red and green, inspect the
 whole diff, filenames and untracked contents and apply /commit-review including traps
 and documentation decisions. Keep coordinator-owned living docs in the integration
 checkout under the existing same-push rule with their own reviewed commit when needed.
@@ -56,10 +56,10 @@ A snapshot alone proves no review. Never commit inside a candidate.
   `node scripts/wave.mjs freeze "$PARENT" path1 path2` with the identical file list.
   Require matching digest and names. Record the new tree separately. Review full
   staged contents and traps again. Do not repeat an identical outside review.
-- Rerun focused checks on the combined checkout. Reconfirm branch, parent, frozen
+- Repeat checks affected by transfer. Reconfirm branch, parent, frozen
   state and ownership. Commit through /commit-review Step 5 locally with hooks.
   Verify the parent and tree of the commit match PARENT and the new frozen tree.
-  Continue the [integration gates](project.md).
+  Apply the [project constraints](project.md).
   On any discrepancy stop affected work and preserve evidence. Never reset to recover.
 - Keep private paths in the checkpoint. After interruption match every pending candidate
   to its pinned revision, patch and live owners. Recreate lost inputs and redo invalid

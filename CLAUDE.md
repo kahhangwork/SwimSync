@@ -131,17 +131,16 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 
 ## Conventions
 
-- [Local UAT and post-deploy regression](01_SESSION_WORKFLOW.md#local-uat) apply project-wide.
-  Exercise changed flows locally before release. Automated local UI drivers are optional
-  diagnostics. Keep specialist checks, release safeguards and the overnight restrictions.
+- Follow [verification](01_SESSION_WORKFLOW.md#verification) and [local UAT](01_SESSION_WORKFLOW.md#local-uat)
+  for every change, including parallel work. Keep the overnight restrictions.
 - **The nightly runs only when the user explicitly asks for it.** Never dispatch or re-run the CI nightly
   (`ui-drivers.yml` — `gh workflow run`, `gh run rerun`) and never start the full local sweep
   (`run-all-drivers.sh` with no `--only`) on your own initiative — not to clear a gate, not after a red. Propose it
   and wait for a yes. Reading a run (`gh run view`, logs, artifacts) is fine, and so is verifying a change with
-  single drivers (`run-all-drivers.sh --only <driver>`). (User's rule, 2026-09-24.)
+  single drivers (`run-all-drivers.sh --only <driver>`) when Local UAT applies. (User's rule, 2026-09-24.)
 - **`scripts/overnight.sh` starts only on the user's word, never to fill idle time** (user, 2026-12-18). While its
   `.claude/worktrees/overnight-*` worktree exists, no database work, dev servers or drivers: `docs/WORKTREES.md`.
-- **Single `main` branch.** Feature branch → implement → verify → merge → push → delete the
+- **Single `main` branch.** Feature branch → implement → review and commit → merge locally → when authorised deploy → delete the
   branch. No PRs unless asked.
 - **Worktrees share one database and one set of documents.** A worktree **never authors a
   migration** — write it in the root checkout on a `db/…` branch, land it on `main`, then
@@ -155,7 +154,7 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 - Documentation lanes: `PRD.md` = what exists · `BACKLOG.md` = what doesn't yet ·
   `HANDOVER.md` = the state you're inheriting. A feature idea goes in `BACKLOG.md`, never
   in the PRD or in HANDOVER §9.
-- Run `/session-start` to orient, `/commit-review` to ship each change, `/update-docs` near
+- Run `/session-start` to orient, `/commit-review` for each commit, `/update-docs` near
   the end. Running two sessions in parallel: `/worktree-start` (after planning) and
   `/worktree-close` (**before** `/update-docs`). See `01_SESSION_WORKFLOW.md`.
 

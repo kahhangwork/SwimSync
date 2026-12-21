@@ -1,6 +1,6 @@
 ---
 name: run-ui-playwright
-description: Launch and drive SwimSync's UIs end-to-end with Playwright (the SwimSyncApp Expo mobile app in web mode + the SwimSyncAdmin Next.js panel), driving the machine's installed Chrome. Use to run/screenshot the apps or confirm a change works in the real UI across parent/coach/superadmin roles — not just tests. Captures the Expo-web login/navigation/press quirks so a UI run is cheap.
+description: Drive SwimSync in local Chrome for the cases listed in Local UAT, including explicit browser requests, visual checks and browser driver work.
 ---
 
 # Running & driving SwimSync's UIs (Playwright + Chrome)
@@ -10,6 +10,8 @@ Two apps: **SwimSyncApp** (Expo / React-Native, driven in **web** mode) and
 **installed Google Chrome** (`channel: "chrome"`) so there's no Chromium
 download. This skill captures the non-obvious mechanics — especially for the
 Expo/RN-web app — so you don't re-derive them.
+
+First apply [Local UAT](../../../01_SESSION_WORKFLOW.md#local-uat). If no condition applies, skip this skill.
 
 ## 0. Prereqs (must already be up)
 
@@ -42,14 +44,13 @@ on `/`. Poll with `curl -s -o /dev/null -w "%{http_code}" <url>`.
 cd .claude/skills/run-ui-playwright/drivers && npm install   # installs playwright-core
 ```
 
-`drivers/lib.mjs` holds the reusable helpers; import it from a small script per
-flow. `channel: "chrome"` uses the installed Chrome — no `playwright install`.
+`drivers/lib.mjs` holds reusable helpers. Prefer existing drivers for the required scenario. `channel: "chrome"` uses the installed Chrome — no `playwright install`.
 
 To run **every** driver the way nightly CI does (reset → kong restart → fixture →
 driver, per driver): `drivers/run-all-drivers.sh` — but **never beside a sibling
 worktree**; it resets the shared database repeatedly. `--only <name>` runs one.
 **The full sweep — and dispatching or re-running the CI nightly — happens only when the user
-explicitly asks** (CLAUDE.md → Conventions). `--only` for verifying a change needs no ask.
+explicitly asks** (CLAUDE.md → Conventions). Use `--only` within the Local UAT scope.
 
 ## 3. Seed logins (from supabase/seed.sql)
 
@@ -179,21 +180,15 @@ the clock — `nowSg()`, `todaySg()`, `addDaysIso()`, `pinBrowser(context)`, `PI
 
 ## Integrated local checks
 
-Use the local stack as UAT. Confirm target URLs, server checkout and served
-bundle identity. Keep exclusive control of shared resources and use synthetic
-data. Freeze served files while testing. Clean up fixtures and report leftovers.
+For a required browser check, confirm the target URL, server checkout and served
+bundle. Use synthetic data, keep exclusive control of shared resources and freeze
+served files during the check. Verify the specific outcome, including persistence,
+role boundaries and relevant widths where applicable. Clean up fixtures and report
+any leftovers. Repeat only the affected check after a correction.
 
-Exercise each changed flow in Chrome. Verify the outcome of actions, including
-persisted state after refresh where relevant. Cover affected roles, permission
-denials, edge cases, empty and error states, and relevant mobile and desktop
-widths. Check interactions across changes. Record the revision, role, viewport,
-steps, expected and observed outcomes, and screenshots for visual changes.
-Recheck affected behaviour after fixes or dependency changes.
-
-Local drivers are optional. Preview suggestions with `scripts/drivers-for-change.sh
-<base>`. Record unmapped routes and cover them in UAT. Use `run-all-drivers.sh
---only <name>` from the drivers directory for targeted diagnosis or
-`scripts/run-change-drivers.sh <base>` for the mapped set on a clean tree.
+For a targeted run use `run-all-drivers.sh --only <name>` from the drivers directory.
+Preview any mapped selection with `scripts/drivers-for-change.sh <base>` before
+using `scripts/run-change-drivers.sh <base>` on a clean tree.
 Each driver resets the database. Check worktree ownership, ports and the
 served bundles first. Keep assertion floors, inspect relevant screenshots and
 report the actual revision and scope. Retest failures selectively. Never infer

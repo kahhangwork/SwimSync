@@ -42,8 +42,7 @@ as a worked example.
 
 Launches and drives **both** UIs with Playwright against your installed Chrome
 (no Chromium download): the Expo mobile app (web mode, `:8081`) and the Next.js
-admin (`:3000`). Use it to run/screenshot the apps or confirm a change works in
-the **real UI** across parent / coach / superadmin roles — not just tests.
+admin (`:3000`). Use only under [Local UAT](01_SESSION_WORKFLOW.md#local-uat).
 
 - **Invoke:** `/run-ui-playwright`, or ask "drive the app UI / screenshot the
   parent billing screen". (The generic `/run` skill will also discover it.)
@@ -63,9 +62,8 @@ Invoke `plan-with-confidence`, `plan-review` and `parallel-build` explicitly wit
 
 > **The order, and where each one runs:** see **[01_SESSION_WORKFLOW.md](01_SESSION_WORKFLOW.md)**
 > — the one-page cheat sheet for what to type and when. The short version:
-> `/session-start` once → then, **per change**, `/plan-with-confidence` →
-> `/plan-review` → build → `/commit-review` → `/deploy` (the push to `main`) → then
-> once at the end, `/update-docs` → `/session-close`.
+> `/session-start` once → build and `/commit-review` per change → `/deploy` only
+> when authorised → `/update-docs` and `/session-close` at the end.
 
 > ⚠ **`/session-close` was renamed on 2026-07-26.** What used to be called
 > `/session-close` — the documentation pass — is now **`/update-docs`**. The name
@@ -98,14 +96,11 @@ the main thread writes its revised plan back into the plan file.
 - **Invoke:** `/plan-review` (typed explicitly, or automatically at the end of `/plan-with-confidence`).
 - **Details:** [.claude/skills/plan-review/SKILL.md](.claude/skills/plan-review/SKILL.md)
 
-#### `parallel-build` — coordinate one change with independent verification
+#### `parallel-build` — coordinate independent assignments
 
-Invoke `/parallel-build` in Claude Code or `$parallel-build` in Codex. The coordinator
-assigns exclusive files to engineers and hands the combined change to a fresh read-only
-verifier. Existing approval, commit review and release rules still apply.
-See the [workflow](.claude/skills/parallel-build/SKILL.md). The same [local UAT and
-post-deploy regression policy](01_SESSION_WORKFLOW.md#local-uat) applies to individual
-and grouped changes. Local drivers are optional diagnostics.
+Invoke [parallel-build](.claude/skills/parallel-build/SKILL.md) explicitly.
+The coordinator assigns exclusive files, reuses engineers and follows the same
+[verification rules](01_SESSION_WORKFLOW.md#verification) as solo work.
 
 #### `prototype-ui` — two or three working variants, side by side, you pick
 
@@ -117,23 +112,11 @@ push the prototype.
 - **Invoke:** `/prototype-ui`, or ask "what would it look like".
 - **Details:** [.claude/skills/prototype-ui/SKILL.md](.claude/skills/prototype-ui/SKILL.md)
 
-#### `commit-review` — Senior-Engineer review, then commit **and ship**
+#### `commit-review` — review and commit locally
 
-Each author self-reviews first. Codex reviews Claude changes and Claude reviews Codex changes.
-Report any fresh-agent fallback explicitly. Finds errors / inconsistent
-logic / inefficiencies / bug risks, proves each outside finding, lists them most-critical-first, fixes them,
-then commits, fetches, rebases and re-runs the suites — **then hands the push to
-`/deploy`** (a hook blocks any other push to `main`, §7.409).
-
-Two things it enforces that are easy to skip:
-
-- **The documentation gate.** If the change alters *what a user can do*, its
-  `PRD.md` and `BACKLOG.md` updates ship **in the same push as the code**, not
-  at session end. A feature once went live while the backlog still advertised it
-  as unbuilt, because its docs were deferred to a "later" that never came.
-- **Per change, not batched.** `main` moves under you when sibling worktrees are
-  running — it moved twice in one session on 2026-07-26 — and three small
-  rebases beat one large one.
+Each author self-reviews first. Codex reviews Claude changes and Claude reviews
+Codex changes. Include relevant product documentation with the code.
+Only an authorised release proceeds through `/deploy`.
 
 - **Invoke:** `/commit-review`, or ask to "review and commit".
 - **Details:** [.claude/skills/commit-review/SKILL.md](.claude/skills/commit-review/SKILL.md)
@@ -275,7 +258,7 @@ login, decisions deliberately left open.
 | Skill | What it does | Invoke when… |
 |-------|--------------|--------------|
 | `/run` | Launches and drives *any* app; finds a project skill first (so here it defers to `run-ui-playwright`), else falls back to built-in patterns. | "run the app", "start the server", "screenshot X" |
-| `/verify` | Exercises a change end-to-end and observes real behaviour (drives the flow, not just tests/typecheck). Bootstraps a project verify skill if none exists. | Before committing a nontrivial change — e.g. after touching the invoice engine |
+| `/verify` | Exercises a change end-to-end and observes real behaviour (drives the flow, not just tests/typecheck). Bootstraps a project verify skill if none exists. | Only within the shared verification rules |
 
 ### Code quality & review
 
@@ -325,12 +308,12 @@ login, decisions deliberately left open.
 /plan-review              rank a plan's product risk + add mitigations           [per plan]
 /worktree-start           start a parallel worktree safely (AFTER planning)  [per worktree]
 /parallel-build           assign independent tasks and verify the result      [on request]
-/commit-review            review, commit, AND push to main                     [per change]
+/commit-review            review and commit locally                            [per change]
 /worktree-close           retire it + carry the graduate list out (BEFORE      [per worktree]
                           /update-docs)
 /backlog-prioritisation   re-rank the build order by rework cost            [when it drifts]
 /update-docs              reconcile PRD/BACKLOG/HANDOVER  (was: /session-close)     [once]
-/session-close            shut down: fixtures, ports, unpushed work, worktree      [last]
+/session-close            shut down: fixtures, ports, local-only commits, worktree      [last]
 
 # Run & verify
 /run-ui-playwright        drive both SwimSync UIs in Chrome (project skill)

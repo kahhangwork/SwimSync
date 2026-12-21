@@ -685,7 +685,7 @@ the shape of the system changes:_
 | Both apps’ `lib/contactPhone.ts`, `lib/usePhoneInput.ts`, `lib/phoneRegions.json` | Shared rules and English country names, checked for drift by `contactPhone.test.ts`. SQL `normalize_phone` compares complete numbers. WhatsApp requires a validated destination. PayNow keeps `sgPhone.ts`. |
 | `scripts/codex-review.sh [--allow-data] [<base>]` | The outside review in `/commit-review` Step 1b. Needs the Codex CLI installed and signed in on this Mac; sends the change to OpenAI. Exit codes: `--help`. |
 | `scripts/wave.mjs` | Coordinator tools for isolated app candidates, staged patch comparison and private wave metrics. See [candidate procedure](../.claude/skills/parallel-build/candidates.md). |
-| `scripts/drivers-for-change.sh [<base>]` · `scripts/run-change-drivers.sh [<base>]` | Optional local suggestions from `scripts/lib/ui-routes.mjs` and diagnostic runs. The runner resets the DB per driver and saves results by tree under `.git/swimsync-drivers/`. Deployment uses [local UAT](../01_SESSION_WORKFLOW.md#local-uat). |
+| `scripts/drivers-for-change.sh [<base>]` · `scripts/run-change-drivers.sh [<base>]` | Within [Local UAT](../01_SESSION_WORKFLOW.md#local-uat), suggestions from `scripts/lib/ui-routes.mjs` and diagnostic runs. The runner resets the DB per driver and saves results by tree under `.git/swimsync-drivers/`. |
 | `scripts/overnight.sh <queue> \| --preflight \| --morning` | The overnight loop (WORKFLOW_IMPROVEMENT_PLAN Unit 4): credential preflight, own worktree under `.claude/worktrees/overnight-*`, headless `claude -p` on `scripts/lib/overnight-prompt.md`, hard stop 07:00 SGT; logs in `.git/swimsync-overnight/`. Started only on the user's word. |
 | `.githooks/commit-msg` → `scripts/check-red-proof.sh` · `tools/eslint/subtitle-literal.mjs` | A commit that adds a test must say how it was proven red (§7.25), at commit time. A sentence as an admin page subtitle fails lint (DESIGN.md, No Subtitle Rule). |
 | `.claude/hooks/block-unattended.sh` · `scripts/check-unattended-scope.sh` | The loop's fences, live only with `SWIMSYNC_UNATTENDED=1`: the command hook, and the file scope (pre-commit, and `--morning` with main's copy). |
@@ -832,7 +832,7 @@ the shape of the system changes:_
 | `.claude/skills/run-ui-playwright/` | Skill to launch + drive both UIs (Playwright/Chrome) |
 | `01_SESSION_WORKFLOW.md` | **Which skill to run when** — the user-facing one-page loop. Start here for workflow questions |
 | `.claude/skills/update-docs/` | Skill: reconcile PRD/BACKLOG/HANDOVER by their own rules (**was `/session-close`** until 2026-07-26) |
-| `.claude/skills/session-close/` | Skill: shut the session down — fixtures torn down, ports released, nothing unpushed, worktree settled |
+| `.claude/skills/session-close/` | Skill: shut the session down — fixtures torn down, ports released, local-only commits recorded, worktree settled |
 | `AVAIL_SKILLS.md` | Reference for all available skills |
 | `LOCAL_DEV_GUIDE.md` | Run/test commands, seed logins, service URLs |
 | `INVOICE_RUNBOOK.md` | Monthly manual invoice-generation procedure (superadmin) |

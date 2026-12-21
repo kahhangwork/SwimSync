@@ -94,8 +94,7 @@ edited.
 
 ## Keeping them honest
 
-Two skills keep them honest. **`/commit-review`** ships each change and asks, at that
-moment, whether `PRD.md` and `BACKLOG.md` move with it — per-change documentation is a
+Two skills keep them honest. **`/commit-review`** reviews and commits each change and checks whether `PRD.md` and `BACKLOG.md` move with it — per-change documentation is a
 shipping gate, not an end-of-session chore. **`/update-docs`** then walks all three near
 the end of a session and reconciles each by its own rule.
 
@@ -103,7 +102,7 @@ the end of a session and reconciles each by its own rule.
 Full detail in [AVAIL_SKILLS.md](../AVAIL_SKILLS.md).
 
 > `/update-docs` was called `/session-close` until 2026-07-26. That name now belongs to a
-> different skill — shutting the session down (fixtures, ports, unpushed work, worktree).
+> different skill — shutting the session down (fixtures, ports, local-only commits, worktree).
 
 ## New here?
 

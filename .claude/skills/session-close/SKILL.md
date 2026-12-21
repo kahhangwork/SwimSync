@@ -1,6 +1,6 @@
 ---
 name: session-close
-description: Shut a SwimSync session down cleanly — release the shared local database and ports, confirm nothing is uncommitted or unpushed, and settle the worktree. Use when the user says they are done, closing the terminal, finishing for the day, or "close the session". This does NOT update documentation; that is /update-docs, which should already have run.
+description: Shut a SwimSync session down cleanly — release the shared local database and ports, account for uncommitted and local-only work, and settle the worktree. Use when the user says they are done, closing the terminal, finishing for the day, or "close the session". This does NOT update documentation; that is /update-docs, which should already have run.
 ---
 
 # Shutting a SwimSync session down
@@ -17,8 +17,7 @@ clearing up damages someone else's:
   session's confusing test data — or another session's *passing test that should fail*.
 - **Ports are singletons.** A dev server left on 3000 or 8081 blocks the next worktree,
   and the failure it produces there looks like a broken app rather than a busy port.
-- **Unpushed work is invisible work.** A `HANDOVER.md` that describes shipped behaviour
-  while the commit sits on a local branch is a lie the next session will believe.
+- **Keep local and live status separate.** Record unshipped revisions and pending checks.
 
 Every item below is something that actually went wrong or was caught by hand on
 2026-07-26. Walk them in order; each one is a check, not a chore.
@@ -49,12 +48,12 @@ ls docs/handoff/ 2>/dev/null
 Do not close over it: run `/update-docs` (its Step 0 reads and removes it), or tell the user
 by name which worktree's findings are still sitting there.
 
-## 2. Nothing uncommitted, nothing unpushed
+## 2. Account for uncommitted and unshipped work
 
 ```bash
 git status --short                       # must be empty (or explained)
 git fetch origin && git log --oneline -1 origin/main
-git rev-list --count origin/main..HEAD   # must be 0
+git rev-list --count origin/main..HEAD   # record local commits and pending release checks
 git status --short supabase/migrations/  # untracked migration = §7.55's 75-vs-74 bug
 git branch --list 'prototype/*'          # must be empty: /prototype-ui step 6, or name the undecided one to the user
 ```
@@ -118,19 +117,8 @@ Confirm your own listeners are gone. Mention any long-running job you are delibe
 > exists. Full sequence: **`docs/WORKTREES.md`**.
 >
 > **If you are reading this and a worktree is still live, that skill did not run.** Stop, run
-> `/worktree-close`, then `/update-docs`, then come back here. The steps below are the
-> fallback for a session that skipped it.
-
-If the session ran in a worktree, it needs an explicit disposition — **ask, don't assume**:
-
-- **Keep** — more work is queued here. Fast-forward it so the next session does not start
-  stale: `git fetch && git merge --ff-only origin/main`.
-- **Remove** — the work merged and is done. Confirm it is truly merged
-  (`git merge-base --is-ancestor <branch> origin/main`), then remove the worktree and
-  delete the branch.
-
-A merged worktree left lying around is the one that quietly rots: it drifts behind `main`,
-and its next occupant branches from a stale base.
+> `/worktree-close`, then `/update-docs`, then come back here. Follow the
+> [worktree disposition rules](../worktree-close/SKILL.md) for both local and released branches.
 
 ## 6. Hand back what only the user can do
 

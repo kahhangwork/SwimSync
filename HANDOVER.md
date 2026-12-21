@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-21 — **Local UAT workflow on local main (§8.236). Wave 16 paused before Levels acceptance.** Resume from §9._
+_Last updated: 2026-12-21 — **Local verification workflow revised. Wave 16 through History on local main.** Resume from §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -378,20 +378,30 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Wave 16 paused · 2026-12-21
+### Wave 16 · local only · 2026-12-21
 
-**Wait for the user to resume. No push or deployment.** Local main has the workflow update (`2bdac13d`). The unfinished Levels UI remains on `integration/w16-levels-final` at `7e8b78f1`. Before resuming, merge local main into that branch in the root checkout. Keep main’s current handover and ledger and preserve the branch’s Levels changes. Recheck ownership and service status. The shared database was last migrated through `20261221001500`. Never edit applied migrations.
+**No push, deployment, nightly or Wave 17.** Local main through `6b76aae7` has 17 of 35 tables.
+Levels `a330a0a3`, Locations `dc422d7d`, Holidays `2142eb6a`, Substitutes `d80b3374` and History
+`6b76aae7` passed local tests, Chrome UAT and independent verification. The local database is
+through `20261221001700`. Never edit applied migrations. The last local checks passed 3,290 pgTAP,
+384 Deno twice, 1,040 App and 2,407 Admin tests. Reuse valid evidence.
 
-The last local database run passed 3,202 pgTAP tests. Coaches passed six selected drivers on tree `aa95b0ca`. Commit `cbaa5b05` preserves the earlier evidence and change IDs. No active workers or pending hand-off files.
+1. Continue T2 at lesson AttendancePanel from the verified local main. No lesson attendance edits
+   were made before the workflow pause. Recheck ancestry, worktrees and shared service ownership.
+   Use the [plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) and [inventory](docs/plans/ADMIN_TABLES_T0.md).
+2. Finish T3 and reconcile all 35 tables. Wave 16 completion is an explicitly requested
+   [integrated milestone](01_SESSION_WORKFLOW.md#release-and-milestone-verification).
+   Check the complete outgoing range and report risks and readiness. Wait for deployment instructions.
+3. Before migrations recheck production for students with multiple parent links via a read-only
+   aggregate. Last count zero on Dec 21. Stop for a decision if any exist. Never choose a payer or unlink automatically.
+   Production verification, CI and release documentation remain outstanding.
 
-1. **Finish Levels verification.** Use `$session-start` and `$parallel-build`. Check Git ancestry, worktrees, service ownership, the latest scheduled run and issue #29. Restart services from this checkout using [local setup](LOCAL_DEV_GUIDE.md). The reviewed Levels UI `b9745a01` and mock fix `bc6854c2` precede the handover commits. Code tree `19bc586d` passed 2,293 Admin tests, typecheck, lint and 53 repository checks. Chrome passed paging and cross-page filtering on 55 synthetic levels, global creation order and Clear all. Those rows were removed.
-   - The previous local driver run was interrupted after admin lesson detail. Resume with [local UAT](01_SESSION_WORKFLOW.md#local-uat) of Levels on the current checkout, including draft handling and permissions. Record results, fix and retest failures and obtain fresh integrated verification before a local fast-forward. No driver replay is required.
-2. **Reintegrate Locations.** On a new branch from verified main, replay only `6fe519da` from `feature/locations-table`. Its database work is already on main. Check spy resets and shuffled test order, run suites and reviews, exercise 55 synthetic locations in Chrome and record UAT before merging. Then resume T2 at Holidays. Follow the [execution plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) and [inventory](docs/plans/ADMIN_TABLES_T0.md). Four tables are live and eight more are on local main. Counting Levels on its branch leaves 22 including Locations.
-3. **Finish Wave 16 only.** Reconcile all 35 tables and T3 geometry, actions and details. Repeat integration and release gates across the entire outgoing range. Before migrations, recheck production for students with multiple parent links via a read-only aggregate. The count was zero on Dec 21. Stop for a decision if any exist. Never choose a payer or unlink automatically. Production verification, CI and release documentation remain outstanding. Do not begin Wave 17.
+The Claude-only overnight launcher uses `origin/main`. While local migrations are
+ahead, its checkout lacks the shared schema. Do not run it against this database.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits at close are `6d8a3021` live and `ea3b590e` local. Recompute after release. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. Last observed matching commits were `6d8a3021` live and `40109f2f` local. Recompute after release. Local-only billing work remains uncovered until it ships and a scheduled run includes it. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -407,9 +417,8 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 - **A new staff-creating route must mint a `staff_invitations` row** (§7.289); **a new admin surface must name its
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
-**Project-wide verification** · Follow [local UAT and post-deploy regression](01_SESSION_WORKFLOW.md#local-uat).
-Local drivers are optional for routine releases. Keep the December billing checks above.
-Record pending manual sweeps separately from scheduled runs.
+Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
+Keep December billing checks and scheduled nightly coverage separate from manual runs.
 
 **Production** · All 211 migrations through `20261220000900` verified on 2026-12-20. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**

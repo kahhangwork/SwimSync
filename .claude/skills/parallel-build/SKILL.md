@@ -1,6 +1,6 @@
 ---
 name: parallel-build
-description: On explicit request, coordinate reusable engineers, atomic reviews and independent integration verification.
+description: On explicit request, coordinate reusable engineers, parallel assignments and per-commit reviews.
 disable-model-invocation: true
 ---
 
@@ -11,7 +11,7 @@ One session coordinator owns the queue through recovery. Read project instructio
 
 ## Choose the work
 
-Plan [local UAT](../../../01_SESSION_WORKFLOW.md#local-uat) for affected screens and interactions.
+Apply the [shared verification rules](../../../01_SESSION_WORKFLOW.md#verification) to each change.
 Size batches by isolation, complexity and verification capacity.
 
 Orient once per wave. Keep a private queue outside tracked files with ready, assigned,
@@ -23,12 +23,12 @@ Check live status, changed dependencies, rules and assumptions before each assig
 Refresh affected sources only. Keep sensitive data out of briefs, logs and reviews.
 
 - Trivial, isolated fix → coordinator alone writes and tests. Keep individual checks and
-  independent outside review. Add integration verification for interaction risk or if required.
+  independent outside review.
 - Default → group typically 3–5 similar independent low-risk slices with stable contracts,
   common checks and one local integration target. Grow while isolation, review capacity,
   and context hold. Shrink for dependencies, uncertain
   coverage, contention or expensive failure recovery. Never pad a batch.
-- Strict → one change with full independent verification. Use on request, doubt, risk
+- Strict → isolate one change. Use on request, doubt, risk
   escalation or any project exclusion. Stop grouping immediately on new risk.
 
 ## Dispatch
@@ -67,16 +67,13 @@ Reserve plan-reviewer for planning.
 On overlap, unexpected edits, HEAD drift or changed contracts, pause affected work,
 preserve edits, reconcile and renew ownership. Join the relevant checkout’s writers, inspect full staged, unstaged
 and new files against baseline, then freeze writes through checks and review. Follow the
-project's per-slice commit and integrated verification sequence. No partial batch landing.
+project's local commit procedure. Do not land partial batches.
 
-Join all batch writers before integrated verification. Give a fresh read-only verifier requirements by ID, base, final HEAD and tree, full changes
-including new files and screened evidence. Supply the diff directly without shell access.
-Verify interactions and every criterion. Missing evidence, FAIL or BLOCKED prevents
-acceptance. Fix in a new reviewed slice after commit. After a full review, a fresh verifier
-may target a contained low-risk correction only with prior results mapped to unchanged
-criteria, proof of unchanged dependencies and checks for the delta and its interactions.
-Any doubt, strict work, rebase, new behaviour or broader change requires full fresh review.
-Require a supported PASS for every criterion on the final tree.
+Join writers before checking the combined result. When the shared rules require a
+fresh verifier, provide the criteria, base, final HEAD and tree, full diff including
+new files and screened evidence directly without shell access. Require a supported
+PASS for each applicable criterion and interaction. Resolve failures and blockers.
+Preserve unaffected evidence and recheck invalidated results on the corrected tree.
 
 After recording each decision, apply [subagent cleanup](../../../01_SESSION_WORKFLOW.md#subagent-cleanup) to eligible reviewers.
 At batch boundaries keep an accepted engineer if the wave queue still contains
@@ -85,8 +82,8 @@ engineers. Recheck retained agents at wave end.
 
 Record [local measurements](candidates.md#measure-the-wave) separately from proof.
 Checkpoint after each gate and before pauses. Record ID, owner and paths, base → commit
-and tree, red/green commands and results, outside model and findings, verifier decisions,
-UAT results, screenshot paths and any diagnostic runs, blockers, remaining gates and next action.
+and tree, applicable checks and results, outside model and findings, blockers and next action.
+Keep verifier decisions when required.
 On resume compare live branch, history, diff, ownership, resources, rules and evidence.
 Reconcile drift and repeat stale or missing gates before continuing. Never infer success
 from a checkpoint. Report milestones, failures and decisions concisely. Resolve routine

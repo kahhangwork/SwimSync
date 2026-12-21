@@ -28,7 +28,7 @@ That is the entire idea. Everything in this guide follows from it.
 | **Database schema** (`supabase/migrations/`) | **The root checkout, on a short `db/…` branch — not a worktree at all.** One in flight at a time | `git merge main` to *consume* the schema; a worktree never authors a migration |
 | **Database rows** (fixtures) | Anyone, under a **unique prefix**, with a teardown script | Not shared — you clean up your own |
 | **Living documents** (`HANDOVER.md`, `PRD.md`, `BACKLOG.md`) | **No worktree.** Written from the **root checkout on `main`**, after the code lands | The worktree collects findings and *graduates* them at close |
-| **`main`** | Everyone, **one small change at a time**, fast-forward only | `git fetch && git rebase origin/main`, then re-run the suites |
+| **`main`** | Everyone, **one small change at a time**, fast-forward only | `git fetch && git rebase origin/main`, then recheck affected work before release |
 | **Ports** (54321-4, 3000, 8081) | First to claim them | Run on a non-default port |
 
 **Why the schema rule is absolute:** every worktree's `supabase/config.toml` says
@@ -80,7 +80,7 @@ cat .claude/worktrees/*/WORKTREE.md    # what do they own? (gitignored, so read 
 
 - **Your task needs a migration, and no `db/…` branch is in flight** → **write it in the
   root checkout first and land it on `main`**, *then* create the worktree, which will branch
-  from `origin/main` and already have the schema. Worked example B below. Declare
+  from the verified main commit containing the schema. Worked example B below. Declare
   `supabase/` — **NO** in your `WORKTREE.md` anyway, so the next session can see the slot is
   free again.
 - **Your task needs a migration, and one is already in flight** → **stop and wait.** Do not
@@ -104,8 +104,7 @@ Claude Code has this built in, and it puts worktrees exactly where this repo exp
 
 - **`EnterWorktree`** — creates a worktree on a new branch and moves this session into it.
   With no `worktree.baseRef` configured it defaults to **`fresh`**, i.e. it branches from
-  **`origin/main`**, not from your local HEAD. That is the behaviour you want: a worktree
-  should never start from someone's uncommitted local state.
+  **`origin/main`**. Use plain Git when verified local main is ahead.
 - **`ExitWorktree`** — leaves it, with `keep` or `remove`. It refuses to `remove` a worktree
   holding uncommitted or unmerged work unless you explicitly discard. It only touches
   worktrees *this session* created.
@@ -115,8 +114,8 @@ Claude Code has this built in, and it puts worktrees exactly where this repo exp
 
 If the session ends while still inside a worktree, you are prompted to keep or remove it.
 
-Plain `git worktree add .claude/worktrees/<name> -b <branch> origin/main` works too and is
-equivalent; use it if you want the worktree without moving this session into it.
+Use [worktree-start](../.claude/skills/worktree-start/SKILL.md) to pin a
+verified base with all local dependencies and confirm the new HEAD.
 
 ---
 
@@ -262,32 +261,12 @@ changes that are not yours.
 
 ---
 
-## Phase 5 — Ship each change, one at a time
+## Phase 5 — Land the reviewed change
 
-**Per change, not batched at session end.** `main` moved twice during a single session on
-2026-07-26; three small rebases beat one large one.
-
-```bash
-git fetch origin
-git rebase origin/main        # then RE-RUN the suites — the merged tree is not your tree
-git push origin <branch>:main # fast-forward only: REJECTS if a sibling pushed first
-```
-
-**Push branch-to-branch (`<branch>:main`), never by checking out `main`** — `main` is
-checked out in the root repo, so a worktree cannot check it out. The fast-forward-only push
-is the safety property: it fails loudly instead of silently merging work you have not read.
-
-Then fast-forward the root checkout so it does not go stale:
-
-```bash
-git -C <repo-root> merge --ff-only origin/main
-```
-
-Remember `git push … :main` **is the app deploy** — Vercel builds both sites from `main`
-(the `/deploy` hook enforces the route, §7.60). For a backend-first change: migrations → engine → apps, so land
-on `main` **last**.
-
----
+Follow [verification](../01_SESSION_WORKFLOW.md#verification) and
+[worktree-close Step 1](../.claude/skills/worktree-close/SKILL.md) for local
+fast-forward and handoff. Only release with authority through `/deploy`.
+The release examples below assume that authority and a current remote base.
 
 ## Phase 6 — Close it down, in this order
 
@@ -302,20 +281,14 @@ worktree has to be finished with before `/update-docs` runs.
    ```
    Verify: `SELECT count(*) … WHERE full_name LIKE 'wt-<name>-%'` → expect 0.
 3. **Release the ports** — stop only server PIDs owned by this session after confirming their working directories.
-4. **Write the graduate list to `docs/handoff/<name>.md`, commit, push to `main`** — a
+4. **Review, commit and land `docs/handoff/<name>.md` on main as in Phase 5** — a
    copy of `WORKTREE.md` plus anything the session turned up since. This is the hand-off
    artefact for step 6, and the only one: a chat message does not reach the root session.
    `/update-docs` Step 0 reads the file and `git rm`s it in the same commit as the documents
    it fed; `/session-start` and `/session-close` both flag a file left behind. (Also paste the
    section into your reply, for the user.)
-5. **`ExitWorktree`** with `keep` (more work queued here — then
-   `git fetch && git merge --ff-only origin/main` so it does not start stale) or `remove`
-   (merged and done; confirm with `git merge-base --is-ancestor <branch> origin/main`
-   first). **`remove` compares against the LOCAL base branch:** if the root `main` is behind
-   `origin/main` — or checked out on the sibling's branch — it reports your pushed commits as
-   "unmerged" and refuses. `merge-base` above is the truth; with the user's yes, re-invoke with
-   `discard_changes: true`. From inside the worktree you cannot fast-forward the root (the
-   sandbox refuses `git -C <root>`); the user can, with one line.
+5. Settle the checkout using [worktree-close](../.claude/skills/worktree-close/SKILL.md).
+   Verify the branch and handoff are on local main before removal. Preserve unmerged work.
 6. **`/update-docs` — ONE pass, from the root checkout on `main`.** Who runs it:
    - the **root session, if it is live** — it writes the session entry from the commits and
      folds in your graduate list. Hand the list over and stop. (2026-09-12: the root session's
@@ -353,13 +326,8 @@ Nothing to negotiate: this task needs no migration, so the `supabase/` slot is i
 
 **2. Create the worktree**
 
-Ask Claude to *"start a worktree called upcoming-lessons"* — it calls `EnterWorktree`, which
-branches from `origin/main` and moves the session into
-`.claude/worktrees/upcoming-lessons/`. The plain-git equivalent:
-
-```bash
-git worktree add .claude/worktrees/upcoming-lessons -b feat/upcoming-lessons origin/main
-```
+Use Phase 1 with the verified local main SHA for `feat/upcoming-lessons`.
+Confirm HEAD in `.claude/worktrees/upcoming-lessons/` before setup.
 
 **3. Set it up — it has no `.env` and no `node_modules`** *(Phase 2)*
 
@@ -397,7 +365,7 @@ cd $WT/SwimSyncApp && npm install
 - (findings go here as I hit them)
 ```
 
-**5. Build, on a non-default port**
+**5. Build and run focused tests.** Use non-default ports only for required [browser checks](../01_SESSION_WORKFLOW.md#local-uat).
 
 ```bash
 cd $WT/SwimSyncApp && npx expo start --port 8082
@@ -412,30 +380,9 @@ recovery / invite link lands on `127.0.0.1:3000` (§7.268). Run those while hold
 If you add a fixture, write its teardown **in the same commit** — CI enforces it
 (`drivers/check-teardowns.sh`).
 
-**6. Ship it — per change, not at the end** *(Phase 5)*
+**6. Review and land the local commit** following Phase 5.
 
-```bash
-cd $WT
-git status                              # BEFORE committing: a sibling may have moved HEAD
-git add <explicit paths>                # never -A
-git fetch origin && git rebase origin/main
-npm test && npm run typecheck           # the merged tree is not your tree — re-run
-git push origin feat/upcoming-lessons:main
-git -C /Users/kahhang/Documents/Code/SwimSync merge --ff-only origin/main
-```
-
-**7. Close down, in order** *(Phase 6)*
-
-```bash
-docker exec -i supabase_db_SwimSync psql -U postgres -d postgres \
-  < .claude/skills/run-ui-playwright/drivers/fixtures-<name>-teardown.sql
-lsof -nP -iTCP -sTCP:LISTEN  # apply /worktree-close Step 3 to each owned PID
-cat $WT/WORKTREE.md          # ← copy the "graduate" list somewhere you can still read it
-```
-
-Then `ExitWorktree` (`remove`, since it merged), and **only now**, from the root checkout on
-`main`, run `/update-docs` and write the graduate list into checks, `BACKLOG.md`
-and `PRD.md`. Finish with `/session-close`.
+**7. Close down** following Phase 6. Preserve the handoff on local main.
 
 ---
 
@@ -447,8 +394,7 @@ rows. Needs a migration **and** changes across those writers.
 
 > **The migration does NOT go in the worktree.** This is the one thing worth getting right,
 > and it is not obvious. Write it in the **root checkout** on a short `db/…` branch, land it
-> on `main`, *then* create the worktree — which, because `EnterWorktree` branches from
-> `origin/main`, already has the schema. The reasoning (§7.55): a
+> on local `main`, then create the worktree using that verified commit (§7.55). A
 > migration living only on a feature branch ceases to exist in the shared database the
 > moment anyone runs `db reset`, and parallel migrations apply in **filename order** locally
 > but **merge order** on production.
@@ -482,25 +428,13 @@ scripts/db-reset.sh        # ← tell anyone else running a session FIRST
 supabase test db           # pgTAP must be green before this leaves your machine
 ```
 
-Land it on `main` before anything depends on it:
+Review and verify the migration using [worktree-start](../.claude/skills/worktree-start/SKILL.md).
+The root owner fast-forwards local main before dependent work.
 
-```bash
-git add supabase/migrations/20260728000100_audit_log_tenant_id.sql supabase/tests/
-git commit -m "feat(db): audit_log rows carry their tenant"
-git fetch origin && git rebase origin/main
-supabase test db                        # re-run: the merged tree is not your tree
-git push origin db/audit-log-tenant-id:main
-git branch -d db/audit-log-tenant-id
-```
+**3. Create the code worktree**
 
-**3. NOW create the worktree for the code half**
-
-```bash
-git worktree add .claude/worktrees/audit-trail -b feat/audit-trail origin/main
-```
-
-It branches from `origin/main`, so it already contains the migration you just landed. It
-never carries one of its own.
+Use Phase 1 with the verified SHA for `feat/audit-trail`. Confirm the migration
+and generated types are present before using the shared database.
 
 **4. Set up + `WORKTREE.md`** — as in example A, but the ownership line differs:
 
@@ -513,29 +447,14 @@ never carries one of its own.
 - the 13 writers listed in the backlog item
 ```
 
-**5. Build the code half**, ship per change exactly as in example A steps 5–6.
+**5. Build the code half** as in example A.
 
-**6. If you discover mid-flight that you need another migration**
+**6. If a second migration is needed**, preserve worktree changes. The root
+owner follows the same isolated migration procedure. Merge the resulting
+verified local main commit into the worktree and recheck affected work.
 
-This happens, and the answer is always the same:
-
-```bash
-# in the worktree — park what you have
-git add -u && git commit -m "wip: writers 1-6"
-# in the ROOT checkout — do the schema change there, land it on main
-cd /Users/kahhang/Documents/Code/SwimSync
-git checkout -b db/audit-log-followup
-# ...write, scripts/db-reset.sh (ANNOUNCE), supabase test db, push to main...
-# back in the worktree — CONSUME it
-cd .claude/worktrees/audit-trail
-git fetch origin && git merge origin/main
-```
-
-The worktree **merges** the schema in; it never authors it.
-
-**7. Close down** exactly as in example A step 7. Note one extra thing for a schema change:
-deploying it is **migrations → engine → apps**, and `git push … :main` *is* the app deploy
-(§7.60), so land on `main` last when the backend has to move first.
+**7. Close down** following Phase 6. For authorised releases follow
+[deploy](../.claude/skills/deploy/SKILL.md) in backend-first order.
 
 ---
 

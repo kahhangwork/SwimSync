@@ -51,7 +51,7 @@ Never use `run-all-drivers.sh` here: it resets the shared database.
 
 ```bash
 git add <the files you changed>
-git commit -m "prototype: <name>"
+# Use /commit-review to commit locally on this prototype branch.
 git checkout <where you came from>
 ```
 

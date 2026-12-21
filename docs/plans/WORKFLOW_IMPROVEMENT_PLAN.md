@@ -42,7 +42,7 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 
 The [session workflow](../../01_SESSION_WORKFLOW.md#local-uat) supersedes the
 2026-12-18 driver gate. The local picker follows imported modules and combines
-route and visit maps. Preview gaps during UAT. A visit alone proves no assertion.
+route and visit maps. Use the maps only within the shared browser policy. A visit alone proves no assertion.
 Update observed routes with `scripts/driver-visits.sh <run-dir>` when useful.
 A successful driver replaces its rows, a failure keeps the previous observations.
 Preserve mandatory billing checks, database ownership and user-only full sweeps.
@@ -113,7 +113,7 @@ Preserve mandatory billing checks, database ownership and user-only full sweeps.
   the loop always runs in a worktree, and the sibling-worktree check already refuses drivers beside it.
 - Started only by the user running `scripts/overnight.sh` that evening, never by a schedule and never by Claude on its own
   initiative (user, 2026-12-18; same rule as the nightly).
-- Per item: own `overnight/<item>` branch, tests, typecheck, `drivers-for-change.sh` drivers, outside review,
+- Per item: own `overnight/<item>` branch, focused tests, typecheck, applicable browser checks, outside review,
   one log line per decision. Stops on empty queue, a second failure, or a needed decision.
 - Morning: the user reads the log and evidence, then ships each branch with `/commit-review` and `/deploy`.
 - ⚠ RISK 2 MITIGATION: no loop branch is deployed between the December prediction and its reconciliation (`INVOICE_RUNBOOK.md`).
@@ -154,7 +154,7 @@ Unit 1 → Unit 2 → Units 3 and 5 (Unit 5's plan deletions wait for the freeze
 Highest value:
 - [ ] RISK 1: the preflight credential probes fail, and the loop's push, migration and wages probes are refused.
 - [ ] RISK 2: `check-unattended-scope.sh` refuses the wages path; the freeze hits are unchanged.
-- [ ] RISK 3: Check local UAT evidence for affected flows and confirm the deploy hook still blocks unmarked pushes.
+- [ ] RISK 3: Apply the shared verification rules and confirm the deploy hook still blocks unmarked pushes.
 - [ ] RISK 4: the §9 billing checks and user-only nightly dispatch remain in force.
 
 Then:
@@ -169,7 +169,7 @@ Then:
 
 1. The overnight loop can reach production: it can call `/deploy` itself, and prod queries, function deploys and workflow dispatch are open to it.
 2. "Billing paths" is too narrow: the freeze regex misses wages, accounting, coach pay and the public invoice and package pages.
-3. Driver suggestions can miss routes. Verify outcomes in UAT, confirm the serving checkout and recheck affected flows after integration.
+3. Driver suggestions can miss routes. Check required outcomes under the shared browser policy.
 4. Rewriting HANDOVER §9 and CLAUDE.md could drop the rules the December run depends on.
 5. Each `--only` driver resets the shared local database, under a sibling or a morning session.
 6. The outside review can pass silently on a Codex failure, and reviews the wrong diff once `main` has moved.
