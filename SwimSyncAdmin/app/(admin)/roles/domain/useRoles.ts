@@ -1,13 +1,19 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { gridProblem, NO_ACCESS, type Grid } from "@/lib/permissions";
 import * as repo from "../dao/roles.repo";
 import { toRoleRows, type RoleRow } from "./rolesRows";
 
+const blank: Grid = { ...NO_ACCESS, operations: "view" };
+const columns: LocalColumn<RoleRow, "name">[] = [{ key: "name", label: "Role", text: row => row.name }];
+const identity = (row: RoleRow) => row.id;
+
 export function useRoles() {
-  const { isOwner } = usePermissions();
+  const { isOwner, tenantId } = usePermissions();
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState<string | null>(null);
@@ -19,28 +25,41 @@ export function useRoles() {
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    const [{ data: r }, { data: p }, { data: h }] = await Promise.all([
-      repo.loadRoles(),
-      repo.loadRolePermissions(),
-      repo.loadHolders(),
-    ]);
-    setRoles(toRoleRows(r ?? [], p ?? [], h ?? []));
-    setLoading(false);
-  }, []);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
+  const table = useLocalTable(roles, columns, identity, { key: "name", dir: "asc" });
+  const saved = roles.find(role => role.id === editing)?.grid ?? blank;
+  const canEdit = isOwner && !failed && !loading;
+
+  const load = useGuardedLoad(async isStale => {
+    setLoading(true);
+    setFailed(false);
+    setRoles([]);
+    try {
+      if (!tenantId) throw new Error("No business selected");
+      const data = await repo.loadRoleData(tenantId);
+      if (!isStale()) setRoles(toRoleRows(data.roles, data.permissions, data.holders));
+    } catch {
+      if (!isStale()) setFailed(true);
+    } finally {
+      if (!isStale()) setLoading(false);
+    }
+  });
 
   useEffect(() => {
-    load();
-  }, [load]);
+    void load();
+  }, [load, tenantId]);
 
   function openNew() {
+    setNotice(null);
     setEditing("new");
     setDraftName("");
-    setDraftGrid({ ...NO_ACCESS, operations: "view" });
+    setDraftGrid({ ...blank });
     setSaveError(null);
   }
 
   function openEdit(role: RoleRow) {
+    setNotice(null);
     setEditing(role.id);
     setDraftName(role.name);
     setDraftGrid({ ...role.grid });
@@ -48,45 +67,61 @@ export function useRoles() {
   }
 
   async function save() {
+    if (!canEdit || saving) return;
     const problem = gridProblem(draftGrid);
     if (problem) return setSaveError(problem);
     if (!draftName.trim()) return setSaveError("Give the role a name.");
     setSaving(true);
     setSaveError(null);
-    let error: { message: string } | null = null;
-    if (editing === "new") {
-      ({ error } = await repo.createRole(draftName.trim(), draftGrid));
-    } else if (editing) {
-      const current = roles.find((r) => r.id === editing);
-      if (current && current.name !== draftName.trim()) {
-        ({ error } = await repo.renameRole(editing, draftName.trim()));
+    try {
+      let error: { message: string } | null = null;
+      if (editing === "new") {
+        ({ error } = await repo.createRole(draftName.trim(), draftGrid));
+      } else if (editing) {
+        const current = roles.find((r) => r.id === editing);
+        if (current && current.name !== draftName.trim()) {
+          ({ error } = await repo.renameRole(editing, draftName.trim()));
+        }
+        if (!error) ({ error } = await repo.updateRolePermissions(editing, draftGrid));
       }
-      if (!error) ({ error } = await repo.updateRolePermissions(editing, draftGrid));
+      if (error) return setSaveError(error.message);
+    } catch {
+      setSaveError("Connection lost. Reload to check whether your role changes were saved.");
+      return;
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
-    if (error) return setSaveError(error.message);
+    setNotice("Role saved.");
     setEditing(null);
-    load();
+    await load();
   }
 
   function askRemove(role: RoleRow) {
+    setNotice(null);
     setDeleteError(null);
     setDeleteTarget(role);
   }
 
   async function confirmRemove() {
-    if (!deleteTarget) return;
+    if (!canEdit || deleting || !deleteTarget) return;
     setDeleting(true);
     setDeleteError(null);
-    const { error } = await repo.deleteRole(deleteTarget.id);
-    setDeleting(false);
-    if (error) return setDeleteError(error.message);
+    try {
+      const { error } = await repo.deleteRole(deleteTarget.id);
+      if (error) return setDeleteError(error.message);
+    } catch {
+      setDeleteError("Connection lost. Reload to check whether the role was deleted.");
+      return;
+    } finally {
+      setDeleting(false);
+    }
+    setNotice("Role deleted.");
     setDeleteTarget(null);
-    load();
+    await load();
   }
 
   return {
-    roles, loading, canEdit: isOwner,
+    table, saved, failed, notice, retry: load, loading, canEdit,
     editing, setEditing, draftName, setDraftName, draftGrid, setDraftGrid,
     saving, saveError, openNew, openEdit, save,
     deleteTarget, setDeleteTarget, deleting, deleteError, askRemove, confirmRemove,

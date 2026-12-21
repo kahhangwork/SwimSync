@@ -43,7 +43,6 @@ SwimSyncAdmin/app/(admin)/platform/dao/platform.repo.test.ts	@typescript-eslint/
 SwimSyncAdmin/app/(admin)/platform/domain/useStudentMove.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/platform/page.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/referrals/domain/useReferrals.ts	@typescript-eslint/no-floating-promises	6
-SwimSyncAdmin/app/(admin)/roles/domain/useRoles.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/students/domain/useActionsDrawer.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/students/domain/useAddClass.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/students/domain/useGrading.ts	@typescript-eslint/no-floating-promises	1

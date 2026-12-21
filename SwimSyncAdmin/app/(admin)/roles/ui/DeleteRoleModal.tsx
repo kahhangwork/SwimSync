@@ -13,7 +13,7 @@ type Props = {
 
 export function DeleteRoleModal(p: Props) {
   return (
-    <Modal title={`Delete the role ${p.role?.name ?? ""}?`} open={!!p.role} onClose={p.onClose}>
+    <Modal title={`Delete the role ${p.role?.name ?? ""}?`} dismissDisabled={p.deleting} open={!!p.role} onClose={p.onClose}>
       <div className="space-y-4">
         <p className="text-body text-ink-secondary">
           Nobody holds this role, so no admin loses access. The role and its permissions are removed for good — to use it
@@ -23,7 +23,7 @@ export function DeleteRoleModal(p: Props) {
           <p className="rounded-card bg-status-danger-bg px-3 py-2 text-body text-status-danger-text">{p.deleteError}</p>
         )}
         <div className="flex gap-3 pt-2">
-          <Button variant="outline" className="flex-1" onClick={p.onClose}>Cancel</Button>
+          <Button variant="outline" disabled={p.deleting} className="flex-1" onClick={p.onClose}>Cancel</Button>
           <Button variant="danger" className="flex-1" disabled={p.deleting} onClick={p.onConfirm}>
             {p.deleting ? "Deleting…" : "Delete role"}
           </Button>

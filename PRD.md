@@ -297,7 +297,7 @@ roles the owner may edit or delete: **Full admin** (everything), **Operations as
 every co-admin who existed before roles was placed, so nothing changed for them until the
 owner moves them. Only the **owner** creates, edits, renames or deletes roles, on the
 **Roles** page; a role somebody holds cannot be deleted, and deleting one asks first (*"Delete the role …?"*, since 2026-11-18). Inviting a co-admin requires
-choosing a role (Front desk is preselected).
+choosing a role (Front desk is preselected). Search roles by name. In each permission grid, search by area, description or access level and sort or filter any column. While editing, these controls use the original values. Saving applies the whole grid, including hidden areas.
 
 **Admin management is itself an area**, so the owner can delegate it — with two rules the
 database enforces: **nobody but the owner can act on the owner** (deactivate, delete,
