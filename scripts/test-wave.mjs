@@ -65,13 +65,83 @@ try {
   git(left, "add", blocked);
   assert.match(run(left, "freeze", base, a, blocked).stderr, /ownership/);
   git(left, "rm", "-q", "-f", blocked);
-  for (const path of ["SwimSyncAdmin/app/(admin)/wages/page.tsx", "SwimSyncApp/features/paynow/Amount.tsx", "SwimSyncAdmin/app/(admin)/admins/page.tsx"]) {
+  const missed = [];
+  const mapped = "SwimSyncAdmin/app/(admin)/accounting/page.tsx";
+  for (const path of [
+    mapped,
+    "SwimSyncAdmin/app/(admin)/wages/page.tsx",
+    "SwimSyncAdmin/app/(admin)/admins/page.tsx",
+    "SwimSyncAdmin/app/(admin)/roles/page.tsx",
+    "SwimSyncApp/features/paynow/Amount.tsx",
+    "SwimSyncApp/app/(auth)/login.tsx",
+    "SwimSyncApp/app/(auth)/future-screen.tsx",
+    "SwimSyncApp/app/(coach, auth)/future-screen.tsx",
+    "SwimSyncApp/app/package/[token].tsx",
+    "SwimSyncApp/app/(coach)/classes/[id]/attendance.tsx",
+    "SwimSyncApp/app/(coach)/pay/index.tsx",
+    "SwimSyncApp/app/(parent)/profile/change-password.tsx",
+    "SwimSyncApp/features/login/ui/Form.tsx",
+    "SwimSyncApp/features/register/ui/Form.tsx",
+    "SwimSyncApp/features/accept-invite/ui/Form.tsx",
+    "SwimSyncApp/features/forgot-password/ui/Form.tsx",
+    "SwimSyncApp/features/reset-password/ui/Form.tsx",
+    "SwimSyncApp/features/join-tenant/ui/Form.tsx",
+    "SwimSyncApp/app/(coach)/settings/index.tsx",
+    "SwimSyncApp/features/coach-settings/dao/coachSettings.repo.ts",
+    "SwimSyncApp/features/profile/dao/profile.auth.ts",
+    "SwimSyncApp/features/profile/ui/paymentHistory.tsx",
+    "SwimSyncApp/features/parent-attendance/ui/HistoryList.tsx",
+    "SwimSyncApp/features/example/ui/login_form.tsx",
+    "SwimSyncApp/features/example/ui/PayNowQrCard.tsx",
+    "SwimSyncApp/features/signup/ui/Form.tsx",
+    "SwimSyncApp/features/profile/ui/LogOut.tsx",
+    "SwimSyncAdmin/app/(admin)/classes/dao/classes.rpc.ts",
+    "SwimSyncAdmin/app/(admin)/classes/domain/useClassForm.ts",
+    "SwimSyncAdmin/app/(admin)/trials/domain/useTrials.ts",
+    "SwimSyncAdmin/app/(admin)/trials/ui/TrialPricesSection.tsx",
+    "SwimSyncAdmin/app/(admin)/referrals/dao/referrals.rpc.ts",
+    "SwimSyncAdmin/app/(admin)/makeups/page.tsx",
+    "SwimSyncApp/app/(parent)/home/child/[id].tsx",
+    "SwimSyncApp/features/schedule/ui/RoleBadge.tsx",
+    "SwimSyncApp/features/authentication/dao/session.ts",
+    "SwimSyncAdmin/app/(admin)/holidays/dao/holidays.repo.ts",
+    "SwimSyncAdmin/app/(admin)/students/page.tsx",
+    "SwimSyncAdmin/app/(admin)/students/domain/useColumns.ts",
+    "SwimSyncAdmin/app/(admin)/business/dao/business.rpc.ts",
+    "SwimSyncAdmin/app/(admin)/dashboard/dao/dashboard.repo.ts",
+    "SwimSyncAdmin/app/(admin)/levels/layout.tsx",
+    "SwimSyncApp/features/add-child/dao/addChild.rpc.ts",
+    "SwimSyncApp/features/roster/domain/useRemoveStudent.ts",
+    "SwimSyncApp/features/roster/dao/roster.rpc.ts",
+    "SwimSyncApp/features/contact/dao/contact.repo.ts",
+    "SwimSyncAdmin/app/(admin)/assessment/[classId]/dao/assessClass.repo.ts",
+    "SwimSyncApp/features/example/ui/OAuth2.tsx",
+    "SwimSyncApp/app/(parent)/home/index.tsx",
+    "SwimSyncApp/features/registration/domain/useRegistration.ts",
+    "SwimSyncApp/features/withdrawal/ui/Confirm.tsx",
+    "SwimSyncApp/features/schedule/ui/PassCodeSheet.tsx"
+  ]) {
     mkdirSync(join(left, path, ".."), {recursive:true});
     put(left, path, "strict");
     git(left, "add", path);
-    assert.match(run(left, "freeze", base, a, path).stderr, /ownership|strict/);
+    const result = run(left, "freeze", base, a, path);
+    const expected = path === mapped ? "protected or unclassified paths" : "protected routes and features";
+    if (result.status !== 1 || result.stderr.trim() !== `Use strict verification for ${expected}`) missed.push(path);
     git(left, "rm", "-q", "-f", path);
   }
+  assert.deepEqual(missed, []);
+  const ordinary = [
+    "SwimSyncApp/app/(coach)/schedule/index.tsx",
+    "SwimSyncApp/features/schedule/ui/CoachLayout.tsx",
+    "SwimSyncAdmin/app/(admin)/students/ui/TableHeading.tsx"
+  ];
+  for (const path of ordinary) {
+    mkdirSync(join(left, path, ".."), {recursive:true});
+    put(left, path, "ordinary");
+  }
+  git(left, "add", ...ordinary);
+  ok(left, "freeze", base, a, ...ordinary);
+  git(left, "rm", "-q", "-f", ...ordinary);
   const one = ok(left, "freeze", base, a);
   const two = ok(right, "freeze", base, b);
   put(right, b, "drift");

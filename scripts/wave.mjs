@@ -31,6 +31,24 @@ function open(base) {
       git(dir, "status", "--porcelain").length) throw Error("Unexpected candidate state");
   return {dir, base};
 }
+
+const protectedArea = /\b(api|dao|rpc|repo|auth|authentication|authori[sz](ation|e)|oauth|admins|admin access|platform|claims?|roles?|permissions?|attendance|roster|enroll?(ments?|ed|ing)?|withdraw(al|n)?|pass code|passcode|mfa)\b/;
+const accountFlow = /\b(log(ged)? ?(in|out)s?|register|registration|pass ?words?|invites?|invitations?|join tenant|add child|edit child|coach settings|sign ?(in|out|up)|otp|tokens?|delete (my )?account)\b/;
+const money = /\b(wages?|salar(y|ies)|unpaid|prepaid|paid|charge[ds]?|receipts?|(re)?payments?|billing|paynow|pay|payouts?|payroll|invoices?|packages?|prices?|pricing|checkout|subscriptions?|wallet|transactions?|ledger|outstanding|deposits?)\b/;
+const credits = /\b(referrals?|rewards?|discount(s|ed)?|credit(s|ed)?|refund(s|ed)?|make ?ups?|rates?|fees?|balances?|parent home)\b/;
+const sensitiveAdminLogic = /^SwimSyncAdmin\/app\/\(admin\)\/(business|classes|coaches|dashboard|holidays|parents|students|substitutes|trials|unassigned)\/(domain\/|page\.|types\.)/i;
+
+function requiresStrictReview(name) {
+  if (sensitiveAdminLogic.test(name) || /\/(_?layout|middleware|route)([./-]|$)/i.test(name)) return true;
+  const words = name
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .join(" ");
+  return protectedArea.test(words) || accountFlow.test(words) || money.test(words) || credits.test(words);
+}
+
 function freeze(base, paths) {
   pinned(base);
   visibleIndex();
@@ -41,8 +59,9 @@ function freeze(base, paths) {
   const names = git(root, ...diff, "--name-only", "-z").toString().split("\0").slice(0, -1);
   if (!names.length || names.length !== paths.length || names.some(name =>
     !paths.includes(name) || !/^(SwimSyncAdmin\/app\/\(admin\)|SwimSyncApp\/(app|features))\/[^/]+\/.+\.(tsx?|jsx?)$/.test(name) ||
-    /\/(api|auth|admins|platform|claims|permissions|payments|billing|paynow|_layout|route)([./-]|$)/i.test(name) || /[\t\r\n]/.test(name)))
+    /[\t\r\n]/.test(name)))
     throw Error("Check exact app source and test ownership");
+  if (names.some(requiresStrictReview)) throw Error("Use strict verification for protected routes and features");
   try {
     execFileSync("bash", [fileURLToPath(new URL("./check-unattended-scope.sh", import.meta.url)), "--paths"],
       {input:names.join("\n") + "\n", stdio:["pipe","pipe","pipe"]});
