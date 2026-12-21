@@ -107,7 +107,7 @@ INSERT INTO parent_tenants (parent_id,tenant_id)
 SELECT id,pg_temp.sid(2) FROM families WHERE n=13;
 INSERT INTO parent_students (parent_id,student_id)
 SELECT id,pg_temp.sid(child) FROM families
-JOIN (VALUES (13,30),(14,31),(15,31),(15,32),(13,1001)) v(person,child) ON n=person;
+JOIN (VALUES (13,30),(14,31),(15,32),(13,1001)) v(person,child) ON n=person;
 
 INSERT INTO class_categories (tenant_id, name) VALUES (pg_temp.sid(1), 'TAP Group');
 INSERT INTO locations (tenant_id, name) VALUES (pg_temp.sid(1), 'TAP Pool');
@@ -148,9 +148,9 @@ SELECT is(jsonb_path_query_array(unassigned_table(pg_temp.q()),'$.rows[*].id'),
 SELECT ok(unassigned_table(pg_temp.q('{"search":"%_,"}')) @>
   '{"total":1,"scopeTotal":4,"summary":{"canSeePayment":true},"rows":[{"full_name":"Alpha %_,"}]}',
   'literal punctuation and scope before search');
-SELECT ok(unassigned_table(pg_temp.q('{"search":"SECOND","limit":1}')) @>
-  '{"total":2,"scopeTotal":4,"rows":[{"full_name":"Beta"}]}',
-  'any linked parent matches before paging');
+SELECT ok(unassigned_table(pg_temp.q('{"search":"TWIN","limit":1}')) @>
+  '{"total":2,"scopeTotal":4,"rows":[{"full_name":"Alpha %_,"}]}',
+  'both namesake parents match before paging');
 SELECT is(unassigned_table(pg_temp.q('{"search":"Bulk"}'))->>'total','0','foreign names absent from search');
 SELECT is(unassigned_table(pg_temp.q('{"search":"Bulk"}'),'full_name')->>'total','0','foreign choices absent');
 SELECT is((SELECT count(DISTINCT item->>'label')::int FROM jsonb_array_elements(
@@ -174,8 +174,8 @@ SELECT unassigned_table(pg_temp.q(jsonb_build_object('filters',jsonb_build_objec
   'parent_name',jsonb_build_array((SELECT id FROM families WHERE n=13),(SELECT id FROM families WHERE n=14)),
   'payment',jsonb_build_array('ad_hoc'))))) AS page;
 SELECT ok(page @> '{"total":1,"scopeTotal":4}' AND page#>>'{rows,0,id}'=pg_temp.sid(31)::text
-  AND page#>>'{rows,0,parent_name}' LIKE '%Second%' AND page#>>'{rows,0,parent_name}' LIKE '%Twin%',
-  'OR parent IDs and AND payment preserve both linked names') FROM filtered;
+  AND page#>>'{rows,0,parent_name}'='Twin',
+  'OR parent IDs and AND payment select only the ad hoc child of the two Twins') FROM filtered;
 SELECT ok(unassigned_table(pg_temp.q('{"filters":{"payment":[null],"parent_name":[null]}}')) @>
   '{"total":1,"rows":[{"parent_name":"—","coverage":null}]}','blank parent and payment select unclaimed child');
 SELECT ok(unassigned_table(pg_temp.q(),'payment') @>
@@ -239,11 +239,11 @@ SELECT pg_temp.denied('Revoked viewer');
 RESET ROLE;
 SELECT set_config('request.jwt.claims', '{}', true);
 INSERT INTO parent_students (parent_id,student_id)
-SELECT id,pg_temp.sid(30) FROM families WHERE n=14;
+SELECT id,pg_temp.sid(33) FROM families WHERE n=13;
 INSERT INTO package_products (id,tenant_id,name,lesson_count,rate_per_lesson,validity_weeks)
 VALUES (pg_temp.sid(51),pg_temp.sid(1),'Short Eight',8,30,4);
 INSERT INTO parent_packages (id,tenant_id,parent_id,product_id)
-SELECT pg_temp.sid(52),pg_temp.sid(1),id,pg_temp.sid(51) FROM families WHERE n=14;
+SELECT pg_temp.sid(52),pg_temp.sid(1),id,pg_temp.sid(51) FROM families WHERE n=13;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 UPDATE parent_packages SET status='active' WHERE id=pg_temp.sid(52);
@@ -251,21 +251,27 @@ RESET ROLE;
 UPDATE parent_packages SET value_remaining=0 WHERE id=pg_temp.sid(52);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(20);
-SELECT is((SELECT array_agg(lessons_remaining::int ORDER BY expires_on)
-  FROM student_package_coverage() WHERE student_id=pg_temp.sid(30)),
-  ARRAY[0,8],'the earlier expiring family package has no lessons left');
-SELECT ok(unassigned_table(pg_temp.q('{"search":"Alpha"}')) @>
-  '{"total":1,"rows":[{"coverage":{"coverage":"package","lessonsRemaining":8}}]}',
-  'the student appears once with the available family balance');
+SELECT is((SELECT array_agg(lessons_remaining::int ORDER BY student_id)
+  FROM student_package_coverage() WHERE student_id IN (pg_temp.sid(30),pg_temp.sid(33))),
+  ARRAY[8,8],'each sibling has one family balance of 8 lessons');
+SELECT ok(page->>'total'='2'
+  AND jsonb_path_query_array(page,'$.rows[*].id')=jsonb_build_array(pg_temp.sid(30),pg_temp.sid(33))
+  AND jsonb_path_query_array(page,'$.rows[*].coverage.coverage')='["package","package"]'::jsonb
+  AND jsonb_path_query_array(page,'$.rows[*].coverage.lessonsRemaining')='[8,8]'::jsonb,
+  'siblings share the available lessons when the shorter package is exhausted')
+FROM (SELECT unassigned_table(pg_temp.q('{"filters":{"payment":["package"]}}')) AS page) result;
 RESET ROLE;
 UPDATE parent_packages SET value_remaining=60 WHERE id=pg_temp.sid(52);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(20);
-SELECT is((SELECT array_agg(lessons_remaining::int ORDER BY expires_on)
-  FROM student_package_coverage() WHERE student_id=pg_temp.sid(30)),
-  ARRAY[2,8],'both parents have available lessons for the same student');
-SELECT ok(page @> '{"total":1,"rows":[{"full_name":"Alpha %_,","coverage":{"coverage":"package","lessonsRemaining":10}}]}'
-  AND jsonb_array_length(page->'rows')=1,'one student row sums both available family balances')
-FROM (SELECT unassigned_table(pg_temp.q('{"search":"Alpha"}')) AS page) result;
+SELECT is((SELECT array_agg(lessons_remaining::int ORDER BY student_id)
+  FROM student_package_coverage() WHERE student_id IN (pg_temp.sid(30),pg_temp.sid(33))),
+  ARRAY[10,10],'each sibling has one family balance of 10 lessons');
+SELECT ok(page->>'total'='2'
+  AND jsonb_path_query_array(page,'$.rows[*].id')=jsonb_build_array(pg_temp.sid(30),pg_temp.sid(33))
+  AND jsonb_path_query_array(page,'$.rows[*].coverage.coverage')='["package","package"]'::jsonb
+  AND jsonb_path_query_array(page,'$.rows[*].coverage.lessonsRemaining')='[10,10]'::jsonb,
+  'siblings each appear once with the combined balance of both packages')
+FROM (SELECT unassigned_table(pg_temp.q('{"filters":{"payment":["package"]}}')) AS page) result;
 SELECT * FROM finish();
 ROLLBACK;

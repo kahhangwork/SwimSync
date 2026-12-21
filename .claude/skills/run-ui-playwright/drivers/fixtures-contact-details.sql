@@ -80,10 +80,9 @@ UPDATE students SET
   provisional_contact_email = 'locked@example.com'
  WHERE id = 'cd000000-0000-0000-0000-000000000044';
 
-INSERT INTO parent_students (parent_id, student_id)
-SELECT p.id, 'cd000000-0000-0000-0000-000000000022'
-  FROM parents p WHERE p.profile_id = 'cd000000-0000-0000-0000-0000000000a1'
-ON CONFLICT DO NOTHING;
+DELETE FROM parent_students ps USING parents p
+ WHERE ps.parent_id=p.id AND ps.student_id='cd000000-0000-0000-0000-000000000022'
+   AND p.profile_id='cd000000-0000-0000-0000-0000000000a1';
 
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, 'cd000000-0000-0000-0000-000000000033'

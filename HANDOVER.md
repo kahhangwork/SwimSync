@@ -68,7 +68,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes nine unreleased migrations through `20261221000700`. Check the entire outgoing range before any push.
+- **Local `main` is ahead of `origin/main`** (v1.1.0, `3a02fbe6`). It includes ten unreleased migrations through `20261221000800`. Check the entire outgoing range before any push.
 - Use short branches and verified local merges. Do not push this checkout to production until all Wave 16 gates pass. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -127,7 +127,7 @@ behaviour is deployed to production; the rest is verified on the local stack onl
 | Creating a business in-app | UI + backend, LIVE 2026-07-21 | PRD §4.4 · §8.9 |
 | A child can exist before their parent | pgTAP + Deno + driver, LIVE | PRD §7.17 · §8.10 |
 | A parent can claim the child their coach already added | pgTAP + vitest + driver, LIVE | PRD §7.18 · §8.12 |
-| Student details, multiple parents, international contacts and merge recovery | LIVE. Registration checked in production. Signed-in merges verified locally. Database checks live. | PRD §§7.4, 7.18–19 · §§8.231–232 |
+| Student details, parent contacts, international numbers and merge recovery | LIVE. Registration checked in production. Signed-in merges verified locally. Database checks live. | PRD §§7.4, 7.18–19 · §§8.231–232 |
 | The attendance window is a DB rule; a mid-month joiner no longer blocks a month | pgTAP, LIVE | PRD §7.5 · §8.15 |
 | A month billed LATE can no longer be permanently unbillable (`markable_floor`) | pgTAP 18, LIVE | PRD §7.6 · §8.32 |
 | The coach's landing tab is a WEEK, not a day | jest 308 + 19-check driver, LIVE | PRD §14.2, §7.5 · §8.34 |
@@ -388,8 +388,9 @@ which mutate shared seed state — are in the same section.
    - *How it ends:* the user deletes `scripts/billing-freeze.txt` once December is billed. That also closes the purge plan.
 3. **[Execute Waves 16–19](docs/plans/ADMIN_WAVES_16_19_PLAN.md)** using the [settled decisions](BACKLOG.md#decisions-settled-2026-12-20). Wave 15.1 provides [parallel-build](.claude/skills/parallel-build/SKILL.md). For parallel work explicitly invoke `$parallel-build` in Codex or `/parallel-build` in Claude Code. T0, T1, H and T2 Credit Notes, Invoices and Attendance are live. T2 Packages catalogue (`dab1e08f`, `124c252e`, `43465e0a`), purchases (`b3ad0741`, `2aa04a45`, `0171dbf5`) and T3 Packages defaults and layout (`e0e679c9`) are on local main. Verified 2,854 pgTAP, 2,093 Admin tests, type and lint gates, rollback rehearsals and 11 drivers on tree `a8d33c8b`. The prior nightly remains red.
    - Local main now includes the marked lesson preview (`588794e0`, `461773b5`, package draw 33/33, Deno 384 twice), Parents (`9e348ad3`, `b0ddda01`, 2,121 Admin tests, five drivers on `171fe384`) and the Unassigned query (`41eed37a`, 43 focused checks, 2,943 pgTAP overall). Rollbacks, grants and generated types passed.
-   - Coordinator resumes T2 from local main. Resolve the Students running-low decision for two linked families before integrating Unassigned. The last fixture in `supabase/tests/unassigned_table.test.sql` gives one child 2 and 8 lessons. Unassigned reports 10 and Students reports 2. With the earlier balance exhausted the figures are 8 and 0. Three local S$50 lessons with 2 and 8 credits drew 2 and 1, with no invoices. Confirm whether one low family or all eligible families trigger the warning. Reversing the two rows flips the warning in `coverageByStudent`. Check the dashboard, class roster, attendance, credit notes, trials, platform and student readers for parity. Keep billing and renewal offers unchanged pending the decision below. Continue one page per slice through the [remaining inventory](docs/plans/ADMIN_TABLES_T0.md) and finish T3.
-   - **Billing decision before release.** A local synthetic child linked to two parents with one credit each attended on 2, 9 and 16 January 2027. The first two drew one credit each. Manual generation created two S$50 invoices for 16 January, one per parent. Reproduced twice with the Deno scenario helpers and teardown. The 2026-12-21 read-only production count found zero students linked to multiple parents and zero student lessons invoiced to multiple parents. Confirm how to handle an uncovered lesson without a designated payer before changing billing. See `generate-invoices/domain/tally.ts` and BACKLOG on split invoicing.
+   - The user chose at most one linked account per student. Migration `20261221000800` enforces that rule. Unclaimed children and siblings remain supported. This prevents two accounts receiving bills for the same uncovered lesson, reproduced locally on the old schema. Billing and renewal calculations stay unchanged.
+   - **Before the release batch** repeat the read-only production count of students with multiple links (zero on 2026-12-21). If any exist, stop before applying migrations and get a decision. Never choose a payer or remove a link automatically.
+   - Coordinator resumes on local main with friendly handling of competing invitations and stale merges, then T2 Unassigned UI. Continue one page per slice through the [remaining inventory](docs/plans/ADMIN_TABLES_T0.md) and finish T3.
    - The user authorised production only after all Wave 16 work, individual reviews, integration, UI and release gates pass. Recheck hooks and freeze. Run `$deploy` in full, verify production and CI, and update docs. Stop before Wave 17.
 
 - **Pending delivery check:** verify the next real package or credit-note confirmation reaches Resend after the CORS fix (DEPLOYMENT #119, §7.408).

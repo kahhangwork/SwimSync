@@ -351,9 +351,8 @@ Let two parents (e.g. separated households) each receive a share of the invoice.
 one invoice goes to one parent account, and any splitting happens between the parents
 off-platform.
 
-**Notes:** the data model is closer to ready than it looks — `parent_students` is
-already **many-to-many**, so a student can have two parents. What's missing is a split
-rule and a decision about which parent's credit balance a correction lands in. Credit is
+**Notes:** A student can have only one linked parent account. Split billing would need
+a separate payer model, a split rule and a decision about which account receives a correction. Credit is
 pooled **per parent** (`docs/ARCHITECTURE.md` §6), so splitting invoices without splitting credit
 would produce a ledger nobody can explain.
 

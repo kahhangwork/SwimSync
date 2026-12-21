@@ -1,0 +1,1 @@
+DROP INDEX public.parent_students_one_parent_per_child;

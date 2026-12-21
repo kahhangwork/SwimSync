@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(14);
+SELECT plan(15);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -34,14 +34,14 @@ VALUES
 
 INSERT INTO students (id, full_name, assignment_status, tenant_id, is_active, level_id) VALUES
   ('5d000000-0000-0000-0000-000000000001','RSA Levelled Child','unassigned','8d000000-0000-0000-0000-000000000001',TRUE,'90000000-0000-0000-0000-0000000000a1'),
-  ('5d000000-0000-0000-0000-000000000002','RSA TwoParent Child','unassigned','8d000000-0000-0000-0000-000000000001',TRUE,NULL),
+  ('5d000000-0000-0000-0000-000000000002','RSA Linked Child','unassigned','8d000000-0000-0000-0000-000000000001',TRUE,NULL),
   ('5d000000-0000-0000-0000-000000000003','RSA Orphan Child','unassigned','8d000000-0000-0000-0000-000000000001',TRUE,NULL),
   ('5d000000-0000-0000-0000-000000000004','RSA Rejoin Child','unassigned','8d000000-0000-0000-0000-000000000001',TRUE,NULL);
 
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, '5d000000-0000-0000-0000-000000000001' FROM parents p WHERE p.profile_id='7d000000-0000-0000-0000-000000000001';
 INSERT INTO parent_students (parent_id, student_id)
-SELECT p.id, '5d000000-0000-0000-0000-000000000002' FROM parents p WHERE p.profile_id IN ('7d000000-0000-0000-0000-000000000002','7d000000-0000-0000-0000-000000000003');
+SELECT p.id, '5d000000-0000-0000-0000-000000000002' FROM parents p WHERE p.profile_id='7d000000-0000-0000-0000-000000000002';
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, '5d000000-0000-0000-0000-000000000004' FROM parents p WHERE p.profile_id='7d000000-0000-0000-0000-000000000004';
 
@@ -81,11 +81,15 @@ SELECT ok((SELECT EXISTS(SELECT 1 FROM parent_tenants pt JOIN parents p ON p.id=
 SELECT lives_ok($$
   SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000002','8d000000-0000-0000-0000-000000000002',
     jsonb_build_object('from_tenant_id','8d000000-0000-0000-0000-000000000001','enrolment_ids',NULL,'credit',NULL,'stranded_credit',NULL))
-$$, 'a two-parent child moves without error');
+$$, 'a child whose parent has never joined B moves without error');
 SELECT is((SELECT count(*) FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
-  WHERE p.profile_id IN ('7d000000-0000-0000-0000-000000000002','7d000000-0000-0000-0000-000000000003')
+  WHERE p.profile_id='7d000000-0000-0000-0000-000000000002'
     AND pt.tenant_id='8d000000-0000-0000-0000-000000000002' AND pt.is_active),
-  2::bigint, 'both linked parents get an active membership at B');
+  1::bigint, 'the linked parent gets an active membership at B');
+SELECT is((SELECT count(*) FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
+  WHERE p.profile_id='7d000000-0000-0000-0000-000000000003'
+    AND pt.tenant_id='8d000000-0000-0000-0000-000000000002'),
+  0::bigint, 'an unrelated parent at A gets no membership at B');
 
 SELECT lives_ok($$
   SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000003','8d000000-0000-0000-0000-000000000002',
@@ -95,7 +99,7 @@ SELECT is((SELECT tenant_id FROM students WHERE id='5d000000-0000-0000-0000-0000
   '8d000000-0000-0000-0000-000000000002'::uuid, 'the parentless child is now at B');
 
 SELECT is((SELECT count(*) FROM parent_tenants WHERE tenant_id='8d000000-0000-0000-0000-000000000002'),
-  4::bigint, 'B has exactly four memberships — the parentless move created none');
+  3::bigint, 'B has exactly three memberships — the parentless move created none');
 
 SELECT lives_ok($$
   SELECT reassign_student_tenant('5d000000-0000-0000-0000-000000000004','8d000000-0000-0000-0000-000000000002',

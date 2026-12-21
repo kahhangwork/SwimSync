@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(21);
+SELECT plan(26);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -26,7 +26,7 @@ INSERT INTO students (id, full_name, assignment_status, tenant_id, is_active) VA
 
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, '5ec0de00-0000-0000-0000-000000000001' FROM parents p
- WHERE p.profile_id IN ('7ec0de00-0000-0000-0000-000000000001','7ec0de00-0000-0000-0000-000000000002');
+ WHERE p.profile_id='7ec0de00-0000-0000-0000-000000000001';
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, '5ec0de00-0000-0000-0000-000000000002' FROM parents p WHERE p.profile_id='7ec0de00-0000-0000-0000-000000000001';
 INSERT INTO parent_tenants (parent_id, tenant_id, is_active)
@@ -56,7 +56,7 @@ CREATE FUNCTION pg_temp.move(p_shown jsonb) RETURNS void LANGUAGE sql AS $$
 CREATE FUNCTION pg_temp.shown(p_over jsonb DEFAULT '{}') RETURNS jsonb LANGUAGE sql AS $$
   SELECT jsonb_build_object('from_tenant_id','8ec0de00-0000-0000-0000-000000000001',
     'enrolment_ids', jsonb_build_array('1ec0de00-0000-0000-0000-000000000001'),
-    'credit', 15.5, 'stranded_credit', 5.5) || p_over $$;
+    'credit', 10, 'stranded_credit', 0) || p_over $$;
 CREATE FUNCTION pg_temp.home() RETURNS uuid LANGUAGE sql AS $$
   SELECT tenant_id FROM students WHERE id='5ec0de00-0000-0000-0000-000000000001' $$;
 
@@ -71,14 +71,14 @@ SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown('{"enrolment_ids":["1ec0
   '%classes changed%', 'an enrolment that has since closed refuses the move');
 SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown('{"credit":0,"stranded_credit":0}')) $$, '%credit changed%',
   'credit the admin was not shown refuses the move');
-SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown('{"stranded_credit":0}')) $$, '%credit changed%',
+SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown('{"stranded_credit":10}')) $$, '%credit changed%',
   'the same total with a different stranded part refuses the move');
 SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown('{"from_tenant_id":"8ec0de00-0000-0000-0000-000000000002"}')) $$,
   '%no longer at the business shown%', 'a child already moved elsewhere refuses the move');
 SELECT throws_like($$ SELECT reassign_student_tenant('5ec0de00-0000-0000-0000-000000000001','8ec0de00-0000-0000-0000-000000000002') $$,
   '%page is out of date%', 'a page that does not say what it showed is refused');
 SELECT throws_like($$ SELECT pg_temp.move('null') $$, '%p_shown must name%', 'a JSON null is refused too');
-SELECT throws_like($$ SELECT pg_temp.move('{"credit":15.5}') $$, '%p_shown must name%', 'a partial p_shown is refused');
+SELECT throws_like($$ SELECT pg_temp.move('{"credit":10}') $$, '%p_shown must name%', 'a partial p_shown is refused');
 SELECT throws_like($$ SELECT pg_temp.move('[]') $$, '%p_shown must name%', 'a p_shown that is not an object is refused');
 SELECT is(pg_temp.home(), '8ec0de00-0000-0000-0000-000000000001'::uuid, 'after every refusal the child has not moved');
 SELECT is((SELECT count(*) FROM student_class_enrolments WHERE student_id='5ec0de00-0000-0000-0000-000000000001' AND is_active),
@@ -87,6 +87,15 @@ SELECT is((SELECT count(*) FROM audit_log WHERE action='student_tenant_reassigne
   0::bigint, 'and nothing was audited');
 
 RESET ROLE;
+SAVEPOINT only_child;
+DELETE FROM parent_students WHERE student_id='5ec0de00-0000-0000-0000-000000000002';
+SET LOCAL ROLE authenticated;
+SELECT throws_like($$ SELECT pg_temp.move(pg_temp.shown()) $$, '%credit changed%',
+  'a sibling unlinked after confirmation makes the zero stranded amount stale');
+SELECT lives_ok($$ SELECT pg_temp.move(pg_temp.shown('{"stranded_credit":10}')) $$,
+  'moving the only linked child strands all of the parent''s credit');
+ROLLBACK TO SAVEPOINT only_child;
+
 INSERT INTO student_class_enrolments (id, student_id, class_id, enrolled_at) VALUES
   ('1ec0de00-0000-0000-0000-000000000002','5ec0de00-0000-0000-0000-000000000001','2ec0de00-0000-0000-0000-000000000002', app_now());
 SET LOCAL ROLE authenticated;
@@ -106,6 +115,17 @@ SELECT is((SELECT count(*) FROM student_class_enrolments WHERE student_id='5ec0d
   0::bigint, 'both classes closed');
 SELECT is((SELECT sum(credit_balance) FROM parent_tenant_balances WHERE tenant_id='8ec0de00-0000-0000-0000-000000000001'),
   15.50::numeric, 'the credit stays at the old business');
+
+RESET ROLE;
+SELECT is((SELECT b.credit_balance FROM parent_tenant_balances b JOIN parents p ON p.id=b.parent_id
+  WHERE p.profile_id='7ec0de00-0000-0000-0000-000000000002' AND b.tenant_id='8ec0de00-0000-0000-0000-000000000001'),
+  5.50::numeric, 'the unrelated parent keeps their own credit');
+SELECT is((SELECT pt.is_active FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
+  WHERE p.profile_id='7ec0de00-0000-0000-0000-000000000002' AND pt.tenant_id='8ec0de00-0000-0000-0000-000000000001'),
+  TRUE, 'the unrelated parent stays active at the old business');
+SELECT is((SELECT count(*) FROM parent_tenants pt JOIN parents p ON p.id=pt.parent_id
+  WHERE p.profile_id='7ec0de00-0000-0000-0000-000000000002' AND pt.tenant_id='8ec0de00-0000-0000-0000-000000000002'),
+  0::bigint, 'the unrelated parent gains no destination membership');
 
 SELECT * FROM finish();
 ROLLBACK;

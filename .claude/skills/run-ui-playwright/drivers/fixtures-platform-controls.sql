@@ -85,11 +85,14 @@ SELECT 'd5000000-0000-0000-0000-0000000000e2', 'd5000000-0000-0000-0000-00000000
  WHERE NOT EXISTS (SELECT 1 FROM student_class_enrolments
                     WHERE student_id = 'd5000000-0000-0000-0000-0000000000e2' AND is_active);
 
+DELETE FROM parent_students ps USING parents p
+ WHERE ps.parent_id=p.id AND ps.student_id='d5000000-0000-0000-0000-0000000000e1'
+   AND p.profile_id='d5000000-0000-0000-0000-0000000000f3';
+
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, v.sid
   FROM (VALUES
     ('d5000000-0000-0000-0000-0000000000f2'::uuid,'d5000000-0000-0000-0000-0000000000e1'::uuid),
-    ('d5000000-0000-0000-0000-0000000000f3'::uuid,'d5000000-0000-0000-0000-0000000000e1'::uuid),
     ('d5000000-0000-0000-0000-0000000000f4'::uuid,'d5000000-0000-0000-0000-0000000000e3'::uuid),
     ('d5000000-0000-0000-0000-0000000000f4'::uuid,'d5000000-0000-0000-0000-0000000000e5'::uuid),
     ('d5000000-0000-0000-0000-0000000000f4'::uuid,'d5000000-0000-0000-0000-0000000000e4'::uuid)
@@ -145,11 +148,11 @@ BEGIN
   SELECT count(*) INTO v_twofam FROM parent_tenants pt JOIN parents p ON p.id = pt.parent_id
    WHERE p.profile_id = 'd5000000-0000-0000-0000-0000000000f4';
   SELECT tenant_id INTO v_kid FROM students WHERE id = 'd5000000-0000-0000-0000-0000000000e1';
-  IF v_stranded <> 0 OR v_bravo_admins <> 2 OR v_credit IS DISTINCT FROM 137.50
+  IF v_stranded <> 0 OR v_bravo_admins <> 2 OR v_credit IS DISTINCT FROM 100.00
      OR v_alpha_owner IS DISTINCT FROM 'd5000000-0000-0000-0000-0000000000a1'
      OR v_bravo_owner IS NOT NULL OR v_twofam <> 2
      OR v_kid IS DISTINCT FROM 'd5000000-0000-0000-0000-000000000001' THEN
-    RAISE EXCEPTION 'fixture: stranded memberships % (want 0), Bravo admins % (2), credit % (137.50), '
+    RAISE EXCEPTION 'fixture: stranded memberships % (want 0), Bravo admins % (2), credit % (100.00), '
                     'Alpha owner % (a1), Bravo owner % (NULL), Twofam memberships % (2), Creditkid at %',
       v_stranded, v_bravo_admins, v_credit, v_alpha_owner, v_bravo_owner, v_twofam, v_kid;
   END IF;

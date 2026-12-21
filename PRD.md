@@ -538,7 +538,7 @@ but has not yet signed in.
   before any child is added. A family that joined by code and requested a package first used to show as
   *Unknown* on Packages → Awaiting and was missing from *Record a sale*. Admins only: the coach still sees a
   family through its children, and the admin sees none of the family's links to children at other businesses.
-- A newly registered parent may create one or more child/student profiles
+- *(implemented)* A parent account can have multiple children. Each student record can be unclaimed or linked to one parent account. Linking a second account is refused, including during a merge. Multiple parents may request the same unclaimed child, but only one can be linked.
 - **Student profile includes:** child name, age/date of birth, gender, optional notes. *(implemented: parents do **not** set a swimming ability/level. Levels are **coach-defined per business** and set by the business's admin — see §7.15; the parent sees their child's level read-only.)*
 - A child remains unassigned until the business's admin assigns that child to a coach/class
 - *(implemented 2026-07-19)* **Address and postal code are collected at registration, and
@@ -1045,7 +1045,7 @@ the day after its lesson; chasing an unmarked past trial is the Trials page's jo
 
 *(Implemented 2026-12-20)* Students opens with Age, Gender and DOB alongside the ten existing columns for admins with package access. Age comes from the date of birth using the Singapore calendar. Unknown values show a dash. **Columns** opens a floating checklist. **Done** saves choices for this admin and business across devices. **Reset to default** restores the initial selection when saved. Postal code is optional and groups additional distinct codes under **+N more**. The student name and Actions stay pinned during horizontal scrolling. Desktop admins can collapse the sidebar to icons.
 
-Select a name or **Actions** to open one drawer. **Profile** contains identity, level and notes. **Family** lists every linked parent's phone, email and read-only home address with postal code, even when a parent search matched just one person. Unclaimed children show the provisional contact. **Swimming** holds skill grades, enrolments and class actions. **Account** holds activity status and permitted package details. All business admins with Operations View can view the family's address. Changes require Operations Edit, and package details and referrals require Packages access.
+Select a name or **Actions** to open one drawer. **Profile** contains identity, level and notes. **Family** shows the linked parent’s phone, email and read-only home address with postal code. Unclaimed children show the provisional contact. **Swimming** holds skill grades, enrolments and class actions. **Account** holds activity status and permitted package details. All business admins with Operations View can view the family's address. Changes require Operations Edit, and package details and referrals require Packages access.
 
 SwimSync shall allow **parents to create student profiles** and **superadmin to manage assignment** of those students.
 
@@ -2936,9 +2936,7 @@ that value can be set, since neither *Add a student* nor *Book a trial* asks for
 
 #### The family has an account — name and phone editable *(implemented 2026-11-18)*
 
-Once a parent holds an account, their real details live on their own profile. The admin sees
-**every** linked parent, not one: a child has two parents, and *"use the mother's number, not
-the father's"* is the ordinary reason to open this screen.
+Once a parent holds an account, their contact details live on their own profile. The admin sees the one account linked to the student (§5.1).
 
 *Until 2026-11-18 this was read-only*, on the reasoning that the family maintains it in the
 app. A tenant admin reported the cost: *"once a parent is linked to a child, if key information
@@ -3355,13 +3353,13 @@ Below is the detailed SwimSync MVP entity structure with field-level definitions
 
 ### 9.5 ParentStudents
 
-*Many-to-many link between parents and students.*
+*(implemented)* A parent can have many students. Each student has zero or one linked parent account.
 
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | **id** | UUID | Yes | Primary key |
 | **parent_id** | UUID (FK) | Yes | References Parents.id |
-| **student_id** | UUID (FK) | Yes | References Students.id |
+| **student_id** | UUID (FK) | Yes | Unique. References Students.id |
 | **created_at** | Timestamp | Yes | Link creation timestamp |
 
 ### 9.6 Classes

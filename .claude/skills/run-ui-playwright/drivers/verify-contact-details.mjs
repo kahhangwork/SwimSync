@@ -174,15 +174,15 @@ let values = await modalValues(page);
 
 check(
   "a claimed child shows the parent's REAL details, exactly as stored",
-  values.includes("Priya Raman") &&
-    text.includes("cdparenta@swimsync.test") &&
-    values.includes("8123 4567"),
+  values.includes("Devi Raman") &&
+    text.includes("cdparentc@swimsync.test") &&
+    values.includes("8222 3333"),
   "asserted as exact strings: a blank field is what the any-typed join fails to"
 );
 check(
   "…name and phone are editable per parent; the email (their login) is not",
-  (await page.getByRole("button", { name: "Save parent details" }).count()) === 2 &&
-    !values.includes("cdparenta@swimsync.test") &&
+  (await page.getByRole("button", { name: "Save parent details" }).count()) === 1 &&
+    !values.includes("cdparentc@swimsync.test") &&
     (await page.getByRole("button", { name: /Save contact details/i }).count()) === 0,
   "an email edit would change the parent's login — the user kept it theirs"
 );
@@ -191,12 +191,11 @@ check(
   /Profile\s*→\s*Contact Details/i.test(text)
 );
 check(
-  "BOTH of a child's parents are shown, not whichever row came back first",
-  values.includes("Priya Raman") &&
-    values.includes("Devi Raman") &&
-    values.includes("8222 3333") &&
-    /Parent 1 of 2/.test(text),
-  "'the mother's number rather than the father's' is the reason this screen exists"
+  "only Xavier's linked parent is shown",
+  !values.includes("Priya Raman") && !values.includes("8123 4567") &&
+    !/Parent 1 of 2/.test(text) &&
+    sql(`SELECT count(*) FROM parent_students WHERE student_id = '${XAVIER}'`) === "1",
+  "a second family in this business must stay separate"
 );
 
 const deviCard = (await inputHolding(page.locator("div.relative.z-10"), "Devi Raman"))
@@ -208,7 +207,7 @@ check(
   "a linked parent's phone is corrected on their own profile",
   sql(`SELECT phone FROM profiles WHERE id = '${DEVI_PROFILE}'`) === "+6582224444" &&
     sql(`SELECT phone FROM profiles WHERE id = 'cd000000-0000-0000-0000-0000000000a1'`) === "+6581234567",
-  "Devi's Save must not touch Priya — each card saves its own parent"
+  "saving Devi must leave the unrelated profile unchanged"
 );
 check(
   "…and the correction is audited against this business",
@@ -224,20 +223,17 @@ await page.getByRole("button", { name: "Yes, unlink" }).click();
 await pollUntil(() => sql(`SELECT count(*) FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
         WHERE ps.student_id = '${XAVIER}' AND p.profile_id = '${DEVI_PROFILE}'`) === "0");
 await settles(page, () => {
-  const held = [...document.querySelectorAll("div.relative.z-10 input")].map((e) => e.value);
-  return held.some((v) => v.includes("Priya Raman")) && !held.some((v) => v.includes("Devi Raman"));
+  return [...document.querySelectorAll("div.relative.z-10 button")].some(b => b.textContent.trim() === "Save contact details");
 });
 values = await modalValues(page);
 check(
-  "Unlink removes THAT parent, and only that one",
-  sql(`SELECT count(*) FROM parent_students ps JOIN parents p ON p.id = ps.parent_id
-        WHERE ps.student_id = '${XAVIER}' AND p.profile_id = '${DEVI_PROFILE}'`) === "0" &&
-    sql(`SELECT count(*) FROM parent_students WHERE student_id = '${XAVIER}'`) === "1",
-  "the second card's button must not unlink the first card's parent"
+  "Unlink leaves Xavier unclaimed",
+  sql(`SELECT count(*) FROM parent_students WHERE student_id = '${XAVIER}'`) === "0"
 );
 check(
-  "…and the modal re-reads: one parent left",
-  values.includes("Priya Raman") && !values.includes("Devi Raman")
+  "the modal reloads the provisional contact form",
+  !values.includes("Devi Raman") && !values.includes("Priya Raman") &&
+    (await page.getByRole("button", { name: "Save contact details", exact: true }).count()) === 1
 );
 
 await closeModal(page);

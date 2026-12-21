@@ -95,6 +95,11 @@ const alphaCreditQ = `SELECT coalesce(sum(b.credit_balance),0) FROM parent_tenan
                         JOIN parent_students ps ON ps.parent_id = b.parent_id
                        WHERE ps.student_id='${CREDITKID}' AND b.tenant_id='${ALPHA}'`;
 
+const otherFamilyQ = `SELECT b.credit_balance FROM parent_tenant_balances b
+    JOIN parents p ON p.id=b.parent_id
+    WHERE p.profile_id='d5000000-0000-0000-0000-0000000000f3' AND b.tenant_id='${ALPHA}'
+      AND NOT EXISTS (SELECT FROM parent_tenants t WHERE t.parent_id=p.id AND t.tenant_id='${BRAVO}')`;
+
 async function searchChild(name) {
   await moveCard.getByPlaceholder("Search a child's name").fill(name);
   await moveCard.getByRole("button", { name: "Search", exact: true }).click();
@@ -303,8 +308,8 @@ try {
   await page.getByRole("button", { name: "Cancel", exact: true }).click();
   await page.locator("div.fixed.inset-0.z-50").waitFor({ state: "detached" });
 
-  check("PRECONDITION: Creditkid is at Alpha, its two parents hold S$137.50 there and no Bravo membership",
-    tenantOf(CREDITKID) === ALPHA && sql(alphaCreditQ) === "137.50" && sql(bravoMembershipsQ) === "0",
+  check("PRECONDITION: Creditkid is at Alpha, its parent holds S$100.00 there and no Bravo membership",
+    tenantOf(CREDITKID) === ALPHA && sql(alphaCreditQ) === "100.00" && sql(otherFamilyQ) === "37.50" && sql(bravoMembershipsQ) === "0",
     `tenant ${tenantOf(CREDITKID)} · credit ${sql(alphaCreditQ)} · Bravo memberships ${sql(bravoMembershipsQ)}`);
   await searchChild("PlatCtl Creditkid");
   let balHits = 0;
@@ -337,8 +342,8 @@ try {
   await pickerOf("PlatCtl Creditkid").selectOption({ label: BRAVO_NAME });
   await creditModal.waitFor({ timeout: 8000 });
   const creditText = flat(await creditModal.innerText());
-  check("⚠ the advisory names the family's credit SUMMED over both parents (S$137.50), the child and the old business",
-    /PlatCtl Creditkid's family holds S\$137\.50 in credit at PlatCtl Alpha Swim/.test(creditText) &&
+  check("⚠ the advisory names only the linked family's credit (S$100.00), the child and the old business",
+    /PlatCtl Creditkid's family holds S\$100\.00 in credit at PlatCtl Alpha Swim/.test(creditText) &&
       /unspendable/.test(creditText),
     creditText.slice(0, 160));
   check("…and says what can still use it before the rest becomes unspendable",
@@ -360,8 +365,8 @@ try {
     .waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
   check("Move anyway → the child IS moved to Bravo, and the page says 'Moved.'",
     moved === BRAVO && movedMsg, `tenant ${moved} · message ${movedMsg}`);
-  check("both parents now belong to Bravo, and the credit STAYS at Alpha (PRD §5.6)",
-    sql(bravoMembershipsQ) === "2" && sql(alphaCreditQ) === "137.50",
+  check("only the linked parent joins Bravo, and both balances stay at Alpha (PRD §5.6)",
+    sql(bravoMembershipsQ) === "1" && sql(alphaCreditQ) === "100.00" && sql(otherFamilyQ) === "37.50",
     `Bravo memberships ${sql(bravoMembershipsQ)} · Alpha credit ${sql(alphaCreditQ)}`);
   const movedCell = flat(await moveCard.locator("tr", { hasText: "PlatCtl Creditkid" }).locator("td")
     .filter({ hasNotText: "PlatCtl Creditkid" }).filter({ hasNot: page.getByRole("combobox") })

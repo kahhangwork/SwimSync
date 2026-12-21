@@ -738,7 +738,7 @@ the shape of the system changes:_
 | `SwimSyncAdmin/lib/apiFetch.ts` | The one way an admin dao calls our API routes: returns `{ ok, status, json }`, and a lost connection or cut-off body is an error, never a throw (`swimsync/no-bare-fetch`) |
 | `SwimSyncApp/lib/maps.ts` | `mapsUrl()` — an address to its Google Maps search link |
 | `SwimSyncAdmin/components/useDebouncedValue.ts` | Debounce hook — the scoped search runs in the DB, so each keystroke is a round trip; the initial value passes through with no delay so first-load is not held back |
-| `SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts` | `creditAfterMove` (§6aj: the database recomputes it) — sums EVERY linked parent's credit at a business for the pre-move advisory (a child can have two parents; a one-parent read under-warns), and the part stranded because that parent has no other active child there |
+| `SwimSyncAdmin/app/(admin)/platform/domain/moveStudentWarning.ts` | `creditAfterMove` (§6aj: the database recomputes it) — checks the linked parent’s credit at a business for the pre-move advisory, and the part stranded because that parent has no other active child there |
 | `docs/plans/archive/TRIAL_ONBOARDING_PLAN.md` | A child before their parent: the plan, its ranked risks inlined as mitigations, and the pre-commit gate. **Read before merging §8.10** |
 | `docs/plans/archive/PARENT_CLAIM_PLAN.md` | **The parent-claiming design of record** — the settled decisions (including the two the user reversed mid-planning), seven ranked risks with mitigations inlined beside the step each governs, and the pre-commit gate. Read before changing matching, the claim queue, or `merge_students()` |
 | `SwimSyncApp/lib/attendanceRoster.ts` | Who appears on Mark Attendance: enrolled **∪** already-marked-on-this-session. Why a closed trial enrolment doesn't hide the child it marked |
@@ -1007,8 +1007,10 @@ Plan: `docs/plans/archive/WAVE4_START_DATE_FRONT_DESK_PLAN.md`.
 
 ### 6ae. Packages draw at MARKING — one matcher, one switch, fail-open guard, fail-closed engine (2026-10-06)
 
+A student has at most one linked parent account. The unique index `parent_students_one_parent_per_child` on `parent_students(student_id)` prevents two simultaneous links from giving the same uncovered lesson two payers. Unclaimed children have no link. Siblings can share an account. Keep the parent/student pair constraint for idempotent invitations and preserve the array response used by existing clients.
+
 **The rule lives once, in SQL.** `package_candidates_for(session, student)` is the only package-matching code
-(family = every linked parent; tenant from the class; make-up category snapshot; window; FIFO by expiry; and the
+(family = the linked parent; tenant from the class; make-up category snapshot; window; FIFO by expiry; and the
 eligibility — not invoiced, not already drawn, not settled). The attendance trigger (`trg_attendance_package_draw`
 → `package_draw_for` / `package_return_for`), the D6 guard, and the backlog preview and draw all call it. **The
 engine never matches packages** — it drops drawn lessons and bills the rest at class price; `package_live_balances()`
