@@ -4,13 +4,12 @@ Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Con
 
 ## Wave 16 checkpoint · 2026-12-21
 
-The scan still finds 35 consumers. Four are live in v1.1.0. Nineteen more are implemented locally. The remaining 12 include editable matrices. The table below describes each original surface.
+The scan still finds 35 consumers. Four are live in v1.1.0. Twenty-two more are implemented locally. The remaining nine include editable matrices. The table below describes each original surface.
 
 | State | Consumers |
 |---|---|
 | Live | Students, Credit Notes, Invoices, Attendance |
-| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid, all three Wages tables, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
-| Remaining · 3 | Three Referrals tables |
+| Local | Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid, all three Wages tables, all three Referrals tables, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
 | Remaining · 9 | Four Platform tables, Trials and Make-ups upcoming tables, TrialPricesSection, ClassChecklist, AssessmentGrid |
 
 Lesson attendance uses the complete editable roster for its counts, draft, holiday confirmation and save. Student IDs tie-break sorting. Filters and sorting use saved marks so editing a status leaves the student in place.
@@ -26,6 +25,8 @@ Admins combines tenant-scoped profiles, coach flags, caller-visible roles and Au
 RoleGrid keeps all eight permission areas in one draft. The roles list pages complete role cards and retains full holder counts. Grid filters and sort order use the starting permissions.
 
 Wages resolves complete rates, payouts and lesson groups before filtering and displaying pages. Payout totals and payment actions keep their whole-payout scope.
+
+Referrals uses the complete family list for names and manual grants. The three lists page after name resolution and reward expiry calculation. The count covers all referrals.
 
 ## Current tables
 

@@ -2,7 +2,7 @@ import type { Membership, Referral, Reward } from "../types";
 import type { MembershipRow, ReferralSelectRow, RewardSelectRow } from "../dao/referrals.repo";
 
 export function toMemberships(rows: MembershipRow[] | null): Membership[] {
-  return (rows ?? []).map((m) => {
+  const members = (rows ?? []).map((m) => {
     const p = Array.isArray(m.parents) ? m.parents[0] : m.parents;
     const pr = Array.isArray(p?.profiles) ? p.profiles[0] : p?.profiles;
     return {
@@ -13,11 +13,23 @@ export function toMemberships(rows: MembershipRow[] | null): Membership[] {
       disabled_at: m.referral_code_disabled_at ?? null,
     };
   });
+  const counts = new Map<string, number>();
+  for (const member of members) counts.set(member.name, (counts.get(member.name) ?? 0) + 1);
+  return members.map(member => counts.get(member.name) === 1 ? member : {
+    ...member, name: `${member.name} · ${member.code ?? member.parent_id}`,
+  });
+}
+
+export function stampOrder(iso: string): number {
+  const fraction = iso.match(/\.(\d+)/)?.[1] ?? "";
+  return Date.parse(iso) * 1000 + Number(fraction.padEnd(6, "0").slice(3, 6));
 }
 
 export function toReferrals(rows: ReferralSelectRow[] | null, nameById: Map<string, string>): Referral[] {
   return (rows ?? []).map((r) => ({
     id: r.id,
+    referrerId: r.referrer_parent_id,
+    refereeId: r.referee_parent_id,
     referrer: nameById.get(r.referrer_parent_id) ?? "—",
     referee: nameById.get(r.referee_parent_id) ?? "—",
     status: r.status,
@@ -30,6 +42,7 @@ export function toReferrals(rows: ReferralSelectRow[] | null, nameById: Map<stri
 export function toRewards(rows: RewardSelectRow[] | null, nameById: Map<string, string>): Reward[] {
   return (rows ?? []).map((r) => ({
     id: r.id,
+    beneficiaryId: r.parent_id,
     beneficiary: nameById.get(r.parent_id) ?? "—",
     kind: r.kind,
     status: r.status,

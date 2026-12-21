@@ -4,6 +4,7 @@ import type { Membership } from "../types";
 
 export function GrantModal({
   open,
+  error,
   onClose,
   memberships,
   grantParent,
@@ -14,6 +15,7 @@ export function GrantModal({
   onGrant,
 }: {
   open: boolean;
+  error: string | null;
   onClose: () => void;
   memberships: Membership[];
   grantParent: string;
@@ -24,10 +26,12 @@ export function GrantModal({
   onGrant: () => void;
 }) {
   return (
-    <Modal help={{ about: "goodwill discounts", text: "Use a goodwill discount if someone forgot their code. It joins the same queue as earned rewards." }} title="Grant a referral reward" open={open} onClose={onClose}>
+    <Modal help={{ about: "goodwill discounts", text: "Use a goodwill discount if someone forgot their code. It joins the same queue as earned rewards." }} title="Grant a referral reward" dismissDisabled={busy} open={open} onClose={onClose}>
+      {error && <p role="alert" className="text-status-danger-text">{error}</p>}
       <div className="mb-3">
         <div className="text-label font-semibold text-ink-muted mb-1">Family</div>
         <select
+          disabled={busy}
           value={grantParent}
           onChange={(e) => setGrantParent(e.target.value)}
           className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
@@ -41,6 +45,7 @@ export function GrantModal({
       <div className="mb-4">
         <div className="text-label font-semibold text-ink-muted mb-1">Reason</div>
         <input
+          disabled={busy}
           value={grantReason}
           onChange={(e) => setGrantReason(e.target.value)}
           placeholder="Goodwill"
@@ -48,7 +53,7 @@ export function GrantModal({
         />
       </div>
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onClose}>Cancel</Button>
+        <Button variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button onClick={onGrant} disabled={busy || !grantParent}>Grant</Button>
       </div>
     </Modal>

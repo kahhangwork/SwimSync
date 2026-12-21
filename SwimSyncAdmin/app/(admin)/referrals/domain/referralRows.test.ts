@@ -29,19 +29,19 @@ describe("toReferrals / toRewards", () => {
       [{ id: "r1", referrer_parent_id: "p1", referee_parent_id: "px", status: "pending", created_at: "2026-09-01" }] as any,
       names
     );
-    expect(r).toEqual({ id: "r1", referrer: "Ann", referee: "—", status: "pending",
+    expect(r).toEqual({ id: "r1", referrerId: "p1", refereeId: "px", referrer: "Ann", referee: "—", status: "pending",
       void_reason: null, created_at: "2026-09-01", converted_at: null });
   });
 
   it("reward maps beneficiary and nulls the optional fields", () => {
     const [w] = toRewards([{ id: "w1", parent_id: "p1", kind: "referrer", status: "available", earned_at: "e" }] as any, names);
-    expect(w).toEqual({ id: "w1", beneficiary: "Ann", kind: "referrer", status: "available",
+    expect(w).toEqual({ id: "w1", beneficiaryId: "p1", beneficiary: "Ann", kind: "referrer", status: "available",
       earned_at: "e", expires_at: null, void_reason: null });
   });
 });
 
 describe("displayStatus (RISK 14 — derived, no write)", () => {
-  const base: Reward = { id: "w", beneficiary: "A", kind: "referrer", status: "available",
+  const base: Reward = { id: "w", beneficiaryId: "p1", beneficiary: "A", kind: "referrer", status: "available",
     earned_at: "2020-01-01", expires_at: null, void_reason: null };
 
   it("available + past expiry reads expired", () => {
@@ -62,4 +62,12 @@ describe("canVoidReferral", () => {
     expect(canVoidReferral({ status: "converted" })).toBe(false);
     expect(canVoidReferral({ status: "void" })).toBe(false);
   });
+});
+
+it("distinguishes namesakes in the grant picker and across the tables", () => {
+  const members = toMemberships(["A", "B"].map(code => ({
+    id: "m" + code, parent_id: "p" + code, referral_code: code, referral_code_disabled_at: null,
+    parents: { profiles: { full_name: "Same" } },
+  })));
+  expect(members.map(m => m.name)).toEqual(["Same · A", "Same · B"]);
 });

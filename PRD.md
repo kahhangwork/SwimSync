@@ -2540,6 +2540,7 @@ cash paid always equals value granted — nothing to reconcile.
   phone or postal code** with the referrer is **not** rewarded (same-household guard; the manual
   *Grant* is the override for a legitimate case). At package activation the guard also recognises
   two spellings of the same full phone number, such as a Singapore mobile with and without +65.
+  Admins can search, filter and sort referrals, rewards and family codes independently. Filtering keeps the full referral count and the complete family list for manual grants.
   The referrer is emailed when they earn a
   reward — that email carries only the discount and the business name, never the friend's
   package. *(No cron: the "your reward expires soon" nudge and any unprompted low-balance email

@@ -426,7 +426,7 @@ constraint is the real gate here, not the feature.
 
 ### Server-side pagination, search, filtering and sorting
 
-**L** `[2026-12-20]` — Extend complete search, filtering and paging beyond Students, Credit Notes, Invoices, Attendance, Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson attendance, Admins, Roles, Wages and the four Packages tables. Admins should be able to find any matching record, even beyond the
+**L** `[2026-12-20]` — Extend complete search, filtering and paging beyond Students, Credit Notes, Invoices, Attendance, Parents, Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson attendance, Admins, Roles, Wages, Referrals and the four Packages tables. Admins should be able to find any matching record, even beyond the
 first 1,000 rows. Show the visible range and total matches, for example 1–50 of 2,438.
 The page size is illustrative.
 

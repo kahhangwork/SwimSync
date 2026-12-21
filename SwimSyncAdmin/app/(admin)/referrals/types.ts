@@ -17,6 +17,8 @@ export type Membership = {
 
 export type Referral = {
   id: string;
+  referrerId: string;
+  refereeId: string;
   referrer: string;
   referee: string;
   status: string;
@@ -27,6 +29,7 @@ export type Referral = {
 
 export type Reward = {
   id: string;
+  beneficiaryId: string;
   beneficiary: string;
   kind: string;
   status: string;

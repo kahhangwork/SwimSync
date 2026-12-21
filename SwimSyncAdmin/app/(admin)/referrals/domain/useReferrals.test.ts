@@ -31,6 +31,7 @@ const writes: [string, () => ReturnType<typeof vi.fn>, (h: Hook) => Promise<void
 let promptSpy: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
+  vi.resetAllMocks();
   repo.myTenantId.mockResolvedValue("t1");
   repo.loadSettings.mockResolvedValue({ data: { referral_enabled: true }, error: null });
   repo.loadMemberships.mockResolvedValue({ data: [], error: null });
@@ -70,4 +71,69 @@ describe("useReferrals writes re-read from the server", () => {
     expect(h.result.current.error).toBe("Refused by the server.");
     expect(repo.loadReferrals.mock.calls.length).toBe(before);
   });
+});
+
+it.each(["loadMemberships", "loadReferrals", "loadRewards", "loadSettings"] as const)("fails closed and retries a failed %s read", async name => {
+  repo[name].mockResolvedValueOnce({ data: null, error: { message: "failed" } });
+  const h = await mounted();
+  expect(h.result.current.loadFailed).toBe(true);
+  expect(h.result.current.error).toBeTruthy();
+  await act(async () => { await h.result.current.retry(); });
+  expect(h.result.current.loadFailed).toBe(false);
+});
+
+it("ignores an obsolete response after a newer refusal", async () => {
+  let finish!: (v: unknown) => void;
+  repo.loadRewards.mockReturnValueOnce(new Promise(resolve => { finish = resolve; })).mockRejectedValueOnce(new Error("offline"));
+  const h = renderHook(() => useReferrals());
+  await waitFor(() => expect(finish).toBeDefined());
+  await act(async () => { await h.result.current.retry(); });
+  await act(async () => { finish({ data: [], error: null }); });
+  expect(h.result.current.loadFailed).toBe(true);
+  expect(h.result.current.settings).toBeNull();
+});
+
+it("preserves an unsaved settings edit during a table refresh", async () => {
+  const h = await mounted();
+  act(() => h.result.current.setSettings({ ...h.result.current.settings!, referral_enabled: false }));
+  await act(() => h.result.current.toggleCode(membership));
+  expect(h.result.current.settings?.referral_enabled).toBe(false);
+});
+
+it("requires a fresh read after a lost grant result and clears the selected family", async () => {
+  rpc.grantReferralReward.mockResolvedValueOnce({ status: 0, error: { message: "offline" } });
+  const h = await mounted();
+  await act(async () => { await h.result.current.grant(); });
+  expect(h.result.current.loadFailed).toBe(true);
+  expect(h.result.current.grantParent).toBe("");
+  expect(h.result.current.error).toMatch(/check/i);
+});
+
+it("tells the admin when the grant succeeded but refreshing failed", async () => {
+  const h = await mounted();
+  repo.loadRewards.mockResolvedValueOnce({ error: { message: "failed" }, data: null });
+  await act(async () => { await h.result.current.grant(); });
+  expect(h.result.current.loadFailed).toBe(true);
+  expect(h.result.current.error).toMatch(/succeeded/i);
+});
+
+it("does not show a previous refusal in a new grant dialog", async () => {
+  const h = await mounted();
+  rpc.voidReferralReward.mockResolvedValueOnce({ error: { message: "Already used" } });
+  await act(async () => { await h.result.current.voidReward("rw1"); });
+  expect(h.result.current.error).toBe("Already used");
+  act(() => h.result.current.setGrantModal(true));
+  expect(h.result.current.error).toBeNull();
+});
+
+it("keeps the loaded sections mounted and locked during a post-write refresh", async () => {
+  const h = await mounted();
+  let finish!: (value: unknown) => void;
+  repo.loadRewards.mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
+  let pending!: Promise<void>;
+  await act(async () => { pending = h.result.current.toggleCode(membership); });
+  expect(h.result.current.busy).toBe(true);
+  expect(h.result.current.loading).toBe(false);
+  await act(async () => { finish({ data: [], error: null }); await pending; });
+  expect(h.result.current.busy).toBe(false);
 });

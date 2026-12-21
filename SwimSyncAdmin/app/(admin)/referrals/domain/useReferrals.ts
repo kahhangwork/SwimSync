@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { useEffect, useRef, useState } from "react";
 import { toMemberships, toReferrals, toRewards } from "./referralRows";
 import * as repo from "../dao/referrals.repo";
 import * as rpc from "../dao/referrals.rpc";
@@ -21,90 +22,109 @@ export function useReferrals() {
   const [grantReason, setGrantReason] = useState("");
   const [busy, setBusy] = useState(false);
 
-  useEffect(() => {
-    load();
-  }, []);
-
-  async function load() {
-    setLoading(true);
+  const pending = useRef(false);
+  const load = useGuardedLoad(async (isStale, changed = false, keepSettings = false) => {
+    if (!changed) setLoading(true);
     setError(null);
-    const t = await repo.myTenantId();
-    setTenant(t);
-    if (!t) {
-      setError("No business found for this account.");
+    try {
+      const t = await repo.myTenantId();
+      if (!t || (tenant && t !== tenant)) throw new Error();
+      const [policy, families, history, benefits] = await Promise.all([
+        repo.loadSettings(t), repo.loadMemberships(t), repo.loadReferrals(t), repo.loadRewards(t),
+      ]);
+      if (isStale()) return;
+      if (policy.error || !policy.data || families.error || !families.data ||
+        history.error || !history.data || benefits.error || !benefits.data) throw new Error();
+      const mems = toMemberships(families.data);
+      const names = new Map(mems.map(m => [m.parent_id, m.name]));
+      const records = toReferrals(history.data, names);
+      const grants = toRewards(benefits.data, names);
+      setTenant(t);
+      if (!keepSettings) setSettings(policy.data as Settings);
+      setMemberships(mems);
+      setReferrals(records);
+      setRewards(grants);
+      setLoadFailed(false);
+    } catch {
+      if (isStale()) return;
+      setMemberships([]);
+      setReferrals([]);
+      setRewards([]);
+      setSettings(null);
+      setGrantModal(false);
+      setGrantParent("");
+      setGrantReason("");
       setLoadFailed(true);
-      setLoading(false);
-      return;
+      setError(changed ? "The change succeeded. Retry to reload referral details." : "Could not load referral details. Please retry.");
+    } finally {
+      if (!isStale()) setLoading(false);
     }
+  });
 
-    const [tenantRes, memRes, refRes, rwRes] = await Promise.all([
-      repo.loadSettings(t),
-      repo.loadMemberships(t),
-      repo.loadReferrals(t),
-      repo.loadRewards(t),
-    ]);
+  useEffect(() => {
+    void load();
+  }, [load]);
 
-    if (tenantRes.data) setSettings(tenantRes.data as Settings);
-
-    const mems: Membership[] = toMemberships(memRes.data);
-    setMemberships(mems);
-    const nameById = new Map(mems.map((m) => [m.parent_id, m.name]));
-
-    setLoadFailed(!!refRes.error);
-    setReferrals(toReferrals(refRes.data, nameById));
-
-    setRewards(toRewards(rwRes.data, nameById));
-
-    setLoading(false);
+  async function write(
+    send: () => PromiseLike<{ error: { message: string } | null; status?: number }>,
+    kind: "settings" | "grant" | "row",
+  ) {
+    if (pending.current || loading || loadFailed || !tenant) return;
+    pending.current = true;
+    const setPending = kind === "settings" ? setSaving : setBusy;
+    setPending(true);
+    setError(null);
+    try {
+      const { error, status } = await send();
+      if (status === 0 || status === 408 || (status && status >= 500)) throw new Error();
+      if (error) {
+        setError(error.message);
+        return;
+      }
+      if (kind === "grant") {
+        setGrantModal(false);
+        setGrantParent("");
+        setGrantReason("");
+      }
+      await load(true, kind !== "settings");
+    } catch {
+      setGrantModal(false);
+      setGrantParent("");
+      setGrantReason("");
+      setMemberships([]);
+      setReferrals([]);
+      setRewards([]);
+      setSettings(null);
+      setLoadFailed(true);
+      setError("Connection lost. Retry to check whether the change went through before trying again.");
+    } finally {
+      pending.current = false;
+      setPending(false);
+    }
   }
 
   async function saveSettings() {
     if (!tenant || !settings) return;
-    setSaving(true);
-    setError(null);
-    const { error } = await repo.saveSettings(tenant, settings);
-    setSaving(false);
-    if (error) setError(error.message);
-    else load();
+    await write(() => repo.saveSettings(tenant, settings), "settings");
   }
 
   async function toggleCode(m: Membership) {
-    setBusy(true);
-    const { error } = await rpc.setReferralCodeDisabled({
-      p_parent_tenant_id: m.membership_id,
-      p_disabled: !m.disabled_at,
-    });
-    setBusy(false);
-    if (error) setError(error.message);
-    else load();
+    await write(() => rpc.setReferralCodeDisabled({
+      p_parent_tenant_id: m.membership_id, p_disabled: !m.disabled_at,
+    }), "row");
   }
 
   async function grant() {
     if (!grantParent) return;
-    setBusy(true);
-    const { error } = await rpc.grantReferralReward({
-      p_parent_id: grantParent,
-      p_reason: grantReason.trim() || "Goodwill",
-    });
-    setBusy(false);
-    if (error) { setError(error.message); return; }
-    setGrantModal(false);
-    setGrantParent("");
-    setGrantReason("");
-    load();
+    await write(() => rpc.grantReferralReward({
+      p_parent_id: grantParent, p_reason: grantReason.trim() || "Goodwill",
+    }), "grant");
   }
 
   async function voidReward(id: string) {
     const reason = window.prompt("Reason for voiding this reward?");
     if (reason === null) return;
-    setBusy(true);
-    const { error } = await rpc.voidReferralReward({
-      p_reward_id: id,
-      p_reason: reason.trim() || "Voided",
-    });
-    setBusy(false);
-    if (error) setError(error.message);
-    else load();
+    await write(() => rpc.voidReferralReward({ p_reward_id: id, p_reason: reason.trim() || "Voided" }), "row");
   }
 
   async function voidReferral(id: string) {
@@ -112,20 +132,19 @@ export function useReferrals() {
       "Reason for voiding this referral? This also voids their unused first-package discount and cannot be undone.",
     );
     if (reason === null) return;
-    setBusy(true);
-    setError(null);
-    const { error } = await rpc.voidReferral({ p_referral_id: id, p_reason: reason.trim() });
-    setBusy(false);
-    if (error) setError(error.message);
-    else load();
+    await write(() => rpc.voidReferral({ p_referral_id: id, p_reason: reason.trim() }), "row");
   }
 
   return {
     loading, error,
-    loadFailed,
+    loadFailed, retry: () => load(),
     settings, setSettings, saving, saveSettings,
     memberships, referrals, rewards,
-    grantModal, setGrantModal, grantParent, setGrantParent, grantReason, setGrantReason,
+    grantModal, setGrantModal: (open: boolean) => {
+      setError(null);
+      setGrantModal(open);
+    },
+    grantParent, setGrantParent, grantReason, setGrantReason,
     busy, toggleCode, grant, voidReward, voidReferral,
   };
 }

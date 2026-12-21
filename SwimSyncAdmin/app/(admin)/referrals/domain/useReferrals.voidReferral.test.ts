@@ -23,7 +23,7 @@ beforeEach(() => {
   Object.values(repo).forEach((f) => f.mockReset());
   Object.values(rpc).forEach((f) => f.mockReset());
   repo.myTenantId.mockResolvedValue("t1");
-  repo.loadSettings.mockResolvedValue({ data: null, error: null });
+  repo.loadSettings.mockResolvedValue({ data: { referral_enabled: true }, error: null });
   repo.loadMemberships.mockResolvedValue({ data: [], error: null });
   repo.loadReferrals.mockResolvedValue({ data: [], error: null });
   repo.loadRewards.mockResolvedValue({ data: [], error: null });
