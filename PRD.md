@@ -596,6 +596,7 @@ proves DOB insufficient.)*
   sidebar tab (in the *Families* group) carries an **amber count badge** of the
   active children with no class yet, bubbling to the group header when collapsed,
   so an unassigned child is visible from any page *(implemented 2026-08-22)*
+- *(implemented)* The Unassigned Children table excludes children with an uncancelled trial today or later in Singapore. The total counts eligible children before search and filters. Search by child or parent name, filter and sort across all matches, then browse 50 at a time. Payment details require Packages access. Assignment checks for new trials again before enrolling a child.
 - Once assigned, the child appears in the relevant coach's roster and under the parent's account with class details visible
 - A coach should only see children enrolled in that coach's own classes
 

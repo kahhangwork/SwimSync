@@ -4,13 +4,13 @@ Baseline `6b817302`. [Execution order and gates](ADMIN_WAVES_16_19_PLAN.md). Con
 
 ## Wave 16 checkpoint · 2026-12-21
 
-The scan still finds 35 consumers. Four are live in v1.1.0. Five more are implemented locally. The remaining 26 include editable matrices. The table below describes each original surface.
+The scan still finds 35 consumers. Four are live in v1.1.0. Six more are implemented locally. The remaining 25 include editable matrices. The table below describes each original surface.
 
 | State | Consumers |
 |---|---|
 | Live | Students, Credit Notes, Invoices, Attendance |
-| Local | Parents, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
-| Remaining · 11 | Unassigned, Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid |
+| Local | Parents, Unassigned, Packages catalogue, Awaiting confirmation, Who holds one, BacklogDrawModal |
+| Remaining · 10 | Classes, Coaches, Levels, Locations, Holidays, Substitutes, History, lesson AttendancePanel, Admins, RoleGrid |
 | Remaining · 6 | Three Wages tables, three Referrals tables |
 | Remaining · 9 | Four Platform tables, Trials and Make-ups upcoming tables, TrialPricesSection, ClassChecklist, AssessmentGrid |
 

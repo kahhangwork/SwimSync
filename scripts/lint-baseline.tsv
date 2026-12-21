@@ -61,7 +61,6 @@ SwimSyncAdmin/app/(admin)/students/page.tsx	@typescript-eslint/no-floating-promi
 SwimSyncAdmin/app/(admin)/students/page.tsx	swimsync/no-void-save	1
 SwimSyncAdmin/app/(admin)/substitutes/domain/useSubstitutes.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/(admin)/trials/domain/useTrials.ts	@typescript-eslint/no-floating-promises	2
-SwimSyncAdmin/app/(admin)/unassigned/domain/useUnassigned.ts	@typescript-eslint/no-floating-promises	4
 SwimSyncAdmin/app/(admin)/wages/dao/wages.repo.test.ts	@typescript-eslint/no-floating-promises	5
 SwimSyncAdmin/app/(admin)/wages/domain/useWages.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/app/accept-invite/domain/useAcceptInvite.ts	@typescript-eslint/no-floating-promises	3

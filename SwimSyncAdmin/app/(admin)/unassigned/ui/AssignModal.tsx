@@ -27,8 +27,9 @@ export function AssignModal(p: Props) {
       title={`Assign ${assignModal?.full_name ?? ""} to a Class`}
       open={!!assignModal}
       onClose={p.onClose}
+      dismissDisabled={p.assigning}
     >
-      <div className="space-y-4">
+      <fieldset disabled={p.assigning} className="min-w-0 space-y-4">
         {assignModal && (
           <div className="rounded-card bg-ground p-3 text-body">
             <p className="font-medium text-ink">{assignModal.full_name}</p>
@@ -100,7 +101,7 @@ export function AssignModal(p: Props) {
             {p.assigning ? "Assigning…" : "Confirm Assignment"}
           </Button>
         </div>
-      </div>
+      </fieldset>
     </Modal>
   );
 }

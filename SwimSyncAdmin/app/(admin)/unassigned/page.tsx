@@ -2,7 +2,6 @@
 
 import { PageHeader } from "@/components/PageHeader";
 import { ListCount } from "@/components/ListCount";
-import { usePageCount } from "@/components/usePageCount";
 import { useUnassigned } from "./domain/useUnassigned";
 import { UnassignedToolbar } from "./ui/UnassignedToolbar";
 import { UnassignedTable } from "./ui/UnassignedTable";
@@ -10,28 +9,23 @@ import { AssignModal } from "./ui/AssignModal";
 
 export default function UnassignedPage() {
   const p = useUnassigned();
-  const count = usePageCount(p.students.length, { loading: p.loading, failed: p.loadFailed });
+  const { page, pending, query } = p.list;
 
   return (
     <div>
       <PageHeader title="Unassigned Children" />
 
-      <UnassignedToolbar search={p.search} setSearch={p.setSearch} />
+      <UnassignedToolbar model={p} />
 
       <ListCount
         className="mb-2"
         noun="unassigned children"
-        total={count}
-        shown={p.filtered.length}
-        narrowed={p.search.trim() !== ""}
+        total={pending ? undefined : page?.scopeTotal}
+        shown={page?.total}
+        narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0}
       />
 
-      <UnassignedTable
-        filtered={p.filtered}
-        loading={p.loading}
-        covMap={p.covMap}
-        openAssign={p.openAssign}
-      />
+      <UnassignedTable model={p} />
 
       <AssignModal
         assignModal={p.assignModal}
