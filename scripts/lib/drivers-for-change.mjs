@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -7,15 +7,10 @@ import { appOf, graphOf, isModule, isTest, listFiles, matches, routeOfFile, rout
 
 const ROOT = execFileSync("git", ["rev-parse", "--show-toplevel"], { encoding: "utf8" }).trim();
 const DRIVERS = ".claude/skills/run-ui-playwright/drivers";
-const CAP = 15;
 const NO_RUNTIME = /(\.md|\/eslint\.config\.mjs|\/vitest\.config\.ts|\/jest\.config\.js|\/tsconfig\.json|\/\.gitignore|\/\.env\.example|\.d\.ts)$/;
-const USAGE = `usage: scripts/drivers-for-change.sh [--offline] [<base>]   the UI drivers this change needs (base: origin/main)
-       scripts/drivers-for-change.sh --commit <sha>        the same question for one past commit, no nightly lookup
-prints one driver per line on stdout; the reasoning goes to stderr
-exit: 0 resolved (possibly none needed) · 1 refused: a UI file no driver visits · 2 cannot say
-      3 more than ${CAP} drivers: only the last nightly's reds are printed (often none); the next nightly checks the rest (user, 2026-12-18)
-A refusal is answered by a person, in a trailer on the LAST commit:   Drivers: admin-lesson-detail, cancel-lesson`;
-
+const USAGE = `usage: scripts/drivers-for-change.sh [<base>]  (default origin/main)
+       scripts/drivers-for-change.sh --commit <sha>
+Print optional local driver suggestions. Coverage gaps go to stderr. No network access.`;
 const git = (...args) => execFileSync("git", ["-C", ROOT, ...args], { encoding: "utf8", maxBuffer: 1 << 26 });
 const lines = (s) => s.split("\n").filter(Boolean);
 const list = (cell) => (cell === "-" ? [] : cell.split(","));
@@ -85,48 +80,14 @@ export function resolve({ files, graph, table, known }) {
   return { opens: [...opens].sort(), names: [...names].filter((n) => !opens.has(n)).sort(), notes, refused };
 }
 
-export function choose({ opens, names, refused }, extra, named) {
-  const why = [...refused];
-  let picked = [...new Set([...opens, ...names, ...extra])];
-  let left = [];
-  if (picked.length > CAP) {
-    picked = [...new Set([...opens, ...extra])];
-    left = names.filter((n) => !extra.includes(n));
-  }
-  const over = picked.length > CAP ? `${picked.length} drivers, more than ${CAP}: ${picked.join(", ")}` : null;
-  if (named.length && (why.length || over)) return { drivers: [...new Set([...(over ? [] : picked), ...named, ...extra])].sort(), left, why: over ? [...why, over] : why, byHand: true, over: null };
-  if (over && !why.length) return { drivers: [...new Set(extra)].sort(), left, why, byHand: false, over };
-  return { drivers: [...new Set([...picked, ...named, ...extra])].sort(), left, why: over ? [...why, over] : why, byHand: false, over: null };
-}
-
-export function failedIn(log) {
-  const body = log.split("\n").map((l) => l.replace(/^.*?\d{4}-\d\d-\d\dT[\d:.]+Z ?/, "").replace(/\x1b\[[0-9;]*m/g, ""));
-  const at = body.findIndex((l) => /^✗ \d+ of \d+ driver\(s\) failed:/.test(l));
-  if (at < 0) return null;
-  const out = [];
-  for (const l of body.slice(at + 1)) {
-    const m = l.match(/^ {4}([a-z0-9-]+)/);
-    if (!m) break;
-    out.push(m[1]);
-  }
-  return out.length ? out : null;
-}
-
-function nightlyReds() {
-  const gh = (...args) => execFileSync("gh", args, { cwd: ROOT, encoding: "utf8", maxBuffer: 1 << 28, stdio: ["ignore", "pipe", "pipe"] });
-  const runs = JSON.parse(gh("run", "list", "--workflow=ui-drivers.yml", "--event=schedule", "--status=completed", "--limit=10", "--json", "databaseId,conclusion"));
-  const last = runs.find((r) => ["success", "failure"].includes(r.conclusion));
-  if (!last) throw new Error("no finished scheduled nightly in the last 10 runs");
-  if (last.conclusion === "success") return { id: last.databaseId, reds: [] };
-  const reds = failedIn(gh("run", "view", String(last.databaseId), "--log-failed"));
-  if (!reds) throw new Error(`nightly ${last.databaseId} is red and its log names no driver — read it`);
-  return { id: last.databaseId, reds };
+export function choose({ opens, names }) {
+  return [...new Set([...opens, ...names])].sort();
 }
 
 function main(argv) {
   const say = (s) => process.stderr.write(`${s}\n`);
   if (argv.includes("-h") || argv.includes("--help")) return say(USAGE), 0;
-  const offline = argv.includes("--offline");
+  if (argv[0] === "--commit" && argv.length !== 2) return say(USAGE), 2;
   const commit = argv[0] === "--commit" ? argv[1] : null;
   const rest = commit ? argv.slice(2) : argv.filter((a) => a !== "--offline");
   if (rest.length > 1 || rest.some((a) => a.startsWith("-")) || (argv[0] === "--commit" && !commit)) return say(USAGE), 2;
@@ -134,10 +95,9 @@ function main(argv) {
   const known = new Set(readdirSync(join(ROOT, DRIVERS)).map((f) => f.match(/^verify-(.+)\.mjs$/)?.[1]).filter(Boolean));
   const visits = join(ROOT, DRIVERS, "driver-visits.tsv");
   const table = tableOf(readFileSync(join(ROOT, DRIVERS, "driver-routes.tsv"), "utf8"), existsSync(visits) ? readFileSync(visits, "utf8") : "", known);
-  let files, graph, trailers;
+  let files, graph;
   if (commit) {
     files = lines(git("diff", "--name-only", "--no-renames", `${commit}^`, commit));
-    trailers = "";
     const dir = mkdtempSync(join(tmpdir(), "drivers-for-change-"));
     try {
       execFileSync("bash", ["-c", 'set -o pipefail; git -C "$1" archive "$2" -- SwimSyncAdmin SwimSyncApp | tar -x -C "$3"', "-", ROOT, commit, dir]);
@@ -146,46 +106,20 @@ function main(argv) {
       rmSync(dir, { recursive: true, force: true });
     }
   } else {
+    graph = graphOf(ROOT);
     const from = git("merge-base", rest[0] ?? "origin/main", "HEAD").trim();
     files = [...new Set([...lines(git("diff", "--name-only", "--no-renames", from)), ...lines(git("ls-files", "--others", "--exclude-standard"))])];
-    trailers = git("log", "-1", "--format=%(trailers:key=Drivers,valueonly)", "HEAD");
-    graph = graphOf(ROOT);
   }
-
-  const named = process.env.SWIMSYNC_UNATTENDED ? [] : [...new Set(trailers.split(/[\s,]+/).filter(Boolean))];
-  const unknown = named.filter((n) => !known.has(n));
-  if (unknown.length) return say(`✗ the Drivers: trailer names no such driver: ${unknown.join(", ")}`), 2;
-
   const found = resolve({ files, graph, table, known });
-  found.notes.forEach((n) => say(`  ${n}`));
-  const ui = files.some((f) => appOf(f) && !isTest(f) && !NO_RUNTIME.test(f));
-  let extra = [];
-  if (ui && !commit && !offline) {
-    try {
-      const night = nightlyReds();
-      extra = night.reds.filter((r) => known.has(r));
-      say(extra.length ? `  nightly ${night.id} is red → adding ${extra.join(", ")}` : `  nightly ${night.id} is green`);
-      if (process.env.NIGHTLY_OUT) writeFileSync(process.env.NIGHTLY_OUT, `${night.id}\n`);
-    } catch (e) {
-      return say(`✗ cannot read the last nightly: ${String(e.stderr || e.message).trim()}\n  --offline skips this and says so`), 2;
-    }
+  found.notes.forEach(n => say("  " + n));
+  found.refused.forEach(n => say("⚠ Coverage gap: " + n));
+  const drivers = choose(found);
+  if (process.env.SWIMSYNC_UNATTENDED === "1") {
+    if (found.refused.length) return 1;
+    if (drivers.length > 15) return say("Overnight limit exceeded. Leave regression to CI."), 3;
   }
-  if (offline) say("  ⚠ --offline: the last nightly was not read");
-  const pick = choose(found, extra, named);
-  if (pick.over) {
-    say(`↷ over the cap: ${pick.over}`);
-    say(pick.drivers.length ? `  Only the last nightly's reds run here: ${pick.drivers.join(", ")}. The next nightly checks the rest.` : "  None are run here. The change lands and the next nightly checks it.");
-    if (pick.drivers.length) process.stdout.write(`${pick.drivers.join("\n")}\n`);
-    return 3;
-  }
-  if (pick.left.length) say(`  not run, they only name the path: ${pick.left.join(", ")}`);
-  if (pick.why.length) {
-    say(`${pick.byHand ? "  named by hand, because" : "✗ refused"}:`);
-    pick.why.forEach((w) => say(`    ${w}`));
-    if (!pick.byHand) return say("  A person names the drivers in a trailer on the last commit:  Drivers: <name>, <name>"), 1;
-  }
-  if (!pick.drivers.length) say("✓ no screen changed: no driver needed");
-  else process.stdout.write(`${pick.drivers.join("\n")}\n`);
+  if (drivers.length) process.stdout.write(drivers.join("\n") + "\n");
+  else say("No mapped drivers selected.");
   return 0;
 }
 

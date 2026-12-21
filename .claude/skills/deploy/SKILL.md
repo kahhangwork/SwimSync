@@ -117,6 +117,10 @@ Include dependent bundles and changed function settings in Step 3. For example,
 against production. Reconcile differences first. Never redeploy unchanged functions
 just to get a tag.
 
+Before marking, verify [local UAT](../../../01_SESSION_WORKFLOW.md#local-uat)
+for changed flows and all applicable test and release checks. Include the
+post-deployment regression plan and any dispatch authority in the ordered plan.
+
 ## Step 3 — Print the ordered plan, then execute top-down
 
 State the plan back before running it — the order is the deliverable:
@@ -141,10 +145,9 @@ needed" is a decision, not an omission.
 ```
 
 The active hook blocks the agent's push to `main`, `functions deploy` and `db push --remote` without this mark. It lasts 2 hours
-and covers the marked commit and its ancestors. **`mark` REFUSES an app change with no UI-driver record for its exact tree**
-(`scripts/run-change-drivers.sh` writes one: a pass, or over the cap). Only on the user's own word: `mark <sha> --waived "<what they said>"`,
-logged to `swimsync-drivers/waivers.log`. Never waive to save time. Push a NEWER commit and the hook blocks again — re-run the skill's
-steps, then `mark` the new tip. **Run `mark` as its own call, and never outside this skill.**
+and covers the marked commit and its ancestors. Local driver results are optional.
+For a newer tip repeat the applicable checks and mark the new tip.
+**Run `mark` as its own call, and never outside this skill.**
 
 ### 3a. Migrations → prod (if any)
 
@@ -287,6 +290,10 @@ are verified and origin/main is the exact candidate. This includes backend-only
 releases. A partial, superseded or unverified deploy must remain untagged.
 Recheck the version endpoint after the cache interval. Report any mismatch
 separately from deployment success. Never bump again to repair a failed check.
+
+Check critical affected routes and services without mutating production data.
+Follow the [post-deploy nightly policy](../../../01_SESSION_WORKFLOW.md#post-deploy-nightly).
+Track regression separately from deployment and push CI.
 
 Report: what deployed, in what order, each verification that passed, and anything
 left (a follow-up deploy, a manual step).

@@ -1,8 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-21 — **Wave 16 paused at Levels browser verification (§8.235).** Resume from §9._
-
-_Previously (§8.233, 2026-12-20) — v1.1.0 is live._
+_Last updated: 2026-12-21 — **Local UAT workflow on local main (§8.236). Wave 16 paused before Levels acceptance.** Resume from §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -347,13 +345,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.236 (2026-12-21) — Local UAT and post-deployment regression
+
+**Local only.** The [verification workflow](01_SESSION_WORKFLOW.md#local-uat) and [hook tests](docs/TESTING.md#2026-12-21--local-uat-and-optional-driver-diagnostics) changed. The user paused Wave 16 for this decision. Levels remains separate and production stays on v1.1.0.
+
 ## 8.235 (2026-12-21) — Workflow integration and Levels pause
 
-**Coaches passed local verification.** The [workflow](.claude/skills/parallel-build/project.md) is integrated on local main. The [tests](docs/TESTING.md) now catch malformed coach records and isolate mock calls. Levels passed automated checks and a focused browser exercise. The user paused the selected run before it finished, so Levels remains unmerged and production stays on v1.1.0.
-
-## 8.234 (2026-12-21) — Wave 16 tables checkpoint
-
-**Local only.** Packages, Parents, Unassigned and Classes passed selected browser checks. See the [table inventory](docs/plans/ADMIN_TABLES_T0.md) for package credit ordering and [architecture](docs/ARCHITECTURE.md) for the one-parent rule.
+**Coaches passed local verification.** The [workflow](.claude/skills/parallel-build/project.md) is integrated on local main. Coach tests catch malformed records and isolate mock calls. Levels passed automated checks and a focused browser exercise. The user paused the selected run before it finished, so Levels remains unmerged and production stays on v1.1.0.
 
 ## 9. Next steps (pick with the user)
 
@@ -367,7 +365,7 @@ inside a file read at the start of every session.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Last observed 2026-12-21** — Scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527) failed admin-lesson-detail and class-students. Both passed locally. Check for a newer run on resume.
+**Last observed 2026-12-21** — Scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527) failed admin-lesson-detail and class-students. Both passed locally. A green full scheduled run remains outstanding. Check the latest result and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29) on resume. Triage any remaining failures separately from Levels UAT.
 
 **2026-12-20:** [scheduled run 50545567099](https://github.com/kahhangwork/SwimSync/actions/runs/50545567099) on `49f512d9` failed 2 of 79 drivers. Both passed in the 13-driver release selection on `93741222`. The revised orphan-report driver verifies the dashboard response and collapsed state (15/15). Geometry passed 61/61. A full scheduled result is still pending.
 
@@ -380,19 +378,15 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Previous nightly target
+### Wave 16 paused · 2026-12-21
 
-1. Check the next scheduled nightly containing `93741222` and [issue #29](https://github.com/kahhangwork/SwimSync/issues/29). The full suite still needs a green result.
-   - That target was included in the Dec 21 run above. Check the next scheduled result.
-### Wave 16 paused · 2026-12-21 13:47 SGT
-
-**Wait for the user to resume. No push or deployment.** Start in the root checkout on `integration/w16-levels-final`. This supersedes `81df3f62`. Local `main` at `e5bd6b9e` is 35 commits ahead of `origin/main` at `3a02fbe6`. The workflow is already integrated. Admin, Expo and the local function server are stopped. Shared Supabase is running with migrations through `20261221001500`. Do not edit applied migrations.
+**Wait for the user to resume. No push or deployment.** Local main has the workflow update (`2bdac13d`). The unfinished Levels UI remains on `integration/w16-levels-final` at `7e8b78f1`. Before resuming, merge local main into that branch in the root checkout. Keep main’s current handover and ledger and preserve the branch’s Levels changes. Recheck ownership and service status. The shared database was last migrated through `20261221001500`. Never edit applied migrations.
 
 The last local database run passed 3,202 pgTAP tests. Coaches passed six selected drivers on tree `aa95b0ca`. Commit `cbaa5b05` preserves the earlier evidence and change IDs. No active workers or pending hand-off files.
 
 1. **Finish Levels verification.** Use `$session-start` and `$parallel-build`. Check Git ancestry, worktrees, service ownership, the latest scheduled run and issue #29. Restart services from this checkout using [local setup](LOCAL_DEV_GUIDE.md). The reviewed Levels UI `b9745a01` and mock fix `bc6854c2` precede the handover commits. Code tree `19bc586d` passed 2,293 Admin tests, typecheck, lint and 53 repository checks. Chrome passed paging and cross-page filtering on 55 synthetic levels, global creation order and Clear all. Those rows were removed.
-   - **No COMPLETE record.** Admin lesson detail passed 30/30 and its fixture was removed. Class students stopped before reset. Run the entire `scripts/run-change-drivers.sh main` selection again on the clean current tip, with no sibling checkout. Inspect screenshots, fix and retest any failures and obtain fresh integrated verification before a local fast-forward. Never combine partial runs.
-2. **Reintegrate Locations.** On a new branch from verified main, replay only `6fe519da` from `feature/locations-table`. Its database work is already on main. Check spy resets and shuffled test order, run suites and reviews, exercise 55 synthetic locations in Chrome and run the selected drivers before merging. Then resume T2 at Holidays. Follow the [execution plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) and [inventory](docs/plans/ADMIN_TABLES_T0.md). Four tables are live, nine are implemented locally including Levels and 22 remain including Locations.
+   - The previous local driver run was interrupted after admin lesson detail. Resume with [local UAT](01_SESSION_WORKFLOW.md#local-uat) of Levels on the current checkout, including draft handling and permissions. Record results, fix and retest failures and obtain fresh integrated verification before a local fast-forward. No driver replay is required.
+2. **Reintegrate Locations.** On a new branch from verified main, replay only `6fe519da` from `feature/locations-table`. Its database work is already on main. Check spy resets and shuffled test order, run suites and reviews, exercise 55 synthetic locations in Chrome and record UAT before merging. Then resume T2 at Holidays. Follow the [execution plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) and [inventory](docs/plans/ADMIN_TABLES_T0.md). Four tables are live and eight more are on local main. Counting Levels on its branch leaves 22 including Locations.
 3. **Finish Wave 16 only.** Reconcile all 35 tables and T3 geometry, actions and details. Repeat integration and release gates across the entire outgoing range. Before migrations, recheck production for students with multiple parent links via a read-only aggregate. The count was zero on Dec 21. Stop for a decision if any exist. Never choose a payer or unlink automatically. Production verification, CI and release documentation remain outstanding. Do not begin Wave 17.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
@@ -413,15 +407,9 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 - **A new staff-creating route must mint a `staff_invitations` row** (§7.289); **a new admin surface must name its
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
-**HANDOVER §9 GATE (option 4, user 2026-12-18): per-change drivers, the nightly as backstop.** An app change lands after
-`scripts/run-change-drivers.sh` records its drivers passing on its exact tree; over 15 drivers it records that the next nightly checks it.
-`/deploy`'s `mark` refuses an app change without that record unless the user waives it in their own words. No waiting for a nightly
-between app changes. **A red nightly stops app landings until it is fixed** (its drivers join every change's set).
-**Exception — a VISUAL-ONLY restyle** (`docs/plans/UI_RESTYLE_PLAN.md` §6, decision D3, user 2026-10-11) lands without
-waiting, when `scripts/check-visual-only.sh origin/main <branch>` prints `VISUAL-ONLY` (or each match it lists is
-explained by one line in the commit message), its screen's `--only` drivers passed on that exact commit, and it is not
-a P4 / Phase 4 step. At most three unverified landings in a row; **a red nightly freezes restyle landings**, and a red
-attributed to one is reverted (`git revert <sha>` → push) in the same session unless the fix is a one-line string.
+**Project-wide verification** · Follow [local UAT and post-deploy regression](01_SESSION_WORKFLOW.md#local-uat).
+Local drivers are optional for routine releases. Keep the December billing checks above.
+Record pending manual sweeps separately from scheduled runs.
 
 **Production** · All 211 migrations through `20261220000900` verified on 2026-12-20. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**

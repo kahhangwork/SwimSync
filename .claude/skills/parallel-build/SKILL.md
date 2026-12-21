@@ -11,6 +11,9 @@ One session coordinator owns the queue through recovery. Read project instructio
 
 ## Choose the work
 
+Plan [local UAT](../../../01_SESSION_WORKFLOW.md#local-uat) for affected screens and interactions.
+Size batches by isolation, complexity and verification capacity.
+
 Orient once per wave. Keep a private queue outside tracked files with ready, assigned,
 reviewing, blocked and accepted IDs. Maintain one page of verified contracts, source
 pointers and decisions. Key each fact by revision and dependencies. Share only relevant
@@ -23,7 +26,7 @@ Refresh affected sources only. Keep sensitive data out of briefs, logs and revie
   independent outside review. Add integration verification for interaction risk or if required.
 - Default → group typically 3–5 similar independent low-risk slices with stable contracts,
   common checks and one local integration target. Grow while isolation, review capacity,
-  context and the driver budget hold. Shrink for dependencies, uncertain
+  and context hold. Shrink for dependencies, uncertain
   coverage, contention or expensive failure recovery. Never pad a batch.
 - Strict → one change with full independent verification. Use on request, doubt, risk
   escalation or any project exclusion. Stop grouping immediately on new risk.
@@ -83,7 +86,7 @@ engineers. Recheck retained agents at wave end.
 Record [local measurements](candidates.md#measure-the-wave) separately from proof.
 Checkpoint after each gate and before pauses. Record ID, owner and paths, base → commit
 and tree, red/green commands and results, outside model and findings, verifier decisions,
-driver record, scores and screenshot paths, blockers, remaining gates and next action.
+UAT results, screenshot paths and any diagnostic runs, blockers, remaining gates and next action.
 On resume compare live branch, history, diff, ownership, resources, rules and evidence.
 Reconcile drift and repeat stale or missing gates before continuing. Never infer success
 from a checkpoint. Report milestones, failures and decisions concisely. Resolve routine

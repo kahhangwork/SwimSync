@@ -131,6 +131,9 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 
 ## Conventions
 
+- [Local UAT and post-deploy regression](01_SESSION_WORKFLOW.md#local-uat) apply project-wide.
+  Exercise changed flows locally before release. Automated local UI drivers are optional
+  diagnostics. Keep specialist checks, release safeguards and the overnight restrictions.
 - **The nightly runs only when the user explicitly asks for it.** Never dispatch or re-run the CI nightly
   (`ui-drivers.yml` — `gh workflow run`, `gh run rerun`) and never start the full local sweep
   (`run-all-drivers.sh` with no `--only`) on your own initiative — not to clear a gate, not after a red. Propose it

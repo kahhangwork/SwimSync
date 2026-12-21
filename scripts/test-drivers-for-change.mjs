@@ -1,9 +1,10 @@
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { choose, failedIn, readRoutes, resolve, tableOf } from "./lib/drivers-for-change.mjs";
+import { choose, readRoutes, resolve, tableOf } from "./lib/drivers-for-change.mjs";
 import { merge, passedIn, readVisits, routeOfVisit, writeVisits } from "./lib/driver-visits.mjs";
 import { tokensOf } from "./lib/bundle-proof.mjs";
 import { graphOf, listFiles, matches, routeOfFile } from "./lib/ui-routes.mjs";
@@ -55,30 +56,17 @@ try {
   assert.ok(!matches("/:param", "/one"));
 
   const tailed = resolve({ files: [`${A}/one/ui/A.tsx`, `${A}/two/[id]/page.tsx`], graph, known, table: [...table, { app: "admin", route: "/two/:param", opens: [], names: ["only-names-two"] }] });
-  assert.deepEqual(tailed.opens, ["only-names-two", "opens-one"], "a screen's only driver is never dropped by the cap");
+  assert.deepEqual(tailed.opens, ["only-names-two", "opens-one"], "include a screen's only named driver");
   const without = (gone) => graphOf(dir, listFiles(dir, false).filter((f) => f !== gone));
   const api = "SwimSyncAdmin/app/api/thing/route.ts";
   assert.deepEqual(resolve({ files: [api], graph: without(api), table, known }).opens, ["opens-one"], "a deleted handler still reaches its caller");
   const layout = "SwimSyncAdmin/app/(admin)/layout.tsx";
   assert.deepEqual(resolve({ files: [layout], graph: without(layout), table, known }).opens, ["opens-one"], "a deleted layout still reaches its pages");
   const many = Array.from({ length: 16 }, (_, i) => `d${i}`);
-  const over = choose({ opens: many, names: [], refused: [] }, [], []);
-  assert.equal(over.byHand, false);
-  assert.match(over.over, /16 drivers, more than 15/);
-  assert.deepEqual([over.drivers, over.why], [[], []], "over the cap runs nothing and is not a refusal: the nightly checks it");
-  assert.equal(choose({ opens: many.slice(1), names: [], refused: [] }, [], []).over, null, "15 drivers is at the cap, not over it");
-  const both = choose({ opens: many, names: [], refused: ["x: nobody visits it"] }, [], []);
-  assert.deepEqual([both.over, both.why.length], [null, 2], "an unvisited screen still refuses, even over the cap");
-  assert.deepEqual(choose({ opens: many, names: [], refused: [] }, ["red"], ["mine"]).drivers, ["mine", "red"], "a person's list replaces an over-cap one, and a red nightly still adds");
-  assert.deepEqual(choose({ opens: ["a"], names: many, refused: [] }, [], []).drivers, ["a"], "drivers that only name the path give way first");
-  assert.deepEqual(choose({ opens: ["a"], names: ["b"], refused: ["x: nobody"] }, [], ["c"]).drivers, ["a", "b", "c"]);
-
-  const red = choose({ opens: many.slice(1), names: [], refused: [] }, ["red"], []);
-  assert.match(red.over, /16 drivers/, "the cap counts the nightly's reds");
-  assert.deepEqual(red.drivers, ["red"], "over the cap, a red nightly's drivers still run: a red stops landings");
-  const log = "ui-drivers\tRun every UI driver\t2026-12-01T19:00:00.1Z ✗ 2 of 77 driver(s) failed:\nui-drivers\tRun\t2026-12-01T19:00:00.1Z     coach-roster (check total)\nui-drivers\tRun\t2026-12-01T19:00:00.1Z     trials\nui-drivers\tRun\t2026-12-01T19:00:00.1Z \n";
-  assert.deepEqual(failedIn(log), ["coach-roster", "trials"]);
-  assert.equal(failedIn("edge runtime never came up"), null, "a red that names no driver is not read as none");
+  const choices = { opens: many, names: ["alias", "d0"], refused: ["missing page"] };
+  assert.deepEqual(choose(choices), [...many, "alias"].sort(), "keep all mapped drivers even with gaps");
+  assert.deepEqual(choose({ opens: ["a"], names: ["b"], refused: [] }), ["a", "b"]);
+  assert.deepEqual(choose({ opens: [], names: [], refused: ["missing"] }), []);
 
   const seen = tableOf("app\troute\tdrivers\tnamed\n", "app\troute\tdrivers\tnamed\nadmin\t/two/:param\tpresses-there,deleted-driver\t-\n", new Set(["presses-there"]));
   assert.deepEqual(resolve({ files: [`${A}/two/[id]/page.tsx`], graph, known, table: seen }).opens, ["presses-there"], "a page a driver was SEEN on resolves, though its source names no URL");
@@ -102,7 +90,22 @@ try {
 
   assert.deepEqual(tokensOf(['          <p className="mt-1">The coach is not paid for it.</p>']), ["The coach is not paid for it."]);
   assert.deepEqual(tokensOf(['import { somethingLong } from "./a long path";']), []);
+  const drivers = ".claude/skills/run-ui-playwright/drivers";
+  put(drivers + "/driver-routes.tsv", "app\troute\tdrivers\tnamed\nadmin\t/one\topens-one\t-\n");
+  put(drivers + "/verify-opens-one.mjs", "");
+  const env = {...process.env, SWIMSYNC_UNATTENDED: ""};
+  for (const k of Object.keys(env)) if (k.startsWith("GIT_")) delete env[k];
+  const git = (...args) => execFileSync("git", ["-c", "core.hooksPath=/dev/null", "-c", "user.name=test", "-c", "user.email=test", "-c", "commit.gpgsign=false", ...args], {cwd:dir, env});
+  git("init", "-q");
+  git("commit", "--allow-empty", "-qm", "base");
+  const suggest = () => spawnSync(process.execPath, [fileURLToPath(new URL("./lib/drivers-for-change.mjs", import.meta.url)), "HEAD"], {cwd:dir, env, encoding:"utf8"});
+  const result = suggest();
+  assert.equal(result.status, 0, result.stderr);
+  assert.equal(result.stdout, "opens-one\n");
+  assert.match(result.stderr, /Coverage gap: .*no driver visits/);
+  env.SWIMSYNC_UNATTENDED = "1";
+  assert.equal(suggest().status, 1);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }
-console.log("✓ drivers-for-change: routes, imports, refusals, the cap, the red-nightly reader and the visit map behave");
+console.log("✓ driver suggestions, coverage gaps, imports and visit map");

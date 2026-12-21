@@ -25,6 +25,55 @@ Run `bash scripts/test-agent-setup.sh` to check the files independently of runti
 The author uses the other CLI for review. Sign in to both CLIs for cross-model review.
 Keep overnight runs in Claude.
 
+## Local UAT
+
+By user decision on 2026-12-21, local user acceptance testing (UAT) is the default for both apps, including parallel
+builds. GitHub Actions runs browser regression on its own isolated stack after
+deployment. Production receives non-destructive smoke checks only for this purpose.
+
+1. During development prove focused tests red and green and review each commit
+   independently. Keep strict changes isolated. Run mandatory specialist checks
+   for billing, auth, permissions, security, data integrity and migrations.
+2. Before release run full applicable suites, typechecks, lint and repository
+   checks on the integrated candidate. Follow [local browser verification](.claude/skills/run-ui-playwright/SKILL.md#integrated-local-checks)
+   for changed user flows. Record results, including unresolved risks. Fix
+   confirmed regressions before shipping affected work. Repeat affected checks
+   if the candidate or dependencies change.
+3. Automated local UI drivers are optional for exploration, debugging and targeted
+   retests. No routine selection, per-commit run, batch limit, waiver or driver
+   receipt is required. Keep tests for driver changes, fixture and assertion
+   checks, explicit billing milestones and Claude-only overnight restrictions.
+4. Only with release authority, follow /deploy including hook checks, release
+   preview, freeze rules, rollback preparation, backend-first sequencing, normal
+   push CI and live verification of the intended version and critical routes.
+   Report local UAT, production smoke checks and CI outcomes separately.
+
+## Post-deploy nightly
+
+| Release | Browser regression |
+|---|---|
+| Documentation only | No extra run |
+| Small fix or minor UI change | Use the scheduled nightly |
+| Large feature or completed wave | Request a full manual nightly if not already authorised |
+| Significant billing or security change | Also verify affected paths before release and request a full manual nightly |
+
+- Never dispatch or rerun without explicit user authority. After deployment,
+  confirm remote main still matches the deployed SHA. For an authorised full
+  run use `gh workflow run ui-drivers.yml --ref main` once with `only` empty.
+  Identify the new run by ID, event, branch, time and full headSha. If main
+  moved or dispatch is uncertain, reconcile before retrying. A later scheduled
+  run can cover a descendant. Verify ancestry and report its actual SHA.
+- Track the run URL, ID, deployed SHA, tested SHA, status and owner. Use
+  `scripts/watch-run.sh <id> --deadline 360` in a background terminal.
+  Other work can continue. Record pending checks at handoff. Missing, partial,
+  cancelled or timed-out runs cannot prove a full pass.
+- Inspect failed screenshots and logs. Separate product regressions from driver
+  or infrastructure faults. Prioritise live regressions immediately and retest
+  affected paths. Unrelated nightly failures do not block routine releases.
+  This supersedes the completed restyle plan's driver rules. Keep the
+  [December billing hold](docs/plans/COMMENT_PURGE_PLAN.md) and HANDOVER §9.
+  A manual run cannot satisfy the required green scheduled nightly.
+
 ## Subagent cleanup
 
 The main session coordinator deletes completed subagents by default once their work is accepted

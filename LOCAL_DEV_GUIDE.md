@@ -1,5 +1,7 @@
 # SwimSync — Local Dev Guide
 
+Follow [local UAT and post-deploy regression](01_SESSION_WORKFLOW.md#local-uat) for current releases. Local browser drivers are optional diagnostics. Full regression runs on the isolated GitHub Actions stack.
+
 Everything needed to run and test SwimSync on your machine: the commands, the
 dummy credentials, and the test flows. All of this is **local dev only** —
 never reuse these secrets/passwords in a cloud project.

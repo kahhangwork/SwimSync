@@ -146,7 +146,7 @@ Apply the user’s current shipping instructions. An ordinary shipping request s
 the per-change sequence below. This skill grants no additional deployment authority.
 For local-only work or a parallel-build checkpoint stop here and return the SHA and tree
 to the coordinator. Keep every remaining gate pending. For a user-authorised grouped
-release use the full outgoing range and integrated UI procedure. Otherwise, only when
+release use the full outgoing range and integrated local UAT. Otherwise, only when
 shipping is authorised, take it to `main` — **per change, not batched at session end.** Small
 pushes mean small rebases, which matters because `main` moves under you when
 sibling worktrees are running (it moved twice in one session on 2026-07-26):
@@ -156,20 +156,9 @@ git fetch origin
 git rebase origin/main          # then RE-RUN the suites — the merged tree is not your tree
 ```
 
-**An app file changed? Run its UI drivers on the rebased commit, before `/deploy`:**
-
-```bash
-scripts/run-change-drivers.sh      # picks the drivers, resets the local DB per driver, records a pass for HEAD's tree
-```
-
-For grouped app work run the command above once as part of [integrated local checks](../run-ui-playwright/SKILL.md#integrated-local-checks).
-Both dev servers and the edge functions must be up, with no sibling worktree. Report the checks beside their floors, and open
-the changed screen's screenshot: a visit is not an assertion. `scripts/drivers-for-change.sh` alone only prints the list.
-**It refuses** a UI file no driver visits. Do not name drivers yourself to get past it: the user answers with a
-`Drivers: <name>, <name>` commit trailer, or says to go on without (`mark <sha> --waived "<their words>"` in `/deploy`).
-**Over 15 drivers it runs none** (only the last nightly's reds) and records that the next nightly checks the change (user, 2026-12-18).
-There is no wait for a nightly between app changes any more; a red nightly stops app landings until it is fixed, because its drivers join
-every change's set.
+For changed user flows verify [local UAT](../run-ui-playwright/SKILL.md#integrated-local-checks)
+on the integrated candidate before shipping. Use local drivers when useful for
+diagnosis. They do not gate ordinary commits or deployment.
 
 **Then invoke `/deploy` for the push itself** — it classifies the change, runs the gate,
 `mark`s the commit, and pushes `git push origin <branch>:main` (fast-forward only:

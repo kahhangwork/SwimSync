@@ -1,5 +1,8 @@
 # UI restyle plan — all three apps to `DESIGN.md`
 
+> Historical plan. For new work the [current UAT workflow](../../01_SESSION_WORKFLOW.md#local-uat)
+> supersedes the driver counts, restyle exception and release gates recorded below.
+
 _Status: **COMPLETE 2026-10-14** — written 2026-10-11 with `/plan-with-confidence`, hardened by `/plan-review` the same day. All of Phases 0–7 built and live (§3). What it left open: BACKLOG *UI restyle leftovers*._
 _BACKLOG item: Wave 9 #8, **UI/UX improvements**. Visual authority: root **`DESIGN.md`**. This file is the HOW and
 the ORDER; `DESIGN.md` is the WHAT. Where they disagree, `DESIGN.md` wins and this file is fixed — **except where

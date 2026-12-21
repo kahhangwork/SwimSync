@@ -59,7 +59,7 @@ A snapshot alone proves no review. Never commit inside a candidate.
 - Rerun focused checks on the combined checkout. Reconfirm branch, parent, frozen
   state and ownership. Commit through /commit-review Step 5 locally with hooks.
   Verify the parent and tree of the commit match PARENT and the new frozen tree.
-  Save online picks immediately. Continue the [integration gates](project.md).
+  Continue the [integration gates](project.md).
   On any discrepancy stop affected work and preserve evidence. Never reset to recover.
 - Keep private paths in the checkpoint. After interruption match every pending candidate
   to its pinned revision, patch and live owners. Recreate lost inputs and redo invalid

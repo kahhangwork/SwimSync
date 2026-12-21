@@ -103,7 +103,9 @@ the main thread writes its revised plan back into the plan file.
 Invoke `/parallel-build` in Claude Code or `$parallel-build` in Codex. The coordinator
 assigns exclusive files to engineers and hands the combined change to a fresh read-only
 verifier. Existing approval, commit review and release rules still apply.
-See the [workflow](.claude/skills/parallel-build/SKILL.md).
+See the [workflow](.claude/skills/parallel-build/SKILL.md). The same [local UAT and
+post-deploy regression policy](01_SESSION_WORKFLOW.md#local-uat) applies to individual
+and grouped changes. Local drivers are optional diagnostics.
 
 #### `prototype-ui` — two or three working variants, side by side, you pick
 

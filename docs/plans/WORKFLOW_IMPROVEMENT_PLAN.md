@@ -11,7 +11,7 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 
 - All five units in scope. Overnight loop: a worktree on the Mac, one loop at a time.
 - The loop may pick any backlog item outside the billing paths; migrations refused.
-- Per-change drivers replace the nightly gate; the nightly stays as a reporting backstop.
+- [Local UAT and post-deploy regression](../../01_SESSION_WORKFLOW.md#local-uat) supersede the original Unit 2 deployment rules.
 
 ## Unit 1: outside review in `/commit-review` — BUILT 2026-12-17
 
@@ -38,57 +38,14 @@ run non-billing work overnight, keep the documents lean (Lauren Tan's loop).
 - Join code at `docs/DEPLOYMENT.md:1699`: already public in HANDOVER §9; mark *not reproduced* unless a leak is named.
 - Done when: one real change shipped through Step 1b, each finding marked reproduced or not.
 
-## Unit 2: per-change drivers, then retire the nightly gate — CLOSED 2026-12-18 (gate flipped: option 4, cap 15)
+## Unit 2: local UAT and post-deploy regression — revised 2026-12-21
 
-- **Closed 2026-12-18 without waiting for a nightly (user: "skip nightly").** Last 20 app commits: 12 resolve, 8 go over the cap, 0 are
-  refused. The visit map holds 7 of 79 drivers, so the picker can still miss a driver that reaches a screen only by pressing; the nightly
-  runs them all. Optional top-up after any nightly: `scripts/driver-visits.sh --nightly`, then commit `driver-visits.tsv`.
-
-- **Decided by the user, 2026-12-18: option 4, cap 15.** The wait for a nightly between app changes is gone. Up to 15 drivers run per
-  change; over 15, none run but the last nightly's reds, and `run-change-drivers.sh` records `over-cap` so the next nightly checks it.
-  A red nightly stops app landings (its drivers join every set). This replaces the "flip only at 15 of 20" replay rule: on the last 25
-  app commits, 15 resolve, 6 go over the cap, 4 are refused for a screen no driver visits.
-- **State:** `mark` REFUSES an app change with no record for its tree, unless `mark <sha> --waived "<user's words>"` (logged to
-  `swimsync-drivers/waivers.log`). `test-require-deploy-skill.sh` holds both; HANDOVER §9 and both skills are rewritten.
-- **The replay, 2026-12-18:** 9 of the last 20 app commits resolved, 11 were refused: 10 over the 12-driver cap, 1 for a screen no driver
-  visits (`/home/child/:param`). **The user's rule: flip only at 15 or more.** Re-run: `scripts/drivers-for-change.sh --commit <sha>`.
-- **What blocks the flip is the cap, not the mapping.** A shared component or a sweep across pages needs 13 to 57 drivers.
-  The three screens listed here as having no driver were all opened by one (`edit-child`, `app-money`, `assessment`): the URL map could not
-  see a press. The first two had their contents unchecked, so `child-profile` and `invoice-detail` were written (2026-12-18); `assessment` was enough.
-- **The map undercounts, found by the outside review:** it reads the URLs and links in a driver, so `bulk-setall`, which presses its way to
-  coach marking, is not listed for that screen.
-- **Visit map BUILT 2026-12-18:** `lib.mjs` appends every main-frame URL a driver's browser opens to `shots-<driver>/visits.txt`
-  (pushState and popups included, `selftest-lib.mjs`). `scripts/driver-visits.sh <run-dir> | --nightly [<id>]` turns a run into
-  `drivers/driver-visits.tsv`: a driver that PASSED replaces its rows, any other keeps its old ones. The picker reads it beside
-  `driver-routes.tsv`. Proven on `bulk-setall`: it now resolves for `/classes/:param/attendance`. Seeded from two local runs (`bulk-setall`, `app-auth`). The log holds `app<TAB>path` only: no query, no hash, a segment of 20+ characters masked.
-  Every driver visits `/login`, so a login-screen change now names all of them.
-
-- ⚠ RISK 3 MITIGATION: Do NOT add a column to `features/INDEX.tsv` (CI's `check-feature-maps.sh` refuses it, and its
-  globs name every driver). Build on the generated `.claude/skills/run-ui-playwright/drivers/driver-routes.tsv`.
-- Add `scripts/drivers-for-change.sh <base>`: changed files since the merge-base → route (Next `app/**/page.tsx`,
-  expo-router `app/**`) → drivers; a shared file resolves through the route files that import it.
-- ⚠ RISK 3 MITIGATION: exit 1 on a UI file it cannot resolve (naming it), and on more than 12 drivers (a sweep is
-  user-requested only). The human names drivers in a `Drivers:` commit trailer; unattended, the item stops.
-- ⚠ RISK 3 MITIGATION: before running, refuse unless the processes on the admin/Expo ports have their cwd in this
-  checkout (`lsof -d cwd`), then grep the served bundle for a string from the diff (§7.253).
-- ⚠ RISK 5 MITIGATION: refuse when `git worktree list` shows a sibling; say "this resets the shared database" before
-  the first driver.
-- ⚠ RISK 3 MITIGATION: add the failing drivers of the latest red nightly (`gh run list`, read-only) to every
-  change's set until a green one.
-- `/commit-review` runs them `run-all-drivers.sh --only`, prints checks vs `driver-check-floors.tsv` and the
-  screenshots; the user looks at the changed screen (§7.236: a visit is not an assertion).
-- Evidence: write `<git-common-dir>/swimsync-drivers/<HEAD^{tree}>` (driver, checks, PASS).
-- ⚠ RISK 3 MITIGATION (structural): `require-deploy-skill.sh mark` refuses an app-touching SHA with no evidence for
-  its tree, unless `mark --waived "<user's words>"`; add both cases to `test-require-deploy-skill.sh`.
-  Assert: a rebase changes the tree, so `mark` refuses until the drivers re-run.
-- Before flipping the gate: replay the script over the last 20 app commits on `main`; show the user resolved /
-  refused / over-cap counts. The gate flips only on the user's yes.
-- Rewrite the gate in `HANDOVER.md` §9 and the nightly convention in `CLAUDE.md`.
-- ⚠ RISK 4 MITIGATION: Do NOT remove the §9 billing-freeze item (green scheduled nightly on `2efce2f5`+ before 28 Dec, the 28th's
-  checks), the restyle exception's red-nightly freeze, or "nightly only on the user's word". Assert: the grep count
-  of each phrase is the same before and after.
-- Done when: an admin-page change names, runs and shows its drivers, an unresolvable path is refused,
-  and `mark` refused once for missing evidence.
+The [session workflow](../../01_SESSION_WORKFLOW.md#local-uat) supersedes the
+2026-12-18 driver gate. The local picker follows imported modules and combines
+route and visit maps. Preview gaps during UAT. A visit alone proves no assertion.
+Update observed routes with `scripts/driver-visits.sh <run-dir>` when useful.
+A successful driver replaces its rows, a failure keeps the previous observations.
+Preserve mandatory billing checks, database ownership and user-only full sweeps.
 
 ## Unit 3: `/prototype-ui` skill (`.claude/skills/prototype-ui/SKILL.md`) — BUILT 2026-12-18, not yet used on a real question
 
@@ -197,8 +154,8 @@ Unit 1 → Unit 2 → Units 3 and 5 (Unit 5's plan deletions wait for the freeze
 Highest value:
 - [ ] RISK 1: the preflight credential probes fail, and the loop's push, migration and wages probes are refused.
 - [ ] RISK 2: `check-unattended-scope.sh` refuses the wages path; the freeze hits are unchanged.
-- [ ] RISK 3: `mark` refuses an app SHA without tree evidence; `check-feature-maps.sh` still green.
-- [ ] RISK 4: the §9 billing-freeze / restyle-freeze / user-only-nightly phrase counts are unchanged.
+- [ ] RISK 3: Check local UAT evidence for affected flows and confirm the deploy hook still blocks unmarked pushes.
+- [ ] RISK 4: the §9 billing checks and user-only nightly dispatch remain in force.
 
 Then:
 - [ ] RISK 5: the drivers script and the loop refuse beside a sibling worktree.
@@ -212,7 +169,7 @@ Then:
 
 1. The overnight loop can reach production: it can call `/deploy` itself, and prod queries, function deploys and workflow dispatch are open to it.
 2. "Billing paths" is too narrow: the freeze regex misses wages, accounting, coach pay and the public invoice and package pages.
-3. Per-change drivers as the only gate can pass falsely: shared files map to no route, a visit is not an assertion, the dev server may serve another checkout, evidence goes stale after a rebase.
+3. Driver suggestions can miss routes. Verify outcomes in UAT, confirm the serving checkout and recheck affected flows after integration.
 4. Rewriting HANDOVER §9 and CLAUDE.md could drop the rules the December run depends on.
 5. Each `--only` driver resets the shared local database, under a sibling or a morning session.
 6. The outside review can pass silently on a Codex failure, and reviews the wrong diff once `main` has moved.

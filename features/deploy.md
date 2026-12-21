@@ -16,7 +16,7 @@ migrations → engine → functions → apps. Records: `docs/DEPLOYMENT.md` §11
 
 ## How to drive it
 
-- Before any push: `scripts/check-repo-invariants.sh`.
+- Before any push run `scripts/check-repo-invariants.sh` and verify [local UAT](../01_SESSION_WORKFLOW.md#local-uat) for changed flows. The deploy hook checks release authorisation independently of browser diagnostics.
 - Hooks: `.claude/hooks/require-deploy-skill.sh`, `.claude/hooks/block-shell-traps.sh` (tests beside each).
 
 ## Gotchas
