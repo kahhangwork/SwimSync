@@ -1,9 +1,9 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { fetchPurchaseChoices, fetchPurchasePage, loadAllPending } from "./purchasePage.rpc";
 
-const rpc = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
-beforeEach(() => { rpc.mockReset(); });
+let rpc: Mock;
+vi.mock("@/lib/supabase", () => ({ supabase: { get rpc() { return rpc; } } }));
+beforeEach(() => { rpc = vi.fn(); });
 
 const query = {
   search: "%_,", searchField: "all" as const, filters: { children: [null] },

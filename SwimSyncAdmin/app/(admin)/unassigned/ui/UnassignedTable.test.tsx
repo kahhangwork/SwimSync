@@ -1,10 +1,13 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import UnassignedPage from "../page";
 
-const { read, choices } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn() }));
+let read: Mock;
+let choices: Mock;
 vi.mock("../dao/unassigned.repo", () => ({
-  fetchQueuePage: read, fetchQueueChoices: choices, loadCoaches: async () => ({ data: [] }),
+  fetchQueuePage: (...args: unknown[]) => read(...args),
+  fetchQueueChoices: (...args: unknown[]) => choices(...args),
+  loadCoaches: async () => ({ data: [] }),
 }));
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
@@ -18,8 +21,8 @@ const paidPage = { ...page, summary: { canSeePayment: true },
     rows: page.rows.map(row => ({ ...row, coverage: { coverage: "package", lessonsRemaining: 8 } })) };
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 beforeEach(() => {
-  read.mockReset().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
-  choices.mockReset().mockResolvedValue({ ...page, rows: [], total: 0 });
+  read = vi.fn().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
+  choices = vi.fn().mockResolvedValue({ ...page, rows: [], total: 0 });
 });
 
 it("keeps server order and resets the offset on student or parent search", async () => {

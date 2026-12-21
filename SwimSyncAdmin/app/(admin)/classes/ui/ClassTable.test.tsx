@@ -1,11 +1,14 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import { useClassList } from "../domain/useClassList";
 import { ClassTable } from "./ClassTable";
 import { ClassToolbar } from "./ClassToolbar";
 
-const { read, choices } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn() }));
-vi.mock("../dao/classes.repo", () => ({ fetchClassPage: read, fetchClassChoices: choices }));
+let read: Mock;
+vi.mock("../dao/classes.repo", () => ({
+  fetchClassPage: (...args: unknown[]) => read(...args),
+  fetchClassChoices: async () => ({ ...page, rows: [], total: 0 }),
+}));
 
 const row = {
   id: "a", title: "Zulu", coach_id: "coach", coach_name: "—", day_of_week: "monday",
@@ -17,8 +20,7 @@ const page = { total: 2, scopeTotal: 2, revision: "a".repeat(64), offset: 0,
   rows: [row, { ...row, id: "b", title: "Alpha", start_time: "09:00:00", trial_count: 0 }],
   summary: { active: 2, retired: 3 } };
 beforeEach(() => {
-  read.mockReset().mockResolvedValue(page);
-  choices.mockReset().mockResolvedValue({ ...page, rows: [], total: 0 });
+  read = vi.fn().mockResolvedValue(page);
 });
 
 function Classes() {

@@ -1,9 +1,13 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { useBacklogTable } from "./useBacklogTable";
 
-const { choices, read } = vi.hoisted(() => ({ choices: vi.fn(), read: vi.fn() }));
-vi.mock("../dao/backlogPage.rpc", () => ({ fetchBacklogChoices: choices, fetchBacklogPage: read }));
+let choices: Mock;
+let read: Mock;
+vi.mock("../dao/backlogPage.rpc", () => ({
+  get fetchBacklogChoices() { return choices; },
+  get fetchBacklogPage() { return read; },
+}));
 
 const initial = {
   offset: 0, total: 1, scopeTotal: 1, revision: "a".repeat(64),
@@ -14,8 +18,8 @@ const initial = {
 };
 const options = { ...initial, rows: [{ value: "s", label: "Ava" }] };
 beforeEach(() => {
-  choices.mockReset().mockResolvedValue(options);
-  read.mockReset().mockResolvedValue(initial);
+  choices = vi.fn().mockResolvedValue(options);
+  read = vi.fn().mockResolvedValue(initial);
 });
 
 function setup() {

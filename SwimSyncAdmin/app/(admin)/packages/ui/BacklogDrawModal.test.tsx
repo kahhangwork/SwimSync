@@ -1,10 +1,14 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { BacklogDrawModal } from "./BacklogDrawModal";
 import type { BacklogDraw } from "../domain/useBacklogDraw";
 
-const { read, choices } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn() }));
-vi.mock("../dao/backlogPage.rpc", () => ({ fetchBacklogPage: read, fetchBacklogChoices: choices }));
+let read: Mock;
+let choices: Mock;
+vi.mock("../dao/backlogPage.rpc", () => ({
+  get fetchBacklogPage() { return read; },
+  get fetchBacklogChoices() { return choices; },
+}));
 
 const rows = Array.from({ length: 51 }, (_, index) => ({
   id: index + ":s1", lesson_session_id: String(index), class_id: "c" + index, student_id: "s1",
@@ -26,8 +30,8 @@ const setupPaged = () => {
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
-  read.mockReset().mockImplementation(async (_id, { offset }) => offset ? last : initialPage);
-  choices.mockReset().mockResolvedValue({ ...initialPage, rows: [], total: 0 });
+  read = vi.fn().mockImplementation(async (_id, { offset }) => offset ? last : initialPage);
+  choices = vi.fn().mockResolvedValue({ ...initialPage, rows: [], total: 0 });
 });
 
 it("pages separate same-day sessions and retains the whole-purchase summary and draw", async () => {

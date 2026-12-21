@@ -1,10 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import ParentsPage from "../page";
 
-const { read, choices, save } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn(), save: vi.fn() }));
-vi.mock("../dao/parents.repo", () => ({ fetchFamilyPage: read, fetchFamilyChoices: choices }));
-vi.mock("../dao/parents.rpc", () => ({ setFamilyActiveDao: save }));
+let read: Mock;
+let choices: Mock;
+let save: Mock;
+vi.mock("../dao/parents.repo", () => ({
+  fetchFamilyPage: (...args: unknown[]) => read(...args),
+  fetchFamilyChoices: (...args: unknown[]) => choices(...args),
+}));
+vi.mock("../dao/parents.rpc", () => ({ setFamilyActiveDao: (...args: unknown[]) => save(...args) }));
 
 const family = (index: number) => ({
   id: String(index), parent_id: String(index), tenant_id: "school",
@@ -16,8 +21,9 @@ const page = { total: 51, scopeTotal: 51, revision: "a".repeat(64), offset: 0,
   rows: rows.slice(0, 50), summary: { canSeePayment: false } };
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 beforeEach(() => {
-  read.mockReset().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
-  choices.mockReset().mockResolvedValue({ ...page, rows: [], total: 0 });
+  read = vi.fn().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
+  choices = vi.fn().mockResolvedValue({ ...page, rows: [], total: 0 });
+  save = vi.fn();
 });
 
 it("keeps response order, includes inactive families by default and resets the offset on scope and search changes", async () => {

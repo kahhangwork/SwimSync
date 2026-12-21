@@ -1,14 +1,19 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { ProductsTable } from "./ProductsTable";
 import type { Product } from "../types";
 
-const { fetchProductPage, fetchProductChoices } = vi.hoisted(() => ({
-  fetchProductPage: vi.fn(), fetchProductChoices: vi.fn(),
+let fetchProductPage: Mock;
+let fetchProductChoices: Mock;
+vi.mock("../dao/productPage.rpc", () => ({
+  get fetchProductPage() { return fetchProductPage; },
+  get fetchProductChoices() { return fetchProductChoices; },
 }));
-vi.mock("../dao/productPage.rpc", () => ({ fetchProductPage, fetchProductChoices }));
 
-beforeEach(() => { fetchProductPage.mockReset(); fetchProductChoices.mockReset(); });
+beforeEach(() => {
+  fetchProductPage = vi.fn();
+  fetchProductChoices = vi.fn();
+});
 
 const product = (n: number): Product => ({
   id: "00000000-0000-0000-0000-" + String(n).padStart(12, "0"), name: "Twin",

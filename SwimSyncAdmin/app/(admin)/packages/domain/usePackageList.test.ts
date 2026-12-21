@@ -1,12 +1,12 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { usePackageList } from "./usePackageList";
 import type { Product } from "../types";
 
-const pendingRequests = vi.hoisted(() => vi.fn());
-vi.mock("../dao/purchasePage.rpc", () => ({ loadAllPending: pendingRequests }));
-const catalogue = vi.hoisted(() => vi.fn());
-vi.mock("../dao/productPage.rpc", () => ({ loadAllProducts: catalogue }));
+let pendingRequests: Mock;
+vi.mock("../dao/purchasePage.rpc", () => ({ get loadAllPending() { return pendingRequests; } }));
+let catalogue: Mock;
+vi.mock("../dao/productPage.rpc", () => ({ get loadAllProducts() { return catalogue; } }));
 vi.mock("../dao/packages.rpc", () => ({ myTenantId: async () => null }));
 vi.mock("../dao/packages.repo", () => {
   const empty = async () => ({ data: [] });
@@ -23,8 +23,8 @@ const product: Product = {
 };
 
 beforeEach(() => {
-  catalogue.mockReset().mockResolvedValue([product]);
-  pendingRequests.mockReset().mockResolvedValue([]);
+  catalogue = vi.fn().mockResolvedValue([product]);
+  pendingRequests = vi.fn().mockResolvedValue([]);
 });
 
 it("blocks sales on incomplete pending data until a successful reload", async () => {
