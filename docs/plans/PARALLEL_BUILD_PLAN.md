@@ -1,5 +1,7 @@
 # Wave 15.1 · Portable parallel builds
 
+Historical setup. For current dispatch and verification use [parallel-build](../../.claude/skills/parallel-build/SKILL.md).
+
 1. Keep project-local `engineer`, `verifier` and `plan-reviewer` Markdown bodies in `.claude/agents`. Add thin `.codex/agents` TOML adapters pointing to the matching bodies. Preserve existing plan review and its invocation rules. Leave global configuration, models, permissions, application, CI and release policy unchanged.
 
    **⚠ RISK 3 MITIGATION** Give each fresh worker the matching role body, ignoring Claude frontmatter in Codex. If native dispatch is unavailable, use an independent generic worker with the same instructions and constraints. Stop if the required role or independence cannot be provided.

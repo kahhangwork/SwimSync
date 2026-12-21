@@ -2,6 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 grep -q 'CLAUDE.md' AGENTS.md
+node scripts/test-batch-drivers.mjs
+node scripts/test-wave.mjs
 for skill in .claude/skills/*/SKILL.md; do
   test ".agents/${skill#.claude/}" -ef "$skill" || { echo "Missing Codex link for $skill"; exit 1; }
 done

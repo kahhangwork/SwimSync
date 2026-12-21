@@ -10,6 +10,10 @@ _Last updated: 2026-12-19_
 
 ## Using Claude or Codex
 
+For explicit [parallel-build](.claude/skills/parallel-build/SKILL.md) the local loop stops
+after each reviewed atomic commit until integrated verification. Shipping steps below
+apply only with release authority. Only explicit user approval groups releases.
+
 The loop below shows Claude syntax. In Codex use `$session-start`, `$commit-review`,
 `$update-docs` and the same prefix for each project skill. Both agents use the same
 handover and rules. When switching mid-task, tell the next agent the branch, author,

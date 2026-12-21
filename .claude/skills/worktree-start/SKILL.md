@@ -22,6 +22,10 @@ item sized **S** with no schema implied turned out, on planning, to need two DB 
 
 ## 1. What else is running?
 
+Check active root ownership and pending driver checks too. Even an idle sibling blocks
+the selected runner. Defer creation if it would interfere. Parallel-build engineers
+within one session share the coordinator checkout under exclusive path assignments.
+
 ```bash
 cd <repo-root>
 git worktree list
@@ -145,6 +149,11 @@ npx expo start --web --port 8082 < /dev/null   # app — </dev/null stops the ke
                                                # Metro's file watcher OFF, so every driver run tests a frozen bundle (§7.253)
 supabase functions serve --env-file supabase/functions/.env --no-verify-jwt   # only ONE of these can run per stack
 ```
+
+At startup record each owned listener's port, PID, command, start time and exact
+physical app directory in the private checkpoint or WORKTREE.md. Use `lsof -nP -iTCP -sTCP:LISTEN`,
+`ps -p <pid> -o lstart=,command=` and `lsof -a -p <pid> -d cwd`. Exclude secrets.
+Never claim an existing listener. Recheck all fields at shutdown.
 
 **`verify-app-auth` cannot run on 8082 at all** — its auth links only redirect to `localhost:8081`
 (§7.268). Run it when you can hold :8081.

@@ -2,6 +2,7 @@
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
+[[ ! -e "$ROOT/.git/swimsync-candidate" ]] || { echo "Isolated candidate: shared stack forbidden" >&2; exit 2; }
 
 (($# == 0)) || { echo "usage: scripts/db-reset.sh   (local stack only; no arguments)" >&2; exit 2; }
 

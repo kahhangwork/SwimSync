@@ -1,6 +1,6 @@
 ---
 name: engineer
-description: Implement one bounded task assigned by a parallel-build coordinator with explicit file ownership.
+description: Implement bounded assignments with renewed file ownership for each parallel-build task.
 tools: Read, Grep, Glob, Edit, Write, Bash
 ---
 
@@ -16,3 +16,7 @@ Do not read secrets or use live data.
 
 Report changed paths, evidence for each criterion (command and observed result), skipped
 checks, unresolved decisions and blockers. The coordinator accepts the work.
+
+On each follow-up confirm the new ID, current base, exclusive paths and permitted checks. Previous write grants expire on handoff. Recheck changed assumptions and relevant traps. Return concise deltas, red and green proof and the next safe action. Report lost context before editing.
+
+In an isolated assignment confirm the absolute candidate directory and HEAD. Work only there. Never inspect sibling candidates, use the shared stack or transfer your own patch. Return dependency changes and test evidence with the ID.

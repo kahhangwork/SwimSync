@@ -25,3 +25,5 @@ Start with [HANDOVER.md](HANDOVER.md) and the relevant feature maps as directed 
   If unavailable, stop before pushing to main or deploying. Always follow the deploy skill.
   Start Codex in the checkout being deployed so the hook checks the right Git directory.
 - Overnight automation remains Claude-only. Respect the shared overnight restrictions.
+
+- For explicit $parallel-build use the shared skill and role bodies. Reuse available engineers through follow-up tasks. Start independent verifiers without inherited conversation.

@@ -46,7 +46,10 @@ git status --porcelain                      # must be empty
 git log --oneline origin/main..HEAD         # must be empty
 ```
 
-**If either is non-empty, stop.** Ship it with `/commit-review` first (which hands the push to `/deploy`) — it carries the change
+**If either is non-empty, stop.** Without release authority keep the worktree and hand off pending gates.
+Immediately notify the user that its registration blocks all selected UI runs. Record
+the owner, branch, next action and agreed review point in WORKTREE.md. Resolve before
+the next UI run. Never force removal or assume inactivity grants permission. Only with release authority proceed. Ship it with `/commit-review` first (which hands the push to `/deploy`) — it carries the change
 to `main` (`git push origin <branch>:main`, fast-forward only) and fast-forwards the root
 checkout. **Two things the sandbox refuses from inside a worktree session**, both seen
 2026-09-12: the push to `main` itself (the auto-mode classifier calls it a production deploy —
@@ -57,8 +60,7 @@ Vercel builds from `main`), and any `git -C <root> …`. Hand both to the user a
 ! git -C /Users/kahhang/Documents/Code/SwimSync merge --ff-only origin/main
 ```
 
-A push per change is still the rule — batch three or four commits into one push only when
-the user is away, and say so. Do not "just remove the worktree" — `ExitWorktree` will refuse anyway, which is the
+Keep per-change pushes unless the user explicitly authorises a grouped release. Do not "just remove the worktree" — `ExitWorktree` will refuse anyway, which is the
 behaviour working as intended.
 
 **Anything in the working tree that is not yours** — the user's editor, a sibling — say whose
@@ -100,12 +102,18 @@ happens to be running it; a sibling mid-flight loses their state and will not kn
 
 ## 3. Release the ports
 
+Stop your own recorded foreground jobs via their original terminal first. Verify no listener restarts. For each remaining PID recorded at startup, verify its command and `lsof -a -p <pid> -d cwd`
+against the recorded command, process start time and exact physical app directory.
+A checkout prefix can include nested siblings. Only after matching all fields and
+confirming ownership run `kill <pid>`.
+Leave unknown and sibling processes alone.
+
 ```bash
-pkill -f "next dev"      # admin (3000 / 3100)
-pkill -f "expo start"    # mobile (8081 / 8082)
-lsof -ti:3000,3100,8081,8082 || echo "clear"
+lsof -nP -iTCP -sTCP:LISTEN  # identify only this session’s owned processes
+lsof -nP -a -p <owned-pid> -iTCP -sTCP:LISTEN  # expect no listener
 ```
 
+Stop only your own confirmed server PIDs after checking their working directories. Leave siblings alone.
 A dev server left running blocks the next worktree, and the failure it produces there looks
 like a broken app rather than a busy port. Mention any long-running job you are deliberately
 leaving up.

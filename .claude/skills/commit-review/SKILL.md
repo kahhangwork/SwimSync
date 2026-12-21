@@ -47,6 +47,15 @@ Run one read-only review with the other CLI. Choose by who wrote the change, eve
 | Claude | Codex | `scripts/codex-review.sh origin/main` |
 | Codex | Claude | `scripts/claude-review.sh origin/main` |
 
+For parallel-build atomic local commits with a clean reviewed parent, replace origin/main
+in the commands and fallback below with the pinned parent SHA. Check HEAD matches it.
+The reviewer reads the entire checkout diff, including untracked files. Stop on unrelated
+edits. Screen paths and contents first. If preceding work lacks review, recover individual
+reviews before batching. For [isolated candidates](../parallel-build/candidates.md), review
+in the candidate checkout from its exact HEAD before serial transfer. Reproduce findings
+safely. Follow the closure rules below. Require cross-model review for every parallel-build acceptance
+even if the standard unavailable-CLI fallback provided interim feedback.
+
 For mixed work, use the other CLI from the current implementer and disclose the overlap.
 Reviewers only report findings. Never invoke another review from a review.
 
@@ -81,6 +90,24 @@ Fix the findings, hardest/most-critical first. Keep fixes minimal and in the
 style of the surrounding code. If a finding is out of scope or intentional,
 note why instead of changing it.
 
+### Close findings in parallel-build
+
+Every atomic change gets its own initial opposite-CLI review. Keep the model, reviewed
+tree, finding, evidence and disposition. Never issue a second identical review simply
+to get a clean reply. Apply the highest applicable rule before committing.
+
+- Strict work, new scope, changed assumptions, uncertain interaction or safety risk →
+  full checks and renewed full outside review on corrected contents.
+- Contained low-risk behaviour correction → rerun affected tests and give a fresh
+  independent reader the reviewed baseline, exact correction, surrounding context,
+  criteria and evidence. Require supported PASS for changed behaviour and interactions.
+  Prove all other criteria unchanged. Escalate to full review on uncertainty.
+- Pure typo or formatting correction with no semantic, command or user-facing impact →
+  coordinator compares the exact delta and reruns applicable checks.
+- Already adjudicated with unchanged facts → link prior proof. Investigate unproven
+  reports safely, record disposition and escalate unresolved risks. No retry quota
+  overrides a failure. A new commit always starts its own review cycle.
+
 ## Step 4 — The documentation gate
 
 **Ask, before staging: does this change what a user can do?**
@@ -110,7 +137,12 @@ Only after Steps 1–4, create the commit.
 - End the commit message with the `Co-Authored-By:` trailer the session's attribution names. Never copy a model name
   from this file or an old commit.
 
-Then take it to `main` — **per change, not batched at session end.** Small
+Apply the user’s current shipping instructions. An ordinary shipping request still follows
+the per-change sequence below. This skill grants no additional deployment authority.
+For local-only work or a parallel-build checkpoint stop here and return the SHA and tree
+to the coordinator. Keep every remaining gate pending. For a user-authorised grouped
+release use the full outgoing range and integrated UI procedure. Otherwise, only when
+shipping is authorised, take it to `main` — **per change, not batched at session end.** Small
 pushes mean small rebases, which matters because `main` moves under you when
 sibling worktrees are running (it moved twice in one session on 2026-07-26):
 
@@ -125,6 +157,7 @@ git rebase origin/main          # then RE-RUN the suites — the merged tree is 
 scripts/run-change-drivers.sh      # picks the drivers, resets the local DB per driver, records a pass for HEAD's tree
 ```
 
+For grouped app work run the command above once as part of [integrated local checks](../run-ui-playwright/SKILL.md#integrated-local-checks).
 Both dev servers and the edge functions must be up, with no sibling worktree. Report the checks beside their floors, and open
 the changed screen's screenshot: a visit is not an assertion. `scripts/drivers-for-change.sh` alone only prints the list.
 **It refuses** a UI file no driver visits. Do not name drivers yourself to get past it: the user answers with a

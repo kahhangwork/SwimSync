@@ -28,6 +28,11 @@ cd SwimSyncAdmin && npm run dev
 cd SwimSyncApp && npx expo start --web
 ```
 
+At startup record each owned listener's port, PID, command, start time and exact
+physical app directory in the private checkpoint or WORKTREE.md. Use `lsof -nP -iTCP -sTCP:LISTEN`,
+`ps -p <pid> -o lstart=,command=` and `lsof -a -p <pid> -d cwd`. Exclude secrets.
+Never claim an existing listener. Recheck all fields at shutdown.
+
 Readiness: admin returns 307 (redirect to /login) once ready; Expo returns 200
 on `/`. Poll with `curl -s -o /dev/null -w "%{http_code}" <url>`.
 
@@ -171,3 +176,47 @@ engine. A driver keeps that only if it reads "now" exclusively through `lib.mjs`
 the clock — `nowSg()`, `todaySg()`, `addDaysIso()`, `pinBrowser(context)`, `PIN`;
 `sql(q)` (one statement as `postgres`, trimmed `-At` output); and the date labels
 `sgLabel()` / `sgMonthLabel()`.
+
+## Integrated local checks
+
+For multi-commit low-risk parallel-build app batches only (singletons and driver edits use the ordinary procedure), hold exclusive resources and a frozen clean checkout.
+Check local targets, correct ports and serving checkout, edge functions and bundle
+identity per HANDOVER §9. Never use an isolated clone to infer exclusive DB ownership.
+
+1. Use the private PICKS directory from [project constraints](../parallel-build/project.md).
+   From repo root set BASE to the full verified batch parent SHA. For a grouped release
+   use the fetched origin/main merge base. Compare retained per-slice online selections
+   with `node scripts/check-batch-drivers.mjs "$BASE" union "$PICKS"`. It replays each commit
+   without nightly through the existing selector and compares with today's online set.
+   Require all retained drivers too. Missing historical picks block consolidation. Keep mapping, driver and fixture changes separate.
+2. The official runner replaces the tree record even on a different base. Before running,
+   check the existing record under the Git common directory in swimsync-drivers for this
+   tree. If release verification already began, stay on the release base and revalidate
+   that complete range. Never overwrite release evidence with a narrower local run.
+   For a valid union of at most 15 drivers run
+   `scripts/run-change-drivers.sh --batch-picks="$PICKS" "$BASE"` once on the integrated
+   tip. The runner adds retained drivers to the online selection before its normal
+   bundle and ownership checks. A single failed driver prevents a complete record.
+   Run `node scripts/check-batch-drivers.mjs "$BASE" check "$PICKS"` and repeat the
+   union query. Require the same sets, nightly ID, base, HEAD and tree throughout.
+   Inspect actual passes against every
+   retained name and floor. Open each changed screen's PNG, inspect states and record
+   assertions per slice. Preserve pinned and unpinned proof for new drivers.
+3. On failure stop acceptance. Inspect screenshots and logs first. A focused --only
+   replay diagnoses. After correction rerun the full required selection and inspection.
+   Never combine partial passes. Repeat after drift, including a new scheduled nightly during the run. Never edit records.
+4. A refusal, unresolved coverage gap, trailer, merge or over-cap blocks automatic consolidation.
+   If an older record lacks any retained pass, rerun the complete union. Never fill
+   gaps by editing records. Split over-cap batches at dependency-safe commit boundaries.
+   Use a clean private integration branch in the same exclusive checkout per contiguous
+   group. Start from the earliest tip and advance in order, keeping servers on the
+   correct revision. Set BASE to the first commit’s parent in each group. Keep original
+   picks by SHA. Record base, tip, tree, nightly, checks and screenshots separately.
+   Singletons follow ordinary gates. Rerun integrated suites and verification at the
+   final tip. Group records never replace final release evidence.
+   For an already authorised grouped
+   release still run the complete outgoing runner and inspect its actual record.
+   Require separate verified groups before release if the union cannot run. Never
+   override a refusal or substitute manual passes for the official record. Keep normal singleton
+   and release cap rules, nightly reds, user-only driver choices and waiver rules.
+   An over-cap record means deferred coverage. Never describe it as a full pass.
