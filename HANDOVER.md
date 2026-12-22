@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **Push CI takes about 7 minutes, down from 9–13.** v1.2.1 is live and its scheduled nightly passed. Wave 17 B1 is being built in another session. See §9._
+_Last updated: 2026-12-22 — **Push CI takes about 7 minutes, down from 9–13.** v1.2.1 is live and its scheduled nightly passed. Wave 17 B1 is partly built, local only. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -381,11 +381,17 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Wave 17 · B0 done, B1 not started
+### Wave 17 · B1 Part A ready to release, Part B built up to its apps
 
-1. Ask the user to confirm the start of Part A in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md), and whether to keep its two proposed checks.
-2. The v1.2.1 tag that Part A waited for is out. Go or no-go is 12:00 SGT on Dec 24. On any no, it waits until after the freeze.
-3. Part B waits until the user deletes `scripts/billing-freeze.txt`. B2 and B3 follow B1. Confirm the *Proposed details* under B0 before B2.
+Nothing from Wave 17 is on GitHub or in production. The [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) holds the detail.
+
+1. **Part A, the Extend fixes, is on local main** (`f8d85006` and `5395b0a0`). Go or no-go is 12:00 SGT on Dec 24. On any no, it waits until after the freeze.
+   **Never push local main to ship it:** main also holds Part B's Migration 1. Release a branch at `5395b0a0` with `origin/main` merged in, through `/deploy` on the user's word.
+   A scheduled nightly containing it must pass by 12:00 SGT on Dec 27, or ask the user about a revert.
+2. **Part B Migration 1 is on local main** (`6dfe8366`). It adds packages with no end date, switched off for everyone. It waits until the user deletes `scripts/billing-freeze.txt`.
+3. **Part B Migration 2 is on local branch `db/package-no-expiry-readers`** (`21dea324`). Merge it only once Migration 1 is live and verified. The local database has it applied while that branch is checked out.
+4. **Next is the app side of step 13**, moving Extend and *Check marked lessons* to the new functions, then step 14, showing No end date in the apps and emails. The user asked to be consulted before Wave 17 continues.
+5. B2 and B3 follow B1. Before B2, confirm the *Proposed details* under B0 and the questions under *Left for B2* in the plan.
 
 ### Wave 16 and v1.2.1 · released
 
