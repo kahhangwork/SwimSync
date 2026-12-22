@@ -7,7 +7,9 @@ vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }) }));
 vi.mock("@/components/PermissionsProvider", () => ({
   usePermissions: () => ({ userId: "u1", tenantId: "t1", perms: { levels: { billing: h.level } } }),
 }));
-vi.mock("../dao/invoiceSettings.repo", () => ({ loadInvoiceSettings: h.load, saveInvoiceSettings: h.save }));
+vi.mock("../dao/invoiceSettings.repo", () => ({
+  loadInvoiceSettings: (...args: unknown[]) => h.load(...args), saveInvoiceSettings: (...args: unknown[]) => h.save(...args),
+}));
 
 import { InvoiceSettingsForm } from "./InvoiceSettingsForm";
 
@@ -17,8 +19,8 @@ beforeEach(() => {
   sessionStorage.clear();
   h.level = "edit";
   db = { auto_invoice_enabled: true, invoice_run_day: 7, invoice_payment_days: 14, paynow_uen: "201403121W", paynow_mobile: "91234567" };
-  h.load.mockReset().mockImplementation(async () => ({ data: { ...db }, error: null }));
-  h.save.mockReset().mockImplementation(async (_tenant: string, patch: Partial<InvoiceSettings>) => {
+  h.load = vi.fn(async () => ({ data: { ...db }, error: null }));
+  h.save = vi.fn(async (_tenant: string, patch: Partial<InvoiceSettings>) => {
     Object.assign(db, patch);
     return { data: { ...db }, error: null, status: 200 };
   });

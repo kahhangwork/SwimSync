@@ -514,11 +514,12 @@ describe("a page whose settings need different permissions", () => {
 });
 
 describe("telling the menu to read the name again", () => {
-  const heard = vi.fn();
+  let heard = vi.fn();
   beforeEach(() => {
-    heard.mockClear();
-    window.addEventListener(SETTINGS_SAVED, heard);
-    return () => window.removeEventListener(SETTINGS_SAVED, heard);
+    const listener = vi.fn();
+    heard = listener;
+    window.addEventListener(SETTINGS_SAVED, listener);
+    return () => window.removeEventListener(SETTINGS_SAVED, listener);
   });
 
   it("happens when a save's answer was lost, and again once the page could check", async () => {

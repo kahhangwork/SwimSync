@@ -253,8 +253,7 @@ describe("sections and tabs (presentation layer over NAV)", () => {
 describe("a page's link to its settings", () => {
   it("goes from a working page to a settings page", () => {
     for (const [from, to] of Object.entries(SETTINGS_FOR)) {
-      expect(sectionForPath(from)?.id).not.toBe("settings");
-      expect(sectionForPath(to)?.id).toBe("settings");
+      expect([sectionForPath(from) !== null, sectionForPath(from)?.id === "settings", sectionForPath(to)?.id]).toEqual([true, false, "settings"]);
     }
   });
 });
