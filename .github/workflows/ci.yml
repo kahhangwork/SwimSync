@@ -19,6 +19,7 @@ jobs:
   # failure names the rule rather than hiding inside a test run.
   repo-invariants:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -273,6 +274,7 @@ jobs:
 
   backend-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -401,6 +403,7 @@ jobs:
   # The pin rides on PGOPTIONS for the script's own sessions; nothing database-level.
   fixture-roundtrip:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     strategy:
       fail-fast: false
       matrix:
@@ -463,6 +466,7 @@ jobs:
   # Anything else must be labelled `fix(…)` (Bug-ledger row, failing-first test).
   runtime-identity:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -507,6 +511,7 @@ jobs:
 
   frontend-tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
