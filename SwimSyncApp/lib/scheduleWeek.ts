@@ -3,16 +3,6 @@ import { expectedLessonDates, type DayOfWeek } from "./lessonDates";
 
 const DAY_MS = 86_400_000;
 
-const MONDAY_FIRST: DayOfWeek[] = [
-  "monday",
-  "tuesday",
-  "wednesday",
-  "thursday",
-  "friday",
-  "saturday",
-  "sunday",
-];
-
 function pad(n: number): string {
   return n < 10 ? `0${n}` : `${n}`;
 }
@@ -87,11 +77,6 @@ export function mondayFirstIndex(date: string): number {
   const ms = parseDate(date);
   if (Number.isNaN(ms)) return -1;
   return (new Date(ms).getUTCDay() + 6) % 7;
-}
-
-export function weekdayOf(date: string): DayOfWeek | null {
-  const i = mondayFirstIndex(date);
-  return i < 0 ? null : MONDAY_FIRST[i];
 }
 
 export function lessonDatesInRange(
