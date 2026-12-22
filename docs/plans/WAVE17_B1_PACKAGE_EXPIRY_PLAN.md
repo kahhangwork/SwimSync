@@ -1,0 +1,81 @@
+# Wave 17 B1: Extend fixes, then packages with no end date
+
+2026-12-22 · Status in [plan index](README.md). Reviewed by `plan-reviewer`. Nothing is built and the user has not yet said to start. B0 decisions are in the [Waves 16–19 plan](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22).
+
+Two separate releases, each safe on its own. Part A is admin app only, aims for 25 Dec and changes no database. Part B changes the database after December is billed and you delete the billing freeze file.
+
+## Decided with you
+- No-end-date packages can be sold only once B2 (notice and no-show charges) ships. B1 prepares for them and shows nothing new.
+- "Remove end date" on a held package arrives with B2, behind a confirmation popup that states the consequence.
+- Undo is "Restore end date": back to exactly the date it had, nothing else.
+
+## Part A: Extend fixes (no migration, no function deploy)
+1. Branch from origin/main after v1.2.1 is tagged and verified, and local main is rebased.
+   - ⚠ RISK 2 MITIGATION: Go or no-go at 12:00 on 24 Dec. All four must be yes: v1.2.1 verified, Part A reviewed, tests green, latest scheduled nightly green. Any no means Part A waits until after the freeze, as its own release.
+   - ⚠ RISK 10 MITIGATION: Do NOT ship Part A with v1.2.1 or Part B. Do NOT start or re-run the nightly. Ask the user.
+2. Extend dialog: extra weeks or an exact later end date. Show the resulting date first. Send days through the existing `extend_package`, worked out from a fresh read.
+   - ⚠ RISK 6 MITIGATION: Work out days in one tested helper on YYYY-MM-DD strings. Never `new Date` on a bare date. Test a month end, 31 Dec to 1 Jan and 29 Feb.
+   - ⚠ RISK 6 MITIGATION: The picker allows only the current end + 1 day to + 365 days.
+   - ⚠ RISK 6 MITIGATION: After saving, show the date read back from the database. If it differs from the one chosen, say so. Two admins extending at the same moment can still add both extensions, and only step 13 prevents that.
+   - ⚠ RISK 6 MITIGATION: If the new date is still in the past, the preview says the package will still have ended.
+3. Show the database's own refusal instead of "Could not extend that package", with a fallback for an empty message.
+4. Show each manual extension's date, days and reason in the package's info popup.
+   - ⚠ RISK 9 MITIGATION: One read per table page, never one per row. A failed read says so in the popup and the table keeps working.
+5. After extending, look for lessons already marked after the old end date. If every lesson in the server's preview is after it, open the existing "Draw from package / Keep as ad-hoc" question.
+   - ⚠ RISK 3 MITIGATION: Read the preview newest first and oldest first, one row each. Do NOT hide rows in the app, because the draw always covers the whole list, oldest first.
+   - Known limit until step 13: if another admin extends the same package while this question is open, the draw also covers their dates. *Check marked lessons* already works this way today.
+6. If older lessons are in the list too, do NOT offer the draw. An older lesson kept ad-hoc on purpose could take the last credit. Say that some lessons can now be covered and point to *Check marked lessons*, where the admin sees the whole list.
+   - ⚠ RISK 3 MITIGATION: Test one credit left with an older ad-hoc lesson and a newly covered one. Extend must draw nothing. Nothing is ever drawn unless the admin presses Draw.
+   - ⚠ RISK 3 MITIGATION: If steps 2 to 4 are not done by the end of 23 Dec, steps 5 and 6 move to step 13.
+7. Tests: weeks and date paths, today, a past date, over 365 days, an expired package, a refused save, a failed history read, lessons before and after the old end date, and a lesson drawn from another package. Prove each fails without the change.
+   - ⚠ RISK 9 MITIGATION: Search the browser drivers for the dialog wording before changing it. Update `verify-packages-admin`, `verify-package-draw-at-marking` and `verify-single-child-packages` in the same commit and run each with `--only`.
+8. Release through `/deploy` on your word, by 25 Dec.
+   - ⚠ RISK 2 MITIGATION: Confirm it is live with `scripts/watch-deploy.sh --expect` and a string only the new dialog has.
+   - ⚠ RISK 2 MITIGATION: If no scheduled nightly containing Part A has passed by 12:00 on 27 Dec, ask the user about a revert then. From 00:00 on 28 Dec the freeze check blocks package changes, reverts included.
+
+## Part B: understand packages with no end date (after the freeze)
+9. Migration 1: add `no_expiry` (default false) to products and purchases. An active purchase has an end date unless `no_expiry` is set.
+   - ⚠ RISK 4 MITIGATION: The existing package triggers refuse `no_expiry` from any signed-in user until B2. A purchase copies it from its product, never from the request. Test as an admin and as a parent, proven red first.
+   - ⚠ RISK 8 MITIGATION: Keep weeks required and above 0, and let `no_expiry` override them. A product with no end date then holds a placeholder number of weeks, so every screen must check `no_expiry` first and never show it.
+   - ⚠ RISK 8 MITIGATION: Count the production rows each new constraint checks before writing it.
+10. A purchase whose end date was removed keeps its weeks and extension days.
+    - ⚠ RISK 7 MITIGATION: While `no_expiry` is set, holidays, cancellations and Extend leave those day counts unchanged.
+    - ⚠ RISK 7 MITIGATION: Test: set `no_expiry` on a dated purchase, void a holiday, cancel a lesson, clear `no_expiry`. The end date must equal the original exactly.
+11. Migration 2: update every function that reads expiry, one by one, from its live body.
+    - ⚠ RISK 1 MITIGATION: Build the list from the live database: 20 functions read the end date and 12 read weeks today. Mark each changed, or unchanged with the reason.
+    - ⚠ RISK 1 MITIGATION: Prove each change with a before-and-after diff, and compare each body on production with local before pushing. Do NOT change any existing function signature.
+    - ⚠ RISK 1 MITIGATION: With dated purchases only, every changed function returns exactly the same rows before and after.
+    - ⚠ RISK 10 MITIGATION: Migration 1 is live and verified before Migration 2 is merged. No other migration is in flight.
+12. Rules: draw the earliest end date first and no end date last. No expiry reminders. "Running low" by lesson count only. Holidays never extend a package sold without an end date. Extend refuses one.
+13. Add a draw limited to lessons after the old end date and up to the new one, and use it in Extend instead of step 6. Add a new extend function that takes the end date the admin saw and refuses if it has changed.
+    - ⚠ RISK 3 MITIGATION: The preview and the draw share one server function and the same first and last dates, even if the package is extended again meanwhile. Grant both functions in the same migration.
+14. Apps: show "No end date" on admin Packages, Students, Parents, Make-ups and renewals, the parent Billing card, the public pay page and emails. Fix the readers that drop or reject an empty date.
+    - ⚠ RISK 5 MITIGATION: Include the `public-package` and `package-emails` functions. Test every reader with an undated purchase created directly by the fixture.
+15. Tests: dated and undated packages in one family, shared and one-child, holiday, cancellation, refund, renewal, carried over. Database tests, billing engine tests twice, app tests, package drivers.
+    - ⚠ RISK 1 MITIGATION: Record the count of existing package tests before and after. A lower count is a lost test.
+16. Release order: Migration 1, Migration 2, `public-package`, `package-emails`, then apps. Regenerate types in the same commit as each migration.
+    - ⚠ RISK 10 MITIGATION: Re-read production's active package count before each step. It was 0 on 22 Dec.
+
+## Left for B2
+- The sell option, Remove and Restore end date with their popups, and the no-show charge.
+
+## Proposed checks (recommended, not yet confirmed by the user)
+- A database test that lists every function reading `expires_on`, `validity_weeks` or `no_expiry` and refuses a new one nobody reviewed.
+- A database test that an admin and a parent cannot set `no_expiry`, kept until B2 changes it on purpose.
+
+## Pre-commit gate
+Each box blocks only the commit or release that delivers its step. Every Part B box must be ticked before B2 is enabled.
+
+Highest value:
+- [ ] Part A: go or no-go passed and the latest scheduled nightly is green.
+- [ ] Part A: the saved date is read back, and nothing draws without pressing Draw.
+- [ ] Part B, Migration 2: dated-only results are identical before and after, and production bodies were compared.
+- [ ] Part B, Migration 1: a signed-in user setting `no_expiry` is refused, proven red first.
+
+Also:
+- [ ] Part A: drivers updated, each run red then green.
+- [ ] Part B, Migration 2: database reader list built live and every entry marked.
+- [ ] Part B, functions and apps: every reader handles an undated purchase, including the email and pay page functions. No screen shows placeholder weeks.
+- [ ] Part B, Migration 2: Restore returns the exact old date.
+- [ ] Each part ships alone, in the order above.
+- [ ] Every new test fails without the change. `check-lint.sh` and `check-no-comments.sh` pass.

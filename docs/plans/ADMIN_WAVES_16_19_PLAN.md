@@ -100,6 +100,8 @@ Agreed with the user.
 
 ### B1 · Compatible coverage
 
+Follow the reviewed [B1 plan](WAVE17_B1_PACKAGE_EXPIRY_PLAN.md).
+
 **⚠ RISK 3 MITIGATION** Root lands compatible coverage first. Preserve existing dated purchases, starts, categories, child eligibility, balances and locked rates. Select earliest eligible expiry then undated, with deterministic ties. Test mixed purchases, holiday, cancellation, renewal and refund paths. Update readers including `familyLessonsByParent`, which currently drops null expiry. Verify positive balances through authenticated parent reads and both apps. Skip expiry reminders for undated purchases. Keep new products disabled until B2 works.
 
 After expiry rules land, offer whole weeks or an exact later end date for a dated purchase. Assert only that purchase changes and the audit records the change. Show the saved reason and the database's refusal. After extending, ask about lessons already marked that the new end date covers. Limit both the preview and the draw to dates after the old expiry up to the new one. The existing *Check marked lessons* draw covers every eligible lesson since the package started, including ones the admin chose to keep ad-hoc, so do not reuse it unchanged.

@@ -237,6 +237,10 @@ without asking for repeated extensions.
 **Notes:** Among eligible packages, draw from the earliest expiry first. Use packages without expiry
 last and skip expiry reminders for them.
 
+**Settled 2026-12-22 with the user:** selling them waits for the absence charge below, so families know the no-show rule when
+they buy. An admin can also remove the end date from a package a family holds, at the same time and behind a confirmation
+popup. Undo restores the old date only. Steps are in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md).
+
 ### Absence notice and missed lesson charges — **L** `[2026-12-20]`
 Let parents report an upcoming absence for a child and lesson in the parent app. Let staff record
 notice received elsewhere, including when the family contacted them. Use one business-wide
@@ -278,6 +282,7 @@ Keep weekly extensions and add an exact end date option in the same action.
 **Reviewed 2026-12-22:** Extend is a visible button on every active package. Three gaps to fix with the exact end date:
 no screen shows the saved reason, a failure hides the database's explanation, and lessons already marked after the old
 expiry stay ad-hoc unless the admin also runs *Check marked lessons*. Extend should ask about those lessons itself.
+Part A of the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) fixes these without a database change.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.

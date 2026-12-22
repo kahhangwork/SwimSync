@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **Lesson guest picker fixed on local main. Production remains v1.2.0.** See §9 for release and scheduled coverage._
+_Last updated: 2026-12-22 — **Wave 17 B0 decided and the B1 plan written. Nothing built.** The v1.2.1 picker release is being finished in another session. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -345,16 +345,15 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.240 (2026-12-22) — Wave 17 decisions and B1 plan
+
+**Documents only. No code, database or production change.** The user settled the [B0 rules](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22)
+and the reviewed [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) is ready. Building it has not been authorised.
+
 ## 8.239 (2026-12-22) — Lesson guest picker
 
 **Fixed locally in `6ce567b0`.** See PRD §7.6 and [test coverage](docs/TESTING.md).
 The targeted driver passed 29/29 with reversed enrolment IDs. No deployment or full rerun was requested.
-
-## 8.238 (2026-12-21) — Wave 16 production release
-
-**v1.2.0 is live.** [Deployment #167](docs/DEPLOYMENT.md) records database, app, CI and version evidence.
-The [table inventory](docs/plans/archive/ADMIN_TABLES_T0.md#t3-reconciliation) is archived.
-The authorised manual regression finished with one failure. No rerun or Wave 17 was authorised.
 
 ## 9. Next steps (pick with the user)
 
@@ -385,9 +384,15 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
+### Wave 17 · B0 done, B1 not started
+
+1. Ask the user to confirm the start of Part A in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md), and whether to keep its two proposed checks.
+2. Part A waits for the v1.2.1 tag. Go or no-go is 12:00 SGT on Dec 24. On any no, it waits until after the freeze.
+3. Part B waits until the user deletes `scripts/billing-freeze.txt`. B2 and B3 follow B1. Confirm the *Proposed details* under B0 before B2.
+
 ### Wave 16 · released on 2026-12-21
 
-**Stop before Wave 17.** The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
+The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
 1. Release owner to obtain approval and complete release checks before deploying `6ce567b0` by Dec 25 SGT under S1. Ship it with the class picker change that follows it. Until both are deployed, pause make-up bookings with identical home or host titles. After release the pickers block identical choices (PRD §7.20).
 2. Release owner to check the next scheduled run against the latest deployed billing commit under S1. A manual run cannot satisfy scheduled coverage.
