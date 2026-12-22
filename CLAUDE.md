@@ -148,7 +148,7 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
   are collected and written from `main` at close. Never `supabase db reset` while a sibling
   is running. Full sequence and two worked examples: `docs/WORKTREES.md`.
 - **Tests must be proven to fail without the fix** before they count as coverage. (§7.25)
-- **Billing-path pushes freeze from 2026-12-28** until the user deletes `scripts/billing-freeze.txt`
+- **Billing-path pushes freeze from 2027-01-01** (user, 2026-12-22) until the user deletes `scripts/billing-freeze.txt`
   (`scripts/check-billing-freeze.sh`).
 - The **test runner is the fact**; any count written in prose is a hint that has drifted.
 - Documentation lanes: `PRD.md` = what exists · `BACKLOG.md` = what doesn't yet ·

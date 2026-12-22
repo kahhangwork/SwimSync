@@ -100,7 +100,7 @@ runs on the isolated GitHub Actions stack under the policy below.
   affected paths. Unrelated nightly failures do not block routine releases.
   This supersedes the completed restyle plan's driver rules. Keep the
   [December billing hold](docs/plans/COMMENT_PURGE_PLAN.md) and HANDOVER §9.
-  A manual run cannot satisfy the required green scheduled nightly.
+  A full manual sweep the user asked for satisfies its nightly. A single-driver run never does.
 
 ## Subagent cleanup
 

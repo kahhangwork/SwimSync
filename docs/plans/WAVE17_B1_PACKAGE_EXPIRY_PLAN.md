@@ -1,6 +1,8 @@
 # Wave 17 B1: Extend fixes, then packages with no end date
 
-2026-12-22 · Status in [plan index](README.md). Reviewed by `plan-reviewer`. The user approved Part A on 2026-12-22. On 2026-12-22 the user also asked to build Part B locally ahead of the freeze. It is merged to local main only, and its release still waits as below. B0 decisions are in the [Waves 16–19 plan](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22).
+2026-12-22 · Status in [plan index](README.md). Reviewed by `plan-reviewer`. The user approved Part A on 2026-12-22. On 2026-12-22 the user also asked to build Part B locally ahead of the freeze. B0 decisions are in the [Waves 16–19 plan](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22).
+
+**Released 2026-12-22.** Both parts are live in v1.2.3, and the user moved the billing freeze to 2027-01-01. The dates and freeze notes below record the plan as it was. [Standing rule S1](COMMENT_PURGE_PLAN.md) holds the current limits.
 
 Two separate releases, each safe on its own. Part A is admin app only, aims for 25 Dec and changes no database. Part B changes the database after December is billed and you delete the billing freeze file.
 

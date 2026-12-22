@@ -25,8 +25,8 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 |---|---|---|
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
-| WAVE17_B1_PACKAGE_EXPIRY_PLAN.md | IN PROGRESS | [Wave 17 B1](WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) · Extend fixes before the December cutoff, then packages with no end date after the freeze |
-| COMMENT_PURGE_PLAN.md | IN PROGRESS — all phases on `main`, Phase 6 closed 2026-12-16 (nightly `49731703311` green); open until the 12-28 checks and the December run | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2026-12-28 |
+| WAVE17_B1_PACKAGE_EXPIRY_PLAN.md | IN PROGRESS — B1 released 2026-12-22 (v1.2.3); open until a nightly passes on it and the B2 questions are answered | [Wave 17 B1](WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) · Extend fixes, then packages with no end date, switched off until B2 |
+| COMMENT_PURGE_PLAN.md | IN PROGRESS — all phases on `main`, Phase 6 closed 2026-12-16 (nightly `49731703311` green); open until the checks before billing and the December run | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2027-01-01 |
 | EDGE_FUNCTIONS_REFACTOR_PLAN.md | DONE — kept here: the December run uses its O2/O4 lines | Tiered Edge Functions (engine v41 on) |
 | FENCE_TRIAGE.md | REFERENCE — with `FENCE_RULINGS.tsv`, read by `scripts/lib/fences.mjs` | The comment purge's fence ledger |
 | GOTCHA_TRIAGE.md | REFERENCE — its `.json` is read by `scripts/lib/fences.mjs`; `features/pgtap.md` runs `comment-purge-phase4/` | The comment purge's gotcha ledger |

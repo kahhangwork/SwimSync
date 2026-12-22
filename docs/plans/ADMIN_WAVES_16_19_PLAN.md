@@ -146,7 +146,7 @@ After T2 Attendance, B rules and P1 history stabilise, reuse the shared export p
 
 Follow HANDOVER §9 and `$deploy` with trusted active hooks. Apply migrations, named functions then apps. Verify served changes, function versions and remote grant dump where relevant. After an authorised wave release follow the [full regression procedure](../../01_SESSION_WORKFLOW.md#post-deploy-nightly). No full nightly without explicit request. Stop on regression, preserve data and use reviewed forward fixes. Update PRD, both backlog locations and cursor via `$update-docs`.
 
-User accepts verified billing releases beyond Dec 25. Resolve S1 and project instruction conflicts with the user before crossing their limits. Only the user changes the freeze file. Never bypass the Dec 28 SGT automated freeze. Preserve December verification and continue eligible work.
+The user moved the freeze to 2027-01-01 on 2026-12-22. [Standing rule S1](COMMENT_PURGE_PLAN.md) holds the limits. Only the user changes the freeze file. Never bypass the automated freeze. Preserve December verification and continue eligible work.
 
 Classify the entire outgoing diff with `scripts/lib/billing-paths.txt` and `scripts/check-billing-freeze.sh`. The freeze includes every migration (even T0/T1 query work and P1 history), T2 Invoices, Credit Notes, Packages and Attendance, T3 package and credit note changes, B1–B3 billing paths and E Attendance. Check shared dependencies and lockfiles too. Continue read-only T0, B0 and P0 discovery or eligible changes such as H while releases are blocked.
 

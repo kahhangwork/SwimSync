@@ -60,15 +60,18 @@ for the one live tenant.
   On or after that date, if the push range touches the regex above, it fails. The user deletes the file when the
   December run is generated, emailed and INVOICE_RUNBOOK "After generating" is ticked. Prove it red on a scratch
   commit touching `SwimSyncAdmin/app/api/generate-invoices/route.ts` with a past date.
-  - File contents: freeze start **2026-12-28**.
-  - Prohibition: no `supabase functions deploy` and no `supabase db push --remote` while the file exists, unless the
-    push is a revert and the user said yes to it.
-- **Cut-off (R2-2):** the last billing-path push is on or before **2026-12-25 SGT**. Scheduled nightlies start 1–20 h
-  after their cron, so a later push may never get a nightly before the freeze.
-  - Assertion: before 2026-12-28 00:00 SGT, a scheduled `ui-drivers.yml` run exists with `conclusion=success` whose
-    `headSha` contains the last billing-path commit (`git merge-base --is-ancestor <commit> <headSha>`). If not, the
-    only permitted billing-path push is a revert, with the user's yes.
-- **Step, on 2026-12-28 (R2-2):** on main, run `supabase/functions/generate-invoices/test.sh` **twice** and
+  - File contents: freeze start **2027-01-01**. The user moved it from 2026-12-28 on 2026-12-22.
+  - Prohibition: from the start date until the user deletes the file, no `supabase functions deploy` and no
+    `supabase db push --remote`, unless the push is a revert and the user said yes to it.
+- **Cut-off (R2-2, changed by the user 2026-12-22):** no fixed day. The last billing-path push lands before the freeze and
+  before the nightly below. The redesigned Invoices page is live by 2026-12-30 or waits until December is billed.
+  - Assertion: before the user bills December, a `ui-drivers.yml` run exists with `conclusion=success` whose `headSha`
+    contains the last billing-path commit (`git merge-base --is-ancestor <commit> <headSha>`). A full
+    sweep the user asked for by hand (`only` left blank, every driver reported) counts as well as a scheduled one. A
+    single-driver run never counts. If it is red, billing waits.
+  - Prohibition: nothing on the billing path ships between that run and the end of the December run, except a revert with
+    the user's yes.
+- **Step, after that nightly and before billing (R2-2):** on main, run `supabase/functions/generate-invoices/test.sh` **twice** and
   `supabase test db`, then **ask the user to confirm** `run-all-drivers.sh --only` (each resets the local DB, R2-15)
   for verify-invoice-admin, verify-invoice-controls, verify-invoice-overdue, verify-attendance-guard, verify-packages,
   verify-package-draw-at-marking, verify-carried-over-package, verify-coach-wages. All green, or report to the user
@@ -603,7 +606,7 @@ covers `supabase/functions`.
 
 **Phase 6 CLOSED 2026-12-16.** Closing nightly: run `49731703311`, GREEN on `a54397a9`, after the final Phase 4 push and
 containing engine v49 (`45524088`). It was a full sweep the user asked for, not the scheduled run that N2 and the
-Definition of done name; it runs the same drivers. Still open: the 2026-12-28 checks and the December run (S1).
+Definition of done name; it runs the same drivers. Still open: the checks before billing and the December run (S1).
 
 ## Nightlies — the minimum: 1 manual sweep
 
@@ -647,14 +650,14 @@ or recipients (S1).
 - Every live gotcha and every Phase 1b fence is either a check proven to fail on its past mistake, or a feature-map entry (≤10 per map).
 - `docs/GOTCHAS.md` replaced by the frozen `docs/GOTCHA_INDEX.md`, and the one-time section-reference check passed, its output recorded.
 - CI green. N1 green on each branch. The first scheduled nightly after the final push green.
-- The December run is completed under S1, the 2026-12-28 checks were green, and `scripts/billing-freeze.txt` deleted by the user afterwards.
+- The December run is completed under S1, the S1 checks before billing were green, and `scripts/billing-freeze.txt` deleted by the user afterwards.
 
 ## Pre-commit gate (walk per commit; a box that cannot be ticked is a blocker)
 
 **Highest value — never skip:**
 - [ ] (RISK 1) Phase 5 batch: local == prod md5 and prod `proacl` recorded before; attribute snapshot identical except prosrc; prosrc token-equal; independent line-diff check passed; every function `calls > 0` or reviewed; prod md5 + `proacl` == recorded after; DOWN file written and rehearsed.
 - [ ] (RISK 7, R2-6) `comments(…)` commit: the `comments`-mode proof (ReactJSX) exits 0 over tests and `.mjs` too; Tailwind CSS assertion passes; the shell `declare -f` proof is identical; shebang and `--help` unchanged — all run by `check-repo-invariants.sh` before the push (R2-7).
-- [ ] (RISK 4, R2-1) `check-billing-freeze.sh` green; billing-path pushes on or before 2026-12-25; B6 and `purge/phase3-billing` on prod by then or deferred.
+- [ ] (RISK 4, R2-1) `check-billing-freeze.sh` green; billing-path pushes within the S1 cut-off; B6 and `purge/phase3-billing` on prod by then or deferred.
 - [ ] (RISK 2, R2-9) No fence or `§7.N`-citing comment deleted unless closed in triage (fixer refusals = 0).
 - [ ] (RISK 6) The commit that adds ESLint: `SwimSyncAdmin npm run build` and `expo export -p web` exit 0; `npm ls --omit=dev --all` unchanged.
 

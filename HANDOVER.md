@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **Wave 17 B1 Part A is ready to release and Part B's database work is built, all local.** v1.2.1 is live and its scheduled nightly passed. Never push local main to ship Part A. See §9._
+_Last updated: 2026-12-22 — **Wave 17 B1 is live in v1.2.3 and has no nightly on it yet.** The billing freeze now starts 2027-01-01. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -383,27 +383,25 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Wave 17 · B1 Part A ready to release, Part B built up to its apps
+### Wave 17 · B1 is live, next is the draw lock
 
-Nothing from Wave 17 is on GitHub or in production. The [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) holds the detail.
+B1 went live on 2026-12-22 as v1.2.3 (`462a17d8`): Part A, both migrations, `public-package` v7, `package-emails` v14 and both apps.
+Packages with no end date stay switched off until B2. Production has one package on sale and no purchases.
 
-1. **Part A, the Extend fixes, is on local main** (`f8d85006` and `5395b0a0`). Go or no-go is 12:00 SGT on Dec 24. On any no, it waits until after the freeze.
-   **Never push local main to ship it:** main also holds Part B's Migration 1. Release a branch at `5395b0a0` with `origin/main` merged in, through `/deploy` on the user's word.
-   A scheduled nightly containing it must pass by 12:00 SGT on Dec 27, or ask the user about a revert.
-2. **Part B Migration 1 is on local main** (`6dfe8366`). It adds packages with no end date, switched off for everyone. It waits until the user deletes `scripts/billing-freeze.txt`.
-3. **Part B Migration 2 is on local branch `db/package-no-expiry-readers`** (`21dea324`). Merge it only once Migration 1 is live and verified. It was removed from the local database at close, so run `supabase migration up` after switching to that branch. Its plan notes are on that branch too.
-4. **Next is the app side of step 13**, moving Extend and *Check marked lessons* to the new functions, then step 14, showing No end date in the apps and emails. The user asked to be consulted before Wave 17 continues.
-5. B2 and B3 follow B1. Before B2, confirm the *Proposed details* under B0 and the questions under *Left for B2* in the plan.
+1. **No nightly has run on `462a17d8` yet.** The last green one, on `a615c0d3`, came before the Part B apps.
+2. **Next small unit:** *Lock the old package draw* in `BACKLOG.md`. Its condition, that the B1 apps are live, is met.
+3. **B2 waits until December is billed**, because it changes the billing engine. Before it, confirm the *Proposed details* under B0 and the
+   questions under *Left for B2* in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md). B3 follows B2.
 
 ### Wave 16 and v1.2.1 · released
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The green scheduled nightly needed before Dec 28 00:00 SGT exists for `ef1697ab` (run 50943904825). Any later billing commit that ships needs a new one.
+1. Scheduled nightly 50943904825 is green for `ef1697ab` only. `4449cfac` and any later billing commit need a new green nightly before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
-**Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
+**Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is `ef1697ab`, live in v1.2.1. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is `4449cfac`, live in v1.2.3. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -420,7 +418,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
   area** in `lib/adminNav.ts` and gate its RPCs with `has_admin_area` (§6ab).
 
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
-Keep December billing checks and scheduled nightly coverage separate from manual runs.
+For December billing, S1 says which manual runs count.
 
 **Production** · All 232 migrations through `20261221001700` verified on 2026-12-21. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
