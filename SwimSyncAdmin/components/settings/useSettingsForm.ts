@@ -11,6 +11,7 @@ type Failure = { message: string; code?: string } | null;
 export type SettingsSpec<V> = {
   id: string;
   area: AdminArea;
+  areaOf?: (key: keyof V & string) => AdminArea;
   labels: { [K in keyof V]: string };
   groups: readonly (readonly (keyof V & string)[])[];
   check: (values: V) => string | null;
@@ -25,6 +26,8 @@ export type Clash = { group: string; name: string; theirs: string; mine: string 
 
 export const SETTINGS_SAVED = "swimsync:settings-saved";
 
+const announceSaved = () => window.dispatchEvent(new Event(SETTINGS_SAVED));
+
 const pick = <V,>(values: V, keys: readonly (keyof V)[]) =>
   Object.fromEntries(keys.map((k) => [k, values[k]])) as Partial<V>;
 const same = <V,>(a: Partial<V>, b: Partial<V>, keys: readonly (keyof V)[]) => keys.every((k) => Object.is(a[k], b[k]));
@@ -32,7 +35,8 @@ const uncertain = (status?: number) => status === 0 || status === 408 || (status
 
 export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
   const { userId, tenantId, perms } = usePermissions();
-  const canEdit = can(perms, spec.area, "edit");
+  const canEditKey = (key: keyof V & string) => can(perms, spec.areaOf?.(key) ?? spec.area, "edit");
+  const canEdit = spec.areaOf ? spec.groups.some((keys) => keys.some(canEditKey)) : can(perms, spec.area, "edit");
   const owner = useMemo<SettingsOwner | null>(
     () => (userId && tenantId ? { userId, tenantId } : null),
     [userId, tenantId]
@@ -48,7 +52,8 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
   const busy = useRef(false);
   const unsure = useRef(false);
 
-  const keysOf = (group: string) => spec.groups[Number(group)];
+  const idOf = (keys: readonly string[]) => keys.join(",");
+  const keysOf = (group: string) => spec.groups.find((keys) => idOf(keys) === group) ?? [];
   const nameOf = (group: string) => keysOf(group).map((k) => spec.labels[k]).join(", ");
 
   function setDraft(next: Draft<V>) {
@@ -64,7 +69,11 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
     return Object.fromEntries(
       Object.entries(kept as Draft<V>).filter(([group, edit]) => {
         const keys = keysOf(group);
-        return keys?.every((k) => edit?.base && edit.mine && k in edit.base && k in edit.mine) && !same(edit.mine, data, keys);
+        return (
+          keys.length > 0 &&
+          keys.every((k) => canEditKey(k) && k in data && edit?.base && edit.mine && k in edit.base && k in edit.mine) &&
+          !same(edit.mine, data, keys)
+        );
       })
     );
   }
@@ -73,7 +82,6 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
     setSaved(null);
     setFailed(false);
     setProblem(null);
-    unsure.current = false;
     if (!owner) return;
     try {
       const { data, error } = await spec.load(owner.tenantId);
@@ -81,6 +89,8 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
       if (error || !data) throw new Error();
       setSaved(data);
       setDraft(restore(data));
+      if (unsure.current) announceSaved();
+      unsure.current = false;
     } catch {
       if (!isStale()) setFailed(true);
     }
@@ -94,9 +104,10 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
   const dirty = Object.keys(draft).length > 0;
 
   function set<K extends keyof V & string>(key: K, value: V[K]) {
-    if (!saved || !canEdit || saving) return;
-    const group = String(spec.groups.findIndex((keys) => keys.includes(key)));
-    const keys = keysOf(group);
+    if (!saved || !canEditKey(key) || saving) return;
+    const keys = spec.groups.find((group) => group.includes(key));
+    if (!keys) return;
+    const group = idOf(keys);
     const base = draft[group]?.base ?? pick(saved, keys);
     const mine = { ...(draft[group]?.mine ?? base), [key]: value } as Partial<V>;
     const { [group]: _, ...rest } = draft;
@@ -115,7 +126,9 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
 
   async function saveDraft(from: Draft<V>): Promise<boolean> {
     if (!owner || !saved || !canEdit || busy.current) return false;
-    const refusal = spec.check(Object.assign({}, saved, ...Object.values(from).map((e) => e.mine)) as V);
+    const wanted = Object.assign({}, saved, ...Object.values(from).map((e) => e.mine)) as V;
+    const half = spec.groups.flat().find((k) => Number.isNaN(wanted[k]));
+    const refusal = spec.check(wanted) ?? (half ? `${spec.labels[half]} is not a number yet.` : null);
     if (refusal) {
       setProblem(refusal);
       return false;
@@ -178,22 +191,22 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
       if (!after) {
         unsure.current = true;
         finish(now, left);
+        announceSaved();
         setProblem(`Not confirmed: ${names}`);
         return false;
       }
       now = after;
       left = pending(left, now);
+      announceSaved();
       if (asked(now, left)) return false;
       if (Object.keys(left).length > 0) {
         finish(now, left);
         setProblem(`Not saved: ${Object.keys(left).map((group) => `${nameOf(group)} (${failed[group]})`).join("; ")}`);
-        window.dispatchEvent(new Event(SETTINGS_SAVED));
         return false;
       }
-    }
+    } else announceSaved();
     finish(now, {});
     setDone(true);
-    window.dispatchEvent(new Event(SETTINGS_SAVED));
     return true;
   }
 
@@ -243,6 +256,7 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
     values,
     set,
     canEdit,
+    canEditKey,
     dirty,
     saving,
     problem,
@@ -256,4 +270,4 @@ export function useSettingsForm<V extends object>(spec: SettingsSpec<V>) {
   };
 }
 
-export type SettingsFormModel = Omit<ReturnType<typeof useSettingsForm<object>>, "values" | "set">;
+export type SettingsFormModel = Omit<ReturnType<typeof useSettingsForm<object>>, "values" | "set" | "canEditKey">;

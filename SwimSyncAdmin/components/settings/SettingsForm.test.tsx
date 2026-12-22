@@ -16,7 +16,7 @@ vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.acc
 
 import { SettingsForm } from "./SettingsForm";
 import { NumberField, SettingRow, Switch } from "./fields";
-import { useSettingsForm, type SettingsSpec } from "./useSettingsForm";
+import { SETTINGS_SAVED, useSettingsForm, type SettingsSpec } from "./useSettingsForm";
 
 type Pool = { heated: boolean; day: number | null; kind: string; value: number };
 let db: Record<string, Pool>;
@@ -434,5 +434,115 @@ describe("coming back with the browser's Back button", () => {
     clearAllDrafts();
     await open();
     expect(field("Clean on day")).toBe("5");
+  });
+});
+
+describe("a number that is only half typed", () => {
+  const half = (label: string) => {
+    const input = screen.getByLabelText(label) as HTMLInputElement;
+    Object.defineProperty(input, "validity", { configurable: true, value: { badInput: true } });
+    fireEvent.input(input, { target: { value: "" } });
+  };
+
+  it("is refused when the field was empty before", async () => {
+    db.t1.day = null;
+    await open();
+    half("Clean on day");
+    await press("Save changes");
+    expect(screen.getByRole("alert").textContent).toBe("Clean on day is not a number yet.");
+  });
+
+  it("is refused, not saved as blank", async () => {
+    await open();
+    half("Clean on day");
+    await press("Save changes");
+    expect(screen.getByRole("alert").textContent).toBe("Clean on day is not a number yet.");
+    expect(save).not.toHaveBeenCalled();
+  });
+
+  it("is still refused when you come back, with the rest of your changes", async () => {
+    const view = await open();
+    type("Value", "20");
+    half("Clean on day");
+    view.unmount();
+    await open();
+    expect([field("Value"), field("Clean on day")]).toEqual(["20", ""]);
+    await press("Save changes");
+    expect(screen.getByRole("alert").textContent).toBe("Clean on day is not a number yet.");
+    type("Clean on day", "6");
+    await press("Save changes");
+    expect(writes()).toEqual([["t1", { kind: "percent", value: 20 }], ["t1", { day: 6 }]]);
+  });
+});
+
+describe("a page whose settings need different permissions", () => {
+  const mixed: SettingsSpec<Pool> = { ...spec, areaOf: (key) => (key === "day" ? "pricing" : "wages") };
+  function Mixed() {
+    const form = useSettingsForm(mixed);
+    return (
+      <SettingsForm form={form}>
+        <button type="button" onClick={() => form.set("day", 6)}>Set day</button>
+        <button type="button" onClick={() => form.set("heated", true)}>Set heated</button>
+        <p>{`day ${form.canEditKey("day")}, heated ${form.canEditKey("heated")}`}</p>
+      </SettingsForm>
+    );
+  }
+
+  it("changes only what the role can edit", async () => {
+    h.access.perms = { levels: { wages: "view", pricing: "edit" } };
+    render(<Mixed />);
+    await flush();
+    expect(screen.getByText("day true, heated false")).toBeTruthy();
+    await press("Set heated");
+    expect(bar()).toBeNull();
+    await press("Set day");
+    await press("Save changes");
+    expect(writes()).toEqual([["t1", { day: 6 }]]);
+  });
+
+  it("drops a kept change the role can no longer make", async () => {
+    h.access.perms = { levels: { wages: "edit", pricing: "edit" } };
+    const view = render(<Mixed />);
+    await flush();
+    await press("Set day");
+    view.unmount();
+    h.access.perms = { levels: { wages: "edit", pricing: "view" } };
+    render(<Mixed />);
+    await flush();
+    expect(bar()).toBeNull();
+  });
+});
+
+describe("telling the menu to read the name again", () => {
+  const heard = vi.fn();
+  beforeEach(() => {
+    heard.mockClear();
+    window.addEventListener(SETTINGS_SAVED, heard);
+    return () => window.removeEventListener(SETTINGS_SAVED, heard);
+  });
+
+  it("happens when a save's answer was lost, and again once the page could check", async () => {
+    await open();
+    save.mockResolvedValue({ data: null, error: null, status: 0 });
+    load.mockResolvedValueOnce({ data: { ...db.t1 }, error: null }).mockResolvedValue({ data: null, error: { message: "offline" } });
+    type("Clean on day", "6");
+    await press("Save changes");
+    expect(screen.getByRole("alert").textContent).toContain("Not confirmed");
+    expect(heard).toHaveBeenCalledTimes(1);
+    await press("Discard");
+    expect(heard).toHaveBeenCalledTimes(1);
+    load.mockResolvedValue({ data: { ...db.t1 }, error: null });
+    await press("Retry");
+    expect(heard).toHaveBeenCalledTimes(2);
+  });
+
+  it("happens once for an ordinary save, and never for a refused one", async () => {
+    await open();
+    type("Clean on day", "0");
+    await press("Save changes");
+    expect(heard).not.toHaveBeenCalled();
+    type("Clean on day", "6");
+    await press("Save changes");
+    expect(heard).toHaveBeenCalledTimes(1);
   });
 });

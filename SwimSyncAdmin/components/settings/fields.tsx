@@ -59,14 +59,19 @@ export function NumberField({
   ...rest
 }: { id: string; value: number | null; onChange: (next: number | null) => void } & Pick<
   React.InputHTMLAttributes<HTMLInputElement>,
-  "min" | "max" | "step" | "placeholder"
+  "min" | "max" | "step" | "placeholder" | "disabled" | "aria-label"
 >) {
+  const read = (e: React.SyntheticEvent<HTMLInputElement>) => {
+    const { validity, value: typed } = e.currentTarget;
+    onChange(validity.badInput ? NaN : typed === "" ? null : Number(typed));
+  };
   return (
     <input
       id={id}
       type="number"
-      value={value ?? ""}
-      onChange={(e) => onChange(e.target.value === "" ? null : Number(e.target.value))}
+      value={value === null || Number.isNaN(value) ? "" : value}
+      onInput={read}
+      onChange={read}
       className={cn(FIELD, "w-24")}
       {...rest}
     />
