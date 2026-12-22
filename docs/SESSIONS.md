@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.244** | 2026-12-22 | Wave 17 B1 and the draw lock released as v1.2.2 to v1.2.4, B2 rules settled | plans/ADMIN_WAVES_16_19_PLAN.md · DEPLOYMENT #171 · #173 |
 | **8.243** | 2026-12-22 | Wave 17 B1 built locally: Extend fixes, packages with no end date, database work | plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md · DEPLOYMENT #171 |
 | **8.242** | 2026-12-22 | Push CI and the nightly run on parallel runners, 76 minutes down to 21 | DEPLOYMENT #169 · #170 |
 | **8.241** | 2026-12-22 | Class pickers tell same-titled classes apart, released as v1.2.1 | PRD §7.20 · DEPLOYMENT #168 |

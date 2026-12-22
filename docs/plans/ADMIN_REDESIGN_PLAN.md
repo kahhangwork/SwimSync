@@ -15,7 +15,7 @@ Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin p
 
 ## How it ships (changed with you, 22 Dec 2026)
 This replaces any line below about when a release lands, one session per release, or running each named browser test by hand.
-- **PR 1:** releases 1 and 2. Live 22 Dec as v1.2.5. **PR 2:** releases 3a and 3b, needs your yes, aim for 24 Dec. **PR 3:** release 4
+- **PR 1:** releases 1 and 2. Live 22 Dec as v1.2.5. **PR 2:** releases 3a and 3b. Live 22 Dec as v1.2.6. **PR 3:** release 4
   with Overview and the payment tag, live by the end of 30 Dec, aim for 28 Dec.
 - Release 5 joins PR 3 only if it is ready by 28 Dec. Otherwise it becomes PR 4 after December is billed, and its full run needs a new yes.
 - Each PR gets one full run of every browser test on GitHub, on its branch, started by hand: `gh workflow run ui-drivers.yml --ref <branch>`. You
@@ -98,6 +98,7 @@ This replaces any line below about when a release lands, one session per release
 
 ### Built differently, and accepted (22 Dec)
 - Class types is one table without the search and filters the old trial price list had. A trial price can change once a day, as before.
+- A role without Packages sees no package price on Class types. Two packages with one name are told apart by lessons and length, then numbered.
 - The logo is one file per school, so replacing it changes the picture at once, even if saving its address then fails.
 - An owner can copy a file of another type in from their own PayNow folder. They can already host that file publicly there.
 - The Invoices and PayNow example never promises a date, because nothing bills automatically in production.

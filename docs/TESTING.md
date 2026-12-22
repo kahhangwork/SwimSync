@@ -654,7 +654,7 @@ lesson (inserted by the driver, deleted in a `finally`) the Day field is disable
 UIs — the parent card shows the LIVE count (9 of 10, the un-invoiced lesson already
 subtracted), request → PayNow (the requested package's price, not the held one's) →
 pending → admin confirm → Active, the students "running low" filter obeys its
-per-tenant threshold in both directions (since 2026-09-24 the threshold is SET on the Packages page and
+per-tenant threshold in both directions (since 2026-09-24 the threshold is SET, now on Settings → Packages for sale, and
 Students is re-loaded, so the check reads the stored value — typing on Students never refreshed the verdict,
 so the old check could not go red; it also asserts Students' read-only line), and the **payment-method chip is asserted BY
 NAME on the discriminating siblings** (§7.75): Pablo (Group class, covered) wears

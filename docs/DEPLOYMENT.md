@@ -1830,3 +1830,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     function change. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51023951359) passed all 80 drivers on that commit before the push. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51029064286) passed.
     `watch-deploy.sh` reported success in 0 seconds, because the same commit already had a successful Preview build from the pull request. Until that is
     fixed (redesign plan, *Before release 3a*), check that the deployment is named Production and look for words only the new build has.
+175. **Admin redesign, releases 3a and 3b · v1.2.6 (§8.246, 2026-12-22).** Migration `20261222000400` first (the `tenant-logos` bucket and four storage
+    rules), 236 migrations and none pending. All four rules and the bucket's limits match local by hash. Rollback rehearsed locally. Then the apps, live at `080155e2`.
+    The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51048650055) passed all 80 drivers on that commit before the push. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51052858095) passed.
+    `watch-deploy.sh` now waits for the Production deployment. It refuses `--expect` when the last commit adds no user-visible text, so the new wording was checked by hand on five live pages.

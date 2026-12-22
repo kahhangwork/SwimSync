@@ -641,6 +641,14 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
+### A check that a browser test's two expected counts agree — **S** `[2026-12-22]`
+A browser test can keep its expected number of checks in its own file as well as in `driver-check-floors.tsv`. Compare the two in
+`check-repo-invariants.sh` and refuse a mismatch.
+
+**Why:** one added check turned two full browser runs red (92a98ca7, then e3219f6e, when only one of the two was raised). That is 21 minutes each.
+
+**Notes:** `verify-enrolment-start.mjs` keeps 9 and compares with 9 + 1, so make it say 10 first. Dropping the count inside each test would also work.
+
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
 
