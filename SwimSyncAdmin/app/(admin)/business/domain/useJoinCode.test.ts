@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { act, renderHook, waitFor } from "@testing-library/react";
+import { createElement } from "react";
+import { act, fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react";
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: { loadJoinCode: vi.fn() },
@@ -11,6 +12,7 @@ vi.mock("@/components/PermissionsProvider", () => ({
   usePermissions: () => ({ tenantId: "t1", perms: { levels: { profile: "edit" } } }),
 }));
 
+import { JoinCodeCard } from "../ui/JoinCodeCard";
 import { useJoinCode } from "./useJoinCode";
 
 const loaded = async () => {
@@ -39,6 +41,40 @@ describe("useJoinCode", () => {
     await act(() => h.result.current.regenerate());
     expect(h.result.current.error).toContain("not allowed");
     expect(h.result.current.code).toBe("SWIM-OLD1");
+  });
+
+  const lostReply = [
+    ["never answers", () => rpc.regenerateJoinCode.mockRejectedValue(new Error("offline"))],
+    ["answers with a network error", () => rpc.regenerateJoinCode.mockResolvedValue({ data: null, error: { message: "Failed to fetch" }, status: 0 })],
+  ] as const;
+
+  it.each(lostReply)("shows the code the school now has when the server %s", async (_how, lose) => {
+    const h = await loaded();
+    lose();
+    repo.loadJoinCode.mockResolvedValue({ data: { join_code: "SWIM-NEW1" }, error: null });
+    await act(() => h.result.current.regenerate());
+    expect(h.result.current).toMatchObject({ code: "SWIM-NEW1", error: null, regenerating: false });
+  });
+
+  it("says a new code was not made when the school still has the old one", async () => {
+    const h = await loaded();
+    lostReply[0][1]();
+    await act(() => h.result.current.regenerate());
+    expect(h.result.current).toMatchObject({ code: "SWIM-OLD1", error: "Could not make a new code: the connection was lost" });
+  });
+
+  it("hides the old code when it can't be confirmed, until Retry reads it", async () => {
+    const h = await loaded();
+    lostReply[0][1]();
+    repo.loadJoinCode.mockRejectedValueOnce(new Error("offline"));
+    await act(() => h.result.current.regenerate());
+    expect(h.result.current.code).toBeNull();
+    render(createElement(JoinCodeCard, h.result.current));
+    expect(screen.getByRole("alert").textContent).toMatch(/^The join code is not confirmed\. A new one may have been made\./);
+    expect(screen.queryByText("SWIM-OLD1")).toBeNull();
+    repo.loadJoinCode.mockResolvedValue({ data: { join_code: "SWIM-NEW1" }, error: null });
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "Retry" })));
+    expect(h.result.current).toMatchObject({ code: "SWIM-NEW1", error: null });
   });
 
   it("says when the code could not be loaded", async () => {

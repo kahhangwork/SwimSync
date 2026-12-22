@@ -3,7 +3,7 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { ADMIN_AREAS, NO_ACCESS } from "@/lib/permissions";
 
 const { db, api, roles, assign } = vi.hoisted(() => ({
-  db: { roles: [] as { id: string; name: string }[], admins: [] as { id: string; name: string; roleId: string }[] },
+  db: { roles: [] as { id: string; name: string }[], admins: [] as { id: string; name: string; roleId: string; status?: string }[] },
   api: { listAdmins: vi.fn(), authedFetch: vi.fn() },
   roles: { loadRoleData: vi.fn(), createRole: vi.fn(), renameRole: vi.fn(), updateRolePermissions: vi.fn(), deleteRole: vi.fn() },
   assign: vi.fn(),
@@ -28,7 +28,7 @@ const roleRows = () => ({
 const adminList = async () => ({
   ...roleRows(), callerIsOwner: owner,
   admins: db.admins.map((a) => ({
-    id: a.id, fullName: a.name, email: `${a.id}@x.test`, phone: null, isOwner: false, isCoach: false, status: "active", roleId: a.roleId,
+    id: a.id, fullName: a.name, email: `${a.id}@x.test`, phone: null, isOwner: false, isCoach: false, status: a.status ?? "active", roleId: a.roleId,
   })),
 });
 const roleData = async () => ({ ...roleRows(), holders: db.admins.map((a) => ({ admin_role_id: a.roleId })) });
@@ -223,4 +223,62 @@ it("shows a role's new name in both halves when only its permissions were refuse
   await waitFor(() => expect(choices()).toEqual(["Front desk", "Lead"]));
   await waitFor(() => card("Lead"));
   expect(screen.getByLabelText("Role name")).toHaveProperty("value", "Lead");
+});
+
+const lost = [
+  ["never answers", () => Promise.reject(new Error("offline"))],
+  ["answers with a network error", async () => ({ error: { message: "Failed to fetch" }, status: 0 })],
+] as const;
+
+it.each(lost)("shows the role the school now has, and says so, when a role change %s", async (_how, reply) => {
+  await show();
+  assign.mockImplementation((id: string, roleId: string) => {
+    db.admins.find((a) => a.id === id)!.roleId = roleId;
+    return reply();
+  });
+  fireEvent.change(picker(), { target: { value: "mgr" } });
+  await screen.findByText("Connection lost while changing the role for Ana. Check the role shown before trying again.");
+  await waitFor(() => expect([picker().value, picker().disabled]).toEqual(["mgr", false]));
+  screen.getByText(/^Connection lost while changing/);
+  await waitFor(() => card("Manager").getByText("1 admin"));
+});
+
+it("re-reads the role and keeps the reason when a role change is refused", async () => {
+  await show();
+  assign.mockImplementation(async () => {
+    db.admins[0].roleId = "mgr";
+    return { error: { message: "not allowed" } };
+  });
+  fireEvent.change(picker(), { target: { value: "mgr" } });
+  await waitFor(() => expect(picker().value).toBe("mgr"));
+  screen.getByText("not allowed");
+});
+
+it("says both things and offers Retry when the role can't be re-read either", async () => {
+  await show();
+  assign.mockImplementation(lost[0][1]);
+  api.listAdmins.mockResolvedValueOnce(null);
+  fireEvent.change(picker(), { target: { value: "mgr" } });
+  await screen.findByText(/^Connection lost while changing .* Could not load admin accounts\. Please try again\.$/);
+  expect(screen.getByText("Ana").closest("[hidden]")).not.toBeNull();
+  fireEvent.click(button("Retry"));
+  await waitFor(picker);
+  expect(picker().closest("[hidden]")).toBeNull();
+  expect(picker().value).toBe("desk");
+});
+
+it("keeps the role just picked in an open invite while a resend finishes", async () => {
+  db.admins = [{ id: "ana", name: "Ana", roleId: "desk", status: "invited" }];
+  await show();
+  const resend = held<{ ok: boolean; json: object }>(api.authedFetch);
+  const reload = held(api.listAdmins);
+  fireEvent.click(button("Resend invite"));
+  fireEvent.click(button("Invite admin"));
+  const role = () => screen.getByLabelText("Role");
+  fireEvent.change(role(), { target: { value: "mgr" } });
+  await act(async () => resend.ok({ ok: true, json: {} }));
+  await waitFor(() => expect(api.listAdmins).toHaveBeenCalledTimes(2));
+  expect(role()).toHaveProperty("value", "mgr");
+  await act(async () => reload.ok(await adminList()));
+  expect(role()).toHaveProperty("value", "mgr");
 });

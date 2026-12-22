@@ -18,8 +18,36 @@ now=$(cat "$CLOCK")
 unreachable() { echo "error connecting to api.github.com" >&2; exit 1; }
 both='{"statuses":[{"context":"Vercel – swimsync-app","state":"success"},{"context":"Vercel – swimsync-admin","state":"success"}]}'
 app_only='{"statuses":[{"context":"Vercel – swimsync-app","state":"success"},{"context":"Vercel – swimsync-admin","state":"pending"}]}'
-cancelled='{"statuses":[{"context":"Vercel – swimsync-app","state":"failure","description":"Canceled from the Vercel Dashboard"},{"context":"Vercel – swimsync-admin","state":"success"}]}'
+cancelled='{"statuses":[{"context":"Vercel – swimsync-app","state":"failure","description":"Canceled from the Vercel Dashboard","target_url":"https://cancelled-build"},{"context":"Vercel – swimsync-admin","state":"success"}]}'
 broken='{"statuses":[{"context":"Vercel – swimsync-app","state":"failure","description":"Deployment has failed"},{"context":"Vercel – swimsync-admin","state":"success"}]}'
+rows() { jq -c --argjson id "$1" '[.statuses[] | select(.state=="success") | {id: $id, environment: (.context | sub("Vercel"; "Production"))}]'; }
+if [[ "$*" == *"/deployments/"* ]]; then
+  case "$*" in
+    */11/*) echo '[{"state":"success"}]' ;;
+    */12/*) echo '[{"state":"in_progress"}]' ;;
+    */13/*) echo '[{"state":"failure","log_url":"https://production-log"}]' ;;
+    */14/*) echo '[{"state":"inactive"},{"state":"success"}]' ;;
+    *) echo '[{"state":"success"}]' ;;
+  esac
+  exit 0
+fi
+if [[ "$*" == *"/deployments?sha="* ]]; then
+  sha="$*"; sha="${sha##*sha=}"; sha="${sha%%&*}"
+  previews='[{"id":2,"environment":"Preview – swimsync-app"},{"id":1,"environment":"Preview – swimsync-admin"}]'
+  case "$CASE" in
+    deployments-down) unreachable ;;
+    preview-first) if ((now < 1100)); then echo "$previews"; exit 0; elif ((now < 1200)); then id=12; else id=11; fi ;;
+    preview-only) rows 11 <<<"$app_only"; exit 0 ;;
+    production-broken|cancelled-production-broken) id=13; rows() { jq -c '[{id: 13, environment: "Production – swimsync-app"}]'; } ;;
+    production-running) if ((now < 1300)); then id=12; else id=11; fi; rows() { jq -c --argjson id "$id" '[.statuses[] | {id: $id, environment: (.context | sub("Vercel"; "Production"))}]'; } ;;
+    cancelled-newer-failed) if [[ "$sha" == aaaaaaaaaa || "$sha" == bbbbbbbbbb ]]; then echo '[{"id":13,"environment":"Production – swimsync-app"}]'; exit 0; fi; id=11 ;;
+    production-replaced) id=14 ;;
+    cancelled-newer-preview) [[ "$sha" == bbbbbbbbbb ]] && { echo "$previews"; exit 0; }; id=11 ;;
+    *) id=11 ;;
+  esac
+  "$0" api "repos/{owner}/{repo}/commits/$sha/status" | rows "$id" | jq -c --argjson p "$previews" '$p + .'
+  exit 0
+fi
 if [[ "$*" == *"/compare/"* ]]; then
   case "$CASE" in
     cancelled-alone) echo '{"status":"identical","commits":[]}' ;;
@@ -58,8 +86,11 @@ case "$CASE" in
   warns) echo "A new release of gh is available" >&2; echo "$both" ;;
   no-status) echo '{"statuses":[]}' ;;
   wrong-sha) echo '{"message":"No commit found"}'; echo "gh: No commit found for SHA (HTTP 422)" >&2; exit 1 ;;
+  preview-cancelled-first) if ((now < 1100)); then echo "$cancelled"; else echo "$both"; fi ;;
+  preview-broken-first) if ((now < 1100)); then echo "$broken"; else echo "$both"; fi ;;
   cancelled*) echo "$cancelled" ;;
   broken) echo "$broken" ;;
+  production-running) if ((now < 1300)); then echo "$broken"; else echo "$both"; fi ;;
   *) echo "$both" ;;
 esac
 STUB
@@ -85,11 +116,23 @@ t ci-down 2 'cannot say: GitHub API unreachable'
 t ci-none 2 'no CI run found'
 t ci-blip 0 'CI  success'
 t broken 1 'FAIL  Vercel – swimsync-app: failure'
+t broken 1 'may be the preview build'
+t preview-first 0 'swimsync-admin: success on '"$(git -C "$ROOT" rev-parse HEAD | cut -c1-7)"' (200s)'
+t preview-only 2 'no successful Production deployment seen for swimsync-admin'
+t preview-broken-first 0 'swimsync-app: success'
+t preview-cancelled-first 0 'swimsync-app: success'
+t production-broken 1 'failure on '"$(git -C "$ROOT" rev-parse HEAD | cut -c1-7)"' — https://production-log'
+t production-running 0 'swimsync-app: success'
+t cancelled-production-broken 1 '— https://production-log'
+t production-replaced 0 'CI  success'
+t deployments-down 2 'no successful Production deployment seen for swimsync-app swimsync-admin'
 t cancelled 0 'superseded by bbbbbbb'
 t cancelled-older-live 0 'superseded by aaaaaaa'
 t cancelled-newer-building 0 'superseded by bbbbbbb'
+t cancelled-newer-preview 2 'Vercel still not done'
 t cancelled-newer-stuck 2 'Vercel still not done'
 t cancelled-newer-broken 1 'FAIL  Vercel – swimsync-app: cancelled'
+t cancelled-newer-failed 1 '— https://cancelled-build'
 t cancelled-alone 1 'FAIL  Vercel – swimsync-app: cancelled'
 t cancelled-diverged 1 'FAIL  Vercel – swimsync-app: cancelled'
 echo "watch-deploy: $pass passed, $fail failed"

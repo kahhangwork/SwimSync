@@ -12,6 +12,17 @@ import { assignableRoles, defaultInviteRoleId } from "./adminRoles";
 import type { RoleOption } from "../types";
 import { adminList } from "./adminsRows";
 
+async function assign(row: AdminRow, roleId: string): Promise<string | null> {
+  const lost = `Connection lost while changing the role for ${row.fullName || row.email}. Check the role shown before trying again.`;
+  try {
+    const { error, status } = await repo.assignRole(row.id, roleId);
+    if (status === 0) return lost;
+    return error ? error.message || "The role was not changed." : null;
+  } catch {
+    return lost;
+  }
+}
+
 export function useAdmins(rolesChanged = 0, onChanged?: () => void) {
   const [admins, setAdmins] = useState<AdminRow[]>([]);
   const [isOwner, setIsOwner] = useState(false);
@@ -48,9 +59,6 @@ export function useAdmins(rolesChanged = 0, onChanged?: () => void) {
       setLoading(true);
       setLoadFailed(false);
       setAdmins([]);
-      setRoles([]);
-      setIsOwner(false);
-      setInviteRoleId(null);
     }
     try {
       const result = adminList(await listAdmins());
@@ -116,13 +124,16 @@ export function useAdmins(rolesChanged = 0, onChanged?: () => void) {
   async function changeRole(row: AdminRow, roleId: string) {
     setBusyRow(row.id);
     setPageError(null);
-    const { error } = await repo.assignRole(row.id, roleId);
-    setBusyRow(null);
-    if (error) {
-      setPageError(error.message);
-      return;
+    const refusal = await assign(row, roleId);
+    if (!refusal) {
+      setBusyRow(null);
+      return reloadChanged();
     }
-    await reloadChanged();
+    setPageError(refusal);
+    onChanged?.();
+    await loadAdmins(false, true);
+    setBusyRow(null);
+    setPageError(previous => previous === null || previous === refusal ? refusal : `${refusal} ${previous}`);
   }
 
   async function rowAction(row: AdminRow, path: string) {
