@@ -9,7 +9,7 @@ removes it, both in `.claude/skills/run-ui-playwright/drivers/`. The general dri
 
 - `run-all-drivers.sh` resets the database, loads the driver's fixture, runs the driver, and moves on.
 - Static checks in CI's `repo-invariants`: `check-teardowns.sh`, `check-fixture-ids.sh`, `check-fixture-limit.sh`.
-- `check-fixture-roundtrip.sh` (CI `backend-tests`): every fixture loads, loads again without adding rows, owns
+- `check-fixture-roundtrip.sh` (CI `fixture-roundtrip`): every fixture loads, loads again without adding rows, owns
   only its own rows on a stack of siblings, and tears down clean, at a 07:59 pin and at noon on seven weekdays.
 
 ## How to drive it

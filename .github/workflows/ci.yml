@@ -363,45 +363,82 @@ jobs:
       - name: Engine tests (Deno) — second run, proves no leaked state
         run: supabase/functions/generate-invoices/test.sh
 
-      # Loads every UI fixture, unloads it, and asserts the database came back.
-      # Until 2026-08-01 NO fixture was ever applied by CI, and two classes of
-      # breakage shipped through that gap — both found by accident:
-      #   §7.62  a NOT NULL migration made two fixtures unloadable for a week
-      #   §7.63  an unscoped CROSS JOIN enrolled every child in the database
-      # psql's default hides both: it aborts the ONE failing statement and
-      # carries on, so the fixture half-loads and the DRIVER's low score reads as
-      # a product regression. The script runs with ON_ERROR_STOP=1 and compares
-      # each fixture's row-count footprint alone vs stacked on its siblings.
-      #
-      # LAST, deliberately: it seeds and unseeds the whole database, so running
-      # it before the billing suites would make a fixture bug look like a billing
-      # failure. It restores what it found, so the ordering is a diagnosis
-      # concern, not a correctness one.
-      - name: UI fixtures load, own their own rows, and tear down clean
-        run: .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh
+      - name: Stop Supabase stack
+        if: always()
+        run: supabase stop
 
-      # The same roundtrip at a FIXED PAST moment — the 1st, before 08:00 SGT, where the
-      # UTC and SGT dates disagree (§7.7). The only CI exercise of the pinned path: every
-      # fixture and teardown derives its dates from app_now()/app_today() at the pin. The
-      # pin rides on PGOPTIONS for the script's own sessions; nothing database-level.
-      - name: UI fixtures load and tear down clean at a pinned moment (2026-10-01 07:59+08)
-        run: .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh --now '2026-10-01 07:59+08'
+  # Loads every UI fixture, unloads it, and asserts the database came back.
+  # Until 2026-08-01 NO fixture was ever applied by CI, and two classes of
+  # breakage shipped through that gap — both found by accident:
+  #   §7.62  a NOT NULL migration made two fixtures unloadable for a week
+  #   §7.63  an unscoped CROSS JOIN enrolled every child in the database
+  # psql's default hides both: it aborts the ONE failing statement and
+  # carries on, so the fixture half-loads and the DRIVER's low score reads as
+  # a product regression. The script runs with ON_ERROR_STOP=1 and compares
+  # each fixture's row-count footprint alone vs stacked on its siblings.
+  #
+  # Its own job, split in two, because nine replays took half of backend-tests'
+  # wall clock (2026-12-22). Each replay restores what it found, so they need no
+  # order between them. The moments, one per line:
+  #   real clock        today, whatever today is
+  #   2026-10-01 07:59  the 1st, before 08:00 SGT, where the UTC and SGT dates
+  #                     disagree (§7.7)
+  #   2026-10-03 … 09   noon on seven consecutive days, one of each weekday. §7.304
+  #                     bit twice: a fixture valid only on some weekdays turned CI red
+  #                     on a Saturday, four days after it landed. Fixed literals, all
+  #                     past, so the run is reproducible.
+  # The pin rides on PGOPTIONS for the script's own sessions; nothing database-level.
+  fixture-roundtrip:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: today, the 1st, Sat-Mon
+            moments: |
+              real clock
+              2026-10-01 07:59+08
+              2026-10-03 12:00+08
+              2026-10-04 12:00+08
+              2026-10-05 12:00+08
+          - shard: Tue-Fri
+            moments: |
+              2026-10-06 12:00+08
+              2026-10-07 12:00+08
+              2026-10-08 12:00+08
+              2026-10-09 12:00+08
+    name: fixture-roundtrip (${{ matrix.shard }})
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
 
-      # The same roundtrip at noon on SEVEN consecutive days, one of each weekday. §7.304 has
-      # bitten twice: a fixture valid only on some weekdays — the second one (admin-table-
-      # geometry, every Saturday) turned CI red at 00:47 SGT on a Saturday, four days after it
-      # landed. The single Thursday pin above missed it; proven: the pre-3d8adb0 fixture fails
-      # here on 2026-10-03 (Sat) and passes 10-04/05 (§8.144's 1–9 Oct replay: Sat only). A different axis from the
-      # 07:59 step, which stays. Fixed literals, all past, so the run is reproducible.
-      - name: UI fixtures load and tear down clean on every weekday (2026-10-03 … 09, noon SGT)
+      # Keep the pin equal to backend-tests and ui-drivers.yml.
+      - name: Install Supabase CLI
+        uses: supabase/setup-cli@v3
+        with:
+          version: 3.6.0
+
+      - name: Reserve the Supabase ports so no outgoing connection can take one
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
+      - name: Start Supabase stack
+        run: supabase start
+
+      - name: UI fixtures load, own their own rows, and tear down clean at each moment
+        env:
+          MOMENTS: ${{ matrix.moments }}
         run: |
+          mapfile -t moments < <(sed '/^[[:space:]]*$/d' <<<"$MOMENTS")
+          ((${#moments[@]} > 0)) || { echo "::error::no moments in this shard — the matrix is broken"; exit 2; }
           fail=0
-          for d in 2026-10-03 2026-10-04 2026-10-05 2026-10-06 2026-10-07 2026-10-08 2026-10-09; do
-            echo "::group::$d ($(date -u -d "$d" +%A)) 12:00+08"
-            .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh --now "$d 12:00+08" \
-              || { echo "::error::fixture roundtrip failed at $d 12:00+08 ($(date -u -d "$d" +%A)) — replay: check-fixture-roundtrip.sh --now '$d 12:00+08'"; fail=1; }
+          for m in "${moments[@]}"; do
+            args=(); [[ "$m" == "real clock" ]] || args=(--now "$m")
+            echo "::group::$m"
+            .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh "${args[@]}" \
+              || { echo "::error::fixture roundtrip failed at $m — replay: check-fixture-roundtrip.sh ${args[*]@Q}"; fail=1; }
             echo "::endgroup::"
           done
+          echo "replayed ${#moments[@]} moment(s)"
           exit $fail
 
       - name: Stop Supabase stack
@@ -460,7 +497,21 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [SwimSyncAdmin, SwimSyncApp]
+        # The admin suite runs three times, once per zone, and each pass takes 1.5-4
+        # minutes, so each has its own runner. The app suite takes seconds: one runner.
+        # Auckland is ahead of UTC, Los Angeles behind (§7.315).
+        include:
+          - app: SwimSyncAdmin
+            zones: UTC
+            typecheck: true
+          - app: SwimSyncAdmin
+            zones: Pacific/Auckland
+          - app: SwimSyncAdmin
+            zones: America/Los_Angeles
+          - app: SwimSyncApp
+            zones: UTC Pacific/Auckland America/Los_Angeles
+            typecheck: true
+    name: frontend-tests (${{ matrix.app }}, ${{ matrix.zones }})
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -477,13 +528,17 @@ jobs:
         working-directory: ${{ matrix.app }}
 
       - name: Typecheck (tsc)
+        if: matrix.typecheck
         run: npm run typecheck
         working-directory: ${{ matrix.app }}
 
-      - name: Component / unit tests
-        run: npm test
-        working-directory: ${{ matrix.app }}
-
-      - name: Component / unit tests in non-UTC zones (Auckland ahead of UTC, Los Angeles behind)
-        run: TEST_TZ=Pacific/Auckland npm test && TEST_TZ=America/Los_Angeles npm test
+      - name: Component / unit tests in each zone
+        env:
+          ZONES: ${{ matrix.zones }}
+        run: |
+          [[ -n "$ZONES" ]] || { echo "::error::no zones — the matrix is broken"; exit 2; }
+          for tz in $ZONES; do
+            echo "=== TEST_TZ=$tz"
+            TEST_TZ="$tz" npm test
+          done
         working-directory: ${{ matrix.app }}
