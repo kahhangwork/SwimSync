@@ -1,18 +1,18 @@
-import type { CalendarLesson } from "@/lib/calendarLessons";
+import { layoutLanes, type CalendarLesson } from "@/lib/calendarLessons";
 import { lessonHref } from "@/components/calendar/LessonTooltip";
 import { formatTime } from "@/lib/utils";
 import type { Tone } from "@/components/ui/Tag";
-import type { TodayLesson } from "../types";
+import type { CoachLane, TodayBoard } from "../types";
 
-export const TODAY_SHOWN = 5;
+const NARROWEST_BLOCK_PX = 120;
+const SHORTEST_LESSON = 30;
 
-export function todayLessons(
-  lessons: readonly CalendarLesson[],
-  today: string,
-  nowMinutes: number
-): { shown: TodayLesson[]; more: number } {
+const hourLabel = (hour: number) => `${hour % 12 || 12} ${hour % 24 >= 12 ? "PM" : "AM"}`;
+
+export function todayBoard(lessons: readonly CalendarLesson[], today: string, nowMinutes: number): TodayBoard {
   const all = lessons.filter((l) => l.date === today);
-  const nextKey = all.find((l) => l.progress === "upcoming" && l.startMin > nowMinutes)?.key;
+  if (all.length === 0) return { lanes: [], hours: [], minWidth: 0 };
+  const nextStart = Math.min(...all.filter((l) => l.progress === "upcoming" && l.startMin > nowMinutes).map((l) => l.startMin));
 
   const tag = (l: CalendarLesson): [string, Tone] => {
     const ended = l.endMin <= nowMinutes;
@@ -32,29 +32,51 @@ export function todayLessons(
         return ["No children", "neutral"];
       case "upcoming":
         if (l.startMin <= nowMinutes) return ["Now", "info"];
-        return l.key === nextKey ? ["Next", "info"] : ["Later", "neutral"];
+        return l.startMin === nextStart ? ["Next", "info"] : ["Later", "neutral"];
     }
   };
 
-  const rows = all.map((l) => {
-    const [status, tone] = tag(l);
-    const total = l.enrolled + l.guests;
+  const from = Math.floor(Math.min(...all.map((l) => l.startMin)) / 60);
+  const to = Math.ceil(Math.max(...all.map((l) => l.endMin)) / 60);
+  const span = (to - from) * 60;
+  const percent = (minutes: number) => (minutes / span) * 100;
+  const shortest = Math.max(SHORTEST_LESSON, Math.min(...all.map((l) => l.endMin - l.startMin)));
+
+  const byCoach = new Map<string, CalendarLesson[]>();
+  for (const l of all) {
+    const coach = l.mainCoach.id ?? "";
+    byCoach.set(coach, [...(byCoach.get(coach) ?? []), l]);
+  }
+
+  const lanes: CoachLane[] = [...byCoach].map(([id, own]) => {
+    const placed = layoutLanes(own);
     return {
-      settled: tone === "success" || status === "Holiday" || status === "Cancelled",
-      key: l.key,
-      href: lessonHref(l),
-      title: l.title,
-      detail: `${formatTime(l.start)} · ${l.mainCoach.name} · ${total} ${total === 1 ? "child" : "children"}`,
-      status,
-      tone,
+      key: id || "none",
+      coach: id ? own[0].mainCoach.name : "No coach",
+      rows: Math.max(...own.map((l) => placed.get(l.key)!.lanes)),
+      lessons: own.map((l) => {
+        const [status, tone] = tag(l);
+        const total = l.enrolled + l.guests;
+        return {
+          key: l.key,
+          href: lessonHref(l),
+          title: l.title,
+          colour: l.colourKey,
+          time: formatTime(l.start),
+          children: `${total} ${total === 1 ? "child" : "children"}`,
+          status,
+          tone,
+          left: percent(l.startMin - from * 60),
+          width: percent(l.endMin - l.startMin),
+          row: placed.get(l.key)!.lane,
+        };
+      }),
     };
   });
-  let drop = Math.max(0, rows.length - TODAY_SHOWN);
-  const more = drop;
-  const open = rows.filter((r) => !(r.settled && drop > 0 && drop--));
-  return { shown: open.slice(0, TODAY_SHOWN).map(({ settled: _settled, ...r }) => r), more };
-}
 
-export function lessonsRunning(lessons: readonly CalendarLesson[]): number {
-  return lessons.filter((l) => l.progress !== "cancelled" && l.progress !== "holiday").length;
+  return {
+    lanes: lanes.sort((a, b) => a.coach.localeCompare(b.coach)),
+    hours: Array.from({ length: to - from }, (_, i) => ({ label: hourLabel(from + i), left: percent(i * 60) })),
+    minWidth: Math.round((span * NARROWEST_BLOCK_PX) / shortest),
+  };
 }

@@ -22,14 +22,17 @@ const childRows = () => sql(
   const { browser, page } = await launch({ headless: true });
   try {
     await loginAdmin(page, "coach@swimsync.test", "password123");
-    await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
-    await page.waitForTimeout(1500);
+    await page.goto(`${ADMIN}/parents`, { waitUntil: "networkidle" });
+    await untilText(page, "Parent join code");
+    await settles(page, () => /SWIM-[A-Z0-9]{4,}/.test(document.body.innerText));
     const body = await page.evaluate(() => document.body.innerText);
 
     const m = body.match(/SWIM-[A-Z0-9]{4,}/);
     joinCode = m ? m[0] : null;
-    check("admin dashboard shows the parent join code", !!joinCode, joinCode ?? "not found");
-    await page.getByRole("link", { name: "Business profile" }).click();
+    check("Families shows the parent join code", !!joinCode, joinCode ?? "not found");
+    check("Families has Copy and no way to replace the code",
+      (await page.getByRole("button", { name: /^Copy/ }).count()) === 1 && !body.includes("Generate a new code"));
+    await page.goto(`${ADMIN}/business`, { waitUntil: "networkidle" });
     await untilText(page, "Generate a new code");
     const settings = await page.evaluate(() => document.querySelector("main").innerText);
     check(

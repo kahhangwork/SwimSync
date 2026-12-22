@@ -23,7 +23,7 @@ const check = (label, pass, detail = "") => {
 
 const TENANT_PAGES = [
   "/dashboard", "/unassigned", "/classes", "/students", "/levels",
-  "/parents", "/attendance", "/invoices", "/credit-notes", "/coaches",
+  "/parents", "/attendance", "/overview", "/invoices", "/credit-notes", "/coaches",
   "/admins", "/wages",
 ];
 
@@ -99,13 +99,14 @@ try {
   check("the menu does NOT show Platform", !tenantLinks.includes("/platform"));
 
   const CONTENT = {
-    "/dashboard":    /Active students/,
+    "/dashboard":    /Today at the pool/,
     "/unassigned":   /Total unassigned children/,
     "/classes":      /Total (active )?classes/,
     "/students":     /Total active students/,
     "/levels":       /Total levels/,
     "/parents":      /Total (active )?families/,
     "/attendance":   /Total attendance records/,
+    "/overview":     /Total owed/,
     "/invoices":     /Billing month/,
     "/credit-notes": /Total credit notes/,
     "/coaches":      /Total coaches/,

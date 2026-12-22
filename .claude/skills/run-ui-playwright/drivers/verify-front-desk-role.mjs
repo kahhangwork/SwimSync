@@ -8,7 +8,7 @@ if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   process.exit(2);
 }
 
-const EXPECTED_CHECKS = 13;
+const EXPECTED_CHECKS = 16;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -39,7 +39,7 @@ const [TODAY, LESSON, NEXT] = sql(
 console.log(`today ${TODAY}, marked lesson ${LESSON}, make-up lesson ${NEXT}`);
 
 const OPS_PAGES = ["/calendar", "/lessons", "/students", "/classes", "/makeups", "/trials", "/unassigned", "/settings/class-types"];
-const MONEY_PAGES = ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles", "/settings/packages", "/settings/invoices", "/settings/coach-pay", "/settings/referrals"];
+const MONEY_PAGES = ["/overview", "/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles", "/settings/packages", "/settings/invoices", "/settings/coach-pay", "/settings/referrals"];
 
 const results = [];
 const check = async (name, pass, detail = "") => {
@@ -102,6 +102,29 @@ try {
   await check("1b. a typed /invoices gets the role refusal (naming Billing), not a half page",
     inv.includes("Your role doesn") && inv.includes("Billing") && !/INV-\d{4}-/.test(inv),
     inv.replace(/\s+/g, " ").slice(0, 200));
+
+  const moneyReads = [];
+  const readsMoney = (r) => { if (/last_month_collected|overview_table|student_payment_tags/.test(r.url())) moneyReads.push(r.url()); };
+  page.on("request", readsMoney);
+  await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
+  await page.getByText("Today at the pool", { exact: true }).waitFor({ timeout: 15000 }).catch(() => {});
+  const home = await bodyText(page);
+  await check("1e. Home opens with today's lessons, no money, no join code and no failed read",
+    home.includes("Today at the pool") && home.includes("FD Guest Lane") && moneyReads.length === 0 &&
+      !/S\$|SWIM-[A-Z0-9]{4}|Could not load|collected/.test(home), `${moneyReads.join(" ")} ${home.replace(/\s+/g, " ").slice(0, 200)}`);
+  await page.goto(`${ADMIN}/settings/setup`, { waitUntil: "networkidle" });
+  const steps = page.locator("main");
+  await steps.getByRole("link", { name: /Locations/ }).waitFor({ timeout: 15000 }).catch(() => {});
+  const setup = await steps.innerText();
+  await check("1f. the setup checklist links to the pages they can open, and PayNow is plain text",
+    (await steps.locator('a[href="/locations"]').count()) === 1 && /PayNow/.test(setup) &&
+      (await steps.locator('a[href="/settings/invoices"], a[href="/business"]').count()) === 0, setup.replace(/\s+/g, " ").slice(0, 200));
+  await page.goto(`${ADMIN}/overview`, { waitUntil: "networkidle" });
+  await page.getByText("Your role doesn").waitFor({ timeout: 15000 }).catch(() => {});
+  const over = await bodyText(page);
+  await check("1g. a typed /overview is refused, and no family amounts are fetched",
+    over.includes("Your role doesn") && over.includes("Billing") && moneyReads.length === 0, over.replace(/\s+/g, " ").slice(0, 200));
+  page.off("request", readsMoney);
 
   await page.goto(`${ADMIN}/settings/coach-pay`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);

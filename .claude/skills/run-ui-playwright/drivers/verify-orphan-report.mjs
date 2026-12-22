@@ -168,8 +168,10 @@ function sqlAs(uid, q) {
     await onHome;
     await page.waitForTimeout(500);
     const menuCleared = (await badge.count()) === 0 && (await page.getByTestId("navsection-billing").count()) === 1;
-    const onInvoices = settled();
     await page.getByTestId("navsection-billing").click();
+    await page.waitForURL(/\/overview/);
+    const onInvoices = settled();
+    await invoices.click();
     await page.waitForURL(/\/invoices/);
     await onInvoices;
     await page.waitForTimeout(500);

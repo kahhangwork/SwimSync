@@ -77,7 +77,7 @@ describe("SectionTabs", () => {
   });
 
   it("leaves out a page the role cannot open", async () => {
-    expect(names(await open("/invoices", role("billing"))).filter(Boolean)).toEqual(["Monthly invoices"]);
+    expect(names(await open("/invoices", role("billing"))).filter(Boolean)).toEqual(["Overview", "Monthly invoices"]);
   });
 
   it("shows Monthly invoices as the open tab on Credit notes, which has no tab of its own", async () => {

@@ -5,6 +5,7 @@ import ParentsPage from "../page";
 let read: Mock;
 let choices: Mock;
 let save: Mock;
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 vi.mock("../dao/parents.repo", () => ({
   fetchFamilyPage: (...args: unknown[]) => read(...args),
   fetchFamilyChoices: (...args: unknown[]) => choices(...args),

@@ -102,7 +102,7 @@ describe("Sidebar", () => {
   it("opens a section on the first page the role can see, and hides the rest", async () => {
     h.access = { tenantId: "t1", perms: permissionsFromRows([{ area: "wages", level: "view" }]) };
     await mount();
-    expect(menu().getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/dashboard", "/wages", "/settings/coach-pay"]);
+    expect(menu().getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/dashboard", "/wages", "/settings/setup"]);
   });
 
   it("adds up a section's counts and takes the most serious colour", async () => {

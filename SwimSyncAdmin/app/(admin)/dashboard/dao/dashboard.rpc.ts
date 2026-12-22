@@ -7,3 +7,7 @@ export function packageMonthFunding(tenantId: string) {
 export function studentPackageCoverage() {
   return supabase.rpc("student_package_coverage");
 }
+
+export function lastMonthCollected() {
+  return supabase.rpc("last_month_collected");
+}

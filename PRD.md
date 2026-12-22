@@ -276,7 +276,7 @@ and change. A role is a named grid of **8 areas × None / View / Edit**:
 | Business profile | name, logo, join code |
 | Admins & roles | inviting, deactivating and re-roling co-admins |
 | Pricing | class prices, trial prices |
-| Billing & payments | invoices, credit notes, payments, PayNow |
+| Billing & payments | what families owe (Overview), the payment tag, invoices, credit notes, payments, PayNow |
 | Packages & referrals | packages, package settings, referrals |
 | Wages | coach rates and payouts |
 | Accounting | the monthly figures |
@@ -1047,6 +1047,21 @@ the day after its lesson; chasing an unmarked past trial is the Trials page's jo
 ### 7.4 Student Management
 
 *(Implemented 2026-12-20)* Students opens with Age, Gender and DOB alongside the ten existing columns for admins with package access. Age comes from the date of birth using the Singapore calendar. Unknown values show a dash. **Columns** opens a floating checklist. **Done** saves choices for this admin and business across devices. **Reset to default** restores the initial selection when saved. Postal code is optional and groups additional distinct codes under **+N more**. The student name and Actions stay pinned during horizontal scrolling. Desktop admins can collapse the sidebar to icons.
+
+#### Payment tag *(implemented 2026-12-22)*
+
+Each child has a **payment tag**, **Monthly** or **Package**: a label for how the family usually pays. It never changes how a lesson is
+marked, drawn or billed.
+
+- A child starts as Monthly, also after moving to another school and on coming back.
+- When a family's **first** package at the school becomes active, the tag becomes Package by itself. A one-child package changes that child.
+  A shared one changes the children it covers. Later purchases and cancelling change nothing. If the tag can't be saved, the sale still goes through.
+- A role with Billing edit changes it on **Billing → Overview** or in the student's details. Billing view or Packages view can see it. Change
+  history records each change and shows it only to those roles.
+- **Doesn't match** on Overview lists a child whose tag and packages disagree: tagged Package with no package, or tagged Monthly with one. A
+  bought package that hasn't started yet is not a mismatch.
+- Students has a **Payment tag** column beside Package, with sort, filter and a place in the column picker, for roles with Packages.
+- Merging two students keeps the surviving child's tag.
 
 Select a name or **Actions** to open one drawer. **Profile** contains identity, level and notes. **Family** shows the linked parent’s phone, email and read-only home address with postal code. Unclaimed children show the provisional contact. **Swimming** holds skill grades, enrolments and class actions. **Account** holds activity status and permitted package details. All business admins with Operations View can view the family's address. Changes require Operations Edit, and package details and referrals require Packages access.
 
@@ -1925,7 +1940,11 @@ SwimSync shall provide a simple web panel for superadmin operations.
 - View dedicated **No class yet** listing
 - Assign unassigned children to coaches/classes
 - *(implemented)* Set the business name and regenerate its **join code** on **Business profile** (Settings → Business profile,
-  2026-12-19; the dashboard shows the code with a Copy button). Upload, replace or remove the business's **logo** there
+  2026-12-19). **Students → Families** shows the code with a Copy button to every role that can open it *(2026-12-22)*.
+- *(implemented 2026-12-22)* **Settings → Setup checklist** lists the six required steps (business name, locations, class types, coaches,
+  classes, PayNow) and four optional ones, says what already exists, and links each to its page. A step the role can't open has no link. PayNow
+  counts as done with a UEN, a mobile number or a QR image.
+- Upload, replace or remove the business's **logo** there
   *(2026-12-22)*: PNG or JPG up to 1 MB, one per business, only by a role that can edit the business profile. It shows on invoice, package
   and credit note emails as soon as it is uploaded. And run
   **coach payroll** (§7.13)
@@ -3920,7 +3939,8 @@ The following section provides a screen-by-screen reference for each SwimSync us
 
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
-| **Home** | What needs doing, today's lessons, the size of the business, the join code | *(rebuilt 2026-12-19 with the user: no money on it, that is Accounting's and Invoices' job.)* **To do** lists only what is waiting, each with a link: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Today** shows up to five lessons and where each stands; on a longer day the finished ones drop off first. The page refreshes itself every five minutes and on coming back to the tab. One row counts active students, families, classes, lessons this week, coaches and locations, each a link to its page. |
+| **Home** | Today's lessons by coach, what needs doing, last month's money, setup | *(rebuilt 2026-12-22)* **Today at the pool** shows every lesson of the day in one lane per coach, with its children and where it stands: marked, needs marking, now, next, later, holiday, cancelled. A covered lesson sits with whoever teaches it. On a narrow screen it is a list per coach. **To do** lists only what is waiting, each with a link that opens the matching list where one exists: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Money** shows what was collected of what was billed for the last month billing closed, only to a role with Billing. Home never shows what families owe. **Setup** shows until the six required steps are done. The page refreshes itself every five minutes and on coming back to the tab. |
+| **Overview** | One row per family: what it owes, package lessons left, credit waiting, and each child's payment tag | *(implemented 2026-12-22)* The first Billing tab. Needs Billing. Total owed always equals Total outstanding on Monthly invoices. Filters: Monthly students, Package students, Doesn't match. Package lessons left, the automatic label and Doesn't match also need Packages. Search covers parent and child names. See §7.4, Payment tag. |
 | **No class yet** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |

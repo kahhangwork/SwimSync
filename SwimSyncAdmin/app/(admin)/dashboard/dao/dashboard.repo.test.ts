@@ -15,20 +15,15 @@ vi.mock("@/lib/supabase", () => {
   return { supabase: chain };
 });
 
-import { countOverview, loadClaimedPaid, loadOverdue, loadUnassigned } from "./dashboard.repo";
+import { countPendingClaims, loadClaimedPaid, loadOverdue, loadUnassigned } from "./dashboard.repo";
 
 describe("every dashboard figure is counted by the server — a fetched list stops at 1000 rows (§7.70)", () => {
   beforeEach(() => void (log.length = 0));
 
-  it("five head counts, in the order the overview labels them", async () => {
-    await countOverview();
-    const head = (column: string) => ["select", column, { count: "exact", head: true }];
+  it("parent requests are a head count, so no row is fetched", async () => {
+    await countPendingClaims();
     expect(log).toEqual([
-      ["from", "students"], head("id"), ["eq", "is_active", true],
-      ["from", "parent_tenants"], head("parent_id"), ["eq", "is_active", true],
-      ["from", "classes"], head("id"), ["eq", "is_active", true],
-      ["from", "coaches"], head("id"), ["is", "disabled_at", null],
-      ["from", "locations"], head("id"), ["is", "archived_at", null],
+      ["from", "student_claims"], ["select", "id", { count: "exact", head: true }], ["eq", "status", "pending"],
     ]);
   });
 

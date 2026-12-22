@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { AlertTriangle } from "lucide-react";
 import { Tag } from "@/components/ui/Tag";
 import type { Todo } from "../types";
+import { ActionLink } from "./ActionLink";
 import { CardHead } from "./CardHead";
 
 export function TodoCard({ state }: { state: { todos: Todo[]; unchecked: string[] } | null }) {
@@ -28,13 +28,7 @@ export function TodoCard({ state }: { state: { todos: Todo[]; unchecked: string[
               <p className="text-body font-semibold text-ink">{t.title}</p>
               <p className="text-body-secondary text-ink-secondary">{t.detail}</p>
             </div>
-            <Link
-              href={t.href}
-              aria-label={`${t.action}: ${t.title}`}
-              className="inline-flex h-[1.875rem] shrink-0 items-center rounded-control border border-border-strong bg-surface px-3 text-label font-semibold text-ink hover:bg-ground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
-            >
-              {t.action}
-            </Link>
+            <ActionLink href={t.href} label={`${t.action}: ${t.title}`}>{t.action}</ActionLink>
           </li>
         ))}
       </ul>

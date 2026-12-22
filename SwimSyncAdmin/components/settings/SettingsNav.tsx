@@ -7,6 +7,7 @@ import { isUnder, sectionForPath, type NavItem } from "@/lib/adminNav";
 import { cn } from "@/lib/utils";
 
 export const SETTINGS_INDEX: Record<string, { group: string; find: string }> = {
+  "/settings/setup": { group: "Start here", find: "get started first steps" },
   "/business": { group: "Business", find: "school name join code" },
   "/admins": { group: "Business", find: "permissions access invite co-admin front desk role" },
   "/roles": { group: "Business", find: "permissions access invite co-admin front desk role" },

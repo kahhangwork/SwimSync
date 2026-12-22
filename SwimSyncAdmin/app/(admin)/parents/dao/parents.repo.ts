@@ -71,3 +71,7 @@ export async function fetchFamilyChoices(query: FamilyQuery, column: FamilyColum
   });
   return { ...page, rows };
 }
+
+export function loadJoinCode(tenantId: string) {
+  return supabase.from("tenants").select("join_code").eq("id", tenantId).single();
+}

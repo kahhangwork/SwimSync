@@ -27,6 +27,24 @@ describe("buildTodos", () => {
     expect(todos[2].detail).toBe("Ethan, Noah");
   });
 
+  it("opens each item on its own list, lessons to mark first", () => {
+    const one = { count: 1, names: ["Lim"] };
+    const { todos } = buildTodos({
+      ...quiet,
+      waiting: { unmarked: one, overdue: one, claimed: one, claims: one, unassigned: one, packages: one },
+      billing: { summary: "Nov 2026 has not been billed yet", failed: false },
+    });
+    expect(todos.map((t) => [t.key, t.href])).toEqual([
+      ["unmarked", "/lessons?mode=needs"],
+      ["billing", "/invoices"],
+      ["overdue", "/invoices?status=overdue"],
+      ["claimed", "/invoices?status=claimed"],
+      ["claims", "/claims"],
+      ["unassigned", "/unassigned"],
+      ["packages", "/packages"],
+    ]);
+  });
+
   it("names what it could not check, so a failed read never looks like nothing to do", () => {
     const r = buildTodos({ ...quiet, waiting: { ...quiet.waiting, overdue: null }, billing: { summary: null, failed: true } });
     expect(r.todos).toEqual([]);

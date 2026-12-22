@@ -35,6 +35,8 @@ const SCOPE_DIRS = [
   "app/(admin)/business",
   "app/(admin)/locations",
   "app/(admin)/history",
+  "app/(admin)/overview",
+  "app/(admin)/settings/setup",
   "app/(admin)/settings/class-types",
   "app/(admin)/settings/packages",
   "app/(admin)/settings/invoices",

@@ -307,7 +307,7 @@ across rows go in a bulk-selection bar.
 - Every row is 55px. Nothing sits on a second line under a cell's value. A short fact that matters gets its own column; a fact about one
   row goes behind the info button (`CellInfo`); a list shows its first item and "+N more" (`FirstOfMany`); long text is cut with "…" and
   opens in full (`ClippedText`).
-- Two things may make a row taller: the children on an invoice or a package, one line each (`NameStack`), and an error under the button
+- Three things may make a row taller: the children on an invoice or a package, one line each (`NameStack`), each child's payment tag on Overview, and an error under the button
   that failed. The role grid is a form: every row has a hint under its name, so its rows are equal.
 - Own columns only where the table still fits a 1280px laptop. Never count on spare width at the right.
 

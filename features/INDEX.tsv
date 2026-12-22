@@ -5,6 +5,7 @@ SwimSyncAdmin/app/(admin)/attendance/**	features/billing.md
 SwimSyncAdmin/app/(admin)/credit-notes/**	features/billing.md
 SwimSyncAdmin/app/(admin)/invoices/**	features/billing.md
 SwimSyncAdmin/app/(admin)/lessons/**	features/billing.md
+SwimSyncAdmin/app/(admin)/overview/**	features/billing.md
 SwimSyncAdmin/app/(admin)/packages/**	features/billing.md
 SwimSyncAdmin/app/(admin)/settings/class-types/**	features/billing.md
 SwimSyncAdmin/app/(admin)/settings/invoices/**	features/billing.md

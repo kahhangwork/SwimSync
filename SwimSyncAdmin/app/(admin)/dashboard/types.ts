@@ -21,9 +21,21 @@ export type TodayLesson = {
   key: string;
   href: string;
   title: string;
-  detail: string;
+  colour: string | null;
+  time: string;
+  children: string;
   status: string;
   tone: Tone;
+  left: number;
+  width: number;
+  row: number;
 };
 
-export type Overview = { label: string; href: string; value: number | null }[];
+export type CoachLane = { key: string; coach: string; rows: number; lessons: TodayLesson[] };
+
+export type TodayBoard = { lanes: CoachLane[]; hours: { label: string; left: number }[]; minWidth: number };
+
+export type MoneyState =
+  | { status: "none" }
+  | { status: "failed" }
+  | { status: "ready"; month: string; collected: number; billed: number };

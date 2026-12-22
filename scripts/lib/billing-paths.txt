@@ -2,7 +2,7 @@ supabase/functions/(generate-invoices|_shared|public-invoice|credit-note-emails)
 supabase/migrations/
 supabase/config\.toml$
 SwimSyncAdmin/app/api/(generate-invoices|resend-invoice-email)/
-SwimSyncAdmin/app/\(admin\)/(invoices|credit-notes|packages|lessons|attendance)/
+SwimSyncAdmin/app/\(admin\)/(overview|invoices|credit-notes|packages|lessons|attendance)/
 SwimSyncAdmin/app/\(admin\)/settings/(class-types|packages|invoices)/
 SwimSyncAdmin/lib/(billingMonths|invoiceTag|packageCoverage)\.ts$
 SwimSyncApp/app/invoice/

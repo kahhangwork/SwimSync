@@ -482,8 +482,8 @@ Two passing drivers exceeded their minimums. Verify the extra assertions before 
 levels-table from 12 to 13 and single-child-packages from 19 to 20.
 
 ### Admin redesign — **L** `[2026-12-22]`
-Add a Billing Overview with a payment tag on each student, rebuild Home, and give the lists more colour. Releases 1 to 3b are built: the
-menu, tabs, every setting under Settings, the logo upload and the Monthly invoices page. Every table keeps its columns.
+Give the lists more colour, open Substitutes on every covered lesson this month, and show names in Change history (release 5). Releases 1 to 4
+are built, up to the Billing Overview, the payment tag and the new Home. Every table keeps its columns.
 
 **Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
 

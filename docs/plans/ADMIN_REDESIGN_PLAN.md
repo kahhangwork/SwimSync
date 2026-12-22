@@ -167,6 +167,7 @@ This replaces any line below about when a release lands, one session per release
 - ⚠ RISK 5 MITIGATION: It goes on its own `db/` branch after 3a's logo migration is live, because only one database change is in flight at a time. Its
   undo file is rehearsed first, it is live before the app, and live permissions are checked after it. Regenerate the database types in the same commit.
 - ⚠ RISK 5 MITIGATION: To undo, revert the app first, then run the undo file. That deletes the tags, including ones changed by hand.
+  The undo keeps the change history rows and the rule that hides them from roles without Billing or Packages, on purpose.
 - ⚠ RISK 2 MITIGATION: If all of release 4 can't be live by the end of 30 Dec, all of it waits until December is billed. It never holds up 3a or 3b.
 
 ### Home
@@ -191,7 +192,7 @@ This replaces any line below about when a release lands, one session per release
 - If time runs short, release 5 waits first, then the Students list part of release 4, then all of release 4.
 
 ## Columns every table keeps
-- Students: Student, Age, Gender, DOB, Level, Parent, Postal code (hidden at first), Package, Left, Expires, Status, Class, Coach, Actions.
+- Students: Student, Age, Gender, DOB, Level, Parent, Postal code (hidden at first), Payment tag, Package, Left, Expires, Status, Class, Coach, Actions.
 - Families: Parent, Email, Phone, Status, Payment, Children here, Actions.
 - Trials: Child, Class, Date, Status, Actions.
 - No class yet: Student, Parent, Payment, Action.
@@ -201,6 +202,7 @@ This replaces any line below about when a release lands, one session per release
 - Make-ups: Child, Joining, Date, Status, Actions.
 - Substitutes, class and month view: Lesson, Teaching, Actions.
 - Holidays: Date, Holiday, Attendance, Actions.
+- Overview: Family, Owes, Package lessons left, Credit waiting, Children.
 - Invoices: Parent, Student, Month, Gross, Package, Credit, Net, Due, Status, Action.
 - Packages to confirm: Parent, Student, Package, Reference, Price, Requested, actions.
 - Packages held: Parent, Student, Package, Reference, Remaining, Starts, Expires, Status, actions.

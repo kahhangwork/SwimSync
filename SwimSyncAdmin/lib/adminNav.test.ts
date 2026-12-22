@@ -45,7 +45,7 @@ describe("areaForPath", () => {
 describe("navFor", () => {
   it("gives a business admin every business page and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
-    expect(hrefs).toHaveLength(32);
+    expect(hrefs).toHaveLength(34);
     expect(hrefs).toContain("/roles");
     expect(hrefs).toContain("/business");
     expect(hrefs).toContain("/assessment");
@@ -86,7 +86,7 @@ describe("navFor", () => {
       ["operations", "profile", "admins", "pricing", "billing", "packages", "wages", "accounting"]
         .map((area) => ({ area, level: "edit" }))
     );
-    expect(navFor(A_TENANT, all)).toHaveLength(32);
+    expect(navFor(A_TENANT, all)).toHaveLength(34);
   });
 
   it("gives a platform admin ONLY Platform", () => {
@@ -187,6 +187,7 @@ describe("every page keeps its permission area", () => {
       "/claims": "operations",
       "/classes": "operations",
       "/assessment": "operations",
+      "/overview": "billing",
       "/invoices": "billing",
       "/packages": "packages",
       "/credit-notes": "billing",
@@ -201,6 +202,7 @@ describe("every page keeps its permission area", () => {
       "/roles": "admins",
       "/locations": "operations",
       "/levels": "operations",
+      "/settings/setup": null,
       "/settings/class-types": "operations",
       "/settings/packages": "packages",
       "/settings/invoices": "billing",
@@ -244,7 +246,7 @@ describe("sections and tabs (presentation layer over NAV)", () => {
 
   it("opens Billing and Students on the first page the role can see", () => {
     const first = (area: string, id = "billing") => sectionsFor(A_TENANT, role(area)).find((s) => s.section.id === id)!.tabs[0].href;
-    expect(first("billing")).toBe("/invoices");
+    expect(first("billing")).toBe("/overview");
     expect(first("packages")).toBe("/packages");
     expect(first("packages", "students")).toBe("/referrals");
   });
@@ -261,12 +263,14 @@ describe("a page's link to its settings", () => {
 describe("sectionForPath", () => {
   it.each([
     ["/dashboard", "home"],
+    ["/overview", "billing"],
     ["/invoices", "billing"],
     ["/credit-notes", "billing"],
     ["/lessons/abc/2026-12-22", "schedule"],
     ["/assessment/abc", "classes"],
     ["/levels", "settings"],
     ["/settings/coach-pay", "settings"],
+    ["/settings/setup", "settings"],
     ["/platform", "platform"],
   ])("%s belongs to %s", (path, id) => expect(sectionForPath(path)?.id).toBe(id));
 

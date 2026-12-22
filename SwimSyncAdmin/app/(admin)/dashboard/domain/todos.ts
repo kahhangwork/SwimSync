@@ -10,8 +10,8 @@ type Rule = Omit<Todo, "key" | "count" | "title" | "detail"> & {
 
 const RULES: readonly Rule[] = [
   { key: "unmarked", area: "operations", tone: "danger", one: "Lesson needs marking", many: "Lessons need marking", detail: "The month can't be billed until they're marked", action: "Mark", href: "/lessons?mode=needs" },
-  { key: "overdue", area: "billing", tone: "danger", one: "Invoice overdue", many: "Invoices overdue", detail: "", action: "Remind", href: "/invoices" },
-  { key: "claimed", area: "billing", tone: "info", one: "Invoice a parent says is paid", many: "Invoices parents say are paid", detail: "", action: "Check", href: "/invoices" },
+  { key: "overdue", area: "billing", tone: "danger", one: "Invoice overdue", many: "Invoices overdue", detail: "", action: "Remind", href: "/invoices?status=overdue" },
+  { key: "claimed", area: "billing", tone: "info", one: "Invoice a parent says is paid", many: "Invoices parents say are paid", detail: "", action: "Check", href: "/invoices?status=claimed" },
   { key: "claims", area: "operations", tone: "info", one: "Parent request", many: "Parent requests", detail: "Is this the child already on your list?", action: "Review", href: "/claims" },
   { key: "unassigned", area: "operations", tone: "warning", one: "Child with no class", many: "Children with no class", detail: "", action: "Assign", href: "/unassigned" },
   { key: "packages", area: "packages", tone: "warning", one: "Package running low", many: "Packages running low", detail: "Few lessons left, or expiring soon", action: "Offer renewal", href: "/packages" },

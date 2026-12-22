@@ -8,16 +8,6 @@ const WITH_COUNT = { count: "exact" } as const;
 
 export const NAMES_SHOWN = 3;
 
-export function countOverview() {
-  return Promise.all([
-    supabase.from("students").select("id", HEAD).eq("is_active", true),
-    supabase.from("parent_tenants").select("parent_id", HEAD).eq("is_active", true),
-    supabase.from("classes").select("id", HEAD).eq("is_active", true),
-    supabase.from("coaches").select("id", HEAD).is("disabled_at", null),
-    supabase.from("locations").select("id", HEAD).is("archived_at", null),
-  ]);
-}
-
 export const loadUnassigned = () =>
   supabase
     .from("students")
@@ -38,14 +28,6 @@ export const loadClaimedPaid = () =>
 
 export const countPendingClaims = () =>
   supabase.from("student_claims").select("id", HEAD).eq("status", "pending");
-
-export function loadTenant(tenantId: string) {
-  return supabase
-    .from("tenants")
-    .select("id, join_code")
-    .eq("id", tenantId)
-    .maybeSingle();
-}
 
 export function loadBillingMonthsInput(tenantId: string, fromMonth: string) {
   return Promise.all([
