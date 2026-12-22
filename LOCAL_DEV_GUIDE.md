@@ -129,7 +129,7 @@ Created by `supabase/seed.sql` on every `supabase db reset`.
 ### Golden path (core loop)
 1. Mobile app → **Register** a parent → **Add Child**.
 2. Admin (the tenant admin — log in as `coach@swimsync.test`, who is both) →
-   **Unassigned Children** → assign the child to
+   **Students → No class yet** → assign the child to
    *Saturday Beginners*.
 3. Mobile app → log out → log in as the **coach** → **mark attendance**.
 4. Admin → **Invoices** → pick the billing month → **Generate Invoices**.

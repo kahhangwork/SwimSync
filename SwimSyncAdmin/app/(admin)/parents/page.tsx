@@ -12,7 +12,7 @@ export default function ParentsPage() {
 
   return (
     <div>
-      <PageHeader title="Parents" />
+      <PageHeader title="Families" />
 
       <ParentsToolbar model={p} />
       <ParentsTable model={p} />

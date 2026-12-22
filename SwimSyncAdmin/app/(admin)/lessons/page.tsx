@@ -20,7 +20,7 @@ function LessonsInner() {
 
   return (
     <div>
-      <PageHeader title="Lessons" />
+      <PageHeader title="Lessons to mark" />
 
       <LessonsToolbar
         mode={l.mode}

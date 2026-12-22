@@ -18,7 +18,7 @@ export function ReleaseVersion({ build = process.env.NEXT_PUBLIC_BUILD_ID }) {
     };
   }, []);
   return (
-    <p className="mt-1 px-3 text-xs text-ink-secondary">
+    <p className="mt-1 px-3 text-xs text-menu-muted">
       Live {live} · Build {build?.slice(0, 8) || "local"}
     </p>
   );

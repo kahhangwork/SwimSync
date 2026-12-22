@@ -90,10 +90,11 @@ try {
   const hrefs = await sidebarLinks(page);
   const missingOps = OPS_PAGES.filter((p) => !hrefs.includes(p));
   const shownMoney = MONEY_PAGES.filter((p) => hrefs.includes(p));
-  const billingGroup = await page.getByTestId("navgroup-billing").count();
-  await check("1a. the sidebar (every group open) shows the operations pages, NO money page, no Billing group",
-    hrefs.length > 0 && missingOps.length === 0 && shownMoney.length === 0 && billingGroup === 0,
-    `missing ops: ${missingOps.join(",") || "-"}; money shown: ${shownMoney.join(",") || "-"}; billing group ${billingGroup}`);
+  const sections = await page.locator('aside a[data-testid^="navsection-"]')
+    .evaluateAll((as) => as.map((a) => a.dataset.testid.replace("navsection-", "")));
+  await check("1a. the menu and its tabs show the operations pages, NO money page, no Billing section",
+    missingOps.length === 0 && shownMoney.length === 0 && sections.includes("schedule") && !sections.includes("billing"),
+    `missing ops: ${missingOps.join(",") || "-"}; money shown: ${shownMoney.join(",") || "-"}; sections ${sections.join(",")}`);
 
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);

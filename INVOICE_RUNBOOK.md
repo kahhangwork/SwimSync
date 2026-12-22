@@ -74,7 +74,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
       generation refuses over a child who is never coming back: an open enrolment keeps
       their class permanently incomplete, which blocks the *whole business* from billing.
       Use **Students → Set inactive** (it offers to take their siblings, and marks the
-      family inactive once none are left) or **Parents → Set inactive**. Their already-
+      family inactive once none are left) or **Families → Set inactive**. Their already-
       attended lessons still bill, and nothing is deleted. If they return, they re-enter
       your join code.
 - [ ] Any needed attendance corrections are done. (Correcting a billable → non-billable
@@ -101,7 +101,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
    invoices you are generating. *(Roles changed with multi-tenancy: `superadmin` split
    into `tenant_admin` and `platform_admin`. A **platform admin has no Generate button**,
    because generation runs for one business at a time — see PRD §4.3.)*
-2. Open **Invoices** (left sidebar).
+2. Open **Billing** in the menu. It opens on **Invoices**.
 3. Check the **Billing month** picker. It **defaults to the last completed month** and
    won't offer anything later — the engine refuses a month that hasn't ended (PRD §7.7,
    since 2026-07-19). You only touch it to bill an *older* open month.

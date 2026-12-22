@@ -13,6 +13,9 @@ colors:
   border-strong: "#d4d4d4"
   divider: "#f0f0f0"
   selected: "#ededed"
+  menu: "#0c2340"
+  menu-ink: "#c9d6ea"
+  menu-muted: "#9db2d0"
   status-neutral-text: "#525252"
   status-neutral-bg: "#f5f5f5"
   status-neutral-border: "#e5e5e5"
@@ -131,6 +134,7 @@ disagree — change both together.
 | primary / primary-hover | `bg-primary`, `hover:bg-primary-hover` (`text-primary`, `ring-primary`…) |
 | ink / ink-secondary / ink-muted | `text-ink`, `text-ink-secondary`, `text-ink-muted` |
 | ground · surface · divider · selected | `bg-ground`, `bg-surface`, `divide-divider` / `border-divider`, `bg-selected` |
+| menu / menu-ink / menu-muted | `bg-menu`, `text-menu-ink`, `text-menu-muted` (admin menu only) |
 | border / border-strong | `border-border`, `border-border-strong` |
 | status-{tone}-{text,bg,border} | `text-status-warning-text`, `bg-status-warning-bg`, `border-status-warning-border` |
 | rounded sm / md / lg | `rounded-tag` (4) · `rounded-control` (6) · `rounded-card` (8) — Tailwind owns `rounded-sm` |
@@ -172,11 +176,12 @@ A near-monochrome system with one confident blue and a fixed status scale.
 - **Ink** (`#0a0a0a`): headings, body text, the active tab label, amounts.
 - **Ink Secondary** (`#525252`): supporting lines, inactive tab and nav labels, table cell text that is not the key.
 - **Ink Muted** (`#6b6b6b`): table headers, captions, timestamps. Never below 12px.
-- **Ground** (`#fafafa`): the screen background behind cards and the admin sidebar.
+- **Ground** (`#fafafa`): the screen background behind cards.
 - **Surface** (`#ffffff`): cards, tables, inputs, the tab bar.
 - **Border** (`#e5e5e5`) and **Border Strong** (`#d4d4d4`): card and container outlines; outlined buttons and inputs.
 - **Divider** (`#f0f0f0`): lines inside a card or between table rows.
-- **Selected** (`#ededed`): the fill behind the current page in the admin sidebar and a selected segment.
+- **Selected** (`#ededed`): the fill behind a selected segment.
+- **Menu** (`#0c2340`), **Menu Ink** (`#c9d6ea`) and **Menu Muted** (`#9db2d0`): the admin menu, its links and its small print. Nowhere else.
 
 ### Status scale — one meaning per colour, in all three apps
 
@@ -244,8 +249,8 @@ Display goes through `formatSgStamp()` (CLAUDE.md, §7.229).
 
 - **Mobile (parent, coach):** 390px reference width, 20px side gutter, sections stacked with 20px gaps, 8px
   inside a section. The primary action sits in the lower half of the screen where a thumb reaches it.
-- **Admin desktop:** a 232–260px sidebar on the Ground colour, content on Surface with 32px × 40px padding.
-  Below ~800px the sidebar stacks above the content. Wide tables scroll inside their own bordered box.
+- **Admin desktop:** a 232–260px navy menu, content on Surface with 32px × 40px padding.
+  Below 800px the menu becomes a bar with a Menu button. Wide tables scroll inside their own bordered box.
 - **Spacing scale:** 4 · 8 · 12 · 16 · 20 · 24 · 32px. Nothing off-scale.
 - **Density:** mobile controls are 44px tall; admin controls 36px (row buttons 30px).
 
@@ -309,8 +314,8 @@ across rows go in a bulk-selection bar.
 The Students table can scroll horizontally with Student and Actions pinned. The column picker floats above the table. On desktop the admin sidebar can collapse to icons. A student name opens the same tabbed drawer as Actions. International contact fields use a searchable country dropdown on admin and a bottom sheet in the mobile app, with the calling code on the left.
 
 ### Title bar (admin)
-Every admin page opens with `PageHeader`: one bar, the same height as the sidebar's logo block, with a 1px line under it that carries the
-sidebar's line across the page (user, 2026-12-18).
+Every admin page opens with `PageHeader`: one white bar, the same height as the menu's
+logo block, with a 1px line under it (user, 2026-12-18). The section's tabs sit directly under it, above the page's own buttons.
 - **In the bar:** the title and optional contextual ⓘ, at the same spot on every page. A lesson or a class being assessed carries its date, time and place in the
   title, a step smaller, in regular weight and Ink Secondary (`subtitle`).
 - **Only contextual help may be a button in the bar.** Every other button goes on the first row below it, at the right end: beside the filters, the section heading it belongs
@@ -327,8 +332,13 @@ outstanding, Overdue and Claimed.
 ### Navigation
 - **Mobile tab bar:** white, 1px top border, 64px tall plus `env(safe-area-inset-bottom)`. Inactive labels 12px
   `#525252`; the active tab is Ink 600 **with a 2px Lane Blue indicator** — never shade alone.
-- **Admin sidebar:** Ground background, 14px links in Ink Secondary; the current page has the Selected fill, Ink 600
-  text and `aria-current="page"`. Count badges use the status colour of what they count (unmarked lessons = Danger).
+- **Admin menu** (user, 2026-12-22): deep navy, headed by the school's name, with 8 sections and never a list of pages. Links are 14px Menu
+  Ink; the current section has the Lane Blue fill with white 600 text. `lib/adminNav.ts` holds the pages and their sections.
+- **Admin tabs:** a section's pages, under the title bar. The current tab is Ink 600 with a 2px Lane Blue line and `aria-current="page"`.
+  A page or section the role can't open is absent, a section with one page shows no tabs, and neither does a
+  page inside a tab (one lesson, one class's assessment), where a press would drop unsaved marks.
+- **Page names:** a page's heading is its name in the menu, in sentence case. `lib/adminNav.test.ts` refuses a mismatch.
+- **Count badges** use the status colour of what they count (unmarked lessons = Danger). A section shows the total of its tabs.
 
 ### Logo — concept 2a, "wave into a tick"
 A single stroke: a swell of water that flows into a tick — the lesson marked, the invoice paid.

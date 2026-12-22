@@ -1,4 +1,6 @@
-import { permissionsFromRows } from "./permissions";
+import { ADMIN_AREAS, permissionsFromRows } from "./permissions";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   NAV,
@@ -6,10 +8,9 @@ import {
   hasTenant,
   landingRoute,
   scopeForPath,
-  groupedNavFor,
-  groupIdForPath,
-  NAV_GROUPS,
-  TOP_LEVEL_HREFS,
+  sectionsFor,
+  sectionForPath,
+  NAV_SECTIONS,
   areaForPath,
 } from "./adminNav";
 
@@ -40,7 +41,7 @@ describe("areaForPath", () => {
 });
 
 describe("navFor", () => {
-  it("gives a business admin the seventeen business pages and NOT Platform", () => {
+  it("gives a business admin every business page and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
     expect(hrefs).toHaveLength(27);
     expect(hrefs).toContain("/roles");
@@ -168,81 +169,99 @@ describe("Make-ups", () => {
   });
 });
 
-describe("sidebar grouping (presentation layer over NAV)", () => {
-  const groupHrefs = NAV_GROUPS.flatMap((g) => g.hrefs);
-  const navHrefs = new Set(NAV.map((n) => n.href));
-
-  it("every group href is a real NAV entry (no dangling href drops a page)", () => {
-    for (const href of groupHrefs) expect(navHrefs.has(href)).toBe(true);
-  });
-
-  it("no href is claimed by two groups, or by a group AND the top level", () => {
-    const all = [...groupHrefs, ...TOP_LEVEL_HREFS];
-    expect(new Set(all).size).toBe(all.length);
-  });
-
-  it("partitions the tenant nav with nothing lost or duplicated", () => {
-    const g = groupedNavFor(A_TENANT);
-    const seen = [
-      ...g.topLevel.map((n) => n.href),
-      ...g.groups.flatMap((x) => x.items.map((n) => n.href)),
-    ];
-    expect(seen.length).toBe(navFor(A_TENANT).length);
-    expect(new Set(seen)).toEqual(new Set(navFor(A_TENANT).map((n) => n.href)));
-  });
-
-  it("EVERY tenant page has a deliberate home — top-level or a group", () => {
-    const homed = new Set([...groupHrefs, ...TOP_LEVEL_HREFS]);
-    const orphans = navFor(A_TENANT)
-      .map((n) => n.href)
-      .filter((href) => !homed.has(href));
-    expect(orphans).toEqual([]);
-  });
-
-  it("leads the top level with the five daily pages, in order", () => {
-    const g = groupedNavFor(A_TENANT);
-    expect(g.topLevel.slice(0, 5).map((n) => n.href)).toEqual([
-      "/dashboard",
-      "/students",
-      "/classes",
-      "/calendar",
-      "/lessons",
-    ]);
-  });
-
-  it("gives a platform admin one top-level Platform link and no groups", () => {
-    const g = groupedNavFor(null);
-    expect(g.topLevel.map((n) => n.href)).toEqual(["/platform"]);
-    expect(g.groups).toEqual([]);
-  });
-
-  it("renders nothing while the tenant is still unresolved", () => {
-    const g = groupedNavFor(undefined);
-    expect(g.groups).toEqual([]);
+describe("every page keeps its permission area", () => {
+  it("pins each address to its area", () => {
+    expect(Object.fromEntries(NAV.map((n) => [n.href, n.area]))).toEqual({
+      "/dashboard": null,
+      "/calendar": "operations",
+      "/lessons": "operations",
+      "/makeups": "operations",
+      "/substitutes": "operations",
+      "/holidays": "operations",
+      "/students": "operations",
+      "/parents": "operations",
+      "/trials": "operations",
+      "/unassigned": "operations",
+      "/claims": "operations",
+      "/classes": "operations",
+      "/assessment": "operations",
+      "/invoices": "billing",
+      "/packages": "packages",
+      "/credit-notes": "billing",
+      "/referrals": "packages",
+      "/coaches": "operations",
+      "/wages": "wages",
+      "/accounting": "accounting",
+      "/attendance": "operations",
+      "/history": "operations",
+      "/business": "profile",
+      "/admins": "admins",
+      "/roles": "admins",
+      "/locations": "operations",
+      "/levels": "operations",
+      "/platform": null,
+    });
   });
 });
 
-describe("groupIdForPath (auto-expand the active group)", () => {
-  it("maps a page to its group", () => {
-    expect(groupIdForPath("/invoices")).toBe("billing");
-    expect(groupIdForPath("/claims")).toBe("families");
-    expect(groupIdForPath("/holidays")).toBe("scheduling");
-    expect(groupIdForPath("/history")).toBe("log");
-    expect(groupIdForPath("/attendance")).toBe("log");
-    expect(groupIdForPath("/lessons")).toBeNull();
+describe("sections and tabs (presentation layer over NAV)", () => {
+  const role = (...areas: string[]) => permissionsFromRows(areas.map((area) => ({ area, level: "view" })));
+
+  it("puts every page in exactly one section", () => {
+    const placed = NAV_SECTIONS.flatMap((s) => s.hrefs);
+    expect([...placed].sort()).toEqual(NAV.map((n) => n.href).sort());
   });
 
-  it("opens the group for a detail route", () => {
-    expect(groupIdForPath("/invoices/abc-123")).toBe("billing");
+  it("gives a business the eight sections, in order", () => {
+    expect(sectionsFor(A_TENANT).map((s) => s.section.label)).toEqual(
+      ["Home", "Schedule", "Students", "Classes", "Billing", "Team", "Reports", "Settings"]
+    );
   });
 
-  it("returns null for a top-level page or the platform link", () => {
-    expect(groupIdForPath("/dashboard")).toBeNull();
-    expect(groupIdForPath("/students")).toBeNull();
-    expect(groupIdForPath("/platform")).toBeNull();
+  it.each([
+    ["owner", A_TENANT, role(...ADMIN_AREAS), ["home", "schedule", "students", "classes", "billing", "team", "reports", "settings"]],
+    ["front desk", A_TENANT, role("operations"), ["home", "schedule", "students", "classes", "team", "reports", "settings"]],
+    ["billing view", A_TENANT, role("billing"), ["home", "billing"]],
+    ["packages only", A_TENANT, role("packages"), ["home", "billing"]],
+    ["wages only", A_TENANT, role("wages"), ["home", "team"]],
+    ["platform admin", null, role(), ["platform"]],
+  ])("%s: every link is allowed, every section opens on a page they can see, none is lost", (_name, tenant, perms, ids) => {
+    const allowed = navFor(tenant, perms).map((n) => n.href);
+    const sections = sectionsFor(tenant, perms);
+    expect(sections.map((s) => s.section.id)).toEqual(ids);
+    expect(sections.flatMap((s) => s.tabs.map((t) => t.href)).sort()).toEqual([...allowed].sort());
+    for (const { tabs } of sections) expect(allowed).toContain(tabs[0].href);
   });
 
-  it("does not let a prefix collision open the wrong group", () => {
-    expect(groupIdForPath("/invoicesish")).toBeNull();
+  it("opens Billing on the first page the role can see", () => {
+    const first = (area: string) => sectionsFor(A_TENANT, role(area)).find((s) => s.section.id === "billing")!.tabs[0].href;
+    expect(first("billing")).toBe("/invoices");
+    expect(first("packages")).toBe("/packages");
+  });
+});
+
+describe("sectionForPath", () => {
+  it.each([
+    ["/dashboard", "home"],
+    ["/invoices", "billing"],
+    ["/lessons/abc/2026-12-22", "schedule"],
+    ["/assessment/abc", "classes"],
+    ["/levels", "settings"],
+    ["/platform", "platform"],
+  ])("%s belongs to %s", (path, id) => expect(sectionForPath(path)?.id).toBe(id));
+
+  it("does not let a prefix collision mark the wrong section", () => {
+    expect(sectionForPath("/invoicesish")).toBeNull();
+  });
+});
+
+describe("a page's heading is its name in the menu", () => {
+  const PAGES = join(__dirname, "..", "app", "(admin)");
+
+  it.each(NAV.map((n) => [n.href, n.label]))("%s is headed %s", (href, label) => {
+    const src = readFileSync(join(PAGES, href, "page.tsx"), "utf8");
+    const titles = [...src.matchAll(/<PageHeader\s+title="([^"]*)"/g)].map((m) => m[1]);
+    expect(titles.length).toBeGreaterThan(0);
+    expect(new Set(titles)).toEqual(new Set([label]));
   });
 });

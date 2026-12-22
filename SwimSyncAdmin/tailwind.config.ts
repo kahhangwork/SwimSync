@@ -19,6 +19,7 @@ const config: Config = {
         border: { DEFAULT: "#e5e5e5", strong: "#d4d4d4" },
         divider: "#f0f0f0",
         selected: "#ededed",
+        menu: { DEFAULT: "#0c2340", ink: "#c9d6ea", muted: "#9db2d0" },
         status: {
           neutral: { text: "#525252", bg: "#f5f5f5", border: "#e5e5e5" },
           info:    { text: "#1e40af", bg: "#eff6ff", border: "#bfdbfe" },

@@ -788,7 +788,7 @@ whole run** (the calendar is read-only by construction; ADMIN_CALENDAR_PLAN RISK
 day number, coach filter) WAITS for the URL / re-rendered grid rather than a fixed 400 ms (2026-09-24 — the
 fixed timers failed 5 checks with router fetches slowed 1.5 s).
 `verify-admin-lesson-detail.mjs` (same fixture — it is mapped in `run-all-drivers.sh`; 27 checks;
-needs Expo too) drives the **lesson page** and the **Lessons** list: the **sidebar Lessons badge
+needs Expo too) drives the **lesson page** and the **Lessons** list: the **Schedule section's badge
 equals the `mode=needs` page-row count** (§7.18 parity — the `tenant_unmarked_lesson_count` RPC vs the
 page's own predicate; proven red by breaking the SQL's "ended" `OR`→`AND`); Needs-marking lists the
 partial lesson and a row opens it; an admin save lands as attendance rows AND an `audit_log`
@@ -998,7 +998,7 @@ needs it unmarked; apply the teardown and the fixture between runs. Log in as
 `coach@swimsync.test` for the admin half; the two roster coaches are `roster-sub@` and
 `roster-shadow@swimsync.test`, `password123`;
 `verify-orphan-report.mjs` (+ `fixtures-orphan-report.sql` and its `-teardown.sql`) drives
-**Wave 4's standing orphan-lesson report** through 14 checks. It distinguishes the titled badge from the link label, verifies the lesson line count in both sidebar states and checks both have cleared after settlement. It also checks both report lines, counts and the sealed month, **Write off**
+**Wave 4's standing orphan-lesson report** through 14 checks. It distinguishes the titled badge from the link label, verifies the lesson line count on the Billing section and the Invoices tab and checks both have cleared after settlement. It also checks both report lines, counts and the sealed month, **Write off**
 clearing one line while the other **survives** (the per-line persistence claim), **Paid
 outside** with an amount emptying the section, and the settlement rows checked in the DB —
 `written_off:NULL` and `paid_outside:60.00` dated at the line's **latest lesson**, never
@@ -2111,7 +2111,7 @@ All three in CI; every case was red on the code before its fix.
 - **`supabase/tests/http/script_sql_real.sh` (new, CI `backend-tests`):** pins the stack, runs `lib.mjs`'s clock-state
   SQL (`drivers/clockState.mjs`) and the real `clock-unpin.sh`, asserts unpinned (§7.358). Restores the stack on exit.
 - **`drivers/selftest-lib.mjs`** adds: `pressByText` throws on a miss, `{ optional: true }` returns false (§7.365);
-  `sidebarLinks` opens collapsed groups (§7.322); `loginExpo` throws when a sign-in lands on `/login` (§7.263, ~40 s).
+  `sidebarLinks` reads every section's tabs and throws when a school admin has none (§7.322); `loginExpo` throws when a sign-in lands on `/login` (§7.263, ~40 s).
 - **`drivers/check-sidebar-reads.sh` (new, CI):** refuses a raw `aside a` href read — use `sidebarLinks()` (§7.322).
 - **`lib.mjs` refuses a hand `node verify-*.mjs`** unless `DRIVER_RUNNER=1` (the runner) or `DRIVER_HAND_RUN=1` (§7.118).
 - **`check-click-sleep.sh`** now also covers `tap`, `pressByText`, `pressByTextMatch`, `pressClassButton`; 0 sites left.
@@ -2172,7 +2172,7 @@ All three in CI; every case was red on the code before its fix.
   is refused (since §8.194).
 - **Hook:** `block-shell-traps.sh` refuses `mv`/`rm` under an app while a driver batch runs (§7.261). Its test filters `pgrep`
   to the stand-in batch it starts, so a real batch beside it changes nothing (§8.227).
-- **Driver:** `verify-platform-admin-scope` compares the sidebar to `adminNav.ts`'s tenant rows as a set, not 26.
+- **Driver:** `verify-platform-admin-scope` compares the menu and its tabs to `adminNav.ts`'s tenant rows as a set, not 26.
 - Each proven red against its past mistake or a re-introduction; command and output per row in `GOTCHA_TRIAGE.json`.
 
 ### 2026-12-14 — comment purge Phase 3: F09 + F14 (§8.191)

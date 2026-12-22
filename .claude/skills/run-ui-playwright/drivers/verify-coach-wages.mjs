@@ -37,7 +37,7 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
     await untilText(page, "Not on payroll");
     let body = await page.evaluate(() => document.body.innerText);
 
-    check("wages page renders", body.includes("Wages"), "");
+    check("Monthly pay renders", await page.getByRole("heading", { level: 1, name: "Monthly pay", exact: true }).count() === 1, "");
     check(
       "a coach with no rate is shown as not on payroll",
       body.includes("Not on payroll"),

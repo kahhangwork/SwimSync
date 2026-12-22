@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginAdmin, ADMIN, rowAction, waitForAny, waitForNone } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, rowAction, sidebarLinks, waitForAny, waitForNone } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/roles-${n}`;
@@ -53,9 +53,9 @@ check("the Admins page shows a Role column with the picker", body.includes("Role
 
 await freshLogin("rolesdesk@swimsync.test");
 body = await visit("/lessons");
-const nav = await page.locator("aside").innerText().catch(() => "");
-check("the sidebar hides pages the role lacks (no Invoices, no Admins)",
-  !nav.includes("Invoices") && !nav.includes("Admins"), nav.slice(0, 300));
+let nav = await sidebarLinks(page);
+check("the menu and its tabs hide pages the role lacks (no Invoices, no Admins)",
+  nav.includes("/lessons") && !nav.includes("/invoices") && !nav.includes("/admins"), nav.join(" "));
 
 body = await visit("/invoices");
 check("a typed /invoices says the role doesn't include it",
@@ -72,6 +72,9 @@ await freshLogin("rolesdesk@swimsync.test");
 body = await visit("/invoices");
 check("after the upgrade, /invoices renders for the co-admin",
   !body.includes("Your role doesn") && body.includes("Invoices"), body.slice(0, 300));
+nav = await sidebarLinks(page);
+check("…and the menu and its tabs now show Invoices and Admins",
+  nav.includes("/invoices") && nav.includes("/admins"), nav.join(" "));
 body = await visit("/classes");
 check("…and the View only notice is gone", !body.includes("View only — your role can"));
 

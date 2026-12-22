@@ -195,7 +195,7 @@ export function RosterDrawer({
                   {warn === "late"
                     ? `This coach's shadow rate only starts on ${formatSgDate(from!)}, after this assignment does.`
                     : "This coach has no shadow rate yet."}{" "}
-                  Set one on <span className="font-medium">Wages</span> before
+                  Set one on <span className="font-medium">Monthly pay</span> before
                   payroll — without a rate in force the whole business&apos;s
                   payroll run will refuse rather than pay the wrong rate.
                 </p>

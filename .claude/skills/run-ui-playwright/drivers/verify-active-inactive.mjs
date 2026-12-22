@@ -32,14 +32,14 @@ await loginAdmin(page, "coach@swimsync.test", "password123");
 await page.goto(`${ADMIN}/parents`);
 await page.waitForTimeout(1800);
 let body = await page.innerText("body");
-check("the new Parents page renders", /Parents/.test(body) && !/404/.test(body));
+check("the Families page renders", (await page.getByRole("heading", { level: 1, name: "Families", exact: true }).count()) === 1 && !/404/.test(body));
 check("the family is listed with its active-child count", /Tan Family/.test(body) && /2 of 2 active/.test(body), );
 await page.screenshot({ path: shot("ai-parents.png"), fullPage: true });
 
 await page.goto(`${ADMIN}/unassigned`);
 await page.waitForTimeout(1500);
 body = await page.innerText("body");
-check("both children are in the Unassigned queue while active",
+check("both children are in No class yet while active",
   /Ethan Tan/.test(body) && /Maya Tan/.test(body));
 
 await page.goto(`${ADMIN}/students`);
@@ -111,7 +111,7 @@ check("the family stays active while a sibling attends",
 await page.goto(`${ADMIN}/unassigned`);
 await page.waitForTimeout(1500);
 body = await page.innerText("body");
-check("an INACTIVE child is gone from the Unassigned queue",
+check("an INACTIVE child is gone from No class yet",
   !/Ethan Tan/.test(body), "they are 'unassigned' now, so this needs the is_active guard");
 check("their active sibling is still in it", /Maya Tan/.test(body));
 
@@ -135,7 +135,7 @@ check("the family is now inactive at this business",
 await page.goto(`${ADMIN}/parents`);
 await page.waitForTimeout(1800);
 body = await page.innerText("body");
-check("the Parents page shows the family as Inactive", /Tan Family/.test(body) && /Inactive/.test(body));
+check("the Families page shows the family as Inactive", /Tan Family/.test(body) && /Inactive/.test(body));
 await (await rowIn(page.locator("table"), "Tan Family")).getByRole("button", { name: /Reactivate/i }).click();
 await page.waitForTimeout(1000);
 body = await page.innerText("body");

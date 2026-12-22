@@ -17,8 +17,8 @@ if [[ -n "$hits" ]]; then
   echo "$hits" | sed 's/^/    /'
   cat <<'MSG'
 
-A collapsed group renders no links, so an "absent from the sidebar" check passes
-vacuously (§7.322). Read them through lib.mjs, which opens every group first:
+The menu links only to sections; the pages are tabs on each one, so an "absent from
+the menu" check passes vacuously (§7.322). Read both through lib.mjs:
   import { sidebarLinks } from "./lib.mjs";
   const hrefs = await sidebarLinks(page);
 Clicking one named link (aside a[href="/students"]) is fine.

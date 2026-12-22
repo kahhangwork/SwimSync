@@ -9,7 +9,7 @@ export default function BusinessPage() {
 
   return (
     <div>
-      <PageHeader title="Business settings" />
+      <PageHeader title="Business profile" />
 
       {error && (
         <p role="alert" className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">

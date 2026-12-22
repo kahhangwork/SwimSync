@@ -25,7 +25,7 @@ page.on("console", (m) => {
 });
 
 try {
-  console.log("\n1. Load the Levels page as the tenant admin");
+  console.log("\n1. Load Levels and grades as the tenant admin");
   await loginAdmin(page, "coach@swimsync.test");
   await page.goto(`${ADMIN}/levels`, { waitUntil: "networkidle" });
   await page.waitForSelector("tbody tr", { timeout: 15000 });

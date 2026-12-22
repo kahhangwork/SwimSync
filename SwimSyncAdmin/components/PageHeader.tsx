@@ -1,4 +1,5 @@
 import { InfoTip } from "./ui/InfoTip";
+import { SectionTabs } from "./SectionTabs";
 import Link from "next/link";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -23,7 +24,7 @@ export function PageHeader({ title, help, subtitle, count, action, back, related
       <div
         data-testid="title-bar"
         className={cn(
-          "-mx-4 -mt-4 mb-5 flex flex-wrap items-center gap-y-2 border-b border-border px-4 py-3 min-[800px]:-mx-8 min-[800px]:-mt-8 min-[800px]:px-8",
+          "-mx-4 -mt-4 mb-5 flex flex-wrap items-center gap-y-2 border-b border-border bg-surface px-4 py-3 min-[800px]:-mx-8 min-[800px]:-mt-8 min-[800px]:px-8",
           TITLE_BAR_HEIGHT
         )}
       >
@@ -35,6 +36,7 @@ export function PageHeader({ title, help, subtitle, count, action, back, related
         </h1>
         {help && <InfoTip {...help} />}
       </div>
+      <SectionTabs />
       {(back || related || count || action) && (
         <div data-testid="title-links" className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
           {back && (

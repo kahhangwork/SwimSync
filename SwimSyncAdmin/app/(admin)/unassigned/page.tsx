@@ -13,7 +13,7 @@ export default function UnassignedPage() {
 
   return (
     <div>
-      <PageHeader title="Unassigned Children" />
+      <PageHeader title="No class yet" />
 
       <UnassignedToolbar model={p} />
 

@@ -594,11 +594,11 @@ proves DOB insufficient.)*
 ### 5.2 Child Assignment Rules
 
 - Superadmin is responsible for assigning children to coaches/classes in MVP
-- SwimSync web admin panel shall include an **Unassigned Children** section — its
-  sidebar tab (in the *Families* group) carries an **amber count badge** of the
-  active children with no class yet, bubbling to the group header when collapsed,
-  so an unassigned child is visible from any page *(implemented 2026-08-22)*
-- *(implemented)* The Unassigned Children table excludes children with an uncancelled trial today or later in Singapore. The total counts eligible children before search and filters. Search by child or parent name, filter and sort across all matches, then browse 50 at a time. Payment details require Packages access. Assignment checks for new trials again before enrolling a child.
+- SwimSync web admin panel shall include a **No class yet** page (Students → *No class yet*; called
+  *Unassigned Children* until 2026-12-22) — its tab carries an **amber count badge** of the
+  active children with no class yet, and the Students section adds it to its own badge,
+  so a child with no class is visible from any page *(implemented 2026-08-22)*
+- *(implemented)* The No class yet table excludes children with an uncancelled trial today or later in Singapore. The total counts eligible children before search and filters. Search by child or parent name, filter and sort across all matches, then browse 50 at a time. Payment details require Packages access. Assignment checks for new trials again before enrolling a child.
 - Once assigned, the child appears in the relevant coach's roster and under the parent's account with class details visible
 - A coach should only see children enrolled in that coach's own classes
 
@@ -1085,7 +1085,7 @@ SwimSync shall allow **parents to create student profiles** and **superadmin to 
 - Superadmin can view all unassigned profiles in the **Unassigned Children** section
 - Superadmin can assign or reassign a student to a class
 - **A start date on every add-to-class** *(implemented 2026-10-06)*. Adding a child to a class —
-  Students → *Add class*, Students → *Add student*, Unassigned → *Assign*, Trials → *Convert* —
+  Students → *Add class*, Students → *Add student*, No class yet → *Assign*, Trials → *Convert* —
   offers an optional **Starts on** date, default **today**, for a child who swam before the
   admin got round to it. The child is expected at every lesson of the class from that date.
   The earliest allowed date is the business's **marking floor** (§7.6); never a future date.
@@ -1417,8 +1417,8 @@ alongside the holiday line. The admin may not cancel **today's** lesson (refused
 
 **Admin panel → Lessons** (a week of every coach's lessons, grouped by day, with a
 **Needs marking** mode that lists every lesson from the business's marking floor to today
-that is not fully marked — floor-scoped, never week-scoped; *(2026-08-20)* the **sidebar Lessons
-link carries a badge** of that same count — red since 2026-10-13, because unmarked past lessons block billing — so
+that is not fully marked — floor-scoped, never week-scoped; *(2026-08-20)* the **Lessons to mark
+tab and the Schedule section carry a badge** of that same count — red since 2026-10-13, because unmarked past lessons block billing — so
 the backlog is visible from any page) and
 **Calendar → double-click**
 both open **`/lessons/[classId]/[date]`**, one lesson addressed by class and date (never a
@@ -1749,7 +1749,7 @@ row is a month and its state:
 - **Run history.** Expanding a month lists its newest **five** runs: when, who, how many
   invoices were created, and the result or the error text. A run that timed out in the
   browser but completed on the server shows here as it actually finished.
-- **The Dashboard**'s to-do list carries one amber item when any month needs attention (e.g. *"Aug 2026 is
+- **Home**'s to-do list carries one amber item when any month needs attention (e.g. *"Aug 2026 is
   still open — 1 lesson has no parent to bill"*), linking to Invoices. Every admin who can see billing gets it
   *(2026-12-19; a role without billing cannot open Invoices)*; the platform admin, who belongs to no business, does not.
 
@@ -1922,9 +1922,9 @@ SwimSync shall provide a simple web panel for superadmin operations.
 - View and manage credit notes
 - Mark payment as paid
 - Upload/manage PayNow QR
-- View dedicated **Unassigned Children** listing
+- View dedicated **No class yet** listing
 - Assign unassigned children to coaches/classes
-- *(implemented)* Set the business name and regenerate its **join code** on **Business settings** (Settings → Business,
+- *(implemented)* Set the business name and regenerate its **join code** on **Business profile** (Settings → Business profile,
   2026-12-19; the dashboard shows the code with a Copy button), and run
   **coach payroll** (§7.13)
 
@@ -2799,7 +2799,7 @@ rejected: a teaching record is not only a billing record.
 Instead the lesson records normally and a **standing report** on the admin's Invoices
 page lists every billable lesson sitting inside a sealed month that no invoice line
 covers and no live settlement clears — one line per child per month, with the lesson
-count and date range. The **Invoices item in the sidebar carries a count badge** whenever
+count and date range. The **Invoices tab and the Billing section carry a count badge** whenever
 lines exist, because the report only renders on a page an admin who is not billing may
 not visit for weeks. Each line persists until the admin records what happened to the
 money, using the same settlement instrument as above (*paid outside SwimSync* with the
@@ -2891,7 +2891,7 @@ Two refinements that stop the fallback being too eager:
 
 #### What the admin sees
 
-A **Parent Requests** page, with a count badge in the sidebar. Each request shows what the
+A **Parent requests** page (Students section), with a count badge on its tab. Each request shows what the
 parent typed **next to** the record on the roster, because *"are these the same child?"*
 cannot be answered from either alone — plus the parent's name, email and phone, and how
 many lessons the candidate already has. Approving is a two-step confirm naming both
@@ -3219,14 +3219,14 @@ admin can see at a glance which class at a given time has a free slot for a make
   computed when pressed, never stored (§7.95).
 - **Double-click → the lesson page** (§7.6 *The admin marks attendance on the lesson page*),
   where attendance, the substitute and guest bookings are changed. The **Lessons** page
-  (top-level, beside Calendar) is the list form of the same data, with a *Needs marking* mode. The
-  read-only attendance audit lives under **Log → Attendance Log** (with Change History).
+  (*Lessons to mark*, beside Calendar in the Schedule section) is the list form of the same data, with a *Needs marking* mode. The
+  read-only attendance audit lives under **Reports → Attendance** (with Change history).
 
 ### 7.23 Owner-only Accounting *(implemented 2026-08-23)*
 
 SwimSync tracked money **in** (invoices) and money **out** (coach wages, §7.13) but never
 summed either into "what did the business make this month?". The Accounting page
-(Admin → Billing → **Accounting**) is that single answer, for **one closed month at a time**.
+(Admin → Reports → **Accounting**) is that single answer, for **one closed month at a time**.
 
 **The Accounting area.** *(implemented 2026-09-27 — was owner-only)* The figures are visible
 to the owner and to any co-admin whose role includes **Accounting** (none of the four
@@ -3778,7 +3778,7 @@ If a student is unenrolled and the parent has an outstanding credit balance with
 
 ## 12. UI / UX Notes
 
-**Release information** *(implemented)* — The expanded Admin sidebar,
+**Release information** *(implemented)* — The expanded admin menu,
 coach Settings and parent Profile show the live product version separately from the build
 loaded on the device. If the live version is unavailable, the build remains visible.
 
@@ -3805,7 +3805,7 @@ The SwimSync coach workflow should prioritize speed and simplicity. The most fre
 
 ### Superadmin Experience
 
-The SwimSync superadmin web panel should prioritize operational visibility. The **Unassigned Children** section should be easy to scan and act on.
+The SwimSync superadmin web panel should prioritize operational visibility. The **No class yet** page should be easy to scan and act on.
 
 ### Payment Status Display
 
@@ -3909,12 +3909,12 @@ The following section provides a screen-by-screen reference for each SwimSync us
 
 ### 14.3 Superadmin Web Panel — Screen Flow
 
-> Login → Dashboard → Unassigned Children → Assign to Class → Classes → Students → Attendance → Invoices → Credit Notes → Coaches
+> Login → Home → No class yet → Assign to Class → Classes → Students → Attendance → Invoices → Credit Notes → Coaches
 
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
-| **Dashboard** | What needs doing, today's lessons, the size of the business, the join code | *(rebuilt 2026-12-19 with the user: no money on it, that is Accounting's and Invoices' job.)* **To do** lists only what is waiting, each with a link: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Today** shows up to five lessons and where each stands; on a longer day the finished ones drop off first. The page refreshes itself every five minutes and on coming back to the tab. One row counts active students, families, classes, lessons this week, coaches and locations, each a link to its page. |
-| **Unassigned Children** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
+| **Home** | What needs doing, today's lessons, the size of the business, the join code | *(rebuilt 2026-12-19 with the user: no money on it, that is Accounting's and Invoices' job.)* **To do** lists only what is waiting, each with a link: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Today** shows up to five lessons and where each stands; on a longer day the finished ones drop off first. The page refreshes itself every five minutes and on coming back to the tab. One row counts active students, families, classes, lessons this week, coaches and locations, each a link to its page. |
+| **No class yet** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |
 | **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4. A line above the table counts what is shown: "Total active students: 24", or "Showing 2 of 24 active students" once narrowed; every admin list page has one — DESIGN.md, List count, 2026-12-19.)* |
@@ -3930,7 +3930,7 @@ differently: **a table row carries at most one inline action** (the one its stat
 behind their confirmations. *(2026-11-18: Packages, Invoices, Levels and Platform followed — inline stays Extend /
 Record refund / Payment received, Mark Paid, Edit, and Resend or Set owner respectively; deleting a role gained its
 confirmation the same day.)* **Lessons:** a past lesson still unmarked is tagged **Blocks billing**
-(red; today's reads *Not marked* / *Partly marked*, amber), and the week tab's count is the same number as the sidebar badge (both read
+(red; today's reads *Not marked* / *Partly marked*, amber), and the week tab's count is the same number as the menu badge (both read
 `tenant_unmarked_lesson_count`). **Invoices:** billing settings moved to their own card at the foot of the page, and
 when the last Generate was refused the page says why beside the button — the button itself is disabled only while a
 run is in progress. **Wages:** a rate dated 2000-01-01 reads "From the start". **Students:** a business with no levels
@@ -3973,16 +3973,17 @@ DESIGN.md, Tables.)*
 
 #### Superadmin Panel (Web)
 
-- Sidebar navigation *(implemented 2026-08-17)*: four top-level items (Dashboard, Students,
-  Classes, Attendance) plus four **collapsible task groups** — Families, Billing, Scheduling,
-  Settings — that remember their open/closed state and auto-expand the active page's group; a
-  collapsed group's header carries the count badge of any page inside it. *(2026-10-13)* Each badge takes the
-  status colour of what it counts — **red** for unmarked lessons (they block billing), **amber** for the rest — and a
-  collapsed header takes its loudest child's colour; the current page has a grey fill and `aria-current="page"`. The
+- Menu and tabs *(implemented 2026-12-22)*: a navy menu headed by the school's name, with eight sections — Home, Schedule,
+  Students, Classes, Billing, Team, Reports, Settings. A section's pages are **tabs under the title bar**. A page, or a whole
+  section, that the admin's role can't open is not shown, and a section opens on the first page they can. Every page kept its
+  address. Six took a new name: Families (Parents), No class yet (Unassigned Children), Monthly pay (Wages), Lessons to mark
+  (Lessons), Levels and grades (Swimming Levels) and Business profile (Business settings). The platform admin sees one link and
+  no tabs. A tab carries a count badge in the status colour of what it counts — **red** for unmarked lessons (they block
+  billing), **amber** for the rest — and its section shows the total in its loudest colour. The
   whole panel also **auto-scales down on narrower screens** (root font-size media queries) so it fits a
   smaller laptop without manual browser zoom — DESIGN.md's type sizes are rem in the admin so they scale with it.
   It stops at 87.5% (≤1280px wide) so body text never drops below ~12px *(implemented 2026-10-14; a 13px step was removed)*.
-  **Below 800px** the sidebar becomes a top bar with a **Menu** button that opens the same navigation as a drawer
+  **Below 800px** the menu becomes a top bar with a **Menu** button that opens the same navigation as a drawer
   (closes on navigation or Esc), so the page gets the full width of a phone.
 - **Admin tables** *(implemented in v1.2.0)* — All 35 tables support search and column filters
   over the records the user can access. Select several values within a column and combine filters
@@ -4154,7 +4155,7 @@ SwimSync MVP is successful if:
 | **Student creation** | Done by parent *(implemented: parents also **edit** — name, DOB, gender, notes. The business, the class and activity stay the admin's, §7.4)* |
 | **Child visibility** | Parent sees their own created children |
 | **Assignment workflow** | Superadmin assigns children to coaches/classes |
-| **Web admin** | Dedicated Unassigned Children section |
+| **Web admin** | Dedicated No class yet page |
 | **Class model** | One fixed weekly class per student, one coach per class |
 | **Attendance statuses** | Present, Absent, Cancelled (rain/coach), Trial (Paid/Free) |
 | **Attendance corrections** | Allowed; triggers credit note if lesson already invoiced |

@@ -114,8 +114,8 @@ check(
   /1 lesson recorded/i.test(text)
 );
 check(
-  "the sidebar badge counts the waiting request",
-  /Parent Requests/i.test(text),
+  "the Parent requests tab counts the waiting request",
+  await waitForAny(admin.page.locator('[data-testid="section-tabs"] a[href="/claims"] [title*="waiting"]').filter({ hasText: /^1$/ }), { timeout: 15000 }).then(() => true, () => false),
   "the badge is the whole notification — nothing emails the admin"
 );
 await admin.page.screenshot({ path: shot("claim-03-queue.png"), fullPage: true });

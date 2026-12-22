@@ -72,12 +72,27 @@ const miss = await pressByText(page, "No such label").then((v) => `returned ${v}
 expect("pressByText: a miss throws (§7.365)", /'No such label' not found/.test(miss), miss);
 const optionalMiss = await pressByText(page, "No such label", 0, { optional: true }).then((v) => v, (e) => e.message);
 expect("pressByText: { optional: true } returns false on a miss", optionalMiss === false, String(optionalMiss));
-await page.setContent(`
-<aside><a href="/dashboard">Dashboard</a>
-<button data-testid="navgroup-billing" aria-expanded="false" onclick="this.setAttribute('aria-expanded','true'); document.getElementById('g').innerHTML='<a href=&quot;/invoices&quot;>Invoices</a>'">Billing</button>
-<span data-testid="navgroup-billing-badge">2</span><div id="g"></div></aside>`);
-const links = await sidebarLinks(page);
-expect("sidebarLinks: opens a collapsed group before reading (§7.322)", links.includes("/invoices") && links.includes("/dashboard"), JSON.stringify(links));
+const menuPage = (sections, tabs) => page.route("http://menu.test/**", (route) => {
+  const path = new URL(route.request().url()).pathname;
+  const link = (href, id) => `<a href="${href}"${id ? ` data-testid="navsection-${id}"` : ""}${href === path ? ' aria-current="page"' : ""}>${href}</a>`;
+  return route.fulfill({ contentType: "text/html", body: `<aside>${sections.map(([href, id]) => link(href, id)).join("")}</aside>
+<div data-testid="title-bar"></div>${tabs[path] ? `<nav data-testid="section-tabs">${tabs[path].map((href) => link(href)).join("")}</nav>` : ""}` });
+});
+const readMenu = async (sections, tabs) => {
+  await page.unroute("http://menu.test/**");
+  await menuPage(sections, tabs);
+  await page.goto(`http://menu.test${sections[0][0]}`);
+  return sidebarLinks(page).then((hrefs) => hrefs.join(), (e) => e.message);
+};
+const school = [["/dashboard", "home"], ["/invoices", "billing"]];
+const links = await readMenu(school, { "/invoices": ["/invoices", "/packages"] });
+expect("sidebarLinks: reads every section's tabs too (§7.322)", links === "/dashboard,/invoices,/packages", links);
+expect("sidebarLinks: returns to the page it started on", new URL(page.url()).pathname === "/dashboard", page.url());
+const noTabs = await readMenu(school, {});
+expect("sidebarLinks: a school admin with no tabs anywhere throws", /no tabs/.test(noTabs), noTabs);
+const platform = await readMenu([["/platform", "platform"]], {});
+expect("sidebarLinks: the platform admin's one link needs no tabs", platform === "/platform", platform);
+await page.unroute("http://menu.test/**");
 const crushedIn = async (style, text) => {
   await page.setContent(`<table><thead><tr><th>Ref</th><th>Reason</th></tr></thead><tbody><tr><td style="white-space:nowrap">CN-2026-0001</td><td><div style="${style}">${text}</div></td></tr></tbody></table>`);
   return (await measureTableGeometry(page)).crushed;

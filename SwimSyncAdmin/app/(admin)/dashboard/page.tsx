@@ -20,7 +20,7 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <PageHeader title="Dashboard" />
+      <PageHeader title="Home" />
 
       <div className="space-y-4">
         <div className="grid gap-4 lg:grid-cols-[1.65fr_1fr]">

@@ -31,11 +31,15 @@ async function go(page, path) {
   await page.waitForTimeout(1800);
   return {
     text: await page.evaluate(() => document.body.innerText),
+    content: await page.evaluate(() => {
+      const main = document.querySelector("main")?.cloneNode(true);
+      main?.querySelectorAll('[data-testid="title-bar"], [data-testid="section-tabs"]').forEach((e) => e.remove());
+      return main?.textContent ?? "";
+    }),
     url: page.url(),
     rows: await page.evaluate(
       () => document.querySelectorAll("main table tbody tr").length
     ),
-    navLinks: await sidebarLinks(page),
   };
 }
 
@@ -47,10 +51,12 @@ try {
   check("platform admin LANDS on /platform after login, not /dashboard",
     page.url().includes("/platform"), page.url());
 
-  const nav = await go(page, "/platform");
-  check("sidebar shows ONLY Platform",
-    nav.navLinks.length === 1 && nav.navLinks[0] === "/platform",
-    JSON.stringify(nav.navLinks));
+  await go(page, "/platform");
+  const navLinks = await sidebarLinks(page);
+  const tabRows = await page.getByTestId("section-tabs").count();
+  check("the menu shows ONLY Platform, with no tabs",
+    navLinks.length === 1 && navLinks[0] === "/platform" && tabRows === 0,
+    `${JSON.stringify(navLinks)} · tab rows ${tabRows}`);
 
   const dash = await go(page, "/dashboard");
   check("/dashboard REDIRECTS to /platform", dash.url.includes("/platform"), dash.url);
@@ -78,35 +84,35 @@ try {
 
   check("tenant admin LANDS on /dashboard", page.url().includes("/dashboard"), page.url());
 
-  const tnav = await go(page, "/dashboard");
+  await go(page, "/dashboard");
   const tenantLinks = await sidebarLinks(page);
 
   const shown = [...tenantLinks].sort();
   const missing = NAV_TENANT_PAGES.filter((h) => !shown.includes(h));
   const extra = shown.filter((h) => !NAV_TENANT_PAGES.includes(h));
-  check(`sidebar shows exactly adminNav.ts's ${NAV_TENANT_PAGES.length} business pages`,
+  check(`the menu and its tabs show exactly adminNav.ts's ${NAV_TENANT_PAGES.length} business pages`,
     NAV_TENANT_PAGES.length > 0 && missing.length === 0 && extra.length === 0 && shown.length === NAV_TENANT_PAGES.length,
     `missing ${JSON.stringify(missing)} · extra ${JSON.stringify(extra)} · shown ${shown.length}`);
-  check("sidebar does NOT show Platform", !tenantLinks.includes("/platform"));
+  check("the menu does NOT show Platform", !tenantLinks.includes("/platform"));
 
   const CONTENT = {
     "/dashboard":    /Active students/,
-    "/unassigned":   /Unassigned/,
-    "/classes":      /Classes/,
-    "/students":     /Students/,
-    "/levels":       /Level/,
-    "/parents":      /Parent/,
-    "/attendance":   /Attendance/,
+    "/unassigned":   /Total unassigned children/,
+    "/classes":      /Total (active )?classes/,
+    "/students":     /Total active students/,
+    "/levels":       /Total levels/,
+    "/parents":      /Total (active )?families/,
+    "/attendance":   /Total attendance records/,
     "/invoices":     /Billing month/,
-    "/credit-notes": /Credit Note/,
-    "/coaches":      /Coach/,
-    "/admins":       /admin account|Invite admin|Admins/,
-    "/wages":        /Wage|Payout|Pay/,
+    "/credit-notes": /Total credit notes/,
+    "/coaches":      /Total coaches/,
+    "/admins":       /Total admins/,
+    "/wages":        /Current rate/,
   };
   for (const path of TENANT_PAGES) {
     const r = await go(page, path);
     const noRefusal = !REFUSAL.test(r.text);
-    const hasContent = CONTENT[path].test(r.text);
+    const hasContent = CONTENT[path].test(r.content);
     check(`${path} still works for the tenant admin`, noRefusal && hasContent,
       `refusal=${!noRefusal} content=${hasContent}`);
   }

@@ -13,7 +13,6 @@
 .claude/skills/run-ui-playwright/drivers/verify-packages.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-parent-attendance.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-parent-pay-claim.mjs	@typescript-eslint/no-unused-vars	1
-.claude/skills/run-ui-playwright/drivers/verify-platform-admin-scope.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-schedule-week.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-tz-saturday.mjs	@typescript-eslint/no-unused-vars	1
 SwimSyncAdmin/app/(admin)/accounting/dao/accounting.rpc.test.ts	@typescript-eslint/no-floating-promises	2
@@ -47,7 +46,6 @@ SwimSyncAdmin/app/reset-password/domain/useResetPassword.ts	@typescript-eslint/n
 SwimSyncAdmin/components/AuthGuard.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/components/PermissionsProvider.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncAdmin/components/RequiresTenant.tsx	@typescript-eslint/no-floating-promises	1
-SwimSyncAdmin/components/Sidebar.tsx	@typescript-eslint/no-floating-promises	5
 SwimSyncAdmin/lib/tierBoundaries.drift.test.ts	@typescript-eslint/no-unused-vars	1
 SwimSyncApp/app/(coach)/classes/[id]/attendance.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncApp/app/(coach)/classes/[id]/grade.tsx	@typescript-eslint/no-floating-promises	1

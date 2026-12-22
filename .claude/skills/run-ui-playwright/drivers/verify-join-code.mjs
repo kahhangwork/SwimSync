@@ -29,11 +29,11 @@ const childRows = () => sql(
     const m = body.match(/SWIM-[A-Z0-9]{4,}/);
     joinCode = m ? m[0] : null;
     check("admin dashboard shows the parent join code", !!joinCode, joinCode ?? "not found");
-    await page.getByRole("link", { name: "Business settings" }).click();
+    await page.getByRole("link", { name: "Business profile" }).click();
     await untilText(page, "Generate a new code");
     const settings = await page.evaluate(() => document.querySelector("main").innerText);
     check(
-      "Business settings shows the business name and the same code",
+      "Business profile shows the business name and the same code",
       settings.includes("Coach Marcus Swim School") && settings.includes(joinCode)
     );
   } catch (e) {

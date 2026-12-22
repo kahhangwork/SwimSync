@@ -18,7 +18,7 @@ export default function LevelsPage() {
 
   return (
     <div>
-      <PageHeader title="Swimming Levels" />
+      <PageHeader title="Levels and grades" />
 
       <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         {lv.gradeScale.length > 0 && (

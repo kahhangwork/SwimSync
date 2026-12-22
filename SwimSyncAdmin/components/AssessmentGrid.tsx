@@ -315,7 +315,7 @@ export function AssessmentGrid({
                   {row.noSkills ? (
                     <td className="px-2 py-2 text-ink-secondary">
                       {group.level
-                        ? "This level has no skills yet — add them on the Levels page."
+                        ? "This level has no skills yet — add them on the Levels and grades page."
                         : "Set a level on the Students page before assessing."}
                     </td>
                   ) : (

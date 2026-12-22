@@ -83,25 +83,21 @@ function sqlAs(uid, q) {
     const initial = await initialLines;
     check("dashboard loaded both unbilled lines for this business",
       Array.isArray(initial) && initial.length === 2, `lines=${initial?.length}`);
-    const billing = page.getByTestId("navgroup-billing");
-    await billing.waitFor({ state: "visible" });
-    if (await billing.getAttribute("aria-expanded") === "true") await billing.click();
-
-    const badge = page.locator('[data-testid="navgroup-billing-badge"]');
+    const badge = page.getByTestId("navsection-billing-badge");
     const visible = await badge.waitFor({ state: "visible", timeout: 15000 }).then(() => true).catch(() => false);
-    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/orphan-report-collapsed.png` });
+    await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/orphan-report-menu.png` });
     check(
-      "Billing group header shows the badge (2) from the dashboard, collapsed",
-      visible && (await billing.getAttribute("aria-expanded")) === "false" && (await badge.count()) === 1 && (await badge.innerText()) === "2",
+      "the Billing section shows the badge (2) from Home",
+      visible && (await badge.count()) === 1 && (await badge.innerText()) === "2",
       `count=${await badge.count()}`
     );
 
     await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-    const invoices = page.locator('nav a[href="/invoices"]');
+    const invoices = page.locator('[data-testid="section-tabs"] a[href="/invoices"]');
     const childBadge = invoices.locator('span[title]');
     await childBadge.waitFor({ timeout: 10000 }).catch(() => {});
     check(
-      "expanded, the Invoices child link carries its own badge (2)",
+      "the Invoices tab carries its own badge (2)",
       (await childBadge.count()) === 1 && (await childBadge.innerText()) === "2",
       `count=${await childBadge.count()}`
     );
@@ -164,18 +160,22 @@ function sqlAs(uid, q) {
       sqlAs(ADMIN_UID, `SELECT count(*) FROM unbilled_sealed_lessons('${TENANT}')`) === "0"
     );
 
-    const answered = page.waitForResponse((r) => r.url().includes("/rpc/unbilled_sealed_lessons"));
-    await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
-    await answered;
-    await billing.waitFor({ state: "visible" });
-    if (await billing.getAttribute("aria-expanded") === "false") await billing.click();
-    await invoices.waitFor({ state: "visible" });
-    const cleared = (await childBadge.count()) === 0;
-    await billing.click();
-    await invoices.waitFor({ state: "hidden" });
+    const settled = () => page.waitForResponse(async (r) =>
+      r.url().endsWith("/rpc/unbilled_sealed_lessons") && r.ok() && (await r.json()).length === 0, { timeout: 45000 });
+    const onHome = settled();
+    await page.getByTestId("navsection-home").click();
+    await page.waitForURL(/\/dashboard/);
+    await onHome;
+    await page.waitForTimeout(500);
+    const menuCleared = (await badge.count()) === 0 && (await page.getByTestId("navsection-billing").count()) === 1;
+    const onInvoices = settled();
+    await page.getByTestId("navsection-billing").click();
+    await page.waitForURL(/\/invoices/);
+    await onInvoices;
+    await page.waitForTimeout(500);
     check(
-      "sidebar badges are gone in both states once everything is settled",
-      cleared && (await billing.getAttribute("aria-expanded")) === "false" && (await badge.count()) === 0
+      "both badges are gone, from the menu and the Invoices tab, once everything is settled",
+      menuCleared && (await invoices.count()) === 1 && (await childBadge.count()) === 0
     );
   } finally {
     await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/orphan-report-final.png` }).catch(() => {});

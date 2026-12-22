@@ -235,7 +235,7 @@ export function useTrials() {
     if (!classId) {
       setConvertError(
         "This trial has no class on record, so there is nothing to enrol into. " +
-          "Enrol the child from Unassigned Children instead.",
+          "Enrol the child from No class yet instead.",
       );
       return;
     }

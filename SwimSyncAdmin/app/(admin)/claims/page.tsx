@@ -13,7 +13,7 @@ export default function ClaimsPage() {
 
   return (
     <div>
-      <PageHeader title="Parent Requests" />
+      <PageHeader title="Parent requests" />
 
       {p.error && (
         <div className="mb-5 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-3">

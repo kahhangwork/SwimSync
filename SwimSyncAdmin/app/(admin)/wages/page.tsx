@@ -17,7 +17,7 @@ export default function WagesPage() {
   if (w.failed || !w.tenantId) {
     return (
       <div>
-        <PageHeader title="Wages" />
+        <PageHeader title="Monthly pay" />
         <div className="rounded-card border border-border bg-surface p-6 text-ink-secondary">
           {w.failed ? (
             <div role="alert">
@@ -31,7 +31,7 @@ export default function WagesPage() {
 
   return (
     <div>
-      <PageHeader title="Wages" />
+      <PageHeader title="Monthly pay" />
 
       <PayrollCard
         period={pay.period}

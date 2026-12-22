@@ -517,10 +517,23 @@ export async function pressByText(page, label, index = 0, { includeHidden = fals
 }
 
 export async function sidebarLinks(page) {
-  const closed = 'aside [data-testid^="navgroup-"][aria-expanded="false"]';
-  await page.locator(closed).evaluateAll((bs) => bs.forEach((b) => b.click()));
-  await page.waitForFunction((sel) => !!document.querySelector("aside a[href]") && !document.querySelector(sel), closed, { timeout: 5000 });
-  return page.locator("aside a[href]").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  const sections = page.locator("aside a[href]");
+  await waitForAny(sections, { timeout: 15000 });
+  const hrefsOf = (links) => links.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
+  const found = await hrefsOf(sections);
+  if (found.length === 1 && found[0] === "/platform") return found;
+  const start = page.url();
+  const tabs = [];
+  for (const href of found) {
+    await page.locator(`aside a[href="${href}"]`).click();
+    await page.waitForFunction(
+      (h) => location.pathname === h && !!document.querySelector(`aside a[href="${h}"][aria-current]`) && !!document.querySelector('[data-testid="title-bar"]'),
+      href, { timeout: 60000 });
+    tabs.push(...(await hrefsOf(page.locator('[data-testid="section-tabs"] a'))));
+  }
+  if (tabs.length === 0) throw new Error(`sidebarLinks: ${found.length} sections and no tabs on any of them`);
+  await page.goto(start, { waitUntil: "networkidle" });
+  return [...new Set([...found, ...tabs])];
 }
 
 export async function pressByTextMatch(page, pattern, { includeHidden = false, timeout = 12000 } = {}) {

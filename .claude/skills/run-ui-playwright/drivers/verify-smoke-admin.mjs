@@ -21,18 +21,18 @@ function serviceKey() {
 }
 
 const TENANT_ROUTES = [
-  ["/dashboard",    "Dashboard"],
-  ["/unassigned",   "Unassigned Children"],
+  ["/dashboard",    "Home"],
+  ["/unassigned",   "No class yet"],
   ["/classes",      "Classes"],
   ["/students",     "Students"],
-  ["/claims",       "Parent Requests"],
+  ["/claims",       "Parent requests"],
   ["/assessment",   "Assessment"],
-  ["/levels",       "Swimming Levels"],
+  ["/levels",       "Levels and grades"],
   ["/locations",    "Locations"],
-  ["/parents",      "Parents"],
+  ["/parents",      "Families"],
   ["/attendance",   "Attendance"],
   ["/calendar",     "Calendar"],
-  ["/lessons",      "Lessons"],
+  ["/lessons",      "Lessons to mark"],
   ["/substitutes",  "Substitutes"],
   ["/trials",       "Trials"],
   ["/makeups",      "Make-ups"],
@@ -40,13 +40,14 @@ const TENANT_ROUTES = [
   ["/packages",     "Packages"],
   ["/referrals",    "Referrals"],
   ["/holidays",     "Holidays"],
-  ["/credit-notes", "Credit Notes"],
+  ["/credit-notes", "Credit notes"],
   ["/coaches",      "Coaches"],
-  ["/business",     "Business settings"],
+  ["/business",     "Business profile"],
   ["/admins",       "Admins"],
-  ["/wages",        "Wages"],
+  ["/roles",        "Roles"],
+  ["/wages",        "Monthly pay"],
   ["/accounting",   "Accounting"],
-  ["/history",      "Change History"],
+  ["/history",      "Change history"],
 ];
 const PLATFORM_ROUTES = [["/platform", "Platform"]];
 const AUTH_ROUTES = [

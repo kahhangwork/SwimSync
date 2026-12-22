@@ -152,7 +152,7 @@ export function RequiresTenant({ children }: { children: React.ReactNode }) {
       <>
         <div
           role="status"
-          className="mb-4 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-2 text-body text-status-warning-text"
+          className="mb-4 min-[800px]:mb-8 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-2 text-body text-status-warning-text"
         >
           View only — your role can&apos;t change this.
         </div>

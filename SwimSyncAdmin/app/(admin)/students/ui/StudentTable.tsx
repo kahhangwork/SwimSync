@@ -52,7 +52,7 @@ export function StudentTable(p: StudentTableProps) {
   return (
     <>
       {show("level") && p.levels.length === 0 && !p.loading && !p.readOnly && (
-        <p className="mb-2 text-body text-ink-muted">No levels defined. Add them on the Levels page.</p>
+        <p className="mb-2 text-body text-ink-muted">No levels defined. Add them on the Levels and grades page.</p>
       )}
     <Table className="isolate [&_td]:px-3 [&_th]:px-3">
       <Thead>

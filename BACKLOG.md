@@ -456,12 +456,20 @@ Two passing drivers exceeded their minimums. Verify the extra assertions before 
 levels-table from 12 to 13 and single-child-packages from 19 to 20.
 
 ### Admin redesign — **L** `[2026-12-22]`
-Group the admin panel's 27 menu links into 8 sections with tabs, move every setting into one Settings area with one Save bar, and give
-the panel more colour and the school's name. Every table keeps its columns.
+Move every setting into one Settings area with one Save bar, tidy Invoices, rebuild Home, and give the lists more colour. The menu, its
+tabs and the navy look are built (Release 1). Every table keeps its columns.
 
 **Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
 
 **Notes:** the [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) holds the decisions, releases, tests and undo steps.
+
+### Menu and tab badges stay until you change page — **S** `[2026-12-22]`
+Approve the last parent request and the page says nothing is waiting while its tab still shows 1. The counts refresh on a page change only,
+as they did before the redesign, but the tab now sits beside the list. Refresh them after an action that changes a count.
+
+### The No class yet badge counts children the page hides — **S** `[2026-12-22]`
+The badge counts every active child with no class. The page leaves out a child who has a trial coming up, so the two numbers can differ.
+Give both one source. Found in review of the redesign's Release 1; the difference was there before it.
 
 ### Admin list follow-ups
 

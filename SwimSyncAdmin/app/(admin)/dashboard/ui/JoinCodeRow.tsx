@@ -20,7 +20,7 @@ export function JoinCodeRow({ code, copy, onCopy, showSettings }: Props) {
       </span>
       {showSettings && (
         <Link href="/business" className="ml-auto inline-flex items-center gap-1 text-body font-medium text-primary hover:underline">
-          Business settings <ArrowRight aria-hidden className="h-4 w-4" />
+          Business profile <ArrowRight aria-hidden className="h-4 w-4" />
         </Link>
       )}
     </section>

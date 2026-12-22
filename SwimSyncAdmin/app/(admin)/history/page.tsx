@@ -16,7 +16,7 @@ export default function HistoryPage() {
 
   return (
     <div>
-      <PageHeader title="Change History" help={{ about: "change history", text: "This includes edits to attendance, students and classes. Some system fixes and removed admins’ actions may be missing." }} />
+      <PageHeader title="Change history" help={{ about: "change history", text: "This includes edits to attendance, students and classes. Some system fixes and removed admins’ actions may be missing." }} />
 
       <p className="mb-4 max-w-2xl text-label text-ink-muted">
         This is not a complete legal audit. Gaps do not prove that nothing happened.
