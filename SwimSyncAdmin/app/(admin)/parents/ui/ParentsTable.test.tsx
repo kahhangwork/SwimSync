@@ -1,11 +1,13 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, expect, it, type Mock, vi } from "vitest";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 import ParentsPage from "../page";
 
 let read: Mock;
 let choices: Mock;
 let save: Mock;
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
+const { sizes } = vi.hoisted(() => ({ sizes: vi.fn() }));
+vi.mock("@/lib/packageSizes.repo", () => ({ readPackageSizes: sizes }));
 vi.mock("../dao/parents.repo", () => ({
   fetchFamilyPage: (...args: unknown[]) => read(...args),
   fetchFamilyChoices: (...args: unknown[]) => choices(...args),
@@ -25,6 +27,7 @@ beforeEach(() => {
   read = vi.fn().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
   choices = vi.fn().mockResolvedValue({ ...page, rows: [], total: 0 });
   save = vi.fn();
+  sizes.mockReset().mockResolvedValue([]);
 });
 
 it("keeps response order, includes inactive families by default and resets the offset on scope and search changes", async () => {
@@ -130,4 +133,74 @@ it.each(["parent summary", "payment denial"])("removes payment access on a fresh
   if (!screen.queryByRole("combobox")) click("Filters");
   expect(screen.getAllByRole("option")).toHaveLength(5);
   expect(screen.queryByRole("option", { name: "Payment" })).toBeNull();
+});
+
+it("puts initials beside the parent", async () => {
+  render(<ParentsPage />);
+  const cell = (await screen.findByText("Zulu")).closest("td")!;
+  expect(cell.textContent).toBe("Zulu");
+  expect(cell.querySelector("[data-initials]")?.getAttribute("data-initials")).toBe("Z");
+});
+
+describe("the lessons-left bar", () => {
+  const paid = (left: number) => ({ ...page, total: 1, scopeTotal: 1, summary: { canSeePayment: true },
+    rows: [{ ...rows[1], lessons_remaining: left }] });
+  const size = { id: "k", parentId: "1", tenantId: "school", studentId: null, categoryId: null,
+    startsOn: "2020-01-01", expiresOn: null, bought: 10, left: 8 };
+  const cell = (left: number) => screen.getByText(`Package · ${left} left`).closest("td")!;
+  const bar = (left: number) => cell(left).querySelector<HTMLElement>("[style]")?.style.width;
+
+  it("fills to the family's share, keeps the chip, and refreshes with the list", async () => {
+    read.mockResolvedValue(paid(8));
+    sizes.mockResolvedValue([size]);
+    render(<ParentsPage />);
+    await waitFor(() => expect(bar(8)).toBe("80%"));
+    expect(cell(8).textContent).toBe("Package · 8 left");
+    expect(sizes).toHaveBeenCalledTimes(1);
+    read.mockResolvedValue(paid(5));
+    sizes.mockResolvedValue([{ ...size, left: 5 }]);
+    fireEvent.click(screen.getByRole("button", { name: "Parent" }));
+    await waitFor(() => expect(bar(5)).toBe("50%"));
+    expect(sizes).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([["do not add up", async () => [{ ...size, left: 7 }]], ["fail to load", async () => { throw new Error("offline"); }]])(
+    "is not drawn, with no error, when the packages %s", async (_, answer) => {
+      read.mockResolvedValue(paid(8));
+      sizes.mockImplementation(answer);
+      render(<ParentsPage />);
+      await waitFor(() => expect(sizes).toHaveBeenCalled());
+      await act(async () => {});
+      expect(bar(8)).toBeUndefined();
+      expect(screen.queryByText(/offline/)).toBeNull();
+    });
+
+  it("reads no packages for a role that cannot see payment", async () => {
+    render(<ParentsPage />);
+    await screen.findByText("1–50 of 51");
+    await act(async () => {});
+    expect(sizes).not.toHaveBeenCalled();
+  });
+});
+
+describe("a business with no families", () => {
+  beforeEach(() => { read.mockResolvedValue({ ...page, rows: [], total: 0, scopeTotal: 0 }); });
+
+  it("shows the drawing with a link to Students", async () => {
+    render(<ParentsPage />);
+    await screen.findByText("No families found.");
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByRole("link", { name: "Go to Students" }).getAttribute("href")).toBe("/students");
+  });
+
+  it("keeps the table when a search or Include inactive narrows the list", async () => {
+    render(<ParentsPage />);
+    await screen.findByText("No families found.");
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include inactive" }));
+    await screen.findByText("No families found.", { selector: "td" });
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include inactive" }));
+    await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
+    fireEvent.change(screen.getByPlaceholderText("Search by parent name or email..."), { target: { value: "zed" } });
+    await screen.findByText("No families found.", { selector: "td" });
+  });
 });

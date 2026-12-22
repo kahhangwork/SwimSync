@@ -33,6 +33,14 @@ describe("Person", () => {
     expect(disc(name).dataset.initials).toBe(initials);
   });
 
+  it("gives a repeated name with a birthday or an ID beside it the same disc as the plain name", () => {
+    const plain = disc("Ava");
+    for (const label of ["Ava · born 3 May 2019", "Ava · no birthday · 1111", "Ava · 1111"]) {
+      expect(disc(label).dataset.initials).toBe("A");
+      expect(disc(label).className).toBe(plain.className);
+    }
+  });
+
   it("keeps the disc on the name's line, in the colour its name fixes", () => {
     const d = disc("Marcus Lee");
     expect(d.className).toContain(initialsColour("Marcus Lee"));

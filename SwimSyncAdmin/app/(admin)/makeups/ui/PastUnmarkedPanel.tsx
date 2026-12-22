@@ -1,3 +1,5 @@
+import { ClassName } from "@/components/ui/ClassName";
+import { Person } from "@/components/ui/Person";
 import { formatSgDate } from "@/lib/lessonDates";
 import type { MakeupsState } from "../domain/useMakeups";
 
@@ -17,9 +19,9 @@ export function PastUnmarkedPanel(p: { m: MakeupsState }) {
           <ul className="space-y-1">
             {p.m.past.map((b) => (
               <li key={b.id} className="flex items-center gap-3 text-label text-ink">
-                <span className="font-semibold">{b.student_name}</span>
+                <span className="font-semibold"><Person name={b.student_name} /></span>
                 <span className="text-ink-muted">
-                  {b.class_title} · {formatSgDate(b.session_date)}
+                  <ClassName title={b.class_title} colour={b.class_colour} /> · {formatSgDate(b.session_date)}
                 </span>
                 <button
                   onClick={() => p.m.handleCancel(b.id)}

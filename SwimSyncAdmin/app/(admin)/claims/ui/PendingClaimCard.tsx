@@ -2,6 +2,7 @@
 import { displayPhone } from "@/lib/contactPhone";
 import { Button } from "@/components/Button";
 import { PackageChip } from "@/components/PackageChip";
+import { Person } from "@/components/ui/Person";
 import { formatSgDate } from "@/lib/lessonDates";
 import { familyLabel } from "@/lib/packageCoverage";
 import type { Claim } from "../types";
@@ -32,7 +33,7 @@ export function PendingClaimCard(p: Props) {
           <p className="text-label font-medium text-ink-muted">
             The parent says
           </p>
-          <p className="mt-1 font-semibold text-ink">{c.claimed_name}</p>
+          <p className="mt-1 font-semibold text-ink"><Person name={c.claimed_name} /></p>
           <p className="text-body text-ink-muted">
             {c.claimed_dob
               ? `Born ${formatSgDate(c.claimed_dob, {
@@ -43,7 +44,7 @@ export function PendingClaimCard(p: Props) {
               : "No date of birth given"}
           </p>
           <p className="mt-2 text-body text-ink-secondary">
-            {c.parent_name}
+            <Person name={c.parent_name} />
             <span className="ml-1.5">
               <PackageChip
                 coverage={familyLabel(p.pkgByParent, c.parent_id)}
@@ -72,7 +73,7 @@ export function PendingClaimCard(p: Props) {
           <p className="text-label font-medium text-ink-muted">
             On your roster
           </p>
-          <p className="mt-1 font-semibold text-ink">{c.student_name}</p>
+          <p className="mt-1 font-semibold text-ink"><Person name={c.student_name} /></p>
           <p className="text-body text-ink-muted">
             {c.student_dob
               ? `Born ${formatSgDate(c.student_dob, {

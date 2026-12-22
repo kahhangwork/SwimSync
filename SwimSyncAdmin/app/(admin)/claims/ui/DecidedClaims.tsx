@@ -1,5 +1,6 @@
 
 import { Button } from "@/components/Button";
+import { Person } from "@/components/ui/Person";
 import { claimDayLabel } from "../domain/claimsRows";
 import type { Claim } from "../types";
 
@@ -31,9 +32,9 @@ export function DecidedClaims(p: Props) {
             >
               <div>
                 <p className="text-body text-ink">
-                  <span className="font-medium">{c.student_name}</span>{" "}
+                  <span className="font-medium"><Person name={c.student_name} /></span>{" "}
                   {c.status === "approved" ? "linked to" : "not linked to"}{" "}
-                  <span className="font-medium">{c.parent_name}</span>
+                  <span className="font-medium"><Person name={c.parent_name} /></span>
                 </p>
                 <p className="text-label text-ink-muted">
                   {c.status}

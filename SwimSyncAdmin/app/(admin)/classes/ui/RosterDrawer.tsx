@@ -1,4 +1,5 @@
 import { InfoTip } from "@/components/ui/InfoTip";
+import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
 import { Drawer } from "@/components/Drawer";
 import { PackageChip } from "@/components/PackageChip";
@@ -224,12 +225,12 @@ export function RosterDrawer({
                   <li key={s.student_id} className="flex items-start justify-between gap-2 py-2.5">
                     <div className="min-w-0">
                       <p className="text-body font-medium text-ink">
-                        {s.full_name}
+                        <Person name={s.full_name} />
                         <span className="ml-1.5">
                           <PackageChip coverage={covMap.get(s.student_id)} />
                         </span>
                       </p>
-                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-ink-muted">
+                      <p className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-1 pl-[2.375rem] text-label text-ink-muted">
                         {levels.length === 0 ? (
                           <span>{s.level_label ?? "No level set"}</span>
                         ) : (
@@ -294,12 +295,12 @@ export function RosterDrawer({
                 {openRoster.trials.map((t) => (
                   <li key={t.student_id} className="py-2.5">
                     <p className="text-body font-medium text-ink">
-                      {t.full_name}
+                      <Person name={t.full_name} />
                       <span className="ml-1.5">
                         <PackageChip coverage={covMap.get(t.student_id)} />
                       </span>
                     </p>
-                    <p className="mt-0.5 text-label text-ink-muted">
+                    <p className="mt-0.5 pl-[2.375rem] text-label text-ink-muted">
                       {t.level_label ?? "No level set"} · Trial on{" "}
                       {formatSgDate(t.session_date)}
                     </p>

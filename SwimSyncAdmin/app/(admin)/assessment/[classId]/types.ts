@@ -4,4 +4,5 @@ export type ClassInfo = {
   start_time: string;
   location: string | null;
   tenant_id: string;
+  colour: string | null;
 };

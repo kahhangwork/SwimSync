@@ -3,8 +3,10 @@ import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
 import { contactNumber, displayPhone } from "@/lib/contactPhone";
 import type { StudentCoverage } from "@/lib/packageCoverage";
 import { hasNoEndDate, NO_END_DATE } from "@/lib/packageCoverage";
+import { ClassName } from "@/components/ui/ClassName";
 import { PaymentTagField } from "@/components/PaymentTagField";
 import type { StudentRow } from "../types";
+import type { ClassColourOf } from "../domain/useClassColours";
 import { load } from "../domain/loadDetails";
 
 export const tabs = ["Profile", "Family", "Swimming", "Account"] as const;
@@ -16,6 +18,7 @@ export type DetailProps = {
   showPackages?: boolean;
   packageLoading?: boolean;
   packageError?: boolean;
+  classColour?: ClassColourOf;
   showTag?: boolean;
   editTag?: boolean;
   onTagSaved?: () => void;
@@ -137,7 +140,7 @@ export function StudentDetails(p: DetailProps & { student: StudentRow; tab: Tab 
         <h3 className="pt-2 font-semibold">Enrolments</h3>
         {child.student_class_enrolments.map((e, i) => (
           <p key={i}>
-            {e.classes?.title ?? "Class unavailable"} · {date(e.enrolled_at)} –{" "}
+            {e.classes ? <ClassName title={e.classes.title} colour={p.classColour?.(e.classes.id)} /> : "Class unavailable"} · {date(e.enrolled_at)} –{" "}
             {e.is_active ? "Present" : date(e.unenrolled_at)}
           </p>
         ))}

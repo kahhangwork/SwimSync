@@ -2,6 +2,7 @@
 
 
 import { PageHeader } from "@/components/PageHeader";
+import { ClassName } from "@/components/ui/ClassName";
 import { classWhen } from "./domain/classWhen";
 import { useAssessClass } from "./domain/useAssessClass";
 import { ClassProgressPanel } from "./ui/ClassProgressPanel";
@@ -13,7 +14,7 @@ export default function AssessClassPage() {
   return (
     <div>
       <PageHeader
-        title={s.info?.title ?? "Assess class"}
+        title={s.info ? <ClassName title={s.info.title} colour={s.info.colour} /> : "Assess class"}
         subtitle={s.info ? classWhen(s.info) : undefined}
         back={{ href: `/assessment?since=${s.since}`, label: "All classes" }}
       />

@@ -8,6 +8,7 @@ type Booking = {
   student_name: string;
   class_id: string;
   class_title: string;
+  class_colour: string | null | undefined;
   session_date: string;
   marked: boolean;
 };

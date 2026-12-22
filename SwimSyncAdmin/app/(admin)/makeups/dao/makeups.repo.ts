@@ -68,14 +68,15 @@ export function loadActiveClasses() {
 
 export function loadBookings() {
   return readMakeupList(() => readTableRows((from, to) => supabase.from("makeup_bookings")
-    .select("id, session_date, student_id, class_id, students(full_name, date_of_birth), classes!makeup_bookings_class_id_fkey(title)",
+    .select("id, session_date, student_id, class_id, students(full_name, date_of_birth), classes!makeup_bookings_class_id_fkey(title, colour)",
       { count: "exact" })
     .is("cancelled_at", null).order("session_date").order("id").range(from, to), row => {
     checkedId(row.student_id);
     checkedId(row.class_id);
     if (!calendarDate(row.session_date) ||
       (row.students !== null && (typeof row.students?.full_name !== "string" || !birthday(row.students.date_of_birth))) ||
-      (row.classes !== null && typeof row.classes?.title !== "string")) incomplete();
+      (row.classes !== null && (typeof row.classes?.title !== "string" ||
+        (row.classes.colour !== null && typeof row.classes.colour !== "string")))) incomplete();
     return checkedId(row.id);
   }));
 }

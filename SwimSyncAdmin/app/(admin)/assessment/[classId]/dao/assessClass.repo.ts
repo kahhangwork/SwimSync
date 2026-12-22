@@ -15,7 +15,7 @@ export async function loadClass(classId: string) {
   try {
     const { data, error } = await supabase
       .from("classes")
-      .select("title, day_of_week, start_time, tenant_id, locations(name)")
+      .select("title, colour, day_of_week, start_time, tenant_id, locations(name)")
       .eq("id", classId)
       .single();
     if (error || !data) throw new Error(error?.message);

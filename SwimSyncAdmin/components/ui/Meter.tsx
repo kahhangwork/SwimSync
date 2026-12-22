@@ -1,4 +1,4 @@
-export function Meter({ value, max, label }: { value: number; max: number | null; label?: string }) {
+export function Meter({ value, max, label }: { value: number; max: number | null; label?: React.ReactNode }) {
   const text = label ?? (max === null ? `${value}` : `${value} of ${max}`);
   if (!max) return <>{text}</>;
   const filled = Math.min(100, Math.max(0, (value / max) * 100));

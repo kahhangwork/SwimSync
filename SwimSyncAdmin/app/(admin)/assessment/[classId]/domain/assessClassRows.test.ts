@@ -5,8 +5,8 @@ import type { ClassInfoRow } from "../dao/assessClass.repo";
 
 describe("toClassInfo", () => {
   it("flattens the location embed, null when absent", () => {
-    const row: ClassInfoRow = { title: "Sat", day_of_week: "saturday", start_time: "08:00:00", tenant_id: "t1", locations: { name: "Pool A" } };
-    expect(toClassInfo(row)).toEqual({ title: "Sat", day_of_week: "saturday", start_time: "08:00:00", location: "Pool A", tenant_id: "t1" });
+    const row: ClassInfoRow = { title: "Sat", day_of_week: "saturday", start_time: "08:00:00", tenant_id: "t1", colour: "rose", locations: { name: "Pool A" } };
+    expect(toClassInfo(row)).toEqual({ title: "Sat", day_of_week: "saturday", start_time: "08:00:00", location: "Pool A", tenant_id: "t1", colour: "rose" });
     expect(toClassInfo({ ...row, locations: null }).location).toBeNull();
   });
 });

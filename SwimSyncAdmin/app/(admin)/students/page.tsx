@@ -10,6 +10,9 @@ import { useEffect } from "react";
 import { useStudentList } from "./domain/useStudentList";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
+import { useClassColours } from "./domain/useClassColours";
+import { useLessonsBought } from "./domain/useLessonsBought";
+import { noStudentsYet } from "./domain/studentScope";
 import { useMergeCandidates } from "./domain/useMergeCandidates";
 import type { StudentColumn } from "./domain/studentTableContract";
 import { StudentToolbar } from "./ui/StudentToolbar";
@@ -89,6 +92,8 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
     setUnclaimedOnly,
     load, loadChoices, revision, covMap, codes,
   } = useStudentList();
+  const classColour = useClassColours();
+  const lessonsBought = useLessonsBought(money, covMap);
   const rename = useRename(load);
   const gender = useGender(load);
   const dob = useDob(load);
@@ -110,6 +115,11 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
     packages.loadPackages(false);
     addClass.loadClasses();
   }, []);
+
+  const columnFilters = Object.keys(query.filters).length > 0;
+  const listFilters = { statusFilter, search, lowOnly, unclaimedOnly };
+  const nothingYet = noStudentsYet(totals, columnFilters, listFilters);
+  const addButton = edit && <Button onClick={() => { addStudent.open(); void addClass.loadClasses(); }}>Add student</Button>;
 
   return (
     <div>
@@ -145,7 +155,7 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
             narrowed={!!search.trim() || statusFilter !== "All" || lowOnly || unclaimedOnly}
           />
         }
-        action={edit && <Button onClick={() => { addStudent.open(); void addClass.loadClasses(); }}>Add student</Button>}
+        action={!nothingYet && addButton}
       />
 
       {candidates.failed && <p role="alert">Could not check for duplicate students. Reload to try again.</p>}
@@ -162,9 +172,9 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
         <StudentCount
           totals={totals}
           shown={total}
-          columnFilters={Object.keys(query.filters).length > 0}
+          columnFilters={columnFilters}
           failed={loadError !== null}
-          filters={{ statusFilter, search, lowOnly, unclaimedOnly }}
+          filters={listFilters}
         />
 
         <ColumnPicker columns={columns} />
@@ -183,6 +193,10 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
         savingLevelFor={grading.savingLevelFor}
         onSetLevel={grading.setLevel}
         covMap={covMap}
+        lessonsBought={lessonsBought}
+        classColour={classColour}
+        nothingYet={nothingYet}
+        firstAction={addButton}
         busyId={status.busyId}
         onActions={drawer.open}
         statusFilter={statusFilter}
@@ -198,6 +212,7 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
         packageLoading={loading}
         packageError={!!loadError}
         coverage={covMap.get(drawer.drawerFor?.id ?? "")}
+        classColour={classColour}
         showTag={showTag}
         editTag={editTag}
         onTagSaved={load}

@@ -32,12 +32,12 @@ describe("toCategories", () => {
 describe("toBookings", () => {
   it("marks by student+date and carries class_id (Convert needs it)", () => {
     const books = [
-      { id: "b1", session_date: "2026-09-12", student_id: "s1", class_id: "c1", students: { full_name: "Ann", date_of_birth: "2019-02-03" }, classes: { title: "Sat" } },
+      { id: "b1", session_date: "2026-09-12", student_id: "s1", class_id: "c1", students: { full_name: "Ann", date_of_birth: "2019-02-03" }, classes: { title: "Sat", colour: "rose" } },
       { id: "b2", session_date: "2026-09-19", student_id: null, class_id: null, students: null, classes: null },
     ] as any;
     const att = [{ student_id: "s1", lesson_sessions: { session_date: "2026-09-12" } }];
     expect(toBookings(books, att)).toEqual([
-      { id: "b1", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", date_of_birth: "2019-02-03", class_id: "c1", class_title: "Sat", marked: true },
+      { id: "b1", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", date_of_birth: "2019-02-03", class_id: "c1", class_title: "Sat", class_colour: "rose", marked: true },
       { id: "b2", session_date: "2026-09-19", student_id: "", student_name: "—", class_id: "", class_title: "—", marked: false },
     ]);
   });

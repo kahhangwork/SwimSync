@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { tabs, StudentDetails, type DetailProps, type Tab } from "./StudentDetails";
 
+import { ClassName } from "@/components/ui/ClassName";
 import { Drawer } from "@/components/Drawer";
 import type { ActionsDrawerState } from "../domain/useActionsDrawer";
-import { isUnclaimed, statusLabel } from "../domain/studentRows";
+import { classTime, isUnclaimed, statusLabel } from "../domain/studentRows";
 import type { EnrolledClass, StudentRow } from "../types";
-import { capitalizeDay } from "@/lib/utils";
 
 export type ActionsDrawerProps = DetailProps & {
   drawer: ActionsDrawerState;
@@ -141,8 +141,7 @@ export function ActionsDrawer(p: ActionsDrawerProps) {
                           className="flex items-center justify-between gap-2 rounded-control border border-border px-3 py-2"
                         >
                           <span className="text-body text-ink-secondary">
-                            {c.day ? capitalizeDay(c.day) : c.title}
-                            {c.start ? ` ${c.start}` : ""}
+                            <ClassName title={classTime(c)} colour={p.classColour?.(c.id)} />
                             {c.coach_name ? <span className="text-ink-muted"> · {c.coach_name}</span> : null}
                           </span>
                           {!p.readOnly && (

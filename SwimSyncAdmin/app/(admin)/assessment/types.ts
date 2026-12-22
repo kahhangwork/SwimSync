@@ -3,6 +3,7 @@ export type ClassRow = {
   coach_id: string;
   location_id: string;
   title: string;
+  colour: string | null;
   day_of_week: string;
   start_time: string;
   location: string | null;

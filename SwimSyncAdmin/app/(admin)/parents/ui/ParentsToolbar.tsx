@@ -10,9 +10,8 @@ const columns = [
 ] satisfies { key: FamilyColumn; label: string }[];
 
 export function ParentsToolbar({ model }: { model: ReturnType<typeof useParents> }) {
-  const { list, showInactive, canSeePayment, toggleInactive, clearAll } = model;
+  const { list, showInactive, narrowed, canSeePayment, toggleInactive, clearAll } = model;
   const { query } = list;
-  const narrowed = !!query.search.trim() || Object.keys(query.filters).length > 0;
   return (
     <>
       <div className="flex flex-wrap items-center gap-3 mb-4">

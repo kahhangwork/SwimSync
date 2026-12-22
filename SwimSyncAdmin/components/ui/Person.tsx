@@ -10,14 +10,15 @@ const initialsOf = (name: string) =>
     .toUpperCase();
 
 export function Person({ name, muted }: { name: string; muted?: boolean }) {
+  const [plain] = name.split(" · ");
   return (
     <span className={muted ? "text-ink-muted" : undefined}>
       <span
         aria-hidden
-        data-initials={initialsOf(name)}
+        data-initials={initialsOf(plain)}
         className={cn(
           "mr-2.5 inline-flex h-7 w-7 items-center justify-center rounded-full align-middle text-label font-semibold before:content-[attr(data-initials)]",
-          muted ? "bg-selected text-ink-secondary" : initialsColour(name),
+          muted ? "bg-selected text-ink-secondary" : initialsColour(plain),
         )}
       />
       {name}

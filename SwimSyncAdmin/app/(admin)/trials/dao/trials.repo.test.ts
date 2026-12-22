@@ -152,3 +152,16 @@ it("asks for the birthday that tells two same-name children apart, and refuses a
   expect((await loadBookings()).error?.message).toBeTruthy();
   expect((await loadStudents()).error?.message).toBeTruthy();
 });
+
+it("reads the class colour, and refuses one that is neither text nor empty", async () => {
+  const booking = (classes: object) => () => ({ data: [{ id: id(1), student_id: id(2), class_id: id(3), session_date: date, students: null, classes }], count: 1 });
+  for (const colour of ["rose", null]) {
+    read = booking({ title: "Lane", colour });
+    expect((await loadBookings()).data?.[0].classes).toEqual({ title: "Lane", colour });
+  }
+  expect(requests[0].fields).toContain("(title, colour)");
+  for (const classes of [{ title: "Lane", colour: 3 }, { title: "Lane" }]) {
+    read = booking(classes);
+    expect((await loadBookings()).error?.message).toBeTruthy();
+  }
+});

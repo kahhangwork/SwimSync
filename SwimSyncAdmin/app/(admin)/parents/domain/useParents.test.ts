@@ -4,6 +4,7 @@ import { useParents } from "./useParents";
 
 const { read, save } = vi.hoisted(() => ({ read: vi.fn(), save: vi.fn() }));
 vi.mock("../dao/parents.repo", () => ({ fetchFamilyPage: read, fetchFamilyChoices: vi.fn() }));
+vi.mock("@/lib/packageSizes.repo", () => ({ readPackageSizes: vi.fn() }));
 vi.mock("../dao/parents.rpc", () => ({ setFamilyActiveDao: save }));
 
 it("sends only active children from the selected family and retries a rejected update", async () => {

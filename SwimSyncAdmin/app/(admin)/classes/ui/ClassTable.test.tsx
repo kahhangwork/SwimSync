@@ -1,5 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, type Mock, vi } from "vitest";
+import { colourFor } from "@/lib/classColours";
 import { useClassList } from "../domain/useClassList";
 import { ClassTable } from "./ClassTable";
 import { ClassToolbar } from "./ClassToolbar";
@@ -73,4 +74,26 @@ it("returns to the first page when searching from the last page", async () => {
   fireEvent.change(screen.getByPlaceholderText("Search by class name or coach..."), { target: { value: "Lesson 0" } });
   await screen.findByText("Lesson 0");
   expect(read.mock.lastCall?.[0]).toMatchObject({ offset: 0, search: "Lesson 0" });
+});
+
+it.each([
+  ["its own limit", { capacity: 4 }, "2+1/ 4", "50%"],
+  ["the class type's limit", {}, "2+1/ 8", "25%"],
+  ["more children than places", { capacity: 1, trial_count: 0 }, "2/ 1", "100%"],
+  ["no limit", { category_default_capacity: null }, "2+1", undefined],
+])("shows places taken against %s and keeps the text", async (_name, patch, text, width) => {
+  read.mockResolvedValue({ ...page, total: 1, rows: [{ ...row, ...patch }] });
+  render(<Classes />);
+  await screen.findByText("Zulu");
+  const cell = screen.getByTitle(/^2 enrolled/).closest("td")!;
+  expect(cell.textContent).toBe(text);
+  expect(cell.querySelector<HTMLElement>("[aria-hidden] > span")?.style.width).toBe(width);
+});
+
+it("marks the class with its colour and leaves the title alone", async () => {
+  read.mockResolvedValue({ ...page, total: 1, rows: [{ ...row, colour: "rose" }] });
+  render(<Classes />);
+  const cell = (await screen.findByText("Zulu")).closest("td")!;
+  expect(cell.textContent).toBe("Zulu");
+  expect(cell.querySelector("[aria-hidden]")!.className).toContain(colourFor("rose").dot);
 });

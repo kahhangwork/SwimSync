@@ -8,6 +8,7 @@ export type Booking = {
   date_of_birth?: string | null;
   class_id: string;
   class_title: string;
+  class_colour: string | null | undefined;
   marked: boolean;
 };
 

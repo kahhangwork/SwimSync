@@ -34,3 +34,9 @@ export function narrowsScope(f: {
     f.statusFilter === "Unassigned"
   );
 }
+
+export const noStudentsYet = (
+  totals: StudentTotals | null,
+  columnFilters: boolean,
+  f: Parameters<typeof narrowsScope>[0],
+): boolean => totals?.all === 0 && !columnFilters && f.statusFilter !== "Inactive" && !narrowsScope(f);

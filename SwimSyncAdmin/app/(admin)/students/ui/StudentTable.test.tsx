@@ -153,3 +153,53 @@ describe("the Payment tag column", () => {
       expect(screen.getByRole("cell").getAttribute("colspan")).toBe(String(screen.getAllByRole("columnheader").length));
     });
 });
+
+describe("colour in the list", () => {
+  const cover = { parentId: "p", tenantId: "t", coverage: "package" as const, lessonsRemaining: 7, low: true,
+    packageId: "pkg", packageName: "Ten", expiresOn: "2027-01-01" };
+  const lefts = () => {
+    const at = screen.getAllByRole("columnheader").findIndex((h) => h.textContent === "Left");
+    return screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[at]);
+  };
+
+  it("puts initials beside the name inside the same button, and changes no text", () => {
+    setup();
+    const name = screen.getByRole("button", { name: "Anna" });
+    expect(name.textContent).toBe("Anna");
+    expect(name.title).toBe("Anna");
+    expect(name.querySelector("[data-initials]")?.getAttribute("data-initials")).toBe("A");
+  });
+
+  it("puts each class's colour beside its day and time", () => {
+    const anna = kid("Anna", "sunday", "08:45:00");
+    const second = { ...anna.classes[0], id: "c-2", day: "monday" };
+    setup({ students: [{ ...anna, classes: [...anna.classes, second] }],
+      classColour: (id) => (id === "c-2" ? "rose" : "teal") });
+    const first = screen.getByTitle("T");
+    expect(first.textContent).toBe("Sun");
+    expect(first.querySelector(".bg-teal-500, .bg-teal-600")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: /more classes for Anna/ }));
+    expect(screen.getAllByTitle("T")[1].querySelector(".bg-rose-500")).toBeTruthy();
+  });
+
+  it("shows a neutral dot when the colours did not load", () => {
+    setup({ students: [kid("Anna", "sunday", "08:45:00")] });
+    expect(screen.getByTitle("T").querySelector(".bg-gray-400")).toBeTruthy();
+  });
+
+  it("draws the lessons left as a bar, keeping the words and the low colour", () => {
+    setup({ students: [kid("Anna", null, null)], covMap: new Map([["Anna", cover]]), lessonsBought: new Map([["Anna", 10]]) });
+    expect(lefts()[0].textContent).toBe("7 left");
+    expect(lefts()[0].className).toContain("text-status-warning-text");
+    expect(lefts()[0].querySelector<HTMLElement>("[style]")?.style.width).toBe("70%");
+  });
+
+  it("draws no bar without a maximum, for ad-hoc, or while packages load", () => {
+    const { rerender, ...props } = setup({ students: [kid("Anna", null, null), kid("Ben", null, null)],
+      covMap: new Map([["Anna", cover]]), lessonsBought: new Map([["Ben", 10]]) });
+    expect(lefts().map((c) => c.textContent)).toEqual(["7 left", "—"]);
+    expect(lefts().every((c) => !c.querySelector("[style]"))).toBe(true);
+    rerender(<StudentTable {...props} packageLoading />);
+    expect(lefts().map((c) => c.textContent)).toEqual(["Loading…", "Loading…"]);
+  });
+});

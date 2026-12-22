@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useAccounting } from "./domain/useAccounting";
 import { MonthPicker } from "./ui/MonthPicker";
 import { Figures } from "./ui/Figures";
@@ -8,6 +10,7 @@ import { Figures } from "./ui/Figures";
 export default function AccountingPage() {
   const {
     isOwner,
+    canOpenInvoices,
     months,
     monthsLoaded,
     selected,
@@ -65,11 +68,13 @@ export default function AccountingPage() {
         <p className="text-body text-ink-muted">Loading figures…</p>
       ) : months.length === 0 ? (
         error ? null : (
-          <div
-            className="rounded-card border border-border bg-ground p-6 text-body text-ink-secondary"
-            data-testid="no-months"
-          >
-            No closed months yet — figures appear after your first billing run.
+          <div data-testid="no-months">
+            <EmptyState
+              title="No closed months yet — figures appear after your first billing run."
+              action={canOpenInvoices && (
+                <Link href="/invoices" className="font-medium text-primary hover:underline">Go to Monthly invoices</Link>
+              )}
+            />
           </div>
         )
       ) : loadingSummary || !summary ? (

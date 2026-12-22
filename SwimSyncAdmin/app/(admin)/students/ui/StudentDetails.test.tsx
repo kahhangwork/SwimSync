@@ -32,6 +32,7 @@ function show(id: string, readOnly = true) {
       onAddClass={callback}
       onRemove={callback}
       readOnly={readOnly}
+      classColour={(id) => (id === "c1" ? "rose" : null)}
     />
   );
 }
@@ -66,4 +67,17 @@ it("flags uncertain provisional numbers for manual review",async()=>{
   render(show("s3"));
   fireEvent.click(screen.getByRole("button",{name:"Family"}));
   expect(await screen.findByText(/verify this number/i)).toBeTruthy();
+});
+
+it("shows a class's colour beside its title in Enrolments, and none for a class it cannot read", async () => {
+  const enrolment = { is_active: true, enrolled_at: null, unenrolled_at: null };
+  load.mockResolvedValue({ child: { student_class_enrolments: [
+    { ...enrolment, classes: { id: "c1", title: "Lane A" } }, { ...enrolment, classes: null },
+  ] }, grades: [] });
+  render(show("s4"));
+  fireEvent.click(screen.getByRole("button", { name: "Swimming" }));
+  const row = await screen.findByText(/Lane A/);
+  expect(row.textContent).toBe("Lane A · — – Present");
+  expect(row.querySelector(".bg-rose-500")).toBeTruthy();
+  expect(screen.getByText(/Class unavailable/).querySelector("[aria-hidden]")).toBeNull();
 });

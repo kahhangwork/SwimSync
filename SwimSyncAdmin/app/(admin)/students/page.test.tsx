@@ -3,16 +3,18 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { NO_ACCESS, type Grid } from "@/lib/permissions";
 import type { StudentPage } from "./domain/studentTableContract";
 
-const { h, repo, page, tags } = vi.hoisted(() => ({
+const { h, repo, page, tags, sizes } = vi.hoisted(() => ({
   h: { levels: {} as Record<string, string> },
   repo: {
     getCurrentUser: vi.fn(), fetchTenantPackageSettings: vi.fn(), fetchActiveClasses: vi.fn(), fetchLevels: vi.fn(),
+    fetchClassColours: vi.fn(),
     studentColumns: vi.fn(), studentDetails: vi.fn(), fetchSkillProgress: vi.fn(), fetchGradeScale: vi.fn(),
     fetchLevelsWithSkills: vi.fn(), countReferredBy: vi.fn(), countConvertedReferrals: vi.fn(),
     upsertGrades: vi.fn(), clearGrade: vi.fn(), updateStudentLevel: vi.fn(),
   },
   page: { fetchStudentPage: vi.fn(), fetchStudentChoices: vi.fn() },
   tags: { readPaymentTag: vi.fn(), savePaymentTag: vi.fn() },
+  sizes: { readPackageSizes: vi.fn() },
 }));
 
 vi.mock("@/components/PermissionsProvider", () => ({
@@ -23,6 +25,7 @@ vi.mock("./dao/students.rpc", () => ({}));
 vi.mock("./dao/students.api", () => ({}));
 vi.mock("./dao/studentPage.rpc", () => page);
 vi.mock("@/lib/paymentTag.rpc", () => tags);
+vi.mock("@/lib/packageSizes.repo", () => sizes);
 vi.mock("@/lib/supabase", () => ({
   get supabase() { throw new Error("tripwire: StudentsPage test reached the real supabase client"); },
 }));
@@ -69,6 +72,8 @@ beforeEach(() => {
   for (const read of [repo.fetchActiveClasses, repo.fetchLevels, repo.fetchSkillProgress, repo.fetchGradeScale, repo.fetchLevelsWithSkills]) {
     read.mockImplementation(ok([]));
   }
+  repo.fetchClassColours.mockResolvedValue([{ id: "c1", colour: "rose" }]);
+  sizes.readPackageSizes.mockResolvedValue([]);
   repo.studentColumns.mockImplementation(ok(["postal"]));
   repo.studentDetails.mockImplementation(ok({
     id: "s1", notes: null, parent_students: [], student_class_enrolments: [],
@@ -207,5 +212,113 @@ describe("Payment tag in the student's details", () => {
     const { drawer } = await openAccount();
     expect(drawer.getByText("Payment tag").nextElementSibling?.textContent).toBe("Unavailable");
     expect(drawer.queryByLabelText(field)).toBeNull();
+  });
+});
+
+describe("colour and bars in the list", () => {
+  const withPackage = (lessonsRemaining: number): StudentPage => {
+    const list = result("package");
+    return { ...list, rows: [{ ...list.rows[0],
+      classes: [{ id: "c1", title: "Lane A", coach_name: null, day: "monday", start: "9:00 AM", start_time: "09:00:00" }],
+      coverage: { parentId: "p1", tenantId: "t1", coverage: "package", lessonsRemaining, low: false,
+        packageId: "k1", packageName: "Ten", expiresOn: null } }] };
+  };
+  const size = { id: "k1", parentId: "p1", tenantId: "t1", studentId: null, categoryId: null,
+    startsOn: "2020-01-01", expiresOn: null, bought: 10, left: 7 };
+  const cell = (text: string) => screen.getByText(text, { selector: "td" });
+  const bar = (text: string) => cell(text).querySelector<HTMLElement>("[style]")?.style.width;
+
+  it("draws the bar from the packages it read, and reads them again when the list reloads", async () => {
+    page.fetchStudentPage.mockResolvedValue(withPackage(7));
+    sizes.readPackageSizes.mockResolvedValue([size]);
+    await open();
+    await waitFor(() => expect(bar("7 left")).toBe("70%"));
+    expect(sizes.readPackageSizes).toHaveBeenCalledTimes(1);
+    page.fetchStudentPage.mockResolvedValue(withPackage(6));
+    sizes.readPackageSizes.mockResolvedValue([{ ...size, left: 6 }]);
+    fireEvent.click(screen.getByRole("button", { name: "All" }));
+    await waitFor(() => expect(bar("6 left")).toBe("60%"));
+    expect(sizes.readPackageSizes).toHaveBeenCalledTimes(2);
+  });
+
+  it.each([["do not add up", async () => [{ ...size, left: 6 }]], ["fail to load", async () => { throw new Error("offline"); }]])(
+    "draws no bar and no error when the packages %s", async (_, read) => {
+      page.fetchStudentPage.mockResolvedValue(withPackage(7));
+      sizes.readPackageSizes.mockImplementation(read);
+      await open();
+      await waitFor(() => expect(sizes.readPackageSizes).toHaveBeenCalled());
+      await act(async () => {});
+      expect(bar("7 left")).toBeUndefined();
+      expect(screen.queryByText(/offline/)).toBeNull();
+    });
+
+  it("reads no packages for a role without them", async () => {
+    role({ billing: "edit" });
+    page.fetchStudentPage.mockResolvedValue(withPackage(7));
+    await open();
+    await act(async () => {});
+    expect(sizes.readPackageSizes).not.toHaveBeenCalled();
+  });
+
+  it("colours the class, and stays neutral with no error when the colours fail", async () => {
+    page.fetchStudentPage.mockResolvedValue(withPackage(7));
+    const view = await open();
+    await waitFor(() => expect(screen.getByTitle("Lane A").querySelector(".bg-rose-500")).toBeTruthy());
+    view.unmount();
+    repo.fetchClassColours.mockRejectedValue(new Error("offline"));
+    await open();
+    expect(screen.getByTitle("Lane A").textContent).toBe("Mon 9:00 AM");
+    expect(screen.getByTitle("Lane A").querySelector(".bg-gray-400")).toBeTruthy();
+    expect(screen.queryByText(/offline/)).toBeNull();
+  });
+});
+
+describe("a business with no students", () => {
+  const none = (all = 0): StudentPage => ({ ...result(null), rows: [], total: 0, totals: { active: 0, inactive: all, all } });
+  const show = async () => {
+    render(<StudentsPage />);
+    await screen.findByText(/No students found\./);
+  };
+  const adds = () => screen.queryAllByRole("button", { name: "Add student" });
+
+  it("shows the drawing with one Add student button, which opens the form", async () => {
+    page.fetchStudentPage.mockResolvedValue(none());
+    await show();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(screen.getByText("No students found.")).toBeTruthy();
+    expect(adds()).toHaveLength(1);
+    fireEvent.click(adds()[0]);
+    expect(screen.getByText("Add a student")).toBeTruthy();
+  });
+
+  it("offers no button to a view-only role", async () => {
+    role({ operations: "view" });
+    page.fetchStudentPage.mockResolvedValue(none());
+    await show();
+    expect(screen.queryByRole("table")).toBeNull();
+    expect(adds()).toHaveLength(0);
+  });
+
+  it("keeps the table and its hint when only inactive students exist", async () => {
+    page.fetchStudentPage.mockResolvedValue(none(2));
+    await show();
+    expect(screen.getByRole("table")).toBeTruthy();
+    expect(screen.getByText(/Showing Active only — try All\./)).toBeTruthy();
+    expect(adds()).toHaveLength(1);
+  });
+
+  it.each(["Inactive", "Assigned", "Package running low"])("keeps the table when narrowed by %s", async (name) => {
+    page.fetchStudentPage.mockResolvedValue(none());
+    await show();
+    fireEvent.click(screen.getByRole("button", { name }));
+    await screen.findByText(/No students found\./, { selector: "td" });
+    expect(adds()).toHaveLength(1);
+  });
+
+  it("keeps the table when a search finds nothing", async () => {
+    page.fetchStudentPage.mockResolvedValue(none());
+    await show();
+    fireEvent.change(screen.getByPlaceholderText("Search student name…"), { target: { value: "zed" } });
+    await screen.findByText(/No students found\./, { selector: "td" });
   });
 });

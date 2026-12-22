@@ -68,6 +68,11 @@ export const fetchActiveClasses = () =>
     .eq("is_active", true)
     .order("title").order("id").range(from, to), row => row.id);
 
+export const fetchClassColours = () =>
+  readTableRows((from, to) => supabase
+    .from("classes")
+    .select("id, colour", { count: "exact" })
+    .order("id").range(from, to), row => row.id);
 
 export const fetchLevels = () =>
   supabase
@@ -151,5 +156,5 @@ export const studentDetails = (tenant:string,id:string) =>
   supabase.from("students").select(`
     id, notes, provisional_contact_name, provisional_contact_phone, provisional_contact_email,
     parent_students(parents(id,address,postal_code,profiles(full_name,email,phone))),
-    student_class_enrolments(is_active,enrolled_at,unenrolled_at,classes(title))
+    student_class_enrolments(is_active,enrolled_at,unenrolled_at,classes(id,title))
   `).eq("id",id).eq("tenant_id",tenant).single();

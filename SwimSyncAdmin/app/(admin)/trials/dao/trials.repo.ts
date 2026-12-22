@@ -97,13 +97,14 @@ export function loadTrialRates() {
 
 export function loadBookings() {
   return readTrialList(() => readTableRows((from, to) => supabase.from("trial_bookings")
-    .select("id, session_date, student_id, class_id, students(full_name, date_of_birth), classes(title)", { count: "exact" })
+    .select("id, session_date, student_id, class_id, students(full_name, date_of_birth), classes(title, colour)", { count: "exact" })
     .is("cancelled_at", null).order("session_date").order("id").range(from, to), row => {
     checkedId(row.student_id);
     checkedId(row.class_id);
     if (!calendarDate(row.session_date) ||
       (row.students !== null && (typeof row.students?.full_name !== "string" || !birthday(row.students.date_of_birth))) ||
-      (row.classes !== null && typeof row.classes?.title !== "string")) incomplete();
+      (row.classes !== null && (typeof row.classes?.title !== "string" ||
+        (row.classes.colour !== null && typeof row.classes.colour !== "string")))) incomplete();
     return checkedId(row.id);
   }));
 }

@@ -1,12 +1,13 @@
 import { fireEvent, render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
+import { colourFor } from "@/lib/classColours";
 import type { ClassRow } from "../types";
 import { ClassChecklist } from "./ClassChecklist";
 
 const row = (id: string, patch: Partial<ClassRow> = {}): ClassRow => ({
   id, title: "Class " + id, day_of_week: "monday", start_time: "10:00:00",
   coach: "Lead", coach_id: "lead", location: "Pool", location_id: "pool",
-  assessed: 1, total: 2, blocked: 0, ...patch,
+  colour: null, assessed: 1, total: 2, blocked: 0, ...patch,
 });
 const setup = (rows: ClassRow[], loading = false) =>
   render(<ClassChecklist rows={rows} loading={loading} today="saturday" since="2026-12-01" />);
@@ -98,4 +99,49 @@ it("does not search hidden duplicate-name IDs", () => {
   expect(names()).toEqual(["Group", "Group"]);
   search("deadbeef");
   expect(screen.queryAllByRole("link")).toEqual([]);
+});
+
+const drawing = () => document.querySelector('svg[viewBox="0 0 180 120"]');
+const roundCell = () => screen.getAllByRole("row")[1].lastElementChild as HTMLElement;
+const width = () => roundCell().querySelector<HTMLElement>("[aria-hidden] > span")?.style.width;
+
+it("shows a bar of assessed children beside today's text, and none for a class with no children", () => {
+  const view = setup([row("a", { assessed: 1, total: 4, blocked: 1 })]);
+  expect(roundCell().textContent).toBe("1 of 4 assessed1 child needs a level");
+  expect(width()).toBe("25%");
+  view.unmount();
+  setup([row("b", { assessed: 0, total: 0 })]);
+  expect(roundCell().textContent).toBe("No children");
+  expect(width()).toBeUndefined();
+});
+
+it("marks the linked class with its colour", () => {
+  setup([row("a", { colour: "rose" })]);
+  const cell = screen.getByRole("link", { name: "Class a" }).closest("td")!;
+  expect(cell.textContent).toBe("Class a");
+  expect(cell.querySelector("[aria-hidden]")!.className).toContain(colourFor("rose").dot);
+});
+
+it("with no active classes shows the drawing and the way to Classes", () => {
+  setup([]);
+  expect(screen.getByText("No active classes.")).toBeTruthy();
+  expect(drawing()).toBeTruthy();
+  expect(screen.queryByRole("table")).toBeNull();
+  expect(screen.getByRole("link", { name: "Go to Classes" }).getAttribute("href")).toBe("/classes");
+});
+
+it("a narrowed or loading list keeps its table and shows no drawing", () => {
+  const view = setup([row("a")]);
+  search("zzz");
+  expect(screen.getByText("No matching classes.").closest("table")).toBeTruthy();
+  expect(drawing()).toBeNull();
+  view.unmount();
+  const empty = setup([]);
+  search("zzz");
+  expect(screen.getByText("No matching classes.").closest("table")).toBeTruthy();
+  expect(drawing()).toBeNull();
+  empty.unmount();
+  setup([], true);
+  expect(screen.getByText("Loading…").closest("table")).toBeTruthy();
+  expect(drawing()).toBeNull();
 });

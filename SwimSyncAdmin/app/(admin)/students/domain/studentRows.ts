@@ -1,5 +1,5 @@
 
-import { formatTime } from "@/lib/utils";
+import { capitalizeDay, formatTime } from "@/lib/utils";
 import { dayOfWeekOrder } from "@/lib/tableSort";
 import type { EnrolledClass, StudentRow } from "../types";
 import type { StudentSelectRow } from "../dao/students.repo";
@@ -60,6 +60,9 @@ export function statusLabel(s: Pick<StudentRow, "is_active" | "assignment_status
   if (s.assignment_status === "assigned") return "Assigned";
   return "Unassigned";
 }
+
+export const classTime = (c: Pick<EnrolledClass, "title" | "day" | "start">) =>
+  [c.day ? capitalizeDay(c.day) : c.title, c.start].filter(Boolean).join(" ");
 
 export const isUnclaimed = (s: { parent_id: string | null }) => s.parent_id === null;
 

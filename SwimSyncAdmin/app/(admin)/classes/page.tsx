@@ -13,7 +13,7 @@ import { useCancelLesson } from "./domain/useCancelLesson";
 import { useRetire } from "./domain/useRetire";
 import { useClassForm } from "./domain/useClassForm";
 import { ClassToolbar } from "./ui/ClassToolbar";
-import { ClassTable } from "./ui/ClassTable";
+import { ClassTable, hasNoClasses } from "./ui/ClassTable";
 import { RosterDrawer } from "./ui/RosterDrawer";
 import { ChangeStartModal } from "./ui/ChangeStartModal";
 import { useChangeStart } from "./domain/useChangeStart";
@@ -30,7 +30,8 @@ import { ClassFormModal } from "./ui/ClassFormModal";
 import { NewClassButton } from "./ui/NewClassButton";
 
 export default function ClassesPage() {
-  const seesPay = usePermissions().perms.levels.wages !== "none";
+  const { levels: access } = usePermissions().perms;
+  const seesPay = access.wages !== "none";
   const model = useClassList();
   const { list } = model;
   const drawer = useClassDrawer(model.coaches);
@@ -65,6 +66,8 @@ export default function ClassesPage() {
     enrolled: [],
     trials: [],
   };
+  const newClass = <NewClassButton onOpen={form.openNew} />;
+  const startsHere = access.operations === "edit" && hasNoClasses(model);
   return (
     <div>
       <PageHeader title="Classes" />
@@ -73,7 +76,7 @@ export default function ClassesPage() {
         model={model}
         retireError={retire.retireError}
         retireFor={retire.retireFor}
-        action={<NewClassButton onOpen={form.openNew} />}
+        action={startsHere ? undefined : newClass}
       />
 
       <ListCount
@@ -86,6 +89,7 @@ export default function ClassesPage() {
 
       <ClassTable
         model={model}
+        firstAction={startsHere ? newClass : undefined}
         restoringId={retire.restoringId}
         onSeeStudents={drawer.setDrawerClass}
         onEdit={form.openEdit}

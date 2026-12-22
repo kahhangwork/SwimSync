@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { render, screen, waitFor, fireEvent } from "@testing-library/react";
+import { act, render, screen, waitFor, fireEvent } from "@testing-library/react";
 import AccountingPage from "./page";
 
 const { state, rpcMock } = vi.hoisted(() => {
@@ -69,6 +69,7 @@ beforeEach(() => {
   state.authError = false;
   permState.status = "ready";
   permState.perms.levels.accounting = "none";
+  permState.perms.levels.billing = "none";
 });
 
 describe("AccountingPage owner gate", () => {
@@ -153,6 +154,42 @@ describe("AccountingPage package refunds (Wave 2 U2)", () => {
     const refunds = screen.getByText("− Package refunds (paid out this month)");
     expect(refunds.nextElementSibling?.textContent).toBe("S$150.00");
     expect(screen.getByText("= Revenue").nextElementSibling?.textContent).toBe("-S$50.00");
+  });
+});
+
+describe("AccountingPage before the first closed month", () => {
+  const sentence = "No closed months yet — figures appear after your first billing run.";
+  const drawing = () => document.querySelector('svg[viewBox="0 0 180 120"]');
+  beforeEach(() => {
+    state.months = [];
+  });
+
+  it("shows the drawing and the way to Monthly invoices to a role that can open it", async () => {
+    permState.perms.levels.billing = "view";
+    render(<AccountingPage />);
+    const box = await screen.findByTestId("no-months");
+    expect(box.contains(screen.getByText(sentence))).toBe(true);
+    expect(box.contains(drawing())).toBe(true);
+    expect(screen.getByRole("link", { name: "Go to Monthly invoices" }).getAttribute("href")).toBe("/invoices");
+  });
+
+  it("offers no link to a role that can't open Monthly invoices", async () => {
+    render(<AccountingPage />);
+    expect((await screen.findByTestId("no-months")).textContent).toBe(sentence);
+    expect(drawing()).toBeTruthy();
+    expect(screen.queryByRole("link")).toBeNull();
+  });
+
+  it("loading and a failed read show no drawing", async () => {
+    let fail!: (answer: unknown) => void;
+    rpcMock.mockImplementationOnce(() => new Promise((resolve) => { fail = resolve; }) as never);
+    render(<AccountingPage />);
+    await screen.findByText("Loading figures…");
+    expect(drawing()).toBeNull();
+    await act(async () => fail({ data: null, error: { message: "months down" } }));
+    expect(screen.getByText("months down")).toBeTruthy();
+    expect(screen.queryByTestId("no-months")).toBeNull();
+    expect(drawing()).toBeNull();
   });
 });
 

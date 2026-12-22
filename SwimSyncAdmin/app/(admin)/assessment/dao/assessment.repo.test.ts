@@ -47,7 +47,7 @@ beforeEach(() => {
 it("reads all 1001 active classes and grade ranks with stable ties and hidden names", async () => {
   read = source({
     classes: ids.map(key => ({ id: key, title: "Lane", start_time: "09:00:00", day_of_week: "monday",
-      is_active: true, coaches: null, locations: null, coach_id: id(1), location_id: id(2) })),
+      is_active: true, colour: null, coaches: null, locations: null, coach_id: id(1), location_id: id(2) })),
     skill_grade_levels: ids.map((key, rank) => ({ id: key, label: "Test", rank })),
   });
   const [classes, scale] = await Promise.all([loadActiveClasses(), loadGradeScale()]);
@@ -60,6 +60,22 @@ it("reads all 1001 active classes and grade ranks with stable ties and hidden na
   expect(first.order).toEqual(["day_of_week", "start_time", "id"]);
   expect(requests.find(q => q.table === "skill_grade_levels")?.order).toEqual(["rank", "id"]);
   expect(requests.every(q => q.exact && q.to === q.from + 999)).toBe(true);
+});
+
+it("reads each class's colour, or none, and refuses anything else", async () => {
+  const lane = { id: id(1), title: "Lane", start_time: "09:00:00", day_of_week: "monday",
+    is_active: true, coaches: null, locations: null, coach_id: id(1), location_id: id(2) };
+  for (const colour of ["rose", null]) {
+    read = source({ classes: [{ ...lane, colour }] });
+    expect((await loadActiveClasses()).data?.[0].colour).toBe(colour);
+  }
+  expect(requests[0].fields).toMatch(/\bcolour\b/);
+  for (const colour of [undefined, 7]) {
+    read = source({ classes: [{ ...lane, colour }] });
+    const result = await loadActiveClasses();
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toBeTruthy();
+  }
 });
 
 it("loads 1001 levels and hydrates 1001 skills on the final level in scoped batches", async () => {

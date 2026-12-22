@@ -96,6 +96,7 @@ export function useAccounting() {
 
   return {
     isOwner,
+    canOpenInvoices: can(perms, "billing", "view"),
     months,
     monthsLoaded,
     selected,

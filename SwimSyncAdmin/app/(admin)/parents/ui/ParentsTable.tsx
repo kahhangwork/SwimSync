@@ -1,5 +1,10 @@
+import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { displayPhone } from "@/lib/contactPhone";
 import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Meter } from "@/components/ui/Meter";
+import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
@@ -10,7 +15,7 @@ import type { useParents } from "../domain/useParents";
 import { activeChildCount } from "../domain/parentsRows";
 
 export function ParentsTable({ model }: { model: ReturnType<typeof useParents> }) {
-  const { list, canSeePayment, openModal } = model;
+  const { list, canSeePayment, lessonsBought, nothingYet, openModal } = model;
   const { sort, pending, page, error } = list;
   const visible = page?.rows ?? [];
   if (error) {
@@ -18,6 +23,18 @@ export function ParentsTable({ model }: { model: ReturnType<typeof useParents> }
       <div role="alert" className="text-body text-status-danger-text">
         Could not load families. <Button variant="ghost" onClick={list.reload}>Retry</Button>
       </div>
+    );
+  }
+  if (nothingYet) {
+    return (
+      <EmptyState
+        title="No families found."
+        action={
+          <Link href="/students" className="inline-flex items-center gap-1 text-body font-medium text-primary hover:underline">
+            Go to Students <ArrowRight aria-hidden className="h-4 w-4" />
+          </Link>
+        }
+      />
     );
   }
   return (
@@ -48,7 +65,7 @@ export function ParentsTable({ model }: { model: ReturnType<typeof useParents> }
           ) : (
             visible.map((f) => (
               <Tr key={`${f.parent_id}:${f.tenant_id}`}>
-                <Td className="font-medium text-ink">{f.full_name}</Td>
+                <Td className="font-medium text-ink"><Person name={f.full_name} /></Td>
                 <Td>{f.email}</Td>
                 <Td>{displayPhone(f.phone) || "—"}</Td>
                 <Td>
@@ -56,14 +73,20 @@ export function ParentsTable({ model }: { model: ReturnType<typeof useParents> }
                 </Td>
                 {canSeePayment && (
                   <Td>
-                    <PackageChip
-                      coverage={{
-                        coverage: f.lessons_remaining === null ? "ad_hoc" : "package",
-                        lessonsRemaining: f.lessons_remaining,
-                      }}
-                      title={f.lessons_remaining === null
-                        ? "No prepaid package — this family is billed per lesson by invoice"
-                        : "The family's prepaid lessons remaining at your business, counting attended-but-uninvoiced lessons"}
+                    <Meter
+                      value={f.lessons_remaining ?? 0}
+                      max={lessonsBought.get(f.id) ?? null}
+                      label={
+                        <PackageChip
+                          coverage={{
+                            coverage: f.lessons_remaining === null ? "ad_hoc" : "package",
+                            lessonsRemaining: f.lessons_remaining,
+                          }}
+                          title={f.lessons_remaining === null
+                            ? "No prepaid package — this family is billed per lesson by invoice"
+                            : "The family's prepaid lessons remaining at your business, counting attended-but-uninvoiced lessons"}
+                        />
+                      }
                     />
                   </Td>
                 )}

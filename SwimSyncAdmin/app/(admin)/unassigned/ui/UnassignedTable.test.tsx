@@ -131,3 +131,40 @@ it("retries a denied Payment sort with student order and no payment filter", asy
   expect(read.mock.lastCall?.[0].sort).toEqual({ key: "full_name", dir: "asc" });
   expect(read.mock.lastCall?.[0].filters).not.toHaveProperty("payment");
 });
+
+const drawing = (container: HTMLElement) => container.querySelector("svg[viewBox='0 0 180 120']");
+const nobody = { ...page, rows: [], total: 0, scopeTotal: 0 };
+
+it("draws the child's initials without changing the name", async () => {
+  render(<UnassignedPage />);
+  const cell = (await screen.findByText("Child 1")).closest("td")!;
+  expect(cell.textContent).toBe("Child 1");
+  expect(cell.querySelector("[data-initials]")?.getAttribute("data-initials")).toBe("C1");
+});
+
+it("nobody waiting: the drawing, today's sentence and a way to Students", async () => {
+  read.mockResolvedValue(nobody);
+  const { container } = render(<UnassignedPage />);
+  expect(drawing(container)).toBeNull();
+  await screen.findByText("No unassigned children found.");
+  expect(drawing(container)).toBeTruthy();
+  expect(container.querySelector("table")).toBeNull();
+  expect(screen.getByRole("link", { name: "Go to Students" }).getAttribute("href")).toBe("/students");
+});
+
+it("a search with no matches keeps the table and shows no drawing", async () => {
+  read.mockImplementation(async ({ search }) => (search ? { ...nobody, scopeTotal: 51 } : page));
+  const { container } = render(<UnassignedPage />);
+  await screen.findByText("1–50 of 51");
+  fireEvent.change(screen.getByPlaceholderText("Search by student or parent name..."), { target: { value: "zzz" } });
+  const row = await screen.findByText("No unassigned children found.");
+  expect(row.closest("table")).toBeTruthy();
+  expect(drawing(container)).toBeNull();
+});
+
+it("a failed load shows no drawing", async () => {
+  read.mockRejectedValue(new Error("offline"));
+  const { container } = render(<UnassignedPage />);
+  await screen.findByRole("alert");
+  expect(drawing(container)).toBeNull();
+});

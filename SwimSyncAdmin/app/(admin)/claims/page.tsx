@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { PageHeader } from "@/components/PageHeader";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { useClaims } from "./domain/useClaims";
 import { PendingClaimCard } from "./ui/PendingClaimCard";
 import { DecidedClaims } from "./ui/DecidedClaims";
@@ -21,14 +23,12 @@ export default function ClaimsPage() {
         </div>
       )}
 
-      {p.pending.length === 0 ? (
-        <div className="rounded-card border border-border bg-surface p-8 text-center">
-          <p className="text-body text-ink-muted">Nothing waiting.</p>
-          <p className="mt-1 text-label text-ink-muted">
-            When a parent adds a child who looks like one already on your
-            roster, their request appears here.
-          </p>
-        </div>
+      {p.pending.length === 0 ? !p.loadFailed && (
+        <EmptyState
+          title="Nothing waiting."
+          hint="When a parent adds a child who looks like one already on your roster, their request appears here."
+          action={<Link href="/parents" className="font-medium text-primary hover:underline">Find your join code in Families</Link>}
+        />
       ) : (
         <div className="space-y-4">
           {p.pending.map((c) => (

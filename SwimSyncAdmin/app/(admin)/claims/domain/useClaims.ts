@@ -10,6 +10,7 @@ import { contestedStudentIds, partitionClaims } from "./claimsRows";
 export function useClaims() {
   const [claims, setClaims] = useState<Claim[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [confirming, setConfirming] = useState<Claim | null>(null);
@@ -31,6 +32,7 @@ export function useClaims() {
   async function loadAll() {
     setLoading(true);
     const { data, error } = await rpc.listClaims();
+    setLoadFailed(!!error);
 
     if (error) {
       setError(error.message);
@@ -107,6 +109,7 @@ export function useClaims() {
 
   return {
     loading,
+    loadFailed,
     error,
     busy,
     confirming,

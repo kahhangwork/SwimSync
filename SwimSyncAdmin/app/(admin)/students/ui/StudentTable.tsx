@@ -1,3 +1,7 @@
+import { ClassName } from "@/components/ui/ClassName";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Meter } from "@/components/ui/Meter";
+import { Person } from "@/components/ui/Person";
 import { InfoTip } from "@/components/ui/InfoTip";
 import type { StudentQuery } from "../domain/studentTableContract";
 import { Tag } from "@/components/ui/Tag";
@@ -9,10 +13,10 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { PAYMENT_TAG_LABEL, isPaymentTag } from "@/lib/paymentTag";
 import type { StudentCoverage } from "@/lib/packageCoverage";
 import { hasNoEndDate, NO_END_DATE } from "@/lib/packageCoverage";
-import { isUnclaimed, statusLabel } from "../domain/studentRows";
+import { classTime, isUnclaimed, statusLabel } from "../domain/studentRows";
+import type { ClassColourOf } from "../domain/useClassColours";
 import type { StudentRow } from "../types";
 import { LevelSelect } from "./LevelSelect";
-import { capitalizeDay } from "@/lib/utils";
 
 export type StudentTableProps = {
   students: StudentRow[];
@@ -29,6 +33,10 @@ export type StudentTableProps = {
   savingLevelFor: string | null;
   onSetLevel: (s: StudentRow, levelId: string | null) => void;
   covMap: Map<string, StudentCoverage>;
+  lessonsBought?: Map<string, number | null>;
+  classColour?: ClassColourOf;
+  nothingYet?: boolean;
+  firstAction?: React.ReactNode;
   busyId: string | null;
   onActions: (s: StudentRow) => void;
   statusFilter: string;
@@ -56,6 +64,9 @@ export function StudentTable(p: StudentTableProps) {
       {show("level") && p.levels.length === 0 && !p.loading && !p.readOnly && (
         <p className="mb-2 text-body text-ink-muted">No levels defined. Add them on the Levels and grades page.</p>
       )}
+    {p.nothingYet ? (
+      <EmptyState title="No students found." action={p.firstAction} />
+    ) : (
     <Table className="isolate [&_td]:px-3 [&_th]:px-3">
       <Thead>
         <Th className="sticky left-0 z-10 border-r border-border bg-ground" sort={sort} sortKey="full_name">
@@ -131,12 +142,12 @@ export function StudentTable(p: StudentTableProps) {
             <Tr key={s.id}>
               <Td className="sticky left-0 z-10 border-r border-border bg-surface font-medium text-ink">
                 <button
-                  className="max-w-32 min-[600px]:max-w-48 truncate align-middle text-primary hover:underline"
+                  className="max-w-32 min-[600px]:max-w-60 max-[599px]:[&_[data-initials]]:hidden truncate align-middle text-primary hover:underline"
                   title={s.full_name}
                   onClick={() => p.onActions(s)}
                   disabled={p.busyId === s.id}
                 >
-                  {s.full_name}
+                  <Person name={s.full_name} />
                 </button>
               </Td>
               {show("age") && <Td>{ageFromDob(s.date_of_birth) ?? "—"}</Td>}
@@ -207,7 +218,7 @@ export function StudentTable(p: StudentTableProps) {
                           ? packageMessage
                           : adHoc || cov?.lessonsRemaining == null
                             ? "—"
-                            : `${cov.lessonsRemaining} left`}
+                            : <Meter value={cov.lessonsRemaining} max={p.lessonsBought?.get(s.id) ?? null} label={`${cov.lessonsRemaining} left`} />}
                       </Td>
                     )}
                     {show("expires") && (
@@ -243,8 +254,7 @@ export function StudentTable(p: StudentTableProps) {
                     about={`classes for ${s.full_name}`}
                     items={s.classes.map((c) => (
                       <span key={c.id} title={`${c.title}${c.coach_name ? ` · ${c.coach_name}` : ""}`}>
-                        {c.day ? capitalizeDay(c.day) : c.title}
-                        {c.start ? ` ${c.start}` : ""}
+                        <ClassName title={classTime(c)} colour={p.classColour?.(c.id)} />
                       </span>
                     ))}
                   />
@@ -268,6 +278,7 @@ export function StudentTable(p: StudentTableProps) {
         )}
       </Tbody>
     </Table>
+    )}
     </>
   );
 }

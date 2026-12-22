@@ -1,5 +1,8 @@
-import { useCallback, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useServerTable } from "@/components/useServerTable";
+import { todayInSg } from "@/lib/lessonDates";
+import { familyLessonsBought } from "@/lib/packageSizes";
+import { usePackageSizes } from "@/lib/packageSizes.hook";
 import type { FamilyColumn, FamilyQuery, FamilyRecord, FamilyRow, FamilySummary } from "../types";
 import { fetchFamilyChoices, fetchFamilyPage } from "../dao/parents.repo";
 import { setFamilyActiveDao } from "../dao/parents.rpc";
@@ -34,6 +37,17 @@ export function useParents() {
   useLayoutEffect(() => {
     if (list.page || list.error) setCanSeePayment(list.page?.summary?.canSeePayment === true);
   }, [list.page, list.error]);
+
+  const rows = list.page?.rows;
+  const holders = canSeePayment ? rows?.filter(f => f.lessons_remaining !== null) ?? [] : [];
+  const sizes = usePackageSizes(rows, holders.map(f => f.parent_id));
+  const lessonsBought = useMemo(() => {
+    const today = todayInSg();
+    return new Map(rows?.map(f =>
+      [f.id, familyLessonsBought(sizes, today, f.parent_id, f.tenant_id, f.lessons_remaining)]));
+  }, [sizes, rows]);
+  const narrowed = !!list.query.search.trim() || Object.keys(list.query.filters).length > 0;
+  const nothingYet = !list.pending && list.page?.scopeTotal === 0 && showInactive && !narrowed;
 
   const [pending, setPending] = useState<FamilyRow | null>(null);
   const [takeChildren, setTakeChildren] = useState(true);
@@ -87,6 +101,7 @@ export function useParents() {
 
   return {
     list, showInactive, filterRevision: scope.revision, canSeePayment, toggleInactive, clearAll,
+    lessonsBought, narrowed, nothingYet,
     pending, setPending, openModal, takeChildren, setTakeChildren, busy, actionError, apply,
   };
 }

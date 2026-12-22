@@ -15,6 +15,7 @@ export function toClassInfo(c: ClassInfoRow): ClassInfo {
     start_time: c.start_time,
     location: c.locations?.name ?? null,
     tenant_id: c.tenant_id,
+    colour: c.colour,
   };
 }
 

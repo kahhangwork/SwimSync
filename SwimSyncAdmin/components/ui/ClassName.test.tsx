@@ -18,6 +18,11 @@ describe("ClassName", () => {
     },
   );
 
+  it.each([["sky", "Sky"], [null, "No colour"], [undefined, null]])("on hover, colour %s is named %s", (colour, name) => {
+    const { container } = render(<ClassName title="Dolphins A" colour={colour} />);
+    expect(container.querySelector("[aria-hidden=true]")!.getAttribute("title")).toBe(name);
+  });
+
   it("leaves the title as bare text, so its cell still decides how a long one wraps or clips", () => {
     const { container } = render(<ClassName title={"Dolphins ".repeat(20)} colour="rose" />);
     expect([...container.childNodes].map((n) => n.nodeType)).toEqual([Node.ELEMENT_NODE, Node.TEXT_NODE]);

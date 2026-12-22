@@ -36,4 +36,10 @@ describe("Meter", () => {
     expect(show(<Meter value={0} max={0} />)).toMatchObject({ text: "0 of 0", bar: null });
     expect(show(<Meter value={3} max={null} label="3, no limit" />)).toMatchObject({ text: "3, no limit", bar: null });
   });
+
+  it("takes a control as its label, and shows it without a bar when the maximum is unknown", () => {
+    const label = <button type="button">3 enrolled</button>;
+    expect(show(<Meter value={3} max={6} label={label} />)).toMatchObject({ text: "3 enrolled", width: "50%" });
+    expect(show(<Meter value={3} max={null} label={label} />)).toMatchObject({ text: "3 enrolled", bar: null });
+  });
 });

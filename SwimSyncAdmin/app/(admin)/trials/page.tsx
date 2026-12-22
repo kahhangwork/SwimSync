@@ -1,5 +1,6 @@
 "use client";
 import { PageHeader } from "@/components/PageHeader";
+import { usePermissions } from "@/components/PermissionsProvider";
 import { useTrials } from "./domain/useTrials";
 import { UnpricedNotice } from "./ui/UnpricedNotice";
 import { PastUnmarkedPanel } from "./ui/PastUnmarkedPanel";
@@ -10,6 +11,7 @@ import { ConvertTrialModal } from "./ui/ConvertTrialModal";
 
 export default function TrialsPage() {
   const t = useTrials();
+  const canBook = usePermissions().perms.levels.operations === "edit";
 
 
   return (
@@ -25,7 +27,7 @@ export default function TrialsPage() {
         {t.pricesFailed && <p role="alert">Could not load trial prices. <button type="button" onClick={() => t.retryPrices()}>Retry</button></p>}
         {t.pickerFailed && <p role="alert">Could not load booking choices. <button type="button" onClick={() => t.retryPicker()}>Retry</button></p>}
         <PastUnmarkedPanel t={t} />
-        <UpcomingTable t={t} />
+        <UpcomingTable t={t} canBook={canBook} />
       </fieldset>
 
       <BookTrialModal t={t} />

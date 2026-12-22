@@ -66,6 +66,7 @@ export function buildClassRows(
       coach_id: c.coach_id,
       location_id: c.location_id,
       title: c.title,
+      colour: c.colour,
       day_of_week: c.day_of_week,
       start_time: c.start_time,
       location: c.locations?.name ?? null,

@@ -4,6 +4,9 @@ import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
 import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { dayOfWeekOrder } from "@/lib/tableSort";
+import { ClassName } from "@/components/ui/ClassName";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Meter } from "@/components/ui/Meter";
 import { Tag } from "@/components/ui/Tag";
 import Link from "next/link";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
@@ -68,64 +71,77 @@ export function ClassChecklist(p: {
           <ListCount noun="classes" total={p.rows.length} narrowed={table.narrowed} shown={table.total} />
         </div>
       )}
-      <Table>
-        <Thead>
-          {displayed.map(c => (
-            <Th key={c.key} sort={table.sort} sortKey={c.key}>{c.label}</Th>
-          ))}
-        </Thead>
-        <Tbody>
-          {p.loading ? (
-            <Tr>
-              <Td className="py-8 text-center text-ink-muted" colSpan={5}>
-                Loading…
-              </Td>
-            </Tr>
-          ) : !table.total ? (
-            <Tr>
-              <Td className="py-8 text-center text-ink-muted" colSpan={5}>
-                {table.narrowed ? "No matching classes." : "No active classes."}
-              </Td>
-            </Tr>
-          ) : (
-            table.visible.map((r) => {
-              const done = r.total > 0 && r.assessed === r.total;
-              return (
-                <Tr key={r.id}>
-                  <Td className="font-medium text-ink">
-                    <Link
-                      href={`/assessment/${r.id}?since=${p.since}`}
-                      className="text-primary hover:underline"
-                    >
-                      {r.title}
-                    </Link>
-                  </Td>
-                  <Td>
-                    {day(r)}
-                    {r.day_of_week === p.today ? (
-                      <Tag tone="info" className="ml-2">
-                        Today
-                      </Tag>
-                    ) : null}
-                  </Td>
-                  <Td>{r.coach ?? "—"}</Td>
-                  <Td>{r.location ?? "—"}</Td>
-                  <Td>
-                    <Tag tone={r.total === 0 ? "neutral" : done ? "success" : "warning"}>
-                      {progress(r)}
-                    </Tag>
-                    {r.blocked > 0 ? (
-                      <Tag tone="neutral" className="ml-2">
-                        {blocked(r)}
-                      </Tag>
-                    ) : null}
-                  </Td>
-                </Tr>
-              );
-            })
-          )}
-        </Tbody>
-      </Table>
+      {!p.loading && !p.rows.length && !table.narrowed ? (
+        <EmptyState
+          title="No active classes."
+          action={<Link href="/classes" className="font-medium text-primary hover:underline">Go to Classes</Link>}
+        />
+      ) : (
+        <Table>
+          <Thead>
+            {displayed.map(c => (
+              <Th key={c.key} sort={table.sort} sortKey={c.key}>{c.label}</Th>
+            ))}
+          </Thead>
+          <Tbody>
+            {p.loading ? (
+              <Tr>
+                <Td className="py-8 text-center text-ink-muted" colSpan={5}>
+                  Loading…
+                </Td>
+              </Tr>
+            ) : !table.total ? (
+              <Tr>
+                <Td className="py-8 text-center text-ink-muted" colSpan={5}>
+                  No matching classes.
+                </Td>
+              </Tr>
+            ) : (
+              table.visible.map((r) => {
+                const done = r.total > 0 && r.assessed === r.total;
+                return (
+                  <Tr key={r.id}>
+                    <Td className="font-medium text-ink">
+                      <Link
+                        href={`/assessment/${r.id}?since=${p.since}`}
+                        className="text-primary hover:underline"
+                      >
+                        <ClassName title={r.title} colour={r.colour} />
+                      </Link>
+                    </Td>
+                    <Td>
+                      {day(r)}
+                      {r.day_of_week === p.today ? (
+                        <Tag tone="info" className="ml-2">
+                          Today
+                        </Tag>
+                      ) : null}
+                    </Td>
+                    <Td>{r.coach ?? "—"}</Td>
+                    <Td>{r.location ?? "—"}</Td>
+                    <Td className="max-[1439px]:[&_[aria-hidden]]:hidden">
+                      <Meter
+                        value={r.assessed}
+                        max={r.total}
+                        label={
+                          <Tag tone={r.total === 0 ? "neutral" : done ? "success" : "warning"}>
+                            {progress(r)}
+                          </Tag>
+                        }
+                      />
+                      {r.blocked > 0 ? (
+                        <Tag tone="neutral" className="ml-2">
+                          {blocked(r)}
+                        </Tag>
+                      ) : null}
+                    </Td>
+                  </Tr>
+                );
+              })
+            )}
+          </Tbody>
+        </Table>
+      )}
       {!p.loading && <TablePager {...table.pager} />}
     </>
   );

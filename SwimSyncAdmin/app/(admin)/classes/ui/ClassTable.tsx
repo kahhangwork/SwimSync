@@ -1,5 +1,8 @@
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
+import { ClassName } from "@/components/ui/ClassName";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Meter } from "@/components/ui/Meter";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Users, RotateCcw } from "lucide-react";
@@ -7,14 +10,22 @@ import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { toSgDate, formatSgDate } from "@/lib/lessonDates";
 import { formatTime } from "@/lib/utils";
 import { formatStudentCount, describeStudentCount } from "../domain/classRoster";
-import { colourFor } from "@/lib/classColours";
 import { capitalize } from "../domain/classRows";
 import type { ClassRow } from "../types";
 import { TablePager } from "@/components/TablePager";
 import type { useClassList } from "../domain/useClassList";
 
+type Model = ReturnType<typeof useClassList>;
+
+export function hasNoClasses({ list }: Model) {
+  const { page, pending, error, query } = list;
+  return !pending && !error && !!page?.summary && page.summary.active + page.summary.retired === 0 &&
+    !query.search.trim() && Object.keys(query.filters).length === 0;
+}
+
 export function ClassTable({
   model,
+  firstAction,
   restoringId,
   onSeeStudents,
   onEdit,
@@ -23,7 +34,8 @@ export function ClassTable({
   onRetire,
   onRestore,
 }: {
-  model: ReturnType<typeof useClassList>;
+  model: Model;
+  firstAction?: React.ReactNode;
   restoringId: string | null;
   onSeeStudents: (cls: ClassRow) => void;
   onEdit: (cls: ClassRow) => void;
@@ -41,6 +53,8 @@ export function ClassTable({
       </div>
     );
   }
+
+  if (hasNoClasses(model)) return <EmptyState title="No classes found." action={firstAction} />;
 
   return (
     <>
@@ -69,15 +83,12 @@ export function ClassTable({
               </Td>
             </Tr>
           ) : (
-            classes.map((cls) => (
+            classes.map((cls) => {
+              const places = cls.capacity ?? cls.category_default_capacity;
+              return (
               <Tr key={cls.id}>
                 <Td className="font-medium text-ink">
-                  <span
-                    aria-hidden
-                    className={`mr-2 inline-block h-2.5 w-2.5 rounded-full align-middle ${colourFor(cls.colour).dot}`}
-                    title={colourFor(cls.colour).label}
-                  />
-                  {cls.title}
+                  <ClassName title={cls.title} colour={cls.colour} />
                   {!cls.is_active && (
                     <Tag
                       tone="neutral"
@@ -105,32 +116,40 @@ export function ClassTable({
                 <Td className="text-right font-medium tabular-nums text-ink">
                   S${cls.price_per_lesson.toFixed(2)}
                 </Td>
-                <Td>
-                  <button
-                    onClick={() => onSeeStudents(cls)}
-                    title={describeStudentCount(
-                      cls.student_count,
-                      cls.trial_count
-                    )}
-                    className="inline-flex items-center justify-center rounded-tag px-1.5 py-0.5 text-body font-semibold tabular-nums text-primary underline-offset-2 hover:underline"
-                  >
-                    {formatStudentCount(
-                      cls.student_count,
-                      cls.trial_count
-                    )}
-                  </button>
-                  {(cls.capacity ?? cls.category_default_capacity) != null && (
-                    <span
-                      className="ml-1 text-ink-muted"
-                      title={
-                        cls.capacity != null
-                          ? "Maximum students for this class"
-                          : "Maximum students (category default)"
-                      }
-                    >
-                      / {cls.capacity ?? cls.category_default_capacity}
-                    </span>
-                  )}
+                <Td className="max-[1439px]:[&_[aria-hidden]]:hidden">
+                  <Meter
+                    value={cls.student_count}
+                    max={places}
+                    label={
+                      <>
+                        <button
+                          onClick={() => onSeeStudents(cls)}
+                          title={describeStudentCount(
+                            cls.student_count,
+                            cls.trial_count
+                          )}
+                          className="inline-flex items-center justify-center rounded-tag px-1.5 py-0.5 text-body font-semibold tabular-nums text-primary underline-offset-2 hover:underline"
+                        >
+                          {formatStudentCount(
+                            cls.student_count,
+                            cls.trial_count
+                          )}
+                        </button>
+                        {places != null && (
+                          <span
+                            className="ml-1 text-ink-muted"
+                            title={
+                              cls.capacity != null
+                                ? "Maximum students for this class"
+                                : "Maximum students (category default)"
+                            }
+                          >
+                            / {places}
+                          </span>
+                        )}
+                      </>
+                    }
+                  />
                 </Td>
                 <Td>
                   <div className="flex items-center gap-1.5">
@@ -182,7 +201,8 @@ export function ClassTable({
                   </div>
                 </Td>
               </Tr>
-            ))
+              );
+            })
           )}
         </Tbody>
       </Table>

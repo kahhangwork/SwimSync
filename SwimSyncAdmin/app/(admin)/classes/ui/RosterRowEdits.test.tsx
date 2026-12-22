@@ -68,6 +68,15 @@ describe("RosterDrawer — enrolled row edits", () => {
   });
 });
 
+it("shows initials beside enrolled children and trial guests, with the names unchanged", () => {
+  drawer({ covMap: new Map([["s1", { coverage: "package", lessonsRemaining: 3 } as never]]) });
+  for (const [name, initials, line] of [["Kai", "K", "KaiPackage · 3 left"], ["Dev", "D", "Dev"]]) {
+    const person = screen.getByText(name);
+    expect(person.querySelector("[data-initials]")!.getAttribute("data-initials")).toBe(initials);
+    expect(person.closest("p")!.textContent).toBe(line);
+  }
+});
+
 describe("useRenameChild", () => {
   function setup(fullName = "Kai") {
     const onDone = vi.fn();

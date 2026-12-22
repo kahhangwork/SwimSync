@@ -18,13 +18,13 @@ export type ProgressRow = DataOf<typeof loadProgress>[number];
 
 export function loadActiveClasses() {
   return readList(() => readTableRows((from, to) => supabase.from("classes")
-    .select("id, title, day_of_week, start_time, is_active, coach_id, location_id, coaches(profiles(full_name)), locations(name)",
+    .select("id, title, colour, day_of_week, start_time, is_active, coach_id, location_id, coaches(profiles(full_name)), locations(name)",
       { count: "exact" })
     .eq("is_active", true).order("day_of_week").order("start_time").order("id").range(from, to), row => {
     checkedId(row.coach_id);
     checkedId(row.location_id);
     if (row.is_active !== true || typeof row.title !== "string" || typeof row.start_time !== "string" ||
-      !isDayOfWeek(row.day_of_week) ||
+      !isDayOfWeek(row.day_of_week) || (row.colour !== null && typeof row.colour !== "string") ||
       (row.locations !== null && typeof row.locations?.name !== "string") ||
       (row.coaches !== null && row.coaches?.profiles !== null &&
         typeof row.coaches?.profiles?.full_name !== "string")) incomplete();
