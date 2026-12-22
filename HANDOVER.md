@@ -352,11 +352,12 @@ a history of extensions (PRD, *extend a package by hand*). Part B's two migratio
 The [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) holds the design and what waits for B2. Review also found a charging gap in the live
 *Check marked lessons* draw, filed in `BACKLOG.md`. Where each piece sits and how to ship it is §9.
 
-## 8.242 (2026-12-22) — Faster push CI
+## 8.242 (2026-12-22) — Faster push CI and nightly
 
 **CI only, no product change and no version.** The fixture replays and the Admin time zones now run on parallel runners,
 and a busy port at the database start is retried. [Deployment #169](docs/DEPLOYMENT.md) records the timings and evidence.
-Not done: the nightly sweep, filed in `BACKLOG.md` as *Split the nightly sweep*.
+The nightly then moved to five runners, 76 minutes down to 21, in [Deployment #170](docs/DEPLOYMENT.md).
+The first scheduled run on five runners has not happened yet: check that it starts and that all drivers report.
 
 ## 9. Next steps (pick with the user)
 

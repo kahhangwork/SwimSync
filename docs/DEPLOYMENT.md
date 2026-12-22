@@ -1800,3 +1800,11 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     [One run](https://github.com/kahhangwork/SwimSync/actions/runs/50955485101) failed because port 54322 was busy although reserved.
     The holder is unknown. The reservation now runs before any download and the start is retried. The retry is
     proven against a stub only and had not fired on a runner by this release.
+
+170. **Nightly on five runners · no version (§8.242, 2026-12-22).** `a79875a5..a615c0d3` by fast-forward, one CI-only commit.
+    No migrations, functions or app code. Both Vercel builds and
+    [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50970597819) succeeded. Before the push a full
+    [manual nightly](https://github.com/kahhangwork/SwimSync/actions/runs/50961779864) on the branch passed 79 of 79 drivers in 21 minutes, against 76 on
+    one runner. The five parts took 17 to 21 minutes each. The rebuilt `ui-driver-run` artifact held the same number of files.
+    `report` is red unless every driver is reported exactly once (`scripts/merge-driver-parts.mjs`). Never let a part write
+    the rolling issue itself, or a green part closes it. The database start also retries an image download limit now.

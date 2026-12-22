@@ -286,7 +286,7 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
   output exit the loop.**
 - **Any OTHER run, by id — a nightly, a later CI run, a re-run: `scripts/watch-run.sh
   <id> [<id>…]`. Never an inline loop in a Monitor command** — Monitor runs zsh, and no hook reads its commands
-  (§7.340). A nightly (~2 h) outlives Monitor's 30-min cap — run it with **Bash `run_in_background`**.
+  (§7.340). A nightly (about 20 min on five runners) can outlive Monitor's 30-min cap — run it with **Bash `run_in_background`**.
 - **Migrations:** `supabase migration list --remote` remote filled, 0 pending (again,
   from the linked project, not memory).
 - **Engine/functions:** served-bundle grep.

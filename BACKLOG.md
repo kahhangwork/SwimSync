@@ -465,18 +465,6 @@ next run and got the same fix (DEPLOYMENT #169), so twelve candidates remain.
 **Notes** — Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
 is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
 
-### Split the nightly sweep
-
-**M** [2026-12-22]
-
-Run the UI drivers on about four parallel runners, and start the database through `scripts/ci-supabase-start.sh`.
-
-**Why** — The sweep takes about 84 minutes, so a red or a requested manual run costs most of a working session. It also
-still fails outright when a runner port is busy, which push CI now retries (DEPLOYMENT #169).
-
-**Notes** — Estimated at about 25 minutes from step timings, not measured. Runners are free because the repository is
-public. The rolling red issue must be written once from the combined result, never by each part, or a green part closes it.
-
 ### Driver assertion floors
 
 Two passing drivers exceeded their minimums. Verify the extra assertions before raising
