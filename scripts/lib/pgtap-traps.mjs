@@ -12,6 +12,7 @@ export const RULES = {
   "tautology": "the subject of this assertion is a literal, so it cannot fail — assert on a call, a column or a query (§7.338)",
   "stamp-advance": "NOW() is the transaction's timestamp, so a stamp can never be seen to advance inside the test — plant the old value under ALTER TABLE … DISABLE TRIGGER (§7.220)",
   "throws-state": "throws_ok rolls back its own subtransaction, so 'state unchanged' right after it is true by construction — prove atomicity with a mutation that swallows the inner exception (§7.403)",
+  "bulk-analyze": "1,000 or more rows go in and the planner still thinks the table is empty, so a later query can stall CI for hours — ANALYZE the table after the insert and before the first query (DEPLOYMENT #168, #169)",
 };
 
 const ASSERT = /\b(is|isnt|ok|cmp_ok|results_eq|set_eq|bag_eq|matches|alike|throws_ok|lives_ok)\s*\(/g;
@@ -83,6 +84,74 @@ function statements(masked) {
   return out;
 }
 
+const bulkSeries = (st) => [...st.matchAll(/\bgenerate_series\s*\(\s*(-?\d+)\s*,\s*(-?\d+)\s*(?:,\s*(-?\d+)\s*)?\)/gi)]
+  .some(([, from, to, step = 1]) => Math.floor((to - from) / step) + 1 >= 1000);
+
+const bareTable = (name) => name.trim().toLowerCase().replace(/"/g, "").replace(/^public\./, "").split(/[\s(]/)[0];
+
+function analyzed(st) {
+  const a = /^\s*ANALY[SZ]E\b\s*(?:\([^)]*\)\s*|VERBOSE\b\s*)?([\s\S]*)$/i.exec(st);
+  return a && a[1].replace(/\([^)]*\)/g, "").split(",").map(bareTable).filter(Boolean);
+}
+
+const BUILTIN = /^(in|any|all|and|or|not|exists|values|as|on|over|filter|coalesce|count|sum|min|max|lower|upper|now|generate_series|jsonb?_\w+|to_jsonb?|array_\w+|string_agg|row_number|app_now|app_today|set_config|current_setting)$/i;
+
+const calls = (st, name) => [...st.matchAll(new RegExp(`(?<![\\w.])(?:public\\.)?(${name})\\s*\\(`, "gi"))]
+  .some(([call, fn]) => !BUILTIN.test(fn) && call.search(ASSERT) < 0);
+
+function reads(st, tables) {
+  const touches = calls(st, "\\w+") || tables.some((t) => new RegExp(`\\b${t}\\b`, "i").test(st));
+  if (st.search(ASSERT) >= 0) return touches;
+  if (/^\s*(SELECT|WITH)\b/i.test(st)) {
+    return touches && !/\bINSERT\s+INTO\b/i.test(st) && !/^\s*SELECT\s+(pg_temp\.\w+|set_config|plan|no_plan)\s*\(/i.test(st);
+  }
+  if (!/^\s*CREATE\s+(TEMP(ORARY)?\s+)?TABLE\b[\s\S]*?\bAS\b/i.test(st)) return false;
+  return calls(st, "\\w+_\\w+");
+}
+
+function helperTables(code) {
+  const helpers = new Map();
+  for (const [, name, , body] of code.matchAll(/\bFUNCTION\s+pg_temp\.(\w+)\s*\([^;]*?\bAS\s+(\$\w*\$)([\s\S]*?)\2/gi)) {
+    const tables = [...body.matchAll(/\bINSERT\s+INTO\s+([\w."]+)/gi)].map((x) => bareTable(x[1]));
+    helpers.set(name.toLowerCase(), tables.map((t) => (t === "auth.users" ? "profiles" : t)));
+  }
+  return helpers;
+}
+
+function unanalyzedBulk(m, code) {
+  const helpers = helperTables(code);
+  const pending = [];
+  const sources = [];
+  for (const [s, e] of statements(m)) {
+    const st = m.slice(s, e);
+    const tables = analyzed(st);
+    if (tables) {
+      for (const p of pending) {
+        if (p.late) continue;
+        p.tables = tables.length ? p.tables.filter((t) => !tables.includes(t)) : [];
+        p.done = !p.tables.length;
+      }
+      continue;
+    }
+    const quoted = [...code.slice(s, e).matchAll(/(?:\$(\w*)\$|')(\s*(?:SELECT|WITH)\b[\s\S]*?)(?:\$\1\$|')/gi)].map((x) => x[2]);
+    for (const p of pending) if (!p.done && reads([st, ...quoted].join(" "), p.tables)) p.late = true;
+    const at = s + st.search(/\S/);
+    const into = /\bINSERT\s+INTO\s+([\w."]+)/i.exec(st);
+    const fromSource = into && !/\bWHERE\b[\s\S]*(?<![<>!])=\s*\d|\bVALUES\b/i.test(st) &&
+      sources.some((v) => new RegExp(`\\b(?:FROM|JOIN)\\s+${v}\\b`, "i").test(st));
+    if (!bulkSeries(st) && !fromSource) continue;
+    const view = /\bCREATE\s+(?:TEMP(?:ORARY)?\s+)?(?:VIEW|TABLE)\s+(\w+)/i.exec(st);
+    if (view) sources.push(view[1]);
+    if (into) pending.push({ tables: [bareTable(into[1])], at: s + into.index });
+    const helper = helpers.get(/^\s*SELECT\s+pg_temp\.(\w+)\s*\(/i.exec(st)?.[1].toLowerCase());
+    if (helper?.length) {
+      const people = ["parent", "coach"].filter((kind) => helper.includes("profiles") && code.slice(s, e).includes(`'${kind}'`));
+      pending.push({ tables: [...helper, ...people.map((kind) => (kind === "coach" ? "coaches" : "parents"))], at });
+    }
+  }
+  return pending.filter((p) => !p.done).map((p) => p.at);
+}
+
 export function scan(src) {
   const code = blankComments(src);
   const m = maskStrings(code);
@@ -136,6 +205,8 @@ export function scan(src) {
     }
     if (!/\b(WHERE|JOIN)\b/i.test(tail)) hit("unscoped-count", c.index);
   }
+
+  for (const at of unanalyzedBulk(m, code)) hit("bulk-analyze", at);
 
   let lastThrows = -1;
   for (const a of m.matchAll(ASSERT)) {
@@ -203,8 +274,17 @@ const CANARIES = [
   ["tautology", "BEGIN;\nSELECT is('2026-08-01'::date, '2026-08-01'::date, 'd');"],
   ["stamp-advance", "BEGIN;\nSELECT ok((SELECT graded_at > app_now() - interval '1 day' FROM t), 'd');"],
   ["throws-state", "BEGIN;\nSELECT throws_ok($$ SELECT f() $$, 'P0001', 'm', 'd');\nSELECT is((SELECT s FROM t), 'a', 'and the row is unchanged');"],
+  ["bulk-analyze", "BEGIN;\nANALYZE students;\nINSERT INTO students (id)\nSELECT n FROM generate_series(2001,1001,-1) n;\nANALYZE parents;\nSELECT f();"],
+  ["bulk-analyze", "BEGIN;\nCREATE TEMP VIEW seed AS SELECT n FROM generate_series(1,1003) n;\nINSERT INTO credit_notes (id) SELECT n FROM seed;\nSELECT f();"],
+  ["bulk-analyze", "BEGIN;\nCREATE FUNCTION pg_temp.make_user(n integer) RETURNS void LANGUAGE sql AS $$ INSERT INTO auth.users (id) VALUES (n) $$;\nSELECT pg_temp.make_user(n) FROM generate_series(1, 1000) n;\nANALYZE classes;\nSELECT f();"],
+  ["bulk-analyze", "BEGIN;\nINSERT INTO students SELECT n FROM generate_series(1,1000) n;\nSELECT slow_query();\nANALYZE students;"],
+  ["bulk-analyze", "BEGIN;\nINSERT INTO students SELECT n FROM generate_series(1,1000) n;\nCREATE TEMP TABLE pages AS SELECT student_table(1);\nANALYZE students;"],
+  ["bulk-analyze", "BEGIN;\nINSERT INTO students SELECT n FROM generate_series(1,1000) n;\nSELECT results_eq($$SELECT student_table()$$, $$SELECT 1$$);\nANALYZE students;"],
+  ["bulk-analyze", "BEGIN;\nCREATE TEMP TABLE families AS SELECT n FROM generate_series(1,1000) n;\nINSERT INTO parent_tenants SELECT n FROM families WHERE n >= 1;\nANALYZE parents;\nSELECT f();"],
 ];
 const CLEAN = [
+  "BEGIN;\nCREATE FUNCTION pg_temp.make_user(n integer) RETURNS void LANGUAGE sql AS $$ INSERT INTO auth.users (id) VALUES (n) $$;\nINSERT INTO public.students (id) SELECT n FROM generate_series(1,1000) n;\nSELECT pg_temp.make_user(n) FROM generate_series(1,1000) n;\nCREATE TEMP TABLE kids AS SELECT n FROM generate_series(1,1000) n JOIN students s ON s.id = pg_temp.sid(n);\nINSERT INTO parent_students SELECT n FROM kids WHERE n=13;\nSELECT 1;\nANALYZE profiles;\nANALYZE students;\nSELECT is(g(), ARRAY(SELECT n FROM generate_series(1,2000) n), 'd');",
+  "BEGIN;\nINSERT INTO students (id) SELECT n FROM generate_series(1,999) n;\nINSERT INTO students (id) SELECT n FROM generate_series(0,2000,10) n;\nINSERT INTO students (id) SELECT n FROM generate_series(1000,1) n;\nSELECT f();",
   "BEGIN;\nCREATE TEMP TABLE _t AS SELECT 1 AS id;\nGRANT SELECT ON _t TO authenticated;\nSET LOCAL ROLE authenticated;\nSELECT throws_like($$ SELECT g((SELECT id FROM _t)) $$, '%refused', 'd');\nSELECT is((SELECT count(*) FROM invoices WHERE tenant_id = 'x')::int, 2, 'd');\nSELECT is(f('2026-08-01'), '2026-08-01'::date, 'd');\n-- SELECT throws_ok($$ x $$, 'P0001', NULL, 'commented out');\nSELECT * FROM finish();",
 ];
 
