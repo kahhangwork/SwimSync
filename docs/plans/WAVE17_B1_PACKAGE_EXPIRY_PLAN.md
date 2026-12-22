@@ -1,6 +1,6 @@
 # Wave 17 B1: Extend fixes, then packages with no end date
 
-2026-12-22 · Status in [plan index](README.md). Reviewed by `plan-reviewer`. The user approved Part A on 2026-12-22. Part B is not started. B0 decisions are in the [Waves 16–19 plan](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22).
+2026-12-22 · Status in [plan index](README.md). Reviewed by `plan-reviewer`. The user approved Part A on 2026-12-22. On 2026-12-22 the user also asked to build Part B locally ahead of the freeze. It is merged to local main only, and its release still waits as below. B0 decisions are in the [Waves 16–19 plan](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22).
 
 Two separate releases, each safe on its own. Part A is admin app only, aims for 25 Dec and changes no database. Part B changes the database after December is billed and you delete the billing freeze file.
 
@@ -29,6 +29,7 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
 7. Tests: weeks and date paths, today, a past date, over 365 days, an expired package, a refused save, a failed history read, and an extend that calls no draw. Prove each fails without the change.
    - ⚠ RISK 9 MITIGATION: Search the browser drivers for the dialog wording before changing it. Update `verify-packages-admin`, `verify-package-draw-at-marking` and `verify-single-child-packages` in the same commit and run each with `--only`.
 8. Release through `/deploy` on your word, by 25 Dec.
+   - ⚠ RISK 10 MITIGATION: Local main also holds Part B. Release only the commits below `package_no_expiry`, from a branch at the last Part A commit. Never push local main while Part B waits.
    - ⚠ RISK 2 MITIGATION: Confirm it is live with `scripts/watch-deploy.sh --expect` and a string only the new dialog has.
    - ⚠ RISK 2 MITIGATION: If no scheduled nightly containing Part A has passed by 12:00 on 27 Dec, ask the user about a revert then. From 00:00 on 28 Dec the freeze check blocks package changes, reverts included.
 
@@ -37,8 +38,13 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
    - ⚠ RISK 4 MITIGATION: The existing package triggers refuse `no_expiry` from any signed-in user until B2. A purchase copies it from its product, never from the request. Test as an admin and as a parent, proven red first.
    - ⚠ RISK 8 MITIGATION: Keep weeks required and above 0, and let `no_expiry` override them. A product with no end date then holds a placeholder number of weeks, so every screen must check `no_expiry` first and never show it.
    - ⚠ RISK 8 MITIGATION: Count the production rows each new constraint checks before writing it.
+   - Built locally 2026-12-22 as `20261222000100_package_no_expiry.sql`, not deployed. Production held 1 product and no purchases.
+   - A purchase with `no_expiry` whose product also has it was sold without an end date, so there is nothing to restore. If only the purchase has it, the end date was removed and can be restored.
+   - The trigger works out the restored date itself, and refuses to remove an end date it could not restore exactly.
 10. A purchase whose end date was removed keeps its weeks and extension days.
     - ⚠ RISK 7 MITIGATION: While `no_expiry` is set, holidays, cancellations and Extend leave those day counts unchanged.
+    - Migration 1 already refuses a change to those day counts while `no_expiry` is set. Until Migration 2, voiding a holiday or cancelling a lesson for a child on such a package fails as a whole.
+    - ⚠ RISK 7 MITIGATION: Migration 2 makes `apply_holiday_reconcile` and `apply_cancel_reconcile` skip these packages, cancelled ones included, and leave their extension rows alone. `holiday_covering_package` ignores the end date today and still picks them by their placeholder weeks.
     - ⚠ RISK 7 MITIGATION: Test: set `no_expiry` on a dated purchase, void a holiday, cancel a lesson, clear `no_expiry`. The end date must equal the original exactly.
 11. Migration 2: update every function that reads expiry, one by one, from its live body.
     - ⚠ RISK 1 MITIGATION: Build the list from the live database: 20 functions read the end date and 12 read weeks today. Mark each changed, or unchanged with the reason.
