@@ -13,6 +13,7 @@ export type PackageEmailData = {
   amountPayable?: number;
   discountAmount?: number;
   expiresOn?: string | null;
+  noExpiry?: boolean;
   startDate?: string | null;
   payUrl?: string | null;
   childName?: string | null;
@@ -197,10 +198,10 @@ export function buildConfirmedHtml(d: PackageEmailData): string {
            : ""
        }
        ${
-         d.expiresOn
+         d.noExpiry || d.expiresOn
            ? `<tr>
          <td style="padding:6px 0;font-size:13px;color:#525252;">Valid until</td>
-         <td style="padding:6px 0;font-size:13px;color:#0a0a0a;text-align:right;">${escapeHtml(formatDate(d.expiresOn))}</td>
+         <td style="padding:6px 0;font-size:13px;color:#0a0a0a;text-align:right;">${d.noExpiry || !d.expiresOn ? "No end date" : escapeHtml(formatDate(d.expiresOn))}</td>
        </tr>`
            : ""
        }

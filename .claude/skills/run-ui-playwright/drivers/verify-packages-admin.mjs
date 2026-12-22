@@ -220,7 +220,7 @@ try {
     ev === `manual|14|PkgAdm goodwill|${OWNER}`, ev);
   const savedText = flat(await extModal.getByRole("status").innerText({ timeout: 8000 }).catch(() => "(no result)"));
   check("the dialog shows the date read back from the database",
-    savedText.includes(`now ends on ${dmy(sql(endQ))}`) && !/you chose/.test(savedText), savedText);
+    savedText.includes(`Extended to ${dmy(sql(endQ))}`) && !/you chose/.test(savedText), savedText);
   await extModal.getByRole("button", { name: "Close", exact: true }).click();
   await extModal.waitFor({ state: "detached", timeout: 8000 });
   const newExpiry = sgLabel(sql(`SELECT expires_on FROM parent_packages WHERE id='${PKG_ALDER}'`),

@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
 import { contactNumber, displayPhone } from "@/lib/contactPhone";
 import type { StudentCoverage } from "@/lib/packageCoverage";
+import { hasNoEndDate, NO_END_DATE } from "@/lib/packageCoverage";
 import type { StudentRow } from "../types";
 import { load } from "../domain/loadDetails";
 
@@ -156,7 +157,7 @@ export function StudentDetails(p: DetailProps & { student: StudentRow; tab: Tab 
             rows={[
               ["Package", !c || c.coverage === "ad_hoc" ? "Ad-hoc" : (c.packageName ?? "Package")],
               ["Lessons left", c?.lessonsRemaining ?? "—"],
-              ["Expires", date(c?.expiresOn ?? null)],
+              ["Expires", c && hasNoEndDate(c) ? NO_END_DATE : date(c?.expiresOn ?? null)],
             ]}
           />
         ))}

@@ -3,21 +3,21 @@ import { useServerTable } from "@/components/useServerTable";
 import { completeTable } from "@/lib/tableQuery";
 import { fetchBacklogChoices, fetchBacklogPage } from "../dao/backlogPage.rpc";
 import {
-  initialBacklogQuery, type BacklogQuery, type BacklogColumn, type BacklogPage, type BacklogRecord, type BacklogSummary,
+  initialBacklogQuery, type BacklogQuery, type BacklogColumn, type BacklogPage, type BacklogRecord, type BacklogSummary, type BacklogWindow,
 } from "./backlogDraw";
 
 function sameSummary(before: BacklogSummary, after?: BacklogSummary) {
-  return after?.total === before.total && after.thisPackage === before.thisPackage &&
+  return after?.fingerprint === before.fingerprint && after.total === before.total && after.thisPackage === before.thisPackage &&
     after.otherPackage === before.otherPackage && after.adhoc === before.adhoc;
 }
 
-export function useBacklogTable(packageId: string, initialPage: BacklogPage) {
+export function useBacklogTable(packageId: string, window: BacklogWindow, initialPage: BacklogPage) {
   const [changed, setChanged] = useState(false);
   const read = useCallback((query: BacklogQuery) =>
-    query === initialBacklogQuery ? Promise.resolve(initialPage) : fetchBacklogPage(packageId, query),
-  [packageId, initialPage]);
+    query === initialBacklogQuery ? Promise.resolve(initialPage) : fetchBacklogPage(packageId, window, query),
+  [packageId, window, initialPage]);
   const choices = useCallback((query: BacklogQuery, column: BacklogColumn) =>
-    fetchBacklogChoices(packageId, query, column), [packageId]);
+    fetchBacklogChoices(packageId, window, query, column), [packageId, window]);
   const table = useServerTable<BacklogRecord, BacklogColumn, BacklogColumn, "all", BacklogSummary>(
     initialBacklogQuery, read, choices,
   );

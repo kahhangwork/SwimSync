@@ -95,7 +95,7 @@ function Packages({ operationsEdit }: { operationsEdit: boolean }) {
   const productForm = useProductForm({ setBusy, reload: load });
   const { openProductModal } = productForm;
 
-  const extend = useExtend({ setBusy, reload: load });
+  const extend = useExtend({ setBusy, reload: load, onCovered: backlog.askAfterExtending });
   const { openExtend } = extend;
 
   const sale = useSale({

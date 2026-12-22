@@ -172,7 +172,7 @@ SELECT is((SELECT count(*)::int FROM pg_proc
            HAVING bool_or(oid = to_regprocedure('public.package_draw_for(uuid,uuid)'))
               AND bool_or(oid = to_regprocedure('public.guard_package_draw_order()'))
               AND bool_or(oid IN (to_regprocedure('public.package_backlog_preview(uuid)'),
-                                  to_regprocedure('admin_tables.backlog_source(uuid)')))),
+                                  to_regprocedure('admin_tables.backlog_source(uuid,date,date)')))),
   3, '1f: ...and the census is not vacuous — it sees the draw, PK001 and the preview');
 SELECT is(pg_get_function_result('public.merge_students(uuid,uuid)'::regprocedure),
   'TABLE(moved_parent_links integer, moved_trial_bookings integer, moved_makeup_bookings integer, moved_settlements integer, moved_claims integer, moved_skill_progress integer, dropped_collisions integer)',

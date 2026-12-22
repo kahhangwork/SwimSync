@@ -16,7 +16,7 @@ jest.mock("@/lib/supabase", () => {
 
 const product = (over: Partial<PackageProduct>): PackageProduct => ({
   id: "oc5", tenant_id: "tA", single_child: true, name: "OC5", business_name: "Orcas", category_name: null,
-  lesson_count: 5, rate_per_lesson: 30, validity_weeks: 20, ...over,
+  lesson_count: 5, rate_per_lesson: 30, validity_weeks: 20, no_expiry: false, ...over,
 });
 const kid = (id: string, name: string, tenant_id = "tA"): ChildOption => ({ id, name, tenant_id, active: true });
 
@@ -65,9 +65,33 @@ it("a held one-child package says whose it is", () => {
   const pkg = {
     id: "pp", name: "OC5", business_name: "Orcas", category_name: null, lesson_count: 5, rate_per_lesson: 30,
     total_value: 150, amount_payable: 150, discount_amount: 0, status: "active", offered_by: null,
-    expires_on: "2027-01-01", live_lessons_remaining: 5, live_value_remaining: 150,
+    expires_on: "2027-01-01", no_expiry: false, live_lessons_remaining: 5, live_value_remaining: 150,
     holiday_extension_days: 0, cancel_extension_days: 0, student_id: "ava", child_name: "Ava",
   } as ParentPackage;
   setup([], [kid("ava", "Ava")], [pkg]);
   expect(screen.getByText("For Ava only")).toBeTruthy();
+});
+
+it("no end date: said on the held package and the one for sale, without placeholder weeks or extension days", () => {
+  const pkg = {
+    id: "pp", name: "Open", business_name: "Orcas", category_name: null, lesson_count: 5, rate_per_lesson: 30,
+    total_value: 150, amount_payable: 150, discount_amount: 0, status: "active", offered_by: null,
+    expires_on: null, no_expiry: true, live_lessons_remaining: 5, live_value_remaining: 150,
+    holiday_extension_days: 7, cancel_extension_days: 14, student_id: null, child_name: null,
+  } as ParentPackage;
+  setup([product({ single_child: false, validity_weeks: 37, no_expiry: true })], [], [pkg]);
+  expect(screen.getByText("No end date")).toBeTruthy();
+  expect(screen.getByText(/, no end date\./)).toBeTruthy();
+  expect(screen.queryByText(/37|\+7|\+14/)).toBeNull();
+});
+
+it.each(["admin", null])("a package waiting for payment says it has no end date before paying, offered_by=%s", (offered_by) => {
+  const pkg = {
+    id: "pp", name: "Open", business_name: "Orcas", category_name: null, lesson_count: 5, rate_per_lesson: 30,
+    total_value: 150, amount_payable: 150, discount_amount: 0, status: "pending", offered_by,
+    expires_on: null, no_expiry: true, live_lessons_remaining: null, live_value_remaining: null,
+    holiday_extension_days: 0, cancel_extension_days: 0, student_id: null, child_name: null,
+  } as ParentPackage;
+  setup([], [], [pkg]);
+  expect(screen.getByText(/5 lessons, no end date ·/)).toBeTruthy();
 });

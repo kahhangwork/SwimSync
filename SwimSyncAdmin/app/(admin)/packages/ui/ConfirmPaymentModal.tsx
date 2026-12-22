@@ -37,8 +37,10 @@ export function ConfirmPaymentModal({
                 off {money(confirming.total_value)})
               </span>
             )}
-            . Confirming activates the package; its validity runs from the
-            start date below.
+            . Confirming activates the package;{" "}
+            {confirming.no_expiry
+              ? "it covers lessons from the start date below and has no end date."
+              : "its validity runs from the start date below."}
           </>
         )}
       </p>

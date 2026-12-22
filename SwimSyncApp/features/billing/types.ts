@@ -30,6 +30,7 @@ export type ParentPackage = {
   status: "pending" | "active" | "cancelled";
   offered_by: string | null;
   expires_on: string | null;
+  no_expiry: boolean;
   live_lessons_remaining: number | null;
   live_value_remaining: number | null;
   holiday_extension_days: number;
@@ -50,6 +51,7 @@ export type PackageProduct = {
   lesson_count: number;
   rate_per_lesson: number;
   validity_weeks: number;
+  no_expiry: boolean;
 };
 
 export type CreditNote = {

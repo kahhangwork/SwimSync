@@ -28,6 +28,7 @@ export type LivePackage = {
   parent_id: string;
   student_id: string | null;
   category_id: string | null;
-  expires_on: string;
+  start_date: string;
+  expires_on: string | null;
   live_lessons_remaining: number;
 };

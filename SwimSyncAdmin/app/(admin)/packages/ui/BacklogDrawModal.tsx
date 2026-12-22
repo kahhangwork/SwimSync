@@ -10,7 +10,9 @@ import {
   backlogRowFunding,
   drawResultText,
   lessonCount,
+  LESSONS_CHANGED,
   type BacklogColumn,
+  type BacklogWindow,
 } from "../domain/backlogDraw";
 import type { BacklogDraw } from "../domain/useBacklogDraw";
 
@@ -21,16 +23,21 @@ const columns = [
 
 const DM: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 
+const between = ({ after, through }: BacklogWindow) =>
+  `after ${after && formatSgStamp(after, DM)} and up to ${through && formatSgStamp(through, DM)}`;
+
 export function BacklogDrawModal({ form }: { form: BacklogDraw }) {
   const { backlog, drawing, dismiss } = form;
   if (!backlog) return null;
+  const since = backlog.source === "extension"
+    ? between(backlog.window)
+    : <>since <strong>{backlog.packageName}</strong>&rsquo;s start date</>;
   return (
     <Modal open onClose={dismiss} dismissDisabled={drawing} title="Lessons already marked" size="lg">
       {backlog.initialPage.summary.total === 0 ? (
         <>
           <p className="text-body text-ink-secondary" data-testid="backlog-empty">
-            Nothing to draw. No lesson marked since{" "}
-            <strong>{backlog.packageName}</strong>&rsquo;s start date is waiting
+            Nothing to draw. No lesson marked {since} is waiting
             — each one is already drawn from a package, billed, or outside what
             this package covers.
           </p>
@@ -39,20 +46,23 @@ export function BacklogDrawModal({ form }: { form: BacklogDraw }) {
           </div>
         </>
       ) : (
-        <Preview key={backlog.packageId} form={form} backlog={backlog} />
+        <Preview key={backlog.packageId + ":" + backlog.version} form={form} backlog={backlog} />
       )}
     </Modal>
   );
 }
 
 function Preview({ form, backlog }: { form: BacklogDraw; backlog: NonNullable<BacklogDraw["backlog"]> }) {
-  const { drawing, draw, dismiss } = form;
+  const { drawing, draw, recheck, dismiss } = form;
   const s = backlog.initialPage.summary;
-  const list = useBacklogTable(backlog.packageId, backlog.initialPage);
+  const list = useBacklogTable(backlog.packageId, backlog.window, backlog.initialPage);
   const { query, pending, page } = list;
+  const payable = s.thisPackage + s.otherPackage > 0;
   const narrowed = !!query.search || Object.keys(query.filters).length > 0;
 
-  if (backlog.drawn !== null || list.changed) {
+  const stale = backlog.stale ?? (list.changed ? LESSONS_CHANGED : null);
+
+  if (backlog.drawn !== null || stale) {
     return (
       <>
         {backlog.drawn !== null ? (
@@ -61,11 +71,16 @@ function Preview({ form, backlog }: { form: BacklogDraw; backlog: NonNullable<Ba
           </p>
         ) : (
           <p role="alert" className="text-body text-status-danger-text">
-            The lessons changed. Close this preview and check marked lessons again.
+            {stale}
           </p>
         )}
-        <div className="mt-4 flex justify-end">
-          <Button onClick={dismiss}>Close</Button>
+        <div className="mt-4 flex justify-end gap-2">
+          {backlog.drawn === null && (
+            <Button variant="outline" onClick={recheck} disabled={drawing}>
+              {drawing ? "Checking…" : "Check again"}
+            </Button>
+          )}
+          <Button onClick={dismiss} disabled={drawing}>Close</Button>
         </div>
       </>
     );
@@ -73,7 +88,15 @@ function Preview({ form, backlog }: { form: BacklogDraw; backlog: NonNullable<Ba
 
   return (
     <>
-      {backlog.source === "check" ? (
+      {backlog.source === "extension" && backlog.window.after && backlog.window.through ? (
+        <p className="text-body text-ink-secondary">
+          Extended <strong>{backlog.packageName}</strong> to{" "}
+          <strong>{formatSgStamp(backlog.window.through, DM)}</strong>.{" "}
+          {lessonCount(s.total)} marked {between(backlog.window)}{" "}
+          {s.total === 1 ? "hasn't" : "haven't"} been drawn from a package
+          or billed yet.
+        </p>
+      ) : backlog.source === "check" ? (
         <p className="text-body text-ink-secondary">
           {lessonCount(s.total)} marked since{" "}
           <strong>{backlog.packageName}</strong>&rsquo;s start date{" "}
@@ -140,21 +163,25 @@ function Preview({ form, backlog }: { form: BacklogDraw; backlog: NonNullable<Ba
         <p className="mt-3 text-body text-status-danger-text" role="alert">{backlog.error}</p>
       )}
       <p className="mt-3 text-body text-ink">
-        {s.total === 1 ? "Draw applies to this lesson even when hidden." :
+        {!payable ? "No package has a lesson left to pay for these, so there is nothing to draw." :
+          s.total === 1 ? "Draw applies to this lesson even when hidden." :
           `Draw applies to all ${lessonCount(s.total)}, including hidden rows.`}
       </p>
       {list.choiceError && (
         <p className="mt-2 text-body text-status-danger-text" role="alert">
-          Could not verify filter choices. Retry the filter or close and check marked lessons again.
+          Could not verify filter choices. Retry the filter, or{" "}
+          <Button variant="ghost" onClick={recheck} disabled={drawing}>check these lessons again</Button>
         </p>
       )}
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" onClick={dismiss} disabled={drawing}>
           Keep as ad-hoc
         </Button>
-        <Button onClick={draw} disabled={drawing || pending || !!list.error || list.choiceError || list.choosing || !page}>
-          {drawing ? "Drawing…" : "Draw from package"}
-        </Button>
+        {payable && (
+          <Button onClick={draw} disabled={drawing || pending || !!list.error || list.choiceError || list.choosing || !page}>
+            {drawing ? "Drawing…" : "Draw from package"}
+          </Button>
+        )}
       </div>
       <p className="mt-2 text-label text-ink-muted">
         Keep as ad-hoc bills them at the next run. Lessons already invoiced

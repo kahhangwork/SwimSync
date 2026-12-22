@@ -7,6 +7,7 @@ import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
 import { Table, Thead, Th, Tbody, Tr, Td, controlledTableSort, useTableSort } from "@/components/Table";
 import { StatusBadge } from "@/components/StatusBadge";
 import type { StudentCoverage } from "@/lib/packageCoverage";
+import { hasNoEndDate, NO_END_DATE } from "@/lib/packageCoverage";
 import { isUnclaimed, statusLabel } from "../domain/studentRows";
 import type { StudentRow } from "../types";
 import { LevelSelect } from "./LevelSelect";
@@ -201,6 +202,8 @@ export function StudentTable(p: StudentTableProps) {
                       <Td>
                         {packageMessage
                           ? packageMessage
+                          : cov && hasNoEndDate(cov)
+                            ? NO_END_DATE
                           : adHoc || !cov?.expiresOn
                             ? "—"
                             : formatSgStamp(cov.expiresOn, {

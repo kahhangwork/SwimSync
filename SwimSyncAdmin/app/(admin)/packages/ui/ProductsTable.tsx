@@ -5,6 +5,7 @@ import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
 import { money } from "../constants";
+import { validityText } from "../domain/validity";
 import { ListCount } from "@/components/ListCount";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
@@ -144,7 +145,7 @@ export function ProductsTable({
                   {money(p.lesson_count * p.rate_per_lesson)}
                 </Td>
                 <Td>
-                  {p.validity_weeks} week{p.validity_weeks === 1 ? "" : "s"}
+                  {validityText(p)}
                 </Td>
                 <Td>{p.holder_count}</Td>
                 {canEdit && (
@@ -173,7 +174,7 @@ export function ProductsTable({
           <div className="space-y-4">
             <p className="break-words text-body text-ink-secondary">
               <strong>{retiring.name}</strong> · {retiring.category_name ?? "All classes"} · {retiring.lesson_count} lesson{retiring.lesson_count === 1 ? "" : "s"}
-              {" · "}{money(retiring.lesson_count * retiring.rate_per_lesson)} · {retiring.validity_weeks} week{retiring.validity_weeks === 1 ? "" : "s"}
+              {" · "}{money(retiring.lesson_count * retiring.rate_per_lesson)} · {validityText(retiring)}
             </p>
             <p className="text-body text-ink-secondary">
               This package will no longer be available for new sales. Existing purchases keep their terms.

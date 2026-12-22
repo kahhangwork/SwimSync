@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi, type Mock } from "vitest";
 import { BacklogDrawModal } from "./BacklogDrawModal";
+import { WHOLE_PACKAGE } from "../domain/backlogDraw";
 import type { BacklogDraw } from "../domain/useBacklogDraw";
 
 let read: Mock;
@@ -15,14 +16,17 @@ const rows = Array.from({ length: 51 }, (_, index) => ({
   session_date: "2026-09-15", start_time: "07:00:00", student_name: "Ava", class_title: "Class " + index,
   funding_package_id: "p1", funding_package_name: "Pack", funds_this: true,
 }));
-const summary = { total: 51, thisPackage: 51, otherPackage: 0, adhoc: 0 };
+const fingerprint = "f".repeat(64);
+const summary = { total: 51, thisPackage: 51, otherPackage: 0, adhoc: 0, fingerprint };
 const initialPage = { rows: rows.slice(0, 50), offset: 0, revision: "a".repeat(64), total: 51, scopeTotal: 51, summary };
 const last = { ...initialPage, offset: 50, rows: rows.slice(50) };
 const setupPaged = () => {
   const draw = vi.fn();
   const form: BacklogDraw = {
-    backlog: { initialPage, packageId: "p1", packageName: "Pack", drawn: null, error: null, source: "check" },
-    drawing: false, checking: null, draw, dismiss: vi.fn(), offer: vi.fn(), check: vi.fn(),
+    backlog: { initialPage, packageId: "p1", packageName: "Pack", drawn: null, error: null, source: "check",
+      window: WHOLE_PACKAGE, version: 0, stale: null },
+    drawing: false, checking: null, draw, recheck: vi.fn(), dismiss: vi.fn(), offer: vi.fn(), check: vi.fn(),
+    askAfterExtending: vi.fn(),
   };
   render(<BacklogDrawModal form={form} />);
   return draw;
@@ -30,7 +34,7 @@ const setupPaged = () => {
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 
 beforeEach(() => {
-  read = vi.fn().mockImplementation(async (_id, { offset }) => offset ? last : initialPage);
+  read = vi.fn().mockImplementation(async (_id, _window, { offset }) => offset ? last : initialPage);
   choices = vi.fn().mockResolvedValue({ ...initialPage, rows: [], total: 0 });
 });
 
@@ -56,7 +60,7 @@ it("offers filters for every data column", async () => {
 });
 
 it.each(["changed", "failed"])("blocks the draw on a %s page", async mode => {
-  read.mockImplementation(async (_id, { offset }) => {
+  read.mockImplementation(async (_id, _window, { offset }) => {
     if (!offset) return initialPage;
     if (mode === "failed") throw new Error("offline");
     return { ...last, summary: { ...summary, thisPackage: 50, adhoc: 1 } };
@@ -76,7 +80,7 @@ function setup(backlog: Partial<NonNullable<BacklogDraw["backlog"]>> = {}, drawi
     total: 2, scopeTotal: 2,
     rows: [rows[0], { ...rows[1], id: "1:s2", student_id: "s2", student_name: "Ben",
       funds_this: false, funding_package_id: null, funding_package_name: null }],
-    summary: { total: 2, thisPackage: 1, otherPackage: 0, adhoc: 1 },
+    summary: { total: 2, thisPackage: 1, otherPackage: 0, adhoc: 1, fingerprint },
   };
   read.mockResolvedValue(preview);
   const form: BacklogDraw = {
@@ -87,6 +91,9 @@ function setup(backlog: Partial<NonNullable<BacklogDraw["backlog"]>> = {}, drawi
       drawn: null,
       error: null,
       source: "activation",
+      window: WHOLE_PACKAGE,
+      version: 0,
+      stale: null,
       ...backlog,
     },
     drawing,
@@ -94,6 +101,8 @@ function setup(backlog: Partial<NonNullable<BacklogDraw["backlog"]>> = {}, drawi
     offer: vi.fn(),
     check: vi.fn(),
     draw: vi.fn(),
+    recheck: vi.fn(),
+    askAfterExtending: vi.fn(),
     dismiss: vi.fn(),
   };
   render(<BacklogDrawModal form={form} />);
@@ -140,13 +149,55 @@ describe("BacklogDrawModal", () => {
   it("a check that found nothing says so, with Close only", () => {
     const form = setup({ source: "check", initialPage: {
       ...initialPage, rows: [], total: 0, scopeTotal: 0,
-      summary: { total: 0, thisPackage: 0, otherPackage: 0, adhoc: 0 },
+      summary: { total: 0, thisPackage: 0, otherPackage: 0, adhoc: 0, fingerprint },
     } });
     expect(screen.getByTestId("backlog-empty").textContent).toMatch(/Nothing to draw/);
     expect(screen.queryByText("Draw from package")).toBeNull();
     expect(screen.queryByText("Keep as ad-hoc")).toBeNull();
     fireEvent.click(screen.getByText("Close"));
     expect(form.dismiss).toHaveBeenCalledTimes(1);
+  });
+
+  const extension = { source: "extension" as const, window: { after: "2026-10-01", through: "2026-10-29" } };
+
+  it("after extending, gives both dates and the full total before either answer", () => {
+    setup(extension);
+    const text = document.body.textContent;
+    expect(text).toContain("Extended 10 lessons to 29 Oct 2026. 2 lessons marked after 1 Oct 2026 and up to 29 Oct 2026 haven");
+    expect(text).toContain("Draw applies to all 2 lessons");
+    expect(screen.getByText("Draw from package")).toBeTruthy();
+    expect(screen.getByText("Keep as ad-hoc")).toBeTruthy();
+  });
+
+  it("offers no Draw when no package can pay for any of the lessons", () => {
+    setup({ ...extension, initialPage: { ...initialPage, rows: [], total: 2, scopeTotal: 2,
+      summary: { total: 2, thisPackage: 0, otherPackage: 0, adhoc: 2, fingerprint } } });
+    expect(screen.queryByText("Draw from package")).toBeNull();
+    expect(screen.getByText("Keep as ad-hoc")).toBeTruthy();
+    expect(document.body.textContent).toContain("there is nothing to draw");
+  });
+
+  it("failed filter choices offer another check of the same lessons, never the whole package", async () => {
+    choices.mockRejectedValue(new Error("offline"));
+    const form = setup(extension);
+    fireEvent.click(screen.getByRole("button", { name: "Filters" }));
+    fireEvent.click(await screen.findByRole("button", { name: "check these lessons again" }));
+    expect(form.recheck).toHaveBeenCalledOnce();
+    expect(document.body.textContent).not.toContain("check marked lessons again");
+  });
+
+  it("checking again after extending and finding nothing names both dates, not the start", () => {
+    setup({ ...extension, initialPage: { ...initialPage, rows: [], total: 0, scopeTotal: 0,
+      summary: { total: 0, thisPackage: 0, otherPackage: 0, adhoc: 0, fingerprint } } });
+    expect(screen.getByTestId("backlog-empty").textContent).toContain("No lesson marked after 1 Oct 2026 and up to 29 Oct 2026 is waiting");
+  });
+
+  it("changed lessons can only be checked again or closed", () => {
+    const form = setup({ stale: "The lessons changed. Nothing was drawn." });
+    expect(screen.getByRole("alert").textContent).toBe("The lessons changed. Nothing was drawn.");
+    expect(screen.queryByText("Draw from package")).toBeNull();
+    fireEvent.click(screen.getByText("Check again"));
+    expect(form.recheck).toHaveBeenCalledOnce();
   });
 
   it("a refusal shows the DB's words and keeps both answers", () => {

@@ -46,7 +46,7 @@ const pkg = (over: Record<string, unknown> = {}) =>
     discount_amount: 30,
     expires_on: "2027-03-01",
     start_date: "2026-12-01",
-    validity_weeks: 12,
+    no_expiry: false,
     public_token: "0123456789abcdef0123456789abcdef",
     offered_by: "admin-1",
     tenant_id: "t1",
@@ -125,6 +125,7 @@ Deno.test("package: the email data — numbers coerced, pay URL from the token, 
     amountPayable: 320,
     discountAmount: 30,
     expiresOn: "2027-03-01",
+    noExpiry: false,
     startDate: "2026-12-01",
     payUrl: "https://swimsync.sg/package/0123456789abcdef0123456789abcdef",
     childName: null,
@@ -159,4 +160,11 @@ Deno.test("package: a shared package (null embed) or a blank name names NO child
     const d = packageEmailData(pkg({ students }), parentProfile, tenant, "https://swimsync.sg");
     assertEquals(d.childName, null, JSON.stringify(students));
   }
+});
+
+Deno.test("confirmed: a package with no end date says so", () => {
+  const row = pkg({ status: "active", expires_on: null, no_expiry: true });
+  const { tenant, parentProfile } = packageEmailParties(row);
+  const { html } = packageEmailContent("confirmed", packageEmailData(row, parentProfile, tenant, "https://app.test"));
+  assertEquals(/Valid until<\/td>\s*<td[^>]*>No end date<\/td>/.test(html), true);
 });

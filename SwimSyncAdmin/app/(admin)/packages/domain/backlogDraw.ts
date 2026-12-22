@@ -23,14 +23,18 @@ export type BacklogRow = {
   funds_this: boolean;
 };
 
-export type BacklogSummary = {
+export type BacklogCounts = {
   total: number;
   thisPackage: number;
   otherPackage: number;
   adhoc: number;
 };
+export type BacklogSummary = BacklogCounts & { fingerprint: string };
 
-export function summariseBacklog(rows: BacklogRow[]): BacklogSummary {
+export type BacklogWindow = { after: string | null; through: string | null };
+export const WHOLE_PACKAGE: BacklogWindow = { after: null, through: null };
+
+export function summariseBacklog(rows: BacklogRow[]): BacklogCounts {
   let thisPackage = 0;
   let otherPackage = 0;
   let adhoc = 0;
@@ -42,6 +46,8 @@ export function summariseBacklog(rows: BacklogRow[]): BacklogSummary {
   return { total: rows.length, thisPackage, otherPackage, adhoc };
 }
 
+export const LESSONS_CHANGED = "The lessons changed. Nothing was drawn. Check again to see the new list.";
+
 const lessons = (n: number) => `${n} lesson${n === 1 ? "" : "s"}`;
 
 export function backlogRowFunding(r: BacklogRow): string {
@@ -52,7 +58,7 @@ export function backlogRowFunding(r: BacklogRow): string {
 
 export function drawResultText(drawn: number): string {
   return drawn === 0
-    ? "Nothing to draw — these lessons were already drawn or billed."
+    ? "Nothing was drawn. No package can pay for these lessons, so they stay ad-hoc."
     : `Drew ${lessons(drawn)} from the family's packages.`;
 }
 

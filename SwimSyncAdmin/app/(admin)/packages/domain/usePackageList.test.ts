@@ -21,7 +21,7 @@ vi.mock("../dao/packages.repo", () => {
 
 const product: Product = {
   id: "p", name: "Twin", category_id: null, category_name: null, lesson_count: 10,
-  validity_weeks: 12, rate_per_lesson: 10, single_child: false, is_active: true, holder_count: 0,
+  validity_weeks: 12, no_expiry: false, rate_per_lesson: 10, single_child: false, is_active: true, holder_count: 0,
 };
 
 beforeEach(() => {

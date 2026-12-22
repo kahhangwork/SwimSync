@@ -74,8 +74,7 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - Design *Optional package expiry* (**L**) and *Absence notice and missed lesson charges* (**L**)
   together. Identify eligible coverage on the lesson date before deciding what an absence costs.
   Include parent and staff notice entry in the first release.
-- With the expiry rules, *ask about newly covered lessons inside Extend* (**S**) and
-  *stop a draw charging a lesson corrected at the same moment* (**S**).
+- After the B1 apps are live, *lock the old package draw* (**S**).
 - Build *Make up a missed lesson after package expiry* (**M**) once the original absence's
   charge and package are known. A replacement must account for any credit already used.
 
@@ -270,23 +269,15 @@ packages. Keep school cancellations separate. Check repeat saves, corrected noti
 package returns, make-ups and coach pay against PRD §§7.6–8, 7.13, 7.16 and 7.20. Existing
 package correction and credit note tests assume an absence reverses the charge.
 
-### Stop a draw charging a lesson corrected at the same moment — **S** `[2026-12-22]`
-*Check marked lessons* can take a credit for a lesson that a coach marks absent, or that is invoiced, while the draw is saving.
+### Lock the old package draw — **S** `[2026-12-22]`
+Make `draw_package_backlog` refuse and tell the admin to reload, once the apps that stopped using it are live.
 
-**Why:** The family pays for a lesson they missed, or pays twice. `draw_package_backlog` holds no lock on the attendance.
-It is live today, found by reading. Two sessions reproduced it on the first draft of its replacement, which had the same pattern.
+**Why:** A page opened before that release can still call it. It can take a credit for a lesson that is being marked absent or invoiced,
+so the family pays for a lesson they missed, or pays twice. `supabase/tests/http/package_draw_race.sh` fails every race on it.
 
-**Notes:** `draw_previewed_lessons` in B1 Migration 2 fixes it, and also refuses if the lessons differ from those shown. Move the
-dialog to it, then retire or lock `draw_package_backlog`, because an old open tab can still call it. Until then avoid drawing while invoices are being generated. No committed test uses two sessions.
-One belongs in `supabase/tests/http/`, checking that a correction refunds the credit and an invoice is refused.
-
-### Ask about newly covered lessons inside Extend — **S** `[2026-12-22]`
-After extending an expired package, ask whether to draw the lessons the new end date now covers.
-
-**Why:** Those lessons stay ad-hoc unless the admin also runs *Check marked lessons*. Extend only points there today.
-
-**Notes:** The database side is built in B1 Migration 2 (`draw_previewed_lessons`), on a local branch. The dialog is not.
-Step 13 of the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md).
+**Notes:** In the same migration stop the apps calling `extend_package`: an old Extend dialog can still add days on top of an extension
+made since it opened. `extend_package_to` calls it inside the database, so keep the function. Release it after the apps, because locking it earlier breaks Draw in the live app. Move the tests in
+`package_draw_at_marking.test.sql` to `draw_previewed_lessons`. Until then avoid drawing while invoices are being generated.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.

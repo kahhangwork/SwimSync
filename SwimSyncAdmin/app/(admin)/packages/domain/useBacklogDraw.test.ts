@@ -12,7 +12,7 @@ const { repo, rpc } = vi.hoisted(() => ({
   },
   rpc: {
     fetchBacklogPage: vi.fn(),
-    drawPackageBacklog: vi.fn(),
+    drawPreviewedLessons: vi.fn(),
     invokePackageEmail: vi.fn(async () => ({})),
     fetchSuggestedStart: vi.fn(async () => "2026-09-01"),
     fetchPreviewPrice: vi.fn(async () => null),
@@ -30,7 +30,7 @@ vi.mock("@/lib/supabase", () => {
 import { useBacklogDraw } from "./useBacklogDraw";
 import { usePurchaseActions } from "./usePurchaseActions";
 import { useSale } from "./useSale";
-import { summariseBacklog, drawResultText, type BacklogRow } from "./backlogDraw";
+import { LESSONS_CHANGED, summariseBacklog, drawResultText, type BacklogPage, type BacklogRow } from "./backlogDraw";
 import type { Purchase } from "../types";
 
 const ROW = (over: Partial<BacklogRow> = {}): BacklogRow => ({
@@ -44,8 +44,11 @@ const ROW = (over: Partial<BacklogRow> = {}): BacklogRow => ({
   ...over,
 });
 
+const FINGERPRINT = "f".repeat(64);
+const WHOLE = { after: null, through: null };
+const DRAWN = { p_package: "pkg-1", p_after: null, p_through: null, p_fingerprint: FINGERPRINT };
 const page = (rows: BacklogRow[]) => ({
-  rows, total: rows.length, scopeTotal: rows.length, summary: summariseBacklog(rows),
+  rows, total: rows.length, scopeTotal: rows.length, summary: { ...summariseBacklog(rows), fingerprint: FINGERPRINT },
   revision: "a".repeat(64), offset: 0,
 });
 
@@ -65,8 +68,8 @@ describe("summariseBacklog / drawResultText", () => {
     ).toEqual({ total: 4, thisPackage: 2, otherPackage: 1, adhoc: 1 });
   });
 
-  it("a 0 from the draw says nothing was left to draw", () => {
-    expect(drawResultText(0)).toMatch(/Nothing to draw/);
+  it("a 0 from the draw says the lessons stay ad-hoc", () => {
+    expect(drawResultText(0)).toMatch(/Nothing was drawn.*stay ad-hoc/);
     expect(drawResultText(1)).toBe("Drew 1 lesson from the family's packages.");
     expect(drawResultText(3)).toBe("Drew 3 lessons from the family's packages.");
   });
@@ -102,21 +105,21 @@ describe("useBacklogDraw", () => {
       await second;
     });
     await waitFor(() => expect(rpc.fetchBacklogPage).toHaveBeenCalledTimes(2));
-    expect(rpc.fetchBacklogPage).toHaveBeenLastCalledWith("pkg-2", expect.anything());
+    expect(rpc.fetchBacklogPage).toHaveBeenLastCalledWith("pkg-2", WHOLE, expect.anything());
     await waitFor(() => expect(result.current.checking).toBeNull());
     expect(result.current.backlog?.packageId).toBe(hasRows ? "pkg-2" : undefined);
-    expect(rpc.drawPackageBacklog).not.toHaveBeenCalled();
+    expect(rpc.drawPreviewedLessons).not.toHaveBeenCalled();
   });
 
   it("no rows → no dialog, nothing drawn", async () => {
     rpc.fetchBacklogPage.mockResolvedValue(page([]));
     const { result } = setup();
     await act(() => result.current.offer("pkg-1", "10 lessons"));
-    expect(rpc.fetchBacklogPage).toHaveBeenCalledWith("pkg-1", expect.objectContaining({
+    expect(rpc.fetchBacklogPage).toHaveBeenCalledWith("pkg-1", WHOLE, expect.objectContaining({
       offset: 0, limit: 50, sort: { key: "session_date", dir: "asc" },
     }));
     expect(result.current.backlog).toBeNull();
-    expect(rpc.drawPackageBacklog).not.toHaveBeenCalled();
+    expect(rpc.drawPreviewedLessons).not.toHaveBeenCalled();
   });
 
   it("rows → the dialog opens with them", async () => {
@@ -135,15 +138,15 @@ describe("useBacklogDraw", () => {
     expect(setError).toHaveBeenCalledWith(expect.stringMatching(/10 lessons is active.*boom.*ad-hoc/));
   });
 
-  it("Draw sends the package id ALONE, once, and shows the draw's own count", async () => {
+  it("Draw sends the previewed fingerprint once, and shows the draw's own count", async () => {
     rpc.fetchBacklogPage.mockResolvedValue(page([ROW(), ROW({ student_id: "s2" })]));
-    rpc.drawPackageBacklog.mockResolvedValue({ data: 1, error: null });
+    rpc.drawPreviewedLessons.mockResolvedValue({ data: 1, error: null });
     const { result, reload } = setup();
     await act(() => result.current.offer("pkg-1", "10 lessons"));
     await act(() => result.current.draw());
     await act(() => result.current.draw());
-    expect(rpc.drawPackageBacklog).toHaveBeenCalledTimes(1);
-    expect(rpc.drawPackageBacklog).toHaveBeenCalledWith("pkg-1");
+    expect(rpc.drawPreviewedLessons).toHaveBeenCalledTimes(1);
+    expect(rpc.drawPreviewedLessons).toHaveBeenCalledWith(DRAWN);
     expect(result.current.backlog!.drawn).toBe(1);
     expect(reload).toHaveBeenCalledTimes(1);
   });
@@ -151,14 +154,14 @@ describe("useBacklogDraw", () => {
   it("locks the draw synchronously and prevents dismissal until the write settles", async () => {
     rpc.fetchBacklogPage.mockResolvedValue(page([ROW()]));
     let finish!: (value: unknown) => void;
-    rpc.drawPackageBacklog.mockReturnValue(new Promise(resolve => { finish = resolve; }));
+    rpc.drawPreviewedLessons.mockReturnValue(new Promise(resolve => { finish = resolve; }));
     const { result, reload } = setup();
     await act(() => result.current.offer("pkg-1", "10 lessons"));
     let pending!: Promise<void[]>;
     act(() => {
       pending = Promise.all([result.current.draw(), result.current.draw(), result.current.dismiss()]);
     });
-    expect(rpc.drawPackageBacklog).toHaveBeenCalledOnce();
+    expect(rpc.drawPreviewedLessons).toHaveBeenCalledOnce();
     expect(result.current.backlog?.drawn).toBeNull();
     expect(result.current.drawing).toBe(true);
     await act(async () => {
@@ -172,7 +175,7 @@ describe("useBacklogDraw", () => {
 
   it("a refused draw shows the DB's words and stays open", async () => {
     rpc.fetchBacklogPage.mockResolvedValue(page([ROW()]));
-    rpc.drawPackageBacklog.mockResolvedValue({
+    rpc.drawPreviewedLessons.mockResolvedValue({
       data: null,
       error: { code: "P0001", message: "this business does not draw packages at marking yet" },
     });
@@ -199,7 +202,7 @@ describe("useBacklogDraw", () => {
     await act(() => result.current.offer("pkg-1", "10 lessons"));
     await act(async () => { await result.current.dismiss(); });
     expect(result.current.backlog).toBeNull();
-    expect(rpc.drawPackageBacklog).not.toHaveBeenCalled();
+    expect(rpc.drawPreviewedLessons).not.toHaveBeenCalled();
   });
 });
 
@@ -215,14 +218,14 @@ describe("useBacklogDraw.check — the question asked again", () => {
     rpc.fetchBacklogPage.mockResolvedValue(page([ROW()]));
     const { result } = setup();
     await act(() => result.current.check("pkg-1", "10 lessons"));
-    expect(rpc.fetchBacklogPage).toHaveBeenCalledWith("pkg-1", expect.objectContaining({
+    expect(rpc.fetchBacklogPage).toHaveBeenCalledWith("pkg-1", WHOLE, expect.objectContaining({
       offset: 0, limit: 50, sort: { key: "session_date", dir: "asc" },
     }));
     expect(result.current.backlog).toMatchObject({ packageId: "pkg-1", source: "check", drawn: null });
-    expect(rpc.drawPackageBacklog).not.toHaveBeenCalled();
-    rpc.drawPackageBacklog.mockResolvedValue({ data: 1, error: null });
+    expect(rpc.drawPreviewedLessons).not.toHaveBeenCalled();
+    rpc.drawPreviewedLessons.mockResolvedValue({ data: 1, error: null });
     await act(() => result.current.draw());
-    expect(rpc.drawPackageBacklog).toHaveBeenCalledWith("pkg-1");
+    expect(rpc.drawPreviewedLessons).toHaveBeenCalledWith(DRAWN);
     expect(result.current.backlog!.drawn).toBe(1);
   });
 
@@ -255,6 +258,78 @@ describe("useBacklogDraw.check — the question asked again", () => {
       await pending;
     });
     expect(result.current.checking).toBeNull();
+  });
+});
+
+describe("lessons that changed, and asking after an extension", () => {
+  const window = { after: "2026-09-01", through: "2026-09-29" };
+  const setup = async () => {
+    const setError = vi.fn();
+    const reload = vi.fn();
+    const hook = renderHook(() => useBacklogDraw({ setError, reload }));
+    await act(async () => {
+      await hook.result.current.askAfterExtending({
+        packageId: "pkg-1", packageName: "10 lessons", window, initialPage: page([ROW()]) as BacklogPage,
+      });
+    });
+    return { ...hook, reload };
+  };
+
+  it("asks with the preview it was given and draws between the same two dates", async () => {
+    rpc.drawPreviewedLessons.mockResolvedValue({ data: 1, error: null, status: 200 });
+    const { result } = await setup();
+    expect(rpc.fetchBacklogPage).not.toHaveBeenCalled();
+    expect(result.current.backlog).toMatchObject({ source: "extension", window });
+    expect(rpc.drawPreviewedLessons).not.toHaveBeenCalled();
+    await act(() => result.current.draw());
+    expect(rpc.drawPreviewedLessons.mock.calls).toEqual([[
+      { p_package: "pkg-1", p_after: window.after, p_through: window.through, p_fingerprint: FINGERPRINT },
+    ]]);
+  });
+
+  it("changed lessons block Draw until they are checked again between the same dates", async () => {
+    rpc.drawPreviewedLessons.mockResolvedValue({ data: null, status: 400,
+      error: { code: "PK004", message: "Nothing was drawn. Check marked lessons again." } });
+    const { result, reload } = await setup();
+    await act(() => result.current.draw());
+    await act(() => result.current.draw());
+    expect(rpc.drawPreviewedLessons).toHaveBeenCalledOnce();
+    expect(result.current.backlog).toMatchObject({ drawn: null, stale: LESSONS_CHANGED });
+    expect(reload).toHaveBeenCalledOnce();
+    const fresh = page([ROW(), ROW({ student_id: "s2" })]);
+    rpc.fetchBacklogPage.mockResolvedValue({ ...fresh, summary: { ...fresh.summary, fingerprint: "e".repeat(64) } });
+    await act(() => result.current.recheck());
+    expect(rpc.fetchBacklogPage).toHaveBeenCalledWith("pkg-1", window, expect.anything());
+    expect(result.current.backlog).toMatchObject({ stale: null, version: 1 });
+    expect(reload).toHaveBeenCalledTimes(2);
+    await act(() => result.current.draw());
+    expect(rpc.drawPreviewedLessons).toHaveBeenLastCalledWith(expect.objectContaining({ p_fingerprint: "e".repeat(64) }));
+  });
+
+  it.each([
+    ["a dropped connection", () => Promise.resolve({ data: null, error: { message: "Failed to fetch", code: "" }, status: 0 })],
+    ["a gateway failure", () => Promise.resolve({ data: null, error: { message: "<html>" }, status: 504 })],
+    ["a thrown failure", () => Promise.reject(new Error("network"))],
+    ["an unreadable count", () => Promise.resolve({ data: null, error: null, status: 200 })],
+  ])("%s never claims nothing was drawn, refreshes the table and blocks a second Draw", async (_name, answer) => {
+    rpc.drawPreviewedLessons.mockImplementation(answer);
+    const { result, reload } = await setup();
+    await act(() => result.current.draw());
+    await act(() => result.current.draw());
+    expect(rpc.drawPreviewedLessons).toHaveBeenCalledOnce();
+    expect(result.current.backlog?.stale).toContain("may or may not have been drawn");
+    expect(reload).toHaveBeenCalledOnce();
+  });
+
+  it("a failed recheck keeps Draw blocked", async () => {
+    rpc.drawPreviewedLessons.mockRejectedValue(new Error("network"));
+    rpc.fetchBacklogPage.mockRejectedValue(new Error("down"));
+    const { result } = await setup();
+    await act(() => result.current.draw());
+    await act(() => result.current.recheck());
+    await act(() => result.current.draw());
+    expect(result.current.backlog?.stale).toContain("Could not check the lessons");
+    expect(rpc.drawPreviewedLessons).toHaveBeenCalledOnce();
   });
 });
 

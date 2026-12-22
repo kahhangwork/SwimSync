@@ -8,7 +8,7 @@ vi.mock("../dao/packages.rpc", () => ({}));
 
 it.each([false, true])("blocks submission but permits cancellation after picker loss, carried=%s", carried => {
   const products = [{ id: "pack", name: "Pack", category_id: null, category_name: null,
-    lesson_count: 10, rate_per_lesson: 30, validity_weeks: 12, is_active: true, holder_count: 0, single_child: false }];
+    lesson_count: 10, rate_per_lesson: 30, validity_weeks: 12, no_expiry: false, is_active: true, holder_count: 0, single_child: false }];
   const { result } = renderHook(() => useSale({
     products, childOptions: new Map(), productName: () => "Pack", setBusy: vi.fn(), setError: vi.fn(),
     reload: vi.fn(), onActivated: vi.fn(),

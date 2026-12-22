@@ -17,7 +17,7 @@ beforeEach(() => {
 
 const product = (n: number): Product => ({
   id: "00000000-0000-0000-0000-" + String(n).padStart(12, "0"), name: "Twin",
-  lesson_count: 10, validity_weeks: n === 51 ? 24 : 12, rate_per_lesson: 10,
+  lesson_count: 10, validity_weeks: n === 51 ? 24 : 12, no_expiry: false, rate_per_lesson: 10,
   category_id: null, category_name: null, single_child: false, is_active: n !== 51, holder_count: 0,
 });
 const products = Array.from({ length: 51 }, (_, i) => product(i + 1));
@@ -261,4 +261,15 @@ it("allows an editor to add a package and confirm a change to sharing", async ()
   expect(setProductSingleChild).not.toHaveBeenCalled();
   fireEvent.click(screen.getAllByRole("button", { name: "Change" })[1]);
   expect(setProductSingleChild).toHaveBeenCalledWith(products[0], true);
+});
+
+it("shows No end date, never the placeholder weeks, in the table and the Retire dialog", async () => {
+  const open = { ...product(1), name: "Open", validity_weeks: 37, no_expiry: true };
+  fetchProductPage.mockResolvedValue({ offset: 0, total: 1, scopeTotal: 1, revision: "a".repeat(64), rows: [open] });
+  render(<ProductsTable canEdit products={[open]} loading={false} busy={false}
+    setProductActive={vi.fn()} openProductModal={vi.fn()} />);
+  await screen.findByText("No end date");
+  press("Retire");
+  expect(document.body.textContent?.match(/No end date/g)).toHaveLength(2);
+  expect(document.body.textContent).not.toContain("37");
 });

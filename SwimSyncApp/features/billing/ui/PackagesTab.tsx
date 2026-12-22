@@ -76,22 +76,22 @@ export function PackagesTab(p: Pick<Billing, "packageError" | "packages" | "prod
                     of {formatSgd(pkg.total_value)}
                   </Text>
                 </View>
-                {pkg.expires_on && (
+                {(pkg.no_expiry || pkg.expires_on) && (
                   <View className="flex-row justify-between pt-2 border-t border-divider">
                     <Text className="text-body-secondary text-ink-secondary">Valid until</Text>
                     <Text className="text-body-secondary text-ink">
-                      {formatDate(pkg.expires_on)}
+                      {pkg.no_expiry || !pkg.expires_on ? "No end date" : formatDate(pkg.expires_on)}
                     </Text>
                   </View>
                 )}
-                {pkg.holiday_extension_days > 0 && (
+                {!pkg.no_expiry && pkg.holiday_extension_days > 0 && (
                   <Text className="mt-1 text-body-secondary text-ink-secondary">
                     Includes +{pkg.holiday_extension_days} day
                     {pkg.holiday_extension_days === 1 ? "" : "s"} for public
                     holidays
                   </Text>
                 )}
-                {pkg.cancel_extension_days > 0 && (
+                {!pkg.no_expiry && pkg.cancel_extension_days > 0 && (
                   <Text className="mt-1 text-body-secondary text-ink-secondary">
                     Includes +{pkg.cancel_extension_days} day
                     {pkg.cancel_extension_days === 1 ? "" : "s"} for cancelled
@@ -105,13 +105,13 @@ export function PackagesTab(p: Pick<Billing, "packageError" | "packages" | "prod
                 {pkg.offered_by ? (
                   <Text className="text-body text-ink mb-3">
                     {pkg.business_name} has prepared your next package —{" "}
-                    {pkg.lesson_count} lessons ·{" "}
+                    {pkg.lesson_count} lessons{pkg.no_expiry ? ", no end date" : ""} ·{" "}
                     {formatSgd(pkg.amount_payable)}. Pay via PayNow to
                     activate it.
                   </Text>
                 ) : (
                   <Text className="text-body text-ink mb-3">
-                    {pkg.lesson_count} lessons ·{" "}
+                    {pkg.lesson_count} lessons{pkg.no_expiry ? ", no end date" : ""} ·{" "}
                     {formatSgd(pkg.amount_payable)}. Waiting for{" "}
                     {pkg.business_name} to confirm your PayNow payment.
                   </Text>
@@ -172,8 +172,9 @@ export function PackagesTab(p: Pick<Billing, "packageError" | "packages" | "prod
                   <Text className="font-semibold text-ink" style={TABULAR}>
                     {formatSgd(p.lesson_count * p.rate_per_lesson)}
                   </Text>
-                  , valid {p.validity_weeks} week
-                  {p.validity_weeks === 1 ? "" : "s"} from its start date.
+                  {p.no_expiry
+                    ? ", no end date."
+                    : `, valid ${p.validity_weeks} week${p.validity_weeks === 1 ? "" : "s"} from its start date.`}
                 </Text>
                 {p.single_child && (
                   <View className="mb-3" testID={`child-picker-${p.id}`}>

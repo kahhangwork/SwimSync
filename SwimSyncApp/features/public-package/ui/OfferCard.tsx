@@ -30,9 +30,9 @@ export function OfferCard(p: { pkg: PublicPackage; startDate: string | null; val
         {startDate ? (
           <Text className="text-body-secondary text-ink-secondary mt-1">Starts {startDate}</Text>
         ) : null}
-        {validUntil ? (
+        {pkg.no_expiry || validUntil ? (
           <Text className="text-label text-ink-muted mt-1">
-            Valid until at least {validUntil}
+            {pkg.no_expiry ? "No end date" : `Valid until at least ${validUntil}`}
           </Text>
         ) : null}
 

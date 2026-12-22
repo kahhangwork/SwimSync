@@ -27,7 +27,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     product_id: "prod1",
     requested_at: "2026-09-10T02:00:00Z",
     start_date: null,
-    expires_on: null,
+    expires_on: null, no_expiry: false,
     holiday_extension_days: 0,
     cancel_extension_days: 0,
     manual_extension_days: 0,

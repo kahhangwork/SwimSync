@@ -129,11 +129,12 @@ export function loadParentLinks(studentIds: string[]) {
     row => checkedId(row.student_id) + ":" + checkedId(row.parent_id))));
 }
 
-export function loadPackageChildren() {
+export function loadPackageTerms() {
   return readMakeupList(() => readTableRows((from, to) => supabase.from("parent_packages")
-    .select("id, student_id", { count: "exact" }).not("student_id", "is", null)
+    .select("id, student_id, start_date", { count: "exact" }).eq("status", "active")
     .order("id").range(from, to), row => {
-    checkedId(row.student_id);
+    if (row.student_id !== null) checkedId(row.student_id);
+    if (!calendarDate(row.start_date)) incomplete();
     return checkedId(row.id);
   }));
 }

@@ -9,7 +9,7 @@ const READ_RPCS = new Set([
   "accounting_months", "accounting_summary", "app_now", "can_assign_role", "can_restore_admin", "class_coach_terms",
   "coach_is_active_class_shadow", "coach_is_main_on_session", "enrolment_start_bounds", "family_active_children",
   "find_roster_duplicates", "has_admin_area", "is_platform_admin", "list_student_claims", "markable_window_start",
-  "my_admin_permissions", "my_referrals", "package_backlog_preview", "package_live_balances", "package_month_funding",
+  "my_admin_permissions", "my_referrals", "package_backlog_page", "package_backlog_preview", "package_live_balances", "package_month_funding",
   "package_renewal_candidates", "package_usage", "platform_stranded_parents", "platform_tenant_admins",
   "platform_tenant_overview", "preview_package_price", "session_shadow_coaches", "session_tenant",
   "sessions_i_am_main_on", "student_package_coverage", "suggest_package_start", "tenant_unmarked_lesson_count",

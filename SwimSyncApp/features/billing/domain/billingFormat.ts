@@ -63,6 +63,7 @@ export function packagesOf(
       status: p.status as ParentPackage["status"],
       offered_by: p.offered_by ?? null,
       expires_on: p.expires_on,
+      no_expiry: p.no_expiry,
       live_lessons_remaining: live ? Number(live.live_lessons_remaining) : null,
       live_value_remaining: live ? Number(live.live_value_remaining) : null,
       holiday_extension_days: p.holiday_extension_days ?? 0,
@@ -118,6 +119,7 @@ export function productsOf(rows: ProductListRow[] | null): PackageProduct[] {
       lesson_count: p.lesson_count,
       rate_per_lesson: Number(p.rate_per_lesson),
       validity_weeks: p.validity_weeks,
+      no_expiry: p.no_expiry,
     };
   });
 }

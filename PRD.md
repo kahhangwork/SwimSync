@@ -2408,6 +2408,9 @@ cash paid always equals value granted — nothing to reconcile.
   recorded session start wins. Equal start times use ascending lesson session ID.
   Search, column filters and sorting in the preview affect the list only. The summary
   and Draw from package cover all eligible lessons across pages, including hidden rows.
+  Draw charges only the lessons that were shown. If one has since been corrected, drawn or invoiced, nothing
+  is drawn and the admin checks again. If the connection fails while drawing, the dialog says the lessons
+  may or may not have been drawn and asks for a new check first.
 - **The parent can see what their package paid for** *(implemented 2026-10-06)*: on Billing → Packages each
   active package expands to **Show lessons used** — a dated line per lesson (child, class), returned lessons
   struck through and labelled, and lessons paid under the old monthly model marked *On a monthly invoice*.
@@ -2437,6 +2440,10 @@ cash paid always equals value granted — nothing to reconcile.
   when no currently-enrolled class is covered. An unclaimed child shows no chip; they
   already carry "No parent account", and a family that doesn't exist has no payment
   method.
+- **A package can have no end date, but nobody can sell one yet** *(built 2026-12-22, switched off until absence charges ship)*.
+  Every screen, the pay page and the confirmation email say **No end date**. It cannot be extended, gives no expiry
+  reminder and runs low by lesson count only. A child's own package still pays before a shared one, and within
+  each of those groups a package with no end date pays last.
 - **Validity is measured in WEEKS, and a purchase carries an explicit start date**
   *(implemented 2026-08-15)*. A product is "N lessons, valid **M weeks**"; a sale (or a
   confirmed request) records a **start date**, and the package's effective end is
@@ -2475,11 +2482,12 @@ cash paid always equals value granted — nothing to reconcile.
 - **The admin can also extend a package by hand** *(implemented 2026-08-15)* — a
   discretionary number of weeks, or an exact later end date up to 365 days after the current one
   *(exact date added 2026-12-22)*, with an optional reason. It stacks on top of any holiday
-  extension and is recorded in an audit trail. The dialog previews the resulting date, refuses if it finds
-  the end date changed while it was open, and shows the date read back after saving. Two admins saving at the same
-  moment can still add both extensions. The dialog then says the saved date is not the one chosen. The package's details list
-  each manual extension's date, days and reason. Extending draws nothing. If the old end date had passed,
-  the dialog points to **Check marked lessons**. Shortening is not an option (that is
+  extension and is recorded in an audit trail. The dialog previews the resulting date and shows the date saved.
+  If the end date changed while the dialog was open, nothing is saved and the new date is shown, so two admins
+  cannot both extend from the same date. The package's details list each manual extension's date, days and reason.
+  If lessons were already marked after the old end date and up to the new one, a dialog lists them with the full total
+  and asks **Draw from package** or **Keep as ad-hoc**. Lessons before the old end date are never in that list,
+  including when a failed check is tried again. Shortening is not an option (that is
   cancel-and-resell).
 - **Purchase is PayNow + manual confirmation** (§7.9's model): the parent requests in
   the app, pays the business's QR, and the admin confirms receipt — which activates the

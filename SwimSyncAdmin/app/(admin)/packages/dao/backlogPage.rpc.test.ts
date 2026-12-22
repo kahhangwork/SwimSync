@@ -1,5 +1,6 @@
 import { expect, it, vi } from "vitest";
 import { fetchBacklogPage, fetchBacklogChoices } from "./backlogPage.rpc";
+import { WHOLE_PACKAGE } from "../domain/backlogDraw";
 
 const rpc = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
@@ -16,22 +17,25 @@ const row = {
 };
 const page = {
   offset: 0, revision: "a".repeat(64), rows: [row], total: 1, scopeTotal: 3,
-  summary: { total: 3, thisPackage: 1, otherPackage: 1, adhoc: 1 },
+  summary: { total: 3, thisPackage: 1, otherPackage: 1, adhoc: 1, fingerprint: "f".repeat(64) },
 };
 
-it("sends the same package, literal search and filters for data and choices", async () => {
+const windows = [WHOLE_PACKAGE, { after: "2026-09-01", through: "2026-09-29" }];
+
+it.each(windows)("sends the same dates, literal search and filters for data and choices (%o)", async window => {
   rpc.mockClear();
   const options = { ...page, rows: [{ value: id(3), label: "Group" }] };
   rpc.mockResolvedValueOnce({ data: page }).mockResolvedValueOnce({ data: options });
-  expect(await fetchBacklogPage(id(4), query)).toMatchObject(page);
-  expect(await fetchBacklogChoices(id(4), query, "class_title")).toMatchObject(options);
-  expect(rpc.mock.calls).toEqual(["", "class_title"].map(p_column => ["package_backlog_table", {
-    p_package: id(4), p_query: query, p_column,
+  expect(await fetchBacklogPage(id(4), window, query)).toMatchObject(page);
+  expect(await fetchBacklogChoices(id(4), window, query, "class_title")).toMatchObject(options);
+  expect(rpc.mock.calls).toEqual(["", "class_title"].map(p_column => ["package_backlog_page", {
+    p_package: id(4), p_after: window.after, p_through: window.through, p_query: query, p_column,
   }]));
 });
 
 it.each([{ rows: [] }, { rows: [{ ...row, id: id(1) }] },
-  { summary: { ...page.summary, adhoc: 0 } }, { scopeTotal: 0 }])("rejects an incomplete preview", async patch => {
+  { summary: { ...page.summary, adhoc: 0 } }, { scopeTotal: 0 },
+  { summary: { ...page.summary, fingerprint: undefined } }])("rejects an incomplete preview", async patch => {
   rpc.mockResolvedValueOnce({ data: { ...page, ...patch } });
-  await expect(fetchBacklogPage(id(4), query)).rejects.toThrow();
+  await expect(fetchBacklogPage(id(4), WHOLE_PACKAGE, query)).rejects.toThrow();
 });

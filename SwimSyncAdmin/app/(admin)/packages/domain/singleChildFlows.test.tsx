@@ -34,7 +34,7 @@ import type { ChildOption, Product, Purchase } from "../types";
 
 const product = (id: string, single_child: boolean): Product => ({
   id, name: id, category_id: null, category_name: null, lesson_count: 5, rate_per_lesson: 30,
-  validity_weeks: 20, is_active: true, holder_count: 0, single_child,
+  validity_weeks: 20, no_expiry: false, is_active: true, holder_count: 0, single_child,
 });
 const PRODUCTS = [product("shared", false), product("one", true)];
 const KIDS = new Map<string, ChildOption[]>([

@@ -69,7 +69,7 @@ export function GenerateOffersModal({
                     <div className="text-label text-ink-muted">
                       {c.expired_days_ago != null
                         ? `Expired ${c.expired_days_ago} day${c.expired_days_ago === 1 ? "" : "s"} ago`
-                        : `${c.lessons_left ?? 0} left${c.expires_on ? ` · expires ${c.expires_on}` : ""}`}
+                        : `${c.lessons_left ?? 0} left${c.expires_on ? ` · expires ${c.expires_on}` : c.package_name ? " · no end date" : ""}`}
                       {c.has_open_offer ? " · already has an open offer" : ""}
                       {!toWaNumber(c.parent_phone) ? " · no WhatsApp number" : ""}
                     </div>

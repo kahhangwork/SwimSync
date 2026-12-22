@@ -30,7 +30,7 @@ import { useBilling } from "./useBilling";
 import type { PackageProduct } from "../types";
 
 const ONE: PackageProduct = { id: "oc5", tenant_id: "tA", single_child: true, name: "OC5", business_name: "Orcas",
-  category_name: null, lesson_count: 5, rate_per_lesson: 30, validity_weeks: 20 };
+  category_name: null, lesson_count: 5, rate_per_lesson: 30, validity_weeks: 20 , no_expiry: false};
 
 async function loaded() {
   const h = renderHook(() => useBilling());
