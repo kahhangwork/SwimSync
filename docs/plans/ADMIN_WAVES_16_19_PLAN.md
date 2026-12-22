@@ -54,11 +54,49 @@ Inspect Packages held → Extend, discoverability, optional reason and audit tra
 
 **⚠ RISK 1 MITIGATION** Before money changes document examples and resolve only open decisions around business defaults, activation date, notice evidence and correction rights, sealed months, trial and make-up no-shows, wages, exhausted or competing purchases and cancellation/rebooking. Trace PRD §§7.6–8, 7.13, 7.16 and 7.20 and tests assuming absence always reverses a charge.
 
+#### B0 decisions settled 2026-12-22
+
+Agreed with the user. Four points under *Still open* need an answer before B2.
+
+| Topic | Decision |
+|---|---|
+| Setting | One on/off setting per business, off by default, with the notice period in hours. A popup confirms each change. Keep every change with its time and actor. |
+| When it applies | Charge a miss only if the setting was on from that lesson's notice deadline until its start. Turning it on after the deadline or off before the start means no charge. |
+| Recording notice | Notice means the child will not attend. Parents, admins with Operations edit and the lesson's coach may record it. |
+| Undoing a charge | Billing edit for ad-hoc, Packages edit for a credit. A reason is required. Once a miss is charged, adding or backdating notice counts as undoing the charge and needs the same permission. |
+| Package used up or expired | A no-show is free. If the child attends without a new package, that lesson bills as ad-hoc and the normal rule applies from then on. |
+| Trials and make-ups | Trial no-shows are never charged. Make-up no-shows follow the normal rule. |
+| Coach pay | Separate from family charges. When nobody attended because all were absent or it rained, ask the coach "Were you there for this lesson?" No means unpaid. Yes after an all-absent lesson means paid. Do not ask when the admin or coach cancelled. Wages edit may change the answer. |
+| Lesson time changed after notice | Notice given in time stays in time. Judge it against the start scheduled when it was given. This covers a new time on the same date. |
+| Charge excused later | An invoiced ad-hoc miss gets a credit note. A package miss returns its credit to that package. Never both. |
+| Chargeable after the month closed | Do not bill it automatically. Show it in the unbilled lessons report. |
+| No parent account | Do not charge. A charge would hold the month open. |
+| Set all to Absent | No extra confirmation. |
+| Ad-hoc family stops coming | Put repeated misses without notice on the dashboard to-do list so an admin contacts the parent. |
+
+**Still open**
+
+1. Do charges continue while a family is on the to-do list? Two misses in a row was proposed as the trigger and not confirmed.
+2. When it rained and the coach was there, does the answer replace the business's *rain pays coach* setting or does that setting still decide?
+3. When the notice period changes while a lesson is upcoming, which period applies? Proposed and not confirmed: the shorter of the periods in force before that lesson, so a change never makes a family late. Test an increase and a decrease.
+4. When a lesson moves to another date, does notice for the old date carry over? Test the answer and that notice never transfers to an unrelated lesson.
+
+**Findings to build on**
+
+- Judge a used up or expired package per class category. A Private lesson attended ad-hoc does not make a Group no-show chargeable. Confirm this with the user at B2.
+- Today's lesson can be marked before it starts. Decide the charge no earlier than the lesson start, so a setting change before then still counts.
+- Marks can arrive out of order. When an earlier mark changes what would pay for a later miss, re-decide the later misses in lesson order in months still open. Include siblings who share the package. Test both directions. Returning a credit does not redraw a later attended lesson already marked ad-hoc today, so B2 planning must choose between redrawing it and asking the admin. Aim for the same balances and invoices whichever lesson is marked first. Closed months follow the table above.
+- No absence stores a charge decision or its package today. B2 needs one saved decision per absence. B3 needs its package.
+- Draw and credit note triggers act on a changed attendance status. Correcting a notice time leaves the status unchanged, so it needs its own path.
+- An active package must have an expiry, and comparisons with a null expiry drop the row. Check all 20 database functions that read `expires_on`.
+- `session_pay_overrides` already stores a pay decision per lesson and `session_pays_coach()` reads it. No screen writes it. It allows Wages edit only, so the coach's answer needs its own route. Keep that answer separate from an admin override and use it only while nobody attended, so correcting a child to present restores normal pay.
+- `billableStatuses.drift.test.ts` and `package_draw_at_marking.test.sql` (16) pin that an absence never charges or blocks.
+
 ### B1 · Compatible coverage
 
 **⚠ RISK 3 MITIGATION** Root lands compatible coverage first. Preserve existing dated purchases, starts, categories, child eligibility, balances and locked rates. Select earliest eligible expiry then undated, with deterministic ties. Test mixed purchases, holiday, cancellation, renewal and refund paths. Update readers including `familyLessonsByParent`, which currently drops null expiry. Verify positive balances through authenticated parent reads and both apps. Skip expiry reminders for undated purchases. Keep new products disabled until B2 works.
 
-After expiry rules land, offer whole weeks or an exact later end date for a dated purchase. Assert only that purchase changes and the audit records the change.
+After expiry rules land, offer whole weeks or an exact later end date for a dated purchase. Assert only that purchase changes and the audit records the change. Show the saved reason and the database's refusal. After extending, ask about lessons already marked that the new end date covers. Limit both the preview and the draw to dates after the old expiry up to the new one. The existing *Check marked lessons* draw covers every eligible lesson since the package started, including ones the admin chose to keep ad-hoc, so do not reuse it unchanged.
 
 ### B2 · Notice and charging
 

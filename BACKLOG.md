@@ -247,7 +247,12 @@ for this rule. Show the consequence of that choice.
 |---|---|---|
 | Package with expiry | Keep the credit | Keep the credit |
 | Package without expiry | Keep the credit | Deduct one credit |
+| Package used up or expired, no ad-hoc lesson attended since | No charge | No charge |
 | Ad-hoc | No charge | Bill the lesson once |
+
+**Settled 2026-12-22 with the user:** the [B0 decisions](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22)
+cover the on/off setting, who may record or undo, coach pay, trials and make-ups. Four points there are still open,
+including charges for families who stop coming and coach pay when it rained. Settle them before building.
 
 **Why:** A dated package already limits the time available to use credits. For other lessons,
 a family can avoid paying for a missed slot by giving sufficient notice.
@@ -268,7 +273,11 @@ Check whether admins can find and use the existing extension action for individu
 **Why:** A family may need extra time without changing the terms for everyone who bought the same package.
 
 **Notes:** Packages held → Extend already adds whole weeks to one purchase with an optional reason and audit trail.
-Keep weekly extensions and add an exact end date option in the same action. Review how easily admins can find it.
+Keep weekly extensions and add an exact end date option in the same action.
+
+**Reviewed 2026-12-22:** Extend is a visible button on every active package. Three gaps to fix with the exact end date:
+no screen shows the saved reason, a failure hides the database's explanation, and lessons already marked after the old
+expiry stay ad-hoc unless the admin also runs *Check marked lessons*. Extend should ask about those lessons itself.
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.
