@@ -6,6 +6,9 @@ SwimSyncAdmin/app/(admin)/credit-notes/**	features/billing.md
 SwimSyncAdmin/app/(admin)/invoices/**	features/billing.md
 SwimSyncAdmin/app/(admin)/lessons/**	features/billing.md
 SwimSyncAdmin/app/(admin)/packages/**	features/billing.md
+SwimSyncAdmin/app/(admin)/settings/class-types/**	features/billing.md
+SwimSyncAdmin/app/(admin)/settings/invoices/**	features/billing.md
+SwimSyncAdmin/app/(admin)/settings/packages/**	features/billing.md
 SwimSyncAdmin/app/(admin)/wages/**	features/billing.md
 SwimSyncAdmin/lib/billingMonths.ts	features/billing.md
 SwimSyncAdmin/lib/packageCoverage.ts	features/billing.md

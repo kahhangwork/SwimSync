@@ -482,8 +482,8 @@ Two passing drivers exceeded their minimums. Verify the extra assertions before 
 levels-table from 12 to 13 and single-child-packages from 19 to 20.
 
 ### Admin redesign — **L** `[2026-12-22]`
-Move the Packages, Trials and Invoices settings into Settings, tidy Invoices, add a Billing Overview with a payment tag on each student,
-rebuild Home, and give the lists more colour. The menu, tabs, Settings and its Save bar are live (v1.2.5). Every table keeps its columns.
+Add a Billing Overview with a payment tag on each student, rebuild Home, and give the lists more colour. Releases 1 to 3b are built: the
+menu, tabs, every setting under Settings, the logo upload and the Monthly invoices page. Every table keeps its columns.
 
 **Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
 
@@ -499,6 +499,14 @@ next one beside it, or today's only.
 ### Parents still see a referral code while referrals are off — **S** `[2026-12-22]`
 Turning referrals off stops every discount, but the parent app still shows the family's code with Copy and Share. **Decide first:** hide the
 code, or say it earns nothing for now.
+
+### The coach app still points to the old PayNow place — **S** `[2026-12-22]`
+With no PayNow ID set, the coach app says to add it in the admin panel under "Invoices → PayNow". It is now Settings → Invoices and PayNow.
+Change that one line in `PayNowQrCard.tsx`. The admin redesign doesn't touch the parent or coach app, so it was left.
+
+### Automatic billing has a switch but nothing runs it — **S** `[2026-12-22]`
+"Send invoices automatically" does nothing in production, because no scheduled job calls the billing engine. The settings page now says to
+press Generate Invoices if a month is still open. **Decide first:** hide the switch and its day until a schedule exists, or keep them.
 
 ### Menu and tab badges stay until you change page — **S** `[2026-12-22]`
 Approve the last parent request and the page says nothing is waiting while its tab still shows 1. The counts refresh on a page change only,

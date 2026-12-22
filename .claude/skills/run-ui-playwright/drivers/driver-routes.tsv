@@ -30,7 +30,10 @@ admin	/platform	platform-admin,platform-controls,tenant-provisioning,tenant-susp
 admin	/referrals	carried-over-package,money-admin,referrals	front-desk-role,smoke-admin
 admin	/reset-password	admin-reset-password	smoke-admin
 admin	/roles	-	front-desk-role,platform-admin-scope,roles,smoke-admin
+admin	/settings/class-types	packages-admin	front-desk-role,smoke-admin
 admin	/settings/coach-pay	front-desk-role,money-admin	smoke-admin
+admin	/settings/invoices	front-desk-role,invoice-admin,invoice-controls,invoice-overdue,payment-collection,tenant-admin	smoke-admin
+admin	/settings/packages	package-no-expiry,packages-admin,packages,single-child-packages	front-desk-role,smoke-admin
 admin	/settings/referrals	money-admin	front-desk-role,smoke-admin
 admin	/students	active-inactive,assessment,contact-details,enrolment-start,front-desk-role,grading-admin,level-skills,levels,multi-class,package-no-expiry,packages,parent-claim,trial-onboarding	platform-admin-scope,smoke-admin,tenant-admin
 admin	/substitutes	coach-roster	smoke-admin

@@ -9,7 +9,7 @@ the "bill the *previous* month" detail.
 
 ## TL;DR
 
-> On/after the **1st**: finish marking last month's attendance → **admin.swimsync.sg → Invoices** →
+> On/after the **1st**: finish marking last month's attendance → **admin.swimsync.sg → Billing → Monthly invoices** →
 > set **Billing month = LAST month** (change it — it defaults to *this* month) →
 > **Generate Invoices** → if it says lessons are unmarked, **get them marked and come
 > back** (there is no override) → confirm → eyeball the results → tell parents to pay →
@@ -21,8 +21,8 @@ the "bill the *previous* month" detail.
 
 The app runs on a free Supabase/Vercel tier with no scheduled job (a paused free
 project wouldn't fire one). So nothing generates invoices automatically — **you
-click the button**. The "Automatic monthly generation" toggle on the Invoices
-page is wired for a cron that isn't running on this plan, so treat it as inert:
+click the button**. The "Send invoices automatically" switch on Settings → Invoices
+and PayNow is wired for a cron that isn't running on this plan, so treat it as inert:
 you still generate manually every month.
 
 > **Cron-default billing month is now timezone-correct.** The billing function
@@ -34,8 +34,8 @@ you still generate manually every month.
 > manual button is unaffected either way — it always sends an explicit month.
 
 > **The automatic path now waits until a configurable day** —
-> the business's own `tenants.invoice_run_day`, **default 7**, editable on the Invoices page
-> ("Generate automatic invoices from day _N_ of the following month", capped at
+> the business's own `tenants.invoice_run_day`, **default 7**, editable on Settings → Invoices
+> and PayNow ("Send from day _N_", from 1 to
 > 28 so it can still fire in February). If cron is ever switched on, a run
 > before that day returns `before_run_day` and does nothing. Billing on the 1st
 > was too early: the month's last lesson may not be marked yet, and a lesson
@@ -62,7 +62,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - [ ] **Every lesson is marked.** The app now *enforces* this: if any lesson in the month
       has no attendance, **generation is refused** and the dialog names the class and date
       (step 4 below). You cannot generate around it. The rest of this list is judgement.
-- [ ] **Billing months shows 0 unmarked for the month.** Open **Invoices → Billing months**
+- [ ] **Billing months shows 0 unmarked for the month.** Open **Monthly invoices → Close the month**
       first: it counts unmarked lessons the same way generation does — *including lessons a
       child attended before they LEFT the class* (2026-12-12). Since then a class whose last
       child left mid-month, or one you have since **retired**, still owes marks for those
@@ -101,7 +101,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
    invoices you are generating. *(Roles changed with multi-tenancy: `superadmin` split
    into `tenant_admin` and `platform_admin`. A **platform admin has no Generate button**,
    because generation runs for one business at a time — see PRD §4.3.)*
-2. Open **Billing** in the menu. It opens on **Invoices**.
+2. Open **Billing** in the menu. It opens on **Monthly invoices**.
 3. Check the **Billing month** picker. It **defaults to the last completed month** and
    won't offer anything later — the engine refuses a month that hasn't ended (PRD §7.7,
    since 2026-07-19). You only touch it to bill an *older* open month.
@@ -168,7 +168,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - **As payments arrive in your bank**, mark each invoice **Paid**:
   Invoices → find the row → **Mark Paid**. This stamps the paid time.
 - **Due dates are set at generation** *(2026-11-12)*: generated date + **Days to pay**
-  (Billing settings, default 14). The email says "Please pay by …"; the day after, an
+  (Settings → Invoices and PayNow, default 14). The email says "Please pay by …"; the day after, an
   unpaid invoice reads **Overdue**. To give a family more time: the row's **…** →
   **Change due date** (later only; recorded; the family is not messaged). Changing
   Days to pay never moves an invoice already generated.
@@ -291,7 +291,7 @@ month emails it — a stale bill for a month already paid. Count first with the 
     correct the mark (if the wrong child was ticked), invite the parent, or record the
     money as settled — then Generate again; existing invoices are skipped. **Absent**
     marks on an unclaimed child do not hold the month open.
-  - **The Billing months card** *(2026-09-22)*, at the top of the Invoices page, is where to
+  - **The list of months in Close the month** *(2026-09-22)*, near the top of Monthly invoices, is where to
     look first: every month that is not closed, with **why** as of its last run, and the
     newest three closed months. An open month's **Unclaimed** / **Unmarked** buttons open
     the same lists as above. Expand a month to see its last five runs — including one that
@@ -324,7 +324,7 @@ use the **WhatsApp** button on each outstanding row (opens a pre-filled chat —
 still press Send) or the **WhatsApp reminders** queue to work down all of them. When a
 parent taps *"I've paid"*, the row shows *"parent says paid"* and the **Claimed**
 filter collects those rows — check your bank (the reference identifies the transfer),
-then **Mark Paid**. First time only: enter your PayNow mobile/UEN on the Invoices page
+then **Mark Paid**. First time only: enter your PayNow mobile/UEN on Settings → Invoices and PayNow
 and pass the bank-app scan gate (HANDOVER §9) before pointing parents at the QR.
 
 _Related: PRD §5.5–5.6 (billing & credit rules), §7.7 (invoice generation),

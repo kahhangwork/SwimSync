@@ -635,7 +635,7 @@ SwimSync generates invoices for a month only **after that month has ended**, so 
 
 *(implemented)* The original spec said the **1st** of the following month. The automatic
 run now waits until a **configurable day** of the following month — the business's own run day
-(`tenants.invoice_run_day`, edited on the Invoices page), **default the 7th**. The 1st proved too early in practice: the month's final lessons are
+(`tenants.invoice_run_day`, edited on Settings → Invoices and PayNow), **default the 7th**. The 1st proved too early in practice: the month's final lessons are
 often still unmarked, and a lesson marked *after* the invoice exists can never be added to
 it (§11.6), so billing on the 1st converts a fixable gap into a permanent underbill. A
 **manual** run ignores the run day entirely — the superadmin generating on demand is an
@@ -717,7 +717,7 @@ re-correction is refused (`CN002`) — reversing a settled charge is deferred (`
 `docs/plans/archive/PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md`.)*
 
 A pending debit is **visible to the admin before it bills** — a *"Pending charges — not yet
-invoiced"* panel on the Invoices page, with an audited **Write off** action that clears it. A
+invoiced"* panel on Monthly invoices, with an audited **Write off** action that clears it. A
 family that **owes a pending debit cannot be set inactive** until it is written off or settled
 (a **debit-only** guard on the shared membership flip — credit is deliberately preserved across
 offboard). A standalone "collect now" charge was considered and **rejected** (it forced an
@@ -908,9 +908,9 @@ SwimSync shall allow superadmin to manage classes.
 - Set class active/inactive status
 - Assign a coach to a class
 - *(implemented 2026-08-19)* Set a **maximum number of students** and a **calendar colour**.
-  Capacity lives in two places: a **default per class category** (Packages page → *Class
-  categories* → *Max*; blank = no limit) and an optional **per-class override** (Classes form →
-  *Max students*; blank = the category's default). *(enforced 2026-08-20)* The Classes table
+  Capacity lives in two places: a **default per class type** (Settings → *Class types* →
+  *Most students*; blank = no limit) and an optional **per-class override** (Classes form →
+  *Max students*; blank = the class type's default). *(enforced 2026-08-20)* The Classes table
   shows `students / max` and the admin calendar shows `enrolled+guests / max`, and the database
   **refuses** anything that would exceed it — a booking when the lesson's expected set (enrolled
   by span + guests) reaches the maximum, an enrolment when the active roster does — for
@@ -1664,8 +1664,8 @@ lesson, and there is no override (see the blocking rule above). What differs is 
 
 *(implemented 2026-11-12, `docs/plans/archive/OVERDUE_INVOICES_PLAN.md`)* **Every invoice has a due date, and
 an unpaid one past it is Overdue.** The due date is the invoice's **Singapore generated date + the
-business's Days to pay** (`tenants.invoice_payment_days`, default **14**, 1–90, set on the Invoices
-page under Billing settings). It is **stored when the invoice is created** and never re-derived, so
+business's Days to pay** (`tenants.invoice_payment_days`, default **14**, 1–90, set on Settings →
+Invoices and PayNow). It is **stored when the invoice is created** and never re-derived, so
 changing Days to pay affects new invoices only. An outstanding invoice is **Overdue from the day after
 its due date** — decided by the database (`is_overdue`, on the business clock), never by a screen.
 The tag precedence everywhere is **Paid > Claimed > Overdue > Outstanding**: a parent who has said
@@ -1687,10 +1687,10 @@ tenant at a time: it bills, gates, blocks and seals each independently. One scho
 forgotten lesson cannot hold up an unrelated coach's invoices, and one business
 finishing a month cannot close it for anyone else. The automatic switch and the run day
 are per-business settings too.
-*(implemented 2026-09-26)* **The run day on the Invoices page always shows the day billing will
-use.** It saves on leaving the field (clamped 1–28), then re-reads what the database kept: a save the
-database refuses — with an error, or silently, as a suspended business's would be — puts the stored
-day back in the field with a red line saying it was not saved.
+*(implemented 2026-09-26, moved 2026-12-22)* **Automatic billing, the billing day, days to pay and PayNow are on Settings →
+Invoices and PayNow**, saved with one Save bar. A day outside 1–28, or days to pay outside 1–90, is refused, not rounded. A save the
+database refuses, with an error or silently, stays on screen with a red line naming what did not save. An example sentence says which
+month is billed, from which day, and when an invoice is due.
 
 > The billing engine runs with a service key and therefore **bypasses row-level
 > security entirely**, so this isolation is enforced in engine code rather than by
@@ -1725,7 +1725,7 @@ rained off) is genuinely finished and **does** seal.
 
 #### Billing months — which months are closed, and why one is still open *(implemented 2026-09-22)*
 
-The Invoices page carries a **Billing months** card directly above the Generate panel. Each
+Monthly invoices has one **Close the month** card *(2026-12-22)*: Generate, then the list of billing months. Each
 row is a month and its state:
 
 | State | Meaning |
@@ -1919,13 +1919,15 @@ SwimSync shall provide a simple web panel for superadmin operations.
 
 - Login and role-based access
 - View classes, class rosters, students, attendance, and invoices
-- View and manage credit notes
+- View and manage credit notes (opened from Monthly invoices)
 - Mark payment as paid
 - Upload/manage PayNow QR
 - View dedicated **No class yet** listing
 - Assign unassigned children to coaches/classes
 - *(implemented)* Set the business name and regenerate its **join code** on **Business profile** (Settings → Business profile,
-  2026-12-19; the dashboard shows the code with a Copy button), and run
+  2026-12-19; the dashboard shows the code with a Copy button). Upload, replace or remove the business's **logo** there
+  *(2026-12-22)*: PNG or JPG up to 1 MB, one per business, only by a role that can edit the business profile. It shows on invoice, package
+  and credit note emails as soon as it is uploaded. And run
   **coach payroll** (§7.13)
 
 ### 7.13 Coach Wages *(implemented)*
@@ -2420,8 +2422,7 @@ cash paid always equals value granted — nothing to reconcile.
   active package expands to **Show lessons used** — a dated line per lesson (child, class), returned lessons
   struck through and labelled, and lessons paid under the old monthly model marked *On a monthly invoice*.
 - **Live everywhere it is shown**: the parent's card, the admin's tables and the
-  students-page **"running low" filter** (threshold per business, admin-set on the **Packages** page and saved when
-  the admin leaves the field or presses Enter, never per keystroke, *2026-09-25* — the Students
+  students-page **"running low" filter** (threshold per business, admin-set on **Settings → Packages for sale** — the Students
   page shows it read-only beside the filter, *2026-09-24*) all read
   one database figure — since 2026-10-06 the stored balance itself, which moves as lessons are marked.
 - **Every child's name carries their payment method** *(implemented 2026-08-01)*:
@@ -2469,7 +2470,7 @@ cash paid always equals value granted — nothing to reconcile.
   admin presses **Void lessons** for a date. Each row counts voided student attendance records.
   Admins can search by holiday name or ISO date and combine date, holiday and attendance filters across all pages.
   **Restore** undoes the void. Operations editors remove a holiday through **More actions → Remove**.
-  Changing the extension days requires Packages Edit. Voiding marks every scheduled
+  The days a voided holiday adds are set on **Settings → Packages for sale** and need Packages Edit. Voiding marks every scheduled
   lesson that day — for every class still running on that date, judged by its **SGT
   retirement date, inclusive** *(2026-08-20; a class retired 00:00–08:00 SGT was previously
   missed by a day, so its already-marked lessons kept billing)* — and every expected
@@ -2553,7 +2554,7 @@ cash paid always equals value granted — nothing to reconcile.
   own type + value; a `0` is an explicit "no referral discount on this product"). The
   **referrer's** reward can **expire** (tenant-set days from earn date, or never); the friend's
   first-package discount does not. On, type, value and expiry are on **Settings → Referral programme**; the dedicated
-  **Referrals** admin page holds the rest (the referrals + rewards lists, and actions to **Grant** a goodwill
+  **Referrals** admin page (the last tab of Students) holds the rest (the referrals + rewards lists, and actions to **Grant** a goodwill
   reward, **Void** an unused one — refused once the family has paid — **Void referral** on a pending referral
   *(implemented 2026-11-19)* — it also voids that family's unused first-package discount (an unpaid offer returns to
   full price), is refused if that discount sits on a package the family has already marked paid, and cannot be
@@ -2722,14 +2723,14 @@ including *absent* if they did not come — or cancel the booking.
 
 ##### What a paid trial costs *(implemented 2026-07-25)*
 
-Each **class category** (§7.16) carries its own trial price, so a private trial can cost
+Each **class type** (the class category of §7.16) carries its own trial price, set on **Settings → Class types** *(2026-12-22)* by a role with Pricing Edit, so a private trial can cost
 more than a group one. A category with no price set charges the class's own lesson price,
 which is what happened before this existed — so a business that never sets one is
 unaffected. A *free* trial is free: it is an attendance status, not a price.
 
-Search and filter upcoming trials by child, class, date and marking status. The total covers all upcoming bookings. Filter trial prices by category and current price. Unsaved prices stay attached to their categories when hidden.
+Search and filter upcoming trials by child, class, date and marking status. The total covers all upcoming bookings. Class types with no trial price are named at the top, with a link to set them.
 
-Trial prices are **effective-dated**: changing one applies from that day forward and never
+Trial prices are **effective-dated**: changing one applies from that day forward, can be done once a day, and never
 re-values a lesson already taught. This matters because invoices are generated up to five
 weeks after a lesson (§5.5), so a price edited on the 3rd would otherwise silently change
 what was owed for the whole previous month — the same failure §7.3 and §7.7 record.
@@ -3118,7 +3119,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   helper renders it, falling back to the old fragment only for rows that predate the
   trigger.
 - **A dynamic PayNow QR per invoice.** The business's admin enters a **UEN or mobile
-  number** once (Invoices page → *PayNow details*; UEN preferred when both — a
+  number** once (Settings → *Invoices and PayNow*; UEN preferred when both — a
   corporate account is guaranteed to receive the reference on its statement, a personal
   mobile proxy is best-effort and the copy never promises it). Every outstanding
   invoice then renders an EMVCo QR with the **amount and reference locked in**,
@@ -3224,7 +3225,8 @@ admin can see at a glance which class at a given time has a free slot for a make
   computed when pressed, never stored (§7.95).
 - **Double-click → the lesson page** (§7.6 *The admin marks attendance on the lesson page*),
   where attendance, the substitute and guest bookings are changed. The **Lessons** page
-  (*Lessons to mark*, beside Calendar in the Schedule section) is the list form of the same data, with a *Needs marking* mode. The
+  (*Lessons to mark*, beside Calendar in the Schedule section) is the list form of the same data. It opens on *Needs marking* when
+  any lesson needs it, and on the week otherwise or when the address asks for one *(2026-12-22)*. The
   read-only attendance audit lives under **Reports → Attendance** (with Change history).
 
 ### 7.23 Owner-only Accounting *(implemented 2026-08-23)*
@@ -3608,7 +3610,7 @@ from this: `available` until the note is fully drawn, then `applied`.*
 | **slug** | String | Yes | Unique, stable identifier |
 | **display_name** | String | Yes | The business's name. Appears on invoices and invoice emails |
 | **kind** | Enum | Yes | private \| school. **Onboarding copy and future pricing only — never appears in a permission rule** |
-| **logo_url** | String | No | Shown on invoice emails. *(2026-10-14, UI restyle Phase 6 — every business-branded email is headed on WHITE, not a coloured band, so a logo drawn white-on-colour does not show; no live business has a logo yet)* |
+| **logo_url** | String | No | Shown on invoice, package and credit note emails. Uploaded on Business profile to the `tenant-logos` storage folder *(2026-12-22)*. *(2026-10-14, UI restyle Phase 6 — every business-branded email is headed on WHITE, not a coloured band, so a logo drawn white-on-colour does not show; no live business has a logo yet)* |
 | **paynow_qr_url** | String | No | The business's payee (§7.10) |
 | **join_code** | String | Yes | Unique. What a parent types to join (§5.1). Regenerable |
 | **auto_invoice_enabled** | Boolean | Yes | Per-business, was global |
@@ -3924,7 +3926,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |
 | **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4. A line above the table counts what is shown: "Total active students: 24", or "Showing 2 of 24 active students" once narrowed; every admin list page has one — DESIGN.md, List count, 2026-12-19.)* |
 | **Attendance** | Filter by class, coach, date range; per-student records | Read-only marks with a paged history. Operations editors can book eligible make-ups. |
-| **Invoices** | All invoices with filters; mark as paid; view line items | Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00. Each child on an invoice has a line of their own in its one row.)* |
+| **Monthly invoices** | All invoices with filters; mark as paid; view line items; close the month | Its address can open it filtered (`?status=overdue`). Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00. Each child on an invoice has a line of their own in its one row.)* |
 | **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons. *(2026-12-19 — Resend sits with the row's actions; why an email cannot be resent, and a long reason, open on an ⓘ.)* |
 | **Coaches** | Coach list; create/edit accounts; view assigned classes | Shows the **business's** PayNow QR *(implemented — read-only here; it is set by the business's admin, §7.10)* |
 
@@ -3991,8 +3993,9 @@ DESIGN.md, Tables.)*
   **Below 800px** the menu becomes a top bar with a **Menu** button that opens the same navigation as a drawer
   (closes on navigation or Esc), so the page gets the full width of a phone.
 - **Settings** *(implemented 2026-12-22)*: one section with a list of its pages down the side and a search box that also finds words inside a page
-  ("rain" finds Coach pay rules). Business profile, Coach pay rules and Referral programme save through **one bar** that appears once something
-  changed. It writes only what changed; the four referral settings always go together. If part of a save fails, the bar stays and names it.
+  ("rain" finds Coach pay rules). Business profile, Class types, Invoices and PayNow, Packages for sale, Coach pay rules and Referral programme
+  save through **one bar** that appears once something changed. It writes only what changed; the four referral settings always go together.
+  A half-typed number is refused, not read as blank. If part of a save fails, the bar stays and names it.
   Clicking away asks **Save, Discard or Stay**. The browser's Back button can't be stopped, so unsaved values are kept in that browser tab, for
   that person and that school, and come back with the bar; signing out clears them. If another admin changed the same setting meanwhile, the
   page shows their value and asks which to keep.
@@ -4032,12 +4035,13 @@ DESIGN.md, Tables.)*
   across the business. The list includes inactive families by default. Its count reflects
   Include inactive before search and filters. Payment details require Packages access.
   Family status actions use only the children linked at this business.
-- **Package catalogue** *(implemented)* — What you sell searches package names and filters all
+- **Package catalogue** *(implemented; on Settings → Packages for sale since 2026-12-22)* — What you sell searches package names and filters all
   eight data columns before sorting into pages of 50. The catalogue opens with active packages.
   Packages View retains filters, purchase details and read-only settings. Changing products,
   recording sales, managing payments or issuing offers requires Packages Edit.
-  On the same page Operations Edit controls class categories, capacities and category defaults.
-  The all-classes default and renewal thresholds require Packages Edit.
+  The default package for all classes, the two running-low limits and the days a voided holiday adds are on the same page and require
+  Packages Edit. **Settings → Class types** has one row per class type: most students, trial price, package to offer and class count.
+  Operations Edit changes all of it except the trial price, which needs Pricing Edit.
   Confirm retirement before removing a product from sale. Show retired includes previous packages.
   Clear all restores the active view. Held by counts all purchases except
   cancellations. Sales, category defaults and renewals use the complete active catalogue

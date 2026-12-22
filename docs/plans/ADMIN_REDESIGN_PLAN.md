@@ -96,6 +96,13 @@ This replaces any line below about when a release lands, one session per release
 - Browser tests: carried-over-package, package-draw-at-marking, package-no-expiry, package-renewal, packages, packages-admin, single-child-packages, referrals, trials, contact-details, grading-admin, money-admin, attendance-guard, admin-lesson-detail, admin-lesson-nav, unmarked-lessons, front-desk-role, roles, smoke-admin, admin-table-geometry.
 - Undo: press Remove logo first, because the emails would keep showing it. Then revert the app. The storage folder can stay.
 
+### Built differently, and accepted (22 Dec)
+- Class types is one table without the search and filters the old trial price list had. A trial price can change once a day, as before.
+- The logo is one file per school, so replacing it changes the picture at once, even if saving its address then fails.
+- An owner can copy a file of another type in from their own PayNow folder. They can already host that file publicly there.
+- The Invoices and PayNow example never promises a date, because nothing bills automatically in production.
+- UEN and PayNow mobile save together, so a half-finished save can't send payments to an old number.
+
 ## Release 3b: Invoices, on its own (about 1 hr, needs your yes, live by 30 Dec)
 - The tab and heading become "Monthly invoices". Credit notes leaves the tabs and opens from a link on that page, with a way back.
   - ⚠ RISK 4 MITIGATION: `/credit-notes` stays in `lib/adminNav.ts` as Billing. The test that every page sits in one section also proves that each
