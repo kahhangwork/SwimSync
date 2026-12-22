@@ -1808,3 +1808,21 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     one runner. The five parts took 17 to 21 minutes each. The rebuilt `ui-driver-run` artifact held the same number of files.
     `report` is red unless every driver is reported exactly once (`scripts/merge-driver-parts.mjs`). Never let a part write
     the rolling issue itself, or a green part closes it. The database start also retries an image download limit now.
+
+171. **Extend fixes · v1.2.2 (§8.244, 2026-12-22).** Admin only. `0f0786f0` was released from its own branch at `5395b0a0` plus `origin/main`,
+    so Wave 17 Part B stayed unpushed on local main. The live Packages page served that build and the new "Choose an end date" text.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50971292648) passed.
+
+172. **Packages with no end date, switched off · v1.2.3 (§8.244, 2026-12-22).** The user approved it although `scripts/billing-freeze.txt` existed.
+    `20261222000100` was applied and verified before `20261222000200`. Beforehand, both rollbacks run locally gave the 20 replaced function bodies
+    exactly as production had them. Afterwards 36 related bodies matched local, and the remote dump showed no PUBLIC or anon execute.
+    `public-package` v7 and `package-emails` v14 were deployed next, and their downloaded files matched the candidate. The apps went last at `462a17d8`,
+    and both sites served that build. The other three functions had only generated type changes and were not redeployed.
+    `credit-note-emails` and `public-invoice` still serve the version with comments, the same code once those are removed.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50976663246) passed.
+
+173. **Old draw and extend locked · v1.2.4 (§8.244, 2026-12-22).** Database only: `20261222000300`, 235 migrations and none pending.
+    Production's `draw_package_backlog`, `extend_package` and `extend_package_to` match local, and only `postgres` can execute `extend_package`.
+    An admin page opened before v1.2.3 is told to reload when it draws, and gets a plain "permission denied" when it extends.
+    The push of `2cb170d9` also carried documents and the redesign mock-up. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50992419577) passed.
+    The [full nightly](https://github.com/kahhangwork/SwimSync/actions/runs/50992468989) the user asked for passed all 80 drivers on that commit in 22 minutes, so it also covers #171 and #172.

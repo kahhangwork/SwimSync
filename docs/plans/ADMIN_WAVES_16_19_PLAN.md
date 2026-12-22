@@ -73,17 +73,24 @@ Agreed with the user.
 | No parent account | Do not charge. A charge would hold the month open. |
 | Set all to Absent | No extra confirmation. |
 | Notice period changed | A lesson uses the shortest period in force between its earliest deadline under any of those periods and its start, so no change or series of changes makes a family late. |
-| Repeated misses without notice | After 2 in a row, pause charges and alert an admin to contact the parent, on the dashboard to-do list and the Students table. A miss with notice never counts. |
+| Repeated misses without notice | Changed by the user 2026-12-22 to keep it simple. After 2 in a row, only alert the admin, on the to-do list and beside the student with a filter. Keep charging every miss by the normal rule until the admin acts, such as removing the child from the class. A miss with notice never counts. |
+| Used up packages | Judge per class category. A Private lesson attended ad-hoc does not make a Group no-show chargeable. |
+| Credit returned by a correction | Do not redraw a later lesson automatically. Say the credit was returned and point to *Check marked lessons*, which can use it for a later lesson not yet invoiced. |
 
-**Proposed details to confirm at B2**
+**Alert details, agreed 2026-12-22**
 
-- Count misses per child and class. Attending or giving any notice, even late, restarts the count. A rained off or cancelled lesson neither adds to it nor restarts it.
-- The first two misses are charged by the normal rule. The third onward is free. The pause ends and the count restarts when the child attends, the family gives notice or an admin records that the parent was contacted, whichever is first.
-- On Students, show an amber badge beside the child with the number of misses and a filter for them.
+- Count misses per child and class. The alert clears by itself when the child attends, the family gives notice, even late, or the child leaves the class. A rained off or cancelled lesson neither adds to the count nor restarts it.
+- The to-do line names the children and opens Students showing only them.
+
+**Still to ask**
+
+- Does marking a child absent before the notice deadline count as notice?
+- Is the alert only for businesses with the setting on?
+- For a moved lesson, keep the decision above, which needs a new link between two lessons, or charge nobody for the cancelled date and ask for fresh notice for the new one?
+- Can the coach question ship separately, after the family charges?
 
 **Findings to build on**
 
-- Judge a used up or expired package per class category. A Private lesson attended ad-hoc does not make a Group no-show chargeable. Confirm this with the user at B2.
 - Nothing links a moved lesson to its old date today. An admin cancels one date and schedules an extra lesson. Carrying notice over needs that link, and notice must never reach an unrelated extra lesson.
 - Lessons before the coach question launches keep the pay rule they had, including *rain pays coach*. Never read a missing answer as No. Show unanswered lessons on Wages so they are settled before paying.
 - Notice corrected later may make a charged miss free, but must never charge a miss that was free.
@@ -91,7 +98,7 @@ Agreed with the user.
 - Siblings can share one last credit. Mark a 9am absence at 8am, then a sibling present at 11am, and check the bill is the same in either order.
 - Test the notice period with an increase, a decrease and several increases in a row.
 - Today's lesson can be marked before it starts. Decide the charge no earlier than the lesson start, so a setting change before then still counts.
-- Marks can arrive out of order. When an earlier mark changes what would pay for a later miss, re-decide the later misses in lesson order in months still open. Include siblings who share the package. Test both directions. Returning a credit does not redraw a later attended lesson already marked ad-hoc today, so B2 planning must choose between redrawing it and asking the admin. Aim for the same balances and invoices whichever lesson is marked first. Closed months follow the table above.
+- Marks can arrive out of order. When an earlier mark changes what would pay for a later miss, re-decide the later misses in lesson order in months still open. Include siblings who share the package. Test both directions. Returning a credit does not redraw a later attended lesson already marked ad-hoc, today or in B2 (settled above). Aim for the same balances and invoices whichever lesson is marked first. Closed months follow the table above.
 - No absence stores a charge decision or its package today. B2 needs one saved decision per absence. B3 needs its package.
 - Draw and credit note triggers act on a changed attendance status. Correcting a notice time leaves the status unchanged, so it needs its own path.
 - An active package must have an expiry, and comparisons with a null expiry drop the row. Check all 20 database functions that read `expires_on`.
@@ -112,7 +119,7 @@ A owns parent self-service, B staff entry, C tests. Root owns shared rules. Show
 
 Identify a scheduled occurrence by business, child, class and Singapore lesson date. Verify eligibility without requiring or creating a lesson session. Test next week's regular lesson before attendance exists and a scheduled extra lesson. Capture the scheduled start when notice is received. Settle which time governs reschedules at B0 and test that case.
 
-**⚠ RISK 1 MITIGATION** Resolve lesson-date coverage and apply one business threshold in hours against scheduled start. Test immediately before, at and after cutoff in SGT. At cutoff is timely. A dated absence always keeps credit. Timely notice avoids undated and ad-hoc charges. Late or missing notice costs exactly one undated credit or one ad-hoc charge unless a B0 rule makes the miss free, such as the pause after two misses without notice. Keep the mark absent and school cancellations separate.
+**⚠ RISK 1 MITIGATION** Resolve lesson-date coverage and apply one business threshold in hours against scheduled start. Test immediately before, at and after cutoff in SGT. At cutoff is timely. A dated absence always keeps credit. Timely notice avoids undated and ad-hoc charges. Late or missing notice costs exactly one undated credit or one ad-hoc charge unless a B0 rule makes the miss free, such as a used up package. Repeated misses are never free. Keep the mark absent and school cancellations separate.
 
 Use the same charge decision in `orderingGuard.ts` and `domain/tally.ts` under `supabase/functions/generate-invoices/`. Never make all absences billable. With only late chargeable ad-hoc absences in month M, assert M+1 is blocked until M is billed, then verify exactly one charge per qualifying miss. Repeat with only excused absences and assert no block or charge.
 

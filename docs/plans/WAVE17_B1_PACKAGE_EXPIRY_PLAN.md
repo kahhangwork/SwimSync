@@ -61,7 +61,7 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
     - ⚠ RISK 3 MITIGATION: Test lessons before and after the old end date, a lesson drawn from another package, and a second extension while the question is open. Older lessons kept ad-hoc are never in the list.
     - Functions for the apps: `extend_package_to` takes the end date the admin saw and refuses if it moved. `package_backlog_page` previews lessons between two dates and returns a fingerprint. `draw_previewed_lessons` draws them only if the fingerprint still matches, so nothing the admin was not shown can be drawn. It also holds those lessons' attendance, so a correction or an invoice made at the same moment waits. Two live sessions showed the first version could charge an absent lesson. The older `draw_package_backlog` still has that gap until the apps stop using it. Both accept no dates, so *Check marked lessons* can use them too.
     - Apps built 2026-12-22 on local branch `feat/w17-no-expiry-apps`. A test with two sessions showed the live `draw_package_backlog` charges a lesson being marked absent, and both draws and invoices the same lesson. Locking it needs its own migration, after the apps are live.
-    - Migration 3, `20261222000300_lock_legacy_package_draw.sql`, built 2026-12-22 after v1.2.3 went live and not deployed. `draw_package_backlog` only refuses and says to reload. No app can call `extend_package`, which `extend_package_to` still uses.
+    - Migration 3, `20261222000300_lock_legacy_package_draw.sql`, released 2026-12-22 as v1.2.4. `draw_package_backlog` only refuses and says to reload. No app can call `extend_package`, which `extend_package_to` still uses.
 14. Apps: show "No end date" on admin Packages, Students, Parents, Make-ups and renewals, the parent Billing card, the public pay page and emails. Fix the readers that drop or reject an empty date.
     - ⚠ RISK 5 MITIGATION: Include the `public-package` and `package-emails` functions. Test every reader with an undated purchase created directly by the fixture.
     - Built 2026-12-22 on `feat/w17-no-expiry-apps`, with `verify-package-no-expiry` covering both apps and the pay page.
@@ -73,7 +73,7 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
 ## Left for B2
 - The sell option, Remove and Restore end date with their popups, and the no-show charge.
 - With the sell option, show No end date beside the package in *Record a sale* too. Only the carried-over form says it today.
-- Ask the user: a used up package without an end date keeps showing as running low, with a renewal prompt, until the family buys another or an admin cancels it. A dated one stops 30 days after it ends. This can also show two prompts for one family, or a shared renewal the sale rules would refuse because a child now has their own package.
+- Settled 2026-12-22: a used up package without an end date keeps showing as running low, with a renewal prompt, until the family buys another or an admin cancels it. A dated one stops 30 days after it ends. Still to check: this can also show two prompts for one family, or a shared renewal the sale rules would refuse because a child now has their own package.
 - Coverage shows the package with the earliest end date, not always the child's own package that pays first. Dated packages already do this. Decide whether to change it when the apps show No end date.
 - Coverage also counts a dated package for a class category the child does not take towards the running low warning, and shows no package for a child without a class. Both are how dated packages behave today.
 - Ask the user: if a child has their own package without an end date and the family also has a shared dated one with lessons left, a holiday extends the shared one. The sale rules make this pair rare.
@@ -88,15 +88,15 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
 Each box blocks only the commit or release that delivers its step. Every Part B box must be ticked before B2 is enabled.
 
 Highest value:
-- [ ] Part A: go or no-go passed and the latest scheduled nightly is green.
-- [ ] Part A: the saved date is read back, and extending never draws a lesson.
-- [ ] Part B, Migration 2: dated-only results are identical before and after, and production bodies were compared.
+- [x] Part A: go or no-go passed and the latest scheduled nightly is green.
+- [x] Part A: the saved date is read back, and extending never draws a lesson.
+- [x] Part B, Migration 2: dated-only results are identical before and after, and production bodies were compared.
 - [ ] Part B, Migration 1: a signed-in user setting `no_expiry` is refused, proven red first.
 
 Also:
 - [ ] Part A: drivers updated, each run red then green.
 - [ ] Part B, Migration 2: database reader list built live and every entry marked.
-- [ ] Part B, functions and apps: every reader handles an undated purchase, including the email and pay page functions. No screen shows placeholder weeks.
+- [x] Part B, functions and apps: every reader handles an undated purchase, including the email and pay page functions. No screen shows placeholder weeks.
 - [ ] Part B, Migration 2: Restore returns the exact old date.
-- [ ] Each part ships alone, in the order above.
+- [x] Each part ships alone, in the order above.
 - [ ] Every new test fails without the change. `check-lint.sh` and `check-no-comments.sh` pass.
