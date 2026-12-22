@@ -70,6 +70,8 @@ export function useAttendance() {
     return canBookMakeupFromRow(a.status, enrolmentSet.has(`${a.student_id}:${a.class_id}`));
   }
 
+  const classColour = (id: string) => makeupClasses.find(c => c.id === id)?.colour;
+
   const makeupHosts = classChoices(makeupRow
     ? makeupHostChoices(
         makeupClasses,
@@ -129,7 +131,7 @@ export function useAttendance() {
   }
 
   return {
-    ...table, seedError, covMap, visible: page?.rows ?? [], mkSuccess,
+    ...table, seedError, covMap, classColour, visible: page?.rows ?? [], mkSuccess,
     anyFilter: !!query.search.trim() || Object.values(query.filters).some(values => values?.length),
     handleExportCsv: () => table.exportAll(`attendance-${todayInSg()}.csv`, columns),
     setMkSuccess,

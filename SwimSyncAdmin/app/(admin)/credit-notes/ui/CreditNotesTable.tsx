@@ -2,6 +2,8 @@ import { Fragment } from "react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Table, Thead, Th, Tbody, Tr, Td, type TableSort } from "@/components/Table";
 import { PackageChip } from "@/components/PackageChip";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/ui/Button";
 import { CellInfo } from "@/components/ui/CellDetails";
@@ -17,16 +19,19 @@ import {
 import { creditNoteVoidView, voidConfirmMessage } from "../domain/creditNoteVoidState";
 import type { CreditNoteRow, EmailDeliveryState, Viewer } from "../types";
 
-function NoteDetail({ text, about, extra, className }: {
+const PERSON_WIDTH = "w-28 min-[1440px]:w-40 2xl:w-44 max-[1439px]:[&_[data-initials]]:hidden";
+
+function NoteDetail({ text, about, extra, person, className }: {
   text: string | null;
   about: string;
   extra?: React.ReactNode;
+  person?: boolean;
   className: string;
 }) {
   if (!text) return <>—</>;
   return (
     <span className={`inline-flex items-center align-middle ${className}`}>
-      <span className="truncate">{text}</span>
+      <span className="truncate">{person ? <Person name={text} /> : text}</span>
       <CellInfo about={about} lines={extra ? [text, extra] : [text]} />
     </span>
   );
@@ -36,6 +41,7 @@ export function CreditNotesTable({
   readOnly = false,
   sort,
   loading,
+  narrowed,
   visible,
   covMap,
   viewer,
@@ -53,6 +59,7 @@ export function CreditNotesTable({
   readOnly?: boolean;
   sort: TableSort<CreditNoteRow>;
   loading: boolean;
+  narrowed: boolean;
   visible: CreditNoteRow[];
   covMap: Map<string, StudentCoverage>;
   viewer: Viewer;
@@ -67,6 +74,8 @@ export function CreditNotesTable({
   resendError: Record<string, string>;
   onResend: (id: string, prior: EmailDeliveryState) => void;
 }) {
+  if (!loading && !narrowed && visible.length === 0) return <EmptyState title="No credit notes found." />;
+
   return (
     <Table className="[&_td]:px-1.5 [&_th]:px-1.5 2xl:[&_td]:px-2 2xl:[&_th]:px-2">
       <Thead>
@@ -91,7 +100,7 @@ export function CreditNotesTable({
         ) : visible.length === 0 ? (
           <Tr>
             <Td className="text-center text-ink-muted py-8" colSpan={10}>
-              No credit notes found.
+              No credit notes match these filters.
             </Td>
           </Tr>
         ) : (
@@ -131,14 +140,16 @@ export function CreditNotesTable({
                   text={cn.student_name}
                   about={`student for ${cn.reference_number}`}
                   extra={coverage && <PackageChip coverage={coverage} />}
-                  className="w-28 min-[1400px]:w-32 2xl:w-36"
+                  person
+                  className={PERSON_WIDTH}
                 />
               </Td>
               <Td>
                 <NoteDetail
                   text={cn.parent_name}
                   about={`parent for ${cn.reference_number}`}
-                  className="w-28 min-[1400px]:w-32 2xl:w-36"
+                  person
+                  className={PERSON_WIDTH}
                 />
               </Td>
               <Td className="text-right tabular-nums font-semibold text-ink">

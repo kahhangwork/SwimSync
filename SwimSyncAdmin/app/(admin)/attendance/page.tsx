@@ -57,6 +57,7 @@ export default function AttendancePage() {
         loadError={a.error}
         anyFilter={a.anyFilter}
         covMap={a.covMap}
+        classColour={a.classColour}
         sort={a.sort}
         canBookMakeup={row => editable && a.canBookMakeup(row)}
         openMakeup={a.openMakeup}

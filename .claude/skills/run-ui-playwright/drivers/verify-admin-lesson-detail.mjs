@@ -40,6 +40,10 @@ try {
   await loginAdmin(page, "coach@swimsync.test");
 
   await page.goto(`${ADMIN}/lessons`, { waitUntil: "networkidle" });
+  const opened = page.locator('[data-testid="needs-marking-toggle"][aria-pressed="true"]');
+  await waitForAny(opened, { timeout: 15000 });
+  check("Lessons opens on Needs marking while lessons are unmarked", (await opened.count()) === 1);
+  await page.goto(`${ADMIN}/lessons?mode=week`, { waitUntil: "networkidle" });
   await page.getByTestId("needs-marking-toggle").waitFor({ timeout: 15000 });
   const badgeEl = page.locator("aside").locator('[title*="still need"][title*="marking"]');
   await waitForAny(badgeEl, { timeout: 15000 });

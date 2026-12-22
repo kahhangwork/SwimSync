@@ -152,3 +152,13 @@ it.each([
   expect(makeups.bookMakeup).toHaveBeenCalledTimes(books ? 1 : 0);
   if (!books) expect(result.current.mkError).toMatch(/identical/);
 });
+
+it("gives each class its colour from the classes it already read", async () => {
+  makeups.loadMakeupData.mockResolvedValue({
+    classRows: [{ id: "class", title: "Swim", day_of_week: "monday", start_time: "09:00:00", category_id: "cat", is_active: true, colour: "rose" }],
+    enrolRows: [],
+  });
+  const result = await mount();
+  await waitFor(() => expect(result.current.classColour("class")).toBe("rose"));
+  expect(result.current.classColour("gone")).toBeUndefined();
+});

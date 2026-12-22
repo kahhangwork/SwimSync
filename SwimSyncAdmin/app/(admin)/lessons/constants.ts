@@ -18,6 +18,8 @@ export const PROGRESS_LABEL: Record<CalendarLesson["progress"], ProgressTag> = {
   cancelled: { text: "Cancelled", tone: "neutral" },
 };
 
+export const COUNTS_MARKS: readonly CalendarLesson["progress"][] = ["unmarked", "partial", "complete", "holiday"];
+
 export function progressTag(progress: CalendarLesson["progress"], date: string, today: string): ProgressTag {
   return (date >= today && NEEDS_TODAY[progress]) || PROGRESS_LABEL[progress];
 }

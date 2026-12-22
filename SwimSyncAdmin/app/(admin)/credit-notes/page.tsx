@@ -78,6 +78,7 @@ function Notes({ packages, readOnly }: { packages: boolean; readOnly: boolean })
         readOnly={readOnly}
         sort={list.sort}
         loading={loading}
+        narrowed={narrowed}
         visible={list.visible}
         covMap={list.covMap}
         viewer={list.viewer}

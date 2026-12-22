@@ -1,3 +1,6 @@
+import { ClassName } from "@/components/ui/ClassName";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
 import { FirstOfMany } from "@/components/ui/CellDetails";
@@ -15,6 +18,7 @@ type Props = {
   loadError: string | null;
   anyFilter: boolean;
   covMap: Map<string, StudentCoverage>;
+  classColour: (classId: string) => string | null | undefined;
   sort: TableSort<AttendanceRecord>;
   canBookMakeup: (a: AttendanceRow) => boolean;
   openMakeup: (a: AttendanceRow) => void;
@@ -26,10 +30,13 @@ export function AttendanceTable({
   loadError,
   anyFilter,
   covMap,
+  classColour,
   sort,
   canBookMakeup,
   openMakeup,
 }: Props) {
+  if (!loading && !loadError && !anyFilter && visible.length === 0) return <EmptyState title="No records found." />;
+
   return (
     <Table>
       <Thead>
@@ -52,21 +59,19 @@ export function AttendanceTable({
             <Td className="text-center text-ink-muted py-8" colSpan={6}>
               {loadError
                 ? "Could not load the records — see the error above."
-                : anyFilter
-                ? "No records match these filters."
-                : "No records found."}
+                : "No records match these filters."}
             </Td>
           </Tr>
         ) : (
           visible.map((a) => (
             <Tr key={a.id}>
               <Td className="font-medium text-ink">
-                {a.student_name}
+                <Person name={a.student_name} />
                 <span className="ml-1.5">
                   <PackageChip coverage={covMap.get(a.student_id)} />
                 </span>
               </Td>
-              <Td>{a.class_title}</Td>
+              <Td><ClassName title={a.class_title} colour={classColour(a.class_id)} /></Td>
               <Td>
                 {a.coach_name ?? (a.main_coach_id ? "Unknown coach" : "—")}
                 {a.is_cover && a.main_coach_id && (

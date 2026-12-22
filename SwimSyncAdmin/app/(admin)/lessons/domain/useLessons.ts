@@ -26,8 +26,13 @@ export type SetParams = (
 export function useLessons() {
   const router = useRouter();
   const params = useSearchParams();
-  const mode: LessonsMode = params.get("mode") === "needs" ? "needs" : "week";
+  const modeParam = params.get("mode");
   const dateParam = params.get("date");
+  const asked: LessonsMode | null =
+    modeParam === "needs" ? "needs" : modeParam === "week" || dateParam ? "week" : null;
+  const [opening, setOpening] = useState<LessonsMode | null>(null);
+  const mode = asked ?? opening ?? "week";
+  const deciding = !asked && !opening;
   const anchor = dateParam && /^\d{4}-\d{2}-\d{2}$/.test(dateParam) ? dateParam : todayInSg();
   const location = params.get("location") ?? "";
   const coach = params.get("coach") ?? "";
@@ -68,6 +73,7 @@ export function useLessons() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (deciding) return;
     let stale = false;
     setLoading(true);
     setError(null);
@@ -80,10 +86,10 @@ export function useLessons() {
     return () => {
       stale = true;
     };
-  }, [range.from, range.to]);
+  }, [deciding, range.from, range.to]);
 
   const { tenantId } = usePermissions();
-  const [backlogCount, setBacklogCount] = useState<number | null>(null);
+  const [backlogCount, setBacklogCount] = useState<number | null>();
   useEffect(() => {
     let stale = false;
     fetchUnmarkedLessonCount(tenantId).then((n) => {
@@ -93,6 +99,11 @@ export function useLessons() {
       stale = true;
     };
   }, [tenantId, floorTick, data]);
+
+  useEffect(() => {
+    if (asked) setOpening(null);
+    else if (backlogCount !== undefined) setOpening((was) => was ?? (backlogCount ? "needs" : "week"));
+  }, [asked, backlogCount]);
 
   const all = useMemo(
     () => (data ? buildCalendarLessons({ range, today, nowMinutes, ...data }) : []),
@@ -105,6 +116,7 @@ export function useLessons() {
   const locations = useMemo(() => locationOptions(data?.classes ?? []), [data]);
 
   return {
+    deciding,
     mode,
     anchor,
     location,

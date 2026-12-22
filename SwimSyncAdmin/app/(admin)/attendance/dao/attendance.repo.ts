@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import type { Tables } from "@/lib/database.overrides";
 
-export type MakeupClassRow = Pick<Tables<"classes">, "id" | "title" | "day_of_week" | "start_time" | "category_id" | "is_active">;
+export type MakeupClassRow = Pick<Tables<"classes">, "id" | "title" | "day_of_week" | "start_time" | "category_id" | "is_active" | "colour">;
 export type MakeupEnrolRow = Pick<Tables<"student_class_enrolments">, "student_id" | "class_id">;
 
 export async function loadPackageCoverage(ids: string[]): Promise<unknown[]> {
@@ -23,7 +23,7 @@ async function allRows<Row>(loadRange: (start: number, end: number) =>
 export async function loadMakeupData() {
   const [classRows, enrolRows] = await Promise.all([
     allRows((start, end) => supabase.from("classes")
-      .select("id, title, day_of_week, start_time, category_id, is_active")
+      .select("id, title, day_of_week, start_time, category_id, is_active, colour")
       .order("title").order("id").range(start, end)),
     allRows((start, end) => supabase.from("student_class_enrolments")
       .select("student_id, class_id").eq("is_active", true).order("id").range(start, end)),

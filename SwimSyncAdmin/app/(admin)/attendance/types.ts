@@ -22,6 +22,7 @@ export type MakeupClass = {
   start_time: string;
   category_id: string;
   is_active: boolean;
+  colour: string | null;
 };
 
 export type AttendanceColumn = "student_name" | "class_title" | "coach_name" | "session_date" | "status";

@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { ChevronRight as Arrow } from "lucide-react";
-import { colourFor } from "@/lib/classColours";
 import { formatCount, isFull, type CalendarLesson } from "@/lib/calendarLessons";
 import { formatSgDate } from "@/lib/lessonDates";
 import { cn } from "@/lib/utils";
 import type { LessonsMode } from "../domain/useLessons";
+import { ClassName } from "@/components/ui/ClassName";
+import { Meter } from "@/components/ui/Meter";
+import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
-import { progressTag } from "../constants";
+import { COUNTS_MARKS, progressTag } from "../constants";
 
 type Props = {
   days: string[];
@@ -42,18 +44,22 @@ export function LessonsList({ days, byDate, mode, today }: Props) {
                     <span className="w-28 shrink-0 tabular-nums text-ink-secondary">
                       {l.start} – {l.end}
                     </span>
-                    <span aria-hidden className={cn("h-2.5 w-2.5 shrink-0 rounded-full", colourFor(l.colourKey).dot)} />
                     <span className="min-w-0 flex-1 truncate font-medium text-ink">
-                      {l.title}
+                      <ClassName title={l.title} colour={l.colourKey} />
                       {l.offPattern && <Tag tone="neutral" className="ml-2">extra</Tag>}
                     </span>
-                    <span className="w-44 shrink-0 truncate text-ink-secondary">
-                      {l.mainCoach.name}
+                    <span className="w-44 shrink-0 truncate text-ink-secondary min-[1440px]:w-52 max-[1439px]:[&_[data-initials]]:hidden">
+                      {l.mainCoach.id ? <Person name={l.mainCoach.name} /> : l.mainCoach.name}
                       {l.mainCoach.isCover && <span className="ml-1 font-semibold text-status-info-text">(Sub)</span>}
                     </span>
                     <span className="w-28 shrink-0 truncate text-ink-muted">{l.location}</span>
                     <span className={cn("w-16 shrink-0 text-right font-semibold tabular-nums text-ink", full && "text-status-warning-text")}>
                       {formatCount(l.enrolled, l.guests, l.capacity)}
+                    </span>
+                    <span className="hidden w-44 shrink-0 tabular-nums text-ink-secondary min-[1440px]:block">
+                      {COUNTS_MARKS.includes(l.progress) && (
+                        <Meter value={l.marked} max={l.students.length} label={`${l.marked} of ${l.students.length} marked`} />
+                      )}
                     </span>
                     <span className="w-32 shrink-0 text-center">
                       <Tag tone={p.tone}>{p.text}</Tag>

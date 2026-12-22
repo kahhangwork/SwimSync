@@ -77,13 +77,16 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
   const sessionIds = sessions.map((s) => s.id);
   const attendance: CalendarAttendance[] = [];
   const substitutes: SubstituteRow[] = [];
-  for (const ids of chunk(sessionIds, 200)) {
-    const [attRes, subRes] = await Promise.all([
-      supabase.from("attendance").select("lesson_session_id, student_id, status").in("lesson_session_id", ids),
-      supabase.from("session_coaches").select("lesson_session_id, coach_id").in("lesson_session_id", ids),
-    ]);
+  const replies = await Promise.all(chunk(sessionIds, 40).map((ids) => Promise.all([
+    supabase.from("attendance").select("lesson_session_id, student_id, status").in("lesson_session_id", ids),
+    supabase.from("session_coaches").select("lesson_session_id, coach_id").in("lesson_session_id", ids),
+  ])));
+  for (const [attRes, subRes] of replies) {
     if (attRes.error) return { ok: false, error: attRes.error.message };
     if (subRes.error) return { ok: false, error: subRes.error.message };
+    if ((attRes.data ?? []).length >= ROW_LIMIT) {
+      return { ok: false, error: "Too many attendance marks to show reliably — narrow the range." };
+    }
     attendance.push(...((attRes.data ?? []) as CalendarAttendance[]));
     substitutes.push(...((subRes.data ?? []) as SubstituteRow[]));
   }
