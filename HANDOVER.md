@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-23 — **Admin redesign release 4 is live (v1.2.8): Overview, the payment tag, a new Home and a setup checklist.** Three small fixes are merged on this Mac, not live; another session is shipping them. December billing is next. See §9._
+_Last updated: 2026-12-23 — **Admin redesign release 4 is live (v1.2.8): Overview, the payment tag, a new Home and a setup checklist.** Small fixes followed as v1.2.9. December billing is next. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -348,8 +348,8 @@ inside a file read at the start of every session.
 ## 8.247 (2026-12-23) — Admin redesign, release 4 live
 
 **v1.2.8 is live** ([Deployment #177](docs/DEPLOYMENT.md)): Billing opens on Overview, each child has a payment tag, and Home and the setup checklist are
-new. The one full browser run passed on the first try. A second session shipped small fixes as v1.2.7 (#176). A third left three commits for
-same-name children, shadow rates and a database test rule. They were merged and not live at the time of writing. Two gaps found in review are in `BACKLOG.md`.
+new. The one full browser run passed on the first try. A second session shipped small fixes as v1.2.7 (#176). A third shipped
+same-name children, shadow rates and a database test rule as v1.2.9 (#178). Two gaps found in review are in `BACKLOG.md`.
 
 ## 8.246 (2026-12-22) — Admin redesign, releases 3a and 3b live
 
@@ -371,7 +371,7 @@ school can upload its logo, and Invoices is now Monthly invoices with one Close 
 
 **Full run · passed.** [51100324655](https://github.com/kahhangwork/SwimSync/actions/runs/51100324655), the run the user approved for pull request 3, passed all five parts on
 `cd368bdb`, the commit that is live. No post-deploy run is owed. The last scheduled run, [50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825), passed on `ef1697ab`.
-No scheduled run has used the five runners yet: check that the next one starts and that all drivers report.
+v1.2.9 (`5ca18377`) followed without a full run, so the next scheduled run is the first full one on it. No scheduled run has used the five runners yet: check that the next one starts and that all drivers report.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -387,18 +387,6 @@ which mutate shared seed state — are in the same section.
 Packages with no end date stay switched off until B2. On 2026-12-22 production had one package on sale and no purchases.
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. **Do not build it** until December is billed,
 the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live. B3 follows B2.
-
-### Three fixes being shipped by another session · check this first
-
-`22ffb2e6` (birthdays beside shared names in Trials and Make-ups), `205b9440` (shadow rates, "Unavailable") and `9ee9f33f` (a database test rule) are
-merged in `d042b226`, with these documents on top. No migration, no function, no billing path. Unit tests, types, lint and the repo checks pass on it.
-
-The session "bug-fix-3" says the user approved this sequence there: run `verify-trials`, `verify-makeups` and `verify-coach-wages` on this Mac, move
-local `main` forward, then `/deploy`. Run `git fetch && git merge-base --is-ancestor 9ee9f33f origin/main && echo pushed`, then check the live
-admin site serves that build.
-
-1. **Pushed and live:** add the DEPLOYMENT record if it is missing, delete this section and the "not live" words above, and retire the `pickers-checks` worktree.
-2. **Not live:** ask that session or the user where it stopped. Don't ship it a second time from here.
 
 ### Admin redesign · release 5 is left
 

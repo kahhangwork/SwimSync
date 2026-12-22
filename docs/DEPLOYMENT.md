@@ -1841,3 +1841,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     security on, and no child was tagged. Rollback rehearsed locally. Five functions had only generated type changes and were not redeployed.
     Then the apps, live at `cd368bdb`. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51100324655) passed all five parts on that commit before the push. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51106226557) passed.
     `--expect` had no phrase that only the last commit adds, so the wording and commit were checked by hand on five live pages.
+178. **Same-name children, shadow rates and a database test rule · v1.2.9 (§8.247, 2026-12-23).** Admin only, live at `5ca18377`, with the documents for v1.2.7
+    and v1.2.8. No migration, function or billing path. Before the push: 3,468 admin tests, 54 repo checks, `verify-trials` 16 of 16, `verify-makeups`
+    15 of 15 and `verify-coach-wages` 10 of 10, all on that commit. After it, the live Trials and Make-ups scripts carried "no birthday" and the site
+    served the commit. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51112171894) passed. `--expect` was not used: the last commit adds documents only.
