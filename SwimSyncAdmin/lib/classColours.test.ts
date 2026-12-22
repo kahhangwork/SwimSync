@@ -5,7 +5,6 @@ import {
   NEUTRAL_COLOUR,
   colourFor,
   initialsColour,
-  isKnownColourKey,
 } from "./classColours";
 
 describe("CLASS_COLOURS palette", () => {
@@ -46,12 +45,6 @@ describe("colourFor", () => {
     expect(colourFor(undefined)).toBe(NEUTRAL_COLOUR);
     expect(colourFor("")).toBe(NEUTRAL_COLOUR);
     expect(colourFor("retired-palette-key")).toBe(NEUTRAL_COLOUR);
-  });
-
-  it("isKnownColourKey mirrors the palette", () => {
-    expect(isKnownColourKey("sky")).toBe(true);
-    expect(isKnownColourKey("neutral")).toBe(false);
-    expect(isKnownColourKey("#ff0000")).toBe(false);
   });
 });
 

@@ -3,8 +3,6 @@ import { completeTable, type ServerPage } from "./tableQuery";
 export type CsvValue = string | number | null | undefined;
 export type CsvColumn<T> = { header: string; value: (row: T) => CsvValue };
 
-export const CSV_DEFAULT_CAP = 1000;
-
 const INJECTION_LEADERS = /^[=+\-@\t\r]/;
 const NEEDS_QUOTING = /[",\r\n]/;
 
@@ -24,25 +22,6 @@ export function toCsv<T>(rows: T[], columns: CsvColumn<T>[]): string {
     .map((r) => columns.map((c) => escapeField(c.value(r))).join(","))
     .join("\r\n");
   return header + "\r\n" + body;
-}
-
-export function isTruncated(rowCount: number, cap: number = CSV_DEFAULT_CAP): boolean {
-  return rowCount >= cap;
-}
-
-export type ExportResult = { ok: true } | { ok: false; truncated: true; cap: number };
-
-export function exportCsv<T>(
-  filename: string,
-  rows: T[],
-  columns: CsvColumn<T>[],
-  opts: { cap?: number; sourceCount?: number } = {},
-): ExportResult {
-  const cap = opts.cap ?? CSV_DEFAULT_CAP;
-  const count = opts.sourceCount ?? rows.length;
-  if (isTruncated(count, cap)) return { ok: false, truncated: true, cap };
-  downloadCsv(filename, toCsv(rows, columns));
-  return { ok: true };
 }
 
 export function downloadCsv(filename: string, csv: string): void {

@@ -37,10 +37,6 @@ export function colourFor(key: string | null | undefined): ClassColour {
   return BY_KEY.get(key) ?? NEUTRAL_COLOUR;
 }
 
-export function isKnownColourKey(key: string): boolean {
-  return BY_KEY.has(key);
-}
-
 export const INITIALS_COLOURS: readonly string[] = [
   "bg-blue-100 text-blue-900",
   "bg-teal-100 text-teal-900",

@@ -1,10 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  ilikeContains,
-  orIlike,
-  matchesAnyField,
-  type SearchFieldMatcher,
-} from "./tableSearch";
+import { ilikeContains, orIlike } from "./tableSearch";
 
 describe("ilikeContains — the injection-safe `.ilike(col, pattern)` argument", () => {
   it("wraps a plain term for a case-insensitive substring match", () => {
@@ -53,41 +48,5 @@ describe("orIlike — the `.or()` string for a field spanning several columns", 
   it("escapes the wildcard so a literal * or % matches itself", () => {
     expect(orIlike(["full_name"], "a*b")).toBe('full_name.ilike."*a\\\\*b*"');
     expect(orIlike(["full_name"], "50%")).toBe('full_name.ilike."*50\\\\%*"');
-  });
-});
-
-describe("matchesAnyField — parity reference for the OLD client-side filter", () => {
-  const rows = [
-    { full_name: "Tan Wei Ming", email: "tan@example.com" },
-    { full_name: "Marcus Lee", email: "marcus@swim.sg" },
-    { full_name: "O'Brien, Aoife", email: "aoife@example.com" },
-  ];
-  const fields: SearchFieldMatcher<(typeof rows)[number]>[] = [
-    (r) => r.full_name,
-    (r) => r.email,
-  ];
-
-  it("matches a substring of the name, case-insensitively", () => {
-    expect(rows.filter((r) => matchesAnyField(r, "tan", fields))).toHaveLength(1);
-    expect(rows.filter((r) => matchesAnyField(r, "TAN", fields))).toHaveLength(1);
-  });
-
-  it("matches a substring of the email", () => {
-    expect(
-      rows.filter((r) => matchesAnyField(r, "swim.sg", fields)),
-    ).toHaveLength(1);
-  });
-
-  it("treats a hostile term as a literal substring, never a wildcard", () => {
-    expect(
-      rows.filter((r) => matchesAnyField(r, "brien, aoife", fields)),
-    ).toHaveLength(1);
-    expect(rows.filter((r) => matchesAnyField(r, "%", fields))).toHaveLength(0);
-    expect(rows.filter((r) => matchesAnyField(r, "*", fields))).toHaveLength(0);
-  });
-
-  it("a blank term matches everyone (the caller decides whether to search)", () => {
-    expect(rows.filter((r) => matchesAnyField(r, "", fields))).toHaveLength(3);
-    expect(rows.filter((r) => matchesAnyField(r, "   ", fields))).toHaveLength(3);
   });
 });

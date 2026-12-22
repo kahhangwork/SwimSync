@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { toCsv, exportCsv, isTruncated, CSV_DEFAULT_CAP, type CsvColumn } from "./csv";
+import { describe, it, expect } from "vitest";
+import { toCsv, type CsvColumn } from "./csv";
 
 type Row = { name: string; amount: number | null };
 const cols: CsvColumn<Row>[] = [
@@ -43,60 +43,5 @@ describe("toCsv — formula-injection guard (⚠ RISK 3)", () => {
     expect(toCsv([{ name: "Ethan", amount: -5 }], cols)).toBe("Name,Amount\r\nEthan,-5");
     const stringy: CsvColumn<{ v: string }>[] = [{ header: "V", value: (r) => r.v }];
     expect(toCsv([{ v: "-1+1" }], stringy)).toBe("V\r\n'-1+1");
-  });
-});
-
-describe("isTruncated / exportCsv — silent-truncation block (⚠ RISK 2)", () => {
-  it("flags a row count at or above the cap", () => {
-    expect(isTruncated(CSV_DEFAULT_CAP)).toBe(true);
-    expect(isTruncated(CSV_DEFAULT_CAP - 1)).toBe(false);
-    expect(isTruncated(50, 50)).toBe(true);
-  });
-
-  it("REFUSES to emit a capped file and never touches the DOM", () => {
-    const spy = vi.spyOn(URL, "createObjectURL");
-    const rows = Array.from({ length: CSV_DEFAULT_CAP }, () => ({ name: "x", amount: 1 }));
-    const res = exportCsv("invoices.csv", rows, cols);
-    expect(res).toEqual({ ok: false, truncated: true, cap: CSV_DEFAULT_CAP });
-    expect(spy).not.toHaveBeenCalled();
-  });
-
-  it("blocks on the SOURCE fetch count, not the filtered rows — a capped fetch filtered to a few rows still refuses", () => {
-    const spy = vi.spyOn(URL, "createObjectURL");
-    const filtered = [
-      { name: "a", amount: 1 },
-      { name: "b", amount: 2 },
-      { name: "c", amount: 3 },
-    ];
-    const res = exportCsv("invoices.csv", filtered, cols, {
-      sourceCount: CSV_DEFAULT_CAP,
-    });
-    expect(res).toEqual({ ok: false, truncated: true, cap: CSV_DEFAULT_CAP });
-    expect(spy).not.toHaveBeenCalled();
-  });
-});
-
-describe("exportCsv — happy path triggers a download", () => {
-  beforeEach(() => {
-    (URL as unknown as { createObjectURL: () => string }).createObjectURL = vi.fn(
-      () => "blob:x",
-    );
-    (URL as unknown as { revokeObjectURL: () => void }).revokeObjectURL = vi.fn();
-  });
-
-  it("returns ok and prepends a UTF-8 BOM to the blob", () => {
-    const clickSpy = vi
-      .spyOn(HTMLAnchorElement.prototype, "click")
-      .mockImplementation(() => {});
-    const blobSpy = vi.spyOn(URL, "createObjectURL");
-    const res = exportCsv("invoices.csv", [{ name: "Ethan", amount: 30 }], cols);
-    expect(res).toEqual({ ok: true });
-    expect(clickSpy).toHaveBeenCalledOnce();
-    const blob = blobSpy.mock.calls[0][0] as Blob;
-    expect(blob.type).toContain("text/csv");
-    return blob.arrayBuffer().then((buf) => {
-      const b = new Uint8Array(buf);
-      expect([b[0], b[1], b[2]]).toEqual([0xef, 0xbb, 0xbf]);
-    });
   });
 });
