@@ -225,6 +225,9 @@ jobs:
       - name: Verify release tags and retries against a temporary local remote
         run: node --test scripts/release.test.mjs
 
+      - name: The nightly's parts cover every driver once, and a part that died is red
+        run: node --test scripts/merge-driver-parts.test.mjs
+
       - name: The deploy watcher never blames the sha for a GitHub outage
         run: scripts/test-watch-deploy.sh
 

@@ -64,6 +64,8 @@ Prereqs (the script verifies all four and refuses to start otherwise):
 Usage:
   run-all-drivers.sh                 # the full sweep
   run-all-drivers.sh --only parent-claim
+  run-all-drivers.sh --shard 2/5     # every 5th driver from the 2nd: one part of the nightly
+  run-all-drivers.sh --shard 2/5 --list   # print that selection and stop; needs no stack
   run-all-drivers.sh --only schedule-week --now '2026-10-01 07:59+08'
   TIMEOUT_SECS=1200 run-all-drivers.sh
 
@@ -109,14 +111,40 @@ ROOT="$(git rev-parse --show-toplevel)"
 
 ONLY=""
 NOW_IN=""
+SHARD=""
+LIST=0
 while (($#)); do
   case "$1" in
     --only) ONLY="${2:-}"; shift 2 ;;
+    --shard) SHARD="${2:-}"; [[ -n "$SHARD" ]] || { echo "--shard needs <part>/<parts>" >&2; exit 2; }; shift 2 ;;
+    --list) LIST=1; shift ;;
     --now) NOW_IN="${2:-}"; [[ -n "$NOW_IN" ]] || { echo "--now needs a timestamp with an offset" >&2; exit 2; }; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; exit 2 ;;
   esac
 done
+
+if [[ -n "$SHARD" ]]; then
+  [[ -z "$ONLY" ]] || { echo "✗ --shard and --only together: use one" >&2; exit 2; }
+  [[ "$SHARD" =~ ^([1-9][0-9]?)/([1-9][0-9]?)$ ]] && ((BASH_REMATCH[1] <= BASH_REMATCH[2])) \
+    || { echo "✗ --shard '$SHARD' is not <part>/<parts>, e.g. 2/5" >&2; exit 2; }
+  SHARD_I="${BASH_REMATCH[1]}" SHARD_N="${BASH_REMATCH[2]}"
+fi
+
+DRIVERS=()
+seen=0
+for f in verify-*.mjs; do
+  name="${f#verify-}"; name="${name%.mjs}"
+  if [[ -n "$ONLY" && "$name" != "$ONLY" ]]; then continue; fi
+  seen=$((seen + 1))
+  if [[ -n "$SHARD" ]] && (((seen - 1) % SHARD_N != SHARD_I - 1)); then continue; fi
+  DRIVERS+=("$name")
+done
+if ((${#DRIVERS[@]} == 0)); then
+  echo "✗ no drivers matched${ONLY:+ --only $ONLY}${SHARD:+ --shard $SHARD}" >&2
+  exit 2
+fi
+if ((LIST)); then printf '%s\n' "${DRIVERS[@]}"; exit 0; fi
 
 TIMEOUT_SECS="${TIMEOUT_SECS:-900}"
 API_URL="${API_URL:-http://127.0.0.1:54321}"
@@ -290,17 +318,6 @@ prove_pin() {
 marker_of() {
   head -n 40 "$1" | sed -n -E 's#^// clock: (pinnable|own-literal)$#\1#p' | head -1
 }
-
-DRIVERS=()
-for f in verify-*.mjs; do
-  name="${f#verify-}"; name="${name%.mjs}"
-  if [[ -n "$ONLY" && "$name" != "$ONLY" ]]; then continue; fi
-  DRIVERS+=("$name")
-done
-if ((${#DRIVERS[@]} == 0)); then
-  echo "✗ no drivers matched${ONLY:+ --only $ONLY}" >&2
-  exit 2
-fi
 
 if [[ -n "$PIN" && -n "$ONLY" && -f "verify-$ONLY.mjs" && -z "$(marker_of "verify-$ONLY.mjs")" ]]; then
   echo "✗ verify-$ONLY.mjs has no '// clock: pinnable' marker — it cannot run under --now (it would run half-pinned)" >&2
