@@ -1400,6 +1400,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_payment_tags": {
+                  Row: {
+                    "payment_tag": string,"student_id": string,"tenant_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "payment_tag": string,"student_id": string,"tenant_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "payment_tag"?: string,"student_id"?: string,"tenant_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_payment_tags_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_payment_tags_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_settlements": {
                   Row: {
                     "amount": number | null,"id": string,"kind": Database["public"]['Enums']["settlement_kind"],"method": string | null,"note": string | null,"recorded_at": string,"recorded_by": string,"reversed_at": string | null,"reversed_by": string | null,"settled_through": string,"student_id": string,"tenant_id": string
@@ -2060,6 +2086,11 @@ isOneToOne: false
               "display_name": string,"referred": boolean,"tenant_id": string
             }[]
                            },
+"last_month_collected":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "billed": number,"billing_month": string,"collected": number
+            }[]
+                           },
 "level_table":
 { Args: { "p_column"?: string,"p_query": Json }; Returns: Json
                            },
@@ -2118,6 +2149,9 @@ isOneToOne: false
                            },
 "normalize_phone":
 { Args: { "p_phone": string }; Returns: string
+                           },
+"overview_table":
+{ Args: { "p_column"?: string,"p_query": Json,"p_show"?: string }; Returns: Json
                            },
 "package_backlog_lessons":
 { Args: { "p_package": string }; Returns: {
@@ -2334,6 +2368,9 @@ isOneToOne: false
                            },
 "set_student_gender":
 { Args: { "p_gender": Database["public"]['Enums']["gender_type"],"p_student_id": string }; Returns: undefined
+                           },
+"set_student_payment_tag":
+{ Args: { "p_student_id": string,"p_tag": string }; Returns: undefined
                            },
 "set_students_active":
 { Args: { "p_active": boolean,"p_student_ids": (string)[] }; Returns: undefined

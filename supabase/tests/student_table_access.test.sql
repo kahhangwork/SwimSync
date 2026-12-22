@@ -198,7 +198,7 @@ SELECT is(public.student_table_page(pg_temp.q('{"limit":1,"offset":2}')) #> '{ro
     'assignment_status', 'unassigned', 'is_active', true, 'inactivated_at', NULL,
     'parent_id', NULL, 'parent_name', '—', 'classes', '[]'::jsonb,
     'class_sort_key', NULL, 'coach_name', NULL, 'lessons', 0,
-    'postalCodes', '[]'::jsonb, 'coverage', NULL),
+    'postalCodes', '[]'::jsonb, 'coverage', NULL, 'paymentTag', NULL),
   'missing embeds yield a complete mapped row');
 SELECT is(public.student_table_page(pg_temp.q('{"limit":1,"offset":3}')),
   '{"rows":[],"total":3,"offset":3,"totals":{"active":3,"inactive":1,"all":4},"unclaimedCount":1}'::jsonb,

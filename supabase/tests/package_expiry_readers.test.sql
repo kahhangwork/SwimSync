@@ -18,6 +18,7 @@ INSERT INTO reviewed VALUES
   ('public.guard_package_draw_order()', 'has no last date to look up to'),
   ('public.holiday_covering_package(uuid, date, uuid, uuid)', 'never chooses an undated package'),
   ('public.holiday_reconcile_on_activation()', 'rechecks holidays, which never choose an undated package'),
+  ('public.overview_table(jsonb, text, text)', 'counts its lessons in the balance'),
   ('public.package_backlog_lessons(uuid)', 'has no last date'),
   ('public.package_candidates_for(uuid, uuid)', 'pays any lesson from its start, after dated ones'),
   ('public.package_draw_for(uuid, uuid)', 'reads the end date only to lock packages in draw order'),

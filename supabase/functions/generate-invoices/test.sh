@@ -25,6 +25,7 @@ TESTS=(
   test/multiClass.test.ts
   test/orderingGuard.test.ts
   test/packages.test.ts
+  test/paymentTag.test.ts
   test/rates.test.ts
   test/runLog.test.ts
   test/seal.test.ts
@@ -52,7 +53,7 @@ fi
 
 eval "$(cd "$ROOT" && supabase status -o env)"
 export SUPABASE_URL="${API_URL}"
-export SERVICE_ROLE_KEY
+export SERVICE_ROLE_KEY ANON_KEY
 
 "$ROOT/scripts/clock-unpin.sh" --check || exit 2
 
