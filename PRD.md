@@ -207,7 +207,7 @@ A coach uses SwimSync to manage attendance and payment tracking for students ass
 - Mark and edit attendance (edit triggers credit note if invoice exists)
 - *(implemented — changed 2026-08-02)* View **their own pay** (`coach_payouts`), and
   nothing else about money. The coach app shows **no invoices, no credit notes and no
-  mark-as-paid**; see §7.9
+  mark-as-paid**; see §7.9. The Classes tab shows no class price either (user, 2026-12-23)
 - Upload own PayNow QR *(only if they are also the business's admin — see below)*
 
 #### Coach Restrictions

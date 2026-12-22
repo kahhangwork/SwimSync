@@ -318,8 +318,8 @@ _Frontend tests:_
 `SwimSyncAdmin` uses **vitest** + Testing Library (`vitest.config.ts`) — **27 files, 350
 tests** (2026-08-14; the runner is the fact, this number is a hint that drifts). **2026-08-17
 (Wave C)** added four pure libs, each with its risk-mitigation proven red first:
-`lib/csv.test.ts` (serialisation + the §7.179 formula-injection and source-count truncation
-guards), `lib/trialConvert.test.ts` (the §7.180 two-press guard — now `app/(admin)/trials/domain/`, Admin L-D), `lib/makeupFromAttendance.test.ts`
+`lib/csv.test.ts` (serialisation + the §7.179 formula-injection
+guard; `completeCsv.test.ts` holds the refusal of a partial export), `lib/trialConvert.test.ts` (the §7.180 two-press guard — now `app/(admin)/trials/domain/`, Admin L-D), `lib/makeupFromAttendance.test.ts`
 (the own-enrolled-class gate + the "exclude EVERY own class" host-choice filter) and
 `app/(admin)/history/domain/auditDiff.test.ts` (the snapshot diff + the "an unresolved actor is *unknown user*, never
 *system*" label). `lib/adminNav.test.ts`'s page-count assertion moved 19 → 20 for `/history`.
@@ -1304,9 +1304,11 @@ and a final assertion that counts rather than tests presence (§7.118).
   trigger), only the linked parent gets a membership at the destination (unclaimed, claimed and inactive-reactivation
   cases), and isolation at the old business holds. 6 of 13 fail on the pre-fix body — the RED proof (§7.218).
 - **`tableSearch.test.ts` + `app/(admin)/platform/domain/moveStudentWarning.test.ts` (vitest)** — the search helpers (`ilikeContains`,
-  `orIlike` incl. hostile-term cases, `matchesAnyField`) and the credit sum. ⚠ These assert the `.or()`
+  `orIlike` incl. hostile-term cases) and the credit sum. ⚠ These assert the `.or()`
   string SHAPE only; the wildcard-escaping bug (§7.217) and the `!inner` requirement (§7.216) are DB
   behaviours a vitest cannot see — both were proven with a live-DB probe, not a unit test.
+- **2026-12-23, from the test audit:** `lessonDetail.save.test.ts` (admin: a save never deletes the coaches' absences) and
+  `ReferralSection.test.tsx` (app: one referral card per business, with its own code, rewards and friends).
 - **`app/(admin)/platform/domain/familyRows.test.ts` (vitest, 13 cases)** — the platform page's first unit
   coverage, added by the full-track refactor (§8.110). **Characterisation**, so §7.25's prove-it-red rule does
   not apply. Two halves: `buildFamilyRows` (the double narrowing — a child belongs to a row only when BOTH

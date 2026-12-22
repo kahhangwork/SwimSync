@@ -488,6 +488,23 @@ the row that has gone. The right tag shows the next time the page loads.
 **Notes:** show the failure somewhere that outlives the row. `savePaymentTag` in `lib/paymentTag.rpc.ts` already returns the right words, including
 for a dropped connection. The label never affects a bill or a package draw, so no money is at risk.
 
+### Hide New Class and Book a trial from a view-only role — **S** `[2026-12-23]`
+A role with Operations at View still sees **New Class** on Classes, and **Book a trial** and **Book a make-up** on Trials and Make-ups. Pressing
+one ends in the database's refusal. Hide all three.
+
+**Why:** a button that can never work wastes the person's time.
+
+**Notes:** asked for by the user on 2026-12-23, after the page-by-page version for every control was refused on 2026-10-05. This covers these three
+buttons only. The empty pages already hide theirs: `canBook` in the two `UpcomingTable.tsx` files, `startsHere` in `classes/page.tsx`. Some unit
+tests hold today's behaviour ("a view-only role keeps the header button as it was") and must change with it.
+
+### A coach's login can read the class price through the API — **S** `[2026-12-23]`
+The coach app no longer shows or asks for the class price, but the database still gives it to a coach who asks.
+
+**Why:** coaches see their own pay and no other money (user, 2026-12-23).
+
+**Notes:** the table grant and `classes_select` allow `classes.price_per_lesson`. Needs a migration, and the admin panel reads the same column.
+
 ### Substitutes judges an old lesson by today's class coach — **S** `[2026-12-23]`
 Hand a class from one coach to another, then open a lesson from before the handover in the class view. It says the substitute covers for the new
 coach, leaves the new coach out of the choices and offers the old one, which the database then refuses. The covered list is right.
@@ -664,6 +681,10 @@ A test is stale if it:
 - A search for skipped, todo or "only" tests found none, so stale ones won't announce themselves.
 - Take in *Bulk database tests can stall CI* while there.
 - Best done after the admin redesign is live, because that rewrites many drivers, and before *Update Expo*.
+- **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md) and [admin](docs/plans/TEST_AUDIT_ADMIN.md) tests, and most fixes. Database, HTTP,
+  Deno and browser tests are not audited yet.
+- **Left from those reports:** the clean-up in Students, Trials and Make-ups, the "Parent claims" link that should say "Parent requests"
+  (`ContactModal.tsx`, its test and `verify-contact-details.mjs`), and the table sort check. After December is billed: the unused billing code.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.
