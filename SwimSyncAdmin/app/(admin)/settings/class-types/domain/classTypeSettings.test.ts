@@ -5,7 +5,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 import { classTypeSettings, packageChoices } from "./classTypeSettings";
 
 const group = { id: "grp", name: "Group", default_capacity: 6, default_product_id: null, class_count: 1 };
-const spec = classTypeSettings([group], [{ id: "ten", name: "10 lessons", category_id: null, is_active: true, lesson_count: 10, rate_per_lesson: 30 }], "u1");
+const spec = classTypeSettings([group], [{ id: "ten", name: "10 lessons", category_id: null, is_active: true, lesson_count: 10, validity_weeks: 12, no_expiry: false }], "u1");
 const values = { "grp.capacity": 6, "grp.product": null, "grp.price": 25, "grp.now": 25 };
 
 it.each([

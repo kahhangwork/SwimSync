@@ -11,6 +11,7 @@ const { db, access } = vi.hoisted(() => {
   const db = {
     tables: {} as Record<string, Row[]>,
     writes: [] as Write[],
+    reads: [] as [table: string, columns: string][],
     refuse: null as Failure | null,
     unreadable: "",
     beforeWrite: () => {},
@@ -39,7 +40,7 @@ const { db, access } = vi.hoisted(() => {
       const change = (name: string) => (next: Row = {}) => { action = name; payload = next; return chain; };
       const where = (key: string, value: unknown) => { filters[key] = value; return chain; };
       const chain = {
-        select: () => chain, order: () => chain, single: () => chain, lte: () => chain, eq: where, is: where,
+        select: (columns = "") => { if (!action) db.reads.push([table, columns]); return chain; }, order: () => chain, single: () => chain, lte: () => chain, eq: where, is: where,
         range: (from: number, to: number) => { [first, last] = [from, to]; return chain; },
         insert: change("insert"), update: change("update"), delete: change("delete"),
         then: (resolve: (result: unknown) => void) => resolve(answer()),
@@ -57,7 +58,9 @@ import ClassTypesPage from "./page";
 
 const type = (id: string, name: string, more: Row = {}) =>
   ({ id, tenant_id: "t1", name, default_capacity: null, default_product_id: null, classes: [], ...more });
-const pack = (id: string, name: string, category_id: string | null, is_active = true) => ({ id, tenant_id: "t1", name, category_id, is_active });
+const pack = (id: string, name: string, category_id: string | null, is_active = true) => ({
+  id, tenant_id: "t1", name, category_id, is_active, lesson_count: 10, validity_weeks: 12, no_expiry: false,
+});
 
 beforeEach(() => {
   sessionStorage.clear();
@@ -67,6 +70,7 @@ beforeEach(() => {
     package_products: [pack("ten", "10 group lessons", "grp"), pack("any", "Any 5", null), pack("sq", "Squad 8", "sqd"), pack("old", "Old 4", null, false)],
   };
   db.writes = [];
+  db.reads = [];
   db.refuse = null;
   db.unreadable = "";
   db.beforeWrite = () => {};
@@ -209,6 +213,18 @@ it("offers packages for that type or for every type, and still names one no long
   const options = (label: string) => [...field(label).querySelectorAll("option")].map((o) => o.textContent);
   expect(options("Package to offer for Group")).toEqual(["None", "10 group lessons", "Any 5"]);
   expect(options("Package to offer for Squad")).toEqual(["None", "Old 4 (no longer sold)", "Any 5", "Squad 8"]);
+});
+
+it.each([["none", ""], ["view", " at S$45.00"]] as const)("with Packages %s, tells same-name packages apart as '10 lessons%s'", async (packages, price) => {
+  db.tables.package_products = [
+    { ...pack("now", "Ten", "grp"), rate_per_lesson: 45 }, { ...pack("was", "Ten", "grp", false), lesson_count: 5, rate_per_lesson: 40 },
+  ].map(({ rate_per_lesson, ...row }) => (price ? { ...row, rate_per_lesson } : row));
+  await open({ packages });
+  expect([...field("Package to offer for Squad").querySelectorAll("option")].map((o) => o.textContent)).toEqual(["None"]);
+  expect([...field("Package to offer for Group").querySelectorAll("option")].map((o) => o.textContent))
+    .toContain(`Ten · 10 lessons${price}, 12 weeks`);
+  const read = db.reads.filter(([table]) => table === "package_products").map(([, columns]) => columns.includes("rate_per_lesson"));
+  expect(read).toEqual([packages === "view"]);
 });
 
 it("keeps the other cells usable when packages can't be read", async () => {

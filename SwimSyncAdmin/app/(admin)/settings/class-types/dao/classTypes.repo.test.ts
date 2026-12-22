@@ -22,12 +22,17 @@ it("reads this business's prices already in force, newest first", async () => {
     ["lte", "effective_from", "2026-12-24"], ["order", "effective_from", { ascending: false }], ["order", "id"], ["range", 0, 999]]);
 });
 
+it.each([true, false])("reads package prices only when asked to: %s", async (withPrices) => {
+  await loadPackages("t1", withPrices);
+  expect(String(calls.find(([name]) => name === "select")?.[1]).includes("rate_per_lesson")).toBe(withPrices);
+});
+
 it.each([null, 0])("refuses a stored price of %s rather than showing it", async (rate) => {
   answer.current = { data: [{ id: "r1", category_id: "grp", rate }], count: 1, error: null };
   expect((await loadTrialRates("t1", "2026-12-24")).data).toBeNull();
 });
 
-it.each([loadClassTypes, loadPackages, (t: string) => loadTrialRates(t, "2026-12-24")])("refuses a list that came back short", async (load) => {
+it.each([loadClassTypes, (t: string) => loadPackages(t, true), (t: string) => loadTrialRates(t, "2026-12-24")])("refuses a list that came back short", async (load) => {
   answer.current = { data: [], count: 1, error: null };
   const result = await load("t1");
   expect(result.data).toBeNull();

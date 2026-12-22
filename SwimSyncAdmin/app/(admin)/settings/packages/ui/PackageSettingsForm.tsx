@@ -13,13 +13,20 @@ export function PackageSettingsForm({ products: sold, productsReady, refreshVers
 }) {
   const products = distinctNames(sold);
   const form = useSettingsForm(packageSettings(products));
-  const { saving, retry } = form;
+  const { saving, problem, retry } = form;
   const read = useRef(refreshVersion);
+  const duringSave = useRef(false);
   useEffect(() => {
     if (read.current === refreshVersion) return;
+    if (saving) {
+      duringSave.current = true;
+      return;
+    }
+    const saveFailed = duringSave.current && problem !== null;
+    duringSave.current = false;
     read.current = refreshVersion;
-    if (!saving) void retry();
-  }, [refreshVersion, saving, retry]);
+    if (!saveFailed) void retry();
+  }, [refreshVersion, saving, problem, retry]);
   const v = form.values;
   return (
     <SettingsForm form={form} usedIn={{ href: "/packages", label: "Packages" }}>

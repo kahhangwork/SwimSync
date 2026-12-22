@@ -14,7 +14,9 @@ export type PackageOption = {
   category_id: string | null;
   is_active: boolean;
   lesson_count: number;
-  rate_per_lesson: number;
+  validity_weeks: number;
+  no_expiry: boolean;
+  rate_per_lesson?: number;
 };
 
 export type Cell = number | string | null;

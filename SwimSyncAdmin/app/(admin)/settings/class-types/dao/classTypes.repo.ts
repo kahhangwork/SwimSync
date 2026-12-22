@@ -30,9 +30,11 @@ export function loadTrialRates(tenantId: string, today: string) {
   }));
 }
 
-export function loadPackages(tenantId: string) {
-  return list<PackageOption>(() => readTableRows((from, to) => supabase.from("package_products")
-    .select("id, name, category_id, is_active, lesson_count, rate_per_lesson", { count: "exact" })
+export function loadPackages(tenantId: string, withPrices: boolean) {
+  const read = () => withPrices
+    ? supabase.from("package_products").select("id, name, category_id, is_active, lesson_count, validity_weeks, no_expiry, rate_per_lesson", { count: "exact" })
+    : supabase.from("package_products").select("id, name, category_id, is_active, lesson_count, validity_weeks, no_expiry", { count: "exact" });
+  return list<PackageOption>(() => readTableRows((from, to) => read()
     .eq("tenant_id", tenantId).order("name").order("id").range(from, to), (row) => row.id));
 }
 

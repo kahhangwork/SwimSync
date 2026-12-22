@@ -9,6 +9,7 @@ import type { ClassType, PackageOption } from "../types";
 
 export function useClassTypes() {
   const { userId, tenantId, perms } = usePermissions();
+  const seesPrices = can(perms, "packages", "view");
   const [types, setTypes] = useState<ClassType[] | null>(null);
   const [packages, setPackages] = useState<PackageOption[] | null>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "failed">("loading");
@@ -21,7 +22,7 @@ export function useClassTypes() {
 
   const load = useGuardedLoad(async (isStale) => {
     if (!tenantId) return;
-    const [list, offers] = await Promise.all([repo.loadClassTypes(tenantId), repo.loadPackages(tenantId)]);
+    const [list, offers] = await Promise.all([repo.loadClassTypes(tenantId), repo.loadPackages(tenantId, seesPrices)]);
     if (isStale()) return;
     setTypes(list.data);
     setPackages(offers.data && distinctNames(offers.data));
@@ -30,7 +31,7 @@ export function useClassTypes() {
 
   useEffect(() => {
     void load();
-  }, [load, tenantId]);
+  }, [load, tenantId, seesPrices]);
 
   function close() {
     setAdding(false);

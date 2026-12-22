@@ -144,6 +144,25 @@ it("lets a save finish and report before reading the settings again", async () =
   expect(screen.getByTestId("save-bar").textContent).toContain("refused by the test");
 });
 
+it("reads the settings again after a save that a retired package overlapped", async () => {
+  let answer = (_reply: unknown) => {};
+  await open();
+  type(HOLIDAY, "9");
+  settings.savePackageSettings.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  await press("Save changes");
+  const before = { ...db, holiday_extension_days: 9 };
+  repo.updateProductActive.mockImplementation(async () => {
+    db = { ...before, default_package_product_id: null };
+    return { error: null };
+  });
+  fireEvent.click(screen.getAllByRole("button", { name: "Retire" })[0]);
+  await press("Retire package");
+  answer({ data: before, error: null, status: 200 });
+  await flush();
+  expect((screen.getByLabelText(DEFAULT) as HTMLSelectElement).value).toBe("");
+  expect((screen.getByLabelText(HOLIDAY) as HTMLInputElement).value).toBe("9");
+});
+
 it("offers no new package until class types and the referral discount are known", async () => {
   repo.loadCategories.mockResolvedValue({ data: null, error: { message: "offline" } });
   await open();
