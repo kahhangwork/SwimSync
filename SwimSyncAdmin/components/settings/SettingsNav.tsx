@@ -10,6 +10,7 @@ export const SETTINGS_INDEX: Record<string, { group: string; find: string }> = {
   "/business": { group: "Business", find: "school name join code" },
   "/admins": { group: "Business", find: "permissions access invite co-admin front desk role" },
   "/roles": { group: "Business", find: "permissions access invite co-admin front desk role" },
+  "/settings/class-types": { group: "Teaching", find: "category categories max students capacity trial price default package" },
   "/locations": { group: "Teaching", find: "pool address venue" },
   "/levels": { group: "Teaching", find: "skills grading scale" },
   "/settings/coach-pay": { group: "Money", find: "wages payroll rain pay day" },

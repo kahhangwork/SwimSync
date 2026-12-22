@@ -223,7 +223,7 @@ const PINS: Pin[] = [
     table: "Class types (categories)", component: "CategoriesSection", read: rowFields,
     columns: ["{c.name}", "Default:", "<select>", "Max (blank for no limit):", "Max students for ${c.name}", '{c.class_count} class{c.class_count === 1 ? "" : "es"}', "Remove ${c.name}"],
   },
-  { table: "Class types (trial prices)", component: "TrialPricesSection", columns: ["Class type", "Trial price now", "Change it"] },
+  { table: "Class types", component: "ClassTypesTable", columns: ["Class type", "Most students", "Trial price now", "New trial price", "Package to offer", "Classes", ""] },
   { table: "Assessment", component: "ClassChecklist", columns: ["Class", "Day", "Coach", "Location", "This round"] },
   { table: "Make-ups", component: "UpcomingTable", search: "Search make-ups", columns: ["Child", "Joining", "Date", "Status", "Actions"] },
   { table: "Substitutes", component: "SubstitutesTable", columns: ["Lesson", "Teaching", "Actions"] },

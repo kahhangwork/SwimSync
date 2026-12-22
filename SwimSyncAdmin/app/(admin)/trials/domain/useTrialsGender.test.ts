@@ -15,7 +15,6 @@ const { repo, rpc, start } = vi.hoisted(() => {
       loadAttendance: ok(),
       loadStudents: ok(),
       loadFutureLiveTrial: ok(),
-      insertTrialRate: ok(),
     },
     rpc: {
       studentPackageCoverage: ok(),

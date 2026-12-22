@@ -49,6 +49,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/roles",        label: "Admins and roles",  scope: "tenant",   area: "admins" },
   { href: "/locations",    label: "Locations",         scope: "tenant",   area: "operations" },
   { href: "/levels",       label: "Levels and grades", scope: "tenant",   area: "operations" },
+  { href: "/settings/class-types", label: "Class types",      scope: "tenant", area: "operations" },
   { href: "/settings/coach-pay", label: "Coach pay rules",    scope: "tenant", area: "wages" },
   { href: "/settings/referrals", label: "Referral programme", scope: "tenant", area: "packages" },
   { href: "/platform",     label: "Platform",          scope: "platform", area: null },
@@ -101,11 +102,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/invoices", "/packages", "/credit-notes", "/referrals"] },
   { id: "team",     label: "Team",     icon: UserCog,      hrefs: ["/coaches", "/wages"] },
   { id: "reports",  label: "Reports",  icon: BarChart3,    hrefs: ["/accounting", "/attendance", "/history"] },
-  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/locations", "/levels", "/settings/coach-pay", "/settings/referrals"] },
+  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/coach-pay", "/settings/referrals"] },
   { id: "platform", label: "Platform", icon: Globe,        hrefs: ["/platform"] },
 ];
 
 export const SETTINGS_FOR: Readonly<Record<string, string>> = {
+  "/trials": "/settings/class-types",
+  "/classes": "/settings/class-types",
   "/assessment": "/levels",
   "/wages": "/settings/coach-pay",
   "/referrals": "/settings/referrals",

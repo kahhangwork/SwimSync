@@ -79,4 +79,8 @@ describe("the View only notice", () => {
   it("doesn't deny the pay rates a Wages editor can change on Coaches", async () => {
     expect(await notice("/coaches", { operations: "view" })).toMatch(/can change pay rates here, and nothing else/);
   });
+
+  it("doesn't deny the trial prices a Pricing editor can change on Class types", async () => {
+    expect(await notice("/settings/class-types", { operations: "view" })).toMatch(/can change trial prices here, and nothing else/);
+  });
 });

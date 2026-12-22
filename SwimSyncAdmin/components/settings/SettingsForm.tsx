@@ -8,11 +8,13 @@ import type { SettingsFormModel } from "./useSettingsForm";
 
 export function SettingsForm({
   form,
+  wide,
   usedIn,
   notes,
   children,
 }: {
   form: SettingsFormModel;
+  wide?: boolean;
   usedIn?: { href: string; label: string };
   notes?: React.ReactNode;
   children: React.ReactNode;
@@ -29,7 +31,7 @@ export function SettingsForm({
 
   return (
     <>
-      <div className="max-w-3xl">
+      <div className={wide ? undefined : "max-w-3xl"}>
         {usedIn && (
           <p className="mb-4 text-body text-ink-secondary">
             Used in <Link href={usedIn.href} className="text-primary underline">{usedIn.label}</Link>

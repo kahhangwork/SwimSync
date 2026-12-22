@@ -37,18 +37,22 @@ check(
   /Set a price for/i.test(text),
   "both default categories start unpriced"
 );
-check("the trial-prices table lists the categories", /Default Group/i.test(text));
+check("the reminder names the unpriced class types", /Default Group/i.test(text));
 await page.screenshot({ path: shot("trials-01-reminder.png"), fullPage: true });
 
-const rateInput = page.getByLabel(/New trial price for Default Group/i);
-await rateInput.fill("12");
-await tap(page.getByRole("row").filter({ has: rateInput }).getByRole("button", { name: "Save", exact: true }), "save the trial price");
+await tap(page.getByRole("link", { name: "Set trial prices" }), "open Class types from the reminder");
+await page.waitForURL("**/settings/class-types", { timeout: 15000 });
+await page.getByLabel("New trial price for Default Group").fill("12");
+await tap(page.getByRole("button", { name: "Save changes" }), "save the trial price");
 await untilText(page, "S$12.00");
 text = await page.evaluate(() => document.body.innerText);
 check("the saved price is shown", /S\$12\.00/.test(text));
+await page.goto(`${ADMIN}/trials`);
+await settles(page, () => /Set a price for/i.test(document.body.innerText));
+text = await page.evaluate(() => document.body.innerText);
 check(
   "and the reminder now names only the remaining unpriced category",
-  /Set a price for/i.test(text) && !/Default Group,/.test(text),
+  /Set a price for[^:]*: Default Private\b/i.test(text) && !/Set a price for[^\n]*Default Group/i.test(text),
   "it disappears per-category, not all at once"
 );
 

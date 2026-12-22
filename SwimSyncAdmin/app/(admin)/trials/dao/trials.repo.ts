@@ -143,15 +143,3 @@ export function loadFutureLiveTrial(studentId: string, todaySg: string) {
     .order("session_date")
     .limit(1);
 }
-
-
-
-export function insertTrialRate(row: {
-  tenant_id: string;
-  category_id: string;
-  rate: number;
-  effective_from: string;
-  created_by: string | undefined;
-}) {
-  return supabase.from("trial_rates").insert(row);
-}

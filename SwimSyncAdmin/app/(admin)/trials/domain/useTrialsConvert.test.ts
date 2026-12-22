@@ -15,7 +15,6 @@ const { repo, rpc, start } = vi.hoisted(() => {
       loadAttendance: ok(),
       loadStudents: ok(),
       loadFutureLiveTrial: ok(),
-      insertTrialRate: ok(),
     },
     rpc: {
       studentPackageCoverage: ok(),
@@ -121,20 +120,14 @@ it("keeps bookings visible while choices or prices fail", async () => {
   expect(result.current.pricesFailed).toBe(false);
 });
 
-it.each(["", "  "])("makes blank cancellation and price refusals visible (%j)", async message => {
+it.each(["", "  "])("makes blank cancellation refusals visible (%j)", async message => {
   const refused = async () => ({ data: null, error: { message } });
   rpc.cancelTrialBooking.mockImplementationOnce(refused);
-  repo.insertTrialRate.mockImplementationOnce(refused);
   const { result } = renderHook(() => useTrials());
   await settle();
-  act(() => result.current.setRateDraft({ category: "20" }));
   await act(() => result.current.handleCancel("booking"));
-  await act(() => result.current.handleSaveRate("category"));
   expect(rpc.cancelTrialBooking).toHaveBeenLastCalledWith({ p_booking_id: "booking" });
   expect(result.current.cancelError).toBe("Could not cancel this trial. Reload to check the booking.");
-  expect(repo.insertTrialRate).toHaveBeenLastCalledWith(expect.objectContaining({ category_id: "category", rate: 20 }));
-  expect(result.current.rateError).toBe("Could not save the trial price. Reload to check the price.");
-  expect(result.current.rateDraft.category).toBe("20");
 });
 
 it.each(["blank", "offline"])("reports %s booking failures and unlocks", async mode => {

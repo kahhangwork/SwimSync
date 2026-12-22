@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { TrialsState } from "../domain/useTrials";
 
 export function UnpricedNotice(p: { t: TrialsState }) {
@@ -14,6 +15,9 @@ export function UnpricedNotice(p: { t: TrialsState }) {
             class&apos;s own lesson price. Nothing is blocked — but it is
             probably not what you want to charge someone trying you out.
           </p>
+          <Link href="/settings/class-types" className="mt-2 inline-block text-body font-medium text-primary hover:underline">
+            Set trial prices
+          </Link>
         </div>
       )}
     </>

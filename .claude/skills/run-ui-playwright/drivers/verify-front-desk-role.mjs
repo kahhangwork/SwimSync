@@ -38,7 +38,7 @@ const [TODAY, LESSON, NEXT] = sql(
 ).split("|");
 console.log(`today ${TODAY}, marked lesson ${LESSON}, make-up lesson ${NEXT}`);
 
-const OPS_PAGES = ["/calendar", "/lessons", "/students", "/classes", "/makeups", "/trials", "/unassigned"];
+const OPS_PAGES = ["/calendar", "/lessons", "/students", "/classes", "/makeups", "/trials", "/unassigned", "/settings/class-types"];
 const MONEY_PAGES = ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles", "/settings/coach-pay", "/settings/referrals"];
 
 const results = [];

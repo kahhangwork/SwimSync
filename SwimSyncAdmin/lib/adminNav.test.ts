@@ -44,7 +44,7 @@ describe("areaForPath", () => {
 describe("navFor", () => {
   it("gives a business admin every business page and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
-    expect(hrefs).toHaveLength(29);
+    expect(hrefs).toHaveLength(30);
     expect(hrefs).toContain("/roles");
     expect(hrefs).toContain("/business");
     expect(hrefs).toContain("/assessment");
@@ -85,7 +85,7 @@ describe("navFor", () => {
       ["operations", "profile", "admins", "pricing", "billing", "packages", "wages", "accounting"]
         .map((area) => ({ area, level: "edit" }))
     );
-    expect(navFor(A_TENANT, all)).toHaveLength(29);
+    expect(navFor(A_TENANT, all)).toHaveLength(30);
   });
 
   it("gives a platform admin ONLY Platform", () => {
@@ -200,6 +200,7 @@ describe("every page keeps its permission area", () => {
       "/roles": "admins",
       "/locations": "operations",
       "/levels": "operations",
+      "/settings/class-types": "operations",
       "/settings/coach-pay": "wages",
       "/settings/referrals": "packages",
       "/platform": null,
@@ -245,8 +246,8 @@ describe("sections and tabs (presentation layer over NAV)", () => {
 
 describe("a page's link to its settings", () => {
   it("goes from a working page to a settings page", () => {
-    expect(Object.keys(SETTINGS_FOR).map((from) => sectionForPath(from)?.id)).toEqual(["classes", "team", "billing"]);
-    expect(Object.values(SETTINGS_FOR).map((to) => sectionForPath(to)?.id)).toEqual(["settings", "settings", "settings"]);
+    expect(Object.keys(SETTINGS_FOR).map((from) => sectionForPath(from)?.id)).toEqual(["students", "classes", "classes", "team", "billing"]);
+    expect(Object.values(SETTINGS_FOR).map((to) => sectionForPath(to)?.id)).toEqual(Object.keys(SETTINGS_FOR).map(() => "settings"));
   });
 });
 
