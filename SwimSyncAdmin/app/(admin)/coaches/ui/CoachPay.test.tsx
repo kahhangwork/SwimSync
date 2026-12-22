@@ -3,8 +3,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CoachesPage from "../page";
 
 const { repo, access } = vi.hoisted(() => ({
-  repo: { fetchCoachPage: vi.fn(), fetchCoachChoices: vi.fn(), loadCoachRates: vi.fn(), insertCoachRate: vi.fn() },
-  access: { status: "ready", perms: { levels: {} as Record<string, string> } },
+  repo: { fetchCoachPage: vi.fn(), fetchCoachChoices: vi.fn(), loadCoachRates: vi.fn(), insertCoachRate: vi.fn(),
+    canStillViewPay: vi.fn() },
+  access: { status: "ready", tenantId: "t1", perms: { levels: {} as Record<string, string> } },
 }));
 vi.mock("../dao/coaches.api", () => ({}));
 vi.mock("../dao/coaches.repo", () => repo);
@@ -42,6 +43,7 @@ beforeEach(() => {
   repo.fetchCoachPage.mockResolvedValue(page);
   repo.loadCoachRates.mockResolvedValue(ok(rates));
   repo.insertCoachRate.mockResolvedValue({ status: 201, error: null });
+  repo.canStillViewPay.mockResolvedValue(true);
 });
 
 describe("RISK 7: pay follows the Wages permission, not the Coaches one", () => {
@@ -260,6 +262,23 @@ describe("rates that did not arrive", () => {
     expect(button("Set a rate")).toBeNull();
     click("Retry");
     await screen.findByText("Not on payroll");
+    expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("no rates at all after Wages access was removed reads as unavailable, never Not on payroll", async () => {
+    repo.loadCoachRates.mockResolvedValue(ok([]));
+    repo.canStillViewPay.mockResolvedValue(false);
+    render(<CoachesPage />);
+    await screen.findByRole("alert");
+    expect(repo.canStillViewPay.mock.calls).toEqual([["t1"]]);
+    expect(cells("Ann").slice(4, 7)).toEqual(["Unavailable", "Unavailable", "Unavailable"]);
+    expect(screen.queryByText("Not on payroll")).toBeNull();
+  });
+
+  it("a business with no rates yet still says Not on payroll", async () => {
+    repo.loadCoachRates.mockResolvedValue(ok([]));
+    render(<CoachesPage />);
+    expect(await screen.findAllByText("Not on payroll")).toHaveLength(3);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 

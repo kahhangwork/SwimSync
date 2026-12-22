@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  fetchCoachChoices, fetchCoachPage, insertCoachRate, loadAttendance, loadCoachRates, loadEnrolments, loadMakeups, loadSessionCoaches, loadTrials,
+  canStillViewPay, fetchCoachChoices, fetchCoachPage, insertCoachRate, loadAttendance, loadCoachRates, loadEnrolments, loadMakeups, loadSessionCoaches, loadTrials,
 } from "./coaches.repo";
 
 const { rpc, from } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
@@ -238,4 +238,14 @@ it("insertCoachRate inserts the row with its role and never updates or upserts",
   await insertCoachRate(added);
   expect(from).toHaveBeenLastCalledWith("coach_rates");
   expect(insert.mock.calls).toEqual([[added]]);
+});
+
+it.each([
+  [{ data: [{ area: "wages", level: "view" }], error: null }, true],
+  [{ data: [{ area: "operations", level: "edit" }], error: null }, false],
+  [{ data: null, error: { message: "offline" } }, false],
+])("asks the server whether this admin can still view pay %#", async (answer, expected) => {
+  rpc.mockResolvedValueOnce(answer);
+  expect(await canStillViewPay("t1")).toBe(expected);
+  expect(rpc).toHaveBeenLastCalledWith("my_admin_permissions", { p_tenant: "t1" });
 });

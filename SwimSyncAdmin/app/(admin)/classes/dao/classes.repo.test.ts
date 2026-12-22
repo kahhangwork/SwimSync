@@ -1,9 +1,9 @@
 import { expect, it, vi } from "vitest";
-import { fetchClassChoices, fetchClassPage } from "./classes.repo";
+import { fetchClassChoices, fetchClassPage, loadShadowRates } from "./classes.repo";
 import type { ClassQuery, ClassRecord } from "../types";
 
-const rpc = vi.hoisted(() => vi.fn());
-vi.mock("@/lib/supabase", () => ({ supabase: { rpc } }));
+const { rpc, from } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
+vi.mock("@/lib/supabase", () => ({ supabase: { rpc, from } }));
 
 const id = "16800000-0000-0000-0000-000000000001";
 const row: ClassRecord = {
@@ -43,3 +43,27 @@ it("rejects missing totals and malformed choices", async () => {
   await expect(fetchClassPage(query, true)).rejects.toThrow();
   await expect(fetchClassChoices(query, "location_name", true)).rejects.toThrow();
 });
+
+function shadowRates(answer: (start: number, end: number) => unknown) {
+  const chain = { select: vi.fn(() => chain), eq: vi.fn(() => chain), order: vi.fn(() => chain),
+    range: vi.fn(async (start: number, end: number) => answer(start, end)) };
+  from.mockReturnValue(chain);
+  return chain;
+}
+
+it("reads every shadow rate, past the 1,000 the server sends at once", async () => {
+  const rates = Array.from({ length: 1001 }, (_, n) => ({ id: "r" + n, coach_id: "k" + n, effective_from: "2026-02-01" }));
+  const chain = shadowRates((start, end) => ({ data: rates.slice(start, end + 1), count: rates.length, error: null }));
+  expect(await loadShadowRates()).toEqual({ data: rates, error: null });
+  expect(from).toHaveBeenLastCalledWith("coach_rates");
+  expect(chain.eq).toHaveBeenCalledWith("role", "shadow");
+  expect(chain.order).toHaveBeenCalledWith("id");
+});
+
+it.each([{ data: [], count: 1, error: null }, { data: null, count: null, error: { message: "Denied" } }])(
+  "never passes off a partial or failed shadow rate read as the whole list %j", async answer => {
+    shadowRates(() => answer);
+    const result = await loadShadowRates();
+    expect(result.data).toBeNull();
+    expect(result.error?.message).toBeTruthy();
+  });

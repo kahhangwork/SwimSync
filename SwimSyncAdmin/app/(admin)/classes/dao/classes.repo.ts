@@ -1,3 +1,4 @@
+import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { Rpc, TablesInsert } from "@/lib/database.overrides";
 import { checkServerPage, type ServerPage, type TableChoice } from "@/lib/tableQuery";
@@ -96,11 +97,17 @@ export function loadCoaches() {
   return supabase.from("coaches").select("id, profiles(full_name)");
 }
 
-export function loadShadowRates() {
-  return supabase
-    .from("coach_rates")
-    .select("coach_id, effective_from")
-    .eq("role", "shadow");
+export async function loadShadowRates() {
+  try {
+    const data = await readTableRows((from, to) => supabase
+      .from("coach_rates")
+      .select("id, coach_id, effective_from", { count: "exact" })
+      .eq("role", "shadow")
+      .order("id").range(from, to), row => row.id);
+    return { data, error: null };
+  } catch (cause) {
+    return { data: null, error: { message: cause instanceof Error ? cause.message : "Could not load shadow rates." } };
+  }
 }
 
 export function loadCategories() {
