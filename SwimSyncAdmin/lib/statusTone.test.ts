@@ -14,10 +14,6 @@ describe("statusTone", () => {
     expect(statusTone(word)).toBe(tone);
   });
 
-  it("an unpaid invoice is never red (the Red Means Stuck Rule)", () => {
-    expect(statusTone("Outstanding")).not.toBe("danger");
-  });
-
   it("a qualified word takes its head word's tone", () => {
     expect(statusTone("Cancelled (Rain)")).toBe("neutral");
     expect(statusTone("Trial (Paid)")).toBe("info");

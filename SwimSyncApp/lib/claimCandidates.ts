@@ -39,10 +39,6 @@ export function matchReasonLabel(reason: string): string {
   }
 }
 
-export function isPendingOutcome(outcome: string): boolean {
-  return outcome === "pending" || outcome === "already_pending";
-}
-
 export function waitingSince(createdAtIso: string): string {
   const d = toSgDate(createdAtIso);
   return `Waiting since ${formatSgDate(d)}`;

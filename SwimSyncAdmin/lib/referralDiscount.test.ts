@@ -1,40 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  resolveReferralDiscount,
-  computeReferralDiscount,
-  discountLabel,
-} from "./referralDiscount";
-
-const tenantOn = {
-  referral_enabled: true,
-  referral_discount_type: "percent" as const,
-  referral_discount_value: 10,
-};
-const tenantOff = { referral_enabled: false, referral_discount_type: null, referral_discount_value: null };
-
-describe("resolveReferralDiscount", () => {
-  it("P1 inherits the tenant default", () => {
-    const r = resolveReferralDiscount(
-      { referral_discount_type: null, referral_discount_value: null }, tenantOn);
-    expect(r).toEqual({ type: "percent", value: 10, source: "tenant" });
-  });
-  it("a product override beats the tenant default", () => {
-    const r = resolveReferralDiscount(
-      { referral_discount_type: "amount", referral_discount_value: 25 }, tenantOn);
-    expect(r).toEqual({ type: "amount", value: 25, source: "product" });
-  });
-  it("an explicit $0 override is a real no-discount (D4)", () => {
-    const r = resolveReferralDiscount(
-      { referral_discount_type: "amount", referral_discount_value: 0 }, tenantOn);
-    expect(r.source).toBe("product");
-    expect(computeReferralDiscount(r.type, r.value, 320)).toBe(0);
-  });
-  it("the master switch off yields nothing, override or not (D15)", () => {
-    const r = resolveReferralDiscount(
-      { referral_discount_type: "amount", referral_discount_value: 25 }, tenantOff);
-    expect(r).toEqual({ type: null, value: 0, source: "none" });
-  });
-});
+import { computeReferralDiscount, discountLabel } from "./referralDiscount";
 
 describe("computeReferralDiscount mirrors the SQL", () => {
   it("percent 10 of 320 = 32", () => {

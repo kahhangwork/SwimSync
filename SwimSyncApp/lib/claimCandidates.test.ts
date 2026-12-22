@@ -1,7 +1,6 @@
 import {
   describeCandidate,
   matchReasonLabel,
-  isPendingOutcome,
   waitingSince,
   type ClaimCandidate,
 } from "./claimCandidates";
@@ -72,18 +71,6 @@ describe("matchReasonLabel", () => {
     expect(matchReasonLabel("something_new")).toBe(
       "This may be the same child."
     );
-  });
-});
-
-describe("isPendingOutcome", () => {
-  it("treats a fresh claim and a re-submitted one alike — both are waiting", () => {
-    expect(isPendingOutcome("pending")).toBe(true);
-    expect(isPendingOutcome("already_pending")).toBe(true);
-  });
-
-  it("does not treat creation or a candidate list as pending", () => {
-    expect(isPendingOutcome("created")).toBe(false);
-    expect(isPendingOutcome("candidates")).toBe(false);
   });
 });
 

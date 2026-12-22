@@ -11,7 +11,6 @@ import {
   startOfWeek,
   weekBounds,
   weekLabel,
-  weekdayOf,
 } from "./scheduleWeek";
 
 const ALL_DAYS: DayOfWeek[] = [
@@ -236,18 +235,18 @@ describe("degraded inputs — never throw, never invent a date", () => {
   });
   it("mondayFirstIndex reports -1 on a SHAPE it cannot parse", () => {
     expect(mondayFirstIndex("8 Aug 2026")).toBe(-1);
-    expect(weekdayOf("2026/08/08")).toBeNull();
+    expect(mondayFirstIndex("2026/08/08")).toBe(-1);
   });
 
   it("rolls an out-of-range date forward, IDENTICALLY to lessonDates", () => {
-    expect(weekdayOf("2026-13-40")).toBe(dayOfWeekOf("2026-13-40"));
-    expect(weekdayOf("2026-13-40")).toBe("tuesday");
+    expect(ALL_DAYS[mondayFirstIndex("2026-13-40")]).toBe(dayOfWeekOf("2026-13-40"));
+    expect(mondayFirstIndex("2026-13-40")).toBe(1);
   });
 });
 
-describe("mondayFirstIndex / weekdayOf agree with lessonDates.dayOfWeekOf", () => {
+describe("mondayFirstIndex agrees with lessonDates.dayOfWeekOf", () => {
   it("across 400 consecutive dates", () => {
-    const wrong = sweepDates().filter((d) => weekdayOf(d) !== dayOfWeekOf(d));
+    const wrong = sweepDates().filter((d) => ALL_DAYS[mondayFirstIndex(d)] !== dayOfWeekOf(d));
     expect(wrong).toEqual([]);
   });
 

@@ -18,7 +18,6 @@ export function classesOf(data: CoachClassRow[] | null): CoachClass[] {
     end_time: cls.end_time,
     location_id: cls.location_id,
     location_name: cls.locations?.name ?? "—",
-    price_per_lesson: Number(cls.price_per_lesson),
     student_count: (cls.student_class_enrolments ?? []).filter(
       (e) => e.is_active
     ).length,

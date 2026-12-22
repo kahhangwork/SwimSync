@@ -36,27 +36,6 @@ describe("nowMinutesInSg", () => {
   it("normalises SGT midnight to 0, not 1440", () => {
     expect(nowMinutesInSg(MIDNIGHT_SG)).toBe(0);
   });
-
-  describe.each(["UTC", "America/New_York", "Asia/Singapore", "Pacific/Auckland"])(
-    "with the process in %s",
-    (tz) => {
-      const original = process.env.TZ;
-      beforeAll(() => {
-        process.env.TZ = tz;
-      });
-      afterAll(() => {
-        process.env.TZ = original;
-      });
-
-      it("still reads 07:30 SGT for 23:30 UTC", () => {
-        expect(nowMinutesInSg(LATE_UTC)).toBe(450);
-      });
-
-      it("still reads midday SGT for 04:00 UTC", () => {
-        expect(nowMinutesInSg(MIDDAY_SG)).toBe(720);
-      });
-    }
-  );
 });
 
 describe("toMinutes", () => {

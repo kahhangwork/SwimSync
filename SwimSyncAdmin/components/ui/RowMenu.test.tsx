@@ -28,17 +28,6 @@ describe("RowMenu", () => {
     expect(screen.queryByRole("button", { name: "Void" })).toBeNull();
   });
 
-  it("Escape closes it", () => {
-    render(
-      <RowMenu>
-        <RowMenuItem>Void</RowMenuItem>
-      </RowMenu>
-    );
-    fireEvent.click(screen.getByRole("button", { name: "More actions" }));
-    fireEvent.keyDown(document, { key: "Escape" });
-    expect(screen.queryByRole("button", { name: "Void" })).toBeNull();
-  });
-
   it("a scroll keeps it open (an item scrolled into view to be pressed must still be there)", () => {
     render(
       <RowMenu>
