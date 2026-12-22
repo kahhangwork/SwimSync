@@ -1776,3 +1776,15 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     The picker retains that order and shows only class titles. Same-title choices can cause a wrong selection.
     A read-only production count on Dec 21 found zero active students with multiple active enrolments
     in distinct same-category classes sharing a title. See [lesson picker release status](../HANDOVER.md#9-next-steps-pick-with-the-user). Scheduled billing coverage remains a separate check.
+
+168. **Class pickers · v1.2.1 (§8.241, 2026-12-22).** Admin only. No migrations or functions, and all 232 migrations were
+    already on production. `ef1697ab` carried the product change with the earlier lesson picker fix. `143858d0` changed one database test.
+    Both Vercel builds succeeded. The live Students page carried build `143858d0`, and Students, Make-ups, Attendance, Trials,
+    Substitutes and Unassigned each served the new "Some classes look identical" text. Signed-in pages were not opened on production.
+    A read-only count found no active production classes that the new rule blocks.
+    CI hung twice on `ef1697ab` in `parent_table.test.sql`. With statistics taken while the tables were nearly empty, Postgres
+    joined about 1,000 families to each other and ran a row policy on every pair. The same stall was reproduced locally, and
+    refreshing the statistics after the bulk insert removed it. The Families page runs the same query. The largest production
+    business had 12 families, so it was not at risk. Do not treat a hang there as a CI fault.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50948767086) passed on `143858d0`. Both tags resolve to it and the
+    [version endpoint](https://admin.swimsync.sg/api/version) returned v1.2.1.

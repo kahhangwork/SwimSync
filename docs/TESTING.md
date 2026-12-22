@@ -78,7 +78,7 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 | `coach_table.test.sql` | Coach access, disabled status, namesakes, complete active class lists, filter choices and page boundaries |
 | `class_table.test.sql` | Active and retired scope, coach and location choices, weekday and numeric sorts, enrolments, upcoming trials and 1,001 tied classes |
 | `one_parent_per_child.test.sql` | Reject second parent links by insert, update or merge. Allow unclaimed students, siblings, repeated invitations and relinking after unlinking |
-| `parent_table.test.sql` | Family visibility, inactive scope, linked children, payment permissions and 1,002 ordered rows |
+| `parent_table.test.sql` | Family visibility, inactive scope, linked children, payment permissions and 1,002 ordered rows. Refreshes statistics after the bulk insert, or the query can stall (DEPLOYMENT #168) |
 | `unassigned_table.test.sql` | Trial exclusions at 00:30 SGT, namesakes, shared sibling balances, access changes and 1,001 tied students |
 | `package_product_table.test.sql` | Package permissions, non-cancelled holder counts, active scope, named choices and 1,002 tied products |
 | `package_purchase_table.test.sql` | Pending and superseded ordering, 1,001 held ties, scoped student and parent choices, discounted prices, carried-over dates and refund reversal |

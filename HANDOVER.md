@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **Wave 17 B0 decided and the B1 plan written. Nothing built.** The v1.2.1 picker release is being finished in another session. See §9._
+_Last updated: 2026-12-22 — **v1.2.1 is live: every admin class picker tells same-titled classes apart.** Wave 17 B0 is decided and its B1 plan is written, not started. The scheduled nightly on the release is pending. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -66,7 +66,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Production v1.2.0** and `origin/main` were verified at `ae549281`. The release notes and guest picker fix remain local. Check Git before any push.
+- **Production v1.2.1** and `origin/main` were verified at `143858d0` (DEPLOYMENT #168). Later commits on local main are documents only. Check Git before any push.
 - Use short branches and verified local merges. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -345,15 +345,16 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.241 (2026-12-22) — Class pickers, v1.2.1
+
+**Released as v1.2.1.** The lesson picker fix shipped with the same fix for every other admin class picker (PRD §7.20).
+[Deployment #168](docs/DEPLOYMENT.md) records the evidence and the database test that hung CI twice.
+Same-name people in pickers and the other bulk database tests are filed in `BACKLOG.md`.
+
 ## 8.240 (2026-12-22) — Wave 17 decisions and B1 plan
 
 **Documents only. No code, database or production change.** The user settled the [B0 rules](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22)
 and the reviewed [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) is ready. Building it has not been authorised.
-
-## 8.239 (2026-12-22) — Lesson guest picker
-
-**Fixed locally in `6ce567b0`.** See PRD §7.6 and [test coverage](docs/TESTING.md).
-The targeted driver passed 29/29 with reversed enrolment IDs. No deployment or full rerun was requested.
 
 ## 9. Next steps (pick with the user)
 
@@ -367,12 +368,13 @@ The targeted driver passed 29/29 with reversed enrolment IDs. No deployment or f
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Manual regression · failed.** [50805639603](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603)
-ran against deployed `main` at `ae549281` on Dec 21. 78/79 drivers passed. Only
-`lesson-detail-guests` failed (28/29). The local fix passed the targeted driver and lesson tests. The release owner should verify it after deployment.
+**Scheduled regression · pending.** [50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825)
+is running on `ef1697ab`, the release's product code. It was still in progress when this was written on Dec 22. Owner: next session. Read the result by ID.
+Check `lesson-detail-guests`, `admin-lesson-detail` and `class-students` first.
 
-**Scheduled regression · outstanding.** Last checked Dec 22. [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527)
-on `3a02fbe6` failed admin-lesson-detail and class-students. Both passed in the manual run.
+**Earlier reds.** The Dec 21 manual run [50805639603](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603) failed only
+`lesson-detail-guests`, fixed in v1.2.1. The Dec 20 UTC scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527)
+failed admin-lesson-detail and class-students, which both passed in that manual run.
 [Issue #29](https://github.com/kahhangwork/SwimSync/issues/29) remains open.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -387,19 +389,18 @@ which mutate shared seed state — are in the same section.
 ### Wave 17 · B0 done, B1 not started
 
 1. Ask the user to confirm the start of Part A in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md), and whether to keep its two proposed checks.
-2. Part A waits for the v1.2.1 tag. Go or no-go is 12:00 SGT on Dec 24. On any no, it waits until after the freeze.
+2. The v1.2.1 tag that Part A waited for is out. Go or no-go is 12:00 SGT on Dec 24. On any no, it waits until after the freeze.
 3. Part B waits until the user deletes `scripts/billing-freeze.txt`. B2 and B3 follow B1. Confirm the *Proposed details* under B0 before B2.
 
-### Wave 16 · released on 2026-12-21
+### Wave 16 and v1.2.1 · released
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Release owner to obtain approval and complete release checks before deploying `6ce567b0` by Dec 25 SGT under S1. Ship it with the class picker change that follows it. Until both are deployed, pause make-up bookings with identical home or host titles. After release the pickers block identical choices (PRD §7.20).
-2. Release owner to check the next scheduled run against the latest deployed billing commit under S1. A manual run cannot satisfy scheduled coverage.
+1. Before Dec 28 00:00 SGT, confirm a green scheduled nightly that contains the latest billing commit, `ef1697ab`. Run 50943904825 counts if it passes. A manual run cannot.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit at release was `bb9ed438`, live in `ae549281`. Local main’s latest billing commit is `6ce567b0`. Include it in scheduled coverage if released. Recompute after further changes. Before Dec 28 00:00 SGT confirm a successful scheduled nightly contains the latest billing commit with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is `ef1697ab`, live in v1.2.1. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Follow S1 on Dec 28 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 

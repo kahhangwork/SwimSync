@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.239** | 2026-12-22 | Lesson guest picker fixed locally, shipped in v1.2.1 | PRD §7.6 · DEPLOYMENT #168 |
 | **8.238** | 2026-12-21 | Wave 16 released as v1.2.0, with one manual regression failure | DEPLOYMENT #167 · plans/archive/ADMIN_TABLES_T0.md §T3 |
 | **8.237** | 2026-12-21 | Wave 16 local table reconciliation and shared verification | plans/archive/ADMIN_TABLES_T0.md §T3 · 01_SESSION_WORKFLOW.md |
 | **8.236** | 2026-12-21 | Local UAT and post-deploy regression policy | 01_SESSION_WORKFLOW.md · TESTING.md |

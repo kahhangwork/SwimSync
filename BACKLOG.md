@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-22 — Open work after v1.2.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-22 — Open work after v1.2.1. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -445,6 +445,21 @@ lesson page, coach, family and package sale pickers for the same problem.
 
 **Why** — Choosing the wrong child books and bills the wrong family.
 
+### Bulk database tests can stall CI
+
+**S** [2026-12-22]
+
+Add a check that refuses a pgTAP file which inserts 1,000 or more rows with
+`generate_series` and queries them without a later `ANALYZE` of those tables. A simple
+search found thirteen candidates to confirm, including `class_table`, `student_table_order` and `invoice_table`. Give the
+backend CI job a time limit too.
+
+**Why** — `parent_table.test.sql` hung CI twice and held up the v1.2.1 tag (DEPLOYMENT #168). With no time
+limit a hung job runs for hours without failing.
+
+**Notes** — Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
+is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
+
 ### Driver assertion floors
 
 Two passing drivers exceeded their minimums. Verify the extra assertions before raising
@@ -455,7 +470,7 @@ levels-table from 12 to 13 and single-child-packages from 19 to 20.
 **M** [2026-12-21] — Measure latency on large authorised lists that need
 complete reads before display. Separate requests can see different revisions. Multi-page
 reads reject detected drift and may require retry during concurrent edits. Check the
-separate sale and class pickers and lesson coach history beyond 1,000 rows.
+separate sale pickers, the Unassigned class picker and lesson coach history beyond 1,000 rows.
 Keep settings-dependent referral and renewal wording accurate when the business read fails.
 Review dashboard and Students links that suggest edits to Packages View users.
 Role changes in another session require a refresh for updated controls. Server permissions still apply.
