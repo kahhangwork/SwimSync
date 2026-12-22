@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **Push CI takes about 7 minutes, down from 9–13.** v1.2.1 is live and its scheduled nightly passed. Wave 17 B1 is partly built, local only. See §9._
+_Last updated: 2026-12-22 — **Wave 17 B1 Part A is ready to release and Part B's database work is built, all local.** v1.2.1 is live and its scheduled nightly passed. Never push local main to ship Part A. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -345,17 +345,18 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.243 (2026-12-22) — Wave 17 B1, Part A and the Part B database work
+
+**Local only. No push, release or production change.** Part A gives Extend an exact end date, the database's own refusals and
+a history of extensions (PRD, *extend a package by hand*). Part B's two migrations let a package have no end date, switched off for everyone.
+The [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) holds the design and what waits for B2. Review also found a charging gap in the live
+*Check marked lessons* draw, filed in `BACKLOG.md`. Where each piece sits and how to ship it is §9.
+
 ## 8.242 (2026-12-22) — Faster push CI
 
 **CI only, no product change and no version.** The fixture replays and the Admin time zones now run on parallel runners,
 and a busy port at the database start is retried. [Deployment #169](docs/DEPLOYMENT.md) records the timings and evidence.
 Not done: the nightly sweep, filed in `BACKLOG.md` as *Split the nightly sweep*.
-
-## 8.241 (2026-12-22) — Class pickers, v1.2.1
-
-**Released as v1.2.1.** The lesson picker fix shipped with the same fix for every other admin class picker (PRD §7.20).
-[Deployment #168](docs/DEPLOYMENT.md) records the evidence and the database test that hung CI twice.
-Same-name people in pickers and the other bulk database tests are filed in `BACKLOG.md`.
 
 ## 9. Next steps (pick with the user)
 
@@ -389,7 +390,7 @@ Nothing from Wave 17 is on GitHub or in production. The [B1 plan](docs/plans/WAV
    **Never push local main to ship it:** main also holds Part B's Migration 1. Release a branch at `5395b0a0` with `origin/main` merged in, through `/deploy` on the user's word.
    A scheduled nightly containing it must pass by 12:00 SGT on Dec 27, or ask the user about a revert.
 2. **Part B Migration 1 is on local main** (`6dfe8366`). It adds packages with no end date, switched off for everyone. It waits until the user deletes `scripts/billing-freeze.txt`.
-3. **Part B Migration 2 is on local branch `db/package-no-expiry-readers`** (`21dea324`). Merge it only once Migration 1 is live and verified. The local database has it applied while that branch is checked out.
+3. **Part B Migration 2 is on local branch `db/package-no-expiry-readers`** (`21dea324`). Merge it only once Migration 1 is live and verified. It was removed from the local database at close, so run `supabase migration up` after switching to that branch. Its plan notes are on that branch too.
 4. **Next is the app side of step 13**, moving Extend and *Check marked lessons* to the new functions, then step 14, showing No end date in the apps and emails. The user asked to be consulted before Wave 17 continues.
 5. B2 and B3 follow B1. Before B2, confirm the *Proposed details* under B0 and the questions under *Left for B2* in the plan.
 
