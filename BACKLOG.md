@@ -251,8 +251,8 @@ for this rule. Show the consequence of that choice.
 | Ad-hoc | No charge | Bill the lesson once |
 
 **Settled 2026-12-22 with the user:** the [B0 decisions](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22)
-cover the on/off setting, who may record or undo, coach pay, trials and make-ups. Four points there are still open,
-including charges for families who stop coming and coach pay when it rained. Settle them before building.
+cover the on/off setting, who may record or undo, coach pay, trials, make-ups and repeated misses without notice.
+Confirm the proposed details listed there at B2.
 
 **Why:** A dated package already limits the time available to use credits. For other lessons,
 a family can avoid paying for a missed slot by giving sufficient notice.
