@@ -53,10 +53,15 @@ TEST_TZ=Pacific/Auckland npm test                  # ahead of UTC
 TEST_TZ=America/Los_Angeles npm test               # behind UTC
 ```
 
-**Time zones (2026-12-15).** The unit suites pin `TZ=UTC` unless `TEST_TZ` is set; CI's app job runs each suite
-three times (UTC, Auckland, Los Angeles). Each zone catches a different date bug: Auckland a formatter that gained
+**Time zones (2026-12-15).** The unit suites pin `TZ=UTC` unless `TEST_TZ` is set; CI's `frontend-tests` runs each suite
+three times (UTC, Auckland, Los Angeles), the admin one on a runner per zone. Each zone catches a different date bug: Auckland a formatter that gained
 an SGT `timeZone`, Los Angeles one that lost its `timeZone: "UTC"`. `lib/testTimezone.drift.test.ts` (both apps)
 asserts the runtime zone is the pinned one.
+
+**Starting the database in CI (2026-12-22).** Push CI starts it through `scripts/ci-supabase-start.sh`, which retries only a
+busy port, up to three attempts, and prints the sockets holding it. Any other start failure is red at once.
+**Testing a change to `ci.yml`:** open a draft pull request. CI runs there without a push to `main`. Do not press Merge on
+GitHub, because that deploys the apps without `/deploy`.
 
 **Fence rules (2026-12-15).** `SwimSyncApp/lib/fenceRules.drift.test.ts` holds source rules that used to be comments
 (coach app never touches money, `Alert.alert` allowlist, no cross-feature imports, dao repos return the builder, …).
@@ -79,7 +84,7 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 | `class_table.test.sql` | Active and retired scope, coach and location choices, weekday and numeric sorts, enrolments, upcoming trials and 1,001 tied classes |
 | `one_parent_per_child.test.sql` | Reject second parent links by insert, update or merge. Allow unclaimed students, siblings, repeated invitations and relinking after unlinking |
 | `parent_table.test.sql` | Family visibility, inactive scope, linked children, payment permissions and 1,002 ordered rows. Refreshes statistics after the bulk insert, or the query can stall (DEPLOYMENT #168) |
-| `unassigned_table.test.sql` | Trial exclusions at 00:30 SGT, namesakes, shared sibling balances, access changes and 1,001 tied students |
+| `unassigned_table.test.sql` | Trial exclusions at 00:30 SGT, namesakes, shared sibling balances, access changes and 1,001 tied students. Refreshes statistics after the bulk insert (DEPLOYMENT #169) |
 | `package_product_table.test.sql` | Package permissions, non-cancelled holder counts, active scope, named choices and 1,002 tied products |
 | `package_purchase_table.test.sql` | Pending and superseded ordering, 1,001 held ties, scoped student and parent choices, discounted prices, carried-over dates and refund reversal |
 | `constraints.test.sql` (12) | one-invoice-per-parent-per-month, one active enrolment per student **PER CLASS** (plus the positive case — a second, non-overlapping class is allowed — and the overlap refusal; the old wording said "two active class enrolments" and would have gone on passing while describing a rule Wave 2 deleted, because the statement re-inserts the SAME class), positive-only credit applications, **never-negative credit notes** (3a/3b; 3c pins that correcting a S$0 lesson still issues a S$0 note — the reason the check is `>= 0`, 2026-11-18), credit notes immutable to app roles — that last one asserts a **`42501`** now, not a silent zero-row UPDATE: since `20260804000600` the grant is gone as well as the policy, so the privilege check fails first (§7.88) |
@@ -553,8 +558,8 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 > lists and the 13 pre-migration bodies (32 hits). Its DB half is `sg_date_label.test.sql` (pgTAP table).
 >
 > **Every fixture is now LOADED by CI too** (2026-08-01), by
-> `drivers/check-fixture-roundtrip.sh` — a step in `backend-tests`, which already boots a
-> Supabase stack. It runs **two passes**:
+> `drivers/check-fixture-roundtrip.sh` — its own CI job, `fixture-roundtrip`, split over two
+> runners (2026-12-22). It runs **two passes**:
 >
 > - **Pass 1, isolated** — snapshot every base-table row count in `public`/`auth`/`storage`,
 >   apply the fixture with **`ON_ERROR_STOP=1`**, apply its teardown, assert the counts came
