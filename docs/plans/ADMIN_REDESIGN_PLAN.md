@@ -1,4 +1,4 @@
-# Admin redesign: 5 steps, 6 releases, live before you bill December
+# Admin redesign: 6 releases in 3 pull requests, live before you bill December
 
 Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin panel only. The parent and coach apps don't change. Reviewed by `plan-reviewer` and approved by the user on 22 Dec 2026. Status is in the [plan index](README.md).
 
@@ -10,6 +10,17 @@ Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin p
 - Two nightlies approved, which I start by hand (about 21 minutes each): one after release 2, one after the last release before you bill. Any other nightly started by hand needs a new yes. The scheduled 3:17 am run carries on as usual.
 - No notice for other schools. The billing freeze starts 1 Jan 2027. If a nightly is red, billing waits.
 
+## How it ships (changed with you, 22 Dec 2026)
+This replaces any line below about when a release lands, one session per release, or running each named browser test by hand.
+- **PR 1:** releases 1 and 2. **PR 2:** releases 3a and 3b, needs your yes, live by the end of 30 Dec. **PR 3:** releases 4 and 5, live by 30 Dec or
+  after December is billed.
+- Each PR gets one full run of every browser test on GitHub, on its branch, started by hand: `gh workflow run ui-drivers.yml --ref <branch>`. You
+  approved one run per PR, a repeat after each fix, and nightly 2. Any other run needs a new yes.
+- A PR goes live through `/deploy` only when its run is green on the exact commit that ships. That run also counts as nightly 1.
+- On the Mac: unit tests, types and lint. One browser test at a time only to track down a red.
+- Releases in a PR share a session, and their separate parts are built at the same time with `/parallel-build`. Each release is still its own commits.
+- Accepted: a PR is undone as a whole, and a problem in 3a holds up 3b.
+
 ## Rules for every release
 - Every page keeps its address, and new settings pages get new ones. Nothing is forwarded, so undoing is clean.
 - `lib/adminNav.ts` stays one flat list with one permission area per page. Sections and tabs only group it.
@@ -17,8 +28,8 @@ Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin p
   - ⚠ RISK 4 MITIGATION: Build the menu and tabs only from `navFor()`. One test runs owner, front desk, billing-view, packages-only and wages-only roles, plus the platform admin. Every link shown is allowed, every section opens on a tab that role can see, and every page sits in exactly one section.
 - No change to billing amounts or the billing engine. Do NOT add any override, force or skip control.
 - The same loading, empty, error and view-only states stay on every page.
-- One fresh Claude session per release, starting from this plan. Browser tests change in the same commit. Then `/commit-review`, then `/deploy`.
-  - ⚠ RISK 8 MITIGATION: Every browser test named below passes before that release lands. Also run what `scripts/drivers-for-change.sh` names when it is 15 or fewer. Above 15, the next nightly covers the rest.
+- Browser tests change in the same commit. Then `/commit-review`, then `/deploy`.
+  - ⚠ RISK 8 MITIGATION: Every browser test passes in the PR's full run before it goes live. The ones named below are where to look first.
   - ⚠ RISK 8 MITIGATION: Before changing a heading, sentence or test id, search the whole repo for it and update every reader in the same commit. Where a test checks that something is absent, the same run also proves it can appear.
 - ⚠ RISK 2 MITIGATION: Releases meant for before billing are live by the end of 30 Dec, so nightly 2 runs on 31 Dec with a day to spare. After nightly 1 starts, nothing more lands until it is green. After nightly 2 starts, nothing at all lands until December is billed, except a revert you say yes to. The freeze check can't see the menu or shared parts, so this rule covers them.
 - Undo: revert that release's app commits and ship the revert through `/deploy`, newest release first. Settings save to the same places as today, so no data needs converting. From 1 Jan, every revert needs your yes.
@@ -54,7 +65,7 @@ Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin p
   - ⚠ RISK 10 MITIGATION: A test per part proves a cell's text reads the same with and without it, and that the number stays visible beside every bar.
 - Files: new `app/(admin)/settings/` and `components/settings/`, the four shared parts, `business/`, `admins/`, `roles/`, `locations/`, `levels/`, `wages/`, `coaches/`, `referrals/`, `lib/adminNav.ts`, `lib/tierBoundaries.drift.test.ts`.
 - Browser tests: admins, roles, front-desk-role, locations, levels, levels-table, level-skills, grading-admin, coach-wages, coach-disable, money-admin, referrals, carried-over-package, tenant-admin, platform-admin-scope, smoke-admin, admin-table-geometry. smoke-admin also opens each new address, and front desk typing `/settings/coach-pay` is refused.
-- Then nightly 1.
+- Then PR 1's full run.
 - Undo: revert. Wages and Referrals show their settings and rates again.
 
 ## Release 3a: Class types, Packages and logo (about 1 hr, needs your yes)
@@ -74,7 +85,6 @@ Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin p
 - Undo: press Remove logo first, because the emails would keep showing it. Then revert the app. The storage folder can stay.
 
 ## Release 3b: Invoices, on its own (about 1 hr, needs your yes, live by 30 Dec)
-- ⚠ RISK 2 MITIGATION: Build it on release 2, not on 3a, so a late yes to one doesn't hold up the other. If it lands first, it carries the `billing-paths.txt` change itself.
 - Billing months and Generate become one "Close the month" card, and the table moves up. New `/settings/invoices` holds automatic billing, billing day, days to pay and PayNow.
   - ⚠ RISK 1 MITIGATION: Only `invoices/page.tsx` and `invoices/ui/` change. Nothing in `invoices/domain/` or `invoices/dao/` does, which is where generating, blocking and saving live.
   - ⚠ RISK 1 MITIGATION: With the clock set to 1 Jan 2027, the card offers December 2026.
