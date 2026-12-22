@@ -40,6 +40,11 @@ describe("coach Settings UI", () => {
     expect(panelOf(/^Your PayNow ID is set/)).toContain("bg-status-success-bg");
   });
 
+  it("with no PayNow ID, names the settings page that holds it", () => {
+    renderCard({ hasPaynowId: false });
+    expect(screen.getByText(/admin panel \(Settings → Invoices and PayNow\)/)).toBeTruthy();
+  });
+
   it("the fallback toggle flips, and the expanded card offers the upload", () => {
     const { setShowQrUpload } = renderCard();
     fireEvent.press(screen.getByText("Fallback QR image — advanced"));

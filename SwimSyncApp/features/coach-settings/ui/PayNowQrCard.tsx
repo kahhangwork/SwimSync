@@ -29,8 +29,8 @@ export function PayNowQrCard(p: Pick<Settings, "hasPaynowId" | "showQrUpload" | 
           <View className="rounded-control border border-status-warning-border bg-status-warning-bg p-3 mb-3">
             <Text className="text-body-secondary text-ink">
               No PayNow ID set yet. Add your PayNow UEN or mobile in the admin
-              panel (Invoices → PayNow) and parents get a QR with the amount
-              and reference filled in automatically.
+              panel (Settings → Invoices and PayNow) and parents get a QR with
+              the amount and reference filled in automatically.
             </Text>
           </View>
         )}
