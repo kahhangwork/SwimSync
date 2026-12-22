@@ -30,16 +30,3 @@ describe("rewardSummary", () => {
     expect(rewardSummary(3)).toMatch(/^3 rewards waiting/);
   });
 });
-
-describe("per-business card shape (RISK 9)", () => {
-  const memberships = [
-    { referral_code: "REF-AAAAA", business_name: "School A" },
-    { referral_code: "REF-BBBBB", business_name: "Coach B" },
-    { referral_code: null, business_name: "No code yet" },
-  ];
-  it("renders one card per membership that has a code, never a shared one", () => {
-    const withCode = memberships.filter((m) => m.referral_code);
-    expect(withCode).toHaveLength(2);
-    expect(new Set(withCode.map((m) => m.referral_code)).size).toBe(2);
-  });
-});
