@@ -258,7 +258,7 @@ for this rule. Show the consequence of that choice.
 
 **Settled 2026-12-22 with the user:** the [B0 decisions](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22)
 cover the on/off setting, who may record or undo, coach pay, trials, make-ups and repeated misses without notice.
-Confirm the proposed details listed there at B2.
+The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and waits for its start conditions.
 
 **Why:** A dated package already limits the time available to use credits. For other lessons,
 a family can avoid paying for a missed slot by giving sufficient notice.

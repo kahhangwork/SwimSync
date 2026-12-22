@@ -382,13 +382,11 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Wave 17 · B1 is finished, B2 is being planned
+### Wave 17 · B1 is finished, B2 is planned
 
 Packages with no end date stay switched off until B2. On 2026-12-22 production had one package on sale and no purchases.
-
-1. **B2 is planning only.** Build it after December is billed, the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live.
-2. Before writing its plan, ask the user what is still open: the rest of *Left for B2* in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md)
-   and *Still to ask* under the [B0 decisions](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22). B3 follows B2.
+The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved, with two points left to confirm with the user, listed in it. **Do not build it** until December is billed,
+the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live. B3 follows B2.
 
 ### Admin redesign · plan approved, not started
 

@@ -71,14 +71,15 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
     - ⚠ RISK 10 MITIGATION: Re-read production's active package count before each step. It was 0 on 22 Dec.
 
 ## Left for B2
+All questions here were answered on 2026-12-22. The [B2 plan](WAVE17_B2_ABSENCE_CHARGES_PLAN.md) carries the work.
 - The sell option, Remove and Restore end date with their popups, and the no-show charge.
 - With the sell option, show No end date beside the package in *Record a sale* too. Only the carried-over form says it today.
 - Settled 2026-12-22: a used up package without an end date keeps showing as running low, with a renewal prompt, until the family buys another or an admin cancels it. A dated one stops 30 days after it ends. Still to check: this can also show two prompts for one family, or a shared renewal the sale rules would refuse because a child now has their own package.
-- Coverage shows the package with the earliest end date, not always the child's own package that pays first. Dated packages already do this. Decide whether to change it when the apps show No end date.
+- Coverage shows the package with the earliest end date, not always the child's own package that pays first. Dated packages already do this. Settled: show the package that pays first.
 - Coverage also counts a dated package for a class category the child does not take towards the running low warning, and shows no package for a child without a class. Both are how dated packages behave today.
-- Ask the user: if a child has their own package without an end date and the family also has a shared dated one with lessons left, a holiday extends the shared one. The sale rules make this pair rare.
-- Ask the user: if an end date is removed after a holiday extended the package, a later recheck of that holiday can also extend the family's other dated package. Restoring then leaves both extended.
-- Ask the user: Restore returns the exact old end date, but if a holiday behind it was undone meanwhile, the next recheck of that holiday takes those days back.
+- Settled, leave it: if a child has their own package without an end date and the family also has a shared dated one with lessons left, a holiday extends the shared one. The sale rules make this pair rare.
+- Settled, leave it: if an end date is removed after a holiday extended the package, a later recheck of that holiday can also extend the family's other dated package. Restoring then leaves both extended.
+- Settled, leave it: Restore returns the exact old end date, but if a holiday behind it was undone meanwhile, the next recheck of that holiday takes those days back.
 
 ## Checks (confirmed by the user 2026-12-22, built with Part B)
 - A database test that lists every function reading `expires_on`, `validity_weeks` or `no_expiry` and refuses a new one nobody reviewed.
