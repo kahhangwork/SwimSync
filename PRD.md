@@ -2031,14 +2031,16 @@ surfaces two failures it previously swallowed: a payout that failed to load (it 
 as "no payouts this month yet") and a stored gross that disagrees with its items.
 
 *(2026-12-22)* A coach's **current rate, the date it started and their shadow rate** are columns on **Team → Coaches**, and *Set a rate* or
-*Change rate* is in that row's menu. They can't be sorted or filtered. Only a role that can see Wages gets the columns, and only one that can edit
+*Change rate* is in that row's menu. Both rates are **today's** in Singapore, with every scheduled rate listed under them by start date. A coach
+with only a future teaching rate reads "No teaching rate yet", one with only a shadow rate "No teaching rate", and "Not on payroll" means no rate
+of any kind. A rate with more than 2 decimals is refused. They can't be sorted or filtered. Only a role that can see Wages gets the columns, and only one that can edit
 Wages gets the action, whatever it can do to coaches; opening Coaches at all still needs Operations. The **rain default and the pay day** are on
 **Settings → Coach pay rules**. **Team → Monthly pay** runs payroll, opens a payout and marks it paid.
 
 Search, filter and sort monthly payouts and the lesson lines within one payout.
 Filtering lines leaves the payout total and payment scope unchanged. A draft whose gross
 disagrees with its items must be recalculated before it can be marked paid here.
-If the roster or lesson details fail to load, retry before paying. Rates that fail to load say so, and never read as "Not on payroll".
+If the roster or lesson details fail to load, retry before paying. Rates that fail to load, or that the role can no longer see, read "Unavailable", never "Not on payroll".
 
 #### What a lesson pays
 
@@ -3072,7 +3074,8 @@ category, and the class list offers same-category classes *minus every class the
 is in*. **Which class is "home" is asked, not guessed, once a child has more than one**
 *(implemented 2026-08-11)*: it is snapshotted onto the booking and therefore decides both
 the price and the package category, so a derived answer would have been an arbitrary one.
-A child with a single class is not asked. *(implemented 2026-12-22)* Every admin class picker
+A child with a single class is not asked. *(implemented 2026-12-23)* On Make-ups and Trials, a name two children share shows the birthday beside
+it, or "no birthday", in the booking search, the lists and Convert. Until all the children have loaded, only a name repeated among the bookings gets one. *(implemented 2026-12-22)* Every admin class picker
 (Make-ups, Attendance make-ups, Trials, Add student, Add class and Substitutes) lists classes
 alphabetically and adds weekday and start time to repeated titles. Substitutes also adds the
 coach if those still match. The Attendance dialog names the missed class the same way. Classes that still look identical, including when assigning an

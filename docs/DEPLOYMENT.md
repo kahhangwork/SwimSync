@@ -1834,3 +1834,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     rules), 236 migrations and none pending. All four rules and the bucket's limits match local by hash. Rollback rehearsed locally. Then the apps, live at `080155e2`.
     The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51048650055) passed all 80 drivers on that commit before the push. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51052858095) passed.
     `watch-deploy.sh` now waits for the Production deployment. It refuses `--expect` when the last commit adds no user-visible text, so the new wording was checked by hand on five live pages.
+176. **Small fixes · v1.2.7 (§8.247, 2026-12-22).** Apps only, live at `a135f246`: the coach app names Settings → Invoices and PayNow, and Coaches shows today's
+    rate. Every CI job also got a time limit. Both live bundles carried the new text and the commit. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51096083519) passed.
+177. **Admin redesign, release 4 · v1.2.8 (§8.247, 2026-12-23).** Migration `20261222000500` first (payment tags, Overview, two triggers), 237 migrations and
+    none pending. Checked on production itself: anon and service_role can call none of the new functions, `student_payment_tags` is read-only with row
+    security on, and no child was tagged. Rollback rehearsed locally. Five functions had only generated type changes and were not redeployed.
+    Then the apps, live at `cd368bdb`. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51100324655) passed all five parts on that commit before the push. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51106226557) passed.
+    `--expect` had no phrase that only the last commit adds, so the wording and commit were checked by hand on five live pages.

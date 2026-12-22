@@ -16,7 +16,7 @@ Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin p
 ## How it ships (changed with you, 22 Dec 2026)
 This replaces any line below about when a release lands, one session per release, or running each named browser test by hand.
 - **PR 1:** releases 1 and 2. Live 22 Dec as v1.2.5. **PR 2:** releases 3a and 3b. Live 22 Dec as v1.2.6. **PR 3:** release 4
-  with Overview and the payment tag, live by the end of 30 Dec, aim for 28 Dec.
+  with Overview and the payment tag. Live 23 Dec as v1.2.8.
 - Release 5 joins PR 3 only if it is ready by 28 Dec. Otherwise it becomes PR 4 after December is billed, and its full run needs a new yes.
 - Each PR gets one full run of every browser test on GitHub, on its branch, started by hand: `gh workflow run ui-drivers.yml --ref <branch>`. You
   approved one run per PR, a repeat after each fix, and nightly 2. Any other run needs a new yes.
@@ -178,6 +178,12 @@ This replaces any line below about when a release lands, one session per release
 - Files: `dashboard/`, `parents/`, `students/`, new `overview/` and `settings/setup/`, `lib/adminNav.ts`, `scripts/lib/billing-paths.txt`, one migration and its undo file.
 - Browser tests: a new one for Overview and the tag, contact-details, packages, packages-admin, package-draw-at-marking, carried-over-package, single-child-packages, generate-invoices, invoice-admin, admin-table-geometry, active-inactive, admin-lesson-nav, enrolment-start, front-desk-role, invoice-overdue, join-code (reads Business profile, and Families as front desk), orphan-report, platform-admin, platform-admin-scope, roles, tenant-admin, smoke-admin.
 - Undo: revert the app, then the undo file if the tag must go.
+
+### Accepted in release 4 (23 Dec)
+- If one database statement makes two of a family's packages active at once, neither counts as the first and nobody is tagged. No screen does that.
+- The tag update waits at most 2 seconds for a lock, then lets the sale go through without it.
+- A 15-minute lesson is narrow on Home's timetable. Its status shows when you point at it.
+- Money collected uses the last closed month, so Home shows nothing new until December is closed.
 
 ## Release 5: lists (about 1 hr)
 - Initials beside people, class colours wherever a class is named, bars for places and lessons left, and a drawing with a first action on empty pages.

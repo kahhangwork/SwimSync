@@ -10,7 +10,7 @@ the "bill the *previous* month" detail.
 ## TL;DR
 
 > On/after the **1st**: finish marking last month's attendance → **admin.swimsync.sg → Billing → Monthly invoices** →
-> set **Billing month = LAST month** (change it — it defaults to *this* month) →
+> check **Billing month = LAST month** (the default) →
 > **Generate Invoices** → if it says lessons are unmarked, **get them marked and come
 > back** (there is no override) → confirm → eyeball the results → tell parents to pay →
 > mark **Paid** as money lands.
@@ -101,7 +101,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
    invoices you are generating. *(Roles changed with multi-tenancy: `superadmin` split
    into `tenant_admin` and `platform_admin`. A **platform admin has no Generate button**,
    because generation runs for one business at a time — see PRD §4.3.)*
-2. Open **Billing** in the menu. It opens on **Monthly invoices**.
+2. Open **Billing** in the menu. It opens on **Overview**. Press the **Monthly invoices** tab.
 3. Check the **Billing month** picker. It **defaults to the last completed month** and
    won't offer anything later — the engine refuses a month that hasn't ended (PRD §7.7,
    since 2026-07-19). You only touch it to bill an *older* open month.

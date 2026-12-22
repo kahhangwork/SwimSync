@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **Admin redesign releases 3a and 3b are live (v1.2.6), with all 80 browser tests green on that commit.** Next is pull request 3: release 4 with Overview and the payment tag. The billing freeze starts 2027-01-01. See §9._
+_Last updated: 2026-12-23 — **Admin redesign release 4 is live (v1.2.8): Overview, the payment tag, a new Home and a setup checklist.** Three small fixes are merged on this Mac, not live; another session is shipping them. December billing is next. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -66,7 +66,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Production v1.2.5** and `origin/main` were verified at `89442384` (DEPLOYMENT #174). Check Git before any push.
+- **What is live:** `git log origin/main` and the newest row of `docs/DEPLOYMENT.md`. Check Git before any push.
 - Use short branches and verified local merges. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -345,17 +345,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.247 (2026-12-23) — Admin redesign, release 4 live
+
+**v1.2.8 is live** ([Deployment #177](docs/DEPLOYMENT.md)): Billing opens on Overview, each child has a payment tag, and Home and the setup checklist are
+new. The one full browser run passed on the first try. A second session shipped small fixes as v1.2.7 (#176). A third left three commits for
+same-name children, shadow rates and a database test rule. They were merged and not live at the time of writing. Two gaps found in review are in `BACKLOG.md`.
+
 ## 8.246 (2026-12-22) — Admin redesign, releases 3a and 3b live
 
 **v1.2.6 is live** ([Deployment #175](docs/DEPLOYMENT.md)): Class types, Packages for sale, and Invoices and PayNow moved into Settings, each
 school can upload its logo, and Invoices is now Monthly invoices with one Close the month card. What was built differently from the plan is in the
 [plan](docs/plans/ADMIN_REDESIGN_PLAN.md). The full browser run took three tries, twice red for one test's stale expected count.
-
-## 8.245 (2026-12-22) — Admin redesign, releases 1 and 2 live
-
-**v1.2.5 is live** ([Deployment #174](docs/DEPLOYMENT.md)): the navy menu with tabs, Settings with one Save bar, and pay rates on Coaches. The
-user changed how the redesign ships, from six separate releases to a few pull requests with one full GitHub browser run each. They also agreed a
-Billing Overview and a payment tag. Both are in the [plan](docs/plans/ADMIN_REDESIGN_PLAN.md).
 
 ## 9. Next steps (pick with the user)
 
@@ -369,8 +369,8 @@ Billing Overview and a payment tag. Both are in the [plan](docs/plans/ADMIN_REDE
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · passed.** [51048650055](https://github.com/kahhangwork/SwimSync/actions/runs/51048650055), the run the user approved for pull request 2, passed all 80 drivers on
-`080155e2`, the commit that is live. The last scheduled run, [50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825), passed on `ef1697ab`.
+**Full run · passed.** [51100324655](https://github.com/kahhangwork/SwimSync/actions/runs/51100324655), the run the user approved for pull request 3, passed all five parts on
+`cd368bdb`, the commit that is live. No post-deploy run is owed. The last scheduled run, [50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825), passed on `ef1697ab`.
 No scheduled run has used the five runners yet: check that the next one starts and that all drivers report.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
@@ -388,26 +388,36 @@ Packages with no end date stay switched off until B2. On 2026-12-22 production h
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. **Do not build it** until December is billed,
 the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live. B3 follows B2.
 
-### Admin redesign · 2 of 3 pull requests live, this is the next work
+### Three fixes being shipped by another session · check this first
 
-The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) is the source, including *How it ships*.
+`22ffb2e6` (birthdays beside shared names in Trials and Make-ups), `205b9440` (shadow rates, "Unavailable") and `9ee9f33f` (a database test rule) are
+merged in `d042b226`, with these documents on top. No migration, no function, no billing path. Unit tests, types, lint and the repo checks pass on it.
 
-1. **Pull request 3, release 4** with Overview and the payment tag, on a new branch. Live by the end of 30 Dec or not until December is billed. Aim for 28 Dec.
-2. **Release 5** last. It must not hold up release 4.
-3. **Waiting on the user:** a 5-minute look at Monthly invoices on the live site. Schools should not upload a logo until December's invoices are out.
+The session "bug-fix-3" says the user approved this sequence there: run `verify-trials`, `verify-makeups` and `verify-coach-wages` on this Mac, move
+local `main` forward, then `/deploy`. Run `git fetch && git merge-base --is-ancestor 9ee9f33f origin/main && echo pushed`, then check the live
+admin site serves that build.
 
-The user approved one full GitHub run for pull request 3, a repeat after each fix, and nightly 2 on 31 Dec. Any other run needs a new
-yes, including one for release 5 on its own.
+1. **Pushed and live:** add the DEPLOYMENT record if it is missing, delete this section and the "not live" words above, and retire the `pickers-checks` worktree.
+2. **Not live:** ask that session or the user where it stopped. Don't ship it a second time from here.
+
+### Admin redesign · release 5 is left
+
+The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) is the source. Release 5 (colour in the lists, Substitutes, names in Change history) becomes pull request 4
+after December is billed. Its full run needs a new yes.
+
+**Before December is billed:** nightly 2 on 31 Dec, which the user already approved, on the exact version that is live. Then S1's final checks below.
+**Waiting on the user:** compare Total owed on Overview with Total outstanding on Monthly invoices, on the live site. Schools should not upload a logo
+until December's invoices are out.
 
 ### Wave 16 and v1.2.1 · released
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Full run 51048650055 is green for `92a98ca7`, the last commit on a billing path. Any later one needs a new green run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. Full run 51100324655 is green for `d2d44d99`, the last commit on a billing path. Any later one needs a new green run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is `92a98ca7` (settings pages only, no change to the engine or to amounts), live in v1.2.6. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is `d2d44d99` (the new Overview page, no change to the engine or to amounts), live in v1.2.8. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -426,7 +436,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 236 migrations through `20261222000400` verified on 2026-12-22. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 237 migrations through `20261222000500` verified on 2026-12-23. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

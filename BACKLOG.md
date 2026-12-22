@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-22 — Open work after v1.2.5. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-23 — Open work after v1.2.8. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -453,10 +453,8 @@ constraint is the real gate here, not the feature.
 
 **S** [2026-12-22]
 
-Pickers for people show names only. Two children with the same name look identical in the
-Trials list and, when their classes share a title, in the Make-ups search. Choose what to
-show beside a repeated name, such as birthday, parent or class schedule, then check the
-lesson page, coach, family and package sale pickers for the same problem.
+Trials and Make-ups show the birthday beside a name two children share. The lesson page and the coach, family and package sale pickers
+still show names only. Check each, and give a repeated name something to tell it apart. `lib/childLabels.ts` already does it for children.
 
 **Why** — Choosing the wrong child books and bills the wrong family.
 
@@ -464,45 +462,44 @@ lesson page, coach, family and package sale pickers for the same problem.
 
 **S** [2026-12-22]
 
-Add a check that refuses a pgTAP file which inserts 1,000 or more rows with
-`generate_series` and queries them without a later `ANALYZE` of those tables. A simple
-search found thirteen candidates to confirm, including `class_table`, `student_table_order` and `invoice_table`. Give the
-backend CI job a time limit too.
+`check-pgtap-traps.sh` now refuses a new test that inserts 1,000 or more rows and queries them without `ANALYZE`. Eleven older files are
+excused in `scripts/pgtap-trap-baseline.tsv` under `bulk-analyze`. Add the `ANALYZE` to each, run it, then re-write the baseline.
 
-**Why** — `parent_table.test.sql` hung CI twice and held up the v1.2.1 tag (DEPLOYMENT #168). With no time
-limit a hung job runs for hours without failing. `unassigned_table.test.sql` then took 106 seconds instead of 8 on the
-next run and got the same fix (DEPLOYMENT #169), so twelve candidates remain.
+**Why** — `parent_table.test.sql` hung CI twice and held up the v1.2.1 tag (DEPLOYMENT #168). `unassigned_table.test.sql` then took 106 seconds
+instead of 8 (DEPLOYMENT #169). The eleven can do the same.
 
-**Notes** — Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
+**Notes** — Needs the local database. Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
 is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
-
-### Driver assertion floors
-
-Two passing drivers exceeded their minimums. Verify the extra assertions before raising
-levels-table from 12 to 13 and single-child-packages from 19 to 20.
 
 ### Admin redesign — **L** `[2026-12-22]`
 Give the lists more colour, open Substitutes on every covered lesson this month, and show names in Change history (release 5). Releases 1 to 4
-are built, up to the Billing Overview, the payment tag and the new Home. Every table keeps its columns.
+are live. Every table keeps its columns.
 
 **Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
 
 **Notes:** the [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) holds the decisions, releases, tests and undo steps.
 
-### "Current rate" can show a rate that hasn't started — **S** `[2026-12-22]`
-Coaches shows each coach's newest rate, even one dated next month, so a raise reads as today's rate. A coach with only a shadow rate also reads
-"Not on payroll" beside it. If an admin's Wages access is removed while they have the page open, everyone reads "Not on payroll" until they
-reload. Payroll itself uses the right rate for each date. The rate box also takes more than 2 decimals, so S$0.004 is saved as S$0.00, and the class
-drawer's shadow-rate check reads one page of rates only. All of this was there before the redesign. **Decide first:** show today's rate with the
-next one beside it, or today's only.
+### A failed payment tag save can go unseen — **S** `[2026-12-23]`
+Change a child's payment tag, then change page or filter before it finishes. If that save fails, no message shows, because the message lives in
+the row that has gone. The right tag shows the next time the page loads.
+
+**Why:** the admin believes the tag changed when it didn't, so Doesn't match on Overview can list the family for no clear reason.
+
+**Notes:** show the failure somewhere that outlives the row. `savePaymentTag` in `lib/paymentTag.rpc.ts` already returns the right words, including
+for a dropped connection. The label never affects a bill or a package draw, so no money is at risk.
+
+### A page left open after access is removed can show the wrong thing — **S** `[2026-12-23]`
+Two known places. A student page left open after someone loses Billing and Packages can show a Package child as Monthly. The class drawer says
+"no shadow rate yet" after Wages access is removed. Both are right after a reload.
+
+**Why:** a wrong value reads as a fact. Someone could repeat it to a parent, or go and set a rate that already exists.
+
+**Notes:** the database returns no rows, not an error, once access is gone, so the page takes "none" as the answer. Coaches had the same fault
+and now says "Unavailable" (`useCoachRates.ts`). Copy that. Server permissions still hold, so nothing extra is shown.
 
 ### Parents still see a referral code while referrals are off — **S** `[2026-12-22]`
 Turning referrals off stops every discount, but the parent app still shows the family's code with Copy and Share. **Decide first:** hide the
 code, or say it earns nothing for now.
-
-### The coach app still points to the old PayNow place — **S** `[2026-12-22]`
-With no PayNow ID set, the coach app says to add it in the admin panel under "Invoices → PayNow". It is now Settings → Invoices and PayNow.
-Change that one line in `PayNowQrCard.tsx`. The admin redesign doesn't touch the parent or coach app, so it was left.
 
 ### Automatic billing has a switch but nothing runs it — **S** `[2026-12-22]`
 "Send invoices automatically" does nothing in production, because no scheduled job calls the billing engine. The settings page now says to
@@ -641,14 +638,6 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-### A check that a browser test's two expected counts agree — **S** `[2026-12-22]`
-A browser test can keep its expected number of checks in its own file as well as in `driver-check-floors.tsv`. Compare the two in
-`check-repo-invariants.sh` and refuse a mismatch.
-
-**Why:** one added check turned two full browser runs red (92a98ca7, then e3219f6e, when only one of the two was raised). That is 21 minutes each.
-
-**Notes:** `verify-enrolment-start.mjs` keeps 9 and compares with 9 + 1, so make it say 10 first. Dropping the count inside each test would also work.
-
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
 
@@ -673,7 +662,7 @@ A test is stale if it:
 - Update `docs/TESTING.md` in the same pass. Its command block still says 397 database tests in 22 files. Eight database test files and two drivers
   (`verify-class-terms`, `verify-coach-wages`) aren't mentioned in it.
 - A search for skipped, todo or "only" tests found none, so stale ones won't announce themselves.
-- Take in *Bulk database tests can stall CI* and *Driver assertion floors* while there.
+- Take in *Bulk database tests can stall CI* while there.
 - Best done after the admin redesign is live, because that rewrites many drivers, and before *Update Expo*.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
@@ -769,3 +758,4 @@ Kept so the reasoning doesn't get re-litigated.
 | **Making `toSgDate()` degrade instead of throw** (a NaN guard on the shared date primitive, so a malformed value renders a label rather than taking down a React subtree) | Planned 2026-08-30, and **refused by `/plan-review` before it was written**. The kindness is real but aimed at the wrong function: `toSgDate` has **34 call sites and they are overwhelmingly LOGIC** — the coach's unmarked-attendance backlog compares its output lexically, as do class coverage and the assessment round boundary. A raw string returned there flows to `parseDate` → `NaN` → an empty expected-lesson list, and the screen says *"nothing expected"*: coverage looks complete, a billing month is quietly blocked, and **nothing throws, so nothing is noticed**. A loud crash traded for a silent wrong answer. The display need was real and got its own front door instead — `formatSgStamp()`, which degrades and never throws. **Full reasoning and the standing prohibition: §7.229.** |
 | **Running the overnight loop in Claude's cloud sessions** | Trialled 2026-12-18 and rejected with the user. The stack fitted (4.5 of 16 GB), but the Claude GitHub App pushes with the owner's admin rights, so a ruleset could not keep it off `main` (the push bypassed one), and Docker plus the edge runtime's proxy certificate needed hand fixes each session. `WORKFLOW_IMPROVEMENT_PLAN.md` Unit 4 |
 | **A `/no-comments` review agent** (Tan's) | Declined 2026-12-16 (§8.203): `check-no-comments.sh` runs at every commit, in `/deploy` and in CI, which is stronger than a review someone must start. |
+| **Refreshing an open Coaches page at midnight** | Accepted 2026-12-22 with v1.2.7. An untouched tab keeps yesterday's rate until something redraws it, and a rate box left open keeps what it had. Payroll reads the right rate for each date, so a timer buys nothing. |
