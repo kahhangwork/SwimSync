@@ -12,7 +12,7 @@ import { useRateEditor } from "./useRateEditor";
 type Page = ServerPage<CoachRow>;
 
 export function useCoachRates(page: Page | undefined) {
-  const { status, perms } = usePermissions();
+  const { status, perms, tenantId } = usePermissions();
   const canView = status === "ready" && can(perms, "wages", "view");
   const canEdit = status === "ready" && can(perms, "wages", "edit");
   const [loaded, setLoaded] = useState<{ page: Page; rates: Map<string, repo.CoachRateRow[]> | null }>();
@@ -26,7 +26,9 @@ export function useCoachRates(page: Page | undefined) {
     let rates: Map<string, repo.CoachRateRow[]> | null = null;
     try {
       const { data, error } = await repo.loadCoachRates(ids);
-      if (data && !error) rates = ratesByCoach(ids, data);
+      const believable = data && !error &&
+        (data.length > 0 || !ids.length || (!!tenantId && await repo.canStillViewPay(tenantId)));
+      if (believable) rates = ratesByCoach(ids, data);
     } catch {
       rates = null;
     }

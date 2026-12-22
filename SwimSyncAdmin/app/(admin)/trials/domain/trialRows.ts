@@ -1,3 +1,4 @@
+import { childLabels } from "@/lib/childLabels";
 import { expectedLessonDates } from "@/lib/lessonDates";
 import type { Booking, Category, ClassRow } from "../types";
 import type {
@@ -34,6 +35,7 @@ export function toBookings(books: TrialBookingRow[] | null, att: AttendanceSelec
     session_date: b.session_date,
     student_id: b.student_id ?? "",
     student_name: b.students?.full_name ?? "—",
+    date_of_birth: b.students?.date_of_birth,
     class_id: b.class_id ?? "",
     class_title: b.classes?.title ?? "—",
     marked: markedKeys.has(`${b.student_id}:${b.session_date}`),
@@ -41,13 +43,14 @@ export function toBookings(books: TrialBookingRow[] | null, att: AttendanceSelec
 }
 
 export function toEligible(kids: StudentSelectRow[] | null): { id: string; full_name: string }[] {
+  const names = childLabels(kids ?? []);
   return (kids ?? [])
     .filter(
       (k) =>
         k.is_active &&
         !(k.student_class_enrolments ?? []).some((e) => e.is_active)
     )
-    .map((k) => ({ id: k.id, full_name: k.full_name }));
+    .map((k) => ({ id: k.id, full_name: names.get(k.id) ?? k.full_name }));
 }
 
 export function datesForClass(classes: ClassRow[], classId: string, today: string): string[] {

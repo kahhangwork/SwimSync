@@ -182,3 +182,14 @@ it("labels repeated home and host titles, saves the chosen IDs and refuses ident
     p_class_id: "h1", p_session_date: "2099-01-01", p_student_id: "s1", p_home_class_id: "c0",
   });
 });
+
+it("shows which of two same-name children is booked, even when the other has no booking", async () => {
+  const kid = (id: string, date_of_birth: string | null) => ({ id, full_name: "Ethan Tan", date_of_birth, is_active: true });
+  repo.loadStudents.mockResolvedValue({ data: [kid("s1", "2019-02-03"), kid("s2", null)], error: null });
+  repo.loadAttendance.mockResolvedValue({ data: [], error: null });
+  repo.loadBookings.mockResolvedValue({ data: ["2000-01-01", "2099-01-01"].map(session_date =>
+    ({ id: session_date, student_id: "s1", session_date, students: kid("s1", "2019-02-03") })), error: null });
+  const { result } = renderHook(() => useMakeups());
+  await waitFor(() => expect(result.current.upcoming.map(b => b.student_name)).toEqual(["Ethan Tan · born 3 Feb 2019"]));
+  expect(result.current.past.map(b => [b.id, b.student_name])).toEqual([["2000-01-01", "Ethan Tan · born 3 Feb 2019"]]);
+});

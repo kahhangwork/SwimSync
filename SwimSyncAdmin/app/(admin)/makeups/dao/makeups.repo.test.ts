@@ -80,7 +80,7 @@ it("reads 1001 active classes, bookings, extras, package children and balances i
 it("fetches every active home class beyond the embedded row limit", async () => {
   const rows = ids.map(key => ({ id: key, student_id: id(1), is_active: true, classes: { ...home, id: key } }));
   read = q => q.table === "students"
-    ? { data: [{ id: id(1), full_name: "Test", is_active: true }], count: 1 }
+    ? { data: [{ id: id(1), full_name: "Test", date_of_birth: null, is_active: true }], count: 1 }
     : { data: rows.slice(q.from, q.to + 1), count: rows.length };
   const result = await loadStudents();
   expect(requests[0].filters).toEqual({ is_active: true });
@@ -90,7 +90,7 @@ it("fetches every active home class beyond the embedded row limit", async () => 
 });
 
 it("batches active enrolments and parent links by distinct student IDs", async () => {
-  const students = ids.map(key => ({ id: key, full_name: "Test", is_active: true }));
+  const students = ids.map(key => ({ id: key, full_name: "Test", date_of_birth: null, is_active: true }));
   read = q => {
     if (q.table === "students") return { data: students.slice(q.from, q.to + 1), count: students.length };
     if (q.table === "parent_students") {
@@ -127,7 +127,7 @@ it.each([loadBookings, loadActiveClasses, loadStudents, loadPackageTerms, packag
 
 it("does not hide failed enrolment reads as an empty picker", async () => {
   read = q => q.table === "students"
-    ? { data: [{ id: id(1), full_name: "Test", is_active: true }], count: 1 }
+    ? { data: [{ id: id(1), full_name: "Test", date_of_birth: null, is_active: true }], count: 1 }
     : { data: null, count: null, error: { message: "Denied" } };
   expect(await loadStudents()).toEqual({ data: null, error: { message: "Denied" } });
 });
@@ -151,4 +151,15 @@ it("reads the start date of every active package, shared or for one child", asyn
   expect(requests.at(-1)?.filters).toEqual({ status: "active" });
   read = () => ({ data: [{ ...terms, start_date: null }], count: 1 });
   expect((await loadPackageTerms()).error?.message).toBeTruthy();
+});
+
+it("asks for the birthday that tells two same-name children apart, and refuses a broken one", async () => {
+  await loadBookings();
+  await loadStudents();
+  expect(requests.map(q => q.fields)).toEqual([expect.stringContaining("students(full_name, date_of_birth)"),
+    expect.stringContaining("date_of_birth")]);
+  const kid = { full_name: "Test", date_of_birth: "2019-02-30", is_active: true };
+  read = q => ({ data: [{ id: id(1), student_id: id(2), class_id: id(3), session_date: date, students: kid, classes: null, ...(q.table === "students" && kid) }], count: 1 });
+  expect((await loadBookings()).error?.message).toBeTruthy();
+  expect((await loadStudents()).error?.message).toBeTruthy();
 });

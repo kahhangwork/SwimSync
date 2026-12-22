@@ -160,3 +160,30 @@ it.each(["blank", "offline"])("reports %s conversion failures and unlocks", asyn
   expect(result.current.convertError).toBe("Could not confirm enrolment. Reload to check before trying again.");
   expect(result.current.convertBusy).toBe(false);
 });
+
+it("shows which of two same-name children is booked, even when the other has no booking", async () => {
+  const kid = (id: string, date_of_birth: string | null) => ({ id, full_name: "Ethan Tan", date_of_birth, is_active: true });
+  repo.loadStudents.mockResolvedValueOnce({ data: [kid("s1", "2019-02-03"), kid("s2", null)], error: null });
+  repo.loadBookings.mockResolvedValueOnce({ data: ["2000-01-01", "2099-01-01"].map(session_date =>
+    ({ id: session_date, student_id: "s1", session_date, students: kid("s1", "2019-02-03") })), error: null });
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  expect([...result.current.past, ...result.current.upcoming].map(b => [b.id, b.student_name])).toEqual([
+    ["2000-01-01", "Ethan Tan · born 3 Feb 2019"], ["2099-01-01", "Ethan Tan · born 3 Feb 2019"]]);
+});
+
+it("adds the birthday to a Convert box opened before the children finished loading", async () => {
+  const kid = (id: string, date_of_birth: string | null) => ({ id, full_name: "Ethan Tan", date_of_birth, is_active: true });
+  let arrive!: (value: { data: unknown; error: null }) => void;
+  repo.loadStudents.mockReturnValueOnce(new Promise(resolve => { arrive = resolve; }));
+  repo.loadBookings.mockResolvedValueOnce({ data: [
+    { id: "b1", student_id: "s1", session_date: "2000-01-01", students: kid("s1", "2019-02-03") }], error: null });
+  const { result } = renderHook(() => useTrials());
+  await settle();
+  act(() => result.current.openConvert(result.current.past[0]));
+  expect(result.current.convertTarget?.student_name).toBe("Ethan Tan");
+  await act(async () => arrive({ data: [kid("s1", "2019-02-03"), kid("s2", null)], error: null }));
+  expect(result.current.convertTarget?.student_name).toBe("Ethan Tan · born 3 Feb 2019");
+  act(() => result.current.setConvertTarget(null));
+  expect(result.current.convertTarget).toBeNull();
+});

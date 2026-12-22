@@ -29,6 +29,8 @@ export function calendarDate(value: unknown) {
   return year > 0 && day > 0 && day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
 }
 
+const birthday = (value: unknown) => value === null || calendarDate(value);
+
 export async function readMakeupList<Row>(load: () => Promise<Row[]>) {
   try {
     return { data: await load(), error: null };
@@ -66,13 +68,13 @@ export function loadActiveClasses() {
 
 export function loadBookings() {
   return readMakeupList(() => readTableRows((from, to) => supabase.from("makeup_bookings")
-    .select("id, session_date, student_id, class_id, students(full_name), classes!makeup_bookings_class_id_fkey(title)",
+    .select("id, session_date, student_id, class_id, students(full_name, date_of_birth), classes!makeup_bookings_class_id_fkey(title)",
       { count: "exact" })
     .is("cancelled_at", null).order("session_date").order("id").range(from, to), row => {
     checkedId(row.student_id);
     checkedId(row.class_id);
     if (!calendarDate(row.session_date) ||
-      (row.students !== null && typeof row.students?.full_name !== "string") ||
+      (row.students !== null && (typeof row.students?.full_name !== "string" || !birthday(row.students.date_of_birth))) ||
       (row.classes !== null && typeof row.classes?.title !== "string")) incomplete();
     return checkedId(row.id);
   }));
@@ -81,9 +83,9 @@ export function loadBookings() {
 export function loadStudents() {
   return readMakeupList(async () => {
     const students = await readTableRows((from, to) => supabase.from("students")
-      .select("id, full_name, is_active", { count: "exact" })
+      .select("id, full_name, date_of_birth, is_active", { count: "exact" })
       .eq("is_active", true).order("full_name").order("id").range(from, to), row => {
-      if (typeof row.is_active !== "boolean" || typeof row.full_name !== "string") incomplete();
+      if (typeof row.is_active !== "boolean" || typeof row.full_name !== "string" || !birthday(row.date_of_birth)) incomplete();
       return checkedId(row.id);
     });
     const enrolments = await forStudents(students.map(s => s.id), batch =>

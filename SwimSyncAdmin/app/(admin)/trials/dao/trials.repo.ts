@@ -38,6 +38,8 @@ function calendarDate(value: unknown) {
   return year > 0 && day > 0 && day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
 }
 
+const birthday = (value: unknown) => value === null || calendarDate(value);
+
 export async function readTrialList<Row>(load: () => Promise<Row[]>) {
   try {
     return { data: await load(), error: null };
@@ -95,12 +97,12 @@ export function loadTrialRates() {
 
 export function loadBookings() {
   return readTrialList(() => readTableRows((from, to) => supabase.from("trial_bookings")
-    .select("id, session_date, student_id, class_id, students(full_name), classes(title)", { count: "exact" })
+    .select("id, session_date, student_id, class_id, students(full_name, date_of_birth), classes(title)", { count: "exact" })
     .is("cancelled_at", null).order("session_date").order("id").range(from, to), row => {
     checkedId(row.student_id);
     checkedId(row.class_id);
     if (!calendarDate(row.session_date) ||
-      (row.students !== null && typeof row.students?.full_name !== "string") ||
+      (row.students !== null && (typeof row.students?.full_name !== "string" || !birthday(row.students.date_of_birth))) ||
       (row.classes !== null && typeof row.classes?.title !== "string")) incomplete();
     return checkedId(row.id);
   }));
@@ -111,9 +113,9 @@ export { loadAttendance };
 export function loadStudents() {
   return readTrialList(async () => {
     const students = await readTableRows((from, to) => supabase.from("students")
-      .select("id, full_name, is_active", { count: "exact" })
+      .select("id, full_name, date_of_birth, is_active", { count: "exact" })
       .order("full_name").order("id").range(from, to), row => {
-      if (typeof row.is_active !== "boolean" || typeof row.full_name !== "string") incomplete();
+      if (typeof row.is_active !== "boolean" || typeof row.full_name !== "string" || !birthday(row.date_of_birth)) incomplete();
       return checkedId(row.id);
     });
     const enrolments = await forStudents(students.map(s => s.id), batch =>
