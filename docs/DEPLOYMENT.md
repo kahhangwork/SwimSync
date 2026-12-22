@@ -1845,3 +1845,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     and v1.2.8. No migration, function or billing path. Before the push: 3,468 admin tests, 54 repo checks, `verify-trials` 16 of 16, `verify-makeups`
     15 of 15 and `verify-coach-wages` 10 of 10, all on that commit. After it, the live Trials and Make-ups scripts carried "no birthday" and the site
     served the commit. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51112171894) passed. `--expect` was not used: the last commit adds documents only.
+179. **Admin redesign, release 5, and the test audit · v1.2.10 (§8.248, 2026-12-23).** Admin and app, live at `a4e182c5`. No migration and no function. On that code before
+    the push: 3,692 admin and 1,039 app tests, both type checks, 54 repo checks and a production build. `verify-coach-roster` (33), `verify-smoke-admin` (82) and
+    `verify-admin-table-geometry` (61) passed on release 5 alone, by hand without a database reset. No full browser run came first, by the user's decision:
+    [run 51202748999](https://github.com/kahhangwork/SwimSync/actions/runs/51202748999) follows it. After the push both sites served the full SHA, and Substitutes, Change history and Credit
+    notes carried text they did not carry before. `--expect` was not used: the last commit adds documents only.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51201979625): read the result from the run.

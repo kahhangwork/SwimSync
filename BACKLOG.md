@@ -69,11 +69,6 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 
 - Track [admin list follow-ups](#admin-list-follow-ups) separately.
 
-#### Admin redesign — before Wave 17 B2
-
-- Build [*Admin redesign*](docs/plans/ADMIN_REDESIGN_PLAN.md) (**L**) between B1 and B2 (user, 2026-12-22). B2 adds a setting, a to-do
-  alert and a Students badge, and they belong in the new layout.
-
 #### Parent and coach app — after December is billed
 
 The user settled this order on 2026-12-22. It is an order, not a go: each step needs the user's word.
@@ -470,14 +465,6 @@ instead of 8 (DEPLOYMENT #169). The eleven can do the same.
 
 **Notes** — Needs the local database. Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
 is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
-
-### Admin redesign — **L** `[2026-12-22]`
-Ship release 5: colour in the lists, Substitutes on every covered lesson this month, and names in Change history. It is built on
-`feat/admin-redesign-release-5` and not live. Releases 1 to 4 are live.
-
-**Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
-
-**Notes:** the [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) holds the decisions, releases, tests and undo steps.
 
 ### A failed payment tag save can go unseen — **S** `[2026-12-23]`
 Change a child's payment tag, then change page or filter before it finishes. If that save fails, no message shows, because the message lives in

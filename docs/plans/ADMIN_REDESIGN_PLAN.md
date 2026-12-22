@@ -186,7 +186,7 @@ This replaces any line below about when a release lands, one session per release
 - Money collected uses the last closed month, so Home shows nothing new until December is closed.
 
 ## Release 5: lists (about 1 hr)
-**Status:** built on `feat/admin-redesign-release-5`, 2026-12-23. Not live.
+**Status:** live 2026-12-23 as v1.2.10.
 
 Built differently from the text below:
 - Class bars in Classes and Assessment show from 1440px only. Narrower, they pushed columns out of view.
