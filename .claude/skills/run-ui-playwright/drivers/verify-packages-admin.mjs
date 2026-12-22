@@ -101,7 +101,6 @@ async function checkHeldWidth(action) {
   check(`Held packages fit with ${action} at 1280px`,
     size.width === laptopWidth && size.overflow <= 1 && !size.offscreen, JSON.stringify(size));
 }
-const errorBanner = page.locator('p[role="alert"]');
 
 try {
   await loginAdmin(page, "packages-admin-owner@swimsync.test");
@@ -368,11 +367,11 @@ try {
       (await alderHeld.getByRole("button", { name: "Record refund" }).count()) === 1,
     `live ${liveAfter} · all ${sql(allRefQ)}`);
 
+  await page.goto(`${ADMIN}/settings/packages`, { waitUntil: "networkidle" });
   const retQ = `SELECT is_active::text FROM package_products WHERE id='${PROD_RETIREE}'`;
   check("PRECONDITION: PkgAdm Retiree is on offer", sql(retQ) === "true", sql(retQ));
   const products = section("What you sell");
   const retRow = products.locator("tr", { hasText: "PkgAdm Retiree" });
-  const privDefault = page.locator(`li:has(#cap-${CAT_PRIVATE}) select`);
   await retRow.getByRole("button", { name: "Retire", exact: true }).click();
   await modal(page, "Retire this package?").getByRole("button", { name: "Retire package" }).click();
   const retired = await dbUntil(retQ, (v) => v === "false");
@@ -385,6 +384,12 @@ try {
     .waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
   check("Retire takes it off offer (DB), marks the row retired and offers Reoffer",
     retired === "false" && reofferBtn && /retired/.test(await retRow.innerText()), `${retired} · reoffer ${reofferBtn}`);
+  const types = await ctx.newPage();
+  types.setDefaultTimeout(15000);
+  types.on("pageerror", (e) => pageErrors.push(e.message));
+  await types.goto(`${ADMIN}/settings/class-types`, { waitUntil: "networkidle" });
+  const privDefault = types.getByLabel("Package to offer for PkgAdm Private");
+  await privDefault.waitFor();
   const privOpts = await privDefault.locator("option").allInnerTexts();
   check("…and a retired package can no longer be picked as a category default",
     !privOpts.includes("PkgAdm Retiree") && privOpts.includes("PkgAdm 5 Any"), privOpts.join(" / "));
@@ -422,43 +427,50 @@ try {
   check("…and it appears in What-you-sell (S$360.00, 10 weeks)",
     /S\$360\.00/.test(newRow) && /10 weeks/.test(newRow), flat(newRow));
 
-  const cats = section("Class categories");
+  await types.reload({ waitUntil: "networkidle" });
   const catsQ = `SELECT string_agg(name, ',' ORDER BY name) FROM class_categories WHERE tenant_id='${TENANT}'`;
-  check("PRECONDITION: two categories", sql(catsQ) === "PkgAdm Group,PkgAdm Private", sql(catsQ));
-  const catInput = cats.getByPlaceholder("Group", { exact: true });
-  await catInput.fill("PkgAdm Squad");
-  await cats.getByRole("button", { name: "Add category" }).click();
+  check("PRECONDITION: two class types", sql(catsQ) === "PkgAdm Group,PkgAdm Private", sql(catsQ));
+  const addType = async (name) => {
+    await types.getByRole("button", { name: "Add class type" }).click();
+    await types.locator("#class-type-name").fill(name);
+    await modal(types, "Add class type").getByRole("button", { name: "Add", exact: true }).click();
+  };
+  await addType("PkgAdm Squad");
   const added = await dbUntil(catsQ, (v) => v.includes("PkgAdm Squad"));
-  const squadShown = await cats.locator("li span.font-medium", { hasText: /^PkgAdm Squad$/ })
+  const squadShown = await types.getByRole("cell", { name: "PkgAdm Squad", exact: true })
     .waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
-  check("Add category creates it (DB) and lists it", added === "PkgAdm Group,PkgAdm Private,PkgAdm Squad" && squadShown,
+  check("Add class type creates it (DB) and lists it", added === "PkgAdm Group,PkgAdm Private,PkgAdm Squad" && squadShown,
     `${added} · listed ${squadShown}`);
-  await catInput.fill("pkgadm group");
-  await cats.getByRole("button", { name: "Add category" }).click();
-  const dupMsg = await errorBanner.innerText({ timeout: 5000 }).catch(() => "(no banner)");
-  check("a same-name category (any case) is refused by name, nothing written",
-    dupMsg.trim() === 'You already have a category called "pkgadm group".' &&
+  await addType("pkgadm group");
+  const dupMsg = await modal(types, "Add class type").getByRole("alert").innerText({ timeout: 5000 }).catch(() => "(no message)");
+  check("a same-name class type (any case) is refused by name, nothing written",
+    dupMsg.trim() === 'You already have a class type called "pkgadm group".' &&
       sql(catsQ) === "PkgAdm Group,PkgAdm Private,PkgAdm Squad", `${dupMsg} · ${sql(catsQ)}`);
+  await modal(types, "Add class type").getByRole("button", { name: "Cancel" }).click();
 
   const grpQ = `SELECT coalesce(default_product_id::text,'-')||'|'||coalesce(default_capacity::text,'-')
                   FROM class_categories WHERE id='${CAT_GROUP}'`;
-  check("PRECONDITION: PkgAdm Group has no default and no max", sql(grpQ) === "-|-", sql(grpQ));
-  const grpDefault = page.locator(`li:has(#cap-${CAT_GROUP}) select`);
-  await grpDefault.selectOption({ label: "PkgAdm 10 Group" });
+  check("PRECONDITION: PkgAdm Group has no package to offer and no max", sql(grpQ) === "-|-", sql(grpQ));
+  const saveBar = types.getByTestId("save-bar");
+  const saveTypes = () => saveBar.getByRole("button", { name: "Save changes" }).click();
+  await types.getByLabel("Package to offer for PkgAdm Group").selectOption({ label: "PkgAdm 10 Group" });
+  await saveTypes();
   const withDefault = await dbUntil(grpQ, (v) => v.startsWith(PROD_GROUP));
-  check("Default: choosing PkgAdm 10 Group saves it as the category's renewal default",
+  check("Package to offer: choosing PkgAdm 10 Group saves it as the class type's renewal default",
     withDefault === `${PROD_GROUP}|-`, withDefault);
-  const cap = page.locator(`#cap-${CAT_GROUP}`);
+  await saveBar.getByText("Saved", { exact: true }).waitFor();
+  const cap = types.getByLabel("Most students in PkgAdm Group");
   await cap.fill("6");
-  await cap.blur();
+  await saveTypes();
   const withCap = await dbUntil(grpQ, (v) => v.endsWith("|6"));
-  check("Max: 6, on blur, saves default_capacity 6", withCap === `${PROD_GROUP}|6`, withCap);
-  await page.locator(`#cap-${CAT_GROUP}`).fill("0");
-  await page.locator(`#cap-${CAT_GROUP}`).blur();
-  const capMsg = await errorBanner.innerText({ timeout: 5000 }).catch(() => "(no banner)");
-  await page.waitForTimeout(500);
-  check("Max 0 is refused by name (\"…a whole number of 1 or more…\"), DB still 6",
-    capMsg.trim() === "Max students must be a whole number of 1 or more, or blank for no limit." &&
+  check("Most students: 6 saves default_capacity 6", withCap === `${PROD_GROUP}|6`, withCap);
+  await saveBar.getByText("Saved", { exact: true }).waitFor();
+  await cap.fill("0");
+  await saveTypes();
+  const capMsg = await saveBar.getByRole("alert").innerText({ timeout: 5000 }).catch(() => "(no message)");
+  await types.waitForTimeout(500);
+  check("Most students 0 is refused by name (\"…a whole number of 1 or more…\"), DB still 6",
+    capMsg.trim() === "Most students in PkgAdm Group must be a whole number of 1 or more, or blank for no limit." &&
       sql(grpQ) === `${PROD_GROUP}|6`, `${capMsg} · ${sql(grpQ)}`);
 
   check("every Supabase call went to the local stack", offLocal.length === 0 && localApiCalls > 0,

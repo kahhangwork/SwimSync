@@ -57,7 +57,7 @@ function ReferralNotes() {
   return (
     <div className="flex items-center text-body text-ink-secondary">
       <p>Only the referrer&apos;s reward can run out. A friend&apos;s first-package discount never does.</p>
-      <InfoTip about="referral settings" text="You can set a different discount for each product on Packages." />
+      <InfoTip about="referral settings" text="You can set a different discount for each package in Packages for sale." />
     </div>
   );
 }

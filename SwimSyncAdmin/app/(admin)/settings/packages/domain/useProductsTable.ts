@@ -1,8 +1,8 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useServerTable } from "@/components/useServerTable";
-import { fetchProductPage, fetchProductChoices } from "../dao/productPage.rpc";
-import { validityText } from "./validity";
-import type { Product, ProductColumn, ProductQuery } from "../types";
+import { fetchProductPage, fetchProductChoices } from "@/app/(admin)/packages/dao/productPage.rpc";
+import { validityText } from "@/app/(admin)/packages/domain/validity";
+import type { Product, ProductColumn, ProductQuery } from "@/app/(admin)/packages/types";
 
 export function useProductsTable(products: Product[], refreshVersion: number) {
   const [showRetired, setShowRetired] = useState(false);

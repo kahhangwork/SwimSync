@@ -77,8 +77,8 @@ export function StudentToolbar(p: StudentToolbarProps) {
         {p.lowOnly && (
           <span className="text-label text-ink-secondary">
             at {p.threshold} lessons or fewer, or expiring within {p.expiryDays} days ·{" "}
-            <Link href="/packages" className="font-semibold text-primary hover:underline">
-              Change on Packages
+            <Link href="/settings/packages" className="font-semibold text-primary hover:underline">
+              Change in Packages for sale
             </Link>
           </span>
         )}

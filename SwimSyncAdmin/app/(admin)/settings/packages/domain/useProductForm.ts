@@ -1,7 +1,7 @@
 
 import { useState } from "react";
-import * as repo from "../dao/packages.repo";
-import * as rpc from "../dao/packages.rpc";
+import * as repo from "@/app/(admin)/packages/dao/packages.repo";
+import * as rpc from "@/app/(admin)/packages/dao/packages.rpc";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 
 type Shared = {

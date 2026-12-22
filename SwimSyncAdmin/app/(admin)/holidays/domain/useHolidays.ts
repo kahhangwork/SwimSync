@@ -1,16 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import { parseHolidaysCsv } from "./holidaysCsv";
-import { clampExtDays } from "./holidayRows";
 import {
   deleteHoliday,
   insertHoliday,
-  loadExtensionDays,
   fetchHolidayPage,
   fetchHolidayChoices,
   markDayHoliday,
   myTenantId,
-  saveExtensionDays,
   unmarkDayHoliday,
   upsertHolidays,
   type Holiday,
@@ -34,8 +31,6 @@ export function useHolidays() {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [tenantId, setTenantId] = useState<string | null>(null);
-  const [extDays, setExtDays] = useState<number | null>(null);
-  const extensionUnavailable = extDays === null;
   const [voidMsg, setVoidMsg] = useState<string | null>(null);
 
   const [addModal, setAddModal] = useState(false);
@@ -53,9 +48,6 @@ export function useHolidays() {
       if (!active) return;
       setTenantId(tenant);
       if (!tenant) setError(NO_TENANT_MESSAGE);
-      const ext = tenant ? await loadExtensionDays(tenant) : null;
-      if (!active) return;
-      if (ext !== null) setExtDays(ext);
       setSettingsPending(false);
     }
     settings().catch(() => {
@@ -92,14 +84,6 @@ export function useHolidays() {
     }
     setVoidMsg(`Restored ${count ?? 0} attendance record${count === 1 ? "" : "s"} on ${h.holiday_date}.`);
     table.reload();
-  }
-
-  async function saveExtDays(next: number) {
-    if (!tenantId || extensionUnavailable) return;
-    const clamped = clampExtDays(next);
-    setExtDays(clamped);
-    const err = await saveExtensionDays(tenantId, clamped);
-    if (err) setError("Could not save the extension days. Please try again.");
   }
 
   async function addHoliday() {
@@ -180,11 +164,8 @@ export function useHolidays() {
     loadFailed,
     error,
     busy,
-    extDays,
     voidMsg,
     table,
-    settingsPending,
-    extensionUnavailable,
     tenantAvailable: !!tenantId,
     addModal,
     newDate,
@@ -192,11 +173,9 @@ export function useHolidays() {
     formError,
     importResult,
     fileInput,
-    setExtDays,
     setNewDate,
     setNewName,
     setAddModal,
-    saveExtDays,
     voidDay,
     unvoidDay,
     addHoliday,

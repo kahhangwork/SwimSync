@@ -44,7 +44,7 @@ describe("areaForPath", () => {
 describe("navFor", () => {
   it("gives a business admin every business page and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
-    expect(hrefs).toHaveLength(30);
+    expect(hrefs).toHaveLength(31);
     expect(hrefs).toContain("/roles");
     expect(hrefs).toContain("/business");
     expect(hrefs).toContain("/assessment");
@@ -85,7 +85,7 @@ describe("navFor", () => {
       ["operations", "profile", "admins", "pricing", "billing", "packages", "wages", "accounting"]
         .map((area) => ({ area, level: "edit" }))
     );
-    expect(navFor(A_TENANT, all)).toHaveLength(30);
+    expect(navFor(A_TENANT, all)).toHaveLength(31);
   });
 
   it("gives a platform admin ONLY Platform", () => {
@@ -201,6 +201,7 @@ describe("every page keeps its permission area", () => {
       "/locations": "operations",
       "/levels": "operations",
       "/settings/class-types": "operations",
+      "/settings/packages": "packages",
       "/settings/coach-pay": "wages",
       "/settings/referrals": "packages",
       "/platform": null,
@@ -226,7 +227,7 @@ describe("sections and tabs (presentation layer over NAV)", () => {
     ["owner", A_TENANT, role(...ADMIN_AREAS), ["home", "schedule", "students", "classes", "billing", "team", "reports", "settings"]],
     ["front desk", A_TENANT, role("operations"), ["home", "schedule", "students", "classes", "team", "reports", "settings"]],
     ["billing view", A_TENANT, role("billing"), ["home", "billing"]],
-    ["packages only", A_TENANT, role("packages"), ["home", "billing", "settings"]],
+    ["packages only", A_TENANT, role("packages"), ["home", "students", "billing", "settings"]],
     ["wages only", A_TENANT, role("wages"), ["home", "team", "settings"]],
     ["platform admin", null, role(), ["platform"]],
   ])("%s: every link is allowed, every section opens on a page they can see, none is lost", (_name, tenant, perms, ids) => {
@@ -237,17 +238,20 @@ describe("sections and tabs (presentation layer over NAV)", () => {
     for (const { tabs } of sections) expect(allowed).toContain(tabs[0].href);
   });
 
-  it("opens Billing on the first page the role can see", () => {
-    const first = (area: string) => sectionsFor(A_TENANT, role(area)).find((s) => s.section.id === "billing")!.tabs[0].href;
+  it("opens Billing and Students on the first page the role can see", () => {
+    const first = (area: string, id = "billing") => sectionsFor(A_TENANT, role(area)).find((s) => s.section.id === id)!.tabs[0].href;
     expect(first("billing")).toBe("/invoices");
     expect(first("packages")).toBe("/packages");
+    expect(first("packages", "students")).toBe("/referrals");
   });
 });
 
 describe("a page's link to its settings", () => {
   it("goes from a working page to a settings page", () => {
-    expect(Object.keys(SETTINGS_FOR).map((from) => sectionForPath(from)?.id)).toEqual(["students", "classes", "classes", "team", "billing"]);
-    expect(Object.values(SETTINGS_FOR).map((to) => sectionForPath(to)?.id)).toEqual(Object.keys(SETTINGS_FOR).map(() => "settings"));
+    for (const [from, to] of Object.entries(SETTINGS_FOR)) {
+      expect(sectionForPath(from)?.id).not.toBe("settings");
+      expect(sectionForPath(to)?.id).toBe("settings");
+    }
   });
 });
 

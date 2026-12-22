@@ -1,11 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, expect, it, vi, type Mock } from "vitest";
 import { ProductsTable } from "./ProductsTable";
-import type { Product } from "../types";
+import type { Product } from "@/app/(admin)/packages/types";
 
 let fetchProductPage: Mock;
 let fetchProductChoices: Mock;
-vi.mock("../dao/productPage.rpc", () => ({
+vi.mock("@/app/(admin)/packages/dao/productPage.rpc", () => ({
   get fetchProductPage() { return fetchProductPage; },
   get fetchProductChoices() { return fetchProductChoices; },
 }));

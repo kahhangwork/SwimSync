@@ -49,6 +49,7 @@ const TENANT_ROUTES = [
   ["/accounting",   "Accounting"],
   ["/history",      "Change history"],
   ["/settings/class-types", "Class types"],
+  ["/settings/packages", "Packages for sale"],
   ["/settings/coach-pay", "Coach pay rules"],
   ["/settings/referrals", "Referral programme"],
 ];

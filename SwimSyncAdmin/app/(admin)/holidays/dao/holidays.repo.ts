@@ -16,16 +16,6 @@ export async function myTenantId(): Promise<string | null> {
   return (data?.tenant_id as string | null) ?? null;
 }
 
-export async function loadExtensionDays(tenant: string): Promise<number | null> {
-  const { data } = await supabase
-    .from("tenants")
-    .select("holiday_extension_days")
-    .eq("id", tenant)
-    .single();
-  if (!data) return null;
-  return (data.holiday_extension_days as number) ?? 7;
-}
-
 function incomplete(): never {
   throw new Error("Incomplete holiday response");
 }
@@ -98,14 +88,6 @@ export async function unmarkDayHoliday(
 ): Promise<{ count: number | null; error: string | null }> {
   const { data, error } = await supabase.rpc("unmark_day_holiday", { p_tenant: tenant, p_date: date });
   return { count: (data as number | null) ?? null, error: error?.message ?? null };
-}
-
-export async function saveExtensionDays(tenant: string, clamped: number): Promise<string | null> {
-  const { error } = await supabase
-    .from("tenants")
-    .update({ holiday_extension_days: clamped })
-    .eq("id", tenant);
-  return error?.message ?? null;
 }
 
 export async function insertHoliday(

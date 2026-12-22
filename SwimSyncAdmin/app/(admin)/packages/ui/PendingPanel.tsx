@@ -5,6 +5,7 @@ import { usePurchaseTable } from "../domain/usePurchaseTable";
 import { PurchaseControls, PurchasePager } from "./PurchaseControls";
 import { Button } from "@/components/Button";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
+import { Person } from "@/components/ui/Person";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Tag } from "@/components/ui/Tag";
 import { formatSgStamp } from "@/lib/lessonDates";
@@ -81,7 +82,7 @@ export function PendingPanel({
               : page.rows.map((p) => p.status === "pending" ? (
               <Tr key={p.id}>
                 <Td className="font-medium text-ink">
-                  {p.parent_name}
+                  <Person name={p.parent_name} />
                   <CellInfo about={p.parent_name} lines={packageDetails(p, undefined)} />
                   {p.offered_by && (
                     <Tag tone="neutral" className="ml-2">
@@ -141,7 +142,7 @@ export function PendingPanel({
             ) : (
                 <Tr key={p.id} className="opacity-60">
                   <Td className="font-medium">
-                    {p.parent_name}
+                    <Person name={p.parent_name} muted />
                     <Tag tone="neutral" className="ml-2">
                       Superseded
                     </Tag>

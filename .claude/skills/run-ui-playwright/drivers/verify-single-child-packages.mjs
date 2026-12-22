@@ -76,12 +76,14 @@ try {
 
   await page.setViewportSize({ width: 1280, height: 900 });
   await loginAdmin(page, "scp-owner@swimsync.test");
-  await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await settles(page, () => ["Ava Scp", "Ben Scp", "One child only"].every((s) => document.body.innerText.includes(s)));
+  await page.goto(`${ADMIN}/settings/packages`, { waitUntil: "networkidle" });
+  await settles(page, () => ["One child only", "Shared across siblings"].every((s) => document.body.innerText.includes(s)));
   t = await text(page);
   check("catalogue: 'Who can use it' shows both kinds",
     /Who can use it/i.test(t) && /One child only/.test(t) && /Shared across siblings/.test(t));
 
+  await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
+  await settles(page, () => ["Ava Scp", "Ben Scp"].every((s) => document.body.innerText.includes(s)));
   const section = (heading) => page.getByRole("heading", { name: heading, exact: true }).locator("xpath=../..");
   const avaRow = await rowIn(section("Who holds one"), "Ava Scp");
   const avaText = await avaRow.innerText();
@@ -114,6 +116,7 @@ try {
   const keep = page.getByRole("button", { name: "Keep as ad-hoc" });
   if (await keep.count()) await tap(keep, "Keep as ad-hoc");
 
+  await page.goto(`${ADMIN}/settings/packages`, { waitUntil: "networkidle" });
   const sharedRow = await rowIn(section("What you sell"), "SCP Shared");
   await tap(sharedRow.getByRole("button", { name: "Change", exact: true }), "Change kind (SCP Shared)");
   check("the flip says it applies to new sales only",

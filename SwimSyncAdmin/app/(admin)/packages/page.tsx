@@ -6,53 +6,39 @@ import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";
 import { WhatsAppQueue } from "@/components/WhatsAppQueue";
 import { usePackageList } from "./domain/usePackageList";
-import { useCategories } from "./domain/useCategories";
 import { usePurchaseActions } from "./domain/usePurchaseActions";
-import { useProductForm } from "./domain/useProductForm";
 import { useExtend } from "./domain/useExtend";
 import { useSale } from "./domain/useSale";
 import { useBacklogDraw } from "./domain/useBacklogDraw";
 import { useGenerateOffers } from "./domain/useGenerateOffers";
-import { useLowSettings } from "./domain/useLowSettings";
 import { useRefund } from "./domain/useRefund";
 import { useChangeChild } from "./domain/useChangeChild";
 import { ListNotices } from "./ui/ListNotices";
-import { ProductModal } from "./ui/ProductModal";
 import { ExtendModal } from "./ui/ExtendModal";
 import { SaleModal } from "./ui/SaleModal";
 import { GenerateOffersModal } from "./ui/GenerateOffersModal";
-import { CategoriesSection } from "./ui/CategoriesSection";
 import { ConfirmPaymentModal } from "./ui/ConfirmPaymentModal";
 import { CancelModal } from "./ui/CancelModal";
 import { BacklogDrawModal } from "./ui/BacklogDrawModal";
 import { PendingPanel } from "./ui/PendingPanel";
-import { ProductsTable } from "./ui/ProductsTable";
 import { HeldTable } from "./ui/HeldTable";
-import { LowSettingsCard } from "./ui/LowSettingsCard";
 import { RefundModal, ReverseRefundModal } from "./ui/RefundModal";
 import { ChangeChildModal } from "./ui/ChangeChildModal";
 
 export default function PackagesPage() {
   const { status, tenantId, perms } = usePermissions();
   if (status !== "ready" || !tenantId || !["view", "edit"].includes(perms.levels.packages)) return null;
-  return <Packages key={[tenantId, perms.levels.packages, perms.levels.operations].join("/")}
-    operationsEdit={perms.levels.operations === "edit"} />;
+  return <Packages key={[tenantId, perms.levels.packages].join("/")} />;
 }
 
-function Packages({ operationsEdit }: { operationsEdit: boolean }) {
+function Packages() {
   const {
-    categories,
     products,
     catalogueFailed,
-    defaultsFailed,
-    categoriesFailed,
-    defaultsReady,
     refreshVersion,
     parents,
     childOptions,
     businessName,
-    tenantDefaultProduct,
-    tenantReferral,
     loading,
     error,
     busy,
@@ -65,21 +51,9 @@ function Packages({ operationsEdit }: { operationsEdit: boolean }) {
     setBusy,
     setQueue,
     load,
-    setProductActive,
-    setProductSingleChild,
   } = usePackageList();
 
   const backlog = useBacklogDraw({ setError, reload: load });
-
-  const {
-    newCategory,
-    setNewCategory,
-    addCategory,
-    removeCategory,
-    setCategoryDefault,
-    setCategoryCapacity,
-    setAllClassesDefault,
-  } = useCategories({ setBusy, setError, reload: load });
 
   const {
     confirming,
@@ -91,9 +65,6 @@ function Packages({ operationsEdit }: { operationsEdit: boolean }) {
     confirmPurchase,
     cancelPurchase,
   } = usePurchaseActions({ setBusy, setError, reload: load, onActivated: backlog.offer });
-
-  const productForm = useProductForm({ setBusy, reload: load });
-  const { openProductModal } = productForm;
 
   const extend = useExtend({ setBusy, reload: load, onCovered: backlog.askAfterExtending });
   const { openExtend } = extend;
@@ -120,7 +91,6 @@ function Packages({ operationsEdit }: { operationsEdit: boolean }) {
   const refund = useRefund({ setBusy, reload: load });
   const changeChild = useChangeChild({ setBusy, reload: load, childOptions });
 
-  const low = useLowSettings();
   const saleUnavailable = loading || pendingFailed || catalogueFailed || optionsFailed;
   const openChangeChild = loading || optionsFailed ? undefined : changeChild.openChangeChild;
 
@@ -129,7 +99,6 @@ function Packages({ operationsEdit }: { operationsEdit: boolean }) {
       <PageHeader title="Packages" />
 
       <ListNotices error={error} />
-
 
       {refund.canEdit && (pendingFailed || optionsFailed) && (
         <div role="alert" className="mb-4 text-body text-status-danger-text">
@@ -144,45 +113,6 @@ function Packages({ operationsEdit }: { operationsEdit: boolean }) {
         setCancelling={setCancelling}
         canEdit={refund.canEdit}
         openChangeChild={openChangeChild}
-      />
-
-      {(defaultsFailed || categoriesFailed) && (
-        <div role="alert" className="mb-4 text-body text-status-danger-text">
-          {categoriesFailed && <p>Could not load class categories.</p>}
-          {defaultsFailed && <p>Could not load package defaults.</p>}
-          <Button variant="ghost" onClick={load} disabled={loading}>Retry</Button>
-        </div>
-      )}
-      {loading && !defaultsReady ? <p>Loading package defaults…</p> : <CategoriesSection
-        categoriesFailed={categoriesFailed}
-        catalogueFailed={catalogueFailed}
-        defaultsFailed={defaultsFailed}
-        readOnly={!operationsEdit}
-        fallbackReadOnly={!refund.canEdit}
-        categories={categories}
-        activeProducts={activeProducts}
-        tenantDefaultProduct={tenantDefaultProduct}
-        busy={busy}
-        newCategory={newCategory}
-        setNewCategory={setNewCategory}
-        addCategory={addCategory}
-        removeCategory={removeCategory}
-        setCategoryDefault={setCategoryDefault}
-        setCategoryCapacity={setCategoryCapacity}
-        setAllClassesDefault={setAllClassesDefault}
-      />}
-
-      <ProductsTable
-        canEdit={refund.canEdit}
-        refreshVersion={refreshVersion}
-        catalogueFailed={catalogueFailed}
-        reloadAll={load}
-        products={products}
-        loading={loading}
-        busy={busy}
-        setProductActive={setProductActive}
-        setProductSingleChild={refund.canEdit ? setProductSingleChild : undefined}
-        openProductModal={openProductModal}
       />
 
       <HeldTable
@@ -205,16 +135,7 @@ function Packages({ operationsEdit }: { operationsEdit: boolean }) {
         }
       />
 
-      <LowSettingsCard low={low} readOnly={!refund.canEdit} />
-
       {refund.canEdit && <>
-      <ProductModal
-        form={productForm}
-        categories={categories}
-        tenantReferral={tenantReferral}
-        busy={busy}
-      />
-
       <SaleModal
         unavailable={saleUnavailable}
         form={sale}

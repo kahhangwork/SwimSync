@@ -1,0 +1,51 @@
+"use client";
+
+import { PageHeader } from "@/components/PageHeader";
+import { usePermissions } from "@/components/PermissionsProvider";
+import { useCatalogue } from "./domain/useCatalogue";
+import { useProductForm } from "./domain/useProductForm";
+import { CatalogueNotices } from "./ui/CatalogueNotices";
+import { PackageSettingsForm } from "./ui/PackageSettingsForm";
+import { ProductModal } from "./ui/ProductModal";
+import { ProductsTable } from "./ui/ProductsTable";
+
+export default function PackagesForSalePage() {
+  const { status, tenantId, perms } = usePermissions();
+  const level = perms.levels.packages;
+  if (status !== "ready" || !tenantId || !["view", "edit"].includes(level)) return null;
+  return <PackagesForSale key={`${tenantId}/${level}`} tenantId={tenantId} canEdit={level === "edit"} />;
+}
+
+function PackagesForSale({ tenantId, canEdit }: { tenantId: string; canEdit: boolean }) {
+  const catalogue = useCatalogue(tenantId);
+  const { products, catalogueFailed, loading, busy, refreshVersion, load } = catalogue;
+  const productForm = useProductForm({ setBusy: catalogue.setBusy, reload: load });
+
+  return (
+    <div>
+      <PageHeader title="Packages for sale" />
+      <CatalogueNotices error={catalogue.error} choicesFailed={catalogue.choicesFailed} loading={loading} reload={load} />
+      <ProductsTable
+        canEdit={canEdit}
+        refreshVersion={refreshVersion}
+        catalogueFailed={catalogueFailed}
+        reloadAll={load}
+        products={products}
+        loading={loading}
+        busy={busy}
+        setProductActive={catalogue.setProductActive}
+        setProductSingleChild={catalogue.setProductSingleChild}
+        openProductModal={loading || catalogue.choicesFailed ? undefined : productForm.openProductModal}
+      />
+      <PackageSettingsForm refreshVersion={refreshVersion} products={products} productsReady={!loading && !catalogueFailed} />
+      {canEdit && (
+        <ProductModal
+          form={productForm}
+          categories={catalogue.categories}
+          tenantReferral={catalogue.tenantReferral}
+          busy={busy}
+        />
+      )}
+    </div>
+  );
+}

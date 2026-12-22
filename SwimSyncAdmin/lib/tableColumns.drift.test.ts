@@ -219,10 +219,6 @@ const PINS: Pin[] = [
   { table: "Trials", component: "UpcomingTable", search: "Search trials", columns: ["Child", "Class", "Date", "Status", "Actions"] },
   { table: "No class yet", component: "UnassignedTable", columns: ["Student", "Parent", "Payment", "Action"] },
   { table: "Classes", component: "ClassTable", columns: ["Class Name", "Coach", "Day", "Time", "Location", "Rate", "Students", "Actions"] },
-  {
-    table: "Class types (categories)", component: "CategoriesSection", read: rowFields,
-    columns: ["{c.name}", "Default:", "<select>", "Max (blank for no limit):", "Max students for ${c.name}", '{c.class_count} class{c.class_count === 1 ? "" : "es"}', "Remove ${c.name}"],
-  },
   { table: "Class types", component: "ClassTypesTable", columns: ["Class type", "Most students", "Trial price now", "New trial price", "Package to offer", "Classes", ""] },
   { table: "Assessment", component: "ClassChecklist", columns: ["Class", "Day", "Coach", "Location", "This round"] },
   { table: "Make-ups", component: "UpcomingTable", search: "Search make-ups", columns: ["Child", "Joining", "Date", "Status", "Actions"] },

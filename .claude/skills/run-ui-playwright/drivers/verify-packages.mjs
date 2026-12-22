@@ -90,14 +90,14 @@ try {
 
 
   console.log("\n[admin] students low-balance filter, both directions");
-  async function setThresholdOnPackages(v) {
-    await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-    const field = page.getByLabel("Low-package threshold in lessons");
+  async function setThresholdInSettings(v) {
+    await page.goto(`${ADMIN}/settings/packages`, { waitUntil: "networkidle" });
+    const field = page.getByLabel("Running low at");
     await field.waitFor({ timeout: 15000 });
     const saved = page.waitForResponse(
       (r) => r.url().includes("/rest/v1/tenants") && r.request().method() === "PATCH", { timeout: 10000 });
     await field.fill(v);
-    await field.blur();
+    await tap(page.getByRole("button", { name: "Save changes" }), "save the low-package limit");
     await saved;
   }
   async function studentsLowFilter() {
@@ -108,10 +108,10 @@ try {
     await page.waitForTimeout(800);
     return page.evaluate(() => document.body.innerText);
   }
-  const threshold = { fill: async (v) => { await setThresholdOnPackages(v); text = await studentsLowFilter(); } };
+  const threshold = { fill: async (v) => { await setThresholdInSettings(v); text = await studentsLowFilter(); } };
   await threshold.fill("20");
-  check(/at 20 lessons or fewer/.test(text) && /Change on Packages/.test(text),
-    "Students shows the Packages-set threshold read-only, with a link to change it",
+  check(/at 20 lessons or fewer/.test(text) && /Change in Packages for sale/.test(text),
+    "Students shows the threshold from Settings read-only, with a link to change it",
     text.slice(0, 300));
   check(!/Pablo Package/.test(text),
     "⚠ RISK 2: at threshold 20 the family is NOT flagged — a future-start top-up already answers the nag",

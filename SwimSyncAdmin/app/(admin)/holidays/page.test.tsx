@@ -10,7 +10,6 @@ vi.mock("@/components/PermissionsProvider", () => ({
 
 vi.mock("./dao/holidays.repo", () => ({
   myTenantId: async () => "business",
-  loadExtensionDays: async () => 2,
   fetchHolidayPage: async () => ({
     rows: [{ id: "h1", holiday_date: "2026-12-13", name: "Closure", void_count: 0 }],
     total: 1, scopeTotal: 1, offset: 0, revision: "a".repeat(64),
@@ -22,6 +21,7 @@ describe("Holidays permissions", () => {
   it.each([
     { operations: "view", packages: "edit" },
     { operations: "edit", packages: "view" },
+    { operations: "edit", packages: "none" },
   ])("Operations $operations and Packages $packages", async ({ operations, packages }) => {
     Object.assign(levels, { operations, packages });
     render(<HolidaysPage />);
@@ -36,7 +36,15 @@ describe("Holidays permissions", () => {
     } else {
       expect(row.queryAllByRole("button")).toHaveLength(0);
     }
-    expect(screen.getByRole("spinbutton", { name: /extends each affected package/ }))
-      .toHaveProperty("disabled", packages !== "edit");
+    expect(screen.getByText(/A voided holiday can extend each affected package/)).toBeTruthy();
+    expect(screen.queryByRole("spinbutton")).toBeNull();
+  });
+
+  it.each([["edit", true], ["view", true], ["none", false]])("links to the number of days for Packages %s: %s", async (packages, linked) => {
+    Object.assign(levels, { operations: "view", packages });
+    render(<HolidaysPage />);
+    await screen.findByRole("row", { name: /Closure/ });
+    expect(screen.queryByRole("link", { name: "Packages for sale" })?.getAttribute("href")).toBe(linked ? "/settings/packages" : undefined);
+    expect(!!screen.queryByText(/number of days is set in/)).toBe(linked);
   });
 });

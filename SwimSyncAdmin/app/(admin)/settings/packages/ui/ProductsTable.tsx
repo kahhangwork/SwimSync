@@ -4,13 +4,13 @@ import { useState } from "react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
-import { money } from "../constants";
-import { validityText } from "../domain/validity";
+import { money } from "@/app/(admin)/packages/constants";
+import { validityText } from "@/app/(admin)/packages/domain/validity";
 import { ListCount } from "@/components/ListCount";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
 import { useProductsTable } from "../domain/useProductsTable";
-import type { Product, ProductColumn } from "../types";
+import type { Product, ProductColumn } from "@/app/(admin)/packages/types";
 
 const columns = [
   { key: "name", label: "Package" }, { key: "category_name", label: "Valid for" },
@@ -40,7 +40,7 @@ export function ProductsTable({
   busy: boolean;
   setProductActive: (p: Product, active: boolean) => void;
   setProductSingleChild?: (p: Product, singleChild: boolean) => void;
-  openProductModal: () => void;
+  openProductModal?: () => void;
 }) {
   const [retiring, setRetiring] = useState<Product | null>(null);
   const [flipping, setFlipping] = useState<Product | null>(null);
@@ -53,7 +53,7 @@ export function ProductsTable({
       <div className="mb-3 flex flex-wrap items-center">
         <h2 className="text-headline font-semibold text-ink">What you sell</h2>
         <InfoTip about="package terms" text="Lesson count, rate and validity are fixed. To change the price, retire this package and create another. Existing purchases keep their terms. Renewals use the new terms." />
-        {canEdit && <Button className="ml-auto" onClick={openProductModal}>Add package</Button>}
+        {canEdit && <Button className="ml-auto" disabled={!openProductModal} onClick={openProductModal}>Add package</Button>}
       </div>
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <input

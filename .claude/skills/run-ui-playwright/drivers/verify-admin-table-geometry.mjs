@@ -20,6 +20,8 @@ const ROUTES = [
   "makeups",
   "packages",
   "parents",
+  "settings/class-types",
+  "settings/packages",
   "students",
   "trials",
   "unassigned",

@@ -1,6 +1,6 @@
 "use client";
 
-
+import Link from "next/link";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
@@ -41,27 +41,13 @@ export default function HolidaysPage() {
         </div>}
       </div>
 
-      <div className="mb-4 flex items-center gap-2 rounded-control bg-ground px-3 py-2 text-body text-ink-secondary">
-        <label htmlFor="ext-days">A voided holiday extends each affected package by</label>
-        <input
-          disabled={h.extensionUnavailable || perms.levels.packages !== "edit"}
-          id="ext-days"
-          type="number"
-          min={0}
-          max={90}
-          value={h.extDays ?? ""}
-          onChange={(e) => h.setExtDays(Number(e.target.value))}
-          onBlur={(e) => h.saveExtDays(Number(e.target.value))}
-          className="w-16 rounded-control border border-border-strong px-2 py-1 text-body"
-        />
-        <span>day{h.extDays === 1 ? "" : "s"}.</span>
-      </div>
-
-      {!h.settingsPending && h.extensionUnavailable && h.tenantAvailable && (
-        <p role="alert" className="mb-4 text-body text-status-danger-text">
-          Could not load the package extension. Refresh the page to try again.
-        </p>
-      )}
+      <p className="mb-4 text-body text-ink-secondary">
+        A voided holiday can extend each affected package.
+        {perms.levels.packages !== "none" && <>
+          {" "}The number of days is set in{" "}
+          <Link href="/settings/packages" className="text-primary underline">Packages for sale</Link>.
+        </>}
+      </p>
 
       {h.voidMsg && (
         <p className="mb-4 rounded-card bg-status-success-bg px-3 py-2 text-body text-status-success-text">{h.voidMsg}</p>

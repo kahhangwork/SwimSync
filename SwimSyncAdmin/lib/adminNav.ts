@@ -50,6 +50,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/locations",    label: "Locations",         scope: "tenant",   area: "operations" },
   { href: "/levels",       label: "Levels and grades", scope: "tenant",   area: "operations" },
   { href: "/settings/class-types", label: "Class types",      scope: "tenant", area: "operations" },
+  { href: "/settings/packages", label: "Packages for sale",   scope: "tenant", area: "packages" },
   { href: "/settings/coach-pay", label: "Coach pay rules",    scope: "tenant", area: "wages" },
   { href: "/settings/referrals", label: "Referral programme", scope: "tenant", area: "packages" },
   { href: "/platform",     label: "Platform",          scope: "platform", area: null },
@@ -97,12 +98,12 @@ export type NavSection = {
 export const NAV_SECTIONS: readonly NavSection[] = [
   { id: "home",     label: "Home",     icon: Home,         hrefs: ["/dashboard"] },
   { id: "schedule", label: "Schedule", icon: CalendarDays, hrefs: ["/calendar", "/lessons", "/makeups", "/substitutes", "/holidays"] },
-  { id: "students", label: "Students", icon: Users,        hrefs: ["/students", "/parents", "/trials", "/unassigned", "/claims"] },
+  { id: "students", label: "Students", icon: Users,        hrefs: ["/students", "/parents", "/trials", "/unassigned", "/claims", "/referrals"] },
   { id: "classes",  label: "Classes",  icon: Layers,       hrefs: ["/classes", "/assessment"] },
-  { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/invoices", "/packages", "/credit-notes", "/referrals"] },
+  { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/invoices", "/packages", "/credit-notes"] },
   { id: "team",     label: "Team",     icon: UserCog,      hrefs: ["/coaches", "/wages"] },
   { id: "reports",  label: "Reports",  icon: BarChart3,    hrefs: ["/accounting", "/attendance", "/history"] },
-  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/coach-pay", "/settings/referrals"] },
+  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/packages", "/settings/coach-pay", "/settings/referrals"] },
   { id: "platform", label: "Platform", icon: Globe,        hrefs: ["/platform"] },
 ];
 
@@ -110,6 +111,8 @@ export const SETTINGS_FOR: Readonly<Record<string, string>> = {
   "/trials": "/settings/class-types",
   "/classes": "/settings/class-types",
   "/assessment": "/levels",
+  "/holidays": "/settings/packages",
+  "/packages": "/settings/packages",
   "/wages": "/settings/coach-pay",
   "/referrals": "/settings/referrals",
 };

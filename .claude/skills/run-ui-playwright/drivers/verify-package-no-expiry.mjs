@@ -30,9 +30,9 @@ const mobile = async () => {
 const table = (header) => admin.locator("table").filter({ has: admin.getByRole("columnheader", { name: header }) });
 const dialog = (heading) => admin.locator("div.fixed.inset-0").filter({ has: admin.getByRole("heading", { name: heading }) });
 
-await section("1. admin Packages", async () => {
+await section("1. admin Packages and Packages for sale", async () => {
   await loginAdmin(admin, "nxpk-owner@swimsync.test");
-  await admin.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
+  await admin.goto(`${ADMIN}/settings/packages`, { waitUntil: "networkidle" });
   const product = await rowIn(table("Validity"), "NXPK Open");
   check("the catalogue shows No end date, not the placeholder weeks",
     /No end date/.test(await product.innerText()) && !placeholder(await product.innerText()), flat(await product.innerText()));
@@ -41,6 +41,9 @@ await section("1. admin Packages", async () => {
   check("so does the Retire dialog", /No end date/.test(retire) && !placeholder(retire), retire.slice(0, 160));
   await dialog("Retire this package?").getByRole("button", { name: "Keep it" }).click();
 
+  check("nowhere on Packages for sale shows the placeholder weeks", !/\b37\b/.test(await admin.locator("body").innerText()));
+
+  await admin.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
   const nia = await rowIn(table("Remaining"), "NXPK Nia Parent");
   const oli = await rowIn(table("Remaining"), "NXPK Oli Parent");
   for (const [name, row] of [["sold without one", nia], ["with its end date removed", oli]]) {

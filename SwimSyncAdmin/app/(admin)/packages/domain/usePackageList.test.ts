@@ -7,15 +7,13 @@ let pendingRequests: Mock;
 vi.mock("../dao/purchasePage.rpc", () => ({ get loadAllPending() { return pendingRequests; } }));
 let catalogue: Mock;
 vi.mock("../dao/productPage.rpc", () => ({ get loadAllProducts() { return catalogue; } }));
-const { getTenant, settings, categories } = vi.hoisted(() => ({ getTenant: vi.fn(), settings: vi.fn(), categories: vi.fn() }));
+const { getTenant, settings } = vi.hoisted(() => ({ getTenant: vi.fn(), settings: vi.fn() }));
 vi.mock("../dao/packages.rpc", () => ({ myTenantId: () => getTenant() }));
 vi.mock("../dao/packages.repo", () => {
   const empty = async () => ({ data: [] });
-  const denied = async () => ({ error: { message: "denied" } });
   return {
     loadTenantSettings: () => settings(),
-    loadCategories: () => categories(), loadParentOptions: empty, loadChildren: empty,
-    updateProductActive: denied, updateProductSingleChild: denied,
+    loadParentOptions: empty, loadChildren: empty,
   };
 });
 
@@ -26,8 +24,7 @@ const product: Product = {
 
 beforeEach(() => {
   getTenant.mockResolvedValue(null);
-  settings.mockResolvedValue({ data: { default_package_product_id: "p" } });
-  categories.mockResolvedValue({ data: [] });
+  settings.mockResolvedValue({ data: { display_name: "Bluefin" } });
   catalogue = vi.fn().mockResolvedValue([product]);
   pendingRequests = vi.fn().mockResolvedValue([]);
 });
@@ -50,14 +47,6 @@ it("blocks sales on incomplete pending data until a successful reload", async ()
   expect(result.current.pending).toEqual(requests);
 });
 
-it.each(["setProductActive", "setProductSingleChild"] as const)("keeps %s failures visible", async action => {
-  const { result } = renderHook(usePackageList);
-  await waitFor(() => expect(result.current.loading).toBe(false));
-  await act(async () => { await result.current[action](product, action === "setProductSingleChild"); });
-  expect(result.current.error).toMatch(/could not update/i);
-  expect(result.current.busy).toBe(false);
-});
-
 it("surfaces failure to complete the catalogue and discards outdated picker data", async () => {
   const { result } = renderHook(usePackageList);
   await waitFor(() => expect(result.current.activeProducts).toEqual([product]));
@@ -78,47 +67,11 @@ it("ignores the older catalogue when refreshes overlap", async () => {
   expect(result.current.activeProducts).toEqual([product]);
 });
 
-it("does not claim to know default settings without the business", async () => {
-  const { result } = renderHook(usePackageList);
-  await waitFor(() => expect(result.current.loading).toBe(false));
-  expect(result.current.defaultsFailed).toBe(true);
-});
-
-it("shows the real default after a successful settings and catalogue read", async () => {
+it("reads the business name for renewal messages, and keeps it when a later read fails", async () => {
   getTenant.mockResolvedValue("tenant");
   const { result } = renderHook(usePackageList);
-  await waitFor(() => expect(result.current.loading).toBe(false));
-  expect(result.current.defaultsFailed).toBe(false);
-  expect(result.current.tenantDefaultProduct).toBe("p");
-  expect(result.current.activeProducts).toEqual([product]);
-});
-
-it("keeps the last confirmed fallback until a delayed failed refresh is published", async () => {
-  getTenant.mockResolvedValue("tenant");
-  const { result } = renderHook(usePackageList);
-  await waitFor(() => expect(result.current.tenantDefaultProduct).toBe("p"));
-  let finish!: (products: Product[]) => void;
+  await waitFor(() => expect(result.current.businessName).toBe("Bluefin"));
   settings.mockResolvedValueOnce({ data: null, error: { message: "offline" } });
-  catalogue.mockReturnValueOnce(new Promise<Product[]>(resolve => { finish = resolve; }));
-  let request!: Promise<void>;
-  await act(async () => { request = result.current.load(); });
-  expect(result.current.loading).toBe(true);
-  expect(result.current.defaultsFailed).toBe(false);
-  expect(result.current.tenantDefaultProduct).toBe("p");
-  await act(async () => { finish([product]); await request; });
-  expect(result.current.defaultsFailed).toBe(true);
-  expect(result.current.loading).toBe(false);
-});
-
-it("isolates a rejected category read and allows recovery", async () => {
-  getTenant.mockResolvedValue("tenant");
-  const { result } = renderHook(usePackageList);
-  await waitFor(() => expect(result.current.loading).toBe(false));
-  categories.mockRejectedValueOnce(new Error("offline"));
   await act(async () => { await result.current.load(); });
-  expect(result.current.categoriesFailed).toBe(true);
-  expect(result.current.tenantDefaultProduct).toBe("p");
-  expect(result.current.loading).toBe(false);
-  await act(async () => { await result.current.load(); });
-  expect(result.current.categoriesFailed).toBe(false);
+  expect(result.current.businessName).toBe("Bluefin");
 });

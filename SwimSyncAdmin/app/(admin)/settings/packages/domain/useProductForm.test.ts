@@ -7,8 +7,8 @@ const { repo, rpc } = vi.hoisted(() => ({
   rpc: { myTenantId: vi.fn() },
 }));
 
-vi.mock("../dao/packages.repo", () => repo);
-vi.mock("../dao/packages.rpc", () => rpc);
+vi.mock("@/app/(admin)/packages/dao/packages.repo", () => repo);
+vi.mock("@/app/(admin)/packages/dao/packages.rpc", () => rpc);
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useProductForm test reached the real supabase client");
 });

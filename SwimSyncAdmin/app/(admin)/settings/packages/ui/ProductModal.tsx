@@ -2,10 +2,10 @@
 import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { discountLabel } from "@/lib/referralDiscount";
-import { money } from "../constants";
-import type { Category } from "../types";
+import { money } from "@/app/(admin)/packages/constants";
+import type { Category } from "@/app/(admin)/packages/types";
 import type { ProductForm } from "../domain/useProductForm";
-import type { TenantReferral } from "../domain/usePackageList";
+import type { TenantReferral } from "../types";
 
 export function ProductModal({
   form,

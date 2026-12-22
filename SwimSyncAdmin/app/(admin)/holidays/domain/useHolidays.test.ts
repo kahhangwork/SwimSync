@@ -8,12 +8,10 @@ const page = { rows: [holiday], total: 1, scopeTotal: 80, offset: 0, revision: "
 function createDao() {
   return {
     myTenantId: vi.fn(),
-    loadExtensionDays: vi.fn(),
     fetchHolidayPage: vi.fn(),
     fetchHolidayChoices: vi.fn(),
     markDayHoliday: vi.fn(),
     unmarkDayHoliday: vi.fn(),
-    saveExtensionDays: vi.fn(),
     insertHoliday: vi.fn(),
     deleteHoliday: vi.fn(),
     upsertHolidays: vi.fn(),
@@ -23,12 +21,10 @@ function createDao() {
 let dao: ReturnType<typeof createDao>;
 vi.mock("../dao/holidays.repo", () => ({
   myTenantId: (...args: unknown[]) => dao.myTenantId(...args),
-  loadExtensionDays: (...args: unknown[]) => dao.loadExtensionDays(...args),
   fetchHolidayPage: (...args: unknown[]) => dao.fetchHolidayPage(...args),
   fetchHolidayChoices: (...args: unknown[]) => dao.fetchHolidayChoices(...args),
   markDayHoliday: (...args: unknown[]) => dao.markDayHoliday(...args),
   unmarkDayHoliday: (...args: unknown[]) => dao.unmarkDayHoliday(...args),
-  saveExtensionDays: (...args: unknown[]) => dao.saveExtensionDays(...args),
   insertHoliday: (...args: unknown[]) => dao.insertHoliday(...args),
   deleteHoliday: (...args: unknown[]) => dao.deleteHoliday(...args),
   upsertHolidays: (...args: unknown[]) => dao.upsertHolidays(...args),
@@ -44,7 +40,6 @@ beforeEach(() => {
   dao = createDao();
   dao.myTenantId.mockResolvedValue(null);
   dao.fetchHolidayPage.mockResolvedValue(page);
-  dao.loadExtensionDays.mockResolvedValue(3);
   dao.insertHoliday.mockResolvedValue({ code: "23502", error: "null value in column tenant_id" });
   dao.upsertHolidays.mockResolvedValue({ count: null, error: "null value in column tenant_id" });
 });
@@ -114,14 +109,4 @@ it("removes the selected ID and reloads even when the last match disappears", as
   await waitFor(() => expect(result.current.holidays).toEqual([]));
   expect(result.current.loading).toBe(false);
   expect(result.current.loadFailed).toBe(false);
-});
-
-it("blocks extension writes until settings load and preserves the calendar on a settings error", async () => {
-  dao.myTenantId.mockResolvedValue("business");
-  dao.loadExtensionDays.mockResolvedValue(null);
-  const { result } = await mounted();
-  expect(result.current.holidays).toEqual([holiday]);
-  expect(result.current.extensionUnavailable).toBe(true);
-  await act(async () => { await result.current.saveExtDays(8); });
-  expect(dao.saveExtensionDays).not.toHaveBeenCalled();
 });
