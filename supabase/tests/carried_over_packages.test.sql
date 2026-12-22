@@ -162,7 +162,7 @@ SELECT is((SELECT value_remaining || '/' || holiday_extension_days || '/' || exp
   '180.00/7/2026-12-23', '10: a holiday today returns the lesson and extends original + 70 + 7');
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('c0100000-0000-0000-0000-0000000000a1');
-SELECT extend_package(pg_temp.pkg('P1'), 7, 'goodwill');
+SELECT extend_package_to(pg_temp.pkg('P1'), '2026-12-23', '2026-12-30', 'goodwill');
 RESET ROLE;
 SELECT is((SELECT expires_on FROM parent_packages WHERE id = pg_temp.pkg('P1')), DATE '2026-12-30',
   '11: Extend +7 adds on top of the original-anchored expiry');
@@ -305,7 +305,7 @@ SELECT is((SELECT start_date FROM parent_packages WHERE id = 'c0700000-0000-0000
 UPDATE package_products SET is_active = FALSE WHERE id = 'c0600000-0000-0000-0000-000000000001';
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user('c0100000-0000-0000-0000-0000000000a1');
-SELECT lives_ok($$ SELECT extend_package(pg_temp.pkg('P5'), 1, 'after retire') $$,
+SELECT is((SELECT extend_package_to(id, expires_on, expires_on + 1, 'after retire') - expires_on FROM parent_packages WHERE id = pg_temp.pkg('P5')), 1,
   '48: a carried package can still be extended after its product is retired');
 RESET ROLE;
 

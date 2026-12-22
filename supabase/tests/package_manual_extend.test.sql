@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(10);
+SELECT plan(12);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -40,8 +40,10 @@ CREATE TEMP TABLE mx AS SELECT
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"eb000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
-SELECT lives_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 14, 'goodwill') $$,
-  'admin extends an active package');
+SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 14, 'goodwill') $$, '42501',
+  'permission denied for function extend_package', 'an admin cannot call the unchecked extend');
+SELECT is(extend_package_to('e1000000-0000-0000-0000-000000000001', '2026-05-10', '2026-05-24', 'goodwill'), '2026-05-24'::date,
+  'admin extends an active package through the checked one');
 SELECT is((SELECT manual_extension_days FROM parent_packages WHERE id='e1000000-0000-0000-0000-000000000001'),
   14, 'manual_extension_days = 14');
 SELECT is((SELECT expires_on FROM parent_packages WHERE id='e1000000-0000-0000-0000-000000000001'),
@@ -51,22 +53,24 @@ SELECT is((SELECT count(*)::int FROM package_extension_events
               AND kind='manual' AND delta_days=14),
   1, 'a manual audit event was written');
 
-SELECT extend_package('e1000000-0000-0000-0000-000000000001', 7, 'more goodwill');
+SELECT extend_package_to('e1000000-0000-0000-0000-000000000001', '2026-05-24', '2026-05-31', 'more goodwill');
 SELECT is((SELECT manual_extension_days || '/' || to_char(expires_on,'YYYY-MM-DD')
             FROM parent_packages WHERE id='e1000000-0000-0000-0000-000000000001'),
   '21/2026-05-31', 'a second extension stacks (21 days ⇒ 2026-05-31)');
 
-SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 0, 'x') $$,
+SELECT throws_ok($$ SELECT extend_package_to('e1000000-0000-0000-0000-000000000001', '2026-05-31', '2026-05-31', 'x') $$,
   '23514', NULL, 'zero days is refused');
-SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', -5, 'x') $$,
+SELECT throws_ok($$ SELECT extend_package_to('e1000000-0000-0000-0000-000000000001', '2026-05-31', '2026-05-26', 'x') $$,
   '23514', NULL, 'a negative extension is refused');
-SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 400, 'x') $$,
+SELECT throws_ok($$ SELECT extend_package_to('e1000000-0000-0000-0000-000000000001', '2026-05-31', '2027-07-05', 'x') $$,
   '23514', NULL, 'over 365 days is refused');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"ec000000-0000-0000-0000-000000000001","role":"authenticated"}';
-SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 7, 'x') $$,
-  '42501', NULL, 'a parent cannot extend a package');
+SELECT throws_ok($$ SELECT extend_package_to('e1000000-0000-0000-0000-000000000001', '2026-05-31', '2026-06-07', 'x') $$,
+  '42501', 'Not authorized to extend this package.', 'a parent cannot extend a package');
 
 RESET ROLE;
+SELECT throws_ok($$ SELECT extend_package('e1000000-0000-0000-0000-000000000001', 7, 'x') $$,
+  '42501', 'Not authorized to extend this package.', 'the unchecked extend still refuses a parent by itself');
 SELECT * FROM finish();
 ROLLBACK;

@@ -1926,7 +1926,7 @@ until a reset, so this caution stands.
   because pgTAP cannot act as its DB role (§7.295). Red on the pre-`20260927000200` trigger (3 fail).
 - **HTTP `supabase/tests/http/package_draw_race.sh`** (16, CI) — two real sessions at once: a draw against a correction
   and against an invoice line, in both orders. The second waits, then a correction refunds the credit, a double charge is
-  refused (`PK002`), or the draw refuses because the lessons changed (`PK004`). Red on `draw_package_backlog` (11 fail).
+  refused (`PK002`), or the draw refuses because the lessons changed (`PK004`). Red on the old `draw_package_backlog` (11 fail), locked by `20261222000300`.
 - **pgTAP `email_claim.test.sql`** (26) — the five delivery states + boundaries, both claim RPCs (SENDING refuses,
   MAY_HAVE_SENT only when manual), re-issue clears the claim, the invoice email-column pin, grants. Red without the
   pin / re-issue trigger (5 fail).

@@ -171,7 +171,9 @@ SELECT pg_temp.mark(9, d::date, 'present') FROM unnest(ARRAY['2026-08-25','2026-
 SELECT pg_temp.sell(9, 'Open', '2026-09-01');
 SELECT is((SELECT string_agg(session_date::text, ',' ORDER BY session_date) FROM package_backlog_lessons(pg_temp.pkg(9, 'Open'))),
   '2026-09-01,2026-09-15', 'marked lessons: an undated package covers every one from its start date');
-SELECT is(draw_package_backlog(pg_temp.pkg(9, 'Open')), 2, 'marked lessons: and draws them');
+SELECT is(draw_previewed_lessons(pg_temp.pkg(9, 'Open'), NULL, NULL, package_backlog_page(pg_temp.pkg(9, 'Open'), NULL, NULL,
+    '{"search":"","searchField":"all","filters":{},"sort":{"key":"session_date","dir":"asc"},"offset":0,"limit":50}')#>>'{summary,fingerprint}'),
+  2, 'marked lessons: and draws them');
 
 SELECT pg_temp.sell(10, 'Open', '2026-08-01');
 SELECT is(pg_temp.cover(10), 'package/10/Open/none/false', 'coverage: an undated package covers the child and is not running low');

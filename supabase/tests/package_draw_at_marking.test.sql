@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(77);
+SELECT plan(80);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE TEMP TABLE f AS
@@ -151,6 +151,13 @@ CREATE OR REPLACE FUNCTION pg_temp.as_user(p_uid TEXT) RETURNS VOID AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$ LANGUAGE sql;
 GRANT EXECUTE ON FUNCTION pg_temp.as_user(TEXT), pg_temp.id(TEXT) TO authenticated;
 
+CREATE FUNCTION pg_temp.shown(p_package uuid) RETURNS text LANGUAGE sql AS $$
+  SELECT package_backlog_page(p_package, NULL, NULL,
+    '{"search":"","searchField":"all","filters":{},"sort":{"key":"session_date","dir":"asc"},"offset":0,"limit":50}')
+    #>> '{summary,fingerprint}' $$;
+CREATE FUNCTION pg_temp.draw_shown(p_package uuid) RETURNS integer LANGUAGE sql AS $$
+  SELECT draw_previewed_lessons(p_package, NULL, NULL, pg_temp.shown(p_package)) $$;
+GRANT EXECUTE ON FUNCTION pg_temp.shown(uuid), pg_temp.draw_shown(uuid) TO authenticated;
 SAVEPOINT backlog_ties;
 INSERT INTO classes (id,tenant_id,coach_id,title,day_of_week,start_time,end_time,location_id,price_per_lesson,category_id)
 SELECT ('f6500000-0000-0000-0000-00000000001'||n)::uuid,'f6000000-0000-0000-0000-0000000000a0',
@@ -201,7 +208,12 @@ SELECT throws_ok($$SELECT pg_temp.backlog('{}','student_name')$$,'42501','insuff
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000c1');
 SELECT throws_ok('SELECT pg_temp.backlog()','42501','insufficient_privilege','coach cannot read the preview');
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
-SELECT is(draw_package_backlog('f6700000-0000-0000-0000-000000000011'),1,'draw spends exactly one lesson');
+SELECT throws_ok($$SELECT draw_package_backlog('f6700000-0000-0000-0000-000000000011')$$,'PK005',
+  'This page is out of date, so nothing was drawn. Reload the page, then check marked lessons again.',
+  'the old draw tells an open page to reload');
+SELECT is((SELECT value_remaining FROM parent_packages WHERE id='f6700000-0000-0000-0000-000000000011'),40::numeric,
+  'and leaves the credit, although a lesson is waiting');
+SELECT is(pg_temp.draw_shown('f6700000-0000-0000-0000-000000000011'),1,'draw spends exactly one lesson');
 RESET ROLE;
 SELECT is((SELECT lesson_session_id FROM package_applications
   WHERE parent_package_id='f6700000-0000-0000-0000-000000000011' AND reversed_at IS NULL),
@@ -425,9 +437,9 @@ SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 CREATE TEMP TABLE pv AS SELECT * FROM package_backlog_preview('f6700000-0000-0000-0000-000000000007');
 SELECT is((SELECT count(*)::int FROM pv WHERE funds_this), 1, '27: the preview finds the one un-invoiced, undrawn Group lesson');
-SELECT is(draw_package_backlog('f6700000-0000-0000-0000-000000000007'), (SELECT count(*)::int FROM pv WHERE funds_this),
+SELECT is(pg_temp.draw_shown('f6700000-0000-0000-0000-000000000007'), (SELECT count(*)::int FROM pv WHERE funds_this),
   '28: the backlog draw draws exactly the lessons the preview said this package would fund');
-SELECT is(draw_package_backlog('f6700000-0000-0000-0000-000000000007'), 0, '29: a second backlog draw draws nothing');
+SELECT is(pg_temp.draw_shown('f6700000-0000-0000-0000-000000000007'), 0, '29: a second backlog draw draws nothing');
 RESET ROLE;
 
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
@@ -506,14 +518,16 @@ SELECT is((SELECT count(*)::int FROM pg_proc
 
 SELECT ok(NOT has_function_privilege('anon', 'public.package_backlog_preview(uuid)', 'EXECUTE')
       AND NOT has_function_privilege('anon', 'public.draw_package_backlog(uuid)', 'EXECUTE')
+      AND NOT has_function_privilege('anon', 'public.draw_previewed_lessons(uuid,date,date,text)', 'EXECUTE')
       AND NOT has_function_privilege('anon', 'public.package_usage(uuid)', 'EXECUTE')
       AND NOT has_function_privilege('anon', 'public.package_month_funding(uuid)', 'EXECUTE'),
-  '45: anon can call none of the four RPCs');
+  '45: anon can call none of the five RPCs');
 SELECT ok(has_function_privilege('authenticated', 'public.package_backlog_preview(uuid)', 'EXECUTE')
       AND has_function_privilege('authenticated', 'public.draw_package_backlog(uuid)', 'EXECUTE')
+      AND has_function_privilege('authenticated', 'public.draw_previewed_lessons(uuid,date,date,text)', 'EXECUTE')
       AND has_function_privilege('authenticated', 'public.package_usage(uuid)', 'EXECUTE')
       AND has_function_privilege('authenticated', 'public.package_month_funding(uuid)', 'EXECUTE'),
-  '46: authenticated can call the four RPCs (each gates itself)');
+  '46: authenticated can call the five RPCs (each gates itself, and the old draw only refuses)');
 SELECT is((SELECT count(*)::int FROM pg_proc p
             WHERE p.pronamespace = 'public'::regnamespace
               AND p.proname IN ('package_candidates_for','package_draw_for','package_return_for',
@@ -521,6 +535,10 @@ SELECT is((SELECT count(*)::int FROM pg_proc p
               AND (has_function_privilege('authenticated', p.oid, 'EXECUTE')
                    OR has_function_privilege('service_role', p.oid, 'EXECUTE'))),
   0, '47: the internal functions are callable by nobody but their definer callers (§7.78)');
+SELECT ok(NOT has_function_privilege('authenticated', 'public.extend_package(uuid,integer,text)', 'EXECUTE')
+      AND NOT has_function_privilege('service_role', 'public.extend_package(uuid,integer,text)', 'EXECUTE')
+      AND NOT has_function_privilege('anon', 'public.extend_package(uuid,integer,text)', 'EXECUTE'),
+  '47b: no app can call the unchecked extend');
 SELECT is((SELECT confdeltype::text FROM pg_constraint
             WHERE conrelid = 'package_applications'::regclass AND conname = 'package_applications_student_id_fkey'),
   'a', '48: package_applications.student_id is NO ACTION — never a CASCADE onto students (§7.327)');
