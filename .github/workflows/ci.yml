@@ -358,6 +358,9 @@ jobs:
       - name: .or() search values stay literal against real PostgREST (§7.217)
         run: supabase/tests/http/or_value_probe.sh
 
+      - name: A logo goes only into your own school's folder, PNG or JPG up to 1 MB (storage API)
+        run: supabase/tests/http/tenant_logos.sh
+
       # Deno: generate-invoices billing math + credit ledger. test.sh pulls
       # SERVICE_ROLE_KEY / API_URL from `supabase status`.
       - name: Engine tests (Deno)
