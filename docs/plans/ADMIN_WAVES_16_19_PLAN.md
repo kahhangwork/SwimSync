@@ -60,7 +60,7 @@ Agreed with the user.
 
 | Topic | Decision |
 |---|---|
-| Setting | One on/off setting per business, off by default, with the notice period in hours. A popup confirms each change. Keep every change with its time and actor. |
+| Setting | One on/off setting per business, off by default, with the notice period in hours. A popup confirms each change. Keep every change with its time and actor. Changing it needs both Billing edit and Packages edit (settled 2026-12-22). |
 | When it applies | Charge a miss only if the setting was on from that lesson's notice deadline until its start. Turning it on after the deadline or off before the start means no charge. |
 | Recording notice | Notice means the child will not attend. Parents, admins with Operations edit and the lesson's coach may record it. |
 | Undoing a charge | Billing edit for ad-hoc, Packages edit for a credit. A reason is required. Once a miss is charged, adding or backdating notice so that it was in time counts as undoing the charge and needs the same permission. Late notice keeps the charge. |
@@ -75,6 +75,7 @@ Agreed with the user.
 | Notice period changed | A lesson uses the shortest period in force between its earliest deadline under any of those periods and its start, so no change or series of changes makes a family late. |
 | Repeated misses without notice | Changed by the user 2026-12-22 to keep it simple. After 2 in a row, only alert the admin, on the to-do list and beside the student with a filter. Keep charging every miss by the normal rule until the admin acts, such as removing the child from the class. A miss with notice never counts. |
 | Marked absent early | A child marked absent before the notice deadline counts as notice given in time. |
+| Shared last credit | Lesson time decides, not marking order. The earlier lesson uses it, even when that is a charged miss and a sibling's later lesson then bills ad-hoc. |
 | Used up packages | Judge per class category. A Private lesson attended ad-hoc does not make a Group no-show chargeable. |
 | Credit returned by a correction | Do not redraw a later lesson automatically. Say the credit was returned and point to *Check marked lessons*, which can use it for a later lesson not yet invoiced. |
 

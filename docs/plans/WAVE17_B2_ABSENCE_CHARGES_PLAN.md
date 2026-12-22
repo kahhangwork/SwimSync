@@ -11,16 +11,15 @@ Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026
 2. **Changing invoices for businesses that never switch this on.** Everything ships switched off. Before each release, the same test month must give exactly the same invoices as before.
 3. **Charging twice, or refunding twice.** A miss can use a package lesson or go on an invoice, never both. Undoing it returns the lesson or issues one credit note, never both. Test two people saving at the same moment, as `supabase/tests/http/package_draw_race.sh` does.
 4. **Months already billed.** A chargeable miss found later is never billed automatically. It appears in the unbilled lessons report. A chargeable miss in an earlier month still blocks the next month until that month is billed. No override.
-5. **Marks saved out of order, and siblings sharing a last lesson.** An earlier mark can change what pays for a later miss. Work out the later misses again, in lesson order, in open months only. The result must be the same whichever is marked first. Which lesson gets a shared last credit is still to confirm, below.
-
-## To confirm with the user before building
-- **Who can change the setting.** Billing edit is assumed. It also decides whether package lessons are used, so it may need Packages edit too.
-- **Who gets a shared last lesson.** Ava misses 9 AM without notice and Ben attends 11 AM, with one shared lesson left. Proposed: lesson order decides, so Ava's miss uses it and Ben's lesson bills ad-hoc, even if Ben was marked first.
+5. **Marks saved out of order, and siblings sharing a last lesson.** An earlier mark can change what pays for a later miss. Work out the later misses again, in lesson order, in open months only. The result must be the same whichever is marked first. The earlier lesson gets a shared last credit.
 
 ## What the user decided on 2026-12-22
 - Marking a child absent before the notice deadline counts as notice.
 - Notice covers one lesson on one date. It doesn't move to a replacement lesson.
 - After 2 misses in a row without notice, only alert the admin. Keep charging. Show the alert only where charging is on.
+- Siblings sharing one last lesson: lesson time decides, not who was marked first. If Ava misses 9 AM without notice and Ben attends 11 AM, Ava's miss uses it and Ben's lesson bills ad-hoc.
+  - To confirm with the user: at the same start time, the child who attended uses it and the miss is free. Proposed because it is kinder to the family.
+- Changing the setting needs both Billing edit and Packages edit, because it affects invoices and package lessons.
 - Judge used up packages per class type. A returned lesson is never moved to another lesson automatically.
 - A used up package with no end date shows as running low until the family buys another or you cancel it.
 - Students shows the package that pays first. The three rare holiday cases stay as they are.
@@ -44,7 +43,7 @@ Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026
 8. Show it clearly: "Missed without notice" on invoices, the pay page, Billing and the package's lessons used.
 
 ## Release 3: switch it on, in the new admin layout
-9. **Setting:** a new page, Settings → Money → Missed lessons, using the shared Save bar and a confirmation popup. A sentence shows the effect, such as "A 5:00 PM lesson needs notice by 1:00 PM, or the family pays for it". Who may change it is still to confirm, above.
+9. **Setting:** a new page, Settings → Money → Missed lessons, using the shared Save bar and a confirmation popup. A sentence shows the effect, such as "A 5:00 PM lesson needs notice by 1:00 PM, or the family pays for it". Changing it needs both Billing edit and Packages edit. Someone with only one can see it but not change it.
 10. **Alert:** a new line on Home's to-do list, naming the children. Its button opens Students showing only them.
 11. **Badge:** an amber "Missed 2 in a row" under the child's name on Students, with a filter beside Package running low. No column is added or removed. It clears when the child attends, gives notice or leaves the class.
 12. **Packages with no end date:** the choice in Settings → Packages for sale, with its effect explained. Remove and Restore end date go in the row menu on Billing → Packages. Record a sale shows "No end date".
@@ -66,6 +65,8 @@ Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026
 - [ ] Two people saving at once never charge or refund twice.
 - [ ] A miss charged in one month blocks the next month until it is billed, exactly once.
 - [ ] A parent can't record notice for another family's child or backdate it.
+- [ ] A role with only Billing edit, or only Packages edit, can't change the setting. The database refuses it too.
+- [ ] A shared last lesson goes to the earlier lesson, whichever child is marked first. Test siblings in the same class too, marked in both orders.
 - [ ] Late notice keeps the charge and clears the count.
 - [ ] The alert counts per child and class, and rain or a cancelled lesson doesn't change the count.
 - [ ] One full example month, worked out by hand with you, matches the app.

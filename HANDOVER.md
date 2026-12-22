@@ -385,7 +385,7 @@ which mutate shared seed state — are in the same section.
 ### Wave 17 · B1 is finished, B2 is planned
 
 Packages with no end date stay switched off until B2. On 2026-12-22 production had one package on sale and no purchases.
-The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved, with two points left to confirm with the user, listed in it. **Do not build it** until December is billed,
+The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved, with one point left to confirm with the user: siblings in the same class sharing a last lesson. **Do not build it** until December is billed,
 the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live. B3 follows B2.
 
 ### Admin redesign · plan approved, not started
