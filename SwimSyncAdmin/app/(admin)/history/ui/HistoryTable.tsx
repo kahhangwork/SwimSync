@@ -1,12 +1,18 @@
 import { Table, Thead, Th, Tbody, Tr, Td, type TableSort } from "@/components/Table";
 import { FirstOfMany } from "@/components/ui/CellDetails";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Person } from "@/components/ui/Person";
 import { diffSnapshots, formatAuditValue, actorLabel } from "../domain/auditDiff";
+import { distinctNames, subjectName, withNames } from "../domain/auditNames";
 import { formatWhen, KIND_LABEL } from "../domain/historyRows";
-import type { AuditRow } from "../types";
+import type { AuditNames, AuditRow } from "../types";
 
-type Props = { sort?: TableSort<AuditRow>; rows: AuditRow[]; loading: boolean; anyFilter: boolean };
+type Props = { sort?: TableSort<AuditRow>; rows: AuditRow[]; names?: AuditNames; loading: boolean; anyFilter: boolean };
 
-export function HistoryTable({ sort, rows, loading, anyFilter }: Props) {
+export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Props) {
+  if (!loading && !anyFilter && rows.length === 0) return <EmptyState title="No changes recorded." />;
+
+  const shown = distinctNames(names);
   return (
     <Table>
       <Thead>
@@ -25,21 +31,21 @@ export function HistoryTable({ sort, rows, loading, anyFilter }: Props) {
         ) : rows.length === 0 ? (
           <Tr>
             <Td className="text-center text-ink-muted py-8" colSpan={4}>
-              {anyFilter
-                ? "No changes match these filters."
-                : "No changes recorded."}
+              No changes match these filters.
             </Td>
           </Tr>
         ) : (
           rows.map((r) => {
             const diff = diffSnapshots(r.old_value, r.new_value);
+            const who = actorLabel(r.actor_id, r.actor_name);
+            const subject = subjectName(r, shown);
             return (
               <Tr key={r.id}>
                 <Td className="tabular-nums">
                   {formatWhen(r.created_at)}
                 </Td>
                 <Td>
-                  {actorLabel(r.actor_id, r.actor_name)}
+                  {r.actor_id && who === r.actor_name ? <Person name={who} /> : who}
                 </Td>
                 <Td>
                   <span className="font-medium text-ink" title={r.action}>
@@ -48,12 +54,15 @@ export function HistoryTable({ sort, rows, loading, anyFilter }: Props) {
                   <span className="text-ink-muted">{r.entity_type}</span>
                 </Td>
                 <Td>
+                  {subject && <><span title={r.entity_id}>{subject}</span> · </>}
                   {diff.changes.length === 0 ? (
                     r.action
                   ) : (
                   <FirstOfMany
                     about={`changes to ${r.entity_type}`}
-                    items={diff.changes.map((c) => (
+                    items={diff.changes.map((c) => {
+                      const [from, to] = [c.from, c.to].map((value) => formatAuditValue(withNames(c.field, value, shown)));
+                      return (
                         <span key={c.field}>
                           <span className="font-medium text-ink-secondary">
                             {c.field}
@@ -61,25 +70,26 @@ export function HistoryTable({ sort, rows, loading, anyFilter }: Props) {
                           :{" "}
                           {diff.kind === "created" ? (
                             <span className="font-medium text-ink">
-                              {formatAuditValue(c.to)}
+                              {to}
                             </span>
                           ) : diff.kind === "deleted" ? (
                             <span className="text-ink-muted line-through">
-                              {formatAuditValue(c.from)}
+                              {from}
                             </span>
                           ) : (
                             <>
                               <span className="text-ink-muted line-through">
-                                {formatAuditValue(c.from)}
+                                {from}
                               </span>{" "}
                               <span className="text-ink-muted">→</span>{" "}
                               <span className="font-medium text-ink">
-                                {formatAuditValue(c.to)}
+                                {to}
                               </span>
                             </>
                           )}
                         </span>
-                    ))}
+                      );
+                    })}
                   />
                   )}
                 </Td>

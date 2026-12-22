@@ -15,3 +15,8 @@ export type AuditRow = {
 export type HistoryColumn = "created_at" | "actor" | "what" | "change";
 export type HistoryQuery = SearchQuery<HistoryColumn, HistoryColumn, "all">;
 export type HistoryScope = { entityFilter: string; dateFrom: string; dateTo: string };
+
+export type NameTable = "students" | "classes" | "coaches" | "parents" | "profiles" | "tenant_levels" |
+  "locations" | "class_categories" | "tenant_roles" | "tenants";
+export type NameIds = Partial<Record<NameTable, string[]>>;
+export type AuditNames = Partial<Record<NameTable, Map<string, string>>>;

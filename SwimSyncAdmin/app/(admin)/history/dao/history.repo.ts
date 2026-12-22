@@ -1,7 +1,7 @@
 import type { Rpc } from "@/lib/database.overrides";
 import { supabase } from "@/lib/supabase";
 import { checkServerPage, type ServerPage, type TableChoice } from "@/lib/tableQuery";
-import { ENTITY_TYPES } from "../constants";
+import { ENTITY_TYPES, UUID } from "../constants";
 import type { AuditRow, HistoryColumn, HistoryQuery, HistoryScope } from "../types";
 
 function incomplete(): never {
@@ -9,7 +9,7 @@ function incomplete(): never {
 }
 
 function uuid(value: unknown) {
-  return typeof value === "string" && /^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(value);
+  return typeof value === "string" && UUID.test(value);
 }
 
 function calendarDate(value: unknown) {

@@ -56,7 +56,7 @@ export default function HistoryPage() {
         </div>
       ) : (
         <>
-          <HistoryTable sort={sort} rows={h.rows} loading={pending} anyFilter={h.anyFilter} />
+          <HistoryTable sort={sort} rows={h.rows} names={h.names} loading={pending} anyFilter={h.anyFilter} />
           <TablePager offset={query.offset} limit={query.limit} total={h.table.total}
             pending={pending} disabled={pending} onOffset={h.table.setOffset} />
         </>

@@ -15,6 +15,8 @@ const entry = (over: Partial<AuditRow>): AuditRow => ({
   new_value: null,
   ...over,
 });
+const emma = "16950000-0000-0000-0000-000000000001";
+const other = "16950000-0000-0000-0000-000000000002";
 const change = () => screen.getAllByRole("cell")[3].textContent;
 
 describe("HistoryTable", () => {
@@ -34,5 +36,108 @@ describe("HistoryTable", () => {
   it("an entry with no field changes names the action, not a dash", () => {
     render(<HistoryTable rows={[entry({})]} loading={false} anyFilter={false} />);
     expect(change()).toBe("class_updated");
+  });
+
+  it("names the student and the levels it moved between", () => {
+    render(
+      <HistoryTable
+        rows={[entry({ entity_type: "Student", entity_id: emma, old_value: { level_id: emma }, new_value: { level_id: other } })]}
+        names={{
+          students: new Map([[emma, "Emma Ong"]]),
+          tenant_levels: new Map([[emma, "Seahorse"], [other, "Dolphin"]]),
+        }}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    expect(change()).toBe("Emma Ong · level_id: Seahorse → Dolphin");
+  });
+
+  it("keeps ids it cannot name and adds no subject", () => {
+    render(
+      <HistoryTable
+        rows={[entry({ entity_type: "Student", entity_id: emma, old_value: { level_id: emma }, new_value: { level_id: other } })]}
+        names={{ tenant_levels: new Map([[other, "Dolphin"]]) }}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    expect(change()).toBe(`level_id: ${emma} → Dolphin`);
+  });
+
+  it("lists a change between two students with one name", () => {
+    render(
+      <HistoryTable
+        rows={[entry({ old_value: { student_id: emma }, new_value: { student_id: other } })]}
+        names={{ students: new Map([[emma, "Emma Ong"], [other, "Emma Ong"]]) }}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    expect(change()).toBe(`student_id: Emma Ong (${emma}) → Emma Ong (${other})`);
+  });
+
+  it("tells two students with one name apart when each has a row", () => {
+    const moved = { old_value: { level_id: emma }, new_value: { level_id: other } };
+    render(
+      <HistoryTable
+        rows={[
+          entry({ id: emma, entity_type: "Student", entity_id: emma, ...moved }),
+          entry({ id: other, entity_type: "Student", entity_id: other, ...moved }),
+        ]}
+        names={{
+          students: new Map([[emma, "Emma Ong"], [other, "Emma Ong"]]),
+          tenant_levels: new Map([[emma, "Seahorse"], [other, "Dolphin"]]),
+        }}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    expect(screen.getAllByText(/^Emma Ong/).map(el => el.textContent)).toEqual([`Emma Ong (${emma})`, `Emma Ong (${other})`]);
+  });
+
+  it("names the subject before the action when nothing else changed", () => {
+    render(
+      <HistoryTable
+        rows={[entry({ entity_id: emma })]}
+        names={{ classes: new Map([[emma, "Seahorses"]]) }}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    expect(change()).toBe("Seahorses · class_updated");
+  });
+
+  it("draws initials for a known person only", () => {
+    render(
+      <HistoryTable
+        rows={[
+          entry({}),
+          entry({ id: "2", actor_id: "abcd1234-5678", actor_name: null }),
+          entry({ id: "3", actor_id: null, actor_name: null }),
+          entry({ id: "4", actor_id: "abcd1234-5678", actor_name: " " }),
+        ]}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    const who = screen.getAllByRole("row").slice(1).map((row) => row.children[1]);
+    expect(who.map((cell) => cell.textContent)).toEqual([
+      "Sarah Tan", "unknown user (abcd1234…)", "system", "unknown user (abcd1234…)",
+    ]);
+    expect(who.map((cell) => cell.querySelector("[data-initials]")?.getAttribute("data-initials"))).toEqual([
+      "ST", undefined, undefined, undefined,
+    ]);
+  });
+
+  it("an empty history shows the drawing, a narrowed or loading one keeps the table", () => {
+    const { rerender } = render(<HistoryTable rows={[]} loading={false} anyFilter={false} />);
+    expect(screen.getByText("No changes recorded.")).toBeTruthy();
+    expect(screen.queryByRole("table")).toBeNull();
+    rerender(<HistoryTable rows={[]} loading={false} anyFilter />);
+    expect(screen.getByRole("table").textContent).toContain("No changes match these filters.");
+    rerender(<HistoryTable rows={[]} loading anyFilter={false} />);
+    expect(screen.getByRole("table").textContent).toContain("Loading…");
+    expect(screen.queryByText("No changes recorded.")).toBeNull();
   });
 });

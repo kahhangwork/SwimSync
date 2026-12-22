@@ -4,9 +4,13 @@ import HistoryPage from "./page";
 
 let read: Mock;
 let choices: Mock;
+let nameRead: Mock;
 vi.mock("./dao/history.repo", () => ({
   fetchHistoryPage: (...args: unknown[]) => read(...args),
   fetchHistoryChoices: (...args: unknown[]) => choices(...args),
+}));
+vi.mock("@/lib/supabase", () => ({
+  supabase: { from: (table: string) => ({ select: () => ({ in: (_: string, ids: string[]) => nameRead(table, ids) }) }) },
 }));
 
 const actor = "16950000-0000-0000-0000-000000000011";
@@ -21,6 +25,7 @@ const click = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 const change = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
 
 beforeEach(() => {
+  nameRead = vi.fn().mockResolvedValue({ data: [], error: null });
   read = vi.fn().mockImplementation(async ({ offset }) => ({
     ...page, offset, rows: rows.slice(offset, offset + 50),
   }));
@@ -115,4 +120,58 @@ it("explains an invalid date range and recovers when it is corrected", async () 
   change("To", "2026-11-30");
   await screen.findByText("Revision 0");
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+const student = "16950000-0000-0000-0000-000000000021";
+const level = "16950000-0000-0000-0000-000000000022";
+const moved = {
+  ...rows[0], entity_type: "Student", entity_id: student, old_value: { level_id: null }, new_value: { level_id: level },
+};
+const onePage = { ...page, total: 1, scopeTotal: 1, rows: [moved] };
+
+it("names the people and levels on the page", async () => {
+  read.mockResolvedValue(onePage);
+  nameRead.mockImplementation(async (table: string) => ({
+    data: [table === "students" ? { id: student, name: "Emma Ong" } : { id: level, name: "Dolphin" }], error: null,
+  }));
+  render(<HistoryPage />);
+  await screen.findByText("Dolphin");
+  expect(screen.getAllByRole("cell")[3].textContent).toBe("Emma Ong · level_id: — → Dolphin");
+  expect(nameRead.mock.calls).toEqual([["students", [student]], ["tenant_levels", [level]]]);
+});
+
+it("a failed name read shows ids and leaves the page working", async () => {
+  read.mockResolvedValue(onePage);
+  nameRead.mockImplementation(async (table: string) => {
+    if (table === "students") throw new Error("offline");
+    return { data: null, error: { message: "permission denied" } };
+  });
+  render(<HistoryPage />);
+  await screen.findByText(level);
+  expect(screen.getAllByRole("cell")[3].textContent).toBe(`level_id: — → ${level}`);
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("drops names that arrive after the search has moved on", async () => {
+  read.mockResolvedValueOnce(onePage);
+  let late!: (reply: unknown) => void;
+  nameRead.mockReturnValue(new Promise((resolve) => { late = resolve; }));
+  render(<HistoryPage />);
+  await waitFor(() => expect(nameRead).toHaveBeenCalledTimes(2));
+  change("Type", "Class");
+  await screen.findByText("Revision 0");
+  late({ data: [{ id: level, name: "Dolphin" }], error: null });
+  await new Promise((resolve) => setTimeout(resolve));
+  expect(screen.getByText("Revision 0")).toBeTruthy();
+  expect(screen.queryByText("Dolphin")).toBeNull();
+});
+
+it("says nothing is recorded only when nothing is searched or filtered", async () => {
+  read.mockResolvedValue({ ...page, total: 0, scopeTotal: 0, rows: [] });
+  render(<HistoryPage />);
+  await screen.findByText("No changes recorded.");
+  expect(screen.queryByRole("table")).toBeNull();
+  change("Type", "Class");
+  await screen.findByText("No changes match these filters.");
+  expect(screen.queryByText("No changes recorded.")).toBeNull();
 });

@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
 import { useServerTable } from "@/components/useServerTable";
 import { fetchHistoryChoices, fetchHistoryPage } from "../dao/history.repo";
-import type { AuditRow, HistoryColumn, HistoryQuery, HistoryScope } from "../types";
+import { fetchNames } from "../dao/names.repo";
+import { nameIds } from "./auditNames";
+import type { AuditNames, AuditRow, HistoryColumn, HistoryQuery, HistoryScope } from "../types";
 
 const defaults: HistoryScope = { entityFilter: "All", dateFrom: "", dateTo: "" };
 const initial: HistoryQuery = {
@@ -14,11 +16,12 @@ export function useHistory() {
     (!!scope.dateTo && scope.dateFrom > scope.dateTo);
   const read = useCallback(async (query: HistoryQuery) => {
     if (invalidRange) throw new Error("Invalid date range.");
-    return fetchHistoryPage(query, scope);
+    const page = await fetchHistoryPage(query, scope);
+    return { ...page, summary: await fetchNames(nameIds(page.rows)) };
   }, [scope, invalidRange]);
   const choices = useCallback((query: HistoryQuery, column: HistoryColumn) =>
     fetchHistoryChoices(query, column, scope), [scope]);
-  const table = useServerTable<AuditRow, HistoryColumn, HistoryColumn, "all">(initial, read, choices);
+  const table = useServerTable<AuditRow, HistoryColumn, HistoryColumn, "all", AuditNames>(initial, read, choices);
   const { query, pending, error, page } = table;
   const anyFilter = scope.entityFilter !== "All" || !!scope.dateFrom || !!scope.dateTo ||
     !!query.search.trim() || Object.keys(query.filters).length > 0;
@@ -38,6 +41,7 @@ export function useHistory() {
     invalidRange,
     table,
     rows: pending || error !== null ? [] : page?.rows ?? [],
+    names: page?.summary,
     anyFilter,
     clearFilters,
     setEntityFilter: (entityFilter: string) => change({ entityFilter }),
