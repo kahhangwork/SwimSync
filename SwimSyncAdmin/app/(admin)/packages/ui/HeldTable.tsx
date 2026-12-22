@@ -1,5 +1,6 @@
 
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
+import { useExtensionHistory } from "../domain/useExtensionHistory";
 import { usePurchaseTable } from "../domain/usePurchaseTable";
 import { PurchaseControls, PurchasePager } from "./PurchaseControls";
 import { Button } from "@/components/Button";
@@ -13,7 +14,7 @@ import type { LiveRefund, Purchase } from "../types";
 
 const DMY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short", year: "numeric" };
 
-function ParentDetails({ purchase, refund }: { purchase: Purchase; refund?: LiveRefund }) {
+function ParentDetails({ purchase, refund, history }: { purchase: Purchase; refund?: LiveRefund; history: string[] }) {
   const lines = [
     "Parent · " + purchase.parent_name,
     ...packageStudents(purchase),
@@ -23,6 +24,7 @@ function ParentDetails({ purchase, refund }: { purchase: Purchase; refund?: Live
       ? `${purchase.lessons_remaining} ${purchase.lessons_remaining === 1 ? "lesson" : "lessons"} · ${money(purchase.value_remaining)}`
       : money(purchase.value_remaining),
     ...packageDetails(purchase, refund),
+    ...history,
   ];
   return (
     <div className="flex items-center">
@@ -63,6 +65,7 @@ export function HeldTable({
 }) {
   const list = usePurchaseTable("held", refreshVersion);
   const { sort: heldSort, pending, error, page } = list;
+  const extensionHistory = useExtensionHistory(page?.rows);
   const rows = pending ? [] : page?.rows ?? [];
   const refunds = new Map<string, LiveRefund>();
   for (const row of rows) if (row.refund) refunds.set(row.id, row.refund);
@@ -119,7 +122,7 @@ export function HeldTable({
               return (
                 <Tr key={p.id}>
                   <Td className="font-medium text-ink">
-                    <ParentDetails purchase={p} refund={refunds.get(p.id)} />
+                    <ParentDetails purchase={p} refund={refunds.get(p.id)} history={extensionHistory(p)} />
                   </Td>
                   <Td>
                     <div className="[&>div]:truncate">

@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execFileSync } from "node:child_process";
-import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount, pollUntil, fieldSelect } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount, pollUntil, fieldSelect, addDaysIso } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const API = "http://127.0.0.1:54321";
@@ -12,7 +12,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 60;
+const EXPECTED_CHECKS = 65;
 const laptopWidth = 1280;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
@@ -203,6 +203,12 @@ try {
   check("0 weeks is refused (\"Enter a whole number of weeks above zero.\"), DB unchanged",
     refusedExt && sql(extQ) === "0|84|0", `refusal ${refusedExt} · ${sql(extQ)}`);
   await weeks.fill("2");
+  const endQ = `SELECT expires_on FROM parent_packages WHERE id='${PKG_ALDER}'`;
+  const dmy = (iso) => iso.split("-").reverse().join("/");
+  const firstEnd = sql(endQ);
+  const weeksPreview = flat(await extModal.getByTestId("extend-preview").innerText());
+  check("2 weeks previews the resulting date before anything is saved",
+    weeksPreview === `New end date: ${dmy(addDaysIso(firstEnd, 14))} (+14 days).` && sql(extQ) === "0|84|0", weeksPreview);
   await extModal.getByPlaceholder("Goodwill").fill("PkgAdm goodwill");
   await extModal.getByRole("button", { name: "Extend package" }).click();
   const extended = await dbUntil(extQ, (v) => v.startsWith("14|"));
@@ -212,12 +218,45 @@ try {
                    WHERE parent_package_id='${PKG_ALDER}'`);
   check("…and records the extension event with the reason, by this admin",
     ev === `manual|14|PkgAdm goodwill|${OWNER}`, ev);
+  const savedText = flat(await extModal.getByRole("status").innerText({ timeout: 8000 }).catch(() => "(no result)"));
+  check("the dialog shows the date read back from the database",
+    savedText.includes(`now ends on ${dmy(sql(endQ))}`) && !/you chose/.test(savedText), savedText);
+  await extModal.getByRole("button", { name: "Close", exact: true }).click();
+  await extModal.waitFor({ state: "detached", timeout: 8000 });
   const newExpiry = sgLabel(sql(`SELECT expires_on FROM parent_packages WHERE id='${PKG_ALDER}'`),
     { day: "numeric", month: "short", year: "numeric" });
   const updated = await pollUntil(async () => (await alderRow.innerText().catch(() => "")).includes(newExpiry), 8000);
   const manualNote = updated && (await cellDetails(alderRow)).includes("+14 days · manual");
   check("the held row shows the new expiry and the manual extension in its details", manualNote,
     flat(await alderRow.innerText().catch(() => "")).slice(0, 200));
+
+  const exactEnd = addDaysIso(sql(endQ), 3);
+  await alderRow.getByRole("button", { name: "Extend", exact: true }).click();
+  await extModal.getByLabel("Choose an end date").check();
+  const dateField = extModal.getByLabel("New end date");
+  const limits = [await dateField.getAttribute("min"), await dateField.getAttribute("max")].join("|");
+  check("the date picker allows 1 to 365 days after the current end",
+    limits === `${addDaysIso(sql(endQ), 1)}|${addDaysIso(sql(endQ), 365)}`, limits);
+  await dateField.fill(exactEnd);
+  await extModal.getByPlaceholder("Goodwill").fill("PkgAdm exact date");
+  if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/extend-exact-date.png` });
+  await extModal.getByRole("button", { name: "Extend package" }).click();
+  const exact = await dbUntil(extQ, (v) => v.startsWith("17|"));
+  check("⚠ an exact end date adds only the days between and lands on that date",
+    exact === "17|101|2" && sql(endQ) === exactEnd, `${exact} · ${sql(endQ)}`);
+  await extModal.getByRole("button", { name: "Close", exact: true }).click();
+  let history = "";
+  await pollUntil(async () => {
+    history = await cellDetails(alderRow).catch(() => "");
+    return history.includes("PkgAdm exact date");
+  }, 8000);
+  check("both manual extensions show their days and reason in the row's details",
+    /· \+14 days · PkgAdm goodwill/.test(history) && /· \+3 days · PkgAdm exact date/.test(history), flat(history).slice(-200));
+  if (process.env.SHOT_DIR) {
+    await alderRow.getByRole("button", { name: /^Details: / }).click();
+    await page.screenshot({ path: `${process.env.SHOT_DIR}/extend-history.png` });
+    await page.keyboard.press("Escape");
+  }
 
   check("PRECONDITION: Alder's package is active", sql(statusQ(PKG_ALDER)) === "active", sql(statusQ(PKG_ALDER)));
   await (await rowAction(alderRow, "Cancel")).click();

@@ -1,6 +1,6 @@
 # Wave 17 B1: Extend fixes, then packages with no end date
 
-2026-12-22 · Status in [plan index](README.md). Reviewed by `plan-reviewer`. Nothing is built and the user has not yet said to start. B0 decisions are in the [Waves 16–19 plan](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22).
+2026-12-22 · Status in [plan index](README.md). Reviewed by `plan-reviewer`. The user approved Part A on 2026-12-22. Part B is not started. B0 decisions are in the [Waves 16–19 plan](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22).
 
 Two separate releases, each safe on its own. Part A is admin app only, aims for 25 Dec and changes no database. Part B changes the database after December is billed and you delete the billing freeze file.
 
@@ -21,13 +21,12 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
 3. Show the database's own refusal instead of "Could not extend that package", with a fallback for an empty message.
 4. Show each manual extension's date, days and reason in the package's info popup.
    - ⚠ RISK 9 MITIGATION: One read per table page, never one per row. A failed read says so in the popup and the table keeps working.
-5. After extending, look for lessons already marked after the old end date. If every lesson in the server's preview is after it, open the existing "Draw from package / Keep as ad-hoc" question.
-   - ⚠ RISK 3 MITIGATION: Read the preview newest first and oldest first, one row each. Do NOT hide rows in the app, because the draw always covers the whole list, oldest first.
-   - Known limit until step 13: if another admin extends the same package while this question is open, the draw also covers their dates. *Check marked lessons* already works this way today.
-6. If older lessons are in the list too, do NOT offer the draw. An older lesson kept ad-hoc on purpose could take the last credit. Say that some lessons can now be covered and point to *Check marked lessons*, where the admin sees the whole list.
-   - ⚠ RISK 3 MITIGATION: Test one credit left with an older ad-hoc lesson and a newly covered one. Extend must draw nothing. Nothing is ever drawn unless the admin presses Draw.
-   - ⚠ RISK 3 MITIGATION: If steps 2 to 4 are not done by the end of 23 Dec, steps 5 and 6 move to step 13.
-7. Tests: weeks and date paths, today, a past date, over 365 days, an expired package, a refused save, a failed history read, lessons before and after the old end date, and a lesson drawn from another package. Prove each fails without the change.
+5. After a save, Extend draws nothing and asks nothing. If the old end date has passed, it says that lessons already marked after it may now be covered, and points to *Check marked lessons*, where the admin sees the whole list.
+   - Decided 2026-12-22: the "Draw from package / Keep as ad-hoc" question after extending moves to step 13. `draw_package_backlog` takes only the package ID and rebuilds its list when Draw is pressed, so it can draw lessons the admin was not shown if something changes while the question is open.
+   - Known limit until step 13: *Check marked lessons* already has this gap today. Part A does not change it.
+6. Moved to step 13. The number is kept so the other steps keep theirs.
+   - ⚠ RISK 3 MITIGATION: Test one credit left with an older ad-hoc lesson and a newly covered one. Extend must not call the draw function.
+7. Tests: weeks and date paths, today, a past date, over 365 days, an expired package, a refused save, a failed history read, and an extend that calls no draw. Prove each fails without the change.
    - ⚠ RISK 9 MITIGATION: Search the browser drivers for the dialog wording before changing it. Update `verify-packages-admin`, `verify-package-draw-at-marking` and `verify-single-child-packages` in the same commit and run each with `--only`.
 8. Release through `/deploy` on your word, by 25 Dec.
    - ⚠ RISK 2 MITIGATION: Confirm it is live with `scripts/watch-deploy.sh --expect` and a string only the new dialog has.
@@ -46,12 +45,13 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
     - ⚠ RISK 1 MITIGATION: Prove each change with a before-and-after diff, and compare each body on production with local before pushing. Do NOT change any existing function signature.
     - ⚠ RISK 1 MITIGATION: With dated purchases only, every changed function returns exactly the same rows before and after.
     - ⚠ RISK 10 MITIGATION: Migration 1 is live and verified before Migration 2 is merged. No other migration is in flight.
-12. Rules: draw the earliest end date first and no end date last. No expiry reminders. "Running low" by lesson count only. Holidays never extend a package sold without an end date. Extend refuses one.
-13. Add a draw limited to lessons after the old end date and up to the new one, and use it in Extend instead of step 6. Add a new extend function that takes the end date the admin saw and refuses if it has changed.
+12. Rules: a child's own package pays before a shared one, as `package_candidates_for` ranks them today. Within each group, the earliest end date pays first and no end date pays last. No expiry reminders. "Running low" by lesson count only. Holidays never extend a package sold without an end date. Extend refuses one.
+13. Add a draw limited to lessons after the old end date and up to the new one, and use it in Extend to ask "Draw from package / Keep as ad-hoc" after a save, in place of the step 5 message. Add a new extend function that takes the end date the admin saw and refuses if it has changed.
     - ⚠ RISK 3 MITIGATION: The preview and the draw share one server function and the same first and last dates, even if the package is extended again meanwhile. Grant both functions in the same migration.
+    - ⚠ RISK 3 MITIGATION: Test lessons before and after the old end date, a lesson drawn from another package, and a second extension while the question is open. Older lessons kept ad-hoc are never in the list.
 14. Apps: show "No end date" on admin Packages, Students, Parents, Make-ups and renewals, the parent Billing card, the public pay page and emails. Fix the readers that drop or reject an empty date.
     - ⚠ RISK 5 MITIGATION: Include the `public-package` and `package-emails` functions. Test every reader with an undated purchase created directly by the fixture.
-15. Tests: dated and undated packages in one family, shared and one-child, holiday, cancellation, refund, renewal, carried over. Database tests, billing engine tests twice, app tests, package drivers.
+15. Tests: dated and undated packages in one family, shared and one-child (a child's own undated package pays before a shared dated one), holiday, cancellation, refund, renewal, carried over. Database tests, billing engine tests twice, app tests, package drivers.
     - ⚠ RISK 1 MITIGATION: Record the count of existing package tests before and after. A lower count is a lost test.
 16. Release order: Migration 1, Migration 2, `public-package`, `package-emails`, then apps. Regenerate types in the same commit as each migration.
     - ⚠ RISK 10 MITIGATION: Re-read production's active package count before each step. It was 0 on 22 Dec.
@@ -59,7 +59,7 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
 ## Left for B2
 - The sell option, Remove and Restore end date with their popups, and the no-show charge.
 
-## Proposed checks (recommended, not yet confirmed by the user)
+## Checks (confirmed by the user 2026-12-22, built with Part B)
 - A database test that lists every function reading `expires_on`, `validity_weeks` or `no_expiry` and refuses a new one nobody reviewed.
 - A database test that an admin and a parent cannot set `no_expiry`, kept until B2 changes it on purpose.
 
@@ -68,7 +68,7 @@ Each box blocks only the commit or release that delivers its step. Every Part B 
 
 Highest value:
 - [ ] Part A: go or no-go passed and the latest scheduled nightly is green.
-- [ ] Part A: the saved date is read back, and nothing draws without pressing Draw.
+- [ ] Part A: the saved date is read back, and extending never draws a lesson.
 - [ ] Part B, Migration 2: dated-only results are identical before and after, and production bodies were compared.
 - [ ] Part B, Migration 1: a signed-in user setting `no_expiry` is refused, proven red first.
 

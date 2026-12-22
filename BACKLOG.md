@@ -71,11 +71,10 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 
 #### Wave 17 — Package coverage and absence notice
 
-- Review *case-by-case package extensions* (**S**) independently of Wave 16.
 - Design *Optional package expiry* (**L**) and *Absence notice and missed lesson charges* (**L**)
   together. Identify eligible coverage on the lesson date before deciding what an absence costs.
   Include parent and staff notice entry in the first release.
-- Once expiry rules are in place, add the exact end date option to Extend (**S**).
+- With the expiry rules, *ask about newly covered lessons inside Extend* (**S**).
 - Build *Make up a missed lesson after package expiry* (**M**) once the original absence's
   charge and package are known. A replacement must account for any credit already used.
 
@@ -115,7 +114,6 @@ for the verification status and HANDOVER §9 for the current verification workfl
 | Large tables | Keep the 1,000-row API limit. Search, filter and sort in the database before paging. | All matching rows remain reachable. Export them in batches using the same filters and order. |
 | Table filters | Match any value within a column and all filtered columns. Offer Clear all. | Monday and Tuesday plus Coach Lee shows only Lee’s lessons on either day. |
 | Package draw order | Use eligible packages in earliest-expiry order, then those without expiry. | Skip expiry reminders for packages without an end date. |
-| Package extensions | Offer whole weeks or an exact end date in Extend. | Admins can extend an individual purchase by part of a week. |
 | Absence notice | One notice period in hours per business for ad-hoc and non-expiring packages. Parents and staff can both give or record notice from launch. | Timely notice avoids the charge. Absence never consumes a dated package credit. |
 | Post-expiry make-up | An admin links one booking to a specific miss and sets its deadline. | Only that lesson can use a remaining credit from the expired package. |
 | Charged absence | A free replacement requires an admin to waive the original charge or restore the credit. | Otherwise the replacement is charged separately. |
@@ -271,18 +269,13 @@ packages. Keep school cancellations separate. Check repeat saves, corrected noti
 package returns, make-ups and coach pay against PRD §§7.6–8, 7.13, 7.16 and 7.20. Existing
 package correction and credit note tests assume an absence reverses the charge.
 
-### Review case-by-case package extensions — **S** `[2026-12-20]`
-Check whether admins can find and use the existing extension action for individual exceptions.
+### Ask about newly covered lessons inside Extend — **S** `[2026-12-22]`
+After extending an expired package, ask whether to draw the lessons the new end date now covers.
 
-**Why:** A family may need extra time without changing the terms for everyone who bought the same package.
+**Why:** Those lessons stay ad-hoc unless the admin also runs *Check marked lessons*. Extend only points there today.
 
-**Notes:** Packages held → Extend already adds whole weeks to one purchase with an optional reason and audit trail.
-Keep weekly extensions and add an exact end date option in the same action.
-
-**Reviewed 2026-12-22:** Extend is a visible button on every active package. Three gaps to fix with the exact end date:
-no screen shows the saved reason, a failure hides the database's explanation, and lessons already marked after the old
-expiry stay ad-hoc unless the admin also runs *Check marked lessons*. Extend should ask about those lessons itself.
-Part A of the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) fixes these without a database change.
+**Notes:** Needs a draw limited to lessons after the old end date and up to the new one, which is a database change.
+Step 13 of the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md).
 
 ### Make up a missed lesson after package expiry — **M** `[2026-12-20]`
 Allow an eligible missed lesson to be made up after expiry against the original package.

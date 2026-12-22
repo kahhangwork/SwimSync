@@ -1,5 +1,6 @@
 
 import { supabase } from "@/lib/supabase";
+import { readTableRows } from "@/lib/readTableRows";
 import type { DataOf, RlsNullable, TablesInsert } from "@/lib/database.overrides";
 
 export type CategoryRow = DataOf<typeof loadCategories>[number];
@@ -137,3 +138,28 @@ export const loadOfferRow = (offerId: string) =>
     )
     .eq("id", offerId)
     .single();
+
+export const loadPackageEnd = (id: string) =>
+  supabase.from("parent_packages").select("expires_on").eq("id", id).single();
+
+export type ExtensionEvent = {
+  id: string;
+  parent_package_id: string;
+  delta_days: number;
+  reason: string;
+  created_at: string;
+};
+
+export const loadManualExtensions = (packageIds: string[]): Promise<ExtensionEvent[]> =>
+  readTableRows<ExtensionEvent>(
+    (from, to) =>
+      supabase
+        .from("package_extension_events")
+        .select("id, parent_package_id, delta_days, reason, created_at", { count: "exact" })
+        .eq("kind", "manual")
+        .in("parent_package_id", packageIds)
+        .order("created_at")
+        .order("id")
+        .range(from, to),
+    (row) => row.id
+  );

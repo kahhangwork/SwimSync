@@ -19,7 +19,7 @@ vi.mock("@/lib/supabase", () => {
   return { supabase: chain };
 });
 
-import { updateProductActive, updateProductSingleChild } from "./packages.repo";
+import { loadManualExtensions, loadPackageEnd, updateProductActive, updateProductSingleChild } from "./packages.repo";
 import { renewalCandidates } from "./packages.rpc";
 
 beforeEach(() => {
@@ -41,5 +41,20 @@ it.each([
   expect(log).toEqual([
     ["from", "package_products"], ["update", { [field]: true }], ["eq", "id", "product"],
     ["select", "id"], ["single"],
+  ]);
+});
+
+it("reads one package's end date", async () => {
+  await loadPackageEnd("pkg");
+  expect(log).toEqual([["from", "parent_packages"], ["select", "expires_on"], ["eq", "id", "pkg"], ["single"]]);
+});
+
+it("reads manual extensions for the whole page in one ordered query", async () => {
+  await expect(loadManualExtensions(["a", "b"])).rejects.toThrow();
+  expect(log).toEqual([
+    ["from", "package_extension_events"],
+    ["select", "id, parent_package_id, delta_days, reason, created_at", { count: "exact" }],
+    ["eq", "kind", "manual"], ["in", "parent_package_id", ["a", "b"]],
+    ["order", "created_at"], ["order", "id"], ["range", 0, 999],
   ]);
 });

@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from "vitest";
+import { beforeEach, describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { HeldTable } from "./HeldTable";
@@ -6,7 +6,9 @@ import type { PurchaseRecord as Purchase } from "../types";
 
 
 const table = vi.hoisted(() => vi.fn());
+const history = vi.hoisted(() => vi.fn());
 vi.mock("../domain/usePurchaseTable", () => ({ usePurchaseTable: table }));
+vi.mock("../domain/useExtensionHistory", () => ({ useExtensionHistory: () => history }));
 
 function purchase(over: Partial<Purchase>): Purchase {
   return {
@@ -111,7 +113,20 @@ const menu = (name: string) => {
   return row(name);
 };
 
+beforeEach(() => {
+  history.mockReset().mockReturnValue([]);
+});
+
 describe("HeldTable", () => {
+  it("manual extensions are listed in that package's details, and a failure leaves the table working", () => {
+    history.mockImplementation((p: Purchase) => p.id === "p3" ? ["Could not load the manual extension history."]
+      : p.id === "p1" ? ["22/12/2026 · +14 days · Goodwill"] : []);
+    setup();
+    expect(details("Alice Tan").getByText("22/12/2026 · +14 days · Goodwill")).toBeTruthy();
+    expect(details("Carol Ng").getByText("Could not load the manual extension history.")).toBeTruthy();
+    expect(row("Bob Lim").getByText("Exhausted")).toBeTruthy();
+  });
+
   it("rows show parent, children, package, reference and status", () => {
     setup();
     const alice = row("Alice Tan");

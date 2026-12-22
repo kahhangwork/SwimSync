@@ -2473,8 +2473,13 @@ cash paid always equals value granted — nothing to reconcile.
   coach setting, clearing, or deleting it). A voided lesson already billed at `present`
   auto-issues a **cash** credit note (§7.8), value-equivalent to the drawn package lesson.
 - **The admin can also extend a package by hand** *(implemented 2026-08-15)* — a
-  discretionary number of weeks with an optional reason, stacked on top of any holiday
-  extension and recorded in an audit trail. Shortening is not an option (that is
+  discretionary number of weeks, or an exact later end date up to 365 days after the current one
+  *(exact date added 2026-12-22)*, with an optional reason. It stacks on top of any holiday
+  extension and is recorded in an audit trail. The dialog previews the resulting date, refuses if it finds
+  the end date changed while it was open, and shows the date read back after saving. Two admins saving at the same
+  moment can still add both extensions. The dialog then says the saved date is not the one chosen. The package's details list
+  each manual extension's date, days and reason. Extending draws nothing. If the old end date had passed,
+  the dialog points to **Check marked lessons**. Shortening is not an option (that is
   cancel-and-resell).
 - **Purchase is PayNow + manual confirmation** (§7.9's model): the parent requests in
   the app, pays the business's QR, and the admin confirms receipt — which activates the
