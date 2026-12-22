@@ -62,28 +62,17 @@ describe("lessonProgress", () => {
 });
 
 describe("isFinished — the button's only escape hatch", () => {
-  const ALL: LessonProgress[] = [
-    { kind: "no-students" },
-    { kind: "upcoming" },
-    { kind: "unmarked" },
-    { kind: "partial", marked: 1, total: 2 },
-    { kind: "complete", total: 2 },
-  ];
+  const EVERY_KIND: { [K in LessonProgress["kind"]]: Extract<LessonProgress, { kind: K }> } = {
+    "no-students": { kind: "no-students" },
+    upcoming: { kind: "upcoming" },
+    unmarked: { kind: "unmarked" },
+    partial: { kind: "partial", marked: 1, total: 2 },
+    complete: { kind: "complete", total: 2 },
+  };
 
   it("is true for complete and false for every other state", () => {
-    const finished = ALL.filter(isFinished).map((p) => p.kind);
+    const finished = Object.values(EVERY_KIND).filter(isFinished).map((p) => p.kind);
     expect(finished).toEqual(["complete"]);
-  });
-
-  it("covers every kind the union can produce", () => {
-    const kinds = ALL.map((p) => p.kind).sort();
-    expect(kinds).toEqual([
-      "complete",
-      "no-students",
-      "partial",
-      "unmarked",
-      "upcoming",
-    ]);
   });
 });
 

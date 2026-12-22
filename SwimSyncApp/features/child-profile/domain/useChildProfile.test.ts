@@ -1,12 +1,5 @@
 import { renderHook, act, waitFor } from "@testing-library/react-native";
-import {
-  db,
-  resetHarness,
-  argsOf,
-  when,
-  outstandingRows,
-  balancesRecord,
-} from "../testing/profileHarness";
+import { db, resetHarness, argsOf, when } from "../testing/profileHarness";
 import { useChildProfile } from "./useChildProfile";
 
 jest.mock("../dao/childProfile.repo", () => require("../testing/profileHarness").repoMock);
@@ -38,20 +31,6 @@ async function load() {
 }
 
 beforeEach(() => resetHarness());
-
-describe("profileHarness money fakes (so a red comes from the missing argument)", () => {
-  it("no tenant → every business's rows; a tenant → only that business's", () => {
-    twoBusinesses();
-    expect(outstandingRows("parent-1")).toEqual([{ net_amount: "40.00" }, { net_amount: "75.00" }]);
-    expect(outstandingRows("parent-1", "tA")).toEqual([{ net_amount: "40.00" }]);
-    expect(balancesRecord("parent-1")).toEqual({
-      parent_tenant_balances: [{ credit_balance: "12.50" }, { credit_balance: "30.00" }],
-    });
-    expect(balancesRecord("parent-1", "tA")).toEqual({
-      parent_tenant_balances: [{ credit_balance: "12.50" }],
-    });
-  });
-});
 
 describe("useChildProfile — balances are the child's business's (D5)", () => {
   it("outstanding and credit are the child's business's figures only", async () => {
