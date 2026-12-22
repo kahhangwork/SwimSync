@@ -274,6 +274,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # First, before any download: reserving a port does not free one that an
+      # outgoing connection already holds (54322 was busy in run 50955485101).
+      - name: Reserve the Supabase ports so no outgoing connection can take one
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       # PINNED, never `latest` (Wave 8): `supabase gen types` output can change between
       # CLI versions, so an unpinned CLI turns G5 red with no schema change. Bump the
       # pin deliberately, together with a regen (scripts/gen-db-types.sh), and never
@@ -309,13 +314,10 @@ jobs:
           ((${#files[@]} > 0)) || { echo "found no files — the step is broken"; exit 2; }
           deno check "${files[@]}"
 
-      - name: Reserve the Supabase ports so no outgoing connection can take one
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
-
       # `supabase start` boots the Docker stack (Postgres/Auth/REST/Storage),
       # applies supabase/migrations/*, and seeds supabase/seed.sql.
       - name: Start Supabase stack
-        run: supabase start
+        run: scripts/ci-supabase-start.sh
 
       # Wave 8 G5: the committed Database types match the migrations (regenerated
       # here and diffed against both apps), and every NULLABLE_RPC_ARGS override
@@ -412,17 +414,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
+      # First, before any download: reserving a port does not free one that an
+      # outgoing connection already holds (54322 was busy in run 50955485101).
+      - name: Reserve the Supabase ports so no outgoing connection can take one
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+
       # Keep the pin equal to backend-tests and ui-drivers.yml.
       - name: Install Supabase CLI
         uses: supabase/setup-cli@v3
         with:
           version: 3.6.0
 
-      - name: Reserve the Supabase ports so no outgoing connection can take one
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
-
       - name: Start Supabase stack
-        run: supabase start
+        run: scripts/ci-supabase-start.sh
 
       - name: UI fixtures load, own their own rows, and tear down clean at each moment
         env:
