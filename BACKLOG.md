@@ -472,8 +472,8 @@ instead of 8 (DEPLOYMENT #169). The eleven can do the same.
 is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
 
 ### Admin redesign — **L** `[2026-12-22]`
-Give the lists more colour, open Substitutes on every covered lesson this month, and show names in Change history (release 5). Releases 1 to 4
-are live. Every table keeps its columns.
+Ship release 5: colour in the lists, Substitutes on every covered lesson this month, and names in Change history. It is built on
+`feat/admin-redesign-release-5` and not live. Releases 1 to 4 are live.
 
 **Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
 
@@ -488,14 +488,14 @@ the row that has gone. The right tag shows the next time the page loads.
 **Notes:** show the failure somewhere that outlives the row. `savePaymentTag` in `lib/paymentTag.rpc.ts` already returns the right words, including
 for a dropped connection. The label never affects a bill or a package draw, so no money is at risk.
 
-### A page left open after access is removed can show the wrong thing — **S** `[2026-12-23]`
-Two known places. A student page left open after someone loses Billing and Packages can show a Package child as Monthly. The class drawer says
-"no shadow rate yet" after Wages access is removed. Both are right after a reload.
+### Substitutes judges an old lesson by today's class coach — **S** `[2026-12-23]`
+Hand a class from one coach to another, then open a lesson from before the handover in the class view. It says the substitute covers for the new
+coach, leaves the new coach out of the choices and offers the old one, which the database then refuses. The covered list is right.
 
-**Why:** a wrong value reads as a fact. Someone could repeat it to a parent, or go and set a rate that already exists.
+**Why:** the page says something untrue about who was teaching, and a valid substitute can't be picked there.
 
-**Notes:** the database returns no rows, not an error, once access is gone, so the page takes "none" as the answer. Coaches had the same fault
-and now says "Unavailable" (`useCoachRates.ts`). Copy that. Server permissions still hold, so nothing extra is shown.
+**Notes:** the covered list already reads the coach on the date (`termsCoachOn` in `lib/lessonAttribution.ts`). Use it in the class view too. Older than
+the redesign, found in review of release 5. Pay is safe, because the database applies the right rule.
 
 ### Parents still see a referral code while referrals are off — **S** `[2026-12-22]`
 Turning referrals off stops every discount, but the parent app still shows the family's code with Copy and Share. **Decide first:** hide the

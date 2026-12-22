@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { ArrowRight } from "lucide-react";
 import { displayPhone } from "@/lib/contactPhone";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -29,11 +28,7 @@ export function ParentsTable({ model }: { model: ReturnType<typeof useParents> }
     return (
       <EmptyState
         title="No families found."
-        action={
-          <Link href="/students" className="inline-flex items-center gap-1 text-body font-medium text-primary hover:underline">
-            Go to Students <ArrowRight aria-hidden className="h-4 w-4" />
-          </Link>
-        }
+        action={<Link href="/students" className="font-medium text-primary hover:underline">Go to Students</Link>}
       />
     );
   }

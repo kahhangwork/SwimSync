@@ -186,6 +186,14 @@ This replaces any line below about when a release lands, one session per release
 - Money collected uses the last closed month, so Home shows nothing new until December is closed.
 
 ## Release 5: lists (about 1 hr)
+**Status:** built on `feat/admin-redesign-release-5`, 2026-12-23. Not live.
+
+Built differently from the text below:
+- Class bars in Classes and Assessment show from 1440px only. Narrower, they pushed columns out of view.
+- The lessons bar in Students and Families is left out when the packages behind it don't add up to the number shown.
+- Two people on one page of Change history who share a name keep their IDs, so a swap between them can be read.
+- The Substitutes covered list has its own columns: Lesson, Date, Class coach, Teaching, Actions.
+
 - Initials beside people, class colours wherever a class is named, bars for places and lessons left, and a drawing with a first action on empty pages.
   - ⚠ RISK 10 MITIGATION: An empty page keeps today's sentence, and "no matches" stays different from "nothing yet".
 - Substitutes opens on every covered lesson this month, and keeps today's class and month view for assigning. Change history shows names instead of internal IDs, or the ID when a name can't be read.

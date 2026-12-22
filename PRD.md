@@ -1058,6 +1058,7 @@ marked, drawn or billed.
   A shared one changes the children it covers. Later purchases and cancelling change nothing. If the tag can't be saved, the sale still goes through.
 - A role with Billing edit changes it on **Billing → Overview** or in the student's details. Billing view or Packages view can see it. Change
   history records each change and shows it only to those roles.
+- If that access is removed while Students stays open, the tag reads "Unavailable", never Monthly.
 - **Doesn't match** on Overview lists a child whose tag and packages disagree: tagged Package with no package, or tagged Monthly with one. A
   bought package that hasn't started yet is not a mismatch.
 - Students has a **Payment tag** column beside Package, with sort, filter and a place in the column picker, for roles with Packages.
@@ -2010,7 +2011,9 @@ pay is kept either way.
 because they are different shapes:
 
 - **Substitutes** *(labelled "Lesson Coaches" until 2026-08-17; route `/substitutes`, old
-  `/lesson-coaches` permanently redirects)* picks a class and a month and shows who is teaching
+  `/lesson-coaches` permanently redirects)* opens on **every covered lesson of the month, across all classes** *(implemented 2026-12-23)*:
+  the lesson, its date, the class coach on that date and who is teaching. Classes that share a title also show their day and time. A cancelled lesson is left out. **Assign a substitute** and
+  **Change** open the class view, which picks a class and a month and shows who is teaching
   each lesson. Admins can search the whole month by date, coach or teaching status, sort either column
   and combine lesson and teacher filters. Editors assign or change the substitute inline and use **More actions → Clear**
   to return to the regular coach. View-only admins see the roster without edit controls.
@@ -2040,7 +2043,7 @@ Wages gets the action, whatever it can do to coaches; opening Coaches at all sti
 Search, filter and sort monthly payouts and the lesson lines within one payout.
 Filtering lines leaves the payout total and payment scope unchanged. A draft whose gross
 disagrees with its items must be recalculated before it can be marked paid here.
-If the roster or lesson details fail to load, retry before paying. Rates that fail to load, or that the role can no longer see, read "Unavailable", never "Not on payroll".
+If the roster or lesson details fail to load, retry before paying. Rates that fail to load, or that the role can no longer see, read "Unavailable", never "Not on payroll". A class's shadow coaches follow the same rule: no "no shadow rate yet" warning unless the rates were really read.
 
 #### What a lesson pays
 
@@ -3973,6 +3976,12 @@ Phone); and to the first item then "+N more" for a coach's or student's classes,
 entry. Packages gained a **Student** column: every child who can use a shared package, or the one child of a one-child package. The rule:
 DESIGN.md, Tables.)*
 
+*(implemented 2026-12-23 — **colour in the lists**. A person's initials sit beside the row's key person, a class carries its colour dot
+wherever a list or panel names it, and a bar shows places taken in a class and lessons left in a package. The bars show from 1440px in
+Classes and Assessment. The lessons bar is left out when the packages behind the number can't be read or don't add up to it. A list with
+nothing in it yet shows a drawing, the same sentence as before and the first thing to do. A search or filter with no matches keeps the
+table. No column was added, renamed or dropped.)*
+
 ### 14.4 Key Navigation Patterns
 
 #### Parent App (Mobile)
@@ -4087,7 +4096,10 @@ DESIGN.md, Tables.)*
   History", not "Audit log"**: the trail has holes by design (a removed admin's rows are purged;
   a no-JWT system write records nothing), and the page says so. An action by someone the admin
   cannot see renders as *"unknown user"*, never as *"system"* — an audit view must not relabel a
-  real person.
+  real person. *(2026-12-23)* A row starts with the name of the child, class, coach or family it is about, and IDs inside a change
+  read as names. An ID stays when its name can't be read. Two people on the page who share a name keep their IDs beside it, and holding the pointer
+  over the first name in a row always shows its ID. Names are today's
+  names. Search still matches the stored values, so a name inside a change can't be searched.
 - **Export to CSV** *(implemented)* — the Invoices, Credit Notes, and Attendance tables each
   carry an **Export CSV** button. Money is numeric, the file includes a UTF-8 BOM, and
   text starting with `=`, `+`, `-`, `@`, tab or return receives an apostrophe for Excel safety.

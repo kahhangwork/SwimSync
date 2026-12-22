@@ -223,6 +223,7 @@ const PINS: Pin[] = [
   { table: "Assessment", component: "ClassChecklist", columns: ["Class", "Day", "Coach", "Location", "This round"] },
   { table: "Make-ups", component: "UpcomingTable", search: "Search make-ups", columns: ["Child", "Joining", "Date", "Status", "Actions"] },
   { table: "Substitutes", component: "SubstitutesTable", columns: ["Lesson", "Teaching", "Actions"] },
+  { table: "Substitutes, covered lessons", component: "CoveredTable", columns: ["Lesson", "Date", "Class coach", "Teaching", "Actions"] },
   { table: "Holidays", component: "HolidaysTable", columns: ["Date", "Holiday", "Attendance", "Actions"] },
   { table: "Overview", component: "OverviewTable", columns: ["Family", "Owes", "Package lessons left", "Credit waiting", "Children"] },
   { table: "Invoices", component: "InvoiceTable", columns: ["Parent", "Student", "Month", "Gross", "Package", "Credit", "Net", "Due", "Status", "Action"] },

@@ -1289,7 +1289,7 @@ and a final assertion that counts rather than tests presence (§7.118).
   the guard; these nine were the batch roster gate's only coverage, in the migration that
   rewrote its sole dependency. **When a suite tests two things and one is retired, split
   before deleting** — a per-file count that drops has lost a test, not passed one.
-- **`verify-coach-roster.mjs` — now 30 checks**, rewritten for the split model: substitutes on
+- **`verify-coach-roster.mjs` — now 33 checks** (2026-12-23 added three for the covered-lessons list on Substitutes), rewritten for the split model: substitutes on
   Lesson Coaches, shadows on the Classes drawer, and the *Coaches present* tick. Its measured
   sabotage table is in its header and includes one case that was **green over nothing** on the
   first run — the assignment was left at today's default date and covered none of the

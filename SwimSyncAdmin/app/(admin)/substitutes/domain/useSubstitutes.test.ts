@@ -33,6 +33,8 @@ vi.mock("../dao/substitutes.repo", () => ({
     coachRows: [{ id: "k2", profiles: { full_name: "Sub" } }],
     error: null,
   }),
+  loadCoveredSessions: async () => ({ data: [], error: null }),
+  loadCoachTerms: async () => ({ data: [], error: null }),
   loadMonthSessions: (classId: string) =>
     new Promise((resolve) => h.pending.push({ classId, resolve })),
   loadSessionCoaches: async () => ({ data: [], error: null }),
@@ -45,12 +47,18 @@ function settle(i: number) {
   p.resolve({ data: [{ id: `s-${p.classId}`, session_date: SENTINEL[p.classId] }], error: null });
 }
 
+async function openClass(r: { current: ReturnType<typeof useSubstitutes> }, id: string) {
+  await waitFor(() => expect(r.current.classOptions.length).toBeGreaterThan(0));
+  act(() => r.current.selectClass(id));
+}
+
 const dates = (r: { current: ReturnType<typeof useSubstitutes> }) =>
   r.current.lessons.map((l) => l.session_date);
 
 describe("§7.133 — one generation counter covers the effect's load and reload()", () => {
   it("a post-save reload of class X that lands after the picker moved to Y never repaints X", async () => {
     const { result } = renderHook(() => useSubstitutes());
+    await openClass(result, "X");
     await waitFor(() => expect(h.pending.length).toBe(1));
     await act(async () => settle(0));
     expect(dates(result)).toContain(SENTINEL.X);
@@ -80,6 +88,7 @@ describe("§7.133 — one generation counter covers the effect's load and reload
     let saved: (v: null) => void = () => {};
     h.assigned = new Promise((r) => { saved = r; });
     const { result } = renderHook(() => useSubstitutes());
+    await openClass(result, "X");
     await waitFor(() => expect(h.pending.length).toBe(1));
     await act(async () => settle(0));
 
@@ -105,9 +114,14 @@ describe("§7.133 — one generation counter covers the effect's load and reload
   });
 });
 
-it("opens on the first class that can be told apart", async () => {
+it("opens on every class, and assigning starts on the first class that can be told apart", async () => {
   h.twins = true;
   const { result } = renderHook(() => useSubstitutes());
-  await waitFor(() => expect(result.current.classId).toBe("X"));
+  await waitFor(() => expect(result.current.assignFirst).toBeTruthy());
+  expect(result.current.classId).toBe("");
+  expect(h.pending).toEqual([]);
+  act(() => result.current.assignFirst!());
+  expect(result.current.classId).toBe("X");
+  expect(result.current.month).toBe("2026-09");
   expect(result.current.classOptions.filter(c => c.ambiguous).map(c => c.id)).toEqual(["A", "B"]);
 });

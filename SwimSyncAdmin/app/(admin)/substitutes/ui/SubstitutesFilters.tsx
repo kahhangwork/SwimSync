@@ -18,7 +18,7 @@ export function SubstitutesFilters({ choices, classId, month, onClass, onMonth }
       <label className="flex flex-col gap-1 text-label font-medium text-ink-muted">
         Class
         <select value={classId} onChange={(e) => onClass(e.target.value)} className={inputClass}>
-          <option value="">Choose a class…</option>
+          <option value="">All classes: covered lessons</option>
           <ClassOptions choices={choices} />
         </select>
       </label>

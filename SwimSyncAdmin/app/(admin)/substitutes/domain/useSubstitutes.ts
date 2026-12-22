@@ -15,6 +15,8 @@ import {
   loadSessionCoaches,
   removeSessionCoach,
 } from "../dao/substitutes.repo";
+import type { CoveredLesson } from "./coveredLessons";
+import { useCoveredLessons } from "./useCoveredLessons";
 import { mapClasses, mapCoaches, substituteChoices, type ClassRow, type Coach } from "./substituteRows";
 
 export type Picking = { date: string } | null;
@@ -28,6 +30,7 @@ export function useSubstitutes() {
   const [lessons, setLessons] = useState<LessonRoster[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [pickersLoaded, setPickersLoaded] = useState(false);
   const [pickerError, setPickerError] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,20 +40,24 @@ export function useSubstitutes() {
 
   const classOptions = useMemo(() => substituteChoices(classes), [classes]);
   const selected = classes.find((c) => c.id === classId) ?? null;
+  const firstClassId = classOptions.find((o) => !o.ambiguous && classes.some((c) => c.id === o.id && c.is_active))?.id;
+  const covered = useCoveredLessons(!selected, month, coaches);
 
-  useEffect(() => {
-    async function loadPickers() {
-      const { classRows, coachRows, error } = await loadPickerData();
-      if (error) setPickerError(error);
-
-      const mapped = mapClasses(classRows);
-      setClasses(mapped);
-      const active = new Set(mapped.filter((c) => c.is_active).map((c) => c.id));
-      setClassId((prev) => prev || substituteChoices(mapped).find((c) => active.has(c.id) && !c.ambiguous)?.id || "");
+  const loadPickers = useGuardedLoad(async (isStale) => {
+    setPickersLoaded(false);
+    const { classRows, coachRows, error } = await loadPickerData();
+    if (isStale()) return;
+    setPickerError(error);
+    if (!error) {
+      setClasses(mapClasses(classRows));
       setCoaches(mapCoaches(coachRows));
     }
-    loadPickers();
-  }, []);
+    setPickersLoaded(true);
+  });
+
+  useEffect(() => {
+    if (!classId) void loadPickers();
+  }, [classId, month, loadPickers]);
 
   async function loadLessons(cls: ClassRow, forMonth: string, isStale: () => boolean) {
     const { start, end } = monthBounds(forMonth);
@@ -103,6 +110,7 @@ export function useSubstitutes() {
   const reload = useGuardedLoad(async (isStale) => {
     if (!selected || !month) {
       setLessons([]);
+      if (!selected) setLoadError(null);
       setLoading(false);
       return;
     }
@@ -137,7 +145,7 @@ export function useSubstitutes() {
     const who = coaches.find((c) => c.id === pickedCoach)?.name ?? "That coach";
     setPicking(null);
     setPickedCoach("");
-    await reload();
+    await Promise.all([reload(), covered.reload()]);
     setBusy(false);
     setMessage(
       `${who} is now teaching ${formatSgDate(date)}. This lesson has moved onto their marking list and off ${selected.coach_name}'s.`
@@ -153,7 +161,7 @@ export function useSubstitutes() {
       setMessage(`Could not remove: ${error}`);
       return;
     }
-    await reload();
+    await Promise.all([reload(), covered.reload()]);
     setBusy(false);
     setMessage(what);
   }
@@ -168,6 +176,20 @@ export function useSubstitutes() {
     setClassId(id);
     setPicking(null);
     setMessage(null);
+  }
+
+  const coveredLessons = useMemo(() => {
+    const labels = new Map(classOptions.map((o) => [o.id, o.label]));
+    return covered.lessons.map((l) => ({ ...l, class_title: labels.get(l.class_id) ?? l.class_title }));
+  }, [covered.lessons, classOptions]);
+
+  function canOpen(lesson: CoveredLesson) {
+    return classOptions.some((o) => o.id === lesson.class_id && !o.ambiguous);
+  }
+
+  function openLesson(lesson: CoveredLesson) {
+    setClassId(lesson.class_id);
+    openPicker(lesson.session_date);
   }
 
   function selectMonth(m: string) {
@@ -190,6 +212,10 @@ export function useSubstitutes() {
     picking,
     pickedCoach,
     selected,
+    covered: { ...covered, lessons: coveredLessons, loading: covered.loading || !pickersLoaded },
+    assignFirst: firstClassId ? () => selectClass(firstClassId) : null,
+    canOpen,
+    openLesson,
     setPickedCoach,
     setPicking,
     selectClass,
