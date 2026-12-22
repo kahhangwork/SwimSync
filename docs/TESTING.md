@@ -53,8 +53,8 @@ TEST_TZ=Pacific/Auckland npm test                  # ahead of UTC
 TEST_TZ=America/Los_Angeles npm test               # behind UTC
 ```
 
-**Time zones (2026-12-15).** The unit suites pin `TZ=UTC` unless `TEST_TZ` is set; CI's app job runs each suite
-three times (UTC, Auckland, Los Angeles). Each zone catches a different date bug: Auckland a formatter that gained
+**Time zones (2026-12-15).** The unit suites pin `TZ=UTC` unless `TEST_TZ` is set; CI's `frontend-tests` runs each suite
+three times (UTC, Auckland, Los Angeles), the admin one on a runner per zone. Each zone catches a different date bug: Auckland a formatter that gained
 an SGT `timeZone`, Los Angeles one that lost its `timeZone: "UTC"`. `lib/testTimezone.drift.test.ts` (both apps)
 asserts the runtime zone is the pinned one.
 
@@ -551,8 +551,8 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 > lists and the 13 pre-migration bodies (32 hits). Its DB half is `sg_date_label.test.sql` (pgTAP table).
 >
 > **Every fixture is now LOADED by CI too** (2026-08-01), by
-> `drivers/check-fixture-roundtrip.sh` — a step in `backend-tests`, which already boots a
-> Supabase stack. It runs **two passes**:
+> `drivers/check-fixture-roundtrip.sh` — its own CI job, `fixture-roundtrip`, split over two
+> runners (2026-12-22). It runs **two passes**:
 >
 > - **Pass 1, isolated** — snapshot every base-table row count in `public`/`auth`/`storage`,
 >   apply the fixture with **`ON_ERROR_STOP=1`**, apply its teardown, assert the counts came
