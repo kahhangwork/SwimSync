@@ -13,7 +13,7 @@ jest.mock("@expo/vector-icons", () => {
 
 const cls = (id: string, title: string, n: number): CoachClass => ({
   id, title, day_of_week: "saturday", start_time: "10:00", end_time: "11:00",
-  location_id: "l1", location_name: "Pool A", price_per_lesson: 25, student_count: n,
+  location_id: "l1", location_name: "Pool A", student_count: n,
 });
 
 function renderList(classes: CoachClass[]) {

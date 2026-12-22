@@ -7,7 +7,6 @@ import { formatAttendees } from "@/lib/attendanceSummary";
 import { formatTime } from "../domain/classesFormat";
 import { weekdayLabel } from "../domain/weekOrder";
 import type { useCoachClasses } from "../domain/useCoachClasses";
-import { formatSgd } from "@/lib/money";
 
 type Classes = ReturnType<typeof useCoachClasses>;
 
@@ -71,12 +70,6 @@ export function ClassList(p: Pick<Classes, "loading" | "classes" | "groups">) {
                         <Ionicons name="location-outline" size={14} color="#525252" />
                         <Text className="text-body text-ink-secondary">
                           {cls.location_name}
-                        </Text>
-                      </View>
-                      <View className="flex-row items-center gap-2">
-                        <Ionicons name="cash-outline" size={14} color="#525252" />
-                        <Text className="text-body text-ink-secondary">
-                          {formatSgd(cls.price_per_lesson)} / lesson
                         </Text>
                       </View>
                     </View>

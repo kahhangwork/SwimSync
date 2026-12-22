@@ -91,11 +91,15 @@ describe("fence rules — the purge's comment rules, as checks", () => {
     expect(coachScope().filter((s) => s.file.startsWith("features/")).length).toBeGreaterThan(20);
   });
 
-  it("the coach app never reads invoices, confirms a payment, or shows an Outstanding total (PRD: coaches see no money)", () => {
+  it("the coach app never reads invoices or a class price, confirms a payment, or shows an Outstanding total (PRD: coaches see no money but their own pay)", () => {
     assertNone(
-      hits(coachScope(), /["'`]invoices["'`]|confirm_invoice_paid|claim_invoice_paid|\bOutstanding\b/),
+      hits(coachScope(), /["'`]invoices["'`]|confirm_invoice_paid|claim_invoice_paid|\bOutstanding\b|price_per_lesson/),
       "Money lives on the admin panel (PRD §7.21, 'Coaches no longer see any money'). A private coach holds the tenant-admin role and acts there."
     );
+  });
+
+  it("the coach app names the columns it reads: * or an empty select() would load the class price without naming it", () => {
+    assertNone(hits(coachScope(), /["'`,(]\s*\*\s*[,"'`)]|\.select\(\s*\)/), "List the columns; price_per_lesson must stay out of the coach app.");
   });
 
   it("useReferral is loaded only by ReferralSection, never hoisted into the billing route", () => {

@@ -21,7 +21,6 @@ export const fetchCoachClasses = (coachId: string) =>
         end_time,
         location_id,
         locations(name),
-        price_per_lesson,
         student_class_enrolments(id, is_active)
       `)
     .eq("coach_id", coachId)

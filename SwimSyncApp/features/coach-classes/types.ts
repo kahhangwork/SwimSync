@@ -7,6 +7,5 @@ export type CoachClass = {
   end_time: string;
   location_id: string;
   location_name: string;
-  price_per_lesson: number;
   student_count: number;
 };

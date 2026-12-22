@@ -10,18 +10,18 @@ describe("classesFormat (characterisation)", () => {
     expect(formatTime("18:15:00")).toBe("6:15 PM");
   });
 
-  it("classesOf: counts only ACTIVE enrolments, price as a number, location '—' when not embedded", () => {
+  it("classesOf: counts only ACTIVE enrolments, location '—' when not embedded", () => {
     const [c, bare] = classesOf([
       {
         id: "c1", title: "Dolphins", day_of_week: "saturday", start_time: "09:00:00", end_time: "09:45:00",
-        location_id: "l1", locations: { name: "Pool A" }, price_per_lesson: "35",
+        location_id: "l1", locations: { name: "Pool A" },
         student_class_enrolments: [{ id: "e1", is_active: true }, { id: "e2", is_active: false }, { id: "e3", is_active: true }],
       },
-      { id: "c2", title: "X", day_of_week: "monday", start_time: "t", end_time: "t", location_id: null, locations: null, price_per_lesson: 0, student_class_enrolments: null },
+      { id: "c2", title: "X", day_of_week: "monday", start_time: "t", end_time: "t", location_id: null, locations: null, student_class_enrolments: null },
     ]);
     expect(c).toEqual({
       id: "c1", title: "Dolphins", day_of_week: "saturday", start_time: "09:00:00", end_time: "09:45:00",
-      location_id: "l1", location_name: "Pool A", price_per_lesson: 35, student_count: 2,
+      location_id: "l1", location_name: "Pool A", student_count: 2,
     });
     expect(bare.location_name).toBe("—");
     expect(bare.student_count).toBe(0);
