@@ -77,7 +77,14 @@ describe("SectionTabs", () => {
   });
 
   it("leaves out a page the role cannot open", async () => {
-    expect(names(await open("/invoices", role("billing")))).toEqual(["Invoices", "Credit notes"]);
+    expect(names(await open("/invoices", role("billing"))).filter(Boolean)).toEqual(["Monthly invoices"]);
+  });
+
+  it("shows Monthly invoices as the open tab on Credit notes, which has no tab of its own", async () => {
+    const tabs = await open("/credit-notes");
+    expect(names(tabs)).not.toContain("Credit notes");
+    const current = within(tabs!).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+    expect(current.map((a) => a.getAttribute("href"))).toEqual(["/invoices"]);
   });
 
   it("links to the settings behind the page, for a role that can open them", async () => {

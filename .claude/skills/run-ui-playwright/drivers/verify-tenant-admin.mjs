@@ -21,10 +21,13 @@ try {
   await page.waitForTimeout(1500);
   const body = await page.evaluate(() => document.body.innerText);
 
-  check("invoices page renders", body.includes("Invoices"), page.url());
+  check("invoices page renders", body.includes("Close the month"), page.url());
+
+  await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
 
   const runDay = await page
-    .getByLabel("Generate automatic invoices from day", { exact: true })
+    .getByLabel("Send from day", { exact: true })
     .inputValue()
     .catch(() => "");
   check(
@@ -38,14 +41,14 @@ try {
     !body.includes("Invoice generation runs for one business at a time")
   );
 
-  const input = page.getByLabel("Generate automatic invoices from day", { exact: true });
+  const input = page.getByLabel("Send from day", { exact: true });
   await input.fill("12");
-  await input.blur();
-  await page.waitForTimeout(1500);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByTestId("save-bar").getByText("Saved", { exact: true }).waitFor();
   await page.reload({ waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   const persisted = await page
-    .getByLabel("Generate automatic invoices from day", { exact: true })
+    .getByLabel("Send from day", { exact: true })
     .inputValue()
     .catch(() => "");
   check(

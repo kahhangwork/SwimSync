@@ -11,9 +11,15 @@ const check = (label, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 };
 
-const AUTO_TOGGLE = 'button[aria-label="Automatic monthly invoice generation"]';
-const autoToggle = (page) =>
-  page.getByRole("button", { name: "Automatic monthly invoice generation", exact: true });
+const autoToggle = (page) => page.getByRole("switch", { name: "Send invoices automatically", exact: true });
+const openSettings = async (page) => {
+  await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
+  await waitForAny(autoToggle(page).and(page.locator(":enabled")));
+};
+const save = async (page) => {
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByTestId("save-bar").getByText("Saved", { exact: true }).waitFor();
+};
 
 async function toggleBox(page) {
   return await autoToggle(page).evaluate((btn) => {
@@ -23,7 +29,7 @@ async function toggleBox(page) {
       track: { w: t.width, h: t.height, l: t.left, r: t.right },
       knob: { w: k.width, h: k.height, l: k.left, r: k.right },
       rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
-      pressed: btn.getAttribute("aria-pressed"),
+      pressed: btn.getAttribute("aria-checked"),
       disabled: btn.disabled,
     };
   });
@@ -46,7 +52,7 @@ const { browser, page } = await launch();
 try {
   await loginAdmin(page, "coach@swimsync.test", "password123");
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
-  await waitForAny(page.locator(`${AUTO_TOGGLE}:enabled`));
+  await waitForAny(page.getByTestId("billing-months"));
 
   const sgToday = new Date(
     nowSg().toLocaleString("en-US", { timeZone: "Asia/Singapore" }) // date-label-ok: SGT clock, never compared as text
@@ -68,6 +74,7 @@ try {
     !!max && max < `${sgToday.getFullYear()}-${String(sgToday.getMonth() + 1).padStart(2, "0")}`,
     `max=${max}`);
 
+  await openSettings(page);
   const before = await toggleBox(page);
   console.log("tenant-admin toggle:", JSON.stringify(before));
   assertToggleGeometry("tenant admin", before);
@@ -75,7 +82,7 @@ try {
 
   const wasPressed = before.pressed;
   await autoToggle(page).click();
-  await page.waitForTimeout(1500);
+  await save(page);
   const flipped = await toggleBox(page);
   check("clicking FLIPS the toggle", flipped.pressed !== wasPressed,
     `${wasPressed} -> ${flipped.pressed}`);
@@ -83,15 +90,14 @@ try {
   check("knob MOVES between states", flipped.knob.l !== before.knob.l,
     `${before.knob.l} -> ${flipped.knob.l}`);
 
-  await page.reload({ waitUntil: "networkidle" });
-  await waitForAny(page.locator(`${AUTO_TOGGLE}:enabled`));
+  await openSettings(page);
   const persisted = await toggleBox(page);
   check("the new state PERSISTS across a reload (it really saved)",
     persisted.pressed === flipped.pressed,
     `${flipped.pressed} -> ${persisted.pressed}`);
 
   await autoToggle(page).click();
-  await page.waitForTimeout(1500);
+  await save(page);
   const restored = await toggleBox(page);
   check("restored to the original state", restored.pressed === wasPressed);
 
@@ -107,9 +113,11 @@ try {
   check("platform admin is REFUSED the tenant invoices page",
     /This page shows a single business/.test(text));
   check("the refusal points at the Platform panel", /Platform/.test(text));
-  check("the invoices page did NOT mount (no toggle in the DOM)",
-    (await page.locator("button[aria-pressed]").count()) === 0);
-  check("no fabricated run day anywhere", !/Runs from day \d+/.test(text));
+  check("the invoices page did NOT mount (no Close the month card)", (await page.getByTestId("close-month").count()) === 0);
+  await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
+  await untilText(page, "This page shows a single business");
+  check("nor does Invoices and PayNow (no switch, no made-up billing day)",
+    (await autoToggle(page).count()) === 0 && (await page.locator("#run-day").count()) === 0);
 
   await page.screenshot({ path: `${SHOT}/invoice-controls-platform.png`, fullPage: true });
   console.log(`\nscreenshots in ${SHOT}`);

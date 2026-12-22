@@ -38,7 +38,7 @@ function Notes({ packages, readOnly }: { packages: boolean; readOnly: boolean })
 
   return (
     <div>
-      <PageHeader title="Credit notes" />
+      <PageHeader title="Credit notes" back={{ href: "/invoices", label: "Monthly invoices" }} />
 
       {loadError && (
         <div className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">

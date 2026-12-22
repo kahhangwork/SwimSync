@@ -11,6 +11,7 @@ const NAV_TENANT_PAGES = [
 ].map((m) => m[1]).sort();
 
 const ROLES_IS_ADMINS = "/roles";
+const NOT_IN_MENU = [ROLES_IS_ADMINS, "/credit-notes"];
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 
@@ -90,10 +91,10 @@ try {
   const tenantLinks = await sidebarLinks(page);
 
   const shown = [...tenantLinks].sort();
-  const missing = NAV_TENANT_PAGES.filter((h) => !shown.includes(h) && h !== ROLES_IS_ADMINS);
+  const missing = NAV_TENANT_PAGES.filter((h) => !shown.includes(h) && !NOT_IN_MENU.includes(h));
   const extra = shown.filter((h) => !NAV_TENANT_PAGES.includes(h));
-  check(`the menu and its tabs show exactly adminNav.ts's ${NAV_TENANT_PAGES.length} business pages, Admins and Roles as one link`,
-    NAV_TENANT_PAGES.length > 0 && missing.length === 0 && extra.length === 0 && shown.length === NAV_TENANT_PAGES.length - 1,
+  check(`the menu and its tabs show exactly adminNav.ts's ${NAV_TENANT_PAGES.length} business pages, Admins and Roles as one link and Credit notes inside Monthly invoices`,
+    NAV_TENANT_PAGES.length > 0 && missing.length === 0 && extra.length === 0 && shown.length === NAV_TENANT_PAGES.length - NOT_IN_MENU.length,
     `missing ${JSON.stringify(missing)} · extra ${JSON.stringify(extra)} · shown ${shown.length}`);
   check("the menu does NOT show Platform", !tenantLinks.includes("/platform"));
 

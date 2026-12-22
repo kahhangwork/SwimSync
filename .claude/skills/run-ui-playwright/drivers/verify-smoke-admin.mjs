@@ -36,7 +36,7 @@ const TENANT_ROUTES = [
   ["/substitutes",  "Substitutes"],
   ["/trials",       "Trials"],
   ["/makeups",      "Make-ups"],
-  ["/invoices",     "Invoices"],
+  ["/invoices",     "Monthly invoices"],
   ["/packages",     "Packages"],
   ["/referrals",    "Referrals"],
   ["/holidays",     "Holidays"],
@@ -50,6 +50,7 @@ const TENANT_ROUTES = [
   ["/history",      "Change history"],
   ["/settings/class-types", "Class types"],
   ["/settings/packages", "Packages for sale"],
+  ["/settings/invoices", "Invoices and PayNow"],
   ["/settings/coach-pay", "Coach pay rules"],
   ["/settings/referrals", "Referral programme"],
 ];

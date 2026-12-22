@@ -11,6 +11,7 @@ import {
   sectionsFor,
   sectionForPath,
   NAV_SECTIONS,
+  OPENS_FROM,
   SETTINGS_FOR,
   areaForPath,
 } from "./adminNav";
@@ -44,7 +45,7 @@ describe("areaForPath", () => {
 describe("navFor", () => {
   it("gives a business admin every business page and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
-    expect(hrefs).toHaveLength(31);
+    expect(hrefs).toHaveLength(32);
     expect(hrefs).toContain("/roles");
     expect(hrefs).toContain("/business");
     expect(hrefs).toContain("/assessment");
@@ -85,7 +86,7 @@ describe("navFor", () => {
       ["operations", "profile", "admins", "pricing", "billing", "packages", "wages", "accounting"]
         .map((area) => ({ area, level: "edit" }))
     );
-    expect(navFor(A_TENANT, all)).toHaveLength(31);
+    expect(navFor(A_TENANT, all)).toHaveLength(32);
   });
 
   it("gives a platform admin ONLY Platform", () => {
@@ -202,6 +203,7 @@ describe("every page keeps its permission area", () => {
       "/levels": "operations",
       "/settings/class-types": "operations",
       "/settings/packages": "packages",
+      "/settings/invoices": "billing",
       "/settings/coach-pay": "wages",
       "/settings/referrals": "packages",
       "/platform": null,
@@ -214,7 +216,7 @@ describe("sections and tabs (presentation layer over NAV)", () => {
 
   it("puts every page in exactly one section", () => {
     const placed = NAV_SECTIONS.flatMap((s) => s.hrefs);
-    expect([...placed].sort()).toEqual(NAV.map((n) => n.href).sort());
+    expect([...placed, ...Object.keys(OPENS_FROM)].sort()).toEqual(NAV.map((n) => n.href).sort());
   });
 
   it("gives a business the eight sections, in order", () => {
@@ -226,7 +228,7 @@ describe("sections and tabs (presentation layer over NAV)", () => {
   it.each([
     ["owner", A_TENANT, role(...ADMIN_AREAS), ["home", "schedule", "students", "classes", "billing", "team", "reports", "settings"]],
     ["front desk", A_TENANT, role("operations"), ["home", "schedule", "students", "classes", "team", "reports", "settings"]],
-    ["billing view", A_TENANT, role("billing"), ["home", "billing"]],
+    ["billing view", A_TENANT, role("billing"), ["home", "billing", "settings"]],
     ["packages only", A_TENANT, role("packages"), ["home", "students", "billing", "settings"]],
     ["wages only", A_TENANT, role("wages"), ["home", "team", "settings"]],
     ["platform admin", null, role(), ["platform"]],
@@ -234,7 +236,9 @@ describe("sections and tabs (presentation layer over NAV)", () => {
     const allowed = navFor(tenant, perms).map((n) => n.href);
     const sections = sectionsFor(tenant, perms);
     expect(sections.map((s) => s.section.id)).toEqual(ids);
-    expect(sections.flatMap((s) => s.tabs.map((t) => t.href)).sort()).toEqual([...allowed].sort());
+    const shown = sections.flatMap((s) => s.tabs.map((t) => t.href));
+    const inside = Object.keys(OPENS_FROM).filter((href) => shown.includes(OPENS_FROM[href]));
+    expect([...shown, ...inside].sort()).toEqual([...allowed].sort());
     for (const { tabs } of sections) expect(allowed).toContain(tabs[0].href);
   });
 
@@ -259,6 +263,7 @@ describe("sectionForPath", () => {
   it.each([
     ["/dashboard", "home"],
     ["/invoices", "billing"],
+    ["/credit-notes", "billing"],
     ["/lessons/abc/2026-12-22", "schedule"],
     ["/assessment/abc", "classes"],
     ["/levels", "settings"],
@@ -268,6 +273,18 @@ describe("sectionForPath", () => {
 
   it("does not let a prefix collision mark the wrong section", () => {
     expect(sectionForPath("/invoicesish")).toBeNull();
+  });
+});
+
+describe("a page without a tab", () => {
+  const page = (href: string) => readFileSync(join(__dirname, "..", "app", "(admin)", href, "page.tsx"), "utf8");
+  const area = (href: string) => NAV.find((n) => n.href === href)!.area;
+
+  it.each(Object.entries(OPENS_FROM))("%s is linked from %s, links back, and needs the same permission", (href, parent) => {
+    const label = NAV.find((n) => n.href === parent)!.label;
+    expect(page(parent)).toContain(`related={{ href: "${href}"`);
+    expect(page(href)).toContain(`back={{ href: "${parent}", label: "${label}" }}`);
+    expect(area(href)).toBe(area(parent));
   });
 });
 

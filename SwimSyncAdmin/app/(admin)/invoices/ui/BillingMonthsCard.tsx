@@ -62,18 +62,13 @@ export function BillingMonthsCard({
   const offscreen = undeliveredProps.undelivered.filter((u) => !shown.has(u.billingMonth)).length;
 
   return (
-    <div
-      data-testid="billing-months"
-      className="mb-5 rounded-card border border-border bg-surface p-4"
-    >
-      <p className="text-headline font-semibold text-ink">Billing months</p>
-
+    <div data-testid="billing-months" className="mt-4 border-t border-divider pt-2">
       {loadError ? (
         <p className="mt-2 rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-label text-status-danger-text">
           Could not load billing months: {loadError}
         </p>
       ) : (
-        <ul className="mt-2 divide-y divide-divider">
+        <ul className="divide-y divide-divider">
           {visible.map((row) => (
             <MonthRow
               key={row.month}

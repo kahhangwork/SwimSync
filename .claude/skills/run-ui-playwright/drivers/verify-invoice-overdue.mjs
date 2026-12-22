@@ -37,12 +37,21 @@ try {
   check("the Due column shows c1's stored date",
     (await rowOf(page, 1).getByText(label(dueOf(1)), { exact: true }).count()) === 1, label(dueOf(1)));
 
+  await page.goto(`${ADMIN}/invoices?status=overdue`, { waitUntil: "networkidle" });
+  await waitForAny(rowOf(page, 1));
+  await rowOf(page, 3).waitFor({ state: "detached", timeout: 10000 }).catch(() => {});
+  check("opened with ?status=overdue, the list shows only overdue invoices",
+    (await rowOf(page, 1).count()) === 1 && (await rowOf(page, 4).count()) === 1 &&
+      (await rowOf(page, 2).count()) === 0 && (await rowOf(page, 3).count()) === 0);
+
+  await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
   const days = page.locator("#payment-days");
+  await days.waitFor();
   check("Days to pay shows the default 14", (await days.inputValue()) === "14", await days.inputValue());
   await days.fill("21");
-  await days.blur();
-  await page.waitForTimeout(1500);
-  check("Days to pay: no refusal shown", (await page.locator("#payment-days-message").count()) === 0);
+  await page.getByRole("button", { name: "Save changes" }).click();
+  await page.getByTestId("save-bar").getByText("Saved", { exact: true }).waitFor();
+  check("Days to pay: no refusal shown", (await page.getByTestId("save-bar").getByRole("alert").count()) === 0);
   check("Days to pay: stored 21 (guard_tenant_columns let billing edit through)",
     sql(`SELECT invoice_payment_days FROM tenants WHERE id = '${T}'`) === "21");
   await page.reload({ waitUntil: "networkidle" });
@@ -50,6 +59,8 @@ try {
   check("Days to pay: 21 survives a reload", (await page.locator("#payment-days").inputValue()) === "21");
   check("Days to pay: existing due dates did not move (D2)", dueOf(3) === todaySg());
 
+  await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
+  await waitForAny(rowOf(page, 1));
   const newDue = addDaysIso(todaySg(), 30);
   const oldDue = dueOf(1);
   await (await rowAction(rowOf(page, 1), "Change due date")).click();

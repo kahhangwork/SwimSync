@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { TablePager } from "@/components/TablePager";
 import { PageHeader } from "@/components/PageHeader";
 import { useInvoiceList } from "./domain/useInvoiceList";
@@ -18,15 +19,25 @@ import { UnclaimedModal } from "./ui/UnclaimedModal";
 import { OrphanReport } from "./ui/OrphanReport";
 import { PendingDebits } from "./ui/PendingDebits";
 import { GenerationPanel } from "./ui/GenerationPanel";
-import { BillingSettingsCard } from "./ui/BillingSettingsCard";
+import { CloseMonthCard } from "./ui/CloseMonthCard";
 import { BillingMonthsCard } from "./ui/BillingMonthsCard";
 import { ConfirmGenerateModal } from "./ui/ConfirmGenerateModal";
 import { BlockedLessonsModal } from "./ui/BlockedLessonsModal";
 import { ReminderQueue } from "./ui/ReminderQueue";
 import { ChangeDueDateModal } from "./ui/ChangeDueDateModal";
 import { useInvoiceAccess } from "./domain/useInvoiceAccess";
+import { STATUS_FILTERS } from "./constants";
 
 export default function InvoicesPage() {
+  return (
+    <Suspense fallback={<div className="text-body text-ink-muted">Loading…</div>}>
+      <InvoicesInner />
+    </Suspense>
+  );
+}
+
+function InvoicesInner() {
+  const asked = useSearchParams().get("status")?.toLowerCase();
   const list = useInvoiceList();
   const tenant = useTenantBilling();
   const { tenantId, isPlatformAdmin, businessName } = tenant;
@@ -48,6 +59,8 @@ export default function InvoicesPage() {
   });
 
   useEffect(() => {
+    const status = [...STATUS_FILTERS, "Overdue"].find((name) => name.toLowerCase() === asked);
+    if (status) list.setStatusFilter(status);
     tenant.loadTenant().then((tid) => {
       if (tid) {
         orphans.loadOrphans(tid);
@@ -56,7 +69,6 @@ export default function InvoicesPage() {
       }
     });
   }, []);
-
 
   const blocked = generateBlockedReason(months.rows, generate.genMonth);
   const blockedReason = blocked && {
@@ -67,7 +79,7 @@ export default function InvoicesPage() {
 
   return (
     <div>
-      <PageHeader title="Invoices" />
+      <PageHeader title="Monthly invoices" related={{ href: "/credit-notes", label: "Credit notes" }} />
 
       <OutstandingCards
         summary={list.summary}
@@ -99,39 +111,40 @@ export default function InvoicesPage() {
         onSettle={orphans.handleSettleOrphan}
       />
 
-      <BillingMonthsCard
-        rows={months.rows}
-        loaded={months.loaded}
-        loadError={months.loadError}
-        showAll={months.showAll}
-        setShowAll={months.setShowAll}
-        expanded={months.expanded}
-        setExpanded={months.setExpanded}
-        staleNote={months.staleNote}
-        onSelectMonth={generate.setGenMonth}
-        onOpenUnclaimed={(row) =>
-          months.openUnclaimed(row, generate.setGenMonth, unclaimed.setUnclaimed)
-        }
-        onOpenBlocked={(row) => {
-          generate.setGenMonth(row.month);
-          generate.setBlockedLessons(row.recentRuns[0]?.blocking ?? []);
-        }}
-        undelivered={months.undelivered}
-        undeliveredError={months.undeliveredError}
-        resendingInvoice={months.resendingInvoice}
-        resendInvoiceError={months.resendInvoiceError}
-        onResendInvoice={months.resendInvoice}
-      />
-
-      <GenerationPanel
-        genMonth={generate.genMonth}
-        setGenMonth={generate.setGenMonth}
-        latestBillableMonth={generate.latestBillableMonth}
-        generating={generate.generating}
-        onGenerate={generate.openConfirm}
-        genResult={generate.genResult}
-        blockedReason={blockedReason}
-      />
+      <CloseMonthCard>
+        <GenerationPanel
+          genMonth={generate.genMonth}
+          setGenMonth={generate.setGenMonth}
+          latestBillableMonth={generate.latestBillableMonth}
+          generating={generate.generating}
+          onGenerate={generate.openConfirm}
+          genResult={generate.genResult}
+          blockedReason={blockedReason}
+        />
+        <BillingMonthsCard
+          rows={months.rows}
+          loaded={months.loaded}
+          loadError={months.loadError}
+          showAll={months.showAll}
+          setShowAll={months.setShowAll}
+          expanded={months.expanded}
+          setExpanded={months.setExpanded}
+          staleNote={months.staleNote}
+          onSelectMonth={generate.setGenMonth}
+          onOpenUnclaimed={(row) =>
+            months.openUnclaimed(row, generate.setGenMonth, unclaimed.setUnclaimed)
+          }
+          onOpenBlocked={(row) => {
+            generate.setGenMonth(row.month);
+            generate.setBlockedLessons(row.recentRuns[0]?.blocking ?? []);
+          }}
+          undelivered={months.undelivered}
+          undeliveredError={months.undeliveredError}
+          resendingInvoice={months.resendingInvoice}
+          resendInvoiceError={months.resendInvoiceError}
+          onResendInvoice={months.resendInvoice}
+        />
+      </CloseMonthCard>
 
       <UnclaimedModal
         unclaimed={unclaimed.unclaimed}
@@ -221,28 +234,6 @@ export default function InvoicesPage() {
         error={list.dueError}
         onClose={list.closeChangeDue}
         onSave={list.handleChangeDue}
-      />
-
-      <BillingSettingsCard
-        autoEnabled={tenant.autoEnabled}
-        togglingAuto={tenant.togglingAuto}
-        onToggleAuto={tenant.handleToggleAuto}
-        runDay={tenant.runDay}
-        setRunDay={tenant.setRunDay}
-        savingRunDay={tenant.savingRunDay}
-        runDayMessage={tenant.runDayMessage}
-        onSaveRunDay={tenant.handleSaveRunDay}
-        paymentDays={tenant.paymentDays}
-        setPaymentDays={tenant.setPaymentDays}
-        savingPaymentDays={tenant.savingPaymentDays}
-        paymentDaysMessage={tenant.paymentDaysMessage}
-        onSavePaymentDays={tenant.handleSavePaymentDays}
-        paynowUen={tenant.paynowUen}
-        setPaynowUen={tenant.setPaynowUen}
-        paynowMobile={tenant.paynowMobile}
-        setPaynowMobile={tenant.setPaynowMobile}
-        onSavePaynow={tenant.handleSavePaynow}
-        paynowSaved={tenant.paynowSaved}
       />
     </div>
   );

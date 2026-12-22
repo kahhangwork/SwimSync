@@ -52,7 +52,7 @@ await loginAdmin(admin, "coach@swimsync.test", "password123");
 
 async function openCoverageModal() {
   await admin.goto(`${ADMIN}/invoices`);
-  await waitForAny(admin.locator('button[aria-label="Automatic monthly invoice generation"]:enabled'));
+  await waitForAny(admin.getByTestId("billing-months"));
   await admin.fill('input[type="month"]', missingIso.slice(0, 7));
   await admin.waitForTimeout(500);
   await admin.getByRole("button", { name: /Generate Invoices/i }).click();

@@ -5,11 +5,12 @@ import Link from "next/link";
 import { Settings } from "lucide-react";
 import { NavBadge } from "@/components/NavBadge";
 import { useNav } from "@/components/NavContext";
-import { SETTINGS_FOR, sectionForPath } from "@/lib/adminNav";
+import { SETTINGS_FOR, sectionForPath, tabFor } from "@/lib/adminNav";
 import { cn } from "@/lib/utils";
 
 export function SectionTabs() {
-  const { pathname, sections, counts } = useNav();
+  const { pathname: page, sections, counts } = useNav();
+  const pathname = tabFor(page);
   const row = useRef<HTMLElement>(null);
   const id = sectionForPath(pathname)?.id;
   const here = sections.find(({ section }) => section.id === id);

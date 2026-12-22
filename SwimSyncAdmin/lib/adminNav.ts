@@ -35,7 +35,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/claims",       label: "Parent requests",   scope: "tenant",   area: "operations" },
   { href: "/classes",      label: "Classes",           scope: "tenant",   area: "operations" },
   { href: "/assessment",   label: "Assessment",        scope: "tenant",   area: "operations" },
-  { href: "/invoices",     label: "Invoices",          scope: "tenant",   area: "billing" },
+  { href: "/invoices",     label: "Monthly invoices",  scope: "tenant",   area: "billing" },
   { href: "/packages",     label: "Packages",          scope: "tenant",   area: "packages" },
   { href: "/credit-notes", label: "Credit notes",      scope: "tenant",   area: "billing" },
   { href: "/referrals",    label: "Referrals",         scope: "tenant",   area: "packages" },
@@ -51,6 +51,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/levels",       label: "Levels and grades", scope: "tenant",   area: "operations" },
   { href: "/settings/class-types", label: "Class types",      scope: "tenant", area: "operations" },
   { href: "/settings/packages", label: "Packages for sale",   scope: "tenant", area: "packages" },
+  { href: "/settings/invoices", label: "Invoices and PayNow", scope: "tenant", area: "billing" },
   { href: "/settings/coach-pay", label: "Coach pay rules",    scope: "tenant", area: "wages" },
   { href: "/settings/referrals", label: "Referral programme", scope: "tenant", area: "packages" },
   { href: "/platform",     label: "Platform",          scope: "platform", area: null },
@@ -100,10 +101,10 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { id: "schedule", label: "Schedule", icon: CalendarDays, hrefs: ["/calendar", "/lessons", "/makeups", "/substitutes", "/holidays"] },
   { id: "students", label: "Students", icon: Users,        hrefs: ["/students", "/parents", "/trials", "/unassigned", "/claims", "/referrals"] },
   { id: "classes",  label: "Classes",  icon: Layers,       hrefs: ["/classes", "/assessment"] },
-  { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/invoices", "/packages", "/credit-notes"] },
+  { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/invoices", "/packages"] },
   { id: "team",     label: "Team",     icon: UserCog,      hrefs: ["/coaches", "/wages"] },
   { id: "reports",  label: "Reports",  icon: BarChart3,    hrefs: ["/accounting", "/attendance", "/history"] },
-  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/packages", "/settings/coach-pay", "/settings/referrals"] },
+  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/invoices", "/settings/packages", "/settings/coach-pay", "/settings/referrals"] },
   { id: "platform", label: "Platform", icon: Globe,        hrefs: ["/platform"] },
 ];
 
@@ -113,9 +114,14 @@ export const SETTINGS_FOR: Readonly<Record<string, string>> = {
   "/assessment": "/levels",
   "/holidays": "/settings/packages",
   "/packages": "/settings/packages",
+  "/invoices": "/settings/invoices",
   "/wages": "/settings/coach-pay",
   "/referrals": "/settings/referrals",
 };
+
+export const OPENS_FROM: Readonly<Record<string, string>> = { "/credit-notes": "/invoices" };
+
+export const tabFor = (pathname: string): string => OPENS_FROM[pathname] ?? pathname;
 
 export type VisibleSection = { section: NavSection; tabs: NavItem[] };
 
@@ -131,5 +137,5 @@ export function sectionsFor(
 }
 
 export function sectionForPath(pathname: string): NavSection | null {
-  return NAV_SECTIONS.find((s) => s.hrefs.some((href) => isUnder(pathname, href))) ?? null;
+  return NAV_SECTIONS.find((s) => s.hrefs.some((href) => isUnder(tabFor(pathname), href))) ?? null;
 }

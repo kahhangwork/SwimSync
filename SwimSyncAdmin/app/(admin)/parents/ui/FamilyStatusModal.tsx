@@ -89,7 +89,7 @@ export function FamilyStatusModal(p: Props) {
               <>
                 {" "}
                 A <strong>pending charge</strong> (money the family owes) must be
-                settled or written off — on the Invoices page — before they can be
+                settled or written off — on Monthly invoices — before they can be
                 set inactive.
               </>
             )}

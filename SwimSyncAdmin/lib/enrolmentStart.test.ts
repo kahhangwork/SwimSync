@@ -78,13 +78,13 @@ describe("bucketStart — RISK 1: every past month, not only sealed ones", () =>
 });
 
 describe("startWarnings", () => {
-  it("names the sealed month and sends the owner, not the Invoices page (RISK 16)", () => {
+  it("names the sealed month and sends the owner, not Monthly invoices (RISK 16)", () => {
     const w = startWarnings(B({ lastSealedMonth: "2026-09", floor: "2026-09-01" }), "2026-09-21", "Kai");
     expect(w).toHaveLength(1);
     expect(w[0].tone).toBe("sealed");
     expect(w[0].text).toContain("September is already billed. 2 lessons");
     expect(w[0].text).toContain("business owner");
-    expect(w[0].text).not.toContain("Invoices page");
+    expect(w[0].text).not.toMatch(/invoices/i);
   });
 
   it("an unbilled earlier month says what it blocks", () => {

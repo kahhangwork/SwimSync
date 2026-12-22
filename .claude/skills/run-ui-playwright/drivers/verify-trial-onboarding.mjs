@@ -68,7 +68,7 @@ check(
 await page.screenshot({ path: shot("trial-02-admin-students.png"), fullPage: true });
 
 await page.goto(`${ADMIN}/invoices`);
-await waitForAny(page.locator('button[aria-label="Automatic monthly invoice generation"]:enabled'));
+await waitForAny(page.getByTestId("billing-months"));
 
 await tap(page.getByRole("button", { name: "Generate Invoices", exact: true }), "generate");
 await page.waitForTimeout(1500);

@@ -1,9 +1,7 @@
 "use client";
 
-import { InfoTip } from "@/components/ui/InfoTip";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/Button";
-import { SectionHeading } from "@/components/ui/SectionHeading";
 
 export type GenerateBlockedReason = { monthLabel: string; count: number; onReview: () => void };
 
@@ -25,11 +23,7 @@ export function GenerationPanel({
   blockedReason?: GenerateBlockedReason | null;
 }) {
   return (
-    <div className="mb-5 rounded-card border border-border bg-surface p-4">
-      <div className="flex items-center">
-        <SectionHeading>Generate invoices</SectionHeading>
-        <InfoTip about="manual billing" text="The month must have ended and required attendance must be marked. Each parent gets one invoice for all their children. Manual billing works even with automatic billing off and leaves the schedule unchanged." />
-      </div>
+    <>
       <div className="mt-3 flex flex-wrap items-end gap-4">
         <div>
           <label className="block text-label font-medium text-ink-muted mb-1">
@@ -71,6 +65,6 @@ export function GenerationPanel({
           {genResult}
         </p>
       )}
-    </div>
+    </>
   );
 }

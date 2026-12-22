@@ -30,7 +30,7 @@ describe("SettingsNav", () => {
   it("lists each page once, with Admins and roles as one", () => {
     open("/levels");
     expect(links()).toEqual([
-      "Business profile", "Admins and roles", "Class types", "Locations", "Levels and grades", "Packages for sale", "Coach pay rules", "Referral programme",
+      "Business profile", "Admins and roles", "Class types", "Locations", "Levels and grades", "Invoices and PayNow", "Packages for sale", "Coach pay rules", "Referral programme",
     ]);
   });
 

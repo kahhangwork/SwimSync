@@ -39,7 +39,7 @@ const [TODAY, LESSON, NEXT] = sql(
 console.log(`today ${TODAY}, marked lesson ${LESSON}, make-up lesson ${NEXT}`);
 
 const OPS_PAGES = ["/calendar", "/lessons", "/students", "/classes", "/makeups", "/trials", "/unassigned", "/settings/class-types"];
-const MONEY_PAGES = ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles", "/settings/packages", "/settings/coach-pay", "/settings/referrals"];
+const MONEY_PAGES = ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles", "/settings/packages", "/settings/invoices", "/settings/coach-pay", "/settings/referrals"];
 
 const results = [];
 const check = async (name, pass, detail = "") => {
@@ -109,6 +109,13 @@ try {
   await check("1c. a typed /settings/coach-pay is refused too, with no pay setting on it",
     pay.includes("Your role doesn") && pay.includes("Wages") && !pay.includes("cancelled by rain"),
     pay.replace(/\s+/g, " ").slice(0, 200));
+
+  await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  const billing = await bodyText(page);
+  await check("1d. a typed /settings/invoices is refused too, with no PayNow field on it",
+    billing.includes("Your role doesn") && (await page.locator("#paynow-uen, #run-day").count()) === 0,
+    billing.replace(/\s+/g, " ").slice(0, 200));
 
   await page.goto(`${ADMIN}/calendar?view=day&date=${LESSON}`, { waitUntil: "networkidle" });
   const card = page.getByTestId("lesson-card").filter({ hasText: "FD Monday Squad" });

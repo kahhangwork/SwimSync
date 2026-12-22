@@ -17,7 +17,7 @@ const { browser, page } = await launch();
 const context = page.context();
 try {
   await loginAdmin(page, "pay-driver-admin@swimsync.test", "password123");
-  await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
+  await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
   await settles(page, () => document.querySelector("#paynow-mobile")?.value === "91234567");
 
   const uenField = page.locator("#paynow-uen");
@@ -27,14 +27,19 @@ try {
   check("settings: the fixture's mobile proxy is loaded",
     (await mobileField.inputValue()) === "91234567");
 
+  const bar = page.getByTestId("save-bar");
+  await mobileField.fill("98765432");
+  await bar.getByText("Unsaved changes").waitFor();
   await mobileField.fill("+65 9123 4567");
   await mobileField.blur();
-  await page.waitForTimeout(1200);
-  check("settings: blur saves and confirms",
-    await page.getByText("PayNow details saved.").isVisible());
-  check("settings: the save normalized +65 form to bare digits",
+  await bar.waitFor({ state: "detached" }).catch(() => {});
+  check("settings: the saved number typed another way is not a change", (await bar.count()) === 0);
+  check("settings: +65 form is read as bare digits",
     (await mobileField.inputValue()) === "91234567",
     await mobileField.inputValue());
+
+  await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
+  await waitForAny(page.locator("tbody tr").filter({ hasText: "Pay Driver Parent" }));
 
   const payRow = await rowIn(page.locator("table"), "Pay Driver Parent");
   const waItem = await rowAction(payRow, "WhatsApp");
