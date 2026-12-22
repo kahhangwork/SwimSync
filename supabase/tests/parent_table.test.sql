@@ -109,6 +109,8 @@ VALUES (pg_temp.sid(41),pg_temp.sid(1),'Eight',8,30,12);
 INSERT INTO parent_packages (id,tenant_id,parent_id,product_id)
 SELECT pg_temp.sid(42),pg_temp.sid(1),id,pg_temp.sid(41) FROM families WHERE n=13;
 
+ANALYZE parents, profiles, parent_tenants;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 UPDATE parent_packages SET status='active' WHERE id=pg_temp.sid(42);
