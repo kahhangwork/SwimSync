@@ -8,7 +8,7 @@ if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   process.exit(2);
 }
 
-const EXPECTED_CHECKS = 9;
+const EXPECTED_CHECKS = 10;
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
 if (!DB) throw new Error("no running supabase_db_* container — `supabase start` first");
@@ -141,5 +141,5 @@ try {
 
 const passed = results.filter((r) => r.pass).length;
 console.log(`\n${passed}/${results.length} checks passed`);
-if (results.length !== EXPECTED_CHECKS + 1) console.log(`(expected ${EXPECTED_CHECKS + 1} checks)`);
-process.exit(passed === results.length && results.length === EXPECTED_CHECKS + 1 ? 0 : 1);
+if (results.length !== EXPECTED_CHECKS) console.log(`(expected ${EXPECTED_CHECKS} checks)`);
+process.exit(passed === results.length && results.length === EXPECTED_CHECKS ? 0 : 1);

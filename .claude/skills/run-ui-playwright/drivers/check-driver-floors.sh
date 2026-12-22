@@ -27,6 +27,22 @@ verdict() {
   fi
 }
 
+own_count() {
+  local name="$1" file="$2" own floor
+  grep -q 'EXPECTED_CHECKS' "$file" || return 0
+  own="$(sed -nE 's/^const EXPECTED_CHECKS = ([0-9]+);$/\1/p' "$file")"
+  floor="$(awk -F'\t' -v d="$name" '$1 == d { print $2 }' "$FLOORS")"
+  if [[ ! "$own" =~ ^[0-9]+$ ]]; then
+    echo "$name: write its count once, as: const EXPECTED_CHECKS = $floor;"; return 1
+  fi
+  if grep -qE 'EXPECTED_CHECKS *[-+*/]|[0-9] *[-+*/] *EXPECTED_CHECKS' "$file"; then
+    echo "$name: compares with EXPECTED_CHECKS plus or minus something. Put the real total in EXPECTED_CHECKS"; return 1
+  fi
+  if [[ "$own" != "$floor" ]]; then
+    echo "$name: EXPECTED_CHECKS is $own in the driver but its floor is $floor. Set both to the total a run prints"; return 1
+  fi
+}
+
 selftest() {
   local tmp rc want name body out FLOORS
   tmp="$(mktemp -d)"
@@ -53,6 +69,24 @@ red|a|4/5 checks passed
 red|a|4 passed, 0 failed  (9/9 tables measured)
 red|a|on 12/16 the page opened
 red|b|5/5 checks passed
+CASES
+  while IFS='|' read -r want body; do
+    printf '%b\n' "$body" > "$tmp/driver"
+    rc=0
+    out="$(own_count a "$tmp/driver")" || rc=1
+    case "$want" in
+      pass) [[ $rc == 0 && -z "$out" ]] ;;
+      red) [[ $rc == 1 && -n "$out" ]] ;;
+    esac || { echo "✗ check-driver-floors self-test: wanted $want for '$body', got rc=$rc '$out'" >&2; rm -rf "$tmp"; exit 2; }
+  done <<'CASES'
+pass|const passed = 5;
+pass|const EXPECTED_CHECKS = 5;\nif (n !== EXPECTED_CHECKS) fail();
+red|const EXPECTED_CHECKS = 4;
+red|const EXPECTED_CHECKS = 6;
+red|const EXPECTED_CHECKS = 5;\nif (n !== EXPECTED_CHECKS + 1) fail();
+red|const EXPECTED_CHECKS = 5;\nif (n !== 1 + EXPECTED_CHECKS) fail();
+red|let EXPECTED_CHECKS = 5;
+red|const EXPECTED_CHECKS = 5;\nconst EXPECTED_CHECKS = 5;
 CASES
   rm -rf "$tmp"
 }
@@ -85,10 +119,17 @@ if [[ -n "$drift" ]]; then
   exit 1
 fi
 
+mismatch="$(for f in verify-*.mjs; do name="${f#verify-}"; own_count "${name%.mjs}" "$f" || true; done)"
+if [[ -n "$mismatch" ]]; then
+  echo "✗ a driver's own count and its floor in $FLOORS disagree:"
+  sed 's/^/    /' <<<"$mismatch"
+  exit 1
+fi
+
 noexit="$(grep -L 'process\.exit(' verify-*.mjs selftest-lib.mjs || true)"
 if [[ -n "$noexit" ]]; then
   echo "✗ these never call process.exit(), so a Chrome connection that stays open holds them until the timeout — end the file with process.exit();"
   sed 's/^/    /' <<<"$noexit"
   exit 1
 fi
-echo "✓ all $n drivers have a check-total floor and call process.exit()"
+echo "✓ all $n drivers have a check-total floor, agree with it and call process.exit()"
