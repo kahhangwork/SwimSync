@@ -1,3 +1,4 @@
+import { canStillView } from "./adminAccess.rpc";
 import { supabase } from "./supabase";
 import { isPaymentTag, type PaymentTag } from "./paymentTag";
 
@@ -17,6 +18,6 @@ export async function readPaymentTag(tenantId: string, studentId: string): Promi
     .eq("student_id", studentId)
     .maybeSingle();
   if (error) return null;
-  const tag = data?.payment_tag ?? "monthly";
-  return isPaymentTag(tag) ? tag : null;
+  if (!data) return await canStillView(tenantId, "billing", "packages") ? "monthly" : null;
+  return isPaymentTag(data.payment_tag) ? data.payment_tag : null;
 }

@@ -66,11 +66,13 @@ export function useClassList() {
     setRevision(previous => previous + 1);
   }
 
-  async function loadCoaches(seesPay: boolean) {
-    const [{ data }, { data: shadowRates }] = await Promise.all([
+  async function loadCoaches(seesPay: boolean, tenantId: string | null) {
+    const [{ data }, { data: rates }] = await Promise.all([
       repo.loadCoaches(),
       seesPay ? repo.loadShadowRates() : { data: null },
     ]);
+    const believable = rates && (rates.length > 0 || (!!tenantId && await repo.canStillView(tenantId, "wages")));
+    const shadowRates = believable ? rates : null;
     const earliestShadowRate = new Map<string, string>();
     for (const r of shadowRates ?? []) {
       const seen = earliestShadowRate.get(r.coach_id);

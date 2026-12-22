@@ -144,6 +144,7 @@ export function fetchLevels() {
     .order("label");
 }
 
+export { canStillView } from "@/lib/adminAccess.rpc";
 export { updateStudentLevel } from "@/lib/studentLevel.repo";
 
 export function loadUpcomingBookings(today: string, from: number, to: number) {

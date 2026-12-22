@@ -1,6 +1,6 @@
+import { canStillView } from "@/lib/adminAccess.rpc";
 import { displayPhone } from "@/lib/contactPhone";
 import type { DataOf, Rpc } from "@/lib/database.overrides";
-import { can, permissionsFromRows } from "@/lib/permissions";
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import { checkServerPage, type ServerPage, type TableChoice } from "@/lib/tableQuery";
@@ -149,9 +149,8 @@ export function loadCoachRates(coachIds: string[]) {
       (row.role === "main" || row.role === "shadow"));
 }
 
-export async function canStillViewPay(tenantId: string) {
-  const { data, error } = await supabase.rpc("my_admin_permissions", { p_tenant: tenantId });
-  return !error && can(permissionsFromRows(data), "wages", "view");
+export function canStillViewPay(tenantId: string) {
+  return canStillView(tenantId, "wages");
 }
 
 export type CoachRateInsert = {

@@ -30,7 +30,7 @@ import { ClassFormModal } from "./ui/ClassFormModal";
 import { NewClassButton } from "./ui/NewClassButton";
 
 export default function ClassesPage() {
-  const { levels: access } = usePermissions().perms;
+  const { perms: { levels: access }, tenantId } = usePermissions();
   const seesPay = access.wages !== "none";
   const model = useClassList();
   const { list } = model;
@@ -54,7 +54,7 @@ export default function ClassesPage() {
   const form = useClassForm(model.load);
 
   useEffect(() => {
-    void model.loadCoaches(seesPay);
+    void model.loadCoaches(seesPay, tenantId);
     void form.loadCategories();
     void form.loadLocations();
     void roster.loadRoster();

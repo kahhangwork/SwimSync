@@ -3,9 +3,11 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import type { ClassQuery } from "../types";
 import { useClassList } from "./useClassList";
 
-const { read, choices, rates } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn(), rates: vi.fn() }));
+const { read, choices, rates, canStillView } = vi.hoisted(() => ({
+  read: vi.fn(), choices: vi.fn(), rates: vi.fn(), canStillView: vi.fn(),
+}));
 vi.mock("../dao/classes.repo", () => ({
-  fetchClassPage: read, fetchClassChoices: choices, loadShadowRates: rates,
+  fetchClassPage: read, fetchClassChoices: choices, loadShadowRates: rates, canStillView,
   loadCoaches: async () => ({ data: [{ id: "k1", profiles: { full_name: "Ann" } }] }),
 }));
 
@@ -43,12 +45,24 @@ it("asks for shadow rates only for a role that can see pay", async () => {
   choices.mockResolvedValue({ ...page, rows: [] });
   rates.mockResolvedValue({ data: [{ coach_id: "k1", effective_from: "2026-02-01" }] });
   const { result } = renderHook(() => useClassList());
-  await act(() => result.current.loadCoaches(false));
+  await act(() => result.current.loadCoaches(false, "t1"));
   expect(rates).not.toHaveBeenCalled();
   expect(result.current.coaches).toEqual([{ id: "k1", full_name: "Ann", shadowRateFrom: undefined, shadowRateUnread: false }]);
-  await act(() => result.current.loadCoaches(true));
+  await act(() => result.current.loadCoaches(true, "t1"));
   expect(result.current.coaches[0]).toMatchObject({ shadowRateFrom: "2026-02-01", shadowRateUnread: false });
   rates.mockResolvedValue({ data: null, error: { message: "offline" } });
-  await act(() => result.current.loadCoaches(true));
+  await act(() => result.current.loadCoaches(true, "t1"));
   expect(result.current.coaches[0]).toMatchObject({ shadowRateFrom: undefined, shadowRateUnread: true });
 });
+
+it.each([[true, "t1", null, false], [false, "t1", undefined, true], [true, null, undefined, true]])(
+  "no shadow rates at all is a fact only while Wages can still be viewed (%s, business %s)",
+  async (allowed, tenantId, shadowRateFrom, shadowRateUnread) => {
+    read.mockResolvedValue(page);
+    choices.mockResolvedValue({ ...page, rows: [] });
+    rates.mockResolvedValue({ data: [], error: null });
+    canStillView.mockResolvedValue(allowed);
+    const { result } = renderHook(() => useClassList());
+    await act(() => result.current.loadCoaches(true, tenantId));
+    expect(result.current.coaches).toEqual([{ id: "k1", full_name: "Ann", shadowRateFrom, shadowRateUnread }]);
+  });
