@@ -192,6 +192,8 @@ Built differently from the text below:
 - Class bars in Classes and Assessment show from 1440px only. Narrower, they pushed columns out of view.
 - The lessons bar in Students and Families is left out when the packages behind it don't add up to the number shown.
 - Two people on one page of Change history who share a name keep their IDs, so a swap between them can be read.
+- Three sentences went. An empty Students list no longer says "Showing Active only — try All.", because All is empty too. Substitutes no longer
+  asks to choose a class, because it opens on every class.
 - The Substitutes covered list has its own columns: Lesson, Date, Class coach, Teaching, Actions.
 
 - Initials beside people, class colours wherever a class is named, bars for places and lessons left, and a drawing with a first action on empty pages.

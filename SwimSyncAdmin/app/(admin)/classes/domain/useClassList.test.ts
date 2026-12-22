@@ -65,4 +65,5 @@ it.each([[true, "t1", null, false], [false, "t1", undefined, true], [true, null,
     const { result } = renderHook(() => useClassList());
     await act(() => result.current.loadCoaches(true, tenantId));
     expect(result.current.coaches).toEqual([{ id: "k1", full_name: "Ann", shadowRateFrom, shadowRateUnread }]);
+    if (tenantId) expect(canStillView).toHaveBeenLastCalledWith("t1", "wages");
   });

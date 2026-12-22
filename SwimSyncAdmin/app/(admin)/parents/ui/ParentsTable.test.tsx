@@ -5,9 +5,9 @@ import ParentsPage from "../page";
 let read: Mock;
 let choices: Mock;
 let save: Mock;
+let sizes: Mock;
 vi.mock("@/lib/supabase", () => ({ supabase: {} }));
-const { sizes } = vi.hoisted(() => ({ sizes: vi.fn() }));
-vi.mock("@/lib/packageSizes.repo", () => ({ readPackageSizes: sizes }));
+vi.mock("@/lib/packageSizes.repo", () => ({ readPackageSizes: (...args: unknown[]) => sizes(...args) }));
 vi.mock("../dao/parents.repo", () => ({
   fetchFamilyPage: (...args: unknown[]) => read(...args),
   fetchFamilyChoices: (...args: unknown[]) => choices(...args),
@@ -27,7 +27,7 @@ beforeEach(() => {
   read = vi.fn().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));
   choices = vi.fn().mockResolvedValue({ ...page, rows: [], total: 0 });
   save = vi.fn();
-  sizes.mockReset().mockResolvedValue([]);
+  sizes = vi.fn().mockResolvedValue([]);
 });
 
 it("keeps response order, includes inactive families by default and resets the offset on scope and search changes", async () => {
@@ -176,6 +176,7 @@ describe("the lessons-left bar", () => {
     });
 
   it("reads no packages for a role that cannot see payment", async () => {
+    read.mockResolvedValue({ ...page, rows: page.rows.map(row => ({ ...row, lessons_remaining: 8 })) });
     render(<ParentsPage />);
     await screen.findByText("1–50 of 51");
     await act(async () => {});

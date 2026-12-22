@@ -51,6 +51,9 @@ describe("HistoryTable", () => {
       />
     );
     expect(change()).toBe("Emma Ong · level_id: Seahorse → Dolphin");
+    expect(screen.getByText("Emma Ong").title).toBe(emma);
+    expect(screen.getByText("Seahorse").title).toBe(emma);
+    expect(screen.getByText("Dolphin").title).toBe(other);
   });
 
   it("keeps ids it cannot name and adds no subject", () => {

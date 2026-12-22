@@ -61,7 +61,11 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
                   <FirstOfMany
                     about={`changes to ${r.entity_type}`}
                     items={diff.changes.map((c) => {
-                      const [from, to] = [c.from, c.to].map((value) => formatAuditValue(withNames(c.field, value, shown)));
+                      const [from, to] = [c.from, c.to].map((value) => {
+                        const stored = formatAuditValue(value);
+                        const text = formatAuditValue(withNames(c.field, value, shown));
+                        return { text, title: text === stored ? undefined : stored };
+                      });
                       return (
                         <span key={c.field}>
                           <span className="font-medium text-ink-secondary">
@@ -69,21 +73,21 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
                           </span>
                           :{" "}
                           {diff.kind === "created" ? (
-                            <span className="font-medium text-ink">
-                              {to}
+                            <span className="font-medium text-ink" title={to.title}>
+                              {to.text}
                             </span>
                           ) : diff.kind === "deleted" ? (
-                            <span className="text-ink-muted line-through">
-                              {from}
+                            <span className="text-ink-muted line-through" title={from.title}>
+                              {from.text}
                             </span>
                           ) : (
                             <>
-                              <span className="text-ink-muted line-through">
-                                {from}
+                              <span className="text-ink-muted line-through" title={from.title}>
+                                {from.text}
                               </span>{" "}
                               <span className="text-ink-muted">→</span>{" "}
-                              <span className="font-medium text-ink">
-                                {to}
+                              <span className="font-medium text-ink" title={to.title}>
+                                {to.text}
                               </span>
                             </>
                           )}

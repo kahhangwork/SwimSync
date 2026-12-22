@@ -388,10 +388,11 @@ Packages with no end date stay switched off until B2. On 2026-12-22 production h
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. **Do not build it** until December is billed,
 the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live. B3 follows B2.
 
-### Admin redesign · release 5 is left
+### Admin redesign · release 5 is built, not live
 
-The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) is the source. Release 5 (colour in the lists, Substitutes, names in Change history) becomes pull request 4
-after December is billed. Its full run needs a new yes.
+The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) is the source. Release 5 (colour in the lists, Substitutes, names in Change history) and the fix
+for a page left open after access is removed are on `feat/admin-redesign-release-5`, committed, reviewed and passing on the Mac. Admin only: no migration,
+no function, no billing path. It becomes pull request 4 after December is billed, unless the user ships it by 28 Dec. Its full run needs a new yes.
 
 **Before December is billed:** nightly 2 on 31 Dec, which the user already approved, on the exact version that is live. Then S1's final checks below.
 **Waiting on the user:** compare Total owed on Overview with Total outstanding on Monthly invoices, on the live site. Schools should not upload a logo

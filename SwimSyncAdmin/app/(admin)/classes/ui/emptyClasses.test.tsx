@@ -1,9 +1,9 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import ClassesPage from "../page";
 
-const { read, permState } = vi.hoisted(() => ({
-  read: vi.fn(),
+let read: Mock;
+const { permState } = vi.hoisted(() => ({
   permState: { status: "ready", perms: { levels: {} as Record<string, string> } },
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => permState }));
@@ -12,7 +12,7 @@ vi.mock("../dao/classes.rpc", () => ({}));
 vi.mock("../dao/classes.repo", () => {
   const none = async () => ({ data: [], count: 0, error: null });
   return {
-    fetchClassPage: read,
+    fetchClassPage: (...args: unknown[]) => read(...args),
     fetchClassChoices: async () => ({
       total: 2, scopeTotal: 2, offset: 0, revision: "a".repeat(64),
       rows: [{ value: "north", label: "North" }, { value: "south", label: "South" }],
@@ -37,7 +37,7 @@ const inToolbar = (button: HTMLElement) =>
   !!button.closest("div.flex-wrap")?.contains(screen.getByLabelText("Search by class name or coach"));
 
 beforeEach(() => {
-  read.mockReset();
+  read = vi.fn();
   permState.perms.levels = { operations: "edit", wages: "none", packages: "none" };
 });
 

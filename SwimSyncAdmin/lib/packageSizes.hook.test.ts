@@ -1,9 +1,9 @@
 import { act, renderHook } from "@testing-library/react";
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import type { PackageSize } from "./packageSizes";
 
-const { read } = vi.hoisted(() => ({ read: vi.fn() }));
-vi.mock("./packageSizes.repo", () => ({ readPackageSizes: read }));
+let read: Mock;
+vi.mock("./packageSizes.repo", () => ({ readPackageSizes: (...args: unknown[]) => read(...args) }));
 
 import { usePackageSizes } from "./packageSizes.hook";
 
@@ -12,7 +12,7 @@ const open = (parents = ["p1"]) =>
   renderHook(({ parents, list }) => usePackageSizes(list, parents), { initialProps: { parents, list: 1 } });
 const settle = () => act(async () => {});
 
-beforeEach(() => { read.mockReset().mockResolvedValue(named("first")); });
+beforeEach(() => { read = vi.fn().mockResolvedValue(named("first")); });
 
 it("reads nothing when no family on the list holds a package", async () => {
   const { result, rerender } = open([]);

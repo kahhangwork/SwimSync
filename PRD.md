@@ -3977,9 +3977,9 @@ entry. Packages gained a **Student** column: every child who can use a shared pa
 DESIGN.md, Tables.)*
 
 *(implemented 2026-12-23 — **colour in the lists**. A person's initials sit beside the row's key person, a class carries its colour dot
-wherever a list or panel names it, and a bar shows places taken in a class and lessons left in a package. The bars show from 1440px in
+in Students, Trials, Make-ups, Classes, Assessment, Substitutes, Attendance and Lessons to mark, and a bar shows places taken in a class and lessons left in a package. The bars show from 1440px in
 Classes and Assessment. The lessons bar is left out when the packages behind the number can't be read or don't add up to it. A list with
-nothing in it yet shows a drawing, the same sentence as before and the first thing to do. A search or filter with no matches keeps the
+nothing in it yet shows a drawing, a short sentence and, where the role can do it, the first thing to do. A search or filter with no matches keeps the
 table. No column was added, renamed or dropped.)*
 
 ### 14.4 Key Navigation Patterns
@@ -4098,7 +4098,7 @@ table. No column was added, renamed or dropped.)*
   cannot see renders as *"unknown user"*, never as *"system"* — an audit view must not relabel a
   real person. *(2026-12-23)* A row starts with the name of the child, class, coach or family it is about, and IDs inside a change
   read as names. An ID stays when its name can't be read. Two people on the page who share a name keep their IDs beside it, and holding the pointer
-  over the first name in a row always shows its ID. Names are today's
+  over a name in the Change column shows the ID behind it. Names are today's
   names. Search still matches the stored values, so a name inside a change can't be searched.
 - **Export to CSV** *(implemented)* — the Invoices, Credit Notes, and Attendance tables each
   carry an **Export CSV** button. Money is numeric, the file includes a UTF-8 BOM, and
