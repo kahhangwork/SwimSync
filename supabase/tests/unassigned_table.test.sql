@@ -138,6 +138,8 @@ INSERT INTO parent_packages (id, tenant_id, parent_id, product_id)
 SELECT pg_temp.sid(42), pg_temp.sid(1), id, pg_temp.sid(41)
 FROM parents WHERE profile_id = pg_temp.sid(13);
 
+ANALYZE students;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 UPDATE parent_packages SET status = 'active' WHERE id = pg_temp.sid(42);
