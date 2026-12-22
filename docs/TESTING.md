@@ -597,7 +597,9 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 
 > **Every driver runs NIGHTLY in CI as of 2026-08-05** (`.github/workflows/ui-drivers.yml`,
 > 03:17 SGT daily — GitHub starts it hours late, so read the run's own time — + a manual Run-workflow button), via
-> `drivers/run-all-drivers.sh` — which is also the way to run the whole set locally.
+> `drivers/run-all-drivers.sh` — which is also the way to run the whole set locally. Since 2026-12-22 CI splits it over
+> five runners (`--shard 1/5` … `5/5`), and the `report` job combines them with `scripts/merge-driver-parts.mjs`. That job
+> is red if any driver was not reported exactly once: `NOT RUN` in the summary means a part died, so read that part's job log.
 > The protocol per driver is uniform, deliberately: `supabase db reset` → kong restart
 > (§7.44) → load its fixture → run it under a hard timeout. The next reset is the cleanup,
 > so teardowns are not run — which is why this must NEVER run beside a sibling worktree
@@ -1845,7 +1847,7 @@ its log with the last green run's. Lower the floor only when the check was remov
 
 **A third, since 2026-11-11:** a run that fails at *Wait for the edge runtime* with `edge runtime never came up`
 never reached the drivers — it is the CI functions server, not the product (§7.84). Read `functions.log` in the
-`ui-driver-run` artifact (it ends with an END-OF-RUN PROBE line). A yellow *restarting functions serve* warning on a
+`ui-driver-run` artifact (one section per part, each ending with an END-OF-RUN PROBE line). A yellow *restarting functions serve* warning on a
 GREEN run means the restart saved it — read the same log for the first failure.
 
 Then the four rules, all bought with real time:
