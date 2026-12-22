@@ -6,7 +6,7 @@ const tenant = id(1);
 const session = { id: id(2), session_date: "2026-03-03" };
 const roster = { id: id(3), lesson_session_id: session.id, coach_id: id(4) };
 const coach = { id: id(4), profiles: { full_name: "Test coach" } };
-const cls = { id: id(5), coach_id: coach.id, coaches: coach, title: "Lane", is_active: true, day_of_week: "tuesday" };
+const cls = { id: id(5), coach_id: coach.id, coaches: coach, title: "Lane", is_active: true, day_of_week: "tuesday", start_time: "09:00:00" };
 
 type Result = { data: unknown[] | null; count: number | null; error?: { message: string } };
 type Request = {
@@ -118,7 +118,7 @@ it.each([
   expect(result.data).toBeNull();
 });
 
-it.each([{ coach_id: null }, { title: null }, { is_active: null }, { day_of_week: "unknown" }])(
+it.each([{ coach_id: null }, { title: null }, { is_active: null }, { day_of_week: "unknown" }, { start_time: null }])(
   "rejects a partially populated class %j", async patch => {
     read = ({ table }) => ({ data: [table === "classes" ? { ...cls, ...patch } : coach], count: 1 });
     expect((await loadPickerData()).error).toBeTruthy();

@@ -58,7 +58,7 @@ describe("toEligible", () => {
 });
 
 describe("datesForClass", () => {
-  const classes: ClassRow[] = [{ id: "sat", title: "Sat", day_of_week: "saturday" }];
+  const classes: ClassRow[] = [{ id: "sat", title: "Sat", day_of_week: "saturday", start_time: "09:00:00" }];
   it("the class's weekday from 21 days back to 70 ahead — no off-schedule extras", () => {
     const d = datesForClass(classes, "sat", "2026-09-18");
     expect(d[0]).toBe("2026-08-29");

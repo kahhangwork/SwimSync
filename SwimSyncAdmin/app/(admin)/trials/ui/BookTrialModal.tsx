@@ -1,6 +1,7 @@
 import { InfoTip } from "@/components/ui/InfoTip";
 import { PhoneInput } from "@/components/PhoneInput";
 import { Button } from "@/components/Button";
+import { ClassOptions, IdenticalClassesNotice } from "@/components/ClassOptions";
 import { Modal } from "@/components/Modal";
 import { ContactHint } from "@/components/ContactHint";
 import { GenderField } from "@/components/GenderField";
@@ -23,13 +24,10 @@ export function BookTrialModal(p: { t: TrialsState }) {
             className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
           >
             <option value="">Choose a class…</option>
-            {p.t.classes.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
+            <ClassOptions choices={p.t.classOptions} />
           </select>
         </label>
+        <IdenticalClassesNotice choices={p.t.classOptions} />
 
         <div className="block">
           <label htmlFor="trial-lesson-date" className="text-label font-semibold text-ink-secondary">Lesson</label><InfoTip about="Lesson" text="Only scheduled days for this class are available." />

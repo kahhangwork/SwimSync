@@ -1,12 +1,13 @@
 
 import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useEffect, useState } from "react";
+import { choiceError, type ClassChoice } from "@/lib/classChoices";
 import { useStartsOn } from "@/components/StartsOnField";
 import * as rpc from "../dao/students.rpc";
 import type { RosterCandidate } from "./rosterDuplicates";
 import type { Gender } from "@/lib/gender";
 
-export function useAddStudent(tenantId: string | null, reload: () => Promise<void>) {
+export function useAddStudent(tenantId: string | null, reload: () => Promise<void>, classOptions: readonly ClassChoice[]) {
   const [addOpen, setAddOpen] = useState(false);
   const [addName, setAddName] = useState("");
   const [addDob, setAddDob] = useState("");
@@ -51,6 +52,8 @@ export function useAddStudent(tenantId: string | null, reload: () => Promise<voi
   async function handleAddStudent() {
     const name = addName.trim();
     if (!name || !addClassId || !addPhone.trim() || !addGender) return;
+    const classError = choiceError(classOptions, addClassId);
+    if (classError) return setAddError(classError);
     if (start.holdForConfirmation()) return;
     if (addPhone.trim() && !contactNumber(addPhone)) return setAddError(phoneError);
     setAddBusy(true);

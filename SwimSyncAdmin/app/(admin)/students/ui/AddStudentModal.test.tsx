@@ -63,3 +63,14 @@ describe("AddStudentModal — duplicate candidates", () => {
     expect(screen.getByRole("button", { name: "Add anyway" })).toBeTruthy();
   });
 });
+
+it("disables only identical classes and says why", () => {
+  render(<AddStudentModal add={addState([])} classOptions={[
+    { id: "c1", label: "Squad · Fri 9:00 AM", ambiguous: true },
+    { id: "c2", label: "Squad · Fri 9:00 AM", ambiguous: true },
+    { id: "c3", label: "Squad · Mon 9:00 AM", ambiguous: false },
+  ]} />);
+  const options = within(screen.getByRole("combobox", { name: "Class" })).getAllByRole<HTMLOptionElement>("option");
+  expect(options.map(o => [o.value, o.disabled])).toEqual([["", false], ["c1", true], ["c2", true], ["c3", false]]);
+  expect(screen.getByRole("alert").textContent).toMatch(/identical/);
+});

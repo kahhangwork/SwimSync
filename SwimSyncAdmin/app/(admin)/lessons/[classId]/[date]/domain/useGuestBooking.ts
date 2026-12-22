@@ -2,32 +2,15 @@
 
 
 import { useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
-import { compareValues, dayOfWeekOrder } from "@/lib/tableSort";
-import { capitalizeDay, formatTime } from "@/lib/utils";
+import { classChoices } from "@/lib/classChoices";
 import { filterEligibleKids } from "@/lib/makeupSearch";
 import { bookMakeup, bookTrial, cancelMakeupBooking, cancelTrialBooking } from "../dao/lessonDetail.rpc";
 import type { ClassInfo, EligibleKid, RosterRow, SaveMsg } from "../types";
 
 function homeOptions(kid: EligibleKid, category: string) {
   const homes = kid.home_classes.filter(c => c.category_id === category);
-  const titleKey = (title: string) => title.trim().replace(/\s+/g, " ").toLowerCase();
-  const titles = new Set<string>();
-  const repeated = new Set<string>();
-  for (const home of homes) {
-    const key = titleKey(home.title);
-    if (titles.has(key)) repeated.add(key);
-    titles.add(key);
-  }
-  homes.sort((a, b) => compareValues(a.title, b.title) ||
-    dayOfWeekOrder(a.day_of_week)! - dayOfWeekOrder(b.day_of_week)! ||
-    a.start_time.localeCompare(b.start_time) || a.id.localeCompare(b.id));
-  const options = homes.map(c => ({
-    id: c.id,
-    label: repeated.has(titleKey(c.title))
-      ? `${c.title} · ${capitalizeDay(c.day_of_week)} ${formatTime(c.start_time)}`
-      : c.title,
-  }));
-  return new Set(options.map(o => titleKey(o.label))).size === options.length ? options : null;
+  const options = classChoices(homes);
+  return options.some(o => o.ambiguous) ? null : options;
 }
 
 export function useGuestBooking(input: {

@@ -1,5 +1,6 @@
 import { contactNumber, phoneError } from "@/lib/contactPhone";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { choiceError, classChoices } from "@/lib/classChoices";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
 import { todayInSg, formatSgDate } from "@/lib/lessonDates";
@@ -136,6 +137,8 @@ export function useTrials() {
   useEffect(() => { void loadAll(); }, [loadAll]);
   useEffect(() => { if (tenantId) void retryPrices(); }, [tenantId, retryPrices]);
 
+  const classOptions = useMemo(() => classChoices(classes), [classes]);
+
   function datesFor(classId: string): string[] {
     return datesForClass(classes, classId, todayInSg());
   }
@@ -143,6 +146,8 @@ export function useTrials() {
   async function handleBook() {
     setBookError(null);
     if (!bookClass || !bookDate) return;
+    const classError = choiceError(classOptions, bookClass);
+    if (classError) return setBookError(classError);
     if (!bookExisting && !bookPhone.trim()) {
       setBookError("A contact number is needed so this child can be matched to their parent's account later.");
       return;
@@ -330,7 +335,7 @@ export function useTrials() {
     loadFailed,
     upcoming,
     past,
-    classes,
+    classOptions,
     covMap,
     bookOpen,
     setBookOpen,

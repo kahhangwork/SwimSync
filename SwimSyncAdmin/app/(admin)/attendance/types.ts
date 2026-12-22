@@ -19,6 +19,7 @@ export type MakeupClass = {
   id: string;
   title: string;
   day_of_week: DayOfWeek;
+  start_time: string;
   category_id: string;
   is_active: boolean;
 };

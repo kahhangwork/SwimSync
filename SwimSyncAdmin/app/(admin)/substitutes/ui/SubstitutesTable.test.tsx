@@ -23,7 +23,7 @@ function table(picking: { date: string } | null, { busy = false, readOnly = fals
   };
   render(
     <SubstitutesTable
-      selected={{ id: "c1", title: "Sun 9am", coach_id: "k1", coach_name: "Lead", day_of_week: "sunday", is_active: true }}
+      selected={{ id: "c1", title: "Sun 9am", coach_id: "k1", coach_name: "Lead", day_of_week: "sunday", start_time: "09:00:00", is_active: true }}
       coaches={[{ id: "k2", name: "Sam" }, { id: "k3", name: "Sam" }, { id: "k4", name: "A%_," }]}
       lessons={[
         {

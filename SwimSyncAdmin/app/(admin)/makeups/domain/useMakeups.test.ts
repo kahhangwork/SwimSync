@@ -25,7 +25,9 @@ const never = () => new Promise<never>(() => {});
 
 beforeEach(() => {
   vi.resetAllMocks();
-  repo.loadActiveClasses.mockResolvedValue({ data: [], error: null });
+  repo.loadActiveClasses.mockResolvedValue({ data: [
+    { id: "c2", title: "Host", day_of_week: "sunday", start_time: "09:00:00", category_id: "cat" },
+  ], error: null });
   repo.loadBookings.mockResolvedValue({ data: [], error: null });
   repo.loadOffScheduleSessions.mockResolvedValue({ data: [], error: null });
   repo.loadStudents.mockResolvedValue({
@@ -143,4 +145,40 @@ it("never submits a dismissed draft with a newly substituted home after cancella
   await act(async () => { await result.current.handleBook(); });
   expect(rpc.bookMakeup).not.toHaveBeenCalled();
   expect([result.current.bookKid, result.current.bookHome, result.current.bookClass, result.current.bookDate]).toEqual(["", "", "", ""]);
+});
+
+const squad = (id: string, title: string, day_of_week: string) =>
+  ({ id, title, day_of_week, start_time: "09:00:00", category_id: "cat" });
+
+it("labels repeated home and host titles, saves the chosen IDs and refuses identical classes", async () => {
+  repo.loadActiveClasses.mockResolvedValue({ data: [
+    squad("h1", "Host", "sunday"), squad("h2", "Host", "monday"), squad("t1", "Twin", "friday"), squad("t2", "Twin", "friday"),
+  ], error: null });
+  repo.loadStudents.mockResolvedValue({ data: [{
+    id: "s1", full_name: "Ben", is_active: true,
+    student_class_enrolments: ["friday", "tuesday"].map((day, i) => ({ is_active: true, classes: squad(`c${i}`, "Home", day) })),
+  }], error: null });
+  const { result } = renderHook(useMakeups);
+  await waitFor(() => expect(result.current.pickerLoading).toBe(false));
+  act(() => {
+    result.current.setBookKid("s1");
+    result.current.setBookHome("c0");
+    result.current.setBookClass("t1");
+    result.current.setBookDate("2099-01-01");
+  });
+  expect(result.current.homeOptions.map(c => [c.id, c.label])).toEqual([
+    ["c1", "Home · Tue 9:00 AM"], ["c0", "Home · Fri 9:00 AM"],
+  ]);
+  expect(result.current.hostOptions.map(c => [c.id, c.label, c.ambiguous])).toEqual([
+    ["h2", "Host · Mon 9:00 AM", false], ["h1", "Host · Sun 9:00 AM", false],
+    ["t1", "Twin · Fri 9:00 AM", true], ["t2", "Twin · Fri 9:00 AM", true],
+  ]);
+  await act(() => result.current.handleBook());
+  expect(rpc.bookMakeup).not.toHaveBeenCalled();
+  expect(result.current.bookError).toMatch(/identical/);
+  act(() => result.current.setBookClass("h1"));
+  await act(() => result.current.handleBook());
+  expect(rpc.bookMakeup).toHaveBeenCalledExactlyOnceWith({
+    p_class_id: "h1", p_session_date: "2099-01-01", p_student_id: "s1", p_home_class_id: "c0",
+  });
 });

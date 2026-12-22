@@ -1,5 +1,6 @@
 import { loadProgress } from "@/lib/assessmentReads.repo";
 
+import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { StrokeCell } from "@/lib/assessment";
 import { ilikeContains } from "@/lib/tableSearch";
@@ -61,11 +62,11 @@ export function fetchStudents(term: string, searchField: SearchField) {
 }
 
 export const fetchActiveClasses = () =>
-  supabase
+  readTableRows((from, to) => supabase
     .from("classes")
-    .select("id, title")
+    .select("id, title, day_of_week, start_time", { count: "exact" })
     .eq("is_active", true)
-    .order("title");
+    .order("title").order("id").range(from, to), row => row.id);
 
 
 export const fetchLevels = () =>

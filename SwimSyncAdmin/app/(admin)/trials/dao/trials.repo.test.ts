@@ -47,7 +47,7 @@ beforeEach(() => {
 it("pages 1001 matching rows in stable order and retains hidden booking names", async () => {
   const rows = ids.map(key => ({
     id: key, class_id: id(1), student_id: key, students: null, classes: null, session_date: date,
-    title: "Lane", day_of_week: "tuesday", name: "Group", category_id: key, rate: 3, effective_from: date,
+    title: "Lane", day_of_week: "tuesday", start_time: "09:00:00", name: "Group", category_id: key, rate: 3, effective_from: date,
   }));
   read = q => ({ data: rows.slice(q.from, q.to + 1), count: rows.length });
   const [bookings, classes, categories, rates] = await Promise.all([

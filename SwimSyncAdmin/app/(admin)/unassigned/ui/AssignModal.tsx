@@ -1,5 +1,7 @@
 
 import { Button } from "@/components/Button";
+import { IdenticalClassesNotice } from "@/components/ClassOptions";
+import { classChoices, isAmbiguous } from "@/lib/classChoices";
 import { Modal } from "@/components/Modal";
 import { StartsOnField, type StartsOnState } from "@/components/StartsOnField";
 import type { ClassOption, Coach, Student } from "../types";
@@ -22,6 +24,7 @@ type Props = {
 
 export function AssignModal(p: Props) {
   const { assignModal } = p;
+  const choices = classChoices(p.classOptions);
   return (
     <Modal
       title={`Assign ${assignModal?.full_name ?? ""} to a Class`}
@@ -67,12 +70,13 @@ export function AssignModal(p: Props) {
           >
             <option value="">— Choose a class —</option>
             {p.classOptions.map((c) => (
-              <option key={c.id} value={c.id}>
+              <option key={c.id} value={c.id} disabled={isAmbiguous(choices, c.id)}>
                 {c.title} · {capitalize(c.day_of_week)}{" "}
                 {formatTime(c.start_time)} · {c.student_count} students
               </option>
             ))}
           </select>
+          <IdenticalClassesNotice choices={choices} />
         </div>
 
         {p.selectedClassId && assignModal && (

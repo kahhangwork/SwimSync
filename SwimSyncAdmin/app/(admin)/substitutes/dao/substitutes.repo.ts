@@ -33,7 +33,7 @@ export async function loadPickerData() {
     const [classRows, coachRows] = await Promise.all([
       readTableRows((from, to) => supabase
         .from("classes")
-        .select("id, title, day_of_week, is_active, coach_id, coaches(id, profiles(full_name))", { count: "exact" })
+        .select("id, title, day_of_week, start_time, is_active, coach_id, coaches(id, profiles(full_name))", { count: "exact" })
         .eq("tenant_id", tenant)
         .order("title").order("id").range(from, to), row => checkedId(row.id)),
       readTableRows((from, to) => supabase
@@ -44,7 +44,7 @@ export async function loadPickerData() {
     ]);
     for (const row of classRows) {
       checkedId(row.coach_id);
-      if (typeof row.title !== "string" || typeof row.is_active !== "boolean" ||
+      if (typeof row.title !== "string" || typeof row.is_active !== "boolean" || typeof row.start_time !== "string" ||
         !["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"].includes(row.day_of_week)) {
         throw new Error("Incomplete class details.");
       }

@@ -1,6 +1,7 @@
 import { InfoTip } from "@/components/ui/InfoTip";
 import Link from "next/link";
 import { Button } from "@/components/Button";
+import { ClassOptions, IdenticalClassesNotice } from "@/components/ClassOptions";
 import { Modal } from "@/components/Modal";
 import { formatSgDate } from "@/lib/lessonDates";
 import { KID_RESULTS_CAP } from "../constants";
@@ -97,21 +98,18 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
               className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
             >
               <option value="">Choose the class they missed…</option>
-              {p.m.kid.home_classes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
+              <ClassOptions choices={p.m.homeOptions} />
             </select>
           </label>
         )}
+        <IdenticalClassesNotice choices={p.m.homeOptions} />
 
         {p.m.kid && p.m.kid.home_classes.length > 1 && !p.m.homeClass ? (
           <p className="rounded-control border border-border bg-ground px-3 py-2 text-label text-ink-secondary">
             {p.m.kid.full_name} is in {p.m.kid.home_classes.length} classes. Pick the one
             they missed and the rest of the form will follow.
           </p>
-        ) : p.m.kid && p.m.homeClass && p.m.hostChoices.length === 0 ? (
+        ) : p.m.kid && p.m.homeClass && p.m.hostOptions.length === 0 ? (
           <div className="rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2.5">
             <p className="text-label font-semibold text-status-warning-text">
               No other class of the same kind to join.
@@ -146,16 +144,13 @@ export function BookMakeupModal(p: { m: MakeupsState }) {
                 <option value="">
                   {p.m.bookKid ? "Choose a class…" : "Choose a child first"}
                 </option>
-                {p.m.hostChoices.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
+                <ClassOptions choices={p.m.hostOptions} />
               </select>
               <span className="mt-1 block text-label text-ink-muted">
                 Only classes of the same kind as the child&apos;s own.
               </span>
             </label>
+            <IdenticalClassesNotice choices={p.m.hostOptions} />
 
             <div className="block">
               <label htmlFor="makeup-lesson-date" className="text-label font-semibold text-ink-secondary">Lesson</label><InfoTip about="Lesson" text="Available dates include regular and extra lessons." />

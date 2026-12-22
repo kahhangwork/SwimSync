@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { mapClasses, mapCoaches } from "./substituteRows";
+import { mapClasses, mapCoaches, substituteChoices } from "./substituteRows";
 
 
 describe("mapClasses", () => {
@@ -37,4 +37,16 @@ describe("mapCoaches", () => {
       { id: "co3", name: "Unknown coach" },
     ]);
   });
+});
+
+it("tells repeated titles apart by schedule, then coach, and keeps retired classes distinct", () => {
+  const row = { title: "Squad", day_of_week: "friday" as const, start_time: "09:00:00", coach_id: "k", is_active: true };
+  expect(substituteChoices([
+    { ...row, id: "c1", coach_name: "Bo" }, { ...row, id: "c2", coach_name: "Ana" },
+    { ...row, id: "c3", coach_name: "Ana", is_active: false },
+  ])).toEqual([
+    { id: "c1", label: "Squad · Fri 9:00 AM · Bo", ambiguous: false },
+    { id: "c2", label: "Squad · Fri 9:00 AM · Ana", ambiguous: false },
+    { id: "c3", label: "Squad (retired)", ambiguous: false },
+  ]);
 });

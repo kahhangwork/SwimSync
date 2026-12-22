@@ -10,5 +10,5 @@ export type Booking = {
   marked: boolean;
 };
 
-export type ClassRow = { id: string; title: string; day_of_week: DayOfWeek };
+export type ClassRow = { id: string; title: string; day_of_week: DayOfWeek; start_time: string };
 export type Category = { id: string; name: string; rate: number | null };

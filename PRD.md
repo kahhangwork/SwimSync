@@ -3034,7 +3034,12 @@ category, and the class list offers same-category classes *minus every class the
 is in*. **Which class is "home" is asked, not guessed, once a child has more than one**
 *(implemented 2026-08-11)*: it is snapshotted onto the booking and therefore decides both
 the price and the package category, so a derived answer would have been an arbitrary one.
-A child with a single class is not asked. The
+A child with a single class is not asked. *(implemented 2026-12-22)* Every admin class picker
+(Make-ups, Attendance make-ups, Trials, Add student, Add class and Substitutes) lists classes
+alphabetically and adds weekday and start time to repeated titles. Substitutes also adds the
+coach if those still match. The Attendance dialog names the missed class the same way. Classes that still look identical, including when assigning an
+unassigned child, cannot be chosen until their titles are distinct. Other classes stay available, except on the
+lesson page, where the booking pauses (§7.6). The
 date list is the host's real lesson days plus any admin-scheduled off-schedule session
 (`book_makeup()` accepts those — an existing session proves the lesson is real). Every
 refusal lives in the RPC, not the screen: unenrolled or inactive child, inactive host

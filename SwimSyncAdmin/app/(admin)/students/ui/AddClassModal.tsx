@@ -1,11 +1,13 @@
 
 import { Modal } from "@/components/Modal";
+import { ClassOptions, IdenticalClassesNotice } from "@/components/ClassOptions";
 import { Button } from "@/components/Button";
 import { StartsOnField } from "@/components/StartsOnField";
 import type { AddClassState } from "../domain/useAddClass";
 
 export function AddClassModal({ addClass }: { addClass: AddClassState }) {
   const { addClassFor } = addClass;
+  const choices = addClass.classOptions.filter((c) => !addClassFor?.classes.some((ec) => ec.id === c.id));
   return (
     <Modal
       title={`Add a class for ${addClassFor?.full_name ?? ""}`}
@@ -30,18 +32,12 @@ export function AddClassModal({ addClass }: { addClass: AddClassState }) {
               onChange={(e) => addClass.setAddClassChoice(e.target.value)}
               className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
             >
-              <option value="">Choose a class…</option>
-              {addClass.classOptions
-                .filter(
-                  (c) => !addClassFor.classes.some((ec) => ec.id === c.id)
-                )
-                .map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.title}
-                  </option>
-                ))}
+              <option value="">{addClass.classesLoading ? "Loading classes…" : "Choose a class…"}</option>
+              <ClassOptions choices={choices} />
             </select>
           </label>
+          <IdenticalClassesNotice choices={choices} />
+          {addClass.classLoadError && <p role="alert" className="text-label text-status-danger-text">{addClass.classLoadError}</p>}
           {addClass.addClassChoice && (
             <StartsOnField
               start={addClass.start}

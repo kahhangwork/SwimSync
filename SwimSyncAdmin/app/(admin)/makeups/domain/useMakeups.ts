@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { todayInSg } from "@/lib/lessonDates";
+import { choiceError, classChoices } from "@/lib/classChoices";
 import { filterEligibleKids } from "@/lib/makeupSearch";
 import * as repo from "../dao/makeups.repo";
 import * as rpc from "../dao/makeups.rpc";
@@ -134,6 +135,9 @@ export function useMakeups() {
     [classes, kid, homeClass]
   );
 
+  const homeOptions = useMemo(() => classChoices(kid?.home_classes ?? []), [kid]);
+  const hostOptions = useMemo(() => classChoices(hostChoices), [hostChoices]);
+
   function datesFor(classId: string): string[] {
     return datesForClass(classes, extraDates, classId, todayInSg());
   }
@@ -158,6 +162,11 @@ export function useMakeups() {
   async function handleBook() {
     setBookError(null);
     if (!bookKid || !bookClass || !bookDate) return;
+    const classError = (homeClass && choiceError(homeOptions, homeClass.id)) || choiceError(hostOptions, bookClass);
+    if (classError) {
+      setBookError(classError);
+      return;
+    }
     setBookBusy(true);
     const fallback = "Could not confirm the booking. Reload to check before trying again.";
     try {
@@ -208,7 +217,8 @@ export function useMakeups() {
     setBookOpen,
     kid,
     homeClass,
-    hostChoices,
+    homeOptions,
+    hostOptions,
     kidQuery,
     setKidQuery,
     kidMatches,

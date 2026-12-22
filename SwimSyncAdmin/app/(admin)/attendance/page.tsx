@@ -67,6 +67,7 @@ export default function AttendancePage() {
 
       <MakeupModal
         makeupRow={a.makeupRow}
+        makeupHome={a.makeupHome}
         makeupHosts={a.makeupHosts}
         mkHost={a.mkHost}
         mkDate={a.mkDate}

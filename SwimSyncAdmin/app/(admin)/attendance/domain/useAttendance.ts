@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { CsvColumn } from "@/lib/csv";
 import { todayInSg, expectedLessonDates } from "@/lib/lessonDates";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
+import { choiceError, classChoices } from "@/lib/classChoices";
 import { useServerTable } from "@/components/useServerTable";
 import { bookMakeup, loadMakeupData, loadPackageCoverage } from "../dao/attendance.repo";
 import { fetchAttendancePage, fetchAttendanceChoices } from "../dao/attendancePage.rpc";
@@ -69,13 +70,17 @@ export function useAttendance() {
     return canBookMakeupFromRow(a.status, enrolmentSet.has(`${a.student_id}:${a.class_id}`));
   }
 
-  const makeupHosts: MakeupClass[] = makeupRow
+  const makeupHosts = classChoices(makeupRow
     ? makeupHostChoices(
         makeupClasses,
         makeupRow.class_id,
         ownClassesByStudent.get(makeupRow.student_id) ?? new Set<string>()
       )
-    : [];
+    : []);
+
+  const ownClasses = ownClassesByStudent.get(makeupRow?.student_id ?? "");
+  const makeupHomes = classChoices(makeupClasses.filter(c => ownClasses?.has(c.id)));
+  const makeupHome = makeupHomes.find(c => c.id === makeupRow?.class_id);
 
   function makeupDatesFor(classId: string): string[] {
     const c = makeupClasses.find((x) => x.id === classId);
@@ -100,6 +105,8 @@ export function useAttendance() {
 
   async function handleBookMakeup() {
     if (!makeupRow || !mkHost || !mkDate) return;
+    const classError = choiceError(makeupHomes, makeupRow.class_id) || choiceError(makeupHosts, mkHost);
+    if (classError) return setMkError(classError);
     setMkBusy(true);
     setMkError(null);
     const error = await bookMakeup({
@@ -127,6 +134,7 @@ export function useAttendance() {
     handleExportCsv: () => table.exportAll(`attendance-${todayInSg()}.csv`, columns),
     setMkSuccess,
     makeupRow,
+    makeupHome,
     makeupHosts,
     mkHost,
     mkDate,

@@ -1,4 +1,6 @@
 
+import { ClassOptions, IdenticalClassesNotice } from "@/components/ClassOptions";
+import type { ClassChoice } from "@/lib/classChoices";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { PhoneInput } from "@/components/PhoneInput";
 import { Modal } from "@/components/Modal";
@@ -16,7 +18,9 @@ import {
 
 export function AddStudentModal(p: {
   add: AddStudentState;
-  classOptions: { id: string; title: string }[];
+  classOptions: ClassChoice[];
+  classLoadError?: string | null;
+  classesLoading?: boolean;
 }) {
   const { add } = p;
   return (
@@ -44,14 +48,12 @@ export function AddStudentModal(p: {
             onChange={(e) => add.setAddClassId(e.target.value)}
             className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
           >
-            <option value="">Choose a class…</option>
-            {p.classOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.title}
-              </option>
-            ))}
+            <option value="">{p.classesLoading ? "Loading classes…" : "Choose a class…"}</option>
+            <ClassOptions choices={p.classOptions} />
           </select>
         </label>
+        <IdenticalClassesNotice choices={p.classOptions} />
+        {p.classLoadError && <p role="alert" className="text-label text-status-danger-text">{p.classLoadError}</p>}
 
         {add.addClassId && (
           <StartsOnField

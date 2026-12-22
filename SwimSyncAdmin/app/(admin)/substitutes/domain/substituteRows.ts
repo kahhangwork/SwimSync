@@ -1,3 +1,4 @@
+import { classChoices, type ClassChoice } from "@/lib/classChoices";
 import type { DayOfWeek } from "@/lib/lessonDates";
 import type { PickerClassRow, PickerCoachRow } from "../dao/substitutes.repo";
 
@@ -6,6 +7,7 @@ export type ClassRow = {
   id: string;
   title: string;
   day_of_week: DayOfWeek;
+  start_time: string;
   coach_id: string;
   coach_name: string;
   is_active: boolean;
@@ -21,11 +23,16 @@ export function mapClasses(rows: PickerClassRow[]): ClassRow[] {
       id: c.id,
       title: c.title,
       day_of_week: c.day_of_week,
+      start_time: c.start_time,
       coach_id: c.coach_id,
       coach_name: prof?.full_name ?? "Unknown coach",
       is_active: c.is_active,
     };
   });
+}
+
+export function substituteChoices(classes: ClassRow[]): ClassChoice[] {
+  return classChoices(classes.map(c => ({ ...c, title: c.is_active ? c.title : `${c.title} (retired)` })));
 }
 
 export function mapCoaches(rows: PickerCoachRow[]): Coach[] {

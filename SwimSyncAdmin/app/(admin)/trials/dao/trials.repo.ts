@@ -65,9 +65,9 @@ async function forStudents<Row extends { id: string; student_id: string }>(
 
 export function loadActiveClasses() {
   return readTrialList(() => readTableRows((from, to) => supabase.from("classes")
-    .select("id, title, day_of_week", { count: "exact" })
+    .select("id, title, day_of_week, start_time", { count: "exact" })
     .eq("is_active", true).order("title").order("id").range(from, to), row => {
-    if (typeof row.title !== "string" || !isDayOfWeek(row.day_of_week)) incomplete();
+    if (typeof row.title !== "string" || !isDayOfWeek(row.day_of_week) || typeof row.start_time !== "string") incomplete();
     return checkedId(row.id);
   }));
 }

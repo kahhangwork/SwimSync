@@ -19,12 +19,15 @@ vi.mock("@/lib/supabase", () => {
 });
 
 import { useAddStudent } from "./useAddStudent";
+import type { ClassChoice } from "@/lib/classChoices";
 
 const settle = () => act(() => new Promise((r) => setTimeout(r, 0)));
 
+const listed: ClassChoice[] = [{ id: "c1", label: "Squad", ambiguous: false }];
+
 async function filled() {
   const reload = vi.fn(() => Promise.resolve());
-  const h = renderHook(() => useAddStudent("t1", reload));
+  const h = renderHook(() => useAddStudent("t1", reload, listed));
   act(() => h.result.current.open());
   act(() => {
     h.result.current.setAddName("Anya Tan");
@@ -109,4 +112,26 @@ describe("useAddStudent — the duplicate warning is advisory and re-arms", () =
     expect(rpc.findRosterDuplicates.mock.calls.length).toBe(checks + 2);
     expect(rpc.addUnclaimedStudent.mock.calls.length).toBe(adds);
   });
+});
+
+it.each([
+  ["shows to be identical", [{ ...listed[0], ambiguous: true }, { ...listed[0], id: "c2", ambiguous: true }], /identical/],
+  ["no longer lists", [], /choose a class/i],
+] as const)("refuses a selected class that a later refresh %s", async (_, refreshed, message) => {
+  const { result, rerender } = renderHook(({ choices }) => useAddStudent("t1", async () => {}, choices), {
+    initialProps: { choices: listed as readonly ClassChoice[] },
+  });
+  act(() => {
+    result.current.open();
+    result.current.setAddName("Anya Tan");
+    result.current.setAddClassId("c1");
+    result.current.setAddPhone("9123 4567");
+    result.current.setAddGender("female");
+  });
+  await settle();
+  rerender({ choices: refreshed });
+  const n = rpc.addUnclaimedStudent.mock.calls.length;
+  await act(() => result.current.handleAddStudent());
+  expect(rpc.addUnclaimedStudent.mock.calls.length).toBe(n);
+  expect(result.current.addError).toMatch(message);
 });

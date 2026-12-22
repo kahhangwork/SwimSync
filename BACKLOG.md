@@ -420,17 +420,16 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### Make-up class pickers
+### Same-name people in pickers
 
 **S** [2026-12-22]
 
-The standalone Make-ups page lists home classes in enrolment order using titles alone.
-Both Make-ups and Attendance also list host classes by title alone. Apply the lesson
-picker’s ordering and schedule labels to these three selectors. Test duplicate titles
-and verify saved home and host IDs. Block indistinguishable choices. Until each picker
-is fixed, pause when titles match. Never choose by position.
+Pickers for people show names only. Two children with the same name look identical in the
+Trials list and, when their classes share a title, in the Make-ups search. Choose what to
+show beside a repeated name, such as birthday, parent or class schedule, then check the
+lesson page, coach, family and package sale pickers for the same problem.
 
-**Why** — The home class determines price and package category. The host determines the lesson slot (PRD §7.20).
+**Why** — Choosing the wrong child books and bills the wrong family.
 
 ### Driver assertion floors
 

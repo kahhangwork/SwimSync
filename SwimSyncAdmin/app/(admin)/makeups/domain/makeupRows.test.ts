@@ -16,19 +16,19 @@ import type { ClassRow, EligibleKid, LivePackage } from "../types";
 const GROUP = "cat-group";
 const PRIVATE = "cat-private";
 const classes: ClassRow[] = [
-  { id: "sat-a", title: "Sat A", day_of_week: "saturday", category_id: GROUP },
-  { id: "sat-b", title: "Sat B", day_of_week: "saturday", category_id: GROUP },
-  { id: "sun-a", title: "Sun A", day_of_week: "sunday", category_id: GROUP },
-  { id: "pvt", title: "Private", day_of_week: "monday", category_id: PRIVATE },
+  { id: "sat-a", title: "Sat A", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP },
+  { id: "sat-b", title: "Sat B", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP },
+  { id: "sun-a", title: "Sun A", day_of_week: "sunday", start_time: "09:00:00", category_id: GROUP },
+  { id: "pvt", title: "Private", day_of_week: "monday", start_time: "09:00:00", category_id: PRIVATE },
 ];
 const oneClassKid: EligibleKid = {
-  id: "k1", full_name: "One", home_classes: [{ id: "sat-a", title: "Sat A", category_id: GROUP }],
+  id: "k1", full_name: "One", home_classes: [{ id: "sat-a", title: "Sat A", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP }],
 };
 const twoClassKid: EligibleKid = {
   id: "k2", full_name: "Two",
   home_classes: [
-    { id: "sat-a", title: "Sat A", category_id: GROUP },
-    { id: "pvt", title: "Private", category_id: PRIVATE },
+    { id: "sat-a", title: "Sat A", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP },
+    { id: "pvt", title: "Private", day_of_week: "monday", start_time: "09:00:00", category_id: PRIVATE },
   ],
 };
 
@@ -51,17 +51,17 @@ describe("toEligible", () => {
   it("keeps ACTIVE children with at least one ACTIVE enrolment, listing every class", () => {
     const kids = [
       { id: "a", full_name: "Active", is_active: true, student_class_enrolments: [
-        { is_active: true, classes: { id: "sat-a", title: "Sat A", category_id: GROUP } },
-        { is_active: false, classes: { id: "sun-a", title: "Sun A", category_id: GROUP } },
+        { is_active: true, classes: { id: "sat-a", title: "Sat A", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP } },
+        { is_active: false, classes: { id: "sun-a", title: "Sun A", day_of_week: "sunday", start_time: "09:00:00", category_id: GROUP } },
         { is_active: true, classes: null },
       ] },
       { id: "b", full_name: "Inactive", is_active: false, student_class_enrolments: [
-        { is_active: true, classes: { id: "sat-a", title: "Sat A", category_id: GROUP } },
+        { is_active: true, classes: { id: "sat-a", title: "Sat A", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP } },
       ] },
       { id: "c", full_name: "Unenrolled", is_active: true, student_class_enrolments: null },
     ] as any;
     expect(toEligible(kids)).toEqual([
-      { id: "a", full_name: "Active", home_classes: [{ id: "sat-a", title: "Sat A", category_id: GROUP }] },
+      { id: "a", full_name: "Active", home_classes: [{ id: "sat-a", title: "Sat A", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP }] },
     ]);
   });
 });
@@ -114,8 +114,8 @@ describe("hostChoicesFor", () => {
     const sameCategoryKid: EligibleKid = {
       id: "k3", full_name: "Three",
       home_classes: [
-        { id: "sat-a", title: "Sat A", category_id: GROUP },
-        { id: "sat-b", title: "Sat B", category_id: GROUP },
+        { id: "sat-a", title: "Sat A", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP },
+        { id: "sat-b", title: "Sat B", day_of_week: "saturday", start_time: "09:00:00", category_id: GROUP },
       ],
     };
     expect(hostChoicesFor(sameCategoryKid, sameCategoryKid.home_classes[0], classes).map((c) => c.id))

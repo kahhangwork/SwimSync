@@ -47,6 +47,8 @@ export function toEligible(kids: StudentSelectRow[] | null): EligibleKid[] {
           id: e.classes!.id,
           title: e.classes!.title,
           category_id: e.classes!.category_id,
+          day_of_week: e.classes!.day_of_week,
+          start_time: e.classes!.start_time,
         }));
       if (enrolled.length === 0) return null;
       return {

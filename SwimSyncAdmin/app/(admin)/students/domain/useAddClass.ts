@@ -2,6 +2,8 @@
 import { useState } from "react";
 import * as repo from "../dao/students.repo";
 import { setEnrolmentStart } from "@/lib/enrolmentStart.rpc";
+import { choiceError, classChoices, type ClassChoice } from "@/lib/classChoices";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { useStartsOn } from "@/components/StartsOnField";
 import type { StudentRow } from "../types";
 
@@ -10,24 +12,39 @@ export function useAddClass(reload: () => Promise<void>) {
   const [addClassChoice, setAddClassChoice] = useState("");
   const [addClassBusy, setAddClassBusy] = useState(false);
   const [addClassError, setAddClassError] = useState<string | null>(null);
-  const [classOptions, setClassOptions] = useState<{ id: string; title: string }[]>([]);
+  const [classOptions, setClassOptions] = useState<ClassChoice[]>([]);
+  const [classesLoading, setClassesLoading] = useState(false);
+  const [classLoadError, setClassLoadError] = useState<string | null>(null);
   const start = useStartsOn(addClassChoice || null);
 
-  async function loadClasses() {
-    const { data } = await repo.fetchActiveClasses();
-    setClassOptions((data ?? []) as { id: string; title: string }[]);
-  }
+  const loadClasses = useGuardedLoad(async isStale => {
+    setClassOptions([]);
+    setClassLoadError(null);
+    setClassesLoading(true);
+    try {
+      const classes = await repo.fetchActiveClasses();
+      if (isStale()) return;
+      setClassOptions(classChoices(classes));
+    } catch {
+      if (isStale()) return;
+      setClassLoadError("Could not load the classes. Close this form and open it again.");
+    } finally {
+      if (!isStale()) setClassesLoading(false);
+    }
+  });
 
   function openAddClass(student: StudentRow) {
     setAddClassFor(student);
     setAddClassChoice("");
     setAddClassError(null);
     start.reset();
-    loadClasses();
+    void loadClasses();
   }
 
   async function handleAddClass() {
     if (!addClassFor || !addClassChoice) return;
+    const classError = choiceError(classOptions, addClassChoice);
+    if (classError) return setAddClassError(classError);
     if (start.holdForConfirmation()) return;
     setAddClassBusy(true);
     setAddClassError(null);
@@ -55,6 +72,8 @@ export function useAddClass(reload: () => Promise<void>) {
     addClassBusy,
     addClassError,
     classOptions,
+    classLoadError,
+    classesLoading,
     start,
     loadClasses,
     openAddClass,

@@ -56,10 +56,10 @@ async function forStudents<Row extends { student_id: string }>(
 
 export function loadActiveClasses() {
   return readMakeupList(() => readTableRows((from, to) => supabase.from("classes")
-    .select("id, title, day_of_week, category_id", { count: "exact" })
+    .select("id, title, day_of_week, start_time, category_id", { count: "exact" })
     .eq("is_active", true).order("title").order("id").range(from, to), row => {
     checkedId(row.category_id);
-    if (typeof row.title !== "string" || !isDayOfWeek(row.day_of_week)) incomplete();
+    if (typeof row.title !== "string" || !isDayOfWeek(row.day_of_week) || typeof row.start_time !== "string") incomplete();
     return checkedId(row.id);
   }));
 }
@@ -88,13 +88,14 @@ export function loadStudents() {
     });
     const enrolments = await forStudents(students.map(s => s.id), batch =>
       readTableRows((from, to) => supabase.from("student_class_enrolments")
-        .select("id, student_id, is_active, classes(id, title, category_id)", { count: "exact" })
+        .select("id, student_id, is_active, classes(id, title, category_id, day_of_week, start_time)", { count: "exact" })
         .in("student_id", batch).eq("is_active", true).order("id").range(from, to), row => {
         if (row.is_active !== true) incomplete();
         if (row.classes !== null) {
           checkedId(row.classes?.id);
           checkedId(row.classes?.category_id);
-          if (typeof row.classes?.title !== "string") incomplete();
+          if (typeof row.classes?.title !== "string" || !isDayOfWeek(row.classes.day_of_week) ||
+            typeof row.classes.start_time !== "string") incomplete();
         }
         return checkedId(row.id);
       }));

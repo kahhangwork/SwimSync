@@ -9,11 +9,8 @@ const pages = vi.hoisted(() => ({
   fetchAttendanceChoices: vi.fn(),
 }));
 vi.mock("../dao/attendancePage.rpc", () => pages);
-vi.mock("../dao/attendance.repo", () => ({
-  loadMakeupData: async () => ({ classRows: [], enrolRows: [] }),
-  loadPackageCoverage: async () => [],
-  bookMakeup: vi.fn(),
-}));
+const makeups = vi.hoisted(() => ({ loadMakeupData: vi.fn(), bookMakeup: vi.fn() }));
+vi.mock("../dao/attendance.repo", () => ({ ...makeups, loadPackageCoverage: async () => [] }));
 vi.mock("@/lib/supabase", () => {
   throw new Error("Attendance tests must not reach Supabase");
 });
@@ -36,6 +33,7 @@ function page({ offset, limit }: AttendanceQuery) {
 }
 
 beforeEach(() => {
+  makeups.loadMakeupData.mockResolvedValue({ classRows: [], enrolRows: [] });
   pages.fetchAttendancePage.mockImplementation(async query => page(query));
 });
 
@@ -107,4 +105,50 @@ describe("attendance server results", () => {
     expect(result.current.exportNotice).toBeTruthy();
     expect(download).not.toHaveBeenCalled();
   });
+});
+
+it("labels repeated host titles, refuses identical hosts and books the chosen ID", async () => {
+  const host = (id: string, title: string, day_of_week: string) =>
+    ({ id, title, day_of_week, start_time: "09:00:00", category_id: "cat", is_active: true });
+  makeups.loadMakeupData.mockResolvedValue({
+    classRows: [host("class", "Swim", "monday"), host("a", "Host", "sunday"), host("b", "Host", "monday"),
+      host("t1", "Twin", "friday"), host("t2", "Twin", "friday")],
+    enrolRows: [{ student_id: "student-0", class_id: "class" }],
+  });
+  makeups.bookMakeup.mockResolvedValue(null);
+  const result = await mount();
+  act(() => result.current.openMakeup(marks[0]));
+  await waitFor(() => expect(result.current.makeupHosts.map(c => [c.id, c.label, c.ambiguous])).toEqual([
+    ["b", "Host · Mon 9:00 AM", false], ["a", "Host · Sun 9:00 AM", false],
+    ["t1", "Twin · Fri 9:00 AM", true], ["t2", "Twin · Fri 9:00 AM", true],
+  ]));
+  act(() => { result.current.setMkHost("t2"); result.current.setMkDate("2099-01-02"); });
+  await act(async () => result.current.handleBookMakeup());
+  expect(makeups.bookMakeup).not.toHaveBeenCalled();
+  expect(result.current.mkError).toMatch(/identical/);
+  act(() => result.current.setMkHost("a"));
+  await act(async () => result.current.handleBookMakeup());
+  expect(makeups.bookMakeup).toHaveBeenCalledExactlyOnceWith({
+    classId: "a", date: "2099-01-02", studentId: "student-0", homeClassId: "class",
+  });
+});
+
+it.each([
+  ["17:00:00", "Swim · Mon 9:00 AM", true],
+  ["09:00:00", "Swim · Mon 9:00 AM", false],
+])("names the missed class when another of the child's classes shares its title at %s", async (start_time, label, books) => {
+  const row = { title: "Swim", day_of_week: "monday", start_time: "09:00:00", category_id: "cat", is_active: true };
+  makeups.loadMakeupData.mockResolvedValue({
+    classRows: [{ ...row, id: "class" }, { ...row, id: "twin", start_time }, { ...row, id: "host", title: "Host" }],
+    enrolRows: ["class", "twin"].map(class_id => ({ student_id: "student-0", class_id })),
+  });
+  makeups.bookMakeup.mockClear();
+  makeups.bookMakeup.mockResolvedValue(null);
+  const result = await mount();
+  act(() => result.current.openMakeup(marks[0]));
+  await waitFor(() => expect(result.current.makeupHome).toEqual({ id: "class", label, ambiguous: !books }));
+  act(() => { result.current.setMkHost("host"); result.current.setMkDate("2099-01-05"); });
+  await act(async () => result.current.handleBookMakeup());
+  expect(makeups.bookMakeup).toHaveBeenCalledTimes(books ? 1 : 0);
+  if (!books) expect(result.current.mkError).toMatch(/identical/);
 });

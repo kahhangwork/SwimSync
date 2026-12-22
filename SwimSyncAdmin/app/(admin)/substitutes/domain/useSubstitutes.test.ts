@@ -10,12 +10,13 @@ vi.mock("@/lib/lessonDates", async (orig) => ({
 const h = vi.hoisted(() => {
   type Sessions = { data: { id: string; session_date: string }[]; error: null };
   const pending: { classId: string; resolve: (v: Sessions) => void }[] = [];
-  return { pending, assigned: null as Promise<null> | null };
+  return { pending, assigned: null as Promise<null> | null, twins: false };
 });
 
 beforeEach(() => {
   h.pending.length = 0;
   h.assigned = null;
+  h.twins = false;
 });
 
 const SENTINEL: Record<string, string> = { X: "2026-09-05", Y: "2026-09-06" };
@@ -23,6 +24,9 @@ const SENTINEL: Record<string, string> = { X: "2026-09-05", Y: "2026-09-06" };
 vi.mock("../dao/substitutes.repo", () => ({
   loadPickerData: async () => ({
     classRows: [
+      ...(h.twins ? ["A", "B"].map(id => ({
+        id, title: "Squad", day_of_week: "friday", start_time: "09:00:00", coach_id: "k1", is_active: true, coaches: null,
+      })) : []),
       { id: "X", title: "X", day_of_week: 1, coach_id: "k1", is_active: true, coaches: null },
       { id: "Y", title: "Y", day_of_week: 3, coach_id: "k1", is_active: true, coaches: null },
     ],
@@ -99,4 +103,11 @@ describe("§7.133 — one generation counter covers the effect's load and reload
     expect(dates(result)).toContain(SENTINEL.Y);
     expect(dates(result)).not.toContain(SENTINEL.X);
   });
+});
+
+it("opens on the first class that can be told apart", async () => {
+  h.twins = true;
+  const { result } = renderHook(() => useSubstitutes());
+  await waitFor(() => expect(result.current.classId).toBe("X"));
+  expect(result.current.classOptions.filter(c => c.ambiguous).map(c => c.id)).toEqual(["A", "B"]);
 });

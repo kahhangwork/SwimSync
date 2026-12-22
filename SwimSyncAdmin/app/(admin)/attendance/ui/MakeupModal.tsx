@@ -1,12 +1,15 @@
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Button } from "@/components/Button";
+import { ClassOptions, IdenticalClassesNotice } from "@/components/ClassOptions";
 import { Modal } from "@/components/Modal";
 import { formatSgDate } from "@/lib/lessonDates";
-import type { AttendanceRow, MakeupClass } from "../types";
+import type { ClassChoice } from "@/lib/classChoices";
+import type { AttendanceRow } from "../types";
 
 type Props = {
   makeupRow: AttendanceRow | null;
-  makeupHosts: MakeupClass[];
+  makeupHome: ClassChoice | undefined;
+  makeupHosts: ClassChoice[];
   mkHost: string;
   mkDate: string;
   mkBusy: boolean;
@@ -20,6 +23,7 @@ type Props = {
 
 export function MakeupModal({
   makeupRow,
+  makeupHome,
   makeupHosts,
   mkHost,
   mkDate,
@@ -37,10 +41,11 @@ export function MakeupModal({
         <div className="space-y-4">
           <p className="text-body text-ink-secondary">
             Make up <strong>{makeupRow.student_name}</strong>&apos;s missed{" "}
-            <strong>{makeupRow.class_title}</strong> lesson on{" "}
+            <strong>{makeupHome?.label ?? makeupRow.class_title}</strong> lesson on{" "}
             {formatSgDate(makeupRow.session_date)} by guesting them into another
             class of the same kind.
           </p>
+          <IdenticalClassesNotice choices={makeupHome ? [makeupHome] : []} />
 
           <label className="block">
             <span className="text-label font-semibold text-ink-secondary">Host class</span>
@@ -53,11 +58,7 @@ export function MakeupModal({
               className="mt-1 w-full rounded-control border border-border-strong px-3 py-2 text-body"
             >
               <option value="">Choose a class…</option>
-              {makeupHosts.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.title}
-                </option>
-              ))}
+              <ClassOptions choices={makeupHosts} />
             </select>
             {makeupHosts.length === 0 && (
               <span className="mt-1 block text-label text-status-warning-text">
@@ -66,6 +67,7 @@ export function MakeupModal({
               </span>
             )}
           </label>
+          <IdenticalClassesNotice choices={makeupHosts} />
 
           <div className="block">
             <label htmlFor="makeup-host-date" className="text-label font-semibold text-ink-secondary">Lesson</label><InfoTip about="Host lesson" text="Only scheduled days for this class are available." />

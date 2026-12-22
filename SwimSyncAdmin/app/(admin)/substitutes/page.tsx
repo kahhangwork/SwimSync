@@ -16,7 +16,7 @@ export default function LessonCoachesPage() {
       <PageHeader title="Substitutes" />
 
       <SubstitutesFilters
-        classes={s.classes}
+        choices={s.classOptions}
         classId={s.classId}
         month={s.month}
         onClass={s.selectClass}

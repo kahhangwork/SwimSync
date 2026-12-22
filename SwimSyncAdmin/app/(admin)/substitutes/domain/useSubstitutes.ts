@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { todayInSg, formatSgDate, monthBounds } from "@/lib/lessonDates";
 import {
@@ -15,7 +15,7 @@ import {
   loadSessionCoaches,
   removeSessionCoach,
 } from "../dao/substitutes.repo";
-import { mapClasses, mapCoaches, type ClassRow, type Coach } from "./substituteRows";
+import { mapClasses, mapCoaches, substituteChoices, type ClassRow, type Coach } from "./substituteRows";
 
 export type Picking = { date: string } | null;
 
@@ -35,6 +35,7 @@ export function useSubstitutes() {
   const [picking, setPicking] = useState<Picking>(null);
   const [pickedCoach, setPickedCoach] = useState("");
 
+  const classOptions = useMemo(() => substituteChoices(classes), [classes]);
   const selected = classes.find((c) => c.id === classId) ?? null;
 
   useEffect(() => {
@@ -44,7 +45,8 @@ export function useSubstitutes() {
 
       const mapped = mapClasses(classRows);
       setClasses(mapped);
-      setClassId((prev) => prev || mapped.find((c) => c.is_active)?.id || "");
+      const active = new Set(mapped.filter((c) => c.is_active).map((c) => c.id));
+      setClassId((prev) => prev || substituteChoices(mapped).find((c) => active.has(c.id) && !c.ambiguous)?.id || "");
       setCoaches(mapCoaches(coachRows));
     }
     loadPickers();
@@ -175,7 +177,7 @@ export function useSubstitutes() {
   }
 
   return {
-    classes,
+    classOptions,
     coaches,
     classId,
     month,

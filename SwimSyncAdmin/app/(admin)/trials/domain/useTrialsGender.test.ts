@@ -6,9 +6,9 @@ const { repo, rpc, start } = vi.hoisted(() => {
   const ok = (data: unknown = []) => vi.fn(() => Promise.resolve({ data, error: null }));
   return {
     repo: {
-      getAuthUser: ok({ user: null }),
-      profileTenant: ok(null),
-      loadActiveClasses: ok(),
+      getAuthUser: ok({ user: { id: "u1" } }),
+      profileTenant: ok({ tenant_id: "t1" }),
+      loadActiveClasses: ok([{ id: "c1", title: "Lane", day_of_week: "saturday", start_time: "09:00:00" }]),
       loadCategories: ok(),
       loadTrialRates: ok(),
       loadBookings: ok(),
@@ -83,4 +83,20 @@ describe("useTrials.handleBook — a new child's gender", () => {
     expect(rpc.bookTrial.mock.calls.length).toBe(n + 1);
     expect(result.current.bookError).toBeNull();
   });
+});
+
+it("labels repeated class titles and refuses an identical class", async () => {
+  const twin = { title: "Squad", day_of_week: "friday", start_time: "09:00:00" };
+  repo.loadActiveClasses.mockResolvedValueOnce({ data: [
+    { id: "c1", ...twin }, { id: "c2", ...twin }, { id: "c3", ...twin, day_of_week: "monday" },
+  ], error: null });
+  const result = await filled();
+  expect(result.current.classOptions.map(c => [c.id, c.label, c.ambiguous])).toEqual([
+    ["c3", "Squad · Mon 9:00 AM", false], ["c1", "Squad · Fri 9:00 AM", true], ["c2", "Squad · Fri 9:00 AM", true],
+  ]);
+  act(() => result.current.setBookGender("male"));
+  const n = rpc.addUnclaimedStudent.mock.calls.length;
+  await act(async () => result.current.handleBook());
+  expect(rpc.addUnclaimedStudent.mock.calls.length).toBe(n);
+  expect(result.current.bookError).toMatch(/identical/);
 });

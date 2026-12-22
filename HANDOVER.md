@@ -389,7 +389,7 @@ which mutate shared seed state — are in the same section.
 
 **Stop before Wave 17.** The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Release owner to obtain approval and complete release checks before deploying `6ce567b0` by Dec 25 SGT under S1. Until deployment, pause lesson-page bookings with identical home titles. On [Make-ups and Attendance](BACKLOG.md#make-up-class-pickers), keep pausing bookings with identical home or host choices even after this release.
+1. Release owner to obtain approval and complete release checks before deploying `6ce567b0` by Dec 25 SGT under S1. Ship it with the class picker change that follows it. Until both are deployed, pause make-up bookings with identical home or host titles. After release the pickers block identical choices (PRD §7.20).
 2. Release owner to check the next scheduled run against the latest deployed billing commit under S1. A manual run cannot satisfy scheduled coverage.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.

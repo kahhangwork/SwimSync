@@ -8,7 +8,7 @@ const { repo, rpc, start } = vi.hoisted(() => {
     repo: {
       getAuthUser: ok({ user: { id: "u1" } }),
       profileTenant: ok({ tenant_id: "t1" }),
-      loadActiveClasses: ok(),
+      loadActiveClasses: ok([{ id: "c1", title: "Lane", day_of_week: "saturday", start_time: "09:00:00" }]),
       loadCategories: ok(),
       loadTrialRates: ok(),
       loadBookings: ok(),

@@ -14,13 +14,14 @@ export type ClassRow = {
   id: string;
   title: string;
   day_of_week: DayOfWeek;
+  start_time: string;
   category_id: string;
 };
 
 export type EligibleKid = {
   id: string;
   full_name: string;
-  home_classes: { id: string; title: string; category_id: string }[];
+  home_classes: ClassRow[];
 };
 
 export type LivePackage = {

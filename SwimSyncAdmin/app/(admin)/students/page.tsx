@@ -94,7 +94,7 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
   const grading = useGrading(load);
   const contact = useContact(load);
   const invite = useInvite(load);
-  const addStudent = useAddStudent(tenantId, load);
+  const addStudent = useAddStudent(tenantId, load, addClass.classOptions);
   useEffect(() => {
     grading.loadLevels();
     packages.loadPackages(false);
@@ -135,7 +135,7 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
             narrowed={!!search.trim() || statusFilter !== "All" || lowOnly || unclaimedOnly}
           />
         }
-        action={edit && <Button onClick={addStudent.open}>Add student</Button>}
+        action={edit && <Button onClick={() => { addStudent.open(); void addClass.loadClasses(); }}>Add student</Button>}
       />
 
       {candidates.failed && <p role="alert">Could not check for duplicate students. Reload to try again.</p>}
@@ -203,7 +203,7 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
 
       <GradingModal grading={grading} tenantId={tenantId} />
 
-      <AddStudentModal add={addStudent} classOptions={addClass.classOptions} />
+      <AddStudentModal add={addStudent} classOptions={addClass.classOptions} classLoadError={addClass.classLoadError} classesLoading={addClass.classesLoading} />
 
       <ContactModal contact={contact} />
 

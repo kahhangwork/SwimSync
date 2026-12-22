@@ -44,7 +44,7 @@ beforeEach(() => {
   read = () => empty;
 });
 
-const home = { id: id(1), category_id: id(2), title: "Lane" };
+const home = { id: id(1), category_id: id(2), title: "Lane", day_of_week: "monday", start_time: "09:00:00" };
 const balance = {
   parent_package_id: id(4), parent_id: id(3), tenant_id: id(8), category_id: null, expires_on: date,
   live_lessons_remaining: 2,
