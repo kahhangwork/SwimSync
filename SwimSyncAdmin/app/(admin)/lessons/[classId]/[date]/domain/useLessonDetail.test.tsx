@@ -15,9 +15,11 @@ const enrolled = {
 };
 let picker: Mock;
 let reads: Mock;
+let sessionReads: Mock;
 vi.mock("../dao/lessonDetail.repo", () => ({
   fetchMarkableFloor: async () => null,
   loadLessonReads: (...args: unknown[]) => reads(...args),
+  loadSessionReads: (...args: unknown[]) => sessionReads(...args),
   loadStudentPicker: () => picker(),
 }));
 
@@ -27,7 +29,29 @@ beforeEach(() => {
     ok({ id: "class", day_of_week: "sunday", title: "Morning" }),
     ok(null), ok([]), ok([]), ok([guest]), ok([]), ok([]), ok([]), ok(null),
   ]);
+  sessionReads = vi.fn();
   picker = vi.fn();
+});
+
+const down = { data: null, error: { message: "read failed" } };
+
+it("shows the error when a lesson read fails, not a lesson with parts missing", async () => {
+  const lesson = await reads();
+  reads.mockResolvedValue(lesson.with(4, down));
+  const { result } = renderHook(() => useLessonDetail("class", "2020-01-05"));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.loadError).toBe("read failed");
+  expect(result.current.roster).toEqual([]);
+});
+
+it.each(["attendance", "substitutes", "coach absences"])("shows the error when the %s read fails, not an unmarked lesson", async (read) => {
+  const lesson = await reads();
+  reads.mockResolvedValue(lesson.with(2, ok({ id: "lesson" })));
+  sessionReads.mockResolvedValue(["attendance", "substitutes", "coach absences"].map((name) => name === read ? down : ok([])));
+  const { result } = renderHook(() => useLessonDetail("class", "2020-01-05"));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.loadError).toBe("read failed");
+  expect(result.current.roster).toEqual([]);
 });
 
 it("opens attendance and keeps booking cancellation data while the picker loads", async () => {

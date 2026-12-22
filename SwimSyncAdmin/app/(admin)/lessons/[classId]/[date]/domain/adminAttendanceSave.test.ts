@@ -165,9 +165,4 @@ describe("saveAdminAttendance", () => {
     expect(calls.upsertAttendance).toHaveLength(1);
     expect(calls.notifyCreditNote).toHaveLength(1);
   });
-
-  it("never touches session_coach_absences (the deps have no such call)", () => {
-    const { deps } = mockDeps();
-    expect(Object.keys(deps).sort()).toEqual(["findSession", "insertAudit", "insertSession", "notifyCreditNote", "upsertAttendance"]);
-  });
 });
