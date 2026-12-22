@@ -1826,3 +1826,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     An admin page opened before v1.2.3 is told to reload when it draws, and gets a plain "permission denied" when it extends.
     The push of `2cb170d9` also carried documents and the redesign mock-up. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50992419577) passed.
     The [full nightly](https://github.com/kahhangwork/SwimSync/actions/runs/50992468989) the user asked for passed all 80 drivers on that commit in 22 minutes, so it also covers #171 and #172.
+174. **Admin redesign, releases 1 and 2 · v1.2.5 (§8.245, 2026-12-22).** Apps only, [PR 31](https://github.com/kahhangwork/SwimSync/pull/31), live at `89442384`. No migration or
+    function change. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51023951359) passed all 80 drivers on that commit before the push. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51029064286) passed.
+    `watch-deploy.sh` reported success in 0 seconds, because the same commit already had a successful Preview build from the pull request. Until that is
+    fixed (redesign plan, *Before release 3a*), check that the deployment is named Production and look for words only the new build has.

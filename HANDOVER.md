@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **Wave 17 B1 and the draw lock are live (v1.2.4), with a green full nightly on them.** Release 1 of the admin redesign can start. The billing freeze starts 2027-01-01. See §9._
+_Last updated: 2026-12-22 — **The admin redesign's menu, tabs and Settings are live (v1.2.5), with all 80 browser tests green on that commit.** Next is pull request 2: releases 3a and 3b. The billing freeze starts 2027-01-01. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -66,7 +66,7 @@ Swim-coach attendance & billing app for Singapore. Three roles:
 
 - **Repo:** https://github.com/kahhangwork/SwimSync — **public**, owned by
   `kahhangwork`. `gh` CLI is installed and authenticated as that account.
-- **Production v1.2.4** and `origin/main` were verified at `2cb170d9` (DEPLOYMENT #173). Check Git before any push.
+- **Production v1.2.5** and `origin/main` were verified at `89442384` (DEPLOYMENT #174). Check Git before any push.
 - Use short branches and verified local merges. Follow `$deploy` with migrations first and apps last. See §9.
 
 ---
@@ -345,16 +345,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.245 (2026-12-22) — Admin redesign, releases 1 and 2 live
+
+**v1.2.5 is live** ([Deployment #174](docs/DEPLOYMENT.md)): the navy menu with tabs, Settings with one Save bar, and pay rates on Coaches. The
+user changed how the redesign ships, from six separate releases to a few pull requests with one full GitHub browser run each. They also agreed a
+Billing Overview and a payment tag. Both are in the [plan](docs/plans/ADMIN_REDESIGN_PLAN.md).
+
 ## 8.244 (2026-12-22) — Wave 17 B1 and the draw lock released, B2 rules settled
 
 **v1.2.2, v1.2.3 and v1.2.4 are live**, recorded in Deployments [#171 to #173](docs/DEPLOYMENT.md). They carry the Extend fixes, everything for packages with
 no end date except selling one, and the lock on the old draw and extend. The user also settled four B2 rules, now in the
 [B0 decisions](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22). No B2 code exists.
-
-## 8.243 (2026-12-22) — Wave 17 B1, Part A and the Part B database work
-
-**Local only at the time, released in §8.244.** The [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) holds the design and what waits for B2.
-Review found a charging gap in the *Check marked lessons* draw that was live then.
 
 ## 9. Next steps (pick with the user)
 
@@ -368,10 +369,9 @@ Review found a charging gap in the *Check marked lessons* draw that was live the
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full nightly · passed.** [50992468989](https://github.com/kahhangwork/SwimSync/actions/runs/50992468989), started by hand on the user's word, passed all 80 drivers on
-`2cb170d9`. That commit contains the draw lock (`dbb41269`), all of Wave 17 B1 and no redesign code. The last scheduled run,
-[50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825), passed on `ef1697ab`. No scheduled run has used the five runners yet: check that the next one starts and that all drivers report.
-It asked for two floors to be raised in `driver-check-floors.tsv`: `single-child-packages` to 20 and `levels-table` to 13.
+**Full run · passed.** [51023951359](https://github.com/kahhangwork/SwimSync/actions/runs/51023951359), started by hand on the user's word, passed all 80 drivers on
+`89442384`, the commit that is live. The last scheduled run, [50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825), passed on `ef1697ab`.
+No scheduled run has used the five runners yet: check that the next one starts and that all drivers report.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -388,20 +388,27 @@ Packages with no end date stay switched off until B2. On 2026-12-22 production h
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. **Do not build it** until December is billed,
 the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live. B3 follows B2.
 
-### Admin redesign · plan approved, not started
+### Admin redesign · 1 of 3 pull requests live, this is the next work
 
-The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) has 6 releases, one fresh session each. Release 1 starts once Wave 17's draw lock is live and a
-green nightly contains it. **Release 1 can start:** nightly 50992468989 is that run. Releases 3a and 3b need the user's yes. Two hand-started nightlies are pre-approved, named in the plan.
+The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) is the source, including *How it ships* and *Before release 3a*.
+
+1. **Pull request 2, releases 3a and 3b.** Build it first, on a new branch. Aim for 24 Dec. It needs the user's yes before it goes live, and 3a's
+   logo migration is live before its app.
+2. **Pull request 3, release 4** with Overview and the payment tag. Live by the end of 30 Dec or not until December is billed. Aim for 28 Dec.
+3. **Release 5** last. It must not hold up the other two.
+
+The user approved one full GitHub run each for pull requests 2 and 3, a repeat after each fix, and nightly 2 on 31 Dec. Any other run needs a new
+yes, including one for release 5 on its own.
 
 ### Wave 16 and v1.2.1 · released
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Nightly 50992468989 is green for `dbb41269`, the last billing commit. Any later one needs a new green nightly before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. Full run 51023951359 is green for `7678a0d2`, the last commit on a billing path. Any later one needs a new green run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is `dbb41269`, live in v1.2.4. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is `7678a0d2` (a heading on Credit notes and on Lessons), live in v1.2.5. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 

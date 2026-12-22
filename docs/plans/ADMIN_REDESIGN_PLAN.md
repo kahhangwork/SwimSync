@@ -8,12 +8,16 @@ Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin p
 - Coaches gains the pay columns, without sorting or filtering by them.
 - Releases 1, 2, 4 and 5 go live once their checks pass, and I tell you what changed. Releases 3a and 3b wait for your yes.
 - Two nightlies approved, which I start by hand (about 21 minutes each): one after release 2, one after the last release before you bill. Any other nightly started by hand needs a new yes. The scheduled 3:17 am run carries on as usual.
+- Billing becomes three tabs: Overview, Monthly invoices, Packages. Credit notes opens from inside Monthly invoices, and Referrals moves to the
+  Students section. Every address and permission stays.
+- Each student gets a payment tag, Monthly or Package: a label for how the family usually pays, never used to mark or bill a lesson.
 - No notice for other schools. The billing freeze starts 1 Jan 2027. If a nightly is red, billing waits.
 
 ## How it ships (changed with you, 22 Dec 2026)
 This replaces any line below about when a release lands, one session per release, or running each named browser test by hand.
-- **PR 1:** releases 1 and 2. **PR 2:** releases 3a and 3b, needs your yes, live by the end of 30 Dec. **PR 3:** releases 4 and 5, live by 30 Dec or
-  after December is billed.
+- **PR 1:** releases 1 and 2. Live 22 Dec as v1.2.5. **PR 2:** releases 3a and 3b, needs your yes, aim for 24 Dec. **PR 3:** release 4
+  with Overview and the payment tag, live by the end of 30 Dec, aim for 28 Dec.
+- Release 5 joins PR 3 only if it is ready by 28 Dec. Otherwise it becomes PR 4 after December is billed, and its full run needs a new yes.
 - Each PR gets one full run of every browser test on GitHub, on its branch, started by hand: `gh workflow run ui-drivers.yml --ref <branch>`. You
   approved one run per PR, a repeat after each fix, and nightly 2. Any other run needs a new yes.
 - A PR goes live through `/deploy` only when its run is green on the exact commit that ships. That run also counts as nightly 1.
@@ -68,7 +72,15 @@ This replaces any line below about when a release lands, one session per release
 - Then PR 1's full run.
 - Undo: revert. Wages and Referrals show their settings and rates again.
 
+## Before release 3a
+- Fix the small points the final check of PR 1 found. A half-typed reward limit such as `30-` must be refused, not saved as "No limit". A lost
+  reply must re-read the school name, an admin's role and the join code. An open invite must keep the role just picked while a resend finishes.
+- `scripts/watch-deploy.sh` called PR 1 live from its preview build. Make it wait for the Production deployment, with a test.
+
 ## Release 3a: Class types, Packages and logo (about 1 hr, needs your yes)
+- Referrals moves from Billing to the last tab of Students. Its address, its Packages permission and its link to Referral programme stay.
+  - ⚠ RISK 4 MITIGATION: A role with only Packages access now sees Students holding just Referrals. The role test covers it: Students opens on
+    `/referrals`, Billing opens on `/packages`, and neither offers a page the role can't open.
 - New `/settings/class-types`: one row per type with most students, trial price, package to offer and class count, plus add and remove.
   - ⚠ RISK 3 MITIGATION: Each cell follows today's permission: Pricing for trial price, Operations for the rest. Saving adds a price record only for a type whose price changed.
 - New `/settings/packages`: packages you sell, default for all classes, the two running-low limits, and the holiday extension days.
@@ -85,6 +97,11 @@ This replaces any line below about when a release lands, one session per release
 - Undo: press Remove logo first, because the emails would keep showing it. Then revert the app. The storage folder can stay.
 
 ## Release 3b: Invoices, on its own (about 1 hr, needs your yes, live by 30 Dec)
+- The tab and heading become "Monthly invoices". Credit notes leaves the tabs and opens from a link on that page, with a way back.
+  - ⚠ RISK 4 MITIGATION: `/credit-notes` stays in `lib/adminNav.ts` as Billing. The test that every page sits in one section also proves that each
+    page without a tab is linked from its parent page, and Monthly invoices shows as the open tab there.
+  - ⚠ RISK 8 MITIGATION: Readers of "Invoices" to change in the same commit: smoke-admin, roles, tenant-admin, platform-admin-scope,
+    `FamilyStatusModal`, `SectionTabs.test`, and the `enrolmentStart` test that checks the words are absent.
 - Billing months and Generate become one "Close the month" card, and the table moves up. New `/settings/invoices` holds automatic billing, billing day, days to pay and PayNow.
   - ⚠ RISK 1 MITIGATION: Only `invoices/page.tsx` and `invoices/ui/` change. Nothing in `invoices/domain/` or `invoices/dao/` does, which is where generating, blocking and saving live.
   - ⚠ RISK 1 MITIGATION: With the clock set to 1 Jan 2027, the card offers December 2026.
@@ -95,14 +112,63 @@ This replaces any line below about when a release lands, one session per release
 - You check it live for 5 minutes: November looks right and you can find Generate. Do NOT press it. If this release isn't live by 30 Dec, it waits until December is billed.
 - Undo: revert. Your saved settings stay.
 
-## Release 4: Home (about 45 min)
+## Release 4: Home, Overview and the payment tag (about 3 hrs, live by 30 Dec)
+### Overview, a new page at `/overview`
+- One row per family and a line per child: what they owe, package lessons left, credit waiting, each child's tag, and today's automatic Ad-hoc,
+  Package or Mixed label. Three filters: Monthly students, Package students, Doesn't match. Doesn't match needs Packages too, because it
+  gives away who has a package.
+- Doesn't match: tagged Package while the label is Ad-hoc, or tagged Monthly while it is Package or Mixed. Leave out a child whose bought package
+  is waiting for its start date.
+  - ⚠ RISK 13 MITIGATION: The amounts must agree with Monthly invoices. On the same data, a test compares what everyone owes with that page's Total
+    outstanding, part-paid invoices, credits and earlier charges included. A failed read says so and never shows S$0.00.
+  - ⚠ RISK 4 MITIGATION: The page needs Billing. Package lessons left, the automatic label and Doesn't match are only for a role that also has Packages,
+    and the database refuses them too. Test Billing only, Packages only, both, front desk, and another school's admin.
+  - ⚠ RISK 2 MITIGATION: Add `overview/` to `scripts/lib/billing-paths.txt`, and prove the freeze refuses a change to it.
+  - Home still shows nothing about what families owe. Accounting stays the place for monthly revenue.
+
+### The payment tag
+- A small table of its own, one row per student and school. No row means Monthly, so new students and a child moved to another school start as
+  Monthly. On the day it ships, a child gets Package where the automatic label is Package or Mixed for any linked parent. On 22 Dec production had
+  11 active students and no packages, so everyone should start as Monthly.
+- Who can see it: Billing or Packages, view. Who can change it: Billing, edit, on Overview or in the student's details. The Students list shows it
+  only with the payment columns, which need Packages. Accepted: a Billing role without Packages can tell from the tag that a family bought a package.
+  - ⚠ RISK 14 MITIGATION: It is a label only. Database tests mark the same lessons with each tag and compare the package draws, and the billing engine
+    tests do the same for the bill. Another test fails if any draw or billing code reads the tag.
+  - ⚠ RISK 15 MITIGATION: It isn't a column on `students`, because a parent, or whoever added the child, may read and update that row. Nobody writes
+    the table directly: one database function checks Billing edit. Test a parent, a coach, front desk, another school, Billing without Packages, and
+    Packages without Billing.
+  - Merging two students keeps the surviving child's tag. Change history records each change.
+
+### First package
+- When a family's first package at the school becomes active, the tag becomes Package by itself. A one-child package changes that child. A shared one
+  changes the family's children at this school whose classes it covers, and those with no class yet, as the automatic label does.
+- Later purchases, and cancelling, change nothing. A cancelled package still counts as the first.
+  - ⚠ RISK 16 MITIGATION: A database trigger does it, beside `holiday_reconcile_on_activation`. Wave 17's sale code is not edited. A label must never
+    stop a sale: if the tag update fails, the sale still goes through and the failure is logged. A test forces that failure.
+  - ⚠ RISK 16 MITIGATION: Test all three ways a package becomes active: payment confirmed, direct sale, carried over. The admin in each has Packages
+    but not Operations. Each test also has a child whose tag must not change: a second purchase, a sibling the package doesn't cover, another school.
+
+### Students list
+- A payment tag column beside Package, with filter, sort and a place in the column picker. Hidden from roles that can't see the payment columns, and
+  refused to them by the database.
+  - ⚠ RISK 11 MITIGATION: Add it to the Students line below and to `lib/tableColumns.drift.test.ts` in the same commit. A column choice an admin
+    already saved keeps working.
+- If time is short, drop this part first and file it in `BACKLOG.md`. Overview has the same filters.
+
+### One migration for Overview, the tag, the trigger and the Students list
+- ⚠ RISK 5 MITIGATION: It goes on its own `db/` branch after 3a's logo migration is live, because only one database change is in flight at a time. Its
+  undo file is rehearsed first, it is live before the app, and live permissions are checked after it. Regenerate the database types in the same commit.
+- ⚠ RISK 5 MITIGATION: To undo, revert the app first, then run the undo file. That deletes the tags, including ones changed by hand.
+- ⚠ RISK 2 MITIGATION: If all of release 4 can't be live by the end of 30 Dec, all of it waits until December is billed. It never holds up 3a or 3b.
+
+### Home
 - Today's timetable by coach, with each lesson's marking status. All seven to-do items stay, and each opens its exact list where one exists.
 - Money collected for the last billed month. The setup checklist shows until the required steps are done: name, location, class type, coach, class and PayNow.
   - ⚠ RISK 9 MITIGATION: Never fetch the money for a role without Billing. A checklist step that role can't open is plain text, not a link. Front desk opens Home with no errors.
 - Families shows the join code, read-only with Copy, for every role that can open it. It ships in the same release that takes the code off Home.
-- Files: `dashboard/`, `parents/`, new `settings/setup/`, `lib/adminNav.ts`.
-- Browser tests: active-inactive, admin-lesson-nav, enrolment-start, front-desk-role, invoice-overdue, join-code (reads Business profile, and Families as front desk), orphan-report, platform-admin, platform-admin-scope, roles, tenant-admin, smoke-admin.
-- Undo: revert.
+- Files: `dashboard/`, `parents/`, `students/`, new `overview/` and `settings/setup/`, `lib/adminNav.ts`, `scripts/lib/billing-paths.txt`, one migration and its undo file.
+- Browser tests: a new one for Overview and the tag, contact-details, packages, packages-admin, package-draw-at-marking, carried-over-package, single-child-packages, generate-invoices, invoice-admin, admin-table-geometry, active-inactive, admin-lesson-nav, enrolment-start, front-desk-role, invoice-overdue, join-code (reads Business profile, and Families as front desk), orphan-report, platform-admin, platform-admin-scope, roles, tenant-admin, smoke-admin.
+- Undo: revert the app, then the undo file if the tag must go.
 
 ## Release 5: lists (about 1 hr)
 - Initials beside people, class colours wherever a class is named, bars for places and lessons left, and a drawing with a first action on empty pages.
@@ -114,7 +180,7 @@ This replaces any line below about when a release lands, one session per release
 
 ## Before you bill December (1 or 2 Jan)
 - ⚠ RISK 2 MITIGATION: Nightly 2 is green on the exact version that is live. Then come the final checks in [standing rule S1](COMMENT_PURGE_PLAN.md): billing engine tests twice, database tests, and eight browser tests with your yes. Then you bill.
-- If time runs short, releases 4 and 5 wait until after billing.
+- If time runs short, release 5 waits first, then the Students list part of release 4, then all of release 4.
 
 ## Columns every table keeps
 - Students: Student, Age, Gender, DOB, Level, Parent, Postal code (hidden at first), Package, Left, Expires, Status, Class, Coach, Actions.
@@ -153,6 +219,7 @@ Most important:
 - [ ] Every new address is in `lib/adminNav.ts` with its tested area. Front desk is refused `/settings/invoices` and `/settings/coach-pay`.
 - [ ] 3a leaves Wave 17's draw, extend and sale code alone, and sales still list every active package.
 - [ ] The logo folder refuses another school, front desk, 2 MB and SVG.
+- [ ] Release 4: the payment tag changes no draw and no bill, a parent can't change it, and a failed tag update never stops a sale.
 - [ ] Nothing lands between nightly 2 and the end of December billing without your yes.
 
 Every release:

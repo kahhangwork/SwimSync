@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-22 — Open work after v1.2.1. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-22 — Open work after v1.2.5. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -74,6 +74,20 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 - Build [*Admin redesign*](docs/plans/ADMIN_REDESIGN_PLAN.md) (**L**) between B1 and B2 (user, 2026-12-22). B2 adds a setting, a to-do
   alert and a Students badge, and they belong in the new layout.
 
+#### Parent and coach app — after December is billed
+
+The user settled this order on 2026-12-22. It is an order, not a go: each step needs the user's word.
+
+1. December is billed and the user has deleted `scripts/billing-freeze.txt`.
+2. *Test audit*, if the user wants it first (see its entry).
+3. *Update Expo* (**M**).
+4. Run the app natively on the user's own phone, with *A native smoke test before the first store build* (**M**).
+5. *App redesign* (**L**), checked on that phone as well as in the browser.
+6. *Native store builds* (**M**), then *Push notifications* (**M**).
+
+**Decide first:** whether steps 3 to 5 go before or after Wave 17 B2. Before is recommended and not yet confirmed. B2 lets parents give
+absence notice, so its app screen would be built once, in the new design. The cost is that packages with no end date stay off for longer.
+
 #### Wave 17 — Package coverage and absence notice
 
 - Design *Optional package expiry* (**L**) and *Absence notice and missed lesson charges* (**L**)
@@ -103,7 +117,6 @@ for the verification status and HANDOVER §9 for the current verification workfl
 
 #### Parked work
 
-- Native smoke test → native store builds → push notifications.
 - Adjustment invoices need an `invoices.kind` as the first step of the feature that issues one.
 - PayNow statement import and household split billing remain parked. Agree how to split credits before splitting invoices.
 - Keep scheduled reminders and low-balance nudges parked while cron is off. Revisit bulk WhatsApp on tenant request.
@@ -229,6 +242,19 @@ and cleanup) or a per-lesson coach override. Deliberately deferred from the gues
 work: real complexity, no requester yet.
 
 ## Billing and payments
+
+### Referral discount on a first monthly invoice — **L** `[2026-12-22]`
+Let the referral programme discount a friend's first monthly invoice as well as a first package.
+
+**Why:** referrals only reward families who buy packages, so a family that pays monthly has no reason to use a code (user, 2026-12-22).
+
+**Notes:** package-only was deliberate in the first version (`docs/plans/archive/REFERRAL_PLAN.md` lists invoices as out of scope), so this reopens it.
+It changes the billing engine, the invoice, the PayNow amount, the reminder amount and Accounting. **Decide first:**
+- what happens when the discount is more than the first invoice
+- whether the friend gets one discount in total, on whichever comes first
+- when the referrer earns theirs. For packages it is when the friend's first package is paid.
+- whether the referrer can use theirs on a monthly invoice too
+- how a later credit note treats a discounted lesson
 
 ### Optional package expiry — **L** `[2026-12-20]`
 Let admins offer packages with no expiry date. Keep the lesson limit in place.
@@ -456,8 +482,8 @@ Two passing drivers exceeded their minimums. Verify the extra assertions before 
 levels-table from 12 to 13 and single-child-packages from 19 to 20.
 
 ### Admin redesign — **L** `[2026-12-22]`
-Move the Packages, Trials and Invoices settings into Settings, tidy Invoices, rebuild Home, and give the lists more colour. The menu, tabs,
-Settings and its Save bar are built (Releases 1 and 2). Every table keeps its columns.
+Move the Packages, Trials and Invoices settings into Settings, tidy Invoices, add a Billing Overview with a payment tag on each student,
+rebuild Home, and give the lists more colour. The menu, tabs, Settings and its Save bar are live (v1.2.5). Every table keeps its columns.
 
 **Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
 
@@ -545,6 +571,28 @@ and TalkBack announce each help button and return to the right form field on a p
 **Notes** Follow the [information help plan](docs/plans/archive/INFORMATION_TOOLTIP_PLAN.md).
 Check reading order, focus return, Back, edited forms and nested dialogs.
 
+### Update Expo — **M** `[2026-12-22]`
+Move `SwimSyncApp` from Expo SDK 52 to a current version. SDK 58 was the newest stable release on 2026-12-22.
+
+**Why:** the stores won't take the app as it is. React Native 0.76 targets Android level 34 and Google Play asks new apps for 36. Apple
+asks for a build made with Xcode 26, and Expo recommends SDK 54 or later for that. The update can affect every screen, so doing it before the
+redesign avoids checking the redesign twice.
+
+**Notes:** `package-lock.json` matches `scripts/lib/billing-paths.txt`, so the freeze blocks this and it needs a green full browser run
+afterwards. The web app at swimsync.sg gets the same update. Check that NativeWind and expo-router support the chosen version before starting.
+Ask the user before adding any new package.
+
+### App redesign — **L** `[2026-12-22]`
+Give the parent and coach app the same kind of rethink as the admin panel.
+
+**Why:** the user wants it to match the admin redesign.
+
+**Notes:** the app is one Expo codebase for web, iPhone and Android, so one redesign covers all three. It may be smaller than the
+admin one: each role has 4 tabs, and colours, fonts and buttons were redone in October (`docs/plans/UI_RESTYLE_PLAN.md`). **Decide first:** which
+screens bother the user. Start with a mock-up, as for admin. Two screens already work differently on a phone build:
+- PayNow shows the QR code with the amount filled in on the web only (`features/paynow/domain/usePayNow.ts`).
+- A child's birthday must be typed as `YYYY-MM-DD`, with no date picker (`components/ui/DateField.tsx`). A picker may need a new package.
+
 ### A native smoke test before the first store build — **M** `[raised 2026-12-15, comment purge Phase 4]`
 Every UI driver runs in a browser against RN-web; nothing exercises the native build. The 2026-12-15 fence proofs
 showed nine rules held only by web drivers (`docs/plans/FENCE_RULINGS.tsv`, verdict `enforced`, `drivers/` in the
@@ -567,6 +615,10 @@ between "a link the coach sends parents" and "an app."
 **Notes:** deliberately deferred until the app "sticks" — iOS is **$99/yr** and the
 whole stack is $0 today. **Blocks push notifications.** Decision point is willingness to
 spend, not engineering.
+Planned after the *App redesign*, so the store screenshots show the final design (user, 2026-12-22). The $99 a year is still not approved.
+Apple also requires an app with sign-up to let people start deleting their account inside the app
+(https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/). Parents can register in ours and a search found no
+delete option. **Decide first:** what happens to invoices and attendance when a parent deletes their account.
 
 ### ~~Multi-language support~~ — **REFUSED 2026-08-16** `[MVP-excluded]`
 Beyond English. **Refused with the user 2026-08-16:** low value for the customer base being
@@ -580,6 +632,33 @@ real tenant asks — that is the one honest reason, and nobody has.
 
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
+
+### Audit every test for stale ones — **L** `[2026-12-22]`
+Go through every suite and sort each test into keep, fix, merge or delete.
+
+**Why:** a stale test costs time on every run and can hide a gap by passing for the wrong reason. The Expo update and the app redesign will
+both lean on these tests.
+
+**Scope on 2026-12-22, in files:** 132 database (pgTAP), 6 HTTP, 36 Deno, 357 admin, 145 app, 80 browser drivers. Count again before starting.
+
+A test is stale if it:
+1. covers a screen, function or rule that no longer exists
+2. can't fail: break the code it covers and it still passes
+3. repeats what a faster test already proves
+4. holds an old decision that `PRD.md` has since changed
+5. depends on seed data or a date that no longer matches
+
+**Notes:**
+- Two parts. Part 1 is a report only: a table with each stale test, the reason, the proof and what to do. Part 2 makes the changes the user approves.
+- Never delete a test because it is slow or always green. Break the code it covers and show that another named test goes red first.
+- Billing, permission and tenant-separation tests are checked last, and each deletion there needs its own yes.
+- Many of these files match `scripts/lib/billing-paths.txt`, so Part 2 waits for the freeze to lift. Part 1 changes nothing, but its
+  break-the-code checks need the local database, so run it when no other session is using that.
+- Update `docs/TESTING.md` in the same pass. Its command block still says 397 database tests in 22 files. Eight database test files and two drivers
+  (`verify-class-terms`, `verify-coach-wages`) aren't mentioned in it.
+- A search for skipped, todo or "only" tests found none, so stale ones won't announce themselves.
+- Take in *Bulk database tests can stall CI* and *Driver assertion floors* while there.
+- Best done after the admin redesign is live, because that rewrites many drivers, and before *Update Expo*.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.
