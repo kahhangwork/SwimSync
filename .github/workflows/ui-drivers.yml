@@ -33,19 +33,29 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 concurrency:
   group: ui-drivers
   cancel-in-progress: false
 
 jobs:
+  # The sweep is split over five runners (2026-12-22): one runner took about 75 minutes.
+  # Every driver starts from its own database reset, so no driver depends on another.
+  # A single-driver dispatch needs one runner. `report` below puts the parts back together.
   drivers:
     runs-on: ubuntu-latest
-    timeout-minutes: 300
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(github.event.inputs.only && '[1]' || '[1,2,3,4,5]') }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+
+      # First, before any download: reserving a port does not free one already held.
+      - name: Reserve the Supabase ports so no outgoing connection can take one
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
 
       # PINNED, never `latest` (Wave 8): `supabase gen types` output can change between
       # CLI versions, so an unpinned CLI turns G5 red with no schema change. Bump the
@@ -61,11 +71,8 @@ jobs:
         with:
           node-version: 20
 
-      - name: Reserve the Supabase ports so no outgoing connection can take one
-        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
-
       - name: Start Supabase stack
-        run: supabase start
+        run: scripts/ci-supabase-start.sh
 
       # The three env files are gitignored (real values locally); in CI they are
       # synthesized from the stack's own keys. CRON_SECRET is arbitrary — it
@@ -156,16 +163,16 @@ jobs:
           tail -50 "$RUNNER_TEMP/functions.log"
           exit 1
 
-      - name: Run every UI driver
+      - name: Run this part's UI drivers
         id: sweep
         env:
           ONLY: ${{ github.event.inputs.only }}
+          SHARD: ${{ matrix.part }}/${{ strategy.job-total }}
         run: |
           export RUN_DIR="$RUNNER_TEMP/ui-drivers"
           echo "run_dir=$RUN_DIR" >> "$GITHUB_OUTPUT"
-          ARGS=""
-          [ -n "$ONLY" ] && ARGS="--only $ONLY"
-          .claude/skills/run-ui-playwright/drivers/run-all-drivers.sh $ARGS
+          if [ -n "$ONLY" ]; then args=(--only "$ONLY"); else args=(--shard "$SHARD"); fi
+          .claude/skills/run-ui-playwright/drivers/run-all-drivers.sh "${args[@]}"
 
       # functions.log lives in $RUNNER_TEMP, outside the uploaded dir — so the
       # 2026-10-30 → 11-08 503s left no trace of WHY. Copy it in, with one
@@ -186,6 +193,54 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
+          name: ui-driver-part-${{ matrix.part }}
+          path: ${{ runner.temp }}/ui-drivers
+          if-no-files-found: ignore
+          retention-days: 3
+
+      - name: Stop Supabase stack
+        if: always()
+        run: supabase stop
+
+  # One result from all the parts: the ui-driver-run artifact, one summary, one issue update.
+  # A driver that no part reported is red here, so a part that died cannot read as green.
+  report:
+    needs: drivers
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 20
+
+      - name: Download every part
+        uses: actions/download-artifact@v4
+        with:
+          pattern: ui-driver-part-*
+          path: ${{ runner.temp }}/parts
+
+      - name: Combine the parts and check that every driver ran once
+        id: merge
+        env:
+          ONLY: ${{ github.event.inputs.only }}
+        run: |
+          rc=0
+          node scripts/merge-driver-parts.mjs "$RUNNER_TEMP/parts" "$RUNNER_TEMP/ui-drivers" ${ONLY:+--only "$ONLY"} || rc=$?
+          [ -f "$RUNNER_TEMP/ui-drivers/summary.md" ] && cat "$RUNNER_TEMP/ui-drivers/summary.md" >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+
+      - name: Upload logs + screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
           name: ui-driver-run
           path: ${{ runner.temp }}/ui-drivers
           if-no-files-found: ignore
@@ -201,7 +256,7 @@ jobs:
         if: always() && github.event.inputs.only == ''
         env:
           GH_TOKEN: ${{ github.token }}
-          OUTCOME: ${{ steps.sweep.outcome }}
+          OUTCOME: ${{ needs.drivers.result == 'success' && steps.merge.outcome || 'failure' }}
         run: |
           TITLE="Nightly UI drivers are red"
           NUM="$(gh issue list --state open --label ui-driver-rot --json number -q '.[0].number' || true)"
@@ -229,7 +284,3 @@ jobs:
           else
             gh issue create --title "$TITLE" --label ui-driver-rot --body-file "$BODY"
           fi
-
-      - name: Stop Supabase stack
-        if: always()
-        run: supabase stop
