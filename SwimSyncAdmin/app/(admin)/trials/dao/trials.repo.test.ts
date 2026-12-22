@@ -5,7 +5,7 @@ import {
 import { studentPackageCoverage } from "./trials.rpc";
 
 type Query = {
-  table: string; exact: boolean; order: [string, boolean][]; filters: Record<string, unknown>; from: number; to: number;
+  table: string; fields?: string; exact: boolean; order: [string, boolean][]; filters: Record<string, unknown>; from: number; to: number;
 };
 type Response = { data: unknown[] | null; count: number | null; error?: { message: string } };
 let requests: Query[];
@@ -15,7 +15,7 @@ function query(table: string, opts?: { count: string }) {
   const q: Query = { table, exact: opts?.count === "exact", order: [], filters: {}, from: 0, to: 999 };
   requests.push(q);
   const chain = {
-    select(_fields: string, options?: { count: string }) { q.exact = options?.count === "exact"; return chain; },
+    select(_fields: string, options?: { count: string }) { q.fields = _fields; q.exact = options?.count === "exact"; return chain; },
     order(key: string, options?: { ascending?: boolean }) { q.order.push([key, options?.ascending ?? true]); return chain; },
     eq(key: string, value: unknown) { q.filters[key] = value; return chain; },
     is(key: string, value: unknown) { q.filters[key] = value; return chain; },
@@ -66,7 +66,7 @@ it("pages 1001 matching rows in stable order and retains hidden booking names", 
 });
 
 it("loads all students and batches active enrolments for eligibility", async () => {
-  const students = ids.map(key => ({ id: key, full_name: "Test", is_active: true }));
+  const students = ids.map(key => ({ id: key, full_name: "Test", date_of_birth: null, is_active: true }));
   read = q => {
     if (q.table === "students") return { data: students.slice(q.from, q.to + 1), count: students.length };
     const keys = q.filters.student_id as string[];
@@ -113,7 +113,7 @@ it.each([loadBookings, loadCategories, loadActiveClasses, loadTrialRates, loadSt
 
 it("does not turn a failed nested enrolment read into trial eligibility", async () => {
   read = q => q.table === "students"
-    ? { data: [{ id: id(1), full_name: "Test", is_active: true }], count: 1 }
+    ? { data: [{ id: id(1), full_name: "Test", date_of_birth: null, is_active: true }], count: 1 }
     : { data: null, count: null, error: { message: "Denied" } };
   expect(await loadStudents()).toEqual({ data: null, error: { message: "Denied" } });
 });
@@ -140,4 +140,15 @@ it("keeps only requested student and date pairs within each attendance batch", a
   const result = await loadAttendance([{ student_id: id(1), session_date: date }, { student_id: id(2), session_date: next }]);
   expect(result.data?.map(row => [row.student_id, row.lesson_sessions.session_date])).toEqual([[id(1), date], [id(2), next]]);
   expect(requests[0].filters["lesson_sessions.session_date"]).toEqual([date, next]);
+});
+
+it("asks for the birthday that tells two same-name children apart, and refuses a broken one", async () => {
+  await loadBookings();
+  await loadStudents();
+  expect(requests.map(q => q.fields)).toEqual([expect.stringContaining("students(full_name, date_of_birth)"),
+    expect.stringContaining("date_of_birth")]);
+  const kid = { full_name: "Test", date_of_birth: "2019-02-30", is_active: true };
+  read = q => ({ data: [{ id: id(1), student_id: id(2), class_id: id(3), session_date: date, students: kid, classes: null, ...(q.table === "students" && kid) }], count: 1 });
+  expect((await loadBookings()).error?.message).toBeTruthy();
+  expect((await loadStudents()).error?.message).toBeTruthy();
 });

@@ -32,12 +32,12 @@ describe("toCategories", () => {
 describe("toBookings", () => {
   it("marks by student+date and carries class_id (Convert needs it)", () => {
     const books = [
-      { id: "b1", session_date: "2026-09-12", student_id: "s1", class_id: "c1", students: { full_name: "Ann" }, classes: { title: "Sat" } },
+      { id: "b1", session_date: "2026-09-12", student_id: "s1", class_id: "c1", students: { full_name: "Ann", date_of_birth: "2019-02-03" }, classes: { title: "Sat" } },
       { id: "b2", session_date: "2026-09-19", student_id: null, class_id: null, students: null, classes: null },
     ] as any;
     const att = [{ student_id: "s1", lesson_sessions: { session_date: "2026-09-12" } }];
     expect(toBookings(books, att)).toEqual([
-      { id: "b1", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", class_id: "c1", class_title: "Sat", marked: true },
+      { id: "b1", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", date_of_birth: "2019-02-03", class_id: "c1", class_title: "Sat", marked: true },
       { id: "b2", session_date: "2026-09-19", student_id: "", student_name: "—", class_id: "", class_title: "—", marked: false },
     ]);
   });
@@ -65,5 +65,16 @@ describe("datesForClass", () => {
     expect(d.at(-1)).toBe("2026-11-21");
     expect(d).toHaveLength(13);
     expect(datesForClass(classes, "nope", "2026-09-18")).toEqual([]);
+  });
+});
+
+describe("two children with the same name", () => {
+  const twin = (id: string, date_of_birth: string | null) => ({ id, full_name: "Ethan Tan", date_of_birth });
+
+  it("are told apart in the picker, even when only one can be picked", () => {
+    expect(toEligible([
+      { ...twin("s1", "2019-02-03"), is_active: true, student_class_enrolments: [] },
+      { ...twin("s2", "2020-11-30"), is_active: true, student_class_enrolments: [{ is_active: true, classes: { id: "c1", title: "Sat" } }] },
+    ] as any).map(k => k.full_name)).toEqual(["Ethan Tan · born 3 Feb 2019"]);
   });
 });

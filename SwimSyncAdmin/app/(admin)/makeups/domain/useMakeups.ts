@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { labelBookings, type LabelledChild } from "@/lib/childLabels";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { todayInSg } from "@/lib/lessonDates";
 import { choiceError, classChoices } from "@/lib/classChoices";
@@ -19,8 +20,9 @@ import {
 import type { Booking, ClassRow, EligibleKid, LivePackage } from "../types";
 
 export function useMakeups() {
-  const [upcoming, setUpcoming] = useState<Booking[]>([]);
-  const [past, setPast] = useState<Booking[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [listedOn, setListedOn] = useState("");
+  const [kids, setKids] = useState<LabelledChild[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
@@ -68,6 +70,7 @@ export function useMakeups() {
       setClasses(cls.data);
       setExtraDates(toExtraMap(extras.data));
       const candidates = toEligible(kids.data);
+      setKids(kids.data);
       setEligible(candidates);
       async function loadAdvice() {
         setCheckingExpiry(true);
@@ -111,12 +114,11 @@ export function useMakeups() {
       if (att.error || !att.data) throw new Error();
       const rows = toBookings(books.data, att.data);
       const today = todayInSg();
-      setUpcoming(rows.filter(row => row.session_date >= today));
-      setPast(rows.filter(row => row.session_date < today && !row.marked));
+      setBookings(rows);
+      setListedOn(today);
     } catch {
       if (isStale()) return;
-      setUpcoming([]);
-      setPast([]);
+      setBookings([]);
       setLoadFailed(true);
     } finally {
       if (!isStale()) setLoading(false);
@@ -124,6 +126,10 @@ export function useMakeups() {
   });
 
   useEffect(() => { void loadAll(); }, [loadAll]);
+
+  const labelled = useMemo(() => labelBookings(bookings, kids), [bookings, kids]);
+  const upcoming = useMemo(() => labelled.filter(row => row.session_date >= listedOn), [labelled, listedOn]);
+  const past = useMemo(() => labelled.filter(row => row.session_date < listedOn && !row.marked), [labelled, listedOn]);
 
   const kid = eligible.find((k) => k.id === bookKid);
 

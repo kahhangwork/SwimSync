@@ -35,12 +35,12 @@ const twoClassKid: EligibleKid = {
 describe("toBookings", () => {
   it("marks by student+date, and falls back to — / '' for hidden embeds", () => {
     const books = [
-      { id: "b1", class_id: "host", session_date: "2026-09-12", student_id: "s1", students: { full_name: "Ann" }, classes: { title: "Sat B" } },
+      { id: "b1", class_id: "host", session_date: "2026-09-12", student_id: "s1", students: { full_name: "Ann", date_of_birth: "2019-02-03" }, classes: { title: "Sat B" } },
       { id: "b2", session_date: "2026-09-19", student_id: null, students: null, classes: null },
     ] as any;
     const att = [{ student_id: "s1", lesson_sessions: { session_date: "2026-09-12" } }];
     expect(toBookings(books, att)).toEqual([
-      { id: "b1", class_id: "host", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", class_title: "Sat B", marked: true },
+      { id: "b1", class_id: "host", session_date: "2026-09-12", student_id: "s1", student_name: "Ann", date_of_birth: "2019-02-03", class_title: "Sat B", marked: true },
       { id: "b2", class_id: "", session_date: "2026-09-19", student_id: "", student_name: "—", class_title: "—", marked: false },
     ]);
     expect(toBookings(null, null)).toEqual([]);
@@ -211,5 +211,16 @@ describe("expiryWarningFor", () => {
     expect(expiryWarningFor(oneClassKid, "", parentsOf, pkgs("2026-10-01"), home)).toBeNull();
     expect(expiryWarningFor(oneClassKid, "2026-10-10", new Map(), pkgs("2026-10-01"), home)).toBeNull();
     expect(expiryWarningFor(oneClassKid, "2026-10-10", parentsOf, [], home)).toBeNull();
+  });
+});
+
+describe("two children with the same name", () => {
+  const twin = (id: string, date_of_birth: string | null) => ({ id, full_name: "Ethan Tan", date_of_birth });
+
+  it("are told apart in the picker, even when only one can be picked", () => {
+    expect(toEligible([
+      { ...twin("s1", "2019-02-03"), is_active: true, student_class_enrolments: [{ is_active: true, classes: { id: "c1", title: "Sat" } }] },
+      { ...twin("s2", "2020-11-30"), is_active: true, student_class_enrolments: [] },
+    ] as any).map(k => k.full_name)).toEqual(["Ethan Tan · born 3 Feb 2019"]);
   });
 });

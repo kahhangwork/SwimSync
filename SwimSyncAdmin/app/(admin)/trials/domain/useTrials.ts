@@ -1,6 +1,7 @@
 import { contactNumber, phoneError } from "@/lib/contactPhone";
 import { useEffect, useMemo, useState } from "react";
 import { choiceError, classChoices } from "@/lib/classChoices";
+import { labelBookings, type LabelledChild } from "@/lib/childLabels";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { coverageByStudent, type StudentCoverage } from "@/lib/packageCoverage";
 import { todayInSg, formatSgDate } from "@/lib/lessonDates";
@@ -14,8 +15,9 @@ import type { Booking, Category, ClassRow } from "../types";
 import type { Gender } from "@/lib/gender";
 
 export function useTrials() {
-  const [upcoming, setUpcoming] = useState<Booking[]>([]);
-  const [past, setPast] = useState<Booking[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [listedOn, setListedOn] = useState("");
+  const [kids, setKids] = useState<LabelledChild[]>([]);
   const [classes, setClasses] = useState<ClassRow[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
@@ -54,6 +56,7 @@ export function useTrials() {
       if (isStale()) return;
       if (cls.error || kids.error || !cls.data || !kids.data) throw new Error();
       setClasses(cls.data);
+      setKids(kids.data);
       setEligible(toEligible(kids.data));
     } catch {
       if (!isStale()) {
@@ -114,19 +117,22 @@ export function useTrials() {
       if (att.error || !att.data) throw new Error();
       const today = todayInSg();
       const rows = toBookings(books.data, att.data);
-      setUpcoming(rows.filter(row => row.session_date >= today));
-      setPast(rows.filter(row => row.session_date < today && !row.marked));
+      setBookings(rows);
+      setListedOn(today);
     } catch {
       if (isStale()) return;
       setLoadFailed(true);
-      setUpcoming([]);
-      setPast([]);
+      setBookings([]);
     } finally {
       if (!isStale()) setLoading(false);
     }
   });
 
   useEffect(() => { void loadAll(); }, [loadAll]);
+
+  const labelled = useMemo(() => labelBookings(bookings, kids), [bookings, kids]);
+  const upcoming = useMemo(() => labelled.filter(row => row.session_date >= listedOn), [labelled, listedOn]);
+  const past = useMemo(() => labelled.filter(row => row.session_date < listedOn && !row.marked), [labelled, listedOn]);
   useEffect(() => { if (tenantId) void retryPrices(); }, [tenantId, retryPrices]);
 
   const classOptions = useMemo(() => classChoices(classes), [classes]);
@@ -207,7 +213,8 @@ export function useTrials() {
     }
   }
 
-  const [convertTarget, setConvertTarget] = useState<Booking | null>(null);
+  const [converting, setConvertTarget] = useState<Booking | null>(null);
+  const convertTarget = labelled.find((b) => b.id === converting?.id) ?? converting;
   const [convertBusy, setConvertBusy] = useState(false);
   const [convertError, setConvertError] = useState<string | null>(null);
   const [convertConfirmed, setConvertConfirmed] = useState(false);
