@@ -75,7 +75,7 @@ Agreed with the user.
 | Notice period changed | A lesson uses the shortest period in force between its earliest deadline under any of those periods and its start, so no change or series of changes makes a family late. |
 | Repeated misses without notice | Changed by the user 2026-12-22 to keep it simple. After 2 in a row, only alert the admin, on the to-do list and beside the student with a filter. Keep charging every miss by the normal rule until the admin acts, such as removing the child from the class. A miss with notice never counts. |
 | Marked absent early | A child marked absent before the notice deadline counts as notice given in time. |
-| Shared last credit | Lesson time decides, not marking order. The earlier lesson uses it, even when that is a charged miss and a sibling's later lesson then bills ad-hoc. |
+| Shared last credit | Lesson time decides, not marking order. The earlier lesson uses it, even when that is a charged miss and a sibling's later lesson then bills ad-hoc. At the same start time, the child who attended uses it and the miss is free. |
 | Used up packages | Judge per class category. A Private lesson attended ad-hoc does not make a Group no-show chargeable. |
 | Credit returned by a correction | Do not redraw a later lesson automatically. Say the credit was returned and point to *Check marked lessons*, which can use it for a later lesson not yet invoiced. |
 

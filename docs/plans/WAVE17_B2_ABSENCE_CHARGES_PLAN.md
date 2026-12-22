@@ -18,7 +18,7 @@ Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026
 - Notice covers one lesson on one date. It doesn't move to a replacement lesson.
 - After 2 misses in a row without notice, only alert the admin. Keep charging. Show the alert only where charging is on.
 - Siblings sharing one last lesson: lesson time decides, not who was marked first. If Ava misses 9 AM without notice and Ben attends 11 AM, Ava's miss uses it and Ben's lesson bills ad-hoc.
-  - To confirm with the user: at the same start time, the child who attended uses it and the miss is free. Proposed because it is kinder to the family.
+  - At the same start time, such as siblings in one class, the child who attended uses it and the miss is free.
 - Changing the setting needs both Billing edit and Packages edit, because it affects invoices and package lessons.
 - Judge used up packages per class type. A returned lesson is never moved to another lesson automatically.
 - A used up package with no end date shows as running low until the family buys another or you cancel it.
