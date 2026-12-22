@@ -393,6 +393,11 @@ Packages with no end date stay switched off until B2. Production has one package
 3. **B2 waits until December is billed**, because it changes the billing engine. Before it, confirm the *Proposed details* under B0 and the
    questions under *Left for B2* in the [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md). B3 follows B2.
 
+### Admin redesign · plan approved, not started
+
+The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) has 6 releases, one fresh session each. Release 1 starts once Wave 17's draw lock is live and a
+green nightly contains it. Releases 3a and 3b need the user's yes. Two hand-started nightlies are pre-approved, named in the plan.
+
 ### Wave 16 and v1.2.1 · released
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.

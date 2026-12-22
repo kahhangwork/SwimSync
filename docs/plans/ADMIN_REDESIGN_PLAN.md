@@ -1,0 +1,157 @@
+# Admin redesign: 5 steps, 6 releases, live before you bill December
+
+Mock-up you approved: https://claude.ai/artifact/Nx4Ys2aAEWARu6oCb8esgs. Admin panel only. The parent and coach apps don't change. Reviewed by `plan-reviewer` and approved by the user on 22 Dec 2026. Status is in the [plan index](README.md).
+
+## Decided with you (22 Dec 2026)
+- Deep navy menu. Every table keeps every column it has today.
+- Home matches the mock-up, so the six numbers and the join code leave Home. The join code stays in Settings, Business profile, and also shows read-only on Students, Families, because the Front desk role can't open Business profile.
+- Coaches gains the pay columns, without sorting or filtering by them.
+- Releases 1, 2, 4 and 5 go live once their checks pass, and I tell you what changed. Releases 3a and 3b wait for your yes.
+- Two nightlies approved, which I start by hand (about 21 minutes each): one after release 2, one after the last release before you bill. Any other nightly started by hand needs a new yes. The scheduled 3:17 am run carries on as usual.
+- No notice for other schools. The billing freeze starts 1 Jan 2027. If a nightly is red, billing waits.
+
+## Rules for every release
+- Every page keeps its address, and new settings pages get new ones. Nothing is forwarded, so undoing is clean.
+- `lib/adminNav.ts` stays one flat list with one permission area per page. Sections and tabs only group it.
+  - ⚠ RISK 4 MITIGATION: Add each new address to that list in the commit that creates the page. A page missing from it falls back to the Operations permission, which would open billing settings to front desk. `lib/adminNav.test.ts` pins each area: coach-pay is Wages, referrals and packages are Packages, invoices is Billing, class-types is Operations, setup is open like Home.
+  - ⚠ RISK 4 MITIGATION: Build the menu and tabs only from `navFor()`. One test runs owner, front desk, billing-view, packages-only and wages-only roles, plus the platform admin. Every link shown is allowed, every section opens on a tab that role can see, and every page sits in exactly one section.
+- No change to billing amounts or the billing engine. Do NOT add any override, force or skip control.
+- The same loading, empty, error and view-only states stay on every page.
+- One fresh Claude session per release, starting from this plan. Browser tests change in the same commit. Then `/commit-review`, then `/deploy`.
+  - ⚠ RISK 8 MITIGATION: Every browser test named below passes before that release lands. Also run what `scripts/drivers-for-change.sh` names when it is 15 or fewer. Above 15, the next nightly covers the rest.
+  - ⚠ RISK 8 MITIGATION: Before changing a heading, sentence or test id, search the whole repo for it and update every reader in the same commit. Where a test checks that something is absent, the same run also proves it can appear.
+- ⚠ RISK 2 MITIGATION: Releases meant for before billing are live by the end of 30 Dec, so nightly 2 runs on 31 Dec with a day to spare. After nightly 1 starts, nothing more lands until it is green. After nightly 2 starts, nothing at all lands until December is billed, except a revert you say yes to. The freeze check can't see the menu or shared parts, so this rule covers them.
+- Undo: revert that release's app commits and ship the revert through `/deploy`, newest release first. Settings save to the same places as today, so no data needs converting. From 1 Jan, every revert needs your yes.
+  - ⚠ RISK 5 MITIGATION: Never revert a commit that holds a migration. A database undo is its tested file in `supabase/rollback/`.
+
+## Before release 1
+- This plan has an index row and a `BACKLOG.md` entry. The mock-up's page, style and script are in `docs/design/admin-redesign/`, without its screenshots of today's pages. Where it and this plan differ, this plan wins. Done 22 Dec.
+- ⚠ RISK 12 MITIGATION: Wave 17's draw lock (`dbb41269`) goes live first. It is merged on your computer but not released. Release 1 waits for a green nightly that contains it and no redesign work. Record that run's number.
+- Tell the Wave 17 session before editing the main folder. Only one session builds at a time.
+
+## Release 1: menu, tabs and new look (about 30 min)
+- First, add `lib/tableColumns.drift.test.ts`, which pins the column list below against today's code. It passes before anything else changes.
+  - ⚠ RISK 11 MITIGATION: It fails if a listed table is missing or has no columns. Prove that by removing one column. A later release may move a table to another file, but may not drop or rename a column without your yes.
+- 8 sections in a navy menu with the school's name: Home, Schedule, Students, Classes, Billing, Team, Reports, Settings. Tabs sit under the title bar. A section or tab your role can't open stays hidden. Narrow screens keep the Menu button.
+- One place fetches the four counts (unmarked, unbilled, requests, no class) for both the menu and the tabs.
+  - ⚠ RISK 8 MITIGATION: They still refresh on every page change, as today. A test proves it.
+- Page headings take the new names: Families, No class yet, Monthly pay, Lessons to mark, Levels and grades, Business profile.
+- Files: `lib/adminNav.ts`, `components/Sidebar.tsx`, `components/PageHeader.tsx`, new `components/SectionTabs.tsx` and `components/NavCountsProvider.tsx`, `app/(admin)/layout.tsx`, `DESIGN.md`, both `tailwind.config` files, and their tests.
+  - ⚠ RISK 8 MITIGATION: The parent and coach app's `tailwind.config` only gains lines. A changed or removed line is a fail.
+- Browser tests: active-inactive, admin-lesson-detail, admin-lesson-nav, admins, coach-wages, enrolment-start, front-desk-role, orphan-report, parent-claim, platform-admin, platform-admin-scope, roles, tenant-admin, tenant-provisioning, smoke-admin, admin-table-geometry. `sidebarLinks()` in `lib.mjs` reads tabs too. For a school admin it fails if it finds no tabs; the platform admin still sees one link and no tabs.
+- Undo: revert. Nothing stored changes.
+
+## Release 2: Settings, first half (about 1 hr)
+- Settings gets its side list, search box and one Save bar. Clicking away with unsaved changes asks Save, Discard or Stay.
+  - ⚠ RISK 6 MITIGATION: The Save bar uses today's database calls (the `dao/` functions) and checks the answer to each one. Do NOT reuse the page handlers that hide a failed save, such as the automatic billing switch. Settings that save together today still save together: the referral on or off, discount type, value and time limit go in one write, or a new type could be refused or meet the old value. Tests: no change writes nothing, one change writes only its own setting or group, and the page then shows what the database holds.
+  - ⚠ RISK 6 MITIGATION: The browser's Back button can't be stopped to ask. So unsaved values are kept in that tab and shown again, with the Save bar, when you return. They belong to one person and one school, and signing out clears them. A test signs in to a second school in the same tab and finds none of the first school's values. If one of several saves fails, the bar stays and names what didn't save.
+  - ⚠ RISK 6 MITIGATION: Just before saving, read the current values again. If another admin changed one of them meanwhile, show their value and ask, instead of overwriting it. Test this with a restored draft.
+- Business profile, Locations, and Levels and grades appear inside Settings at their current addresses. Admins and Roles become one page, open at both `/admins` and `/roles`.
+- New `/settings/coach-pay` takes rain pay and pay day from Wages. New `/settings/referrals` takes the programme settings from Referrals.
+- Coaches gains Wages' three pay columns and its Set a rate and Change rate actions. Monthly pay keeps running payroll, opening a payout and marking it paid.
+  - ⚠ RISK 7 MITIGATION: Fetch rates only for roles that can see Wages, and show the rate actions only for roles that can edit Wages, whatever they can do to coaches. Test three roles: front desk sees no pay columns and never "Not on payroll"; edit coaches with view-only Wages can't change a rate; view-only coaches with edit Wages can.
+- Build the four shared parts here, because releases 2, 3a, 3b and 5 all use them: `components/ui/Person.tsx`, `Meter.tsx`, `ClassName.tsx`, `EmptyState.tsx`.
+  - ⚠ RISK 10 MITIGATION: A test per part proves a cell's text reads the same with and without it, and that the number stays visible beside every bar.
+- Files: new `app/(admin)/settings/` and `components/settings/`, the four shared parts, `business/`, `admins/`, `roles/`, `locations/`, `levels/`, `wages/`, `coaches/`, `referrals/`, `lib/adminNav.ts`, `lib/tierBoundaries.drift.test.ts`.
+- Browser tests: admins, roles, front-desk-role, locations, levels, levels-table, level-skills, grading-admin, coach-wages, coach-disable, money-admin, referrals, carried-over-package, tenant-admin, platform-admin-scope, smoke-admin, admin-table-geometry. smoke-admin also opens each new address, and front desk typing `/settings/coach-pay` is refused.
+- Then nightly 1.
+- Undo: revert. Wages and Referrals show their settings and rates again.
+
+## Release 3a: Class types, Packages and logo (about 1 hr, needs your yes)
+- New `/settings/class-types`: one row per type with most students, trial price, package to offer and class count, plus add and remove.
+  - ⚠ RISK 3 MITIGATION: Each cell follows today's permission: Pricing for trial price, Operations for the rest. Saving adds a price record only for a type whose price changed.
+- New `/settings/packages`: packages you sell, default for all classes, the two running-low limits, and the holiday extension days.
+- Packages keeps payments to confirm and who holds a package. Trials and Holidays lose only the settings that moved.
+  - ⚠ RISK 3 MITIGATION: Record a sale and Send renewal offers still list every active package. Do NOT edit Wave 17's draw, extend and sale code: `packages/domain/` files `backlogDraw`, `useBacklogDraw`, `useExtend`, `extension`, `useSale` and `usePurchaseActions`, and all of `packages/dao/`.
+- Logo upload and Remove logo on Business profile. One migration adds a `tenant-logos` storage folder.
+  - ⚠ RISK 5 MITIGATION: The folder itself allows only PNG or JPG up to 1 MB, and only into your own school's folder by a role that can edit the business profile. Tests refuse another school's folder, a front desk upload, a 2 MB file and an SVG.
+  - ⚠ RISK 5 MITIGATION: The migration goes on its own `db/` branch, with its undo file tested, and is live before the app. Check live permissions after it.
+  - A logo shows on invoice, package and credit note emails as soon as you upload it. Wait until December's invoices are out before uploading yours.
+- Credit notes, Attendance and Lessons get their initials, class colours and bars here, because the freeze covers them. Lessons opens on lessons to mark when there are any, unless the address asks for the week.
+- ⚠ RISK 2 MITIGATION: Add `settings/class-types/`, `settings/packages/` and `settings/invoices/` to `scripts/lib/billing-paths.txt` here, or the freeze check would miss them. Prove it: with a past freeze date, a change to each is refused.
+- Files: `scripts/lib/billing-paths.txt`, `settings/class-types/`, `settings/packages/`, `packages/`, `trials/`, `holidays/`, `business/`, `credit-notes/`, `attendance/`, `lessons/`, `lib/adminNav.ts`, one migration and its undo file.
+- Browser tests: carried-over-package, package-draw-at-marking, package-no-expiry, package-renewal, packages, packages-admin, single-child-packages, referrals, trials, contact-details, grading-admin, money-admin, attendance-guard, admin-lesson-detail, admin-lesson-nav, unmarked-lessons, front-desk-role, roles, smoke-admin, admin-table-geometry.
+- Undo: press Remove logo first, because the emails would keep showing it. Then revert the app. The storage folder can stay.
+
+## Release 3b: Invoices, on its own (about 1 hr, needs your yes, live by 30 Dec)
+- ⚠ RISK 2 MITIGATION: Build it on release 2, not on 3a, so a late yes to one doesn't hold up the other. If it lands first, it carries the `billing-paths.txt` change itself.
+- Billing months and Generate become one "Close the month" card, and the table moves up. New `/settings/invoices` holds automatic billing, billing day, days to pay and PayNow.
+  - ⚠ RISK 1 MITIGATION: Only `invoices/page.tsx` and `invoices/ui/` change. Nothing in `invoices/domain/` or `invoices/dao/` does, which is where generating, blocking and saving live.
+  - ⚠ RISK 1 MITIGATION: With the clock set to 1 Jan 2027, the card offers December 2026.
+- ⚠ RISK 1 MITIGATION: A test finds each of these on the new page: blocked month with Review, unclaimed children, lessons recorded after billing, amounts owed from earlier months, emails that may not have arrived with Resend, past runs, Show all months, the check before Generate, the three money totals, search and filters, Export CSV, WhatsApp reminders, mark paid, confirm payment, copy link, change due date, Refresh and page controls.
+- Invoices can open already filtered from its address, for Home's overdue link. An unknown filter is ignored, and it never affects Generate.
+- Files: `invoices/page.tsx`, `invoices/ui/`, `settings/invoices/`, `lib/adminNav.ts`.
+- Browser tests: generate-invoices, invoice-admin, invoice-controls, invoice-overdue, orphan-report, package-draw-at-marking, packages, payment-collection, tenant-admin, trial-onboarding, unmarked-lessons, front-desk-role, roles, platform-admin-scope, smoke-admin, admin-table-geometry.
+- You check it live for 5 minutes: November looks right and you can find Generate. Do NOT press it. If this release isn't live by 30 Dec, it waits until December is billed.
+- Undo: revert. Your saved settings stay.
+
+## Release 4: Home (about 45 min)
+- Today's timetable by coach, with each lesson's marking status. All seven to-do items stay, and each opens its exact list where one exists.
+- Money collected for the last billed month. The setup checklist shows until the required steps are done: name, location, class type, coach, class and PayNow.
+  - ⚠ RISK 9 MITIGATION: Never fetch the money for a role without Billing. A checklist step that role can't open is plain text, not a link. Front desk opens Home with no errors.
+- Families shows the join code, read-only with Copy, for every role that can open it. It ships in the same release that takes the code off Home.
+- Files: `dashboard/`, `parents/`, new `settings/setup/`, `lib/adminNav.ts`.
+- Browser tests: active-inactive, admin-lesson-nav, enrolment-start, front-desk-role, invoice-overdue, join-code (reads Business profile, and Families as front desk), orphan-report, platform-admin, platform-admin-scope, roles, tenant-admin, smoke-admin.
+- Undo: revert.
+
+## Release 5: lists (about 1 hr)
+- Initials beside people, class colours wherever a class is named, bars for places and lessons left, and a drawing with a first action on empty pages.
+  - ⚠ RISK 10 MITIGATION: An empty page keeps today's sentence, and "no matches" stays different from "nothing yet".
+- Substitutes opens on every covered lesson this month, and keeps today's class and month view for assigning. Change history shows names instead of internal IDs, or the ID when a name can't be read.
+- Files: `students/`, `parents/`, `trials/`, `unassigned/`, `claims/`, `classes/`, `assessment/`, `makeups/`, `substitutes/`, `accounting/`, `history/`. No page the freeze covers.
+- Browser tests: active-inactive, assessment, class-admin, class-edit, class-students, coach-roster, contact-details, makeups, multi-class, parent-claim, trial-visibility, trials, front-desk-role, admin-table-geometry, smoke-admin. The nightly covers the rest.
+- Undo: revert.
+
+## Before you bill December (1 or 2 Jan)
+- ⚠ RISK 2 MITIGATION: Nightly 2 is green on the exact version that is live. Then come the final checks in [standing rule S1](COMMENT_PURGE_PLAN.md): billing engine tests twice, database tests, and eight browser tests with your yes. Then you bill.
+- If time runs short, releases 4 and 5 wait until after billing.
+
+## Columns every table keeps
+- Students: Student, Age, Gender, DOB, Level, Parent, Postal code (hidden at first), Package, Left, Expires, Status, Class, Coach, Actions.
+- Families: Parent, Email, Phone, Status, Payment, Children here, Actions.
+- Trials: Child, Class, Date, Status, Actions.
+- No class yet: Student, Parent, Payment, Action.
+- Classes: Class name, Coach, Day, Time, Location, Rate, Students, Actions.
+- Class types: name, most students, trial price now, new trial price, package to offer, classes, remove.
+- Assessment: Class, Day, Coach, Location, This round.
+- Make-ups: Child, Joining, Date, Status, Actions.
+- Substitutes, class and month view: Lesson, Teaching, Actions.
+- Holidays: Date, Holiday, Attendance, Actions.
+- Invoices: Parent, Student, Month, Gross, Package, Credit, Net, Due, Status, Action.
+- Packages to confirm: Parent, Student, Package, Reference, Price, Requested, actions.
+- Packages held: Parent, Student, Package, Reference, Remaining, Starts, Expires, Status, actions.
+- Packages for sale: Package, Valid for, Who can use it, Lessons, Rate, Price, Validity, Held by, actions.
+- Credit notes: Reference, Student, Parent, Amount, Reason, Linked invoice, Date, Status, Email, actions.
+- Referrals: Referrer, Friend, Joined, Status, Converted, actions.
+- Rewards: Beneficiary, Kind, Status, Earned, Expires, actions.
+- Family codes: Family, Code, Status, actions.
+- Coaches: Name, Email, Phone, Classes, Actions. Added from Wages: Current rate, In effect from, Shadow rate.
+- Monthly pay: Coach, Lessons, Amount, Status, Actions.
+- Attendance: Student, Class, Coach, Date, Status, Actions.
+- Change history: When, Who, What, Change.
+- Admins: Name, Email, Phone, Type, Role, Status, Actions.
+- Levels: Order, Level, Note, Skills, Students, Actions.
+- Locations: Order, Location, Address, Notes, Classes, Actions.
+- Accounting: all four tiles and all nine revenue lines.
+- Not touched: the attendance list inside a lesson, and the Platform tables.
+
+## Pre-commit gate: an unticked box blocks the commit
+A box that names a release or a page applies once that release builds it.
+
+Most important:
+- [ ] 3b changes nothing in `invoices/domain/` or `invoices/dao/`, adds no override, and offers December 2026 on 1 Jan.
+- [ ] Every new address is in `lib/adminNav.ts` with its tested area. Front desk is refused `/settings/invoices` and `/settings/coach-pay`.
+- [ ] 3a leaves Wave 17's draw, extend and sale code alone, and sales still list every active package.
+- [ ] The logo folder refuses another school, front desk, 2 MB and SVG.
+- [ ] Nothing lands between nightly 2 and the end of December billing without your yes.
+
+Every release:
+- [ ] The column test passes, and no column was dropped or renamed.
+- [ ] No unit test was lost, except ones the commit names as replaced. Each new test fails without its change.
+- [ ] Every browser test named for the release passes, and no old heading or test id is left anywhere.
+- [ ] Settings: no change writes nothing, and one change writes only its own setting or group.
+- [ ] Pay rates and money are never fetched for a role that can't see them.
+- [ ] Type check, unit tests, lint, comment check and freeze check pass.
+
+After each release:
+- [ ] `scripts/watch-deploy.sh --expect` finds words only the new version has.

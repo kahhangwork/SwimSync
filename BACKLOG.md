@@ -69,6 +69,11 @@ Check HANDOVER §9 for the outstanding conflict with the enforced freeze before 
 
 - Track [admin list follow-ups](#admin-list-follow-ups) separately.
 
+#### Admin redesign — before Wave 17 B2
+
+- Build [*Admin redesign*](docs/plans/ADMIN_REDESIGN_PLAN.md) (**L**) between B1 and B2 (user, 2026-12-22). B2 adds a setting, a to-do
+  alert and a Students badge, and they belong in the new layout.
+
 #### Wave 17 — Package coverage and absence notice
 
 - Design *Optional package expiry* (**L**) and *Absence notice and missed lesson charges* (**L**)
@@ -449,6 +454,14 @@ is intermittent and one pass proves nothing. Marking the query's CTEs as materia
 
 Two passing drivers exceeded their minimums. Verify the extra assertions before raising
 levels-table from 12 to 13 and single-child-packages from 19 to 20.
+
+### Admin redesign — **L** `[2026-12-22]`
+Group the admin panel's 27 menu links into 8 sections with tabs, move every setting into one Settings area with one Save bar, and give
+the panel more colour and the school's name. Every table keeps its columns.
+
+**Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
+
+**Notes:** the [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) holds the decisions, releases, tests and undo steps.
 
 ### Admin list follow-ups
 
