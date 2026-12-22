@@ -3,9 +3,10 @@ export function capitalize(s: string) {
 }
 
 export function shadowRateWarning(
-  shadowRateFrom: string | null,
+  shadowRateFrom: string | null | undefined,
   startsOn: string
 ): "none" | "late" | null {
+  if (shadowRateFrom === undefined) return null;
   if (!shadowRateFrom) return "none";
   if (shadowRateFrom <= startsOn) return null;
   return "late";

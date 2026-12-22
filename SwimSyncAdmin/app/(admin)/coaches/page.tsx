@@ -4,15 +4,18 @@ import { PageHeader } from "@/components/PageHeader";
 import { ListCount } from "@/components/ListCount";
 import { usePageCount } from "@/components/usePageCount";
 import { useCoaches } from "./domain/useCoaches";
+import { useCoachRates } from "./domain/useCoachRates";
 import { NewCoachButton } from "./ui/NewCoachButton";
 import { CoachesTable } from "./ui/CoachesTable";
 import { CreateCoachModal } from "./ui/CreateCoachModal";
 import { DisableCoachModal } from "./ui/DisableCoachModal";
 import { ReactivateCoachModal } from "./ui/ReactivateCoachModal";
+import { RateModal } from "./ui/RateModal";
 
 export default function CoachesPage() {
   const p = useCoaches();
   const { page, pending, error, query } = p.list;
+  const pay = useCoachRates(page);
   const count = usePageCount(page?.scopeTotal ?? 0, { loading: pending || !page, failed: !!error });
 
   return (
@@ -30,7 +33,9 @@ export default function CoachesPage() {
         </p>
       )}
 
-      <CoachesTable model={p} />
+      <CoachesTable model={p} pay={pay} />
+
+      <RateModal model={pay} />
 
       <CreateCoachModal
         open={p.showCreate}

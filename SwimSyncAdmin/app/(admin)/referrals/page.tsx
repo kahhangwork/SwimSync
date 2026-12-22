@@ -4,7 +4,6 @@
 import { PageHeader } from "@/components/PageHeader";
 import { usePageCount } from "@/components/usePageCount";
 import { useReferrals } from "./domain/useReferrals";
-import { SettingsSection } from "./ui/SettingsSection";
 import { ReferralsSection } from "./ui/ReferralsSection";
 import { RewardsSection } from "./ui/RewardsSection";
 import { CodesSection } from "./ui/CodesSection";
@@ -14,7 +13,7 @@ export default function ReferralsPage() {
   const r = useReferrals();
   const count = usePageCount(r.referrals.length, { loading: r.loading, failed: r.loadFailed });
 
-  const pending = r.loading || r.busy || r.saving;
+  const pending = r.loading || r.busy;
 
   return (
     <div>
@@ -39,15 +38,6 @@ export default function ReferralsPage() {
         />
 
         <CodesSection memberships={r.memberships} busy={r.busy} onToggle={r.toggleCode} />
-
-        {r.settings && (
-          <SettingsSection
-            settings={r.settings}
-            setSettings={r.setSettings}
-            saving={r.saving}
-            onSave={r.saveSettings}
-          />
-        )}
       </fieldset>
 
       <GrantModal

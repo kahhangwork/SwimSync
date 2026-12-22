@@ -10,6 +10,8 @@ const NAV_TENANT_PAGES = [
   ),
 ].map((m) => m[1]).sort();
 
+const ROLES_IS_ADMINS = "/roles";
+
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 
 const results = [];
@@ -88,10 +90,10 @@ try {
   const tenantLinks = await sidebarLinks(page);
 
   const shown = [...tenantLinks].sort();
-  const missing = NAV_TENANT_PAGES.filter((h) => !shown.includes(h));
+  const missing = NAV_TENANT_PAGES.filter((h) => !shown.includes(h) && h !== ROLES_IS_ADMINS);
   const extra = shown.filter((h) => !NAV_TENANT_PAGES.includes(h));
-  check(`the menu and its tabs show exactly adminNav.ts's ${NAV_TENANT_PAGES.length} business pages`,
-    NAV_TENANT_PAGES.length > 0 && missing.length === 0 && extra.length === 0 && shown.length === NAV_TENANT_PAGES.length,
+  check(`the menu and its tabs show exactly adminNav.ts's ${NAV_TENANT_PAGES.length} business pages, Admins and Roles as one link`,
+    NAV_TENANT_PAGES.length > 0 && missing.length === 0 && extra.length === 0 && shown.length === NAV_TENANT_PAGES.length - 1,
     `missing ${JSON.stringify(missing)} · extra ${JSON.stringify(extra)} · shown ${shown.length}`);
   check("the menu does NOT show Platform", !tenantLinks.includes("/platform"));
 
@@ -107,7 +109,7 @@ try {
     "/credit-notes": /Total credit notes/,
     "/coaches":      /Total coaches/,
     "/admins":       /Total admins/,
-    "/wages":        /Current rate/,
+    "/wages":        /Calculate payroll/,
   };
   for (const path of TENANT_PAGES) {
     const r = await go(page, path);

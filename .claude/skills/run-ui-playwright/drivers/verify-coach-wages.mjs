@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, ADMIN, EXPO, tap, onTop, rowIn, settles, untilText, waitForAny } from "./lib.mjs";
+import { launch, loginAdmin, ADMIN, EXPO, tap, onTop, rowAction, rowIn, settles, untilText, waitForAny } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
 const results = [];
@@ -33,11 +33,10 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
   const { browser, page } = await launch({ headless: true });
   try {
     await loginAdmin(page, "coach@swimsync.test", "password123");
-    await page.goto(`${ADMIN}/wages`, { waitUntil: "networkidle" });
+    await page.goto(`${ADMIN}/coaches`, { waitUntil: "networkidle" });
     await untilText(page, "Not on payroll");
     let body = await page.evaluate(() => document.body.innerText);
 
-    check("Monthly pay renders", await page.getByRole("heading", { level: 1, name: "Monthly pay", exact: true }).count() === 1, "");
     check(
       "a coach with no rate is shown as not on payroll",
       body.includes("Not on payroll"),
@@ -46,16 +45,17 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
 
     const ratesTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Current rate" }) });
     const rateRow = await rowIn(ratesTable, "Coach Marcus");
-    await rateRow.getByRole("button", { name: /Set a rate|Change rate/ }).click();
-    await page.waitForTimeout(800);
-    await rateRow.getByPlaceholder("30.00").fill("40");
-    await rateRow.locator('input[type="date"]').fill("2026-01-01");
-    await page.getByRole("button", { name: "Save" }).click();
+    await (await rowAction(rateRow, "Set a rate")).click();
+    await page.getByPlaceholder("30.00").fill("40");
+    await page.locator('input[type="date"]').fill("2026-01-01");
+    await page.getByRole("button", { name: "Save", exact: true }).click();
     await untilText(page, "40.00");
 
     body = await page.evaluate(() => document.body.innerText);
     check("rate saved and shown", body.includes("40.00"), "");
 
+    await page.goto(`${ADMIN}/wages`, { waitUntil: "networkidle" });
+    check("Monthly pay renders", await page.getByRole("heading", { level: 1, name: "Monthly pay", exact: true }).count() === 1, "");
     await page.locator('input[type="month"]').fill("2026-06");
     await page.getByRole("button", { name: /Calculate payroll/ }).click();
     await untilText(page, "Draft");

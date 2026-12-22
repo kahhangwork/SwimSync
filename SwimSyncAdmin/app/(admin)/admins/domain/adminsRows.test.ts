@@ -16,8 +16,9 @@ vi.mock("../dao/admins.repo", () => ({
   loadCoaches: async () => ({ data: [] }),
   loadRolePermissions: async () => ({ data: [] }),
 }));
+vi.mock("../../roles/dao/roles.repo", () => ({ loadRoleData: async () => ({ roles: [], permissions: [], holders: [] }) }));
 vi.mock("@/components/PermissionsProvider", () => ({
-  usePermissions: () => ({ perms: { levels: { ...NO_ACCESS, operations: "view", admins: "edit" } }, isOwner: false }),
+  usePermissions: () => ({ perms: { levels: { ...NO_ACCESS, operations: "view", admins: "edit" } }, isOwner: false, tenantId: "business" }),
 }));
 
 const account = { id: "profile", fullName: "Test", email: "test@example.invalid", phone: null,

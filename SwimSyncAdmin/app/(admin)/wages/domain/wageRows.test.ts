@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { lineDetail, money, toCoachRow, toPayoutItems, rateFromLabel } from "./wageRows";
+import { lineDetail, money, toCoachRow, toPayoutItems } from "./wageRows";
 import type { LessonLine } from "./payoutItems";
 
 describe("money", () => {
@@ -11,28 +11,9 @@ describe("money", () => {
 });
 
 describe("toCoachRow", () => {
-  const rate = (amount: string, from: string, role?: string) =>
-    ({ amount, unit_minutes: 60, effective_from: from, ...(role ? { role } : {}) }) as any;
-
-  it("⚠ the MAIN rate ignores a later-dated SHADOW rate; each takes its own latest", () => {
-    const c = toCoachRow({
-      id: "c1",
-      profiles: [{ full_name: "Coach A" }],
-      coach_rates: [
-        rate("40", "2026-01-01", "main"),
-        rate("45", "2026-06-01"),
-        rate("20", "2026-08-01", "shadow"),
-        rate("15", "2026-02-01", "shadow"),
-      ],
-    });
-    expect(c.name).toBe("Coach A");
-    expect(c.rate).toEqual({ amount: 45, unit_minutes: 60, effective_from: "2026-06-01" });
-    expect(c.shadowRate).toEqual({ amount: 20, unit_minutes: 60, effective_from: "2026-08-01" });
-  });
-
-  it("no rates is 'not on payroll' (null), and a missing profile reads —", () => {
-    const c = toCoachRow({ id: "c2", profiles: null, coach_rates: null as any });
-    expect(c).toEqual({ id: "c2", name: "—", rate: null, shadowRate: null });
+  it("names the coach, and a missing profile reads —", () => {
+    expect(toCoachRow({ id: "c1", profiles: [{ full_name: "Coach A" }] })).toEqual({ id: "c1", name: "Coach A" });
+    expect(toCoachRow({ id: "c2", profiles: null })).toEqual({ id: "c2", name: "—" });
   });
 });
 
@@ -62,17 +43,5 @@ describe("lineDetail", () => {
   it("joins minutes and corrected periods with a middle dot", () => {
     expect(lineDetail(line([{ basis: "per_minute", minutes: 30 }], ["2026-06", "2026-07"])))
       .toBe("30 min · correcting 2026-06, 2026-07");
-  });
-});
-
-describe("rateFromLabel (display only — S9)", () => {
-  it("a backfilled 2000-01-01 rate reads 'From the start', never as a date", () => {
-    expect(rateFromLabel("2000-01-01")).toBe("From the start");
-  });
-  it("a real date reads in the One Date Style", () => {
-    expect(rateFromLabel("2026-09-22")).toBe("22 Sept 2026");
-  });
-  it("no rate is a dash", () => {
-    expect(rateFromLabel(undefined)).toBe("—");
   });
 });

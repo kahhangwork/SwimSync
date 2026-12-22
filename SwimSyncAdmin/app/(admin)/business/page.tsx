@@ -1,23 +1,16 @@
 "use client";
 
 import { PageHeader } from "@/components/PageHeader";
-import { useBusiness } from "./domain/useBusiness";
-import { BusinessCard } from "./ui/BusinessCard";
+import { useJoinCode } from "./domain/useJoinCode";
+import { JoinCodeCard } from "./ui/JoinCodeCard";
+import { NameSettings } from "./ui/NameSettings";
 
 export default function BusinessPage() {
-  const { error, tenant, ...b } = useBusiness();
-
+  const joinCode = useJoinCode();
   return (
     <div>
       <PageHeader title="Business profile" />
-
-      {error && (
-        <p role="alert" className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
-          {error}
-        </p>
-      )}
-
-      {tenant ? <BusinessCard tenant={tenant} {...b} /> : !error && <p className="text-body text-ink-muted">Loading…</p>}
+      <NameSettings notes={<JoinCodeCard {...joinCode} />} />
     </div>
   );
 }

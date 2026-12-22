@@ -1,7 +1,7 @@
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { basename, dirname, join, relative } from "node:path";
+import { dirname, join, relative } from "node:path";
 
 const ROOT = join(__dirname, "..");
 
@@ -161,7 +161,6 @@ function shownByPages(files: ts.SourceFile[]): Set<ts.Node> {
     }
   };
   files
-    .filter((file) => basename(file.fileName) === "page.tsx")
     .flatMap(declarations)
     .filter((d) => ts.getCombinedModifierFlags(d) & ts.ModifierFlags.Default)
     .forEach(visit);
@@ -237,8 +236,7 @@ const PINS: Pin[] = [
   { table: "Referrals", component: "ReferralsSection", columns: ["Referrer", "Friend", "Joined", "Status", "Converted", ""] },
   { table: "Rewards", component: "RewardsSection", columns: ["Beneficiary", "Kind", "Status", "Earned", "Expires", ""] },
   { table: "Family codes", component: "CodesSection", columns: ["Family", "Code", "Status", ""] },
-  { table: "Coaches", component: "CoachesTable", columns: ["Name", "Email", "Phone", "Classes", "Actions"] },
-  { table: "Pay rates", component: "RatesCard", columns: ["Coach", "Current rate", "In effect from", "Shadow rate", "Actions"] },
+  { table: "Coaches", component: "CoachesTable", columns: ["Name", "Email", "Phone", "Classes", "Current rate", "In effect from", "Shadow rate", "Actions"] },
   { table: "Monthly pay", component: "MonthlyPayouts", columns: ["Coach", "Lessons", "Amount", "Status", "Actions"] },
   { table: "Attendance", component: "AttendanceTable", columns: ["Student", "Class", "Coach", "Date", "Status", "Actions"] },
   { table: "Change history", component: "HistoryTable", columns: ["When", "Who", "What", "Change"] },

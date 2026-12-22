@@ -2,9 +2,10 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { Settings } from "lucide-react";
 import { NavBadge } from "@/components/NavBadge";
 import { useNav } from "@/components/NavContext";
-import { sectionForPath } from "@/lib/adminNav";
+import { SETTINGS_FOR, sectionForPath } from "@/lib/adminNav";
 import { cn } from "@/lib/utils";
 
 export function SectionTabs() {
@@ -12,7 +13,8 @@ export function SectionTabs() {
   const row = useRef<HTMLElement>(null);
   const id = sectionForPath(pathname)?.id;
   const here = sections.find(({ section }) => section.id === id);
-  const shown = here !== undefined && here.tabs.length > 1 && here.tabs.some(({ href }) => href === pathname);
+  const settings = sections.flatMap(({ tabs }) => tabs).find(({ href }) => href === SETTINGS_FOR[pathname]);
+  const shown = here !== undefined && here.section.id !== "settings" && (here.tabs.length > 1 || settings) && here.tabs.some(({ href }) => href === pathname);
 
   useEffect(() => {
     const tab = row.current?.querySelector<HTMLElement>("[aria-current]");
@@ -47,6 +49,12 @@ export function SectionTabs() {
           </Link>
         );
       })}
+      {settings && (
+        <Link href={settings.href} className="ml-auto flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap pl-4 text-body font-medium text-primary hover:underline">
+          <Settings aria-hidden className="h-4 w-4" />
+          {settings.label}
+        </Link>
+      )}
     </nav>
   );
 }

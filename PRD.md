@@ -295,8 +295,8 @@ roles the owner may edit or delete: **Full admin** (everything), **Operations as
 (operations + business profile, no money), **Front desk** (operations only), and
 **Co-admin (as before)** — every area except Accounting and Admins & roles, which is where
 every co-admin who existed before roles was placed, so nothing changed for them until the
-owner moves them. Only the **owner** creates, edits, renames or deletes roles, on the
-**Roles** page; a role somebody holds cannot be deleted, and deleting one asks first (*"Delete the role …?"*, since 2026-11-18). Inviting a co-admin requires
+owner moves them. Only the **owner** creates, edits, renames or deletes roles, on
+**Settings → Admins and roles** (one page since 2026-12-22, open at both `/admins` and `/roles`); a role somebody holds cannot be deleted, and deleting one asks first (*"Delete the role …?"*, since 2026-11-18). Inviting a co-admin requires
 choosing a role (Front desk is preselected). Search roles by name. In each permission grid, search by area, description or access level and sort or filter any column. While editing, these controls use the original values. Saving applies the whole grid, including hidden areas.
 
 **Admin management is itself an area**, so the owner can delegate it — with two rules the
@@ -2009,10 +2009,15 @@ labels every line — *Assigned to cover*, *Shadowing*, *Reassigned to another c
 surfaces two failures it previously swallowed: a payout that failed to load (it used to render
 as "no payouts this month yet") and a stored gross that disagrees with its items.
 
-Search, filter and sort coach rates, monthly payouts and the lesson lines within one payout.
+*(2026-12-22)* A coach's **current rate, the date it started and their shadow rate** are columns on **Team → Coaches**, and *Set a rate* or
+*Change rate* is in that row's menu. They can't be sorted or filtered. Only a role that can see Wages gets the columns, and only one that can edit
+Wages gets the action, whatever it can do to coaches; opening Coaches at all still needs Operations. The **rain default and the pay day** are on
+**Settings → Coach pay rules**. **Team → Monthly pay** runs payroll, opens a payout and marks it paid.
+
+Search, filter and sort monthly payouts and the lesson lines within one payout.
 Filtering lines leaves the payout total and payment scope unchanged. A draft whose gross
 disagrees with its items must be recalculated before it can be marked paid here.
-If the roster or lesson details fail to load, retry before paying. An unconfirmed policy save also requires a fresh read before continuing.
+If the roster or lesson details fail to load, retry before paying. Rates that fail to load say so, and never read as "Not on payroll".
 
 #### What a lesson pays
 
@@ -2547,8 +2552,8 @@ cash paid always equals value granted — nothing to reconcile.
   $** (capped so the price never goes below $0), with an optional **per-product override** (its
   own type + value; a `0` is an explicit "no referral discount on this product"). The
   **referrer's** reward can **expire** (tenant-set days from earn date, or never); the friend's
-  first-package discount does not. Configured on a dedicated **Referrals** admin page
-  (enable/type/value/expiry, the referrals + rewards lists, and actions to **Grant** a goodwill
+  first-package discount does not. On, type, value and expiry are on **Settings → Referral programme**; the dedicated
+  **Referrals** admin page holds the rest (the referrals + rewards lists, and actions to **Grant** a goodwill
   reward, **Void** an unused one — refused once the family has paid — **Void referral** on a pending referral
   *(implemented 2026-11-19)* — it also voids that family's unused first-package discount (an unpaid offer returns to
   full price), is refused if that discount sits on a package the family has already marked paid, and cannot be
@@ -3985,6 +3990,12 @@ DESIGN.md, Tables.)*
   It stops at 87.5% (≤1280px wide) so body text never drops below ~12px *(implemented 2026-10-14; a 13px step was removed)*.
   **Below 800px** the menu becomes a top bar with a **Menu** button that opens the same navigation as a drawer
   (closes on navigation or Esc), so the page gets the full width of a phone.
+- **Settings** *(implemented 2026-12-22)*: one section with a list of its pages down the side and a search box that also finds words inside a page
+  ("rain" finds Coach pay rules). Business profile, Coach pay rules and Referral programme save through **one bar** that appears once something
+  changed. It writes only what changed; the four referral settings always go together. If part of a save fails, the bar stays and names it.
+  Clicking away asks **Save, Discard or Stay**. The browser's Back button can't be stopped, so unsaved values are kept in that browser tab, for
+  that person and that school, and come back with the bar; signing out clears them. If another admin changed the same setting meanwhile, the
+  page shows their value and asks which to keep.
 - **Admin tables** *(implemented in v1.2.0)* — All 35 tables support search and column filters
   over the records the user can access. Select several values within a column and combine filters
   across columns. Clear all removes the filters. Sixteen tables page in the database, 17 page

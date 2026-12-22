@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
-  fetchCoachChoices, fetchCoachPage, loadAttendance, loadEnrolments, loadMakeups, loadSessionCoaches, loadTrials,
+  fetchCoachChoices, fetchCoachPage, insertCoachRate, loadAttendance, loadCoachRates, loadEnrolments, loadMakeups, loadSessionCoaches, loadTrials,
 } from "./coaches.repo";
 
 const { rpc, from } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
@@ -184,4 +184,58 @@ describe.each([
     expect(builder.gte).toHaveBeenCalledWith("session_date", dates[0]);
     expect(builder.lte).toHaveBeenCalledWith("session_date", booking.session_date);
   });
+});
+
+const rate = { id: firstId, coach_id: id, amount: 30, unit_minutes: 45, effective_from: "2024-02-29", role: "shadow" };
+
+it("reads rates for only the coaches asked for, 100 at a time, and past the first thousand rows", async () => {
+  const ids = Array.from({ length: 101 }, (_, n) => "16800005-0000-4000-8000-" + String(n).padStart(12, "0"));
+  const many = Array.from({ length: 1001 }, (_, n) => ({ ...rate, coach_id: ids[0],
+    id: "16800006-0000-4000-8000-" + String(n).padStart(12, "0") }));
+  const last = { ...rate, coach_id: ids[100] };
+  const pages = [many.slice(0, 1000), many.slice(1000), many.slice(0, 1000), many.slice(1000), [last]];
+  const [first, , , , second] = pages.map((rows, n) => {
+    const builder = mockImpactRows(rows);
+    builder.range.mockResolvedValue({ data: rows, count: n < 4 ? many.length : 1, error: null });
+    return builder;
+  });
+  const result = await loadCoachRates(ids);
+  expect(result).toEqual({ data: [...many, last], error: null });
+  expect(first.in).toHaveBeenCalledWith("coach_id", ids.slice(0, 100));
+  expect(second.in).toHaveBeenCalledWith("coach_id", [ids[100]]);
+  expect(first.select).toHaveBeenCalledWith(
+    "id, coach_id, amount, unit_minutes, effective_from, role", { count: "exact" });
+});
+
+it("asks for no rates when the page has no coaches", async () => {
+  const before = from.mock.calls.length;
+  expect(await loadCoachRates([])).toEqual({ data: [], error: null });
+  expect(from.mock.calls.length).toBe(before);
+});
+
+it.each([
+  { coach_id: row.profile_id }, { amount: null }, { amount: -1 }, { unit_minutes: 0 }, { unit_minutes: 1.5 },
+  { effective_from: "2026-02-29" }, { role: "other" }, { id: "rate" },
+])("refuses every rate when one is malformed or out of scope %j", async patch => {
+  mockImpactRows([rate, { ...rate, id: secondId, ...patch }]);
+  const result = await loadCoachRates([id]);
+  expect(result.error?.message).toBe("Incomplete wage details. Please try again.");
+  expect(result.data).toBeNull();
+});
+
+it.each([{ data: [], count: 1, error: null }, { data: null, count: null, error: { message: "Denied" } }])(
+  "rejects a partial or failed rate read %j", async response => {
+    mockImpactRows([]).range.mockResolvedValue(response);
+    const result = await loadCoachRates([id]);
+    expect(result.error?.message).toBeTruthy();
+    expect(result.data).toBeNull();
+  });
+
+it("insertCoachRate inserts the row with its role and never updates or upserts", async () => {
+  const insert = vi.fn().mockResolvedValue({ error: null });
+  from.mockReturnValueOnce({ insert });
+  const added = { coach_id: "c1", amount: 30, unit_minutes: 45, effective_from: "2026-12-01", role: "shadow" as const };
+  await insertCoachRate(added);
+  expect(from).toHaveBeenLastCalledWith("coach_rates");
+  expect(insert.mock.calls).toEqual([[added]]);
 });

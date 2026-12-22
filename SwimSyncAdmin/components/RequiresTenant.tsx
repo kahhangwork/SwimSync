@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { areaForPath, hasTenant, scopeForPath } from "@/lib/adminNav";
+import { areaForPath, hasTenant, isUnder, scopeForPath } from "@/lib/adminNav";
 import { can, AREA_LABELS } from "@/lib/permissions";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
@@ -154,7 +154,9 @@ export function RequiresTenant({ children }: { children: React.ReactNode }) {
           role="status"
           className="mb-4 min-[800px]:mb-8 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-2 text-body text-status-warning-text"
         >
-          View only — your role can&apos;t change this.
+          {isUnder(pathname, "/coaches") && can(perms, "wages", "edit")
+            ? "View only — your role can change pay rates here, and nothing else."
+            : "View only — your role can't change this."}
         </div>
         {children}
       </>

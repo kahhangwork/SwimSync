@@ -4,6 +4,7 @@ import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
 import { displayPhone } from "@/lib/contactPhone";
+import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { ShieldCheck } from "lucide-react";
@@ -92,14 +93,9 @@ export function AdminsTable(p: Props) {
             visible.map((admin) => (
               <Tr key={admin.id}>
                 <Td>
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-selected text-body font-semibold text-ink-secondary">
-                      {admin.fullName?.charAt(0) || "?"}
-                    </div>
-                    <span className="font-medium text-ink">
-                      {admin.fullName || "—"}
-                    </span>
-                  </div>
+                  <span className="font-medium text-ink">
+                    <Person name={admin.fullName || "—"} />
+                  </span>
                 </Td>
                 <Td>{admin.email}</Td>
                 <Td>{displayPhone(admin.phone) || "—"}</Td>

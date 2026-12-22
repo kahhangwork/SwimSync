@@ -10,8 +10,10 @@ import { useNav } from "@/components/NavContext";
 import { TITLE_BAR_HEIGHT } from "@/components/PageHeader";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { ReleaseVersion } from "@/components/ReleaseVersion";
+import { SETTINGS_SAVED } from "@/components/settings/useSettingsForm";
 import { sectionForPath, type VisibleSection } from "@/lib/adminNav";
 import { supabase } from "@/lib/supabase";
+import { clearAllDrafts } from "@/lib/settingsDrafts";
 import { cn } from "@/lib/utils";
 
 const QUIET = "text-menu-ink transition-colors hover:bg-white/10 hover:text-white";
@@ -46,9 +48,12 @@ export function Sidebar() {
       const { data } = await supabase.from("tenants").select("display_name").eq("id", id).maybeSingle();
       if (!stale && data) setSchool(data.display_name);
     }
-    void loadSchool(tenantId);
+    const refresh = () => void loadSchool(tenantId);
+    refresh();
+    window.addEventListener(SETTINGS_SAVED, refresh);
     return () => {
       stale = true;
+      window.removeEventListener(SETTINGS_SAVED, refresh);
     };
   }, [pathname, tenantId]);
 
@@ -65,6 +70,7 @@ export function Sidebar() {
   }, [menuOpen]);
 
   async function handleSignOut() {
+    clearAllDrafts();
     await supabase.auth.signOut();
     router.replace("/login");
   }

@@ -134,6 +134,31 @@ export function loadAttendance(sessionIds: string[]) {
     (row, scope) => scope.has(row.lesson_session_id) && hasImpactId(row.student_id));
 }
 
+export type CoachRateRow = NonNullable<Awaited<ReturnType<typeof loadCoachRates>>["data"]>[number];
+
+export function loadCoachRates(coachIds: string[]) {
+  return readImpact(coachIds, (batch, from, to) => supabase
+    .from("coach_rates")
+    .select("id, coach_id, amount, unit_minutes, effective_from, role", { count: "exact" })
+    .in("coach_id", batch)
+    .order("id").range(from, to),
+    "Incomplete wage details. Please try again.",
+    (row, scope) => scope.has(row.coach_id) && Number.isFinite(row.amount) && row.amount >= 0 &&
+      Number.isSafeInteger(row.unit_minutes) && row.unit_minutes > 0 && isLessonDate(row.effective_from) &&
+      (row.role === "main" || row.role === "shadow"));
+}
+
+export type CoachRateInsert = {
+  coach_id: string;
+  amount: number;
+  unit_minutes: number;
+  effective_from: string;
+  role: "main" | "shadow";
+};
+export function insertCoachRate(row: CoachRateInsert) {
+  return supabase.from("coach_rates").insert(row);
+}
+
 async function loadBookings(table: "trial_bookings" | "makeup_bookings", classIds: string[], dates: string[]) {
   const requested = new Set(dates);
   const sorted = [...requested].sort();

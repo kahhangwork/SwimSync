@@ -456,12 +456,23 @@ Two passing drivers exceeded their minimums. Verify the extra assertions before 
 levels-table from 12 to 13 and single-child-packages from 19 to 20.
 
 ### Admin redesign — **L** `[2026-12-22]`
-Move every setting into one Settings area with one Save bar, tidy Invoices, rebuild Home, and give the lists more colour. The menu, its
-tabs and the navy look are built (Release 1). Every table keeps its columns.
+Move the Packages, Trials and Invoices settings into Settings, tidy Invoices, rebuild Home, and give the lists more colour. The menu, tabs,
+Settings and its Save bar are built (Releases 1 and 2). Every table keeps its columns.
 
 **Why:** an outside reviewer found pages hard to place, settings mixed with working pages, setup unclear and the look plain.
 
 **Notes:** the [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) holds the decisions, releases, tests and undo steps.
+
+### "Current rate" can show a rate that hasn't started — **S** `[2026-12-22]`
+Coaches shows each coach's newest rate, even one dated next month, so a raise reads as today's rate. A coach with only a shadow rate also reads
+"Not on payroll" beside it. If an admin's Wages access is removed while they have the page open, everyone reads "Not on payroll" until they
+reload. Payroll itself uses the right rate for each date. The rate box also takes more than 2 decimals, so S$0.004 is saved as S$0.00, and the class
+drawer's shadow-rate check reads one page of rates only. All of this was there before the redesign. **Decide first:** show today's rate with the
+next one beside it, or today's only.
+
+### Parents still see a referral code while referrals are off — **S** `[2026-12-22]`
+Turning referrals off stops every discount, but the parent app still shows the family's code with Copy and Share. **Decide first:** hide the
+code, or say it earns nothing for now.
 
 ### Menu and tab badges stay until you change page — **S** `[2026-12-22]`
 Approve the last parent request and the page says nothing is waiting while its tab still shows 1. The counts refresh on a page change only,

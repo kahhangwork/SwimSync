@@ -6,6 +6,7 @@ import { NO_ACCESS, permissionsFromRows, type Permissions } from "@/lib/permissi
 
 export type PermissionsState = {
   status: "loading" | "ready";
+  userId: string | null;
   tenantId: string | null;
   isOwner: boolean;
   perms: Permissions;
@@ -13,6 +14,7 @@ export type PermissionsState = {
 
 const LOADING: PermissionsState = {
   status: "loading",
+  userId: null,
   tenantId: null,
   isOwner: false,
   perms: { levels: NO_ACCESS },
@@ -35,7 +37,7 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
         .maybeSingle();
       const tenantId = (profile?.tenant_id as string | null) ?? null;
       if (!tenantId) {
-        if (!cancelled) setState({ status: "ready", tenantId: null, isOwner: false, perms: { levels: NO_ACCESS } });
+        if (!cancelled) setState({ status: "ready", userId: auth.user.id, tenantId: null, isOwner: false, perms: { levels: NO_ACCESS } });
         return;
       }
       const [{ data: rows }, { data: tenant }] = await Promise.all([
@@ -45,6 +47,7 @@ export function PermissionsProvider({ children }: { children: React.ReactNode })
       if (cancelled) return;
       setState({
         status: "ready",
+        userId: auth.user.id,
         tenantId,
         isOwner: tenant?.owner_profile_id === auth.user.id,
         perms: permissionsFromRows(rows as { area: string; level: string }[] | null),

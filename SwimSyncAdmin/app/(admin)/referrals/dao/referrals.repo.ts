@@ -1,6 +1,5 @@
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
-import type { Settings } from "../types";
 import type { DataOf } from "@/lib/database.overrides";
 
 type MembershipSelected = DataOf<typeof loadMemberships>[number];
@@ -21,12 +20,6 @@ export async function myTenantId(): Promise<string | null> {
   const { data } = await supabase
     .from("profiles").select("tenant_id").eq("id", user.user.id).single();
   return (data?.tenant_id as string | null) ?? null;
-}
-
-export function loadSettings(t: string) {
-  return supabase.from("tenants")
-    .select("referral_enabled, referral_discount_type, referral_discount_value, referral_reward_expiry_days")
-    .eq("id", t).single();
 }
 
 function incomplete(): never {
@@ -107,13 +100,4 @@ export function loadRewards(t: string) {
       !timestamp(row.earned_at) || (row.expires_at !== null && !timestamp(row.expires_at))) incomplete();
     return checkedId(row.id);
   }));
-}
-
-export function saveSettings(tenant: string, settings: Settings) {
-  return supabase.from("tenants").update({
-    referral_enabled: settings.referral_enabled,
-    referral_discount_type: settings.referral_discount_type,
-    referral_discount_value: settings.referral_discount_value,
-    referral_reward_expiry_days: settings.referral_reward_expiry_days,
-  }).eq("id", tenant);
 }

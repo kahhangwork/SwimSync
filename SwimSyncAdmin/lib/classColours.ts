@@ -40,3 +40,17 @@ export function colourFor(key: string | null | undefined): ClassColour {
 export function isKnownColourKey(key: string): boolean {
   return BY_KEY.has(key);
 }
+
+export const INITIALS_COLOURS: readonly string[] = [
+  "bg-blue-100 text-blue-900",
+  "bg-teal-100 text-teal-900",
+  "bg-violet-100 text-violet-900",
+  "bg-orange-100 text-orange-900",
+  "bg-rose-100 text-rose-900",
+  "bg-cyan-100 text-cyan-900",
+];
+
+export function initialsColour(name: string): string {
+  const sum = Array.from(name).reduce((total, letter) => total + letter.codePointAt(0)!, 0);
+  return INITIALS_COLOURS[sum % INITIALS_COLOURS.length];
+}

@@ -30,7 +30,7 @@ export function InviteAdminModal(p: Props) {
     <Modal title="Invite an admin" open={p.open} onClose={p.onClose}>
       <div className="space-y-4">
         <p className="text-body text-ink-muted">
-          They’ll receive an email link to set their password.<InfoTip about="admin roles" text="The role controls what this admin can view and change. Manage permissions on Roles." />
+          They’ll receive an email link to set their password.<InfoTip about="admin roles" text="The role controls what this admin can view and change. Manage permissions under Roles." />
         </p>
         <Field
           label="Full Name"
@@ -54,6 +54,7 @@ export function InviteAdminModal(p: Props) {
             value={p.roleId ?? ""}
             onChange={(e) => p.setRoleId(e.target.value)}
           >
+            {!p.roleId && <option value="">Choose a role</option>}
             {p.assignable.map((r) => (
               <option key={r.id} value={r.id}>{r.name}</option>
             ))}

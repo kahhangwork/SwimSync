@@ -1,11 +1,12 @@
 import { render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_AREAS } from "@/lib/permissions";
 import { RequiresTenant } from "./RequiresTenant";
 
 const h = vi.hoisted(() => ({
   profile: null as null | { role: string; tenant_id: string | null; admin_disabled_at: string | null },
   pathname: "/students",
+  levels: {} as Record<string, string>,
 }));
 
 vi.mock("next/navigation", () => ({
@@ -16,7 +17,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/PermissionsProvider", () => ({
   usePermissions: () => ({
     status: "ready",
-    perms: { levels: Object.fromEntries(ADMIN_AREAS.map((a) => [a, "edit"])) },
+    perms: { levels: { ...Object.fromEntries(ADMIN_AREAS.map((a) => [a, "edit"])), ...h.levels } },
   }),
 }));
 
@@ -60,5 +61,22 @@ describe("§7.91 — admin-panel entry refuses only a resolved coach or parent",
   it("a missing profile (error or no row) is never refused as the wrong app", async () => {
     await gate(null);
     expect(screen.queryByText("Not this app")).toBeNull();
+  });
+});
+
+describe("the View only notice", () => {
+  afterEach(() => { h.levels = {}; });
+  const notice = async (pathname: string, levels: Record<string, string>) => {
+    Object.assign(h, { pathname, levels });
+    await gate({ role: "tenant_admin", tenant_id: "t1", admin_disabled_at: null });
+    return screen.queryByRole("status")?.textContent;
+  };
+
+  it("says so on a page the role can only view", async () => {
+    expect(await notice("/classes", { operations: "view" })).toBe("View only — your role can't change this.");
+  });
+
+  it("doesn't deny the pay rates a Wages editor can change on Coaches", async () => {
+    expect(await notice("/coaches", { operations: "view" })).toMatch(/can change pay rates here, and nothing else/);
   });
 });

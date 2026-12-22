@@ -1,18 +1,30 @@
-import { unknownWriteOutcome } from "./wageRows";
 import { useState } from "react";
-import * as repo from "../dao/wages.repo";
+import * as repo from "../dao/coaches.repo";
+import type { RateTarget } from "../types";
 
 export function useRateEditor(
-  tenantId: string | null,
-  loadCoaches: (tid: string) => Promise<void>,
+  refresh: () => Promise<void>,
   setBusy: (b: boolean) => void,
   setMessage: (m: string | null) => void
 ) {
-  const [rateFor, setRateFor] = useState<string | null>(null);
+  const [rateFor, setRateFor] = useState<RateTarget | null>(null);
   const [rateAmount, setRateAmount] = useState("");
   const [rateUnit, setRateUnit] = useState("60");
   const [rateFrom, setRateFrom] = useState("");
   const [rateRole, setRateRole] = useState<"main" | "shadow">("main");
+
+  function fill(target: RateTarget, role: "main" | "shadow") {
+    const rate = role === "shadow" ? target.shadowRate : target.rate;
+    setRateRole(role);
+    setRateAmount(rate ? String(rate.amount) : "");
+    setRateUnit(String(rate?.unit_minutes ?? 60));
+  }
+
+  function openRate(target: RateTarget) {
+    setRateFor(target);
+    fill(target, "main");
+    setRateFrom("");
+  }
 
   async function handleSaveRate(coachId: string) {
     if (rateAmount.trim() === "" || !rateFrom) {
@@ -34,7 +46,7 @@ export function useRateEditor(
         effective_from: rateFrom,
         role: rateRole,
       });
-      if (unknownWriteOutcome(status)) throw new Error("Unknown rate outcome");
+      if (status === 0 || status === 408 || status >= 500) throw new Error("Unknown rate outcome");
       if (error) {
         setMessage(`Could not save rate: ${error.message}`);
         return;
@@ -48,15 +60,17 @@ export function useRateEditor(
     setRateFor(null);
     setRateAmount("");
     setRateFrom("");
-    if (tenantId) await loadCoaches(tenantId);
+    await refresh();
   }
 
   return {
-    rateFor, setRateFor,
+    rateFor, openRate,
+    closeRate: () => setRateFor(null),
     rateAmount, setRateAmount,
     rateUnit, setRateUnit,
     rateFrom, setRateFrom,
-    rateRole, setRateRole,
+    rateRole,
+    changeRole: (role: "main" | "shadow") => { if (rateFor) fill(rateFor, role); },
     handleSaveRate,
   };
 }

@@ -1,11 +1,15 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import { useCoaches } from "../domain/useCoaches";
+import { useCoachRates } from "../domain/useCoachRates";
 import { CoachesTable } from "./CoachesTable";
 
 let read: Mock;
 let choices: Mock;
 vi.mock("../dao/coaches.api", () => ({}));
+vi.mock("@/components/PermissionsProvider", () => ({
+  usePermissions: () => ({ status: "ready", perms: { levels: { operations: "edit", wages: "none" } } }),
+}));
 vi.mock("../dao/coaches.repo", () => ({
   fetchCoachPage: (...args: unknown[]) => read(...args),
   fetchCoachChoices: (...args: unknown[]) => choices(...args),
@@ -18,7 +22,8 @@ const rows = Array.from({ length: 51 }, (_, i) => ({
 const page = { total: 51, scopeTotal: 51, revision: "a".repeat(64), offset: 0 };
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
 function Table() {
-  return <CoachesTable model={useCoaches()} />;
+  const model = useCoaches();
+  return <CoachesTable model={model} pay={useCoachRates(model.list.page)} />;
 }
 beforeEach(() => {
   read = vi.fn().mockImplementation(async ({ offset }) => ({ ...page, offset, rows: rows.slice(offset, offset + 50) }));

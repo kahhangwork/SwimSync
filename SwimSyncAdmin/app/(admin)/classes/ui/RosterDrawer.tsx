@@ -185,17 +185,19 @@ export function RosterDrawer({
 
             {(() => {
               if (!shadowPick) return null;
-              const from =
-                coaches.find((c) => c.id === shadowPick)?.shadowRateFrom ?? null;
+              const picked = coaches.find((c) => c.id === shadowPick);
+              const from = picked?.shadowRateFrom;
               const startsOn = shadowFrom || todayInSg();
-              const warn = shadowRateWarning(from, startsOn);
+              const warn = picked?.shadowRateUnread ? "unread" : shadowRateWarning(from, startsOn);
               if (warn === null) return null;
               return (
                 <p role="status" className="mt-2 rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-label text-status-warning-text">
                   {warn === "late"
                     ? `This coach's shadow rate only starts on ${formatSgDate(from!)}, after this assignment does.`
-                    : "This coach has no shadow rate yet."}{" "}
-                  Set one on <span className="font-medium">Monthly pay</span> before
+                    : warn === "unread"
+                      ? "Could not check this coach's shadow rate."
+                      : "This coach has no shadow rate yet."}{" "}
+                  Set one on <span className="font-medium">Coaches</span> before
                   payroll — without a rate in force the whole business&apos;s
                   payroll run will refuse rather than pay the wrong rate.
                 </p>

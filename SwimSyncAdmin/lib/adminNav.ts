@@ -45,10 +45,12 @@ export const NAV: readonly NavItem[] = [
   { href: "/attendance",   label: "Attendance",        scope: "tenant",   area: "operations" },
   { href: "/history",      label: "Change history",    scope: "tenant",   area: "operations" },
   { href: "/business",     label: "Business profile",  scope: "tenant",   area: "profile" },
-  { href: "/admins",       label: "Admins",            scope: "tenant",   area: "admins" },
-  { href: "/roles",        label: "Roles",             scope: "tenant",   area: "admins" },
+  { href: "/admins",       label: "Admins and roles",  scope: "tenant",   area: "admins" },
+  { href: "/roles",        label: "Admins and roles",  scope: "tenant",   area: "admins" },
   { href: "/locations",    label: "Locations",         scope: "tenant",   area: "operations" },
   { href: "/levels",       label: "Levels and grades", scope: "tenant",   area: "operations" },
+  { href: "/settings/coach-pay", label: "Coach pay rules",    scope: "tenant", area: "wages" },
+  { href: "/settings/referrals", label: "Referral programme", scope: "tenant", area: "packages" },
   { href: "/platform",     label: "Platform",          scope: "platform", area: null },
 ];
 
@@ -99,9 +101,15 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/invoices", "/packages", "/credit-notes", "/referrals"] },
   { id: "team",     label: "Team",     icon: UserCog,      hrefs: ["/coaches", "/wages"] },
   { id: "reports",  label: "Reports",  icon: BarChart3,    hrefs: ["/accounting", "/attendance", "/history"] },
-  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/locations", "/levels"] },
+  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/business", "/admins", "/roles", "/locations", "/levels", "/settings/coach-pay", "/settings/referrals"] },
   { id: "platform", label: "Platform", icon: Globe,        hrefs: ["/platform"] },
 ];
+
+export const SETTINGS_FOR: Readonly<Record<string, string>> = {
+  "/assessment": "/levels",
+  "/wages": "/settings/coach-pay",
+  "/referrals": "/settings/referrals",
+};
 
 export type VisibleSection = { section: NavSection; tabs: NavItem[] };
 

@@ -266,7 +266,7 @@ shadows. The only shadow is for things that float above the page — modals, dro
 
 Small, consistent corners: tags 4px, buttons and inputs 6px, cards and containers 8px. No pills, no fully-rounded
 buttons, no corner radius above 8px except the app icon tile. Status dots are 8px circles and always sit beside
-a word.
+a word. A person's initials sit in a round disc beside their name (`Person`, user, 2026-12-22).
 
 ## Components
 
@@ -337,6 +337,11 @@ outstanding, Overdue and Claimed.
 - **Admin tabs:** a section's pages, under the title bar. The current tab is Ink 600 with a 2px Lane Blue line and `aria-current="page"`.
   A page or section the role can't open is absent, a section with one page shows no tabs, and neither does a
   page inside a tab (one lesson, one class's assessment), where a press would drop unsaved marks.
+- **Settings** (user, 2026-12-22): every settings page has the same list down its left side, grouped, with a search box, in place of tabs. A
+  working page links to its settings at the right end of its tabs.
+- **Save bar:** a settings page saves through one bar at the bottom, never one button per field and never on blur. It appears once something
+  changed, says what didn't save, and leaving asks Save, Discard or Stay. Lists of things (locations, levels, admins) keep their own dialogs.
+  A blue line above the fields says what the settings mean in practice, with real dates and amounts (`Example`).
 - **Page names:** a page's heading is its name in the menu, in sentence case. `lib/adminNav.test.ts` refuses a mismatch.
 - **Count badges** use the status colour of what they count (unmarked lessons = Danger). A section shows the total of its tabs.
 

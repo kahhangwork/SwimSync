@@ -12,7 +12,7 @@ const blank: Grid = { ...NO_ACCESS, operations: "view" };
 const columns: LocalColumn<RoleRow, "name">[] = [{ key: "name", label: "Role", text: row => row.name }];
 const identity = (row: RoleRow) => row.id;
 
-export function useRoles() {
+export function useRoles(adminsChanged = 0, onChanged?: () => void) {
   const { isOwner, tenantId } = usePermissions();
   const [roles, setRoles] = useState<RoleRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -31,14 +31,18 @@ export function useRoles() {
   const saved = roles.find(role => role.id === editing)?.grid ?? blank;
   const canEdit = isOwner && !failed && !loading;
 
-  const load = useGuardedLoad(async isStale => {
-    setLoading(true);
-    setFailed(false);
-    setRoles([]);
+  const load = useGuardedLoad(async (isStale, inBackground = false) => {
+    if (!inBackground) {
+      setLoading(true);
+      setFailed(false);
+      setRoles([]);
+    }
     try {
       if (!tenantId) throw new Error("No business selected");
       const data = await repo.loadRoleData(tenantId);
-      if (!isStale()) setRoles(toRoleRows(data.roles, data.permissions, data.holders));
+      if (isStale()) return;
+      setRoles(toRoleRows(data.roles, data.permissions, data.holders));
+      setFailed(false);
     } catch {
       if (!isStale()) setFailed(true);
     } finally {
@@ -47,8 +51,8 @@ export function useRoles() {
   });
 
   useEffect(() => {
-    void load();
-  }, [load, tenantId]);
+    void load(adminsChanged > 0);
+  }, [load, tenantId, adminsChanged]);
 
   function openNew() {
     setNotice(null);
@@ -67,7 +71,7 @@ export function useRoles() {
   }
 
   async function save() {
-    if (!canEdit || saving) return;
+    if (!isOwner || saving) return;
     const problem = gridProblem(draftGrid);
     if (problem) return setSaveError(problem);
     if (!draftName.trim()) return setSaveError("Give the role a name.");
@@ -83,6 +87,10 @@ export function useRoles() {
           ({ error } = await repo.renameRole(editing, draftName.trim()));
         }
         if (!error) ({ error } = await repo.updateRolePermissions(editing, draftGrid));
+        if (error) {
+          onChanged?.();
+          void load(true);
+        }
       }
       if (error) return setSaveError(error.message);
     } catch {
@@ -93,6 +101,7 @@ export function useRoles() {
     }
     setNotice("Role saved.");
     setEditing(null);
+    onChanged?.();
     await load();
   }
 
@@ -103,7 +112,7 @@ export function useRoles() {
   }
 
   async function confirmRemove() {
-    if (!canEdit || deleting || !deleteTarget) return;
+    if (!isOwner || deleting || !deleteTarget) return;
     setDeleting(true);
     setDeleteError(null);
     try {
@@ -117,11 +126,12 @@ export function useRoles() {
     }
     setNotice("Role deleted.");
     setDeleteTarget(null);
+    onChanged?.();
     await load();
   }
 
   return {
-    table, saved, failed, notice, retry: load, loading, canEdit,
+    table, saved, failed, notice, retry: () => load(), loading, canEdit,
     editing, setEditing, draftName, setDraftName, draftGrid, setDraftGrid,
     saving, saveError, openNew, openEdit, save,
     deleteTarget, setDeleteTarget, deleting, deleteError, askRemove, confirmRemove,

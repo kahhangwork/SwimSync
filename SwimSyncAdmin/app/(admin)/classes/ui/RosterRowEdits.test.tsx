@@ -125,7 +125,7 @@ describe("useRosterLevel", () => {
 });
 
 describe("RosterDrawer — the shadow-rate warning is a date comparison against the assignment start", () => {
-  const coach = (shadowRateFrom: string | null) => [
+  const coach = (shadowRateFrom: string | null | undefined) => [
     { id: "k1", full_name: "Lead", shadowRateFrom: null },
     { id: "k2", full_name: "Shadow Sam", shadowRateFrom },
   ];
@@ -133,6 +133,18 @@ describe("RosterDrawer — the shadow-rate warning is a date comparison against 
   it("a coach with no shadow rate at all is warned about", () => {
     drawer({ coaches: coach(null) as never, shadowPick: "k2", shadowFrom: "2026-02-01" });
     expect(screen.getByRole("status").textContent).toContain("This coach has no shadow rate yet.");
+  });
+
+  it("a rate that could not be read says so, and never that there is none", () => {
+    drawer({ coaches: coach(undefined).map((c) => ({ ...c, shadowRateUnread: true })) as never, shadowPick: "k2", shadowFrom: "2026-02-01" });
+    const status = screen.getByRole("status").textContent!;
+    expect(status).toContain("Could not check this coach's shadow rate. Set one on Coaches before payroll");
+    expect(status).not.toContain("no shadow rate yet");
+  });
+
+  it("a role that can't see pay is told nothing about the rate", () => {
+    drawer({ coaches: coach(undefined) as never, shadowPick: "k2", shadowFrom: "2026-02-01" });
+    expect(screen.queryByRole("status")).toBeNull();
   });
 
   it("a rate dated after the chosen start date warns that it only starts later", () => {

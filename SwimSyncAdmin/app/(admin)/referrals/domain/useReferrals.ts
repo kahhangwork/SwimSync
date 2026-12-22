@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { toMemberships, toReferrals, toRewards } from "./referralRows";
 import * as repo from "../dao/referrals.repo";
 import * as rpc from "../dao/referrals.rpc";
-import type { Membership, Referral, Reward, Settings } from "../types";
+import type { Membership, Referral, Reward } from "../types";
 
 export function useReferrals() {
   const [tenant, setTenant] = useState<string | null>(null);
@@ -11,8 +11,6 @@ export function useReferrals() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [settings, setSettings] = useState<Settings | null>(null);
-  const [saving, setSaving] = useState(false);
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [referrals, setReferrals] = useState<Referral[]>([]);
   const [rewards, setRewards] = useState<Reward[]>([]);
@@ -23,24 +21,23 @@ export function useReferrals() {
   const [busy, setBusy] = useState(false);
 
   const pending = useRef(false);
-  const load = useGuardedLoad(async (isStale, changed = false, keepSettings = false) => {
+  const load = useGuardedLoad(async (isStale, changed = false) => {
     if (!changed) setLoading(true);
     setError(null);
     try {
       const t = await repo.myTenantId();
       if (!t || (tenant && t !== tenant)) throw new Error();
-      const [policy, families, history, benefits] = await Promise.all([
-        repo.loadSettings(t), repo.loadMemberships(t), repo.loadReferrals(t), repo.loadRewards(t),
+      const [families, history, benefits] = await Promise.all([
+        repo.loadMemberships(t), repo.loadReferrals(t), repo.loadRewards(t),
       ]);
       if (isStale()) return;
-      if (policy.error || !policy.data || families.error || !families.data ||
+      if (families.error || !families.data ||
         history.error || !history.data || benefits.error || !benefits.data) throw new Error();
       const mems = toMemberships(families.data);
       const names = new Map(mems.map(m => [m.parent_id, m.name]));
       const records = toReferrals(history.data, names);
       const grants = toRewards(benefits.data, names);
       setTenant(t);
-      if (!keepSettings) setSettings(policy.data as Settings);
       setMemberships(mems);
       setGrantParent(current => names.has(current) ? current : "");
       setReferrals(records);
@@ -51,7 +48,6 @@ export function useReferrals() {
       setMemberships([]);
       setReferrals([]);
       setRewards([]);
-      setSettings(null);
       setGrantModal(false);
       setGrantParent("");
       setGrantReason("");
@@ -68,12 +64,11 @@ export function useReferrals() {
 
   async function write(
     send: () => PromiseLike<{ error: { message: string } | null; status?: number }>,
-    kind: "settings" | "grant" | "row",
+    kind: "grant" | "row",
   ) {
     if (pending.current || loading || loadFailed || !tenant) return;
     pending.current = true;
-    const setPending = kind === "settings" ? setSaving : setBusy;
-    setPending(true);
+    setBusy(true);
     setError(null);
     try {
       const { error, status } = await send();
@@ -87,7 +82,7 @@ export function useReferrals() {
         setGrantParent("");
         setGrantReason("");
       }
-      await load(true, kind !== "settings");
+      await load(true);
     } catch {
       setGrantModal(false);
       setGrantParent("");
@@ -95,18 +90,12 @@ export function useReferrals() {
       setMemberships([]);
       setReferrals([]);
       setRewards([]);
-      setSettings(null);
       setLoadFailed(true);
       setError("Connection lost. Retry to check whether the change went through before trying again.");
     } finally {
       pending.current = false;
-      setPending(false);
+      setBusy(false);
     }
-  }
-
-  async function saveSettings() {
-    if (!tenant || !settings) return;
-    await write(() => repo.saveSettings(tenant, settings), "settings");
   }
 
   async function toggleCode(m: Membership) {
@@ -143,7 +132,6 @@ export function useReferrals() {
   return {
     loading, error,
     loadFailed, retry: () => load(),
-    settings, setSettings, saving, saveSettings,
     memberships, referrals, rewards,
     grantModal, setGrantModal: (open: boolean) => {
       setError(null);

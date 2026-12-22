@@ -43,11 +43,13 @@ const TENANT_ROUTES = [
   ["/credit-notes", "Credit notes"],
   ["/coaches",      "Coaches"],
   ["/business",     "Business profile"],
-  ["/admins",       "Admins"],
-  ["/roles",        "Roles"],
+  ["/admins",       "Admins and roles"],
+  ["/roles",        "Admins and roles"],
   ["/wages",        "Monthly pay"],
   ["/accounting",   "Accounting"],
   ["/history",      "Change history"],
+  ["/settings/coach-pay", "Coach pay rules"],
+  ["/settings/referrals", "Referral programme"],
 ];
 const PLATFORM_ROUTES = [["/platform", "Platform"]];
 const AUTH_ROUTES = [

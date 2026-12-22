@@ -22,19 +22,6 @@ export function loadProfileTenant(userId: string) {
     .maybeSingle();
 }
 
-export function loadTenantPolicy(tenantId: string) {
-  return supabase
-    .from("tenants")
-    .select("rain_pays_coach, wage_run_day")
-    .eq("id", tenantId)
-    .maybeSingle();
-}
-
-export function updateTenant(tenantId: string, patch: Record<string, unknown>) {
-  return supabase.from("tenants").update(patch).eq("id", tenantId)
-    .select("rain_pays_coach, wage_run_day").single();
-}
-
 function incomplete(): never {
   throw new Error("Incomplete wage details. Please try again.");
 }
@@ -82,24 +69,12 @@ async function byParent<Row extends { id: string }, Child>(
 }
 
 export function loadCoaches(tid: string) {
-  return readList(async () => {
-    const coaches = await readTableRows((from, to) => supabase.from("coaches")
-      .select("id, profiles(full_name)", { count: "exact" })
-      .eq("tenant_id", tid).order("id").range(from, to), row => {
-      if (row.profiles !== null && typeof row.profiles?.full_name !== "string") incomplete();
-      return checkedId(row.id);
-    });
-    const rates = await byParent(coaches.map(row => row.id), batch =>
-      readTableRows((from, to) => supabase.from("coach_rates")
-        .select("id, coach_id, amount, unit_minutes, effective_from, role", { count: "exact" })
-        .in("coach_id", batch).order("id").range(from, to), row => checkedId(row.id)),
-    ({ coach_id, amount, unit_minutes, effective_from, role }) => {
-      if (!Number.isFinite(amount) || amount < 0 || !Number.isSafeInteger(unit_minutes) || unit_minutes <= 0 ||
-        !calendarDate(effective_from) || (role !== "main" && role !== "shadow")) incomplete();
-      return [coach_id, { amount, unit_minutes, effective_from, role }];
-    });
-    return coaches.map(row => ({ ...row, coach_rates: rates.get(row.id) ?? [] }));
-  });
+  return readList(() => readTableRows((from, to) => supabase.from("coaches")
+    .select("id, profiles(full_name)", { count: "exact" })
+    .eq("tenant_id", tid).order("id").range(from, to), row => {
+    if (row.profiles !== null && typeof row.profiles?.full_name !== "string") incomplete();
+    return checkedId(row.id);
+  }));
 }
 
 export function loadPayouts(tenantId: string, period: string) {
@@ -193,15 +168,4 @@ export function loadLessonSessions(sessionIds: string[]) {
     if (lessons.length !== new Set(sessionIds).size) incomplete();
     return lessons;
   });
-}
-
-export type CoachRateInsert = {
-  coach_id: string;
-  amount: number;
-  unit_minutes: number;
-  effective_from: string;
-  role: "main" | "shadow";
-};
-export function insertCoachRate(row: CoachRateInsert) {
-  return supabase.from("coach_rates").insert(row);
 }

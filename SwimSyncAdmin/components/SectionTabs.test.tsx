@@ -1,4 +1,4 @@
-import { act, render, screen, within } from "@testing-library/react";
+import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_AREAS, permissionsFromRows } from "@/lib/permissions";
 
@@ -15,7 +15,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.access }));
-vi.mock("@/lib/unmarkedLessonCount", () => ({ fetchUnmarkedLessonCount: h.unmarked }));
+vi.mock("@/lib/unmarkedLessonCount", () => ({ fetchUnmarkedLessonCount: (tenant: string) => h.unmarked(tenant) }));
 vi.mock("@/lib/supabase", () => {
   const chain: Record<string, unknown> = {};
   for (const m of ["select", "eq"]) chain[m] = () => chain;
@@ -42,7 +42,9 @@ async function open(pathname: string, perms = role(...ADMIN_AREAS), tenantId: st
 
 const names = (tabs: HTMLElement | null) => within(tabs!).getAllByRole("link").map((a) => a.childNodes[0].textContent);
 
-beforeEach(() => h.unmarked.mockReset().mockResolvedValue(null));
+beforeEach(() => {
+  h.unmarked = vi.fn().mockResolvedValue(null);
+});
 
 describe("SectionTabs", () => {
   it("lists the section's pages and marks the open one", async () => {
@@ -75,12 +77,28 @@ describe("SectionTabs", () => {
   });
 
   it("leaves out a page the role cannot open", async () => {
-    expect(names(await open("/locations", role("operations")))).toEqual(["Locations", "Levels and grades"]);
+    expect(names(await open("/invoices", role("billing")))).toEqual(["Invoices", "Credit notes"]);
+  });
+
+  it("links to the settings behind the page, for a role that can open them", async () => {
+    const link = () => screen.queryByRole("link", { name: "Coach pay rules" });
+    await open("/wages");
+    expect(link()!.getAttribute("href")).toBe("/settings/coach-pay");
+    cleanup();
+    await open("/referrals", role("packages"));
+    expect(screen.getByRole("link", { name: "Referral programme" })).toBeTruthy();
+    cleanup();
+    await open("/assessment", role("wages"));
+    expect(screen.queryByRole("link", { name: "Levels and grades" })).toBeNull();
+  });
+
+  it("leaves Settings to its own side list", async () => {
+    expect(await open("/levels")).toBeNull();
   });
 
   it("shows no row for a section with one page, or for the platform admin", async () => {
     expect(await open("/dashboard")).toBeNull();
-    expect(await open("/wages", role("wages"))).toBeNull();
+    expect(await open("/coaches", role("operations"))).toBeNull();
     expect(await open("/platform", role(), null)).toBeNull();
   });
 

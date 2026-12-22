@@ -19,7 +19,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.access }));
-vi.mock("@/lib/unmarkedLessonCount", () => ({ fetchUnmarkedLessonCount: h.unmarked }));
+vi.mock("@/lib/unmarkedLessonCount", () => ({ fetchUnmarkedLessonCount: (tenant: string) => h.unmarked(tenant) }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     from: (table: string) => {
@@ -72,7 +72,7 @@ beforeEach(() => {
     held: null,
     claims: 0,
   });
-  h.unmarked.mockReset().mockResolvedValue(null);
+  h.unmarked = vi.fn().mockResolvedValue(null);
 });
 
 describe("NavCountsProvider", () => {

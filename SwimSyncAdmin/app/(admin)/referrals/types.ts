@@ -1,12 +1,3 @@
-import type { DiscountType } from "@/lib/referralDiscount";
-
-export type Settings = {
-  referral_enabled: boolean;
-  referral_discount_type: DiscountType | null;
-  referral_discount_value: number | null;
-  referral_reward_expiry_days: number | null;
-};
-
 export type Membership = {
   membership_id: string;
   parent_id: string;

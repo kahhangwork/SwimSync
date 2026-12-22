@@ -30,7 +30,7 @@ coach-wages	10
 contact-details	33
 edit-child	10
 enrolment-start	10
-front-desk-role	11
+front-desk-role	12
 generate-invoices	17
 grading-admin	27
 invoice-admin	34
@@ -65,7 +65,7 @@ referrals	13
 roles	13
 schedule-week	21
 single-child-packages	19
-smoke-admin	68
+smoke-admin	72
 smoke-app	85
 stale-screen	22
 student-identity	14

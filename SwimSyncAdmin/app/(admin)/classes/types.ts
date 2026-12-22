@@ -31,7 +31,8 @@ export type LocationOpt = { id: string; name: string; address: string | null; ar
 export type Coach = {
   id: string;
   full_name: string;
-  shadowRateFrom: string | null;
+  shadowRateFrom: string | null | undefined;
+  shadowRateUnread?: boolean;
 };
 
 export type ShadowAssignment = {

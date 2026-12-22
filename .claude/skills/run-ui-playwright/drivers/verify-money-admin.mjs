@@ -179,20 +179,21 @@ try {
   const rev = await refsUntil("CN-MA-0001");
   check("the Reversed filter now shows the voided note", rev === "CN-MA-0001", rev);
 
-  await page.goto(`${ADMIN}/referrals`, { waitUntil: "networkidle" });
+  await page.goto(`${ADMIN}/settings/referrals`, { waitUntil: "networkidle" });
   const settingsQ = `SELECT referral_enabled||'|'||coalesce(referral_discount_type,'')||'|'||
     coalesce(referral_discount_value::text,'')||'|'||coalesce(referral_reward_expiry_days::text,'')
     FROM tenants WHERE id='${TENANT}'`;
   check("PRECONDITION: programme is on, 10 percent, 30-day expiry", sql(settingsQ) === "true|percent|10.00|30", sql(settingsQ));
-  const settings = page.locator("section", { hasText: "Programme settings" });
-  await settings.getByRole("button", { name: "Save" }).waitFor();
-  await settings.locator("select").selectOption("amount");
-  await settings.locator('div:has(> div:text-is("Value")) > input[type="number"]').fill("12");
-  await settings.getByPlaceholder("never").fill("60");
-  await settings.getByRole("button", { name: "Save" }).click();
+  const saveBar = page.getByTestId("save-bar");
+  const saveSettings = () => saveBar.getByRole("button", { name: "Save changes" }).click();
+  await page.getByLabel("Discount type").selectOption("amount");
+  await page.getByLabel("Discount", { exact: true }).fill("12");
+  await page.getByLabel("Time to use a reward").fill("60");
+  await saveSettings();
   const saved = await dbUntil(settingsQ, (v) => v === "true|amount|12.00|60");
   check("Save writes the type, value and expiry", saved === "true|amount|12.00|60", saved);
 
+  await page.goto(`${ADMIN}/referrals`, { waitUntil: "networkidle" });
   const codes = page.locator("section", { hasText: "Family referral codes" });
   const codeQ = (p) => `SELECT (referral_code_disabled_at IS NOT NULL)::text FROM parent_tenants
                          WHERE parent_id='${p}' AND tenant_id='${TENANT}'`;
@@ -246,42 +247,47 @@ try {
     rewardVoided === "void|MoneyAdm driver void" &&
       sql(`SELECT voided_by FROM referral_rewards WHERE id='${FRIEND_REWARD}'`) === OWNER, rewardVoided);
 
-  await page.goto(`${ADMIN}/wages`, { waitUntil: "networkidle" });
+  await page.goto(`${ADMIN}/settings/coach-pay`, { waitUntil: "networkidle" });
   const policyQ = `SELECT rain_pays_coach||'|'||wage_run_day FROM tenants WHERE id='${TENANT}'`;
   check("PRECONDITION: rain does not pay, pay day 15", sql(policyQ) === "false|15", sql(policyQ));
-  const rain = page.getByLabel("Pay coaches for lessons cancelled by rain");
-  await waitForAny(page.getByText("MoneyAdm Coach"), { timeout: 15000 });
+  const rain = page.getByRole("switch", { name: "Pay coaches for lessons cancelled by rain" });
+  await waitForAny(rain, { timeout: 15000 });
   await rain.click();
+  await saveSettings();
   const rainOn = await dbUntil(policyQ, (v) => v.startsWith("true"));
-  check("ticking rain-pays saves it ON", rainOn === "true|15", rainOn);
+  check("switching rain pay on saves it, and leaves the pay day alone", rainOn === "true|15", rainOn);
+  await saveBar.getByRole("status").filter({ hasText: /^Saved$/ }).waitFor({ timeout: 10000 });
   await rain.click();
+  await saveSettings();
   const rainOff = await dbUntil(policyQ, (v) => v.startsWith("false"));
-  check("unticking saves it OFF", rainOff === "false|15", rainOff);
+  check("switching it off saves it OFF", rainOff === "false|15", rainOff);
+  await saveBar.getByRole("status").filter({ hasText: /^Saved$/ }).waitFor({ timeout: 10000 });
 
-  const payDay = page.locator('label:has-text("Pay coaches on day") input');
+  const payDay = page.getByLabel("Pay coaches on day");
   await payDay.fill("40");
-  await payDay.press("Tab");
-  const high = await dbUntil(policyQ, (v) => v === "false|28");
-  check("pay day 40 CLAMPS to 28 (field and DB)", high === "false|28" && (await payDay.inputValue()) === "28",
-    `${high} · field ${await payDay.inputValue()}`);
-  await payDay.fill("0");
-  await payDay.press("Tab");
+  await saveSettings();
+  const refusal = await saveBar.getByRole("alert").innerText({ timeout: 8000 }).catch(() => "(no refusal)");
+  check("pay day 40 is refused in words, and the DB keeps 15", /28/.test(refusal) && sql(policyQ) === "false|15",
+    `${refusal} · ${sql(policyQ)}`);
+  await payDay.fill("1");
+  await saveSettings();
   const low = await dbUntil(policyQ, (v) => v === "false|1");
-  check("pay day 0 CLAMPS to 1 (field and DB)", low === "false|1" && (await payDay.inputValue()) === "1",
+  check("pay day 1 saves (field and DB)", low === "false|1" && (await payDay.inputValue()) === "1",
     `${low} · field ${await payDay.inputValue()}`);
 
   const shadowQ = `SELECT amount||'/'||unit_minutes FROM coach_rates
                     WHERE coach_id='${COACH}' AND role='shadow' AND effective_from='${TODAY}'`;
   check("PRECONDITION: no shadow rate dated today", sql(shadowQ) === "", sql(shadowQ));
+  await page.goto(`${ADMIN}/coaches`, { waitUntil: "networkidle" });
   const rateRow = await rowIn(page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Shadow rate" }) }), "MoneyAdm Coach");
-  await rateRow.getByRole("button", { name: "Change rate" }).click();
-  const amount = rateRow.getByPlaceholder("30.00");
+  await (await rowAction(rateRow, "Change rate")).click();
+  const amount = modal(page).getByPlaceholder("30.00");
   check("the editor opens on the TEACHING rate (40)", (await amount.inputValue()) === "40", await amount.inputValue());
-  await rateRow.locator("select").selectOption("shadow");
+  await modal(page).locator("select").selectOption("shadow");
   check("switching to Shadow re-prefills the SHADOW rate (15)", (await amount.inputValue()) === "15",
     await amount.inputValue());
-  await rateRow.locator('input[type="date"]').fill(TODAY);
-  await rateRow.getByRole("button", { name: "Save", exact: true }).click();
+  await modal(page).locator('input[type="date"]').fill(TODAY);
+  await modal(page).getByRole("button", { name: "Save", exact: true }).click();
   const shadowSaved = await dbUntil(shadowQ, (v) => v !== "");
   check("⚠ Save writes role=shadow at the SHADOW amount (15.00/60), not the teaching 40",
     shadowSaved === "15.00/60", shadowSaved || "(no row)");
@@ -291,6 +297,7 @@ try {
                     WHERE cp.tenant_id='${TENANT}' AND cp.coach_id='${COACH}' AND cp.period_month='${LAST_MONTH}'
                     GROUP BY cp.id`;
   check("PRECONDITION: no payout for last month", sql(payoutQ) === "", sql(payoutQ));
+  await page.goto(`${ADMIN}/wages`, { waitUntil: "networkidle" });
   await page.locator('input[type="month"]').fill(LAST_MONTH);
   await page.getByRole("button", { name: "Calculate payroll" }).click();
   const payout = await dbUntil(payoutQ, (v) => v !== "");

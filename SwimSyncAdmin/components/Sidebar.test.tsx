@@ -34,7 +34,9 @@ vi.mock("@/lib/supabase", () => ({
 
 import { NavContext } from "./NavContext";
 import { Sidebar } from "./Sidebar";
+import { SETTINGS_SAVED } from "./settings/useSettingsForm";
 import { sectionsFor } from "@/lib/adminNav";
+import { readDraft, writeDraft } from "@/lib/settingsDrafts";
 
 const OWNER = permissionsFromRows(ADMIN_AREAS.map((area) => ({ area, level: "edit" })));
 
@@ -62,6 +64,22 @@ beforeEach(() => {
 });
 
 describe("Sidebar", () => {
+  it("forgets unsaved settings when you sign out", async () => {
+    writeDraft({ userId: "u1", tenantId: "t1" }, "coach-pay", { day: 6 });
+    await mount();
+    fireEvent.click(screen.getByRole("button", { name: "Sign Out" }));
+    await act(async () => {});
+    expect(readDraft({ userId: "u1", tenantId: "t1" }, "coach-pay")).toBeNull();
+  });
+
+  it("picks up a new school name as soon as Settings saves it", async () => {
+    await mount();
+    h.school = "Marlin Swim School";
+    act(() => void window.dispatchEvent(new Event(SETTINGS_SAVED)));
+    await act(async () => {});
+    expect(screen.getAllByTestId("menu-school")[0].textContent).toBe("Marlin Swim School");
+  });
+
   it("shows the eight sections and marks the one holding the open page", async () => {
     await mount();
     const links = menu().getAllByRole("link");
@@ -84,7 +102,7 @@ describe("Sidebar", () => {
   it("opens a section on the first page the role can see, and hides the rest", async () => {
     h.access = { tenantId: "t1", perms: permissionsFromRows([{ area: "wages", level: "view" }]) };
     await mount();
-    expect(menu().getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/dashboard", "/wages"]);
+    expect(menu().getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual(["/dashboard", "/wages", "/settings/coach-pay"]);
   });
 
   it("adds up a section's counts and takes the most serious colour", async () => {

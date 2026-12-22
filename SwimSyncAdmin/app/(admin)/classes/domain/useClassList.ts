@@ -66,10 +66,10 @@ export function useClassList() {
     setRevision(previous => previous + 1);
   }
 
-  async function loadCoaches() {
+  async function loadCoaches(seesPay: boolean) {
     const [{ data }, { data: shadowRates }] = await Promise.all([
       repo.loadCoaches(),
-      repo.loadShadowRates(),
+      seesPay ? repo.loadShadowRates() : { data: null },
     ]);
     const earliestShadowRate = new Map<string, string>();
     for (const r of shadowRates ?? []) {
@@ -82,7 +82,8 @@ export function useClassList() {
       (data ?? []).map((c) => ({
         id: c.id,
         full_name: c.profiles?.full_name ?? "Unknown",
-        shadowRateFrom: earliestShadowRate.get(c.id) ?? null,
+        shadowRateFrom: shadowRates ? earliestShadowRate.get(c.id) ?? null : undefined,
+        shadowRateUnread: seesPay && !shadowRates,
       }))
     );
   }

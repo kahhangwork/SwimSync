@@ -1,16 +1,10 @@
-import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
+import { todayInSg } from "@/lib/lessonDates";
 import type { LessonLine, PayoutItem } from "./payoutItems";
 import type { CoachRow } from "../types";
 import type { CoachSelectRow, PayoutSelectRow } from "../dao/wages.repo";
 
 export function currentMonth(): string {
   return todayInSg().slice(0, 7);
-}
-
-export function rateFromLabel(effectiveFrom: string | null | undefined): string {
-  if (!effectiveFrom) return "—";
-  if (effectiveFrom <= "2000-01-01") return "From the start";
-  return formatSgStamp(effectiveFrom, { day: "numeric", month: "short", year: "numeric" });
 }
 
 export function money(amount: number): string {
@@ -36,37 +30,8 @@ export function lineDetail(line: LessonLine): string {
 }
 
 export function toCoachRow(c: CoachSelectRow): CoachRow {
-  const mainRates = (c.coach_rates ?? []).filter(
-    (r) => (r.role ?? "main") === "main"
-  );
-  const shadowRates = (c.coach_rates ?? []).filter(
-    (r) => r.role === "shadow"
-  );
-  const rates = mainRates.slice().sort((a, b) =>
-    b.effective_from.localeCompare(a.effective_from)
-  );
-  const shadowSorted = shadowRates.slice().sort((a, b) =>
-    b.effective_from.localeCompare(a.effective_from)
-  );
   const prof = Array.isArray(c.profiles) ? c.profiles[0] : c.profiles;
-  return {
-    id: c.id,
-    name: prof?.full_name ?? "—",
-    rate: rates[0]
-      ? {
-          amount: Number(rates[0].amount),
-          unit_minutes: rates[0].unit_minutes,
-          effective_from: rates[0].effective_from,
-        }
-      : null,
-    shadowRate: shadowSorted[0]
-      ? {
-          amount: Number(shadowSorted[0].amount),
-          unit_minutes: shadowSorted[0].unit_minutes,
-          effective_from: shadowSorted[0].effective_from,
-        }
-      : null,
-  };
+  return { id: c.id, name: prof?.full_name ?? "—" };
 }
 
 export function toPayoutItems(p: PayoutSelectRow): PayoutItem[] {

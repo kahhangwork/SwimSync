@@ -144,7 +144,7 @@ try {
 
   check("PRECONDITION: no warning with nobody picked", (await warnText()) === "(none)", await warnText());
 
-  const TAIL = "Set one on Monthly pay before payroll — without a rate in force the whole business's payroll run will refuse rather than pay the wrong rate.";
+  const TAIL = "Set one on Coaches before payroll — without a rate in force the whole business's payroll run will refuse rather than pay the wrong rate.";
   await pick.selectOption({ label: "ClsAdm Norate" });
   const noneWarn = await warning.waitFor({ timeout: 3000 }).then(warnText).catch(() => "(none)");
   check("⚠ picking a coach with a TEACHING rate but no shadow rate warns 'no shadow rate yet'",

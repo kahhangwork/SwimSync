@@ -5,14 +5,14 @@ const { dao } = vi.hoisted(() => ({
   dao: { insertCoachRate: vi.fn() },
 }));
 
-vi.mock("../dao/wages.repo", () => dao);
+vi.mock("../dao/coaches.repo", () => dao);
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useRateEditor test reached the real supabase client");
 });
 
 import { useRateEditor } from "./useRateEditor";
 
-const loadCoaches = vi.fn().mockResolvedValue(undefined);
+const refresh = vi.fn().mockResolvedValue(undefined);
 const setBusy = vi.fn();
 const setMessage = vi.fn();
 
@@ -22,7 +22,7 @@ beforeEach(() => {
 });
 
 async function save(amount: string, unit = "60", from = "2026-12-01") {
-  const { result } = renderHook(() => useRateEditor("tenant-A", loadCoaches, setBusy, setMessage));
+  const { result } = renderHook(() => useRateEditor(refresh, setBusy, setMessage));
   act(() => {
     result.current.setRateAmount(amount);
     result.current.setRateUnit(unit);
@@ -60,7 +60,7 @@ describe("useRateEditor never saves a $0 rate from an empty field (§7.22: Numbe
       effective_from: "2026-12-01",
       role: "main",
     });
-    expect(loadCoaches).toHaveBeenCalledWith("tenant-A");
+    expect(refresh).toHaveBeenCalledOnce();
   });
 });
 
@@ -69,14 +69,14 @@ it("releases the editor and warns before retrying a rate after a rejected reques
   await save("30");
   expect(setBusy.mock.lastCall).toEqual([false]);
   expect(setMessage.mock.lastCall?.[0]).toMatch(/check/i);
-  expect(loadCoaches).not.toHaveBeenCalled();
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 it.each([0, 408, 500, 504])("reports status %i as an unknown rate outcome", async status => {
   dao.insertCoachRate.mockResolvedValueOnce({ status, error: { message: "Failed to fetch" } });
   await save("30");
   expect(setMessage.mock.lastCall?.[0]).toMatch(/check/i);
-  expect(loadCoaches).not.toHaveBeenCalled();
+  expect(refresh).not.toHaveBeenCalled();
 });
 
 it.each([400, 409])("preserves the server refusal for status %i", async status => {

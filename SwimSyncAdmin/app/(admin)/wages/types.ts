@@ -1,13 +1,6 @@
 import type { LessonLine, PayoutSummary } from "./domain/payoutItems";
 
-export type Rate = { amount: number; unit_minutes: number; effective_from: string };
-
-export type CoachRow = {
-  id: string;
-  name: string;
-  rate: Rate | null;
-  shadowRate: Rate | null;
-};
+export type CoachRow = { id: string; name: string };
 
 export type PayoutRow = {
   id: string;

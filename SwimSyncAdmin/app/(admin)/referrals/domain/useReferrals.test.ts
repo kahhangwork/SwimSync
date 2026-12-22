@@ -4,8 +4,8 @@ import type { Membership } from "../types";
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: {
-    myTenantId: vi.fn(), loadSettings: vi.fn(), loadMemberships: vi.fn(),
-    loadReferrals: vi.fn(), loadRewards: vi.fn(), saveSettings: vi.fn(),
+    myTenantId: vi.fn(), loadMemberships: vi.fn(),
+    loadReferrals: vi.fn(), loadRewards: vi.fn(),
   },
   rpc: { voidReferral: vi.fn(), voidReferralReward: vi.fn(), grantReferralReward: vi.fn(), setReferralCodeDisabled: vi.fn() },
 }));
@@ -22,7 +22,6 @@ type Hook = ReturnType<typeof useReferrals>;
 const membership = { membership_id: "m1", disabled_at: null } as unknown as Membership;
 
 const writes: [string, () => ReturnType<typeof vi.fn>, (h: Hook) => Promise<void>][] = [
-  ["saveSettings", () => repo.saveSettings, (h) => h.saveSettings()],
   ["toggleCode", () => rpc.setReferralCodeDisabled, (h) => h.toggleCode(membership)],
   ["grant", () => rpc.grantReferralReward, (h) => h.grant()],
   ["voidReward", () => rpc.voidReferralReward, (h) => h.voidReward("rw1")],
@@ -33,11 +32,9 @@ let promptSpy: ReturnType<typeof vi.spyOn>;
 beforeEach(() => {
   vi.resetAllMocks();
   repo.myTenantId.mockResolvedValue("t1");
-  repo.loadSettings.mockResolvedValue({ data: { referral_enabled: true }, error: null });
   repo.loadMemberships.mockResolvedValue({ data: [{ id: "m1", parent_id: "p1", parents: null }], error: null });
   repo.loadReferrals.mockResolvedValue({ data: [], error: null });
   repo.loadRewards.mockResolvedValue({ data: [], error: null });
-  repo.saveSettings.mockResolvedValue({ error: null });
   rpc.setReferralCodeDisabled.mockResolvedValue({ error: null });
   rpc.grantReferralReward.mockResolvedValue({ error: null });
   rpc.voidReferralReward.mockResolvedValue({ error: null });
@@ -73,7 +70,7 @@ describe("useReferrals writes re-read from the server", () => {
   });
 });
 
-it.each(["loadMemberships", "loadReferrals", "loadRewards", "loadSettings"] as const)("fails closed and retries a failed %s read", async name => {
+it.each(["loadMemberships", "loadReferrals", "loadRewards"] as const)("fails closed and retries a failed %s read", async name => {
   repo[name].mockResolvedValueOnce({ data: null, error: { message: "failed" } });
   const h = await mounted();
   expect(h.result.current.loadFailed).toBe(true);
@@ -90,14 +87,6 @@ it("ignores an obsolete response after a newer refusal", async () => {
   await act(async () => { await h.result.current.retry(); });
   await act(async () => { finish({ data: [], error: null }); });
   expect(h.result.current.loadFailed).toBe(true);
-  expect(h.result.current.settings).toBeNull();
-});
-
-it("preserves an unsaved settings edit during a table refresh", async () => {
-  const h = await mounted();
-  act(() => h.result.current.setSettings({ ...h.result.current.settings!, referral_enabled: false }));
-  await act(() => h.result.current.toggleCode(membership));
-  expect(h.result.current.settings?.referral_enabled).toBe(false);
 });
 
 it("requires a fresh read after a lost grant result and clears the selected family", async () => {

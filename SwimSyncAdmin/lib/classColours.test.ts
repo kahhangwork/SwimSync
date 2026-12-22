@@ -1,8 +1,10 @@
 import { describe, it, expect } from "vitest";
 import {
   CLASS_COLOURS,
+  INITIALS_COLOURS,
   NEUTRAL_COLOUR,
   colourFor,
+  initialsColour,
   isKnownColourKey,
 } from "./classColours";
 
@@ -73,5 +75,13 @@ describe("§7.364 — class colour keys are tenant data in classes.colour", () =
       "orange", "amber", "lime", "emerald", "teal", "cyan",
     ]);
     expect(NEUTRAL_COLOUR.key).toBe("neutral");
+  });
+});
+
+describe("initialsColour", () => {
+  it("fixes one readable colour per name, and uses them all", () => {
+    expect(initialsColour("Tan Wei Ling")).toBe(initialsColour("Tan Wei Ling"));
+    expect(new Set(["a", "b", "c", "d", "e", "f"].map(initialsColour))).toEqual(new Set(INITIALS_COLOURS));
+    for (const colour of [...INITIALS_COLOURS, initialsColour("")]) expect(colour).toMatch(/^bg-([a-z]+)-100 text-\1-900$/);
   });
 });

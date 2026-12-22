@@ -83,14 +83,21 @@ it.each(["mark", "run"])("releases busy and clears stale actions on an unconfirm
   expect(result.current.loadError).toBeTruthy();
 });
 
-it("keeps a payout open across an unrelated coach rate refresh", async () => {
+it("keeps a payout open when the same coach roster arrives again", async () => {
   repo.loadPayouts.mockResolvedValue(payout("open"));
   const { result, rerender } = renderHook((list: CoachRow[]) => usePayroll("t1", list, () => {}, () => {}), { initialProps: coaches });
   await waitFor(() => expect(result.current.payouts).toHaveLength(1));
   act(() => result.current.setExpanded("p-open"));
-  rerender([{ ...coaches[0], rate: { amount: 10, unit_minutes: 45, effective_from: "2026-09-01" } }]);
+  rerender([{ ...coaches[0] }]);
   await waitFor(() => expect(result.current.loadingPayouts).toBe(false));
   expect(result.current.expanded).toBe("p-open");
+});
+
+it("refuses every payout when one belongs to a coach missing from the roster", async () => {
+  repo.loadPayouts.mockResolvedValue({ data: [...payout("ok").data, { ...payout("odd").data[0], coach_id: "k2" }], error: null });
+  const { result } = renderHook(() => usePayroll("t1", coaches, () => {}, () => {}));
+  await waitFor(() => expect(result.current.loadError).toBe("Missing coach for this payout."));
+  expect(result.current.payouts).toEqual([]);
 });
 
 it("allows the server to rebuild a failed month but blocks paying until recovery", async () => {

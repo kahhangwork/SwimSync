@@ -4,8 +4,8 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 
 const { repo, rpc } = vi.hoisted(() => ({
   repo: {
-    myTenantId: vi.fn(), loadSettings: vi.fn(), loadMemberships: vi.fn(),
-    loadReferrals: vi.fn(), loadRewards: vi.fn(), saveSettings: vi.fn(),
+    myTenantId: vi.fn(), loadMemberships: vi.fn(),
+    loadReferrals: vi.fn(), loadRewards: vi.fn(),
   },
   rpc: { voidReferral: vi.fn(), voidReferralReward: vi.fn(), grantReferralReward: vi.fn(), setReferralCodeDisabled: vi.fn() },
 }));
@@ -23,7 +23,6 @@ beforeEach(() => {
   Object.values(repo).forEach((f) => f.mockReset());
   Object.values(rpc).forEach((f) => f.mockReset());
   repo.myTenantId.mockResolvedValue("t1");
-  repo.loadSettings.mockResolvedValue({ data: { referral_enabled: true }, error: null });
   repo.loadMemberships.mockResolvedValue({ data: [], error: null });
   repo.loadReferrals.mockResolvedValue({ data: [], error: null });
   repo.loadRewards.mockResolvedValue({ data: [], error: null });

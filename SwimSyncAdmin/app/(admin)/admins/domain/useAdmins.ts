@@ -12,13 +12,15 @@ import { assignableRoles, defaultInviteRoleId } from "./adminRoles";
 import type { RoleOption } from "../types";
 import { adminList } from "./adminsRows";
 
-export function useAdmins() {
+export function useAdmins(rolesChanged = 0, onChanged?: () => void) {
   const [admins, setAdmins] = useState<AdminRow[]>([]);
   const [isOwner, setIsOwner] = useState(false);
   const [roles, setRoles] = useState<RoleOption[]>([]);
   const [inviteRoleId, setInviteRoleId] = useState<string | null>(null);
   const { perms, isOwner: iAmOwner } = usePermissions();
   const assignable = assignableRoles(roles, iAmOwner && isOwner, perms.levels);
+  const roleGone = inviteRoleId !== null && !assignable.some((r) => r.id === inviteRoleId);
+  const chosenRoleId = roleGone ? null : inviteRoleId ?? defaultInviteRoleId(assignable);
   const [loading, setLoading] = useState(true);
   const [loadFailed, setLoadFailed] = useState(false);
   const canManage = !loading && !loadFailed && can(perms, "admins", "edit");
@@ -40,20 +42,24 @@ export function useAdmins() {
 
   const [busyRow, setBusyRow] = useState<string | null>(null);
 
-  const loadAdmins = useGuardedLoad(async (isStale, changed = false) => {
-    setPageError(null);
-    setLoading(true);
-    setLoadFailed(false);
-    setAdmins([]);
-    setRoles([]);
-    setIsOwner(false);
-    setInviteRoleId(null);
+  const loadAdmins = useGuardedLoad(async (isStale, changed = false, inBackground = false) => {
+    if (!inBackground) {
+      setPageError(null);
+      setLoading(true);
+      setLoadFailed(false);
+      setAdmins([]);
+      setRoles([]);
+      setIsOwner(false);
+      setInviteRoleId(null);
+    }
     try {
       const result = adminList(await listAdmins());
       if (isStale()) return;
       setAdmins(result.admins);
       setIsOwner(result.isOwner);
       setRoles(result.roles);
+      if (loadFailed) setPageError(null);
+      setLoadFailed(false);
     } catch {
       if (isStale()) return;
       setLoadFailed(true);
@@ -64,8 +70,13 @@ export function useAdmins() {
   });
 
   useEffect(() => {
-    void loadAdmins();
-  }, [loadAdmins]);
+    void loadAdmins(false, rolesChanged > 0);
+  }, [loadAdmins, rolesChanged]);
+
+  function reloadChanged() {
+    onChanged?.();
+    return loadAdmins(true);
+  }
 
   async function handleInvite() {
     if (!name.trim() || !email.trim()) {
@@ -73,6 +84,7 @@ export function useAdmins() {
       return;
     }
     if (phone.trim() && !contactNumber(phone)) return setInviteError(phoneError);
+    if (roleGone) return setInviteError("Choose a role.");
     setInviting(true);
     setInviteError(null);
     const { ok, json } = await authedFetch("/api/invite-admin", {
@@ -80,7 +92,7 @@ export function useAdmins() {
       email,
       phone,
       isCoach: isCoachInvite,
-      roleId: inviteRoleId ?? defaultInviteRoleId(assignable),
+      roleId: chosenRoleId,
     });
     setInviting(false);
     if (!ok) {
@@ -95,7 +107,7 @@ export function useAdmins() {
     if (!json.emailSent && json.inviteLink) {
       setInviteLinkWarning(json.inviteLink);
     }
-    await loadAdmins(true);
+    await reloadChanged();
     if (json.phoneSaved === false) {
       setPageError(previous => [previous, "Admin created, but the phone was not saved. Ask them to update their contact details."].filter(Boolean).join(" "));
     }
@@ -110,7 +122,7 @@ export function useAdmins() {
       setPageError(error.message);
       return;
     }
-    await loadAdmins(true);
+    await reloadChanged();
   }
 
   async function rowAction(row: AdminRow, path: string) {
@@ -124,7 +136,7 @@ export function useAdmins() {
       return;
     }
     if (json.inviteLink) setInviteLinkWarning(json.inviteLink);
-    await loadAdmins(true);
+    await reloadChanged();
   }
 
   async function handleDelete() {
@@ -152,7 +164,7 @@ export function useAdmins() {
 
     setDeleteTarget(null);
     setDeleteWord("");
-    await loadAdmins(true);
+    await reloadChanged();
   }
 
   function openInvite() {
@@ -161,6 +173,7 @@ export function useAdmins() {
     setPhone("");
     setIsCoachInvite(false);
     setInviteError(null);
+    setInviteRoleId(defaultInviteRoleId(assignable));
     setShowInvite(true);
   }
 
@@ -174,7 +187,7 @@ export function useAdmins() {
     roles,
     assignable,
     canManage,
-    inviteRoleId: inviteRoleId ?? defaultInviteRoleId(assignable),
+    inviteRoleId: chosenRoleId,
     setInviteRoleId,
     changeRole,
     admins,

@@ -34,7 +34,7 @@ const childRows = () => sql(
     const settings = await page.evaluate(() => document.querySelector("main").innerText);
     check(
       "Business profile shows the business name and the same code",
-      settings.includes("Coach Marcus Swim School") && settings.includes(joinCode)
+      (await page.getByLabel("Business name").inputValue()) === "Coach Marcus Swim School" && settings.includes(joinCode)
     );
   } catch (e) {
     check("admin step completed", false, String(e));

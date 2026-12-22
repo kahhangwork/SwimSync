@@ -1,16 +1,16 @@
 import { supabase } from "@/lib/supabase";
+import { saveTenantSettings } from "@/lib/tenantSettings.repo";
 
-export function loadTenant(tenantId: string) {
-  return supabase
-    .from("tenants")
-    .select("id, display_name, join_code")
-    .eq("id", tenantId)
-    .maybeSingle();
+export function loadBusinessName(tenantId: string) {
+  return supabase.from("tenants").select("display_name").eq("id", tenantId).single();
 }
 
-export function renameTenant(tenantId: string, displayName: string) {
-  return supabase
-    .from("tenants")
-    .update({ display_name: displayName, updated_at: new Date().toISOString() })
-    .eq("id", tenantId);
+type Name = { display_name: string };
+
+export function saveBusinessName(tenantId: string, patch: Partial<Name>, seen: Partial<Name>) {
+  return saveTenantSettings<Name>(tenantId, { ...patch, updated_at: new Date().toISOString() }, seen, "display_name");
+}
+
+export function loadJoinCode(tenantId: string) {
+  return supabase.from("tenants").select("join_code").eq("id", tenantId).single();
 }

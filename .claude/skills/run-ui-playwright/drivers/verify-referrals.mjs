@@ -110,7 +110,7 @@ try {
   await page.goto(`${ADMIN}/referrals`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   let text = await page.evaluate(() => document.body.innerText);
-  check(/Programme settings/.test(text), "Referrals page renders", text.slice(0, 300));
+  check(/Family referral codes/.test(text), "Referrals page renders", text.slice(0, 300));
   const rCode = sql(`SELECT referral_code FROM parent_tenants
     WHERE parent_id=${parentId(R)} AND tenant_id='${T}'`);
   check(/^REF-[A-Z0-9]{5}$/.test(rCode), "the referrer has a minted REF- code", rCode);

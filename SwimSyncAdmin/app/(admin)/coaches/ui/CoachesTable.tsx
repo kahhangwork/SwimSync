@@ -1,5 +1,6 @@
 
 import { displayPhone } from "@/lib/contactPhone";
+import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { UserCheck } from "lucide-react";
@@ -10,6 +11,8 @@ import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
 import type { CoachColumn } from "../types";
 import type { useCoaches } from "../domain/useCoaches";
+import type { useCoachRates } from "../domain/useCoachRates";
+import { rateFromLabel, rateTerms } from "../domain/coachRates";
 
 const columns = [
   { key: "full_name", label: "Name" }, { key: "email", label: "Email" },
@@ -17,10 +20,16 @@ const columns = [
   { key: "status", label: "Status" },
 ] satisfies { key: CoachColumn; label: string }[];
 
-export function CoachesTable({ model }: { model: ReturnType<typeof useCoaches> }) {
+export function CoachesTable({ model, pay }: {
+  model: ReturnType<typeof useCoaches>;
+  pay: ReturnType<typeof useCoachRates>;
+}) {
+  const { canView } = pay;
+  const span = canView ? 8 : 5;
+  const unread = pay.failed ? "Unavailable" : "Loading…";
   const { list, openDisable, openReactivate } = model;
   const { query, sort, pending, error } = list;
-  const visible = list.page?.rows ?? [];
+  const visible = (list.page?.rows ?? []).map(coach => ({ coach, rates: pay.ratesOf(coach.id) }));
   const narrowed = !!query.search.trim() || Object.keys(query.filters).length > 0;
 
   return (
@@ -43,53 +52,53 @@ export function CoachesTable({ model }: { model: ReturnType<typeof useCoaches> }
           narrowed={narrowed}
         />
       </div>
+      {pay.message && !pay.rateFor && (
+        <p role="status" className="mb-3 rounded-card bg-status-info-bg px-3 py-2 text-body text-status-info-text">
+          {pay.message}
+        </p>
+      )}
       {error ? (
         <div role="alert" className="text-body text-status-danger-text">
           Could not load coaches. <Button variant="ghost" onClick={list.reload}>Retry</Button>
         </div>
       ) : (
         <>
+          {pay.failed && (
+            <div role="alert" className="mb-3 text-body text-status-danger-text">
+              Could not load pay rates. <Button variant="ghost" onClick={() => pay.reload()}>Retry</Button>
+            </div>
+          )}
           <Table>
             <Thead>
               <Th sort={sort} sortKey="full_name">Name</Th>
               <Th sort={sort} sortKey="email">Email</Th>
               <Th sort={sort} sortKey="phone">Phone</Th>
               <Th sort={sort} sortKey="classes">Classes</Th>
+              {canView && <Th>Current rate</Th>}
+              {canView && <Th>In effect from</Th>}
+              {canView && <Th>Shadow rate</Th>}
               <Th>Actions</Th>
             </Thead>
             <Tbody>
               {pending ? (
                 <Tr>
-                  <Td className="text-center text-ink-muted py-8" colSpan={5}>
+                  <Td className="text-center text-ink-muted py-8" colSpan={span}>
                     Loading…
                   </Td>
                 </Tr>
               ) : visible.length === 0 ? (
                 <Tr>
-                  <Td className="text-center text-ink-muted py-8" colSpan={5}>
+                  <Td className="text-center text-ink-muted py-8" colSpan={span}>
                     {narrowed ? "No matching coaches." : "No coaches yet."}
                   </Td>
                 </Tr>
               ) : (
-                visible.map((coach) => (
+                visible.map(({ coach, rates }) => (
                   <Tr key={coach.id}>
                     <Td>
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`flex h-8 w-8 items-center justify-center rounded-full text-body font-semibold ${
-                            coach.disabled_at
-                              ? "bg-status-neutral-bg text-ink-muted"
-                              : "bg-selected text-ink-secondary"
-                          }`}
-                        >
-                          {coach.full_name.charAt(0)}
-                        </div>
-                        <span
-                          className={`font-medium ${
-                            coach.disabled_at ? "text-ink-muted" : "text-ink"
-                          }`}
-                        >
-                          {coach.full_name}
+                        <span className="font-medium text-ink">
+                          <Person name={coach.full_name} muted={!!coach.disabled_at} />
                         </span>
                         {coach.disabled_at && (
                           <Tag tone="neutral">Disabled</Tag>
@@ -105,9 +114,12 @@ export function CoachesTable({ model }: { model: ReturnType<typeof useCoaches> }
                         "No classes"
                       )}
                     </Td>
+                    {canView && <Td>{!rates ? unread : rates.rate ? rateTerms(rates.rate) : "Not on payroll"}</Td>}
+                    {canView && <Td>{rates ? rateFromLabel(rates.rate?.effective_from) : unread}</Td>}
+                    {canView && <Td>{!rates ? unread : rates.shadowRate ? rateTerms(rates.shadowRate) : "—"}</Td>}
                     <Td>
                       <div className="flex items-center gap-1">
-                        {coach.disabled_at ? (
+                        {coach.disabled_at && (
                           <Button
                             size="sm"
                             variant="outline"
@@ -116,13 +128,19 @@ export function CoachesTable({ model }: { model: ReturnType<typeof useCoaches> }
                             <UserCheck className="h-3.5 w-3.5" />
                             Reactivate
                           </Button>
-                        ) : (
-                          <RowMenu>
+                        )}
+                        <RowMenu>
+                          {pay.canEdit && rates && (
+                            <RowMenuItem onClick={() => pay.openRate(coach, rates)}>
+                              {rates.rate ? "Change rate" : "Set a rate"}
+                            </RowMenuItem>
+                          )}
+                          {!coach.disabled_at && (
                             <RowMenuItem destructive onClick={() => openDisable(coach)}>
                               Disable
                             </RowMenuItem>
-                          </RowMenu>
-                        )}
+                          )}
+                        </RowMenu>
                       </div>
                     </Td>
                   </Tr>

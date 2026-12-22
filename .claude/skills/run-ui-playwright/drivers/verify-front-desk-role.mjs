@@ -8,7 +8,7 @@ if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   process.exit(2);
 }
 
-const EXPECTED_CHECKS = 11;
+const EXPECTED_CHECKS = 12;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -39,7 +39,7 @@ const [TODAY, LESSON, NEXT] = sql(
 console.log(`today ${TODAY}, marked lesson ${LESSON}, make-up lesson ${NEXT}`);
 
 const OPS_PAGES = ["/calendar", "/lessons", "/students", "/classes", "/makeups", "/trials", "/unassigned"];
-const MONEY_PAGES = ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles"];
+const MONEY_PAGES = ["/invoices", "/credit-notes", "/packages", "/referrals", "/wages", "/accounting", "/admins", "/roles", "/settings/coach-pay", "/settings/referrals"];
 
 const results = [];
 const check = async (name, pass, detail = "") => {
@@ -102,6 +102,13 @@ try {
   await check("1b. a typed /invoices gets the role refusal (naming Billing), not a half page",
     inv.includes("Your role doesn") && inv.includes("Billing") && !/INV-\d{4}-/.test(inv),
     inv.replace(/\s+/g, " ").slice(0, 200));
+
+  await page.goto(`${ADMIN}/settings/coach-pay`, { waitUntil: "networkidle" });
+  await page.waitForTimeout(1500);
+  const pay = await bodyText(page);
+  await check("1c. a typed /settings/coach-pay is refused too, with no pay setting on it",
+    pay.includes("Your role doesn") && pay.includes("Wages") && !pay.includes("cancelled by rain"),
+    pay.replace(/\s+/g, " ").slice(0, 200));
 
   await page.goto(`${ADMIN}/calendar?view=day&date=${LESSON}`, { waitUntil: "networkidle" });
   const card = page.getByTestId("lesson-card").filter({ hasText: "FD Monday Squad" });

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo } from "react";
+import { usePermissions } from "@/components/PermissionsProvider";
 import { PageHeader } from "@/components/PageHeader";
 import { ListCount } from "@/components/ListCount";
 
@@ -29,6 +30,7 @@ import { ClassFormModal } from "./ui/ClassFormModal";
 import { NewClassButton } from "./ui/NewClassButton";
 
 export default function ClassesPage() {
+  const seesPay = usePermissions().perms.levels.wages !== "none";
   const model = useClassList();
   const { list } = model;
   const drawer = useClassDrawer(model.coaches);
@@ -51,7 +53,7 @@ export default function ClassesPage() {
   const form = useClassForm(model.load);
 
   useEffect(() => {
-    void model.loadCoaches();
+    void model.loadCoaches(seesPay);
     void form.loadCategories();
     void form.loadLocations();
     void roster.loadRoster();

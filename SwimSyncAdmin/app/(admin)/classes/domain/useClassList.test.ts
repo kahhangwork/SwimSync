@@ -3,8 +3,11 @@ import { renderHook, act, waitFor } from "@testing-library/react";
 import type { ClassQuery } from "../types";
 import { useClassList } from "./useClassList";
 
-const { read, choices } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn() }));
-vi.mock("../dao/classes.repo", () => ({ fetchClassPage: read, fetchClassChoices: choices }));
+const { read, choices, rates } = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn(), rates: vi.fn() }));
+vi.mock("../dao/classes.repo", () => ({
+  fetchClassPage: read, fetchClassChoices: choices, loadShadowRates: rates,
+  loadCoaches: async () => ({ data: [{ id: "k1", profiles: { full_name: "Ann" } }] }),
+}));
 
 const page = { rows: [], total: 0, scopeTotal: 1001, offset: 0, revision: "a".repeat(64),
   summary: { active: 1001, retired: 3 } };
@@ -33,4 +36,19 @@ it("uses server totals and scopes choices to the same search and retirement crit
   await waitFor(() => expect(read.mock.lastCall?.[0].filters).toEqual({ location_name: ["north"] }));
   act(() => result.current.clearAll());
   await waitFor(() => expect(read.mock.lastCall).toEqual([expect.objectContaining({ search: "", filters: {} }), false]));
+});
+
+it("asks for shadow rates only for a role that can see pay", async () => {
+  read.mockResolvedValue(page);
+  choices.mockResolvedValue({ ...page, rows: [] });
+  rates.mockResolvedValue({ data: [{ coach_id: "k1", effective_from: "2026-02-01" }] });
+  const { result } = renderHook(() => useClassList());
+  await act(() => result.current.loadCoaches(false));
+  expect(rates).not.toHaveBeenCalled();
+  expect(result.current.coaches).toEqual([{ id: "k1", full_name: "Ann", shadowRateFrom: undefined, shadowRateUnread: false }]);
+  await act(() => result.current.loadCoaches(true));
+  expect(result.current.coaches[0]).toMatchObject({ shadowRateFrom: "2026-02-01", shadowRateUnread: false });
+  rates.mockResolvedValue({ data: null, error: { message: "offline" } });
+  await act(() => result.current.loadCoaches(true));
+  expect(result.current.coaches[0]).toMatchObject({ shadowRateFrom: undefined, shadowRateUnread: true });
 });
