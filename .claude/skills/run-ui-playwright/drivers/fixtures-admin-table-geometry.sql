@@ -164,6 +164,11 @@ BEGIN
           'AdmGeo fixture — geometry sweep only', v_tenant, 'AdmGeo Enrolled Child')
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO coach_payouts (id, tenant_id, coach_id, period_month, gross_amount, status)
+  VALUES ('a6000000-0000-0000-0000-0000000000fb'::uuid, v_tenant, v_coach,
+          to_char(app_today(), 'YYYY-MM'), 0, 'draft')
+  ON CONFLICT DO NOTHING;
+
   RAISE NOTICE 'AdmGeo fixture: lesson date %, billing month %', v_date, v_month;
 END $$;
 
@@ -173,4 +178,5 @@ SELECT (SELECT count(*) FROM students        WHERE full_name LIKE 'AdmGeo %') AS
        (SELECT count(*) FROM parent_packages WHERE name      LIKE 'AdmGeo %') AS packages,
        (SELECT count(*) FROM attendance      WHERE id = 'a6000000-0000-0000-0000-0000000000e2'::uuid) AS attendance,
        (SELECT count(*) FROM invoices        WHERE id = 'a6000000-0000-0000-0000-0000000000f1'::uuid) AS invoices,
-       (SELECT count(*) FROM credit_notes    WHERE id = 'a6000000-0000-0000-0000-0000000000fa'::uuid) AS credit_notes;
+       (SELECT count(*) FROM credit_notes    WHERE id = 'a6000000-0000-0000-0000-0000000000fa'::uuid) AS credit_notes,
+       (SELECT count(*) FROM coach_payouts   WHERE id = 'a6000000-0000-0000-0000-0000000000fb'::uuid) AS coach_payouts;

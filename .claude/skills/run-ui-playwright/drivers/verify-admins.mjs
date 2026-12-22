@@ -34,7 +34,8 @@ async function loginSticks(email) {
   return !new URL(page.url()).pathname.includes("/login");
 }
 
-const row = (email) => rowIn(page.locator("table"), email);
+const adminsTable = page.getByRole("table").filter({ has: page.getByRole("columnheader", { name: "Email" }) });
+const row = (email) => rowIn(adminsTable, email);
 
 async function rowShowsDeactivated(email, want) {
   await page.waitForFunction(

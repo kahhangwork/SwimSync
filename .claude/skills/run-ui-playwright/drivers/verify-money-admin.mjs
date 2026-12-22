@@ -281,13 +281,15 @@ try {
   await page.goto(`${ADMIN}/coaches`, { waitUntil: "networkidle" });
   const rateRow = await rowIn(page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Shadow rate" }) }), "MoneyAdm Coach");
   await (await rowAction(rateRow, "Change rate")).click();
-  const amount = modal(page).getByPlaceholder("30.00");
+  const rateBox = page.locator("div.fixed.inset-0.z-50")
+    .filter({ has: page.getByRole("heading", { name: "Change rate for MoneyAdm Coach" }) });
+  const amount = rateBox.getByPlaceholder("30.00");
   check("the editor opens on the TEACHING rate (40)", (await amount.inputValue()) === "40", await amount.inputValue());
-  await modal(page).locator("select").selectOption("shadow");
+  await rateBox.locator("select").selectOption("shadow");
   check("switching to Shadow re-prefills the SHADOW rate (15)", (await amount.inputValue()) === "15",
     await amount.inputValue());
-  await modal(page).locator('input[type="date"]').fill(TODAY);
-  await modal(page).getByRole("button", { name: "Save", exact: true }).click();
+  await rateBox.locator('input[type="date"]').fill(TODAY);
+  await rateBox.getByRole("button", { name: "Save", exact: true }).click();
   const shadowSaved = await dbUntil(shadowQ, (v) => v !== "");
   check("⚠ Save writes role=shadow at the SHADOW amount (15.00/60), not the teaching 40",
     shadowSaved === "15.00/60", shadowSaved || "(no row)");

@@ -1,6 +1,8 @@
 
 BEGIN;
 
+DELETE FROM coach_payouts WHERE id = 'a6000000-0000-0000-0000-0000000000fb'::uuid;
+
 DELETE FROM credit_notes  WHERE id = 'a6000000-0000-0000-0000-0000000000fa'::uuid;
 DELETE FROM invoice_items WHERE id = 'a6000000-0000-0000-0000-0000000000f2'::uuid;
 DELETE FROM invoices      WHERE id = 'a6000000-0000-0000-0000-0000000000f1'::uuid;
@@ -47,5 +49,6 @@ SELECT (SELECT count(*) FROM students         WHERE full_name LIKE 'AdmGeo %') A
        (SELECT count(*) FROM credit_notes     WHERE id = 'a6000000-0000-0000-0000-0000000000fa'::uuid) AS credit_notes,
        (SELECT count(*) FROM attendance       WHERE id = 'a6000000-0000-0000-0000-0000000000e2'::uuid) AS attendance,
        (SELECT count(*) FROM profiles         WHERE id = 'a6000000-0000-0000-0000-0000000000b1'::uuid) AS parent_profile,
+       (SELECT count(*) FROM coach_payouts    WHERE id = 'a6000000-0000-0000-0000-0000000000fb'::uuid) AS coach_payouts,
        (SELECT count(*) FROM classes          WHERE title = 'Saturday Beginners') AS seed_class,
        (SELECT count(*) FROM coaches)                                             AS seed_coach;
