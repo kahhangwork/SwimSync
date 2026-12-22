@@ -72,6 +72,7 @@ export function packageEmailData(
       amountPayable: pkg.amount_payable != null ? Number(pkg.amount_payable) : undefined,
       discountAmount: pkg.discount_amount != null ? Number(pkg.discount_amount) : undefined,
       expiresOn: (pkg.expires_on as string | null) ?? null,
+      noExpiry: pkg.no_expiry,
       startDate: (pkg.start_date as string | null) ?? null,
       payUrl: pkg.public_token
         ? `${APP_URL}/package/${pkg.public_token}`

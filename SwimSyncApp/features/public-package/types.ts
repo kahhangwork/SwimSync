@@ -12,6 +12,7 @@ export interface PublicPackage {
   rate: number;
   start_date: string | null;
   valid_until_preview: string | null;
+  no_expiry: boolean;
   status: string;
   paid_claimed_at: string | null;
 }

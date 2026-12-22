@@ -21,6 +21,7 @@ export type Product = {
   lesson_count: number;
   rate_per_lesson: number;
   validity_weeks: number;
+  no_expiry: boolean;
   is_active: boolean;
   holder_count: number;
   single_child: boolean;
@@ -52,6 +53,7 @@ export type Purchase = {
   requested_at: string;
   start_date: string | null;
   expires_on: string | null;
+  no_expiry: boolean;
   holiday_extension_days: number;
   cancel_extension_days: number;
   manual_extension_days: number;

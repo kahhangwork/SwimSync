@@ -9,7 +9,7 @@ const { repo, rpc } = vi.hoisted(() => ({
     loadOffScheduleSessions: vi.fn(),
     loadAttendance: vi.fn(),
     loadParentLinks: vi.fn(),
-    loadPackageChildren: vi.fn(),
+    loadPackageTerms: vi.fn(),
   },
   rpc: { packageLiveBalances: vi.fn(), bookMakeup: vi.fn(), cancelMakeupBooking: vi.fn() },
 }));
@@ -42,7 +42,7 @@ beforeEach(() => {
     error: null,
   });
   repo.loadParentLinks.mockImplementation(never);
-  repo.loadPackageChildren.mockImplementation(never);
+  repo.loadPackageTerms.mockImplementation(never);
   rpc.packageLiveBalances.mockImplementation(never);
   rpc.bookMakeup.mockResolvedValue({ error: null });
 });

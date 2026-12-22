@@ -78,6 +78,13 @@ describe("StudentTable", () => {
   });
 });
 
+it("the Expires column says No end date for a package without one, and a dash for ad-hoc", () => {
+  const cover = { parentId: "p", tenantId: "t", coverage: "package" as const, lessonsRemaining: 4, low: false,
+    packageId: "pkg", packageName: "Open", expiresOn: null };
+  setup({ covMap: new Map([["Anna", cover]]) });
+  expect(screen.getAllByText("No end date")).toHaveLength(1);
+});
+
 it("opens the student by name and shows all thirteen defaults without postcodes", () => {
   const p = setup();
   expect(screen.getAllByRole("columnheader")).toHaveLength(13);

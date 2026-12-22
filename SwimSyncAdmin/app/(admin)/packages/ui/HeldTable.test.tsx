@@ -30,6 +30,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     requested_at: "2026-08-01T02:00:00Z",
     start_date: "2026-08-02",
     expires_on: "2099-12-31",
+    no_expiry: false,
     holiday_extension_days: 0,
     cancel_extension_days: 0,
     manual_extension_days: 0,
@@ -133,6 +134,15 @@ describe("HeldTable", () => {
     setup({ checking: "p1" });
     const extend = row("Carol Ng").getByRole("button", { name: "Extend" }) as HTMLButtonElement;
     expect(extend.disabled).toBe(true);
+  });
+
+  it("a package with no end date says so, offers no Extend and hides day counts that no longer apply", () => {
+    history.lines = { p1: ["22/12/2026 · +14 days · Goodwill"] };
+    setup({ held: [purchase({ expires_on: null, no_expiry: true, holiday_extension_days: 7, manual_extension_days: 14 })] });
+    expect(row("Alice Tan").getByText("No end date")).toBeTruthy();
+    expect(row("Alice Tan").queryByRole("button", { name: "Extend" })).toBeNull();
+    expect(details("Alice Tan").queryByText(/days/)).toBeNull();
+    expect(menu("Alice Tan").getByText("Check marked lessons")).toBeTruthy();
   });
 
   it("rows show parent, children, package, reference and status", () => {

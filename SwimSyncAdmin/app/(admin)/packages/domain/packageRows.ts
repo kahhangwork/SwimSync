@@ -78,9 +78,11 @@ export function packageDetails(p: Purchase, refund: LiveRefund | undefined): str
           `Brought in ${p.start_date ? formatSgStamp(p.start_date, DMY) : ""} · ${p.carried_over_lessons} left then`,
         ]
       : []),
-    ...extension(p.holiday_extension_days, "public holidays"),
-    ...extension(p.cancel_extension_days, "cancelled lessons"),
-    ...extension(p.manual_extension_days, "manual"),
+    ...(p.no_expiry ? [] : [
+      ...extension(p.holiday_extension_days, "public holidays"),
+      ...extension(p.cancel_extension_days, "cancelled lessons"),
+      ...extension(p.manual_extension_days, "manual"),
+    ]),
     ...(refund
       ? [`Refunded ${money(refund.amount)} on ${formatSgStamp(refund.refunded_on, DMY)}${refund.note ? ` — ${refund.note}` : ""}`]
       : []),

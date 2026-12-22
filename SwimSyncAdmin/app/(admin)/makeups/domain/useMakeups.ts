@@ -72,14 +72,13 @@ export function useMakeups() {
       async function loadAdvice() {
         setCheckingExpiry(true);
         try {
-          const [parents, balances, owners] = await Promise.all([
-            repo.loadParentLinks(candidates.map(k => k.id)), rpc.packageLiveBalances(), repo.loadPackageChildren(),
+          const [parents, balances, terms] = await Promise.all([
+            repo.loadParentLinks(candidates.map(k => k.id)), rpc.packageLiveBalances(), repo.loadPackageTerms(),
           ]);
           if (isStale()) return;
-          if (parents.error || balances.error || owners.error || !parents.data || !balances.data || !owners.data) throw new Error();
-          const childOf = new Map(owners.data.flatMap(o => o.student_id ? [[o.id, o.student_id] as const] : []));
+          if (parents.error || balances.error || terms.error || !parents.data || !balances.data || !terms.data) throw new Error();
           setParentsOf(toParentsOf(parents.data));
-          setLivePackages(toLivePackages(balances.data, todayInSg(), childOf));
+          setLivePackages(toLivePackages(balances.data, todayInSg(), new Map(terms.data.map(t => [t.id, t]))));
         } catch {
           if (!isStale()) setAdvisoryFailed(true);
         } finally {

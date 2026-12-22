@@ -1,6 +1,7 @@
 import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useServerTable } from "@/components/useServerTable";
 import { fetchProductPage, fetchProductChoices } from "../dao/productPage.rpc";
+import { validityText } from "./validity";
 import type { Product, ProductColumn, ProductQuery } from "../types";
 
 export function useProductsTable(products: Product[], refreshVersion: number) {
@@ -29,9 +30,9 @@ export function useProductsTable(products: Product[], refreshVersion: number) {
       const product = value && byId.get(value);
       const suffix = " · " + value;
       if (product && label.endsWith(suffix)) {
-        const { lesson_count: lessons, validity_weeks: weeks } = product;
+        const { lesson_count: lessons } = product;
         label = [label.slice(0, -suffix.length), lessons + (lessons === 1 ? " lesson" : " lessons"),
-          weeks + (weeks === 1 ? " week" : " weeks")].join(" · ");
+          validityText(product)].join(" · ");
       }
       counts.set(label, (counts.get(label) ?? 0) + 1);
       return label;

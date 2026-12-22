@@ -14,7 +14,7 @@ function validProduct(row: Product) {
     Number.isFinite(row.rate_per_lesson) && row.rate_per_lesson > 0 &&
     Number.isSafeInteger(row.validity_weeks) && row.validity_weeks > 0 &&
     Number.isSafeInteger(row.holder_count) && row.holder_count >= 0 &&
-    typeof row.is_active === "boolean" && typeof row.single_child === "boolean";
+    typeof row.no_expiry === "boolean" && typeof row.is_active === "boolean" && typeof row.single_child === "boolean";
 }
 
 function validChoice(row: TableChoice, column: ProductColumn) {
@@ -23,6 +23,7 @@ function validChoice(row: TableChoice, column: ProductColumn) {
   if (column === "name") return uuid(value);
   if (column === "category_name") return value === null || uuid(value);
   if (column === "kind") return value === "single" || value === "shared";
+  if (column === "validity_weeks" && value === "no_expiry") return true;
   if (typeof value !== "string" || !/^\d+(\.\d+)?$/.test(value)) return false;
   const number = Number(value);
   if (column === "price" || column === "rate_per_lesson") return Number.isFinite(number) && number > 0;

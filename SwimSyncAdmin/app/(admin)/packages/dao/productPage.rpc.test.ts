@@ -9,7 +9,7 @@ const query = {
 };
 const product = (n: number) => ({
   id: "00000000-0000-0000-0000-" + String(n).padStart(12, "0"), name: "Twin",
-  lesson_count: 10, validity_weeks: 12, rate_per_lesson: 10, category_id: null,
+  lesson_count: 10, validity_weeks: 12, no_expiry: false, rate_per_lesson: 10, category_id: null,
   category_name: null, single_child: false, is_active: false, holder_count: 0,
 });
 const page = { offset: 0, total: 1, scopeTotal: 1, revision: "a".repeat(64), rows: [product(1)] };
@@ -27,7 +27,7 @@ it("passes literal search, sort and filters to both requests, including retired 
   });
 });
 
-it.each([{ id: "" }, { is_active: null }, { rate_per_lesson: "10" }, { holder_count: -1 }])(
+it.each([{ id: "" }, { is_active: null }, { rate_per_lesson: "10" }, { holder_count: -1 }, { no_expiry: undefined }])(
   "rejects malformed products %j", async patch => {
     rpc.mockResolvedValueOnce({ data: { ...page, rows: [{ ...product(1), ...patch }] } });
     await expect(fetchProductPage(query)).rejects.toThrow();
@@ -46,4 +46,11 @@ it.each([{ error: { message: "revoked" } }, { data: { ...last, rows: [] } },
   { data: { ...last, revision: "b".repeat(64) } }])("never returns a partial catalogue", async response => {
   rpc.mockResolvedValueOnce({ data: first }).mockResolvedValueOnce(response);
   await expect(loadAllProducts()).rejects.toThrow();
+});
+
+it("accepts the No end date choice only for validity", async () => {
+  const choices = { ...page, rows: [{ value: "no_expiry", label: "No end date" }] };
+  rpc.mockResolvedValueOnce({ data: choices }).mockResolvedValueOnce({ data: choices });
+  expect(await fetchProductChoices(query, "validity_weeks")).toEqual(choices);
+  await expect(fetchProductChoices(query, "lesson_count")).rejects.toThrow();
 });

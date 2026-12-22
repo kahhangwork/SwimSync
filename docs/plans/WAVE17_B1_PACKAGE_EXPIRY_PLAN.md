@@ -61,6 +61,7 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
     - Apps built 2026-12-22 on local branch `feat/w17-no-expiry-apps`. A test with two sessions showed the live `draw_package_backlog` charges a lesson being marked absent, and both draws and invoices the same lesson. Locking it needs its own migration, after the apps are live.
 14. Apps: show "No end date" on admin Packages, Students, Parents, Make-ups and renewals, the parent Billing card, the public pay page and emails. Fix the readers that drop or reject an empty date.
     - ⚠ RISK 5 MITIGATION: Include the `public-package` and `package-emails` functions. Test every reader with an undated purchase created directly by the fixture.
+    - Built 2026-12-22 on `feat/w17-no-expiry-apps`, with `verify-package-no-expiry` covering both apps and the pay page.
 15. Tests: dated and undated packages in one family, shared and one-child (a child's own undated package pays before a shared dated one), holiday, cancellation, refund, renewal, carried over. Database tests, billing engine tests twice, app tests, package drivers.
     - ⚠ RISK 1 MITIGATION: Record the count of existing package tests before and after. A lower count is a lost test.
 16. Release order: Migration 1, Migration 2, `public-package`, `package-emails`, then apps. Regenerate types in the same commit as each migration.
@@ -68,6 +69,7 @@ Two separate releases, each safe on its own. Part A is admin app only, aims for 
 
 ## Left for B2
 - The sell option, Remove and Restore end date with their popups, and the no-show charge.
+- With the sell option, show No end date beside the package in *Record a sale* too. Only the carried-over form says it today.
 - Ask the user: a used up package without an end date keeps showing as running low, with a renewal prompt, until the family buys another or an admin cancels it. A dated one stops 30 days after it ends. This can also show two prompts for one family, or a shared renewal the sale rules would refuse because a child now has their own package.
 - Coverage shows the package with the earliest end date, not always the child's own package that pays first. Dated packages already do this. Decide whether to change it when the apps show No end date.
 - Coverage also counts a dated package for a class category the child does not take towards the running low warning, and shows no package for a child without a class. Both are how dated packages behave today.

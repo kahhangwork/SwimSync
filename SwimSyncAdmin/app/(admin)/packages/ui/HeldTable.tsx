@@ -8,6 +8,7 @@ import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
+import { NO_END_DATE } from "@/lib/packageCoverage";
 import { money } from "../constants";
 import { packageDetails, packageStudents, refundState } from "../domain/packageRows";
 import type { LiveRefund, Purchase } from "../types";
@@ -122,7 +123,7 @@ export function HeldTable({
               return (
                 <Tr key={p.id}>
                   <Td className="font-medium text-ink">
-                    <ParentDetails purchase={p} refund={refunds.get(p.id)} history={extensionHistory(p)} />
+                    <ParentDetails purchase={p} refund={refunds.get(p.id)} history={p.no_expiry ? [] : extensionHistory(p)} />
                   </Td>
                   <Td>
                     <div className="[&>div]:truncate">
@@ -165,7 +166,7 @@ export function HeldTable({
                       : p.start_date ? formatSgStamp(p.start_date, DMY) : "—"}
                   </Td>
                   <Td>
-                    {p.expires_on ? formatSgStamp(p.expires_on, DMY) : "—"}
+                    {p.no_expiry ? NO_END_DATE : p.expires_on ? formatSgStamp(p.expires_on, DMY) : "—"}
                     {expired && (
                       <span className="ml-1 text-status-danger-text">
                         expired
@@ -187,7 +188,7 @@ export function HeldTable({
                             Record refund
                           </Button>
                         )}
-                        {p.status === "active" && (
+                        {p.status === "active" && !p.no_expiry && (
                           <Button
                             variant="outline"
                             size="sm"

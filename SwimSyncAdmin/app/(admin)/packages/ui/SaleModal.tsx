@@ -4,6 +4,7 @@ import { Modal } from "@/components/Modal";
 import { Button } from "@/components/Button";
 import { money } from "../constants";
 import { todayInSg } from "@/lib/lessonDates";
+import { validityText } from "../domain/validity";
 import type { ParentOption, Product, Purchase } from "../types";
 import type { SaleForm } from "../domain/useSale";
 
@@ -169,9 +170,12 @@ export function SaleModal({
                 className="w-full rounded-control border border-border-strong px-3 py-2 text-body"
               />
               <p className="mt-1 text-label text-ink-muted">
-                When the family&rsquo;s package began. It expires{" "}
-                {selectedProduct ? `${selectedProduct.validity_weeks} weeks` : "the package's validity"} after
-                this date — use Extend afterwards for any extension you already gave.
+                When the family&rsquo;s package began.{" "}
+                {selectedProduct?.no_expiry ? "It has no end date." : <>
+                  It expires{" "}
+                  {selectedProduct ? validityText(selectedProduct) : "the package's validity"} after
+                  this date — use Extend afterwards for any extension you already gave.
+                </>}
               </p>
             </div>
             <div>

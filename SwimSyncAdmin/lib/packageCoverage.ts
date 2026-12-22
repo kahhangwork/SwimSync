@@ -1,6 +1,8 @@
 
 export type CoverageVerdict = "package" | "mixed" | "ad_hoc";
 
+export const NO_END_DATE = "No end date";
+
 export type StudentCoverage = {
   parentId: string;
   tenantId: string;
@@ -11,6 +13,9 @@ export type StudentCoverage = {
   packageName: string | null;
   expiresOn: string | null;
 };
+
+export const hasNoEndDate = (c: Pick<StudentCoverage, "packageId" | "expiresOn">): boolean =>
+  c.packageId !== null && c.expiresOn === null;
 
 export type CoverageLabel = Pick<
   StudentCoverage,
@@ -42,7 +47,8 @@ export function coverageByStudent(
       typeof r.parent_id !== "string" ||
       typeof r.tenant_id !== "string" ||
       typeof r.coverage !== "string" ||
-      !VERDICTS.has(r.coverage)
+      !VERDICTS.has(r.coverage) ||
+      (typeof r.package_id === "string" && r.expires_on !== null && typeof r.expires_on !== "string")
     )
       continue;
     map.set(r.student_id, {
@@ -75,8 +81,7 @@ export function familyLessonsByParent(
     if (
       !r ||
       typeof r.parent_id !== "string" ||
-      typeof r.expires_on !== "string" ||
-      r.expires_on < todaySg
+      (r.expires_on !== null && (typeof r.expires_on !== "string" || r.expires_on < todaySg))
     )
       continue;
     const n =

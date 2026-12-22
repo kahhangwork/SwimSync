@@ -38,7 +38,7 @@ const base: PublicPackage = {
   lesson_count: 10,
   rate: 32,
   start_date: null,
-  valid_until_preview: null,
+  valid_until_preview: null, no_expiry: false,
   status: "pending",
   paid_claimed_at: null,
 };

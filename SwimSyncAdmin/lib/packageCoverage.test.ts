@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   coverageByStudent,
   familyLabel,
-  familyLessonsByParent,
+  hasNoEndDate, familyLessonsByParent,
 } from "./packageCoverage";
 
 const row = (over: Record<string, unknown> = {}) => ({
@@ -66,9 +66,16 @@ describe("coverageByStudent", () => {
       42,
       row({ coverage: "yes" }),
       row({ student_id: 7 }),
+      row({ student_id: "no-date", package_id: "pkg", expires_on: undefined }),
       row({ student_id: "ok" }),
     ]);
     expect([...map.keys()]).toEqual(["ok"]);
+  });
+
+  it("a package without an end date is one that pays and has no date", () => {
+    expect(hasNoEndDate({ packageId: "pkg", expiresOn: null })).toBe(true);
+    expect(hasNoEndDate({ packageId: null, expiresOn: null })).toBe(false);
+    expect(hasNoEndDate({ packageId: "pkg", expiresOn: "2026-12-01" })).toBe(false);
   });
 
   it("treats a non-numeric lessons_remaining as null", () => {
@@ -97,6 +104,11 @@ describe("familyLessonsByParent (family-grain surfaces)", () => {
       "2026-08-01"
     );
     expect(map.has("p1")).toBe(false);
+  });
+
+  it("a package with no end date counts, beside a dated one", () => {
+    const map = familyLessonsByParent([live({ expires_on: null, live_lessons_remaining: 4 }), live()], "2026-08-01");
+    expect(map.get("p1")).toBe(9);
   });
 
   it("a package expiring TODAY still counts", () => {

@@ -73,17 +73,22 @@ export function toParentsOf(data: ParentLinkRow[] | null): Map<string, string[]>
 export function toLivePackages(
   data: LiveBalanceRow[] | null,
   today2: string,
-  childOf: Map<string, string> = new Map()
+  terms: Map<string, { student_id: string | null; start_date: string | null }>
 ): LivePackage[] {
   return (data ?? [])
-    .filter((p) => String(p.expires_on ?? "") >= today2)
-    .map((p) => ({
-      parent_id: p.parent_id,
-      student_id: childOf.get(p.parent_package_id) ?? null,
-      category_id: p.category_id ?? null,
-      expires_on: String(p.expires_on),
-      live_lessons_remaining: Number(p.live_lessons_remaining ?? 0),
-    }));
+    .filter((p) => p.expires_on === null ? Number(p.live_lessons_remaining) > 0 : p.expires_on >= today2)
+    .map((p) => {
+      const term = terms.get(p.parent_package_id);
+      if (!term?.start_date) throw new Error("Incomplete package terms.");
+      return {
+        parent_id: p.parent_id,
+        student_id: term.student_id,
+        category_id: p.category_id ?? null,
+        start_date: term.start_date,
+        expires_on: p.expires_on,
+        live_lessons_remaining: Number(p.live_lessons_remaining ?? 0),
+      };
+    });
 }
 
 export function homeClassOf(kid: EligibleKid | undefined, bookHome: string) {
@@ -137,12 +142,13 @@ export function expiryWarningFor(
   const familyPkgs = livePackages.filter(
     (p) =>
       parentIds.has(p.parent_id) &&
+      p.start_date <= bookDate &&
       (p.student_id === null || p.student_id === kid.id) &&
       (p.category_id === null || p.category_id === homeClass?.category_id)
   );
   if (familyPkgs.length === 0) return null;
-  const covering = familyPkgs.some((p) => p.expires_on >= bookDate);
-  if (covering) return null;
-  const latest = familyPkgs.map((p) => p.expires_on).sort().at(-1)!;
+  const ends = familyPkgs.flatMap((p) => p.expires_on ?? []);
+  if (ends.length < familyPkgs.length || ends.some((end) => end >= bookDate)) return null;
+  const latest = ends.sort().at(-1)!;
   return `The family's package expires ${formatSgDate(latest)} — this lesson is after that, so it will bill at the class rate instead.`;
 }

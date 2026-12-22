@@ -2440,6 +2440,10 @@ cash paid always equals value granted — nothing to reconcile.
   when no currently-enrolled class is covered. An unclaimed child shows no chip; they
   already carry "No parent account", and a family that doesn't exist has no payment
   method.
+- **A package can have no end date, but nobody can sell one yet** *(built 2026-12-22, switched off until absence charges ship)*.
+  Every screen, the pay page and the confirmation email say **No end date**. It cannot be extended, gives no expiry
+  reminder and runs low by lesson count only. A child's own package still pays before a shared one, and within
+  each of those groups a package with no end date pays last.
 - **Validity is measured in WEEKS, and a purchase carries an explicit start date**
   *(implemented 2026-08-15)*. A product is "N lessons, valid **M weeks**"; a sale (or a
   confirmed request) records a **start date**, and the package's effective end is

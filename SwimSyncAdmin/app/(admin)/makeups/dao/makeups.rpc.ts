@@ -10,13 +10,16 @@ export function packageLiveBalances() {
     checkedId(row.parent_id);
     checkedId(row.tenant_id);
     if (row.category_id !== null) checkedId(row.category_id);
-    if (!Number.isSafeInteger(row.live_lessons_remaining) || !calendarDate(row.expires_on)) {
+    if (!Number.isSafeInteger(row.live_lessons_remaining) ||
+      (row.expires_on !== null && !calendarDate(row.expires_on))) {
       throw new Error("Incomplete package balances.");
     }
     return checkedId(row.parent_package_id);
   }));
 }
-export type LiveBalanceRow = DataOf<typeof packageLiveBalances>[number];
+export type LiveBalanceRow = Omit<DataOf<typeof packageLiveBalances>[number], "expires_on"> & {
+  expires_on: string | null;
+};
 
 export type BookMakeupArgs = {
   p_class_id: string;

@@ -37,7 +37,8 @@ function validPurchase(row: PurchaseRecord, panel: PurchasePanel, showSuperseded
     (row.student_id === null ? row.student_name === null : uuid(row.student_id) && typeof row.student_name === "string") &&
     (row.superseded_by === null || superseded) && (row.offered_by === null || uuid(row.offered_by)) &&
     timestamp(row.requested_at) && (row.paid_claimed_at === null || timestamp(row.paid_claimed_at)) &&
-    (row.status !== "active" || !!(row.confirmed_at && row.start_date && row.expires_on)) &&
+    typeof row.no_expiry === "boolean" && !(row.no_expiry && row.expires_on) &&
+    (row.status !== "active" || !!(row.confirmed_at && row.start_date && (row.no_expiry || row.expires_on))) &&
     (row.confirmed_at === null || timestamp(row.confirmed_at)) &&
     (row.start_date === null || date(row.start_date)) && (row.expires_on === null || date(row.expires_on)) &&
     (row.carried_over_start === null ? row.carried_over_lessons === null :
@@ -61,8 +62,8 @@ function validChoice(row: TableChoice, column: PurchaseColumn) {
     case "name": return uuid(value);
     case "children": return value === null || uuid(value);
     case "reference_number": return value === null || typeof value === "string";
-    case "start_date":
-    case "expires_on": return value === null || date(value);
+    case "expires_on": return value === null || value === "no_expiry" || date(value);
+    case "start_date": return value === null || date(value);
     case "requested_at": return date(value);
     case "status": return value === "active" || value === "cancelled";
     case "remaining": return typeof value === "string" && /^(?:\d+|value:\d+(?:\.\d+)?)$/.test(value);

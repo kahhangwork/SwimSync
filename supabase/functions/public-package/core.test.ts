@@ -23,6 +23,7 @@ const ROW = {
   start_date: "2026-09-01",
   carried_over_start: null,
   validity_weeks: 4,
+  no_expiry: false,
   status: "pending",
   paid_claimed_at: null,
   tenants: { display_name: "Swim A", paynow_uen: null, paynow_mobile: "91234567" },
@@ -34,6 +35,7 @@ Deno.test("serializer: the public key set is EXACT — a new key is a failure", 
     "business_name",
     "discount_amount",
     "lesson_count",
+    "no_expiry",
     "package_name",
     "paid_claimed_at",
     "paynow_mobile",
@@ -54,6 +56,11 @@ Deno.test("serializer: amount is what's PAYABLE, not the package's worth (D14)",
   assertEquals(p.total_value, 320);
   assertEquals(p.discount_amount, 32);
   assertEquals(p.package_name, "8 Group Lessons");
+});
+
+Deno.test("serializer: no end date gives the flag and no date from the placeholder weeks", () => {
+  const p = serializePublicPackage({ ...ROW, validity_weeks: 37, no_expiry: true });
+  assertEquals([p.no_expiry, p.valid_until_preview], [true, null]);
 });
 
 Deno.test("preview: null start or weeks yields null (a parent's own request)", () => {

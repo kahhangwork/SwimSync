@@ -25,7 +25,7 @@ import type { ChildOption, Product, Purchase } from "../types";
 
 const product = (id: string, single_child: boolean): Product => ({
   id, name: id, category_id: null, category_name: null, lesson_count: 10, rate_per_lesson: 30,
-  validity_weeks: 10, is_active: true, holder_count: 0, single_child,
+  validity_weeks: 10, no_expiry: false, is_active: true, holder_count: 0, single_child,
 });
 const PRODUCTS = [product("c10", false), product("n5", false)];
 const KIDS = new Map<string, ChildOption[]>([["p1", [{ id: "ava", name: "Ava" }]]]);

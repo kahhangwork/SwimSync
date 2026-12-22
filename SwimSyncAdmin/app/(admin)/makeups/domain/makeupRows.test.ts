@@ -85,11 +85,11 @@ describe("toExtraMap / toParentsOf / toLivePackages", () => {
 
   it("drops packages expired before today (string compare), defaults the rest", () => {
     expect(toLivePackages([
-      { parent_id: "p1", category_id: null, expires_on: "2026-09-18", live_lessons_remaining: "3" },
+      { parent_package_id: "a", parent_id: "p1", category_id: null, expires_on: "2026-09-18", live_lessons_remaining: "3" },
       { parent_id: "p1", category_id: GROUP, expires_on: "2026-09-17", live_lessons_remaining: 5 },
       { parent_id: "p2", expires_on: null },
-    ] as any, "2026-09-18")).toEqual([
-      { parent_id: "p1", student_id: null, category_id: null, expires_on: "2026-09-18", live_lessons_remaining: 3 },
+    ] as any, "2026-09-18", new Map([["a", { student_id: null, start_date: "2026-08-01" }]]))).toEqual([
+      { parent_id: "p1", student_id: null, start_date: "2026-08-01", category_id: null, expires_on: "2026-09-18", live_lessons_remaining: 3 },
     ]);
   });
 });
@@ -136,11 +136,40 @@ describe("datesForClass", () => {
   });
 });
 
+it("refuses a balance whose package terms are missing, instead of guessing who it covers", () => {
+  const rows = [{ parent_package_id: "new", parent_id: "p1", expires_on: null, live_lessons_remaining: 2 }] as any;
+  expect(() => toLivePackages(rows, "2026-09-18", new Map())).toThrow();
+});
+
+describe("packages with no end date", () => {
+  const parentsOf = new Map([["k1", ["p1"]]]);
+  const live = (rows: object[]) => toLivePackages(
+    rows.map((r, i) => ({ parent_package_id: String(i), parent_id: "p1", category_id: GROUP, live_lessons_remaining: 2, ...r })) as any, "2026-09-18",
+    new Map(rows.map((r, i) => [String(i), { student_id: null, start_date: "2026-08-01", ...r }])));
+  const warning = (rows: object[]) =>
+    expiryWarningFor(oneClassKid, "2026-10-10", parentsOf, live(rows), oneClassKid.home_classes[0]);
+
+  it("cover any date, even beside a dated one that ends first", () => {
+    expect(warning([{ expires_on: null }])).toBeNull();
+    expect(warning([{ expires_on: "2026-10-01" }, { expires_on: null }])).toBeNull();
+  });
+
+  it("cover nothing before they start", () => {
+    expect(warning([{ expires_on: "2026-10-01" }, { expires_on: null, start_date: "2026-10-15" }])).toContain("Thu, 1 Oct");
+    expect(warning([{ expires_on: "2026-10-01" }, { expires_on: "2026-12-31", start_date: "2026-10-15" }])).toContain("Thu, 1 Oct");
+    expect(warning([{ expires_on: "2026-10-01" }, { expires_on: null, start_date: "2026-10-10" }])).toBeNull();
+  });
+
+  it("stop covering once used up", () => {
+    expect(warning([{ expires_on: "2026-10-01" }, { expires_on: null, live_lessons_remaining: 0 }])).toContain("Thu, 1 Oct");
+  });
+});
+
 describe("expiryWarningFor", () => {
   const parentsOf = new Map([["k1", ["p1"]]]);
   const home = oneClassKid.home_classes[0];
   const pkgs = (expires_on: string, category_id: string | null = GROUP): LivePackage[] => [
-    { parent_id: "p1", student_id: null, category_id, expires_on, live_lessons_remaining: 2 },
+    { parent_id: "p1", student_id: null, category_id, expires_on, live_lessons_remaining: 2, start_date: "2026-08-01" },
   ];
 
   it("warns only when EVERY same-category family package expires before the lesson", () => {
@@ -158,7 +187,7 @@ describe("expiryWarningFor", () => {
   it("a sibling's one-child package never warns; the child's own does", () => {
     const ava = { ...oneClassKid, id: "kAva" };
     const avasOwn: LivePackage[] = [
-      { parent_id: "p1", student_id: "kAva", category_id: GROUP, expires_on: "2026-10-01", live_lessons_remaining: 2 },
+      { parent_id: "p1", student_id: "kAva", category_id: GROUP, expires_on: "2026-10-01", live_lessons_remaining: 2, start_date: "2026-08-01" },
     ];
     const both = new Map([["k1", ["p1"]], ["kAva", ["p1"]]]);
     expect(expiryWarningFor(oneClassKid, "2026-10-10", both, pkgs("2026-10-01"), home)).not.toBeNull();
@@ -173,7 +202,7 @@ describe("expiryWarningFor", () => {
       { parent_package_id: "own", parent_id: "p1", category_id: null, expires_on: "2026-12-01", live_lessons_remaining: 3 },
       { parent_package_id: "fam", parent_id: "p1", category_id: null, expires_on: "2026-12-01", live_lessons_remaining: 3 },
     ] as unknown as Parameters<typeof toLivePackages>[0];
-    const out = toLivePackages(rows, "2026-10-10", new Map([["own", "kAva"]]));
+    const out = toLivePackages(rows, "2026-10-10", new Map([["own", { student_id: "kAva", start_date: "2026-08-01" }], ["fam", { student_id: null, start_date: "2026-08-01" }]]));
     expect(out.map((p) => p.student_id)).toEqual(["kAva", null]);
   });
 

@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import {
-  loadActiveClasses, loadAttendance, loadBookings, loadOffScheduleSessions, loadPackageChildren, loadParentLinks, loadStudents,
+  loadActiveClasses, loadAttendance, loadBookings, loadOffScheduleSessions, loadPackageTerms, loadParentLinks, loadStudents,
 } from "./makeups.repo";
 import { packageLiveBalances } from "./makeups.rpc";
 
@@ -53,11 +53,11 @@ const balance = {
 it("reads 1001 active classes, bookings, extras, package children and balances in stable order", async () => {
   const rows = ids.map(key => ({
     ...home, ...balance, id: key, category_id: key, parent_package_id: key, class_id: key,
-    session_date: date, student_id: key, students: null, classes: null, day_of_week: "monday",
+    session_date: date, start_date: date, student_id: key, students: null, classes: null, day_of_week: "monday",
   }));
   read = q => ({ data: rows.slice(q.from, q.to + 1), count: rows.length });
   const [classes, bookings, extras, children, balances] = await Promise.all([
-    loadActiveClasses(), loadBookings(), loadOffScheduleSessions(date), loadPackageChildren(), packageLiveBalances(),
+    loadActiveClasses(), loadBookings(), loadOffScheduleSessions(date), loadPackageTerms(), packageLiveBalances(),
   ]);
   expect(classes.data?.map(r => r.id)).toEqual(ids);
   expect(bookings.data?.map(r => r.class_id)).toEqual(ids);
@@ -74,7 +74,7 @@ it("reads 1001 active classes, bookings, extras, package children and balances i
   expect(requests.find(q => q.table === "lesson_sessions")?.filters).toEqual({
     off_schedule_reason: ["is", null], session_date: date,
   });
-  expect(requests.find(q => q.table === "parent_packages")?.filters).toEqual({ student_id: ["is", null] });
+  expect(requests.find(q => q.table === "parent_packages")?.filters).toEqual({ status: "active" });
 });
 
 it("fetches every active home class beyond the embedded row limit", async () => {
@@ -115,7 +115,7 @@ it("uses the booking student and date for attendance", async () => {
   expect(requests[0].filters).toEqual({ student_id: [id(1)], "lesson_sessions.session_date": [date] });
 });
 
-it.each([loadBookings, loadActiveClasses, loadStudents, loadPackageChildren, packageLiveBalances,
+it.each([loadBookings, loadActiveClasses, loadStudents, loadPackageTerms, packageLiveBalances,
   () => loadParentLinks([id(1)]), () => loadOffScheduleSessions(date)])("rejects partial or failed %s", async load => {
   for (const response of [{ data: [], count: 1 }, { data: null, count: null, error: { message: "" } }]) {
     read = () => response;
@@ -132,9 +132,23 @@ it("does not hide failed enrolment reads as an empty picker", async () => {
   expect(await loadStudents()).toEqual({ data: null, error: { message: "Denied" } });
 });
 
-it.each([{ expires_on: "2026-02-29" }, { parent_package_id: "bad" }, { live_lessons_remaining: null }])(
+it("reads a balance with no end date", async () => {
+  read = () => ({ data: [{ ...balance, expires_on: null }], count: 1 });
+  expect((await packageLiveBalances()).data).toMatchObject([{ expires_on: null }]);
+});
+
+it.each([{ expires_on: undefined }, { expires_on: "2026-02-29" }, { parent_package_id: "bad" }, { live_lessons_remaining: null }])(
   "refuses malformed balances %j", async patch => {
     read = () => ({ data: [{ ...balance, ...patch }], count: 1 });
     expect((await packageLiveBalances()).error?.message).toBeTruthy();
   }
 );
+
+it("reads the start date of every active package, shared or for one child", async () => {
+  const terms = { id: id(4), student_id: null, start_date: date };
+  read = () => ({ data: [terms], count: 1 });
+  expect((await loadPackageTerms()).data).toEqual([terms]);
+  expect(requests.at(-1)?.filters).toEqual({ status: "active" });
+  read = () => ({ data: [{ ...terms, start_date: null }], count: 1 });
+  expect((await loadPackageTerms()).error?.message).toBeTruthy();
+});
