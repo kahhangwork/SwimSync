@@ -46,6 +46,17 @@ describe("useRateEditor never saves a $0 rate from an empty field (§7.22: Numbe
     expect(setMessage).toHaveBeenCalledWith("Rate and minutes must both be greater than zero.");
   });
 
+  it.each(["0.004", "30.555"])("amount %j is refused, not rounded by the database", async (amount) => {
+    await save(amount);
+    expect(dao.insertCoachRate).not.toHaveBeenCalled();
+    expect(setMessage).toHaveBeenCalledWith("Use no more than 2 decimal places in the rate.");
+  });
+
+  it.each(["0.29", "1.15", "33.5"])("amount %j has 2 decimals or fewer and is saved as typed", async (amount) => {
+    await save(amount);
+    expect(dao.insertCoachRate).toHaveBeenCalledWith(expect.objectContaining({ amount: Number(amount) }));
+  });
+
   it("a blank minutes field sends nothing", async () => {
     await save("30", "");
     expect(dao.insertCoachRate).not.toHaveBeenCalled();

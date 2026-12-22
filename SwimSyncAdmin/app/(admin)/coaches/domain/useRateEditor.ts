@@ -14,7 +14,9 @@ export function useRateEditor(
   const [rateRole, setRateRole] = useState<"main" | "shadow">("main");
 
   function fill(target: RateTarget, role: "main" | "shadow") {
-    const rate = role === "shadow" ? target.shadowRate : target.rate;
+    const rate = role === "shadow"
+      ? target.shadowRate ?? target.nextShadowRates[0]
+      : target.rate ?? target.nextRates[0];
     setRateRole(role);
     setRateAmount(rate ? String(rate.amount) : "");
     setRateUnit(String(rate?.unit_minutes ?? 60));
@@ -35,6 +37,10 @@ export function useRateEditor(
     const unit = Number(rateUnit);
     if (!Number.isFinite(amount) || amount <= 0 || !Number.isFinite(unit) || unit <= 0) {
       setMessage("Rate and minutes must both be greater than zero.");
+      return;
+    }
+    if (Number(amount.toFixed(2)) !== amount) {
+      setMessage("Use no more than 2 decimal places in the rate.");
       return;
     }
     setBusy(true);

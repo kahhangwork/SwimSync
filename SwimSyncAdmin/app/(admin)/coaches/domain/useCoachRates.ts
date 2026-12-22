@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { todayInSg } from "@/lib/lessonDates";
 import { can } from "@/lib/permissions";
 import type { ServerPage } from "@/lib/tableQuery";
 import * as repo from "../dao/coaches.repo";
-import type { CoachRates, CoachRow } from "../types";
-import { ratesByCoach } from "./coachRates";
+import type { CoachRow } from "../types";
+import { ratesByCoach, toCoachRates } from "./coachRates";
 import { useRateEditor } from "./useRateEditor";
 
 type Page = ServerPage<CoachRow>;
@@ -14,7 +15,7 @@ export function useCoachRates(page: Page | undefined) {
   const { status, perms } = usePermissions();
   const canView = status === "ready" && can(perms, "wages", "view");
   const canEdit = status === "ready" && can(perms, "wages", "edit");
-  const [loaded, setLoaded] = useState<{ page: Page; rates: Map<string, CoachRates> | null }>();
+  const [loaded, setLoaded] = useState<{ page: Page; rates: Map<string, repo.CoachRateRow[]> | null }>();
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
@@ -22,7 +23,7 @@ export function useCoachRates(page: Page | undefined) {
     setLoaded(undefined);
     if (!canView || !page) return;
     const ids = page.rows.map(row => row.id);
-    let rates: Map<string, CoachRates> | null = null;
+    let rates: Map<string, repo.CoachRateRow[]> | null = null;
     try {
       const { data, error } = await repo.loadCoachRates(ids);
       if (data && !error) rates = ratesByCoach(ids, data);
@@ -42,17 +43,23 @@ export function useCoachRates(page: Page | undefined) {
   }, setBusy, setMessage);
 
   const current = canView && loaded?.page === page ? loaded : undefined;
+  const ratesOf = (coachId: string) => {
+    const rows = current?.rates?.get(coachId);
+    return rows && toCoachRates(rows, todayInSg());
+  };
 
   return {
     canView,
     canEdit,
     failed: current?.rates === null,
-    ratesOf: (coachId: string) => current?.rates?.get(coachId),
+    ratesOf,
     reload,
     busy,
     message,
     ...editor,
-    openRate: (coach: CoachRow, rates: CoachRates) => {
+    openRate: (coach: CoachRow) => {
+      const rates = ratesOf(coach.id);
+      if (!rates) return;
       setMessage(null);
       editor.openRate({ id: coach.id, name: coach.full_name, ...rates });
     },

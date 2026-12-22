@@ -11,7 +11,7 @@ export function RateModal({ model: p }: { model: ReturnType<typeof useCoachRates
   if (!coach) return null;
   return (
     <Modal
-      title={`${coach.rate ? "Change rate" : "Set a rate"} for ${coach.name}`}
+      title={`${coach.rate || coach.nextRates.length ? "Change rate" : "Set a rate"} for ${coach.name}`}
       open
       onClose={p.closeRate}
       dismissDisabled={p.busy}

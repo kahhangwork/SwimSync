@@ -1,5 +1,5 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CoachesPage from "../page";
 
 const { repo, access } = vi.hoisted(() => ({
@@ -172,6 +172,76 @@ describe("saving a rate", () => {
     click("Cancel");
     await screen.findByText("S$30.00 per 60 min");
     expect(screen.queryByText("Not on payroll")).toBeNull();
+  });
+});
+
+describe("a rate that has not started", () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-21T16:30:00Z"));
+  });
+  afterEach(() => { vi.useRealTimers(); });
+
+  it("sits under today's rate with its date, and today is the Singapore day", async () => {
+    repo.loadCoachRates.mockResolvedValue(ok([
+      rate("a", 40, "main", "2026-12-22"), rate("a", 45, "main", "2027-01-01"),
+      rate("a", 15, "shadow", "2026-01-01"), rate("a", 18, "shadow", "2027-02-01"),
+    ]));
+    render(<CoachesPage />);
+    await screen.findByText("S$40.00 per 60 min");
+    expect(cells("Ann").slice(4, 7)).toEqual([
+      "S$40.00 per 60 minS$45.00 per 60 min from 1 Jan 2027",
+      "22 Dec 2026",
+      "S$15.00 per 60 minS$18.00 per 60 min from 1 Feb 2027",
+    ]);
+  });
+
+  it("a second scheduled raise shows too, so a saved rate never vanishes", async () => {
+    await open("Ann", "Change rate");
+    type("Amount (S$)", "50");
+    type("From", "2027-02-01");
+    repo.loadCoachRates.mockResolvedValue(ok([
+      rate("a", 50, "main", "2027-02-01"), rate("a", 40), rate("a", 45, "main", "2027-01-01"),
+    ]));
+    click("Save");
+    await screen.findByText("S$50.00 per 60 min from 1 Feb 2027");
+    expect(cells("Ann")[4]).toBe("S$40.00 per 60 minS$45.00 per 60 min from 1 Jan 2027S$50.00 per 60 min from 1 Feb 2027");
+  });
+
+  it("a tab left open past Singapore midnight fills the box with the new day's rate", async () => {
+    repo.loadCoachRates.mockResolvedValue(ok([rate("a", 40), rate("a", 45, "main", "2026-12-23")]));
+    render(<CoachesPage />);
+    await screen.findByText("S$40.00 per 60 min");
+    vi.setSystemTime(new Date("2026-12-22T16:30:00Z"));
+    menu("Ann");
+    click("Change rate");
+    expect(screen.getByLabelText("Amount (S$)")).toHaveProperty("value", "45");
+    expect(cells("Ann")[4]).toBe("S$45.00 per 60 min");
+    expect(repo.loadCoachRates).toHaveBeenCalledOnce();
+  });
+
+  it("never says Not on payroll beside a rate the coach does have", async () => {
+    repo.loadCoachRates.mockResolvedValue(ok([
+      rate("a", 15, "shadow", "2026-01-01"), rate("b", 30, "main", "2027-01-01"),
+    ]));
+    render(<CoachesPage />);
+    await screen.findByText("Not on payroll");
+    expect(cells("Ann").slice(4, 7)).toEqual(["No teaching rate", "—", "S$15.00 per 60 min"]);
+    expect(cells("Ben").slice(4, 7)).toEqual(["No teaching rate yetS$30.00 per 60 min from 1 Jan 2027", "—", "—"]);
+    expect(cells("Cy")[4]).toBe("Not on payroll");
+  });
+
+  it("the rate box starts from today's rate, or the next one when none has started", async () => {
+    repo.loadCoachRates.mockResolvedValue(ok([
+      rate("a", 40), rate("a", 45, "main", "2027-01-01"), rate("b", 30, "main", "2027-01-01"),
+    ]));
+    await open("Ann", "Change rate");
+    expect(screen.getByLabelText("Amount (S$)")).toHaveProperty("value", "40");
+    click("Cancel");
+    menu("Ben");
+    click("Change rate");
+    expect(screen.getByRole("heading", { name: "Change rate for Ben" })).toBeTruthy();
+    expect(screen.getByLabelText("Amount (S$)")).toHaveProperty("value", "30");
   });
 });
 

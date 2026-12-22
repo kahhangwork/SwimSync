@@ -9,16 +9,29 @@ import { Button } from "@/components/Button";
 import { FirstOfMany } from "@/components/ui/CellDetails";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
-import type { CoachColumn } from "../types";
+import type { CoachColumn, Rate } from "../types";
 import type { useCoaches } from "../domain/useCoaches";
 import type { useCoachRates } from "../domain/useCoachRates";
-import { rateFromLabel, rateTerms } from "../domain/coachRates";
+import { noRateLabel, rateFromLabel, rateTerms } from "../domain/coachRates";
 
 const columns = [
   { key: "full_name", label: "Name" }, { key: "email", label: "Email" },
   { key: "phone", label: "Phone" }, { key: "classes", label: "Classes" },
   { key: "status", label: "Status" },
 ] satisfies { key: CoachColumn; label: string }[];
+
+function RateCell({ rate, next, none }: { rate: Rate | null; next: Rate[]; none: string }) {
+  return (
+    <>
+      <span>{rate ? rateTerms(rate) : none}</span>
+      {next.map((r) => (
+        <span key={r.effective_from} className="block text-ink-muted">
+          {`${rateTerms(r)} from ${rateFromLabel(r.effective_from)}`}
+        </span>
+      ))}
+    </>
+  );
+}
 
 export function CoachesTable({ model, pay }: {
   model: ReturnType<typeof useCoaches>;
@@ -114,9 +127,9 @@ export function CoachesTable({ model, pay }: {
                         "No classes"
                       )}
                     </Td>
-                    {canView && <Td>{!rates ? unread : rates.rate ? rateTerms(rates.rate) : "Not on payroll"}</Td>}
+                    {canView && <Td>{rates ? <RateCell rate={rates.rate} next={rates.nextRates} none={noRateLabel(rates)} /> : unread}</Td>}
                     {canView && <Td>{rates ? rateFromLabel(rates.rate?.effective_from) : unread}</Td>}
-                    {canView && <Td>{!rates ? unread : rates.shadowRate ? rateTerms(rates.shadowRate) : "—"}</Td>}
+                    {canView && <Td>{rates ? <RateCell rate={rates.shadowRate} next={rates.nextShadowRates} none="—" /> : unread}</Td>}
                     <Td>
                       <div className="flex items-center gap-1">
                         {coach.disabled_at && (
@@ -131,8 +144,8 @@ export function CoachesTable({ model, pay }: {
                         )}
                         <RowMenu>
                           {pay.canEdit && rates && (
-                            <RowMenuItem onClick={() => pay.openRate(coach, rates)}>
-                              {rates.rate ? "Change rate" : "Set a rate"}
+                            <RowMenuItem onClick={() => pay.openRate(coach)}>
+                              {rates.rate || rates.nextRates.length ? "Change rate" : "Set a rate"}
                             </RowMenuItem>
                           )}
                           {!coach.disabled_at && (
