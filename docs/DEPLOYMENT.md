@@ -1788,3 +1788,15 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     business had 12 families, so it was not at risk. Do not treat a hang there as a CI fault.
     [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50948767086) passed on `143858d0`. Both tags resolve to it and the
     [version endpoint](https://admin.swimsync.sg/api/version) returned v1.2.1.
+
+169. **Faster push CI · no version (§8.242, 2026-12-22).** CI, one database test and documents only. `143858d0..a79875a5` by
+    fast-forward from a branch based on `origin/main`, so the Wave 17 commits on local main stayed unpushed. No migrations,
+    functions or app code, and the release tool reported no product changes. Both Vercel builds succeeded and both sites answered 200.
+    `backend-tests` had replayed the fixtures at nine moments and the Admin suite had run three zones in sequence. They now
+    run in parallel, with every check kept. The previous main run took 12m37s. The draft pull request run and
+    [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/50959080657) each took 6m43s. Runner speed varies.
+    `unassigned_table.test.sql` took 106 seconds on one run through the stale statistics of #168. Locally the old test took 22 to 46
+    seconds from that state and the new one 0.4 seconds.
+    [One run](https://github.com/kahhangwork/SwimSync/actions/runs/50955485101) failed because port 54322 was busy although reserved.
+    The holder is unknown. The reservation now runs before any download and the start is retried. The retry is
+    proven against a stub only and had not fired on a runner by this release.

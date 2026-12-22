@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-22 — **v1.2.1 is live: every admin class picker tells same-titled classes apart.** Wave 17 B0 is decided and its B1 plan is written, not started. The scheduled nightly on the release is pending. See §9._
+_Last updated: 2026-12-22 — **Push CI takes about 7 minutes, down from 9–13.** v1.2.1 is live and its scheduled nightly passed. Wave 17 B1 is being built in another session. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -345,16 +345,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.242 (2026-12-22) — Faster push CI
+
+**CI only, no product change and no version.** The fixture replays and the Admin time zones now run on parallel runners,
+and a busy port at the database start is retried. [Deployment #169](docs/DEPLOYMENT.md) records the timings and evidence.
+Not done: the nightly sweep, filed in `BACKLOG.md` as *Split the nightly sweep*.
+
 ## 8.241 (2026-12-22) — Class pickers, v1.2.1
 
 **Released as v1.2.1.** The lesson picker fix shipped with the same fix for every other admin class picker (PRD §7.20).
 [Deployment #168](docs/DEPLOYMENT.md) records the evidence and the database test that hung CI twice.
 Same-name people in pickers and the other bulk database tests are filed in `BACKLOG.md`.
-
-## 8.240 (2026-12-22) — Wave 17 decisions and B1 plan
-
-**Documents only. No code, database or production change.** The user settled the [B0 rules](docs/plans/ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026-12-22)
-and the reviewed [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) is ready. Building it has not been authorised.
 
 ## 9. Next steps (pick with the user)
 
@@ -368,14 +369,8 @@ and the reviewed [B1 plan](docs/plans/WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) is ready
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Scheduled regression · pending.** [50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825)
-is running on `ef1697ab`, the release's product code. It was still in progress when this was written on Dec 22. Owner: next session. Read the result by ID.
-Check `lesson-detail-guests`, `admin-lesson-detail` and `class-students` first.
-
-**Earlier reds.** The Dec 21 manual run [50805639603](https://github.com/kahhangwork/SwimSync/actions/runs/50805639603) failed only
-`lesson-detail-guests`, fixed in v1.2.1. The Dec 20 UTC scheduled run [50687775527](https://github.com/kahhangwork/SwimSync/actions/runs/50687775527)
-failed admin-lesson-detail and class-students, which both passed in that manual run.
-[Issue #29](https://github.com/kahhangwork/SwimSync/issues/29) remains open.
+**Scheduled regression · passed.** [50943904825](https://github.com/kahhangwork/SwimSync/actions/runs/50943904825)
+passed on `ef1697ab`, the product code of v1.2.1. Nothing is outstanding from the earlier reds.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -396,7 +391,7 @@ which mutate shared seed state — are in the same section.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. Before Dec 28 00:00 SGT, confirm a green scheduled nightly that contains the latest billing commit, `ef1697ab`. Run 50943904825 counts if it passes. A manual run cannot.
+1. The green scheduled nightly needed before Dec 28 00:00 SGT exists for `ef1697ab` (run 50943904825). Any later billing commit that ships needs a new one.
 
 **Billing release limits.** On Dec 20 the user accepted verified billing releases after Dec 25, but [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) still sets Dec 25 SGT as the last billing push. Resolve this conflict with the user before crossing the cutoff. Never bypass the Dec 28 freeze. Only the user changes `scripts/billing-freeze.txt` after December billing.
 

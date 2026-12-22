@@ -448,10 +448,23 @@ search found thirteen candidates to confirm, including `class_table`, `student_t
 backend CI job a time limit too.
 
 **Why** — `parent_table.test.sql` hung CI twice and held up the v1.2.1 tag (DEPLOYMENT #168). With no time
-limit a hung job runs for hours without failing.
+limit a hung job runs for hours without failing. `unassigned_table.test.sql` then took 106 seconds instead of 8 on the
+next run and got the same fix (DEPLOYMENT #169), so twelve candidates remain.
 
 **Notes** — Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
 is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
+
+### Split the nightly sweep
+
+**M** [2026-12-22]
+
+Run the UI drivers on about four parallel runners, and start the database through `scripts/ci-supabase-start.sh`.
+
+**Why** — The sweep takes about 84 minutes, so a red or a requested manual run costs most of a working session. It also
+still fails outright when a runner port is busy, which push CI now retries (DEPLOYMENT #169).
+
+**Notes** — Estimated at about 25 minutes from step timings, not measured. Runners are free because the repository is
+public. The rolling red issue must be written once from the combined result, never by each part, or a green part closes it.
 
 ### Driver assertion floors
 
@@ -596,6 +609,7 @@ Kept so the reasoning doesn't get re-litigated.
 
 | Idea | Why not |
 |---|---|
+| **Cancelling older CI runs on a new push** (`cancel-in-progress`), or skipping CI for documentation pushes | Refused 2026-12-22. The ratchet, red-proof and runtime-identity checks read only the commits of their own push, so a cancelled run leaves commits nobody checked. Several checks cover the documents themselves. Jobs start within seconds, so there is no queue to clear. |
 | **A configurable first day of the week** in the coach app | Refused 2026-08-08 with the user. `weekOrder.ts` is Monday-first because it mirrors the Postgres enum's order, and today-first rendering already gives most of what the setting would buy |
 | **A standalone "collect now" charge** for a family's pending debit | Rejected 2026-08-23 while building the write-off. It forced a `kind` on invoices and an engine change, and still only produced an invoice to chase. The debit folds into the next invoice, or is written off |
 | **An in-app payment gateway** (card/PayNow inside the app) | Refused 2026-12-16 with the user. It takes a cut of every payment, while PayNow QR is free and the stack is deliberately $0. A statement import (*Automatic PayNow payment detection*) gets much of the benefit without the fee. **Revisit if** a paying business asks for it. |
