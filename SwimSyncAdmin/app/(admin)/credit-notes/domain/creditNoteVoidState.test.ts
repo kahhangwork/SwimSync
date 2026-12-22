@@ -63,10 +63,12 @@ describe("creditNoteVoidView", () => {
 });
 
 describe("voidConfirmMessage", () => {
-  it("a drawn note's confirm names the clawback and the outstanding invoice", () => {
+  it("a drawn note's confirm says what happens to the part used on an unpaid invoice, on a paid one, and not used", () => {
     const msg = voidConfirmMessage(true, 30, "CN-2026-0001");
     expect(msg).toMatch(/S\$30\.00/);
-    expect(msg).toMatch(/outstanding/i);
+    expect(msg).toMatch(/part used on an unpaid invoice is added back, so that invoice becomes OUTSTANDING again/);
+    expect(msg).toMatch(/part used on a paid invoice goes on the parent's next invoice, and the paid one stays paid/);
+    expect(msg).toMatch(/unused part is removed from the parent's balance/);
     expect(msg).toMatch(/CN-2026-0001/);
   });
 
