@@ -3,6 +3,7 @@ import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
 import { contactNumber, displayPhone } from "@/lib/contactPhone";
 import type { StudentCoverage } from "@/lib/packageCoverage";
 import { hasNoEndDate, NO_END_DATE } from "@/lib/packageCoverage";
+import { PaymentTagField } from "@/components/PaymentTagField";
 import type { StudentRow } from "../types";
 import { load } from "../domain/loadDetails";
 
@@ -15,6 +16,9 @@ export type DetailProps = {
   showPackages?: boolean;
   packageLoading?: boolean;
   packageError?: boolean;
+  showTag?: boolean;
+  editTag?: boolean;
+  onTagSaved?: () => void;
 };
 
 function ContactNumber({ value }: { value: string | null }) {
@@ -48,12 +52,12 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
 }
 
 export function StudentDetails(p: DetailProps & { student: StudentRow; tab: Tab }) {
-  const { student: s, tenant, coverage: c } = p;
+  const { student: s, tenant, coverage: c, showTag = false } = p;
   const [details, set] = useState<Awaited<ReturnType<typeof load>>>();
   useEffect(() => {
     let current = true;
     if (tenant)
-      load(tenant, s.id).then(
+      load(tenant, s.id, showTag).then(
         (data) => {
           if (current) set(data);
         },
@@ -64,14 +68,14 @@ export function StudentDetails(p: DetailProps & { student: StudentRow; tab: Tab 
     return () => {
       current = false;
     };
-  }, [tenant, s.id]);
+  }, [tenant, s.id, showTag]);
   if (!details)
     return (
       <p role="status">
         {details === null ? "Could not load student details. Reopen to retry." : "Loading details…"}
       </p>
     );
-  const { child, grades } = details;
+  const { child, grades, tag } = details;
   if (p.tab === "Profile")
     return (
       <Facts
@@ -147,6 +151,29 @@ export function StudentDetails(p: DetailProps & { student: StudentRow; tab: Tab 
           ["Inactive since", date(s.inactivated_at)],
         ]}
       />
+      {showTag && (
+        <Facts
+          rows={[
+            [
+              "Payment tag",
+              tag ? (
+                <PaymentTagField
+                  key="tag"
+                  student={s}
+                  tag={tag}
+                  canEdit={!!p.editTag}
+                  onSaved={(saved) => {
+                    set((shown) => shown && { ...shown, tag: saved });
+                    p.onTagSaved?.();
+                  }}
+                />
+              ) : (
+                "Unavailable"
+              ),
+            ],
+          ]}
+        />
+      )}
       {p.showPackages &&
         (p.packageLoading ? (
           <p>Loading package details…</p>

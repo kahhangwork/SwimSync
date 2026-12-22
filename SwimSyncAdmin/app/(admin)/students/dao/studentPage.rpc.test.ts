@@ -35,6 +35,11 @@ it("rejects a short page and surfaces a page RPC error", async () => {
   await expect(fetchStudentPage(query)).rejects.toThrow("Access revoked");
 });
 
+it("keeps the refusal code on a page error", async () => {
+  rpc.mockResolvedValueOnce({ data: null, error: { message: "Access denied", code: "42501" } });
+  await expect(fetchStudentPage(query)).rejects.toMatchObject({ message: "Access denied", cause: "42501" });
+});
+
 function firstBatch() {
   rpc.mockResolvedValueOnce({ data: { offset: 0, total: 1001, rows: choices.slice(0, 1000) }, error: null });
 }

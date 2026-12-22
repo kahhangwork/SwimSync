@@ -21,7 +21,7 @@ function checkPage(page: TablePage<unknown>, request: StudentQuery) {
 export async function fetchStudentPage(query: StudentQuery): Promise<StudentPage> {
   const request = studentTableRequest(query);
   const { data, error } = await supabase.rpc("student_table_page", { p_query: request });
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(error.message, { cause: error.code });
   const page = data as StudentPage;
   checkPage(page, request);
   return page;

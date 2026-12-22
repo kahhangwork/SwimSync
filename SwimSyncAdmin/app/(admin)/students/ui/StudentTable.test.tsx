@@ -85,9 +85,9 @@ it("the Expires column says No end date for a package without one, and a dash fo
   expect(screen.getAllByText("No end date")).toHaveLength(1);
 });
 
-it("opens the student by name and shows all thirteen defaults without postcodes", () => {
+it("opens the student by name and shows all fourteen defaults without postcodes", () => {
   const p = setup();
-  expect(screen.getAllByRole("columnheader")).toHaveLength(13);
+  expect(screen.getAllByRole("columnheader")).toHaveLength(14);
   for (const name of ["DOB", "Age", "Gender"]) expect(screen.getByText(name)).toBeTruthy();
   expect(screen.queryByText("Postal code")).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Anna" }));
@@ -112,7 +112,7 @@ it("preserves server order even when the local comparator disagrees", () => {
 it.each([
   ["Student", "full_name"], ["Age", "age"], ["Gender", "gender"], ["DOB", "date_of_birth"],
   ["Level", "level_label"], ["Parent", "parent_name"], ["Status", "status"],
-  ["Class", "class_sort_key"], ["Coach", "coach_name"],
+  ["Class", "class_sort_key"], ["Coach", "coach_name"], ["Payment tag", "payment_tag"],
 ] as const)("requests both directions for %s and waits for the controlled sort", (label, key) => {
   const onSort = vi.fn();
   const { rerender, ...props } = setup({ serverSort: { key, dir: "asc" }, onSort });
@@ -124,4 +124,32 @@ it.each([
   expect(button.closest("th")?.getAttribute("aria-sort")).toBe("descending");
   fireEvent.click(button);
   expect(onSort).toHaveBeenLastCalledWith({ key, dir: "asc" });
+});
+
+describe("the Payment tag column", () => {
+  const tagged = (name: string, paymentTag: StudentRow["paymentTag"]) => ({ ...kid(name, null, null), paymentTag });
+  const cells = () => {
+    const at = screen.getAllByRole("columnheader").findIndex((h) => h.textContent === "Payment tag");
+    return screen.getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[at].textContent);
+  };
+
+  it("sits just before Package and says Monthly or Package, never a guess", () => {
+    setup({ students: [tagged("A", "monthly"), tagged("B", "package"), tagged("C", null)] });
+    const heads = screen.getAllByRole("columnheader").map((h) => h.textContent);
+    expect(heads[heads.indexOf("Payment tag") + 1]).toBe("Package");
+    expect(cells()).toEqual(["Monthly", "Package", "Unavailable"]);
+  });
+
+  it("says Loading… and Unavailable with its neighbours", () => {
+    const { rerender, ...props } = setup({ students: [tagged("A", "monthly")], packageLoading: true });
+    expect(cells()).toEqual(["Loading…"]);
+    rerender(<StudentTable {...props} packageLoading={false} packageError />);
+    expect(cells()).toEqual(["Unavailable"]);
+  });
+
+  it.each([[["postal"]], [[]], [["postal", "payment_tag", "package", "left", "expires"]]])(
+    "an empty table spans every heading with %j hidden", (hidden) => {
+      setup({ students: [], hidden });
+      expect(screen.getByRole("cell").getAttribute("colspan")).toBe(String(screen.getAllByRole("columnheader").length));
+    });
 });

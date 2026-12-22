@@ -81,7 +81,7 @@ function page(offset: number, total = 101): StudentPage {
       date_of_birth: null, gender: null, level_id: null, level_label: null,
       assignment_status: "unassigned", is_active: true, inactivated_at: null,
       parent_id: null, parent_name: "—", classes: [], class_sort_key: null,
-      coach_name: null, lessons: 0, postalCodes: [], coverage: null,
+      coach_name: null, lessons: 0, postalCodes: [], coverage: null, paymentTag: null,
     })),
   };
 }
@@ -202,4 +202,45 @@ it("keeps counts and signals pending during a page turn", async () => {
   await act(async () => finish({ ...page(50, 100), unclaimedCount: 6 }));
   expect(result.current).toMatchObject({ total: 100, unclaimedCount: 6, pending: false });
   expect(result.current.students[0].id).toBe("50");
+});
+
+describe("useStudentList when the payment tag sort is refused", () => {
+  const refused = () => new Error("Access denied", { cause: "42501" });
+  const byTag = { key: "payment_tag", dir: "desc" } as const;
+
+  it("goes back to the opening sort and loads the list", async () => {
+    const { result } = renderHook(useStudentList);
+    await settle();
+    fetchStudentPage.mockRejectedValueOnce(refused());
+    act(() => result.current.setSort(byTag));
+    await settle();
+    expect(fetchStudentPage.mock.calls.slice(1)).toEqual([[{ ...defaults, sort: byTag }], [defaults]]);
+    expect(result.current.query.sort).toEqual(defaults.sort);
+    expect(result.current.loadError).toBeNull();
+    expect(result.current.students).toHaveLength(50);
+  });
+
+  it("asks once more and stops when the list itself is refused", async () => {
+    const { result } = renderHook(useStudentList);
+    await settle();
+    fetchStudentPage.mockImplementation(async () => { throw refused(); });
+    act(() => result.current.setSort(byTag));
+    await settle();
+    await settle();
+    expect(fetchStudentPage).toHaveBeenCalledTimes(3);
+    expect(result.current.loadError).toBe("Access denied");
+    expect(result.current.pending).toBe(false);
+  });
+
+  it("keeps the sort after any other failure, so Retry asks the same question", async () => {
+    const { result } = renderHook(useStudentList);
+    await settle();
+    fetchStudentPage.mockRejectedValueOnce(new Error("Load failed"));
+    act(() => result.current.setSort(byTag));
+    await settle();
+    expect(result.current.loadError).toBe("Load failed");
+    await act(() => result.current.load());
+    expect(fetchStudentPage).toHaveBeenLastCalledWith({ ...defaults, sort: byTag });
+    expect(result.current.loadError).toBeNull();
+  });
 });

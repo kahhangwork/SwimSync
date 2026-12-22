@@ -69,7 +69,7 @@ try {
     }
 
     if (route === "students") {
-      const expected = ["Student", "Age", "Gender", "DOB", "Level", "Parent", "Package", "Left", "Expires", "Status", "Class", "Coach", "Actions"];
+      const expected = ["Student", "Age", "Gender", "DOB", "Level", "Parent", "Payment tag", "Package", "Left", "Expires", "Status", "Class", "Coach", "Actions"];
       check("Students shows the default columns", shape.thCount === expected.length &&
         expected.every((name) => shape.headerTexts.includes(name)), JSON.stringify(shape.headerTexts));
       const viewport = page.viewportSize();

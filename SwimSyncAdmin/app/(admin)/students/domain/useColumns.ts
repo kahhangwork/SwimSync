@@ -9,6 +9,7 @@ export const labels = {
   level: "Level",
   parent: "Parent",
   postal: "Postal code",
+  payment_tag: "Payment tag",
   package: "Package",
   left: "Left",
   expires: "Expires",
@@ -16,7 +17,7 @@ export const labels = {
   class: "Class",
   coach: "Coach",
 };
-export const paymentColumns = ["package", "left", "expires"];
+export const paymentColumns = ["payment_tag", "package", "left", "expires"];
 export const defaults = ["postal"];
 
 export function useColumns(tenant: string | null, packages: boolean) {

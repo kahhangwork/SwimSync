@@ -54,7 +54,7 @@ describe("studentTableRequest", () => {
   it("accepts all displayed columns and every supported sort and status", () => {
     const keys = [
       "full_name", "age", "gender", "date_of_birth", "level_label",
-      "parent_name", "status", "class_sort_key", "coach_name",
+      "parent_name", "status", "class_sort_key", "coach_name", "payment_tag",
     ] as const;
     const columns = [...keys, "postal", "package", "left", "expires"];
     const filters = Object.fromEntries(columns.map(key => [key, ["1"]]));

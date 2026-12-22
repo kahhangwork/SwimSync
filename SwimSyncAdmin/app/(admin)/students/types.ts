@@ -1,3 +1,4 @@
+import type { PaymentTag } from "@/lib/paymentTag";
 
 export type SearchField = "student" | "parent";
 
@@ -17,6 +18,7 @@ export type StudentRow = {
   class_sort_key: string | null;
   coach_name: string | null;
   lessons: number;
+  paymentTag?: PaymentTag | null;
 };
 
 export type EnrolledClass = {

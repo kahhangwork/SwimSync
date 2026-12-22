@@ -45,7 +45,8 @@ const filterColumns = [
   { key: "full_name", label: "Student" }, { key: "age", label: "Age" },
   { key: "gender", label: "Gender" }, { key: "date_of_birth", label: "DOB" },
   { key: "level_label", label: "Level" }, { key: "parent_name", label: "Parent" },
-  { key: "postal", label: "Postal code" }, { key: "package", label: "Package" },
+  { key: "postal", label: "Postal code" }, { key: "payment_tag", label: "Payment tag" },
+  { key: "package", label: "Package" },
   { key: "left", label: "Left" }, { key: "expires", label: "Expires" },
   { key: "status", label: "Status" }, { key: "class_sort_key", label: "Class" },
   { key: "coach_name", label: "Coach" },
@@ -57,10 +58,19 @@ export default function StudentsPage() {
   const edit = perms.levels.operations === "edit";
   const packages = ["edit", "view"].includes(perms.levels.packages);
   if (!tenantId || perms.levels.operations === "none") return null;
-  return <Roster key={[tenantId, edit, packages].join("/")} tenant={tenantId} edit={edit} money={packages} />;
+  return <Roster key={[tenantId, edit, packages].join("/")} tenant={tenantId} edit={edit} money={packages}
+    showTag={packages || perms.levels.billing !== "none"} editTag={perms.levels.billing === "edit"} />;
 }
 
-function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean; money: boolean }) {
+type RosterProps = {
+  tenant: string | null;
+  edit: boolean;
+  money: boolean;
+  showTag: boolean;
+  editTag: boolean;
+};
+
+function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
   const {
     students,
     loading, pending,
@@ -188,6 +198,9 @@ function Roster({ tenant, edit, money }: { tenant: string | null; edit: boolean;
         packageLoading={loading}
         packageError={!!loadError}
         coverage={covMap.get(drawer.drawerFor?.id ?? "")}
+        showTag={showTag}
+        editTag={editTag}
+        onTagSaved={load}
         drawer={drawer}
         onInvite={invite.open}
         onContact={contact.openContact}

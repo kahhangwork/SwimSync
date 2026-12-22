@@ -18,7 +18,7 @@ const rows: StudentPage["rows"] = Array.from({ length: 1001 }, (_, i) => ({
   id: String(i), full_name: "Sam", date_of_birth: null, gender: null, level_id: null,
   level_label: null, assignment_status: "unassigned", is_active: true, inactivated_at: null,
   parent_id: null, parent_name: "—", classes: [], class_sort_key: null, coach_name: null,
-  lessons: 0, postalCodes: [], coverage: null,
+  lessons: 0, postalCodes: [], coverage: null, paymentTag: null,
 }));
 const visible = rows.slice(0, 50);
 

@@ -19,6 +19,7 @@ const initialQuery: StudentQuery = {
   limit: 50,
 };
 
+const ACCESS_REFUSED = "42501";
 const emptyRows: StudentPage["rows"] = [];
 
 export function useStudentList() {
@@ -46,6 +47,10 @@ export function useStudentList() {
       setPage(result);
     } catch (error) {
       if (isStale()) return;
+      if (query.sort.key === "payment_tag" && error instanceof Error && error.cause === ACCESS_REFUSED) {
+        setQuery(current => current === query ? changeCriteria(current, { sort: initialQuery.sort }) : current);
+        return;
+      }
       setPage(null);
       setLoadError(error instanceof Error && error.message ? error.message : "Could not load students");
     }

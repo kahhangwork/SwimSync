@@ -214,7 +214,7 @@ function problems(pin: Pin, files: ts.SourceFile[], shown = shownByPages(files))
 }
 
 const PINS: Pin[] = [
-  { table: "Students", component: "StudentTable", columns: ["Student", "Age", "Gender", "DOB", "Level", "Parent", "Postal code", "Package", "Left", "Expires", "Status", "Class", "Coach", "Actions"] },
+  { table: "Students", component: "StudentTable", columns: ["Student", "Age", "Gender", "DOB", "Level", "Parent", "Postal code", "Payment tag", "Package", "Left", "Expires", "Status", "Class", "Coach", "Actions"] },
   { table: "Families", component: "ParentsTable", columns: ["Parent", "Email", "Phone", "Status", "Payment", "Children here", "Actions"] },
   { table: "Trials", component: "UpcomingTable", search: "Search trials", columns: ["Child", "Class", "Date", "Status", "Actions"] },
   { table: "No class yet", component: "UnassignedTable", columns: ["Student", "Parent", "Payment", "Action"] },

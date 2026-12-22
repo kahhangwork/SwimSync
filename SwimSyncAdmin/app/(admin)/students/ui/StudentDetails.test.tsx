@@ -5,6 +5,7 @@ import type { StudentRow } from "../types";
 
 const { load } = vi.hoisted(() => ({ load: vi.fn() }));
 vi.mock("../domain/loadDetails", () => ({ load }));
+vi.mock("@/lib/supabase", () => ({ supabase: {} }));
 
 function show(id: string, readOnly = true) {
   const student = {

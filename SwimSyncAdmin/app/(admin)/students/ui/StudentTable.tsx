@@ -6,6 +6,7 @@ import { FirstOfMany } from "@/components/ui/CellDetails";
 import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
 import { Table, Thead, Th, Tbody, Tr, Td, controlledTableSort, useTableSort } from "@/components/Table";
 import { StatusBadge } from "@/components/StatusBadge";
+import { PAYMENT_TAG_LABEL, isPaymentTag } from "@/lib/paymentTag";
 import type { StudentCoverage } from "@/lib/packageCoverage";
 import { hasNoEndDate, NO_END_DATE } from "@/lib/packageCoverage";
 import { isUnclaimed, statusLabel } from "../domain/studentRows";
@@ -39,6 +40,7 @@ export function StudentTable(p: StudentTableProps) {
     accessors: {
       age: (s) => ageFromDob(s.date_of_birth),
       status: (s) => statusLabel(s),
+      payment_tag: (s) => s.paymentTag ?? null,
       parent_name: (s) => (isUnclaimed(s) ? "No parent account" : s.parent_name),
     },
   });
@@ -85,6 +87,11 @@ export function StudentTable(p: StudentTableProps) {
           </Th>
         )}
         {show("postal") && <Th>Postal code</Th>}
+        {show("payment_tag") && (
+          <Th sort={sort} sortKey="payment_tag">
+            Payment tag
+          </Th>
+        )}
         {show("package") && <Th>Package</Th>}
         {show("left") && <Th>Left</Th>}
         {show("expires") && <Th>Expires</Th>}
@@ -108,13 +115,13 @@ export function StudentTable(p: StudentTableProps) {
       <Tbody>
         {p.loading ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={14 - (p.hidden ?? ["postal"]).length}>
+            <Td className="text-center text-ink-muted py-8" colSpan={15 - (p.hidden ?? ["postal"]).length}>
               Loading…
             </Td>
           </Tr>
         ) : visible.length === 0 ? (
           <Tr>
-            <Td className="text-center text-ink-muted py-8" colSpan={14 - (p.hidden ?? ["postal"]).length}>
+            <Td className="text-center text-ink-muted py-8" colSpan={15 - (p.hidden ?? ["postal"]).length}>
               No students found.
               {p.statusFilter !== "All" && ` Showing ${p.statusFilter} only — try All.`}
             </Td>
@@ -176,6 +183,11 @@ export function StudentTable(p: StudentTableProps) {
                   ) : (
                     <FirstOfMany about={"postal codes for " + s.full_name} items={p.codes.get(s.id) ?? []} />
                   )}
+                </Td>
+              )}
+              {show("payment_tag") && (
+                <Td>
+                  {packageMessage ?? (isPaymentTag(s.paymentTag) ? PAYMENT_TAG_LABEL[s.paymentTag] : "Unavailable")}
                 </Td>
               )}
               {(() => {
