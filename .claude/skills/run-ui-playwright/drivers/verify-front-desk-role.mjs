@@ -8,7 +8,7 @@ if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   process.exit(2);
 }
 
-const EXPECTED_CHECKS = 12;
+const EXPECTED_CHECKS = 13;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
