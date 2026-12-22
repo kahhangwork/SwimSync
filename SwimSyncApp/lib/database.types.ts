@@ -1969,6 +1969,9 @@ isOneToOne: false
 "draw_package_backlog":
 { Args: { "p_package": string }; Returns: number
                            },
+"draw_previewed_lessons":
+{ Args: { "p_after": string,"p_fingerprint": string,"p_package": string,"p_through": string }; Returns: number
+                           },
 "email_delivery_state":
 { Args: { "p_claimed_at": string,"p_sent_at": string }; Returns: string
                            },
@@ -1983,6 +1986,9 @@ isOneToOne: false
                            },
 "extend_package":
 { Args: { "p_days": number,"p_package_id": string,"p_reason"?: string }; Returns: undefined
+                           },
+"extend_package_to":
+{ Args: { "p_new_end": string,"p_package_id": string,"p_reason"?: string,"p_seen_end": string }; Returns: string
                            },
 "family_active_children":
 { Args: { "p_student_id": string }; Returns: {
@@ -2117,6 +2123,9 @@ isOneToOne: false
 { Args: { "p_package": string }; Returns: {
               "class_title": string,"lesson_session_id": string,"session_date": string,"student_id": string,"student_name": string
             }[]
+                           },
+"package_backlog_page":
+{ Args: { "p_after": string,"p_column"?: string,"p_package": string,"p_query": Json,"p_through": string }; Returns: Json
                            },
 "package_backlog_preview":
 { Args: { "p_package": string }; Returns: {

@@ -1,0 +1,53 @@
+
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS pgtap;
+SELECT plan(3);
+
+CREATE TEMP TABLE reviewed (fn TEXT PRIMARY KEY, undated TEXT NOT NULL CHECK (length(undated) > 10));
+INSERT INTO reviewed VALUES
+  ('admin_tables.backlog_source(uuid, date, date)', 'reads only through the two functions that decide'),
+  ('public.apply_cancel_reconcile(uuid, date)', 'keeps the extension records of an undated package'),
+  ('public.apply_holiday_reconcile(date[])', 'keeps the extension records of an undated package'),
+  ('public.assert_package_kind_free(uuid, uuid, boolean)', 'an undated package counts while it has lessons left'),
+  ('public.book_trial(uuid, date, uuid)', 'already treats a missing end date as open'),
+  ('public.derive_package_product_validity()', 'refuses it from a signed-in user until B2'),
+  ('public.draw_previewed_lessons(uuid, date, date, text)', 'reads the end date only to lock packages in draw order'),
+  ('public.enforce_parent_package_lifecycle()', 'copies, removes and restores it'),
+  ('public.extend_package(uuid, integer, text)', 'refuses an undated package'),
+  ('public.extend_package_to(uuid, date, date, text)', 'leaves the refusal to extend_package'),
+  ('public.guard_package_draw_order()', 'has no last date to look up to'),
+  ('public.holiday_covering_package(uuid, date, uuid, uuid)', 'never chooses an undated package'),
+  ('public.holiday_reconcile_on_activation()', 'rechecks holidays, which never choose an undated package'),
+  ('public.package_backlog_lessons(uuid)', 'has no last date'),
+  ('public.package_candidates_for(uuid, uuid)', 'pays any lesson from its start, after dated ones'),
+  ('public.package_draw_for(uuid, uuid)', 'reads the end date only to lock packages in draw order'),
+  ('public.package_effective_end(date, integer, integer, integer, integer)', 'arithmetic only, never called for an undated package'),
+  ('public.package_live_balances()', 'returns no end date and sorts it last'),
+  ('public.package_product_table(jsonb, text, boolean)', 'shows No end date, never the placeholder weeks'),
+  ('public.package_purchase_table(jsonb, text, text, boolean)', 'shows No end date'),
+  ('public.package_renewal_candidates()', 'prompts by lesson count only'),
+  ('public.parent_table(jsonb, text, boolean)', 'counts its lessons in the balance'),
+  ('public.pin_package_product_terms()', 'pins it with the other terms'),
+  ('public.reassign_package_child(uuid, uuid)', 'rechecks holidays, which never choose an undated package'),
+  ('public.record_carried_over_package(uuid, uuid, date, integer, uuid)', 'skips the expired check'),
+  ('public.student_package_coverage()', 'runs low by lesson count only'),
+  ('public.student_table_choices(jsonb, text)', 'shows No end date'),
+  ('public.suggest_package_start(uuid, uuid, uuid)', 'forecasts from lessons left, or today without classes'),
+  ('public.unassigned_table(jsonb, text)', 'uses the end date only to pick one row, undated last');
+
+CREATE TEMP VIEW readers AS
+SELECT n.nspname::text || '.' || p.proname::text || '(' || oidvectortypes(p.proargtypes) || ')' AS fn
+  FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
+ WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND n.nspname NOT LIKE 'pg\_temp%'
+   AND p.prosrc ~* '(expires_on|validity_weeks|no_expiry|package_effective_end|package_candidates_for|package_live_balances|student_package_coverage|holiday_covering_package)';
+
+SELECT is((SELECT string_agg(DISTINCT fn, ', ' ORDER BY fn) FROM readers WHERE fn NOT IN (SELECT fn FROM reviewed)), NULL,
+  'every function that reads a package end date was reviewed for packages without one — add yours to the list with what it does');
+SELECT is((SELECT string_agg(fn, ', ' ORDER BY fn) FROM reviewed WHERE fn NOT IN (SELECT fn FROM readers)), NULL,
+  'the list names no function that stopped reading it');
+SELECT is((SELECT string_agg(viewname, ', ' ORDER BY viewname) FROM pg_views
+            WHERE schemaname = 'public' AND definition ~* '(expires_on|validity_weeks|no_expiry)'), NULL,
+  'no view reads it');
+
+SELECT * FROM finish();
+ROLLBACK;
