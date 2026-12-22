@@ -6,9 +6,9 @@ import type { PurchaseRecord as Purchase } from "../types";
 
 
 const table = vi.hoisted(() => vi.fn());
-const history = vi.hoisted(() => vi.fn());
+const history = vi.hoisted(() => ({ lines: {} as Record<string, string[]> }));
 vi.mock("../domain/usePurchaseTable", () => ({ usePurchaseTable: table }));
-vi.mock("../domain/useExtensionHistory", () => ({ useExtensionHistory: () => history }));
+vi.mock("../domain/useExtensionHistory", () => ({ useExtensionHistory: () => (p: Purchase) => history.lines[p.id] ?? [] }));
 
 function purchase(over: Partial<Purchase>): Purchase {
   return {
@@ -114,13 +114,15 @@ const menu = (name: string) => {
 };
 
 beforeEach(() => {
-  history.mockReset().mockReturnValue([]);
+  history.lines = {};
 });
 
 describe("HeldTable", () => {
   it("manual extensions are listed in that package's details, and a failure leaves the table working", () => {
-    history.mockImplementation((p: Purchase) => p.id === "p3" ? ["Could not load the manual extension history."]
-      : p.id === "p1" ? ["22/12/2026 · +14 days · Goodwill"] : []);
+    history.lines = {
+      p1: ["22/12/2026 · +14 days · Goodwill"],
+      p3: ["Could not load the manual extension history."],
+    };
     setup();
     expect(details("Alice Tan").getByText("22/12/2026 · +14 days · Goodwill")).toBeTruthy();
     expect(details("Carol Ng").getByText("Could not load the manual extension history.")).toBeTruthy();
