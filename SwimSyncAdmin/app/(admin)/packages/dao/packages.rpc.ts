@@ -53,10 +53,11 @@ export async function fetchPreviewPrice(parentId: string, productId: string) {
   }
 }
 
-export const extendPackage = (packageId: string, days: number, reason: string) =>
-  supabase.rpc("extend_package", {
+export const extendPackageTo = (packageId: string, seenEnd: string, newEnd: string, reason: string) =>
+  supabase.rpc("extend_package_to", {
     p_package_id: packageId,
-    p_days: days,
+    p_seen_end: seenEnd,
+    p_new_end: newEnd,
     p_reason: reason,
   });
 
@@ -108,5 +109,12 @@ export const recordPackageRefund = (
 export const reversePackageRefund = (refundId: string) =>
   supabase.rpc("reverse_package_refund", { p_refund: refundId });
 
-export const drawPackageBacklog = (packageId: string) =>
-  supabase.rpc("draw_package_backlog", { p_package: packageId });
+export type DrawPreviewedLessonsArgs = {
+  p_package: string;
+  p_after: string | null;
+  p_through: string | null;
+  p_fingerprint: string;
+};
+type _CheckDraw = Assert<Extends<DrawPreviewedLessonsArgs, Rpc<"draw_previewed_lessons">["Args"]>>;
+export const drawPreviewedLessons = (args: DrawPreviewedLessonsArgs) =>
+  supabase.rpc("draw_previewed_lessons", args);

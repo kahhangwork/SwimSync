@@ -58,7 +58,8 @@ SELECT '00000000-0000-0000-0000-000000000000', u.id::uuid, 'authenticated', 'aut
     ('e6d00000-0000-0000-0000-0000000000fb', 'w6pd-parent-ben@swimsync.test',  '{"full_name":"W6PD Ben Parent","role":"parent"}'),
     ('e6d00000-0000-0000-0000-0000000000fc', 'w6pd-parent-cara@swimsync.test', '{"full_name":"W6PD Cara Parent","role":"parent"}'),
     ('e6d00000-0000-0000-0000-0000000000fd', 'w6pd-parent-dan@swimsync.test',  '{"full_name":"W6PD Dan Parent","role":"parent"}'),
-    ('e6d00000-0000-0000-0000-0000000000fe', 'w6pd-parent-eve@swimsync.test',  '{"full_name":"W6PD Eve Parent","role":"parent"}')
+    ('e6d00000-0000-0000-0000-0000000000fe', 'w6pd-parent-eve@swimsync.test',  '{"full_name":"W6PD Eve Parent","role":"parent"}'),
+    ('e6d00000-0000-0000-0000-0000000000ff', 'w6pd-parent-fay@swimsync.test',  '{"full_name":"W6PD Fay Parent","role":"parent"}')
   ) AS u(id, email, meta);
 
 INSERT INTO parent_tenants (parent_id, tenant_id)
@@ -98,12 +99,13 @@ SELECT s.id::uuid, s.name, (app_now() - INTERVAL '8 years')::date, 'assigned', t
     ('e6d00000-0000-0000-0000-0000000005b0', 'Ben W6pd',  'e6d00000-0000-0000-0000-000000000001', 'fb'),
     ('e6d00000-0000-0000-0000-0000000005c0', 'Cara W6pd', 'e6d00000-0000-0000-0000-000000000001', 'fc'),
     ('e6d00000-0000-0000-0000-0000000005d0', 'Dan W6pd',  'e6d00000-0000-0000-0000-000000000001', 'fd'),
-    ('e6d00000-0000-0000-0000-0000000005e0', 'Eve W6pd',  'e6d00000-0000-0000-0000-000000000002', 'fe')
+    ('e6d00000-0000-0000-0000-0000000005e0', 'Eve W6pd',  'e6d00000-0000-0000-0000-000000000002', 'fe'),
+    ('e6d00000-0000-0000-0000-0000000005f0', 'Fay W6pd',  'e6d00000-0000-0000-0000-000000000001', 'ff')
   ) AS s(id, name, tenant, parent);
 
 INSERT INTO parent_students (parent_id, student_id)
 SELECT p.id, s.sid::uuid
-  FROM (VALUES ('fa','5a'),('fb','5b'),('fc','5c'),('fd','5d'),('fe','5e')) AS x(par, kid)
+  FROM (VALUES ('fa','5a'),('fb','5b'),('fc','5c'),('fd','5d'),('fe','5e'),('ff','5f')) AS x(par, kid)
   CROSS JOIN LATERAL (SELECT 'e6d00000-0000-0000-0000-0000000000' || x.par AS pid,
                              'e6d00000-0000-0000-0000-000000000' || x.kid || '0' AS sid) s
   JOIN parents p ON p.profile_id = s.pid::uuid;
@@ -114,6 +116,7 @@ SELECT e.sid::uuid, e.cid::uuid, pg_temp.sgt(e.d_from), e.d_to, e.d_to IS NULL
     ('e6d00000-0000-0000-0000-0000000005a0', 'e6d00000-0000-0000-0000-00000000c1a0', _w6.t - 8,  NULL::timestamptz),
     ('e6d00000-0000-0000-0000-0000000005b0', 'e6d00000-0000-0000-0000-00000000c1b0', _w6.t - 10, NULL),
     ('e6d00000-0000-0000-0000-0000000005c0', 'e6d00000-0000-0000-0000-00000000c1c0', _w6.t - 11, NULL),
+    ('e6d00000-0000-0000-0000-0000000005f0', 'e6d00000-0000-0000-0000-00000000c1c0', _w6.t - 11, NULL),
     ('e6d00000-0000-0000-0000-0000000005d0', 'e6d00000-0000-0000-0000-00000000c1d0', _w6.t - 16, NULL),
     ('e6d00000-0000-0000-0000-0000000005e0', 'e6d00000-0000-0000-0000-00000000c1e0', _w6.m1,
      pg_temp.sgt(_w6.m0 - 1))
@@ -125,6 +128,8 @@ INSERT INTO package_products (id, tenant_id, name, category_id, lesson_count, ra
    'e6d00000-0000-0000-0000-00000000c001', 10, 30.00, 6, 26),
   ('e6d00000-0000-0000-0000-00000000d0d0', 'e6d00000-0000-0000-0000-000000000001', 'W6PD Two',
    'e6d00000-0000-0000-0000-00000000c001',  2, 30.00, 6, 26),
+  ('e6d00000-0000-0000-0000-00000000d0f0', 'e6d00000-0000-0000-0000-000000000001', 'W6PD One Week',
+   'e6d00000-0000-0000-0000-00000000c001', 10, 30.00, 1, 1),
   ('e6d00000-0000-0000-0000-00000000d0e0', 'e6d00000-0000-0000-0000-000000000002', 'W6PD Months Ten',
    'e6d00000-0000-0000-0000-00000000c002', 10, 30.00, 6, 26);
 
@@ -150,7 +155,9 @@ SELECT pg_temp.mark(x.cid::uuid, x.sid::uuid, _w6.t - x.k, 'e6d00000-0000-0000-0
     ('e6d00000-0000-0000-0000-00000000c1b0', 'e6d00000-0000-0000-0000-0000000005b0', 10),
     ('e6d00000-0000-0000-0000-00000000c1b0', 'e6d00000-0000-0000-0000-0000000005b0', 3),
     ('e6d00000-0000-0000-0000-00000000c1c0', 'e6d00000-0000-0000-0000-0000000005c0', 11),
-    ('e6d00000-0000-0000-0000-00000000c1c0', 'e6d00000-0000-0000-0000-0000000005c0', 4)
+    ('e6d00000-0000-0000-0000-00000000c1c0', 'e6d00000-0000-0000-0000-0000000005c0', 4),
+    ('e6d00000-0000-0000-0000-00000000c1c0', 'e6d00000-0000-0000-0000-0000000005f0', 11),
+    ('e6d00000-0000-0000-0000-00000000c1c0', 'e6d00000-0000-0000-0000-0000000005f0', 4)
   ) AS x(cid, sid, k)
  ORDER BY x.cid, x.k DESC;
 
@@ -176,6 +183,11 @@ SELECT pg_temp.mark('e6d00000-0000-0000-0000-00000000c1e0', 'e6d00000-0000-0000-
   FROM _w6, generate_series(_w6.m1, _w6.m0 - 1, INTERVAL '1 day') AS d
  WHERE pg_temp.wd(d::date) = pg_temp.wd(_w6.m1 + 2)
  ORDER BY d;
+
+INSERT INTO parent_packages (id, parent_id, product_id, status, start_date, confirmed_at)
+SELECT 'e6d00000-0000-0000-0000-00000000e0f0', p.id, 'e6d00000-0000-0000-0000-00000000d0f0', 'active',
+       _w6.t - 14, pg_temp.sgt(_w6.t - 14)
+  FROM parents p, _w6 WHERE p.profile_id = 'e6d00000-0000-0000-0000-0000000000ff';
 
 DO $$
 DECLARE

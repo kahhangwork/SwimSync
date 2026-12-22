@@ -2,15 +2,30 @@
 import { useRef, useState } from "react";
 import * as rpc from "../dao/packages.rpc";
 import { fetchBacklogPage } from "../dao/backlogPage.rpc";
-import { initialBacklogQuery, type BacklogPage } from "./backlogDraw";
+import { initialBacklogQuery, LESSONS_CHANGED, WHOLE_PACKAGE, type BacklogPage, type BacklogWindow } from "./backlogDraw";
+import { unknownOutcome } from "./saveOutcome";
 
-export type Backlog = {
+type Request = {
   packageId: string;
   packageName: string;
+  source: "activation" | "check" | "extension";
+  window: BacklogWindow;
+  initialPage?: BacklogPage;
+};
+
+export type Backlog = Request & {
   initialPage: BacklogPage;
+  version: number;
   drawn: number | null;
   error: string | null;
-  source: "activation" | "check";
+  stale: string | null;
+};
+
+export type ExtensionQuestion = {
+  packageId: string;
+  packageName: string;
+  window: { after: string; through: string };
+  initialPage: BacklogPage;
 };
 
 type Shared = {
@@ -18,13 +33,15 @@ type Shared = {
   reload: () => void;
 };
 
+const UNKNOWN_DRAW =
+  "The connection failed while drawing, so these lessons may or may not have been drawn. Check again before drawing.";
+
 export function useBacklogDraw({ setError, reload }: Shared) {
   const [backlog, setBacklog] = useState<Backlog | null>(null);
   const [drawing, setDrawing] = useState(false);
   const [checking, setChecking] = useState<string | null>(null);
 
   const saving = useRef(false);
-  type Request = Pick<Backlog, "packageId" | "packageName" | "source">;
   const queue = useRef<Request[]>([]);
   const active = useRef<Request | null>(null);
 
@@ -32,12 +49,12 @@ export function useBacklogDraw({ setError, reload }: Shared) {
     while (!active.current && queue.current.length) {
       const request = queue.current.shift()!;
       active.current = request;
-      const { packageId, packageName, source } = request;
+      const { packageId, packageName, source, window } = request;
       setChecking(packageId);
       try {
-        const initialPage = await fetchBacklogPage(packageId, initialBacklogQuery);
+        const initialPage = request.initialPage ?? await fetchBacklogPage(packageId, window, initialBacklogQuery);
         if (source === "check" || initialPage.scopeTotal > 0) {
-          setBacklog({ ...request, initialPage, drawn: null, error: null });
+          setBacklog({ ...request, initialPage, version: 0, drawn: null, error: null, stale: null });
           return;
         }
       } catch (cause) {
@@ -53,35 +70,72 @@ export function useBacklogDraw({ setError, reload }: Shared) {
   }
 
   function offer(packageId: string, packageName: string) {
-    queue.current.push({ packageId, packageName, source: "activation" });
+    queue.current.push({ packageId, packageName, source: "activation", window: WHOLE_PACKAGE });
     return next();
   }
 
   async function check(packageId: string, packageName: string) {
     if (active.current || saving.current) return;
     setError(null);
-    queue.current.push({ packageId, packageName, source: "check" });
+    queue.current.push({ packageId, packageName, source: "check", window: WHOLE_PACKAGE });
     await next();
   }
 
-  async function draw() {
-    if (!backlog?.initialPage.scopeTotal || saving.current || backlog.drawn !== null) return;
+  function askAfterExtending(question: ExtensionQuestion) {
+    queue.current.push({ ...question, source: "extension" });
+    return next();
+  }
+
+  async function whileSaving(work: () => Promise<void>) {
     saving.current = true;
     setDrawing(true);
     try {
-      const { data, error } = await rpc.drawPackageBacklog(backlog.packageId);
-      if (error) throw new Error(error.message);
-      if (typeof data !== "number" || !Number.isSafeInteger(data) || data < 0) {
-        throw new Error("Check the package balance before trying again.");
-      }
-      setBacklog({ ...backlog, drawn: data, error: null });
-      reload();
-    } catch (cause) {
-      setBacklog({ ...backlog, error: cause instanceof Error ? cause.message : "Could not draw lessons." });
+      await work();
     } finally {
       saving.current = false;
       setDrawing(false);
     }
+  }
+
+  async function draw() {
+    if (!backlog?.initialPage.scopeTotal || saving.current || backlog.drawn !== null || backlog.stale) return;
+    const { packageId, window, initialPage } = backlog;
+    await whileSaving(async () => {
+      const { data, error, status } = await Promise.resolve(rpc.drawPreviewedLessons({
+        p_package: packageId, p_after: window.after, p_through: window.through,
+        p_fingerprint: initialPage.summary.fingerprint,
+      })).catch(() => ({ data: null, error: { message: "", code: "" }, status: 0 }));
+      if (error?.code === "PK004") {
+        setBacklog({ ...backlog, error: null, stale: LESSONS_CHANGED });
+        reload();
+        return;
+      }
+      if (error && !unknownOutcome(status)) {
+        setBacklog({ ...backlog, error: error.message?.trim() || "Could not draw lessons." });
+        return;
+      }
+      if (error || typeof data !== "number" || !Number.isSafeInteger(data) || data < 0) {
+        setBacklog({ ...backlog, error: null, stale: UNKNOWN_DRAW });
+        reload();
+        return;
+      }
+      setBacklog({ ...backlog, drawn: data, error: null });
+      reload();
+    });
+  }
+
+  async function recheck() {
+    if (!backlog || saving.current || backlog.drawn !== null) return;
+    const { packageId, window, version } = backlog;
+    await whileSaving(async () => {
+      try {
+        const initialPage = await fetchBacklogPage(packageId, window, initialBacklogQuery);
+        setBacklog({ ...backlog, initialPage, version: version + 1, error: null, stale: null });
+        reload();
+      } catch {
+        setBacklog({ ...backlog, error: null, stale: "Could not check the lessons. Nothing was drawn by this check. Try again." });
+      }
+    });
   }
 
   function dismiss() {
@@ -91,7 +145,7 @@ export function useBacklogDraw({ setError, reload }: Shared) {
     if (queue.current.length) return next();
   }
 
-  return { backlog, drawing, checking, offer, check, draw, dismiss };
+  return { backlog, drawing, checking, offer, check, askAfterExtending, draw, recheck, dismiss };
 }
 
 export type BacklogDraw = ReturnType<typeof useBacklogDraw>;

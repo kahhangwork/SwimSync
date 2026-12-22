@@ -8,24 +8,24 @@ import type { ExtendForm, ExtendResult } from "../domain/useExtend";
 const show = (date: string) => formatSgStamp(date, DMY);
 const FIELD = "w-full rounded-control border border-border-strong px-3 py-2 text-body";
 
-function Result({ result, onClose }: { result: ExtendResult; onClose: () => void }) {
-  const { confirmed, chosenEnd, savedEnd, checkMarked } = result;
+function Result({ result, busy, onCheck, onClose }: {
+  result: ExtendResult;
+  busy: boolean;
+  onCheck: () => void;
+  onClose: () => void;
+}) {
+  const { chosenEnd, savedEnd, unchecked } = result;
   return (
     <div className="space-y-4">
       <div role="status" className="space-y-2 text-body text-ink-secondary">
-        {!confirmed ? (
+        {savedEnd === null ? (
           <p>
             The connection failed while saving, so the package may or may not have been extended.
-            Check its end date in the table before extending again.
-          </p>
-        ) : savedEnd === null ? (
-          <p>
-            The package was extended, but its new end date could not be read back. Check it in
-            the table before extending again.
+            Check again before extending it.
           </p>
         ) : (
           <p>
-            Extended. The package now ends on <strong>{show(savedEnd)}</strong>.
+            Extended to <strong>{show(savedEnd)}</strong>.
           </p>
         )}
         {savedEnd !== null && savedEnd !== chosenEnd && (
@@ -34,15 +34,20 @@ function Result({ result, onClose }: { result: ExtendResult; onClose: () => void
             at the same time.
           </p>
         )}
-        {checkMarked && (
+        {savedEnd !== null && unchecked && (
           <p>
-            Nothing was drawn. Lessons already marked after the old end date may now be
-            covered. To see them, use <strong>More actions → Check marked lessons</strong>.
+            Nothing was drawn. Lessons already marked after the old end date could not be checked,
+            and will bill as ad-hoc unless you check again.
           </p>
         )}
       </div>
-      <div className="flex justify-end">
-        <Button onClick={onClose}>Close</Button>
+      <div className="flex justify-end gap-2">
+        {unchecked && (
+          <Button variant="outline" onClick={onCheck} disabled={busy}>
+            {busy ? "Checking…" : "Check again"}
+          </Button>
+        )}
+        <Button onClick={onClose} disabled={busy}>Close</Button>
       </div>
     </div>
   );
@@ -50,7 +55,7 @@ function Result({ result, onClose }: { result: ExtendResult; onClose: () => void
 
 export function ExtendModal({ form, busy }: { form: ExtendForm; busy: boolean }) {
   const { extending, closeExtend, mode, setMode, extendWeeks, setExtendWeeks, extendDate,
-    setExtendDate, extendReason, setExtendReason, extendError, plan, result, submitExtend } = form;
+    setExtendDate, extendReason, setExtendReason, extendError, plan, result, submitExtend, checkAgain } = form;
   if (!extending) return null;
   const end = extending.expires_on;
 
@@ -61,7 +66,7 @@ export function ExtendModal({ form, busy }: { form: ExtendForm; busy: boolean })
       dismissDisabled={busy}
       title={`Extend ${extending.name}`}
     >
-      {result ? <Result result={result} onClose={closeExtend} /> : (
+      {result ? <Result result={result} busy={busy} onCheck={checkAgain} onClose={closeExtend} /> : (
         <div className="space-y-4">
           <p className="text-body text-ink-secondary">
             A discretionary extension for <strong>{extending.parent_name}</strong>, added on top of any

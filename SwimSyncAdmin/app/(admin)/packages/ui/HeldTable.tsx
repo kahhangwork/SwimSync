@@ -192,7 +192,7 @@ export function HeldTable({
                             variant="outline"
                             size="sm"
                             onClick={() => openExtend(p)}
-                            disabled={busy}
+                            disabled={busy || checking !== null}
                           >
                             Extend
                           </Button>

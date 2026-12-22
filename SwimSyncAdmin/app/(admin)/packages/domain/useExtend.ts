@@ -1,19 +1,22 @@
 import { useRef, useState } from "react";
 import * as repo from "../dao/packages.repo";
 import * as rpc from "../dao/packages.rpc";
-import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
+import { fetchBacklogPage } from "../dao/backlogPage.rpc";
+import { formatSgStamp } from "@/lib/lessonDates";
 import { DMY } from "../constants";
+import { initialBacklogQuery } from "./backlogDraw";
 import { planExtension, type ExtendMode } from "./extension";
+import { unknownOutcome } from "./saveOutcome";
+import type { ExtensionQuestion } from "./useBacklogDraw";
 import type { Purchase } from "../types";
 
 type Shared = {
   setBusy: (b: boolean) => void;
   reload: () => void;
+  onCovered: (question: ExtensionQuestion) => void;
 };
 
-const unknownOutcome = (status: number) => status === 0 || status === 408 || status >= 500;
-
-export type ExtendResult = { confirmed: boolean; chosenEnd: string; savedEnd: string | null; checkMarked: boolean };
+export type ExtendResult = { seenEnd: string; chosenEnd: string; savedEnd: string | null; unchecked: boolean };
 
 async function readEnd(id: string) {
   try {
@@ -24,7 +27,7 @@ async function readEnd(id: string) {
   }
 }
 
-export function useExtend({ setBusy, reload }: Shared) {
+export function useExtend({ setBusy, reload, onCovered }: Shared) {
   const [extending, setExtending] = useState<Purchase | null>(null);
   const [mode, setMode] = useState<ExtendMode>("weeks");
   const [extendWeeks, setExtendWeeks] = useState("1");
@@ -58,57 +61,79 @@ export function useExtend({ setBusy, reload }: Shared) {
   const plan = planExtension(extending?.expires_on ?? null, mode, extendWeeks, extendDate);
 
   async function save(target: Purchase) {
-    if ("error" in plan) {
-      setExtendError(plan.error);
+    const seenEnd = target.expires_on;
+    if ("error" in plan || !seenEnd) {
+      setExtendError("error" in plan ? plan.error : "This package has no end date to extend.");
       return;
     }
-    const before = await readEnd(target.id);
-    if (!before) {
-      setExtendError("Could not check the current end date. Nothing was changed. Please try again.");
-      return;
-    }
-    const current = before.expires_on;
-    if (current !== target.expires_on) {
-      setExtending({ ...target, expires_on: current });
-      setExtendError(
-        `The end date is now ${current ? formatSgStamp(current, DMY) : "not set"}, so nothing was changed. Check the new end date before extending.`
-      );
+    const { data, error, status } = await Promise.resolve(
+      rpc.extendPackageTo(target.id, seenEnd, plan.end, extendReason.trim())
+    ).catch((cause: unknown) => ({ data: null, error: { message: String(cause), code: "" }, status: 0 }));
+    if (error?.code === "PK003") {
+      const now = await readEnd(target.id);
+      if (now) setExtending({ ...target, expires_on: now.expires_on });
+      setExtendError(error.message);
       reload();
       return;
     }
-    const checkMarked = !!current && current < todayInSg();
-    const { error, status } = await Promise.resolve(rpc.extendPackage(target.id, plan.days, extendReason.trim()))
-      .catch((cause: unknown) => ({ error: { message: String(cause) }, status: 0 }));
-    if (error && unknownOutcome(status)) {
-      setResult({ confirmed: false, chosenEnd: plan.end, savedEnd: null, checkMarked });
-      reload();
-      return;
-    }
-    if (error) {
+    const saved = { seenEnd, chosenEnd: plan.end };
+    if (error && !unknownOutcome(status)) {
       setExtendError(error.message?.trim() || "Could not extend that package.");
       return;
     }
-    const after = await readEnd(target.id);
-    setResult({
-      confirmed: true,
-      chosenEnd: plan.end,
-      savedEnd: after?.expires_on ?? null,
-      checkMarked,
-    });
     reload();
+    if (error || !data) {
+      setResult({ ...saved, savedEnd: null, unchecked: true });
+      return;
+    }
+    await checkLessons(target, { ...saved, savedEnd: data });
   }
 
-  async function submitExtend() {
-    if (!extending || result || saving.current) return;
+  async function checkLessons(target: Purchase, saved: Omit<ExtendResult, "unchecked"> & { savedEnd: string }) {
+    const window = { after: saved.seenEnd, through: saved.savedEnd };
+    try {
+      const initialPage = await fetchBacklogPage(target.id, window, initialBacklogQuery);
+      if (initialPage.scopeTotal > 0) {
+        setExtending(null);
+        onCovered({ packageId: target.id, packageName: target.name, window, initialPage });
+        return;
+      }
+      setResult({ ...saved, unchecked: false });
+    } catch {
+      setResult({ ...saved, unchecked: true });
+    }
+  }
+
+  async function recheck(target: Purchase, last: ExtendResult) {
+    if (last.savedEnd) return checkLessons(target, { ...last, savedEnd: last.savedEnd });
+    const now = await readEnd(target.id);
+    if (!now?.expires_on) return;
+    reload();
+    if (now.expires_on === last.chosenEnd) return checkLessons(target, { ...last, savedEnd: now.expires_on });
+    setResult(null);
+    setExtending({ ...target, expires_on: now.expires_on });
+    setExtendError(`The package ends on ${formatSgStamp(now.expires_on, DMY)}. Look for your extension in the package's details before trying again.`);
+  }
+
+  async function whileBusy(work: () => Promise<void>) {
+    if (saving.current) return;
     saving.current = true;
     setBusy(true);
     setExtendError(null);
     try {
-      await save(extending);
+      await work();
     } finally {
       saving.current = false;
       setBusy(false);
     }
+  }
+
+  async function submitExtend() {
+    if (extending && !result) await whileBusy(() => save(extending));
+  }
+
+  async function checkAgain() {
+    if (extending && result?.unchecked) await whileBusy(() => recheck(extending, result));
   }
 
   return {
@@ -127,6 +152,7 @@ export function useExtend({ setBusy, reload }: Shared) {
     result,
     openExtend,
     submitExtend,
+    checkAgain,
   };
 }
 

@@ -22,7 +22,7 @@ async function section(name, fn) {
 }
 
 const ID = (tail) => `e6d00000-0000-0000-0000-${tail}`;
-const PKG = { ava: ID("00000000e0a0"), ben: ID("00000000e0b0"), cara: ID("00000000e0c0"), dan: ID("00000000e0d0") };
+const PKG = { ava: ID("00000000e0a0"), ben: ID("00000000e0b0"), cara: ID("00000000e0c0"), dan: ID("00000000e0d0"), fay: ID("00000000e0f0") };
 const CLS = { draw: ID("00000000c1a0"), guard: ID("00000000c1d0") };
 const KID = { ava: ID("0000000005a0"), dan: ID("0000000005d0") };
 const [T, M1] = sql(`SELECT to_char(app_today(), 'YYYY-MM-DD')
@@ -183,6 +183,32 @@ await section("2b. admin: confirm a backdated package → Keep as ad-hoc", async
   check("the dialog closed", (await admin.getByText("Lessons already marked").count()) === 0);
   check("nothing drawn (S$300 stays)", liveDraws(PKG.cara) === 0 && value(PKG.cara) === 300, `${liveDraws(PKG.cara)} draws, S$${value(PKG.cara)}`);
   check("the package is active all the same", sql(`SELECT status FROM parent_packages WHERE id = '${PKG.cara}'`) === "active");
+});
+
+await section("2c. admin: extend an ended package → asks only about lessons the new end date covers", async () => {
+  const end = () => sql(`SELECT expires_on FROM parent_packages WHERE id = '${PKG.fay}'`);
+  check("PRECONDITION: Fay's package ended after one marked lesson and before the other, neither drawn",
+    end() === minus(T, 7) && liveDraws(PKG.fay) === 0 && value(PKG.fay) === 300, `${end()} · ${liveDraws(PKG.fay)} draws`);
+  await admin.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
+  await (await rowIn(heldTable, "W6PD Fay Parent")).getByRole("button", { name: "Extend", exact: true }).click();
+  await admin.getByLabel("Extra weeks").fill("1");
+  await admin.getByRole("button", { name: "Extend package" }).click();
+  await admin.getByText("Lessons already marked").waitFor({ timeout: 15000 });
+  const text = await admin.locator("body").innerText();
+  await admin.screenshot({ path: shot("admin-extend-question"), fullPage: true });
+  check("the package is extended to today before the question", end() === T, end());
+  check("the question counts ONE lesson, not the older one that stayed ad-hoc",
+    /1 lesson marked after \d+ \w+ \d{4} and up to/.test(text) && /1 lesson from this package/.test(text),
+    text.match(/Extended [^\n]*/)?.[0] ?? "(no question)");
+  check("nothing is drawn before the admin answers", liveDraws(PKG.fay) === 0, String(liveDraws(PKG.fay)));
+  await admin.getByRole("button", { name: "Draw from package" }).click();
+  await admin.getByTestId("backlog-drawn").waitFor({ timeout: 15000 });
+  const drawnDates = sql(`SELECT string_agg(lesson_date::text, ',') FROM package_applications
+    WHERE parent_package_id = '${PKG.fay}' AND reversed_at IS NULL`);
+  check("Draw takes only the newly covered lesson (S$300 → S$270)",
+    value(PKG.fay) === 270 && drawnDates === minus(T, 4), `S$${value(PKG.fay)} · ${drawnDates}`);
+  await admin.getByRole("button", { name: "Close" }).click();
+  await admin.getByText("Lessons already marked").waitFor({ state: "detached", timeout: 8000 });
 });
 
 await section("4b. another family's parent sees none of Ava's lessons", async () => {

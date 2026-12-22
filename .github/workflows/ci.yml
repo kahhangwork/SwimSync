@@ -349,6 +349,9 @@ jobs:
       - name: Script SQL runs on real Postgres — lib.mjs clock state, clock-unpin.sh (§7.358)
         run: supabase/tests/http/script_sql_real.sh
 
+      - name: Drawing a lesson while it is corrected or invoiced charges it once (two sessions)
+        run: supabase/tests/http/package_draw_race.sh
+
       - name: .or() search values stay literal against real PostgREST (§7.217)
         run: supabase/tests/http/or_value_probe.sh
 

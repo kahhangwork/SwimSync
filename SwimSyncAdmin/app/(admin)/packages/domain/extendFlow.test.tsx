@@ -1,10 +1,12 @@
 import { beforeEach, afterEach, describe, expect, it, vi } from "vitest";
 import { act, fireEvent, render, screen } from "@testing-library/react";
 
-const { repo, rpc } = vi.hoisted(() => ({
+const { repo, rpc, read } = vi.hoisted(() => ({
   repo: { loadPackageEnd: vi.fn() },
-  rpc: { extendPackage: vi.fn(), drawPackageBacklog: vi.fn() },
+  rpc: { extendPackageTo: vi.fn(), drawPreviewedLessons: vi.fn() },
+  read: vi.fn(),
 }));
+vi.mock("../dao/backlogPage.rpc", () => ({ fetchBacklogPage: read }));
 vi.mock("../dao/packages.repo", () => repo);
 vi.mock("../dao/packages.rpc", () => rpc);
 vi.mock("@/lib/supabase", () => {
@@ -17,12 +19,13 @@ import type { Purchase } from "../types";
 
 const setBusy = vi.fn();
 const reload = vi.fn();
+const onCovered = vi.fn();
 const pkg = (expires_on: string) =>
   ({ id: "pkg-1", name: "10 Group", parent_name: "Mum", expires_on }) as Purchase;
 const end = (expires_on: string | null) => ({ data: { expires_on }, error: null });
 
 function Dialog({ purchase }: { purchase: Purchase }) {
-  const form = useExtend({ setBusy, reload });
+  const form = useExtend({ setBusy, reload, onCovered });
   return <>
     <button onClick={() => form.openExtend(purchase)}>Open</button>
     <ExtendModal form={form} busy={false} />
@@ -43,36 +46,35 @@ const preview = () => screen.getByTestId("extend-preview").textContent;
 beforeEach(() => {
   vi.resetAllMocks();
   vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-12-22T10:00:00+08:00") });
-  rpc.extendPackage.mockResolvedValue({ error: null, status: 204 });
+  rpc.extendPackageTo.mockImplementation(async (_id: string, _seen: string, newEnd: string) => ({ data: newEnd, error: null, status: 200 }));
+  read.mockResolvedValue({ scopeTotal: 0 });
 });
 afterEach(() => vi.useRealTimers());
 
 describe("Extend", () => {
-  it("previews the resulting date for weeks, saves the days and shows the date read back", async () => {
-    repo.loadPackageEnd.mockResolvedValueOnce(end("2026-12-31")).mockResolvedValueOnce(end("2027-01-14"));
+  it("previews the resulting date for weeks, sends the date it showed and shows the date saved", async () => {
     open();
     weeks("2");
     expect(preview()).toBe("New end date: 14/01/2027 (+14 days).");
     fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: " Goodwill " } });
     await save();
-    expect(rpc.extendPackage.mock.calls).toEqual([["pkg-1", 14, "Goodwill"]]);
+    expect(rpc.extendPackageTo.mock.calls).toEqual([["pkg-1", "2026-12-31", "2027-01-14", "Goodwill"]]);
     const status = screen.getByRole("status").textContent;
-    expect(status).toContain("now ends on 14/01/2027");
+    expect(status).toContain("Extended to 14/01/2027");
     expect(status).not.toContain("you chose");
     expect(status).not.toContain("Check marked lessons");
     expect(reload).toHaveBeenCalledTimes(1);
     expect(setBusy.mock.calls).toEqual([[true], [false]]);
   });
 
-  it("an exact date sends the days between, and the picker is limited to 1 to 365 days", async () => {
-    repo.loadPackageEnd.mockResolvedValueOnce(end("2026-12-31")).mockResolvedValueOnce(end("2027-01-05"));
+  it("an exact date is sent as chosen, and the picker is limited to 1 to 365 days", async () => {
     open();
     pick("2027-01-05");
     const input = screen.getByLabelText("New end date") as HTMLInputElement;
     expect([input.min, input.max]).toEqual(["2027-01-01", "2027-12-31"]);
     expect(preview()).toBe("New end date: 05/01/2027 (+5 days).");
     await save();
-    expect(rpc.extendPackage).toHaveBeenCalledWith("pkg-1", 5, "");
+    expect(rpc.extendPackageTo).toHaveBeenCalledWith("pkg-1", "2026-12-31", "2027-01-05", "");
   });
 
   it("a date outside the range is refused without reading or writing", async () => {
@@ -80,8 +82,8 @@ describe("Extend", () => {
     pick("2028-01-01");
     await save();
     expect(screen.getByRole("alert").textContent).toMatch(/365 days/);
-    expect(repo.loadPackageEnd).not.toHaveBeenCalled();
-    expect(rpc.extendPackage).not.toHaveBeenCalled();
+    expect(read).not.toHaveBeenCalled();
+    expect(rpc.extendPackageTo).not.toHaveBeenCalled();
   });
 
   it("clears the error when the entry or the option changes", async () => {
@@ -109,32 +111,33 @@ describe("Extend", () => {
     expect(preview()).not.toContain("will still have ended");
   });
 
-  it("refuses when the end date changed since the dialog opened, then shows the new date", async () => {
+  const moved = { data: null, status: 400, error: { code: "PK003", message: "The end date is now 7 Jan 2027, so nothing was changed." } };
+
+  it("shows the refusal and the new date when the end date changed since the dialog opened", async () => {
+    rpc.extendPackageTo.mockResolvedValueOnce(moved);
     repo.loadPackageEnd.mockResolvedValue(end("2027-01-07"));
     open();
     await save();
-    expect(rpc.extendPackage).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("now 07/01/2027, so nothing was changed");
+    expect(screen.getByRole("alert").textContent).toBe(moved.error.message);
     expect(preview()).toContain("14/01/2027");
+    await save();
+    expect(rpc.extendPackageTo).toHaveBeenLastCalledWith("pkg-1", "2027-01-07", "2027-01-14", "");
   });
 
-  it.each([
-    () => Promise.resolve({ data: null, error: { message: "down" } }),
-    () => Promise.reject(new Error("down")),
-  ])("writes nothing when the current end date cannot be read (%#)", async (answer) => {
-    repo.loadPackageEnd.mockImplementation(answer);
+  it("still shows the refusal when the new date cannot be read", async () => {
+    rpc.extendPackageTo.mockResolvedValueOnce(moved);
+    repo.loadPackageEnd.mockRejectedValue(new Error("down"));
     open();
     await save();
-    expect(rpc.extendPackage).not.toHaveBeenCalled();
-    expect(screen.getByRole("alert").textContent).toContain("Nothing was changed");
+    expect(screen.getByRole("alert").textContent).toBe(moved.error.message);
+    expect(reload).toHaveBeenCalledOnce();
   });
 
   it.each([
     ["Only an active package can be extended.", "Only an active package can be extended."],
     ["  ", "Could not extend that package."],
   ])("shows the refusal %j as %j", async (message, shown) => {
-    repo.loadPackageEnd.mockResolvedValue(end("2026-12-31"));
-    rpc.extendPackage.mockResolvedValue({ error: { message, code: "23514" }, status: 400 });
+    rpc.extendPackageTo.mockResolvedValue({ error: { message, code: "23514" }, status: 400 });
     open();
     await save();
     expect(screen.getByRole("alert").textContent).toBe(shown);
@@ -142,17 +145,17 @@ describe("Extend", () => {
   });
 
   it("says so when the saved date is not the one chosen", async () => {
-    repo.loadPackageEnd.mockResolvedValueOnce(end("2026-12-31")).mockResolvedValueOnce(end("2027-01-14"));
+    rpc.extendPackageTo.mockResolvedValue({ data: "2027-01-14", error: null, status: 200 });
     open();
     await save();
     expect(screen.getByRole("status").textContent).toContain("This is not the 07/01/2027 you chose");
   });
 
-  it("a failed read-back never invites a second extension", async () => {
-    repo.loadPackageEnd.mockResolvedValueOnce(end("2026-12-31")).mockRejectedValueOnce(new Error("down"));
+  it("a missing saved date is treated as unknown and never invites a second extension", async () => {
+    rpc.extendPackageTo.mockResolvedValue({ data: null, error: null, status: 200 });
     open();
     await save();
-    expect(screen.getByRole("status").textContent).toContain("could not be read back");
+    expect(screen.getByRole("status").textContent).toContain("may or may not have been extended");
     expect(screen.queryByText("Extend package")).toBeNull();
     expect(reload).toHaveBeenCalledTimes(1);
   });
@@ -162,43 +165,101 @@ describe("Extend", () => {
     ["a gateway failure", () => Promise.resolve({ error: { message: "<html>" }, status: 504 })],
     ["a thrown failure", () => Promise.reject(new Error("network"))],
   ])("%s says the outcome is unknown, refreshes the table and cannot be pressed again", async (_name, answer) => {
-    repo.loadPackageEnd.mockResolvedValue(end("2026-12-31"));
-    rpc.extendPackage.mockImplementation(answer);
+    rpc.extendPackageTo.mockImplementation(answer);
     open();
     await save();
     expect(screen.getByRole("status").textContent).toContain("may or may not have been extended");
     expect(screen.getByRole("status").textContent).not.toContain("fetch");
     expect(screen.queryByText("Extend package")).toBeNull();
-    expect(rpc.extendPackage).toHaveBeenCalledTimes(1);
+    expect(rpc.extendPackageTo).toHaveBeenCalledTimes(1);
     expect(reload).toHaveBeenCalledTimes(1);
     expect(setBusy).toHaveBeenLastCalledWith(false);
   });
 
-  it("an unknown outcome on an expired package still points to Check marked lessons", async () => {
-    repo.loadPackageEnd.mockResolvedValue(end("2026-12-01"));
-    rpc.extendPackage.mockResolvedValue({ error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 });
+  const lost = { data: null, error: { message: "TypeError: Failed to fetch", code: "" }, status: 0 };
+  const again = () => act(async () => { fireEvent.click(screen.getByText("Check again")); });
+
+  it("checking an unknown outcome that did save asks only about the newly covered lessons", async () => {
+    rpc.extendPackageTo.mockResolvedValue(lost);
+    repo.loadPackageEnd.mockResolvedValue(end("2026-12-08"));
+    read.mockResolvedValue({ scopeTotal: 1 });
     open("2026-12-01");
     await save();
-    expect(screen.getByRole("status").textContent).toContain("Check marked lessons");
+    expect(read).not.toHaveBeenCalled();
+    await again();
+    expect(onCovered).toHaveBeenCalledWith(expect.objectContaining({ window: { after: "2026-12-01", through: "2026-12-08" } }));
+    expect(rpc.extendPackageTo).toHaveBeenCalledOnce();
+  });
+
+  it.each([
+    ["the old date", "2026-12-01", "01/12/2026"],
+    ["an earlier date", "2026-11-24", "24/11/2026"],
+    ["someone else's later date", "2026-12-15", "15/12/2026"],
+  ])("an unknown outcome is never called saved or failed when the package ends on %s", async (_name, now, shown) => {
+    rpc.extendPackageTo.mockResolvedValueOnce(lost);
+    repo.loadPackageEnd.mockResolvedValue(end(now));
+    open("2026-12-01");
+    await save();
+    await again();
+    expect(screen.getByRole("alert").textContent).toBe(
+      `The package ends on ${shown}. Look for your extension in the package's details before trying again.`);
+    expect(read).not.toHaveBeenCalled();
+    await save();
+    expect(rpc.extendPackageTo).toHaveBeenLastCalledWith("pkg-1", now, expect.any(String), "");
+  });
+
+  it("an unknown outcome stays unknown while the end date cannot be read", async () => {
+    rpc.extendPackageTo.mockResolvedValue(lost);
+    repo.loadPackageEnd.mockRejectedValue(new Error("down"));
+    open();
+    await save();
+    await again();
+    expect(screen.getByRole("status").textContent).toContain("may or may not have been extended");
+    expect(read).not.toHaveBeenCalled();
   });
 
   it("a second press while the first is saving sends nothing", async () => {
     let answer = (_value: unknown) => {};
-    repo.loadPackageEnd.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }))
-      .mockResolvedValue(end("2026-12-31"));
+    rpc.extendPackageTo.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
     open();
     await save();
     await save();
-    await act(async () => answer(end("2026-12-31")));
-    expect(rpc.extendPackage).toHaveBeenCalledTimes(1);
+    await act(async () => answer({ data: "2027-01-07", error: null, status: 200 }));
+    expect(rpc.extendPackageTo).toHaveBeenCalledTimes(1);
   });
 
-  it("⚠ RISK 3 — extending an expired package points to Check marked lessons and draws nothing", async () => {
-    repo.loadPackageEnd.mockResolvedValueOnce(end("2026-12-01")).mockResolvedValueOnce(end("2026-12-08"));
+  it("⚠ RISK 3 — reads only lessons after the old end and up to the saved one, then asks and draws nothing", async () => {
+    const page = { scopeTotal: 3 };
+    read.mockResolvedValue(page);
     open("2026-12-01");
     await save();
-    expect(screen.getByRole("status").textContent).toContain("Nothing was drawn");
-    expect(screen.getByRole("status").textContent).toContain("Check marked lessons");
-    expect(rpc.drawPackageBacklog).not.toHaveBeenCalled();
+    const window = { after: "2026-12-01", through: "2026-12-08" };
+    expect(read.mock.calls).toEqual([["pkg-1", window, expect.objectContaining({ offset: 0, search: "", filters: {} })]]);
+    expect(onCovered.mock.calls).toEqual([[{ packageId: "pkg-1", packageName: "10 Group", window, initialPage: page }]]);
+    expect(screen.queryByText("Extend package")).toBeNull();
+    expect(screen.queryByRole("status")).toBeNull();
+    expect(rpc.drawPreviewedLessons).not.toHaveBeenCalled();
+  });
+
+  it("asks nothing when the new end date covers no marked lesson", async () => {
+    open("2026-12-01");
+    await save();
+    expect(onCovered).not.toHaveBeenCalled();
+    expect(screen.getByRole("status").textContent).toBe("Extended to 08/12/2026.");
+  });
+
+  it("⚠ RISK 3 — a failed lesson check is retried between the same two dates, never the whole package", async () => {
+    read.mockRejectedValueOnce(new Error("down")).mockResolvedValueOnce({ scopeTotal: 1 });
+    open("2026-12-01");
+    await save();
+    const status = screen.getByRole("status").textContent;
+    expect(status).toContain("Extended to 08/12/2026");
+    expect(status).toContain("could not be checked");
+    expect(status).not.toContain("Check marked lessons");
+    expect(onCovered).not.toHaveBeenCalled();
+    await again();
+    const window = { after: "2026-12-01", through: "2026-12-08" };
+    expect(read.mock.calls.map(call => call[1])).toEqual([window, window]);
+    expect(onCovered).toHaveBeenCalledWith(expect.objectContaining({ window }));
   });
 });

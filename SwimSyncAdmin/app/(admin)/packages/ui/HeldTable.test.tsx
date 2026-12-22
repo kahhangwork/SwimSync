@@ -129,6 +129,12 @@ describe("HeldTable", () => {
     expect(row("Bob Lim").getByText("Exhausted")).toBeTruthy();
   });
 
+  it("Extend waits for a lesson check that is still loading, so its question cannot come second", () => {
+    setup({ checking: "p1" });
+    const extend = row("Carol Ng").getByRole("button", { name: "Extend" }) as HTMLButtonElement;
+    expect(extend.disabled).toBe(true);
+  });
+
   it("rows show parent, children, package, reference and status", () => {
     setup();
     const alice = row("Alice Tan");
