@@ -29,7 +29,7 @@ export type IconName = keyof typeof GLYPH;
 
 export function Icon({ name, size = 22, color = "#0a0a0a" }: { name: IconName; size?: number; color?: string }) {
   return (
-    <View style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
+    <View aria-hidden importantForAccessibility="no-hide-descendants" style={{ width: size, height: size, alignItems: "center", justifyContent: "center" }}>
       <Feather name={GLYPH[name]} size={Math.round(size * 0.86)} color={color} />
     </View>
   );
