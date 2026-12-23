@@ -9,10 +9,10 @@ INSERT INTO tenants (id, slug, display_name, join_code) VALUES
   ('99999999-0000-0000-0000-0000000000f1', 'tap-setup-b', 'TAP Setup B', 'SWIM-STB1');
 SELECT is((SELECT setup_not_used FROM tenants WHERE id = '99999999-0000-0000-0000-0000000000f0'), '{}'::text[], 'a school starts with every step in use');
 
-SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['paynow'] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', NULL, 'a required step can never be marked not used');
-SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['packages', NULL] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', NULL, 'an empty step name is refused');
-SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['packages','packages','packages','packages','packages'] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', NULL, 'the list never holds more than the four optional steps');
-SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY[['packages','levels']] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', NULL, 'a list inside a list is refused');
+SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['paynow'] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', 'new row for relation "tenants" violates check constraint "tenants_setup_not_used_optional_steps"', 'a required step can never be marked not used');
+SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['packages', NULL] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', 'new row for relation "tenants" violates check constraint "tenants_setup_not_used_optional_steps"', 'an empty step name is refused');
+SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['packages','packages','packages','packages','packages'] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', 'new row for relation "tenants" violates check constraint "tenants_setup_not_used_optional_steps"', 'the list never holds more than the four optional steps');
+SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY[['packages','levels']] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', 'new row for relation "tenants" violates check constraint "tenants_setup_not_used_optional_steps"', 'a list inside a list is refused');
 
 SELECT is((SELECT COALESCE(string_agg(p.proname, ', ' ORDER BY p.proname), '') FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
             WHERE n.nspname = 'public' AND p.prosrc LIKE '%setup_not_used%'), 'guard_tenant_columns', 'no billing, package or other function reads the choice');
@@ -55,11 +55,11 @@ SELECT is((SELECT setup_not_used FROM tenants WHERE id = '99999999-0000-0000-000
 SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 SELECT lives_ok($$ UPDATE tenants SET setup_not_used = ARRAY['packages'] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, 'the owner can mark a step not used');
 SELECT is((SELECT setup_not_used FROM tenants WHERE id = '99999999-0000-0000-0000-0000000000f0'), ARRAY['packages'], 'and reads it back');
-SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['classes'] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', NULL, 'the owner cannot skip a required step either');
+SELECT throws_ok($$ UPDATE tenants SET setup_not_used = ARRAY['classes'] WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '23514', 'new row for relation "tenants" violates check constraint "tenants_setup_not_used_optional_steps"', 'the owner cannot skip a required step either');
 
 SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000000a3","role":"authenticated"}', true);
 SELECT is((SELECT setup_not_used FROM tenants WHERE id = '99999999-0000-0000-0000-0000000000f0'), ARRAY['packages'], 'front desk sees the choice');
-SELECT throws_ok($$ UPDATE tenants SET setup_not_used = '{}' WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '42501', NULL, 'front desk cannot change it');
+SELECT throws_ok($$ UPDATE tenants SET setup_not_used = '{}' WHERE id = '99999999-0000-0000-0000-0000000000f0' $$, '42501', 'your role cannot change profile settings (tenants.setup_not_used)', 'front desk cannot change it');
 
 SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000000b1","role":"authenticated"}', true);
 UPDATE tenants SET setup_not_used = '{}' WHERE id = '99999999-0000-0000-0000-0000000000f0';

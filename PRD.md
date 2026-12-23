@@ -3234,8 +3234,7 @@ admin can see at a glance which class at a given time has a free slot for a make
   This same count is now the **guard's** number — the figure the booking/enrolment refusal reports
   (§7.3). **The count is the billing gate's expected set by construction** — it is computed by the same
   `expectedStudentsOn` the invoice engine uses, so a slot the calendar calls free is one the gate
-  agrees is free. A full class reads red + **FULL**. Time is not printed on the grid card (the
-  axis says it); it is on the agenda card and in the tooltip.
+  agrees is free. A full class reads red + **FULL**. Month cards show the name only.
 - **State on the card:** *To mark* = a past lesson with nothing marked, *2/5 marked* = partly marked, ✓ = fully marked, faded = cancelled or
   a public holiday, *Extra* = off-schedule.
 - **Hover** shows the roster — every expected child with their attendance glyph (✓ present,
