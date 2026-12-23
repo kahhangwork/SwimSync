@@ -15,11 +15,13 @@ TESTS=(
   test/dates.test.ts
   test/email.test.ts
   test/emailClaim.test.ts
+  test/emailRecipients.test.ts
   test/emailRetry.test.ts
   test/enrolmentSpans.test.ts
   test/fixtureGuard.test.ts
   test/guards.test.ts
   test/guestOnlyClass.test.ts
+  test/invoices.test.ts
   test/isolation.test.ts
   test/makeups.test.ts
   test/multiClass.test.ts
@@ -30,6 +32,7 @@ TESTS=(
   test/runLog.test.ts
   test/seal.test.ts
   test/speed.test.ts
+  test/tally.test.ts
   test/trials.test.ts
   test/unclaimed.test.ts
   test/unpriced.test.ts
