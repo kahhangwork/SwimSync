@@ -1,26 +1,5 @@
 import { describe, it, expect } from "vitest";
-import {
-  inactiveLabel,
-  inactiveNote,
-  describeLevelRemoval,
-} from "./studentCounts";
-
-describe("inactiveNote", () => {
-  it("is empty at zero, so the caller needs no conditional", () => {
-    expect(inactiveNote(0)).toBe("");
-  });
-
-  it("composes onto the caller's own text", () => {
-    expect(`4 active${inactiveNote(2)}`).toBe("4 active · 2 inactive");
-  });
-});
-
-describe("inactiveLabel", () => {
-  it("stands alone with no separator, and is empty at zero", () => {
-    expect(inactiveLabel(2)).toBe("2 inactive");
-    expect(inactiveLabel(0)).toBe("");
-  });
-});
+import { describeLevelRemoval } from "./studentCounts";
 
 describe("describeLevelRemoval", () => {
   it("only claims nobody when the level is genuinely empty", () => {

@@ -13,13 +13,6 @@ export const SCOPE_NOUN: Record<StudentScope, string> = {
 
 export type StudentTotals = Record<StudentScope, number>;
 
-type HeadCount = { count: number | null; error: unknown };
-
-export function toTotals(active: HeadCount, inactive: HeadCount): StudentTotals | null {
-  if (active.error || inactive.error || active.count === null || inactive.count === null) return null;
-  return { active: active.count, inactive: inactive.count, all: active.count + inactive.count };
-}
-
 export function narrowsScope(f: {
   statusFilter: string;
   search: string;

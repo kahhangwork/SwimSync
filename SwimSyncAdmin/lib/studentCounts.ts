@@ -1,12 +1,3 @@
-
-export function inactiveLabel(inactive: number): string {
-  return inactive > 0 ? `${inactive} inactive` : "";
-}
-
-export function inactiveNote(inactive: number): string {
-  return inactive > 0 ? ` · ${inactiveLabel(inactive)}` : "";
-}
-
 export function describeLevelRemoval(active: number, inactive: number): string {
   const total = active + inactive;
   if (total === 0) return "No students are on this level.";

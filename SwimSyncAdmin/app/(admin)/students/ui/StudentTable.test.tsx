@@ -3,7 +3,6 @@ import { render, screen, fireEvent, within } from "@testing-library/react";
 import type { ComponentProps } from "react";
 import { StudentTable } from "./StudentTable";
 import type { EnrolledClass, StudentRow } from "../types";
-import { classSortKey } from "../domain/studentRows";
 
 
 type Props = ComponentProps<typeof StudentTable>;
@@ -25,7 +24,7 @@ function kid(full_name: string, day: string | null, start_time: string | null): 
     parent_id: "p",
     parent_name: "P",
     classes,
-    class_sort_key: classSortKey(classes, full_name),
+    class_sort_key: null,
     coach_name: null,
     lessons: 0,
   };
@@ -42,6 +41,8 @@ function setup(over: Partial<Props> = {}) {
     busyId: null,
     onActions: vi.fn(),
     statusFilter: "Active",
+    serverSort: { key: "class_sort_key", dir: "asc" },
+    onSort: vi.fn(),
     ...over,
   };
   const { rerender } = render(<StudentTable {...props} />);
@@ -55,18 +56,6 @@ const order = () =>
     .map((r) => within(r).getAllByRole("cell")[0].textContent);
 
 describe("StudentTable", () => {
-  it("opens sorted by Class, ascending: Monday before Sunday, no class last", () => {
-    setup();
-    expect(order()).toEqual(["Cal", "Anna", "Ben"]);
-    expect(screen.getByRole("columnheader", { name: /Class/ }).getAttribute("aria-sort")).toBe("ascending");
-  });
-
-  it("one click on Class reverses the classes and keeps no class last", () => {
-    setup();
-    fireEvent.click(screen.getByRole("button", { name: /Class/ }));
-    expect(order()).toEqual(["Anna", "Cal", "Ben"]);
-  });
-
   it("an empty list under a filter names the filter and points at All", () => {
     setup({ students: [], statusFilter: "Active" });
     expect(screen.getByText(/No students found\./).textContent).toContain("Showing Active only — try All.");

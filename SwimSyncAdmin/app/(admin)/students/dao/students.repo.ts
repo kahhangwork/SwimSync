@@ -3,23 +3,8 @@ import { loadProgress } from "@/lib/assessmentReads.repo";
 import { readTableRows } from "@/lib/readTableRows";
 import { supabase } from "@/lib/supabase";
 import type { StrokeCell } from "@/lib/assessment";
-import { ilikeContains } from "@/lib/tableSearch";
-import { ROW_LIMIT } from "../constants";
-import type { SearchField } from "../types";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
-type StudentSelected = DataOf<typeof fetchStudents>[number];
-type EnrolmentSelected = StudentSelected["student_class_enrolments"][number];
-type ClassSelected = NonNullable<EnrolmentSelected["classes"]>;
-type ClassEmbed = Omit<ClassSelected, "coaches"> & {
-  coaches: RlsNullable<NonNullable<ClassSelected["coaches"]>, "profiles"> | null;
-};
-type ParentLinkSelected = StudentSelected["parent_students"][number];
-type ParentEmbed = RlsNullable<NonNullable<ParentLinkSelected["parents"]>, "profiles">;
-export type StudentSelectRow = Omit<StudentSelected, "student_class_enrolments" | "parent_students"> & {
-  student_class_enrolments: (Omit<EnrolmentSelected, "classes"> & { classes: ClassEmbed | null })[];
-  parent_students: { parents: ParentEmbed | null }[];
-};
 type ContactSelected = DataOf<typeof fetchStudentContact>;
 type ContactParent = NonNullable<ContactSelected["parent_students"][number]["parents"]>;
 export type ContactParentRow = RlsNullable<ContactParent, "profiles">;
@@ -29,37 +14,6 @@ export type ContactSelectRow = Omit<ContactSelected, "parent_students"> & {
 
 
 export const getCurrentUser = () => supabase.auth.getUser();
-
-
-export function fetchStudents(term: string, searchField: SearchField) {
-  const searchingParent = term !== "" && searchField === "parent";
-  const parentEmbed = searchingParent
-    ? "parent_students!inner(parents!inner(id, profiles!inner(full_name)))"
-    : "parent_students(parents(id, profiles(full_name)))";
-
-  let query = supabase
-    .from("students")
-    .select(`
-        id, full_name, date_of_birth, gender, level_id, assignment_status, is_active, inactivated_at,
-        tenant_levels(id, label),
-        ${parentEmbed},
-        student_class_enrolments(
-          is_active,
-          classes(id, title, day_of_week, start_time, coaches(profiles(full_name)))
-        )
-      `)
-    .order("full_name")
-    .limit(ROW_LIMIT);
-
-  if (term !== "") {
-    query =
-      searchField === "parent"
-        ? query.ilike("parent_students.parents.profiles.full_name", ilikeContains(term))
-        : query.ilike("full_name", ilikeContains(term));
-  }
-
-  return query;
-}
 
 export const fetchActiveClasses = () =>
   readTableRows((from, to) => supabase

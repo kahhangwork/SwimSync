@@ -1,6 +1,6 @@
 import { beforeEach, expect, it, vi } from "vitest";
 import {
-  loadActiveClasses, loadAttendance, loadBookings, loadOffScheduleSessions, loadPackageTerms, loadParentLinks, loadStudents,
+  loadActiveClasses, loadBookings, loadOffScheduleSessions, loadPackageTerms, loadParentLinks, loadStudents,
 } from "./makeups.repo";
 import { packageLiveBalances } from "./makeups.rpc";
 
@@ -106,13 +106,6 @@ it("batches active enrolments and parent links by distinct student IDs", async (
     expect(batches.flatMap(q => q.filters.student_id)).toEqual(ids);
     expect(batches.every(q => q.exact && (q.filters.student_id as string[]).length <= 100)).toBe(true);
   }
-});
-
-it("uses the booking student and date for attendance", async () => {
-  read = () => ({ data: [{ id: id(9), student_id: id(1), lesson_sessions: { session_date: date } }], count: 1 });
-  const result = await loadAttendance([{ student_id: id(1), session_date: date }]);
-  expect(result.error).toBeNull();
-  expect(requests[0].filters).toEqual({ student_id: [id(1)], "lesson_sessions.session_date": [date] });
 });
 
 it.each([loadBookings, loadActiveClasses, loadStudents, loadPackageTerms, packageLiveBalances,

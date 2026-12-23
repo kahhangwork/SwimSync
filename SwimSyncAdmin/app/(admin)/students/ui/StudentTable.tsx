@@ -8,7 +8,7 @@ import { Tag } from "@/components/ui/Tag";
 import { Button } from "@/components/Button";
 import { FirstOfMany } from "@/components/ui/CellDetails";
 import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
-import { Table, Thead, Th, Tbody, Tr, Td, controlledTableSort, useTableSort } from "@/components/Table";
+import { Table, Thead, Th, Tbody, Tr, Td, controlledTableSort } from "@/components/Table";
 import { StatusBadge } from "@/components/StatusBadge";
 import { PAYMENT_TAG_LABEL, isPaymentTag } from "@/lib/paymentTag";
 import type { StudentCoverage } from "@/lib/packageCoverage";
@@ -20,8 +20,8 @@ import { LevelSelect } from "./LevelSelect";
 
 export type StudentTableProps = {
   students: StudentRow[];
-  serverSort?: StudentQuery["sort"];
-  onSort?: (sort: StudentQuery["sort"]) => void;
+  serverSort: StudentQuery["sort"];
+  onSort: (sort: StudentQuery["sort"]) => void;
   hidden?: string[];
   codes?: Map<string, string[]> | null;
   postalError?: boolean;
@@ -43,20 +43,9 @@ export type StudentTableProps = {
 };
 
 export function StudentTable(p: StudentTableProps) {
-  const localSort = useTableSort<StudentRow>({
-    key: "class_sort_key",
-    accessors: {
-      age: (s) => ageFromDob(s.date_of_birth),
-      status: (s) => statusLabel(s),
-      payment_tag: (s) => s.paymentTag ?? null,
-      parent_name: (s) => (isUnclaimed(s) ? "No parent account" : s.parent_name),
-    },
-  });
   const show = (id: string) => !(p.hidden ?? ["postal"]).includes(id);
   const packageMessage = p.packageLoading ? "Loading…" : p.packageError ? "Unavailable" : null;
-  const sort = p.serverSort ? controlledTableSort<StudentRow, StudentQuery["sort"]["key"]>(
-    p.serverSort, (next) => p.onSort?.(next)
-  ) : localSort;
+  const sort = controlledTableSort<StudentRow, StudentQuery["sort"]["key"]>(p.serverSort, p.onSort);
   const visible = sort.apply(p.students);
 
   return (

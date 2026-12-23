@@ -1,10 +1,9 @@
 import type { ComponentProps } from "react";
 import { describe, expect, it } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { toTotals } from "../domain/studentScope";
 import { StudentCount } from "./StudentCount";
 
-const totals = toTotals({ count: 3, error: null }, { count: 1, error: null });
+const totals = { active: 3, inactive: 1, all: 4 };
 const filters = { statusFilter: "Active", search: "", lowOnly: false, unclaimedOnly: false };
 const base: ComponentProps<typeof StudentCount> = { totals, shown: 3, failed: false, filters };
 const text = () => screen.getByTestId("list-count").textContent;
@@ -29,7 +28,7 @@ describe("StudentCount", () => {
   it("gives no total when the list or either count failed to load", () => {
     const { rerender } = render(<StudentCount {...base} failed />);
     expect(screen.queryByTestId("list-count")).toBeNull();
-    rerender(<StudentCount {...base} totals={toTotals({ count: 3, error: null }, { count: null, error: "x" })} />);
+    rerender(<StudentCount {...base} totals={null} />);
     expect(screen.queryByTestId("list-count")).toBeNull();
   });
 });

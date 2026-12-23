@@ -52,13 +52,9 @@ async function filled() {
 }
 
 describe("useTrials.handleBook — a new child's gender", () => {
-  it("starts with no gender chosen", async () => {
-    const result = await filled();
-    expect(result.current.bookGender).toBe("");
-  });
-
   it("a new child without a gender is refused before anything is sent", async () => {
     const result = await filled();
+    expect(result.current.bookGender).toBe("");
     const n = rpc.addUnclaimedStudent.mock.calls.length;
     await act(() => result.current.handleBook());
     expect(rpc.addUnclaimedStudent.mock.calls.length).toBe(n);
