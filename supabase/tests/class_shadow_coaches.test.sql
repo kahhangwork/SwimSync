@@ -446,7 +446,7 @@ SELECT ok(
   FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace
  WHERE n.nspname='public'
    AND p.proname IN ('coach_is_active_class_shadow','coach_shadowed_class_on',
-                     'coach_rate_on','coach_attribution_kind',
+                     'coach_attribution_kind',
                      'assign_class_shadow','end_class_shadow',
                      'session_shadow_coaches');
 

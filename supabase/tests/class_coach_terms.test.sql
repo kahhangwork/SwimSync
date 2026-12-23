@@ -33,7 +33,7 @@ CREATE OR REPLACE FUNCTION pg_temp.rid(p_name TEXT) RETURNS UUID AS $$
   SELECT id FROM tenant_roles WHERE tenant_id = 'cc700000-0000-0000-0000-0000000000a0' AND name = p_name $$ LANGUAGE sql;
 SELECT pg_temp.mkuser('cc710000-0000-0000-0000-0000000000f1','cct-frontdesk@test.local',
   jsonb_build_object('role','tenant_admin','tenant_id','cc700000-0000-0000-0000-0000000000a0','admin_role_id',
-    (SELECT id FROM tenant_roles WHERE tenant_id='cc700000-0000-0000-0000-0000000000a0' AND standard_key='front_desk')));
+    (SELECT id FROM tenant_roles WHERE tenant_id='cc700000-0000-0000-0000-0000000000a0' AND standard_key='operations_assistant')));
 SELECT pg_temp.mkuser('cc710000-0000-0000-0000-0000000000d0','cct-none@test.local',
   jsonb_build_object('role','tenant_admin','tenant_id','cc700000-0000-0000-0000-0000000000a0','admin_role_id',pg_temp.rid('CCT None')));
 SELECT pg_temp.mkuser('cc710000-0000-0000-0000-0000000000d1','cct-opview@test.local',
@@ -70,14 +70,14 @@ SET LOCAL ROLE authenticated;
 
 SELECT pg_temp.as_user('cc710000-0000-0000-0000-0000000000f1');
 SELECT ok((SELECT n FROM expect) >= 2 AND pg_temp.n() = (SELECT n FROM expect),
-  'Front desk (operations edit, pricing none) sees every term row of the class');
+  'Operations assistant (operations edit, pricing none) sees every term row of the class');
 SELECT is((SELECT count(*)::int FROM class_coach_terms(ARRAY['cc720000-0000-0000-0000-000000000001']::uuid[])
             WHERE paid_coach_id = (SELECT coach FROM expect)),
-  (SELECT n FROM expect), 'Front desk: the paid coach is named on every row');
+  (SELECT n FROM expect), 'Operations assistant: the paid coach is named on every row');
 SELECT is((SELECT count(*)::int FROM class_rates WHERE class_id = 'cc720000-0000-0000-0000-000000000001'), 0,
-  'Front desk: class_rates itself is STILL closed — prices stay behind pricing:view');
+  'Operations assistant: class_rates itself is STILL closed — prices stay behind pricing:view');
 SELECT ok((SELECT count(*) FROM class_coach_terms(NULL)) >= (SELECT n FROM expect),
-  'Front desk: NULL means every visible class');
+  'Operations assistant: NULL means every visible class');
 
 SELECT pg_temp.as_user('cc710000-0000-0000-0000-0000000000d1');
 SELECT is(pg_temp.n(), (SELECT n FROM expect), 'operations:view sees the terms');

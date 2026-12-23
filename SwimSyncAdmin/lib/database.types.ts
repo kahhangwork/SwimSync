@@ -2342,6 +2342,12 @@ isOneToOne: false
 "sessions_i_am_main_on":
 { Args: { "p_session_ids": (string)[] }; Returns: string[]
                            },
+"set_class_coach":
+{ Args: { "p_class_id": string,"p_coach_id": string,"p_expected": string,"p_from": string }; Returns: string
+                           },
+"set_class_price":
+{ Args: { "p_class_id": string,"p_expected": number,"p_from": string,"p_price": number }; Returns: string
+                           },
 "set_class_terms":
 { Args: { "p_class_id": string,"p_coach_id": string,"p_correct_in_place"?: boolean,"p_day_of_week": Database["public"]['Enums']["day_of_week"],"p_effective_from"?: string,"p_end_time": string,"p_location_address"?: string,"p_location_id"?: string,"p_location_name": string,"p_price_per_lesson": number,"p_start_time": string,"p_title": string }; Returns: undefined
                            },

@@ -117,7 +117,7 @@ SELECT throws_ok($$ SELECT create_role('Bad level', '{"operations":"all","profil
   '23514', NULL, 'an invalid level is refused');
 SELECT throws_ok($$ SELECT create_role('Money only', '{"operations":"none","profile":"none","admins":"none","pricing":"none","billing":"edit","packages":"none","wages":"none","accounting":"none"}') $$,
   '23514', NULL, 'any access with Operations at none is refused (every page shows names)');
-SELECT lives_ok($$ SELECT create_role('Manager', '{"operations":"edit","profile":"view","admins":"edit","pricing":"none","billing":"view","packages":"none","wages":"none","accounting":"none"}') $$,
+SELECT lives_ok($$ SELECT create_role('Manager', '{"operations":"edit","profile":"view","admins":"edit","pricing":"view","billing":"view","packages":"none","wages":"none","accounting":"none"}') $$,
   'the owner creates a valid role');
 SELECT lives_ok($$ SELECT create_role('Nobody', '{"operations":"none","profile":"none","admins":"none","pricing":"none","billing":"none","packages":"none","wages":"none","accounting":"none"}') $$,
   'an all-none role is valid');
