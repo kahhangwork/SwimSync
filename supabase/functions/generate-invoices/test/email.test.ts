@@ -17,6 +17,7 @@ import {
 import {
   sendInvoiceEmail,
   invoiceEmailsEnabled,
+  resendGate,
   notifyGenerationBlocked,
   shouldRetryTenantEmails,
 } from "../domain/emailDelivery.ts";
@@ -59,6 +60,16 @@ Deno.test("formatSessionDate: no timezone drift, human format", () => {
 Deno.test("money: 2dp SGD", () => {
   assertEquals(money(35), "S$35.00");
   assertEquals(money(0), "S$0.00");
+});
+
+Deno.test("email speed: with no limit set, or a useless one, emails go out at most two a second", async () => {
+  await resendGate();
+  for (const limit of [undefined, 0, -1]) {
+    const from = Date.now();
+    await resendGate(limit);
+    const waited = Date.now() - from;
+    assert(waited >= 490, `limit ${limit}: the next email waited ${waited} ms, not 500`);
+  }
 });
 
 Deno.test("subject names the billing month", () => {

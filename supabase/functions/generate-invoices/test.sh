@@ -44,6 +44,7 @@ TESTS=(
   ../public-invoice/core.test.ts
   ../public-package/core.test.ts
   ../_shared/cors.test.ts
+  ../entryPoints.test.ts
   ../tierBoundaries.test.ts
 )
 

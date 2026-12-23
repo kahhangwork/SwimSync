@@ -94,7 +94,7 @@ supabase/functions/generate-invoices/test/completeness.test.ts	@typescript-eslin
 supabase/functions/generate-invoices/test/createdEmails.test.ts	@typescript-eslint/no-unused-vars	4
 supabase/functions/generate-invoices/test/credit.test.ts	@typescript-eslint/no-unused-vars	5
 supabase/functions/generate-invoices/test/emailRetry.test.ts	@typescript-eslint/no-unused-vars	3
-supabase/functions/generate-invoices/test/fixtureGuard.test.ts	@typescript-eslint/no-unused-vars	8
+supabase/functions/generate-invoices/test/fixtureGuard.test.ts	@typescript-eslint/no-unused-vars	7
 supabase/functions/generate-invoices/test/guards.test.ts	@typescript-eslint/no-unused-vars	6
 supabase/functions/generate-invoices/test/isolation.test.ts	@typescript-eslint/no-unused-vars	6
 supabase/functions/generate-invoices/test/multiClass.test.ts	@typescript-eslint/no-unused-vars	5
