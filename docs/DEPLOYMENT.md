@@ -1851,3 +1851,11 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     [run 51202748999](https://github.com/kahhangwork/SwimSync/actions/runs/51202748999) followed and passed all five parts. After the push both sites served the full SHA, and Substitutes, Change history and Credit
     notes carried text they did not carry before. `--expect` was not used: the last commit adds documents only.
     [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51201979625) passed.
+180. **Roles keeps its sort, and one link renamed · v1.2.11 (§8.249, 2026-12-23).** Admin only, live at `680ac2b4`, shipped by the test audit session. No migration or
+    function. The live pages served "Updating roles" and no longer served "Parent claims". [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51237797702) passed.
+181. **Pages outside billing match the mock-up · v1.2.12 (§8.249, 2026-12-23).** Migration `20261223000100` first (`tenants.setup_not_used`), 238 migrations and none pending.
+    On production: `guard_tenant_columns` matches local by hash, anon can neither read nor update the column, and all 3 schools start with an empty list. Rollback rehearsed
+    locally, and it restored the function production had. Five functions had only generated type changes and were not redeployed. Then the apps, live at `f0f5dcc9`.
+    The [first full run](https://github.com/kahhangwork/SwimSync/actions/runs/51244320144) failed `overview`, `packages` and `admin-table-geometry`: two expected the old wording, and one skipped a table that loaded slowly.
+    The [second](https://github.com/kahhangwork/SwimSync/actions/runs/51259963949) passed all five parts on the commit that shipped. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51263240561) passed. `--expect` was not used: the last commit changes tests only.
+    Ten live pages were opened in Chrome, and Home's amount still to come equalled Total outstanding.

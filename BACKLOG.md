@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-23 — Open work after v1.2.10. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-23 — Open work after v1.2.12. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -453,6 +453,14 @@ still show names only. Check each, and give a repeated name something to tell it
 
 **Why** — Choosing the wrong child books and bills the wrong family.
 
+### Holidays search doesn't match the date shown — **S** `[2026-12-23]`
+The Holidays table shows "Fri 25 Dec 2026", but its search reads the holiday's name and the stored date, `2026-12-25`. Searching "25 Dec" finds nothing.
+
+**Why:** an admin searches for what they can see. The holiday looks missing, and they could add it again.
+
+**Notes:** the date format changed in v1.2.12. The search runs in the database, so turn a typed "25 Dec" or "Fri 25 Dec 2026" into a date there.
+`dayMatches` in `lib/longDay.ts` holds the matching rule Trials and Make-ups use.
+
 ### Bulk database tests can stall CI
 
 **S** [2026-12-22]
@@ -670,8 +678,7 @@ A test is stale if it:
 - Best done after the admin redesign is live, because that rewrites many drivers, and before *Update Expo*.
 - **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md) and [admin](docs/plans/TEST_AUDIT_ADMIN.md) tests, and most fixes. Database, HTTP,
   Deno and browser tests are not audited yet.
-- **Left from those reports:** the clean-up in Students, Trials and Make-ups, the "Parent claims" link that should say "Parent requests"
-  (`ContactModal.tsx`, its test and `verify-contact-details.mjs`), and the table sort check. After December is billed: the unused billing code.
+- **Left from those reports:** after December is billed, the unused billing code. The rest went live in v1.2.11.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.

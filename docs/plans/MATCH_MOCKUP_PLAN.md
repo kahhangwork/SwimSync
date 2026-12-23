@@ -14,7 +14,7 @@ You're right: the menu, tabs and colours shipped, but several pages kept their o
 - ⚠ RISK 8 MITIGATION: Your other session is still editing its three commits. Do NOT touch its branch (`audit/app-tests`). Students starts only once they are on `main`. If they aren't there when the rest of step 2 is ready, Students ships later on its own.
 - ⚠ RISK 8 MITIGATION: Before any local database work I ask that session first. Loading sample data or running one browser test can wipe what it is using.
 
-## Step 2: pages outside the invoice screens (about 2.5 hours)
+## Step 2: pages outside the invoice screens. Live 23 Dec as v1.2.12
 - **Home:** the setup card counts all 10 steps and stays until each is done or marked "Not used". Trial prices count only when every class type has one, and levels only when every level has skills. The date, swimmer count, full-width money bar and "still to come" line come back.
   - Your school today: every class type has a trial price and every level has skills. Only "Packages for sale" is left, so your card should read "9 of 10 done" until you press "We don't use this" on it.
   - ⚠ RISK 6 MITIGATION: A step a role can't see counts in neither number, so the card can still close for front desk. Test owner, front desk, billing-only and packages-only.
@@ -65,6 +65,14 @@ You're right: the menu, tabs and colours shipped, but several pages kept their o
   - ⚠ RISK 11 MITIGATION: Low follows your "running low" settings. A test checks it matches the Students page.
 - **Overview, Credit notes, Attendance:** the same controls, tags and bars. No amount changes.
 - **Another difference from the first mock-up:** nothing on the live site bills by itself, so the page says you press Generate.
+
+## What release 1 left for release 2
+- **Picture tools and sample schools:** `~/.claude/plans/match-mockup-kit/` on the user's Mac, outside the repo. Its `README.md` has the steps.
+- **Shared parts to reuse:** one row of controls (`DESIGN.md`, *Page controls*), `Meter`, `RowMenu`, `longDay`, and `components/PastBookings.tsx`.
+- **The billing tables already changed once:** columns now share the spare width in `components/Table.tsx`.
+- **Accepted:** Setup and Home read at most 1,000 class types or levels, so an unfinished one past that isn't seen.
+- **Home's "still to come"** is hidden unless it equals billed minus collected.
+- **Drivers:** a change of wording on a billing page breaks tests that never open it for that reason. Search every `verify-*.mjs` for the old words first.
 
 ## Matching the mock-up (about 30 min per release)
 - I load the mock-up's two sample schools into the local test database, and remove them before any other test runs.

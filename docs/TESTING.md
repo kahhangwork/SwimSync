@@ -2085,6 +2085,7 @@ All three in CI; every case was red on the code before its fix.
 - **`verify-join-code`** (9) confirms "Yes, add this child" and reads the saved row; before, it never saved one.
   **`verify-assessment`** (29) scrolls a seven-skill level to its last column at 390px.
 - **`verify-admin-table-geometry`** (61) asserts each column: no text spills out of its cell, and none wraps in under 10rem.
+  Since 2026-12-23 it waits up to 10 s for a table's rows. A fixed pause once skipped Admins on a slow load, and the check total caught it.
 
 ### 2026-12-16 — comment purge Phase 6: two source checks and a hook rule (§8.202)
 

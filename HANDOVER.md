@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-23 — **All five releases of the admin redesign are live (v1.2.10), with the first test audit fixes.** The full browser run passed on it. December billing is next. See §9._
+_Last updated: 2026-12-23 — **The admin pages outside billing now match the approved mock-up (v1.2.12).** The billing pages are next, by 30 Dec. Then December billing. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -345,17 +345,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.249 (2026-12-23) — Pages outside billing match the mock-up
+
+**v1.2.12 is live** ([Deployment #181](docs/DEPLOYMENT.md)): release 1 of the [mock-up plan](docs/plans/MATCH_MOCKUP_PLAN.md), with "We don't use this" on the
+setup checklist. The user approved the pictures first. The first full run failed three tests and no page; the user approved a second, which passed.
+Another session shipped small Roles and Students fixes as v1.2.11 (#180) and wrote a database test report, not yet committed, in the `test-audit` worktree.
+
 ## 8.248 (2026-12-23) — Admin redesign, release 5 and the test audit live
 
 **v1.2.10 is live** ([Deployment #179](docs/DEPLOYMENT.md)), one push for three sessions' work: colour in the lists, Substitutes on covered lessons, names
 in Change history, the page left open after access is removed, and most fixes from the [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
 [app](docs/plans/TEST_AUDIT_APP.md) test audits. The user chose to deploy first and run the browser tests after. New items are in `BACKLOG.md`.
-
-## 8.247 (2026-12-23) — Admin redesign, release 4 live
-
-**v1.2.8 is live** ([Deployment #177](docs/DEPLOYMENT.md)): Billing opens on Overview, each child has a payment tag, and Home and the setup checklist are
-new. The one full browser run passed on the first try. A second session shipped small fixes as v1.2.7 (#176). A third shipped
-same-name children, shadow rates and a database test rule as v1.2.9 (#178). Two gaps found in review are in `BACKLOG.md`.
 
 ## 9. Next steps (pick with the user)
 
@@ -369,8 +369,7 @@ same-name children, shadow rates and a database test rule as v1.2.9 (#178). Two 
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · passed on the live version.** [51202748999](https://github.com/kahhangwork/SwimSync/actions/runs/51202748999), asked for by the user, passed all five parts on `a4e182c5` (v1.2.10).
-The scheduled run before it, [51201403163](https://github.com/kahhangwork/SwimSync/actions/runs/51201403163), passed on `b290c594` and was the first scheduled run on five runners. No post-deploy run is owed.
+**Full run · passed on the live version.** [51259963949](https://github.com/kahhangwork/SwimSync/actions/runs/51259963949), asked for by the user, passed all five parts on `f0f5dcc9` (v1.2.12). No post-deploy run is owed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -380,6 +379,12 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 **How to read a red one → `docs/TESTING.md` §5, "Reading a RED nightly sweep"** (screenshots FIRST, then
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
+
+### Match the mock-up · release 2, the billing pages, is next
+
+Build Step 3 of the [plan](docs/plans/MATCH_MOCKUP_PLAN.md): Lessons to mark, Packages, Overview, Credit notes and Attendance, then Monthly invoices last as its own commit.
+**It must be live by the end of 30 Dec, or it waits until December is billed.** The user approved one full browser run for it, apart from the 31 Dec one. Nothing
+goes live before they approve the pictures. The plan's *What release 1 left for release 2* says where the picture tools are.
 
 ### Wave 17 · B1 is finished, B2 is planned
 
@@ -399,11 +404,11 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commit on a billing path is `586f214f` (a test; the last code change is `f46f4eda`, the wording when a used credit note is voided). Full run 51202748999 is green on it. Any later one needs a new green run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commit on a billing path is `5c2f5cea` (narrower columns on Class types); the last migration is `fb1697d6` (the setup checklist field). Full run 51259963949 is green on both. Any later one needs a new green run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.2.10 and change no engine code and no amounts. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.2.12 and change no engine code and no amounts. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -422,7 +427,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 237 migrations through `20261222000500` verified on 2026-12-23. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 238 migrations through `20261223000100` verified on 2026-12-23. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

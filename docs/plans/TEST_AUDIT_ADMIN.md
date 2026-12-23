@@ -4,7 +4,7 @@ Scope: `SwimSyncAdmin`, 367 files, 3,321 tests, at `abd51b66`. No admin code or 
 
 ## Status
 
-Merged with release 5 of the admin redesign (2026-12-23): section 1, the first three rows of section 2, `statusTone` and `RowMenu` in section 3, and `csv`, `tableSearch`, `referralDiscount` and `classColours` in section 4. Kept on purpose: the `testTimezone` test, a cheap check that dates and the zone name agree. Still open: the table sort check, Students, Trials and Make-ups rows (after release 5), and the unused billing code (after December is billed).
+Merged with release 5 of the admin redesign (2026-12-23): section 1, the first three rows of section 2, `statusTone` and `RowMenu` in section 3, and `csv`, `tableSearch`, `referralDiscount` and `classColours` in section 4. Kept on purpose: the `testTimezone` test, a cheap check that dates and the zone name agree. The table sort check and the Students, Trials and Make-ups rows went live in v1.2.11 (2026-12-23). Still open: the unused billing code (after December is billed).
 
 ## Result
 
