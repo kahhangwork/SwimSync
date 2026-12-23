@@ -24,7 +24,7 @@ class-students	44
 class-terms	11
 coach-disable	13
 coach-marking	31
-coach-remove-student	20
+coach-remove-student	23
 coach-roster	33
 coach-schedule-roles	28
 coach-wages	10
@@ -68,8 +68,8 @@ roles	13
 schedule-week	21
 single-child-packages	20
 smoke-admin	82
-smoke-app	85
-stale-screen	22
+smoke-app	89
+stale-screen	23
 student-identity	14
 tenant-admin	10
 tenant-branding	6

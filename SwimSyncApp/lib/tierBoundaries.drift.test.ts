@@ -9,7 +9,8 @@ type Page = { page: string; feature: string | null };
 const PAGES: Page[] = [
   { page: "app/(coach)/classes/[id]/roster.tsx", feature: "roster" },
   { page: "app/(coach)/classes/[id]/attendance.tsx", feature: "mark-attendance" },
-  { page: "app/(coach)/schedule/index.tsx", feature: "schedule" },
+  { page: "app/(coach)/schedule/index.tsx", feature: "mark-attendance" },
+  { page: "app/(coach)/week/index.tsx", feature: "mark-attendance" },
   { page: "app/(parent)/home/index.tsx", feature: "parent-home" },
   { page: "app/(parent)/home/add-child.tsx", feature: "add-child" },
   { page: "app/(parent)/home/child/[id].tsx", feature: "child-profile" },
@@ -28,7 +29,7 @@ const PAGES: Page[] = [
   { page: "app/(auth)/reset-password.tsx", feature: "reset-password" },
   { page: "app/(auth)/forgot-password.tsx", feature: "forgot-password" },
   { page: "app/(coach)/classes/[id]/grade.tsx", feature: "grade" },
-  { page: "app/(coach)/pay/index.tsx", feature: "coach-pay" },
+  { page: "app/(coach)/pay/index.tsx", feature: "coach-settings" },
   { page: "app/(parent)/profile/index.tsx", feature: "profile" },
   { page: "app/(parent)/profile/contact.tsx", feature: "contact" },
   { page: "app/(parent)/home/join-tenant.tsx", feature: "join-tenant" },

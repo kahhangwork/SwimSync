@@ -12,7 +12,7 @@ export const fetchCoach = (session: Session) =>
 export const fetchTenantPaynow = (tenantId: string) =>
   supabase
     .from("tenants")
-    .select("paynow_qr_url, paynow_uen, paynow_mobile")
+    .select("display_name, paynow_qr_url, paynow_uen, paynow_mobile")
     .eq("id", tenantId)
     .maybeSingle();
 

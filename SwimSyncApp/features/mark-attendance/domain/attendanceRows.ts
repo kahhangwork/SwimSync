@@ -87,3 +87,21 @@ export function cancelledBlock(
     }. Nothing is marked for a cancelled lesson; if it is going ahead after all, ask them to restore it.`,
   };
 }
+
+export const LOAD_FAILED: Extract<MarkableCheck, { ok: false }> = {
+  ok: false,
+  title: "This lesson could not be loaded",
+  detail: "Check your connection and try again.",
+};
+
+export function withNotices(
+  marks: Record<string, AttState>,
+  told: ReadonlySet<string>
+): Record<string, AttState> {
+  return Object.fromEntries(
+    Object.entries(marks).map(([id, state]) => [
+      id,
+      told.has(id) && state.top === "unmarked" ? { top: "absent" as const, sub: null } : state,
+    ])
+  );
+}

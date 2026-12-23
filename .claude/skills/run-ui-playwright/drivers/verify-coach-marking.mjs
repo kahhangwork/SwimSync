@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execFileSync } from "node:child_process";
-import { launch, loginExpo, pressByText, waitForAny, visibleText, installDerivedClock, unmarkedOnMarking, ADMIN, EXPO } from "./lib.mjs";
+import { launch, loginExpo, waitForAny, visibleText, installDerivedClock, unmarkedOnMarking, ADMIN, EXPO, saveMarks, saveOffered, SAVE_TEXT } from "./lib.mjs";
 
 const API_URL = "http://127.0.0.1:54321";
 for (const u of [ADMIN, EXPO]) {
@@ -126,11 +126,11 @@ async function openCoach(email) {
 
 async function openMarking(page, cls, from, childName) {
   await page.goto(attendanceUrl(cls, from), { waitUntil: "domcontentloaded" });
-  return screenUntil(page, (t) => t.includes(childName) && /(Save Attendance|You're shadowing)/.test(t), 30000);
+  return screenUntil(page, (t) => t.includes(childName) && (SAVE_TEXT.test(t) || /You're shadowing/.test(t)), 30000);
 }
 
 async function saveAndToast(page) {
-  if (!(await pressByText(page, "Save Attendance", 0, { optional: true }))) return false;
+  if (!(await saveMarks(page).then(() => true, () => false))) return false;
   return waitForAny(page.getByText("Attendance saved."), { timeout: 15000 }).then(() => true, () => false);
 }
 
@@ -165,7 +165,7 @@ try {
 
   let t = await openMarking(page, BILLED, "roster", "CoachMark Billedkid");
   check("the main coach's screen is titled 'Mark Attendance' with a Save button",
-    /(^|\n)Mark Attendance\n/.test(t) && !/Lesson Attendance/.test(t) && /Save Attendance/.test(t)
+    /(^|\n)Mark Attendance\n/.test(t) && !/Lesson Attendance/.test(t) && SAVE_TEXT.test(t)
       && /CoachMark Billed · /.test(t),
     t.slice(0, 120).replace(/\n/g, " | "));
 
@@ -197,7 +197,7 @@ try {
 
   t = await openMarking(page, BILLED, "roster", "CoachMark Billedkid");
   check("the re-opened screen loads the lesson (Billedkid + Otherkid, Save offered)",
-    /CoachMark Billedkid/.test(t) && /CoachMark Otherkid/.test(t) && /Save Attendance/.test(t));
+    /CoachMark Billedkid/.test(t) && /CoachMark Otherkid/.test(t) && SAVE_TEXT.test(t));
   const n1 = cnRequests.length;
   const toast2 = await saveAndToast(page);
   check("the no-change re-save saves ('Attendance saved.')", toast2);
@@ -213,7 +213,7 @@ try {
 
   check("PRECONDITION: the Fresh class has no lesson_sessions row", sql(freshSessionsQ) === "", sql(freshSessionsQ));
   t = await openMarking(page, FRESH, null, "CoachMark Freshkid");
-  check("the Fresh screen shows Freshkid unmarked (the 'Not marked' tag)",
+  check("the Fresh screen shows Freshkid unmarked (neither button pressed)",
     /CoachMark Freshkid/.test(t) && (await unmarkedOnMarking(page)) >= 1 && /CoachMark Fresh · /.test(t));
   const n2 = cnRequests.length;
   const pressedFresh = await pressInCard(page, "CoachMark Freshkid", "Present");
@@ -236,7 +236,7 @@ try {
 
   t = await openMarking(page, SHADOWED, "roster", "CoachMark Shadowkid");
   check("the main coach sees the Shadowed class as 'Mark Attendance' with Save",
-    /(^|\n)Mark Attendance\n/.test(t) && !/Lesson Attendance/.test(t) && /Save Attendance/.test(t)
+    /(^|\n)Mark Attendance\n/.test(t) && !/Lesson Attendance/.test(t) && SAVE_TEXT.test(t)
       && /CoachMark Shadowed · /.test(t),
     t.slice(0, 120).replace(/\n/g, " | "));
   await coach.browser.close();
@@ -247,7 +247,7 @@ try {
   check("⚠ the shadow's screen is titled 'Lesson Attendance' (not 'Mark Attendance')",
     /(^|\n)Lesson Attendance\n/.test(t) && !/Mark Attendance/.test(t) && /CoachMark Shadowed · /.test(t),
     t.slice(0, 120).replace(/\n/g, " | "));
-  check("…with NO Save button", !/Save Attendance/.test(t));
+  check("…with NO Save button", !SAVE_TEXT.test(t) && !(await saveOffered(shadow.page)));
   check("…and the shadowing notice", /You're shadowing this lesson/.test(t) && /The main coach records attendance/.test(t));
   check("the shadow's visit wrote no lesson_sessions row", sql(shadowSessionsQ) === "0", sql(shadowSessionsQ));
   check("no dialog fired anywhere in the run", dialogs.length === 0, dialogs.join(" / "));

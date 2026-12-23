@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { loginAdmin, loginExpo, tap, rowIn, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText, pollUntil } from "./lib.mjs";
+import { loginAdmin, loginExpo, tap, rowIn, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText, pollUntil, saveMarks } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(`docker exec -i supabase_db_SwimSync psql -U postgres -tAc ${JSON.stringify(q.replace(/\s+/g, " ").trim())}`,
@@ -68,7 +68,7 @@ async function coachMark(page, cls, iso, status) {
   await page.waitForTimeout(1500);
   await pressByText(page, status);
   await page.waitForTimeout(600);
-  await pressByText(page, "Save Attendance");
+  await saveMarks(page);
 }
 
 const parentAva = await mobile();
