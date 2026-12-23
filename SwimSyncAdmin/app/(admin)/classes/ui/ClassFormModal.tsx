@@ -183,7 +183,7 @@ export function ClassFormModal({
             />
           ) : !editingId ? (
             <p className="self-end rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
-              Your role can&apos;t set prices, so this class starts at S$0 a lesson. Ask someone with Pricing access to set the price before its first lesson. Lessons taught before then stay at S$0.
+              Your role can&apos;t set prices, so this class starts at S$0 a lesson. Ask someone with Pricing access to set the price before its first lesson. Lessons on earlier days stay at S$0 unless the price is saved as “Fixing a mistake”.
             </p>
           ) : rate ? (
             <p className="self-end text-body text-ink-secondary">
