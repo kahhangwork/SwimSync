@@ -124,7 +124,7 @@ try {
     (await page.locator("body").innerText()).includes("Pay Driver Parent"));
 
   const claimedRow = await rowIn(page.locator("table"), "Pay Driver Parent");
-  await claimedRow.getByRole("button", { name: /Mark Paid/ }).click();
+  await claimedRow.getByRole("button", { name: "Confirm payment", exact: true }).click();
   await pollUntil(() => sql(`SELECT count(*) FROM invoices i JOIN parents p ON p.id = i.parent_id
     JOIN profiles pr ON pr.id = p.profile_id
     WHERE pr.full_name = 'Pay Driver Parent' AND i.status = 'paid'`) !== "0");

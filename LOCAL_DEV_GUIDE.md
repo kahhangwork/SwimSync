@@ -132,7 +132,7 @@ Created by `supabase/seed.sql` on every `supabase db reset`.
    **Students → No class yet** → assign the child to
    *Saturday Beginners*.
 3. Mobile app → log out → log in as the **coach** → **mark attendance**.
-4. Admin → **Invoices** → pick the billing month → **Generate Invoices**.
+4. Admin → **Invoices** → **Bill an earlier month** if the card isn't on the right one → **Generate invoices for (month)**.
 5. Mobile app → log in as the parent → **Billing** → see the invoice.
 
 ### Invoice generation — the two modes
@@ -196,7 +196,7 @@ in and their status flipping `invited` → `active`.
    > trials through their **tenant admin** account, which they hold anyway.
 2. Admin → **Students** → they show as **No parent account**, with a filter chip counting
    them.
-3. Admin → **Invoices** → **Generate Invoices** for a completed month. If a walk-in has a
+3. Admin → **Invoices** → **Generate invoices** for a completed month. If a walk-in has a
    **paid** trial in that month, generation creates everyone else's invoices but
    **refuses to close the month**, names the child, and offers *Paid outside SwimSync*
    (an amount is required) or *Write off* inline.

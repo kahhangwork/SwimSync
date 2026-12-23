@@ -1,8 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { Download, MessageCircle } from "lucide-react";
 import { Button } from "@/components/Button";
+import { ListCount } from "@/components/ListCount";
 import { TableFilters } from "@/components/TableFilters";
+import { SearchBy } from "@/components/ui/SearchBy";
+import { Segmented } from "@/components/ui/Segmented";
+import { Toolbar } from "@/components/ui/Toolbar";
 import type { TableChoice } from "@/lib/tableQuery";
 import { STATUS_FILTERS } from "../constants";
 import type { InvoiceColumn, InvoiceQuery, SearchField } from "../types";
@@ -31,6 +36,8 @@ export function InvoiceToolbar({
   onExportCsv,
   onOpenQueue,
   exportNotice,
+  total,
+  shown,
 }: {
   searchField: SearchField;
   setSearchField: (f: SearchField) => void;
@@ -47,64 +54,50 @@ export function InvoiceToolbar({
   onExportCsv: () => void;
   onOpenQueue: () => void;
   exportNotice: string | null;
+  total: number | undefined;
+  shown: number | undefined;
 }) {
+  const narrowed = !!search.trim() || statusFilter !== "All";
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <div className="flex overflow-hidden rounded-control border border-border-strong bg-surface focus-within:ring-2 focus-within:ring-primary">
-          <select
-            value={searchField}
-            onChange={(e) => setSearchField(e.target.value as SearchField)}
-            className="border-r border-border-strong bg-ground px-2 py-2.5 text-body text-ink-secondary focus:outline-none"
-            aria-label="Search by"
-          >
-            <option value="parent">Parent</option>
-            <option value="student">Student</option>
-          </select>
-          <input
-            type="text"
-            placeholder={searchField === "student" ? "Search student name…" : "Search parent name…"}
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="w-52 px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none"
-          />
-        </div>
-        <div className="flex flex-wrap gap-1.5">
-          {STATUS_FILTERS.map((f) => (
-            <button
-              key={f}
-              type="button"
-              aria-pressed={statusFilter === f}
-              onClick={() => setStatusFilter(f)}
-              className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
-                statusFilter === f
-                  ? "bg-selected text-ink border border-border-strong"
-                  : "bg-surface border border-border text-ink-secondary hover:bg-ground"
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
+      <Toolbar className="mb-3">
+        <SearchBy
+          value={searchField}
+          options={[["parent", "Parent"], ["student", "Student"]]}
+          onField={setSearchField}
+          placeholder={`Search ${searchField} name…`}
+          search={search}
+          onSearch={setSearch}
+        />
+        <Segmented label="Status" value={statusFilter} options={STATUS_FILTERS.map((f) => ({ value: f, label: f }))} onChange={setStatusFilter} />
         <TableFilters
           columns={columns}
           filters={filters}
           loadChoices={loadChoices}
           onChange={setFilters}
           onClear={clearAll}
-          narrowed={!!search.trim() || statusFilter !== "All"}
+          narrowed={narrowed}
         />
-        <div className="ml-auto flex flex-wrap gap-2">
-          <Button variant="outline" disabled={exportDisabled} onClick={onExportCsv}>
-            <Download className="h-4 w-4" />
-            Export CSV
-          </Button>
-          <Button variant="outline" disabled={remindersDisabled} onClick={onOpenQueue}>
-            <MessageCircle className="h-4 w-4" />
-            WhatsApp reminders
-          </Button>
-        </div>
-      </div>
+      </Toolbar>
+      <Toolbar
+        end={
+          <>
+            <Link href="/credit-notes" className="inline-flex h-9 items-center rounded-control border border-border-strong bg-surface px-4 text-body font-semibold text-ink hover:bg-ground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary">
+              Credit notes
+            </Link>
+            <Button variant="outline" disabled={exportDisabled} onClick={onExportCsv}>
+              <Download className="h-4 w-4" />
+              Export CSV
+            </Button>
+            <Button variant="outline" disabled={remindersDisabled} onClick={onOpenQueue}>
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp reminders
+            </Button>
+          </>
+        }
+      >
+        <ListCount noun="invoices" total={total} shown={shown} narrowed={narrowed || Object.keys(filters).length > 0} />
+      </Toolbar>
       {exportNotice && (
         <div className="mb-4 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-2.5 text-body text-status-warning-text">
           {exportNotice}

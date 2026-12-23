@@ -110,17 +110,17 @@ describe("InvoiceTable", () => {
     expect(details(c)).toContain("Parent says paid 01/10/2026");
   });
 
-  it("Mark Paid appears only on outstanding rows", () => {
+  it("Mark paid appears only on outstanding rows", () => {
     setup({
       visible: [inv({ id: "inv-1" }), inv({ id: "inv-2", status: "paid" })],
     });
     const [o, p] = bodyRows();
-    expect(within(o).getByRole("button", { name: /Mark Paid/ })).toBeTruthy();
-    expect(within(p).queryByRole("button", { name: /Mark Paid/ })).toBeNull();
+    expect(within(o).getByRole("button", { name: /Mark paid/ })).toBeTruthy();
+    expect(within(p).queryByRole("button", { name: /Mark paid/ })).toBeNull();
     expect(within(p).queryAllByRole("button")).toEqual([]);
   });
 
-  it("Mark Paid acts on THAT row, once", () => {
+  it("Mark paid acts on THAT row, once", () => {
     const props = setup({
       visible: [
         inv({ id: "inv-1", parent_name: "Alice Tan" }),
@@ -128,12 +128,12 @@ describe("InvoiceTable", () => {
         inv({ id: "inv-3", parent_name: "Dana Lim" }),
       ],
     });
-    fireEvent.click(within(bodyRows()[1]).getByRole("button", { name: /Mark Paid/ }));
+    fireEvent.click(within(bodyRows()[1]).getByRole("button", { name: /Mark paid/ }));
     expect(props.onMarkPaid).toHaveBeenCalledTimes(1);
     expect(props.onMarkPaid).toHaveBeenCalledWith("inv-2");
   });
 
-  it("a failed Mark Paid says why in that row only", () => {
+  it("a failed Mark paid says why in that row only", () => {
     setup({
       visible: [inv({ id: "inv-1" }), inv({ id: "inv-2" })],
       payErrors: new Map([["inv-2", "Not marked paid: invoice is already paid."]]),
@@ -151,7 +151,7 @@ describe("InvoiceTable", () => {
     const buttons = bodyRows().map(
       (r) => within(r).getAllByRole("button")[0] as HTMLButtonElement
     );
-    expect(buttons.map((b) => b.textContent)).toEqual(["Mark Paid", "Saving…", "Mark Paid"]);
+    expect(buttons.map((b) => b.textContent)).toEqual(["Mark paid", "Saving…", "Mark paid"]);
     expect(buttons.map((b) => b.disabled)).toEqual([false, true, false]);
   });
 
@@ -183,10 +183,10 @@ describe("InvoiceTable", () => {
     expect(details(never)).toBe("");
   });
 
-  it("Mark Paid is the one inline action; WhatsApp and Copy link sit in the row menu", () => {
+  it("Mark paid is the one inline action; WhatsApp and Copy link sit in the row menu", () => {
     setup({ visible: [inv()] });
     const row = bodyRows()[0];
-    expect(within(row).getByRole("button", { name: /Mark Paid/ })).toBeTruthy();
+    expect(within(row).getByRole("button", { name: /Mark paid/ })).toBeTruthy();
     expect(within(row).queryByRole("button", { name: /WhatsApp/ })).toBeNull();
     expect(within(row).queryByRole("button", { name: /Copy link/ })).toBeNull();
     fireEvent.click(within(row).getByRole("button", { name: "More actions" }));
@@ -263,6 +263,27 @@ describe("InvoiceTable", () => {
     expect(within(rowOf("Claimed Chan")).queryByText("Claimed")).not.toBeNull();
     expect(within(rowOf("Claimed Chan")).queryByText("Overdue")).toBeNull();
     expect(within(rowOf("Fresh Fong")).queryByText("Outstanding")).not.toBeNull();
+  });
+
+  it("the main button follows the status, and an overdue row keeps Mark paid in its menu", () => {
+    const rows = [
+      inv({ id: "a", parent_name: "Late Lee", is_overdue: true }),
+      inv({ id: "b", parent_name: "Claimed Chan", is_overdue: true, paid_claimed_at: STAMP }),
+      inv({ id: "c", parent_name: "No Phone Ng", is_overdue: true, wa_number: null }),
+      inv({ id: "d", parent_name: "Fresh Fong" }),
+      inv({ id: "e", parent_name: "Paid Pang", status: "paid" }),
+    ];
+    const props = setup({ visible: rows });
+    const main = bodyRows().map((r) => within(cells(r)[9]).queryAllByRole("button")[0]?.textContent ?? cells(r)[9].textContent);
+    expect(main).toEqual(["Send reminder", "Confirm payment", "Mark paid", "Mark paid", "—"]);
+    fireEvent.click(within(bodyRows()[1]).getByRole("button", { name: "Confirm payment" }));
+    expect(props.onMarkPaid).toHaveBeenLastCalledWith("b");
+    fireEvent.click(within(bodyRows()[0]).getByRole("button", { name: "Send reminder" }));
+    expect(props.onWhatsApp).toHaveBeenLastCalledWith(rows[0]);
+    fireEvent.click(within(bodyRows()[0]).getByRole("button", { name: "More actions" }));
+    fireEvent.click(within(bodyRows()[0]).getByRole("button", { name: "Mark paid" }));
+    expect(props.onMarkPaid).toHaveBeenLastCalledWith("a");
+    expect(props.onWhatsApp).toHaveBeenCalledTimes(1);
   });
 
   it("the Due column shows the stored date, day and month", () => {

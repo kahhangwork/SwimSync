@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle, Link as LinkIcon, MessageCircle } from "lucide-react";
+import { Link as LinkIcon, MessageCircle } from "lucide-react";
 import { formatSgStamp } from "@/lib/lessonDates";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
@@ -14,11 +14,31 @@ import {
 } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
+import { Person } from "@/components/ui/Person";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { dayMonthLabel, invoiceTag } from "@/lib/invoiceTag";
 import { DMY } from "../constants";
 import type { InvoiceRow } from "../types";
 import { formatBillingMonth, invoiceDetails } from "../domain/invoiceRows";
+import { mainAction } from "../domain/invoiceAction";
+
+const chatNote = (inv: InvoiceRow) =>
+  inv.reminded_at ? `Chat opened ${formatSgStamp(inv.reminded_at, DMY)}` : "Open a pre-filled WhatsApp chat";
+
+type MainProps = { inv: InvoiceRow; saving: boolean; onMarkPaid: (id: string) => void; onWhatsApp: (inv: InvoiceRow) => void };
+
+function MainButton({ inv, saving, onMarkPaid, onWhatsApp }: MainProps) {
+  const action = mainAction(inv);
+  if (saving) return <Button size="sm" variant="outline" disabled>Saving…</Button>;
+  if (action === "remind") {
+    return <Button size="sm" variant="outline" title={chatNote(inv)} onClick={() => onWhatsApp(inv)}>Send reminder</Button>;
+  }
+  return (
+    <Button size="sm" variant="outline" onClick={() => onMarkPaid(inv.id)}>
+      {action === "confirm" ? "Confirm payment" : "Mark paid"}
+    </Button>
+  );
+}
 
 export function InvoiceTable({
   loading,
@@ -57,7 +77,7 @@ export function InvoiceTable({
 
   return (
     <>
-      <Table>
+      <Table pinned="both" className="[&_:is(th,td)]:px-2 [&_:is(th,td):first-child]:!pl-4">
         <Thead>
           <Th sort={sort} sortKey="parent_name">Parent</Th>
           <Th sort={sort} sortKey="student_names">Student</Th>
@@ -86,7 +106,7 @@ export function InvoiceTable({
           ) : (
             visible.map((inv) => (
               <Tr key={inv.id}>
-                <Td className="font-medium text-ink">{inv.parent_name}</Td>
+                <Td className="font-medium text-ink"><Person name={inv.parent_name} /></Td>
                 <Td>
                   <NameStack names={inv.student_name_list} />
                 </Td>
@@ -113,27 +133,14 @@ export function InvoiceTable({
                   <CellInfo about={inv.parent_name} lines={invoiceDetails(inv)} />
                 </Td>
                 <Td>
-                  {inv.status === "outstanding" && (
+                  {inv.status === "outstanding" ? (
                     <div className="flex items-center gap-1.5">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={markingPaid.has(inv.id)}
-                        onClick={() => onMarkPaid(inv.id)}
-                      >
-                        <CheckCircle className="h-3.5 w-3.5" />
-                        {markingPaid.has(inv.id) ? "Saving…" : "Mark Paid"}
-                      </Button>
+                      <MainButton inv={inv} saving={markingPaid.has(inv.id)} onMarkPaid={onMarkPaid} onWhatsApp={onWhatsApp} />
                       <RowMenu>
-                        {inv.wa_number ? (
-                          <RowMenuItem
-                            onClick={() => onWhatsApp(inv)}
-                            title={
-                              inv.reminded_at
-                                ? `Chat opened ${formatSgStamp(inv.reminded_at, DMY)}`
-                                : "Open a pre-filled WhatsApp chat"
-                            }
-                          >
+                        {mainAction(inv) === "remind" ? (
+                          <RowMenuItem disabled={markingPaid.has(inv.id)} onClick={() => onMarkPaid(inv.id)}>Mark paid</RowMenuItem>
+                        ) : inv.wa_number ? (
+                          <RowMenuItem onClick={() => onWhatsApp(inv)} title={chatNote(inv)}>
                             <span className="inline-flex items-center gap-1.5">
                               <MessageCircle className="h-3.5 w-3.5" />
                               WhatsApp
@@ -162,7 +169,7 @@ export function InvoiceTable({
                         </span>
                       )}
                     </div>
-                  )}
+                  ) : "—"}
                   {payErrors.has(inv.id) && (
                     <div className="mt-0.5 max-w-xs whitespace-normal text-status-danger-text" role="alert">
                       {payErrors.get(inv.id)}

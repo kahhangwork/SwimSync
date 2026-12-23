@@ -2,7 +2,8 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil, inRowOf, untilText, waitForAny } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil, inRowOf, untilText } from "./lib.mjs";
+import { generateButton, pickBillingMonth } from "./billing-month.mjs";
 
 const sql = (q) =>
   execSync(
@@ -27,8 +28,9 @@ const MARKED_ROW = sgDayLabel(markedIso);
 const NEXT_1 = sgLabel(next1Iso, DAY_MON);
 const NEXT_2 = sgLabel(next2Iso, DAY_MON);
 
-const TODAY_SGT = new Date(`${missingIso}T04:00:00Z`);
-TODAY_SGT.setUTCDate(TODAY_SGT.getUTCDate() + 4);
+const TODAY_SGT = new Date(`${missingIso}T00:30:00Z`);
+do TODAY_SGT.setUTCDate(TODAY_SGT.getUTCDate() + 1);
+while (TODAY_SGT.toISOString().slice(0, 7) === missingIso.slice(0, 7) || TODAY_SGT - new Date(`${missingIso}T00:30:00Z`) < 4 * 24 * 60 * 60 * 1000);
 console.log(`scenario: missing "${MISSING}", marked "${MARKED_ROW}", future "${NEXT_1}"/"${NEXT_2}"`);
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -52,10 +54,9 @@ await loginAdmin(admin, "coach@swimsync.test", "password123");
 
 async function openCoverageModal() {
   await admin.goto(`${ADMIN}/invoices`);
-  await waitForAny(admin.getByTestId("billing-months"));
-  await admin.fill('input[type="month"]', missingIso.slice(0, 7));
+  await pickBillingMonth(admin, missingIso.slice(0, 7));
   await admin.waitForTimeout(500);
-  await admin.getByRole("button", { name: /Generate Invoices/i }).click();
+  await generateButton(admin).click();
   await settles(admin, () => /lessons marked|fully\s+marked/.test(document.body.innerText));
   return admin.innerText("body");
 }

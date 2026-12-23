@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TablePager } from "@/components/TablePager";
 import { PageHeader } from "@/components/PageHeader";
@@ -11,6 +11,7 @@ import { useOrphans } from "./domain/useOrphans";
 import { usePendingDebits } from "./domain/usePendingDebits";
 import { useGenerate } from "./domain/useGenerate";
 import { useBillingMonths } from "./domain/useBillingMonths";
+import { useCloseMonth } from "./domain/useCloseMonth";
 import { generateBlockedReason } from "./domain/generateBlockedReason";
 import { OutstandingCards } from "./ui/OutstandingCards";
 import { InvoiceToolbar } from "./ui/InvoiceToolbar";
@@ -18,7 +19,6 @@ import { InvoiceTable } from "./ui/InvoiceTable";
 import { UnclaimedModal } from "./ui/UnclaimedModal";
 import { OrphanReport } from "./ui/OrphanReport";
 import { PendingDebits } from "./ui/PendingDebits";
-import { GenerationPanel } from "./ui/GenerationPanel";
 import { CloseMonthCard } from "./ui/CloseMonthCard";
 import { BillingMonthsCard } from "./ui/BillingMonthsCard";
 import { ConfirmGenerateModal } from "./ui/ConfirmGenerateModal";
@@ -26,7 +26,7 @@ import { BlockedLessonsModal } from "./ui/BlockedLessonsModal";
 import { ReminderQueue } from "./ui/ReminderQueue";
 import { ChangeDueDateModal } from "./ui/ChangeDueDateModal";
 import { useInvoiceAccess } from "./domain/useInvoiceAccess";
-import { STATUS_FILTERS } from "./constants";
+import { STATUS_FILTERS, UNPAID } from "./constants";
 
 export default function InvoicesPage() {
   return (
@@ -46,6 +46,7 @@ function InvoicesInner() {
   const orphans = useOrphans(tenantId);
   const debits = usePendingDebits(tenantId);
   const months = useBillingMonths();
+  const [lookingUp, setLookingUp] = useState(false);
   const generate = useGenerate({
     tenantId,
     setUnclaimed: unclaimed.setUnclaimed,
@@ -59,7 +60,7 @@ function InvoicesInner() {
   });
 
   useEffect(() => {
-    const status = [...STATUS_FILTERS, "Overdue"].find((name) => name.toLowerCase() === asked);
+    const status = STATUS_FILTERS.find((name) => name.toLowerCase() === asked);
     if (status) list.setStatusFilter(status);
     tenant.loadTenant().then((tid) => {
       if (tid) {
@@ -70,7 +71,18 @@ function InvoicesInner() {
     });
   }, []);
 
-  const blocked = generateBlockedReason(months.rows, generate.genMonth);
+  const close = useCloseMonth({
+    rows: months.rows,
+    rowsLoaded: months.loaded,
+    rowsFailed: Boolean(months.loadError),
+    genMonth: generate.genMonth,
+    setGenMonth: generate.setGenMonth,
+    latestBillableMonth: generate.latestBillableMonth,
+    generating: generate.generating,
+    dialogOpen: lookingUp || generate.showConfirm || unclaimed.unclaimed.length > 0 || generate.blockedLessons.length > 0,
+    tenantId,
+  });
+  const blocked = generateBlockedReason(months.rows, close.month);
   const blockedReason = blocked && {
     monthLabel: blocked.monthLabel,
     count: blocked.blocking.length,
@@ -79,13 +91,7 @@ function InvoicesInner() {
 
   return (
     <div>
-      <PageHeader title="Monthly invoices" related={{ href: "/credit-notes", label: "Credit notes" }} />
-
-      <OutstandingCards
-        summary={list.summary}
-        known={list.summaryKnown}
-        search={list.search}
-      />
+      <PageHeader title="Monthly invoices" />
 
       {isPlatformAdmin && !tenantId && (
         <div className="mb-5 rounded-card border border-status-warning-border bg-status-warning-bg p-4 text-body text-status-warning-text">
@@ -94,6 +100,47 @@ function InvoicesInner() {
           as that business&rsquo;s admin to generate their invoices.
         </div>
       )}
+
+      <CloseMonthCard
+        close={close}
+        latestBillableMonth={generate.latestBillableMonth}
+        generating={generate.generating}
+        onGenerate={generate.openConfirm}
+        genResult={generate.genResult}
+        blockedReason={blockedReason}
+      >
+        <BillingMonthsCard
+          rows={months.rows}
+          loaded={months.loaded}
+          loadError={months.loadError}
+          showAll={months.showAll}
+          setShowAll={months.setShowAll}
+          expanded={months.expanded}
+          setExpanded={months.setExpanded}
+          staleNote={months.staleNote}
+          onSelectMonth={close.pick}
+          onOpenUnclaimed={async (row) => {
+            if (close.locked) return;
+            setLookingUp(true);
+            try {
+              await months.openUnclaimed(row, close.pick, unclaimed.setUnclaimed);
+            } finally {
+              setLookingUp(false);
+            }
+          }}
+          onOpenBlocked={(row) => {
+            if (close.locked) return;
+            close.pick(row.month);
+            generate.setBlockedLessons(row.recentRuns[0]?.blocking ?? []);
+          }}
+          recordedLater={orphans.orphans}
+          undelivered={months.undelivered}
+          undeliveredError={months.undeliveredError}
+          resendingInvoice={months.resendingInvoice}
+          resendInvoiceError={months.resendInvoiceError}
+          onResendInvoice={months.resendInvoice}
+        />
+      </CloseMonthCard>
 
       <PendingDebits
         pendingDebits={debits.pendingDebits}
@@ -110,41 +157,6 @@ function InvoicesInner() {
         orphanError={orphans.orphanError}
         onSettle={orphans.handleSettleOrphan}
       />
-
-      <CloseMonthCard>
-        <GenerationPanel
-          genMonth={generate.genMonth}
-          setGenMonth={generate.setGenMonth}
-          latestBillableMonth={generate.latestBillableMonth}
-          generating={generate.generating}
-          onGenerate={generate.openConfirm}
-          genResult={generate.genResult}
-          blockedReason={blockedReason}
-        />
-        <BillingMonthsCard
-          rows={months.rows}
-          loaded={months.loaded}
-          loadError={months.loadError}
-          showAll={months.showAll}
-          setShowAll={months.setShowAll}
-          expanded={months.expanded}
-          setExpanded={months.setExpanded}
-          staleNote={months.staleNote}
-          onSelectMonth={generate.setGenMonth}
-          onOpenUnclaimed={(row) =>
-            months.openUnclaimed(row, generate.setGenMonth, unclaimed.setUnclaimed)
-          }
-          onOpenBlocked={(row) => {
-            generate.setGenMonth(row.month);
-            generate.setBlockedLessons(row.recentRuns[0]?.blocking ?? []);
-          }}
-          undelivered={months.undelivered}
-          undeliveredError={months.undeliveredError}
-          resendingInvoice={months.resendingInvoice}
-          resendInvoiceError={months.resendInvoiceError}
-          onResendInvoice={months.resendInvoice}
-        />
-      </CloseMonthCard>
 
       <UnclaimedModal
         unclaimed={unclaimed.unclaimed}
@@ -179,6 +191,14 @@ function InvoicesInner() {
         }}
       />
 
+      <OutstandingCards
+        summary={list.summary}
+        known={list.summaryKnown}
+        search={list.search}
+        picked={Object.keys(list.query.filters).length === 1 ? list.statusFilter : ""}
+        onPick={(status) => list.setFilters(status === "All" ? {} : { status: status === "Outstanding" ? UNPAID : [status] })}
+      />
+
       <InvoiceToolbar
         searchField={list.searchField}
         setSearchField={list.setSearchField}
@@ -195,6 +215,8 @@ function InvoicesInner() {
         onExportCsv={list.handleExportCsv}
         onOpenQueue={list.openQueue}
         exportNotice={list.exportNotice}
+        total={list.page?.scopeTotal}
+        shown={list.page?.total}
       />
 
       {list.queueLoading && <p role="status">Loading all unpaid invoices…</p>}

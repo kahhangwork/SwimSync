@@ -2,10 +2,11 @@
 import os from "node:os";
 import path from "node:path";
 import { launch, loginAdmin, tap, sql, pollUntil, untilText, waitForAny, ADMIN } from "./lib.mjs";
+import { billingMonthRow, generateButton, pickBillingMonth } from "./billing-month.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
-const EXPECTED_CHECKS = 17;
+const EXPECTED_CHECKS = 18;
 const results = [];
 const check = (label, pass, detail = "") => {
   results.push(!!pass);
@@ -28,9 +29,8 @@ const { browser, page } = await launch();
 
 async function openConfirm() {
   await page.goto(`${ADMIN}/invoices`);
-  await waitForAny(page.getByTestId(`billing-month-${month}`));
-  await page.locator('input[type="month"]').fill(month);
-  await tap(page.getByRole("button", { name: "Generate Invoices", exact: true }), "Generate Invoices");
+  await pickBillingMonth(page, month);
+  await tap(generateButton(page), "Generate invoices");
   await untilText(page, ["fully marked for", "Cannot generate", "No classes with enrolled", "Couldn't check attendance"]);
   return page.evaluate(() => document.body.innerText);
 }
@@ -82,8 +82,10 @@ try {
   check("the month is sealed with that one invoice", seals() === `${month}/1`, seals());
 
   await page.goto(`${ADMIN}/invoices`);
-  const row = page.getByTestId(`billing-month-${month}`);
-  await waitForAny(row);
+  await waitForAny(page.getByTestId("billing-months"));
+  check("once the month is closed the card moves on, and Generate waits for the new month to end",
+    await generateButton(page).isDisabled(), await page.getByTestId("close-month").innerText());
+  const row = await billingMonthRow(page, month);
   await pollUntil(async () => (await row.getAttribute("data-state")) === "closed", 15000);
   check("after a reload, Billing months shows the month Closed", (await row.getAttribute("data-state")) === "closed", await row.innerText());
   await untilText(page, "Generate Driver Parent");

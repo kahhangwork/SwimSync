@@ -107,7 +107,7 @@ try {
     "/parents":      /Total (active )?families/,
     "/attendance":   /Total attendance records/,
     "/overview":     /Total owed/,
-    "/invoices":     /Billing month/,
+    "/invoices":     /Total outstanding/,
     "/credit-notes": /Total credit notes|No credit notes yet/,
     "/coaches":      /Total coaches/,
     "/admins":       /Total admins/,

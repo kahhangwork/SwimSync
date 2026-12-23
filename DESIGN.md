@@ -331,10 +331,10 @@ A lesson's text is never cut off. Each view shows only what fits, and hovering a
 
 ### Page controls (admin, 2026-12-23)
 - **`Toolbar`:** search, filters and the count on one row, the page's own button at the right end. `SearchBox` is its search field.
-- **`SearchBy`:** the search field with a "search by" list in front (Credit notes, Attendance).
+- **`SearchBy`:** the search field with a "search by" list in front (Monthly invoices, Credit notes, Attendance).
 - **`Segmented`:** two to five choices that replace each other, such as Day, Week, Month and List.
 - **`Bar`:** a full-width money bar (Home, Accounting). `Meter` is the short one inside a row.
-- **`Table pinned`:** keeps the first column, or the first and the last, in view when a wide table scrolls (Packages, Credit notes).
+- **`Table pinned`:** keeps the first column, or the first and the last, in view when a wide table scrolls (Monthly invoices, Packages, Credit notes).
 - **`PastBookings`:** the red card for make-ups and trials that still need marking.
 
 ### Title bar (admin)
@@ -350,8 +350,8 @@ logo block, with a 1px line under it (user, 2026-12-18). The section's tabs sit 
 Every table says how many rows it holds on a line just above it, with `ListCount` (user, 2026-12-18): "Total active students: **24**", and
 once a search or filter narrows it, "Showing **2** of 24 active students". The total names what it counts: active by default, everyone
 when the filter says All. It stays put while a search narrows the list, is absent when it is not known or failed to load (never a false 0),
-and reads `1000+` when the list is cut off. On a page with a button but no filters it shares the button's row. Invoices shows money instead: three cards at the top, Total
-outstanding, Overdue and Claimed.
+and reads `1000+` when the list is cut off. On a page with a button but no filters it shares the button's row. Monthly invoices also has three money cards, Total
+outstanding, Overdue and Claimed. Pressing one shows exactly the invoices behind it (`MetricCard` with `onClick`).
 
 ### Navigation
 - **Mobile tab bar:** white, 1px top border, 64px tall plus `env(safe-area-inset-bottom)`. Inactive labels 12px
@@ -383,7 +383,8 @@ A single stroke: a swell of water that flows into a tick — the lesson marked, 
 ### Signature behaviours (from the 2026-10-11 critique)
 **The Blocked-Action Rule.** An action the system will refuse is shown **disabled with the reason beside it and a
 link to fix it** — "Generate invoices · 2 lessons unmarked → Review". Never a live-looking primary button that
-fails on press.
+fails on press. **One exception** (user, 2026-12-23): Generate on Monthly invoices is greyed out only while the month has not ended or a
+run is going, so a wrong count on the page can never stop billing. The marking step beside it says what is left.
 
 **The Pay-First Rule.** On a parent invoice, *Pay via PayNow* is the full-width primary; *Already paid?* is a text
 link beneath it, never an equal button beside it. After a claim the card shows an **Info** tag — "Claimed ·

@@ -71,7 +71,7 @@ await setRole("Full admin");
 await freshLogin("rolesdesk@swimsync.test");
 body = await visit("/invoices");
 check("after the upgrade, /invoices renders for the co-admin",
-  !body.includes("Your role doesn") && body.includes("Monthly invoices") && body.includes("Close the month"), body.slice(0, 300));
+  !body.includes("Your role doesn") && body.includes("Monthly invoices") && /Close \w+ \d{4}/.test(body), body.slice(0, 300));
 nav = await sidebarLinks(page);
 check("…and the menu and its tabs now show Invoices and Admins",
   nav.includes("/invoices") && nav.includes("/admins"), nav.join(" "));

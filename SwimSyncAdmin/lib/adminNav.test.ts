@@ -1,5 +1,5 @@
 import { ADMIN_AREAS, permissionsFromRows } from "./permissions";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
@@ -285,7 +285,9 @@ describe("a page without a tab", () => {
 
   it.each(Object.entries(OPENS_FROM))("%s is linked from %s, links back, and needs the same permission", (href, parent) => {
     const label = NAV.find((n) => n.href === parent)!.label;
-    expect(page(parent)).toContain(`related={{ href: "${href}"`);
+    const folder = join(__dirname, "..", "app", "(admin)", parent, "ui");
+    const shown = [page(parent), ...readdirSync(folder).filter((f) => /(?<!\.test)\.tsx$/.test(f)).map((f) => readFileSync(join(folder, f), "utf8"))];
+    expect(shown.filter((src) => new RegExp(`(related=\\{\\{ href: |<Link href=)"${href}"`).test(src))).toHaveLength(1);
     expect(page(href)).toContain(`back={{ href: "${parent}", label: "${label}" }}`);
     expect(area(href)).toBe(area(parent));
   });

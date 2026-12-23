@@ -171,9 +171,9 @@ await section("2a. admin: confirm a backdated package → Draw from package", as
   check("both lessons drawn (S$300 → S$240)", liveDraws(PKG.ben) === 2 && value(PKG.ben) === 240, `${liveDraws(PKG.ben)} draws, S$${value(PKG.ben)}`);
   await admin.getByRole("button", { name: "Close" }).click();
   await settles(admin, () => [...document.querySelectorAll("tr")]
-    .some((r) => r.innerText.includes("W6PD Ben Parent") && /8 lessons/.test(r.innerText)));
+    .some((r) => r.innerText.includes("W6PD Ben Parent") && /8 · S\$240/.test(r.innerText)));
   const held = await (await rowIn(heldTable, "W6PD Ben Parent")).innerText();
-  check("the Held table shows 8 lessons", /8 lessons/.test(held), held.replace(/\s+/g, " "));
+  check("the Held table shows 8 left, worth S$240", /8 · S\$240\.00/.test(held), held.replace(/\s+/g, " "));
 });
 
 await section("2b. admin: confirm a backdated package → Keep as ad-hoc", async () => {

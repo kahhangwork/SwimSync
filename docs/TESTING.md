@@ -436,7 +436,7 @@ useAddClass.test.ts`, `trials/domain/useTrialsConvert.test.ts` (RISK 13: the fut
 
 **The money screens — third pass 2026-10-05** (`docs/plans/archive/WAVE3_RENDER_TESTS_PLAN.md`, two lanes). Admin
 (vitest, `app/(admin)/invoices/`): `ui/InvoiceTable.test.tsx` — Package and Credit each a `−S$` deduction in its own
-column; Mark Paid only on outstanding rows and on THAT row; per-row busy; the "Parent says paid" / "chat opened"
+column; Mark paid only on outstanding rows and on THAT row; per-row busy; the "Parent says paid" / "chat opened"
 stamps behind the info button are SGT dates (proven under `TZ=UTC`, §7.315) and absent on paid rows; load-error / capped / no-number states.
 The *Pending charges* two-tenant test (`PARTIAL_PAYMENT_FOLLOWUPS_PLAN.md` RISK 6, deferred since 2026-08-22):
 `dao/invoices.repo.test.ts` pins `fetchPendingDebits`' whole query chain incl. the tenant filter (a chain recorder,

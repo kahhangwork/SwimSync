@@ -4,13 +4,14 @@ import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/Button";
 import { StatusBadge } from "@/components/StatusBadge";
+import { Button as LinkButton } from "@/components/ui/Button";
+import { Tag } from "@/components/ui/Tag";
 import { formatSgStamp } from "@/lib/lessonDates";
 import {
   formatRunStamp,
   monthLabel,
   monthTone,
   reasonFor,
-  visibleMonths,
   WRITE_FAILED,
   type BillingMonthRow,
   type BillingRun,
@@ -20,6 +21,8 @@ import {
   mayNotHaveArrivedLabel,
   type UndeliveredEmail,
 } from "../domain/undeliveredEmails";
+import { splitMonths } from "../domain/closeMonth";
+import type { OrphanLine } from "../types";
 
 type UndeliveredProps = {
   undelivered: UndeliveredEmail[];
@@ -41,6 +44,7 @@ export function BillingMonthsCard({
   onSelectMonth,
   onOpenUnclaimed,
   onOpenBlocked,
+  recordedLater,
   ...undeliveredProps
 }: {
   rows: BillingMonthRow[];
@@ -54,72 +58,68 @@ export function BillingMonthsCard({
   onSelectMonth: (month: string) => void;
   onOpenUnclaimed: (row: BillingMonthRow) => void;
   onOpenBlocked: (row: BillingMonthRow) => void;
+  recordedLater: OrphanLine[];
 } & UndeliveredProps) {
   if (!loaded) return null;
-  const { visible, hiddenCount } = visibleMonths(rows, showAll);
+  const { shown, past } = splitMonths(rows, undeliveredProps.undelivered, recordedLater);
   const byMonth = groupByMonth(undeliveredProps.undelivered);
-  const shown = new Set(visible.map((r) => r.month));
-  const offscreen = undeliveredProps.undelivered.filter((u) => !shown.has(u.billingMonth)).length;
+  const listed = new Set(rows.map((r) => r.month));
+  const unlisted = undeliveredProps.undelivered.filter((u) => !listed.has(u.billingMonth)).length;
+  const monthRow = (row: BillingMonthRow) => (
+    <MonthRow
+      key={row.month}
+      row={row}
+      isExpanded={expanded === row.month}
+      onToggle={() => setExpanded(expanded === row.month ? null : row.month)}
+      note={staleNote?.month === row.month ? staleNote.text : null}
+      onSelectMonth={onSelectMonth}
+      onOpenUnclaimed={onOpenUnclaimed}
+      onOpenBlocked={onOpenBlocked}
+      recordedLater={recordedLater.filter((o) => o.billing_month === row.month).reduce((sum, o) => sum + o.lessons, 0)}
+      undelivered={byMonth.get(row.month) ?? []}
+      resendingInvoice={undeliveredProps.resendingInvoice}
+      resendInvoiceError={undeliveredProps.resendInvoiceError}
+      onResendInvoice={undeliveredProps.onResendInvoice}
+    />
+  );
 
   return (
-    <div data-testid="billing-months" className="mt-4 border-t border-divider pt-2">
+    <div data-testid="billing-months">
       {loadError ? (
-        <p className="mt-2 rounded-card border border-status-danger-border bg-status-danger-bg px-3 py-2 text-label text-status-danger-text">
+        <p role="alert" className="border-b border-divider px-4 py-3 text-body text-status-danger-text">
           Could not load billing months: {loadError}
         </p>
       ) : (
-        <ul className="divide-y divide-divider">
-          {visible.map((row) => (
-            <MonthRow
-              key={row.month}
-              row={row}
-              isExpanded={expanded === row.month}
-              onToggle={() => setExpanded(expanded === row.month ? null : row.month)}
-              note={staleNote?.month === row.month ? staleNote.text : null}
-              onSelectMonth={onSelectMonth}
-              onOpenUnclaimed={onOpenUnclaimed}
-              onOpenBlocked={onOpenBlocked}
-              undelivered={byMonth.get(row.month) ?? []}
-              resendingInvoice={undeliveredProps.resendingInvoice}
-              resendInvoiceError={undeliveredProps.resendInvoiceError}
-              onResendInvoice={undeliveredProps.onResendInvoice}
-            />
-          ))}
-        </ul>
+        <>
+          <ul className="divide-y divide-divider">{shown.map(monthRow)}</ul>
+          {past.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAll(!showAll)}
+              aria-expanded={showAll}
+              className={`flex w-full items-center gap-2 px-4 py-3 text-left text-body hover:bg-ground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${shown.length > 0 ? "border-t border-divider" : ""}`}
+            >
+              {showAll ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+              <span className="font-semibold text-ink">Past months</span>{" "}
+              <span className="text-ink-secondary">
+                {shown.length > 0 ? `${past.length} more, all closed` : `${past.length} closed, latest ${monthLabel(past[0].month)}`}
+              </span>
+            </button>
+          )}
+          {showAll && past.length > 0 && <ul className="divide-y divide-divider border-t border-divider">{past.map(monthRow)}</ul>}
+        </>
       )}
 
-      {!loadError && offscreen > 0 && (
-        <p className="mt-2 text-label text-status-warning-text">
-          {mayNotHaveArrivedLabel(offscreen)} in months not shown
-          {!showAll && (
-            <>
-              {" — "}
-              <button
-                type="button"
-                onClick={() => setShowAll(true)}
-                className="font-medium text-primary hover:underline"
-              >
-                show all months
-              </button>
-            </>
-          )}
+      {!loadError && unlisted > 0 && (
+        <p className="border-t border-divider px-4 py-3 text-body text-status-warning-text">
+          {mayNotHaveArrivedLabel(unlisted)} in months not shown
         </p>
       )}
       {undeliveredProps.undeliveredError && (
-        <p className="mt-2 text-label text-status-warning-text">
+        <p className="border-t border-divider px-4 py-3 text-body text-status-warning-text">
           Could not check for invoice emails that may not have arrived:{" "}
           {undeliveredProps.undeliveredError}
         </p>
-      )}
-
-      {!loadError && (hiddenCount > 0 || showAll) && (
-        <button
-          type="button"
-          onClick={() => setShowAll(!showAll)}
-          className="mt-2 text-label font-medium text-primary hover:underline"
-        >
-          {showAll ? "Show fewer" : `Show all ${rows.length} months`}
-        </button>
       )}
     </div>
   );
@@ -141,6 +141,7 @@ function MonthRow({
   onSelectMonth,
   onOpenUnclaimed,
   onOpenBlocked,
+  recordedLater,
   undelivered,
   resendingInvoice,
   resendInvoiceError,
@@ -153,6 +154,7 @@ function MonthRow({
   onSelectMonth: (month: string) => void;
   onOpenUnclaimed: (row: BillingMonthRow) => void;
   onOpenBlocked: (row: BillingMonthRow) => void;
+  recordedLater: number;
   undelivered: UndeliveredEmail[];
   resendingInvoice: Set<string>;
   resendInvoiceError: Record<string, string>;
@@ -164,19 +166,19 @@ function MonthRow({
   const blockedCount = latest?.blocking?.length ?? 0;
 
   return (
-    <li data-testid={`billing-month-${row.month}`} data-state={row.state} className="py-2.5">
+    <li data-testid={`billing-month-${row.month}`} data-state={row.state} className="px-4 py-2.5">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <button
           type="button"
           onClick={() => onSelectMonth(row.month)}
-          title="Set the Generate month to this month"
-          className="w-20 text-left text-body font-semibold text-ink hover:text-primary"
+          title="Show this month in the steps above"
+          className="min-w-20 text-left text-body font-semibold text-ink hover:text-primary"
         >
           {monthLabel(row.month)}
         </button>
         <StatusBadge status={STATE_LABEL[row.state]} tone={monthTone(row)} />
 
-        <span className="text-label text-ink-secondary">
+        <span className="text-body text-ink-secondary">
           {row.state === "closed" && row.period
             ? `Closed on ${formatSgStamp(row.period.completed_at, {
                 day: "numeric",
@@ -186,46 +188,43 @@ function MonthRow({
         </span>
 
         {row.state === "open" && latest && (
-          <span className="text-label text-ink-muted">
+          <span className="text-body text-ink-muted">
             as of last run, {formatRunStamp(latest.ran_at)}
           </span>
         )}
 
         <span className="ml-auto flex items-center gap-2">
+          {recordedLater > 0 && (
+            <Tag tone="warning">{recordedLater} lesson{recordedLater === 1 ? "" : "s"} recorded after billing</Tag>
+          )}
           {undelivered.length > 0 && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => setShowUndelivered(!showUndelivered)}
-              aria-expanded={showUndelivered}
-            >
-              {mayNotHaveArrivedLabel(undelivered.length)}
-            </Button>
+            <>
+              <Tag tone="warning">{mayNotHaveArrivedLabel(undelivered.length)}</Tag>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setShowUndelivered(!showUndelivered)}
+                aria-expanded={showUndelivered}
+                aria-label={`Review: ${mayNotHaveArrivedLabel(undelivered.length)}, ${monthLabel(row.month)}`}
+              >
+                Review
+              </Button>
+            </>
           )}
           {row.state === "open" && blockedCount > 0 && (
             <Button size="sm" variant="outline" onClick={() => onOpenBlocked(row)}>
               Unmarked ({blockedCount})
             </Button>
           )}
-          {row.state === "open" && unclaimedCount > 0 && !note && (
+          {unclaimedCount > 0 && !note && (
             <Button size="sm" variant="outline" onClick={() => onOpenUnclaimed(row)}>
               Unclaimed ({unclaimedCount})
             </Button>
           )}
           {row.recentRuns.length > 0 && (
-            <button
-              type="button"
-              onClick={onToggle}
-              aria-expanded={isExpanded}
-              className="flex items-center text-label text-ink-muted hover:text-ink"
-            >
-              {isExpanded ? (
-                <ChevronDown className="h-3.5 w-3.5" />
-              ) : (
-                <ChevronRight className="h-3.5 w-3.5" />
-              )}
+            <LinkButton variant="link" size="row" onClick={onToggle} aria-expanded={isExpanded}>
               {row.recentRuns.length} run{row.recentRuns.length === 1 ? "" : "s"}
-            </button>
+            </LinkButton>
           )}
         </span>
       </div>

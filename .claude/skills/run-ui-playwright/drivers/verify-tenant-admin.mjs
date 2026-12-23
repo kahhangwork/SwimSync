@@ -21,7 +21,7 @@ try {
   await page.waitForTimeout(1500);
   const body = await page.evaluate(() => document.body.innerText);
 
-  check("invoices page renders", body.includes("Close the month"), page.url());
+  check("invoices page renders", /Close \w+ \d{4}/.test(body), page.url());
 
   await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);

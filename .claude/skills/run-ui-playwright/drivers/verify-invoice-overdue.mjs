@@ -37,6 +37,21 @@ try {
   check("the Due column shows c1's stored date",
     (await rowOf(page, 1).getByText(label(dueOf(1)), { exact: true }).count()) === 1, label(dueOf(1)));
 
+  const main = async (n) => (await rowOf(page, n).getByRole("button").filter({ hasText: /\S/ }).allInnerTexts())[0];
+  check("the claimed invoice offers Confirm payment even though it is past due", (await main(2)) === "Confirm payment", await main(2));
+  check("the invoice due today offers Mark paid", (await main(3)) === "Mark paid", await main(3));
+  for (const [card, tag] of [["Overdue", "Overdue"], ["Total outstanding", null], ["Claimed, to check", "Claimed"]]) {
+    const button = page.getByTestId("outstanding-cards").getByRole("button", { name: new RegExp(`^${card}`) });
+    await pollUntil(async () => /S\$\d/.test(await button.innerText()), 10000);
+    const wanted = Number((await button.innerText()).match(/S\$([\d,]+\.\d\d)/)[1].replace(/,/g, ""));
+    await button.click();
+    const net = () => page.locator("tbody tr").evaluateAll((rows) => rows.reduce((sum, r) => sum + Number((r.children[6]?.textContent ?? "").replace(/[^\d.]/g, "")), 0));
+    await pollUntil(async () => Math.abs((await net()) - wanted) < 0.005, 10000);
+    const off = tag ? (await page.locator("tbody tr").count()) - (await page.locator("tbody").getByText(tag, { exact: true }).count()) : 0;
+    check(`${card}: the rows behind the card add up to it`, (await button.getAttribute("aria-pressed")) === "true" && wanted > 0 && Math.abs((await net()) - wanted) < 0.005 && off === 0, `${await net()} vs ${wanted}, ${off} other`);
+    if (tag === "Claimed") await button.click();
+  }
+
   await page.goto(`${ADMIN}/invoices?status=overdue`, { waitUntil: "networkidle" });
   await waitForAny(rowOf(page, 1));
   await rowOf(page, 3).waitFor({ state: "detached", timeout: 10000 }).catch(() => {});

@@ -8,7 +8,7 @@ nothing is left to bill. Behaviour: `PRD.md` §7. Running a real month: `INVOICE
 
 ## How to reach it
 
-- Admin → Invoices → **Billing months**: every open month, why it is open, its last runs, and Generate.
+- Admin → Monthly invoices → **Close (month)** card: every open month, why it is open, its last runs, and Generate.
 - Route: `SwimSyncAdmin/app/api/generate-invoices/route.ts` → the `generate-invoices` Edge Function.
 - Data: `invoices`, `invoice_items`, `billing_periods`, `billing_runs`, `parent_tenant_balances`, `credit_notes`.
 

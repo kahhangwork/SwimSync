@@ -36,6 +36,7 @@ function renderCard(overrides: Partial<ComponentProps<typeof BillingMonthsCard>>
     onSelectMonth: vi.fn(),
     onOpenUnclaimed: vi.fn(),
     onOpenBlocked: vi.fn(),
+    recordedLater: [],
     undelivered: [],
     undeliveredError: null,
     resendingInvoice: new Set(),
@@ -74,7 +75,7 @@ describe("BillingMonthsCard — may not have arrived", () => {
   it("opens a list with one Resend per email, each wired to its invoice", () => {
     const props = renderCard({ undelivered: [email("a", "2026-08"), email("b", "2026-08")] });
     expect(screen.queryByText("Parent a")).toBeNull();
-    fireEvent.click(screen.getByText("2 invoice emails may not have arrived"));
+    fireEvent.click(screen.getByRole("button", { name: "Review: 2 invoice emails may not have arrived, Aug 2026" }));
     expect(screen.getByText("Parent a")).toBeTruthy();
     expect(screen.getByText("INV-b")).toBeTruthy();
     const buttons = screen.getAllByRole("button", { name: "Resend" });
@@ -89,7 +90,7 @@ describe("BillingMonthsCard — may not have arrived", () => {
       resendingInvoice: new Set(["a"]),
       resendInvoiceError: { b: "The email service refused it." },
     });
-    fireEvent.click(screen.getByText("2 invoice emails may not have arrived"));
+    fireEvent.click(screen.getByRole("button", { name: "Review: 2 invoice emails may not have arrived, Aug 2026" }));
     expect((screen.getByRole("button", { name: "Sending…" }) as HTMLButtonElement).disabled).toBe(true);
     expect(screen.getByText("The email service refused it.")).toBeTruthy();
   });
@@ -103,6 +104,7 @@ describe("BillingMonthsCard — may not have arrived", () => {
 describe("BillingMonthsCard — a closed month (§7.259: invoices_issued counts only the sealing run)", () => {
   it("shows its close date and never the sealing run's invoice count", () => {
     renderCard({
+      showAll: true,
       rows: [
         {
           ...month("2026-08"),
@@ -134,5 +136,21 @@ describe("BillingMonthsCard — a run whose invoice save failed", () => {
     const row = screen.getByTestId("billing-month-2026-08");
     expect(row.textContent).toContain(message);
     expect(row.textContent).not.toContain("invoice_write_failed");
+  });
+});
+
+describe("BillingMonthsCard — Past months", () => {
+  it("folds closed months with nothing left to do, and says how many", () => {
+    const props = renderCard();
+    expect(screen.queryByTestId("billing-month-2026-08")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Past months 2 closed, latest Aug 2026" }));
+    expect(props.setShowAll).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps a closed month out of the fold when lessons were recorded after it was billed", () => {
+    const later = { student_id: "s", student_name: "Noah", lessons: 2, earliest_session_date: "2026-08-03", latest_session_date: "2026-08-10", billing_month: "2026-08" };
+    renderCard({ recordedLater: [later] });
+    expect(screen.getByTestId("billing-month-2026-08").textContent).toContain("2 lessons recorded after billing");
+    expect(screen.getByRole("button", { name: "Past months 1 more, all closed" })).toBeTruthy();
   });
 });

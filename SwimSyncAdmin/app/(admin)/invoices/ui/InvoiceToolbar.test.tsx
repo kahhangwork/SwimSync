@@ -9,7 +9,7 @@ function setup() {
     filters: { status: ["Outstanding", "Overdue", "Claimed"] }, setFilters: vi.fn(),
     loadChoices: vi.fn().mockResolvedValue([{ value: "child-id", label: "Sam" }]),
     clearAll: vi.fn(), exportDisabled: false, remindersDisabled: false,
-    onExportCsv: vi.fn(), onOpenQueue: vi.fn(), exportNotice: null,
+    onExportCsv: vi.fn(), onOpenQueue: vi.fn(), exportNotice: null, total: 57, shown: 13,
   };
   render(<InvoiceToolbar {...props} />);
   return props;
@@ -44,6 +44,10 @@ it("keeps search, shortcuts and batch actions available with active filters", ()
   expect(props.setSearch).toHaveBeenCalledWith("Sam");
   fireEvent.change(screen.getByLabelText("Search by"), { target: { value: "parent" } });
   expect(props.setSearchField).toHaveBeenCalledWith("parent");
+  expect(screen.getByTestId("list-count").textContent).toBe("Showing 13 of 57 invoices");
+  expect(screen.getByRole("link", { name: "Credit notes" }).getAttribute("href")).toBe("/credit-notes");
+  press("Overdue");
+  expect(props.setStatusFilter).toHaveBeenCalledWith("Overdue");
   press("Claimed");
   expect(props.setStatusFilter).toHaveBeenCalledWith("Claimed");
   press("Export CSV");

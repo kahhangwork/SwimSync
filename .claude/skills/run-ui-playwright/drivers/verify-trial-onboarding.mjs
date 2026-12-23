@@ -3,6 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
 import { launch, loginExpo, loginAdmin, tap, gotoAuthed, ADMIN, EXPO, untilText, pollUntil, settles, waitForAny } from "./lib.mjs";
+import { generateButton } from "./billing-month.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -70,7 +71,7 @@ await page.screenshot({ path: shot("trial-02-admin-students.png"), fullPage: tru
 await page.goto(`${ADMIN}/invoices`);
 await waitForAny(page.getByTestId("billing-months"));
 
-await tap(page.getByRole("button", { name: "Generate Invoices", exact: true }), "generate");
+await tap(generateButton(page), "generate");
 await page.waitForTimeout(1500);
 
 const confirmBtn = page.getByRole("button", { name: "Yes, generate", exact: true });

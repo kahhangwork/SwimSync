@@ -63,7 +63,7 @@ try {
       ? `${sgToday.getFullYear() - 1}-12`
       : expected;
 
-  const monthInput = page.locator('xpath=//label[normalize-space(.)="Billing month"]/following-sibling::input[@type="month"]');
+  const monthInput = page.getByLabel("Month to bill", { exact: true });
   const value = await monthInput.inputValue();
   const max = await monthInput.getAttribute("max");
   check("billing month DEFAULTS to the last completed month",
@@ -113,7 +113,7 @@ try {
   check("platform admin is REFUSED the tenant invoices page",
     /This page shows a single business/.test(text));
   check("the refusal points at the Platform panel", /Platform/.test(text));
-  check("the invoices page did NOT mount (no Close the month card)", (await page.getByTestId("close-month").count()) === 0);
+  check("the invoices page did NOT mount (no card for closing a month)", (await page.getByTestId("close-month").count()) === 0);
   await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
   await untilText(page, "This page shows a single business");
   check("nor does Invoices and PayNow (no switch, no made-up billing day)",

@@ -22,4 +22,5 @@ export const INVOICE_CSV_COLUMNS: CsvColumn<InvoiceRow>[] = [
   { header: "Reference", value: (r) => r.reference_number },
 ];
 
-export const STATUS_FILTERS = ["All", "Outstanding", "Claimed", "Paid"];
+export const STATUS_FILTERS = ["All", "Outstanding", "Overdue", "Claimed", "Paid"];
+export const UNPAID = ["Outstanding", "Overdue", "Claimed"];

@@ -10,8 +10,8 @@ the "bill the *previous* month" detail.
 ## TL;DR
 
 > On/after the **1st**: finish marking last month's attendance → **admin.swimsync.sg → Billing → Monthly invoices** →
-> check **Billing month = LAST month** (the default) →
-> **Generate Invoices** → if it says lessons are unmarked, **get them marked and come
+> check the card says **Close LAST month** (it does by default) →
+> **Generate invoices for LAST month** → if it says lessons are unmarked, **get them marked and come
 > back** (there is no override) → confirm → eyeball the results → tell parents to pay →
 > mark **Paid** as money lands.
 
@@ -62,8 +62,9 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - [ ] **Every lesson is marked.** The app now *enforces* this: if any lesson in the month
       has no attendance, **generation is refused** and the dialog names the class and date
       (step 4 below). You cannot generate around it. The rest of this list is judgement.
-- [ ] **Billing months shows 0 unmarked for the month.** Open **Monthly invoices → Close the month**
-      first: it counts unmarked lessons the same way generation does — *including lessons a
+- [ ] **Mark every lesson is full on the month's card.** Open **Monthly invoices → Close (month)**. Its bar counts the
+      same lessons as **Lessons to mark**, and **Mark the last (N)** opens them. The bar is a guide: Generate runs its own
+      check, and after a refused run the card shows that list instead of the bar. Both count *lessons a
       child attended before they LEFT the class* (2026-12-12). Since then a class whose last
       child left mid-month, or one you have since **retired**, still owes marks for those
       lessons and blocks generation like any other. A retired class is on no coach screen, so
@@ -102,17 +103,19 @@ Billing is based on **actual attendance**, so make sure last month is complete:
    into `tenant_admin` and `platform_admin`. A **platform admin has no Generate button**,
    because generation runs for one business at a time — see PRD §4.3.)*
 2. Open **Billing** in the menu. It opens on **Overview**. Press the **Monthly invoices** tab.
-3. Check the **Billing month** picker. It **defaults to the last completed month** and
-   won't offer anything later — the engine refuses a month that hasn't ended (PRD §7.7,
-   since 2026-07-19). You only touch it to bill an *older* open month.
-4. Click **Generate Invoices**. A dialog checks every class's schedule against
+3. Check the card's title, such as **Close December 2026**. The title, the button and the confirm box always name
+   the same month. The card opens on the last completed month, and moves on to the running month once that one is
+   closed. The running month's button stays grey until the 1st, because the engine refuses a month that hasn't ended
+   (PRD §7.7). To bill an *older* open month, press **Bill an earlier month** or change the month beside the button.
+4. Click **Generate invoices for (month)**. It is grey for two reasons only: the month hasn't ended, or a run is
+   already going. If it is grey for any other reason, that is a bug. A dialog checks every class's schedule against
    what's actually marked, and reports either:
    - ✅ **"All N classes fully marked"** → go ahead.
    - 🚩 **"Some lessons have no attendance marked"**, naming each class and the
      missing dates (e.g. *Saturday Beginners — 3 of 4 lessons marked · Missing:
      Sat, 18 Jul*). **Stop.** Cancel, get the coach to mark those lessons (they
      appear under **NEEDS MARKING** on the coach's Schedule tab), then come back.
-     **The Generate button is disabled — there is no "generate anyway".** That is
+     **The dialog's Yes, generate button is disabled — there is no "generate anyway".** That is
      deliberate: a lesson marked *after* an invoice exists can never be added to it,
      so billing around a gap loses that money permanently.
      Two ways forward, both legitimate:
@@ -150,7 +153,7 @@ Billing is based on **actual attendance**, so make sure last month is complete:
      is MARKED*, so covered lessons never reach an invoice. A family whose month was entirely package-funded gets
      **no invoice and no email** — that is correct, not a missing invoice. A mixed family's invoice lists only its
      ad-hoc lessons (out of category, after the package ran out or expired) at the class price, with **Package**
-     S$0. A month with no ad-hoc lessons at all reads **Nothing to bill — all package-funded** on Billing months:
+     S$0. A month with no ad-hoc lessons at all reads **Nothing to bill** in the card's list of months:
      generating it is optional (0 invoices; it closes the month so it shows on Accounting).
 
 ---
@@ -166,7 +169,8 @@ Billing is based on **actual attendance**, so make sure last month is complete:
 - **Parents pay externally** via your PayNow QR — they see the invoice + QR in
   the app (`swimsync.sg`).
 - **As payments arrive in your bank**, mark each invoice **Paid**:
-  Invoices → find the row → **Mark Paid**. This stamps the paid time.
+  Invoices → find the row → **Mark paid**. This stamps the paid time. The button follows the status: a family who
+  says they paid shows **Confirm payment**, and an overdue one shows **Send reminder**, with **Mark paid** in the row's **…**.
 - **Due dates are set at generation** *(2026-11-12)*: generated date + **Days to pay**
   (Settings → Invoices and PayNow, default 14). The email says "Please pay by …"; the day after, an
   unpaid invoice reads **Overdue**. To give a family more time: the row's **…** →
@@ -208,7 +212,7 @@ still unsent.
    WHERE billing_month = '2026-10' AND tenant_id = '<the business>' AND invoice_email_sent_at IS NULL;
    ```
    When it reads 0, every family has its email.
-4. **Ignore Billing months → "may not have arrived" unless it lists something.** That list shows only emails whose
+4. **Ignore "may not have arrived" in the card's list of months unless it shows.** Press **Review** beside it. That list shows only emails whose
    result is unknown after 24 hours. Use its **Resend** button for those.
 
 Fixing this properly was dropped (`BACKLOG.md` → *Deliberately not doing* → *Large-month invoice emails*).
@@ -291,9 +295,9 @@ month emails it — a stale bill for a month already paid. Count first with the 
     correct the mark (if the wrong child was ticked), invite the parent, or record the
     money as settled — then Generate again; existing invoices are skipped. **Absent**
     marks on an unclaimed child do not hold the month open.
-  - **The list of months in Close the month** *(2026-09-22)*, near the top of Monthly invoices, is where to
-    look first: every month that is not closed, with **why** as of its last run, and the
-    newest three closed months. An open month's **Unclaimed** / **Unmarked** buttons open
+  - **The list of months in the Close (month) card** *(2026-09-22)*, at the top of Monthly invoices, is where to
+    look first: every month that is not closed, with **why** as of its last run, and any closed month with
+    something left to do. The rest fold into **Past months**. An open month's **Unclaimed** / **Unmarked** buttons open
     the same lists as above. Expand a month to see its last five runs — including one that
     timed out in the browser but finished on the server. The Dashboard shows one amber line
     while any month needs attention.
@@ -310,7 +314,7 @@ month emails it — a stale bill for a month already paid. Count first with the 
     `DELETE FROM billing_periods WHERE billing_month = '2026-07' AND tenant_id = '<the business>';`
     *(the key is now `(tenant_id, billing_month)` — sealing is per business, so scope the
     delete or you reopen the month for everyone)*
-    Then generate again. (Until you do, the Billing months card shows it as *"Reopened after
+    Then generate again. (Until you do, the card shows it as *"Reopened after
     sealing — generate again"*.) Note the existing invoices are **not** rewritten — the
     no-double-billing guard skips parents who already have one, so a lesson
     added after invoicing still needs a credit-note correction rather than a
@@ -324,7 +328,7 @@ use the **WhatsApp** button on each outstanding row (opens a pre-filled chat —
 still press Send) or the **WhatsApp reminders** queue to work down all of them. When a
 parent taps *"I've paid"*, the row shows *"parent says paid"* and the **Claimed**
 filter collects those rows — check your bank (the reference identifies the transfer),
-then **Mark Paid**. First time only: enter your PayNow mobile/UEN on Settings → Invoices and PayNow
+then **Confirm payment**. First time only: enter your PayNow mobile/UEN on Settings → Invoices and PayNow
 and pass the bank-app scan gate (HANDOVER §9) before pointing parents at the QR.
 
 _Related: PRD §5.5–5.6 (billing & credit rules), §7.7 (invoice generation),
