@@ -352,11 +352,12 @@ SELECT throws_ok(
   '⚠ a parent can no longer INSERT a child directly — the check cannot be skipped');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
-SELECT lives_ok(
+SELECT throws_ok(
   $$ INSERT INTO students (full_name, date_of_birth, tenant_id, assignment_status, is_active)
      VALUES ('Admin Added Child','2020-02-02',
              'c1a11111-0000-0000-0000-000000000001','unassigned', TRUE) $$,
-  'the business''s admin can still add a child directly');
+  '42501', 'permission denied for table students',
+  'an admin cannot INSERT a child directly either — gender and the duplicate check cannot be skipped');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"c1000000-0000-0000-0000-0000000000d2","role":"authenticated"}';
 SELECT throws_ok(

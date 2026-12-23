@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 00:30+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(65);
+SELECT plan(73);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -70,17 +70,19 @@ SELECT pg_temp.make_user(16, 'Platform Only', 'platform_admin');
 SELECT pg_temp.as_user(10);
 SELECT create_role(label, jsonb_build_object(
   'operations', ops, 'packages', packages, 'profile', 'none', 'admins', 'none',
-  'pricing', 'none', 'billing', 'none', 'wages', 'none', 'accounting', 'none'
+  'pricing', pricing, 'billing', 'none', 'wages', 'none', 'accounting', 'none'
 ))
 FROM (VALUES
-  ('Classes None', 'none', 'none'),
-  ('Classes View', 'view', 'none'),
-  ('Classes Edit', 'edit', 'none')
-) AS r(label, ops, packages);
+  ('Classes None', 'none', 'none', 'none'),
+  ('Classes View', 'view', 'none', 'none'),
+  ('Classes Edit', 'edit', 'none', 'none'),
+  ('Classes Price', 'view', 'none', 'view')
+) AS r(label, ops, packages, pricing);
 
 SELECT pg_temp.make_user(17, 'None A', 'tenant_admin', 1, 'Classes None');
 SELECT pg_temp.make_user(18, 'View A', 'tenant_admin', 1, 'Classes View');
 SELECT pg_temp.make_user(19, 'Edit A', 'tenant_admin', 1, 'Classes Edit');
+SELECT pg_temp.make_user(20, 'Price A', 'tenant_admin', 1, 'Classes Price');
 
 SELECT set_config('request.jwt.claims', '{}', true);
 
@@ -210,6 +212,18 @@ FROM (VALUES (40,2),(41,10)) v(k,enrolled);
 SELECT is(class_table(pg_temp.q(),'coach_name')->>'total','2','Operations View sees local coaches');
 SELECT pg_temp.as_user(19);
 SELECT is(class_table(pg_temp.q())->>'total','3','Operations Edit sees local classes');
+SELECT is(jsonb_path_query_array(class_table(pg_temp.q()),'$.rows[*].price_per_lesson'),'[null,null,null]'::jsonb,
+  'a role without Pricing gets no class price');
+SELECT throws_ok(format('SELECT class_table(pg_temp.q(%L),%L)',patch,col),
+  '22023','invalid_parameter_value','a role without Pricing cannot '||what||' by class price')
+FROM (VALUES ('{}','price_per_lesson','list choices'),('{"sort":{"key":"price_per_lesson","dir":"asc"}}','','sort'),
+  ('{"filters":{"price_per_lesson":["9.00"]}}','','filter')) v(patch,col,what);
+SELECT pg_temp.as_user(20);
+SELECT ok(class_table(pg_temp.q())->'rows' @> '[{"title":"Lane","price_per_lesson":9}]','Pricing View sees the class price');
+SELECT is(class_table(pg_temp.q('{"filters":{"price_per_lesson":["100.00"]}}'))->>'total','1','Pricing View filters by the class price');
+SELECT is(class_table(pg_temp.q(),'price_per_lesson')->>'total','3','Pricing View lists price choices');
+SELECT is(jsonb_path_query_array(class_table(pg_temp.q('{"sort":{"key":"price_per_lesson","dir":"desc"}}')),'$.rows[0].id'),
+  jsonb_build_array(pg_temp.sid(41)),'Pricing View sorts by the class price');
 SELECT pg_temp.as_user(12);
 SELECT pg_temp.denied('Coach');
 SELECT pg_temp.as_user(13);
