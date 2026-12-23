@@ -77,7 +77,8 @@ The user settled this order on 2026-12-22. It is an order, not a go: each step n
 2. *Test audit*, if the user wants it first (see its entry).
 3. *Update Expo* (**M**).
 4. Run the app natively on the user's own phone, with *A native smoke test before the first store build* (**M**).
-5. *App redesign* (**L**), checked on that phone as well as in the browser.
+5. *App redesign* (**L**), checked on that phone as well as in the browser. Build *Money not received, and package payments on Home* (**M**)
+   with it, so the Payments screens are built once.
 6. *Native store builds* (**M**), then *Push notifications* (**M**).
 
 **Decide first:** whether steps 3 to 5 go before or after Wave 17 B2. Before is recommended and not yet confirmed. B2 lets parents give
@@ -281,6 +282,14 @@ for this rule. Show the consequence of that choice.
 cover the on/off setting, who may record or undo, coach pay, trials, make-ups and repeated misses without notice.
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and waits for its start conditions.
 
+**Added 2026-12-23 by the user, for the app redesign:** "Can't make it" in the parent app asks for confirmation in a popup. The child then shows
+as "Absent, parent informed" straight away in the parent app, the coach app and the admin panel, wherever staff see or mark that lesson. On the
+day the marking screen opens with Absent filled in, and saving the lesson makes it the real mark (settled with the user). It can't be a real mark
+earlier: the database refuses marks for future dates, and `cancel_lesson` refuses a lesson that has any mark. Notice goes through the app, not
+WhatsApp. The B2 plan's steps don't yet include the popup, the filled-in Absent or the admin label.
+
+**Contact the school, parent app only:** a button in Account and on each lesson's details. It needs a contact number in the admin panel's Settings.
+
 **Why:** A dated package already limits the time available to use credits. For other lessons,
 a family can avoid paying for a missed slot by giving sufficient notice.
 
@@ -320,6 +329,19 @@ underbill once the month seals.
 engine's existing-invoice guard filtered to `kind = 'lessons'` — an engine change, so billing path. Today's
 behaviour is pinned by `constraints.test.sql` case 2 (proven red with the constraint dropped, 2026-12-13); change
 that test deliberately when this is built. Decision D3 of `COMMENT_PURGE_PLAN.md` Phase 3.
+
+### Money not received, and package payments on Home — **M** `[2026-12-23]`
+Asked for by the user while reviewing the app redesign.
+
+1. **Money not received:** a choice beside *Confirm payment* on Invoices and *Payment received* on Packages, shown once a parent has said they
+   paid, behind a confirmation popup. It clears the claim, so an unpaid invoice counts as outstanding or overdue again.
+2. **Tell the parent:** the bill goes back to *To pay* with "The school hasn't received this payment", in the app and on the emailed or WhatsApp
+   pay pages (`/invoice/[token]`, `/package/[token]`). They can pay again or press *I've paid* again.
+3. **Home:** packages a parent says are paid join the to-do list. Today it counts invoices only (`loadClaimedPaid`).
+4. **I've paid for a package bought in the app:** today only the pay page has that button.
+
+**Why:** a parent who presses *I've paid* by mistake stays *Claimed*, and Home's overdue line leaves claimed invoices out, so the money can be
+forgotten. Keep who cleared the claim and when. Needs a migration, so it waits for the billing freeze to lift.
 
 ### Automatic PayNow payment detection — **L** `[MVP-excluded]` `[Phase 3]`
 Reconcile incoming PayNow transfers against outstanding invoices automatically.
@@ -614,13 +636,16 @@ afterwards. The web app at swimsync.sg gets the same update. Check that NativeWi
 Ask the user before adding any new package.
 
 ### App redesign — **L** `[2026-12-22]`
+**Mock-up:** `docs/design/app-redesign/`, reviewed with the user on 2026-12-23 and covering both phones and the admin panel.
+No app code is approved yet.
+
 Give the parent and coach app the same kind of rethink as the admin panel.
 
 **Why:** the user wants it to match the admin redesign.
 
 **Notes:** the app is one Expo codebase for web, iPhone and Android, so one redesign covers all three. It may be smaller than the
-admin one: each role has 4 tabs, and colours, fonts and buttons were redone in October (`docs/plans/UI_RESTYLE_PLAN.md`). **Decide first:** which
-screens bother the user. Start with a mock-up, as for admin. Two screens already work differently on a phone build:
+admin one: each role has 4 tabs, and colours, fonts and buttons were redone in October (`docs/plans/UI_RESTYLE_PLAN.md`).
+Two screens already work differently on a phone build:
 - PayNow shows the QR code with the amount filled in on the web only (`features/paynow/domain/usePayNow.ts`).
 - A child's birthday must be typed as `YYYY-MM-DD`, with no date picker (`components/ui/DateField.tsx`). A picker may need a new package.
 
