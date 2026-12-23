@@ -2,8 +2,8 @@ import { beforeEach, expect, it, type Mock, vi } from "vitest";
 import { fetchLevelChoices, fetchLevelPage, swapSkillOrder } from "./levels.repo";
 
 let rpc: Mock;
-const upsert = vi.fn();
-const stillThere = vi.fn();
+let upsert: Mock;
+let stillThere: Mock;
 vi.mock("@/lib/supabase", () => ({ supabase: {
   rpc: (...args: unknown[]) => rpc(...args),
   from: (table: string) => ({
@@ -14,8 +14,8 @@ vi.mock("@/lib/supabase", () => ({ supabase: {
 
 beforeEach(() => {
   rpc = vi.fn();
-  upsert.mockReset().mockResolvedValue({ error: null });
-  stillThere.mockReset().mockResolvedValue({ count: 2, error: null });
+  upsert = vi.fn().mockResolvedValue({ error: null });
+  stillThere = vi.fn().mockResolvedValue({ count: 2, error: null });
 });
 
 const id = "16800000-0000-0000-0000-000000000001";
