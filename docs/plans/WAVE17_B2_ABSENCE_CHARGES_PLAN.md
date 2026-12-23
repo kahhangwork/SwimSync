@@ -26,10 +26,12 @@ Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026
 - "Were you there for this lesson?" for coaches ships separately, last.
 
 ## Release 1: setting and notice, nothing charged yet
+⚠ **Changed 2026-12-23.** Steps 2 and 3, and the admin half of step 4, are built earlier by the [app plan](APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](ADMIN_NOTICE_PAYMENTS_PLAN.md).
+Check what shipped before starting. What stays here: step 1, saying whether a notice is in time, and letting an admin add or correct a notice after the lesson is marked, which that build refuses.
 1. Database: the on/off setting and notice hours, keeping every change with its time and who made it.
 2. Database: notice records for one child, class and date, with who gave it, when it was received and the lesson's start time. It works before the lesson has any attendance.
 3. Parent app: "Can't make it" on each lesson under Upcoming, and a way to take it back before the deadline. It says whether the notice is in time.
-4. Lesson page for coaches and admins: record notice received by message, with the time it arrived. Notice never marks attendance.
+4. Lesson page for admins only (user, 2026-12-23; it was coaches and admins): record notice received by message, with the time it arrived. Notice never marks attendance.
    - ⚠ A parent can only give notice for their own child, and can't choose the time it was received.
 
 ## Release 2: charging, still switched off
