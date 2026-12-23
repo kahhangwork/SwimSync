@@ -3306,9 +3306,9 @@ received. Four figures per month:
   the Invoices page uses); it legitimately changes over time as invoices get paid.
 - **Paid and Outstanding on the Invoices bar** *(implemented 2026-12-23)*: the bar is solid as far as families have paid and
   light for the rest, with both amounts under it. An earlier month's debt counts in both amounts but not in the Invoices
-  figure, so in such a month the two add up to more than it, and a note says how much debt was added (before any credit). The bar's length is always the Invoices
-  figure. A month where nothing was payable (no invoices, or all
-  covered by credit) shows an empty bar and no amounts.
+  figure, so in such a month the two can add up to more than it, and a note says how much debt was added (before any credit).
+  The bar's length is always the Invoices figure. A month where nothing was payable (no invoices, or all covered by credit)
+  shows an empty bar and no amounts.
 - **Wages** = accrued cost of lessons **taught** that month (a period's own payout items plus
   corrections reallocated to it by `original_period`).
 - **Net** = Revenue − Wages.

@@ -1973,6 +1973,12 @@ until a reset, so this caution stands.
 - **`scripts/test-check-comment-ratchet.sh` (CI)** — the pre-commit hook runs `check-comment-ratchet.sh --staged`, which refuses a new opt-out
   marker or prose comment in the staged tree.
 
+### 2026-12-23 — Accounting's paid and outstanding bar (§8.251)
+
+- **`accounting/domain/accounting.test.ts`** `invoicePayments`: earlier debt counts on both sides, cents are rounded, and there is no split when a figure is unknown or nothing was payable.
+  **`accounting/page.test.tsx`**: the solid part's width, both amounts, the debt note and the empty bar. Each went red with its rule removed.
+- The "loading and a failed read" test there now waits for the request before failing it. The old version went red when React's effects were delayed 25 ms.
+
 ### 2026-12-21 — local UAT and optional driver diagnostics
 
 - `scripts/test-drivers-for-change.mjs` checks uncapped local suggestions and coverage warnings. Unattended work still stops on unmapped changes.

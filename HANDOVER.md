@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-23 — **Every admin page now matches the approved mock-up; the billing pages went live as v1.2.14.** December billing is next: nightly on 31 Dec, then bill from 1 Jan. See §9._
+_Last updated: 2026-12-23 — **v1.2.15 is live: the Invoices bar on Accounting shows paid and outstanding.** December billing is next: nightly on 31 Dec, then bill from 1 Jan. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -345,17 +345,17 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.251 (2026-12-23) — Accounting's Invoices bar shows paid and outstanding
+
+**v1.2.15 is live** ([Deployment #184](docs/DEPLOYMENT.md)). The user noticed the bar was always full, and picked this version from three pictures (PRD §7.23).
+Push CI then failed on an older Accounting test that sometimes ran ahead of the page. The fix is `8819a324`, and CI passed on it. The check that would catch
+the next one is in `BACKLOG.md`.
+
 ## 8.250 (2026-12-23) — Billing pages match the mock-up
 
 **v1.2.14 is live** ([Deployment #183](docs/DEPLOYMENT.md)): Lessons to mark, Packages, Overview, Credit notes, Attendance and Monthly invoices. The user approved the
 pictures, and the one full run passed first time on the commit that shipped. No billing rule, engine or database change. The accepted differences are at the
 end of the [mock-up plan](docs/plans/archive/MATCH_MOCKUP_PLAN.md), which is now finished.
-
-## 8.249 (2026-12-23) — Pages outside billing match the mock-up
-
-**v1.2.12 is live** ([Deployment #181](docs/DEPLOYMENT.md)): release 1 of the [mock-up plan](docs/plans/archive/MATCH_MOCKUP_PLAN.md), with "We don't use this" on the
-setup checklist. The user approved the pictures first. The first full run failed three tests and no page; the user approved a second, which passed.
-Another session shipped small Roles and Students fixes as v1.2.11 (#180) and wrote a database test report, not yet committed, in the `test-audit` worktree.
 
 ## 9. Next steps (pick with the user)
 
@@ -369,7 +369,7 @@ Another session shipped small Roles and Students fixes as v1.2.11 (#180) and wro
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · passed on the live version.** [51293067149](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149), asked for by the user, passed all five parts on `82584ee7` (v1.2.14). No post-deploy run is owed.
+**Full run · passed on v1.2.14.** [51293067149](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149), asked for by the user, passed all five parts on `82584ee7`. v1.2.15 changed one small part of Accounting after that and no billing path. Unit tests cover that change; no browser test does.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -379,6 +379,14 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 **How to read a red one → `docs/TESTING.md` §5, "Reading a RED nightly sweep"** (screenshots FIRST, then
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
+
+### Can be picked up now
+
+1. *Repair the five database tests that can't fail* (**S**, `BACKLOG.md`). Tests only, so the freeze doesn't stop it.
+2. *Billing doesn't stop at a class still priced S$0* (**S**, `BACKLOG.md`). To protect December's invoices it must be live before the 31 Dec run starts.
+3. Close the `test-audit` worktree with `/worktree-close`, once its own session is finished. Everything it committed is on `main`. At close it had one uncommitted edit
+   (`classes/domain/useClassForm.ts`), so that session was still working. The notes in its `WORKTREE.md` are not all placed:
+   v1.2.13 still needs its DEPLOYMENT entry (#182 is free), its session row and its TESTING lines.
 
 ### Wave 17 · B1 is finished, B2 is planned
 

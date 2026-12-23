@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-23 — Open work after v1.2.12. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-23 — Open work after v1.2.15. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -681,6 +681,16 @@ Five database tests pass even when the thing they name is broken.
 
 Found by the [database test audit](docs/plans/TEST_AUDIT_DATABASE.md), section 2.
 
+### Run the admin tests with the page slowed down — **S** `[2026-12-23]`
+A CI step that runs the admin tests a second time with React's effects delayed by 25 ms, and refuses any test that then fails.
+
+**Why:** a test that acts as soon as text appears can run ahead of the page's own request. It passes on a fast machine and fails at random in CI. One did
+on 2026-12-23, after the release was already live.
+
+**Notes:** a test setup file that delays `setImmediate` before React loads reproduced the CI error exactly. Delaying it inside the test file did nothing, because
+React keeps its own copy. Over the whole admin suite it turned only `useServerTable.test.ts` red (5 tests). That file uses fake timers, which probably freeze the delay too,
+so keep the real `setTimeout` in the setup file and check those five again. The run took about a minute.
+
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
 
@@ -707,9 +717,10 @@ A test is stale if it:
 - A search for skipped, todo or "only" tests found none, so stale ones won't announce themselves.
 - Take in *Bulk database tests can stall CI* while there.
 - Best done after the admin redesign is live, because that rewrites many drivers, and before *Update Expo*.
-- **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md) and [admin](docs/plans/TEST_AUDIT_ADMIN.md) tests, and most fixes. Database, HTTP,
-  Deno and browser tests are not audited yet.
-- **Left from those reports:** after December is billed, the unused billing code. The rest went live in v1.2.11.
+- **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md), [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
+  [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. HTTP, Deno and browser tests are not audited yet.
+- **Left from those reports:** after December is billed, the unused billing code. From the database report, *Repair the five database tests that can't fail*
+  and its section 4, which the user has not approved yet.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.

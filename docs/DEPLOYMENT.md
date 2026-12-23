@@ -1864,3 +1864,7 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     (241 on production, none pending) and no function. The user approved the pictures first. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149) passed all five parts on the commit that shipped,
     and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51297560199) passed. The last commit changes tests only, so `--expect` looked for the full commit SHA in the served pages.
     All six live pages were opened in Chrome with no page error, and Total owed on Overview equalled Total outstanding.
+184. **Accounting's Invoices bar shows paid and outstanding · v1.2.15 (§8.251, 2026-12-23).** Admin only, live at `8db0d916`. No migration (none pending) and no function.
+    The live page served "prior-month debit was added", which only this commit adds. The signed-in page was not opened on production. No full browser run: it is a small screen change.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51306867371) failed one older Accounting test, in one time zone. The fix `8819a324` changes only that test, got no version number,
+    and [passed](https://github.com/kahhangwork/SwimSync/actions/runs/51309631836).

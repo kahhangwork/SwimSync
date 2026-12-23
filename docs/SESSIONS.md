@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.249** | 2026-12-23 | Admin pages outside billing match the mock-up, live as v1.2.12; Roles fixes as v1.2.11 | plans/archive/MATCH_MOCKUP_PLAN.md · DEPLOYMENT #180 · #181 |
 | **8.248** | 2026-12-23 | Admin redesign release 5 and the test audit fixes live as v1.2.10 | plans/ADMIN_REDESIGN_PLAN.md · TEST_AUDIT_ADMIN.md · DEPLOYMENT #179 |
 | **8.247** | 2026-12-23 | Admin redesign release 4 live as v1.2.8, small fixes as v1.2.7 and v1.2.9 | plans/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #176 · #177 · #178 |
 | **8.246** | 2026-12-22 | Admin redesign releases 3a and 3b live as v1.2.6 | plans/ADMIN_REDESIGN_PLAN.md · DEPLOYMENT #175 |
