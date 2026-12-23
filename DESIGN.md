@@ -333,7 +333,8 @@ A lesson's text is never cut off. Each view shows only what fits, and hovering a
 - **`Toolbar`:** search, filters and the count on one row, the page's own button at the right end. `SearchBox` is its search field.
 - **`SearchBy`:** the search field with a "search by" list in front (Monthly invoices, Credit notes, Attendance).
 - **`Segmented`:** two to five choices that replace each other, such as Day, Week, Month and List.
-- **`Bar`:** a full-width money bar (Home, Accounting). `Meter` is the short one inside a row.
+- **`Bar`:** a full-width money bar (Home, Accounting). On Accounting the Invoices bar is Lane Blue for paid and its 25% tint for outstanding, with both amounts
+  written under it. `Meter` is the short one inside a row.
 - **`Table pinned`:** keeps the first column, or the first and the last, in view when a wide table scrolls (Monthly invoices, Packages, Credit notes).
 - **`PastBookings`:** the red card for make-ups and trials that still need marking.
 

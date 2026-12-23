@@ -1,5 +1,17 @@
 
+import type { Summary } from "../types";
+
 export type WagesState = "final" | "draft" | "run_payouts";
+
+type InvoiceFigures = Pick<Summary, "revenue_invoiced" | "revenue_balance_adjustment" | "outstanding">;
+
+export function invoicePayments(s: InvoiceFigures) {
+  const { revenue_invoiced: invoiced, revenue_balance_adjustment: earlierDebt, outstanding } = s;
+  if (invoiced === null || earlierDebt === null || outstanding === null) return null;
+  const asked = invoiced + earlierDebt;
+  const paid = Math.round((asked - outstanding) * 100) / 100;
+  return asked > 0 ? { paid, outstanding, earlierDebt, paidShare: paid / asked } : null;
+}
 
 export function moneyOrDash(v: number | null): string {
   if (v === null || v === undefined || Number.isNaN(v)) return "—";

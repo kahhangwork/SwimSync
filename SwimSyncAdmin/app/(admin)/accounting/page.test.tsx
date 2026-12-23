@@ -132,8 +132,31 @@ describe("AccountingPage money bars", () => {
     state.summary = { ...FINAL, revenue_invoiced: "200.00", revenue_packages: "50.00", wages: "100.00" };
     render(<AccountingPage />);
     await screen.findByText("Net in July 2026");
-    expect(words()).toEqual(["InvoicesS$200.00", "Packages soldS$50.00", "WagesS$100.00"]);
+    expect(words()).toEqual(["InvoicesS$200.00Paid S$115.00Outstanding S$100.00S$15.00 prior-month debit was added", "Packages soldS$50.00", "WagesS$100.00"]);
     expect(widths()).toEqual(["100%", "25%", "50%"]);
+  });
+
+  it("fills the invoices bar solid only as far as families have paid", async () => {
+    state.summary = {
+      ...FINAL, revenue_invoiced: "1000.00", revenue_balance_adjustment: "0.00", outstanding: "250.00",
+      revenue_packages: "2000.00", wages: "0.00",
+    };
+    render(<AccountingPage />);
+    expect((await screen.findByTestId("invoice-payments")).textContent).toBe("Paid S$750.00Outstanding S$250.00");
+    const [invoices, packages] = screen.getAllByTestId("bar").map((b) => b.firstElementChild as HTMLElement);
+    expect(invoices.style.width).toBe("50%");
+    expect((invoices.firstElementChild as HTMLElement).style.width).toBe("75%");
+    expect(packages.firstElementChild).toBeNull();
+  });
+
+  it("shows an empty bar and no paid line in a month with no invoices", async () => {
+    state.summary = {
+      ...FINAL, revenue_invoiced: "0.00", revenue_balance_adjustment: "0.00", outstanding: "0.00", revenue_packages: "100.00",
+    };
+    render(<AccountingPage />);
+    await screen.findByText("Net in July 2026");
+    expect(screen.queryByTestId("invoice-payments")).toBeNull();
+    expect(widths()[0]).toBe("0%");
   });
 
   it("draws no wages before the payouts are run, and keeps Outstanding in view", async () => {

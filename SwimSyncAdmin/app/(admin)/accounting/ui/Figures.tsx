@@ -1,15 +1,15 @@
 import { Bar } from "@/components/ui/Bar";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { formatMonth, moneyOrDash } from "../domain/accounting";
+import { formatMonth, invoicePayments, moneyOrDash } from "../domain/accounting";
 import type { Summary } from "../types";
 
 export function Figures({ summary, month }: { summary: Summary; month: string }) {
   const wagesRun = summary.wages_state === "run_payouts";
   const wages = wagesRun ? null : summary.wages;
   const bars = [
-    { label: "Invoices", value: summary.revenue_invoiced, tone: "primary" },
-    { label: "Packages sold", value: summary.revenue_packages, tone: "soft" },
-    { label: "Wages", value: wages, tone: "ink" },
+    { label: "Invoices", value: summary.revenue_invoiced, tone: "primary", payments: invoicePayments(summary) },
+    { label: "Packages sold", value: summary.revenue_packages, tone: "soft", payments: null },
+    { label: "Wages", value: wages, tone: "ink", payments: null },
   ] as const;
   const longest = Math.max(0, ...bars.map((b) => Number(b.value ?? 0)));
 
@@ -35,8 +35,17 @@ export function Figures({ summary, month }: { summary: Summary; month: string })
           {bars.map((b) => (
             <div key={b.label} data-testid="money-bar" className="contents">
               <dt className="text-ink-secondary">{b.label}</dt>
-              <dd aria-hidden><Bar value={Number(b.value ?? 0)} max={longest} tone={b.tone} thick /></dd>
+              <dd aria-hidden>
+                <Bar value={Number(b.value ?? 0)} max={longest} tone={b.tone} thick solidShare={b.payments?.paidShare} />
+              </dd>
               <dd className="text-right tabular-nums text-ink">{moneyOrDash(b.value)}</dd>
+              {b.payments && (
+                <dd data-testid="invoice-payments" className="col-span-2 col-start-2 flex flex-wrap gap-x-4 gap-y-1 text-body-secondary tabular-nums text-ink-secondary">
+                  <Key swatch="bg-primary" label="Paid" amount={b.payments.paid} />
+                  <Key swatch="bg-primary/25" label="Outstanding" amount={b.payments.outstanding} />
+                  {b.payments.earlierDebt > 0 && <span>{moneyOrDash(b.payments.earlierDebt)} prior-month debit was added</span>}
+                </dd>
+              )}
             </div>
           ))}
         </dl>
@@ -66,6 +75,15 @@ export function Figures({ summary, month }: { summary: Summary; month: string })
         </dl>
       </section>
     </>
+  );
+}
+
+function Key({ swatch, label, amount }: { swatch: string; label: string; amount: number }) {
+  return (
+    <span className="flex items-center gap-1.5">
+      <span aria-hidden className={`h-2.5 w-2.5 rounded-sm ${swatch}`} />
+      {label} {moneyOrDash(amount)}
+    </span>
   );
 }
 
