@@ -31,12 +31,12 @@ export function useRoles(adminsChanged = 0, onChanged?: () => void) {
   const saved = roles.find(role => role.id === editing)?.grid ?? blank;
   const canEdit = isOwner && !failed && !loading;
 
-  const load = useGuardedLoad(async (isStale, inBackground = false) => {
-    if (!inBackground) {
+  const load = useGuardedLoad(async (isStale, mode: "fresh" | "after-write" | "background" = "fresh") => {
+    if (mode !== "background") {
       setLoading(true);
       setFailed(false);
-      setRoles([]);
     }
+    if (mode === "fresh") setRoles([]);
     try {
       if (!tenantId) throw new Error("No business selected");
       const data = await repo.loadRoleData(tenantId);
@@ -51,7 +51,7 @@ export function useRoles(adminsChanged = 0, onChanged?: () => void) {
   });
 
   useEffect(() => {
-    void load(adminsChanged > 0);
+    void load(adminsChanged > 0 ? "background" : "fresh");
   }, [load, tenantId, adminsChanged]);
 
   function openNew() {
@@ -89,7 +89,7 @@ export function useRoles(adminsChanged = 0, onChanged?: () => void) {
         if (!error) ({ error } = await repo.updateRolePermissions(editing, draftGrid));
         if (error) {
           onChanged?.();
-          void load(true);
+          void load("background");
         }
       }
       if (error) return setSaveError(error.message);
@@ -102,7 +102,7 @@ export function useRoles(adminsChanged = 0, onChanged?: () => void) {
     setNotice("Role saved.");
     setEditing(null);
     onChanged?.();
-    await load();
+    await load("after-write");
   }
 
   function askRemove(role: RoleRow) {
@@ -127,11 +127,11 @@ export function useRoles(adminsChanged = 0, onChanged?: () => void) {
     setNotice("Role deleted.");
     setDeleteTarget(null);
     onChanged?.();
-    await load();
+    await load("after-write");
   }
 
   return {
-    table, saved, failed, notice, retry: () => load(), loading, canEdit,
+    table, saved, failed, notice, retry: () => load(), loading, nothingLoaded: loading && !roles.length, canEdit,
     editing, setEditing, draftName, setDraftName, draftGrid, setDraftGrid,
     saving, saveError, openNew, openEdit, save,
     deleteTarget, setDeleteTarget, deleting, deleteError, askRemove, confirmRemove,

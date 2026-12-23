@@ -24,9 +24,10 @@ export function RolesSection({ adminsChanged, onChanged }: { adminsChanged: numb
       )}
 
       {p.notice && <p role="status" className="mb-3 text-body">{p.notice}</p>}
+      {p.loading && !p.nothingLoaded && <p className="mb-3 text-body text-ink-muted">Updating roles…</p>}
       {p.failed ? (
         <div role="alert">Could not load roles. <Button variant="outline" onClick={p.retry}>Retry</Button></div>
-      ) : p.loading ? (
+      ) : p.nothingLoaded ? (
         <p className="text-ink-muted">Loading…</p>
       ) : (
         <>
