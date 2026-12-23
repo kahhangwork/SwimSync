@@ -26,7 +26,7 @@ Do the lowest number that isn't done. The two sessions work side by side only wh
 When you finish a step, tick it here from the main folder, on `main`:
 - [x] Step 0 (v1.2.16, 23 Dec)
 - [x] A1 built (`feat/app-expo-58`, waits for your look at the pictures)
-- [ ] B1 built
+- [x] B1 built (`db/notices-payments`, joins `main` once release 1 is live)
 - [ ] Release 1 live
 - [ ] A2 built
 - [ ] Release 2 live
