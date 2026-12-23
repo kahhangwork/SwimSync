@@ -267,7 +267,7 @@ check(
 );
 check(
   "…and points at the queue that unblocks it",
-  (await page.getByRole("link", { name: /Parent claims/i }).count()) > 0
+  (await page.getByText(/Settle it on/).getByRole("link", { name: "Parent requests" }).count()) > 0
 );
 
 await closeModal(page);

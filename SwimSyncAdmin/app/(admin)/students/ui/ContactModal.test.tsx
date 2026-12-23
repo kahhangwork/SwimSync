@@ -43,10 +43,10 @@ afterEach(() => {
 });
 
 describe("ContactModal — a pending claim locks the provisional details", () => {
-  it("with a pending claim the details are read-only, say why, link to Parent claims, and offer no Save", () => {
+  it("with a pending claim the details are read-only, say why, link to Parent requests, and offer no Save", () => {
     render(<ContactModal contact={base({ pendingClaims: 1 })} />);
     expect(screen.getByText(/A parent is currently claiming this child, so these details are locked\./)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Parent claims" }).getAttribute("href")).toBe("/claims");
+    expect(screen.getByRole("link", { name: "Parent requests" }).getAttribute("href")).toBe("/claims");
     expect(screen.queryAllByRole("textbox")).toHaveLength(0);
     expect(screen.queryByRole("button", { name: /Save/ })).toBeNull();
     expect(screen.getByText("+65 9123 4567")).toBeTruthy();

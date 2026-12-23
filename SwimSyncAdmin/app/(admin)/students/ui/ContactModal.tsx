@@ -132,7 +132,7 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
                   href="/claims"
                   className="font-semibold underline hover:text-status-warning-text"
                 >
-                  Parent claims
+                  Parent requests
                 </Link>{" "}
                 first.
               </p>
