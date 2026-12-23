@@ -231,3 +231,10 @@ describe("§7.80 — the coach Classes tab unwinds its stack on a tab press", ()
     expect(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}/gm, "")).not.toMatch(/\buseFocusEffect\b|\bunmountOnBlur\b/);
   });
 });
+
+describe("an unknown address renders inside RootLayout, which sends a signed-out visitor to sign-in", () => {
+  it("the app has its own root +not-found screen", () => {
+    const own = FILES.find((f) => f.path === "app/+not-found.tsx");
+    expect(own?.src).toMatch(/export \{ Unmatched as default \} from "expo-router"/);
+  });
+});

@@ -40,8 +40,7 @@ describe("SetAllMenu", () => {
 
   it("the backdrop closes without applying anything", () => {
     const { onSetAll, setMenuOpen, UNSAFE_root } = renderMenu();
-    const { Pressable } = jest.requireActual("react-native");
-    const backdrop = UNSAFE_root.findByType(Pressable);
+    const [backdrop] = UNSAFE_root.findAll((node) => typeof node.props.onPress === "function");
     fireEvent.press(backdrop);
     expect(setMenuOpen).toHaveBeenCalledWith(false);
     expect(onSetAll).not.toHaveBeenCalled();

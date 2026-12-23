@@ -253,7 +253,7 @@ export async function tap(locator, label = "", { includeHidden = false, timeout 
 
 export const onTop = (locator) =>
   locator
-    .and(locator.page().locator('xpath=//*[not(ancestor-or-self::*[@aria-hidden="true"])]'))
+    .and(locator.page().locator('xpath=//*[not(ancestor-or-self::*[@aria-hidden="true" or @inert])]'))
     .filter({ visible: true });
 
 export async function waitForAny(locator, { timeout = 30000, includeHidden = false } = {}) {
@@ -456,7 +456,7 @@ export async function dumpText(page, n = 1200) {
 }
 
 
-const VISIBLE_FN = `(e) => !e.closest('[aria-hidden="true"]') && e.getClientRects().length > 0`;
+const VISIBLE_FN = `(e) => !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0`;
 
 export async function visibleText(page) {
   return page.evaluate((visibleSrc) => {

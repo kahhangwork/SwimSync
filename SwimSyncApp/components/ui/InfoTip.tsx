@@ -1,10 +1,10 @@
 import React, { useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, Text, View } from "react-native";
+import { Modal, Pressable, ScrollView, Text, View, type HostInstance } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
 export function InfoTip({ about, text }: { about: string; text: string }) {
   const [open, setOpen] = useState(false);
-  const trigger = useRef<View>(null);
+  const trigger = useRef<HostInstance>(null);
   const close = () => {
     setOpen(false);
     trigger.current?.focus();

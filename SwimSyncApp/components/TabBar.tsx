@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import type { BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
+import type { BottomTabNavigationOptions } from "expo-router/tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 const INK = "#0a0a0a";
@@ -31,14 +31,14 @@ export function useTabScreenOptions(): BottomTabNavigationOptions {
 }
 
 export function tabIcon(name: keyof typeof Ionicons.glyphMap) {
-  return ({ focused, color }: { focused: boolean; color: string }) => (
+  return ({ focused }: { focused: boolean }) => (
     <View style={{ alignItems: "center" }}>
       {focused && (
         <View
           style={{ position: "absolute", top: -8, width: 24, height: 2, borderRadius: 1, backgroundColor: LANE_BLUE }}
         />
       )}
-      <Ionicons name={name} size={22} color={color} />
+      <Ionicons name={name} size={22} color={focused ? INK : INK_SECONDARY} />
     </View>
   );
 }
