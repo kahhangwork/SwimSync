@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(37);
+SELECT plan(43);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -20,6 +20,8 @@ SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000a1', 'tap-rm-owner@test
   '{"full_name":"RM Owner","role":"tenant_admin","tenant_id":"99999999-0000-0000-0000-0000000000c0"}');
 SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000c1', 'tap-rm-coach@test.local',
   '{"full_name":"RM Coach","role":"coach","tenant_id":"99999999-0000-0000-0000-0000000000c0"}');
+SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000c2', 'tap-rm-coach2@test.local',
+  '{"full_name":"RM Coach Two","role":"coach","tenant_id":"99999999-0000-0000-0000-0000000000c0"}');
 SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000b1', 'tap-rm-parent@test.local',
   '{"full_name":"RM Parent","role":"parent"}');
 
@@ -106,9 +108,13 @@ SELECT is((SELECT count(*)::int FROM lesson_sessions WHERE class_id = 'c0100000-
   'the coach still reaches their own class (operations arm untouched)');
 
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
-SELECT lives_ok($$ SELECT pg_temp.terms('RM Class renamed', 30) $$, 'OPS: renames the class (price unchanged)');
+SELECT throws_ok($$ SELECT pg_temp.terms('RM Class renamed', 30) $$,
+  'P0001', 'your role cannot see or set class prices — reload the page and save again', 'OPS: the right price is refused like any other, so it cannot be guessed');
 SELECT throws_ok($$ SELECT pg_temp.terms('RM Class renamed', 45) $$,
-  'P0001', NULL, 'OPS: cannot change the price');
+  'P0001', 'your role cannot see or set class prices — reload the page and save again', 'OPS: cannot change the price');
+SELECT lives_ok($$ SELECT pg_temp.terms('RM Class unseen price', NULL) $$, 'OPS: renames the class without knowing its price');
+SELECT throws_ok($$ SELECT * FROM class_rate_on('c0100000-0000-0000-0000-000000000001', app_today()) $$,
+  '42501', 'permission denied for function class_rate_on', 'OPS: cannot call the price lookup function');
 SELECT is((SELECT count(*)::int FROM class_rates), 0, 'OPS: reads no billing rates');
 SELECT throws_ok($$ INSERT INTO classes (coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
                     SELECT coach_id, 'Priced', 'sunday', '09:00', '10:00', location_id, 25, category_id FROM classes
@@ -119,7 +125,11 @@ SELECT lives_ok($$ INSERT INTO classes (coach_id, title, day_of_week, start_time
                     WHERE id = 'c0100000-0000-0000-0000-000000000001' $$,
   'OPS: can create an unpriced class');
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d4');
-SELECT lives_ok($$ SELECT pg_temp.terms('RM Class renamed', 45) $$, 'PRICE: changes the price (schedule unchanged)');
+SELECT is((SELECT title || ' ' || price_per_lesson FROM classes WHERE id = 'c0100000-0000-0000-0000-000000000001'), 'RM Class unseen price 30.00',
+  'OPS: a save without a price keeps the class price');
+SELECT throws_ok($$ SELECT pg_temp.terms('RM Class unseen price', NULL) $$,
+  'P0001', 'price per lesson must be zero or more', 'PRICE: a role that sets prices must send one');
+SELECT lives_ok($$ SELECT pg_temp.terms('RM Class unseen price', 45) $$, 'PRICE: changes the price (schedule unchanged)');
 SELECT throws_ok($$ SELECT pg_temp.terms('RM Class again', 45) $$,
   'P0001', NULL, 'PRICE: cannot change the schedule / title');
 SELECT ok((SELECT count(*) FROM class_rates) > 0, 'PRICE: reads billing rates (new view policy)');
@@ -170,7 +180,16 @@ SELECT lives_ok($$ UPDATE tenants SET display_name = 'TAP Roles Money!' WHERE id
   'OWNER: renames the business');
 SELECT throws_ok($$ UPDATE tenants SET invoice_counter = invoice_counter + 1 WHERE id = '99999999-0000-0000-0000-0000000000c0' $$,
   '42501', NULL, 'even the OWNER cannot write a counter');
+SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
+SELECT lives_ok($$ SELECT disable_coach(
+    (SELECT id FROM coaches WHERE profile_id = 'c0000000-0000-0000-0000-0000000000c1'),
+    (SELECT id FROM coaches WHERE profile_id = 'c0000000-0000-0000-0000-0000000000c2')) $$,
+  'OPS: disables a coach and hands the class over without knowing its price');
 RESET ROLE;
+SELECT is((SELECT r.price_per_lesson || ' ' || p.full_name
+    FROM class_rate_on('c0100000-0000-0000-0000-000000000001', app_today()) r
+    JOIN coaches c ON c.id = r.paid_coach_id JOIN profiles p ON p.id = c.profile_id),
+  '45.00 RM Coach Two', 'OPS: the class handed over keeps its price and pays the new coach');
 
 SELECT is((SELECT paynow_uen FROM tenants WHERE id = '99999999-0000-0000-0000-0000000000c0'),
   'T00LL0001A', 'only the permitted PayNow change landed');

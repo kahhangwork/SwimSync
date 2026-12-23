@@ -24,11 +24,11 @@ beforeEach(() => {
   read = vi.fn().mockResolvedValue(page);
 });
 
-function Classes() {
+function Classes({ seesPrice = true }: { seesPrice?: boolean }) {
   const model = useClassList();
   return <>
-    <ClassToolbar model={model} retireError={null} retireFor={null} />
-    <ClassTable model={model} restoringId={null} onSeeStudents={vi.fn()} onEdit={vi.fn()}
+    <ClassToolbar model={model} seesPrice={seesPrice} retireError={null} retireFor={null} />
+    <ClassTable model={model} seesPrice={seesPrice} restoringId={null} onSeeStudents={vi.fn()} onEdit={vi.fn()}
       onExtra={vi.fn()} onCancel={vi.fn()} onRetire={vi.fn()} onRestore={vi.fn()} />
   </>;
 }
@@ -49,6 +49,22 @@ it.each([["Students", "student_count"], ["Rate", "price_per_lesson"]])(
     fireEvent.click(screen.getByRole("button", { name }));
     await waitFor(() => expect(read.mock.lastCall?.[0].sort).toEqual({ key, dir: "desc" }));
   });
+
+it("shows the class price only to a role with Pricing access", async () => {
+  const { unmount } = render(<Classes />);
+  await screen.findByText("Zulu");
+  expect(screen.getAllByText("S$35.00")).toHaveLength(2);
+  fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
+  expect(screen.getAllByText("Rate")).toHaveLength(2);
+  unmount();
+  read.mockResolvedValue({ ...page, rows: page.rows.map(r => ({ ...r, price_per_lesson: null })) });
+  render(<Classes seesPrice={false} />);
+  await screen.findByText("Zulu");
+  fireEvent.click(screen.getByRole("button", { name: /Filter/ }));
+  expect(screen.queryByText("Rate")).toBeNull();
+  expect(screen.queryByText(/S\$/)).toBeNull();
+  expect(screen.getAllByRole("row")[1].children).toHaveLength(screen.getAllByRole("columnheader").length);
+});
 
 it("offers retry without showing an empty table on failure", async () => {
   read.mockRejectedValueOnce(new Error("offline"));

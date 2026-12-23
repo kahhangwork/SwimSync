@@ -246,21 +246,21 @@ SELECT pg_temp.setbals(0.00, 5.00);
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 SELECT throws_ok(
   $$SELECT write_off_parent_balance(pg_temp.pid(), '99999999-0000-0000-0000-0000000000a7', 'x')$$,
-  'P0001', NULL, 'G4: a coach cannot write off a balance');
+  'P0001', 'only this business''s admin may write off a balance', 'G4: a coach cannot write off a balance');
 RESET "request.jwt.claims";
 
 SELECT pg_temp.setbals(0.00, 0.00);
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
 SELECT throws_ok(
   $$SELECT write_off_parent_balance(pg_temp.pid(), '99999999-0000-0000-0000-0000000000a7', 'x')$$,
-  'P0001', NULL, 'G5: write_off refuses a zero balance');
+  'P0001', 'this family has nothing to write off', 'G5: write_off refuses a zero balance');
 RESET "request.jwt.claims";
 
 SELECT pg_temp.setbals(0.00, 5.00);
 SET LOCAL "request.jwt.claims" TO '{"sub":"af000000-0000-0000-0000-0000000000a2","role":"authenticated"}';
 SELECT throws_ok(
   $$SELECT write_off_parent_balance(pg_temp.pid(), '99999999-0000-0000-0000-0000000000a7', 'x')$$,
-  'P0001', NULL, 'G6: an admin of tenant B cannot write off a tenant-A parent''s balance');
+  'P0001', 'only this business''s admin may write off a balance', 'G6: an admin of tenant B cannot write off a tenant-A parent''s balance');
 RESET "request.jwt.claims";
 
 INSERT INTO parent_tenants (parent_id, tenant_id, is_active)

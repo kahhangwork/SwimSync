@@ -19,7 +19,7 @@ async function setup(over: Partial<Props> = {}, count = 2) {
   }));
   function Toolbar() {
     const model = useClassList();
-    return <ClassToolbar model={model} retireError={null} retireFor={null} {...over} />;
+    return <ClassToolbar model={model} seesPrice retireError={null} retireFor={null} {...over} />;
   }
   render(<Toolbar />);
   await screen.findByText("7");

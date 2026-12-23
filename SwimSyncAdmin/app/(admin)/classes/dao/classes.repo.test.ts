@@ -31,7 +31,13 @@ it("keeps retired class status independent of its enrolments and passes the same
   }]));
 });
 
-it.each([{ id: "" }, { trial_count: -1 }, { student_count: null }, { is_active: 1 }])(
+it("accepts a class whose price the role may not see", async () => {
+  const hidden = { ...page, rows: [{ ...row, price_per_lesson: null }] };
+  rpc.mockResolvedValueOnce({ data: hidden });
+  expect(await fetchClassPage(query, true)).toMatchObject(hidden);
+});
+
+it.each([{ price_per_lesson: undefined }, { price_per_lesson: -1 }, { id: "" }, { trial_count: -1 }, { student_count: null }, { is_active: 1 }])(
   "rejects malformed class data %j", async patch => {
     rpc.mockResolvedValueOnce({ data: { ...page, rows: [{ ...row, ...patch }] } });
     await expect(fetchClassPage(query, true)).rejects.toThrow();

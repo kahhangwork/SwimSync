@@ -13,12 +13,14 @@ const columns = [
 
 export function ClassToolbar({
   model,
+  seesPrice,
   retireError,
   retireFor,
   action,
   count,
 }: {
   model: ReturnType<typeof useClassList>;
+  seesPrice: boolean;
   retireError: string | null;
   retireFor: unknown | null;
   action?: React.ReactNode;
@@ -68,7 +70,7 @@ export function ClassToolbar({
           )}
         </label>
         <TableFilters<ClassColumn>
-          columns={columns}
+          columns={seesPrice ? columns : columns.filter(({ key }) => key !== "price_per_lesson")}
           filters={query.filters}
           loadChoices={list.loadChoices}
           onChange={list.setFilters}

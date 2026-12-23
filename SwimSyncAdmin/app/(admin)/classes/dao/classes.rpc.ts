@@ -33,7 +33,7 @@ export type SetClassTermsArgs = {
   p_start_time: string;
   p_end_time: string;
   p_location_name: string;
-  p_price_per_lesson: number;
+  p_price_per_lesson: number | null;
   p_coach_id: string;
   p_effective_from: string | null;
   p_correct_in_place: boolean;

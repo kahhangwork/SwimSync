@@ -6,7 +6,7 @@ import * as rpc from "../dao/classes.rpc";
 import type { ClassRow, LocationOpt } from "../types";
 import type { Enums } from "@/lib/database.overrides";
 
-export function useClassForm(load: () => void) {
+export function useClassForm(load: () => void, setsPrice: boolean) {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -19,8 +19,8 @@ export function useClassForm(load: () => void) {
   const [endTime, setEndTime] = useState("");
   const [locationId, setLocationId] = useState("");
   const [rate, setRate] = useState("");
-  const [original, setOriginal] = useState<{ price: number; coachId: string }>({
-    price: NaN,
+  const [original, setOriginal] = useState<{ price: number | null; coachId: string }>({
+    price: null,
     coachId: "",
   });
   const [correctInPlace, setCorrectInPlace] = useState(false);
@@ -47,10 +47,10 @@ export function useClassForm(load: () => void) {
 
   const moneyChanged =
     editingId !== null &&
-    (parseFloat(rate) !== original.price || coachId !== original.coachId);
+    ((setsPrice && parseFloat(rate) !== original.price) || coachId !== original.coachId);
 
   function resetForm() {
-    setOriginal({ price: NaN, coachId: "" });
+    setOriginal({ price: null, coachId: "" });
     setCorrectInPlace(false);
     setTitle("");
     setCoachId("");
@@ -74,7 +74,7 @@ export function useClassForm(load: () => void) {
   }
 
   function openEdit(cls: ClassRow) {
-    setOriginal({ price: Number(cls.price_per_lesson), coachId: cls.coach_id });
+    setOriginal({ price: cls.price_per_lesson, coachId: cls.coach_id });
     setCorrectInPlace(false);
     setTitle(cls.title);
     setCoachId(cls.coach_id);
@@ -82,7 +82,7 @@ export function useClassForm(load: () => void) {
     setStartTime(cls.start_time.slice(0, 5));
     setEndTime(cls.end_time.slice(0, 5));
     setLocationId(cls.location_id);
-    setRate(String(cls.price_per_lesson));
+    setRate(cls.price_per_lesson === null ? "" : String(cls.price_per_lesson));
     setCategoryId(cls.category_id ?? "");
     setCapacity(cls.capacity == null ? "" : String(cls.capacity));
     setColour(cls.colour);
@@ -103,7 +103,7 @@ export function useClassForm(load: () => void) {
   }
 
   async function handleSubmit() {
-    if (!title || !coachId || !day || !startTime || !endTime || !locationId || !rate) {
+    if (!title || !coachId || !day || !startTime || !endTime || !locationId || (setsPrice && !rate)) {
       setSaveError("Please fill in all fields.");
       return;
     }
@@ -131,7 +131,7 @@ export function useClassForm(load: () => void) {
       start_time: startTime,
       end_time: endTime,
       location_id: locationId,
-      price_per_lesson: parseFloat(rate),
+      price_per_lesson: setsPrice ? parseFloat(rate) : 0,
       category_id: categoryId,
       capacity: capacityValue,
       colour,
@@ -145,7 +145,7 @@ export function useClassForm(load: () => void) {
           p_start_time: startTime,
           p_end_time: endTime,
           p_location_name: picked.name,
-          p_price_per_lesson: parseFloat(rate),
+          p_price_per_lesson: setsPrice ? parseFloat(rate) : null,
           p_coach_id: coachId,
           p_effective_from: correctInPlace ? null : todayInSg(),
           p_correct_in_place: correctInPlace,
@@ -202,6 +202,7 @@ export function useClassForm(load: () => void) {
     setEndTime,
     locationId,
     setLocationId,
+    setsPrice,
     rate,
     setRate,
     correctInPlace,

@@ -25,6 +25,7 @@ export function hasNoClasses({ list }: Model) {
 
 export function ClassTable({
   model,
+  seesPrice,
   firstAction,
   restoringId,
   onSeeStudents,
@@ -35,6 +36,7 @@ export function ClassTable({
   onRestore,
 }: {
   model: Model;
+  seesPrice: boolean;
   firstAction?: React.ReactNode;
   restoringId: string | null;
   onSeeStudents: (cls: ClassRow) => void;
@@ -65,20 +67,20 @@ export function ClassTable({
           <Th sort={sort} sortKey="day_of_week">Day</Th>
           <Th sort={sort} sortKey="start_time">Time</Th>
           <Th sort={sort} sortKey="location_name">Location</Th>
-          <Th sort={sort} sortKey="price_per_lesson" firstDir="desc" className="text-right">Rate</Th>
+          {seesPrice && <Th sort={sort} sortKey="price_per_lesson" firstDir="desc" className="text-right">Rate</Th>}
           <Th sort={sort} sortKey="student_count" firstDir="desc">Students</Th>
           <Th>Actions<InfoTip about="class actions" text="Add an extra lesson outside the usual schedule, or cancel an upcoming lesson so parents see it crossed out. Retiring stops future lessons. Past lessons still bill. Restore returns the class to the schedule." /></Th>
         </Thead>
         <Tbody>
           {pending ? (
             <Tr>
-              <Td className="text-center text-ink-muted py-8" colSpan={8}>
+              <Td className="text-center text-ink-muted py-8" colSpan={seesPrice ? 8 : 7}>
                 Loading…
               </Td>
             </Tr>
           ) : classes.length === 0 ? (
             <Tr>
-              <Td className="text-center text-ink-muted py-8" colSpan={8}>
+              <Td className="text-center text-ink-muted py-8" colSpan={seesPrice ? 8 : 7}>
                 No classes found.
               </Td>
             </Tr>
@@ -113,9 +115,11 @@ export function ClassTable({
                   {formatTime(cls.start_time)} – {formatTime(cls.end_time)}
                 </Td>
                 <Td>{cls.location_name}</Td>
-                <Td className="text-right font-medium tabular-nums text-ink">
-                  S${cls.price_per_lesson.toFixed(2)}
-                </Td>
+                {seesPrice && (
+                  <Td className="text-right font-medium tabular-nums text-ink">
+                    {cls.price_per_lesson === null ? "—" : `S$${cls.price_per_lesson.toFixed(2)}`}
+                  </Td>
+                )}
                 <Td>
                   <Meter
                     value={cls.student_count}

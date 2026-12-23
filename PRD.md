@@ -287,7 +287,10 @@ change this"* notice); **Edit** allows changes. Reference data every staff membe
 class list, levels, locations, coach names — stays readable to all, and so does **who taught each
 lesson** *(2026-10-05)*: an operations role sees the teaching coach on the Calendar, the lesson page and
 the Attendance page without any pricing access — the coach comes through a read that never carries the
-price (`class_coach_terms`). Because every page shows
+price (`class_coach_terms`). *(implemented 2026-12-23)* A role with Pricing at None sees no class price: Classes has no
+Rate column, filter or field, and Change history leaves the price out. With Operations Edit it can still edit a class, and
+the price stays as it was. A class it creates starts at S$0. The form says someone with Pricing access must set the price
+before the first lesson. Lessons on days before the price is set stay at S$0 unless it is saved as *Fixing a mistake* (§7.3). Because every page shows
 student and class names, **a role with any access must hold Operations at least View**.
 
 **The owner holds no role and can always do everything.** Every business starts with four
@@ -2625,7 +2628,8 @@ cash paid always equals value granted — nothing to reconcile.
   package**; a mistake is **reversed** (kept on record, only while its month is open) and the
   right one recorded. Declined requests (never paid) and active packages cannot be refunded.
   Recording and reversing need the *Packages & referrals* area at **edit** (Full admin by
-  default); a view-only role sees the refund but no buttons. A refund comes **off Revenue in
+  default); a view-only role sees the refund but no buttons. The platform admin can record and reverse one for any
+  business (user, 2026-12-23). A refund comes **off Revenue in
   the month it was paid out** (§7.23). The family is not notified in-app — deliberately (`BACKLOG.md` → *Deliberately not
   doing*, 2026-10-05).
 
@@ -2666,7 +2670,8 @@ those, and any child, the admin sets it from the student's row: **Actions → Pr
 gender (not recorded)* when none is). A trial booked for a child already in SwimSync asks nothing — they are on
 file. Setting is audited; a gender is never cleared. *(implemented 2026-11-11)* **The database refuses a new child
 without one too** — both the admin's add and the parent's Add Child (every mode, a claim included) are refused with
-*a gender is required*; until then only the forms required it. The column stays nullable: children created before
+*a gender is required*; until then only the forms required it. Since 2026-12-23 no login can add a child any other way:
+the direct table insert, which skipped the gender and duplicate checks, is closed to staff too. The column stays nullable: children created before
 are filled via *Set gender*, never forced.
 
 > **THE COACH CANNOT DO EITHER, AND THIS IS DELIBERATE** *(confirmed 2026-07-26)*.
