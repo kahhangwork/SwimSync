@@ -4,7 +4,6 @@
 .claude/skills/run-ui-playwright/drivers/verify-attendance-guard.mjs	@typescript-eslint/no-unused-vars	2
 .claude/skills/run-ui-playwright/drivers/verify-class-deactivation.mjs	@typescript-eslint/no-floating-promises	1
 .claude/skills/run-ui-playwright/drivers/verify-class-students.mjs	@typescript-eslint/no-floating-promises	1
-.claude/skills/run-ui-playwright/drivers/verify-class-terms.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-coach-marking.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-coach-roster.mjs	@typescript-eslint/no-floating-promises	1
 .claude/skills/run-ui-playwright/drivers/verify-multi-class.mjs	@typescript-eslint/no-floating-promises	1

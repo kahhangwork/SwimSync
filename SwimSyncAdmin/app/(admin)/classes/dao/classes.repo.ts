@@ -178,9 +178,10 @@ export function insertClass(row: TablesInsert<"classes">) {
   return supabase.from("classes").insert(row);
 }
 
-export function updateClassMeta(
+export function updateClassDetails(
   id: string,
-  fields: { category_id: string; capacity: number | null; colour: string | null }
+  fields: Pick<TablesInsert<"classes">,
+    "title" | "day_of_week" | "start_time" | "end_time" | "location_id" | "category_id" | "capacity" | "colour">
 ) {
-  return supabase.from("classes").update(fields).eq("id", id);
+  return supabase.from("classes").update(fields).eq("id", id).select("id");
 }

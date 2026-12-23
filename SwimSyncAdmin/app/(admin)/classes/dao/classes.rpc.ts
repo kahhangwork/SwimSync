@@ -1,6 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import * as studentStatus from "@/lib/studentStatus";
-import type { Assert, Enums, Extends, Rpc } from "@/lib/database.overrides";
+import type { Assert, Extends, Rpc } from "@/lib/database.overrides";
 
 export function studentPackageCoverage(from: number, to: number) {
   return supabase.rpc("student_package_coverage", {}, { count: "exact" }).order("student_id").range(from, to);
@@ -26,23 +26,20 @@ export function endClassShadow(args: EndClassShadowArgs) {
   return supabase.rpc("end_class_shadow", args);
 }
 
-export type SetClassTermsArgs = {
+export { setClassPrice } from "@/lib/classPrice.rpc";
+
+export type SetClassCoachArgs = {
   p_class_id: string;
-  p_title: string;
-  p_day_of_week: Enums<"day_of_week">;
-  p_start_time: string;
-  p_end_time: string;
-  p_location_name: string;
-  p_price_per_lesson: number | null;
   p_coach_id: string;
-  p_effective_from: string | null;
-  p_correct_in_place: boolean;
-  p_location_address: string | null;
-  p_location_id: string;
+  p_from: string;
+  p_expected: string;
 };
-type _CheckSetClassTermsArgs = Assert<Extends<SetClassTermsArgs, Rpc<"set_class_terms">["Args"]>>;
-export function setClassTerms(args: SetClassTermsArgs) {
-  return supabase.rpc("set_class_terms", args);
+export function setClassCoach(args: SetClassCoachArgs) {
+  return supabase.rpc("set_class_coach", args);
+}
+
+export function classCoachTerms(classId: string) {
+  return supabase.rpc("class_coach_terms", { p_class_ids: [classId] });
 }
 
 export type ScheduleExtraLessonArgs = {

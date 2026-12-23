@@ -1,8 +1,7 @@
 import { useMemo, useRef, useState } from "react";
-import { todayInSg } from "@/lib/lessonDates";
+import { priceFrom } from "@/lib/classPrice";
 import { formLocationOptions } from "./locationOptions";
 import * as repo from "../dao/classes.repo";
-import * as rpc from "../dao/classes.rpc";
 import type { ClassRow, LocationOpt } from "../types";
 import type { Enums } from "@/lib/database.overrides";
 
@@ -10,7 +9,6 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [editingId, setEditingId] = useState<string | null>(null);
 
   const [title, setTitle] = useState("");
   const [coachId, setCoachId] = useState("");
@@ -19,11 +17,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
   const [endTime, setEndTime] = useState("");
   const [locationId, setLocationId] = useState("");
   const [rate, setRate] = useState("");
-  const [original, setOriginal] = useState<{ price: number | null; coachId: string }>({
-    price: null,
-    coachId: "",
-  });
-  const [correctInPlace, setCorrectInPlace] = useState(false);
+  const [editing, setEditing] = useState<ClassRow | null>(null);
   const [dayLock, setDayLock] = useState<"open" | "checking" | "locked">("open");
   const lockFor = useRef<string | null>(null);
 
@@ -45,13 +39,9 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setLocations((data ?? []) as LocationOpt[]);
   }
 
-  const moneyChanged =
-    editingId !== null &&
-    ((setsPrice && parseFloat(rate) !== original.price) || coachId !== original.coachId);
+  const editingId = editing?.id ?? null;
 
   function resetForm() {
-    setOriginal({ price: null, coachId: "" });
-    setCorrectInPlace(false);
     setTitle("");
     setCoachId("");
     setDay("");
@@ -63,7 +53,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setCapacity("");
     setColour(null);
     setSaveError(null);
-    setEditingId(null);
+    setEditing(null);
     setDayLock("open");
     lockFor.current = null;
   }
@@ -74,20 +64,18 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
   }
 
   function openEdit(cls: ClassRow) {
-    setOriginal({ price: cls.price_per_lesson, coachId: cls.coach_id });
-    setCorrectInPlace(false);
     setTitle(cls.title);
-    setCoachId(cls.coach_id);
+    setCoachId("");
     setDay(cls.day_of_week);
     setStartTime(cls.start_time.slice(0, 5));
     setEndTime(cls.end_time.slice(0, 5));
     setLocationId(cls.location_id);
-    setRate(cls.price_per_lesson === null ? "" : String(cls.price_per_lesson));
+    setRate("");
     setCategoryId(cls.category_id ?? "");
     setCapacity(cls.capacity == null ? "" : String(cls.capacity));
     setColour(cls.colour);
     setSaveError(null);
-    setEditingId(cls.id);
+    setEditing(cls);
     setShowModal(true);
     setDayLock("checking");
     lockFor.current = cls.id;
@@ -103,13 +91,13 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
   }
 
   async function handleSubmit() {
-    if (!title || !coachId || !day || !startTime || !endTime || !locationId || (setsPrice && !rate)) {
+    if (!title || !day || !startTime || !endTime || !locationId || (!editingId && (!coachId || (setsPrice && !rate)))) {
       setSaveError("Please fill in all fields.");
       return;
     }
-    const picked = locations.find((l) => l.id === locationId);
-    if (!picked) {
-      setSaveError("Please choose a location.");
+    const price = setsPrice ? priceFrom(rate) : 0;
+    if (!editingId && price === null) {
+      setSaveError("Enter a price above S$0, in dollars and cents.");
       return;
     }
     if (!categoryId) {
@@ -124,50 +112,28 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setSaving(true);
     setSaveError(null);
 
-    const payload = {
+    const details = {
       title,
-      coach_id: coachId,
       day_of_week: day,
       start_time: startTime,
       end_time: endTime,
       location_id: locationId,
-      price_per_lesson: setsPrice ? parseFloat(rate) : 0,
       category_id: categoryId,
       capacity: capacityValue,
       colour,
     };
 
-    const { error } = editingId
-      ? await rpc.setClassTerms({
-          p_class_id: editingId,
-          p_title: title,
-          p_day_of_week: day,
-          p_start_time: startTime,
-          p_end_time: endTime,
-          p_location_name: picked.name,
-          p_price_per_lesson: setsPrice ? parseFloat(rate) : null,
-          p_coach_id: coachId,
-          p_effective_from: correctInPlace ? null : todayInSg(),
-          p_correct_in_place: correctInPlace,
-          p_location_address: picked.address,
-          p_location_id: locationId,
-        })
-      : await repo.insertClass({ ...payload, is_active: true });
-
-    if (error) {
-      setSaveError(error.message);
-      setSaving(false);
-      return;
-    }
-
     if (editingId) {
-      const { error: catErr } = await repo.updateClassMeta(editingId, {
-        category_id: (categoryId || null)!,
-        capacity: capacityValue,
-        colour,
-      });
-      if (catErr) {
-        setSaveError(`Saved, but the category, capacity and colour were not: ${catErr.message}`);
+      const { data, error } = await repo.updateClassDetails(editingId, details);
+      if (error || !data?.length) {
+        setSaveError(error?.message ?? "Nothing was saved. Refresh the page and try again.");
+        setSaving(false);
+        return;
+      }
+    } else {
+      const { error } = await repo.insertClass({ ...details, coach_id: coachId, price_per_lesson: price!, is_active: true });
+      if (error) {
+        setSaveError(error.message);
         setSaving(false);
         return;
       }
@@ -189,7 +155,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setShowModal,
     saving,
     saveError,
-    editingId,
+    editing,
     title,
     setTitle,
     coachId,
@@ -205,8 +171,6 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setsPrice,
     rate,
     setRate,
-    correctInPlace,
-    setCorrectInPlace,
     dayLock,
     categories,
     categoryId,
@@ -215,7 +179,6 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setCapacity,
     colour,
     setColour,
-    moneyChanged,
     pickerOptions,
     loadCategories,
     loadLocations,

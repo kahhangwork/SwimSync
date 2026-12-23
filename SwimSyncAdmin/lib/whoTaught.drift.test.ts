@@ -4,7 +4,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 
 const ADMIN = join(__dirname, "..");
-const ALLOWED: Record<string, string> = {};
+const PRICES = "app/(admin)/classes/dao/classPrices.repo.ts";
+const ALLOWED: Record<string, string> = { [PRICES]: "reads a class's price history, never who taught it" };
 
 function sources(dir: string, out: string[] = []): string[] {
   for (const name of readdirSync(dir)) {
@@ -30,6 +31,7 @@ describe("who-taught readers", () => {
       .map((f) => relative(ADMIN, f))
       .filter((f) => !(f in ALLOWED));
     expect(offenders).toEqual([]);
+    expect(readFileSync(join(ADMIN, PRICES), "utf8")).not.toMatch(/paid_coach_id|\*/);
   });
 
   it("Attendance resolves teaching assignments in its scoped database query", () => {

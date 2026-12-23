@@ -26,7 +26,7 @@ import { RenameChildModal } from "./ui/RenameChildModal";
 import { ExtraLessonModal } from "./ui/ExtraLessonModal";
 import { CancelLessonModal } from "./ui/CancelLessonModal";
 import { RetireModal } from "./ui/RetireModal";
-import { ClassFormModal } from "./ui/ClassFormModal";
+import { ClassFormWindow } from "./ui/ClassFormWindow";
 import { NewClassButton } from "./ui/NewClassButton";
 
 export default function ClassesPage() {
@@ -200,7 +200,7 @@ export default function ClassesPage() {
       <RemoveFromClassModal r={removal} />
       <RenameChildModal r={rename} />
 
-      <ClassFormModal form={form} coaches={model.coaches} />
+      <ClassFormWindow form={form} coaches={model.coaches} access={access} onSaved={model.load} />
     </div>
   );
 }

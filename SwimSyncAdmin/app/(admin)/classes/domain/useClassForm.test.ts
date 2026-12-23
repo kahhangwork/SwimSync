@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 
-const { repo, rpc } = vi.hoisted(() => ({
+const { repo } = vi.hoisted(() => ({
   repo: {
     loadCategories: vi.fn(() => Promise.resolve({ data: [], error: null })),
     loadLocations: vi.fn(() =>
@@ -9,14 +9,11 @@ const { repo, rpc } = vi.hoisted(() => ({
     ),
     countLessons: vi.fn(() => Promise.resolve({ count: 0, error: null })),
     insertClass: vi.fn(() => Promise.resolve({ data: null, error: null })),
-    updateClassMeta: vi.fn(() => Promise.resolve({ data: null, error: null })),
-  },
-  rpc: {
-    setClassTerms: vi.fn(() => Promise.resolve({ data: null, error: null })),
+    updateClassDetails: vi.fn((): Promise<{ data: { id: string }[] | null; error: { message: string } | null }> =>
+      Promise.resolve({ data: [{ id: "c1" }], error: null })),
   },
 }));
 vi.mock("../dao/classes.repo", () => repo);
-vi.mock("../dao/classes.rpc", () => rpc);
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useClassForm test reached the real supabase client");
 });
@@ -35,49 +32,42 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("useClassForm — an edit moves price and coach only through set_class_terms", () => {
-  it("editing price and coach sends set_class_terms with all 12 keys, and the plain UPDATE carries only category, capacity and colour", async () => {
-    const load = vi.fn(() => Promise.resolve());
-    const { result } = renderHook(() => useClassForm(load, true));
+describe("useClassForm", () => {
+  it.each([true, false])("an edit saves the class details and never a price or coach (sets prices: %s)", async (setsPrice) => {
+    const load = vi.fn();
+    const { result } = renderHook(() => useClassForm(load, setsPrice));
     await act(() => result.current.loadLocations());
-    act(() => result.current.openEdit(cls));
+    act(() => result.current.openEdit(setsPrice ? cls : { ...cls, price_per_lesson: null }));
     await act(() => Promise.resolve());
-    act(() => result.current.setRate("35"));
-    act(() => result.current.setCoachId("k2"));
+    act(() => result.current.setTitle("Mon Squad AM"));
     await act(() => result.current.handleSubmit());
     expect(result.current.saveError).toBeNull();
-    expect(rpc.setClassTerms).toHaveBeenCalledTimes(1);
-    const terms = (rpc.setClassTerms.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
-    expect(Object.keys(terms).sort()).toEqual([
-      "p_class_id", "p_coach_id", "p_correct_in_place", "p_day_of_week", "p_effective_from", "p_end_time",
-      "p_location_address", "p_location_id", "p_location_name", "p_price_per_lesson", "p_start_time", "p_title",
-    ]);
-    expect(terms).toMatchObject({ p_class_id: "c1", p_price_per_lesson: 35, p_coach_id: "k2", p_correct_in_place: false });
-    expect(terms.p_effective_from).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    expect(repo.updateClassDetails.mock.calls).toStrictEqual([["c1", {
+      title: "Mon Squad AM", day_of_week: "monday", start_time: "09:00", end_time: "10:00",
+      location_id: "l1", category_id: "cat1", capacity: 6, colour: null,
+    }]]);
     expect(repo.insertClass).not.toHaveBeenCalled();
-    expect(repo.updateClassMeta).toHaveBeenCalledTimes(1);
-    const [id, meta] = repo.updateClassMeta.mock.calls[0] as unknown as [string, Record<string, unknown>];
-    expect(id).toBe("c1");
-    expect(meta).toStrictEqual({ category_id: "cat1", capacity: 6, colour: null });
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(result.current.showModal).toBe(false);
   });
 
-  it("a role that cannot set prices saves an edit without one, and the coach choice still appears", async () => {
-    const { result } = renderHook(() => useClassForm(vi.fn(), false));
-    await act(() => result.current.loadLocations());
-    act(() => result.current.openEdit({ ...cls, price_per_lesson: null }));
-    await act(() => Promise.resolve());
-    expect(result.current.rate).toBe("");
-    expect(result.current.moneyChanged).toBe(false);
-    act(() => result.current.setCoachId("k2"));
-    expect(result.current.moneyChanged).toBe(true);
+  it.each([
+    ["refused", { data: null, error: { message: "the day is locked" } }, "the day is locked"],
+    ["matched no class", { data: [], error: null }, "Nothing was saved. Refresh the page and try again."],
+  ])("an edit the database %s stays open and says so", async (_, answer, message) => {
+    repo.updateClassDetails.mockResolvedValueOnce(answer);
+    const { result } = renderHook(() => useClassForm(vi.fn(), true));
+    act(() => result.current.openEdit(cls));
     await act(() => result.current.handleSubmit());
-    expect(result.current.saveError).toBeNull();
-    const terms = (rpc.setClassTerms.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
-    expect(terms).toMatchObject({ p_class_id: "c1", p_price_per_lesson: null, p_coach_id: "k2" });
+    expect(result.current).toMatchObject({ saveError: message, showModal: true, saving: false });
   });
 
-  it.each([[true, "Please fill in all fields.", 0], [false, null, 1]])(
-    "a new class without a price: sets prices %s", async (setsPrice, error, inserts) => {
+  it.each([
+    [true, "", "Please fill in all fields.", null],
+    [true, "0", "Enter a price above S$0, in dollars and cents.", null],
+    [true, "32.5", null, 32.5],
+    [false, "", null, 0],
+  ])("a new class: sets prices %s, price typed %j", async (setsPrice, typed, error, price) => {
       const { result } = renderHook(() => useClassForm(vi.fn(), setsPrice));
       await act(() => result.current.loadLocations());
       act(() => {
@@ -89,10 +79,11 @@ describe("useClassForm — an edit moves price and coach only through set_class_
         result.current.setEndTime("10:00");
         result.current.setLocationId("l1");
         result.current.setCategoryId("cat1");
+        result.current.setRate(typed);
       });
       await act(() => result.current.handleSubmit());
       expect(result.current.saveError).toBe(error);
-      expect(repo.insertClass).toHaveBeenCalledTimes(inserts);
-      if (inserts) expect((repo.insertClass.mock.calls[0] as unknown[])[0]).toMatchObject({ price_per_lesson: 0 });
+      expect(repo.insertClass).toHaveBeenCalledTimes(price === null ? 0 : 1);
+      if (price !== null) expect((repo.insertClass.mock.calls[0] as unknown[])[0]).toMatchObject({ coach_id: "k1", price_per_lesson: price });
     });
 });
