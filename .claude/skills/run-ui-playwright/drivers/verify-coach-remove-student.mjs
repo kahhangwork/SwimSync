@@ -51,7 +51,7 @@ const check = (name, pass, detail = "") => {
 
 const pressRemoveFor = (page, childName) =>
   page.evaluate((name) => {
-    const vis = (e) => !e.closest('[aria-hidden="true"]') && e.getClientRects().length > 0;
+    const vis = (e) => !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0;
     const leaves = (root, txt) => [...root.querySelectorAll("*")]
       .filter((e) => e.children.length === 0 && e.textContent.trim() === txt && vis(e));
     const names = leaves(document, name);

@@ -1,5 +1,5 @@
 import { chromium } from "playwright-core";
-import { tap, onTop, waitForAny, waitForNone, rowIn, inputHolding, inRowOf, pressByText, pressByTextMatch } from "./lib.mjs";
+import { tap, onTop, waitForAny, waitForNone, rowIn, inputHolding, inRowOf, pressByText, pressByTextMatch, visibleText } from "./lib.mjs";
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const page = await browser.newPage();
@@ -43,6 +43,13 @@ check("2. includeHidden presses the hidden copy", err === null && (await hits())
 await setup(`<div aria-hidden="true"><div id="old"><div>Save</div></div></div><div id="front"><div>Save</div></div>`);
 err = await throws(() => tap(page.getByText("Save"), "Save", { timeout: 800 }));
 check("3. a hidden and a front copy: the front one is pressed", err === null && (await hits()).join() === "front", `${err} ${await hits()}`);
+
+await setup(`<div inert><div id="old"><div>Save</div></div></div><div id="front"><div>Save</div></div>`);
+err = await throws(() => tap(page.getByText("Save"), "Save", { timeout: 800 }));
+check("3. an inert copy and a front copy: the front one is pressed", err === null && (await hits()).join() === "front", `${err} ${await hits()}`);
+check("3. onTop leaves out the inert copy", (await onTop(page.getByText("Save")).count()) === 1, String(await onTop(page.getByText("Save")).count()));
+await setup(`<div inert><div>Behind</div></div><div>Front</div>`);
+check("3. visibleText leaves out an inert screen", (await visibleText(page)) === "Front", await visibleText(page));
 
 await setup(`<a id="link" href="#x">Open</a><div id="pressable"><div id="leaf">Go</div></div>`);
 await tap(page.getByText("Open"), "Open", { timeout: 800 });

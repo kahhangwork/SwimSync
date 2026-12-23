@@ -76,7 +76,7 @@ const oneLine = (s) => s.replace(/\n+/g, " | ");
 const pressTestId = (page, id) =>
   page.evaluate((id) => {
     const el = [...document.querySelectorAll(`[data-testid="${id}"]`)]
-      .find((e) => !e.closest('[aria-hidden="true"]') && e.getClientRects().length > 0);
+      .find((e) => !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0);
     if (!el) return false;
     const opts = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
     el.dispatchEvent(new PointerEvent("pointerdown", opts));
