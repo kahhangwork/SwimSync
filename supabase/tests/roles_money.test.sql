@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(40);
+SELECT plan(41);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -111,6 +111,8 @@ SELECT throws_ok($$ SELECT pg_temp.terms('RM Class renamed', 30) $$,
 SELECT throws_ok($$ SELECT pg_temp.terms('RM Class renamed', 45) $$,
   'P0001', 'your role cannot see or set class prices — reload the page and save again', 'OPS: cannot change the price');
 SELECT lives_ok($$ SELECT pg_temp.terms('RM Class unseen price', NULL) $$, 'OPS: renames the class without knowing its price');
+SELECT throws_ok($$ SELECT * FROM class_rate_on('c0100000-0000-0000-0000-000000000001', app_today()) $$,
+  '42501', 'permission denied for function class_rate_on', 'OPS: cannot call the price lookup function');
 SELECT is((SELECT count(*)::int FROM class_rates), 0, 'OPS: reads no billing rates');
 SELECT throws_ok($$ INSERT INTO classes (coach_id, title, day_of_week, start_time, end_time, location_id, price_per_lesson, category_id)
                     SELECT coach_id, 'Priced', 'sunday', '09:00', '10:00', location_id, 25, category_id FROM classes

@@ -53,6 +53,9 @@ SELECT '67000000-0000-0000-0000-000000000001', c.id, 'Terms Test', 'monday',
            AND lower(trim(cc.name)) = 'default group')
   FROM coaches c WHERE c.profile_id='79000000-0000-0000-0000-000000000002';
 
+CREATE FUNCTION pg_temp.rate_on(p_class uuid, p_date date) RETURNS TABLE (price_per_lesson numeric)
+LANGUAGE sql SECURITY DEFINER AS $$ SELECT r.price_per_lesson FROM public.class_rate_on(p_class, p_date) r $$;
+GRANT EXECUTE ON FUNCTION pg_temp.rate_on(uuid, date) TO authenticated;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"79000000-0000-0000-0000-000000000001","role":"authenticated"}';
 
@@ -83,7 +86,7 @@ SELECT is(
   'CORRECT rewrites the existing row rather than adding a period'
 );
 SELECT is(
-  (SELECT price_per_lesson FROM class_rate_on('67000000-0000-0000-0000-000000000001', DATE '2020-01-01')),
+  (SELECT price_per_lesson FROM pg_temp.rate_on('67000000-0000-0000-0000-000000000001', DATE '2020-01-01')),
   45.00,
   'and the correction reaches history too — there was never a $30 period'
 );
@@ -101,12 +104,12 @@ SELECT is(
   'CHANGE adds a second period'
 );
 SELECT is(
-  (SELECT price_per_lesson FROM class_rate_on('67000000-0000-0000-0000-000000000001', DATE '2020-01-01')),
+  (SELECT price_per_lesson FROM pg_temp.rate_on('67000000-0000-0000-0000-000000000001', DATE '2020-01-01')),
   45.00,
   'CHANGE leaves earlier lessons on the OLD price — the whole point'
 );
 SELECT is(
-  (SELECT price_per_lesson FROM class_rate_on('67000000-0000-0000-0000-000000000001', today_sg())),
+  (SELECT price_per_lesson FROM pg_temp.rate_on('67000000-0000-0000-0000-000000000001', today_sg())),
   60.00,
   'and today onward is on the new one'
 );
@@ -205,7 +208,7 @@ SELECT throws_like(
   'a correction whose row covers a SEALED month is refused, pointing to Change from today'
 );
 SELECT is(
-  (SELECT price_per_lesson FROM class_rate_on('67000000-0000-0000-0000-000000000002', DATE '2026-08-01')),
+  (SELECT price_per_lesson FROM pg_temp.rate_on('67000000-0000-0000-0000-000000000002', DATE '2026-08-01')),
   40.00,
   'the sealed month keeps the price it was billed at'
 );
