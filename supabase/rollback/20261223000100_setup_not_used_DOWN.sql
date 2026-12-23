@@ -1,0 +1,46 @@
+CREATE OR REPLACE FUNCTION public.guard_tenant_columns()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_map CONSTANT JSONB := '{
+    "display_name":"profile","slug":"profile","logo_url":"profile","join_code":"profile",
+    "paynow_qr_url":"billing","paynow_uen":"billing","paynow_mobile":"billing",
+    "auto_invoice_enabled":"billing","invoice_run_day":"billing","invoice_payment_days":"billing",
+    "rain_pays_coach":"wages","wage_run_day":"wages",
+    "low_package_lessons":"packages","package_expiry_warning_days":"packages",
+    "default_package_product_id":"packages","holiday_extension_days":"packages",
+    "referral_enabled":"packages","referral_discount_type":"packages",
+    "referral_discount_value":"packages","referral_reward_expiry_days":"packages",
+    "updated_at":"any",
+    "id":"nobody","created_at":"nobody","owner_profile_id":"nobody","suspended_at":"nobody",
+    "credit_note_counter":"nobody","invoice_counter":"nobody","package_counter":"nobody"
+  }';
+  v_old  JSONB := to_jsonb(OLD);
+  v_new  JSONB := to_jsonb(NEW);
+  v_col  TEXT;
+  v_area TEXT;
+BEGIN
+  IF current_user <> 'authenticated' THEN
+    RETURN NEW;
+  END IF;
+  FOR v_col IN SELECT k FROM jsonb_object_keys(v_new) k WHERE v_new->k IS DISTINCT FROM v_old->k LOOP
+    v_area := v_map->>v_col;
+    IF v_area IS NULL THEN
+      RAISE EXCEPTION 'tenants.% is not mapped to an area — add it to guard_tenant_columns() before a client may change it', v_col
+        USING ERRCODE = 'insufficient_privilege';
+    ELSIF v_area = 'any' THEN
+      CONTINUE;
+    ELSIF v_area = 'nobody' THEN
+      RAISE EXCEPTION 'tenants.% cannot be changed directly', v_col USING ERRCODE = 'insufficient_privilege';
+    ELSIF NOT is_platform_admin() AND NOT has_admin_area(NEW.id, v_area::admin_area, 'edit') THEN
+      RAISE EXCEPTION 'your role cannot change % settings (tenants.%)', v_area, v_col
+        USING ERRCODE = 'insufficient_privilege';
+    END IF;
+  END LOOP;
+  RETURN NEW;
+END;
+$function$;
+
+ALTER TABLE public.tenants DROP COLUMN setup_not_used;
