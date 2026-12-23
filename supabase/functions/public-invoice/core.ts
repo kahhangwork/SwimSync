@@ -15,6 +15,7 @@ export interface PublicInvoice {
   paid_claimed_at: string | null;
   due_date: string;
   is_overdue: boolean;
+  payment_not_received: boolean;
   students: string[];
 }
 
@@ -25,6 +26,7 @@ export function serializePublicInvoice(row: {
   paid_claimed_at: string | null;
   due_date: string;
   is_overdue: boolean | null;
+  not_received_at: string | null;
   reference_number: string;
   tenants: unknown;
   invoice_items: unknown;
@@ -58,6 +60,7 @@ export function serializePublicInvoice(row: {
     paid_claimed_at: row.paid_claimed_at,
     due_date: row.due_date,
     is_overdue: row.is_overdue === true,
+    payment_not_received: row.not_received_at !== null,
     students,
   };
 }
@@ -71,7 +74,7 @@ export async function lookupInvoice(
   const { data, error } = await db
     .from("invoices")
     .select(
-      "net_amount, billing_month, status, paid_claimed_at, reference_number, due_date, is_overdue, tenants(display_name, paynow_uen, paynow_mobile), invoice_items(student_name)",
+      "net_amount, billing_month, status, paid_claimed_at, reference_number, due_date, is_overdue, not_received_at, tenants(display_name, paynow_uen, paynow_mobile), invoice_items(student_name)",
     )
     .eq("public_token", token)
     .maybeSingle();

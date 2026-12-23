@@ -10,7 +10,51 @@ export type Database = {
   
   "public": {
           Tables: {
-            "app_settings": {
+            "absence_notices": {
+                  Row: {
+                    "class_id": string,"id": string,"received_at": string,"recorded_by": string,"scheduled_start": string,"session_date": string,"source": string,"student_id": string,"tenant_id": string,"withdrawn_at": string | null,"withdrawn_by": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "class_id": string,"id"?: string,"received_at": string,"recorded_by": string,"scheduled_start": string,"session_date": string,"source": string,"student_id": string,"tenant_id": string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                  }
+                  Update: {
+                    "class_id"?: string,"id"?: string,"received_at"?: string,"recorded_by"?: string,"scheduled_start"?: string,"session_date"?: string,"source"?: string,"student_id"?: string,"tenant_id"?: string,"withdrawn_at"?: string | null,"withdrawn_by"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "absence_notices_class_id_fkey"
+      columns: ["class_id"]
+isOneToOne: false
+      referencedRelation: "classes"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_notices_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_notices_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_notices_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "absence_notices_withdrawn_by_fkey"
+      columns: ["withdrawn_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"app_settings": {
                   Row: {
                     "key": string,"updated_at": string,"value": NonNullable<Json>
                   }
@@ -564,14 +608,14 @@ isOneToOne: false
                   ]
                 },"invoices": {
                   Row: {
-                    "balance_adjustment": number,"billing_month": string,"credit_applied": number,"due_date": string,"generated_at": string,"gross_amount": number,"id": string,"invoice_email_claimed_at": string | null,"invoice_email_sent_at": string | null,"net_amount": number,"package_applied": number,"paid_at": string | null,"paid_claimed_at": string | null,"paid_marked_by": string | null,"parent_id": string,"public_token": string,"reference_number": string,"reminded_at": string | null,"status": Database["public"]['Enums']["invoice_status"],"tenant_id": string,"invoice_email_state": string | null,"is_overdue": boolean | null
+                    "balance_adjustment": number,"billing_month": string,"credit_applied": number,"due_date": string,"generated_at": string,"gross_amount": number,"id": string,"invoice_email_claimed_at": string | null,"invoice_email_sent_at": string | null,"net_amount": number,"not_received_at": string | null,"package_applied": number,"paid_at": string | null,"paid_claimed_at": string | null,"paid_marked_by": string | null,"parent_id": string,"public_token": string,"reference_number": string,"reminded_at": string | null,"status": Database["public"]['Enums']["invoice_status"],"tenant_id": string,"invoice_email_state": string | null,"is_overdue": boolean | null
                   }
                   ComputedFields: "invoice_email_state" | "is_overdue"
                   Insert: {
-                    "balance_adjustment"?: number,"billing_month": string,"credit_applied"?: number,"due_date": string,"generated_at"?: string,"gross_amount": number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount": number,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id": string,"public_token": string,"reference_number": string,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id": string
+                    "balance_adjustment"?: number,"billing_month": string,"credit_applied"?: number,"due_date": string,"generated_at"?: string,"gross_amount": number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount": number,"not_received_at"?: string | null,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id": string,"public_token": string,"reference_number": string,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id": string
                   }
                   Update: {
-                    "balance_adjustment"?: number,"billing_month"?: string,"credit_applied"?: number,"due_date"?: string,"generated_at"?: string,"gross_amount"?: number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount"?: number,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id"?: string,"public_token"?: string,"reference_number"?: string,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id"?: string
+                    "balance_adjustment"?: number,"billing_month"?: string,"credit_applied"?: number,"due_date"?: string,"generated_at"?: string,"gross_amount"?: number,"id"?: string,"invoice_email_claimed_at"?: string | null,"invoice_email_sent_at"?: string | null,"net_amount"?: number,"not_received_at"?: string | null,"package_applied"?: number,"paid_at"?: string | null,"paid_claimed_at"?: string | null,"paid_marked_by"?: string | null,"parent_id"?: string,"public_token"?: string,"reference_number"?: string,"reminded_at"?: string | null,"status"?: Database["public"]['Enums']["invoice_status"],"tenant_id"?: string
                   }
                   Relationships: [
                     {
@@ -878,14 +922,14 @@ isOneToOne: false
                   ]
                 },"parent_packages": {
                   Row: {
-                    "amount_payable": number,"cancel_extension_days": number,"cancelled_at": string | null,"carried_over_lessons": number | null,"carried_over_start": string | null,"category_id": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"discount_amount": number,"expires_on": string | null,"holiday_extension_days": number,"id": string,"lesson_count": number,"manual_extension_days": number,"name": string,"no_expiry": boolean,"offered_at": string | null,"offered_by": string | null,"paid_claimed_at": string | null,"parent_id": string,"product_id": string,"public_token": string | null,"rate_per_lesson": number,"reference_number": string,"referral_reward_id": string | null,"requested_at": string,"start_date": string | null,"status": string,"student_id": string | null,"superseded_by": string | null,"tenant_id": string,"total_value": number,"validity_months": number,"validity_weeks": number,"value_remaining": number
+                    "amount_payable": number,"cancel_extension_days": number,"cancelled_at": string | null,"carried_over_lessons": number | null,"carried_over_start": string | null,"category_id": string | null,"confirmed_at": string | null,"confirmed_by": string | null,"discount_amount": number,"expires_on": string | null,"holiday_extension_days": number,"id": string,"lesson_count": number,"manual_extension_days": number,"name": string,"no_expiry": boolean,"not_received_at": string | null,"offered_at": string | null,"offered_by": string | null,"paid_claimed_at": string | null,"parent_id": string,"product_id": string,"public_token": string | null,"rate_per_lesson": number,"reference_number": string,"referral_reward_id": string | null,"requested_at": string,"start_date": string | null,"status": string,"student_id": string | null,"superseded_by": string | null,"tenant_id": string,"total_value": number,"validity_months": number,"validity_weeks": number,"value_remaining": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "amount_payable": number,"cancel_extension_days"?: number,"cancelled_at"?: string | null,"carried_over_lessons"?: number | null,"carried_over_start"?: string | null,"category_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"discount_amount"?: number,"expires_on"?: string | null,"holiday_extension_days"?: number,"id"?: string,"lesson_count"?: number,"manual_extension_days"?: number,"name"?: string,"no_expiry"?: boolean,"offered_at"?: string | null,"offered_by"?: string | null,"paid_claimed_at"?: string | null,"parent_id": string,"product_id": string,"public_token"?: string | null,"rate_per_lesson"?: number,"reference_number": string,"referral_reward_id"?: string | null,"requested_at"?: string,"start_date"?: string | null,"status"?: string,"student_id"?: string | null,"superseded_by"?: string | null,"tenant_id": string,"total_value"?: number,"validity_months"?: number,"validity_weeks"?: number,"value_remaining"?: number
+                    "amount_payable": number,"cancel_extension_days"?: number,"cancelled_at"?: string | null,"carried_over_lessons"?: number | null,"carried_over_start"?: string | null,"category_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"discount_amount"?: number,"expires_on"?: string | null,"holiday_extension_days"?: number,"id"?: string,"lesson_count"?: number,"manual_extension_days"?: number,"name"?: string,"no_expiry"?: boolean,"not_received_at"?: string | null,"offered_at"?: string | null,"offered_by"?: string | null,"paid_claimed_at"?: string | null,"parent_id": string,"product_id": string,"public_token"?: string | null,"rate_per_lesson"?: number,"reference_number": string,"referral_reward_id"?: string | null,"requested_at"?: string,"start_date"?: string | null,"status"?: string,"student_id"?: string | null,"superseded_by"?: string | null,"tenant_id": string,"total_value"?: number,"validity_months"?: number,"validity_weeks"?: number,"value_remaining"?: number
                   }
                   Update: {
-                    "amount_payable"?: number,"cancel_extension_days"?: number,"cancelled_at"?: string | null,"carried_over_lessons"?: number | null,"carried_over_start"?: string | null,"category_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"discount_amount"?: number,"expires_on"?: string | null,"holiday_extension_days"?: number,"id"?: string,"lesson_count"?: number,"manual_extension_days"?: number,"name"?: string,"no_expiry"?: boolean,"offered_at"?: string | null,"offered_by"?: string | null,"paid_claimed_at"?: string | null,"parent_id"?: string,"product_id"?: string,"public_token"?: string | null,"rate_per_lesson"?: number,"reference_number"?: string,"referral_reward_id"?: string | null,"requested_at"?: string,"start_date"?: string | null,"status"?: string,"student_id"?: string | null,"superseded_by"?: string | null,"tenant_id"?: string,"total_value"?: number,"validity_months"?: number,"validity_weeks"?: number,"value_remaining"?: number
+                    "amount_payable"?: number,"cancel_extension_days"?: number,"cancelled_at"?: string | null,"carried_over_lessons"?: number | null,"carried_over_start"?: string | null,"category_id"?: string | null,"confirmed_at"?: string | null,"confirmed_by"?: string | null,"discount_amount"?: number,"expires_on"?: string | null,"holiday_extension_days"?: number,"id"?: string,"lesson_count"?: number,"manual_extension_days"?: number,"name"?: string,"no_expiry"?: boolean,"not_received_at"?: string | null,"offered_at"?: string | null,"offered_by"?: string | null,"paid_claimed_at"?: string | null,"parent_id"?: string,"product_id"?: string,"public_token"?: string | null,"rate_per_lesson"?: number,"reference_number"?: string,"referral_reward_id"?: string | null,"requested_at"?: string,"start_date"?: string | null,"status"?: string,"student_id"?: string | null,"superseded_by"?: string | null,"tenant_id"?: string,"total_value"?: number,"validity_months"?: number,"validity_weeks"?: number,"value_remaining"?: number
                   }
                   Relationships: [
                     {
@@ -1039,6 +1083,44 @@ isOneToOne: false
       columns: ["profile_id"]
 isOneToOne: true
       referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"payment_not_received": {
+                  Row: {
+                    "claimed_at": string,"id": string,"invoice_id": string | null,"parent_package_id": string | null,"recorded_at": string,"recorded_by": string,"tenant_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "claimed_at": string,"id"?: string,"invoice_id"?: string | null,"parent_package_id"?: string | null,"recorded_at": string,"recorded_by": string,"tenant_id": string
+                  }
+                  Update: {
+                    "claimed_at"?: string,"id"?: string,"invoice_id"?: string | null,"parent_package_id"?: string | null,"recorded_at"?: string,"recorded_by"?: string,"tenant_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "payment_not_received_invoice_id_fkey"
+      columns: ["invoice_id"]
+isOneToOne: false
+      referencedRelation: "invoices"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_not_received_parent_package_id_fkey"
+      columns: ["parent_package_id"]
+isOneToOne: false
+      referencedRelation: "parent_packages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_not_received_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "payment_not_received_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
       referencedColumns: ["id"]
     }
                   ]
@@ -1642,14 +1724,14 @@ isOneToOne: false
                   ]
                 },"tenants": {
                   Row: {
-                    "auto_invoice_enabled": boolean,"created_at": string,"credit_note_counter": number,"default_package_product_id": string | null,"display_name": string,"holiday_extension_days": number,"id": string,"invoice_counter": number,"invoice_payment_days": number,"invoice_run_day": number,"join_code": string,"logo_url": string | null,"low_package_lessons": number,"owner_profile_id": string | null,"package_counter": number,"package_expiry_warning_days": number,"paynow_mobile": string | null,"paynow_qr_url": string | null,"paynow_uen": string | null,"rain_pays_coach": boolean,"referral_discount_type": string | null,"referral_discount_value": number | null,"referral_enabled": boolean,"referral_reward_expiry_days": number | null,"setup_not_used": (string)[],"slug": string,"suspended_at": string | null,"updated_at": string,"wage_run_day": number
+                    "auto_invoice_enabled": boolean,"contact_phone": string | null,"created_at": string,"credit_note_counter": number,"default_package_product_id": string | null,"display_name": string,"holiday_extension_days": number,"id": string,"invoice_counter": number,"invoice_payment_days": number,"invoice_run_day": number,"join_code": string,"logo_url": string | null,"low_package_lessons": number,"owner_profile_id": string | null,"package_counter": number,"package_expiry_warning_days": number,"paynow_mobile": string | null,"paynow_qr_url": string | null,"paynow_uen": string | null,"rain_pays_coach": boolean,"referral_discount_type": string | null,"referral_discount_value": number | null,"referral_enabled": boolean,"referral_reward_expiry_days": number | null,"setup_not_used": (string)[],"slug": string,"suspended_at": string | null,"updated_at": string,"wage_run_day": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "auto_invoice_enabled"?: boolean,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name": string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code": string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug": string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
+                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name": string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code": string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug": string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
                   }
                   Update: {
-                    "auto_invoice_enabled"?: boolean,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name"?: string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code"?: string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug"?: string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
+                    "auto_invoice_enabled"?: boolean,"contact_phone"?: string | null,"created_at"?: string,"credit_note_counter"?: number,"default_package_product_id"?: string | null,"display_name"?: string,"holiday_extension_days"?: number,"id"?: string,"invoice_counter"?: number,"invoice_payment_days"?: number,"invoice_run_day"?: number,"join_code"?: string,"logo_url"?: string | null,"low_package_lessons"?: number,"owner_profile_id"?: string | null,"package_counter"?: number,"package_expiry_warning_days"?: number,"paynow_mobile"?: string | null,"paynow_qr_url"?: string | null,"paynow_uen"?: string | null,"rain_pays_coach"?: boolean,"referral_discount_type"?: string | null,"referral_discount_value"?: number | null,"referral_enabled"?: boolean,"referral_reward_expiry_days"?: number | null,"setup_not_used"?: (string)[],"slug"?: string,"suspended_at"?: string | null,"updated_at"?: string,"wage_run_day"?: number
                   }
                   Relationships: [
                     {
@@ -1865,6 +1947,9 @@ isOneToOne: false
 "claim_invoice_paid":
 { Args: { "p_invoice_id": string }; Returns: string
                            },
+"claim_package_paid":
+{ Args: { "p_package_id": string }; Returns: string
+                           },
 "class_coach_terms":
 { Args: { "p_class_ids": (string)[] }; Returns: {
               "class_id": string,"effective_from": string,"paid_coach_id": string
@@ -1903,6 +1988,9 @@ isOneToOne: false
                            },
 "coach_attribution_kind":
 { Args: { "p_coach_id": string,"p_session_id": string }; Returns: string
+                           },
+"coach_covers_lesson":
+{ Args: { "p_class_id": string,"p_date": string }; Returns: boolean
                            },
 "coach_is_active_class_shadow":
 { Args: { "p_class_id": string }; Returns: boolean
@@ -2108,6 +2196,12 @@ isOneToOne: false
 "mark_day_holiday":
 { Args: { "p_date": string,"p_tenant": string }; Returns: number
                            },
+"mark_invoice_not_received":
+{ Args: { "p_claimed_at": string,"p_invoice_id": string }; Returns: string
+                           },
+"mark_package_not_received":
+{ Args: { "p_claimed_at": string,"p_package_id": string }; Returns: string
+                           },
 "mark_payout_paid":
 { Args: { "p_payout_id": string }; Returns: undefined
                            },
@@ -2271,6 +2365,9 @@ isOneToOne: false
                            },
 "reassign_student_tenant":
 { Args: { "p_shown"?: Json,"p_student_id": string,"p_tenant_id": string }; Returns: undefined
+                           },
+"record_absence_notice":
+{ Args: { "p_class_id": string,"p_session_date": string,"p_student_id": string }; Returns: string
                            },
 "record_carried_over_package":
 { Args: { "p_lessons_remaining": number,"p_original_start": string,"p_parent": string,"p_product": string,"p_student"?: string }; Returns: string
@@ -2463,6 +2560,9 @@ isOneToOne: false
                            },
 "void_referral_reward":
 { Args: { "p_reason": string,"p_reward_id": string }; Returns: undefined
+                           },
+"withdraw_absence_notice":
+{ Args: { "p_notice_id": string }; Returns: string
                            },
 "write_off_parent_balance":
 { Args: { "p_parent_id": string,"p_reason": string,"p_tenant_id": string }; Returns: number

@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(43);
+SELECT plan(45);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -270,6 +270,13 @@ SELECT is((SELECT jsonb_agg(to_jsonb(p) ORDER BY p.id) FROM profiles p WHERE ema
 SELECT is((SELECT count(*) FROM audit_log WHERE action='students_merged' AND entity_id='4e299999-0000-0000-0000-000000000001'),1::bigint,'exactly one merge');
 ROLLBACK TO legacy_contact;
 
+INSERT INTO absence_notices (tenant_id, student_id, class_id, session_date, scheduled_start, source, received_at, recorded_by, withdrawn_at, withdrawn_by)
+SELECT '4e211111-0000-0000-0000-000000000001', ('4e299999-0000-0000-0000-00000000000' || kid)::uuid, '4e255555-0000-0000-0000-000000000001',
+       d::date, (d || ' 10:00+08')::timestamptz, 'parent', at::timestamptz, '4e200000-0000-0000-0000-0000000000d1',
+       back::timestamptz, CASE WHEN back IS NOT NULL THEN '4e200000-0000-0000-0000-0000000000d1'::uuid END
+  FROM (VALUES (1, '2026-09-19', '2026-09-14 09:00+08', NULL), (2, '2026-09-19', '2026-09-13 09:00+08', NULL),
+               (2, '2026-09-26', '2026-09-12 09:00+08', NULL), (2, '2026-09-26', '2026-09-10 09:00+08', '2026-09-11 09:00+08')) v(kid, d, at, back);
+
 SET LOCAL ROLE authenticated;
 
 SELECT is(
@@ -327,6 +334,18 @@ SELECT is(
 SELECT is(
   (SELECT count(*)::INT FROM students WHERE id = '4e299999-0000-0000-0000-000000000002'),
   0, 'the emptied duplicate is gone');
+
+RESET ROLE;
+SELECT is(
+  (SELECT string_agg(to_char(session_date, 'DD') || ' from ' || to_char(received_at AT TIME ZONE 'Asia/Singapore', 'DD')
+            || CASE WHEN withdrawn_at IS NULL THEN '' ELSE ' back' END, ', ' ORDER BY session_date, received_at)
+     FROM absence_notices WHERE student_id = '4e299999-0000-0000-0000-000000000001'),
+  '19 from 13, 19 from 14 back, 26 from 10 back, 26 from 12',
+  'every absence notice moved to the survivor, and of two for one lesson the EARLIER one stands');
+SELECT is(
+  (SELECT withdrawn_by FROM absence_notices WHERE session_date = '2026-09-19' AND withdrawn_at IS NOT NULL),
+  '4e200000-0000-0000-0000-0000000000a1'::uuid, 'the later one is kept on record as taken back by the admin who merged');
+SET LOCAL ROLE authenticated;
 
 SELECT is(
   (SELECT (old_value->>'full_name') FROM audit_log
