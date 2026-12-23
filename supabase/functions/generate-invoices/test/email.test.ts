@@ -401,6 +401,7 @@ const RETRY_DECISION: Record<EarlyReturnStatus, { auto: boolean; manual: boolean
   package_mode_unreadable: { auto: false, manual: false },
   earlier_month_unbilled: { auto: true, manual: true },
   incomplete_attendance: { auto: true, manual: true },
+  class_without_price: { auto: true, manual: true },
 };
 
 Deno.test("shouldRetryTenantEmails: every early-return status has a decided retry (§7.266)", () => {

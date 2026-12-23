@@ -33,7 +33,7 @@ export function readClasses(supabase: Db, tenantId: string) {
   return supabase
     .from("classes")
     .select(
-      "id, title, price_per_lesson, day_of_week, is_active, deactivated_at"
+      "id, title, price_per_lesson, day_of_week, start_time, is_active, deactivated_at, coaches(profiles(full_name))"
     )
     .eq("tenant_id", tenantId)
     .order("id");

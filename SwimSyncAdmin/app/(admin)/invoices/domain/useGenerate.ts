@@ -6,8 +6,8 @@ import {
 } from "@/lib/lessonDates";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { computeClassCoverage, type ClassCoverage } from "@/lib/classCoverage";
-import { WRITE_FAILED, WRITE_FAILED_FALLBACK } from "@/lib/billingMonths";
-import type { UnclaimedStudent } from "../types";
+import { UNPRICED, WRITE_FAILED, WRITE_FAILED_FALLBACK } from "@/lib/billingMonths";
+import type { UnclaimedStudent, UnpricedClass } from "../types";
 import * as repo from "../dao/invoices.repo";
 import { generateInvoices } from "../dao/invoices.api";
 import { formatBillingMonth } from "./invoiceRows";
@@ -22,11 +22,13 @@ type BlockedLesson = {
 export function useGenerate({
   tenantId,
   setUnclaimed,
+  setUnpriced,
   afterGenerate,
   afterAnyRun,
 }: {
   tenantId: string | null;
   setUnclaimed: (rows: UnclaimedStudent[]) => void;
+  setUnpriced: (rows: UnpricedClass[]) => void;
   afterGenerate: () => Promise<void>;
   afterAnyRun?: () => void;
 }) {
@@ -121,6 +123,9 @@ export function useGenerate({
       } else if (json.status === "incomplete_attendance") {
         setBlockedLessons(json.blocking ?? []);
         setUnclaimed(json.unclaimed_students ?? []);
+        setGenResult(null);
+      } else if (json.status === UNPRICED && json.unpriced?.length) {
+        setUnpriced(json.unpriced);
         setGenResult(null);
       } else if (json.status === "nothing_to_bill") {
         setGenResult(

@@ -22,7 +22,7 @@ vi.mock("./dao/invoices.repo", () => through("repo", [
   "getUser", "getSession", "fetchProfile", "fetchTenant", "fetchPendingDebits", "fetchBillingPeriods", "fetchBillingRuns",
   "fetchInvoiceMonths", "fetchMayNotHaveArrived", "fetchCoverageClasses", "fetchClaimedStudentIds", "fetchLiveSettlements",
 ]));
-vi.mock("./dao/invoices.rpc", () => through("rpc", ["unbilledSealedLessons", "packageMonthFunding", "confirmInvoicePaid"]));
+vi.mock("./dao/invoices.rpc", () => through("rpc", ["unbilledSealedLessons", "packageMonthFunding", "confirmInvoicePaid", "setClassPrice"]));
 vi.mock("./dao/monthLessons.repo", () => through("lessons", ["loadCalendarData", "fetchMarkableFloor"]));
 vi.mock("./dao/invoices.api", () => through("api", ["generateInvoices", "resendInvoiceEmail"]));
 vi.mock("./dao/invoicePage.rpc", () => ({
@@ -237,6 +237,44 @@ it("still holds everything an admin needs to bill a month and collect it", async
   expect(screen.queryByText(/Could not load the invoices/)).toBeNull();
 }, 20_000);
 
+describe("a class still priced S$0", () => {
+  const unpriced = [{ class_id: "c1", class_title: "Tadpoles", day_of_week: "saturday", start_time: "09:00:00", coach_name: "Ann", first_session_date: "2026-11-07", lessons: 3 }];
+  beforeEach(() => {
+    h.api.generateInvoices.mockResolvedValueOnce({ ok: true, json: { status: "class_without_price", invoices_created: 0, sealed: false, unpriced } });
+    h.rpc.setClassPrice = vi.fn(ok(null));
+  });
+  const refuse = async () => {
+    await open();
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(screen.getByRole("heading", { name: "Cannot generate invoices" })).toBeTruthy();
+    expect(screen.getByText("3 lessons at S$0, from Sat, 7 Nov")).toBeTruthy();
+    expect(screen.getByText("Sat 9:00 AM, Ann")).toBeTruthy();
+  };
+
+  it("takes the price in the popup, then bills on the next press", async () => {
+    h.levels = { ...h.levels, pricing: "edit" };
+    await refuse();
+    expect(button("Set price from Sat, 7 Nov").disabled).toBe(true);
+    expect(monthInput().disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("Price per lesson for Tadpoles"), { target: { value: "30" } });
+    await press(button("Set price from Sat, 7 Nov"));
+    expect(h.rpc.setClassPrice.mock.calls[0][0]).toEqual({ p_class_id: "c1", p_price: 30, p_from: "2026-11-07", p_expected: 0 });
+    expect(screen.queryByRole("heading", { name: "Cannot generate invoices" })).toBeNull();
+    expect(screen.getByText("Tadpoles is S$30.00 a lesson from Sat, 7 Nov. Press Generate again.")).toBeTruthy();
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(screen.getByText(/Created 3 invoice\(s\) for Nov 2026/)).toBeTruthy();
+  });
+
+  it.each(["none", "view"])("offers no price box to a role with Pricing at %s, and says who to ask", async (pricing) => {
+    h.levels = { ...h.levels, pricing };
+    await refuse();
+    expect(screen.queryByLabelText("Price per lesson for Tadpoles")).toBeNull();
+    expect(screen.getByText(/both Billing and Pricing access/)).toBeTruthy();
+  });
+});
+
 it.each([
   ["just after midnight on 1 Jan 2027 in Singapore", "2027-01-01T00:01:00+08:00", "2026-12"],
   ["just before it", "2026-12-31T23:59:00+08:00", "2026-11"],
@@ -296,6 +334,7 @@ describe("Generate is greyed out for two reasons only", () => {
     ["the last run was refused", lastRun({ blocking })],
     ["the last run failed", lastRun({ status: "error", error: "timeout" })],
     ["the last run could not save an invoice", lastRun({ status: "invoice_write_failed" })],
+    ["a class was still priced S$0", lastRun({ status: "class_without_price", message: "Tadpoles is still priced S$0." })],
     ["children have no parent to bill", lastRun({ status: "ok", unclaimed_billable: 2, unclaimed_students: [child] })],
     ["an earlier month is unbilled", lastRun({ status: "earlier_month_unbilled", earlier_unbilled_month: "2026-10" })],
     ["there was nothing to bill", lastRun({ status: "nothing_to_bill" })],

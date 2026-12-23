@@ -48,6 +48,16 @@ export type UnclaimedStudent = {
   latest_session_date: string;
 };
 
+export type UnpricedClass = {
+  class_id: string;
+  class_title: string;
+  day_of_week: string | null;
+  start_time: string | null;
+  coach_name?: string | null;
+  first_session_date: string;
+  lessons: number;
+};
+
 export type OrphanLine = UnclaimedStudent & { billing_month: string };
 
 export type PendingDebit = {

@@ -15,6 +15,7 @@ import {
 import type { Database } from "../../_shared/database.overrides.ts";
 import type { BlockingLesson, InvoiceItem } from "../types.ts";
 import type { Phase1 } from "./phase1.ts";
+import type { UnpricedLesson } from "./unpriced.ts";
 
 export type TallyInput = Phase1 & {
   tenantId: string;
@@ -58,6 +59,7 @@ export function tallyClasses(input: TallyInput) {
   let classesIncomplete = 0;
   let classesComplete = 0;
   const unclaimedAttendance: { student_id: string; session_date: string }[] = [];
+  const unpricedLessons: UnpricedLesson[] = [];
 
   for (const cls of classes ?? []) {
     const sessions = sessionsByClass.get(cls.id as string) ?? [];
@@ -226,24 +228,43 @@ export function tallyClasses(input: TallyInput) {
       studentId: string,
       sessionDate: string,
       c: { id: string; title: string }
-    ): number => {
-      const classPrice = rateOn(classRates ?? [], c.id, sessionDate, c.title).price;
+    ): { price: number; pricedBy: Pick<UnpricedLesson, "class_id" | "class_title" | "day_of_week" | "start_time" | "coach_name"> | null } => {
+      const own = rateOn(classRates ?? [], c.id, sessionDate, c.title);
+      const classPrice = {
+        price: own.price,
+        pricedBy: {
+          class_id: c.id, class_title: c.title, day_of_week: cls.day_of_week, start_time: cls.start_time,
+          coach_name: cls.coaches?.profiles?.full_name ?? null,
+        },
+      };
       if (status === "trial_paid") {
         const cat = bookedCategory.get(`${studentId}:${sessionDate}`);
         if (!cat) return classPrice;
-        return trialRateFor(cat, sessionDate) ?? classPrice;
+        const trialRate = trialRateFor(cat, sessionDate);
+        return trialRate === null ? classPrice : { price: trialRate, pricedBy: null };
       }
       const mk = makeupInfo.get(`${studentId}:${sessionDate}`);
       if (
         mk &&
         !studentsEnrolledOn(sessionDate, enrolmentSpans).includes(studentId)
       ) {
-        return rateOn(
+        const home = rateOn(
           classRates ?? [],
           mk.homeClassId,
           sessionDate,
           `the make-up guest's home class (booking into ${c.title})`
-        ).price;
+        );
+        const homeClass = (classes ?? []).find((k) => k.id === mk.homeClassId);
+        return {
+          price: home.price,
+          pricedBy: {
+            class_id: mk.homeClassId,
+            class_title: homeClass?.title ?? `the home class of a make-up in ${c.title}`,
+            day_of_week: homeClass?.day_of_week ?? null,
+            start_time: homeClass?.start_time ?? null,
+            coach_name: homeClass?.coaches?.profiles?.full_name ?? null,
+          },
+        };
       }
       return classPrice;
     };
@@ -271,11 +292,20 @@ export function tallyClasses(input: TallyInput) {
             !studentsEnrolledOn(sessionDate, enrolmentSpans).includes(
               ps.student_id
             );
+          const { price, pricedBy } = priceFor(status, ps.student_id, sessionDate, cls);
+          if (price === 0 && pricedBy) {
+            unpricedLessons.push({
+              ...pricedBy,
+              lesson_session_id: sessId,
+              student_id: ps.student_id,
+              session_date: sessionDate,
+            });
+          }
           items.push({
             student_id: ps.student_id,
             lesson_session_id: sessId,
             attendance_status: status,
-            amount: priceFor(status, ps.student_id, sessionDate, cls),
+            amount: price,
             class_title: isGuest ? `${cls.title} (make-up)` : cls.title,
             session_date: sessionDate,
             student_name: studentNameById.get(ps.student_id) ?? null,
@@ -304,5 +334,6 @@ export function tallyClasses(input: TallyInput) {
     classesIncomplete,
     classesComplete,
     unclaimedAttendance,
+    unpricedLessons,
   };
 }

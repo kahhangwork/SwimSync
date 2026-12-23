@@ -74,7 +74,7 @@ describe("a lost connection frees the button and says so", () => {
   });
 
   it("generating a month", async () => {
-    const { result } = renderHook(() => useGenerate({ tenantId: "t1", setUnclaimed: () => {}, afterGenerate: async () => {} }));
+    const { result } = renderHook(() => useGenerate({ tenantId: "t1", setUnclaimed: () => {}, setUnpriced: () => {}, afterGenerate: async () => {} }));
     await act(async () => { await result.current.handleGenerate(); });
     expect([result.current.generating, result.current.genResult]).toEqual([false, `Error: ${CONNECTION_LOST}`]);
   });
@@ -93,7 +93,7 @@ it("an error page that is not JSON is a failure, not a crash", async () => {
 
 it("a success whose answer is cut off half way is a lost connection, not a blank success", async () => {
   vi.stubGlobal("fetch", vi.fn(async () => new Response('{"invoices_cre', { status: 200 })));
-  const { result } = renderHook(() => useGenerate({ tenantId: "t1", setUnclaimed: () => {}, afterGenerate: async () => {} }));
+  const { result } = renderHook(() => useGenerate({ tenantId: "t1", setUnclaimed: () => {}, setUnpriced: () => {}, afterGenerate: async () => {} }));
   await act(async () => { await result.current.handleGenerate(); });
   expect(result.current.genResult).toBe(`Error: ${CONNECTION_LOST}`);
 });
