@@ -26,6 +26,7 @@ const ROW = {
   no_expiry: false,
   status: "pending",
   paid_claimed_at: null,
+  not_received_at: null,
   tenants: { display_name: "Swim A", paynow_uen: null, paynow_mobile: "91234567" },
 };
 
@@ -38,6 +39,7 @@ Deno.test("serializer: the public key set is EXACT — a new key is a failure", 
     "no_expiry",
     "package_name",
     "paid_claimed_at",
+    "payment_not_received",
     "paynow_mobile",
     "paynow_uen",
     "rate",
@@ -173,6 +175,22 @@ Deno.test("claim: stamps once on a pending offer, then idempotent", async () => 
     assertEquals(second!.paid_claimed_at, first!.paid_claimed_at);
     const p = await lookupPackage(s.db, token);
     assertEquals(p!.paid_claimed_at, first!.paid_claimed_at);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("not received: the page is told, and a new claim clears it", async () => {
+  const { s, id, token } = await offerFixture();
+  try {
+    assertEquals((await lookupPackage(s.db, token))!.payment_not_received, false);
+    await s.db.from("parent_packages").update({ not_received_at: new Date().toISOString() })
+      .eq("id", id).throwOnError();
+    assertEquals((await lookupPackage(s.db, token))!.payment_not_received, true);
+    assertNotEquals(await claimPackage(s.db, token), null);
+    const claimed = await lookupPackage(s.db, token);
+    assertEquals(claimed!.payment_not_received, false);
+    assertNotEquals(claimed!.paid_claimed_at, null);
   } finally {
     await s.teardown();
   }

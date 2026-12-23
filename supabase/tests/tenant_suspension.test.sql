@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(90);
+SELECT plan(92);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -119,6 +119,12 @@ SELECT 'e5bb0000-0000-0000-0000-000000000001','e5bb0000-0000-0000-0000-000000000
        'e5bb0000-0000-0000-0000-000000000012','2026-08-15',
        (SELECT id FROM class_categories WHERE tenant_id='e5bb0000-0000-0000-0000-000000000001' AND lower(trim(name))='default group'),
        'e5bb0000-0000-0000-0000-000000000011','e5bb0000-0000-0000-0000-0000000000a1';
+INSERT INTO absence_notices (tenant_id, student_id, class_id, session_date, scheduled_start, source, received_at, recorded_by)
+VALUES ('e5aa0000-0000-0000-0000-000000000001','e5aa0000-0000-0000-0000-000000000021','e5aa0000-0000-0000-0000-000000000011','2026-08-15',
+       '2026-08-15 10:00+08','school', app_now(), 'e5aa0000-0000-0000-0000-0000000000a1');
+INSERT INTO absence_notices (tenant_id, student_id, class_id, session_date, scheduled_start, source, received_at, recorded_by)
+VALUES ('e5bb0000-0000-0000-0000-000000000001','e5bb0000-0000-0000-0000-000000000021','e5bb0000-0000-0000-0000-000000000011','2026-08-15',
+       '2026-08-15 10:00+08','school', app_now(), 'e5bb0000-0000-0000-0000-0000000000a1');
 
 INSERT INTO invoices (tenant_id, id, parent_id, billing_month, gross_amount, credit_applied, net_amount, status)
 SELECT 'e5aa0000-0000-0000-0000-000000000001','e5aa0000-0000-0000-0000-000000000051', p.id,'2026-07',40,0,40,'outstanding'
@@ -230,6 +236,8 @@ SELECT is((SELECT COUNT(*)::int FROM student_class_enrolments), 2,
   'control: enrolments from both tenants');
 SELECT is((SELECT COUNT(*)::int FROM trial_bookings), 2,
   'control: trial bookings from both tenants');
+SELECT is((SELECT COUNT(*)::int FROM absence_notices), 2,
+  'control: absence notices from both tenants');
 SELECT is((SELECT COUNT(*)::int FROM makeup_bookings), 2,
   'control: make-up bookings from both tenants');
 SELECT is((SELECT COUNT(*)::int FROM classes), 4,
@@ -340,6 +348,8 @@ SELECT is((SELECT COUNT(*)::int FROM student_class_enrolments), 1,
   'enrolments: K only');
 SELECT is((SELECT COUNT(*)::int FROM trial_bookings), 1,
   'trial bookings: K only');
+SELECT is((SELECT COUNT(*)::int FROM absence_notices), 1,
+  'absence notices: K only');
 SELECT is((SELECT COUNT(*)::int FROM makeup_bookings), 1,
   'make-up bookings: K only');
 SELECT is((SELECT COUNT(*)::int FROM classes), 2,
@@ -559,6 +569,7 @@ SELECT is(
         AND (COALESCE(p.qual, '') || ' ' || COALESCE(p.with_check, '')) ~ ('\m' || h.proname || '\('))
    SELECT COALESCE(string_agg(arm, ', ' ORDER BY arm), '') FROM arms
     WHERE arm <> ALL (ARRAY[
+    'absence_notices.absence_notices_select',
     'attendance.attendance_select',
     'class_categories.class_categories_select',
     'classes.classes_select',
