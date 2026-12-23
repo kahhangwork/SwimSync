@@ -18,7 +18,7 @@ vi.mock("./dao/dashboard.repo", () => {
     loadCalendarData: (...args: unknown[]) => h.calendar(...args),
     fetchUnmarkedLessonCount: async () => 0,
     loadUnpaidFor: (...args: unknown[]) => h.unpaid(...args),
-    countPendingClaims: none, loadUnassigned: none, loadOverdue: none, loadClaimedPaid: none,
+    countPendingClaims: none, loadUnassigned: none, loadOverdue: none, loadClaimedPaid: none, loadClaimedPackages: none,
     loadBillingMonthsInput: async () => [{ data: { invoice_run_day: 1 }, error: null }, ...Array(3).fill({ data: [], error: null })],
   };
 });
@@ -47,7 +47,7 @@ const cls = (id: string, start: string, end: string, coach_id: string) => ({
 const day = (classes: object[]) => ({
   ok: true,
   data: {
-    classes, sessions: [], enrolments: [], bookings: [], attendance: [], substitutes: [], shadows: [], absences: [], holidays: [],
+    classes, sessions: [], enrolments: [], bookings: [], attendance: [], notices: [], substitutes: [], shadows: [], absences: [], holidays: [],
     classRates: classes.map((c) => ({ class_id: (c as { id: string }).id, paid_coach_id: (c as { coach_id: string }).coach_id, effective_from: "2026-01-01" })),
     coachNames: new Map([["k", "Coach Marcus"], ["m", "Coach Mei"]]), coachOptions: [],
   },

@@ -13,21 +13,24 @@ const enrolled = {
   ...student("enrolled"),
   student_class_enrolments: [{ is_active: true, classes: { id: "home", title: "Home", category_id: "category" } }],
 };
+let floorDate: string | null;
 let picker: Mock;
 let reads: Mock;
 let sessionReads: Mock;
 vi.mock("../dao/lessonDetail.repo", () => ({
-  fetchMarkableFloor: async () => null,
+  fetchMarkableFloor: async () => floorDate,
+  loadAbsenceNotices: async () => ({ data: [], error: null }),
   loadLessonReads: (...args: unknown[]) => reads(...args),
   loadSessionReads: (...args: unknown[]) => sessionReads(...args),
   loadStudentPicker: () => picker(),
 }));
 
 beforeEach(() => {
+  floorDate = null;
   reads = vi.fn().mockResolvedValue([
     ok({ session: { user: { id: "operator" } } }),
     ok({ id: "class", day_of_week: "sunday", title: "Morning" }),
-    ok(null), ok([]), ok([]), ok([guest]), ok([]), ok([]), ok([]), ok(null),
+    ok(null), ok([]), ok([]), ok([guest]), ok([]), ok([]), ok([]), ok(null), ok([]),
   ]);
   sessionReads = vi.fn();
   picker = vi.fn();
@@ -35,9 +38,9 @@ beforeEach(() => {
 
 const down = { data: null, error: { message: "read failed" } };
 
-it("shows the error when a lesson read fails, not a lesson with parts missing", async () => {
+it.each([4, 10])("shows the error when lesson read %i fails, not a lesson with parts missing", async (part) => {
   const lesson = await reads();
-  reads.mockResolvedValue(lesson.with(4, down));
+  reads.mockResolvedValue(lesson.with(part, down));
   const { result } = renderHook(() => useLessonDetail("class", "2020-01-05"));
   await waitFor(() => expect(result.current.loading).toBe(false));
   expect(result.current.loadError).toBe("read failed");
@@ -163,4 +166,30 @@ it("keeps the roster search and sort when the panel unmounts for reload", async 
   expect(result.current.table.search).toBe("Trial");
   expect(result.current.table.sort.key).toBe("status");
   expect(result.current.table.visible.map(row => row.studentId)).toEqual(["guest"]);
+});
+
+it.each([
+  ["a coming lesson", "2999-01-06", null, "absent"],
+  ["a past lesson that can still be marked", "2020-01-05", "2019-12-01", "absent"],
+  ["a lesson too old to mark", "2020-01-05", "2020-02-01", null],
+])("fills in Absent on %s: %s", async (_which, on, floor, mark) => {
+  floorDate = floor;
+  const lesson = await reads();
+  reads.mockResolvedValue(lesson.with(10, ok([{ id: "n", student_id: "guest", received_at: "2019-12-31T09:00:00+08:00" }])));
+  picker.mockResolvedValue(ok([]));
+  const { result } = renderHook(() => useLessonDetail("class", on));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.draft).toEqual({ guest: mark });
+  expect(result.current.dirty).toBe(false);
+});
+
+it("does not fill in Absent on a cancelled lesson", async () => {
+  floorDate = "2019-12-01";
+  const lesson = await reads();
+  reads.mockResolvedValue(lesson.with(2, ok({ id: "lesson", cancelled_at: "2020-01-01T00:00:00Z" }))
+    .with(10, ok([{ id: "n", student_id: "guest", received_at: "2019-12-31T09:00:00+08:00" }])));
+  sessionReads.mockResolvedValue([ok([]), ok([]), ok([])]);
+  const { result } = renderHook(() => useLessonDetail("class", "2020-01-05"));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.draft).toEqual({ guest: null });
 });

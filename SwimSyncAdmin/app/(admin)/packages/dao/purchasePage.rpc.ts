@@ -37,6 +37,7 @@ function validPurchase(row: PurchaseRecord, panel: PurchasePanel, showSuperseded
     (row.student_id === null ? row.student_name === null : uuid(row.student_id) && typeof row.student_name === "string") &&
     (row.superseded_by === null || superseded) && (row.offered_by === null || uuid(row.offered_by)) &&
     timestamp(row.requested_at) && (row.paid_claimed_at === null || timestamp(row.paid_claimed_at)) &&
+    (row.not_received_at === null || timestamp(row.not_received_at)) &&
     typeof row.no_expiry === "boolean" && !(row.no_expiry && row.expires_on) &&
     (row.status !== "active" || !!(row.confirmed_at && row.start_date && (row.no_expiry || row.expires_on))) &&
     (row.confirmed_at === null || timestamp(row.confirmed_at)) &&

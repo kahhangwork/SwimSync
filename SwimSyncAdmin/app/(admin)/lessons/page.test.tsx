@@ -33,7 +33,7 @@ const week = rangeForView("week", today);
 const needs = { from: floor, to: today };
 
 const data = (over: Partial<CalendarData> = {}): CalendarData => ({
-  classes: [], sessions: [], enrolments: [], bookings: [], attendance: [], substitutes: [], classRates: [],
+  classes: [], sessions: [], enrolments: [], bookings: [], attendance: [], notices: [], substitutes: [], classRates: [],
   shadows: [], absences: [], coachNames: new Map(), holidays: [], coachOptions: [], ...over,
 });
 

@@ -2,6 +2,7 @@
 
 
 import { usePermissions } from "@/components/PermissionsProvider";
+import { NotReceivedModal, NotReceivedSaved } from "@/components/NotReceived";
 import { PageHeader } from "@/components/PageHeader";
 import { Button } from "@/components/Button";
 import { WhatsAppQueue } from "@/components/WhatsAppQueue";
@@ -56,6 +57,8 @@ function Packages() {
   const backlog = useBacklogDraw({ setError, reload: load });
 
   const {
+    notReceived,
+    openNotReceived,
     confirming,
     setConfirming,
     cancelling,
@@ -106,10 +109,12 @@ function Packages() {
           <Button variant="ghost" onClick={load} disabled={loading}>Retry</Button>
         </div>
       )}
+      <NotReceivedSaved form={notReceived} />
       <PendingPanel
         refreshVersion={refreshVersion}
         busy={busy}
         setConfirming={setConfirming}
+        openNotReceived={openNotReceived}
         setCancelling={setCancelling}
         canEdit={refund.canEdit}
         openChangeChild={openChangeChild}
@@ -153,6 +158,8 @@ function Packages() {
         setConfirming={setConfirming}
         confirmPurchase={confirmPurchase}
       />
+
+      <NotReceivedModal form={notReceived} after="The package doesn’t start." />
 
       <BacklogDrawModal form={backlog} />
 

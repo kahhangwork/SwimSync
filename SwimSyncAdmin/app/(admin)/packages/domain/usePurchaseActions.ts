@@ -1,5 +1,6 @@
 
 import { useEffect, useState } from "react";
+import { useNotReceived } from "@/components/useNotReceived";
 import { todayInSg } from "@/lib/lessonDates";
 import * as repo from "../dao/packages.repo";
 import * as rpc from "../dao/packages.rpc";
@@ -17,6 +18,12 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
   const [confirming, setConfirming] = useState<Purchase | null>(null);
   const [cancelling, setCancelling] = useState<Purchase | null>(null);
   const [confirmStart, setConfirmStart] = useState("");
+  const notReceived = useNotReceived((id, claimedAt) => rpc.markPackageNotReceived(id, claimedAt), reload);
+
+  function openNotReceived(p: Purchase) {
+    if (!p.paid_claimed_at) return;
+    notReceived.open({ ...p, amount: p.amount_payable, paid_claimed_at: p.paid_claimed_at });
+  }
 
   useEffect(() => {
     setConfirmStart("");
@@ -76,6 +83,8 @@ export function usePurchaseActions({ setBusy, setError, reload, onActivated }: S
   }
 
   return {
+    notReceived,
+    openNotReceived,
     confirming,
     setConfirming,
     cancelling,

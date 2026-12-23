@@ -13,6 +13,7 @@ import {
   type TableSort,
 } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { NotReceivedOn } from "@/components/NotReceived";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { Person } from "@/components/ui/Person";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
@@ -49,6 +50,7 @@ export function InvoiceTable({
   payErrors,
   copiedLink,
   canChangeDue,
+  onNotReceived,
   onMarkPaid,
   onWhatsApp,
   onCopyLink,
@@ -62,6 +64,7 @@ export function InvoiceTable({
   payErrors: ReadonlyMap<string, string>;
   copiedLink: string | null;
   canChangeDue: boolean;
+  onNotReceived?: (inv: InvoiceRow) => void;
   onMarkPaid: (id: string) => void;
   onWhatsApp: (inv: InvoiceRow) => void;
   onCopyLink: (inv: InvoiceRow) => void;
@@ -105,7 +108,7 @@ export function InvoiceTable({
             </Tr>
           ) : (
             visible.map((inv) => (
-              <Tr key={inv.id}>
+              <Tr key={inv.id} className={mainAction(inv) === "confirm" ? "[&>td]:!bg-status-info-bg" : undefined}>
                 <Td className="font-medium text-ink"><Person name={inv.parent_name} /></Td>
                 <Td>
                   <NameStack names={inv.student_name_list} />
@@ -131,11 +134,15 @@ export function InvoiceTable({
                 <Td>
                   <StatusBadge status={invoiceTag(inv)} />
                   <CellInfo about={inv.parent_name} lines={invoiceDetails(inv)} />
+                  {inv.status === "outstanding" && <NotReceivedOn at={inv.not_received_at} />}
                 </Td>
                 <Td>
                   {inv.status === "outstanding" ? (
                     <div className="flex items-center gap-1.5">
                       <MainButton inv={inv} saving={markingPaid.has(inv.id)} onMarkPaid={onMarkPaid} onWhatsApp={onWhatsApp} />
+                      {onNotReceived && mainAction(inv) === "confirm" && (
+                        <Button size="sm" variant="outline" disabled={markingPaid.has(inv.id)} onClick={() => onNotReceived(inv)}>Not received</Button>
+                      )}
                       <RowMenu>
                         {mainAction(inv) === "remind" ? (
                           <RowMenuItem disabled={markingPaid.has(inv.id)} onClick={() => onMarkPaid(inv.id)}>Mark paid</RowMenuItem>

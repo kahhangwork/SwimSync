@@ -24,6 +24,7 @@ const DATA: CalendarData = {
   enrolments: [],
   bookings: [],
   attendance: [],
+  notices: [],
   substitutes: [],
   classRates: [
     { class_id: "k1", effective_from: "2000-01-01", paid_coach_id: "kah" },

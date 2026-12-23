@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { ParentInformed } from "@/components/ui/ParentInformed";
 import { formatCount, type CalendarLesson, type CalendarStudent } from "@/lib/calendarLessons";
 import { formatSgDate } from "@/lib/lessonDates";
 import { cn, formatTime } from "@/lib/utils";
@@ -102,6 +103,7 @@ export function LessonTooltip({ lesson, x, y, pinned, onClose }: Props) {
                   {s.kind === "trial" ? "trial" : "make-up"}
                 </span>
               )}
+              {s.informedAt && <ParentInformed receivedAt={s.informedAt} className="shrink-0 px-1 py-0" />}
             </li>
           );
         })}

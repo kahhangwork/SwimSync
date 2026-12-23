@@ -26,12 +26,12 @@ describe("firstLoadError", () => {
 describe("useLessonDetail checks every read", () => {
   const src = readFileSync(join(__dirname, "useLessonDetail.ts"), "utf8");
 
-  it("checks all ten required lesson reads", () => {
+  it("checks all eleven required lesson reads", () => {
     const [, list] = src.match(/firstLoadError\(\[([\s\S]*?)\]\)/) ?? [];
     const checked = (list ?? "").split(",").map((s) => s.trim()).filter(Boolean).sort();
     const [, destructured] = src.match(/const \[([^\]]*)\] =\s*await loadLessonReads/) ?? [];
     const loaded = (destructured ?? "").split(",").map((s) => s.trim()).filter(Boolean).sort();
-    expect(loaded).toHaveLength(10);
+    expect(loaded).toHaveLength(11);
     expect(checked).toEqual(loaded);
   });
 

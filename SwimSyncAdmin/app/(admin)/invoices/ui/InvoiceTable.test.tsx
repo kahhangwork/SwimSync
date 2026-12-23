@@ -25,6 +25,7 @@ function inv(over: Partial<InvoiceRow> = {}): InvoiceRow {
     public_token: "tok-1",
     reminded_at: null,
     paid_claimed_at: null,
+    not_received_at: null,
     due_date: "2026-11-26",
     is_overdue: false,
     due_date_changes: [],
@@ -45,6 +46,7 @@ function setup(over: Partial<Props> = {}) {
     payErrors: new Map(),
     copiedLink: null,
     canChangeDue: true,
+    onNotReceived: vi.fn(),
     onMarkPaid: vi.fn(),
     onWhatsApp: vi.fn(),
     onCopyLink: vi.fn(),
@@ -338,4 +340,23 @@ describe("InvoiceTable", () => {
     setup({ visible: [inv({ status: "paid" })] });
     expect(screen.queryByRole("button", { name: "More actions" })).toBeNull();
   });
+});
+
+it("offers Not received only beside Confirm payment, on that row, and only to a role that may use it", () => {
+  const visible = [inv({ id: "a", paid_claimed_at: STAMP }), inv({ id: "b" }), inv({ id: "c", status: "paid", paid_claimed_at: STAMP })];
+  const props = setup({ visible });
+  const buttons = screen.getAllByRole("button", { name: "Not received" });
+  expect(buttons).toHaveLength(1);
+  fireEvent.click(buttons[0]);
+  expect(props.onNotReceived).toHaveBeenCalledWith(visible[0]);
+  props.unmount();
+  setup({ visible, onNotReceived: undefined });
+  expect(screen.queryByRole("button", { name: "Not received" })).toBeNull();
+});
+
+it("keeps the date the money was not received beside the status until the invoice is paid", () => {
+  setup({ visible: [inv({ id: "a", not_received_at: STAMP }), inv({ id: "b", status: "paid", not_received_at: STAMP })] });
+  const [open, paid] = bodyRows();
+  expect(cells(open)[8].textContent).toBe("OutstandingNot received, 1 Oct");
+  expect(cells(paid)[8].textContent).toBe("Paid");
 });

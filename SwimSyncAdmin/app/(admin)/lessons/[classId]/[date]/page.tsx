@@ -5,6 +5,7 @@
 import { useParams } from "next/navigation";
 import { useLessonDetail } from "./domain/useLessonDetail";
 import { useAttendanceSave } from "./domain/useAttendanceSave";
+import { useAbsenceNotices } from "./domain/useAbsenceNotices";
 import { useSubstitute } from "./domain/useSubstitute";
 import { useGuestBooking } from "./domain/useGuestBooking";
 import { useCancelLesson } from "./domain/useCancelLesson";
@@ -41,6 +42,8 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
     actorId: ld.actorId,
     sessionId: ld.sessionId,
     roster: ld.roster,
+    notices: ld.notices,
+    refreshNotices: ld.refreshNotices,
     draft: ld.draft,
     setDraft: ld.setDraft,
     newRowsAllowed: ld.newRowsAllowed,
@@ -49,7 +52,8 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
   const sub = useSubstitute({ classId, date, cls, coaches: ld.coaches, termsCoachId: ld.termsCoachId, attr: ld.attr, reload });
   const gb = useGuestBooking({ classId, date, cls, kids: ld.kids, trialKids: ld.trialKids, reload, setSaveMsg: sv.setSaveMsg });
   const cx = useCancelLesson(classId, date, reload, sv.setSaveMsg);
-  const busy = sv.saving || cx.cancelBusy || sub.coachBusy || gb.bookBusy;
+  const an = useAbsenceNotices({ classId, date, ld, setSaveMsg: sv.setSaveMsg });
+  const busy = sv.saving || an.noticeBusy || cx.cancelBusy || sub.coachBusy || gb.bookBusy;
   const nav = useLessonNav({
     classId,
     date,
@@ -77,7 +81,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
           <NotALesson date={date} cls={cls} />
         ) : (
           <div className="grid gap-4 lg:grid-cols-3">
-            <AttendancePanel cls={cls} ld={ld} sv={sv} gb={gb} />
+            <AttendancePanel cls={cls} ld={ld} sv={sv} gb={gb} an={an} />
 
             <div className="space-y-4">
               <CoachesPanel ld={ld} sub={sub} />

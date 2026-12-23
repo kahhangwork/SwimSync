@@ -60,6 +60,7 @@ export type Purchase = {
   reference_number: string | null;
   offered_by: string | null;
   paid_claimed_at: string | null;
+  not_received_at: string | null;
   superseded_by: string | null;
   public_token?: string | null;
   children: string[];

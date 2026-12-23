@@ -21,6 +21,7 @@ vi.mock("./domain/useLessonDetail", () => ({
   },
 }));
 vi.mock("./domain/useAttendanceSave", () => ({ useAttendanceSave: () => ({ saving: false, setSaveMsg: () => {} }) }));
+vi.mock("./domain/useAbsenceNotices", () => ({ useAbsenceNotices: () => ({ noticeBusy: false }) }));
 vi.mock("./domain/useSubstitute", () => ({ useSubstitute: () => ({ coachBusy: false }) }));
 vi.mock("./domain/useGuestBooking", () => ({ useGuestBooking: () => ({ bookBusy: false }) }));
 vi.mock("./domain/useCancelLesson", () => ({ useCancelLesson: () => ({ cancelBusy: false }) }));

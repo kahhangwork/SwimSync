@@ -95,6 +95,7 @@ const BASE: BuildInput = {
   ],
   bookings: [],
   attendance: [],
+  notices: [],
   substitutes: [],
   classRates: [{ class_id: "c1", effective_from: "2000-01-01", paid_coach_id: "coachA" }],
   shadows: [],
@@ -235,6 +236,19 @@ describe("buildCalendarLessons — progress", () => {
     expect(todayAfter.progress).toBe("unmarked");
     const future = build({ today: "2026-08-01" }).find((l) => l.date === "2026-08-17")!;
     expect(future.progress).toBe("upcoming");
+  });
+
+  it("a parent's message labels that child on that date only, and marks nothing", () => {
+    const lessons = build({
+      sessions: [session],
+      notices: [
+        { student_id: "s2", class_id: "c1", session_date: "2026-08-17", received_at: "2026-08-16T01:00:00Z" },
+        { student_id: "s1", class_id: "other", session_date: "2026-08-17", received_at: "2026-08-16T02:00:00Z" },
+      ],
+    });
+    const informed = lessons.flatMap((l) => l.students.filter((s) => s.informedAt).map((s) => [l.date, s.id, s.informedAt, s.status]));
+    expect(informed).toEqual([["2026-08-17", "s2", "2026-08-16T01:00:00Z", null]]);
+    expect(lessons.find((l) => l.date === "2026-08-17")!.marked).toBe(0);
   });
 
   it("partial / complete by expected students only; a leaver's row does not count", () => {

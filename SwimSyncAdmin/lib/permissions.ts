@@ -27,7 +27,7 @@ export const AREA_LABELS: Record<AdminArea, string> = {
 
 export const AREA_HINTS: Record<AdminArea, string> = {
   operations: "Students, classes, lessons, attendance, coaches, trials, make-ups, holidays",
-  profile: "Business name, logo, join code",
+  profile: "Business name, contact number, logo, join code",
   admins: "Invite, deactivate and change the role of co-admins",
   pricing: "Class prices and trial prices",
   billing: "Invoices, credit notes, payments, PayNow",

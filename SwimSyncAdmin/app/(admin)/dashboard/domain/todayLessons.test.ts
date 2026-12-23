@@ -75,7 +75,7 @@ describe("todayBoard", () => {
 });
 
 it("counts a child with two lessons in a day once", () => {
-  const kid = (id: string) => ({ id, name: id, kind: "enrolled" as const, status: null });
+  const kid = (id: string) => ({ id, name: id, kind: "enrolled" as const, status: null, informedAt: null });
   const day = [lesson(9, "upcoming", { students: [kid("a"), kid("b")] }), lesson(11, "upcoming", { students: [kid("a")] })];
   expect(dayCount(day, DAY)).toEqual({ date: DAY, lessons: 2, swimmers: 2 });
 });

@@ -38,6 +38,7 @@ function validInvoice(row: InvoiceData) {
     calendarDate(row.due_date) && typeof row.is_overdue === "boolean" &&
     (row.reminded_at === null || timestamp(row.reminded_at)) &&
     (row.paid_claimed_at === null || timestamp(row.paid_claimed_at)) &&
+    (row.not_received_at === null || timestamp(row.not_received_at)) &&
     (row.parents === null || row.parents?.profiles === null ||
       (typeof row.parents?.profiles?.full_name === "string" &&
         (row.parents.profiles.phone === null || typeof row.parents.profiles.phone === "string"))) &&

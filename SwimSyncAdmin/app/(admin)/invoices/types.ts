@@ -24,6 +24,7 @@ export type InvoiceRow = {
   public_token: string;
   reminded_at: string | null;
   paid_claimed_at: string | null;
+  not_received_at: string | null;
   due_date: string;
   is_overdue: boolean;
   due_date_changes: DueDateChange[];
@@ -69,7 +70,7 @@ export type PendingDebit = {
 
 export type InvoiceData = Pick<Tables<"invoices">,
   "id" | "billing_month" | "gross_amount" | "package_applied" | "credit_applied" | "balance_adjustment" |
-  "net_amount" | "status" | "reference_number" | "public_token" | "reminded_at" | "paid_claimed_at" | "due_date"
+  "net_amount" | "status" | "reference_number" | "public_token" | "reminded_at" | "paid_claimed_at" | "not_received_at" | "due_date"
 > & {
   is_overdue: boolean;
   parents: { profiles: Pick<Tables<"profiles">, "full_name" | "phone"> | null } | null;

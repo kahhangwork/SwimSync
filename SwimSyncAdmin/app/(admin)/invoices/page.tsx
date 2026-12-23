@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { TablePager } from "@/components/TablePager";
+import { NotReceivedModal, NotReceivedSaved } from "@/components/NotReceived";
 import { PageHeader } from "@/components/PageHeader";
 import { useInvoiceList } from "./domain/useInvoiceList";
 import { useTenantBilling } from "./domain/useTenantBilling";
@@ -43,7 +44,7 @@ function InvoicesInner() {
   const list = useInvoiceList();
   const tenant = useTenantBilling();
   const { tenantId, isPlatformAdmin, businessName } = tenant;
-  const { canChangeDue, canSetPrice } = useInvoiceAccess(isPlatformAdmin);
+  const { canChangeDue, canMarkNotReceived, canSetPrice } = useInvoiceAccess(isPlatformAdmin);
   const unclaimed = useUnclaimed();
   const orphans = useOrphans(tenantId);
   const debits = usePendingDebits(tenantId);
@@ -241,6 +242,7 @@ function InvoicesInner() {
         }}
       />
 
+      <NotReceivedSaved form={list.notReceived} />
       <InvoiceTable
         loading={list.pending}
         loadError={list.loadError}
@@ -250,6 +252,7 @@ function InvoicesInner() {
         payErrors={list.payErrors}
         copiedLink={list.copiedLink}
         canChangeDue={canChangeDue}
+        onNotReceived={canMarkNotReceived ? list.openNotReceived : undefined}
         onMarkPaid={list.handleMarkPaid}
         onWhatsApp={(inv) => list.handleWhatsApp(inv, businessName)}
         onCopyLink={list.copyLink}
@@ -259,6 +262,8 @@ function InvoicesInner() {
       {(list.error || list.exportNotice || list.queueError) && <button type="button" onClick={list.reload} className="text-primary">Refresh invoices</button>}
       {list.page && <TablePager offset={list.query.offset} limit={list.query.limit} total={list.total}
         disabled={list.pending || list.exporting} onOffset={list.setOffset} />}
+
+      <NotReceivedModal form={list.notReceived} after="The invoice goes back to unpaid." />
 
       <ChangeDueDateModal
         invoice={list.dueTarget}

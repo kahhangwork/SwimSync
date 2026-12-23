@@ -1,4 +1,5 @@
 
+import { readTableRows } from "./readTableRows";
 import { supabase } from "./supabase";
 import {
   chunk,
@@ -20,8 +21,17 @@ export type CalendarLoad =
 
 const ROW_LIMIT = 1000;
 
+function loadNotices(range: DateRange) {
+  return readTableRows((from, to) => supabase
+    .from("absence_notices")
+    .select("id, student_id, class_id, session_date, received_at", { count: "exact" })
+    .gte("session_date", range.from).lte("session_date", range.to).is("withdrawn_at", null)
+    .order("id").range(from, to), (row) => row.id)
+    .then((data) => ({ data, error: null }), (error: Error) => ({ data: null, error }));
+}
+
 export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> {
-  const [classesRes, coachesRes, ratesRes, sessionsRes, enrolRes, trialsRes, makeupsRes, shadowsRes, holidaysRes] =
+  const [classesRes, coachesRes, ratesRes, sessionsRes, enrolRes, trialsRes, makeupsRes, shadowsRes, holidaysRes, noticesRes] =
     await Promise.all([
       supabase
         .from("classes")
@@ -58,11 +68,12 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
         .select("holiday_date, name")
         .gte("holiday_date", range.from)
         .lte("holiday_date", range.to),
+      loadNotices(range),
     ]);
 
   const firstErr =
     classesRes.error ?? coachesRes.error ?? ratesRes.error ?? sessionsRes.error ??
-    enrolRes.error ?? trialsRes.error ?? makeupsRes.error ?? shadowsRes.error ?? holidaysRes.error;
+    enrolRes.error ?? trialsRes.error ?? makeupsRes.error ?? shadowsRes.error ?? holidaysRes.error ?? noticesRes.error;
   if (firstErr) return { ok: false, error: firstErr.message };
 
   const sessions = (sessionsRes.data ?? []) as BuildInput["sessions"];
@@ -158,6 +169,7 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
       enrolments,
       bookings,
       attendance,
+      notices: noticesRes.data ?? [],
       substitutes,
       classRates: (ratesRes.data ?? []) as BuildInput["classRates"],
       shadows,

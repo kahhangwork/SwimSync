@@ -61,6 +61,9 @@ export const extendPackageTo = (packageId: string, seenEnd: string, newEnd: stri
     p_reason: reason,
   });
 
+export const markPackageNotReceived = (packageId: string, claimedAt: string) =>
+  supabase.rpc("mark_package_not_received", { p_package_id: packageId, p_claimed_at: claimedAt });
+
 export type CreatePackageOfferArgs = {
   p_parent_id: string;
   p_product_id: string;

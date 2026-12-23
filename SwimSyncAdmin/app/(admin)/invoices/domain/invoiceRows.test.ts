@@ -24,6 +24,7 @@ function row(overrides: Partial<InvoiceRow> = {}): InvoiceRow {
     public_token: "tok",
     reminded_at: null,
     paid_claimed_at: null,
+    not_received_at: null,
     due_date: "2026-11-26",
     is_overdue: false,
     due_date_changes: [],

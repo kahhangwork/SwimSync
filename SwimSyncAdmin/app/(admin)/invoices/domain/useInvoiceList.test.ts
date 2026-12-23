@@ -23,7 +23,7 @@ import type { InvoicePage, InvoiceQuery, InvoiceRow } from "../types";
 function invoice(index: number): InvoiceRow {
   return {
     id: `inv-${index}`, billing_month: "2026-11", status: "outstanding",
-    due_date: "2026-12-10", is_overdue: false, reminded_at: null, paid_claimed_at: null,
+    due_date: "2026-12-10", is_overdue: false, reminded_at: null, paid_claimed_at: null, not_received_at: null,
     reference_number: `INV-${index}`, public_token: "tok",
     gross_amount: 100, net_amount: 100, package_applied: 0, credit_applied: 0, balance_adjustment: 0,
     parent_name: "Mrs Tan", student_names: "Ben, Bea", student_name_list: ["Ben", "Bea"],

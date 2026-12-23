@@ -26,6 +26,10 @@ export type RosterRow = {
   prev: DbStatus | null;
 };
 
+export type AbsenceNotice = { id: string; received_at: string };
+export type Notices = ReadonlyMap<string, AbsenceNotice>;
+export type Marks = Record<string, DbStatus | null>;
+
 export type CoachOpt = { id: string; name: string };
 
 export type EligibleKid = {
