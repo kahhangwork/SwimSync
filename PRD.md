@@ -1944,7 +1944,9 @@ SwimSync shall provide a simple web panel for superadmin operations.
   2026-12-19). **Students → Families** shows the code with a Copy button to every role that can open it *(2026-12-22)*.
 - *(implemented 2026-12-22)* **Settings → Setup checklist** lists the six required steps (business name, locations, class types, coaches,
   classes, PayNow) and four optional ones, says what already exists, and links each to its page. A step the role can't open has no link. PayNow
-  counts as done with a UEN, a mobile number or a QR image.
+  counts as done with a UEN, a mobile number or a QR image. *(2026-12-23)* Trial prices is done only when every class type has one, and Levels
+  and skills only when every level has a skill. Each optional step has **We don't use this**, with **Undo**, for a role that can edit the
+  business profile: a skipped step leaves the count. Home shows the setup card until every step is done or not used.
 - Upload, replace or remove the business's **logo** there
   *(2026-12-22)*: PNG or JPG up to 1 MB, one per business, only by a role that can edit the business profile. It shows on invoice, package
   and credit note emails as soon as it is uploaded. And run
@@ -3217,7 +3219,7 @@ native keeps the static image).
 SwimSync shall show the tenant admin **every lesson of every coach** on one calendar, so the
 admin can see at a glance which class at a given time has a free slot for a make-up.
 
-- **Admin panel → Calendar** (`/calendar`): **Day / Week / Month / Agenda** views, **Today**,
+- **Admin panel → Calendar** (`/calendar`): **Day / Week / Month / List** views, **Today**,
   ‹ ›, a **Location** filter (the business's managed locations, §7.24) and a **Coach** filter
   (who *teaches* the lesson, i.e. the substitute when there is one).
 - **What a lesson is.** The weekday pattern of every class ∪ every existing `lesson_sessions`
@@ -3234,18 +3236,16 @@ admin can see at a glance which class at a given time has a free slot for a make
   `expectedStudentsOn` the invoice engine uses, so a slot the calendar calls free is one the gate
   agrees is free. A full class reads red + **FULL**. Time is not printed on the grid card (the
   axis says it); it is on the agenda card and in the tooltip.
-- **State on the card:** dashed border = attendance not fully marked (past lesson, or today's
-  after it ended), ✓ = fully marked, faded + *Holiday* = voided for a public holiday, *extra* =
-  off-schedule.
+- **State on the card:** *To mark* = a past lesson with nothing marked, *2/5 marked* = partly marked, ✓ = fully marked, faded = cancelled or
+  a public holiday, *Extra* = off-schedule.
 - **Hover** shows the roster — every expected child with their attendance glyph (✓ present,
   ✗ absent, ~ cancelled, T trial, H holiday, ○ unmarked) and *trial* / *make-up* chips. **Click
   pins** the tooltip (keyboard/touch reachable; Escape unpins); **double-click** (or Enter) opens
   the lesson page `/lessons/[classId]/[date]`.
-- **Day and week** are a time grid (30-minute rows) that scrolls **both ways**: concurrent lessons
-  sit side by side in lanes of a minimum width rather than being squeezed, and the **time column
-  and day header stay fixed** while scrolling. **Month** shows up to three chips per day and
-  `+N more` / the day number jumps to that day. **Agenda** lists seven days with each lesson's
-  roster beside it. Weeks start on **Monday**.
+- *(rebuilt 2026-12-23)* **A class name is never cut off**; what doesn't fit is in the details on hover, or on Space from the keyboard.
+  **Week** is a column per day with each lesson's name, time and coach. **Month** shows the name only, three lessons per day and `+N more`; the
+  day number jumps to that day. **Day** is an hour grid from the first lesson to the last, with concurrent lessons side by side. **List**
+  covers seven days with each lesson's children and a places bar. Weeks start on **Monday**.
 - The view, date and filters live in the URL, so refresh/back keep position; **Today** is
   computed when pressed, never stored (§7.95).
 - **Double-click → the lesson page** (§7.6 *The admin marks attendance on the lesson page*),
@@ -3977,10 +3977,15 @@ entry. Packages gained a **Student** column: every child who can use a shared pa
 DESIGN.md, Tables.)*
 
 *(implemented 2026-12-23 — **colour in the lists**. A person's initials sit beside the row's key person, a class carries its colour dot
-in Students, Trials, Make-ups, Classes, Assessment, Substitutes, Attendance and Lessons to mark, and a bar shows places taken in a class and lessons left in a package. The bars show from 1440px in
-Classes and Assessment. The lessons bar is left out when the packages behind the number can't be read or don't add up to it. A list with
+in Students, Trials, Make-ups, Classes, Assessment, Substitutes, Attendance and Lessons to mark, and a bar shows places taken in a class and lessons left in a package. The bars show at every
+width. The lessons bar is left out when the packages behind the number can't be read or don't add up to it. A list with
 nothing in it yet shows a drawing, a short sentence and, where the role can do it, the first thing to do. A search or filter with no matches keeps the
 table. No column was added, renamed or dropped.)*
+
+*(implemented 2026-12-23 — **the pages outside billing follow the approved mock-up**. Search, filters, the count and the page's button share
+one row. Table columns share the spare width. Accounting opens on Net, then a bar each for invoices, packages sold and wages. Monthly pay shows
+the month's total. Make-ups and Trials keep Cancel in the "…" menu, and a make-up that still needs marking has a **Mark** link to its lesson.
+Bookings in two classes of one name are told apart by day. No column was dropped. Billing pages follow in a second release.)*
 
 ### 14.4 Key Navigation Patterns
 
