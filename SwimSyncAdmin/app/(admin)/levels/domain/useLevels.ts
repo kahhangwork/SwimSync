@@ -252,10 +252,15 @@ export function useLevels() {
     const b = level.skills[index + delta];
     if (!a || !b) return;
 
+    const submitted = { ...editor, skillError: null };
+    setEditor(submitted);
     setSkillBusy(true);
-    await repo.setSkillSortOrder(a.id, b.sort_order);
-    await repo.setSkillSortOrder(b.id, a.sort_order);
+    const { error: err } = await repo.swapSkillOrder(level.id, a, b);
     setSkillBusy(false);
+    if (err) {
+      const message = `Could not move "${a.label}". Please try again.`;
+      setEditor(current => current.expanded === submitted.expanded ? { ...current, skillError: message } : current);
+    }
     list.reload();
   }
 
