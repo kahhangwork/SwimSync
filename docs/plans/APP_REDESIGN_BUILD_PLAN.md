@@ -27,7 +27,7 @@ When you finish a step, tick it here from the main folder, on `main`:
 - [x] Step 0 (v1.2.16, 23 Dec)
 - [x] A1 built (`feat/app-expo-58`, waits for your look at the pictures)
 - [x] B1 built (`db/notices-payments`, joins `main` once release 1 is live)
-- [ ] Release 1 live
+- [x] Release 1 live (v1.2.17, 24 Dec)
 - [ ] A2 built
 - [ ] Release 2 live
 - [ ] B2 built
