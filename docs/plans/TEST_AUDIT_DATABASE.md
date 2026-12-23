@@ -7,7 +7,7 @@ Scope: `supabase/tests/*.sql`, 135 files, 3,543 tests, at `680ac2b4`. The audit 
 The owner approved four things on 2026-12-23: the refusal tests, hiding class prices from roles without Pricing, closing the direct child insert, and a PRD line saying the platform admin may record refunds. Repeats stay: they are cheap extra checks on security.
 
 - Done: `wrong_person_refused.test.sql` (section 1) and G4, G5 and G6 in `partial_payment_followups` (section 2).
-- Next: class prices and the child insert, each with a migration. Then the PRD line.
+- Done, live with v1.2.13: class prices, the child insert and the PRD line.
 - Done, live with v1.2.16: the five tests that can't fail (`aa009063`).
 - Not approved yet: section 4.
 

@@ -393,7 +393,6 @@ billing paths, so the 31 December run must cover the last of them.
 ### Can be picked up now
 
 1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
-2. Close the `test-audit` worktree with `/worktree-close`. The [audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md) is finished, its fixes are in `BACKLOG.md`, and its notes and the v1.2.13 records are placed.
 
 ### Wave 17 · B1 is finished, B2 is planned
 

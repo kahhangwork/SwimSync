@@ -679,7 +679,7 @@ the shape of the system changes:_
 | Path | What |
 |------|------|
 | `DESIGN.md` · `docs/plans/UI_RESTYLE_PLAN.md` | The visual system (final) and the restyle's step-by-step plan; §3 of the plan is the landing state |
-| `SwimSyncAdmin/app/(admin)/students/` | `useColumns` persists choices per user and business through `student_columns`. `student_postcodes` returns only codes. `loadDetails` reads all parents independently of roster search, so filtering by one parent keeps the others visible in the drawer. |
+| `SwimSyncAdmin/app/(admin)/students/` | `useColumns` persists choices per user and business through `student_columns`. `student_postcodes` returns only codes, and no screen calls it any more. `loadDetails` reads all parents independently of roster search, so filtering by one parent keeps the others visible in the drawer. |
 | `useMerge` and `student_merge_contact` | Review binds both student versions and parent links to the next action. Correction affects only the duplicate’s provisional phone. A separate review precedes a merge. The original `merge_students` RPC keeps its signature. |
 | `20261220000400` contact triggers | `private.require_contact_number` uses `private.contact_shape` for new or changed non-null values in `profiles.phone` and `students.provisional_contact_phone`. SQL checks format. Apps also validate numbering plans. Only the local seed defines `private.seed_legacy_phone` for fixtures. |
 | Both apps’ `lib/contactPhone.ts`, `lib/usePhoneInput.ts`, `lib/phoneRegions.json` | Shared rules and English country names, checked for drift by `contactPhone.test.ts`. SQL `normalize_phone` compares complete numbers. WhatsApp requires a validated destination. PayNow keeps `sgPhone.ts`. |

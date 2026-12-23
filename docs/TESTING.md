@@ -2215,9 +2215,10 @@ All three in CI; every case was red on the code before its fix.
   `useScheduleSections.test.ts` (one section per lesson, §7.96).
 - **vitest (admin):** `weekdayOrder` (§7.380), `libImports` (§7.250), `billableStatuses` (all three code trees, §7.5),
   `tailwind` (content globs + CSS comments, both apps, §7.191 §7.181), `adminMarkup` (radio names, `sr-only` headers,
-  self-sorting tables below a loading switch, §7.291 §7.399 §7.249), `setStateUpdaters` (both apps, §7.331) drift
+  self-sorting tables below a loading switch, §7.291 §7.399 §7.249; it follows both sort hooks, but only knows a flag with "loading" in its name), `setStateUpdaters` (both apps, §7.331) drift
   tests; `RequiresTenant.test.tsx` (first render test of the entry gate, §7.91); `useSubstitutes.test.ts` (a stale
-  reload never repaints, §7.133); `classColours.test.ts` frozen key list (§7.364).
+  reload never repaints, §7.133); `classColours.test.ts` frozen key list (§7.364);
+  `RolesSection.test.tsx` (a role list keeps its sort after a save, and editing stays locked until the new roles arrive).
 - Each proven red against its past mistake, most against the real pre-fix file; command and output per row in
   `GOTCHA_TRIAGE.json`.
 
