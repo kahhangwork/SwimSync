@@ -134,8 +134,8 @@ try {
 
   await page.goto(`${ADMIN}/invoices`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
-  text = await page.evaluate(() => document.body.innerText);
-  check(/Package/.test(text), "the invoices table has a Package column");
+  check((await page.getByRole("columnheader", { name: "Package", exact: true }).count()) === 1,
+    "the invoices table has a Package column");
 } finally {
   await browser.close();
 }

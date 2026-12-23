@@ -25,8 +25,9 @@ await loginAdmin(page, "coach@swimsync.test");
 await page.goto(`${ADMIN}/makeups`);
 await untilText(page, "Book a make-up");
 
-let text = await page.evaluate(() => document.body.innerText);
-check("the Make-ups page renders", /Make-ups/.test(text));
+let text;
+check("the Make-ups page renders",
+  (await page.getByRole("heading", { level: 1, name: "Make-ups", exact: true }).count()) === 1);
 await page.screenshot({ path: shot("makeups-01-page.png"), fullPage: true });
 
 await tap(page.getByRole("button", { name: "Book a make-up", exact: true }), "open the form");

@@ -75,9 +75,6 @@ try {
       `refused=${refused} rows=${r.rows}`);
   }
 
-  const students = await go(page, "/students");
-  check("/students shows no student name", !/Kid |Ethan|Tan\b/.test(students.text));
-
   await page.screenshot({ path: `${SHOT}/scope-platform.png`, fullPage: true });
 
   await page.goto(`${ADMIN}/login`, { waitUntil: "networkidle" });

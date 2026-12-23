@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, rowIn, settles, untilText } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, rowIn, settles, sql, untilText } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -51,13 +51,15 @@ await page.screenshot({ path: shot("01-before.png"), fullPage: true });
 
 await (await rowAction(await row("DisableCov Target"), "Disable")).click();
 await untilText(page, "Marking these falls to you");
-body = await page.evaluate(() => document.body.innerText);
+const dialog = await page.locator("div.fixed.inset-0.z-50")
+  .filter({ has: page.getByRole("heading", { name: "Disable DisableCov Target?", exact: true }) }).innerText();
 
+const overrideDate = sql(`SELECT ls.session_date FROM lesson_sessions ls JOIN classes c ON c.id = ls.class_id WHERE c.title = 'DisableCov Other'`);
 check("the dialog names the class that must be handed over",
-  body.includes("They still teach") && body.includes("DisableCov Lane"));
+  /They still teach\s+DisableCov Lane/.test(dialog), dialog.slice(0, 600));
 check("⚠ RISK 8 — the dialog lists the unmarked override lesson as the admin's to mark",
-  body.includes("Marking these falls to you") && body.includes("DisableCov Other"),
-  body.slice(0, 600));
+  dialog.split("Marking these falls to you")[1]?.includes(`${overrideDate} — DisableCov Other (1 unmarked)`),
+  `${overrideDate}: ${dialog.slice(0, 600)}`);
 
 const confirmDisable = page.getByRole("button", { name: "Disable coach", exact: true });
 check("the confirm button is dead until a replacement is chosen",

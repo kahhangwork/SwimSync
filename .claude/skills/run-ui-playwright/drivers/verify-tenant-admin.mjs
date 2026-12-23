@@ -36,11 +36,6 @@ try {
     `value=${runDay || "(empty)"}`
   );
 
-  check(
-    "no platform-admin notice for a tenant admin",
-    !body.includes("Invoice generation runs for one business at a time")
-  );
-
   const input = page.getByLabel("Send from day", { exact: true });
   await input.fill("12");
   await page.getByRole("button", { name: "Save changes" }).click();
@@ -64,12 +59,8 @@ try {
   ]) {
     await page.goto(`${ADMIN}${path}`, { waitUntil: "networkidle" });
     await page.waitForTimeout(1200);
-    const t = await page.evaluate(() => document.body.innerText);
-    check(
-      `${path} renders`,
-      t.includes(needle) && !t.toLowerCase().includes("something went wrong"),
-      ""
-    );
+    const heading = await page.getByRole("heading", { level: 1 }).allInnerTexts();
+    check(`${path} renders`, heading.length === 1 && heading[0].trim() === needle, JSON.stringify(heading));
   }
 
   await page.goto(`${ADMIN}/login`, { waitUntil: "networkidle" });

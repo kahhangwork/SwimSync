@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, gotoAuthed, ADMIN, EXPO, untilText, pollUntil, settles, waitForAny } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, gotoAuthed, rowIn, ADMIN, EXPO, untilText, pollUntil, settles, waitForAny } from "./lib.mjs";
 import { generateButton } from "./billing-month.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -59,8 +59,8 @@ await settles(page, (kid) => document.body.innerText.includes(kid) && /No parent
 const studentsText = await page.evaluate(() => document.body.innerText);
 check("the walk-in is listed on the admin Students page", studentsText.includes(WALK_IN));
 check(
-  "and is flagged as having no parent account",
-  /No parent account/i.test(studentsText)
+  "and their own row is flagged as having no parent account",
+  /No parent account/i.test(await (await rowIn(page.locator("table"), WALK_IN)).innerText())
 );
 check(
   "the unclaimed filter is offered with a count",

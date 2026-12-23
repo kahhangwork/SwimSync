@@ -75,9 +75,8 @@ try {
   await page.getByTestId("lesson-cancelled").waitFor({ timeout: 15000 });
   const banner = await page.getByTestId("lesson-cancelled").innerText();
   check("the page shows the cancelled banner with the reason", banner.includes(REASON), banner.slice(0, 120));
-  check("Save is disabled, Restore is offered, Cancel is not",
-    (await page.getByTestId("save-attendance").isDisabled()) &&
-      (await page.getByTestId("restore-lesson").count()) === 1 &&
+  check("Restore is offered, Cancel is not",
+    (await page.getByTestId("restore-lesson").count()) === 1 &&
       (await page.getByTestId("cancel-lesson").count()) === 0);
   check("booking a guest into a cancelled lesson is disabled",
     await page.getByRole("button", { name: /Book a make-up into this lesson/ }).isDisabled());

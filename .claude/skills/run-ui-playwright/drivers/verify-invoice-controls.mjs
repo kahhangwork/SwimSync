@@ -112,7 +112,9 @@ try {
   const text = await page.evaluate(() => document.body.innerText);
   check("platform admin is REFUSED the tenant invoices page",
     /This page shows a single business/.test(text));
-  check("the refusal points at the Platform panel", /Platform/.test(text));
+  check("the refusal links to the Platform panel",
+    (await page.getByRole("main").getByRole("link", { name: "Platform", exact: true }).evaluateAll((links) =>
+      links.map((a) => a.getAttribute("href")).join())) === "/platform");
   check("the invoices page did NOT mount (no card for closing a month)", (await page.getByTestId("close-month").count()) === 0);
   await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
   await untilText(page, "This page shows a single business");

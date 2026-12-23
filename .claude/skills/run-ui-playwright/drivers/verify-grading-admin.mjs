@@ -177,11 +177,15 @@ try {
   check("PRECONDITION: Level Three's skills are Tread, Dive, Scull",
     sql(skillsQ) === "GradAdm Tread,GradAdm Dive,GradAdm Scull", sql(skillsQ));
 
+  const ordersQ = `SELECT string_agg(label || ' ' || sort_order, ',' ORDER BY label) FROM tenant_level_skills WHERE level_id='${LEVEL_THREE}'`;
+  const orderBefore = sql(ordersQ);
   await (await rowIn(page.locator("table"), "GradAdm Level Three"))
     .getByRole("button", { name: /3 skills/ }).click();
   await page.locator("li", { hasText: "GradAdm Tread" }).getByRole("button", { name: "Move down" }).click();
-  const moved = await dbUntil(skillsQ, (v) => v.startsWith("GradAdm Dive"));
-  check("Move down swaps a skill with the one below it", moved === "GradAdm Dive,GradAdm Tread,GradAdm Scull", moved);
+  const orderSwapped = orderBefore.replace("Dive 2", "Dive 1").replace("Tread 1", "Tread 2");
+  const moved = await dbUntil(ordersQ, (v) => v === orderSwapped);
+  check("Move down swaps a skill with the one below it, both positions saved",
+    orderBefore === "GradAdm Dive 2,GradAdm Scull 3,GradAdm Tread 1" && moved === orderSwapped, `${orderBefore} -> ${moved}`);
 
   await page.waitForTimeout(600);
   await page.locator("li", { hasText: "GradAdm Scull" }).getByRole("button", { name: "Remove skill" }).click();

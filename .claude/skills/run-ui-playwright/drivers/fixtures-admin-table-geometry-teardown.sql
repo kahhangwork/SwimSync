@@ -1,6 +1,9 @@
 
 BEGIN;
 
+DELETE FROM makeup_bookings WHERE id = 'a6000000-0000-0000-0000-0000000000a8'::uuid;
+DELETE FROM trial_bookings  WHERE id = 'a6000000-0000-0000-0000-0000000000a9'::uuid;
+
 DELETE FROM coach_payouts WHERE id = 'a6000000-0000-0000-0000-0000000000fb'::uuid;
 
 DELETE FROM credit_notes  WHERE id = 'a6000000-0000-0000-0000-0000000000fa'::uuid;
@@ -15,13 +18,16 @@ DELETE FROM package_products WHERE id = 'a6000000-0000-0000-0000-0000000000d1'::
 
 DELETE FROM student_class_enrolments
  WHERE student_id IN ('a6000000-0000-0000-7000-0000000000a1'::uuid,
-                      'a6000000-0000-0000-0000-0000000000a2'::uuid);
+                      'a6000000-0000-0000-0000-0000000000a2'::uuid,
+              'a6000000-0000-0000-0000-0000000000a3'::uuid);
 DELETE FROM parent_students
  WHERE student_id IN ('a6000000-0000-0000-7000-0000000000a1'::uuid,
-                      'a6000000-0000-0000-0000-0000000000a2'::uuid);
+                      'a6000000-0000-0000-0000-0000000000a2'::uuid,
+              'a6000000-0000-0000-0000-0000000000a3'::uuid);
 DELETE FROM students
  WHERE id IN ('a6000000-0000-0000-7000-0000000000a1'::uuid,
-              'a6000000-0000-0000-0000-0000000000a2'::uuid);
+              'a6000000-0000-0000-0000-0000000000a2'::uuid,
+              'a6000000-0000-0000-0000-0000000000a3'::uuid);
 
 DELETE FROM tenant_level_skills
  WHERE level_id IN ('a6000000-0000-0000-0000-0000000000c1'::uuid,
@@ -30,8 +36,8 @@ DELETE FROM tenant_levels
  WHERE id IN ('a6000000-0000-0000-0000-0000000000c1'::uuid,
               'a6000000-0000-0000-0000-0000000000c2'::uuid);
 
-DELETE FROM class_rates WHERE class_id = 'a6000000-0000-0000-0000-0000000000c0'::uuid;
-DELETE FROM classes     WHERE id       = 'a6000000-0000-0000-0000-0000000000c0'::uuid;
+DELETE FROM class_rates WHERE class_id IN ('a6000000-0000-0000-0000-0000000000c0'::uuid, 'a6000000-0000-0000-0000-0000000000c9'::uuid);
+DELETE FROM classes     WHERE id       IN ('a6000000-0000-0000-0000-0000000000c0'::uuid, 'a6000000-0000-0000-0000-0000000000c9'::uuid);
 DELETE FROM locations   WHERE id       = 'a6000000-0000-0000-0000-0000000010c1'::uuid;
 
 DELETE FROM parent_tenants

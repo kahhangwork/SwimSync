@@ -67,8 +67,11 @@ await admin.screenshot({ path: shot("admin-modal-gap.png"), fullPage: true });
 check("Admin modal warns lessons are unmarked", /no attendance marked/i.test(adminText));
 check("Admin modal reports 1 of 2 lessons marked", /1 of 2 lessons marked/.test(adminText));
 check("Admin modal names the missing date", new RegExp(`Missing:.*${MISSING}`).test(adminText));
-check("No 'Generate anyway' override exists — the block is hard (§8a)",
-  !/Generate anyway/i.test(adminText));
+const usableButtons = () => admin.locator("div.fixed.inset-0.z-50 button:enabled").evaluateAll((buttons) =>
+  buttons.map((b) => b.getAttribute("aria-label") ?? b.innerText.trim()).sort().join(", "));
+const whileUnmarked = await usableButtons();
+check("Nothing in the dialog can generate while a lesson is unmarked — the block is hard (§8a)",
+  whileUnmarked === "Cancel, Dismiss", whileUnmarked);
 check("Future Saturdays are not reported as gaps",
   !new RegExp(`${NEXT_1}|${NEXT_2}`).test(adminText));
 
@@ -117,7 +120,9 @@ check("Backlog clears once marked", !/Needs marking/.test(text));
 
 adminText = await openCoverageModal();
 await admin.screenshot({ path: shot("admin-modal-clear.png"), fullPage: true });
-check("Admin modal reports all-clear once marked", /fully marked/.test(adminText));
+const onceMarked = await usableButtons();
+check("Admin modal reports all-clear once marked, and Generate can be pressed",
+  /fully marked/.test(adminText) && onceMarked === "Cancel, Dismiss, Yes, generate", onceMarked);
 
 await browser.close();
 

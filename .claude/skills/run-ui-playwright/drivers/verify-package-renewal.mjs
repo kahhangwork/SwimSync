@@ -64,6 +64,9 @@ function seed() {
        FROM parents WHERE profile_id='${AUTHU}'`);
 }
 
+const modal = (page, title) =>
+  page.locator("div.fixed.inset-0.z-50").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
   if (ok) { pass++; console.log("  PASS", label); }
@@ -81,7 +84,7 @@ try {
   await tap(page.getByRole("button", { name: "Generate renewal offers" }),
     "Generate renewal offers");
   await page.waitForTimeout(1500);
-  let text = await page.evaluate(() => document.body.innerText);
+  let text = await modal(page, "Generate renewal offers").innerText();
   check(/Renewal Parent/.test(text),
     "preview: the low-balance family is listed", text.slice(0, 500));
   check(/Renewal Kid/.test(text),

@@ -12,13 +12,13 @@ const roster: RosterRow[] = [
   { studentId: "c", name: "Gamma", kind: "makeup", prev: null, expected: true, bookingId: "other" },
 ];
 
-function panel(rows = roster, { isFuture = false, newRowsAllowed = true, cancelled = false } = {}) {
+function panel(rows = roster, { isFuture = false, newRowsAllowed = true, cancelled = false, unsaved = {} as Props["ld"]["draft"] } = {}) {
   const save = vi.fn();
   const setAll = vi.fn();
   const cancelBooking = vi.fn();
   function Controlled() {
     const [draft, setDraft] = useState<Props["ld"]["draft"]>(
-      () => Object.fromEntries(rows.map(r => [r.studentId, r.prev])),
+      () => ({ ...Object.fromEntries(rows.map(r => [r.studentId, r.prev])), ...unsaved }),
     );
     const table = useRosterTable(rows);
     const ld = {
@@ -140,6 +140,13 @@ it("keeps bulk and save disabled for cancelled lessons", () => {
   fireEvent.click(mark("Alpha", "Absent"));
   expect(setAll()).toHaveProperty("disabled", true);
   expect(screen.getByTestId("save-attendance")).toHaveProperty("disabled", true);
+});
+
+it("keeps a mark made before the lesson was cancelled from being saved", () => {
+  const { save } = panel(roster, { cancelled: true, unsaved: { a: "absent" } });
+  expect(screen.getByTestId("save-attendance")).toHaveProperty("disabled", true);
+  fireEvent.click(screen.getByTestId("save-attendance"));
+  expect(save).not.toHaveBeenCalled();
 });
 
 it("blocks a booking reload while a filtered-out attendance edit is pending", () => {

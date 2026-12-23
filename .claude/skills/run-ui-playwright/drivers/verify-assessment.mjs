@@ -178,10 +178,12 @@ try {
         "the 'All <grade>' button was not found");
     }
 
+    await paintSwatch.click();
+    const painting = () => page.evaluate(() => /Painting/i.test(document.body.innerText));
+    const armedAgain = await settles(page, () => /Painting/i.test(document.body.innerText)).then(painting);
     await page.keyboard.press("Escape");
     await page.waitForTimeout(400);
-    const disarmed = await page.evaluate(() => document.body.innerText);
-    check("Escape disarms paint mode", !/Painting/i.test(disarmed));
+    check("Escape disarms paint mode", armedAgain && !(await painting()), `armed first: ${armedAgain}`);
   }
 
   const overflow = await page.evaluate(

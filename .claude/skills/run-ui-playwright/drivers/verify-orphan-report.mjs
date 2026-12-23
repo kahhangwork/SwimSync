@@ -60,7 +60,6 @@ function sqlAs(uid, q) {
     );
     process.exit(1);
   }
-  check("fixture in place", true, "3 marks, 0 settlements");
 
   const lines = sqlAs(
     ADMIN_UID,
@@ -104,7 +103,6 @@ function sqlAs(uid, q) {
     await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/orphan-report-open.png` });
     const report = page.locator('[data-testid="orphan-report"]');
     await report.waitFor({ timeout: 10000 });
-    check("report section renders on /invoices", true);
     const text = await report.innerText();
     check(
       "both lines render with their counts",
@@ -124,9 +122,10 @@ function sqlAs(uid, q) {
     );
 
     const oneLine = report.locator("li", { hasText: KID_ONE });
+    await page.evaluate(() => { window.sameDocument = true; });
     await oneLine.getByRole("button", { name: "Write off", exact: true }).click();
-    await oneLine.waitFor({ state: "detached", timeout: 10000 });
-    check("Write off clears its line", true);
+    const gone = (line) => line.waitFor({ state: "detached", timeout: 10000 }).then(() => true).catch(() => false);
+    check("Write off clears its line without a page reload", (await gone(oneLine)) && (await page.evaluate(() => window.sameDocument === true)));
     const wroteOff = sql(
       `SELECT kind || ':' || COALESCE(amount::text,'NULL') FROM student_settlements WHERE student_id = '${KID_ONE_ID}'`
     );
@@ -141,8 +140,7 @@ function sqlAs(uid, q) {
     await twoLine
       .getByRole("button", { name: "Paid outside SwimSync", exact: true })
       .click();
-    await report.waitFor({ state: "detached", timeout: 10000 });
-    check("Paid outside clears the last line AND the section unmounts", true);
+    const cleared = await gone(report);
     const paid = sql(
       `SELECT kind || ':' || amount::text || ':' || settled_through::text
          FROM student_settlements WHERE student_id = '${KID_TWO_ID}'`
@@ -155,6 +153,7 @@ function sqlAs(uid, q) {
       paid === `paid_outside:60.00:${d2}`,
       paid
     );
+    check("Paid outside clears the last line AND the section unmounts", cleared);
     check(
       "RPC now reports 0 lines",
       sqlAs(ADMIN_UID, `SELECT count(*) FROM unbilled_sealed_lessons('${TENANT}')`) === "0"

@@ -145,6 +145,10 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
     }, [label, coachName]);
   }
 
+  const buttonsOf = (label) => row(label).getByRole("button").evaluateAll((buttons) =>
+    buttons.map((b) => b.getAttribute("aria-label") ?? b.innerText.trim()).join(", "));
+  const untouchedButtons = await buttonsOf(LESSON_LABEL);
+
   await assign(LESSON_LABEL, SUB_NAME);
   atext = await ap.locator("body").innerText();
   check(
@@ -158,15 +162,18 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
     "the Covering-for badge distinguishes a cover from a pinned class coach"
   );
 
+  await rowAction(row(LESSON_LABEL), "Clear");
+  const coveredButtons = await buttonsOf(LESSON_LABEL);
+  await ap.keyboard.press("Escape");
+  check(
+    "5 — a lesson offers only a substitute, and once covered only Change and Clear: a shadow is added on the class, never here",
+    untouchedButtons === "Assign a substitute" && coveredButtons === "Change, More actions, Clear",
+    `untouched: ${untouchedButtons} | covered: ${coveredButtons}`
+  );
+
   const seedCoachName = sql(
     `SELECT p.full_name FROM classes c JOIN coaches co ON co.id = c.coach_id
        JOIN profiles p ON p.id = co.profile_id WHERE c.id = '${CLASS_A}'`
-  );
-
-  check(
-    "5 — Lesson Coaches no longer offers 'Add shadow' at all",
-    atext.includes(LESSON_LABEL) && !/Add shadow/.test(atext),
-    "the per-lesson shadow is gone, not merely hidden"
   );
 
   await ap.goto(`${ADMIN}/classes`, { waitUntil: "domcontentloaded" });
@@ -227,10 +234,11 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
   await (await rowAction(row(LESSON_LABEL), "Clear")).click();
   await untilText(ap, "is back with");
   atext = await ap.locator("body").innerText();
+  const clearedRow = await row(LESSON_LABEL).innerText();
   check(
     "7b — Clear returns the lesson to the class's own coach",
-    /is back with/.test(atext) && /class coach/.test(atext),
-    atext.match(/[^\n]*is back with[^\n]*/)?.[0] ?? ""
+    /is back with/.test(atext) && /class coach/.test(clearedRow) && !clearedRow.includes(SUB_NAME),
+    clearedRow.replace(/\s+/g, " ")
   );
 
   const EXTRA_LABEL = sgLabel(sql(

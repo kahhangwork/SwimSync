@@ -84,12 +84,15 @@ BEGIN
     ('a6000000-0000-0000-7000-0000000000a1'::uuid, 'AdmGeo Enrolled Child',
      '2018-05-04', 'assigned',   v_tenant, TRUE),
     ('a6000000-0000-0000-0000-0000000000a2'::uuid, 'AdmGeo Waiting Child',
-     '2019-09-21', 'unassigned', v_tenant, TRUE)
+     '2019-09-21', 'unassigned', v_tenant, TRUE),
+    ('a6000000-0000-0000-0000-0000000000a3'::uuid, 'AdmGeo Trial Child',
+     '2019-03-12', 'unassigned', v_tenant, TRUE)
   ON CONFLICT (id) DO NOTHING;
 
   INSERT INTO parent_students (parent_id, student_id) VALUES
     (v_parent, 'a6000000-0000-0000-7000-0000000000a1'::uuid),
-    (v_parent, 'a6000000-0000-0000-0000-0000000000a2'::uuid)
+    (v_parent, 'a6000000-0000-0000-0000-0000000000a2'::uuid),
+    (v_parent, 'a6000000-0000-0000-0000-0000000000a3'::uuid)
   ON CONFLICT DO NOTHING;
 
   INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at, is_active)
@@ -168,6 +171,24 @@ BEGIN
   VALUES ('a6000000-0000-0000-0000-0000000000fb'::uuid, v_tenant, v_coach,
           to_char(app_today(), 'YYYY-MM'), 0, 'draft')
   ON CONFLICT DO NOTHING;
+
+  INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time,
+                       location_id, price_per_lesson, is_active, tenant_id, category_id)
+  VALUES ('a6000000-0000-0000-0000-0000000000c9'::uuid, v_coach, 'AdmGeo Sunday Squad', 'sunday', '14:00', '15:00',
+          'a6000000-0000-0000-0000-0000000010c1', 40.00, TRUE, v_tenant, v_cat)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO makeup_bookings (id, tenant_id, student_id, class_id, session_date, category_id, home_class_id, booked_by)
+  VALUES ('a6000000-0000-0000-0000-0000000000a8'::uuid, v_tenant, 'a6000000-0000-0000-7000-0000000000a1'::uuid,
+          'a6000000-0000-0000-0000-0000000000c9'::uuid, app_today() + 7 - EXTRACT(DOW FROM app_today())::int,
+          v_cat, v_class, v_coach_pr)
+  ON CONFLICT (id) DO NOTHING;
+
+  INSERT INTO trial_bookings (id, tenant_id, student_id, class_id, session_date, category_id, booked_by)
+  VALUES ('a6000000-0000-0000-0000-0000000000a9'::uuid, v_tenant, 'a6000000-0000-0000-0000-0000000000a3'::uuid,
+          'a6000000-0000-0000-0000-0000000000c9'::uuid, app_today() + 7 - EXTRACT(DOW FROM app_today())::int,
+          v_cat, v_coach_pr)
+  ON CONFLICT (id) DO NOTHING;
 
   RAISE NOTICE 'AdmGeo fixture: lesson date %, billing month %', v_date, v_month;
 END $$;

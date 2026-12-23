@@ -169,13 +169,15 @@ try {
   await page.getByTestId("book-guest").click();
   await settles(page, () => /is full on/.test(document.body.innerText));
   let bookBody = await page.locator("body").innerText();
+  const offered = await page.locator("div.fixed.inset-0.z-50 button:enabled").evaluateAll((buttons) =>
+    buttons.map((b) => b.getAttribute("aria-label") ?? b.innerText.trim()).filter((label) => !label.startsWith("About ")).sort().join(", "));
   check(
-    "a make-up into a full lesson is REFUSED by the DB — sentence shown, no 'Book anyway', guest not added, still 3/3",
+    "a make-up into a full lesson is REFUSED by the DB — sentence shown, no button to book it anyway, guest not added, still 3/3",
     /is full on .*\(3 of 3\)/.test(bookBody) &&
-      (await page.getByTestId("book-anyway").count()) === 0 &&
+      offered === "Book, Cancel, Dismiss" &&
       (await page.locator(`[data-testid="roster-row"][data-student="${DELTA}"]`).count()) === 0 &&
       /3\/3/.test(await page.getByTestId("lesson-count").innerText()),
-    bookBody.replace(/\s+/g, " ").slice(0, 160),
+    `buttons: ${offered} | ${bookBody.replace(/\s+/g, " ").slice(0, 160)}`,
   );
   sql(`UPDATE classes SET capacity = 4 WHERE id='${ROSE}'`);
   await page.reload({ waitUntil: "networkidle" });

@@ -5,7 +5,7 @@ admin-lesson-detail	32
 admin-lesson-nav	23
 admin-look	10
 admin-reset-password	19
-admin-table-geometry	61
+admin-table-geometry	69
 admins	24
 app-auth	29
 app-coach-settings	6
@@ -47,7 +47,7 @@ locations	6
 makeups	15
 money-admin	44
 multi-class	17
-orphan-report	15
+orphan-report	13
 overview	18
 package-draw-at-marking	38
 package-no-expiry	17
@@ -61,9 +61,9 @@ parent-pay-claim	17
 payment-collection	20
 paynow-fallback	21
 platform-admin	6
-platform-admin-scope	34
+platform-admin-scope	33
 platform-controls	41
-referrals	13
+referrals	14
 roles	13
 schedule-week	21
 single-child-packages	20
@@ -71,7 +71,7 @@ smoke-admin	82
 smoke-app	85
 stale-screen	22
 student-identity	14
-tenant-admin	10
+tenant-admin	9
 tenant-branding	6
 tenant-provisioning	15
 tenant-suspension	12

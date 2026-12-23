@@ -134,17 +134,18 @@ if (inviteLink) {
     !location.pathname.includes("/login") || !!document.querySelector('[role="alert"]'));
   await settles(invitee, () =>
     !!document.querySelector('aside, [role="alert"]') && !document.body.innerText.includes("Loading…"));
+  await settles(invitee, (biz) => document.body.innerText.includes(biz), BIZ);
 
   const landed = invitee.url();
   const afterLogin = await invitee.innerText("body");
   check(
     "the new admin can SIGN IN to the admin panel",
-    !/Unrecognised role|Invalid login/i.test(afterLogin) && !landed.includes("/login"),
+    afterLogin.includes(BIZ) && new URL(landed).pathname !== "/login",
     landed
   );
   check(
     "they land inside their own business, not the platform view",
-    !landed.includes("/platform"),
+    new URL(landed).pathname === "/dashboard",
     landed
   );
   await invitee.screenshot({ path: shot("prov-new-admin-signed-in.png"), fullPage: true });

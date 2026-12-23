@@ -58,7 +58,9 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
     check("Monthly pay renders", await page.getByRole("heading", { level: 1, name: "Monthly pay", exact: true }).count() === 1, "");
     await page.locator('input[type="month"]').fill("2026-06");
     await page.getByRole("button", { name: /Calculate payroll/ }).click();
-    await untilText(page, "Draft");
+    const payoutTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Lessons" }) });
+    const payoutRow = await rowIn(payoutTable, "Coach Marcus");
+    const statusIs = async (word) => (await payoutRow.getByText(word, { exact: true }).count()) === 1;
     body = await page.evaluate(() => document.body.innerText);
 
     check(
@@ -66,13 +68,13 @@ INSERT INTO attendance (lesson_session_id, student_id, status, marked_by) VALUES
       body.includes("40.00") && !body.includes("80.00"),
       ""
     );
-    check("payout starts as a Draft", body.includes("Draft"), "");
+    check("payout starts as a Draft", (await statusIs("Draft")) && !(await statusIs("Paid")), await payoutRow.innerText());
 
-    const payoutTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Lessons" }) });
-    await (await rowIn(payoutTable, "Coach Marcus")).getByRole("button", { name: "Mark paid" }).click();
+    await payoutRow.getByRole("button", { name: "Mark paid" }).click();
     await untilText(page, "Frozen");
-    body = await page.evaluate(() => document.body.innerText);
-    check("marked paid and frozen", body.includes("Frozen"), "");
+    check("marked paid and frozen",
+      (await statusIs("Paid")) && !(await statusIs("Draft")) && /Frozen/.test(await payoutRow.innerText()),
+      await payoutRow.innerText());
   } catch (e) {
     check("admin step completed", false, String(e));
   } finally {

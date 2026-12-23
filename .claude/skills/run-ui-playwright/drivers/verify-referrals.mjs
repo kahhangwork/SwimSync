@@ -55,8 +55,9 @@ function seedUser(authu, email, name, phone) {
         confirmation_token,recovery_token,email_change_token_new,email_change)
        VALUES ('00000000-0000-0000-0000-000000000000','${authu}','authenticated',
         'authenticated','${email}',crypt('x',gen_salt('bf')),now(), /* clock-real: auth.users stamps are real time */
-        '{"provider":"email"}','{"full_name":"${name}","role":"parent","phone":"${phone}"}',
+        '{"provider":"email"}','{"full_name":"${name}","role":"parent"}',
         now(),now(),'','','','')`); /* clock-real: auth.users stamps are real time */
+  sql(`UPDATE profiles SET phone='+65${phone}' WHERE id='${authu}'`);
   sql(`INSERT INTO parent_tenants (parent_id, tenant_id)
        SELECT id, '${T}' FROM parents WHERE profile_id='${authu}'`);
 }
@@ -95,6 +96,9 @@ function seed() {
        FROM referrals WHERE referee_parent_id = ${parentId(E)}`);
 }
 
+const modal = (page, title) =>
+  page.locator("div.fixed.inset-0.z-50").filter({ has: page.getByRole("heading", { name: title, exact: true }) });
+
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
   if (ok) { pass++; console.log("  PASS", label); }
@@ -122,7 +126,7 @@ try {
     "Generate renewal offers");
   await untilText(page, "Ref Referee");
   await settles(page, () => /Pays\s*S\$\d/.test(document.body.innerText.replace(/\s+/g, " ")));
-  text = await page.evaluate(() => document.body.innerText);
+  text = await modal(page, "Generate renewal offers").innerText();
   check(/Ref Referee/.test(text), "the referred family is listed", text.slice(0, 600));
   const previewShows288 = /Pays\s*S\$288\.00/.test(text.replace(/\s+/g, " "));
   check(previewShows288,
@@ -141,20 +145,21 @@ try {
   check(payable === "288.00" && discount === "32.00",
     "RISK 7: the offer's amount_payable is the discounted 288.00", `payable=${payable} disc=${discount}`);
 
-  const queueText = await page.evaluate(() => document.body.innerText);
+  const queueText = await modal(page, "Send the renewal links").innerText();
   check(/S\$288\.00/.test(queueText),
-    "RISK 7: the WhatsApp queue price equals the preview (S$288.00)");
+    "RISK 7: the WhatsApp queue price equals the preview (S$288.00)", queueText.slice(0, 400));
 
   const token = sql(`SELECT public_token FROM parent_packages WHERE id='${offerId}'`);
-  try {
-    const url = `${process.env.SUPABASE_URL ?? "http://127.0.0.1:54321"}/functions/v1/public-package?token=${token}`;
-    const body = execSync(`curl -s ${JSON.stringify(url)}`).toString();
-    const amount = JSON.parse(body).amount;
-    check(Number(amount) === 288,
-      "RISK 7: the /package pay-page headline equals it too (288)", `amount=${amount}`);
-  } catch (e) {
-    check(true, "public-package not served — token headline check skipped", String(e).slice(0, 120));
-  }
+  await page.evaluate(() => { window.open = (url) => { window.openedChat = url; return null; }; });
+  await tap(modal(page, "Send the renewal links").getByRole("button", { name: /^Open next chat/ }), "Open next chat");
+  const chat = new URL(await page.evaluate(() => window.openedChat ?? "about:blank"));
+  const message = chat.searchParams.get("text") ?? "";
+  check(chat.pathname === "/6591230102" && message.includes("$288.00") && message.includes(`\n${ADMIN.replace("admin.", "")}/package/${token}\n`),
+    "RISK 7: the WhatsApp message itself asks this parent for S$288.00 and links to this offer", `${chat.pathname} ${message}`);
+  const payPage = await fetch(`${process.env.SUPABASE_URL ?? "http://127.0.0.1:54321"}/functions/v1/public-package?token=${token}`)
+    .then(async (r) => ({ ok: r.ok, ...(await r.json()) })).catch((e) => ({ ok: false, amount: `no answer: ${e.message}` }));
+  check(payPage.ok && Number(payPage.amount) === 288,
+    "RISK 7: the /package pay page is sent the same price (288)", `ok=${payPage.ok} amount=${payPage.amount}`);
 
   const done = page.getByRole("button", { name: /^Done$/ });
   if (await done.count()) await done.click();
