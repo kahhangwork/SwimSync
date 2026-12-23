@@ -20,6 +20,7 @@ export interface PublicPackage {
   no_expiry: boolean;
   status: string;
   paid_claimed_at: string | null;
+  payment_not_received: boolean;
 }
 
 export function validUntilPreview(
@@ -47,6 +48,7 @@ export function serializePublicPackage(row: {
   no_expiry: boolean;
   status: string;
   paid_claimed_at: string | null;
+  not_received_at: string | null;
   tenants: unknown;
 }): PublicPackage {
   const anchor = row.carried_over_start ?? row.start_date;
@@ -73,6 +75,7 @@ export function serializePublicPackage(row: {
     no_expiry: row.no_expiry,
     status: row.status,
     paid_claimed_at: row.paid_claimed_at,
+    payment_not_received: row.not_received_at !== null,
   };
 }
 
@@ -85,7 +88,7 @@ export async function lookupPackage(
   const { data, error } = await db
     .from("parent_packages")
     .select(
-      "reference_number, total_value, amount_payable, discount_amount, name, lesson_count, rate_per_lesson, start_date, carried_over_start, validity_weeks, no_expiry, status, paid_claimed_at, tenants(display_name, paynow_uen, paynow_mobile, suspended_at)",
+      "reference_number, total_value, amount_payable, discount_amount, name, lesson_count, rate_per_lesson, start_date, carried_over_start, validity_weeks, no_expiry, status, paid_claimed_at, not_received_at, tenants(display_name, paynow_uen, paynow_mobile, suspended_at)",
     )
     .eq("public_token", token)
     .maybeSingle();
