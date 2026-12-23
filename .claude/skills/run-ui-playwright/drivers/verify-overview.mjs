@@ -114,8 +114,8 @@ try {
   await page.goto(`${ADMIN}/dashboard`, { waitUntil: "networkidle" });
   await settles(page, () => /S\$80\.00/.test(document.querySelector("main").innerText));
   const home = await mainText(page);
-  check("Home shows S$80.00 collected of S$125.50 for the last closed month, and nothing about what families owe",
-    home.includes("S$80.00") && home.includes("S$125.50") && !home.includes("S$165.50") && !home.includes("S$45.50"), home);
+  check("Home shows S$80.00 collected of S$125.50 for the last closed month and S$45.50 still to come from 1 family, not the total owed",
+    home.includes("S$80.00") && home.includes("S$125.50") && /S\$45\.50 still to come from 1 family\b/.test(home) && !home.includes("S$165.50"), home);
   check("no uncaught page errors", pageErrors.length === 0, pageErrors.join(" || "));
 } catch (e) {
   check("the driver ran to completion", false, String(e.stack ?? e));

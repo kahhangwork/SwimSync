@@ -124,7 +124,7 @@ try {
   await tap(page.getByRole("button", { name: "Package running low" }), "filter off");
   await page.waitForTimeout(800);
   const pabloRow = await rowIn(page.locator("table"), "Pablo Package");
-  check(/9 left/.test(await pabloRow.innerText()),
+  check(/\b9\s+left/.test(await pabloRow.innerText()),
     "students: PABLO's row shows '9 left' in the Left column — the LIVE count, not the future top-up",
     await pabloRow.innerText().catch(() => "row not found"));
   const piaRow = await rowIn(page.locator("table"), "Pia Package");

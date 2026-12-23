@@ -50,7 +50,10 @@ try {
     let shape = null;
     try {
       await page.goto(`${ADMIN}/${route}`, { waitUntil: "networkidle" });
-      await page.waitForTimeout(1200);
+      await page.waitForFunction(() => {
+        const table = document.querySelector("table");
+        return [...(table?.querySelectorAll("tbody tr") ?? [])].some((row) => row.cells.length > 1);
+      }, null, { timeout: 10000 }).catch(() => {});
       await settleForMeasurement(page);
       shape = await measureTableGeometry(page);
     } catch (err) {
