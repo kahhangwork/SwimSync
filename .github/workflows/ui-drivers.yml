@@ -69,7 +69,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Start Supabase stack
         run: scripts/ci-supabase-start.sh
@@ -219,7 +219,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       - name: Download every part
         uses: actions/download-artifact@v4
