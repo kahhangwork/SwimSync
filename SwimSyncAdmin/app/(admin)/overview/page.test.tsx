@@ -3,10 +3,11 @@ import { beforeEach, expect, it, vi } from "vitest";
 import OverviewPage from "./page";
 import type { OverviewChild, OverviewQuery, OverviewRow, OverviewSummary, Show } from "./types";
 
-const h = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn(), save: vi.fn(), billing: "edit" }));
+const h = vi.hoisted(() => ({ read: vi.fn(), choices: vi.fn(), save: vi.fn(), sizes: vi.fn(), billing: "edit" }));
 vi.mock("./dao/overview.repo", () => ({
   fetchOverviewPage: (...args: unknown[]) => h.read(...args), fetchOverviewChoices: (...args: unknown[]) => h.choices(...args),
 }));
+vi.mock("@/lib/packageSizes.repo", () => ({ readPackageSizes: (...args: unknown[]) => h.sizes(...args) }));
 vi.mock("@/lib/paymentTag.rpc", () => ({ savePaymentTag: (...args: unknown[]) => h.save(...args) }));
 vi.mock("@/components/PermissionsProvider", () => ({
   usePermissions: () => ({ userId: "u1", tenantId: "t1", perms: { levels: { billing: h.billing, packages: "view" } } }),
@@ -39,6 +40,8 @@ beforeEach(() => {
   h.read = vi.fn().mockImplementation(answer(full));
   h.choices = vi.fn().mockImplementation(async () => ({ ...(await answer(full, [])({ offset: 0 } as OverviewQuery)) }));
   h.save = vi.fn().mockResolvedValue(null);
+  h.sizes = vi.fn().mockResolvedValue([{ id: "k", parentId: "0", tenantId: "t1", studentId: null, categoryId: null,
+    startsOn: "2026-01-01", expiresOn: null, bought: 10, left: 8 }]);
 });
 
 it("shows the school's totals, the five columns, and what one family owes", async () => {
@@ -47,28 +50,44 @@ it("shows the school's totals, the five columns, and what one family owes", asyn
   expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Overview");
   expect(headers()).toEqual(["Family", "Owes", "Package lessons left", "Credit waiting", "Children"]);
   expect(cards().getByText("S$1,317.80")).toBeTruthy();
-  expect(cards().getByText("S$100.00 overdue")).toBeTruthy();
+  expect(cards().getByText("S$100.00").className).toContain("text-status-danger-text");
+  expect(cards().getByText("1 family")).toBeTruthy();
   expect(cards().getByText("S$12.50")).toBeTruthy();
   const row = rowOf("Tan Wei Ling");
   expect(row.getByRole("link", { name: "S$1,284.50" }).getAttribute("href")).toBe("/invoices?status=outstanding");
   expect(row.getByText("S$100.00 overdue").className).toContain("text-status-danger-text");
   expect(row.getByText("S$8.00 goes on the next invoice")).toBeTruthy();
+  await waitFor(() => expect(row.getByText("8 left").querySelector<HTMLElement>("[style]")?.style.width).toBe("80%"));
   const quiet = rowOf("Family 1");
   expect(quiet.getByText("Nothing owed")).toBeTruthy();
   expect(quiet.getByText("No active children")).toBeTruthy();
   expect(quiet.queryByRole("link")).toBeNull();
 });
 
-it("gives each child a line with the tag, the automatic label and a warning only when they disagree", async () => {
+it("gives each child a line with the tag, and the automatic label with a warning only when they disagree", async () => {
   render(<OverviewPage />);
   const [first, second] = (await screen.findAllByRole("listitem")).map(line => within(line));
   expect(first.getByText("Mia Tan")).toBeTruthy();
   expect(first.getByLabelText<HTMLSelectElement>("Payment tag for Mia Tan").value).toBe("monthly");
   expect(first.getByText("Package · 8 left")).toBeTruthy();
   expect(first.getByText("Doesn't match")).toBeTruthy();
-  expect(second.getByText("Ad-hoc")).toBeTruthy();
+  expect(second.queryByText("Ad-hoc")).toBeNull();
+  expect(second.getByText("Leo Tan").title).toBe("No package covers this child");
   expect(second.getByText("Package starts 5 Jan 2027")).toBeTruthy();
   expect(second.queryByText("Doesn't match")).toBeNull();
+});
+
+it("shows each sibling's own package lessons, since the family's bar adds them up", async () => {
+  const matched = (kid: OverviewChild, lessons_left: number) => ({ ...kid, coverage: "package", lessons_left, starts_on: null, mismatch: false }) as OverviewChild;
+  h.read.mockImplementation(answer(full, [{ ...tan, lessons_left: 10, children: [matched(mia, 1), matched(leo, 9)] }]));
+  const { unmount } = render(<OverviewPage />);
+  expect(await screen.findByText("Package · 1 left")).toBeTruthy();
+  expect(screen.getByText("Package · 9 left")).toBeTruthy();
+  unmount();
+  h.read.mockImplementation(answer(full, [{ ...tan, lessons_left: 9, children: [matched(leo, 9)] }]));
+  render(<OverviewPage />);
+  await screen.findByText("Leo Tan");
+  expect(screen.queryByText("Package · 9 left")).toBeNull();
 });
 
 it("shows nothing about packages to a role without Packages", async () => {
@@ -99,7 +118,7 @@ it("shows no amount before the first answer", async () => {
   h.read.mockReturnValue(new Promise(() => {}));
   render(<OverviewPage />);
   expect(screen.getByText("Loading…")).toBeTruthy();
-  expect(cards().getAllByText("—")).toHaveLength(2);
+  expect(cards().getAllByText("—")).toHaveLength(3);
   expect(document.body.textContent).not.toMatch(/S\$|\(\d|Nothing overdue|No families/);
 });
 

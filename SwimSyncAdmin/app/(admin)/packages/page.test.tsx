@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 
-const { access, repo, rpc, loadAllProducts } = vi.hoisted(() => ({
+const { access, repo, rpc, loadAllProducts, held } = vi.hoisted(() => ({
+  held: { count: 0 },
   access: { status: "ready", tenantId: "tenant", perms: { levels: { packages: "edit", operations: "edit" } } },
   repo: {
     loadTenantSettings: vi.fn(), loadParentOptions: vi.fn(), loadChildren: vi.fn(),
@@ -17,12 +18,13 @@ vi.mock("@/lib/supabase", () => {
 vi.mock("./dao/packages.repo", () => repo);
 vi.mock("./dao/packages.rpc", () => rpc);
 vi.mock("./dao/backlogPage.rpc", () => ({ fetchBacklogPage: vi.fn(), fetchBacklogChoices: vi.fn() }));
+vi.mock("./dao/lowPackages.rpc", () => ({ loadLowCoverage: vi.fn() }));
 vi.mock("./dao/productPage.rpc", () => ({ loadAllProducts }));
 vi.mock("./dao/purchasePage.rpc", () => ({
   loadAllPending: async () => [],
   fetchPurchaseChoices: vi.fn(),
   fetchPurchasePage: async () => ({
-    rows: [], offset: 0, total: 0, scopeTotal: 0, revision: "a".repeat(64), summary: { pending: 0, superseded: 0 },
+    rows: [], offset: 0, total: 0, scopeTotal: held.count, revision: "a".repeat(64), summary: { pending: 0, superseded: 0 },
   }),
 }));
 
@@ -53,6 +55,7 @@ async function open() {
 }
 
 beforeEach(() => {
+  held.count = 0;
   vi.clearAllMocks();
   access.perms.levels = { packages: "edit", operations: "edit" };
   repo.loadTenantSettings.mockResolvedValue({ data: { display_name: "Bluefin" }, error: null });
@@ -89,6 +92,7 @@ it("lists every active package when recording a sale", async () => {
 
 it("lists every active package across a family's and a child's renewal offers", async () => {
   const row = { parent_id: "mum", parent_name: "Mum", parent_phone: null, has_open_offer: false };
+  held.count = 1;
   rpc.renewalCandidates.mockResolvedValue({
     data: [{ ...row, children: "Ava, Ben", student_id: null }, { ...row, children: "Ava", student_id: "ava" }], error: null,
   });

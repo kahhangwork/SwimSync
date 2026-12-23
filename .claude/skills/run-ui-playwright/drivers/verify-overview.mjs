@@ -1,13 +1,14 @@
 // clock: pinnable
 
 import { launch, loginAdmin, rowIn, pollUntil, sql, settles, untilText, waitForAny, ADMIN } from "./lib.mjs";
+import { meterIn } from "./meter.mjs";
 
 if (!["localhost", "127.0.0.1"].includes(new URL(ADMIN).hostname)) {
   console.error(`refusing to run against a non-local URL: ${ADMIN}`);
   process.exit(2);
 }
 
-const EXPECTED_CHECKS = 17;
+const EXPECTED_CHECKS = 18;
 const id = (n) => `c9800000-0000-0000-0000-${n.padStart(12, "0")}`;
 const TENANT = id("1");
 const [AMY, BEN, BEA, CAL] = [id("d1"), id("d2"), id("d3"), id("d4")];
@@ -48,15 +49,17 @@ try {
   check("Total owed on Overview equals the outstanding total on Monthly invoices",
     /S\$165\.50/.test(cards) && /S\$165\.50/.test(invoices), cards);
   check("the cards say what is overdue and how much credit is waiting",
-    cards.includes("S$120.00 overdue") && cards.includes("S$15.00"), cards);
+    /Overdue\s+S\$120\.00\s+1 family/.test(cards) && cards.includes("S$15.00"), cards);
 
   const ash = await (await rowIn(table(page), "OV Ash")).innerText();
   const birch = await (await rowIn(table(page), "OV Birch")).innerText();
+  const left = await meterIn(await rowIn(table(page), "OV Ash"));
+  check("Overview draws the lessons-left bar at 1280px", left.shown && left.filled === 100, JSON.stringify(left));
   const amyTag = await tagSelect(page, "OV Amy").inputValue();
-  check("a family with a package: what it owes, 10 lessons left, the Package tag and the Package label",
-    ash.includes("S$45.50") && /\b10\b/.test(ash) && amyTag === "package" && ash.includes("Package · 10 left"), `${amyTag} ${ash}`);
+  check("a family with a package: what it owes, 10 lessons left, and the Package tag",
+    ash.includes("S$45.50") && /\b10\b/.test(ash) && amyTag === "package" && ash.includes("10 left"), `${amyTag} ${ash}`);
   check("a family with two children: one row, both children, overdue and credit",
-    birch.includes("OV Ben") && birch.includes("OV Bea") && birch.includes("S$120.00 overdue") && birch.includes("S$15.00"), birch);
+    birch.includes("OV Ben") && birch.includes("OV Bea") && /S\$120\.00\s*Overdue/.test(birch) && birch.includes("S$15.00"), birch);
   check("Cedar owes nothing, and the row says so", (await (await rowIn(table(page), "OV Cedar")).innerText()).includes("Nothing owed"));
 
   await tagSelect(page, "OV Ben").selectOption("package");
@@ -74,7 +77,7 @@ try {
   check("the tag is still Package after a reload", (await tagSelect(page, "OV Ben").inputValue()) === "package");
 
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  const pending = await rowIn(page.locator("div.mb-8", { has: page.getByRole("heading", { name: /^Awaiting confirmation/ }) }).locator("table"), "OV Cedar");
+  const pending = await rowIn(page.locator("div.mb-8", { has: page.getByRole("heading", { name: /^Waiting for you to confirm payment/ }) }).locator("table"), "OV Cedar");
   await pending.getByRole("button", { name: "Payment received", exact: true }).click();
   const confirm = page.locator("div.fixed.inset-0.z-50").filter({ has: page.getByRole("heading", { name: "Confirm payment received?", exact: true }) });
   await confirm.getByRole("button", { name: "Payment received", exact: true }).click();

@@ -1,6 +1,5 @@
 "use client";
 
-
 import { PageHeader } from "@/components/PageHeader";
 import { useAttendance } from "./domain/useAttendance";
 import { AttendanceFilters } from "./ui/AttendanceFilters";
@@ -28,6 +27,7 @@ export default function AttendancePage() {
         exportDisabled={a.pending || a.exporting || !a.visible.length}
         onClear={a.clearAll}
         onExport={a.handleExportCsv}
+        count={<ListCount noun="attendance records" total={a.page?.scopeTotal} shown={a.total} narrowed={a.anyFilter} />}
       />
 
       {a.exportNotice && (
@@ -49,8 +49,6 @@ export default function AttendancePage() {
       {((a.error && !reversed) || a.exportNotice) && <button type="button" onClick={a.reload} className="text-primary">Refresh attendance</button>}
       {editable && a.seedError && <p role="alert">Could not load make-up options. Reload the page to try again.</p>}
 
-      <ListCount noun="attendance records" className="mb-2" total={a.page?.scopeTotal}
-        shown={a.total} narrowed={a.anyFilter} />
       <AttendanceTable
         loading={a.loading}
         visible={a.visible}

@@ -5,6 +5,7 @@ import { usePurchaseTable } from "../domain/usePurchaseTable";
 import { PurchaseControls, PurchasePager } from "./PurchaseControls";
 import { Button } from "@/components/Button";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { Person } from "@/components/ui/Person";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Tag } from "@/components/ui/Tag";
@@ -12,6 +13,8 @@ import { formatSgStamp } from "@/lib/lessonDates";
 import { DMY, money } from "../constants";
 import { packageDetails, packageStudents } from "../domain/packageRows";
 import type { Purchase } from "../types";
+
+const FEW = 5;
 
 export function PendingPanel({
   refreshVersion,
@@ -30,6 +33,7 @@ export function PendingPanel({
 }) {
   const list = usePurchaseTable("pending", refreshVersion);
   const { sort: pendingSort, page, pending, error, showSuperseded } = list;
+  const narrowed = showSuperseded || !!list.query.search || Object.keys(list.query.filters).length > 0;
   const replaced = "cancelled — a newer request replaced it";
   const previous = useRef(page?.summary);
   useLayoutEffect(() => {
@@ -39,34 +43,35 @@ export function PendingPanel({
   if (!error && !summary?.pending && !summary?.superseded) return null;
 
   return (
-    <div className="mb-8 rounded-card border border-status-info-border bg-status-info-bg p-4">
-      <div className="mb-1 flex items-center justify-between">
-        <h2 className="text-headline font-semibold text-status-info-text">
-          Awaiting confirmation{summary && ` (${summary.pending})`}
-        </h2>
+    <div className="mb-8 overflow-hidden rounded-card border border-status-info-border bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-status-info-border bg-status-info-bg px-4 py-2.5">
+        <div className="flex items-center">
+          <h2 className="text-headline font-semibold text-status-info-text">
+            Waiting for you to confirm payment{summary && ` (${summary.pending})`}
+          </h2>
+          {canEdit && (
+            <InfoTip about="confirming a payment" text="Confirm once the parent’s PayNow transfer is in your account. Confirming starts the validity period." />
+          )}
+        </div>
         {(showSuperseded || !!summary?.superseded) && (
           <button
             aria-disabled={pending}
             onClick={() => { if (!pending) list.toggleSuperseded(); }}
-            className="text-label font-semibold text-status-info-text underline underline-offset-2"
+            className="text-body font-medium text-status-info-text underline underline-offset-2"
           >
             {showSuperseded ? "Hide" : "Show"} superseded{summary && ` (${summary.superseded})`}
           </button>
         )}
       </div>
-      {canEdit && (
-        <p className="mb-3 text-body-secondary text-status-info-text">
-          Confirm once the parent&rsquo;s PayNow transfer has landed in your
-          account. Confirming starts the validity period.
-        </p>
+      {(narrowed || (summary?.pending ?? 0) > FEW) && (
+        <div className="px-4 pt-3"><PurchaseControls panel="pending" list={list} /></div>
       )}
-      <PurchaseControls panel="pending" list={list} />
       {error ? (
-        <div role="alert" className="text-body text-status-danger-text">
+        <div role="alert" className="px-4 py-3 text-body text-status-danger-text">
           Could not load pending packages. <Button variant="ghost" onClick={list.reload}>Retry</Button>
         </div>
       ) : (
-        <Table>
+        <Table className="rounded-none border-0">
           <Thead>
             <Th sort={pendingSort} sortKey="parent_name">Parent</Th>
             <Th sort={pendingSort} sortKey="children">Student</Th>
@@ -171,7 +176,7 @@ export function PendingPanel({
           </Tbody>
         </Table>
       )}
-      {!error && <PurchasePager list={list} />}
+      {!error && <div className="px-4 empty:hidden"><PurchasePager list={list} /></div>}
     </div>
   );
 }

@@ -64,12 +64,12 @@ try {
   console.log("\n[admin] pending queue → confirm");
   await loginAdmin(page, "coach@swimsync.test");
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
-  await settles(page, () => ["Awaiting confirmation (1)", "Paula Package", "9 lessons"].every((t) => document.body.innerText.includes(t)));
+  await settles(page, () => ["Waiting for you to confirm payment (1)", "Paula Package", "9 · S$225.00"].every((t) => document.body.innerText.includes(t)));
 
   text = await page.evaluate(() => document.body.innerText);
-  check(/Awaiting confirmation \(1\)/.test(text), "the request sits in the queue");
+  check(/Waiting for you to confirm payment \(1\)/.test(text), "the request sits in the queue");
   check(/Paula Package/.test(text), "…named to the right parent");
-  check(/9 lessons/.test(text),
+  check(/9 · S\$225\.00/.test(text),
     "the held table shows the LIVE remaining (9) for the older package");
 
   const pendingTable = page.locator("table").filter({ has: page.locator("th", { hasText: "Requested" }) });
@@ -80,12 +80,12 @@ try {
     "Payment received (modal)");
   await settles(page, () => {
     const text = document.body.innerText;
-    return !text.includes("Awaiting confirmation") && text.includes("5 lessons · S$150.00");
+    return !text.includes("Waiting for you to confirm payment") && text.includes("5 · S$150.00");
   });
 
   text = await page.evaluate(() => document.body.innerText);
-  check(!/Awaiting confirmation/.test(text), "the queue is empty after confirming");
-  check(/5 lessons · S\$150\.00/.test(text),
+  check(!/Waiting for you to confirm payment/.test(text), "the queue is empty after confirming");
+  check(/5 · S\$150\.00/.test(text),
     "the new package is held, Active, with its live balance");
 
 

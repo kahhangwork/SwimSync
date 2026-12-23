@@ -8,6 +8,10 @@ import type { PurchaseRecord as Purchase } from "../types";
 const table = vi.hoisted(() => vi.fn());
 const history = vi.hoisted(() => ({ lines: {} as Record<string, string[]> }));
 vi.mock("../domain/usePurchaseTable", () => ({ usePurchaseTable: table }));
+const low = vi.hoisted(() => ({ ids: new Set<string>(), failed: false }));
+vi.mock("../domain/useLowPackages", () => ({
+  useLowPackages: () => ({ failed: low.failed, low: (p: Purchase) => low.ids.has(p.id) }),
+}));
 vi.mock("../domain/useExtensionHistory", () => ({ useExtensionHistory: () => (p: Purchase) => history.lines[p.id] ?? [] }));
 
 function purchase(over: Partial<Purchase>): Purchase {
@@ -116,6 +120,8 @@ const menu = (name: string) => {
 
 beforeEach(() => {
   history.lines = {};
+  low.ids = new Set();
+  low.failed = false;
 });
 
 describe("HeldTable", () => {
@@ -152,21 +158,21 @@ describe("HeldTable", () => {
     expect(alice.getByText("Max")).toBeTruthy();
     expect(alice.getByText("PKG-2026-0001")).toBeTruthy();
     expect(alice.getByText("Active")).toBeTruthy();
-    expect(alice.getByText(/Tadpoles/)).toBeTruthy();
+    expect(alice.getByText("10-lesson pack")).toBeTruthy();
     const bob = row("Bob Lim");
     expect(bob.getByText("PKG-2026-0002")).toBeTruthy();
     expect(bob.getByText("Exhausted")).toBeTruthy();
-    expect(bob.getByText(/all classes/)).toBeTruthy();
+    expect(details("Alice Tan").getByText("10-lesson pack · Tadpoles")).toBeTruthy();
+    expect(details("Bob Lim").getByText("10-lesson pack · all classes")).toBeTruthy();
   });
 
   it("an active package shows lessons left and its stored balance — one figure, no *", () => {
     setup();
-    const alice = within(row("Alice Tan").getByTestId("live-remaining"));
-    expect(alice.getByText(/6 lessons/)).toBeTruthy();
-    expect(alice.getByText(/S\$180\.00/)).toBeTruthy();
-
-    const carol = within(row("Carol Ng").getByTestId("live-remaining"));
-    expect(carol.getByText(/3 lessons/)).toBeTruthy();
+    const alice = row("Alice Tan").getByTestId("live-remaining");
+    expect(alice.textContent).toBe("6 · S$180.00");
+    expect(alice.title).toBe("6 of 10 lessons left");
+    expect(alice.querySelector<HTMLElement>("[style]")!.style.width).toBe("60%");
+    expect(row("Carol Ng").getByTestId("live-remaining").textContent).toBe("3 · S$90.00");
     expect(screen.queryByText("*")).toBeNull();
     expect(screen.queryByText(/Remaining balances are live/)).toBeNull();
 
@@ -176,8 +182,9 @@ describe("HeldTable", () => {
 
   it("an active package past its expiry says expired; a future one does not", () => {
     setup();
-    expect(row("Carol Ng").getByText("expired")).toBeTruthy();
-    expect(row("Alice Tan").queryByText("expired")).toBeNull();
+    expect(row("Carol Ng").getByText("Expired")).toBeTruthy();
+    expect(row("Carol Ng").getByTitle(/still lists it under Active/)).toBeTruthy();
+    expect(row("Alice Tan").queryByText("Expired")).toBeNull();
     expect(row("Carol Ng").queryByText(/public holidays/)).toBeNull();
     const carol = details("Carol Ng");
     expect(carol.getByText("+1 day · public holidays")).toBeTruthy();
@@ -255,7 +262,7 @@ describe("HeldTable", () => {
     const { props, list } = setup();
     fireEvent.click(screen.getByRole("button", { name: "Record a sale" }));
     expect(props.setSaleModal).toHaveBeenCalledWith(true);
-    fireEvent.change(screen.getByPlaceholderText("Search parent, package or ref…"), {
+    fireEvent.change(screen.getByPlaceholderText("Search parent, package or ref"), {
       target: { value: "PKG-2026-0002" },
     });
     expect(list.change).toHaveBeenCalledWith({ search: "PKG-2026-0002" });
@@ -265,11 +272,13 @@ describe("HeldTable", () => {
     const loading = setup({ loading: true, held: [] });
     expect(screen.getByText("Loading…")).toBeTruthy();
     expect(screen.queryByRole("table")).toBeNull();
-    expect(screen.getByPlaceholderText("Search parent, package or ref…")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Search parent, package or ref")).toBeTruthy();
     loading.unmount();
 
     const none = setup({ held: [] });
     expect(screen.getByText("Nobody holds a package yet.")).toBeTruthy();
+    expect(none.container.querySelector("svg[viewBox='0 0 180 120']")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Filters" })).toBeNull();
     expect(screen.getByRole("button", { name: "Record a sale" })).toBeTruthy();
     none.unmount();
 
@@ -325,6 +334,17 @@ describe("HeldTable refunds", () => {
     fireEvent.click(screen.getByRole("button", { name: "Retry" }));
     expect(list.reload).toHaveBeenCalledOnce();
   });
+});
+
+it("tags only the packages that are running low, and says when that can't be checked", () => {
+  low.ids = new Set(["p1"]);
+  const view = setup();
+  expect(row("Alice Tan").getByText("Low")).toBeTruthy();
+  expect(row("Bob Lim").queryByText("Low")).toBeNull();
+  view.unmount();
+  low.failed = true;
+  setup();
+  expect(screen.getByRole("alert").textContent).toMatch(/Could not check which packages are running low/);
 });
 
 it("offers server filters", () => {

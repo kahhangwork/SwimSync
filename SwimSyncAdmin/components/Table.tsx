@@ -4,9 +4,20 @@ import { useState } from "react";
 import { cn } from "@/lib/utils";
 import { sortRows, type SortDir, type SortValue } from "@/lib/tableSort";
 
-export function Table({ children, className }: { children: React.ReactNode; className?: string }) {
+const CELL = {
+  first: "isolate [&_:is(th,td):first-child]:sticky [&_:is(th,td):first-child]:left-0 [&_:is(th,td):first-child]:z-10 [&_:is(th,td):first-child]:border-r [&_:is(th,td):first-child]:border-border [&_th:first-child]:bg-ground [&_td:first-child]:bg-surface",
+  last: "[&_:is(th,td):last-child]:sticky [&_:is(th,td):last-child]:right-0 [&_:is(th,td):last-child]:z-10 [&_:is(th,td):last-child]:border-l [&_:is(th,td):last-child]:border-border [&_th:last-child]:bg-ground [&_td:last-child]:bg-surface",
+  open: "[&_td:has([aria-expanded=true])]:!z-20 [&_td[colspan]]:!static [&_td[colspan]]:!border-x-0",
+};
+const PINNED = { first: `${CELL.first} ${CELL.open}`, both: `${CELL.first} ${CELL.last} ${CELL.open}` };
+
+export function Table({ children, className, pinned }: {
+  children: React.ReactNode;
+  className?: string;
+  pinned?: keyof typeof PINNED;
+}) {
   return (
-    <div className={cn("w-full overflow-x-auto rounded-card border border-border bg-surface", className)}>
+    <div className={cn("w-full overflow-x-auto rounded-card border border-border bg-surface", pinned && PINNED[pinned], className)}>
       <table className="w-full text-body">
         {children}
       </table>
@@ -86,9 +97,9 @@ export function Tbody({ children }: { children: React.ReactNode }) {
   return <tbody className="divide-y divide-divider">{children}</tbody>;
 }
 
-export function Tr({ children, className }: { children: React.ReactNode; className?: string }) {
+export function Tr({ children, className, ...rest }: React.HTMLAttributes<HTMLTableRowElement> & { "data-testid"?: string }) {
   return (
-    <tr className={cn("hover:bg-ground transition-colors", className)}>
+    <tr className={cn("hover:bg-ground transition-colors", className)} {...rest}>
       {children}
     </tr>
   );

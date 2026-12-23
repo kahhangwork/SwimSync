@@ -54,7 +54,7 @@ it("the student and class cells read as before and gain initials and the class c
   };
   const { container } = show({ visible: [row], classColour: id => (id === "class" ? "rose" : null) });
   const cells = [...container.querySelectorAll("tbody td")];
-  expect(cells.map(cell => cell.textContent)).toEqual(["Emma Tan", "Freestyle", "—", "23 Nov 2026", "Present", ""]);
+  expect(cells.map(cell => cell.textContent)).toEqual(["Emma Tan", "Freestyle", "—", "23 Nov 2026", "Present", "—"]);
   expect(cells[0].querySelector("[data-initials]")!.getAttribute("data-initials")).toBe("ET");
   expect(cells[1].querySelector(".bg-rose-500")).toBeTruthy();
 });

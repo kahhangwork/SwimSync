@@ -18,22 +18,24 @@ function show(over: { visible?: CreditNoteRow[]; loading?: boolean; narrowed?: b
     resending={new Set()} resendError={{}} onResend={vi.fn()} {...over} />);
 }
 
-it("the student and parent cells read as before and gain initials", () => {
+it("the cells read as before, with initials for the child and a green tag once emailed", () => {
   const { container } = show({ visible: [note] });
   const cells = [...container.querySelectorAll("tbody td")];
   expect(cells.slice(0, 5).map((cell) => cell.textContent)).toEqual(["CN-1", "Emma Tan", "Wei Ling Ong", "−S$30.00", "Rain"]);
   expect(cells.map((cell) => cell.querySelector("[data-initials]")?.getAttribute("data-initials") ?? null).slice(0, 5))
-    .toEqual([null, "ET", "WL", null, null]);
+    .toEqual([null, "ET", null, null, null]);
+  expect(screen.getByText("Emailed").className).toContain("text-status-success-text");
+  expect(screen.getByText("Available").className).toContain("text-status-info-text");
 });
 
 it("no credit notes yet is not the same as none that match", () => {
   const { container, unmount } = show();
-  expect(container.textContent).toBe("No credit notes found.");
+  expect(container.textContent).toBe("No credit notes yet.One appears when a billed lesson is changed to absent or cancelled.");
   expect(container.querySelector("svg")).toBeTruthy();
   unmount();
   show({ narrowed: true });
   screen.getByRole("cell", { name: "No credit notes match these filters." });
-  expect(screen.queryByText("No credit notes found.")).toBeNull();
+  expect(screen.queryByText("No credit notes yet.")).toBeNull();
 });
 
 it("says Loading while the list is on its way", () => {

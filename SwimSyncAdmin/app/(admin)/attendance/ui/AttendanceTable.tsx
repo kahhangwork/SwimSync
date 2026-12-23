@@ -95,11 +95,11 @@ export function AttendanceTable({
                 <StatusBadge status={STATUS_LABELS[a.status] ?? a.status} />
               </Td>
               <Td>
-                {canBookMakeup(a) && (
+                {canBookMakeup(a) ? (
                   <Button size="sm" variant="outline" onClick={() => openMakeup(a)}>
                     Book make-up
                   </Button>
-                )}
+                ) : "—"}
               </Td>
             </Tr>
           ))

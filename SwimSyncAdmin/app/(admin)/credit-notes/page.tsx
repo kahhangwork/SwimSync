@@ -1,6 +1,5 @@
 "use client";
 
-
 import { PageHeader } from "@/components/PageHeader";
 import { ListCount } from "@/components/ListCount";
 import { TableFilters } from "@/components/TableFilters";
@@ -35,6 +34,7 @@ function Notes({ packages, readOnly }: { packages: boolean; readOnly: boolean })
   const v = useVoidNote(list.setRows);
   const { loading, search, query, error: loadError, exportNotice } = list;
   const narrowed = !!search.trim() || Object.keys(query.filters).length > 0;
+  const nothingYet = !loading && !loadError && !narrowed && list.page?.scopeTotal === 0;
 
   return (
     <div>
@@ -47,7 +47,7 @@ function Notes({ packages, readOnly }: { packages: boolean; readOnly: boolean })
         </div>
       )}
 
-      <CreditNotesToolbar
+      {!nothingYet && <CreditNotesToolbar
         searchField={list.searchField}
         setSearchField={list.setSearchField}
         search={search}
@@ -59,20 +59,20 @@ function Notes({ packages, readOnly }: { packages: boolean; readOnly: boolean })
         exporting={list.exporting}
         visibleCount={list.pending || resending.size || v.voiding.size ? 0 : list.visible.length}
         onExport={list.handleExportCsv}
-      />
+      />}
       {exportNotice && (
         <div className="mb-4 rounded-card border border-status-warning-border bg-status-warning-bg px-4 py-2.5 text-body text-status-warning-text">
           {exportNotice} <Button variant="link" onClick={list.reload}>Refresh</Button>
         </div>
       )}
 
-      <ListCount
+      {!nothingYet && <ListCount
         className="mb-2"
         noun="credit notes"
         total={list.page?.scopeTotal}
         shown={list.total}
         narrowed={narrowed}
-      />
+      />}
 
       {!loadError && <CreditNotesTable
         readOnly={readOnly}

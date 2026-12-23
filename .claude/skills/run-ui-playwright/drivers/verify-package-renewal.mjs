@@ -105,7 +105,7 @@ try {
   await page.goto(`${ADMIN}/packages`, { waitUntil: "networkidle" });
   await page.waitForTimeout(1500);
   text = await page.evaluate(() => document.body.innerText);
-  check(/Awaiting confirmation/.test(text), "the offer sits in Awaiting confirmation");
+  check(/Waiting for you to confirm payment/.test(text), "the offer waits for its payment to be confirmed");
 
   const pendingTable = page.locator("table").filter({ has: page.locator("th", { hasText: "Requested" }) });
   await tap((await rowIn(pendingTable, "Renewal Parent")).getByRole("button", { name: "Payment received" }),

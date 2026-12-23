@@ -2,6 +2,7 @@
 
 import { execFileSync } from "node:child_process";
 import { launch, loginAdmin, ADMIN, EXPO, sgLabel, rowAction, rowActionCount, pollUntil, fieldSelect, addDaysIso } from "./lib.mjs";
+import { meterIn } from "./meter.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const API = "http://127.0.0.1:54321";
@@ -12,7 +13,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 65;
+const EXPECTED_CHECKS = 66;
 const laptopWidth = 1280;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
@@ -75,7 +76,7 @@ page.on("pageerror", (e) => pageErrors.push(e.message));
 const section = (heading) =>
   page.locator("div.mb-8", { has: page.getByRole("heading", { name: heading, exact: true }) });
 const awaiting = () =>
-  page.locator("div.mb-8", { has: page.getByRole("heading", { name: /^Awaiting confirmation/ }) });
+  page.locator("div.mb-8", { has: page.getByRole("heading", { name: /^Waiting for you to confirm payment/ }) });
 const held = () => section("Who holds one");
 const refsIn = async (loc) =>
   [...new Set(((await loc.innerText().catch(() => "")).match(/PKG-\d{4}-\d{4,}/g) ?? []))].sort().join(",");
@@ -116,11 +117,13 @@ try {
 
   await checkHeldWidth("Extend");
   const heldDetails = await cellDetails(held().locator("tr", { hasText: REF_ALDER }));
+  const remaining = await meterIn(held().locator("tr", { hasText: REF_ALDER }));
+  check("Held packages draw the lessons-remaining bar at 1280px", remaining.shown && remaining.filled > 0, JSON.stringify(remaining));
   check("Clipped held values open in full", ["PkgAdm Parent Alder", "PkgAdm Kid Alder", "PkgAdm 10 Group", REF_ALDER, "S$300.00"]
     .every(text => heldDetails.includes(text)), heldDetails);
   const awaitingStart = await refsUntil(awaiting(), REF_REQUEST);
   check("Awaiting shows the pending request only; the superseded offer is hidden by default",
-    awaitingStart === REF_REQUEST && /Awaiting confirmation \(1\)/.test(await awaiting().innerText()), awaitingStart);
+    awaitingStart === REF_REQUEST && /Waiting for you to confirm payment \(1\)/.test(await awaiting().innerText()), awaitingStart);
   const requestText = flat(await awaiting().locator("tr", { hasText: REF_REQUEST }).innerText().catch(() => ""));
   check("⚠ Awaiting names Birch — a family with no child — not \"Unknown\"",
     /PkgAdm Parent Birch/.test(requestText) && !/Unknown/.test(await awaiting().innerText()), requestText.slice(0, 160));
@@ -168,7 +171,7 @@ try {
       /Active/.test(await held().locator("tr", { hasText: REF_CEDAR }).innerText()) &&
       pendingAfterSale === REF_REQUEST, `held ${heldAfterSale} · awaiting ${pendingAfterSale}`);
 
-  const search = held().getByPlaceholder("Search parent, package or ref…");
+  const search = held().getByPlaceholder("Search parent, package or ref");
   await search.fill("Cedar");
   const byParent = await refsUntil(held(), REF_CEDAR);
   check("search by PARENT name narrows to that family's package", byParent === REF_CEDAR, byParent);
@@ -302,10 +305,10 @@ try {
                   FROM parent_packages WHERE tenant_id='${TENANT}'`;
   check("every package's status is where the driver put it (Alder cancelled, offer still superseded, request cancelled, Cedar active)",
     sql(allQ) === "cancelled:-,cancelled:3a3,cancelled:-,active:-", sql(allQ));
-  await page.getByRole("heading", { name: "Awaiting confirmation (0)" }).waitFor({ timeout: 8000 }).catch(() => {});
+  await page.getByRole("heading", { name: "Waiting for you to confirm payment (0)" }).waitFor({ timeout: 8000 }).catch(() => {});
   const awaitingAfter = await awaiting().innerText().catch(() => "");
   check("Awaiting now reads (0) and the declined request moved to Who-holds-one as Cancelled",
-    /Awaiting confirmation \(0\)/.test(awaitingAfter) &&
+    /Waiting for you to confirm payment \(0\)/.test(awaitingAfter) &&
       /Cancelled/.test(await held().locator("tr", { hasText: REF_REQUEST }).innerText().catch(() => "")),
     flat(awaitingAfter).slice(0, 120));
 

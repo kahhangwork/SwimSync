@@ -1,6 +1,8 @@
 import { ListCount } from "@/components/ListCount";
 import { TableFilters } from "@/components/TableFilters";
 import { InfoTip } from "@/components/ui/InfoTip";
+import { Segmented } from "@/components/ui/Segmented";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import type { useOverview } from "../domain/useOverview";
 import type { OverviewColumn, Show } from "../types";
 
@@ -13,44 +15,28 @@ const columns = [
 export function OverviewToolbar({ model }: { model: ReturnType<typeof useOverview> }) {
   const { list, summary, canSeePackages, narrowed, show, setShow } = model;
   const { query } = list;
-  const buttons: { key: Show; label: string; count?: number | null }[] = [
+  const options: { key: Show; label: string; count?: number | null }[] = [
     { key: "all", label: "All families" },
     { key: "monthly", label: "Monthly students", count: summary?.monthly },
     { key: "package", label: "Package students", count: summary?.package },
   ];
-  if (canSeePackages) buttons.push({ key: "mismatch", label: "Doesn't match", count: summary?.mismatch });
+  if (canSeePackages) options.push({ key: "mismatch", label: "Doesn't match", count: summary?.mismatch });
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input
-          type="text"
-          aria-label="Search by parent or child name"
-          placeholder="Search by parent or child name..."
-          value={query.search}
-          onChange={(e) => list.change({ search: e.target.value })}
-          className="w-72 rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
+      <Toolbar>
+        <SearchBox label="Search parent or child" className="w-56" value={query.search} onChange={search => list.change({ search })} />
+        <Segmented<Show>
+          label="Families shown"
+          value={show}
+          options={options.map(({ key, label, count }) => ({
+            value: key, label: typeof count === "number" ? `${label} (${count})` : label,
+          }))}
+          onChange={setShow}
         />
-        <div className="flex flex-wrap items-center gap-1.5">
-          {buttons.map(({ key, label, count }) => (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={show === key}
-              onClick={() => setShow(key)}
-              className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
-                show === key
-                  ? "bg-selected text-ink border border-border-strong"
-                  : "bg-surface border border-border text-ink-secondary hover:bg-ground"
-              }`}
-            >
-              {typeof count === "number" ? `${label} (${count})` : label}
-            </button>
-          ))}
-          {canSeePackages && (
-            <InfoTip about="Doesn't match" text="The tag says one thing and the packages say another." />
-          )}
-        </div>
+        {canSeePackages && (
+          <span className="-ml-3"><InfoTip about="Doesn't match" text="The tag says one thing and the packages say another." /></span>
+        )}
         <TableFilters<OverviewColumn>
           key={model.filterRevision}
           columns={canSeePackages ? columns : columns.filter(column => column.key !== "lessons_left")}
@@ -60,10 +46,8 @@ export function OverviewToolbar({ model }: { model: ReturnType<typeof useOvervie
           onClear={model.clearAll}
           narrowed={narrowed}
         />
-      </div>
-      <div className="mb-2 min-h-5">
-        <ListCount noun="families" total={list.page?.scopeTotal} shown={list.page?.total} narrowed={narrowed} />
-      </div>
+      </Toolbar>
+      <ListCount className="mb-3 min-h-5" noun="families" total={list.page?.scopeTotal} shown={list.page?.total} narrowed={narrowed} />
     </>
   );
 }

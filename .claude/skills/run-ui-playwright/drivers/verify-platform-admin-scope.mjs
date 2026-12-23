@@ -108,7 +108,7 @@ try {
     "/attendance":   /Total attendance records/,
     "/overview":     /Total owed/,
     "/invoices":     /Billing month/,
-    "/credit-notes": /Total credit notes/,
+    "/credit-notes": /Total credit notes|No credit notes yet/,
     "/coaches":      /Total coaches/,
     "/admins":       /Total admins/,
     "/wages":        /Calculate payroll/,

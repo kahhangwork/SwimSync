@@ -1,37 +1,24 @@
-import { addDays, type CalendarLesson, type DateRange } from "@/lib/calendarLessons";
-
-export type LessonView = {
-  lessons: CalendarLesson[];
-  needsCount: number;
-  days: string[];
-  byDate: Map<string, CalendarLesson[]>;
-};
-
-const needsMarking = (l: CalendarLesson) =>
-  l.progress === "unmarked" || l.progress === "partial";
+import type { CalendarLesson } from "@/lib/calendarLessons";
+import { formatSgDate } from "@/lib/lessonDates";
+import { needsMarking } from "../constants";
 
 export function lessonView(opts: {
   all: CalendarLesson[];
-  range: DateRange;
   mode: "week" | "needs";
   location: string;
   coach: string;
-}): LessonView {
-  const { all, range, mode, location, coach } = opts;
-
-  const lessons = all.filter(
+}): CalendarLesson[] {
+  const { all, mode, location, coach } = opts;
+  return all.filter(
     (l) =>
       (!location || l.location === location) &&
       (!coach || l.mainCoach.id === coach) &&
-      (mode !== "needs" || needsMarking(l))
+      (mode !== "needs" || needsMarking(l.progress))
   );
-  const needsCount = all.filter(needsMarking).length;
+}
 
-  const days: string[] = [];
-  for (let d = range.from; d && d <= range.to; d = addDays(d, 1)) days.push(d);
-
-  const byDate = new Map<string, CalendarLesson[]>();
-  for (const l of lessons) byDate.set(l.date, [...(byDate.get(l.date) ?? []), l]);
-
-  return { lessons, needsCount, days, byDate };
+export function heldUpMonths(lessons: CalendarLesson[], today: string): string {
+  const firsts = [...new Set(lessons.filter((l) => needsMarking(l.progress)).map((l) => `${l.date.slice(0, 7)}-01`))].sort();
+  const names = firsts.map((d) => formatSgDate(d, { month: "long", year: d.slice(0, 4) === today.slice(0, 4) ? undefined : "numeric" }));
+  return names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
 }

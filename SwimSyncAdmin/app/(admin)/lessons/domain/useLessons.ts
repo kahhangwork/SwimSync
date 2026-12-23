@@ -9,6 +9,7 @@ import { todayInSg } from "@/lib/lessonDates";
 import { nowMinutesInSg } from "@/lib/timeOfDay";
 import { markableWindowStart } from "@/lib/attendanceWindow";
 import { usePermissions } from "@/components/PermissionsProvider";
+import { can } from "@/lib/permissions";
 import {
   loadCalendarData,
   fetchMarkableFloor,
@@ -88,7 +89,7 @@ export function useLessons() {
     };
   }, [deciding, range.from, range.to]);
 
-  const { tenantId } = usePermissions();
+  const { tenantId, perms } = usePermissions();
   const [backlogCount, setBacklogCount] = useState<number | null>();
   useEffect(() => {
     let stale = false;
@@ -109,10 +110,7 @@ export function useLessons() {
     () => (data ? buildCalendarLessons({ range, today, nowMinutes, ...data }) : []),
     [data, range, today, nowMinutes]
   );
-  const view = useMemo(
-    () => lessonView({ all, range, mode, location, coach }),
-    [all, range, mode, location, coach]
-  );
+  const lessons = useMemo(() => lessonView({ all, mode, location, coach }), [all, mode, location, coach]);
   const locations = useMemo(() => locationOptions(data?.classes ?? []), [data]);
 
   return {
@@ -127,11 +125,9 @@ export function useLessons() {
     range,
     loading,
     error,
-    lessons: view.lessons,
-    needsCount: view.needsCount,
+    lessons,
     backlogCount,
-    days: view.days,
-    byDate: view.byDate,
+    markFrom: can(perms, "operations", "edit") ? markableWindowStart(today, floor) : null,
     locations,
     coachOptions: data?.coachOptions ?? [],
   };

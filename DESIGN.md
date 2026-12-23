@@ -193,7 +193,7 @@ the only signal.
 | **Neutral** | Nothing to do yet | `#525252` · `#f5f5f5` · `#e5e5e5` | Upcoming · Not run yet · No students · Open (month not generated yet, nothing blocking) |
 | **Info** | Waiting on someone else | `#1e40af` · `#eff6ff` · `#bfdbfe` | Claimed (parent says paid, admin to confirm) · Pending package · Awaiting confirmation |
 | **Warning** | Needs doing soon | `#92400e` · `#fffbeb` · `#fde68a` | Due · Not marked (today's lesson) · 3 of 5 marked |
-| **Danger** | Stuck or overdue — someone must act to unblock | `#b91c1c` · `#fef2f2` · `#fecaca` | Overdue · Blocks billing (a past lesson unmarked) · Last run failed |
+| **Danger** | Stuck or overdue — someone must act to unblock | `#b91c1c` · `#fef2f2` · `#fecaca` | Overdue · Not marked (a past lesson) · Last run failed |
 | **Success** | Done | `#166534` · `#f0fdf4` · `#bbf7d0` | Paid · Marked · Closed |
 
 ### Named Rules
@@ -331,8 +331,10 @@ A lesson's text is never cut off. Each view shows only what fits, and hovering a
 
 ### Page controls (admin, 2026-12-23)
 - **`Toolbar`:** search, filters and the count on one row, the page's own button at the right end. `SearchBox` is its search field.
+- **`SearchBy`:** the search field with a "search by" list in front (Credit notes, Attendance).
 - **`Segmented`:** two to five choices that replace each other, such as Day, Week, Month and List.
 - **`Bar`:** a full-width money bar (Home, Accounting). `Meter` is the short one inside a row.
+- **`Table pinned`:** keeps the first column, or the first and the last, in view when a wide table scrolls (Packages, Credit notes).
 - **`PastBookings`:** the red card for make-ups and trials that still need marking.
 
 ### Title bar (admin)

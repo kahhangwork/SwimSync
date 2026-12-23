@@ -4,6 +4,7 @@ import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
 import { launch, loginAdmin, loginExpo, gotoAuthed, tap, dumpText, todaySg, ADMIN, EXPO, settles, untilText, waitForAny } from "./lib.mjs";
+import { meterIn } from "./meter.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -72,6 +73,8 @@ try {
   check("Lessons · Needs marking lists last week's partly-marked Rose lesson", (await needsRows.count()) >= 1);
   const roseLastWeekRow = page.locator(`a[href="/lessons/${ROSE}/${lastWeek}"]`);
   check("…as a row linking to /lessons/<class>/<date>", (await roseLastWeekRow.count()) === 1);
+  const rose = await meterIn(needsRows.filter({ has: page.locator(`a[href="/lessons/${ROSE}/${lastWeek}"]`) }));
+  check("…with a part-filled marking bar at 1280px", rose.shown && rose.filled > 0 && rose.filled < 100, JSON.stringify(rose));
   await roseLastWeekRow.click();
   await page.waitForURL(`**/lessons/${ROSE}/${lastWeek}`, { timeout: 10000 });
   await waitForAny(page.getByTestId("roster-row"), { timeout: 15000 });
@@ -110,6 +113,7 @@ try {
 
   await page.goto(`${ADMIN}/attendance`, { waitUntil: "networkidle" });
   await page.getByPlaceholder("Search by student...", { exact: true }).fill("Calkid Charlie");
+  await page.getByLabel("Month", { exact: true }).selectOption("custom");
   await page.getByLabel("From", { exact: true }).fill(lastWeek);
   await page.getByLabel("To", { exact: true }).fill(lastWeek);
   await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("present");

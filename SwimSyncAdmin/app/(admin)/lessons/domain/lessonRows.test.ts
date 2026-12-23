@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarLesson } from "@/lib/calendarLessons";
-import { lessonView } from "./lessonRows";
+import { heldUpMonths, lessonView } from "./lessonRows";
 
 
 const lesson = (over: Partial<CalendarLesson>): CalendarLesson => ({
@@ -30,32 +30,31 @@ const lesson = (over: Partial<CalendarLesson>): CalendarLesson => ({
   ...over,
 });
 
-const range = { from: "2026-09-14", to: "2026-09-16" };
-
 describe("lessonView", () => {
   const all: CalendarLesson[] = [
     lesson({ key: "a", date: "2026-09-14", location: "Pool A", mainCoach: { id: "c1", name: "Ana", isCover: false }, progress: "complete" }),
     lesson({ key: "b", date: "2026-09-14", location: "Pool B", mainCoach: { id: "c2", name: "Bo", isCover: false }, progress: "unmarked" }),
     lesson({ key: "c", date: "2026-09-16", location: "Pool A", mainCoach: { id: "c1", name: "Ana", isCover: false }, progress: "partial" }),
   ];
+  const keys = (over: Partial<Parameters<typeof lessonView>[0]>) =>
+    lessonView({ all, mode: "week", location: "", coach: "", ...over }).map((l) => l.key);
 
-  it("week mode keeps everything and groups by date", () => {
-    const v = lessonView({ all, range, mode: "week", location: "", coach: "" });
-    expect(v.lessons.map((l) => l.key)).toEqual(["a", "b", "c"]);
-    expect(v.days).toEqual(["2026-09-14", "2026-09-15", "2026-09-16"]);
-    expect(v.byDate.get("2026-09-14")?.map((l) => l.key)).toEqual(["a", "b"]);
-    expect(v.byDate.get("2026-09-16")?.map((l) => l.key)).toEqual(["c"]);
-  });
+  it("the whole week keeps everything", () => expect(keys({})).toEqual(["a", "b", "c"]));
+  it("Need marking keeps only unmarked and partly marked lessons", () => expect(keys({ mode: "needs" })).toEqual(["b", "c"]));
+  it("location and coach narrow the list", () => expect(keys({ location: "Pool A", coach: "c1" })).toEqual(["a", "c"]));
+});
 
-  it("needs mode keeps only unmarked/partial; needsCount ignores filters", () => {
-    const v = lessonView({ all, range, mode: "needs", location: "", coach: "" });
-    expect(v.lessons.map((l) => l.key)).toEqual(["b", "c"]);
-    expect(v.needsCount).toBe(2);
-  });
+it.each([
+  [[], ""],
+  [["2026-12-19", "2026-12-20"], "December"],
+  [["2026-12-05", "2026-11-29"], "November and December"],
+  [["2026-12-05", "2026-11-29", "2026-10-04"], "October, November and December"],
+])("names the months that unmarked lessons on %j hold up", (dates, words) => {
+  const marked = lesson({ date: "2026-08-03", progress: "complete" });
+  expect(heldUpMonths([marked, ...dates.map((date) => lesson({ date, progress: "unmarked" }))], "2026-12-23")).toBe(words);
+});
 
-  it("location and coach filters narrow the list but not the count", () => {
-    const v = lessonView({ all, range, mode: "week", location: "Pool A", coach: "c1" });
-    expect(v.lessons.map((l) => l.key)).toEqual(["a", "c"]);
-    expect(v.needsCount).toBe(2);
-  });
+it("names the year of a lesson from an earlier year", () => {
+  const old = ["2025-12-29", "2026-01-05"].map((date) => lesson({ date, progress: "unmarked" }));
+  expect(heldUpMonths(old, "2026-01-10")).toBe("December 2025 and January");
 });

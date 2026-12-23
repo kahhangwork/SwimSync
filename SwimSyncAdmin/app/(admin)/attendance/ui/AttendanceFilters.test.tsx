@@ -1,6 +1,7 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import type { AttendanceQuery } from "../types";
+import { monthBounds } from "@/lib/lessonDates";
 import { AttendanceFilters } from "./AttendanceFilters";
 
 const query: AttendanceQuery = {
@@ -61,6 +62,26 @@ it("shows multiple statuses and only replaces the selected shortcut or date", ()
   expect(change).toHaveBeenLastCalledWith({ filters: { status: filters.status, to: dates.to } });
   enter(screen.getByLabelText("To"), "2026-11-01");
   expect(change).toHaveBeenLastCalledWith({ filters: { ...filters, to: ["2026-11-01"] } });
+});
+
+it("one month sets both dates, All dates clears them, and Choose dates shows From and To", () => {
+  const { change } = setup({ status: ["present"] });
+  const month = screen.getByRole("combobox", { name: "Month" });
+  expect(screen.queryByLabelText("From")).toBeNull();
+  const first = within(month).getAllByRole("option")[1].getAttribute("value")!;
+  enter(month, first);
+  expect(change).toHaveBeenLastCalledWith({ filters: { status: ["present"], from: [`${first}-01`], to: [monthBounds(first).end] } });
+  enter(month, "custom");
+  expect(change).toHaveBeenCalledTimes(1);
+  screen.getByLabelText("From");
+  enter(month, "");
+  expect(change).toHaveBeenLastCalledWith({ filters: { status: ["present"] } });
+  expect(screen.queryByLabelText("From")).toBeNull();
+});
+
+it("shows a whole month by name even when it is older than the list", () => {
+  setup({ from: ["2024-02-01"], to: ["2024-02-29"] });
+  expect(screen.getByRole<HTMLSelectElement>("combobox", { name: "Month" }).selectedOptions[0].textContent).toBe("February 2024");
 });
 
 it("offers Clear all for dates alone", () => {

@@ -19,20 +19,22 @@ import {
 import { creditNoteVoidView, voidConfirmMessage } from "../domain/creditNoteVoidState";
 import type { CreditNoteRow, EmailDeliveryState, Viewer } from "../types";
 
-const PERSON_WIDTH = "w-28 min-[1440px]:w-40 2xl:w-44 max-[1439px]:[&_[data-initials]]:hidden";
+const STUDENT_WIDTH = "max-w-[11.5rem] min-[1440px]:max-w-56";
+const SHOWN = { parent: 13, reason: 14, invoice: 14 };
 
-function NoteDetail({ text, about, extra, person, className }: {
+function NoteDetail({ text, about, extra, person, className, fits = 0 }: {
   text: string | null;
   about: string;
   extra?: React.ReactNode;
   person?: boolean;
   className: string;
+  fits?: number;
 }) {
   if (!text) return <>—</>;
   return (
     <span className={`inline-flex items-center align-middle ${className}`}>
-      <span className="truncate">{person ? <Person name={text} /> : text}</span>
-      <CellInfo about={about} lines={extra ? [text, extra] : [text]} />
+      <span className="truncate" title={text}>{person ? <Person name={text} /> : text}</span>
+      {(extra || text.length > fits) && <CellInfo about={about} lines={extra ? [text, extra] : [text]} />}
     </span>
   );
 }
@@ -74,10 +76,12 @@ export function CreditNotesTable({
   resendError: Record<string, string>;
   onResend: (id: string, prior: EmailDeliveryState) => void;
 }) {
-  if (!loading && !narrowed && visible.length === 0) return <EmptyState title="No credit notes found." />;
+  if (!loading && !narrowed && visible.length === 0) return (
+    <EmptyState title="No credit notes yet." hint="One appears when a billed lesson is changed to absent or cancelled." />
+  );
 
   return (
-    <Table className="[&_td]:px-1.5 [&_th]:px-1.5 2xl:[&_td]:px-2 2xl:[&_th]:px-2">
+    <Table pinned={readOnly ? "first" : "both"} className="[&_:is(th,td):first-child]:!pl-4 [&_td]:px-1.5 [&_th]:px-1.5 2xl:[&_td]:px-2 2xl:[&_th]:px-2">
       <Thead>
         <Th sort={sort} sortKey="reference_number">Reference</Th>
         <Th sort={sort} sortKey="student_name">Student</Th>
@@ -141,15 +145,15 @@ export function CreditNotesTable({
                   about={`student for ${cn.reference_number}`}
                   extra={coverage && <PackageChip coverage={coverage} />}
                   person
-                  className={PERSON_WIDTH}
+                  className={STUDENT_WIDTH}
                 />
               </Td>
               <Td>
                 <NoteDetail
                   text={cn.parent_name}
                   about={`parent for ${cn.reference_number}`}
-                  person
-                  className={PERSON_WIDTH}
+                  fits={SHOWN.parent}
+                  className="max-w-28 min-[1440px]:max-w-40"
                 />
               </Td>
               <Td className="text-right tabular-nums font-semibold text-ink">
@@ -159,14 +163,16 @@ export function CreditNotesTable({
                 <NoteDetail
                   text={cn.reason}
                   about={`reason for ${cn.reference_number}`}
-                  className="w-24 min-[1400px]:w-28 2xl:w-28"
+                  fits={SHOWN.reason}
+                  className="max-w-32 min-[1440px]:max-w-44"
                 />
               </Td>
               <Td className="tabular-nums">
                 <NoteDetail
                   text={cn.linked_invoice_id}
                   about={`linked invoice for ${cn.reference_number}`}
-                  className="w-24"
+                  fits={SHOWN.invoice}
+                  className="max-w-28"
                 />
               </Td>
               <Td>
@@ -175,7 +181,7 @@ export function CreditNotesTable({
                   : formatSgStamp(cn.created_at, { day: "numeric", month: "short", year: "numeric" })}
               </Td>
               <Td>
-                <StatusBadge status={creditNoteStatusLabel(cn.status)} />
+                <StatusBadge status={creditNoteStatusLabel(cn.status)} tone={cn.status === "available" ? "info" : undefined} />
               </Td>
               <Td>
                 {view.pill ? (
@@ -186,7 +192,7 @@ export function CreditNotesTable({
                     <CellInfo about={`email for ${cn.reference_number}`} lines={emailDetails} />
                   </>
                 ) : (
-                  resendBlockedLabel(view.blockedReason!)
+                  <Tag tone={view.blockedReason === "already-emailed" ? "success" : "neutral"}>{resendBlockedLabel(view.blockedReason!)}</Tag>
                 )}
               </Td>
               <Td>

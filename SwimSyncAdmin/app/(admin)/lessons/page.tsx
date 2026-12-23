@@ -1,12 +1,13 @@
 "use client";
 
-
 import { Suspense } from "react";
 import { PageHeader } from "@/components/PageHeader";
+import { useTableSort } from "@/components/Table";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { heldUpMonths } from "./domain/lessonRows";
 import { useLessons } from "./domain/useLessons";
 import { LessonsToolbar } from "./ui/LessonsToolbar";
-import { LessonsList } from "./ui/LessonsList";
+import { lessonSort, LessonsTable } from "./ui/LessonsTable";
 
 export default function LessonsPage() {
   return (
@@ -18,6 +19,7 @@ export default function LessonsPage() {
 
 function LessonsInner() {
   const l = useLessons();
+  const sort = useTableSort({ key: "when", accessors: lessonSort });
 
   const filtered = !!(l.location || l.coach);
   const missing = l.mode === "needs" && !filtered && !l.loading && !l.error ? Math.max(0, (l.backlogCount ?? 0) - l.lessons.length) : 0;
@@ -44,7 +46,7 @@ function LessonsInner() {
         coach={l.coach}
         locations={l.locations}
         coachOptions={l.coachOptions}
-        lessonsCount={l.lessons.length + missing}
+        heldUp={l.mode === "needs" && !l.loading && !l.error ? heldUpMonths(l.lessons, l.today) : ""}
         setParams={l.setParams}
         bumpFloor={l.bumpFloor}
       />
@@ -73,7 +75,7 @@ function LessonsInner() {
         ))}
 
       {!l.loading && !l.error && l.lessons.length > 0 && (
-        <LessonsList days={l.days} byDate={l.byDate} mode={l.mode} today={l.today} />
+        <LessonsTable sort={sort} lessons={l.lessons} today={l.today} markFrom={l.markFrom} />
       )}
     </div>
   );

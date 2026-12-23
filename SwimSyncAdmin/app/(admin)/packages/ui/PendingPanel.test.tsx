@@ -103,7 +103,7 @@ describe("PendingPanel", () => {
 
   it("each row shows parent, package, reference and the price the family pays", () => {
     setup();
-    expect(screen.getByText("Awaiting confirmation (2)")).toBeTruthy();
+    expect(screen.getByText("Waiting for you to confirm payment (2)")).toBeTruthy();
     const bob = row("Bob Lim");
     expect(bob.getByText("PKG-2026-0002")).toBeTruthy();
     expect(bob.getByText("10-lesson pack")).toBeTruthy();
@@ -181,12 +181,15 @@ describe("PendingPanel", () => {
 
   it("a panel of only superseded offers still renders (count 0)", () => {
     setup({ pending: [], superseded: [OLD_OFFER] });
-    expect(screen.getByText("Awaiting confirmation (0)")).toBeTruthy();
+    expect(screen.getByText("Waiting for you to confirm payment (0)")).toBeTruthy();
   });
 });
 
-it("offers server filters", () => {
-  setup();
+it("offers search and filters once more than five are waiting, or while they are in use", () => {
+  const few = setup();
+  expect(screen.queryByRole("button", { name: "Filters" })).toBeNull();
+  few.unmount();
+  setup({ pending: Array.from({ length: 6 }, (_, i) => purchase({ id: `w${i}`, parent_name: `Family ${i}` })) });
   fireEvent.click(screen.getByRole("button", { name: "Filters" }));
   expect(screen.getAllByRole("option")).toHaveLength(6);
 });
@@ -216,7 +219,7 @@ it("does not flash a confirmation panel before the initial page arrives", () => 
   expect(container.innerHTML).toBe("");
 });
 
-it("removes confirmation and open write actions on permission loss without hiding details or filters", () => {
+it("removes confirmation and open write actions on permission loss without hiding details", () => {
   const item = purchase({ student_id: "child", student_name: "Student" });
   const { props, rerender } = setup({ pending: [item], superseded: [OLD_OFFER], openChangeChild: vi.fn() });
   const writes = /Payment received|More actions|Change child|Decline/;
@@ -224,7 +227,6 @@ it("removes confirmation and open write actions on permission loss without hidin
   expect(screen.getAllByRole("button", { name: writes })).toHaveLength(4);
   rerender(<PendingPanel {...props} canEdit={false} />);
   expect(screen.queryAllByRole("button", { name: writes })).toHaveLength(0);
-  expect(screen.getByRole("button", { name: "Filters" })).toBeTruthy();
   expect(screen.getByRole("button", { name: "Show superseded (1)" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Details: " + item.parent_name }));
   expect(screen.getByText("For this child only, not shared with siblings")).toBeTruthy();
@@ -232,11 +234,12 @@ it("removes confirmation and open write actions on permission loss without hidin
 
 it("keeps superseded context but drops write guidance and the action column in View", () => {
   const { props, rerender } = setup({ pending: [ALICE], superseded: [OLD_OFFER], showSuperseded: true });
+  fireEvent.click(screen.getByRole("button", { name: "About confirming a payment" }));
   expect(screen.getByText(/Confirm once the parent/)).toBeTruthy();
   expect(screen.getAllByRole("columnheader")).toHaveLength(7);
   for (const tr of bodyRows()) expect(within(tr).getAllByRole("cell")).toHaveLength(7);
   rerender(<PendingPanel {...props} canEdit={false} />);
-  expect(screen.queryByText(/Confirm once the parent/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "About confirming a payment" })).toBeNull();
   expect(screen.getAllByRole("columnheader")).toHaveLength(6);
   for (const tr of bodyRows()) expect(within(tr).getAllByRole("cell")).toHaveLength(6);
   expect(screen.getByText(/a newer request replaced it/)).toBeTruthy();

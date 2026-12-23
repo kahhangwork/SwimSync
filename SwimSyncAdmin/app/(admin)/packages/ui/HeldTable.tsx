@@ -1,11 +1,16 @@
 
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
+import { useLowPackages } from "../domain/useLowPackages";
 import { useExtensionHistory } from "../domain/useExtensionHistory";
 import { usePurchaseTable } from "../domain/usePurchaseTable";
 import { PurchaseControls, PurchasePager } from "./PurchaseControls";
 import { Button } from "@/components/Button";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Meter } from "@/components/ui/Meter";
+import { Person } from "@/components/ui/Person";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
+import { Tag } from "@/components/ui/Tag";
 import { StatusBadge } from "@/components/StatusBadge";
 import { formatSgStamp, todayInSg } from "@/lib/lessonDates";
 import { NO_END_DATE } from "@/lib/packageCoverage";
@@ -29,7 +34,7 @@ function ParentDetails({ purchase, refund, history }: { purchase: Purchase; refu
   ];
   return (
     <div className="flex items-center">
-      <span className="truncate">{purchase.parent_name}</span>
+      <span className="truncate"><Person name={purchase.parent_name} /></span>
       <CellInfo about={purchase.parent_name} lines={lines} />
     </div>
   );
@@ -68,31 +73,33 @@ export function HeldTable({
   const { sort: heldSort, pending, error, page } = list;
   const extensionHistory = useExtensionHistory(page?.rows);
   const rows = pending ? [] : page?.rows ?? [];
+  const coverage = useLowPackages(page?.rows);
   const refunds = new Map<string, LiveRefund>();
   for (const row of rows) if (row.refund) refunds.set(row.id, row.refund);
 
+  const sell = canEdit && (
+    <Button disabled={saleDisabled} onClick={() => setSaleModal(true)}>Record a sale</Button>
+  );
+  const nobody = !error && !pending && page?.scopeTotal === 0;
+
   return (
     <div className="mb-8">
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-headline font-semibold text-ink">Who holds one</h2>
-        {canEdit && (
-          <div className="flex flex-wrap items-center gap-2">
-            {action}
-            <Button variant="outline" disabled={saleDisabled} onClick={() => setSaleModal(true)}>
-              Record a sale
-            </Button>
-          </div>
-        )}
-      </div>
-      <PurchaseControls panel="held" list={list} />
+      <h2 className="sr-only">Who holds one</h2>
+      {!nobody && <PurchaseControls panel="held" list={list} end={canEdit && <>{action}{sell}</>} />}
+      {coverage.failed && (
+        <p role="alert" className="mb-3 text-body text-status-warning-text">
+          Could not check which packages are running low. Reload to try again.
+        </p>
+      )}
       {error ? (
         <div role="alert" className="text-body text-status-danger-text">
           Could not load held packages and refunds. <Button variant="ghost" onClick={list.reload}>Retry</Button>
         </div>
       ) : pending && !list.total ? (
         <p className="text-body text-ink-muted">Loading…</p>
-      ) : page?.scopeTotal === 0 && !pending ? (
-        <p className="text-body text-ink-muted">Nobody holds a package yet.</p>
+      ) : nobody ? (
+        <EmptyState title="Nobody holds a package yet."
+          hint="Families who buy one show here, with the lessons they have left." action={sell} />
       ) : page?.total === 0 && !pending ? (
         <p className="text-body text-ink-muted">
           {list.query.search && !Object.keys(list.query.filters).length
@@ -100,18 +107,18 @@ export function HeldTable({
             : "No held package matches these filters."}
         </p>
       ) : (
-        <Table className={`[&_table]:table-fixed [&_th]:px-1 [&_td]:px-1 ${canEdit
-          ? "[&_table]:min-w-[960px] [&_th:last-child]:!w-[116px]"
-          : "[&_table]:min-w-[844px] [&_th:last-child]:!w-[84px]"}`}>
+        <Table pinned={canEdit ? "both" : "first"} className={`[&_table]:table-fixed [&_th]:px-1 [&_td]:px-1 [&_:is(th,td):first-child]:pl-4 ${canEdit
+          ? "[&_table]:min-w-[996px] [&_th:last-child]:!w-[116px]"
+          : "[&_table]:min-w-[882px]"}`}>
           <Thead>
-            <Th sort={heldSort} sortKey="parent_name" className="w-auto">Parent</Th>
+            <Th sort={heldSort} sortKey="parent_name" className="w-[172px] 2xl:w-auto">Parent</Th>
             <Th sort={heldSort} sortKey="children" className="w-auto">Student</Th>
-            <Th sort={heldSort} sortKey="name" className="w-auto">Package</Th>
-            <Th sort={heldSort} sortKey="reference_number" className="w-[120px]">Reference</Th>
-            <Th sort={heldSort} sortKey="remaining" className="w-[156px] text-right">Remaining</Th>
-            <Th sort={heldSort} sortKey="start_date" className="w-[96px]">Starts</Th>
-            <Th sort={heldSort} sortKey="expires_on" className="w-[146px]">Expires</Th>
-            <Th sort={heldSort} sortKey="status" className="w-[84px]">Status</Th>
+            <Th sort={heldSort} sortKey="name" className="w-[112px] min-[1440px]:w-auto">Package</Th>
+            <Th sort={heldSort} sortKey="reference_number" className="w-[104px]">Reference</Th>
+            <Th sort={heldSort} sortKey="remaining" className="w-[150px] min-[1440px]:w-[184px]">Remaining</Th>
+            <Th sort={heldSort} sortKey="start_date" className="w-[86px]">Starts</Th>
+            <Th sort={heldSort} sortKey="expires_on" className="w-[86px]">Expires</Th>
+            <Th sort={heldSort} sortKey="status" className="w-[96px]">Status</Th>
             {canEdit && <Th>&nbsp;</Th>}
           </Thead>
           <Tbody>
@@ -131,32 +138,20 @@ export function HeldTable({
                     </div>
                   </Td>
                   <Td>
-                    <div className="truncate">
-                      {p.name}
-                      <span className="text-ink-muted"> · {p.category_name ?? "all classes"}</span>
-                    </div>
+                    <div className="truncate">{p.name}</div>
                   </Td>
                   <Td className="tabular-nums">
                     <div className="truncate">{p.reference_number ?? "—"}</div>
                   </Td>
-                  <Td className="text-right tabular-nums">
-                    <div className="truncate">
+                  <Td className="tabular-nums">
+                    <div className="truncate max-[1439px]:[&_[data-meter]]:w-11">
                       {p.status === "active" ? (
-                        <span
-                          className="font-medium text-ink"
-                          data-testid="live-remaining"
-                        >
-                          {p.lessons_remaining} lesson
-                          {p.lessons_remaining === 1 ? "" : "s"}
-                          <span className="font-normal text-ink-muted">
-                            {" "}
-                            · {money(p.value_remaining)}
-                          </span>
+                        <span data-testid="live-remaining" title={`${p.lessons_remaining} of ${p.lesson_count} lessons left`}>
+                          <Meter value={p.lessons_remaining} max={p.lesson_count}
+                            label={`${p.lessons_remaining} · ${money(p.value_remaining)}`} />
                         </span>
                       ) : (
-                        <span className="text-ink-muted">
-                          {money(p.value_remaining)}
-                        </span>
+                        money(p.value_remaining)
                       )}
                     </div>
                   </Td>
@@ -165,20 +160,16 @@ export function HeldTable({
                       ? formatSgStamp(p.carried_over_start, DMY)
                       : p.start_date ? formatSgStamp(p.start_date, DMY) : "—"}
                   </Td>
-                  <Td>
+                  <Td className={expired ? "text-status-danger-text" : undefined}>
                     {p.no_expiry ? NO_END_DATE : p.expires_on ? formatSgStamp(p.expires_on, DMY) : "—"}
-                    {expired && (
-                      <span className="ml-1 text-status-danger-text">
-                        expired
-                      </span>
-                    )}
                   </Td>
                   <Td>
-                    <StatusBadge
-                      status={
-                        p.status.charAt(0).toUpperCase() + p.status.slice(1)
-                      }
-                    />
+                    {expired ? (
+                      <span title="Past its end date. The Status filter still lists it under Active."><Tag tone="danger">Expired</Tag></span>
+                    ) : (
+                      <StatusBadge status={p.status.charAt(0).toUpperCase() + p.status.slice(1)} />
+                    )}
+                    {!expired && coverage.low(p) && <Tag tone="warning" className="ml-1">Low</Tag>}
                   </Td>
                   {canEdit && (
                     <Td>

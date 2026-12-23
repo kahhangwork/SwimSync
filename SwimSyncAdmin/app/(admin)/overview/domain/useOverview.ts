@@ -1,6 +1,9 @@
-import { useCallback, useLayoutEffect, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useState } from "react";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { useServerTable } from "@/components/useServerTable";
+import { todayInSg } from "@/lib/lessonDates";
+import { familyLessonsBought } from "@/lib/packageSizes";
+import { usePackageSizes } from "@/lib/packageSizes.hook";
 import { can } from "@/lib/permissions";
 import type { OverviewColumn, OverviewQuery, OverviewRow, OverviewSummary, Show } from "../types";
 import { fetchOverviewChoices, fetchOverviewPage } from "../dao/overview.repo";
@@ -14,7 +17,7 @@ const needsPackages = (query: OverviewQuery, show: Show) =>
   show === "mismatch" || query.sort.key === "lessons_left" || "lessons_left" in query.filters;
 
 export function useOverview() {
-  const { perms } = usePermissions();
+  const { perms, tenantId } = usePermissions();
   const [scope, setScope] = useState<{ show: Show; revision: number }>({ show: "all", revision: 0 });
   const [summary, setSummary] = useState<OverviewSummary | null>(null);
   const [packagesLost, setPackagesLost] = useState(false);
@@ -46,6 +49,14 @@ export function useOverview() {
     if (list.page || list.error) setSummary(list.page?.summary ?? null);
   }, [list.page, list.error]);
 
+  const rows = list.page?.rows;
+  const holders = canSeePackages ? rows?.filter(row => row.lessons_left !== null) ?? [] : [];
+  const sizes = usePackageSizes(rows, holders.map(row => row.id));
+  const lessonsBought = useMemo(() => {
+    const today = todayInSg();
+    return new Map(rows?.map(row => [row.id, familyLessonsBought(sizes, today, row.id, tenantId ?? "", row.lessons_left)]));
+  }, [sizes, rows, tenantId]);
+
   useLayoutEffect(() => {
     if (!packagesLost) return;
     setPackagesLost(false);
@@ -71,6 +82,6 @@ export function useOverview() {
 
   return {
     list, summary, narrowed, canSeePackages, canEdit: can(perms, "billing", "edit"),
-    show: scope.show, setShow, filterRevision: scope.revision, clearAll,
+    show: scope.show, setShow, filterRevision: scope.revision, clearAll, lessonsBought,
   };
 }
