@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-23 — Open work after v1.2.8. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-23 — Open work after v1.2.10. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the

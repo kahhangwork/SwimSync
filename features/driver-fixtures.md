@@ -46,3 +46,6 @@ removes it, both in `.claude/skills/run-ui-playwright/drivers/`. The general dri
    fixture that must stay markable AND billable dates its lessons in LAST month (the last two Saturdays), and enrols
    just before the marked lesson. A "future" date is computed with an offset that cannot be 0: `6 - dow` is 0 on
    Saturday.
+7. **One driver can run without a reset, but only on seed state (2026-12-23).** `run-all-drivers.sh --only` always resets. By hand: check the counts
+   first (seed is 0 students, 1 class, 2 users; a lone "Wage Driver Kid" is left by `verify-coach-wages`), export `ANON_KEY` and `SERVICE_ROLE_KEY` from `supabase status -o env`, load the driver's fixture, run
+   `DRIVER_HAND_RUN=1 node verify-<name>.mjs`, then its teardown. Leftover rows can fake a red (§7.118), and it doesn't replace the full run.

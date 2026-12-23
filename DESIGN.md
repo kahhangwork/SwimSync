@@ -313,6 +313,15 @@ across rows go in a bulk-selection bar.
 
 The Students table can scroll horizontally with Student and Actions pinned. The column picker floats above the table. On desktop the admin sidebar can collapse to icons. A student name opens the same tabbed drawer as Actions. International contact fields use a searchable country dropdown on admin and a bottom sheet in the mobile app, with the calling code on the left.
 
+### Colour in the lists (admin, 2026-12-23)
+Four components in `components/ui/` carry it. Colour never says anything the words beside it don't.
+- **`Person`:** initials in a disc, for the row's key person only. Coach columns stay plain text.
+- **`ClassName`:** the class's colour dot, then its title. Hover names the colour.
+- **`Meter`:** a short bar beside a number (places taken, lessons left). No known limit, no bar. In Classes and Assessment it shows from
+  1440px, because narrower it pushed columns out of view.
+- **`EmptyState`:** a drawing, one sentence and the first thing to do, in place of the table. Only when nothing exists yet: a search or
+  filter with no matches keeps the table and says so there. The page's own button moves into the drawing, so there is never a second one.
+
 ### Title bar (admin)
 Every admin page opens with `PageHeader`: one white bar, the same height as the menu's
 logo block, with a 1px line under it (user, 2026-12-18). The section's tabs sit directly under it, above the page's own buttons.

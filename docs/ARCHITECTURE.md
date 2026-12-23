@@ -724,6 +724,10 @@ the shape of the system changes:_
 | `SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/adminAttendanceSave.ts` (+ `dao/lessonDetail.save.ts`) | *(was `lib/adminAttendanceSave.ts` + `lib/adminAttendanceSaveDeps.ts`; moved 2026-09-18, lesson-detail Stage 6 — sole importer)* The admin's attendance save = the coach app's path, step for step, with every step's error surfaced and only CHANGED rows sent. Never writes `session_coach_absences`. Its helpers (`attendancePayload`, `attendanceSaveError`, `creditNoteEmail`, `attendanceWindow`, `markableFloor`) are byte-identical copies of the coach app's, enforced by `attendanceSave.drift.test.ts` |
 | `SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/lessonMarking.ts` | *(was `lib/lessonMarking.ts`; moved 2026-09-18, lesson-detail Stage 1 — sole importer)* Which statuses a roster row may take (trial statuses for trial guests only), the client markability affordance, the holiday-confirm count |
 | `SwimSyncAdmin/app/(admin)/lessons/[classId]/[date]/domain/lessonNav.ts` (+ `useLessonNav.ts`, `ui/LessonNavStrip.tsx`) | The lesson page's prev/next strip *(2026-10-05)*. Pure `lessonNav` over the Calendar's own lessons for one date (`loadCalendarData` + `buildCalendarLessons`, bound in `dao/lessonNav.repo.ts`): grouped by TEACHING coach, every comparator ends on a unique id. The hook loads once per visit + per teaching-coach change, never per Save, and its `go` refuses while a write is in flight and confirms over unsaved marks. **The page body is keyed on `classId|date`** (§7.64) |
+| `SwimSyncAdmin/lib/packageSizes.ts` (+ `.repo.ts`, `.hook.ts`) | Lessons bought, for the lessons-left bar on Students and Families. **Display only.** It returns nothing unless the packages it finds add up to the number shown, and it never supplies that number. Reads only the families on the list |
+| `SwimSyncAdmin/lib/adminAccess.rpc.ts` | `canStillView`: does this admin still hold View on any of these areas, asked of the server (§6ak) |
+| `SwimSyncAdmin/app/(admin)/substitutes/domain/coveredLessons.ts` | Which lessons were covered: the substitute differs from the class coach **on that date** (`termsCoachOn`), never from today's coach. The class view on the same page still uses today's (`BACKLOG.md`) |
+| `SwimSyncAdmin/app/(admin)/history/domain/auditNames.ts` (+ `dao/names.repo.ts`) | Names for the IDs in Change history, by field name. Changes are compared on the stored IDs, never on names. A failed name read leaves the ID and never fails the page. A new ID field in an audit entry needs a line in `FIELD_TABLE` |
 | `SwimSyncAdmin/lib/classColours.ts` | The ONLY meaning of a `classes.colour` key — 12 swatches, unknown/NULL → neutral. Literal Tailwind strings (§7.191) |
 | `SwimSyncAdmin/components/calendar/` | `TimeGrid` (sticky gutter/header, lanes), `MonthGrid`, `AgendaList`, `LessonCard`, `LessonTooltip`, `CalendarToolbar` — all read-only |
 | `SwimSyncAdmin/lib/claimNaming.ts` | The two naming decisions on the claim-approval screen, pure: the certainty-dependent picker default (parent's name for `confirmed`, current for `unsure`) and the post-approve message (a rename failure reads "linked, name not applied", never an approval failure). Backend primitive is `rename_student()` (`20260814000100`); §7.154 |
@@ -1190,3 +1194,12 @@ the stranded part) with the database under locks, and refuses on any difference.
   parents lock a two-session run moved a child with S$30 nobody had been shown.
 - **The stranded part is computed twice**, here and in `moveStudentWarning.ts`. Change one and every move with credit is refused.
 - After "no longer at the business shown" the search list is not refreshed; the message tells the admin to search again.
+
+### 6ak. An empty reply is not "none" once a role can lose access (2026-12-23)
+
+Row security answers a role without access with **no rows and no error**. A page left open after access is removed therefore read "no saved tag"
+as Monthly, and "no shadow rate" as a rate nobody had set.
+- When an empty reply would be shown **as a fact**, ask `canStillView(tenantId, …areas)` (`SwimSyncAdmin/lib/adminAccess.rpc.ts`) before believing
+  it, and say "Unavailable" otherwise. Three places do: the payment tag, the class drawer's shadow rates and the rates on Coaches.
+- Ask only when the reply is empty. A reply with rows proves the access.
+- It protects the wording, not the data: the database already refuses.

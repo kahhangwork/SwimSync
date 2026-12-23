@@ -385,7 +385,7 @@ which mutate shared seed state — are in the same section.
 
 Packages with no end date stay switched off until B2. On 2026-12-22 production had one package on sale and no purchases.
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. **Do not build it** until December is billed,
-the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live. B3 follows B2.
+and the user has deleted `scripts/billing-freeze.txt`. The admin redesign it also waited for is live. B3 follows B2.
 
 ### Admin redesign · all five releases are live
 
