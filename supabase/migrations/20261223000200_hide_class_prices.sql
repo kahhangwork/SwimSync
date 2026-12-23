@@ -334,3 +334,117 @@ BEGIN
   RETURN result;
 END;
 $function$;
+
+CREATE OR REPLACE FUNCTION public.disable_coach(p_coach_id uuid, p_replacement_coach_id uuid DEFAULT NULL::uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_coach       coaches%ROWTYPE;
+  v_owner       UUID;
+  v_class       RECORD;
+  v_price       NUMERIC;
+  v_class_names TEXT;
+  v_reassigned  UUID[] := '{}';
+BEGIN
+  SELECT * INTO v_coach FROM coaches WHERE id = p_coach_id FOR UPDATE;
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'no such coach';
+  END IF;
+
+  IF NOT has_admin_area(v_coach.tenant_id, 'operations', 'edit') THEN
+    RAISE EXCEPTION 'not permitted to manage coaches for this business';
+  END IF;
+
+  IF v_coach.disabled_at IS NOT NULL THEN
+    RETURN;
+  END IF;
+
+  SELECT t.owner_profile_id INTO v_owner
+    FROM tenants t WHERE t.id = v_coach.tenant_id;
+  IF v_coach.profile_id IS NOT DISTINCT FROM v_owner AND NOT EXISTS (
+    SELECT 1 FROM coaches c
+     WHERE c.tenant_id = v_coach.tenant_id
+       AND c.id <> p_coach_id
+       AND c.disabled_at IS NULL
+  ) THEN
+    RAISE EXCEPTION
+      'this is the owner''s coach account and the business''s only active '
+      'coach — hire another coach before disabling it';
+  END IF;
+
+  IF p_replacement_coach_id IS NOT NULL THEN
+    IF p_replacement_coach_id = p_coach_id THEN
+      RAISE EXCEPTION 'a coach cannot be their own replacement';
+    END IF;
+    IF NOT EXISTS (
+      SELECT 1 FROM coaches c
+       WHERE c.id = p_replacement_coach_id
+         AND c.tenant_id = v_coach.tenant_id
+         AND c.disabled_at IS NULL
+    ) THEN
+      RAISE EXCEPTION
+        'the replacement must be an active coach of this business';
+    END IF;
+  END IF;
+
+  SELECT string_agg(c.title, ', ' ORDER BY c.title) INTO v_class_names
+    FROM classes c
+   WHERE c.coach_id = p_coach_id AND c.is_active;
+  IF v_class_names IS NOT NULL AND p_replacement_coach_id IS NULL THEN
+    RAISE EXCEPTION
+      'this coach still teaches: %. Choose a replacement coach — the classes '
+      'are handed over and the coach disabled in one step.', v_class_names;
+  END IF;
+
+  FOR v_class IN
+    SELECT c.* FROM classes c
+     WHERE c.coach_id = p_coach_id AND c.is_active
+     ORDER BY c.title
+  LOOP
+    SELECT r.price_per_lesson INTO v_price
+      FROM class_rate_on(v_class.id, today_sg()) r;
+    PERFORM set_class_terms(
+      v_class.id,
+      v_class.title,
+      v_class.day_of_week,
+      v_class.start_time,
+      v_class.end_time,
+      NULL,
+      CASE WHEN has_admin_area(v_coach.tenant_id, 'pricing', 'view')
+        THEN COALESCE(v_price, v_class.price_per_lesson) END,
+      p_replacement_coach_id,
+      NULL,
+      FALSE,
+      NULL,
+      v_class.location_id
+    );
+    v_reassigned := v_reassigned || v_class.id;
+  END LOOP;
+
+  UPDATE class_shadow_coaches
+     SET effective_to = GREATEST(effective_from, today_sg()),
+         ended_by     = auth.uid(),
+         ended_at     = NOW() -- clock: stamp
+   WHERE coach_id = p_coach_id AND effective_to IS NULL;
+
+  DELETE FROM session_coaches sc
+   USING lesson_sessions ls
+   WHERE ls.id = sc.lesson_session_id
+     AND sc.coach_id = p_coach_id
+     AND ls.session_date > today_sg();
+
+  UPDATE coaches SET disabled_at = NOW() WHERE id = p_coach_id; -- clock: stamp
+
+  INSERT INTO audit_log (actor_id, action, entity_type, entity_id,
+                         old_value, new_value)
+  VALUES (auth.uid(), 'coach_disabled', 'Coach', p_coach_id,
+          jsonb_build_object('disabled_at', NULL),
+          jsonb_build_object(
+            'disabled_at',           NOW(), -- clock: stamp
+            'replacement_coach_id',  p_replacement_coach_id,
+            'classes_reassigned',    to_jsonb(v_reassigned)));
+END;
+$function$;

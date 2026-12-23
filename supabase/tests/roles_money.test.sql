@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(41);
+SELECT plan(43);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -20,6 +20,8 @@ SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000a1', 'tap-rm-owner@test
   '{"full_name":"RM Owner","role":"tenant_admin","tenant_id":"99999999-0000-0000-0000-0000000000c0"}');
 SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000c1', 'tap-rm-coach@test.local',
   '{"full_name":"RM Coach","role":"coach","tenant_id":"99999999-0000-0000-0000-0000000000c0"}');
+SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000c2', 'tap-rm-coach2@test.local',
+  '{"full_name":"RM Coach Two","role":"coach","tenant_id":"99999999-0000-0000-0000-0000000000c0"}');
 SELECT pg_temp.mkuser('c0000000-0000-0000-0000-0000000000b1', 'tap-rm-parent@test.local',
   '{"full_name":"RM Parent","role":"parent"}');
 
@@ -178,7 +180,16 @@ SELECT lives_ok($$ UPDATE tenants SET display_name = 'TAP Roles Money!' WHERE id
   'OWNER: renames the business');
 SELECT throws_ok($$ UPDATE tenants SET invoice_counter = invoice_counter + 1 WHERE id = '99999999-0000-0000-0000-0000000000c0' $$,
   '42501', NULL, 'even the OWNER cannot write a counter');
+SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');
+SELECT lives_ok($$ SELECT disable_coach(
+    (SELECT id FROM coaches WHERE profile_id = 'c0000000-0000-0000-0000-0000000000c1'),
+    (SELECT id FROM coaches WHERE profile_id = 'c0000000-0000-0000-0000-0000000000c2')) $$,
+  'OPS: disables a coach and hands the class over without knowing its price');
 RESET ROLE;
+SELECT is((SELECT r.price_per_lesson || ' ' || p.full_name
+    FROM class_rate_on('c0100000-0000-0000-0000-000000000001', app_today()) r
+    JOIN coaches c ON c.id = r.paid_coach_id JOIN profiles p ON p.id = c.profile_id),
+  '45.00 RM Coach Two', 'OPS: the class handed over keeps its price and pays the new coach');
 
 SELECT is((SELECT paynow_uen FROM tenants WHERE id = '99999999-0000-0000-0000-0000000000c0'),
   'T00LL0001A', 'only the permitted PayNow change landed');
