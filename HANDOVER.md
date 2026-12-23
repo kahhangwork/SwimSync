@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-23 — **All five releases of the admin redesign are live (v1.2.10), with the first test audit fixes.** A manual nightly runs on it. December billing is next. See §9._
+_Last updated: 2026-12-23 — **All five releases of the admin redesign are live (v1.2.10), with the first test audit fixes.** The full browser run passed on it. December billing is next. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -369,9 +369,8 @@ same-name children, shadow rates and a database test rule as v1.2.9 (#178). Two 
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Manual run on the live version · read its result.** [51202748999](https://github.com/kahhangwork/SwimSync/actions/runs/51202748999), asked for by the user, on `a4e182c5` (v1.2.10).
-The scheduled run just before it, [51201403163](https://github.com/kahhangwork/SwimSync/actions/runs/51201403163), is on `b290c594`, the version before, and is the first scheduled run on five
-runners. The last full run that passed is [51100324655](https://github.com/kahhangwork/SwimSync/actions/runs/51100324655), on `cd368bdb` (v1.2.8).
+**Full run · passed on the live version.** [51202748999](https://github.com/kahhangwork/SwimSync/actions/runs/51202748999), asked for by the user, passed all five parts on `a4e182c5` (v1.2.10).
+The scheduled run before it, [51201403163](https://github.com/kahhangwork/SwimSync/actions/runs/51201403163), passed on `b290c594` and was the first scheduled run on five runners. No post-deploy run is owed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -400,7 +399,7 @@ until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commit on a billing path is `586f214f` (a test; the last code change is `f46f4eda`, the wording when a used credit note is voided). It needs a green full run before December is billed: 51202748999 covers it if it passes. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commit on a billing path is `586f214f` (a test; the last code change is `f46f4eda`, the wording when a used credit note is voided). Full run 51202748999 is green on it. Any later one needs a new green run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
