@@ -139,6 +139,14 @@ describe("Home", () => {
     expect(mockPush).toHaveBeenCalledWith("/(parent)/home/child/ben");
   });
 
+  it("a class with no price yet sends the parent to the school, not S$0.00", async () => {
+    const ben = mockDb.rows.parent.parent_students[1].students!;
+    ben.student_class_enrolments = [{ ...ben.student_class_enrolments[0], classes: { ...ben.student_class_enrolments[0].classes!, price_per_lesson: 0 } }];
+    await open(Home);
+    expect(screen.queryByText(/S\$0\.00/)).toBeNull();
+    expect(screen.getByText("Ask the school for the price")).toBeTruthy();
+  });
+
   it("a claim the school refused can be closed; one that fails to close says so", async () => {
     mockDb.rows.claims = [{ id: "q", claimed_name: "Leo", status: "declined", created_at: "2026-12-20T09:00:00+08:00" }];
     mockDb.fail.add("dismissStudentClaim");
@@ -154,7 +162,7 @@ describe("a read that fails is an error, never S$0.00 or an empty list", () => {
   const READS = [
     "fetchParent", "fetchSchools", "fetchTrials", "fetchMakeups", "fetchNotices", "fetchHolidays", "fetchSessions", "fetchPastLessons",
     "fetchGradeScales", "fetchSkillProgress", "fetchClaims", "fetchInvoices", "fetchPackages", "fetchProducts", "fetchCreditNotes",
-    "fetchRewards", "fetchLiveBalances",
+    "fetchLiveBalances",
   ];
   it.each(READS)("%s", async (read) => {
     mockDb.fail.add(read);
@@ -167,6 +175,12 @@ describe("a read that fails is an error, never S$0.00 or an empty list", () => {
     await settle();
     expect(screen.getByText("Ben, 4 lessons in November")).toBeTruthy();
     expect(screen.queryByText("This page could not be loaded")).toBeNull();
+  });
+
+  it("rewards that can't be read never stop a parent paying or telling the school", async () => {
+    mockDb.fail.add("fetchRewards");
+    await open(Payments);
+    expect(screen.getByText("Ben, 4 lessons in November")).toBeTruthy();
   });
 
   it("after a good load, a failed one keeps the page and says it may be old", async () => {
@@ -447,7 +461,7 @@ describe("Payments", () => {
     expect(sent("cancelPackageRequest")).toEqual([]);
     press("Yes, cancel it");
     await settle();
-    expect(sent("cancelPackageRequest")).toEqual([["new-pack"]]);
+    expect(sent("cancelPackageRequest")).toEqual([["new-pack", false]]);
     expect(toast()).toEqual(["This package has changed, so it was not cancelled."]);
   });
 
@@ -604,6 +618,17 @@ describe("Payments", () => {
     expect(screen.getByText("Pay S$160.00")).toBeTruthy();
   });
 
+  it("a bill's own link and its payment link each open their popup", async () => {
+    mockParams.now = { invoice: "inv-nov" };
+    await open(Payments);
+    expect(screen.getAllByText(/^(Thu|Sat) \d+ Nov, Ben$/)).toHaveLength(4);
+    press("Close");
+    mockParams.now = { payInvoice: "inv-nov" };
+    screen.rerender(<Payments />);
+    await settle();
+    expect(screen.getByText("Pay S$160.00")).toBeTruthy();
+  });
+
   it("friends invited at another school are not shown under this one", async () => {
     mockDb.answers.fetchReferrals = () => ({
       data: [
@@ -686,6 +711,19 @@ describe("Lessons", () => {
     fireEvent.press(screen.getByTestId("past-ben:p8"));
     await settle();
     expect(screen.getByText("S$40.00, on November's invoice")).toBeTruthy();
+  });
+
+  it("an old lesson given back to its package never reads as money charged", async () => {
+    mockDb.rows.past.find((l) => l.id === "p8")!.attendance[0].status = "absent";
+    mockDb.answers.fetchLessonInvoice = () => ({
+      data: [{ amount: "40.00", invoices: { billing_month: "2026-11" }, credit_notes: [], package_applications: [{ reversed_at: "2026-12-01T09:00:00+08:00", parent_packages: { student_id: "ben" } }] }],
+      error: null,
+    });
+    mockParams.now = { seg: "past" };
+    await open(Lessons);
+    fireEvent.press(screen.getByTestId("past-ben:p8"));
+    await settle();
+    expect(screen.getByText("1 lesson given back to Ben's package")).toBeTruthy();
   });
 
   it("a child who has left the family no longer hides everyone's lessons", async () => {

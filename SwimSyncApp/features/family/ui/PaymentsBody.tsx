@@ -111,7 +111,7 @@ export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheet
           <SectionHead title="What lessons cost" afterCards={f.packs.length > 0} />
           <Card className="py-1.5">
             {prices.map((r) => (
-              <KeyValue key={r.key} name={r.name} value={`${formatSgd(r.rate)} a lesson`} />
+              <KeyValue key={r.key} name={r.name} value={r.rate === null ? "Ask the school" : `${formatSgd(r.rate)} a lesson`} />
             ))}
             <KeyValue name="Rained out or cancelled" value="Free" />
             <KeyValue name="Absent" value={MISSED_LESSON.cost} last />

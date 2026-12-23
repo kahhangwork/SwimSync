@@ -19,10 +19,13 @@ export function useLessonCost(lesson: PastLesson, names: ReadonlyMap<string, str
       if (invoice.error || pack.error) return say("Could not be loaded");
       const line = invoice.data[0];
       const used = pack.data[0] ?? line?.package_applications.find((a) => a.reversed_at === null);
-      if (used) {
-        const owner = used.parent_packages?.student_id;
-        return say(`1 lesson from ${owner ? `${names.get(owner) ?? "your child"}'s` : "your"} package`);
-      }
+      const whose = (a: { parent_packages: { student_id: string | null } | null }) => {
+        const owner = a.parent_packages?.student_id;
+        return `${owner ? `${names.get(owner) ?? "your child"}'s` : "your"} package`;
+      };
+      if (used) return say(`1 lesson from ${whose(used)}`);
+      const returned = line?.package_applications[0];
+      if (returned && !isCharged(status)) return say(`1 lesson given back to ${whose(returned)}`);
       if (line && Number(line.amount) > 0) {
         const month = line.invoices?.billing_month;
         const billed = `${formatSgd(line.amount)}${month ? `, on ${monthName(month, today)}'s invoice` : ""}`;

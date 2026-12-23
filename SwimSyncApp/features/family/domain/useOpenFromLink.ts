@@ -8,10 +8,12 @@ export function useOpenFromLink(family: Family | null, show: Sheets["show"]) {
   const opened = useRef("");
   const wanted = payInvoice ?? payPackage ?? invoice ?? "";
 
+  const link = `${payInvoice ?? ""}|${payPackage ?? ""}|${invoice ?? ""}`;
+
   useEffect(() => {
-    if (!family || !wanted || opened.current === wanted) return;
-    opened.current = wanted;
+    if (!family || !wanted || opened.current === link) return;
+    opened.current = link;
     if (invoice || family.invoices.some((i) => i.id === wanted && i.paid)) show({ kind: "invoice", id: wanted });
     else show({ kind: "pay", bill: payPackage ? "package" : "invoice", id: wanted });
-  }, [family, wanted]);
+  }, [family, link]);
 }

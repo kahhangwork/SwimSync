@@ -99,7 +99,7 @@ export function BillCards({ family, sheets, buy }: { family: Family; sheets: She
           busy={buy.saving}
           onNo={() => setDropping(null)}
           onYes={async () => {
-            await buy.cancel(dropping.id);
+            await buy.cancel(dropping.id, dropping.state === "waiting");
             setDropping(null);
           }}
         >

@@ -95,6 +95,20 @@ describe("lessons coming up", () => {
     expect(cost(null, "group")).toBe("1 lesson from Ava's package");
   });
 
+  it("a make-up in a class the child has since joined costs that class's own price", () => {
+    const f = build((r) => {
+      const ben = r.parent.parent_students[1].students!;
+      r.makeups.push({ student_id: ben.id, session_date: "2026-12-31", category_id: "private", home: { price_per_lesson: 35 }, classes: FINS });
+    });
+    expect(costText(at(f, "ben:fins:2026-12-31")!.cost!, f)).toBe("S$40.00, on December's invoice");
+  });
+
+  it("a class with no price yet is never shown as S$0.00", () => {
+    const f = build((r) => { r.parent.parent_students[1].students!.student_class_enrolments[0].classes = { ...FINS, price_per_lesson: 0 }; });
+    expect(costText(at(f, "ben:fins:2026-12-31")!.cost!, f)).toBe("Ask the school");
+    expect(priceRows(f)[1]).toMatchObject({ name: "Ben, Little Fins", rate: null });
+  });
+
   it("a trial for a child in no class shows, with no price made up for it", () => {
     const f = build((r) => {
       r.parent.parent_students[0].students!.student_class_enrolments = [];

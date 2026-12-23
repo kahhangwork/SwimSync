@@ -64,11 +64,8 @@ describe("the amount to pay is what the family owes", () => {
 });
 
 it("cancelling touches only a package still waiting for payment, and says whether it did", () => {
-  expect(chain(() => repo.cancelPackageRequest("k1"))).toEqual([
-    ["from", "parent_packages"],
-    ["update", { status: "cancelled" }],
-    ["eq", "id", "k1"],
-    ["eq", "status", "pending"],
-    ["select", "id"],
-  ]);
+  const calls = (saidPaid: boolean) => chain(() => repo.cancelPackageRequest("k1", saidPaid));
+  const base = [["from", "parent_packages"], ["update", { status: "cancelled" }], ["eq", "id", "k1"], ["eq", "status", "pending"]];
+  expect(calls(true)).toEqual([...base, ["select", "id"]]);
+  expect(calls(false)).toEqual([...base, ["is", "paid_claimed_at", null], ["select", "id"]]);
 });

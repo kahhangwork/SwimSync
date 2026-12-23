@@ -90,7 +90,10 @@ export function unmarkedLessons(input: {
   for (const t of trials) if (t.classes) add(t.student_id, classOf(t.classes), t.session_date, "trial");
   for (const m of makeups) {
     if (!m.classes) continue;
-    add(m.student_id, { ...classOf(m.classes), categoryId: m.category_id }, m.session_date, "makeup", m.home ? Number(m.home.price_per_lesson) : null);
+    const cls = classOf(m.classes);
+    const joined = students.some((s) => s.id === m.student_id && s.student_class_enrolments.some((e) => e.is_active && e.classes?.id === cls.id && toSgDate(e.enrolled_at) <= m.session_date));
+    if (joined) add(m.student_id, cls, m.session_date, "makeup");
+    else add(m.student_id, { ...cls, categoryId: m.category_id }, m.session_date, "makeup", m.home ? Number(m.home.price_per_lesson) : null);
   }
 
   for (const student of students) {
@@ -147,7 +150,7 @@ export function withCosts(lessons: Lesson[], packs: Pack[]): Lesson[] {
     if (pack) left.set(pack.id, (left.get(pack.id) ?? 0) - 1);
     const cost: Cost = pack
       ? { from: "package", packageId: pack.id }
-      : l.price === null
+      : !l.price
         ? { from: "ask" }
         : { from: "invoice", price: l.price, month: l.date.slice(0, 7) };
     return { ...l, cost };

@@ -33,7 +33,8 @@ export function PackLeft({ family, child, wide = false }: { family: Family; chil
       {priced.map((c) => (
         <View key={c.id} className="mb-2 flex-row items-center gap-3">
           <Text className="min-w-0 flex-1 text-app-row text-ink" style={TABULAR}>
-            <Text className="font-semibold">{formatSgd(c.price)}</Text> a lesson{child.classes.length > 1 ? `, ${c.title}` : ""}
+            {c.price ? <><Text className="font-semibold">{formatSgd(c.price)}</Text> a lesson</> : "Ask the school for the price"}
+            {child.classes.length > 1 ? `, ${c.title}` : ""}
             {wide ? ", billed each month" : ""}
           </Text>
           {wide ? null : <Text className="text-app-sub text-ink-secondary">Billed each month</Text>}
