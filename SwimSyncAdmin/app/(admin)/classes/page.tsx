@@ -32,6 +32,8 @@ import { NewClassButton } from "./ui/NewClassButton";
 export default function ClassesPage() {
   const { perms: { levels: access }, tenantId } = usePermissions();
   const seesPay = access.wages !== "none";
+  const seesPrice = access.pricing !== "none";
+  const setsPrice = access.pricing === "edit";
   const model = useClassList();
   const { list } = model;
   const drawer = useClassDrawer(model.coaches);
@@ -51,7 +53,7 @@ export default function ClassesPage() {
   const extra = useExtraLesson();
   const cancel = useCancelLesson();
   const retire = useRetire(list.reload);
-  const form = useClassForm(model.load);
+  const form = useClassForm(model.load, setsPrice);
 
   useEffect(() => {
     void model.loadCoaches(seesPay, tenantId);
@@ -74,6 +76,7 @@ export default function ClassesPage() {
 
       <ClassToolbar
         model={model}
+        seesPrice={seesPrice}
         retireError={retire.retireError}
         retireFor={retire.retireFor}
         action={startsHere ? undefined : newClass}
@@ -89,6 +92,7 @@ export default function ClassesPage() {
 
       <ClassTable
         model={model}
+        seesPrice={seesPrice}
         firstAction={startsHere ? newClass : undefined}
         restoringId={retire.restoringId}
         onSeeStudents={drawer.setDrawerClass}

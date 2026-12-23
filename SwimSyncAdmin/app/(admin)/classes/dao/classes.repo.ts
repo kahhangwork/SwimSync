@@ -53,7 +53,7 @@ export async function fetchClassPage(query: ClassQuery, showRetired: boolean) {
       !uuid(row.coach_id) || typeof row.coach_name !== "string" ||
       !uuid(row.location_id) || typeof row.location_name !== "string" ||
       !DAYS.includes(row.day_of_week) || !time(row.start_time) || !time(row.end_time) ||
-      !Number.isFinite(row.price_per_lesson) || row.price_per_lesson < 0 ||
+      (row.price_per_lesson !== null && (!Number.isFinite(row.price_per_lesson) || row.price_per_lesson < 0)) ||
       (row.category_id !== null && !uuid(row.category_id)) ||
       !capacity(row.capacity) || !capacity(row.category_default_capacity) ||
       (row.colour !== null && typeof row.colour !== "string") ||

@@ -34,6 +34,7 @@ export function ClassFormModal({
     setEndTime,
     locationId,
     setLocationId,
+    setsPrice,
     rate,
     setRate,
     correctInPlace,
@@ -172,13 +173,23 @@ export function ClassFormModal({
               page.
             </p>
           </div>
-          <Field
-            label="Rate per Lesson (S$)"
-            placeholder="40"
-            type="number"
-            value={rate}
-            onChange={setRate}
-          />
+          {setsPrice ? (
+            <Field
+              label="Rate per Lesson (S$)"
+              placeholder="40"
+              type="number"
+              value={rate}
+              onChange={setRate}
+            />
+          ) : !editingId ? (
+            <p className="self-end rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
+              Your role can&apos;t set prices, so this class starts at S$0 a lesson. Ask someone with Pricing access to set the price before its first lesson. Lessons taught before then stay at S$0.
+            </p>
+          ) : rate ? (
+            <p className="self-end text-body text-ink-secondary">
+              Rate per lesson: S${Number(rate).toFixed(2)}. Your role can&apos;t change it.
+            </p>
+          ) : null}
         </div>
 
         <div className="grid grid-cols-2 gap-3">

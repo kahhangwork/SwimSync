@@ -38,7 +38,7 @@ beforeEach(() => {
 describe("useClassForm — an edit moves price and coach only through set_class_terms", () => {
   it("editing price and coach sends set_class_terms with all 12 keys, and the plain UPDATE carries only category, capacity and colour", async () => {
     const load = vi.fn(() => Promise.resolve());
-    const { result } = renderHook(() => useClassForm(load));
+    const { result } = renderHook(() => useClassForm(load, true));
     await act(() => result.current.loadLocations());
     act(() => result.current.openEdit(cls));
     await act(() => Promise.resolve());
@@ -60,4 +60,39 @@ describe("useClassForm — an edit moves price and coach only through set_class_
     expect(id).toBe("c1");
     expect(meta).toStrictEqual({ category_id: "cat1", capacity: 6, colour: null });
   });
+
+  it("a role that cannot set prices saves an edit without one, and the coach choice still appears", async () => {
+    const { result } = renderHook(() => useClassForm(vi.fn(), false));
+    await act(() => result.current.loadLocations());
+    act(() => result.current.openEdit({ ...cls, price_per_lesson: null }));
+    await act(() => Promise.resolve());
+    expect(result.current.rate).toBe("");
+    expect(result.current.moneyChanged).toBe(false);
+    act(() => result.current.setCoachId("k2"));
+    expect(result.current.moneyChanged).toBe(true);
+    await act(() => result.current.handleSubmit());
+    expect(result.current.saveError).toBeNull();
+    const terms = (rpc.setClassTerms.mock.calls[0] as unknown[])[0] as Record<string, unknown>;
+    expect(terms).toMatchObject({ p_class_id: "c1", p_price_per_lesson: null, p_coach_id: "k2" });
+  });
+
+  it.each([[true, "Please fill in all fields.", 0], [false, null, 1]])(
+    "a new class without a price: sets prices %s", async (setsPrice, error, inserts) => {
+      const { result } = renderHook(() => useClassForm(vi.fn(), setsPrice));
+      await act(() => result.current.loadLocations());
+      act(() => {
+        result.current.openNew();
+        result.current.setTitle("New");
+        result.current.setCoachId("k1");
+        result.current.setDay("monday");
+        result.current.setStartTime("09:00");
+        result.current.setEndTime("10:00");
+        result.current.setLocationId("l1");
+        result.current.setCategoryId("cat1");
+      });
+      await act(() => result.current.handleSubmit());
+      expect(result.current.saveError).toBe(error);
+      expect(repo.insertClass).toHaveBeenCalledTimes(inserts);
+      if (inserts) expect((repo.insertClass.mock.calls[0] as unknown[])[0]).toMatchObject({ price_per_lesson: 0 });
+    });
 });

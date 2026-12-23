@@ -11,7 +11,7 @@ export type ClassRow = {
   end_time: string;
   location_name: string;
   location_id: string;
-  price_per_lesson: number;
+  price_per_lesson: number | null;
   category_id: string | null;
   capacity: number | null;
   category_default_capacity: number | null;
