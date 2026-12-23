@@ -380,6 +380,15 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
+### Next: the parent and coach app, live by 30 December
+
+Approved by the user on 2026-12-23, not started. Two sessions build it at the same time, each from its own plan:
+- **App session:** [APP_REDESIGN_BUILD_PLAN.md](docs/plans/APP_REDESIGN_BUILD_PLAN.md). It holds the step order for both.
+- **Admin and database session:** [ADMIN_NOTICE_PAYMENTS_PLAN.md](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md).
+
+Step 0 comes first: the S$0 billing worktree lands, and migrations `20261223000500` and `20261223000600` go live. All three releases touch
+billing paths, so the 31 December run must cover the last of them.
+
 ### Can be picked up now
 
 1. *Repair the five database tests that can't fail* (**S**, `BACKLOG.md`). Tests only, so the freeze doesn't stop it.
@@ -391,7 +400,7 @@ which mutate shared seed state — are in the same section.
 ### Wave 17 · B1 is finished, B2 is planned
 
 Packages with no end date stay switched off until B2. On 2026-12-22 production had one package on sale and no purchases.
-The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. **Do not build it** until December is billed,
+The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. The new app builds its notices early, without charging. **Do not build the rest** until December is billed,
 and the user has deleted `scripts/billing-freeze.txt`. The admin redesign it also waited for is live. B3 follows B2.
 
 ### Admin redesign · all five releases are live

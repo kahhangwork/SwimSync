@@ -17,6 +17,15 @@
         ],
         "createdAt": "2026-11-19T08:29:07.074Z",
         "reason": "Claude: L474-475 is a pre-existing test regex (/font-family:([^;\"]+)/) that asserts email HTML, not a styled font"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "docs/design/app-redesign/index.html"
+        ],
+        "createdAt": "2026-12-23T12:05:24.409Z",
+        "reason": "Claude triage: false positive. .band sets padding clamp(32px,5vw,64px) max(4vw,16px), which the checker does not resolve; screenshots at 390px and 1280px show the inset"
       }
     ]
   }

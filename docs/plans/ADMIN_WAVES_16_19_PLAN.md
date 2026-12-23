@@ -62,7 +62,7 @@ Agreed with the user.
 |---|---|
 | Setting | One on/off setting per business, off by default, with the notice period in hours. A popup confirms each change. Keep every change with its time and actor. Changing it needs both Billing edit and Packages edit (settled 2026-12-22). |
 | When it applies | Charge a miss only if the setting was on from that lesson's notice deadline until its start. Turning it on after the deadline or off before the start means no charge. |
-| Recording notice | Notice means the child will not attend. Parents, admins with Operations edit and the lesson's coach may record it. |
+| Recording notice | Notice means the child will not attend. Parents and admins with Operations edit may record it. The user removed the lesson's coach on 2026-12-23. |
 | Undoing a charge | Billing edit for ad-hoc, Packages edit for a credit. A reason is required. Once a miss is charged, adding or backdating notice so that it was in time counts as undoing the charge and needs the same permission. Late notice keeps the charge. |
 | Package used up or expired | A no-show is free. If the child attends without a new package, that lesson bills as ad-hoc and the normal rule applies from then on. |
 | Trials and make-ups | Trial no-shows are never charged. Make-up no-shows follow the normal rule. |

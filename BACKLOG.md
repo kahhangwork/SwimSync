@@ -65,23 +65,31 @@ dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER
 The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
 Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
 
+#### 1. Now: parent and coach app, live by 30 December 2026
+
+Approved by the user on 2026-12-23. Two sessions build it at the same time. The step order for both is in the app plan's *Order across both sessions*.
+
+| Session | Plan | Backlog items it covers |
+|---|---|---|
+| App | [APP_REDESIGN_BUILD_PLAN.md](docs/plans/APP_REDESIGN_BUILD_PLAN.md) | *Update Expo*, then *App redesign* |
+| Admin and database | [ADMIN_NOTICE_PAYMENTS_PLAN.md](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md) | *Money not received, and package payments on Home*, then the notice, contact number and removal parts of *App redesign* |
+
+First, *Billing doesn't stop at a class still priced S$0* must be on `main`, because both that and the admin session change the Invoices page.
+Anything not passing by the evening of 30 December waits until December is billed. This replaces the order settled on 2026-12-22.
+
+#### 2. After December is billed
+
+The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
+
+1. Any release from section 1 that missed 30 December.
+2. *Test audit*, what is left of it (see its entry).
+3. *Absence notice and missed lesson charges* (**L**): charging, built on the notices from section 1. See Wave 17 below.
+4. *A native smoke test before the first store build* (**M**), on the user's own phone.
+5. *Native store builds* (**M**), then *Push notifications* (**M**).
+
 #### Post-release checks
 
 - Track [admin list follow-ups](#admin-list-follow-ups) separately.
-
-#### Parent and coach app — after December is billed
-
-The user settled this order on 2026-12-22. It is an order, not a go: each step needs the user's word.
-
-1. December is billed and the user has deleted `scripts/billing-freeze.txt`.
-2. *Test audit*, if the user wants it first (see its entry).
-3. *Update Expo* (**M**).
-4. Run the app natively on the user's own phone, with *A native smoke test before the first store build* (**M**).
-5. *App redesign* (**L**), checked on that phone as well as in the browser.
-6. *Native store builds* (**M**), then *Push notifications* (**M**).
-
-**Decide first:** whether steps 3 to 5 go before or after Wave 17 B2. Before is recommended and not yet confirmed. B2 lets parents give
-absence notice, so its app screen would be built once, in the new design. The cost is that packages with no end date stay off for longer.
 
 #### Wave 17 — Package coverage and absence notice
 
@@ -281,6 +289,15 @@ for this rule. Show the consequence of that choice.
 cover the on/off setting, who may record or undo, coach pay, trials, make-ups and repeated misses without notice.
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and waits for its start conditions.
 
+**Added 2026-12-23 by the user, for the app redesign:** "Can't make it" in the parent app asks for confirmation in a popup. The child then shows
+as "Absent, parent informed" straight away in the parent app, the coach app and the admin panel, wherever staff see or mark that lesson. On the
+day the marking screen opens with Absent filled in, and saving the lesson makes it the real mark (settled with the user). It can't be a real mark
+earlier: the database refuses marks for future dates, and `cancel_lesson` refuses a lesson that has any mark. Notice goes through the app, not
+WhatsApp. If a parent sends a message instead, only an admin can record it. A coach can't (user, 2026-12-23).
+The [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md) build all of this without charging. Charging stays in the B2 plan.
+
+**Contact the school, parent app only:** a button in Account and on each lesson's details. It needs a contact number in the admin panel's Settings.
+
 **Why:** A dated package already limits the time available to use credits. For other lessons,
 a family can avoid paying for a missed slot by giving sufficient notice.
 
@@ -320,6 +337,20 @@ underbill once the month seals.
 engine's existing-invoice guard filtered to `kind = 'lessons'` — an engine change, so billing path. Today's
 behaviour is pinned by `constraints.test.sql` case 2 (proven red with the constraint dropped, 2026-12-13); change
 that test deliberately when this is built. Decision D3 of `COMMENT_PURGE_PLAN.md` Phase 3.
+
+### Money not received, and package payments on Home — **M** `[2026-12-23]`
+Asked for by the user while reviewing the app redesign. **Plan:** the [admin and database plan](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md).
+Items 2 and 4 show in the parent app, so the [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md) builds those screens.
+
+1. **Money not received:** a choice beside *Confirm payment* on Invoices and *Payment received* on Packages, shown once a parent has said they
+   paid, behind a confirmation popup. It clears the claim, so an unpaid invoice counts as outstanding or overdue again.
+2. **Tell the parent:** the bill goes back to *To pay* with "The school hasn't received this payment", in the app and on the emailed or WhatsApp
+   pay pages (`/invoice/[token]`, `/package/[token]`). They can pay again or press *I've paid* again.
+3. **Home:** packages a parent says are paid join the to-do list. Today it counts invoices only (`loadClaimedPaid`).
+4. **I've paid for a package bought in the app:** today only the pay page has that button.
+
+**Why:** a parent who presses *I've paid* by mistake stays *Claimed*, and Home's overdue line leaves claimed invoices out, so the money can be
+forgotten. Keep who cleared the claim and when. Needs a migration, so it is live by 30 December or waits for the billing freeze to lift.
 
 ### Automatic PayNow payment detection — **L** `[MVP-excluded]` `[Phase 3]`
 Reconcile incoming PayNow transfers against outstanding invoices automatically.
@@ -603,24 +634,30 @@ and TalkBack announce each help button and return to the right form field on a p
 Check reading order, focus return, Back, edited forms and nested dialogs.
 
 ### Update Expo — **M** `[2026-12-22]`
+**Plan:** step A1 of the [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md), approved 2026-12-23. It ships first and alone.
+
 Move `SwimSyncApp` from Expo SDK 52 to a current version. SDK 58 was the newest stable release on 2026-12-22.
 
 **Why:** the stores won't take the app as it is. React Native 0.76 targets Android level 34 and Google Play asks new apps for 36. Apple
 asks for a build made with Xcode 26, and Expo recommends SDK 54 or later for that. The update can affect every screen, so doing it before the
 redesign avoids checking the redesign twice.
 
-**Notes:** `package-lock.json` matches `scripts/lib/billing-paths.txt`, so the freeze blocks this and it needs a green full browser run
-afterwards. The web app at swimsync.sg gets the same update. Check that NativeWind and expo-router support the chosen version before starting.
-Ask the user before adding any new package.
+**Notes:** `package-lock.json` matches `scripts/lib/billing-paths.txt`, so from 1 January the freeze blocks this, and it needs a green full browser
+run. A trial of SDK 58 on 2026-12-23 built the web app and passed 975 of 980 tests. The user approved the five packages it needs.
 
 ### App redesign — **L** `[2026-12-22]`
+**Mock-up:** `docs/design/app-redesign/`, approved by the user on 2026-12-23 and covering both phones and the admin panel.
+**Plans:** the [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md).
+
+**Coaches can't remove a child from a class** (user, 2026-12-23): only admins may. Today the coach app has the button and the database allows it.
+
 Give the parent and coach app the same kind of rethink as the admin panel.
 
 **Why:** the user wants it to match the admin redesign.
 
 **Notes:** the app is one Expo codebase for web, iPhone and Android, so one redesign covers all three. It may be smaller than the
-admin one: each role has 4 tabs, and colours, fonts and buttons were redone in October (`docs/plans/UI_RESTYLE_PLAN.md`). **Decide first:** which
-screens bother the user. Start with a mock-up, as for admin. Two screens already work differently on a phone build:
+admin one: each role has 4 tabs, and colours, fonts and buttons were redone in October (`docs/plans/UI_RESTYLE_PLAN.md`).
+Two screens already work differently on a phone build:
 - PayNow shows the QR code with the amount filled in on the web only (`features/paynow/domain/usePayNow.ts`).
 - A child's birthday must be typed as `YYYY-MM-DD`, with no date picker (`components/ui/DateField.tsx`). A picker may need a new package.
 
@@ -716,7 +753,7 @@ A test is stale if it:
   (`verify-class-terms`, `verify-coach-wages`) aren't mentioned in it.
 - A search for skipped, todo or "only" tests found none, so stale ones won't announce themselves.
 - Take in *Bulk database tests can stall CI* while there.
-- Best done after the admin redesign is live, because that rewrites many drivers, and before *Update Expo*.
+- Best done after the admin redesign is live, because that rewrites many drivers. The browser tests are best left until the new app is live, for the same reason.
 - **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md), [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
   [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. HTTP, Deno and browser tests are not audited yet.
 - **Left from those reports:** after December is billed, the unused billing code. From the database report, *Repair the five database tests that can't fail*
