@@ -22,7 +22,6 @@ export function PriceAndCoach({ editing, coaches, price, coach, seesPrice, locke
 
   return (
     <fieldset disabled={locked} className="min-w-0 border-t border-divider pt-3">
-      <p className="text-label text-ink-muted">Price and coach each have their own save.</p>
       <div className="divide-y divide-divider">
         {seesPrice && (
           <TermChange
