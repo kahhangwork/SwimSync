@@ -126,7 +126,13 @@ export function deleteSkill(skill: Skill) {
     .eq("id", skill.id);
 }
 
-export function setSkillSortOrder(id: string, sort_order: number) {
-  return supabase.from("tenant_level_skills")
-    .update({ sort_order }).eq("id", id);
+export async function swapSkillOrder(level_id: string, a: Skill, b: Skill) {
+  const { count, error } = await supabase.from("tenant_level_skills")
+    .select("id", { count: "exact", head: true }).in("id", [a.id, b.id]);
+  if (error) return { error };
+  if (count !== 2) return { error: { message: "A skill was removed meanwhile" } };
+  return supabase.from("tenant_level_skills").upsert([
+    { id: a.id, level_id, label: a.label, sort_order: b.sort_order },
+    { id: b.id, level_id, label: b.label, sort_order: a.sort_order },
+  ]);
 }
