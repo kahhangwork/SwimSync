@@ -493,12 +493,26 @@ one ends in the database's refusal. Hide all three.
 buttons only. The empty pages already hide theirs: `canBook` in the two `UpcomingTable.tsx` files, `startsHere` in `classes/page.tsx`. Some unit
 tests hold today's behaviour ("a view-only role keeps the header button as it was") and must change with it.
 
-### A coach's login can read the class price through the API — **S** `[2026-12-23]`
-The coach app no longer shows or asks for the class price, but the database still gives it to a coach who asks.
+### A coach's or Front desk login can read the class price through the API — **S** `[2026-12-23]`
+No screen shows them the class price, but the database still gives it to a login that asks for it directly.
 
-**Why:** coaches see their own pay and no other money (user, 2026-12-23).
+**Why:** coaches see their own pay and no other money (user, 2026-12-23), and Front desk holds no Pricing access.
 
-**Notes:** the table grant and `classes_select` allow `classes.price_per_lesson`. Needs a migration, and the admin panel reads the same column.
+**Notes:** the table grant and `classes_select` allow `classes.price_per_lesson`, and staff can read old prices in `audit_log`. Needs a migration, and the admin panel reads the same column.
+
+### Disabling a coach can undo a class change saved at the same moment — **S** `[2026-12-23]`
+One admin moves a class to a new coach while another disables the old coach. The disable can hand the class to its own replacement instead.
+
+**Why:** the class ends up with, and pays, the wrong coach. It needs two saves in the same instant, so it is rare.
+
+**Notes:** `disable_coach` reads the classes without locking them. Add `FOR UPDATE` to its class loop. Found by review, not reproduced.
+
+### Billing doesn't stop at a class still priced S$0 — **S** `[2026-12-23]`
+A role without Pricing access can only create a class at S$0. If nobody sets the price, its lessons are billed at S$0 with no warning.
+
+**Why:** a forgotten price is a permanent underbill. Only the create form mentions it.
+
+**Notes:** proposed, not yet decided by the user. A price set later with *A change from today* does not reach lessons already taught.
 
 ### Substitutes judges an old lesson by today's class coach — **S** `[2026-12-23]`
 Hand a class from one coach to another, then open a lesson from before the handover in the class view. It says the substitute covers for the new
