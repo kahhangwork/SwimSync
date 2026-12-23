@@ -718,6 +718,61 @@ Five database tests pass even when the thing they name is broken.
 
 Found by the [database test audit](docs/plans/TEST_AUDIT_DATABASE.md), section 2.
 
+### Billing tests delete every school's closed months — **S** `[2026-12-23]`
+Make the clean-up in the billing tests touch only the school the test made.
+
+**Why:** a run wipes other schools' closed months in the shared local database, and `multiClass` fails when another school has closed the same month. The live site isn't affected.
+
+**Notes:** `billing_periods` is deleted by month with no school filter in `multiClass`, `guards`, `seal` and `helpers.ts:549`. Several "is it closed?" reads in
+those tests have the same gap. Do this before the next item, so new tests don't copy it. The same freeze applies.
+
+### Test the billing and email breaks nothing notices — **M** `[2026-12-23]`
+Add a test for each of these. Today the code can be wrong and all 389 billing and email tests still pass.
+
+**Why:** a wrong lesson day can close a month with unmarked lessons, and a wrong email shows a parent the wrong figure.
+
+| What can be wrong | Where, in `supabase/functions/` |
+|---|---|
+| Any weekday except Saturday | `generate-invoices/dates.ts:61` |
+| The lessons total in the invoice email | `generate-invoices/domain/invoices.ts:57` |
+| Whether the owner and Operations admins get the "month is blocked" email | `generate-invoices/domain/emailDelivery.ts:422-430` |
+| The recipient of a credit note email | `credit-note-emails/domain/email.ts:242` |
+| A trial price on its first day, or after a price change | `generate-invoices/domain/tally.ts:47-49` |
+| The PayNow number on the public invoice and package pages | `public-invoice/core.ts:52`, `public-package/core.ts:62` |
+
+**Notes:**
+- Then test who each of the five functions answers and who it refuses. No Deno test opens their `index.ts` files, including the password check on the monthly run.
+- `tierBoundaries.test.ts` skips `public-invoice` and `public-package`. Add them.
+- Tests only, but most of these files are in the billing freeze. Push before 2027-01-01, or after the user deletes `scripts/billing-freeze.txt` once December is billed.
+- Smaller gaps are in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 1.
+
+### Browser checks that pass on a wrong screen — **M** `[2026-12-23]`
+29 breaks go unnoticed by both the browser drivers and the unit tests that import that code. Most of those checks look for a word anywhere on the page.
+
+**Why:** a green browser run is what we rely on before a release, and these would stay green with the screen wrong.
+
+Do them in this order:
+1. **Money:** the date on a payment made outside the app (`orphan-report`), a draft payout that reads Paid (`coach-wages`), the offer price in the WhatsApp list
+   (`referrals`), the amount on the PayNow card (`paynow-fallback`), Generate left on with unmarked lessons (`unmarked-lessons`; the engine still refuses).
+2. **Saves:** check the stored row, not the page. Clear on a substitute (`coach-roster`), postal code (`parent-address`), "no, a different child" (`parent-claim`),
+   the child's name (`student-identity`), Move down (`grading-admin`). Save on a cancelled lesson (`cancel-lesson`) needs a component
+   test: in the browser Save is already off for other reasons.
+3. **Checks that can't fail:** five look for things that are gone, `admin-table-geometry` never measures Make-ups or Trials, and `referrals:156` passes when the function is off.
+4. **Repeats:** fold `platform-admin`, `tenant-admin` and `levels-table` into other drivers. Keep the ordinary "Move child" check from `platform-admin`: nothing else proves that move works.
+5. **Three small ones:** Escape in paint mode (`assessment`), a failed copy (`app-money`), and the list reloading after Write off (`orphan-report`).
+6. **Names and labels:** 15 loose checks, when next in the file.
+
+**Notes:**
+- The full list, with line numbers, is in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 2. Its "Found by reading" part is not proven: break the code before changing or deleting a check there.
+- The billing freeze doesn't cover the drivers. Do the parent and coach app ones after the new app is live, because the redesign rewrites those screens.
+
+### Moving a skill up or down can half save — **S** `[2026-12-23]`
+On Levels, Move up and Move down save the two skills one after the other and never read the error.
+
+**Why:** if one save fails, two skills share a position and the admin is told nothing.
+
+**Notes:** `moveSkill` in `levels/domain/useLevels.ts:248`. Save both in one step or show the error. Found by reading during the test audit, not reported by a user.
+
 ### Run the admin tests with the page slowed down — **S** `[2026-12-23]`
 A CI step that runs the admin tests a second time with React's effects delayed by 25 ms, and refuses any test that then fails.
 
@@ -755,9 +810,11 @@ A test is stale if it:
 - Take in *Bulk database tests can stall CI* while there.
 - Best done after the admin redesign is live, because that rewrites many drivers. The browser tests are best left until the new app is live, for the same reason.
 - **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md), [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
-  [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. HTTP, Deno and browser tests are not audited yet.
+  [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. Also Part 1 for the
+  [billing, email and browser](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md) tests, with no fixes started. The 7 HTTP tests are not audited yet.
 - **Left from those reports:** after December is billed, the unused billing code. From the database report, *Repair the five database tests that can't fail*
-  and its section 4, which the user has not approved yet.
+  and its section 4, which the user has not approved yet. From the billing, email and browser report: *Billing tests delete every school's closed months*,
+  *Test the billing and email breaks nothing notices* and *Browser checks that pass on a wrong screen*.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.
