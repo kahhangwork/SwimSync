@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execFileSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, installDerivedClock, waitForAny, ADMIN, EXPO, onTop } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, pressByText, rowIn, visibleText, installDerivedClock, ADMIN, EXPO } from "./lib.mjs";
 
 for (const u of [ADMIN, EXPO]) {
   if (!["localhost", "127.0.0.1"].includes(new URL(u).hostname)) {
@@ -10,7 +10,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 20;
+const EXPECTED_CHECKS = 23;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n.startsWith("supabase_db_"));
@@ -37,7 +37,7 @@ async function screenUntil(page, ok, ms = 10000) {
   return t;
 }
 
-const COACH = "b4000000-0000-0000-0000-0000000000a1";
+const OWNER = "b4000000-0000-0000-0000-0000000000a2";
 const LEAVER = "b4000000-0000-0000-0000-0000000000d1";
 const STAYER = "b4000000-0000-0000-0000-0000000000d2";
 const MONDAY = "b4000000-0000-0000-0000-0000000000c1";
@@ -49,48 +49,18 @@ const check = (name, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
 
-const pressRemoveFor = (page, childName) =>
-  page.evaluate((name) => {
-    const vis = (e) => !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0;
-    const leaves = (root, txt) => [...root.querySelectorAll("*")]
-      .filter((e) => e.children.length === 0 && e.textContent.trim() === txt && vis(e));
-    const names = leaves(document, name);
-    if (names.length !== 1) return `name matched ${names.length} times`;
-    let card = names[0];
-    for (let i = 0; i < 12 && card; i++, card = card.parentElement) {
-      const btns = leaves(card, "Remove");
-      if (btns.length > 1 || leaves(card, name).length > 1) return "walked out of the card";
-      if (btns.length === 1) {
-        const opts = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
-        const t = btns[0].parentElement;
-        t.dispatchEvent(new PointerEvent("pointerdown", opts));
-        t.dispatchEvent(new PointerEvent("pointerup", opts));
-        t.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-        return "ok";
-      }
-    }
-    return "no Remove in the card";
-  }, childName);
-
 const todaySg = sql(`SELECT app_today()`);
+let admin = null;
 const { browser, ctx, page } = await launch({ mobile: true });
 page.setDefaultTimeout(15000);
 await installDerivedClock(ctx, new Date(`${todaySg}T12:00:00+08:00`));
-
-page.removeAllListeners("dialog");
-let mode = "dismiss";
-const dialogs = [];
-page.on("dialog", (d) => {
-  dialogs.push(d.message());
-  (mode === "accept" ? d.accept() : d.dismiss()).catch(() => {});
-});
 
 const enrolQ = (sid, cid) =>
   `SELECT coalesce(string_agg(is_active::text || '/' || (unenrolled_at IS NOT NULL)::text, ','), '')
      FROM student_class_enrolments WHERE student_id='${sid}' AND class_id='${cid}'`;
 const childQ = `SELECT is_active::text || '/' || assignment_status FROM students WHERE id='${LEAVER}'`;
 const auditQ = `SELECT count(*) FROM audit_log WHERE entity_id='${LEAVER}'
-                  AND action='student_removed_from_class' AND actor_id='${COACH}'
+                  AND action='student_removed_from_class' AND actor_id='${OWNER}'
                   AND old_value->>'removed_from_class_id' = '${MONDAY}'`;
 
 try {
@@ -99,10 +69,8 @@ try {
     pre.join(" | ") === "true/false | true/false | true/false | true/assigned | 0", pre.join(" | "));
 
   await loginExpo(page, "coach-remove-coach@swimsync.test");
-  await screenUntil(page, (t) => /\bClasses\b/.test(t));
-  await pressByText(page, "Classes");
-  await screenUntil(page, (t) => /CoachRm Monday/.test(t) && /My Classes/.test(t));
-  await pressByText(page, "CoachRm Monday");
+  await screenUntil(page, (t) => /\bToday\b/.test(t));
+  await gotoAuthed(page, `${EXPO}/(coach)/classes/${MONDAY}/roster`);
   let t = await screenUntil(page, (s) => /Students \(\d+\)/.test(s));
   check("the Monday roster opens with both children (Students (2))",
     /Students \(2\)/.test(t) && /CoachRm Leaver/.test(t) && /CoachRm Stayer/.test(t) && /Monday · 9:00/.test(t),
@@ -121,27 +89,46 @@ try {
   t = await screenUntil(page, (s) => !/CoachRm Blow bubbles/.test(s));
   check("Hide collapses it again", /What CoachRm Level covers/.test(t) && !/CoachRm Blow bubbles|CoachRm Float/.test(t));
 
-  mode = "dismiss";
-  let pressed = await pressRemoveFor(page, "CoachRm Leaver");
-  if (pressed !== "ok") throw new Error(`Remove (cancel pass): ${pressed}`);
-  const cancelMsg = dialogs[0] ?? "";
-  check("the confirm names the child and THIS class",
-    dialogs.length === 1 && /^CoachRm Leaver will be removed from THIS class\. Any other class they attend is untouched/.test(cancelMsg),
-    `${dialogs.length} dialog(s): ${cancelMsg.slice(0, 80)}`);
-  await page.waitForTimeout(1500);
+  check("the coach can open a child's skills but has no Remove, on either child",
+    (t.match(/^Skills$/gm) ?? []).length === 2 && !/Remov/i.test(t), (t.match(/^.*Remov.*$/gim) ?? []).join(" · "));
+
+  admin = await launch();
+  const ap = admin.page;
+  ap.setDefaultTimeout(15000);
+  await loginAdmin(ap, "coach-remove-owner@swimsync.test");
+  await ap.goto(`${ADMIN}/classes`, { waitUntil: "networkidle" });
+  const table = ap.locator("table").filter({ has: ap.getByRole("columnheader", { name: "Class Name" }) });
+  await (await rowIn(table, "CoachRm Monday")).getByRole("button", { name: "See students" }).click();
+  const drawer = ap.getByRole("dialog").filter({ hasText: /Enrolled \(/ });
+  await drawer.waitFor({ state: "visible" });
+  const box = ap.locator("div.fixed.inset-0.z-50", {
+    has: ap.getByRole("heading", { name: "Remove CoachRm Leaver from CoachRm Monday?" }),
+  });
+  const askToRemove = async () => {
+    await drawer.getByRole("button", { name: "More actions for CoachRm Leaver" }).click();
+    await ap.locator("[data-row-menu]").getByRole("button", { name: "Remove CoachRm Leaver from this class" }).click();
+    await box.waitFor({ state: "visible" });
+  };
+
+  await askToRemove();
+  check("admin: the confirm names the child and THIS class", await box.isVisible());
+  check("admin: …and says the child's other class is untouched",
+    /Their other classes are untouched/.test(await box.innerText()));
+  await box.getByRole("button", { name: "Cancel", exact: true }).click();
+  await box.waitFor({ state: "hidden" });
+  await ap.waitForTimeout(1500);
   const afterCancel = [enrolQ(LEAVER, MONDAY), enrolQ(LEAVER, WEDNESDAY), childQ].map(sql);
   check("Cancel: the database is unchanged (both enrolments open, child active+assigned)",
     afterCancel.join(" | ") === "true/false | true/false | true/assigned", afterCancel.join(" | "));
-  t = await visibleText(page);
-  check("Cancel: the roster still lists 2 students", /Students \(2\)/.test(t) && /CoachRm Leaver/.test(t));
+  let d = await drawer.innerText();
+  check("Cancel: the class still lists 2 children", /Enrolled \(2\)/i.test(d) && /CoachRm Leaver/.test(d));
 
-  mode = "accept";
-  pressed = await pressRemoveFor(page, "CoachRm Leaver");
-  if (pressed !== "ok") throw new Error(`Remove (accept pass): ${pressed}`);
-  check("the second press asks again (a fresh confirm)", dialogs.length === 2, `${dialogs.length} dialog(s)`);
-  const toast = await waitForAny(page.getByText("CoachRm Leaver removed from this class."), { timeout: 10000 }).then(() => true, () => false);
-  const errToast = await onTop(page.getByText("Could not remove CoachRm Leaver.")).count();
-  check("the success toast 'CoachRm Leaver removed from this class.'", toast, errToast ? "the ERROR toast showed instead" : "");
+  await askToRemove();
+  check("the second press asks again (a fresh confirm)", await box.isVisible());
+  await box.getByRole("button", { name: "Remove", exact: true }).click();
+  const closed = await box.waitFor({ state: "hidden", timeout: 10000 }).then(() => true, () => false);
+  check("the admin's Remove goes through (the question closes, no error)", closed,
+    closed ? "" : (await box.innerText()).slice(0, 200));
 
   const monday = await dbUntil(enrolQ(LEAVER, MONDAY), (v) => v === "false/true");
   check("⚠ THIS class's enrolment is closed (is_active false, unenrolled_at set)", monday === "false/true", monday);
@@ -153,18 +140,23 @@ try {
   check("the classmate's Monday enrolment is untouched", sql(enrolQ(STAYER, MONDAY)) === "true/false",
     sql(enrolQ(STAYER, MONDAY)));
   const audit = await dbUntil(auditQ, (v) => v === "1");
-  check("one audit row, by this coach, naming THIS class as the one removed from", audit === "1", `rows ${audit}`);
+  check("one audit row, by this admin, naming THIS class as the one removed from", audit === "1", `rows ${audit}`);
 
+  await ap.waitForFunction(() => /Enrolled \(1\)/i.test(document.body.innerText), null, { timeout: 8000 }).catch(() => {});
+  d = await drawer.innerText();
+  check("the admin's list re-reads: 1 child, Stayer only",
+    /Enrolled \(1\)/i.test(d) && !/CoachRm Leaver/.test(d) && /CoachRm Stayer/.test(d));
+  await gotoAuthed(page, `${EXPO}/(coach)/classes/${MONDAY}/roster`);
   t = await screenUntil(page, (s) => /Students \(1\)/.test(s));
-  check("the roster re-reads: Students (1)", /Students \(1\)/.test(t), t.match(/Students \(\d+\)/)?.[0]);
-  const listed = t.replace(/CoachRm Leaver removed from this class\./g, "");
+  check("the coach's roster re-reads: Students (1)", /Students \(1\)/.test(t), t.match(/Students \(\d+\)/)?.[0]);
   check("…and CoachRm Leaver is no longer listed (CoachRm Stayer still is)",
-    !/CoachRm Leaver/.test(listed) && /CoachRm Stayer/.test(listed));
+    !/CoachRm Leaver/.test(t) && /CoachRm Stayer/.test(t));
 } catch (err) {
   check("driver ran to completion", false, String(err).split("\n")[0]);
 } finally {
   if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/coach-remove-student-final.png`, fullPage: true }).catch(() => {});
   await browser.close();
+  await admin?.browser.close();
   const passed = results.filter((r) => r.pass).length;
   if (results.length !== EXPECTED_CHECKS) {
     console.log(`\n✗ ran ${results.length} checks, expected ${EXPECTED_CHECKS} — a check was skipped or added`);

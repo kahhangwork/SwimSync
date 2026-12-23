@@ -64,6 +64,13 @@ export const loadMakeupBookings = (id: string, date: string) =>
       .eq("session_date", date)
       .is("cancelled_at", null);
 
+export const loadNotices = (id: string, date: string) =>
+  supabase
+      .from("absence_notices")
+      .select("student_id")
+      .eq("class_id", id)
+      .eq("session_date", date)
+      .is("withdrawn_at", null);
 
 export const loadCoachRecord = (profileId: string) =>
   supabase

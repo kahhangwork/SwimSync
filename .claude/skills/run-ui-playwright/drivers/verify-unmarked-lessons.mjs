@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, dumpText, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil, inRowOf, untilText } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, sgLabel, sgDayLabel, installDerivedClock, ADMIN, EXPO, settles, pollUntil, untilText, todayText, openCard, pastLessons, markChild, saveMarks } from "./lib.mjs";
 import { generateButton, pickBillingMonth } from "./billing-month.mjs";
 
 const sql = (q) =>
@@ -84,36 +84,37 @@ coach.on("dialog", (d) => d.accept());
 await loginExpo(coach, "coach@swimsync.test", "password123");
 await coach.waitForTimeout(3000);
 
-let text = await dumpText(coach);
+let text = await todayText(coach);
+const CLASS_ID = sql("SELECT id FROM classes WHERE title = 'Saturday Beginners'");
+const todayIso = TODAY_SGT.toISOString().slice(0, 10);
+const backlog = async () => (await pastLessons(coach, todayIso)).map((l) => `${l.classId}@${l.iso}`).join(", ") || "(none)";
 await coach.screenshot({ path: shot("coach-today-backlog.png"), fullPage: true });
-check("Schedule lists one unmarked lesson", /Needs marking \(1\)/.test(text));
+check("Today lists one unmarked lesson",
+  /(^|\n)1 lesson from Saturday not marked\n/.test(text) && (await backlog()) === `${CLASS_ID}@${missingIso}`, await backlog());
 check("Backlog names the forgotten Saturday", new RegExp(MISSING).test(text));
 check("Backlog omits the already-marked Saturday", !new RegExp(MARKED_ROW).test(text));
 
-await tap(coach.getByRole("button").filter({ hasText: "Saturday Beginners" }).filter({ hasText: MISSING }), "backlog row");
-await settles(coach, (iso) => location.search.includes(`date=${iso}`)
-  && /Ana Tan/.test(document.body.innerText) && /Ben Tan/.test(document.body.innerText), missingIso);
-text = await dumpText(coach);
-check("Backlog opens attendance at that date",
-  new RegExp(`date=${missingIso}`).test(coach.url()), coach.url());
+const card = await openCard(coach, CLASS_ID, missingIso);
+await untilText(coach, "Mark all 2 children to save", { visible: true });
+text = await card.innerText();
+check("The backlog lesson is marked where it is listed, at that date",
+  text.includes(MISSING) && new URL(coach.url()).pathname === "/schedule", coach.url());
 check("Enrolled students are listed", /Ana Tan/.test(text) && /Ben Tan/.test(text));
 
-await tap(inRowOf(coach, "Ana Tan", "Present"), "Ana Tan Present");
-await tap(inRowOf(coach, "Ben Tan", "Present"), "Ben Tan Present");
+await markChild(card, "Ana Tan", "Present");
+await markChild(card, "Ben Tan", "Present");
 await coach.waitForTimeout(500);
-await tap(coach.getByText("Save Attendance", { exact: true }), "Save");
+await saveMarks(card);
 await pollUntil(() => sql(`
   SELECT count(*) > 0 FROM attendance a
     JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
     JOIN classes c ON c.id = ls.class_id
    WHERE c.title = 'Saturday Beginners' AND ls.session_date = DATE '${missingIso}'`) === "t");
-await settles(coach, () => location.pathname === "/schedule");
 
 await coach.goto(`${EXPO}/schedule`);
-await untilText(coach, "Today ·");
-text = await dumpText(coach);
+text = await todayText(coach);
 await coach.screenshot({ path: shot("coach-today-cleared.png"), fullPage: true });
-check("Backlog clears once marked", !/Needs marking/.test(text));
+check("Backlog clears once marked", !/not marked/.test(text) && (await backlog()) === "(none)", await backlog());
 
 adminText = await openCoverageModal();
 await admin.screenshot({ path: shot("admin-modal-clear.png"), fullPage: true });

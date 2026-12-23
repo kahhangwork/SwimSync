@@ -1,7 +1,6 @@
 # rules: react-hooks/rules-of-hooks @typescript-eslint/no-unused-vars @typescript-eslint/no-floating-promises swimsync/no-void-save swimsync/no-swallowed-save swimsync/no-late-answer swimsync/no-bare-fetch swimsync/one-load-guard swimsync/no-subtitle-literal swimsync/no-inline-explanation swimsync/no-nested-info-tip swimsync/await-untyped-step swimsync-tests/fixture-write-error swimsync-tests/no-absence-wait swimsync-tests/count-on-top swimsync-tests/placeholder-in-app swimsync-tests/wait-after-save swimsync-tests/no-sleep-after-load
 .claude/skills/run-ui-playwright/drivers/example-credit-note-flow.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-admin-lesson-detail.mjs	@typescript-eslint/no-unused-vars	2
-.claude/skills/run-ui-playwright/drivers/verify-attendance-guard.mjs	@typescript-eslint/no-unused-vars	2
 .claude/skills/run-ui-playwright/drivers/verify-class-deactivation.mjs	@typescript-eslint/no-floating-promises	1
 .claude/skills/run-ui-playwright/drivers/verify-class-students.mjs	@typescript-eslint/no-floating-promises	1
 .claude/skills/run-ui-playwright/drivers/verify-coach-marking.mjs	@typescript-eslint/no-unused-vars	1
@@ -12,8 +11,6 @@
 .claude/skills/run-ui-playwright/drivers/verify-packages.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-parent-attendance.mjs	@typescript-eslint/no-unused-vars	1
 .claude/skills/run-ui-playwright/drivers/verify-parent-pay-claim.mjs	@typescript-eslint/no-unused-vars	1
-.claude/skills/run-ui-playwright/drivers/verify-schedule-week.mjs	@typescript-eslint/no-unused-vars	1
-.claude/skills/run-ui-playwright/drivers/verify-tz-saturday.mjs	@typescript-eslint/no-unused-vars	1
 SwimSyncAdmin/app/(admin)/accounting/dao/accounting.rpc.test.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncAdmin/app/(admin)/accounting/domain/useAccounting.ts	@typescript-eslint/no-floating-promises	3
 SwimSyncAdmin/app/(admin)/calendar/domain/useCalendar.ts	@typescript-eslint/no-floating-promises	1
@@ -50,9 +47,6 @@ SwimSyncApp/app/(coach)/classes/[id]/grade.tsx	@typescript-eslint/no-floating-pr
 SwimSyncApp/app/(coach)/classes/[id]/roster.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncApp/app/(coach)/classes/index.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncApp/app/(coach)/pay/index.tsx	@typescript-eslint/no-floating-promises	1
-SwimSyncApp/app/(coach)/schedule/index.tsx	@typescript-eslint/no-floating-promises	1
-SwimSyncApp/app/(coach)/settings/index.tsx	@typescript-eslint/no-floating-promises	1
-SwimSyncApp/app/(coach)/settings/index.tsx	@typescript-eslint/no-unused-vars	1
 SwimSyncApp/app/(parent)/attendance/index.tsx	@typescript-eslint/no-floating-promises	2
 SwimSyncApp/app/(parent)/billing/index.tsx	@typescript-eslint/no-floating-promises	1
 SwimSyncApp/app/(parent)/home/child/[id].tsx	@typescript-eslint/no-floating-promises	1
@@ -67,7 +61,7 @@ SwimSyncApp/features/billing/domain/useBilling.ts	swimsync/no-swallowed-save	1
 SwimSyncApp/features/billing/domain/useReferral.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncApp/features/child-profile/dao/childProfile.repo.test.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncApp/features/child-profile/domain/useChildProfile.ts	@typescript-eslint/no-floating-promises	1
-SwimSyncApp/features/coach-pay/dao/coachPay.repo.test.ts	@typescript-eslint/no-floating-promises	2
+SwimSyncApp/features/coach-settings/dao/coachPay.repo.test.ts	@typescript-eslint/no-floating-promises	2
 SwimSyncApp/features/coach-settings/domain/useCoachSettings.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncApp/features/coach-settings/domain/useCoachSettings.ts	@typescript-eslint/no-unused-vars	1
 SwimSyncApp/features/contact/domain/useContactDetails.ts	@typescript-eslint/no-floating-promises	1
@@ -85,8 +79,6 @@ SwimSyncApp/features/public-invoice/domain/usePublicInvoice.ts	@typescript-eslin
 SwimSyncApp/features/public-package/domain/usePublicPackage.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncApp/features/reset-password/domain/useResetPassword.ts	@typescript-eslint/no-floating-promises	1
 SwimSyncApp/features/roster/dao/roster.repo.test.ts	@typescript-eslint/no-floating-promises	1
-SwimSyncApp/features/roster/domain/useRemoveStudent.ts	@typescript-eslint/no-floating-promises	1
-SwimSyncApp/lib/useCoachHasPayouts.ts	@typescript-eslint/no-floating-promises	1
 scripts/lib/comments.mjs	@typescript-eslint/no-unused-vars	1
 scripts/lib/script-traps.mjs	@typescript-eslint/no-unused-vars	1
 supabase/functions/generate-invoices/test/billing.test.ts	@typescript-eslint/no-unused-vars	5

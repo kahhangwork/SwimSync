@@ -4,7 +4,7 @@ import { PackagesTab } from "./PackagesTab";
 import type { ChildOption, PackageProduct, ParentPackage } from "../types";
 
 
-jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("./ReferralSection", () => ({ ReferralSection: () => null }));
 jest.mock("../domain/usePackageUsage", () => ({

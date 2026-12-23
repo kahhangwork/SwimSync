@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, fireEvent } from "@testing-library/react-native";
+import { render, screen } from "@testing-library/react-native";
 import { MarkTargetPanel } from "./MarkTargetPanel";
 import { StudentList } from "./StudentList";
 import { PastSessions } from "./PastSessions";
@@ -16,18 +16,16 @@ const kid = (id: string, name: string): Student => ({
 });
 
 function renderRoster(students: Student[], sessions: Session[], markTarget: { date: string } | null) {
-  const handleRemove = jest.fn();
   render(
     <>
       <MarkTargetPanel id="c1" markTarget={markTarget} todayDate="2026-10-13" windowStart={null} students={students} />
       <StudentList
-        id="c1" students={students} duplicateNames={new Set()} removingId={null}
-        handleRemove={handleRemove} openLevelFor={null} setOpenLevelFor={() => {}}
+        id="c1" students={students} duplicateNames={new Set()}
+        openLevelFor={null} setOpenLevelFor={() => {}}
       />
       <PastSessions id="c1" sessions={sessions} nothingToMark={!markTarget} />
     </>
   );
-  return { handleRemove };
 }
 
 describe("coach roster UI", () => {
@@ -44,15 +42,10 @@ describe("coach roster UI", () => {
     expect(screen.getByText("No lessons to mark yet")).toBeTruthy();
   });
 
-  it("Remove reaches handleRemove for that child, in Danger text", () => {
-    const anna = kid("a", "Anna Tan");
-    const ben = kid("b", "Ben Lim");
-    const { handleRemove } = renderRoster([anna, ben], [], { date: "2026-10-10" });
-    const removes = screen.getAllByText("Remove");
-    fireEvent.press(removes[1]);
-    expect(handleRemove).toHaveBeenCalledWith(ben);
-    expect(removes[1].props.className).toContain("text-status-danger-text");
+  it("a coach can grade a child's skills but not take the child out of the class", () => {
+    renderRoster([kid("a", "Anna Tan"), kid("b", "Ben Lim")], [], { date: "2026-10-10" });
     expect(screen.getAllByText("Skills").length).toBe(2);
+    expect(screen.queryByText(/Remove/)).toBeNull();
   });
 
   it("a past lesson's state is a status tag", () => {

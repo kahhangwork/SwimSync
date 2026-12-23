@@ -1,7 +1,7 @@
 // clock: pinnable
 import { execSync } from "node:child_process";
 import path from "node:path";
-import { launch, loginExpo, tap, EXPO, untilText, settles } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, untilText, settles, visibleText } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -28,6 +28,7 @@ function setPayNow({ uen = null, mobile = null, qrUrl = null }) {
   );
 }
 
+const SCHOOL = sql(`SELECT display_name FROM tenants WHERE id = '${TENANT}'`);
 const reference = sql(
   `SELECT reference_number FROM parent_packages WHERE id = 'ef000000-0000-0000-0000-0000000000f1'`
 );
@@ -112,10 +113,12 @@ try {
   setPayNow({ mobile: "912345678" });
   await freshLogin("coach@swimsync.test");
   await page.waitForTimeout(2500);
-  await tap(page.getByText("Settings", { exact: true }), "Settings tab");
+  await tap(page.getByText("Me", { exact: true }), "Me tab");
   await settles(page, () => location.pathname.includes("/settings"));
-  await untilText(page, ["Fallback QR image — advanced", "Your PayNow ID is set"], { visible: true });
   await untilText(page, "Your PayNow ID is set", { visible: true });
+  const me = await visibleText(page);
+  await tap(page.getByText("PayNow", { exact: true }), "PayNow row");
+  await untilText(page, "Fallback QR image — advanced", { visible: true });
   text = await page.evaluate(() => document.body.innerText);
   check(/Fallback QR image — advanced/.test(text),
     "the upload is present (collapsed) even with a PayNow ID stored",
@@ -128,21 +131,22 @@ try {
   text = await page.evaluate(() => document.body.innerText);
   check(/Upload QR Code/.test(text), "expanding it reveals the upload button");
 
-  check(/Open admin panel/.test(text),
+  check(/Admin panel/.test(me),
     "a coach who is also the tenant admin gets the admin-panel link");
 
   console.log("\n[coach] a PLAIN coach must not see the link at all");
   await freshLogin("coach-pnfb@swimsync.test");
   await page.waitForTimeout(2500);
-  await tap(page.getByText("Settings", { exact: true }), "Settings tab");
+  await tap(page.getByText("Me", { exact: true }), "Me tab");
   await settles(page, () => location.pathname.includes("/settings"));
-  await untilText(page, ["Fallback QR image — advanced", "Your PayNow ID is set"], { visible: true });
-  text = await page.evaluate(() => document.body.innerText);
-  check(!/Open admin panel/.test(text),
+  await untilText(page, "Change password", { visible: true });
+  await untilText(page, SCHOOL, { visible: true });
+  text = await visibleText(page);
+  check(!/Admin panel/i.test(text) && /Sign out/.test(text),
     "ABSENT, not disabled — a disabled link still leaks that the panel exists (§7.91)",
     text.slice(0, 600));
-  check(/Fallback QR image — advanced/.test(text),
-    "…but the fallback disclosure is still there for them (the upload refuses on press, by role)");
+  check(!/PayNow|Your school/.test(text),
+    "…and no PayNow part either: only coaches who also run the school see it (its upload always refused them)");
 } finally {
   setPayNow({});
   execSync(

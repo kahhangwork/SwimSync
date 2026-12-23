@@ -144,16 +144,16 @@ try {
     await browser.close();
   }
 
-  for (const [email, tab, name] of [
-    [PARENT, "Profile", "parent"],
-    [COACH, "Settings", "coach"],
+  for (const [email, tab, name, change] of [
+    [PARENT, "Profile", "parent", "Change Password"],
+    [COACH, "Me", "coach", "Change password"],
   ]) {
     const { browser, page } = await fresh();
     try {
       await loginExpo(page, email);
       await pressByText(page, tab);
-      await untilText(page, "Change Password", { visible: true });
-      await pressByText(page, "Change Password");
+      await untilText(page, change, { visible: true });
+      await pressByText(page, change);
       await page.locator('text="Update Password" >> visible=true').waitFor({ timeout: 30000 });
       await passwordUnder(onTop(page.getByText("New Password", { exact: true }))).fill("password456");
       await passwordUnder(onTop(page.getByText("Confirm New Password", { exact: true }))).fill("password456");
