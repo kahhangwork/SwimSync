@@ -24,8 +24,8 @@ Do the lowest number that isn't done. The two sessions work side by side only wh
 7. **Before December is billed**, below.
 
 When you finish a step, tick it here from the main folder, on `main`:
-- [ ] Step 0
-- [ ] A1 built
+- [x] Step 0 (v1.2.16, 23 Dec)
+- [x] A1 built (`feat/app-expo-58`, waits for your look at the pictures)
 - [ ] B1 built
 - [ ] Release 1 live
 - [ ] A2 built
