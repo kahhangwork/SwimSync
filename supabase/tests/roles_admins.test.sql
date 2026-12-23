@@ -24,7 +24,7 @@ SELECT pg_temp.mkuser('e0000000-0000-0000-0000-0000000000c1', 'tap-ra-coach@test
   '{"full_name":"RA Coach","role":"coach","tenant_id":"99999999-0000-0000-0000-0000000000e0"}');
 
 SELECT set_config('request.jwt.claims', '{"sub":"e0000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
-SELECT create_role('Manager', '{"operations":"edit","profile":"none","admins":"edit","pricing":"none","billing":"none","packages":"none","wages":"none","accounting":"none"}');
+SELECT create_role('Manager', '{"operations":"edit","profile":"none","admins":"edit","pricing":"view","billing":"none","packages":"none","wages":"none","accounting":"none"}');
 
 SELECT pg_temp.mkuser('e0000000-0000-0000-0000-0000000000d1', 'tap-ra-mgr@test.local',
   jsonb_build_object('role','tenant_admin','tenant_id','99999999-0000-0000-0000-0000000000e0',

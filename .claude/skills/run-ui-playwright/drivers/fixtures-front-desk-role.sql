@@ -85,10 +85,11 @@ BEGIN
     FROM tenant_role_permissions
    WHERE role_id = v_role
      AND NOT ((area = 'operations' AND level = 'edit')
-           OR (area IN ('profile','admins','pricing','billing','packages','wages','accounting') AND level = 'none'));
+           OR (area = 'pricing' AND level = 'view')
+           OR (area IN ('profile','admins','billing','packages','wages','accounting') AND level = 'none'));
   SELECT count(*) INTO n FROM tenant_role_permissions WHERE role_id = v_role;
   IF v_bad IS NOT NULL OR n <> 8 THEN
-    RAISE EXCEPTION 'front-desk fixture: Front desk is not Operations=Edit + all else None (% rows; off: %)', n, v_bad;
+    RAISE EXCEPTION 'front-desk fixture: Front desk is not Operations=Edit + Pricing=View + all else None (% rows; off: %)', n, v_bad;
   END IF;
   IF (SELECT admin_role_id FROM profiles WHERE id = 'f0de0000-0000-0000-0000-00000000ad01') IS DISTINCT FROM v_role THEN
     RAISE EXCEPTION 'front-desk fixture: the persona is not on the Front desk role';
