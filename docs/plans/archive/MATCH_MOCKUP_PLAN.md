@@ -1,5 +1,7 @@
 # Make the live admin panel look like the mock-up
 
+**Done, 23 Dec.** Release 1 is v1.2.12 and release 2 is v1.2.14. What release 2 built differently is at the end.
+
 You're right: the menu, tabs and colours shipped, but several pages kept their old layout. The lines marked ⚠ are safeguards from the risk review on 23 Dec.
 
 ## Step 1: update the mock-up. Done and approved, 23 Dec
@@ -114,3 +116,12 @@ Every commit:
 
 Before going live:
 - [ ] You approved the pictures first, and the browser run passed on the exact commit that ships.
+
+## What release 2 built differently, and accepted
+The user approved the side-by-side pictures with these differences on 23 Dec.
+- **"Mark the last N"** opens every unmarked lesson, oldest first, not only that month's.
+- **The confirm box** still keeps "Yes, generate" grey when its own check finds an unmarked lesson, as before. Only the page's Generate button follows the two-reason rule.
+- **The marking bar** counts again when the page is returned to, when Generate is pressed and at midnight, not the minute a lesson ends. Generate always counts afresh.
+- **Generate while a list of unclaimed children is loading** stays pressable, because greying it out would break the two-reason rule. The month itself is locked.
+- **"Generate renewal offers"** kept its name, because a message in the billing code uses it. Search boxes on Monthly invoices and Credit notes kept their "search by" list.
+- The permanent test is *Generate is greyed out for two reasons only* in `SwimSyncAdmin/app/(admin)/invoices/page.test.tsx`.

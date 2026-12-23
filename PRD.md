@@ -1434,8 +1434,8 @@ alongside the holiday line. The admin may not cancel **today's** lesson (refused
 
 #### The admin marks attendance on the lesson page *(implemented 2026-08-19)*
 
-**Admin panel → Lessons** (a week of every coach's lessons, grouped by day, with a
-**Needs marking** mode that lists every lesson from the business's marking floor to today
+**Admin panel → Lessons** (**Whole week** lists every coach's lessons in one table, and a
+**Need marking** mode that lists every lesson from the business's marking floor to today
 that is not fully marked — floor-scoped, never week-scoped; *(2026-08-20)* the **Lessons to mark
 tab and the Schedule section carry a badge** of that same count — red since 2026-10-13, because unmarked past lessons block billing — so
 the backlog is visible from any page) and
@@ -1744,8 +1744,18 @@ rained off) is genuinely finished and **does** seal.
 
 #### Billing months — which months are closed, and why one is still open *(implemented 2026-09-22)*
 
-Monthly invoices has one **Close the month** card *(2026-12-22)*: Generate, then the list of billing months. Each
-row is a month and its state:
+Monthly invoices opens with one card named after the month it bills, such as **Close December 2026** *(rebuilt 2026-12-23)*.
+The title, the button and the confirm box always name the same month, and it cannot change while a run is going or a
+box is open. The card has three steps: **Mark every lesson** (how many of that month's lessons are marked, the same
+lessons as Lessons to mark; after a refused run, that run's own list instead), **Generate invoices**, and **Collect
+payment** (the due date an invoice made today would get). It shows the last month that ended until that month closes,
+then the running month. **Bill an earlier month** picks an older one.
+
+**Generate is grey for two reasons only: the month has not ended, or a run is already going** (the user's decision,
+2026-12-23). A wrong count on the page can therefore never stop billing. The confirm box still lists unmarked lessons
+and refuses to continue, and the engine refuses too. There is no override.
+
+Below the steps is the list of billing months. Each row is a month and its state:
 
 | State | Meaning |
 |---|---|
@@ -1758,8 +1768,9 @@ row is a month and its state:
 - **The reason is a snapshot of the last run**, labelled *"as of last run, 14 Sep, 09:49"*.
   It does not recompute live — the billing engine stays the only copy of the rules. Fixing the
   cause and generating again refreshes it.
-- **Every month that is not closed always shows.** Only the newest **three** closed months
-  do; the rest sit behind *Show all N months*, so the card stays a few rows tall.
+- **Every month that is not closed always shows**, and so does a closed one with something left to do: an invoice
+  email that may not have arrived, a lesson recorded after billing, or a child with no parent to bill. All other
+  closed months fold into one **Past months** line *(2026-12-23)*.
 - **Acting from the card.** An open month offers **Unmarked (n)** (the existing unmarked-lessons
   list) and **Unclaimed (n)** (the existing Unclaimed modal, to invite the parent or record a
   settlement), and sets the Generate month to that month. A child who has been **claimed or
@@ -1804,7 +1815,7 @@ send is the 1 Aug generation, and delivery-tracking/retry went live 2026-08-16.
 Resend confirms it**; each email carries one Resend idempotency key, so a retry can never deliver twice. An email
 whose sender died mid-send is retried automatically **after 15 minutes**, but only within **24 hours** of the
 claim — past that its outcome is unknowable and the key has lapsed, so it is **never retried automatically**:
-the admin's **Invoices → Billing months** card shows *"N invoice emails may not have arrived"*, opening a list with
+the month's row on **Monthly invoices** shows *"N invoice emails may not have arrived"* with **Review**, opening a list with
 a per-invoice **Resend** (Billing: Edit). A human resend reuses the email's one key — choosing to resend is
 choosing to risk one duplicate. The same claim now also covers each invoice's first send, so two overlapping
 runs cannot email a parent twice.
@@ -2398,7 +2409,7 @@ cash paid always equals value granted — nothing to reconcile.
   class's own price. **The monthly run now bills ONLY ad-hoc lessons:** a covered lesson never appears on an
   invoice (D1 — no "Paid by package" lines on new invoices; old invoices keep theirs), a family whose month was
   entirely package-funded gets **no invoice and no email**, and a month with no ad-hoc lessons at all reads
-  **"Nothing to bill — all package-funded"** on Invoices → Billing months. Generate is then **optional**: pressing
+  **"Nothing to bill — all package-funded"** in Monthly invoices' list of months. Generate is then **optional**: pressing
   it issues 0 invoices and closes the month, which is what puts it on Accounting (only closed months show there,
   §7.23); package revenue itself still counts in the month each package was PAID, closed or not. The completeness
   gate, the ended-month rule, the ordering rule and the seal still govern every ad-hoc lesson exactly as before —
@@ -3199,8 +3210,9 @@ directly, and no gateway takes a percentage. What the product supplies is
   chat is not proof a message was sent, so rows never leave the queue until paid. A
   parent with no usable phone number is a **visible "no number" state** with an explanation, never a broken link. A **Copy link** action copies the
   invoice's public URL for any other channel (a "link copied" line confirms it). *(since
-  2026-11-18 WhatsApp and Copy link sit in the row's "…" menu; Mark Paid is the row's one
-  inline action, and a failed Mark Paid says why in that row.)*
+  2026-11-18 WhatsApp and Copy link sit in the row's "…" menu, and a failed Mark paid says why in that row. Since
+  2026-12-23 the row's one button follows its status: **Mark paid**, **Confirm payment** when the family says they paid,
+  even if overdue, or **Send reminder** when it is overdue and has a phone number. Mark paid is then in the "…" menu.)*
 
 - **"I've paid" → confirm** *(Phase 3, implemented 2026-08-02; the in-app LIST surface
   added 2026-08-08)*. The parent taps **I've paid** — on the tokenized page (sessionless,
@@ -3254,7 +3266,8 @@ admin can see at a glance which class at a given time has a free slot for a make
   computed when pressed, never stored (§7.95).
 - **Double-click → the lesson page** (§7.6 *The admin marks attendance on the lesson page*),
   where attendance, the substitute and guest bookings are changed. The **Lessons** page
-  (*Lessons to mark*, beside Calendar in the Schedule section) is the list form of the same data. It opens on *Needs marking* when
+  (*Lessons to mark*, beside Calendar in the Schedule section) is the list form of the same data: one table with class, time, coach,
+  location, places, how many are marked, and **Mark** *(2026-12-23)*. It opens on *Need marking* when
   any lesson needs it, and on the week otherwise or when the address asks for one *(2026-12-22)*. The
   read-only attendance audit lives under **Reports → Attendance** (with Change history).
 
@@ -3950,14 +3963,14 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
 | **Home** | Today's lessons by coach, what needs doing, last month's money, setup | *(rebuilt 2026-12-22)* **Today at the pool** shows every lesson of the day in one lane per coach, with its children and where it stands: marked, needs marking, now, next, later, holiday, cancelled. A covered lesson sits with whoever teaches it. On a narrow screen it is a list per coach. **To do** lists only what is waiting, each with a link that opens the matching list where one exists: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Money** shows what was collected of what was billed for the last month billing closed, only to a role with Billing. Home never shows what families owe. **Setup** shows until the six required steps are done. The page refreshes itself every five minutes and on coming back to the tab. |
-| **Overview** | One row per family: what it owes, package lessons left, credit waiting, and each child's payment tag | *(implemented 2026-12-22)* The first Billing tab. Needs Billing. Total owed always equals Total outstanding on Monthly invoices. Filters: Monthly students, Package students, Doesn't match. Package lessons left, the automatic label and Doesn't match also need Packages. Search covers parent and child names. See §7.4, Payment tag. |
+| **Overview** | One row per family: what it owes, package lessons left, credit waiting, and each child's payment tag | *(implemented 2026-12-22)* The first Billing tab. Needs Billing. Total owed always equals Total outstanding on Monthly invoices. Three cards show Total owed, Overdue and Credit waiting, with how many families; a bar shows package lessons left, and brothers and sisters each show their own *(2026-12-23)*. Filters: Monthly students, Package students, Doesn't match. Package lessons left, the automatic label and Doesn't match also need Packages. Search covers parent and child names. See §7.4, Payment tag. |
 | **No class yet** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |
 | **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4. A line above the table counts what is shown: "Total active students: 24", or "Showing 2 of 24 active students" once narrowed; every admin list page has one — DESIGN.md, List count, 2026-12-19.)* |
-| **Attendance** | Filter by class, coach, date range; per-student records | Read-only marks with a paged history. Operations editors can book eligible make-ups. |
-| **Monthly invoices** | All invoices with filters; mark as paid; view line items; close the month | Its address can open it filtered (`?status=overdue`). Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00. Each child on an invoice has a line of their own in its one row.)* |
-| **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons. *(2026-12-19 — Resend sits with the row's actions; why an email cannot be resent, and a long reason, open on an ⓘ.)* |
+| **Attendance** | Filter by class, coach, date range; per-student records | Read-only marks with a paged history. Operations editors can book eligible make-ups. *(2026-12-23 — dates are picked from a list of months; **Choose dates** opens From and To.)* |
+| **Monthly invoices** | All invoices with filters; mark as paid; view line items; close the month | Its address can open it filtered (`?status=overdue`). Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00. Each child on an invoice has a line of their own in its one row. Since 2026-12-23 the cards sit under the Close card, and pressing one shows exactly the invoices behind it.)* |
+| **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons. *(2026-12-19 — Resend sits with the row's actions; why an email cannot be resent, and a long reason, open on an ⓘ. 2026-12-23 — with none yet, the page says when one appears.)* |
 | **Coaches** | Coach list; create/edit accounts; view assigned classes | Shows the **business's** PayNow QR *(implemented — read-only here; it is set by the business's admin, §7.10)* |
 
 
@@ -3966,11 +3979,9 @@ differently: **a table row carries at most one inline action** (the one its stat
 **"…" menu** on Credit notes, Classes, Parents, Coaches, Locations, Admins and Roles — destructive items in red, still
 behind their confirmations. *(2026-11-18: Packages, Invoices, Levels and Platform followed — inline stays Extend /
 Record refund / Payment received, Mark Paid, Edit, and Resend or Set owner respectively; deleting a role gained its
-confirmation the same day.)* **Lessons:** a past lesson still unmarked is tagged **Blocks billing**
-(red; today's reads *Not marked* / *Partly marked*, amber), and the week tab's count is the same number as the menu badge (both read
-`tenant_unmarked_lesson_count`). **Invoices:** billing settings moved to their own card at the foot of the page, and
-when the last Generate was refused the page says why beside the button — the button itself is disabled only while a
-run is in progress. **Wages:** a rate dated 2000-01-01 reads "From the start". **Students:** a business with no levels
+confirmation the same day.)* **Lessons:** a past lesson with no marks is tagged **Not marked**
+(red; *Partly marked* is amber. It read *Blocks billing* until 2026-12-23), and the week tab's count is the same number as the menu badge (both read
+`tenant_unmarked_lesson_count`). **Invoices:** when the last Generate was refused the page says why beside the button. **Wages:** a rate dated 2000-01-01 reads "From the start". **Students:** a business with no levels
 shows a dash, not an empty dropdown. Nothing an admin can do changed — every handler and `disabled=` expression is the
 same.)*
 
@@ -4087,8 +4098,10 @@ Bookings in two classes of one name are told apart by day. No column was dropped
   Clear all restores the active view. Held by counts all purchases except
   cancellations. Sales, category defaults and renewals use the complete active catalogue
   regardless of the current page or filters.
-- **Package purchases** *(implemented)* — Awaiting confirmation and Who holds one each
-  search parent, package and reference across all pages. Both support column filters
+- **Package purchases** *(implemented)* — **Waiting for you to confirm payment (N)** and the held packages each
+  search parent, package and reference across all pages. The first shows its search and filters only above five requests.
+  A held package has a bar for lessons remaining, a **Low** tag by the same rule as Students and Home, and an **Expired** tag
+  once its end date passes *(2026-12-23)*. Both support column filters
   and 50-row pages. The pending count excludes superseded offers even when shown.
   Price uses the amount payable for pending requests. Starts uses the original date
   for a carried-over package. Refund details travel with the matching purchase.

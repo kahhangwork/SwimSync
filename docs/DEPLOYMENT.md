@@ -1859,3 +1859,8 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     The [first full run](https://github.com/kahhangwork/SwimSync/actions/runs/51244320144) failed `overview`, `packages` and `admin-table-geometry`: two expected the old wording, and one skipped a table that loaded slowly.
     The [second](https://github.com/kahhangwork/SwimSync/actions/runs/51259963949) passed all five parts on the commit that shipped. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51263240561) passed. `--expect` was not used: the last commit changes tests only.
     Ten live pages were opened in Chrome, and Home's amount still to come equalled Total outstanding.
+
+183. **Billing pages match the mock-up · v1.2.14 (§8.250, 2026-12-23).** Admin only, live at `82584ee7`, on top of the test audit session's v1.2.13 (`95a94c17`). No migration
+    (241 on production, none pending) and no function. The user approved the pictures first. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149) passed all five parts on the commit that shipped,
+    and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51297560199) passed. The last commit changes tests only, so `--expect` looked for the full commit SHA in the served pages.
+    All six live pages were opened in Chrome with no page error, and Total owed on Overview equalled Total outstanding.

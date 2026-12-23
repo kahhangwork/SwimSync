@@ -26,7 +26,6 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
 | ADMIN_REDESIGN_PLAN.md | IN PROGRESS — approved 2026-12-22; 3 pull requests, one full GitHub run each. PR 1 (releases 1 and 2) live 2026-12-22 as v1.2.5, PR 2 (releases 3a and 3b) as v1.2.6, PR 3 (release 4) 2026-12-23 as v1.2.8. Release 5 live 2026-12-23 as v1.2.10. Open until December is billed | [Admin redesign](ADMIN_REDESIGN_PLAN.md) · 27 menu links to 8 sections, one Settings area, new look. 6 releases, by 2026-12-30 where they touch billing pages |
-| MATCH_MOCKUP_PLAN.md | IN PROGRESS — approved 2026-12-23. Release 1 (pages outside the invoice screens) live 2026-12-23 as v1.2.12. Release 2 (billing pages) not started, by 2026-12-30, or after December is billed | [Match the mock-up](MATCH_MOCKUP_PLAN.md) · the live admin pages look like the approved mock-up |
 | TEST_AUDIT_ADMIN.md | IN PROGRESS — most fixes merged 2026-12-23. Left: unused billing code, after December is billed | [Admin test audit](TEST_AUDIT_ADMIN.md) · which of the 3,321 admin tests can't fail, repeat another or cover unused code |
 | TEST_AUDIT_APP.md | DONE 2026-12-23; kept here while BACKLOG cites it | [App test audit](TEST_AUDIT_APP.md) · the same for the 1,047 app tests |
 | TEST_AUDIT_DATABASE.md | IN PROGRESS — reported 2026-12-23; first fixes on their way | [Database test audit](TEST_AUDIT_DATABASE.md) · which of the 3,543 pgTAP tests can't fail or repeat another, and which permission rules nothing tests |
@@ -48,6 +47,7 @@ _The first 2026-09-27 audit checked these against SESSIONS / BACKLOG / git / mig
 
 | Plan | Status | Shipped |
 |---|---|---|
+| MATCH_MOCKUP_PLAN.md | DONE 2026-12-23 | [Match the mock-up](archive/MATCH_MOCKUP_PLAN.md) · v1.2.12 and v1.2.14 · §8.249, §8.250 |
 | ADMIN_TABLES_T0.md | DONE | [35 Admin tables](archive/ADMIN_TABLES_T0.md) · v1.2.0 · §8.238 |
 | RELEASE_VERSIONING.md | DONE | [Verified product releases](archive/RELEASE_VERSIONING.md) · [runbook](../RELEASES.md) |
 | INFORMATION_TOOLTIP_PLAN.md | DONE | [Contextual help](archive/INFORMATION_TOOLTIP_PLAN.md) · [audit](INFORMATION_TOOLTIP_INVENTORY.csv) · [coverage](INFORMATION_TOOLTIP_COVERAGE.csv) |
