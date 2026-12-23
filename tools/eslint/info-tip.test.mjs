@@ -7,7 +7,7 @@ const help = 'import { InfoTip as Hint } from "@/components/ui/InfoTip";';
 const copy = "swimsync/no-inline-explanation";
 const nesting = "swimsync/no-nested-info-tip";
 const admin = "SwimSyncAdmin/components/Heading.tsx";
-const app = "SwimSyncApp/features/billing/ui/Header.tsx";
+const app = "SwimSyncApp/features/family/ui/bits.tsx";
 
 function check(filename, jsx, expected = [], imports = "") {
   const linter = new Linter({ cwd: process.cwd() });

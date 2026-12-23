@@ -1,64 +1,30 @@
-import React, { useCallback } from "react";
-import { View, ScrollView, SafeAreaView, ActivityIndicator } from "react-native";
+import { useCallback } from "react";
+import { View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { useBilling } from "@/features/billing/domain/useBilling";
-import { useTabParam } from "@/features/billing/domain/useTabParam";
-import { Header } from "@/features/billing/ui/Header";
-import { Tabs } from "@/features/billing/ui/Tabs";
-import { InvoicesTab } from "@/features/billing/ui/InvoicesTab";
-import { PackagesTab } from "@/features/billing/ui/PackagesTab";
-import { CreditNotesTab } from "@/features/billing/ui/CreditNotesTab";
+import { useFamilyPage } from "@/features/family/domain/useFamilyPage";
+import { useOpenFromLink } from "@/features/family/domain/useOpenFromLink";
+import { FamilyScreen } from "@/features/family/ui/FamilyScreen";
+import { PaymentsBody } from "@/features/family/ui/PaymentsBody";
+import { PageHead } from "@/features/family/ui/bits";
 
-export default function BillingScreen() {
-  const {
-    activeTab,
-    setActiveTab,
-    invoices,
-    creditNotes,
-    packages,
-    products,
-    requestingId,
-    packageError,
-    loading,
-    claimingId,
-    claimPaid,
-    loadData,
-    requestPackage,
-    cancelRequest,
-    familyChildren,
-  } = useBilling();
-  useTabParam(setActiveTab);
+export default function PaymentsScreen() {
+  const page = useFamilyPage();
+  const { reload, sheets, buy } = page;
+  useOpenFromLink(page.load.family, sheets.show);
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
-    }, [loadData])
+      void reload();
+    }, [reload])
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
-      <Header />
-
-      <Tabs activeTab={activeTab} setActiveTab={setActiveTab} />
-
-      {loading ? (
-        <View className="flex-1 items-center justify-center">
-          <ActivityIndicator size="large" color="#2563eb" />
+    <FamilyScreen page={page} head={<PageHead title="Payments" />}>
+      {(family) => (
+        <View className="px-5 pt-[18px]">
+          <PaymentsBody family={family} sheets={sheets} buy={buy} />
         </View>
-      ) : (
-        <ScrollView
-          contentContainerClassName="px-5 pb-10 gap-3"
-          showsVerticalScrollIndicator={false}
-        >
-          {activeTab === "Invoices" ? (
-            <InvoicesTab invoices={invoices} claimPaid={claimPaid} claimingId={claimingId} />
-          ) : activeTab === "Packages" ? (
-            <PackagesTab packageError={packageError} packages={packages} products={products} requestingId={requestingId} requestPackage={requestPackage} cancelRequest={cancelRequest} familyChildren={familyChildren} />
-          ) : (
-            <CreditNotesTab creditNotes={creditNotes} />
-          )}
-        </ScrollView>
       )}
-    </SafeAreaView>
+    </FamilyScreen>
   );
 }

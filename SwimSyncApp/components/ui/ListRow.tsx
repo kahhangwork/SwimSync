@@ -45,7 +45,7 @@ export function ListRow({
           )
         )}
       </View>
-      {end === undefined ? <Icon name="next" size={18} color="#636363" /> : end}
+      {end === undefined ? <Icon name="next" size={22} color="#636363" /> : end}
     </TouchableOpacity>
   );
 }
@@ -54,10 +54,10 @@ export function RowCard({ children }: { children: React.ReactNode }) {
   return <View className="rounded-[12px] border border-border bg-surface px-4 py-1.5">{children}</View>;
 }
 
-export function KeyValue({ name, value, last = false }: { name: string; value: string; last?: boolean }) {
+export function KeyValue({ name, value, last = false, struck = false }: { name: string; value: string; last?: boolean; struck?: boolean }) {
   return (
     <View className={`flex-row justify-between gap-4 py-2.5 ${last ? "" : "border-b border-divider"}`}>
-      <Text className="text-app-row text-ink-secondary">{name}</Text>
+      <Text className={`max-w-[60%] text-app-row text-ink-secondary ${struck ? "line-through" : ""}`}>{name}</Text>
       <Text className="min-w-0 flex-1 text-right text-app-row font-medium text-ink" style={{ fontVariant: ["tabular-nums"] }}>
         {value}
       </Text>

@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, loginAdmin, tap, dumpText, gotoAuthed, pressByText as pressByTextShared, ADMIN, EXPO, rowAction, untilText, settles, pollUntil, rowIn, saveMarks, SAVE_TEXT } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, dumpText, gotoAuthed, ADMIN, EXPO, rowAction, untilText, settles, pollUntil, rowIn, saveMarks, SAVE_TEXT, pressByText as pressByTextShared, parentLoaded } from "./lib.mjs";
 
 const pressByText = (page, label, index = 0) =>
   pressByTextShared(page, label, index, { includeHidden: true });
@@ -229,15 +229,16 @@ try {
   const ppage = await pctx.newPage();
   ppage.on("dialog", (d) => d.accept().catch(() => {}));
   await loginExpo(ppage, "parent-guard@swimsync.test", "password123");
-  await tap(ppage.locator('a[href="/attendance"]'), "Attendance tab");
-  await untilText(ppage, ["No lessons marked yet", "No lessons have taken place yet"], { visible: true });
+  await gotoAuthed(ppage, `${EXPO}/attendance`);
+  await parentLoaded(ppage);
+  await tap(ppage.getByRole("button", { name: "Past", exact: true }), "Past");
 
   const panels = [];
   for (const [chip, expected, sibling] of [
     ["Waiting",   "No lessons marked yet",           "No lessons have taken place yet"],
     ["Newjoiner", "No lessons have taken place yet", "No lessons marked yet"],
   ]) {
-    await tap(ppage.getByText(chip, { exact: true }), `${chip} chip`);
+    await tap(ppage.getByRole("button", { name: chip, exact: true }), `${chip} chip`);
     await untilText(ppage, expected, { visible: true });
     const pt = await dumpText(ppage);
     panels.push(pt);

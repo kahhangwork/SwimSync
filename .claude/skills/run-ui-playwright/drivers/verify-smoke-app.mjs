@@ -87,6 +87,14 @@ async function visitByPress(page, label, expected, routeName) {
   await settleAndAssert(page, routeName, expected);
 }
 
+async function visitChild(page, routeName) {
+  errors = []; failedRequests = [];
+  await pressByText(page, "Account");
+  await untilText(page, KID_NAME, { visible: true });
+  await pressByText(page, KID_NAME);
+  await settleAndAssert(page, routeName, new RegExp(`${KID_NAME}\\s+(Birthday not added|\\d+ years? old)`));
+}
+
 async function checkStack(page, route, tab) {
   const url = new URL(page.url()).pathname;
   check(url === route, `${route} — URL is ${route}`, url);
@@ -110,6 +118,7 @@ async function signOut(page) {
 }
 
 const TODAY_SCREEN = /((Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+ \w+\n(\d+ lessons?(\n|, \d+ child)|All \d+ lessons are marked|Your lesson is marked|No lessons today)|No lessons today)/;
+const PARENT_HOME = /Hi \S+[\s\S]*(Your children|Where things are)/;
 const { browser, page } = await launch({ mobile: true, headless: true });
 watch(page);
 
@@ -139,29 +148,29 @@ try {
   console.log("\n[parent] every parent screen");
   await signOut(page);
   await loginExpo(page, PARENT);
-  await visit(page, "/home", "Welcome back,");
-  await visitByPress(page, KID_NAME, "Child Profile", "/home/child/[id]");
+  await visit(page, "/home", PARENT_HOME);
+  await visitChild(page, "/home/child/[id]");
   await visitByPress(page, "Edit", "Edit Child", "/home/edit-child");
-  await visit(page, "/home", "Welcome back,");
-  await visitByPress(page, "Add Child", "Additional Notes", "/home/add-child");
+  await visit(page, "/home", PARENT_HOME);
+  await visitByPress(page, "Add another child", "Additional Notes", "/home/add-child");
   await visitByPress(page, "+ Add another coach or school", "Join your coach", "/home/join-tenant");
-  await visit(page, "/attendance", "Attendance");
-  await visit(page, "/billing", "Billing");
-  await visit(page, `/billing/invoice/${INVOICE}`, "Invoice Detail");
-  await visit(page, `/billing/paynow?invoiceId=${INVOICE}`, "PayNow Payment");
-  await visit(page, "/profile", "Account Details");
-  await visit(page, "/home", "Welcome back,");
-  await visitByPress(page, "Profile", "Account Details", "/profile (tab)");
-  await visitByPress(page, "Contact Details", "Postal Code", "/profile/contact");
-  await visit(page, "/home", "Welcome back,");
-  await visitByPress(page, "Profile", "Account Details", "/profile (tab)");
-  await visitByPress(page, "Change Password", "Confirm New Password", "/profile/change-password");
-  await visit(page, "/home", "Welcome back,");
-  await visitByPress(page, "Profile", "Account Details", "/profile (tab)");
-  await visitByPress(page, "Add Child Profile", "Additional Notes", "/profile/add-child");
-  await checkStack(page, "/profile/add-child", "Profile");
+  await visit(page, "/attendance", /Lessons[\s\S]*Everyone|Lessons[\s\S]*Past/);
+  await visit(page, "/billing", /Payments[\s\S]*To pay/);
+  await visit(page, `/billing/invoice/${INVOICE}`, "INV-2026-9901");
+  await visit(page, `/billing/paynow?invoiceId=${INVOICE}`, "PayNow to");
+  await visit(page, "/profile", "Phone and address");
+  await visit(page, "/home", PARENT_HOME);
+  await visitByPress(page, "Account", "Phone and address", "/profile (tab)");
+  await visitByPress(page, "Phone and address", "Postal Code", "/profile/contact");
+  await visit(page, "/home", PARENT_HOME);
+  await visitByPress(page, "Account", "Phone and address", "/profile (tab)");
+  await visitByPress(page, "Change password", "Confirm New Password", "/profile/change-password");
+  await visit(page, "/home", PARENT_HOME);
+  await visitByPress(page, "Account", "Phone and address", "/profile (tab)");
+  await visitByPress(page, "Add a child", "Additional Notes", "/profile/add-child");
+  await checkStack(page, "/profile/add-child", "Account");
   await visitByPress(page, "+ Add another coach or school", "Join your coach", "/profile/join-tenant");
-  await checkStack(page, "/profile/join-tenant", "Profile");
+  await checkStack(page, "/profile/join-tenant", "Account");
   await visitErrorsOnly(page, "/profile/contact");
   await visit(page, "/reset-password#type=recovery", "Set New Password");
   await visit(page, "/accept-invite#type=invite", "Welcome to SwimSync");

@@ -1,51 +1,51 @@
-import React, { useCallback } from "react";
-import { ScrollView, SafeAreaView } from "react-native";
-import { useFocusEffect } from "expo-router";
-import { useChildProfile } from "@/features/child-profile/domain/useChildProfile";
-import { LoadingView } from "@/features/child-profile/ui/LoadingView";
-import { NotFoundView } from "@/features/child-profile/ui/NotFoundView";
-import { Header } from "@/features/child-profile/ui/Header";
-import { ProfileCard } from "@/features/child-profile/ui/ProfileCard";
-import { LevelCard } from "@/features/child-profile/ui/LevelCard";
-import { ClassAssignmentCard } from "@/features/child-profile/ui/ClassAssignmentCard";
-import { BalancesCard } from "@/features/child-profile/ui/BalancesCard";
-import { QuickActions } from "@/features/child-profile/ui/QuickActions";
+import { useCallback } from "react";
+import { View } from "react-native";
+import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
+import { NoteBox } from "@/components/ui/NoteBox";
+import { useFamilyPage } from "@/features/family/domain/useFamilyPage";
+import { freshAsk } from "@/features/family/domain/useLessonFilter";
+import { BackLink, ChildBody, ChildHead } from "@/features/family/ui/ChildPage";
+import { FamilyScreen } from "@/features/family/ui/FamilyScreen";
 
-export default function ChildProfileScreen() {
-  const { child, coverage, loading, loadChild, age } = useChildProfile();
+const goBack = () => (router.canGoBack() ? router.back() : router.replace("/(parent)/home"));
+
+export default function ChildScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const page = useFamilyPage();
+  const { reload, sheets } = page;
+  const child = page.load.family?.children.find((c) => c.id === id);
 
   useFocusEffect(
     useCallback(() => {
-      loadChild();
-    }, [loadChild])
+      void reload();
+    }, [reload])
   );
 
-  if (loading) {
-    return <LoadingView />;
-  }
-
-  if (!child) {
-    return <NotFoundView />;
-  }
-
   return (
-    <SafeAreaView className="flex-1 bg-ground">
-      <Header />
-
-      <ScrollView
-        contentContainerClassName="px-5 pb-10 gap-3"
-        showsVerticalScrollIndicator={false}
-      >
-        <ProfileCard child={child} age={age} />
-
-        <LevelCard child={child} />
-
-        <ClassAssignmentCard child={child} />
-
-        <BalancesCard child={child} coverage={coverage} />
-
-        <QuickActions />
-      </ScrollView>
-    </SafeAreaView>
+    <FamilyScreen
+      page={page}
+      head={
+        child ? (
+          <ChildHead child={child} onBack={goBack} onEdit={() => router.push({ pathname: "/(parent)/home/edit-child", params: { id } })} />
+        ) : (
+          <BackLink onBack={goBack} />
+        )
+      }
+    >
+      {(family) => (
+        <View className="px-5 pt-[18px]">
+          {child ? (
+            <ChildBody
+              family={family}
+              child={child}
+              sheets={sheets}
+              onSeeAll={(seg) => router.push({ pathname: "/(parent)/attendance", params: { who: id, seg, at: freshAsk() } })}
+            />
+          ) : (
+            <NoteBox tone="warning" title="This child could not be found" detail="Go back and open them again." />
+          )}
+        </View>
+      )}
+    </FamilyScreen>
   );
 }

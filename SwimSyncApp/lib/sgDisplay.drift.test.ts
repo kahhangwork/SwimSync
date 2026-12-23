@@ -26,21 +26,6 @@ const ALLOWED: { file: string; contains: string; why: string }[] = [
     why: "billing month from parts, month+year only (moved from page.tsx at invoices Stage 4)",
   },
   {
-    file: "SwimSyncApp/features/billing/domain/billingFormat.ts",
-    contains: "parseInt(month) - 1",
-    why: "billing month from parts, month+year only",
-  },
-  {
-    file: "SwimSyncApp/features/invoice-detail/domain/invoiceDetailFormat.ts",
-    contains: "parseInt(month) - 1",
-    why: "billing month from parts, month+year only",
-  },
-  {
-    file: "SwimSyncApp/features/paynow/domain/usePayNow.ts",
-    contains: "parseInt(month) - 1",
-    why: "billing month from parts, month+year only",
-  },
-  {
     file: "SwimSyncApp/features/public-invoice/domain/monthLabel.ts",
     contains: "new Date(y, m - 1, 1)",
     why: "billing month from parts, month name only",

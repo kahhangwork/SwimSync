@@ -566,6 +566,39 @@ export async function wholeWeekText(page) {
   return texts.join("\n");
 }
 
+const PARENT_TABS = { Home: "/home", Lessons: "/attendance", Payments: "/billing", Account: "/profile" };
+
+export async function parentLoaded(page) {
+  await settles(page, () => {
+    const vis = (e) => !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0;
+    return [...document.querySelectorAll('a[href="/billing"]')].some(vis) && ![...document.querySelectorAll('[aria-label="Loading"]')].some(vis);
+  });
+}
+
+export async function openParent(page, tab) {
+  await tap(onTop(page.locator(`a[href^="${PARENT_TABS[tab]}"]`)), `${tab} tab`);
+  await settles(page, (path) => location.pathname === path, PARENT_TABS[tab]);
+  await parentLoaded(page);
+  return visibleText(page);
+}
+
+export async function openChildPage(page, name) {
+  await openParent(page, "Home");
+  await tap(onTop(page.locator('[data-testid^="child-card-"]').filter({ hasText: name })), `${name}'s card`);
+  await settles(page, () => /\/home\/child\//.test(location.pathname));
+  await parentLoaded(page);
+  await waitForAny(page.getByRole("button", { name: "Edit", exact: true }));
+  return `\n${await visibleText(page)}\n`;
+}
+
+export const sheet = (page) => page.getByRole("dialog");
+export const inSheet = (page, name) => sheet(page).getByRole("button", { name, exact: true });
+export async function sheetText(page, want) {
+  await waitForAny(sheet(page).getByText(want));
+  return `\n${await sheet(page).innerText()}\n`;
+}
+export const closeSheet = (page) => tap(inSheet(page, "Close"), "close the sheet");
+
 export async function openClasses(page) {
   await gotoAuthed(page, `${EXPO}/classes`);
   await untilText(page, "My Classes", { visible: true });

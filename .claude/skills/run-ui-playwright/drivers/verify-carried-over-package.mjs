@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql, openParent, sheetText } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -15,7 +15,6 @@ function check(label, cond, detail = "") {
   results.push(!!cond);
   console.log(`${cond ? "PASS" : "FAIL"}  ${label}${detail && !cond ? ` — ${detail}` : ""}`);
 }
-const text = (page) => page.evaluate(() => document.body.innerText);
 
 const today = todaySg();
 const origStart = addDaysIso(today, -42);
@@ -69,15 +68,12 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await loginExpo(page, "cop-parent@swimsync.test");
-  await page.waitForTimeout(2500);
-  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
-  await untilText(page, "Packages", { visible: true });
-  await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await untilText(page, "lessons remaining", { visible: true });
-  const t = await text(page);
-  check("parent card: 5 lessons remaining, S$150.00 of S$300.00",
-    /5\s*\n?\s*lessons remaining/.test(t) && /S\$150\.00 of S\$300\.00/.test(t), t.slice(0, 700));
-  check("parent card: no 'carried over' label (D4)", !/carried|brought in/i.test(t));
+  const t = await openParent(page, "Payments");
+  const cards = await page.evaluate(() => document.body.innerText);
+  check("parent card: 5 of 10 lessons left", /\b5 of 10 lessons/.test(cards), t.slice(0, 700));
+  await tap(page.getByRole("button", { name: "Lessons used", exact: true }), "Lessons used");
+  const used = await sheetText(page, /10 lessons for S\$300\.00/);
+  check("parent card: no 'carried over' label (D4)", !/carried|brought in/i.test(t) && !/carried|brought in/i.test(used), used);
   await page.screenshot({ path: `${SHOT}/cop-parent.png`, fullPage: true });
 
   await page.setViewportSize({ width: 1280, height: 900 });

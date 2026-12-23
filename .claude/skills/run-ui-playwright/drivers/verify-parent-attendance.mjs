@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginExpo, tap, onTop, dumpText, untilText } from "./lib.mjs";
+import { launch, loginExpo, tap, onTop, untilText, visibleText, waitForAny, sheetText, closeSheet, gotoAuthed, parentLoaded, EXPO } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const { browser } = await launch();
@@ -15,14 +15,8 @@ const page = await ctx.newPage();
 page.on("dialog", (d) => d.accept());
 
 await loginExpo(page, "parent@swimsync.test", "password123");
-await page.waitForTimeout(3000);
-
-await tap(page.locator('a[href="/attendance"]'), "Attendance tab");
-const scope = page.getByRole("button", { name: "About Attendance", exact: true });
-await tap(scope, "attendance help");
-await untilText(page, "See upcoming lessons and attendance history for your children.", { visible: true });
-await tap(page.getByRole("button", { name: "Close help", exact: true }), "close attendance help");
-await scope.waitFor({ state: "visible" });
+await gotoAuthed(page, `${EXPO}/attendance`);
+await parentLoaded(page);
 
 const results = [];
 const check = (label, pass, detail = "") => {
@@ -44,34 +38,37 @@ async function chipBox(name) {
   });
 }
 
-const all = await chipBox("All");
-const present = await chipBox("Present");
-console.log("chip boxes:", { all, present });
-check("'All' chip is a normal chip height, not a tall capsule", all.h > 0 && all.h < 60, `${all.h}px`);
-check("'Present' chip is a normal chip height", present.h > 0 && present.h < 60, `${present.h}px`);
-check("chip is wider than tall (pill, not capsule)", all.w > all.h);
+const all = await chipBox("Everyone");
+const one = await chipBox("Julia");
+console.log("child buttons:", { all, one });
+check("'Everyone' is a normal button height, not a tall capsule", all.h > 0 && all.h < 60, `${all.h}px`);
+check("a child's button is a normal height", one.h > 0 && one.h < 60, `${one.h}px`);
+check("the button is wider than tall", all.w > all.h);
 
-await tap(page.getByRole("button", { name: "Julia", exact: true }), "Julia chip");
-await untilText(page, ["isn't in a class yet", "isn’t in a class yet"], { visible: true });
-let text = await dumpText(page);
+await tap(page.getByRole("button", { name: "Julia", exact: true }), "Julia");
+await untilText(page, "They show here once the school picks a class for Julia.", { visible: true });
+let text = await visibleText(page);
 await page.screenshot({ path: `${SHOT}/attendance-unassigned.png`, fullPage: true });
-check("Unassigned child shows the not-assigned state", /isn't in a class yet|isn’t in a class yet/.test(text));
-check("Does NOT say the misleading 'No records found'", !/No records found/.test(text));
-check("Does NOT show another child's lessons while unassigned selected", !/Saturday Beginners/.test(text));
+check("a child in no class is told the school picks one", /No lessons (yet|coming up)/.test(text) && /once the school picks a class for Julia\./.test(text));
+check("…and is not shown another child's lessons", !/Saturday Beginners/.test(text));
 
-await tap(page.getByRole("button", { name: "Ana", exact: true }), "Ana chip");
-await untilText(page, "Saturday Beginners", { visible: true });
-text = await dumpText(page);
+await tap(page.getByRole("button", { name: "Past", exact: true }), "Past");
+await untilText(page, "No past lessons yet", { visible: true });
+check("…and has no past lessons, said in words", /They show here once the coach marks them\./.test(await visibleText(page)));
+
+await tap(page.getByRole("button", { name: "Ana", exact: true }), "Ana");
+const past = onTop(page.locator('[data-testid^="past-"]'));
+await waitForAny(past);
+text = await visibleText(page);
 await page.screenshot({ path: `${SHOT}/attendance-assigned.png`, fullPage: true });
-check("Assigned child shows real lesson records", /Saturday Beginners/.test(text));
-check("Assigned child does NOT show the unassigned state", !/isn't in a class yet|isn’t in a class yet/.test(text));
+check("a child in a class shows their marked lessons, and only theirs",
+  /Saturday Beginners/.test(text) && (await past.allInnerTexts()).every((t) => /Ana,/.test(t)) && !/No past lessons yet/.test(text));
 
-await tap(page.getByRole("button", { name: "Absent", exact: true }), "Absent filter");
-await page.waitForTimeout(1500);
-text = await dumpText(page);
-await page.screenshot({ path: `${SHOT}/attendance-filter-empty.png`, fullPage: true });
-check("Empty filter result names the filter", /No absent lessons/.test(text));
-
+const [lastMarked] = await past.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-testid")));
+await tap(page.getByTestId(lastMarked), "the last lesson");
+const sheet = await sheetText(page, "Attendance");
+check("a past lesson says how it was marked, and by whom", /\nAttendance\n+(Present|Absent|Rained out|Cancelled|Holiday)\n/.test(sheet) && /\nClass coach\n+Coach /.test(sheet), sheet.replace(/\n/g, " | "));
+await closeSheet(page);
 await browser.close();
 const failed = results.filter((r) => !r).length;
 console.log(`\n=== ${results.length - failed}/${results.length} checks passed ===`);

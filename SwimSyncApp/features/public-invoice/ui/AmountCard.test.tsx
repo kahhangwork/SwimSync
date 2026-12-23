@@ -44,3 +44,15 @@ it("a paid invoice shows no due line", () => {
   setup(inv({ status: "paid" }));
   expect(screen.queryByText(/Due 26 Nov|was due/)).toBeNull();
 });
+
+it("a payment the school has not received says so, until it is claimed again", () => {
+  setup(inv({ payment_not_received: true }));
+  expect(screen.getByText("The school hasn't received this payment")).toBeTruthy();
+  expect(screen.getByText("I've paid")).toBeTruthy();
+  screen.unmount();
+  setup(inv({ payment_not_received: true, paid_claimed_at: "2026-11-27T02:00:00Z" }));
+  expect(screen.queryByText("The school hasn't received this payment")).toBeNull();
+  screen.unmount();
+  setup(inv());
+  expect(screen.queryByText("The school hasn't received this payment")).toBeNull();
+});

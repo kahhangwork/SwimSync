@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { useLocalSearchParams } from "expo-router";
 import QRCode from "qrcode";
-import { confirmAction } from "@/lib/confirm";
+import { confirmAction, showNotice } from "@/lib/confirm";
 import { buildPayNowPayload, selectPayNowProxy } from "@/lib/paynow";
 import { fetchPublicInvoice, postPublicInvoiceClaim } from "../dao/publicInvoice.api";
 import type { PublicInvoice } from "../types";
@@ -82,12 +82,13 @@ export function usePublicInvoice() {
         setClaiming(true);
         try {
           const res = await postPublicInvoiceClaim(token);
-          if (res.ok) {
-            const { paid_claimed_at } = await res.json();
-            setInvoice((prev) =>
-              prev ? { ...prev, paid_claimed_at } : prev,
-            );
-          }
+          if (!res.ok) throw new Error("the claim was refused");
+          const { paid_claimed_at } = await res.json();
+          setInvoice((prev) =>
+            prev ? { ...prev, paid_claimed_at } : prev,
+          );
+        } catch {
+          showNotice("Not saved", "That could not be saved. Check your connection and press \"I've paid\" again.");
         } finally {
           setClaiming(false);
         }

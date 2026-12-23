@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, untilText, pollUntil, ADMIN, todaySg, addDaysIso, sql, settles } from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, rowAction, rowIn, fieldSelect, pollUntil, ADMIN, todaySg, addDaysIso, sql, settles, onTop, openParent, openChildPage, sheetText, inSheet, closeSheet } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -37,36 +37,37 @@ try {
   check("Ava's lesson drew from her package, Ben's did not (D3)", drawn === AVA, drawn);
 
   await loginExpo(page, "scp-parent@swimsync.test");
-  await page.waitForTimeout(2500);
-  let t = await text(page);
-  check("home: Ava wears 'Package · 4 left'", /Ava Scp\s*\n\s*Package · 4 left/.test(t), t.slice(0, 500));
-  check("home: Ben wears 'Ad-hoc' — his sister's package is not his", /Ben Scp\s*\n\s*Ad-hoc/.test(t));
+  let t = await openParent(page, "Home");
+  const card = (name) => onTop(page.locator('[data-testid^="child-card-"]').filter({ hasText: name })).innerText();
+  const ava = await card("Ava");
+  check("home: Ava shows '4 of 5 lessons left'", /4 of 5 lessons left/.test(ava), ava);
+  const ben = await card("Ben");
+  check("home: Ben shows a price — his sister's package is not his", /S\$30\.00 a lesson/.test(ben) && !/lessons left/.test(ben), ben);
+  t = await openChildPage(page, "Ava");
+  check("Ava's page: the package is hers, not shared by all the children",
+    /4 of 5 lessons left/.test(t) && !/Shared by all your children/.test(t), t.slice(0, 600));
 
-  await tap(page.getByText("Ava Scp", { exact: true }), "Ava's card");
-  await untilText(page, "Ava's own", { visible: true });
-  t = await text(page);
-  check("Ava's profile: the package is hers, not 'shared across the family'",
-    /Package — 4 lessons left · Ava's own/.test(t), t.slice(0, 600));
-  await page.goBack();
-  await page.waitForTimeout(2000);
+  t = `\n${await openParent(page, "Payments")}\n`;
+  check("the held card says whose it is: 'Ava only'", /\nAva only\n/.test(t), t.slice(0, 600));
+  const openProduct = async (oneChild) => {
+    await tap(page.getByRole("button", { name: oneChild ? /^5 lessons, S\$150\.00[\s\S]*For one child/ : /^5 lessons, S\$150\.00[\s\S]*For all your children/ }), "a 5-lesson package");
+    return sheetText(page, "Price");
+  };
+  const one = await openProduct(true);
+  check("a one-child product asks 'Who is it for?' (two children here)",
+    /Who is it for\?/.test(one) && /Choose a child first/.test(one), one);
+  await closeSheet(page);
 
-  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
-  await untilText(page, "Packages", { visible: true });
-  await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await untilText(page, "For Ava Scp only", { visible: true });
-  t = await text(page);
-  check("the held card says whose it is: 'For Ava Scp only'", /For Ava Scp only/.test(t));
-  check("a one-child product asks 'Which child is this for?' (two children here)", /Which child is this for\?/.test(t));
-
-  const productCard = (name) => page.getByText(name, { exact: true }).locator("xpath=..");
-  await tap(productCard("SCP Shared").getByText("Request & pay", { exact: true }), "Request & pay (SCP Shared)");
-  await untilText(page, "a shared package can be bought once it is used up", { visible: true });
-  t = await text(page);
+  await openProduct(false);
+  await tap(inSheet(page, "Pay S$150.00"), "Pay (SCP Shared)");
+  t = await sheetText(page, /a shared package can be bought once it is used up/);
   check("a SHARED request is refused inline with the database's sentence (D11)",
-    /This family has a one-child package that is pending or has lessons left — a shared package can be bought once it is used up\./.test(t));
+    /This family has a one-child package that is pending or has lessons left — a shared package can be bought once it is used up\./.test(t), t);
+  await closeSheet(page);
 
-  await tap(page.getByTestId("child-picker-a5c00000-0000-0000-0000-00000000d0a0").getByRole("radio", { name: "Ben Scp", exact: true }), "Ben (picker)");
-  await tap(productCard("SCP One Child").getByText("Request & pay", { exact: true }), "Request & pay (SCP One Child)");
+  await openProduct(true);
+  await tap(inSheet(page, "Ben"), "Ben");
+  await tap(inSheet(page, "Pay S$150.00"), "Pay (SCP One Child)");
   await pollUntil(() => sql(`SELECT count(*) FROM parent_packages
                                WHERE tenant_id = '${TENANT}' AND id <> '${AVA_PKG}' AND student_id = '${BEN}'`) !== "0");
   const req = sql(`SELECT status || '|' || COALESCE(student_id::text, 'shared') FROM parent_packages

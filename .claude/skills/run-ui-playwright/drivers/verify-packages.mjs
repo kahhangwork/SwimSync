@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, settles, waitForAny } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, untilText, settles, waitForAny, onTop, openParent, openChildPage, parentLoaded, visibleText, sheetText, inSheet, closeSheet } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -13,53 +13,44 @@ try {
   console.log("\n[parent] live balance card + request flow");
   await loginExpo(page, "parent-pkg@swimsync.test");
 
-  await page.waitForTimeout(2500);
-  let text = await page.evaluate(() => document.body.innerText);
-  check(/Pablo Package\s*\n\s*Package · 9 left/.test(text),
-    "home: PABLO (Group class) wears 'Package · 9 left'", text.slice(0, 600));
-  check(/Pia Package\s*\n\s*Ad-hoc/.test(text),
-    "home: PIA (Private-only) wears 'Ad-hoc' — the package cannot pay for her class");
+  let text = await openParent(page, "Home");
+  const card = (name) => onTop(page.locator('[data-testid^="child-card-"]').filter({ hasText: name })).innerText();
+  const pablo = await card("Pablo");
+  check(/9 of 10 lessons left/.test(pablo),
+    "home: PABLO (Group class) shows '9 of 10 lessons left'", pablo);
+  const pia = await card("Pia");
+  check(/S\$70\.00 a lesson/.test(pia) && !/lessons left/.test(pia),
+    "home: PIA (Private-only) shows her price — the package cannot pay for her class", pia);
 
-  await tap(page.getByText("Pablo Package", { exact: true }), "Pablo's card");
-  await untilText(page, ["Package — ", "Mixed — ", "Ad-hoc — billed per lesson"], { visible: true });
-  text = await page.evaluate(() => document.body.innerText);
-  check(/Package — 9 lessons left · shared across the family/.test(text),
-    "child profile: Balances names the package AND that it is family-shared");
-  await page.goBack();
-  await page.waitForTimeout(2000);
+  text = await openChildPage(page, "Pablo");
+  check(/9 of 10 lessons left/.test(text) && /Shared by all your children/.test(text),
+    "child page: names the package's lessons AND that it is family-shared", text.slice(0, 600));
 
-  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
-  await untilText(page, "Packages", { visible: true });
-  await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await untilText(page, "lessons remaining", { visible: true });
-  await untilText(page, "Request & pay", { visible: true });
+  text = await openParent(page, "Payments");
+  check(/\nLessons left\n/.test(text) && /\nShared\n/.test(text), "the held package renders", text.slice(0, 600));
+  check(/\n9 of 10 lessons\n/.test(text),
+    "the card shows the LIVE count (9) — the un-invoiced lesson is subtracted", text.slice(0, 400));
+  await tap(page.getByRole("button", { name: "Lessons used", exact: true }), "Lessons used");
+  const used = await sheetText(page, /PKG-\d{4}-\d{4,}/);
+  check(/10 lessons for S\$250\.00/.test(used), "…and its popup shows what the package cost", used);
+  await closeSheet(page);
+  const starter = page.getByRole("button", { name: /^5 lessons, S\$150\.00/ });
+  check((await onTop(starter).count()) === 1, "the second product is offered");
 
-  text = await page.evaluate(() => document.body.innerText);
-  check(/10 Group Lessons/.test(text), "the held package renders");
-  check(/9\s*\n?\s*lessons remaining/.test(text),
-    "the card shows the LIVE count (9) — the un-invoiced lesson is subtracted",
-    text.slice(0, 400));
-  check(/S\$225\.00 of S\$250\.00/.test(text),
-    "…and the live value against the total");
-  check(/5 Lesson Starter/.test(text), "the second product is offered");
-
-  await tap(
-    page.locator("div").filter({ hasText: "5 Lesson Starter" }).filter({ hasNotText: "10 Group Lessons" }).getByText("Request & pay"),
-    "Request & pay (5 Lesson Starter)");
-  await settles(page, () => location.pathname.includes("/paynow"));
-  await untilText(page, "Reference:", { visible: true });
-  text = await page.evaluate(() => document.body.innerText);
-  check(/S\$150\.00/.test(text),
-    "the PayNow screen asks for the PACKAGE price (5 × $30)");
-  check(/5 Lesson Starter/.test(text), "…and names the package");
-  check(/Reference:\s*PKG-\d{4}-\d{4,}/.test(text),
+  await tap(starter, "5 lessons");
+  await sheetText(page, "Price");
+  await tap(inSheet(page, "Pay S$150.00"), "Pay S$150.00");
+  text = await sheetText(page, /PKG-\d{4}-\d{4,}/);
+  check(/Pay S\$150\.00/.test(text),
+    "the payment popup asks for the PACKAGE price (5 × $30)");
+  check(/5 lessons/.test(text), "…and names the package", text.slice(0, 300));
+  check(/PKG-\d{4}-\d{4,}/.test(text),
     "…and carries its PKG-YYYY-NNNN reference", text.slice(0, 400));
-
-  await page.goBack();
-  await page.waitForTimeout(3000);
-  text = await page.evaluate(() => document.body.innerText);
-  check(/Pending/.test(text) && /Waiting for .* to confirm/.test(text),
-    "back on Billing, the request shows as pending confirmation");
+  await closeSheet(page);
+  await parentLoaded(page);
+  text = `\n${await visibleText(page)}\n`;
+  check(/\nTo pay\nS\$150\.00\n/.test(text) && /\nCancel this package\n/.test(text),
+    "back on Payments, the order shows as still to pay", text.slice(0, 400));
 
   console.log("\n[admin] pending queue → confirm");
   await loginAdmin(page, "coach@swimsync.test");

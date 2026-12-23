@@ -6,11 +6,9 @@ SwimSyncAdmin/app/(admin)/packages/ui/LowSettingsCard.test.tsx	spy-clear-in-befo
 SwimSyncAdmin/app/(admin)/packages/ui/RefundModal.test.tsx	spy-clear-in-beforeeach	1
 SwimSyncAdmin/app/(admin)/referrals/domain/useReferrals.voidReferral.test.ts	spy-clear-in-beforeeach	1
 SwimSyncApp/components/StatusBadge.test.tsx	parent-host	1
-SwimSyncApp/features/billing/ui/InvoicesTab.test.tsx	parent-host	1
 SwimSyncApp/features/coach-settings/ui/SettingsUi.test.tsx	parent-host	1
 SwimSyncApp/features/mark-attendance/MarkAttendanceScreen.test.tsx	parent-host	1
 SwimSyncApp/features/mark-attendance/ui/StudentMarkList.test.tsx	parent-host	1
-SwimSyncApp/features/parent-home/ui/ChildrenSection.test.tsx	parent-host	1
 supabase/functions/generate-invoices/test/cancelledLessons.test.ts	gate-helper	1
 supabase/functions/generate-invoices/test/closedSpans.test.ts	gate-helper	1
 supabase/functions/generate-invoices/test/completeness.test.ts	gate-helper	1

@@ -1,7 +1,6 @@
 // clock: pinnable
 
-import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount,
-  sgLabel, sgMonthLabel, sql, tap, todaySg, visibleText, pollUntil, untilText, waitForAny, settles } from "./lib.mjs";
+import { ADMIN, EXPO, addDaysIso, launch, loginAdmin, loginExpo, rowAction, rowActionCount, sgLabel, sgMonthLabel, sql, todaySg, visibleText, pollUntil, waitForAny, settles, openParent } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const T = "da200000-0000-0000-0000-000000000001";
@@ -117,15 +116,14 @@ try {
 
   const parent = await browser.newPage({ viewport: { width: 420, height: 900 }, isMobile: true });
   await loginExpo(parent, "overdue-driver-parent@swimsync.test");
-  await tap(parent.getByText("Billing", { exact: true }), "billing tab");
-  await untilText(parent, "Overdue — was due", { visible: true });
-  check("parent: the Billing tab is actually open", /\/billing/.test(parent.url()), parent.url());
-  const body = await visibleText(parent);
-  check("parent: c4 shows 'Overdue — was due …'", body.includes(`Overdue — was due ${label(dueOf(4))}`));
-  check("parent: c3 shows 'Due <today>'", body.includes(`Due ${label(todaySg())}`));
-  check("parent: c1 shows its moved date", body.includes(`Due ${label(newDue)}`));
+  const body = await openParent(parent, "Payments");
+  const short = (iso) => sgLabel(iso, { day: "numeric", month: "short" });
+  check("parent: Payments is actually open", /\/billing/.test(parent.url()), parent.url());
+  check("parent: c4 shows 'Overdue. It was due …'", body.includes(`Overdue. It was due ${short(dueOf(4))}`), body);
+  check("parent: c3 shows 'Due <today>'", body.includes(`Due ${short(todaySg())}`));
+  check("parent: c1 shows its moved date", body.includes(`Due ${short(newDue)}`));
   check("parent: exactly one invoice reads overdue (c2 is claimed, c1 moved)",
-    body.split("Overdue — was due").length - 1 === 1);
+    body.split("Overdue. It was due").length - 1 === 1);
   await parent.close();
 
   const publicText = async (n) => {

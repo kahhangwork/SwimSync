@@ -23,6 +23,10 @@ const GLYPH = {
   clock: "clock",
   find: "search",
   eye: "eye",
+  home: "home",
+  chat: "message-circle",
+  plus: "plus",
+  save: "download",
 } as const;
 
 export type IconName = keyof typeof GLYPH;

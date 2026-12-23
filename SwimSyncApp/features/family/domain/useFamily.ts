@@ -1,0 +1,119 @@
+import { useCallback, useRef, useState } from "react";
+import { useAppStore } from "@/store/useAppStore";
+import { todayInSg } from "@/lib/lessonDates";
+import { nowMinutesInSg } from "@/lib/timeOfDay";
+import {
+  fetchClaims, fetchCreditNotes, fetchGradeScales, fetchHolidays, fetchInvoices, fetchMakeups, fetchNotices,
+  fetchPackages, fetchParent, fetchPastLessons, fetchProducts, fetchRewards, fetchSchools, fetchSessions,
+  fetchSkillProgress, fetchTrials, PAST_LIMIT,
+} from "../dao/family.repo";
+import { fetchLiveBalances } from "../dao/family.rpc";
+import type { Family } from "../types";
+import { familyOf, studentsOf } from "./family";
+import { firstDay, lastDay } from "./lessons";
+import { toPayCount } from "./money";
+
+type Answer<T> = { data: T | null; error: unknown };
+
+function must<T>(answer: Answer<T>): T {
+  if (answer.error || answer.data === null) throw new Error("a read failed");
+  return answer.data;
+}
+
+async function readFamily(session: { id: string; fullName: string }): Promise<Family> {
+  const today = todayInSg();
+  const nowMins = nowMinutesInSg();
+  const end = lastDay(today);
+  const start = firstDay(today);
+  const parent = must(await fetchParent(session));
+  const students = studentsOf(parent);
+  const ids = students.map((s) => s.id);
+  const [schools, trials, makeups, notices, past, progress, claims, invoices, packages, balances, credits, rewards] =
+    await Promise.all([
+      fetchSchools(parent.id),
+      fetchTrials(ids, start, end),
+      fetchMakeups(ids, start, end),
+      fetchNotices(ids, start, end),
+      fetchPastLessons(ids, today),
+      fetchSkillProgress(ids),
+      fetchClaims(parent.id),
+      fetchInvoices(parent.id),
+      fetchPackages(parent.id),
+      fetchLiveBalances(),
+      fetchCreditNotes(parent.id),
+      fetchRewards(parent.id),
+    ]);
+  const schoolIds = [...new Set([...must(schools).filter((s) => s.is_active).map((s) => s.tenant_id), ...students.map((s) => s.tenant_id)])];
+  const classIds = [
+    ...new Set([
+      ...students.flatMap((s) => s.student_class_enrolments.flatMap((e) => (e.is_active && e.classes ? [e.classes.id] : []))),
+      ...[...must(trials), ...must(makeups)].flatMap((b) => (b.classes ? [b.classes.id] : [])),
+    ]),
+  ];
+  const [sessions, holidays, scales, products] = await Promise.all([
+    fetchSessions(classIds, start, end),
+    fetchHolidays(schoolIds, start, end),
+    fetchGradeScales(schoolIds),
+    fetchProducts(schoolIds),
+  ]);
+  return familyOf(
+    {
+      parent,
+      schools: must(schools),
+      trials: must(trials),
+      makeups: must(makeups),
+      notices: must(notices),
+      holidays: must(holidays),
+      sessions: must(sessions),
+      past: must(past),
+      pastLimit: PAST_LIMIT,
+      scales: must(scales),
+      progress: must(progress),
+      claims: must(claims),
+      invoices: must(invoices),
+      packages: must(packages),
+      balances: must(balances),
+      products: must(products),
+      credits: must(credits),
+      rewards: must(rewards),
+    },
+    today,
+    nowMins,
+    session.fullName
+  );
+}
+
+let asked = 0;
+let shown = 0;
+
+export function useFamily() {
+  const session = useAppStore((s) => s.session);
+  const setPaymentsDue = useAppStore((s) => s.setPaymentsDue);
+  const [family, setFamily] = useState<Family | null>(null);
+  const [failed, setFailed] = useState(false);
+  const turn = useRef(0);
+
+  const load = useCallback(async (): Promise<boolean> => {
+    if (!session) return false;
+    const mine = ++turn.current;
+    const ask = ++asked;
+    try {
+      const next = await readFamily(session);
+      if (mine !== turn.current) return true;
+      setFamily(next);
+      setFailed(false);
+      if (ask > shown) {
+        shown = ask;
+        setPaymentsDue(toPayCount(next.bills));
+      }
+      return true;
+    } catch {
+      if (mine === turn.current) setFailed(true);
+      return false;
+    }
+  }, [session, setPaymentsDue]);
+
+  return { session, family, failed, load };
+}
+
+export type FamilyLoad = ReturnType<typeof useFamily>;

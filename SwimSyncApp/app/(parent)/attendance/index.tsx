@@ -1,59 +1,30 @@
-import React, { useCallback } from "react";
-import { ScrollView, SafeAreaView } from "react-native";
+import { useCallback } from "react";
+import { View } from "react-native";
 import { useFocusEffect } from "expo-router";
-import { useParentAttendance } from "@/features/parent-attendance/domain/useParentAttendance";
-import { Header } from "@/features/parent-attendance/ui/Header";
-import { ChildSelector } from "@/features/parent-attendance/ui/ChildSelector";
-import { FilterChips } from "@/features/parent-attendance/ui/FilterChips";
-import { UpcomingSection } from "@/features/parent-attendance/ui/UpcomingSection";
-import { HistoryList } from "@/features/parent-attendance/ui/HistoryList";
+import { useFamilyPage } from "@/features/family/domain/useFamilyPage";
+import { useLessonFilter } from "@/features/family/domain/useLessonFilter";
+import { FamilyScreen } from "@/features/family/ui/FamilyScreen";
+import { LessonList } from "@/features/family/ui/LessonList";
+import { LessonsHead } from "@/features/family/ui/LessonsHead";
 
-export default function AttendanceScreen() {
-  const {
-    children,
-    selectedChildId,
-    setSelectedChildId,
-    records,
-    filter,
-    setFilter,
-    loadingChildren,
-    loadingRecords,
-    hasExpectedLesson,
-    upcoming,
-    loadChildren,
-    loadAttendance,
-    selectedChild,
-    filtered,
-  } = useParentAttendance();
+export default function LessonsScreen() {
+  const page = useFamilyPage();
+  const filter = useLessonFilter(page.load.family?.children);
+  const { reload, sheets } = page;
 
   useFocusEffect(
     useCallback(() => {
-      loadChildren();
-    }, [loadChildren])
-  );
-
-  useFocusEffect(
-    useCallback(() => {
-      loadAttendance();
-    }, [loadAttendance])
+      void reload();
+    }, [reload])
   );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
-      <Header />
-
-      <ChildSelector loadingChildren={loadingChildren} children={children} selectedChildId={selectedChildId} setSelectedChildId={setSelectedChildId} />
-
-      <FilterChips filter={filter} setFilter={setFilter} />
-
-      <ScrollView
-        contentContainerClassName="px-5 pb-10 gap-2"
-        showsVerticalScrollIndicator={false}
-      >
-        <UpcomingSection loadingRecords={loadingRecords} selectedChild={selectedChild} upcoming={upcoming} records={records} />
-
-        <HistoryList loadingRecords={loadingRecords} children={children} selectedChild={selectedChild} records={records} hasExpectedLesson={hasExpectedLesson} filtered={filtered} filter={filter} />
-      </ScrollView>
-    </SafeAreaView>
+    <FamilyScreen page={page} head={<LessonsHead filter={filter} people={page.load.family?.children ?? []} />}>
+      {(family) => (
+        <View className="px-5 pt-[18px]">
+          <LessonList family={family} past={filter.past} who={filter.who} sheets={sheets} />
+        </View>
+      )}
+    </FamilyScreen>
   );
 }

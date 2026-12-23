@@ -75,3 +75,16 @@ describe("public package page: payable only while pending", () => {
     expect(screen.queryByText("I've paid")).toBeNull();
   });
 });
+
+it("a payment the school has not received says so, only while the offer waits for payment", () => {
+  mockPkg = { ...base, payment_not_received: true };
+  render(<PublicPackagePage />);
+  expect(screen.getByText("The school hasn't received this payment")).toBeTruthy();
+  screen.unmount();
+  for (const over of [{ status: "active" }, { paid_claimed_at: "2026-11-27T02:00:00Z" }, { payment_not_received: false }]) {
+    mockPkg = { ...base, payment_not_received: true, ...over };
+    render(<PublicPackagePage />);
+    expect(screen.queryByText("The school hasn't received this payment")).toBeNull();
+    screen.unmount();
+  }
+});

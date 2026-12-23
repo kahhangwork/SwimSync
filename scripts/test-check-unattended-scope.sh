@@ -20,7 +20,7 @@ t 'SwimSyncApp/features/public-package/index.tsx' REFUSE
 t 'SwimSyncApp/lib/markableFloor.ts' REFUSE
 t 'SwimSyncAdmin/lib/billingMonths.ts' REFUSE
 t 'SwimSyncApp/lib/paynow.ts' REFUSE
-t 'SwimSyncApp/features/paynow/domain/usePayNow.ts' REFUSE
+t 'SwimSyncApp/features/family/domain/usePay.ts' REFUSE
 t 'SwimSyncApp/lib/packageCoverage.ts' REFUSE
 t 'SwimSyncApp/lib/payoutBreakdown.ts' REFUSE
 t 'supabase/migrations/20270101000000_probe.sql' REFUSE

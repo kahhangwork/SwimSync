@@ -11,10 +11,10 @@ export function Footer() {
         Prefer a different package?
       </Text>
       <Link
-        href={signedIn ? "/(parent)/billing?tab=packages" : "/(auth)/login"}
+        href={signedIn ? "/(parent)/billing" : "/(auth)/login"}
         className="self-center py-3 text-body font-semibold text-primary text-center"
       >
-        Sign in to choose another in Billing → Packages
+        Sign in to choose another in Payments
       </Link>
       <Text className="text-center text-label text-ink-muted mt-2">
         SwimSync · Swim attendance & billing

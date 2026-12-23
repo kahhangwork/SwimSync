@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { loginAdmin, loginExpo, tap, rowIn, rowAction, rowActionCount, gotoAuthed, dumpText, launch, sql, ADMIN, EXPO, untilText, pickOption, fieldSelect } from "./lib.mjs";
+import { loginAdmin, loginExpo, rowIn, rowAction, rowActionCount, launch, sql, ADMIN, EXPO, untilText, pickOption, fieldSelect, openParent } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, `nxpk-${name}.png`);
@@ -108,19 +108,14 @@ await section("4. admin Make-ups: only a family with no open-ended package is wa
   await admin.screenshot({ path: shot("admin-makeup"), fullPage: true });
 });
 
-await section("5. parent Billing", async () => {
+await section("5. parent Payments", async () => {
   const page = await mobile();
   await loginExpo(page, "nxpk-parent-nia@swimsync.test");
-  await gotoAuthed(page, `${EXPO}/`);
-  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
-  await untilText(page, "Packages", { visible: true });
-  await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await untilText(page, "lessons remaining", { visible: true });
-  const text = flat(await dumpText(page, 5000));
+  const text = flat(await openParent(page, "Payments"));
   await page.screenshot({ path: shot("parent-billing"), fullPage: true });
-  check("the held package reads Valid until · No end date", /Valid until No end date/.test(text), text.slice(0, 300));
+  check("the held package reads No end date", /of 10 lessons (Shared )?No end date Lessons used/.test(text), text.slice(0, 300));
   check("Buy a package says no end date for it and weeks for the dated one",
-    /S\$300\.00 ?, no end date\./.test(text) && /valid 12 weeks from its start date/.test(text) && !/\b37\b/.test(text), text.match(/Buy a package.*/)?.[0].slice(0, 300));
+    /S\$300\.00 S\$30\.00 a lesson, no end date/.test(text) && /S\$30\.00 a lesson, use within 12 weeks/.test(text) && !/\b37\b/.test(text), text.match(/Buy a package.*/)?.[0].slice(0, 300));
 });
 
 await section("6. the public pay page", async () => {

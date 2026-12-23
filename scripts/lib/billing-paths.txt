@@ -6,6 +6,6 @@ SwimSyncAdmin/app/\(admin\)/(overview|invoices|credit-notes|packages|lessons|att
 SwimSyncAdmin/app/\(admin\)/settings/(class-types|packages|invoices)/
 SwimSyncAdmin/lib/(billingMonths|invoiceTag|packageCoverage)\.ts$
 SwimSyncApp/app/invoice/
-SwimSyncApp/features/(mark-attendance|billing|invoice-detail)/
+SwimSyncApp/features/(mark-attendance|family)/
 Swim(SyncApp|SyncAdmin)/lib/(attendance(Completeness|Payload|SaveError|Window)|creditNoteEmail|markableFloor|lessonDates)\.ts$
 Swim(SyncApp|SyncAdmin)/package-lock\.json$

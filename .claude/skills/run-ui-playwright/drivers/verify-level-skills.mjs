@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, waitForAny, openClasses } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, ADMIN, EXPO, untilText, waitForAny, openClasses, openChildPage } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -101,11 +101,8 @@ try {
     await mob.page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await untilText(mob.page, "Sign In");
     await loginExpo(mob.page, "identity@test.local");
-    await tap(mob.page.getByText("Maya Tan", { exact: true }), "Maya Tan");
-    await mob.page.waitForTimeout(3000);
-
-    const detail = await mob.page.evaluate(() => document.body.innerText);
-    check(/Date of Birth/.test(detail), "on the child detail screen");
+    const detail = await openChildPage(mob.page, "Maya");
+    check(/\nMaya Tan\n/.test(detail) && /\/home\/child\//.test(mob.page.url()), "on the child's own page");
     check(SKILLS.every((s) => detail.includes(s)),
       "the parent sees the whole curriculum for their child's level");
     check(new RegExp(NOTE).test(detail), "and the progression note");

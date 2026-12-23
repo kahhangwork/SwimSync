@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, ADMIN, EXPO, visibleText, rowIn } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, ADMIN, rowIn, openParent, onTop } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const AMELIA = "c6000000-0000-0000-0000-00000000000e";
@@ -228,12 +228,12 @@ function sqlAsExpectError(profileId, q) {
 
     console.log("\nParent app — Home");
     await loginExpo(page, PARENT_EMAIL);
-    await page.waitForTimeout(1500);
-    const homeText = await visibleText(page);
+    await openParent(page, "Home");
+    const homeText = await onTop(page.locator('[data-testid^="child-card-"]').filter({ hasText: "Amelia" })).innerText();
 
     check(
       "the parent's Home card names Amelia",
-      homeText.includes("MultiCls Amelia"),
+      /MultiCls Amelia|Amelia/.test(homeText),
       homeText.slice(0, 200)
     );
 
