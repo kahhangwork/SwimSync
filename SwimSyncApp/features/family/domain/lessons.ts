@@ -92,8 +92,8 @@ export function unmarkedLessons(input: {
     if (!m.classes) continue;
     const cls = classOf(m.classes);
     const joined = students.some((s) => s.id === m.student_id && s.student_class_enrolments.some((e) => e.is_active && e.classes?.id === cls.id && toSgDate(e.enrolled_at) <= m.session_date));
-    if (joined) add(m.student_id, cls, m.session_date, "makeup");
-    else add(m.student_id, { ...cls, categoryId: m.category_id }, m.session_date, "makeup", m.home ? Number(m.home.price_per_lesson) : null);
+    const price = joined ? cls.price : m.home ? Number(m.home.price_per_lesson) : null;
+    add(m.student_id, { ...cls, categoryId: m.category_id }, m.session_date, "makeup", price);
   }
 
   for (const student of students) {

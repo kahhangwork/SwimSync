@@ -75,7 +75,7 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
       balances: must(balances),
       products: must(products),
       credits: must(credits),
-      rewards: rewards.data ?? [],
+      rewards: rewards.error ? null : rewards.data,
     },
     today,
     nowMins,

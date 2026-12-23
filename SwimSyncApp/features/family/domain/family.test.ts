@@ -103,6 +103,17 @@ describe("lessons coming up", () => {
     expect(costText(at(f, "ben:fins:2026-12-31")!.cost!, f)).toBe("S$40.00, on December's invoice");
   });
 
+  it("…but the package it was booked with still pays for it", () => {
+    const f = build((r) => {
+      const ava = r.parent.parent_students[0].students!;
+      const classes = { ...FINS, category_id: "private" };
+      ava.student_class_enrolments.push({ ...ava.student_class_enrolments[0], classes });
+      r.makeups.push({ student_id: "ava", session_date: "2026-12-31", category_id: "group", home: { price_per_lesson: 35 }, classes });
+    });
+    expect(at(f, "ava:fins:2026-12-31")!.cost!.from).toBe("package");
+    expect(at(f, "ava:fins:2027-01-07")!.cost!.from).toBe("invoice");
+  });
+
   it("a class with no price yet is never shown as S$0.00", () => {
     const f = build((r) => { r.parent.parent_students[1].students!.student_class_enrolments[0].classes = { ...FINS, price_per_lesson: 0 }; });
     expect(costText(at(f, "ben:fins:2026-12-31")!.cost!, f)).toBe("Ask the school");
@@ -133,7 +144,7 @@ describe("lessons coming up", () => {
   });
 
   it("a reward that has expired is not promised", () => {
-    const rewards = (expires_at: string | null) => build((r) => r.rewards.push({ tenant_id: SCHOOL, expires_at })).schools[0].referral?.rewards;
+    const rewards = (expires_at: string | null) => build((r) => { r.rewards = [{ tenant_id: SCHOOL, expires_at }]; }).schools[0].referral?.rewards;
     expect(rewards(null)).toBe(1);
     expect(rewards("2026-12-23T10:01:00+08:00")).toBe(1);
     expect(rewards("2026-12-23T10:00:00+08:00")).toBe(0);

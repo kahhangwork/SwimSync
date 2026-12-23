@@ -29,7 +29,7 @@ export type FamilyRows = {
   balances: LiveBalanceRow[];
   products: ProductRow[];
   credits: CreditRow[];
-  rewards: RewardRow[];
+  rewards: RewardRow[] | null;
 };
 
 export const studentsOf = (parent: ParentRow): StudentRow[] =>
@@ -40,7 +40,7 @@ function offOf(type: string | null, value: number | null): string | null {
   return type === "percent" ? `${Number(value)}% off` : `${formatSgd(value)} off`;
 }
 
-function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[], products: ProductRow[], now: number): School[] {
+function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | null, products: ProductRow[], now: number): School[] {
   const credit = new Map(parent.parent_tenant_balances.map((b) => [b.tenant_id, Number(b.credit_balance)]));
   const everyPackage = (r: SchoolRow) =>
     products.every(
@@ -61,7 +61,7 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[], p
         ? {
             code: r.referral_code,
             off: everyPackage(r) ? offOf(r.tenants.referral_discount_type, r.tenants.referral_discount_value) : null,
-            rewards: rewards.filter((w) => w.tenant_id === r.tenant_id && (!w.expires_at || Date.parse(w.expires_at) > now)).length,
+            rewards: !rewards ? null : rewards.filter((w) => w.tenant_id === r.tenant_id && (!w.expires_at || Date.parse(w.expires_at) > now)).length,
           }
         : null,
   }));

@@ -181,6 +181,9 @@ describe("a read that fails is an error, never S$0.00 or an empty list", () => {
     mockDb.fail.add("fetchRewards");
     await open(Payments);
     expect(screen.getByText("Ben, 4 lessons in November")).toBeTruthy();
+    fireEvent.press(screen.getByText("Invite a friend"));
+    await settle();
+    expect(screen.getByText("Your rewards could not be loaded.")).toBeTruthy();
   });
 
   it("after a good load, a failed one keeps the page and says it may be old", async () => {
