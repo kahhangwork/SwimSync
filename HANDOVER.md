@@ -392,8 +392,8 @@ the user has deleted `scripts/billing-freeze.txt` and the admin redesign is live
 The [plan](docs/plans/ADMIN_REDESIGN_PLAN.md) records what was built differently.
 
 **Before December is billed:** nightly 2 on 31 Dec, which the user already approved, on the exact version that is live. Then S1's final checks below.
-**Waiting on the user:** compare Total owed on Overview with Total outstanding on Monthly invoices, on the live site. Schools should not upload a logo
-until December's invoices are out.
+**Checked by the user on the live site, 2026-12-23 (v1.2.10):** Total owed on Overview matches Total outstanding on Monthly invoices.
+Schools should not upload a logo until December's invoices are out.
 
 ### Wave 16 and v1.2.1 · released
 
