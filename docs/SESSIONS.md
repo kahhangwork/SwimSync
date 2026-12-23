@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.252** | 2026-12-23 | Test audit finished; class prices follow Pricing access, live as v1.2.13 | plans/TEST_AUDIT_ENGINE_BROWSER.md · TEST_AUDIT_DATABASE.md · DEPLOYMENT #182 |
 | **8.250** | 2026-12-23 | Admin billing pages match the mock-up, live as v1.2.14 | plans/archive/MATCH_MOCKUP_PLAN.md · DEPLOYMENT #183 |
 | **8.249** | 2026-12-23 | Admin pages outside billing match the mock-up, live as v1.2.12; Roles fixes as v1.2.11 | plans/archive/MATCH_MOCKUP_PLAN.md · DEPLOYMENT #180 · #181 |
 | **8.248** | 2026-12-23 | Admin redesign release 5 and the test audit fixes live as v1.2.10 | plans/ADMIN_REDESIGN_PLAN.md · TEST_AUDIT_ADMIN.md · DEPLOYMENT #179 |
