@@ -229,6 +229,7 @@ describe("AccountingPage before the first closed month", () => {
     rpcMock.mockImplementationOnce(() => new Promise((resolve) => { fail = resolve; }) as never);
     render(<AccountingPage />);
     await screen.findByText("Loading figures…");
+    await waitFor(() => expect(rpcMock).toHaveBeenCalled());
     expect(drawing()).toBeNull();
     await act(async () => fail({ data: null, error: { message: "months down" } }));
     expect(screen.getByText("months down")).toBeTruthy();
