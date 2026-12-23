@@ -38,10 +38,14 @@ jest.mock("./dao/children.repo", () => require("./testing/saveHarness").children
 jest.mock("@/lib/supabase", () => require("./testing/saveHarness").supabaseTripwire);
 jest.mock("@/components/Toast", () => () => null);
 const mockSetLessonsToMark = jest.fn();
+const mockCoach = { id: "profile-1", fullName: "Daniel Lim" };
+let mockSession: typeof mockCoach | null = mockCoach;
 jest.mock("@/store/useAppStore", () => {
   const { showToast } = require("./testing/saveHarness");
   const store = {
-    session: { id: "profile-1", fullName: "Daniel Lim" },
+    get session() {
+      return mockSession;
+    },
     showToast,
     setLessonsToMark: (n: number) => mockSetLessonsToMark(n),
   };
@@ -162,6 +166,7 @@ function saved(class_id: string, date = TODAY): Record<string, string> {
 
 beforeEach(() => {
   resetHarness();
+  mockSession = mockCoach;
   mockPush.mockClear();
   mockSetLessonsToMark.mockClear();
   mockNow = 16 * 60 + 40;
@@ -207,6 +212,16 @@ describe("Today", () => {
     expect(card("stroke").getByText("Now")).toBeTruthy();
     expect(card("little").getByText("Not marked")).toBeTruthy();
     expect(within(screen.getByTestId(`lesson-row-junior-${TODAY}`)).getByText("Abel and Sara")).toBeTruthy();
+  });
+
+  it("while the sign-in is still loading, nothing is said to be marked", async () => {
+    mockSession = null;
+    render(<TodayScreen />);
+    await act(async () => {});
+    expect(screen.queryByText(/Everything is marked|No lessons today/)).toBeNull();
+    mockSession = mockCoach;
+    screen.rerender(<TodayScreen />);
+    await waitFor(() => expect(hasCard("stroke")).toBe(true));
   });
 
   it("opening Today, opening a later lesson and looking at a child writes nothing", async () => {

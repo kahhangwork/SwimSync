@@ -165,3 +165,4 @@ try {
   if (passed !== results.length) process.exitCode = 1;
   console.log(`\n${passed}/${EXPECTED_CHECKS} checks passed`);
 }
+process.exit();

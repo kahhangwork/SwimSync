@@ -28,7 +28,7 @@ export function useToday() {
     weekStart: today,
     weekEnd: addDays(today, 13),
   });
-  const { loadData } = load;
+  const { loadData, session } = load;
 
   const [ready, setReady] = useState(false);
   const turn = useRef(0);
@@ -47,10 +47,10 @@ export function useToday() {
   const onFocus = useCallback(async () => {
     const mine = ++turn.current;
     await loadData();
-    if (mine !== turn.current) return;
+    if (mine !== turn.current || !session) return;
     setReady(true);
     setRefresh((n) => n + 1);
-  }, [loadData]);
+  }, [loadData, session]);
 
   const setTouched = useCallback((key: string, touched: boolean) => {
     setStarted((prev) => {
