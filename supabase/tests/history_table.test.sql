@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 00:30+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(44);
+SELECT plan(48);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -137,6 +137,21 @@ SELECT pg_temp.as_user(18);
 SELECT is(history_table(pg_temp.q())->>'total','3','Operations View');
 SELECT pg_temp.as_user(19);
 SELECT is(history_table(pg_temp.q())->>'total','3','Operations Edit');
+RESET ROLE;
+INSERT INTO audit_log (id,tenant_id,actor_id,action,entity_type,entity_id,old_value,new_value,created_at)
+VALUES (pg_temp.sid(3001),pg_temp.sid(1),pg_temp.sid(10),'class_terms_changed','Class',pg_temp.sid(3002),
+  '{"title":"Lane","price_per_lesson":66.66}',
+  '{"price_per_lesson":77.77,"paid_coach_id":null,"class":{"title":"Lane","price_per_lesson":77.77}}',app_now());
+SET LOCAL ROLE authenticated;
+SELECT ok(history_table(pg_temp.q())::text !~ 'price_per_lesson|66\.66|77\.77'
+  AND history_table(pg_temp.q())->'rows' @> '[{"action":"class_terms_changed","new_value":{"class":{"title":"Lane"}}}]',
+  'a role without Pricing sees the class change but no price');
+SELECT is(history_table(pg_temp.q('{"search":"77.77"}'))->>'total','0','a role without Pricing cannot search for a class price');
+SELECT ok(history_table(pg_temp.q(),'change')::text !~ 'price_per_lesson','a role without Pricing has no price in the change filter');
+SELECT pg_temp.as_user(10);
+SELECT ok(history_table(pg_temp.q('{"search":"77.77"}'))->'rows' @>
+  '[{"old_value":{"price_per_lesson":66.66},"new_value":{"price_per_lesson":77.77,"class":{"price_per_lesson":77.77}}}]',
+  'the owner still sees the class price in the history');
 SELECT pg_temp.as_user(12);
 SELECT pg_temp.denied('Coach');
 SELECT pg_temp.as_user(13);
