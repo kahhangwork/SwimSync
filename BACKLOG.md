@@ -664,6 +664,23 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
+### Repair the five database tests that can't fail — **S** `[2026-12-23]`
+Five database tests pass even when the thing they name is broken.
+
+**Why:** they look like protection and give none.
+
+**Notes:** tests only, so the 2027-01-01 billing freeze doesn't stop them. Repair four and remove the first. Show each repaired one failing without its rule.
+
+| Test in `supabase/tests/` | Fix |
+|---|---|
+| `document_name_snapshot`, "a pre-snapshot row is NULL" | Remove: it reads back a value it set itself |
+| `package_draw_at_marking`, "49: the D6 guard sorts after" | Read the names from `pg_trigger`, not from the test |
+| `roles_money`, "the coach still reaches their own class" | Add a lesson, then expect 1, not `>= 0` |
+| `roles_money`, "coach_serves_parent is callable" | Run it as the coach, then expect true |
+| `roles_permissions`, "commit-time role check" | Wrap the line above it, which does the work |
+
+Found by the [database test audit](docs/plans/TEST_AUDIT_DATABASE.md), section 2.
+
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
 
