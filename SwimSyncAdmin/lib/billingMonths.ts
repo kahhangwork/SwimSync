@@ -76,6 +76,8 @@ export const RECENT_RUNS = 5;
 const INCOMPLETE = "incomplete_attendance";
 const EARLIER = "earlier_month_unbilled";
 const NOTHING = "nothing_to_bill";
+export const UNPRICED = "class_without_price";
+export const UNPRICED_FALLBACK = "A class is still priced S$0. Press Generate to see which.";
 export const WRITE_FAILED = "invoice_write_failed";
 export const WRITE_FAILED_FALLBACK = "Some invoices could not be saved. Press Generate again.";
 const ERROR = "error";
@@ -104,6 +106,7 @@ export function reasonFor(run: BillingRun): string {
   if (run.status === WRITE_FAILED) {
     return run.message ?? WRITE_FAILED_FALLBACK;
   }
+  if (run.status === UNPRICED) return run.message ?? UNPRICED_FALLBACK;
   if ((run.unclaimed_billable ?? 0) > 0) {
     const n = run.unclaimed_billable!;
     return `${n} ${plural(n, "lesson has", "lessons have")} no parent to bill`;
@@ -288,7 +291,7 @@ export function monthTone(row: BillingMonthRow): StatusTone {
     case "open": {
       const run = row.recentRuns[0];
       if (!run || run.sealed) return "warning";
-      if (run.status === ERROR || run.status === INCOMPLETE || run.status === WRITE_FAILED) return "danger";
+      if (run.status === ERROR || run.status === INCOMPLETE || run.status === WRITE_FAILED || run.status === UNPRICED) return "danger";
       if ((run.unclaimed_billable ?? 0) > 0) return "danger";
       if (run.status === EARLIER && run.earlier_unbilled_month) return "danger";
       return "warning";

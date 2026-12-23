@@ -12,6 +12,7 @@ import { tallyClasses } from "./domain/tally.ts";
 import { reduceUnclaimed } from "./domain/unclaimed.ts";
 import { incompleteAttendanceStop } from "./domain/hardStop.ts";
 import { dropDrawnLessons } from "./domain/drawn.ts";
+import { unpricedClasses, unpricedStop } from "./domain/unpriced.ts";
 import { writeInvoices } from "./domain/invoices.ts";
 import { sealAndReport } from "./domain/seal.ts";
 import * as repo from "./dao/billing.repo.ts";
@@ -86,6 +87,7 @@ async function generateForTenant(
     classesIncomplete,
     classesComplete,
     unclaimedAttendance,
+    unpricedLessons,
   } = tallyClasses({ ...phase1, tenantId, monthStart, monthEnd, todayDate, log });
 
   const { unclaimedStudents, unclaimedBillable } = await reduceUnclaimed(
@@ -104,6 +106,16 @@ async function generateForTenant(
     tenantId, billingMonth, mode, force, log,
   });
   if ("stop" in drawn) return drawn.stop;
+
+  if (unpricedLessons.length) {
+    const invoiced = await repo.readExistingInvoices(supabase, tenantId, billingMonth);
+    const unpriced = unpricedClasses(unpricedLessons, parentItems, new Set(invoiced.map((i) => i.parent_id)));
+    if (unpriced.length) {
+      return unpricedStop({
+        tenantId, billingMonth, mode, force, unpriced, unclaimedBillable, unclaimedStudents, log,
+      });
+    }
+  }
 
   const tTally = performance.now();
 

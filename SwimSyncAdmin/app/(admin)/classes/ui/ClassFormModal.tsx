@@ -7,21 +7,28 @@ import { DAYS } from "../constants";
 import { capitalize } from "../domain/classRows";
 import type { useClassForm } from "../domain/useClassForm";
 import type { Coach } from "../types";
+import { PriceAndCoach, type CoachChange, type PriceChange } from "./PriceAndCoach";
 import type { Enums } from "@/lib/database.overrides";
 
 export function ClassFormModal({
   form,
   coaches,
+  price,
+  coach,
+  seesPrice,
 }: {
   form: ReturnType<typeof useClassForm>;
   coaches: Coach[];
+  price: PriceChange | null;
+  coach: CoachChange | null;
+  seesPrice: boolean;
 }) {
   const {
     showModal,
     setShowModal,
     saving,
     saveError,
-    editingId,
+    editing,
     title,
     setTitle,
     coachId,
@@ -37,8 +44,6 @@ export function ClassFormModal({
     setsPrice,
     rate,
     setRate,
-    correctInPlace,
-    setCorrectInPlace,
     dayLock,
     categories,
     categoryId,
@@ -47,16 +52,20 @@ export function ClassFormModal({
     setCapacity,
     colour,
     setColour,
-    moneyChanged,
     pickerOptions,
     handleSubmit,
   } = form;
 
+  const busy = saving || !!coach?.saving || !!price?.saving;
+  const unsaved = !!coach?.isOpen || !!price?.isOpen;
+  const close = () => setShowModal(false);
+
   return (
     <Modal
-      title={editingId ? "Edit Class" : "Create New Class"}
+      title={editing ? "Edit Class" : "Create New Class"}
       open={showModal}
-      onClose={() => setShowModal(false)}
+      onClose={close}
+      dismissDisabled={busy}
       size="lg"
     >
       <div className="space-y-4">
@@ -67,7 +76,8 @@ export function ClassFormModal({
           onChange={setTitle}
         />
 
-        <div className="grid grid-cols-2 gap-3">
+        <div className={editing ? undefined : "grid grid-cols-2 gap-3"}>
+        {!editing && (
         <div>
           <label className="block text-body font-medium text-ink-secondary mb-1.5">
             Coach
@@ -85,6 +95,7 @@ export function ClassFormModal({
             ))}
           </select>
         </div>
+        )}
 
         <div>
           <label className="block text-body font-medium text-ink-secondary mb-1.5">
@@ -173,23 +184,19 @@ export function ClassFormModal({
               page.
             </p>
           </div>
-          {setsPrice ? (
+          {editing ? null : setsPrice ? (
             <Field
-              label="Rate per Lesson (S$)"
+              label="Price per lesson (S$)"
               placeholder="40"
               type="number"
               value={rate}
               onChange={setRate}
             />
-          ) : !editingId ? (
+          ) : (
             <p className="self-end rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
-              Your role can&apos;t set prices, so this class starts at S$0 a lesson. Ask someone with Pricing access to set the price before its first lesson. Lessons on earlier days stay at S$0 unless the price is saved as “Fixing a mistake”.
+              Your role can&apos;t set prices, so this class starts at S$0 a lesson. Ask someone with Pricing access to set the price. Invoices can&apos;t be generated for its lessons until then.
             </p>
-          ) : rate ? (
-            <p className="self-end text-body text-ink-secondary">
-              Rate per lesson: S${Number(rate).toFixed(2)}. Your role can&apos;t change it.
-            </p>
-          ) : null}
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -247,40 +254,6 @@ export function ClassFormModal({
           </div>
         </div>
 
-        {moneyChanged && (
-          <div className="rounded-card border border-status-warning-border bg-status-warning-bg p-3 space-y-2">
-            <p className="text-body font-medium text-status-warning-text">
-              You changed the price or coach. Which is this?
-            </p>
-            <label className="flex items-start gap-2 text-body text-status-warning-text">
-              <input
-                type="radio"
-                className="mt-1"
-                checked={!correctInPlace}
-                onChange={() => setCorrectInPlace(false)}
-              />
-              <span>
-                <strong>A change from today.</strong> Lessons already taught
-                keep the old rate, and invoices and coach pay for them are
-                unaffected.
-              </span>
-            </label>
-            <label className="flex items-start gap-2 text-body text-status-warning-text">
-              <input
-                type="radio"
-                className="mt-1"
-                checked={correctInPlace}
-                onChange={() => setCorrectInPlace(true)}
-              />
-              <span>
-                <strong>Fixing a mistake.</strong> The old value was never
-                right, so past lessons are re-valued too. Blocked if the month
-                has already been invoiced or paid out.
-              </span>
-            </label>
-          </div>
-        )}
-
         {saveError && (
           <p className="text-body text-status-danger-text bg-status-danger-bg rounded-card px-3 py-2">
             {saveError}
@@ -291,18 +264,27 @@ export function ClassFormModal({
           <Button
             variant="outline"
             className="flex-1"
-            onClick={() => setShowModal(false)}
+            onClick={close}
+            disabled={busy}
           >
             Cancel
           </Button>
           <Button
             className="flex-1"
-            disabled={saving}
+            disabled={saving || unsaved}
             onClick={handleSubmit}
           >
-            {saving ? "Saving…" : editingId ? "Save Changes" : "Create Class"}
+            {saving ? "Saving…" : editing ? "Save Changes" : "Create Class"}
           </Button>
         </div>
+
+        {unsaved && (
+          <p className="text-label text-ink-secondary">Save or cancel the price or coach change below first.</p>
+        )}
+
+        {editing && (
+          <PriceAndCoach editing={editing} coaches={coaches} price={price} coach={coach} seesPrice={seesPrice} locked={saving} />
+        )}
       </div>
     </Modal>
   );

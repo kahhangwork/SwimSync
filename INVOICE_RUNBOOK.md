@@ -12,7 +12,7 @@ the "bill the *previous* month" detail.
 > On/after the **1st**: finish marking last month's attendance → **admin.swimsync.sg → Billing → Monthly invoices** →
 > check the card says **Close LAST month** (it does by default) →
 > **Generate invoices for LAST month** → if it says lessons are unmarked, **get them marked and come
-> back** (there is no override) → confirm → eyeball the results → tell parents to pay →
+> back** (there is no override) → if it says a class is still priced S$0, **set its price there and generate again** → confirm → eyeball the results → tell parents to pay →
 > mark **Paid** as money lands.
 
 ---

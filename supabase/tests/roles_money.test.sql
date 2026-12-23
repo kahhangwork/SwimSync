@@ -68,8 +68,9 @@ INSERT INTO invoices (tenant_id, id, parent_id, billing_month, gross_amount, cre
 SELECT '99999999-0000-0000-0000-0000000000c0', 'c0400000-0000-0000-0000-000000000001', p.id, '2026-02', 30, 0, 30, 'outstanding'
   FROM parents p WHERE p.profile_id = 'c0000000-0000-0000-0000-0000000000b1';
 
-SELECT ok(coach_serves_parent((SELECT id FROM parents WHERE profile_id = 'c0000000-0000-0000-0000-0000000000b1')) IS NOT NULL,
-  'fixture: coach_serves_parent is callable (the coach arm had something to serve)');
+INSERT INTO lesson_sessions (class_id, session_date)
+VALUES ('c0100000-0000-0000-0000-000000000001', '2026-09-12');
+SELECT set_config('tap.parent', (SELECT id::text FROM parents WHERE profile_id = 'c0000000-0000-0000-0000-0000000000b1'), true);
 
 CREATE OR REPLACE FUNCTION pg_temp.as_user(p_uid TEXT) RETURNS VOID AS $$
   SELECT set_config('request.jwt.claims', json_build_object('sub', p_uid, 'role', 'authenticated')::text, true) $$ LANGUAGE sql;
@@ -95,6 +96,8 @@ SELECT is((SELECT count(*)::int FROM payment_records WHERE invoice_id = 'c040000
   1, 'BILLING EDIT: reads the payment record it made');
 
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000c1');
+SELECT is(coach_serves_parent(current_setting('tap.parent')::uuid), TRUE,
+  'fixture: this coach does serve the family');
 SELECT is((SELECT count(*)::int FROM invoices), 0, 'the serving coach reads no invoices');
 SELECT is((SELECT count(*)::int FROM payment_records), 0, 'the serving coach reads no payment records');
 UPDATE invoices SET net_amount = 0.01 WHERE id = 'c0400000-0000-0000-0000-000000000001';
@@ -104,7 +107,7 @@ SELECT is((SELECT net_amount FROM invoices WHERE id = 'c0400000-0000-0000-0000-0
 SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ SELECT confirm_invoice_paid('c0400000-0000-0000-0000-000000000001') $$,
   'P0001', 'not allowed to confirm this invoice', 'the serving coach cannot confirm the family''s invoice paid (§7.287)');
-SELECT is((SELECT count(*)::int FROM lesson_sessions WHERE class_id = 'c0100000-0000-0000-0000-000000000001') >= 0, TRUE,
+SELECT is((SELECT count(*)::int FROM lesson_sessions WHERE class_id = 'c0100000-0000-0000-0000-000000000001'), 1,
   'the coach still reaches their own class (operations arm untouched)');
 
 SELECT pg_temp.as_user('c0000000-0000-0000-0000-0000000000d1');

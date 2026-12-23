@@ -192,6 +192,7 @@ SELECT is(pg_temp.held('f0000000-0000-0000-0000-0000000000a1'),
   pg_temp.role_of('99999999-0000-0000-0000-0000000000f1', 'full_admin'),
   'the outgoing owner becomes a co-admin on Full admin (P6)');
 SELECT lives_ok($$ SET CONSTRAINTS ALL IMMEDIATE $$, 'the transfer satisfies the commit-time role check');
+SET CONSTRAINTS ALL IMMEDIATE;
 
 SELECT * FROM finish();
 ROLLBACK;

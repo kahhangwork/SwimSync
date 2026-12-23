@@ -78,10 +78,11 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 |------|--------|
 | `level_table.test.sql` | Level and skill choices, ordered skill details, equal order numbers resolved by Assessment label order then ID, current and former students, global next order and tenant isolation |
 | `location_table.test.sql` | Location filters, active and retired class counts, archive exclusion, next order, tenant isolation and paging beyond 1,000 |
+| `wrong_person_refused.test.sql` (177) | 34 admin functions called as another school's admin, a view-only admin, the class's own coach, another coach and a parent, each checked by its refusal message. Three calls are left out because that person may make them: `preview_package_price` for the view-only admin, `close_student_enrolment` and `set_students_active` for the class's own coach. Plus five table rules (invoices, packages, settlements, make-up and trial bookings) |
 | `history_table.test.sql` | SGT date boundaries, hidden actors, changed fields, tenant access, exact order across 1,001 tied timestamps |
 | `holiday_table.test.sql` | Holiday dates, namesakes and voided attendance counts across pages, roles and tenants, including 1,001 dates |
 | `coach_table.test.sql` | Coach access, disabled status, namesakes, complete active class lists, filter choices and page boundaries |
-| `class_table.test.sql` | Active and retired scope, coach and location choices, weekday and numeric sorts, enrolments, upcoming trials and 1,001 tied classes |
+| `class_table.test.sql` (73) | A role without Pricing gets no class price and can't sort or filter by it. Active and retired scope, coach and location choices, weekday and numeric sorts, enrolments, upcoming trials and 1,001 tied classes |
 | `one_parent_per_child.test.sql` | Reject second parent links by insert, update or merge. Allow unclaimed students, siblings, repeated invitations and relinking after unlinking |
 | `parent_table.test.sql` | Family visibility, inactive scope, linked children, payment permissions and 1,002 ordered rows. Refreshes statistics after the bulk insert, or the query can stall (DEPLOYMENT #168) |
 | `unassigned_table.test.sql` | Trial exclusions at 00:30 SGT, namesakes, shared sibling balances, access changes and 1,001 tied students. Refreshes statistics after the bulk insert (DEPLOYMENT #169) |
@@ -137,7 +138,7 @@ _pgTAP DB tests — `supabase/tests/*.test.sql` (run by `supabase test db`):_
 | `student_package_coverage.test.sql` (22) | the per-child payment-method verdict: the **discriminating case** (a Private-package family's Group-only child is `ad_hoc`, not "10 left"), NULL-category covers all, an **inactive** enrolment never covers, the no-enrolment tenant-scoped fallback, date-expired active packages excluded **in SQL**, a **future-start package does not cover yet** (`20260815000400` — a real regression when start dates became explicit), an **exhausted package is `package · 0`, never `ad_hoc`** (the affordability rule pinned OUT of the predicate by a `pg_proc`-source grep), **RLS parity** (parent-role verdict == admin-role verdict for the same child — the silent-mislabel catcher), sibling counts shared, a coach gets no package verdict at all, anon refused, and — since Wave 2 — a real **`'mixed'`** assertion (a child in a covered category AND an uncovered one) with its counter-case (two classes in the SAME category is one category, so `ad_hoc`, never `'mixed'`). That slot used to hold a pin asserting `one_active_enrolment_per_student` still existed, deliberately, so the day it was dropped would be loud; it worked — the index drop turned this file red on the first run |
 | `scripts/test-contact-contract.sh` | Exercises the installed triggers with shared app cases, legacy edits, upserts, mixed writes and rollback. The local seed helper plants historical values in isolation. `contact_enforcement.test.sql` covers role restrictions, stale writes and retries. |
 | `student_contacts.test.sql` | International and Singapore forms, malformed values and foreign numbers sharing a suffix. `referrals.test.sql` checks two spellings of one number at activation. `contactPhone.test.ts` checks both clients and country search without Intl.DisplayNames. |
-| `student_claims.test.sql` (50) | parents claiming their own child: the disclosure surface (a surname-only overlap returns **nothing**; an unjoined tenant is **refused**, not handed an empty set; a claimed child is never a candidate; masking happens in SQL), the phone signal matching across `+65` vs 8 digits, the **tripwire** that a non-matching child is created exactly as before, Confirm **not** linking, the pending block **with a NULL dob on both sides** (fails on `=`), claim RLS both ways, approve auto-declining competing claims, the dob enrichment, **undo**, `list_student_claims()` seeing a parent `profiles_select` hides (§7.48), and the contract: a parent can no longer INSERT a student directly while the admin still can |
+| `student_claims.test.sql` (50) | parents claiming their own child: the disclosure surface (a surname-only overlap returns **nothing**; an unjoined tenant is **refused**, not handed an empty set; a claimed child is never a candidate; masking happens in SQL), the phone signal matching across `+65` vs 8 digits, the **tripwire** that a non-matching child is created exactly as before, Confirm **not** linking, the pending block **with a NULL dob on both sides** (fails on `=`), claim RLS both ways, approve auto-declining competing claims, the dob enrichment, **undo**, `list_student_claims()` seeing a parent `profiles_select` hides (§7.48), and the contract: since `20261223000300` nobody signed in can INSERT a student directly, admins included; children are added only through the checked functions |
 | `student_merge.test.sql` | Provisional phone review, stale edits, claim locks, explicit clearing, correction and atomic retry. Also covers folding a duplicate into the row with the history: five refusals (cross-tenant, both-marked, **wrong direction**, invoiced duplicate, same row) each asserting `students` did not shrink; the move of parent links, trial bookings and settlements with **global counts unchanged** — a merge moves rows, never destroys them; and §7.46's guard, proved by **creating a cascading FK at runtime** and asserting the merge refuses |
 | `trial_onboarding.test.sql` (35) | a child before their parent: FOUR refusal shapes for `add_unclaimed_student()` (parent, cross-tenant coach, **the class's own coach** — the ONGOING arm is admin-only since §7.202 — and anon) each asserting `students` did not grow, the **tenant derived from the class** (nothing downstream would catch a wrong one — §7.42), `created_by` = the calling **admin** (who now does the add), a trial enrolment closed on its own date, **session idempotency** (two walk-ins on one date share ONE session — §7.43), the plain-English duplicate name+DOB error, settlement RLS, and `link_invited_parent()` incl. same-parent idempotency vs a different parent refused |
 | `rename_student.test.sql` (13) | the admin's `rename_student()`: anon/parent/other-tenant-admin all refused (the **parent-on-their-own-child** refusal is the one that matters — §7.42), empty name rejected, the happy path + an audit row, and the collision heart — a NULL-DOB same-name active duplicate is **refused by the probe** (proven red by removing it — §7.154), a non-NULL and an inactive-row collision refused (probe + index backstop), a same-name **different-DOB** child allowed, and the snapshot boundary: a rename leaves `invoice_items.student_name` untouched (§7.7) |
@@ -1943,7 +1944,7 @@ until a reset, so this caution stands.
   `BillingMonthsCard.test.tsx` cover the "may not have arrived" list.
 - **pgTAP roles** — `roles_permissions` (54: seeding, the gate's truth table, grid validation, owner-only CRUD,
   escalation, P6, the commit-time check via `SET CONSTRAINTS … IMMEDIATE`), `roles_operations` (24),
-  `roles_money` (34 — incl. the coach money arm gone, the tenants column map, the price/schedule split),
+  `roles_money` (43 — incl. the coach money arm gone, the tenants column map, the price/schedule split, class prices hidden without Pricing),
   `roles_admins` (26 — delegation, owner protection, P12). Each proven red against its migration's DOWN (or, for
   D, against the old RPC bodies alone: 10 fail). `payment_collection` #20–22 now pin the coach's REFUSAL (P11);
   `admin_management` #7 pins the outcome, not the guard's exception (§7.294's neighbour: RLS now hides the row).
@@ -1972,6 +1973,15 @@ until a reset, so this caution stands.
   `check-driver-floors.sh` refuses a driver with no `process.exit()`. The hang is real (`locations`, 2026-12-18); its cause is unknown.
 - **`scripts/test-check-comment-ratchet.sh` (CI)** — the pre-commit hook runs `check-comment-ratchet.sh --staged`, which refuses a new opt-out
   marker or prose comment in the staged tree.
+
+### 2026-12-23 — price and coach apart, and the S$0 stop (§8.253)
+
+- **pgTAP** `class_price_coach_split.test.sql`: who may change each, what settled money refuses, how far a dated change reaches, and that unpaid payouts are cleared.
+  `front_desk_prices_not_wages.test.sql`: which roles changed, and that no role without Wages can read coach pay by table, function or rule.
+- **pgTAP** repaired: the five tests that couldn't fail (`docs/plans/TEST_AUDIT_DATABASE.md`, section 2).
+- **Deno** `unpriced.test.ts`: a S$0 class makes no invoices and closes nothing, `force` included. Trials, packages and families already invoiced don't trigger it.
+- **vitest (admin):** `useTermChange`, `periods` and `ClassFormWindow` (an open change never carries over to another class); `useUnpriced` and the Invoices page (setting a price on the spot).
+- **Driver** `verify-class-terms.mjs` rewritten for the two Change boxes. It covers Edit Class, not the S$0 message: no driver covers that.
 
 ### 2026-12-23 — Accounting's paid and outstanding bar (§8.251)
 
@@ -2205,9 +2215,10 @@ All three in CI; every case was red on the code before its fix.
   `useScheduleSections.test.ts` (one section per lesson, §7.96).
 - **vitest (admin):** `weekdayOrder` (§7.380), `libImports` (§7.250), `billableStatuses` (all three code trees, §7.5),
   `tailwind` (content globs + CSS comments, both apps, §7.191 §7.181), `adminMarkup` (radio names, `sr-only` headers,
-  self-sorting tables below a loading switch, §7.291 §7.399 §7.249), `setStateUpdaters` (both apps, §7.331) drift
+  self-sorting tables below a loading switch, §7.291 §7.399 §7.249; it follows both sort hooks, but only knows a flag with "loading" in its name), `setStateUpdaters` (both apps, §7.331) drift
   tests; `RequiresTenant.test.tsx` (first render test of the entry gate, §7.91); `useSubstitutes.test.ts` (a stale
-  reload never repaints, §7.133); `classColours.test.ts` frozen key list (§7.364).
+  reload never repaints, §7.133); `classColours.test.ts` frozen key list (§7.364);
+  `RolesSection.test.tsx` (a role list keeps its sort after a save, and editing stays locked until the new roles arrive).
 - Each proven red against its past mistake, most against the real pre-fix file; command and output per row in
   `GOTCHA_TRIAGE.json`.
 

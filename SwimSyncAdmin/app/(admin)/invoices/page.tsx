@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useInvoiceList } from "./domain/useInvoiceList";
 import { useTenantBilling } from "./domain/useTenantBilling";
 import { useUnclaimed } from "./domain/useUnclaimed";
+import { useUnpriced } from "./domain/useUnpriced";
 import { useOrphans } from "./domain/useOrphans";
 import { usePendingDebits } from "./domain/usePendingDebits";
 import { useGenerate } from "./domain/useGenerate";
@@ -23,6 +24,7 @@ import { CloseMonthCard } from "./ui/CloseMonthCard";
 import { BillingMonthsCard } from "./ui/BillingMonthsCard";
 import { ConfirmGenerateModal } from "./ui/ConfirmGenerateModal";
 import { BlockedLessonsModal } from "./ui/BlockedLessonsModal";
+import { UnpricedClassesModal } from "./ui/UnpricedClassesModal";
 import { ReminderQueue } from "./ui/ReminderQueue";
 import { ChangeDueDateModal } from "./ui/ChangeDueDateModal";
 import { useInvoiceAccess } from "./domain/useInvoiceAccess";
@@ -41,15 +43,17 @@ function InvoicesInner() {
   const list = useInvoiceList();
   const tenant = useTenantBilling();
   const { tenantId, isPlatformAdmin, businessName } = tenant;
-  const { canChangeDue } = useInvoiceAccess(isPlatformAdmin);
+  const { canChangeDue, canSetPrice } = useInvoiceAccess(isPlatformAdmin);
   const unclaimed = useUnclaimed();
   const orphans = useOrphans(tenantId);
   const debits = usePendingDebits(tenantId);
   const months = useBillingMonths();
   const [lookingUp, setLookingUp] = useState(false);
+  const unpriced = useUnpriced();
   const generate = useGenerate({
     tenantId,
     setUnclaimed: unclaimed.setUnclaimed,
+    setUnpriced: unpriced.setUnpriced,
     afterGenerate: async () => {
       list.load();
       if (tenantId) await debits.loadPendingDebits(tenantId);
@@ -79,7 +83,7 @@ function InvoicesInner() {
     setGenMonth: generate.setGenMonth,
     latestBillableMonth: generate.latestBillableMonth,
     generating: generate.generating,
-    dialogOpen: lookingUp || generate.showConfirm || unclaimed.unclaimed.length > 0 || generate.blockedLessons.length > 0,
+    dialogOpen: lookingUp || generate.showConfirm || unclaimed.unclaimed.length > 0 || generate.blockedLessons.length > 0 || unpriced.unpriced.length > 0,
     tenantId,
   });
   const blocked = generateBlockedReason(months.rows, close.month);
@@ -175,6 +179,12 @@ function InvoicesInner() {
       <BlockedLessonsModal
         blockedLessons={generate.blockedLessons}
         onClose={() => generate.setBlockedLessons([])}
+      />
+
+      <UnpricedClassesModal
+        fix={unpriced}
+        canSetPrice={canSetPrice}
+        onSave={(c) => unpriced.savePrice(c, generate.setGenResult)}
       />
 
       <ConfirmGenerateModal

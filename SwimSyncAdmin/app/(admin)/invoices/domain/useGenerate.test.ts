@@ -23,6 +23,7 @@ const KID: UnclaimedStudent = {
 };
 
 const setUnclaimed = vi.fn();
+const setUnpriced = vi.fn();
 const afterGenerate = vi.fn(async () => {});
 const afterAnyRun = vi.fn();
 
@@ -31,7 +32,7 @@ function engineReplies(body: unknown, ok = true) {
 }
 
 async function generate() {
-  const h = renderHook(() => useGenerate({ tenantId: "tenant-A", setUnclaimed, afterGenerate, afterAnyRun }));
+  const h = renderHook(() => useGenerate({ tenantId: "tenant-A", setUnclaimed, setUnpriced, afterGenerate, afterAnyRun }));
   await act(() => h.result.current.handleGenerate());
   return h.result.current;
 }
@@ -84,5 +85,25 @@ describe("useGenerate: a failed invoice save is never called unmarked attendance
     const r = await generate();
     expect(r.genResult).toMatch(/^Error: 2 families were not billed/);
     expect(setUnclaimed).toHaveBeenCalledWith([KID]);
+  });
+});
+
+describe("useGenerate: a class still priced S$0", () => {
+  const TADPOLES = { class_id: "c1", class_title: "Tadpoles", day_of_week: "saturday", start_time: "09:00:00", first_session_date: "2026-11-07", lessons: 3 };
+
+  it("opens the price popup instead of an error, and still reloads the month's runs", async () => {
+    engineReplies({ status: "class_without_price", invoices_created: 0, sealed: false, unpriced: [TADPOLES], message: "Tadpoles…" });
+    const r = await generate();
+    expect(setUnpriced.mock.calls).toEqual([[[TADPOLES]]]);
+    expect(r.genResult).toBeNull();
+    expect(afterGenerate).not.toHaveBeenCalled();
+    expect(afterAnyRun).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the engine's words as an error if no class is named", async () => {
+    engineReplies({ status: "class_without_price", invoices_created: 0, sealed: false, message: "A class is still priced S$0." });
+    const r = await generate();
+    expect(setUnpriced).not.toHaveBeenCalled();
+    expect(r.genResult).toMatch(/^Error: .*A class is still priced S\$0\./);
   });
 });

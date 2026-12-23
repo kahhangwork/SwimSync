@@ -32,6 +32,7 @@ TESTS=(
   test/speed.test.ts
   test/trials.test.ts
   test/unclaimed.test.ts
+  test/unpriced.test.ts
   test/wave6.test.ts
   ../credit-note-emails/test/core.test.ts
   ../credit-note-emails/test/email.test.ts

@@ -11,7 +11,6 @@ const check = (label, pass, detail = "") => {
   console.log(`${pass ? "PASS" : "FAIL"}  ${label}${detail ? ` — ${detail}` : ""}`);
 };
 
-const DB = "postgresql://postgres:postgres@127.0.0.1:54322/postgres";
 import { execSync } from "node:child_process";
 const sql = (q) =>
   execSync(
@@ -30,73 +29,66 @@ const openEdit = async () => {
   await page.waitForTimeout(600);
 };
 
-const ratesBefore = Number(sql("SELECT count(*) FROM class_rates"));
+const terms = () => sql(
+  "SELECT string_agg(r.effective_from || ' ' || r.price_per_lesson || ' ' || p.full_name, ', ' ORDER BY r.effective_from) FROM class_rates r JOIN classes k ON k.id = r.class_id JOIN coaches c ON c.id = r.paid_coach_id JOIN profiles p ON p.id = c.profile_id WHERE k.title LIKE 'Saturday Beginners%'"
+);
+const priceOn = (day) => sql(
+  `SELECT price_per_lesson FROM class_rate_on((SELECT id FROM classes WHERE title LIKE 'Saturday Beginners%'), ${day})`
+);
+const section = (name) => page.getByRole("region", { name, exact: true });
+const saved = (name) => section(name).getByRole("status").waitFor({ timeout: 8000 });
+
+const OTHER = "ClsTerms Ben";
+sql(
+  `INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change) VALUES ('00000000-0000-0000-0000-000000000000', 'd6000000-0000-0000-0000-0000000000b1', 'authenticated', 'authenticated', 'clsterms-ben@swimsync.test', 'x', app_now(), '{\"provider\":\"email\"}', jsonb_build_object('full_name', '${OTHER}', 'role', 'coach', 'tenant_id', (SELECT tenant_id FROM classes WHERE title = 'Saturday Beginners')), app_now(), app_now(), '', '', '', '')`
+);
+await page.reload();
+await page.waitForTimeout(1500);
+
+const before = terms();
 await openEdit();
 await page.getByPlaceholder("e.g. Saturday Beginners").fill("Saturday Beginners AM");
-let body = await page.innerText("body");
-check(
-  "renaming does NOT show the correct-vs-change prompt",
-  !/Which is this\?/i.test(body)
-);
 await page.getByRole("button", { name: /Save Changes/i }).click();
 await page.waitForTimeout(1500);
-check(
-  "a rename records no new dated terms row",
-  Number(sql("SELECT count(*) FROM class_rates")) === ratesBefore,
-  `${ratesBefore} → ${sql("SELECT count(*) FROM class_rates")}`
-);
+check("the class is renamed", sql("SELECT count(*) FROM classes WHERE title = 'Saturday Beginners AM'") === "1");
+check("a rename leaves every price and coach period alone", terms() === before, terms());
 
 await openEdit();
-await page.getByPlaceholder("40").fill("55");
-await page.waitForTimeout(400);
-body = await page.innerText("body");
-check("changing the price shows the correct-vs-change prompt", /Which is this\?/i.test(body));
-check(
-  "the prompt explains that past lessons keep the old rate",
-  /Lessons already taught\s+keep the old rate/i.test(body.replace(/\s+/g, " ")) ||
-    /keep the old rate/i.test(body)
-);
-await page.screenshot({ path: shot("class-terms-prompt.png"), fullPage: true });
+check("the form shows the price and the coach as their own rows",
+  /S\$25\.00 a lesson/.test(await section("Price").innerText()) && /Marcus/.test(await section("Coach").innerText()));
+await page.getByRole("button", { name: "Change price" }).click();
+await page.getByText(/it is S\$25\.00/).waitFor({ timeout: 8000 });
+check("Save price waits for a new price", await page.getByRole("button", { name: "Save price" }).isDisabled());
+await page.getByLabel("New price (S$)").fill("55");
+const box = await page.getByRole("button", { name: "Save price" }).boundingBox();
+const win = await page.getByText("Edit Class", { exact: true }).locator("xpath=ancestor::div[contains(@class,'max-h-')]").boundingBox();
+check("Save price is in view without scrolling", !!box && !!win && box.y + box.height <= win.y + win.height);
+await page.screenshot({ path: shot("class-change-price.png"), fullPage: true });
+await page.getByRole("button", { name: "Save price" }).click();
+await saved("Price");
+check("a lesson from 2020 keeps its price", priceOn("DATE '2020-01-01'") === "25.00", priceOn("DATE '2020-01-01'"));
+check("a lesson today takes the new price", priceOn("app_today()") === "55.00", priceOn("app_today()"));
 
-const changeRadio = page.getByRole("radio", { name: /^A change from today\./ });
-check("the non-destructive option is preselected", await changeRadio.isChecked());
+await page.getByRole("button", { name: "Change price" }).click();
+await page.getByText(/it is S\$55\.00/).waitFor({ timeout: 8000 });
+await page.getByLabel("New price (S$)").fill("60");
+await page.getByRole("button", { name: "Save price" }).click();
+await saved("Price");
+check("the price row shows the new price at once", /S\$60\.00 a lesson/.test(await section("Price").innerText()));
+check("a typo saved today is corrected in place", priceOn("app_today()") === "60.00" && terms().split(", ").length === 2, terms());
 
-await page.getByRole("button", { name: /Save Changes/i }).click();
-await page.waitForTimeout(1500);
-
-const priceThen = sql(
-  "SELECT price_per_lesson FROM class_rate_on((SELECT id FROM classes WHERE title LIKE 'Saturday Beginners%'), DATE '2020-01-01')"
-);
-const priceNow = sql(
-  "SELECT price_per_lesson FROM class_rate_on((SELECT id FROM classes WHERE title LIKE 'Saturday Beginners%'), today_sg())"
-);
-check("a lesson from 2020 still prices at the ORIGINAL rate", priceThen === "25.00", `got ${priceThen}`);
-check("a lesson today prices at the NEW rate", priceNow === "55.00", `got ${priceNow}`);
-check(
-  "the displayed price on the class row follows today's rate",
-  /55/.test(await (await rowIn(page.locator("table"), "Saturday Beginners")).innerText())
-);
-
-await openEdit();
-await page.getByPlaceholder("40").fill("60");
-await page.waitForTimeout(400);
-await page.getByRole("radio", { name: /^Fixing a mistake\./ }).check();
-await page.getByRole("button", { name: /Save Changes/i }).click();
-await page.waitForTimeout(1500);
-
-const afterFix = sql(
-  "SELECT price_per_lesson FROM class_rate_on((SELECT id FROM classes WHERE title LIKE 'Saturday Beginners%'), today_sg())"
-);
-const stillOld = sql(
-  "SELECT price_per_lesson FROM class_rate_on((SELECT id FROM classes WHERE title LIKE 'Saturday Beginners%'), DATE '2020-01-01')"
-);
-check("a correction updates today's rate", afterFix === "60.00", `got ${afterFix}`);
-check(
-  "a correction rewrites only the period it belongs to, not the earlier one",
-  stillOld === "25.00",
-  `2020 rate is ${stillOld}`
-);
-
+await page.getByRole("button", { name: "Change coach" }).click();
+const coaches = page.getByLabel("New coach");
+await page.getByText(/On .* it is .*Marcus/).waitFor({ timeout: 8000 });
+await coaches.selectOption({ label: OTHER });
+await page.screenshot({ path: shot("class-change-coach.png"), fullPage: true });
+await page.getByRole("button", { name: "Save coach" }).click();
+await saved("Coach");
+check("changing the coach leaves the price alone", priceOn("app_today()") === "60.00" && terms().endsWith(`60.00 ${OTHER}`), terms());
+await page.getByRole("button", { name: "Dismiss" }).click();
+await (await rowIn(page.locator("table"), "Saturday Beginners")).filter({ hasText: OTHER }).waitFor({ timeout: 8000 });
+const listed = await (await rowIn(page.locator("table"), "Saturday Beginners")).innerText();
+check("the class list shows the new price and coach", /60/.test(listed) && listed.includes(OTHER), listed.replace(/\s+/g, " "));
 await page.screenshot({ path: shot("class-terms-final.png"), fullPage: true });
 await browser.close();
 

@@ -1,32 +1,130 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
+import type { ClassRow } from "../types";
 import { ClassFormModal } from "./ClassFormModal";
 
-type Form = Parameters<typeof ClassFormModal>[0]["form"];
+type Props = Parameters<typeof ClassFormModal>[0];
 
-function show(form: Partial<Form>) {
-  render(<ClassFormModal coaches={[]} form={{
-    showModal: true, setShowModal: vi.fn(), editingId: null, title: "", coachId: "", day: "", startTime: "", endTime: "",
-    locationId: "", rate: "", setsPrice: true, dayLock: "open", categories: [], categoryId: "", capacity: "", colour: null,
-    moneyChanged: false, pickerOptions: [], saving: false, saveError: null, ...form,
-  } as Form} />);
+const cls = { id: "c1", title: "Tadpoles", coach_id: "k1", coach_name: "Ann", price_per_lesson: 30 } as ClassRow;
+const coaches = [{ id: "k1", full_name: "Ann" }, { id: "k2", full_name: "Ben" }] as Props["coaches"];
+
+function change<T>(over: object = {}) {
+  return {
+    isOpen: false, loading: false, was: null, next: null, from: "2026-12-05", setFrom: vi.fn(), saving: false,
+    error: null, saved: null, typed: "", setTyped: vi.fn(), today: null, open: vi.fn(), close: vi.fn(), submit: vi.fn(), ...over,
+  } as unknown as T;
 }
 
-it("a role that sets prices gets the rate field", () => {
+function show(form: Partial<Props["form"]>, props: Partial<Props> = {}) {
+  const all: Props = {
+    coaches, price: change(), coach: change(), seesPrice: true,
+    form: {
+      showModal: true, setShowModal: vi.fn(), editing: null, title: "", coachId: "", day: "", startTime: "", endTime: "",
+      locationId: "", rate: "", setsPrice: true, dayLock: "open", categories: [], categoryId: "", capacity: "", colour: null,
+      pickerOptions: [], saving: false, saveError: null, ...form,
+    } as Props["form"],
+    ...props,
+  };
+  render(<ClassFormModal {...all} />);
+  return all;
+}
+const button = (name: string) => screen.queryByRole<HTMLButtonElement>("button", { name });
+
+it("a new class asks for its price and coach in the one form", () => {
   show({});
-  expect(screen.getByText("Rate per Lesson (S$)")).toBeTruthy();
+  expect(screen.getByText("Price per lesson (S$)")).toBeTruthy();
+  expect(button("Change price")).toBeNull();
+  expect(button("Change coach")).toBeNull();
 });
 
 it("a role that cannot set prices is told a new class starts at S$0", () => {
-  show({ setsPrice: false });
-  expect(screen.queryByText("Rate per Lesson (S$)")).toBeNull();
-  expect(screen.getByText(/starts at S\$0 a lesson.*before its first lesson/)).toBeTruthy();
+  show({ setsPrice: false }, { price: null });
+  expect(screen.queryByText("Price per lesson (S$)")).toBeNull();
+  expect(screen.getByText(/starts at S\$0 a lesson.*Invoices can't be generated/)).toBeTruthy();
 });
 
-it("a role that only sees prices reads the rate, and one that cannot sees nothing", () => {
-  show({ setsPrice: false, editingId: "c1", rate: "35" });
-  expect(screen.getByText(/Rate per lesson: S\$35\.00/)).toBeTruthy();
+it("an existing class shows its price and coach, each with its own Change", () => {
+  const { price, coach } = show({ editing: cls });
+  expect(within(screen.getByRole("region", { name: "Price" })).getByText("S$30.00 a lesson")).toBeTruthy();
+  expect(within(screen.getByRole("region", { name: "Coach" })).getByText("Ann")).toBeTruthy();
+  fireEvent.click(button("Change price")!);
+  expect(price!.open).toHaveBeenCalledWith("c1");
+  expect(coach!.open).not.toHaveBeenCalled();
+});
+
+it("a role that only sees prices gets no Change price, and one that cannot see them gets no price row", () => {
+  show({ editing: cls }, { price: null });
+  expect(screen.getByText("S$30.00 a lesson")).toBeTruthy();
+  expect(button("Change price")).toBeNull();
   document.body.innerHTML = "";
-  show({ setsPrice: false, editingId: "c1", rate: "" });
+  show({ editing: { ...cls, price_per_lesson: null } }, { price: null, seesPrice: false });
+  expect(screen.queryByRole("region", { name: "Price" })).toBeNull();
   expect(screen.queryByText(/S\$/)).toBeNull();
+  expect(button("Change coach")).toBeTruthy();
+});
+
+it("a role that cannot edit classes sees the coach but cannot change it", () => {
+  show({ editing: cls }, { coach: null });
+  expect(screen.getByText("Ann")).toBeTruthy();
+  expect(button("Change coach")).toBeNull();
+  expect(button("Change price")).toBeTruthy();
+});
+
+it("the row shows a price just saved, not the one the form opened with", () => {
+  show({ editing: cls }, { price: change({ today: { from: "2026-12-05", value: 35 }, saved: { value: 35, from: "2026-12-05", until: null } }) });
+  expect(screen.getByText("S$35.00 a lesson")).toBeTruthy();
+  expect(screen.queryByText(/S\$30/)).toBeNull();
+  expect(screen.getByRole("status").textContent).toBe("Saved: S$35.00 from 5 Dec 2026.");
+});
+
+it.each([["", true], ["0", true], ["30", true], ["35", false]])("Save price with %j typed is blocked: %s", (typed, blocked) => {
+  const { price } = show({ editing: cls }, {
+    price: change({ isOpen: true, typed, was: { from: "2000-01-01", value: 30 }, next: { from: "2026-12-20", value: 40 } }),
+  });
+  expect(screen.getByText(/On 5 Dec 2026 it is S\$30\.00\. Your change covers lessons from that day until 20 Dec 2026, when it becomes S\$40\.00/)).toBeTruthy();
+  expect(button("Save price")!.disabled).toBe(blocked);
+  fireEvent.click(button("Save price")!);
+  expect(vi.mocked(price!.submit).mock.calls).toEqual(blocked ? [] : [[35]]);
+});
+
+it("price and coach cannot be opened while the class details are saving", () => {
+  for (const saving of [true, false]) {
+    document.body.innerHTML = "";
+    show({ editing: cls, saving });
+    expect(button("Change price")!.closest("fieldset")!.disabled).toBe(saving);
+    expect(button("Change coach")!.closest("fieldset")!.disabled).toBe(saving);
+  }
+});
+
+it("the class details cannot be saved over an unfinished price change", () => {
+  show({ editing: cls }, { price: change({ isOpen: true }) });
+  expect(button("Save Changes")!.disabled).toBe(true);
+  expect(screen.getByText("Save or cancel the price or coach change below first.")).toBeTruthy();
+});
+
+it("a saved coach change says to calculate coach pay again", () => {
+  show({ editing: cls }, { coach: change({ saved: { value: "k2", from: "2026-12-05", until: "2026-12-09" } }) });
+  expect(screen.getByRole("status").textContent).toBe(
+    "Saved: Ben from 5 Dec 2026 to 9 Dec 2026. If coach pay was already calculated for these lessons, calculate it again.",
+  );
+});
+
+it.each([["", true], ["k1", true], ["k2", false]])("Save coach with %j chosen is blocked: %s", (typed, blocked) => {
+  const { coach } = show({ editing: cls }, { coach: change({ isOpen: true, typed, was: { from: "2000-01-01", value: "k1" } }) });
+  expect(button("Save coach")!.disabled).toBe(blocked);
+  fireEvent.click(button("Save coach")!);
+  expect(vi.mocked(coach!.submit).mock.calls).toEqual(blocked ? [] : [["k2"]]);
+});
+
+it.each([
+  ["a price", {}, { price: change<Props["price"]>({ isOpen: true, saving: true }) }],
+  ["the class", { saving: true }, {}],
+])("the form cannot be closed while %s is saving", (_, form, props) => {
+  const busy = show({ editing: cls, ...form }, props);
+  fireEvent.click(button("Dismiss")!);
+  expect(busy.form.setShowModal).not.toHaveBeenCalled();
+  document.body.innerHTML = "";
+  const idle = show({ editing: cls });
+  fireEvent.click(button("Dismiss")!);
+  expect(idle.form.setShowModal).toHaveBeenCalledWith(false);
 });

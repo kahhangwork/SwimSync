@@ -7,8 +7,9 @@ Scope: `supabase/tests/*.sql`, 135 files, 3,543 tests, at `680ac2b4`. The audit 
 The owner approved four things on 2026-12-23: the refusal tests, hiding class prices from roles without Pricing, closing the direct child insert, and a PRD line saying the platform admin may record refunds. Repeats stay: they are cheap extra checks on security.
 
 - Done: `wrong_person_refused.test.sql` (section 1) and G4, G5 and G6 in `partial_payment_followups` (section 2).
-- Next: class prices and the child insert, each with a migration. Then the PRD line.
-- Not approved yet: the five tests that can't fail, and section 4.
+- Done, live with v1.2.13: class prices, the child insert and the PRD line.
+- Done, live with v1.2.16: the five tests that can't fail (`aa009063`).
+- Not approved yet: section 4.
 
 ## Result
 
@@ -60,11 +61,11 @@ With the permission check deleted, nothing goes red for: `mark_payout_paid`, `ge
 | Test | Why | Fix |
 |---|---|---|
 | `partial_payment_followups` :249 "G4: a coach cannot write off a balance" and :263 "G6: an admin of tenant B cannot…" | Billing. The $5 debt is typed in with no credit behind it, so a later check refuses with the same error code | Fixed: they check the message |
-| `document_name_snapshot` :116 "a pre-snapshot row is NULL…" | The test sets the value to NULL, then reads it back | Remove |
-| `package_draw_at_marking` :546 "49: the D6 guard sorts after…" | Compares two names typed in the test | Read the names from `pg_trigger` |
-| `roles_money` :106 "the coach still reaches their own class" | Checks a count is `>= 0` | Add a lesson, then expect 1 |
-| `roles_money` :70 "fixture: coach_serves_parent is callable" | Never NULL, and it runs as the owner | Run it as the coach, then expect true |
-| `roles_permissions` :195 "…commit-time role check" | Runs `SELECT 1`. The line above it does the work | Wrap that line |
+| `document_name_snapshot` :116 "a pre-snapshot row is NULL…" | The test sets the value to NULL, then reads it back | Fixed: removed |
+| `package_draw_at_marking` :546 "49: the D6 guard sorts after…" | Compares two names typed in the test | Fixed: reads the names from `pg_trigger` |
+| `roles_money` :106 "the coach still reaches their own class" | Checks a count is `>= 0` | Fixed: adds a lesson, then expects 1 |
+| `roles_money` :70 "fixture: coach_serves_parent is callable" | Never NULL, and it runs as the owner | Fixed: runs as the coach, expects true |
+| `roles_permissions` :195 "…commit-time role check" | Runs `SELECT 1`. The line above it does the work | Fixed: wraps that line |
 
 Wider cause: of 642 refusal tests, 254 check only the error code and 30 accept any error. Checking the message is the fix when a file is next edited.
 

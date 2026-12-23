@@ -47,6 +47,16 @@ export type BlockingLesson = {
   unmarked_student_count: number;
 };
 
+export type UnpricedClass = {
+  class_id: string;
+  class_title: string;
+  day_of_week: string | null;
+  start_time: string | null;
+  coach_name: string | null;
+  first_session_date: string;
+  lessons: number;
+};
+
 export type UnclaimedStudent = {
   student_id: string;
   student_name: string | null;
@@ -65,6 +75,7 @@ export const EARLY_RETURN_KIND = {
   package_mode_unreadable: "refusal",
   earlier_month_unbilled: "attempt",
   incomplete_attendance: "attempt",
+  class_without_price: "attempt",
 } as const satisfies Record<string, "attempt" | "refusal">;
 
 export type EarlyReturnStatus = keyof typeof EARLY_RETURN_KIND;
@@ -84,6 +95,7 @@ export type GenerateResult = {
   earlier_unbilled_month?: string;
   sealed?: boolean;
   blocking?: BlockingLesson[];
+  unpriced?: UnpricedClass[];
   unclaimed_billable?: number;
   unclaimed_students?: UnclaimedStudent[];
   message?: string;

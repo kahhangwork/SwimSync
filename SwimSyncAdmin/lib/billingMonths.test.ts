@@ -159,6 +159,11 @@ describe("reasonFor — first match wins, unknown fails safe", () => {
     const message = "2 families were not billed: their invoices could not be saved. Press Generate again.";
     expect(reasonFor(run("2026-08", { status: "invoice_write_failed", message, unclaimed_billable: 2 }))).toBe(message);
   });
+  it("a class still priced S$0 is named by the engine's message", () => {
+    const message = "Tadpoles (3 lessons) is still priced S$0. Set the price, then generate again.";
+    expect(reasonFor(run("2026-08", { status: "class_without_price", message }))).toBe(message);
+    expect(reasonFor(run("2026-08", { status: "class_without_price" }))).toMatch(/still priced S\$0/);
+  });
   it("an unrecognised status is shown raw — never a green tick", () => {
     const s = "partial — 2 parent(s) deferred, will retry tomorrow";
     expect(reasonFor(run("2026-08", { status: s }))).toBe(s);
@@ -337,6 +342,7 @@ describe("monthTone — red only when the last run REFUSED (DESIGN.md, Red Means
     expect(monthTone(row("open", [run("2026-08", { status: "incomplete_attendance" })]))).toBe("danger");
     expect(monthTone(row("open", [run("2026-08", { status: "error", error: "x" })]))).toBe("danger");
     expect(monthTone(row("open", [run("2026-08", { status: "invoice_write_failed" })]))).toBe("danger");
+    expect(monthTone(row("open", [run("2026-08", { status: "class_without_price" })]))).toBe("danger");
     expect(monthTone(row("open", [unclaimedOpen("2026-08")]))).toBe("danger");
     expect(monthTone(row("open", [run("2026-08", {
       status: "earlier_month_unbilled", earlier_unbilled_month: "2026-07",

@@ -44,19 +44,26 @@ SELECT is((SELECT owner_profile_id FROM tenants WHERE id = 'fd100000-0000-0000-0
   'fixture: the Front desk user is not the owner');
 SELECT is((class_table('{"search":"","searchField":"all","filters":{},"sort":{"key":"title","dir":"asc"},"offset":0,"limit":50}'::jsonb)#>>'{rows,0,price_per_lesson}')::numeric,
   30.00, 'Front desk sees what a class costs');
-SELECT throws_ok($$ SELECT set_class_price('fd120000-0000-0000-0000-000000000001', 40, '2026-12-20', 30) $$, '42501', NULL, 'but cannot change it');
+SELECT throws_ok($$ SELECT set_class_price('fd120000-0000-0000-0000-000000000001', 40, '2026-12-20', 30) $$, '42501',
+  'your role cannot set this class''s price', 'but cannot change it');
 SELECT is((SELECT count(*)::int FROM coach_rates), 0, 'Front desk reads no pay rate');
 SELECT is((SELECT count(*)::int FROM class_rate_overrides), 0, 'no flat pay for a class');
 SELECT throws_ok($$ INSERT INTO class_rate_overrides (class_id, flat_amount, effective_from)
-  VALUES ('fd120000-0000-0000-0000-000000000001', 99, '2026-12-01') $$, '42501', NULL, 'nor writes one');
+  VALUES ('fd120000-0000-0000-0000-000000000001', 99, '2026-12-01') $$, '42501',
+  'new row violates row-level security policy for table "class_rate_overrides"', 'nor writes one');
 SELECT is((SELECT count(*)::int FROM coach_payouts), 0, 'no payout');
 SELECT is((SELECT count(*)::int FROM coach_payout_items), 0, 'and no payout line');
-SELECT throws_ok($$ SELECT * FROM coach_rate_on(current_setting('tap.coach')::uuid, '2026-12-20', 'main') $$, '42501', NULL, 'nor asks for a rate directly');
-SELECT throws_ok($$ SELECT * FROM session_pay_amount('fd130000-0000-0000-0000-000000000001') $$, '42501', NULL, 'nor what one lesson pays');
-SELECT throws_ok($$ SELECT * FROM session_pay_amount('fd130000-0000-0000-0000-000000000001', current_setting('tap.coach')::uuid) $$, '42501', NULL, 'nor what it pays one coach');
+SELECT throws_ok($$ SELECT * FROM coach_rate_on(current_setting('tap.coach')::uuid, '2026-12-20', 'main') $$, '42501',
+  'permission denied for function coach_rate_on', 'nor asks for a rate directly');
+SELECT throws_ok($$ SELECT * FROM session_pay_amount('fd130000-0000-0000-0000-000000000001') $$, '42501',
+  'permission denied for function session_pay_amount', 'nor what one lesson pays');
+SELECT throws_ok($$ SELECT * FROM session_pay_amount('fd130000-0000-0000-0000-000000000001', current_setting('tap.coach')::uuid) $$, '42501',
+  'permission denied for function session_pay_amount', 'nor what it pays one coach');
 SELECT throws_ok($$ SELECT session_carried_for_coach('fd100000-0000-0000-0000-0000000000a0', current_setting('tap.coach')::uuid,
-  'fd130000-0000-0000-0000-000000000001', NULL) $$, '42501', NULL, 'nor what a coach was already paid for it');
-SELECT throws_ok($$ SELECT * FROM generate_coach_payouts('fd100000-0000-0000-0000-0000000000a0', '2026-12') $$, 'P0001', NULL, 'nor runs payroll');
+  'fd130000-0000-0000-0000-000000000001', NULL) $$, '42501',
+  'permission denied for function session_carried_for_coach', 'nor what a coach was already paid for it');
+SELECT throws_ok($$ SELECT * FROM generate_coach_payouts('fd100000-0000-0000-0000-0000000000a0', '2026-12') $$, 'P0001',
+  'not permitted to run payroll for this business', 'nor runs payroll');
 RESET ROLE;
 SELECT is((SELECT COALESCE(string_agg(p.polrelid::regclass || '.' || p.polname, ', ' ORDER BY p.polname), '') FROM pg_policy p
             WHERE p.polrelid IN ('coach_rates'::regclass, 'coach_payouts'::regclass, 'coach_payout_items'::regclass,

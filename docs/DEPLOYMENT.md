@@ -1859,7 +1859,12 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     The [first full run](https://github.com/kahhangwork/SwimSync/actions/runs/51244320144) failed `overview`, `packages` and `admin-table-geometry`: two expected the old wording, and one skipped a table that loaded slowly.
     The [second](https://github.com/kahhangwork/SwimSync/actions/runs/51259963949) passed all five parts on the commit that shipped. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51263240561) passed. `--expect` was not used: the last commit changes tests only.
     Ten live pages were opened in Chrome, and Home's amount still to come equalled Total outstanding.
-
+182. **Class prices follow Pricing access · v1.2.13 (§8.252, 2026-12-23).** Shipped by the test audit session, live at `95a94c17`. Migrations `20261223000200` (no class price
+    without Pricing access), `20261223000300` (staff can't insert a child directly) and `20261223000400` (logged-in users can't call `class_rate_on`) first, 241 on production
+    and none pending. Then the admin panel. No function. Before it: 3,758 pgTAP tests on a private copy, 3,735 admin tests, 54 repo checks and the database types check. The rollback was
+    rehearsed and restored every function exactly. On production the changed functions match local by hash, `authenticated` has no INSERT on `students` and no EXECUTE on
+    `class_rate_on`, and all 4 admins have Pricing access. Both sites served the full SHA and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51289580025) passed. The signed-in Classes page was not opened on
+    production. No full browser run came first; [the one on v1.2.14](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149) includes this commit and passed.
 183. **Billing pages match the mock-up · v1.2.14 (§8.250, 2026-12-23).** Admin only, live at `82584ee7`, on top of the test audit session's v1.2.13 (`95a94c17`). No migration
     (241 on production, none pending) and no function. The user approved the pictures first. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149) passed all five parts on the commit that shipped,
     and [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51297560199) passed. The last commit changes tests only, so `--expect` looked for the full commit SHA in the served pages.
@@ -1868,3 +1873,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     The live page served "prior-month debit was added", which only this commit adds. The signed-in page was not opened on production. No full browser run: it is a small screen change.
     [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51306867371) failed one older Accounting test, in one time zone. The fix `8819a324` changes only that test, got no version number,
     and [passed](https://github.com/kahhangwork/SwimSync/actions/runs/51309631836).
+185. **Price and coach change separately, and a S$0 class stops billing · v1.2.16 (§8.253, 2026-12-23).** Migrations `20261223000500` and `20261223000600` first: 243 on
+    production, none pending. Grants read back from production: signed-in users can call `set_class_price` and `set_class_coach`, `anon` can't, and `coach_rate_on`, both
+    `session_pay_amount` and `session_carried_for_coach` are now service_role only. Front desk has Pricing: View in all 3 schools. Rollback rehearsed locally. Then
+    `generate-invoices` v51, whose live source matched the commit in all 31 files. The other four functions had only generated type changes, matched the commit and were not redeployed.
+    Then the apps, live at `a88edf66`: both sites carry the commit, and Classes and Invoices serve the new wording. The signed-in pages were not opened on production.
+    `functions download` returns reformatted code, so compare it by tokens, not by bytes. `--expect` was not used: the last commit adds no new wording.
+    Before the push: 3,833 database, 399 billing (twice), 3,881 admin and 1,039 app tests, and 11 local browser checks. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51373553166) passed. No full browser run yet.

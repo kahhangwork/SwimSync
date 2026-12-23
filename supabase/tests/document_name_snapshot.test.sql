@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(8);
+SELECT plan(7);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 SELECT has_column('public','invoice_items','student_name',
@@ -106,14 +106,6 @@ SELECT is(
     WHERE invoice_item_id = '2d000000-0000-0000-0000-00000000aa01'),
   'Ethan Tan',
   'the credit note carries the name from the item it credits, not the new one');
-
-UPDATE invoice_items SET student_name = NULL
- WHERE id = '2d000000-0000-0000-0000-00000000aa01';
-
-SELECT is(
-  (SELECT student_name FROM invoice_items WHERE id='2d000000-0000-0000-0000-00000000aa01'),
-  NULL,
-  'a pre-snapshot row is NULL rather than back-filled with a guess');
 
 SELECT * FROM finish();
 ROLLBACK;

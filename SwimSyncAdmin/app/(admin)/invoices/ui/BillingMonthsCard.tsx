@@ -12,6 +12,7 @@ import {
   monthLabel,
   monthTone,
   reasonFor,
+  UNPRICED,
   WRITE_FAILED,
   type BillingMonthRow,
   type BillingRun,
@@ -294,7 +295,7 @@ function RunLine({ run }: { run: BillingRun }) {
       {" · "}
       {run.status === "error" ? (
         <span className="text-status-danger-text">failed: {run.error}</span>
-      ) : run.status === WRITE_FAILED ? (
+      ) : run.status === WRITE_FAILED || run.status === UNPRICED ? (
         <span className="text-status-danger-text">{reasonFor(run)}</span>
       ) : run.sealed ? (
         <span className="text-status-success-text">closed the month</span>

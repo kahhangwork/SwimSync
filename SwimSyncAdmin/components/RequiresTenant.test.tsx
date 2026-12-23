@@ -73,11 +73,15 @@ describe("the View only notice", () => {
   };
 
   it("says so on a page the role can only view", async () => {
-    expect(await notice("/classes", { operations: "view" })).toBe("View only — your role can't change this.");
+    expect(await notice("/classes", { operations: "view", pricing: "view" })).toBe("View only — your role can't change this.");
   });
 
   it("doesn't deny the pay rates a Wages editor can change on Coaches", async () => {
     expect(await notice("/coaches", { operations: "view" })).toMatch(/can change pay rates here, and nothing else/);
+  });
+
+  it("doesn't deny the class prices a Pricing editor can change on Classes", async () => {
+    expect(await notice("/classes", { operations: "view" })).toMatch(/can change class prices here, and nothing else/);
   });
 
   it("doesn't deny the trial prices a Pricing editor can change on Class types", async () => {

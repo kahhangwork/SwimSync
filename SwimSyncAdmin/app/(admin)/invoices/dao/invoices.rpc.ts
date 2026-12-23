@@ -27,3 +27,5 @@ export const changeInvoiceDueDate = (invoiceId: string, newDate: string, reason:
     p_new_date: newDate,
     p_reason: reason,
   });
+
+export { setClassPrice } from "@/lib/classPrice.rpc";

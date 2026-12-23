@@ -158,7 +158,9 @@ export function RequiresTenant({ children }: { children: React.ReactNode }) {
             ? "View only — your role can change pay rates here, and nothing else."
             : isUnder(pathname, "/settings/class-types") && can(perms, "pricing", "edit")
               ? "View only — your role can change trial prices here, and nothing else."
-              : "View only — your role can't change this."}
+              : isUnder(pathname, "/classes") && can(perms, "pricing", "edit")
+                ? "View only — your role can change class prices here, and nothing else."
+                : "View only — your role can't change this."}
         </div>
         {children}
       </>
