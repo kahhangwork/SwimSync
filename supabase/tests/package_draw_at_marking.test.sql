@@ -542,7 +542,10 @@ SELECT ok(NOT has_function_privilege('authenticated', 'public.extend_package(uui
 SELECT is((SELECT confdeltype::text FROM pg_constraint
             WHERE conrelid = 'package_applications'::regclass AND conname = 'package_applications_student_id_fkey'),
   'a', '48: package_applications.student_id is NO ACTION — never a CASCADE onto students (§7.327)');
-SELECT ok('guard_attendance_date_trg' COLLATE "C" < 'guard_package_draw_order_trg' COLLATE "C",
+SELECT is((SELECT array_agg(tgfoid::regproc::text ORDER BY tgname) FROM pg_trigger
+            WHERE tgrelid = 'attendance'::regclass AND tgenabled = 'O'
+              AND tgfoid IN ('guard_attendance_date'::regproc, 'guard_package_draw_order'::regproc)),
+  ARRAY['guard_attendance_date', 'guard_package_draw_order'],
   '49: the D6 guard sorts after the date guard (§7.167)');
 
 UPDATE student_class_enrolments SET enrolled_at = ((SELECT d14 FROM f)::timestamp + TIME '12:00') AT TIME ZONE 'Asia/Singapore'
