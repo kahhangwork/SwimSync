@@ -86,7 +86,7 @@ await page.getByRole("button", { name: "Save coach" }).click();
 await saved("Coach");
 check("changing the coach leaves the price alone", priceOn("app_today()") === "60.00" && terms().endsWith(`60.00 ${OTHER}`), terms());
 await page.getByRole("button", { name: "Dismiss" }).click();
-await page.locator("table").getByText(OTHER).first().waitFor({ timeout: 8000 });
+await (await rowIn(page.locator("table"), "Saturday Beginners")).filter({ hasText: OTHER }).waitFor({ timeout: 8000 });
 const listed = await (await rowIn(page.locator("table"), "Saturday Beginners")).innerText();
 check("the class list shows the new price and coach", /60/.test(listed) && listed.includes(OTHER), listed.replace(/\s+/g, " "));
 await page.screenshot({ path: shot("class-terms-final.png"), fullPage: true });

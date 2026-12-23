@@ -161,7 +161,7 @@ RESET ROLE;
 INSERT INTO class_shadow_coaches (class_id, coach_id, effective_from) VALUES (pg_temp.u(102), pg_temp.k(12), '2026-12-15');
 SET LOCAL ROLE authenticated;
 SELECT is(set_class_coach(pg_temp.u(102), pg_temp.k(12), '2026-12-02', pg_temp.k(11)), '2026-12-08'::date,
-  'a disabled coach, now a shadow from later on, can still be named for past lessons up to the next change of coach');
+  'a disabled coach, now a shadow from later on, can be named for past lessons up to the next change of coach');
 SELECT is(pg_temp.line(102), '01-01 30.00 11, 12-01 50.00 11, 12-02 50.00 12, 12-09 50.00 13', 'and prices stay as they were');
 SELECT is((SELECT coach_id FROM classes WHERE id = pg_temp.u(102)), pg_temp.k(13), 'a past change leaves today''s coach in place');
 SELECT throws_ok($$ SELECT set_class_coach(pg_temp.u(102), pg_temp.k(11), '2026-12-10', pg_temp.k(11)) $$, 'P0001',
@@ -188,10 +188,13 @@ SELECT is(history_table('{"search":"","searchField":"all","filters":{},"sort":{"
 SELECT is(history_table('{"search":"","searchField":"all","filters":{},"sort":{"key":"created_at","dir":"asc"},"offset":0,"limit":100}')::text ~ 'price_per_lesson', FALSE,
   'but not the price');
 SELECT pg_temp.as_user(21);
-SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(103), 1, '2026-12-20', 70) $$, '42501', NULL, 'a parent can set no price');
+SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(103), 1, '2026-12-20', 70) $$, '42501',
+  'your role cannot set this class''s price', 'a parent can set no price');
 SELECT pg_temp.as_user(9);
-SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 60, '2026-12-10', 50) $$, '42501', NULL, 'another school''s owner cannot set the price');
-SELECT throws_ok($$ SELECT set_class_coach(pg_temp.u(102), pg_temp.k(19), '2026-12-10', pg_temp.k(13)) $$, '42501', NULL, 'nor the coach');
+SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 60, '2026-12-10', 50) $$, '42501',
+  'your role cannot set this class''s price', 'another school''s owner cannot set the price');
+SELECT throws_ok($$ SELECT set_class_coach(pg_temp.u(102), pg_temp.k(19), '2026-12-10', pg_temp.k(13)) $$, '42501',
+  'your role cannot change this class''s coach', 'nor the coach');
 
 RESET ROLE;
 UPDATE profiles SET role = 'platform_admin', tenant_id = NULL WHERE id = pg_temp.u(9);
