@@ -1973,6 +1973,15 @@ until a reset, so this caution stands.
 - **`scripts/test-check-comment-ratchet.sh` (CI)** — the pre-commit hook runs `check-comment-ratchet.sh --staged`, which refuses a new opt-out
   marker or prose comment in the staged tree.
 
+### 2026-12-23 — price and coach apart, and the S$0 stop (§8.253)
+
+- **pgTAP** `class_price_coach_split.test.sql`: who may change each, what settled money refuses, how far a dated change reaches, and that unpaid payouts are cleared.
+  `front_desk_prices_not_wages.test.sql`: which roles changed, and that no role without Wages can read coach pay by table, function or rule.
+- **pgTAP** repaired: the five tests that couldn't fail (`docs/plans/TEST_AUDIT_DATABASE.md`, section 2).
+- **Deno** `unpriced.test.ts`: a S$0 class makes no invoices and closes nothing, `force` included. Trials, packages and families already invoiced don't trigger it.
+- **vitest (admin):** `useTermChange`, `periods` and `ClassFormWindow` (an open change never carries over to another class); `useUnpriced` and the Invoices page (setting a price on the spot).
+- **Driver** `verify-class-terms.mjs` rewritten for the two Change boxes. It covers Edit Class, not the S$0 message: no driver covers that.
+
 ### 2026-12-23 — Accounting's paid and outstanding bar (§8.251)
 
 - **`accounting/domain/accounting.test.ts`** `invoicePayments`: earlier debt counts on both sides, cents are rounded, and there is no split when a figure is unknown or nothing was payable.

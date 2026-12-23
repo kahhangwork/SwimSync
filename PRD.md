@@ -278,7 +278,7 @@ and change. A role is a named grid of **8 areas × None / View / Edit**:
 | Pricing | class prices, trial prices |
 | Billing & payments | what families owe (Overview), the payment tag, invoices, credit notes, payments, PayNow |
 | Packages & referrals | packages, package settings, referrals |
-| Wages | coach rates and payouts |
+| Wages | coach rates, flat pay per class and payouts. No other area shows what a coach is paid, except the monthly wages total in Accounting |
 | Accounting | the monthly figures |
 
 Every area is either operations or money, never both. **None** hides the page and the
@@ -290,12 +290,12 @@ the Attendance page without any pricing access — the coach comes through a rea
 price (`class_coach_terms`). *(implemented 2026-12-23)* A role with Pricing at None sees no class price: Classes has no
 Rate column, filter or field, and Change history leaves the price out. With Operations Edit it can still edit a class, and
 the price stays as it was. A class it creates starts at S$0. The form says someone with Pricing access must set the price
-before the first lesson. Lessons on days before the price is set stay at S$0 unless it is saved as *Fixing a mistake* (§7.3). Because every page shows
+before the first lesson. The price can start from an earlier lesson (§7.3), and billing stops while a lesson is still priced S$0 (§7.7). Because every page shows
 student and class names, **a role with any access must hold Operations at least View**.
 
 **The owner holds no role and can always do everything.** Every business starts with four
 roles the owner may edit or delete: **Full admin** (everything), **Operations assistant**
-(operations + business profile, no money), **Front desk** (operations only), and
+(operations + business profile, no money), **Front desk** (operations, plus seeing class prices since 2026-12-23), and
 **Co-admin (as before)** — every area except Accounting and Admins & roles, which is where
 every co-admin who existed before roles was placed, so nothing changed for them until the
 owner moves them. Only the **owner** creates, edits, renames or deletes roles, on
@@ -995,26 +995,21 @@ a new class.") *(implemented 2026-12-12)*; the database still refuses any other 
 it. Before the first lesson the weekday can still be fixed. Its **money** — the price a parent pays and which coach is paid for it — is
 **effective-dated**, because both are applied to lessons that have already happened.
 
-So when an edit changes the price or the coach, SwimSync asks which of two things it is:
+*(changed 2026-12-23, v1.2.16)* So **Edit Class** keeps price and coach apart from the other fields, and apart from each other. Each shows its
+value today with its own **Change** button. Change asks for the new value and a **Starting from** date, today or earlier, says what the class had on that
+day, and saves on its own. **Save Changes** saves only the other fields, and waits until an open price or coach change is saved or cancelled.
 
-| | What it means | Effect on past lessons |
-|---|---|---|
-| **A change from today** | The price rises, or a colleague takes the class over | **None.** Lessons already taught keep the old terms |
-| **Fixing a mistake** | The old value was never right (a typo) | Re-valued, because there was never a period at the old number |
+The new value covers lessons from that date until the next change already on record, and the form names that end date. Lessons before it stay as they were.
 
-Without the distinction one of the two is always wrong: defaulting to "correct" makes every
-typo permanent fictional history, and defaulting to "change" lets every genuine price rise
-reach backwards into months already taught. The prompt appears **only** when the price or
-coach actually moved — renaming a class or shifting its time records nothing.
+| | Who | Refused when | Never blocked by |
+|---|---|---|---|
+| **Price** | Pricing: Edit | the date is in or before the last month closed for invoices, or a lesson from that date is already invoiced at the old price | coach pay |
+| **Coach** | Operations: Edit | the date is in or before the last month with coach pay marked paid, or the new coach shadows the class in that period | invoices |
 
-A correction is **refused** once any month the old value covered has been invoiced and sealed,
-or a coach payout for such a month has been paid: that money is settled, and the remedy is
-*A change from today* (or a credit note / payout adjustment) rather than rewriting the record.
-"Covered" means every month since the rewritten rate began — for a class still on its first
-price, since the class was created — not just the current month *(implemented 2026-12-12,
-`20261212000100`; until then only today's month was checked, so a Correction could re-value
-every billed month)*. A typo fix on a rate set after the last billed month still goes through.
-Terms also cannot be dated into the future.
+A refusal about settled money names the first date that would work. A price must be more than S$0. If someone else changed the value since the form was opened, the save is
+refused and nothing changes. Changing the coach clears any **unpaid** payout of the old and new coach for the months it covers, so pay for those months has to be
+calculated again, and the form says so. A past value can still be corrected by choosing the day it was first wrong. Money already settled is put right with a credit note or a payout
+adjustment. This replaced one form that asked *A change from today* or *Fixing a mistake*, where a paid coach could stop a price change.
 
 #### Seeing who is in a class — and the count reads `2+1` *(implemented 2026-07-26)*
 
@@ -1583,6 +1578,13 @@ consistent, and once created it can never be corrected except by credit note (§
 If no price is on record for a lesson's date, generation **fails and bills nothing** rather
 than charging zero. A $0 line would be a silent underbill on a document that freezes when
 created, and the lesson could never be billed again.
+
+#### A class still priced S$0 stops the month *(implemented 2026-12-23)*
+
+If a run would bill a lesson at a class price of S$0, it makes **no invoices** and closes nothing. There is **no override**. Generate lists each class with its day,
+time, coach, number of lessons and first lesson. Someone with Edit on both Billing and Pricing can type the price there. It starts from that first lesson, and
+they press Generate again. Anyone else is told who to ask. A free trial, a trial at its own rate, a lesson paid by a package and a family already
+invoiced for the month don't stop it. If an automatic run stops for this, nobody is emailed (`BACKLOG.md`).
 
 #### An invoice keeps the name it was issued with *(implemented 2026-07-19)*
 

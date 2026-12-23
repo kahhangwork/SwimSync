@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-23 — **v1.2.15 is live: the Invoices bar on Accounting shows paid and outstanding.** December billing is next: nightly on 31 Dec, then bill from 1 Jan. See §9._
+_Last updated: 2026-12-23 — **v1.2.16 is live: a class's price and coach change separately, and a class still priced S$0 stops the month's invoices.** December billing is next: nightly on 31 Dec, then bill from 1 Jan. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -345,17 +345,18 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.253 (2026-12-23) — Price and coach change separately, and a S$0 class stops billing
+
+**v1.2.16 is live** ([Deployment #185](docs/DEPLOYMENT.md)). The user wanted invoices and coach wages kept fully apart. Edit Class now has one Change button for price
+and one for coach (PRD §7.3). Generate makes no invoices while a class is still priced S$0 (PRD §7.7). Front desk sees class prices, and a way for it to read coach pay was
+closed (PRD, roles). The five database tests that couldn't fail are repaired. The gaps left on purpose are in `BACKLOG.md`; do
+*A price saved while invoices are being made can miss that run* first.
+
 ## 8.251 (2026-12-23) — Accounting's Invoices bar shows paid and outstanding
 
 **v1.2.15 is live** ([Deployment #184](docs/DEPLOYMENT.md)). The user noticed the bar was always full, and picked this version from three pictures (PRD §7.23).
 Push CI then failed on an older Accounting test that sometimes ran ahead of the page. The fix is `8819a324`, and CI passed on it. The check that would catch
 the next one is in `BACKLOG.md`.
-
-## 8.250 (2026-12-23) — Billing pages match the mock-up
-
-**v1.2.14 is live** ([Deployment #183](docs/DEPLOYMENT.md)): Lessons to mark, Packages, Overview, Credit notes, Attendance and Monthly invoices. The user approved the
-pictures, and the one full run passed first time on the commit that shipped. No billing rule, engine or database change. The accepted differences are at the
-end of the [mock-up plan](docs/plans/archive/MATCH_MOCKUP_PLAN.md), which is now finished.
 
 ## 9. Next steps (pick with the user)
 
@@ -369,7 +370,7 @@ end of the [mock-up plan](docs/plans/archive/MATCH_MOCKUP_PLAN.md), which is now
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · passed on v1.2.14.** [51293067149](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149), asked for by the user, passed all five parts on `82584ee7`. v1.2.15 changed one small part of Accounting after that and no billing path. Unit tests cover that change; no browser test does.
+**Full run · passed on v1.2.14.** [51293067149](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149), asked for by the user, passed all five parts on `82584ee7`. v1.2.16 (`a88edf66`) changed billing after that, so it needs a new full run before December is billed. The one already approved for 31 Dec covers it. Its 11 affected browser checks passed locally before release.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -386,14 +387,13 @@ Approved by the user on 2026-12-23, not started. Two sessions build it at the sa
 - **App session:** [APP_REDESIGN_BUILD_PLAN.md](docs/plans/APP_REDESIGN_BUILD_PLAN.md). It holds the step order for both.
 - **Admin and database session:** [ADMIN_NOTICE_PAYMENTS_PLAN.md](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md).
 
-Step 0 comes first: the S$0 billing worktree lands, and migrations `20261223000500` and `20261223000600` go live. All three releases touch
+Step 0 is done: the S$0 billing stop and both migrations went live as v1.2.16. All three releases touch
 billing paths, so the 31 December run must cover the last of them.
 
 ### Can be picked up now
 
-1. *Repair the five database tests that can't fail* (**S**, `BACKLOG.md`). Tests only, so the freeze doesn't stop it.
-2. *Billing doesn't stop at a class still priced S$0* (**S**, `BACKLOG.md`). To protect December's invoices it must be live before the 31 Dec run starts.
-3. Close the `test-audit` worktree with `/worktree-close`, once its own session is finished. Everything it committed is on `main`. At close it had one uncommitted edit
+1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
+2. Close the `test-audit` worktree with `/worktree-close`, once its own session is finished. Everything it committed is on `main`. At close it had one uncommitted edit
    (`classes/domain/useClassForm.ts`), so that session was still working. The notes in its `WORKTREE.md` are not all placed:
    v1.2.13 still needs its DEPLOYMENT entry (#182 is free), its session row and its TESTING lines.
 
@@ -416,11 +416,11 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commit on a billing path is `440dfa70` (Monthly invoices); the last migration commit is `cb911912` (`20261223000400` is the newest). Full run 51293067149 is green on both. Any later one needs a new green run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commits on a billing path shipped with v1.2.16 (`a88edf66`), and `20261223000600` is the newest migration. No full run covers them yet. They need a green one before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.2.13 and v1.2.14 and change no engine code and no amounts. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v50. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.2.16. They change the engine: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -439,7 +439,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 241 migrations through `20261223000400` verified on 2026-12-23. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 243 migrations through `20261223000600` verified on 2026-12-23. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

@@ -1868,3 +1868,10 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     The live page served "prior-month debit was added", which only this commit adds. The signed-in page was not opened on production. No full browser run: it is a small screen change.
     [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51306867371) failed one older Accounting test, in one time zone. The fix `8819a324` changes only that test, got no version number,
     and [passed](https://github.com/kahhangwork/SwimSync/actions/runs/51309631836).
+185. **Price and coach change separately, and a S$0 class stops billing · v1.2.16 (§8.253, 2026-12-23).** Migrations `20261223000500` and `20261223000600` first: 243 on
+    production, none pending. Grants read back from production: signed-in users can call `set_class_price` and `set_class_coach`, `anon` can't, and `coach_rate_on`, both
+    `session_pay_amount` and `session_carried_for_coach` are now service_role only. Front desk has Pricing: View in all 3 schools. Rollback rehearsed locally. Then
+    `generate-invoices` v51, whose live source matched the commit in all 31 files. The other four functions had only generated type changes, matched the commit and were not redeployed.
+    Then the apps, live at `a88edf66`: both sites carry the commit, and Classes and Invoices serve the new wording. The signed-in pages were not opened on production.
+    `functions download` returns reformatted code, so compare it by tokens, not by bytes. `--expect` was not used: the last commit adds no new wording.
+    Before the push: 3,833 database, 399 billing (twice), 3,881 admin and 1,039 app tests, and 11 local browser checks. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51373553166) passed. No full browser run yet.

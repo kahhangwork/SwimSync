@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-23 — Open work after v1.2.15. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-23 — Open work after v1.2.16. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -74,7 +74,7 @@ Approved by the user on 2026-12-23. Two sessions build it at the same time. The 
 | App | [APP_REDESIGN_BUILD_PLAN.md](docs/plans/APP_REDESIGN_BUILD_PLAN.md) | *Update Expo*, then *App redesign* |
 | Admin and database | [ADMIN_NOTICE_PAYMENTS_PLAN.md](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md) | *Money not received, and package payments on Home*, then the notice, contact number and removal parts of *App redesign* |
 
-First, *Billing doesn't stop at a class still priced S$0* must be on `main`, because both that and the admin session change the Invoices page.
+The S$0 billing stop and the Edit Class split, which both had to come first, are live as v1.2.16.
 Anything not passing by the evening of 30 December waits until December is billed. This replaces the order settled on 2026-12-22.
 
 #### 2. After December is billed
@@ -538,12 +538,44 @@ One admin moves a class to a new coach while another disables the old coach. The
 
 **Notes:** `disable_coach` reads the classes without locking them. Add `FOR UPDATE` to its class loop. Found by review, not reproduced.
 
-### Billing doesn't stop at a class still priced S$0 — **S** `[2026-12-23]`
-A role without Pricing access can only create a class at S$0. If nobody sets the price, its lessons are billed at S$0 with no warning.
+### A price saved while invoices are being made can miss that run — **S** `[2026-12-23]`
+Generate reads the prices once. A price changed after that, and before the run finishes, is not on that run's invoices.
 
-**Why:** a forgotten price is a permanent underbill. Only the create form mentions it.
+**Why:** the invoice shows the old price and can't be edited afterwards, only credited. Do this one first: it is the only gap in this group that can put a wrong amount on an invoice.
 
-**Notes:** proposed, not yet decided by the user. A price set later with *A change from today* does not reach lessons already taught.
+**Notes:** older than the price and coach split. `set_class_price` checks for issued invoices, but can't see a run in progress. Let one wait for the other, per school.
+
+### Pay can be recalculated just after it is marked paid — **S** `[2026-12-23]`
+If payroll is running when someone presses Mark paid, the payout stays Paid but its amount and lessons can still change.
+
+**Why:** the record of what a coach was paid would no longer match the money sent.
+
+**Notes:** found by review, not reproduced, and older than v1.2.16. The last `UPDATE` in `generate_coach_payouts` needs `status = 'draft'`. While there, take
+`LOCK TABLE coach_payouts IN ROW EXCLUSIVE MODE` at its start: changing a class's coach during payroll can now fail with a raw "deadlock detected". Nothing is lost and trying again works.
+
+### Small gaps left by the price and coach split — **M** `[2026-12-23]`
+Seven known gaps, none seen happening.
+
+**Why:** each needs rare timing or a direct API call, but two of them affect who gets paid.
+
+**Notes:**
+1. Shadow coaches: a class's past main coach can be added as its shadow for the same dates, and `assign_class_shadow` can cross with a coach change. Affects pay.
+2. Two admins editing one class in the same minute can carry a dated change past the end date shown. Affects price or pay.
+3. Pricing Edit can write `class_rates` directly through the API, past the checks in `set_class_price`.
+4. Roles without Pricing can still read `classes.price_per_lesson` and old prices in `audit_log` through the API. No screen shows them.
+5. A make-up child who also joined the visited class is billed at that class's price, but `set_class_price` looks only at the home class.
+6. A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
+7. `set_class_terms` is still used by `disable_coach` and old browser tabs. Close it to the apps once those tabs are gone.
+
+### Wording gaps when setting a class price — **S** `[2026-12-23]`
+A price like 30.555 only greys the button, with no reason. The S$0 message on Generate doesn't mention lessons of children with no parent account.
+
+**Why:** the admin can't tell what to fix.
+
+### Nobody is emailed when an automatic run stops for a S$0 class — **S** `[2026-12-23]`
+Unmarked lessons send a "billing is blocked" email. A S$0 class doesn't.
+
+**Why:** a month could sit unbilled unnoticed. It matters only once automatic runs are switched on, which they aren't.
 
 ### Substitutes judges an old lesson by today's class coach — **S** `[2026-12-23]`
 Hand a class from one coach to another, then open a lesson from before the handover in the class view. It says the substitute covers for the new
@@ -701,22 +733,12 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-### Repair the five database tests that can't fail — **S** `[2026-12-23]`
-Five database tests pass even when the thing they name is broken.
+### Local scripts use whichever test database they find first — **S** `[2026-12-23]`
+`scripts/db-reset.sh`, `run-all-drivers.sh`, `clock-unpin.sh` and three browser drivers take the first container named `supabase_db_*`.
 
-**Why:** they look like protection and give none.
+**Why:** with a second local database running, they can wipe or read the wrong one. On 2026-12-23 it spoiled part of another session's test run.
 
-**Notes:** tests only, so the 2027-01-01 billing freeze doesn't stop them. Repair four and remove the first. Show each repaired one failing without its rule.
-
-| Test in `supabase/tests/` | Fix |
-|---|---|
-| `document_name_snapshot`, "a pre-snapshot row is NULL" | Remove: it reads back a value it set itself |
-| `package_draw_at_marking`, "49: the D6 guard sorts after" | Read the names from `pg_trigger`, not from the test |
-| `roles_money`, "the coach still reaches their own class" | Add a lesson, then expect 1, not `>= 0` |
-| `roles_money`, "coach_serves_parent is callable" | Run it as the coach, then expect true |
-| `roles_permissions`, "commit-time role check" | Wrap the line above it, which does the work |
-
-Found by the [database test audit](docs/plans/TEST_AUDIT_DATABASE.md), section 2.
+**Notes:** match `supabase_db_SwimSync` exactly, and add a check that refuses the wildcard. Until then see `features/worktrees.md` #8.
 
 ### Billing tests delete every school's closed months — **S** `[2026-12-23]`
 Make the clean-up in the billing tests touch only the school the test made.
@@ -812,8 +834,8 @@ A test is stale if it:
 - **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md), [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
   [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. Also Part 1 for the
   [billing, email and browser](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md) tests, with no fixes started. The 7 HTTP tests are not audited yet.
-- **Left from those reports:** after December is billed, the unused billing code. From the database report, *Repair the five database tests that can't fail*
-  and its section 4, which the user has not approved yet. From the billing, email and browser report: *Billing tests delete every school's closed months*,
+- **Left from those reports:** after December is billed, the unused billing code. From the database report, only
+  its section 4, which the user has not approved yet. From the billing, email and browser report: *Billing tests delete every school's closed months*,
   *Test the billing and email breaks nothing notices* and *Browser checks that pass on a wrong screen*.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
