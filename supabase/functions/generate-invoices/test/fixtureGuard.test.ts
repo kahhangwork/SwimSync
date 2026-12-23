@@ -41,3 +41,19 @@ Deno.test("fixture guard: no test closes an enrolment from the WALL CLOCK", asyn
   }
   assertEquals(offenders, [], "close enrolments with a pinned +08:00 literal, never the wall clock");
 });
+
+Deno.test("fixture guard: every read or delete of a closed month names ONE school", async () => {
+  const dir = new URL(".", import.meta.url);
+  const offenders: string[] = [];
+  let seen = 0;
+  for await (const entry of Deno.readDir(dir)) {
+    if (!entry.isFile || !entry.name.endsWith(".ts")) continue;
+    const text = await Deno.readTextFile(new URL(entry.name, dir));
+    for (const m of text.matchAll(/\.from\s*\(\s*["'`]billing_periods["'`]\s*,?\s*\)(?:\s*\.\w+\((?:[^()]|\([^()]*\))*\))*/g)) {
+      seen++;
+      if (!/\.eq\s*\(\s*["'`]tenant_id["'`]|\.insert\s*\([^)]*\btenant_id:/.test(m[0])) offenders.push(`${entry.name}:${text.slice(0, m.index).split("\n").length}`);
+    }
+  }
+  assert(seen > 10, `only ${seen} found: the search no longer matches how the tests are written`);
+  assertEquals(offenders, [], "add .eq(\"tenant_id\", s.tenantId): other schools share this database");
+});
