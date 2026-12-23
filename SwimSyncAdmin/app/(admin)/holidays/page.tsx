@@ -24,31 +24,6 @@ export default function HolidaysPage() {
     <div>
       <PageHeader title="Holidays" />
 
-      <div className="mb-4 flex flex-wrap items-start justify-between gap-x-6 gap-y-3 min-[1100px]:flex-nowrap">
-        <p className="text-body text-ink-muted">
-          Download Singapore public holidays from{" "}
-          <a href={DATA_GOV_SG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-            data.gov.sg
-          </a><InfoTip about="CSV import" text="Use the Singapore holidays CSV with columns date, day and holiday. You can also add closures by hand." />
-        </p>
-        {!readOnly && <div className="shrink-0">
-          <HolidaysActions
-            fileInput={h.fileInput}
-            busy={h.busy}
-            onCsvChosen={h.onCsvChosen}
-            onAdd={h.openAddModal}
-          />
-        </div>}
-      </div>
-
-      <p className="mb-4 text-body text-ink-secondary">
-        A voided holiday can extend each affected package.
-        {perms.levels.packages !== "none" && <>
-          {" "}The number of days is set in{" "}
-          <Link href="/settings/packages" className="text-primary underline">Packages for sale</Link>.
-        </>}
-      </p>
-
       {h.voidMsg && (
         <p className="mb-4 rounded-card bg-status-success-bg px-3 py-2 text-body text-status-success-text">{h.voidMsg}</p>
       )}
@@ -75,12 +50,28 @@ export default function HolidaysPage() {
         </div>
       )}
 
-      <ListCount className="mb-2" noun="holidays" total={count}
-        shown={h.loading || h.loadFailed ? undefined : h.table.total}
-        narrowed={!!h.table.query.search.trim() || Object.keys(h.table.query.filters).length > 0} />
-
       <HolidaysTable
         readOnly={readOnly}
+        count={
+          <ListCount noun="holidays" total={count}
+            shown={h.loading || h.loadFailed ? undefined : h.table.total}
+            narrowed={!!h.table.query.search.trim() || Object.keys(h.table.query.filters).length > 0} />
+        }
+        actions={!readOnly && (
+          <HolidaysActions fileInput={h.fileInput} busy={h.busy} onCsvChosen={h.onCsvChosen} onAdd={h.openAddModal} />
+        )}
+        note={
+          <p className="mb-4 text-body-secondary text-ink-muted">
+            A voided holiday can extend each affected package.
+            {perms.levels.packages !== "none" && <>
+              {" "}The number of days is set in{" "}
+              <Link href="/settings/packages" className="text-primary underline">Packages for sale</Link>.
+            </>}
+            {" "}Get Singapore public holidays from{" "}
+            <a href={DATA_GOV_SG_URL} target="_blank" rel="noopener noreferrer" className="text-primary underline">data.gov.sg</a>.
+            <InfoTip about="CSV import" text="Use the Singapore holidays CSV with columns date, day and holiday. You can also add closures by hand." />
+          </p>
+        }
         holidays={h.holidays}
         table={h.table}
         loading={h.loading}

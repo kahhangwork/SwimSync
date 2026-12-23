@@ -78,11 +78,11 @@ check(
 );
 await lessonSelect.selectOption({ index: pickIdx });
 await tap(page.getByRole("button", { name: "Book the make-up", exact: true }), "book");
-await untilText(page, "Awaiting the lesson");
+await untilText(page, "Booked");
 
 text = await page.evaluate(() => document.body.innerText);
 check("the booking appears under Upcoming", text.includes(KID));
-check("and reads Awaiting the lesson", /Awaiting the lesson/.test(text));
+check("and reads Booked", /\bBooked\b/.test(text));
 await page.screenshot({ path: shot("makeups-02-booked.png"), fullPage: true });
 
 await tap(page.getByRole("button", { name: "Book a make-up", exact: true }), "reopen the form");

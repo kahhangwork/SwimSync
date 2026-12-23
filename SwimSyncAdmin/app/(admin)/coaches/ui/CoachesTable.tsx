@@ -7,6 +7,7 @@ import { UserCheck } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { FirstOfMany } from "@/components/ui/CellDetails";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
 import type { CoachColumn, Rate } from "../types";
@@ -33,9 +34,11 @@ function RateCell({ rate, next, none }: { rate: Rate | null; next: Rate[]; none:
   );
 }
 
-export function CoachesTable({ model, pay }: {
+export function CoachesTable({ model, pay, count, end }: {
   model: ReturnType<typeof useCoaches>;
   pay: ReturnType<typeof useCoachRates>;
+  count?: React.ReactNode;
+  end?: React.ReactNode;
 }) {
   const { canView } = pay;
   const span = canView ? 8 : 5;
@@ -47,15 +50,8 @@ export function CoachesTable({ model, pay }: {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-3 mb-4">
-        <input
-          type="text"
-          aria-label="Search coaches"
-          placeholder="Search coaches..."
-          value={query.search}
-          onChange={event => list.change({ search: event.target.value })}
-          className="rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary w-72"
-        />
+      <Toolbar end={end}>
+        <SearchBox label="Search coaches" value={query.search} onChange={(search) => list.change({ search })} />
         <TableFilters<CoachColumn>
           columns={columns}
           filters={query.filters}
@@ -64,7 +60,8 @@ export function CoachesTable({ model, pay }: {
           onClear={list.clearAll}
           narrowed={narrowed}
         />
-      </div>
+        {count}
+      </Toolbar>
       {pay.message && !pay.rateFor && (
         <p role="status" className="mb-3 rounded-card bg-status-info-bg px-3 py-2 text-body text-status-info-text">
           {pay.message}

@@ -30,24 +30,35 @@ const BASE: CalendarLesson = {
 };
 
 describe("LessonCard", () => {
-  it("shows title, coach and the 4+1/6 count, and NOT the time (the grid axis says it)", () => {
+  it("a day card shows the name, time, coach and the 4+1/6 count", () => {
     render(<LessonCard lesson={BASE} />);
     expect(screen.getByText("Mon Beginners")).toBeTruthy();
     expect(screen.getByText("Coach A")).toBeTruthy();
     expect(screen.getByTestId("lesson-count").textContent).toBe("4+1/6");
-    expect(screen.queryByText(/10:00/)).toBeNull();
+    expect(screen.getByText("10:00 AM")).toBeTruthy();
   });
 
-  it("fades a cancelled lesson and labels it, with the reason on hover", () => {
+  it("fades a cancelled lesson and labels it", () => {
     render(<LessonCard lesson={{ ...BASE, progress: "cancelled", cancellationReason: "Pool closed" }} />);
     expect(screen.getByTestId("lesson-card").className).toContain("opacity-50");
-    expect(screen.getByText("Cancelled").getAttribute("title")).toBe("Cancelled: Pool closed");
+    expect(screen.getByText("Cancelled")).toBeTruthy();
   });
 
   it("flags a full class in Warning with FULL, counting guests toward capacity (never red — Red Means Stuck)", () => {
     render(<LessonCard lesson={{ ...BASE, enrolled: 5, guests: 1 }} />);
     expect(screen.getByTestId("lesson-count").className).toContain("text-status-warning-text");
-    expect(screen.getByText("FULL")).toBeTruthy();
+    expect(screen.getByTestId("lesson-count").textContent).toBe("5+1/6 FULL");
+  });
+
+  it("Space shows a month lesson's details without scrolling the page, and Enter opens it", () => {
+    const onPin = vi.fn(), onOpen = vi.fn();
+    render(<LessonCard lesson={BASE} layout="compact" onPin={onPin} onOpen={onOpen} />);
+    const chip = screen.getByTestId("lesson-chip");
+    expect(fireEvent.keyDown(chip, { key: " " })).toBe(false);
+    expect(onPin).toHaveBeenCalledWith(BASE, { clientX: 0, clientY: 0 });
+    expect(onOpen).not.toHaveBeenCalled();
+    fireEvent.keyDown(chip, { key: "Enter" });
+    expect(onOpen).toHaveBeenCalledWith(BASE);
   });
 
   it("names the substitute with (Sub)", () => {
@@ -64,10 +75,24 @@ describe("LessonCard", () => {
     expect(screen.getByTestId("lesson-card").className).toContain("bg-gray-100");
   });
 
-  it("marks unmarked/partial lessons and fades a holiday", () => {
+  it.each(["grid", "stack"] as const)("a %s card says To mark, or a tick once marked", (layout) => {
+    const { rerender } = render(<LessonCard lesson={{ ...BASE, progress: "unmarked" }} layout={layout} />);
+    expect(screen.getByText("To mark")).toBeTruthy();
+    rerender(<LessonCard lesson={{ ...BASE, progress: "complete" }} layout={layout} />);
+    expect(screen.getByRole("img", { name: "Marked" })).toBeTruthy();
+    rerender(<LessonCard lesson={BASE} layout={layout} />);
+    expect(screen.queryByText("To mark")).toBeNull();
+  });
+
+  it("a week card never clamps the class name, and leaves places to the details", () => {
+    render(<LessonCard lesson={BASE} layout="stack" />);
+    expect(screen.getByTestId("lesson-title").className).not.toMatch(/truncate|line-clamp/);
+    expect(screen.queryByTestId("lesson-count")).toBeNull();
+  });
+
+  it("marks partial lessons and fades a holiday", () => {
     const { unmount } = render(<LessonCard lesson={{ ...BASE, progress: "partial", marked: 2 }} />);
     expect(screen.getByText("2/5 marked")).toBeTruthy();
-    expect(screen.getByTestId("lesson-card").className).toContain("border-dashed");
     unmount();
     render(<LessonCard lesson={{ ...BASE, progress: "holiday" }} />);
     expect(screen.getByText("Holiday")).toBeTruthy();
@@ -88,10 +113,8 @@ describe("LessonCard", () => {
     expect(onOpen).toHaveBeenCalledTimes(2);
   });
 
-  it("compact layout is a single line with title and count", () => {
+  it("a month chip shows the class name only", () => {
     render(<LessonCard lesson={BASE} layout="compact" />);
-    const chip = screen.getByTestId("lesson-chip");
-    expect(chip.textContent).toContain("Mon Beginners");
-    expect(chip.textContent).toContain("4+1/6");
+    expect(screen.getByTestId("lesson-chip").textContent).toBe("Mon Beginners");
   });
 });

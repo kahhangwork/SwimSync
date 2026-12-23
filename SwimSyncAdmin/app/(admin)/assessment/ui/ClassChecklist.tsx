@@ -5,6 +5,7 @@ import { TablePager } from "@/components/TablePager";
 import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { dayOfWeekOrder } from "@/lib/tableSort";
 import { ClassName } from "@/components/ui/ClassName";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Meter } from "@/components/ui/Meter";
 import { Tag } from "@/components/ui/Tag";
@@ -63,14 +64,13 @@ export function ClassChecklist(p: {
   return (
     <>
       {!p.loading && (
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <input aria-label="Search classes" placeholder="Search classes" value={table.search}
-            onChange={e => table.onSearch(e.target.value)}
-            className="h-9 rounded-control border border-border-strong bg-surface px-3 text-body" />
+        <Toolbar className="contents">
+          <SearchBox label="Search classes" value={table.search} onChange={table.onSearch} />
           <TableFilters {...table.filterProps} columns={displayed} />
           <ListCount noun="classes" total={p.rows.length} narrowed={table.narrowed} shown={table.total} />
-        </div>
+        </Toolbar>
       )}
+      <div className="order-2 w-full">
       {!p.loading && !p.rows.length && !table.narrowed ? (
         <EmptyState
           title="No active classes."
@@ -104,7 +104,7 @@ export function ClassChecklist(p: {
                     <Td className="font-medium text-ink">
                       <Link
                         href={`/assessment/${r.id}?since=${p.since}`}
-                        className="text-primary hover:underline"
+                        className="hover:underline"
                       >
                         <ClassName title={r.title} colour={r.colour} />
                       </Link>
@@ -119,7 +119,7 @@ export function ClassChecklist(p: {
                     </Td>
                     <Td>{r.coach ?? "—"}</Td>
                     <Td>{r.location ?? "—"}</Td>
-                    <Td className="max-[1439px]:[&_[aria-hidden]]:hidden">
+                    <Td>
                       <Meter
                         value={r.assessed}
                         max={r.total}
@@ -143,6 +143,7 @@ export function ClassChecklist(p: {
         </Table>
       )}
       {!p.loading && <TablePager {...table.pager} />}
+      </div>
     </>
   );
 }

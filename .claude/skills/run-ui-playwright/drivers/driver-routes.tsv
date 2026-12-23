@@ -7,12 +7,12 @@ admin	/admins	admins	front-desk-role,platform-admin-scope,roles,smoke-admin
 admin	/assessment	assessment,grading-admin	smoke-admin
 admin	/attendance	admin-lesson-detail,attendance-guard	platform-admin-scope,smoke-admin
 admin	/business	front-desk-role,join-code	smoke-admin
-admin	/calendar	admin-calendar,cancel-lesson,front-desk-role	smoke-admin
+admin	/calendar	admin-calendar,admin-look,cancel-lesson,front-desk-role	smoke-admin
 admin	/claims	parent-claim	smoke-admin
-admin	/classes	attendance-guard,cancel-lesson,class-admin,class-deactivation,class-edit,class-students,class-terms,coach-roster,enrolment-start,locations	front-desk-role,platform-admin-scope,roles,smoke-admin,tenant-admin
+admin	/classes	admin-look,attendance-guard,cancel-lesson,class-admin,class-deactivation,class-edit,class-students,class-terms,coach-roster,enrolment-start,locations	front-desk-role,platform-admin-scope,roles,smoke-admin,tenant-admin
 admin	/coaches	coach-disable,coach-wages,money-admin	platform-admin-scope,smoke-admin,tenant-admin
 admin	/credit-notes	money-admin	front-desk-role,platform-admin-scope,smoke-admin
-admin	/dashboard	active-inactive,front-desk-role,invoice-overdue,overview,platform-admin	orphan-report,platform-admin-scope,smoke-admin
+admin	/dashboard	active-inactive,admin-look,front-desk-role,invoice-overdue,overview,platform-admin	orphan-report,platform-admin-scope,smoke-admin
 admin	/forgot-password	-	admin-reset-password,smoke-admin
 admin	/history	-	smoke-admin
 admin	/holidays	-	smoke-admin
@@ -36,7 +36,7 @@ admin	/settings/coach-pay	front-desk-role,money-admin	smoke-admin
 admin	/settings/invoices	front-desk-role,invoice-admin,invoice-controls,invoice-overdue,payment-collection,tenant-admin	smoke-admin
 admin	/settings/packages	package-no-expiry,packages-admin,packages,single-child-packages	front-desk-role,smoke-admin
 admin	/settings/referrals	money-admin	front-desk-role,smoke-admin
-admin	/settings/setup	front-desk-role	smoke-admin
+admin	/settings/setup	admin-look,front-desk-role	smoke-admin
 admin	/students	active-inactive,assessment,contact-details,enrolment-start,front-desk-role,grading-admin,level-skills,levels,multi-class,overview,package-no-expiry,packages,parent-claim,trial-onboarding	platform-admin-scope,smoke-admin,tenant-admin
 admin	/substitutes	coach-roster	smoke-admin
 admin	/trials	contact-details,grading-admin,trials	front-desk-role,smoke-admin

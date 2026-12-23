@@ -1,19 +1,72 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { Tag } from "@/components/ui/Tag";
+import { cn, formatTime } from "@/lib/utils";
 import { colourFor } from "@/lib/classColours";
 import { formatCount, isFull, type CalendarLesson } from "@/lib/calendarLessons";
 
-export type LessonCardProps = {
-  lesson: CalendarLesson;
-  layout?: "grid" | "compact" | "full";
-  selected?: boolean;
+export type LessonHandlers = {
   onOpen?: (lesson: CalendarLesson) => void;
   onHover?: (lesson: CalendarLesson | null, e: React.MouseEvent) => void;
-  onPin?: (lesson: CalendarLesson, e: React.MouseEvent) => void;
+  onPin?: (lesson: CalendarLesson, at: { clientX: number; clientY: number }) => void;
+};
+
+export type LessonCardProps = LessonHandlers & {
+  lesson: CalendarLesson;
+  layout?: "grid" | "stack" | "compact";
+  selected?: boolean;
   className?: string;
   style?: React.CSSProperties;
 };
+
+export function lessonEvents(lesson: CalendarLesson, { onOpen, onHover, onPin }: LessonHandlers) {
+  return {
+    role: "button",
+    tabIndex: 0,
+    "data-lesson-key": lesson.key,
+    onDoubleClick: () => onOpen?.(lesson),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key === "Enter") onOpen?.(lesson);
+      if (e.key !== " ") return;
+      e.preventDefault();
+      const box = e.currentTarget.getBoundingClientRect();
+      onPin?.(lesson, { clientX: box.left, clientY: box.bottom });
+    },
+    onClick: (e: React.MouseEvent) => onPin?.(lesson, e),
+    onMouseEnter: (e: React.MouseEvent) => onHover?.(lesson, e),
+    onMouseLeave: (e: React.MouseEvent) => onHover?.(null, e),
+  };
+}
+
+export const isDimmed = (lesson: CalendarLesson) =>
+  lesson.progress === "holiday" || lesson.progress === "cancelled";
+
+export function LessonState({ lesson }: { lesson: CalendarLesson }) {
+  switch (lesson.progress) {
+    case "complete":
+      return <span role="img" aria-label="Marked" className="font-semibold">✓</span>;
+    case "partial":
+      return <Tag tone="warning" className="px-1 py-0">{lesson.marked}/{lesson.enrolled + lesson.guests} marked</Tag>;
+    case "unmarked":
+      return <Tag tone="danger" className="px-1 py-0">To mark</Tag>;
+    case "holiday":
+      return <span className="font-semibold">Holiday</span>;
+    case "cancelled":
+      return <span className="font-semibold">Cancelled</span>;
+    default:
+      return null;
+  }
+}
+
+export function LessonCount({ lesson }: { lesson: CalendarLesson }) {
+  const full = isFull(lesson.enrolled, lesson.guests, lesson.capacity);
+  return (
+    <span data-testid="lesson-count" className={cn("shrink-0 tabular-nums", full && "font-semibold text-status-warning-text")}>
+      {formatCount(lesson.enrolled, lesson.guests, lesson.capacity)}
+      {full && " FULL"}
+    </span>
+  );
+}
 
 export function LessonCard({
   lesson,
@@ -25,124 +78,53 @@ export function LessonCard({
   className,
   style,
 }: LessonCardProps) {
-  const colour = colourFor(lesson.colourKey);
-  const full = isFull(lesson.enrolled, lesson.guests, lesson.capacity);
-  const count = formatCount(lesson.enrolled, lesson.guests, lesson.capacity);
-  const dim = lesson.progress === "holiday" || lesson.progress === "cancelled";
-  const needsMark = lesson.progress === "unmarked" || lesson.progress === "partial";
-
-  const title = `${lesson.title} · ${lesson.start}–${lesson.end} · ${lesson.mainCoach.name}${
-    lesson.mainCoach.isCover ? " (sub)" : ""
-  } · ${count}`;
-
-  if (layout === "compact") {
-    return (
-      <button
-        type="button"
-        data-testid="lesson-chip"
-        data-lesson-key={lesson.key}
-        title={title}
-        onDoubleClick={() => onOpen?.(lesson)}
-        onClick={(e) => onPin?.(lesson, e)}
-        onMouseEnter={(e) => onHover?.(lesson, e)}
-        onMouseLeave={(e) => onHover?.(null, e)}
-        className={cn(
-          "flex w-full items-center gap-1 truncate rounded-tag border px-1 py-0.5 text-left text-label leading-tight",
-          colour.card,
-          dim && "opacity-50",
-          selected && "ring-2 ring-primary",
-          className
-        )}
-        style={style}
-      >
-        <span className="truncate font-semibold">{lesson.title}</span>
-        <span className="ml-auto shrink-0 font-semibold tabular-nums">{count}</span>
-      </button>
-    );
-  }
+  const compact = layout === "compact";
+  const extra = lesson.offPattern && <span className="shrink-0 font-semibold">Extra</span>;
 
   return (
     <div
-      role="button"
-      tabIndex={0}
-      data-testid="lesson-card"
-      data-lesson-key={lesson.key}
-      title={title}
-      onDoubleClick={() => onOpen?.(lesson)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") onOpen?.(lesson);
-      }}
-      onClick={(e) => onPin?.(lesson, e)}
-      onMouseEnter={(e) => onHover?.(lesson, e)}
-      onMouseLeave={(e) => onHover?.(null, e)}
+      {...lessonEvents(lesson, { onOpen, onHover, onPin })}
+      data-testid={compact ? "lesson-chip" : "lesson-card"}
       className={cn(
-        "group overflow-hidden rounded-control border px-2 py-1 text-label leading-snug cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-        colour.card,
-        dim && "opacity-50",
-        needsMark && "border-dashed",
+        "cursor-pointer select-none break-words rounded-control text-label font-normal leading-snug hover:ring-1 hover:ring-current focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+        colourFor(lesson.colourKey).card,
+        layout === "grid" && "flex flex-col overflow-hidden px-2.5 py-1",
+        layout === "stack" && "px-2 py-1.5",
+        compact && "px-1.5 py-0.5",
+        isDimmed(lesson) && "opacity-50",
         selected && "ring-2 ring-primary",
-        layout === "full" && "py-2",
         className
       )}
       style={style}
     >
-      <div className="flex items-start gap-1">
-        <span className="truncate font-semibold">{lesson.title}</span>
-        {lesson.offPattern && (
-          <span className="ml-auto shrink-0 rounded-tag bg-surface/70 px-1 text-label font-medium" title="Extra (off-schedule) lesson">
-            extra
-          </span>
+      <div
+        data-testid="lesson-title"
+        className={cn(
+          "font-semibold",
+          layout === "grid" && "shrink-0 truncate text-body-secondary leading-snug",
+          layout === "stack" && "text-body-secondary leading-snug",
+          compact && "line-clamp-3"
         )}
-        {lesson.progress === "holiday" && (
-          <span className="ml-auto shrink-0 rounded-tag bg-surface/70 px-1 text-label font-medium">Holiday</span>
-        )}
-        {lesson.progress === "cancelled" && (
-          <span
-            className="ml-auto shrink-0 rounded-tag bg-surface/70 px-1 text-label font-medium"
-            title={lesson.cancellationReason ? `Cancelled: ${lesson.cancellationReason}` : "Cancelled"}
-          >
-            Cancelled
-          </span>
-        )}
+      >
+        {lesson.title}
       </div>
-      {layout === "full" && (
-        <div className="text-label opacity-80">
-          {lesson.start}–{lesson.end} · {lesson.location}
+      {layout === "stack" && (
+        <div>
+          {formatTime(lesson.start)} · {lesson.mainCoach.name.replace(/^Coach /, "")} {extra} <LessonState lesson={lesson} />
         </div>
       )}
-      <div className="truncate">
-        <span className={cn(lesson.mainCoach.isCover && "font-medium")}>{lesson.mainCoach.name}</span>
-        {lesson.mainCoach.isCover && (
-          <span className="ml-1 font-semibold">(Sub)</span>
-        )}
-        {lesson.shadowNames.length > 0 && (
-          <span className="ml-1 opacity-70" title={`Shadow: ${lesson.shadowNames.join(", ")}`}>
-            +{lesson.shadowNames.length} shadow
-          </span>
-        )}
-      </div>
-      <div className="flex items-center gap-1">
-        <span
-          data-testid="lesson-count"
-          className={cn("font-semibold tabular-nums", full && "text-status-warning-text")}
-          title={
-            lesson.capacity == null
-              ? `${lesson.enrolled} enrolled${lesson.guests ? `, ${lesson.guests} guest(s)` : ""} — no limit set`
-              : `${lesson.enrolled} enrolled${lesson.guests ? ` + ${lesson.guests} guest(s)` : ""} of ${lesson.capacity}`
-          }
-        >
-          {count}
-        </span>
-        {full && <span className="font-semibold text-status-warning-text">FULL</span>}
-        {needsMark && (
-          <span className="ml-auto font-semibold" title="Attendance not fully marked">
-            {lesson.progress === "partial" ? `${lesson.marked}/${lesson.enrolled + lesson.guests} marked` : "unmarked"}
-          </span>
-        )}
-        {lesson.progress === "complete" && (
-          <span className="ml-auto font-semibold" title="Fully marked">✓</span>
-        )}
-      </div>
+      {layout === "grid" && (
+        <div className="flex min-w-0 items-center gap-1.5 whitespace-nowrap">
+          <span className="shrink-0">{formatTime(lesson.start)}</span>
+          <span aria-hidden>·</span>
+          <span className="truncate">{lesson.mainCoach.name}</span>
+          {lesson.mainCoach.isCover && <span className="shrink-0 font-semibold">(Sub)</span>}
+          <span aria-hidden>·</span>
+          <LessonCount lesson={lesson} />
+          {extra}
+          <span className="shrink-0"><LessonState lesson={lesson} /></span>
+        </div>
+      )}
     </div>
   );
 }

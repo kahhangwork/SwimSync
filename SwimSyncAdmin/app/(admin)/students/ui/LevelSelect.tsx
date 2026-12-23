@@ -17,7 +17,7 @@ export function LevelSelect(p: {
       value={p.student.level_id ?? ""}
       onChange={(e) => p.onChange(e.target.value || null)}
       disabled={p.levels.length === 0 || p.saving}
-      className="h-[1.875rem] rounded-control border border-border-strong bg-surface px-2 text-body text-ink focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary disabled:bg-status-neutral-bg disabled:text-ink-muted"
+      className="h-[1.875rem] -ml-2 rounded-control border border-transparent bg-transparent px-1.5 text-body text-ink-secondary hover:border-border-strong hover:bg-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary disabled:bg-status-neutral-bg disabled:text-ink-muted"
     >
       <option value="">{p.levels.length === 0 ? "No levels defined" : "—"}</option>
       {p.levels.map((l) => (

@@ -2,12 +2,28 @@ import { layoutLanes, type CalendarLesson } from "@/lib/calendarLessons";
 import { lessonHref } from "@/components/calendar/LessonTooltip";
 import { formatTime } from "@/lib/utils";
 import type { Tone } from "@/components/ui/Tag";
-import type { CoachLane, TodayBoard } from "../types";
+import type { CoachLane, NextLessons, TodayBoard } from "../types";
 
 const NARROWEST_BLOCK_PX = 120;
 const SHORTEST_LESSON = 30;
 
 const hourLabel = (hour: number) => `${hour % 12 || 12} ${hour % 24 >= 12 ? "PM" : "AM"}`;
+
+const runs = (l: CalendarLesson) => l.progress !== "cancelled" && l.progress !== "holiday";
+
+export function dayCount(lessons: readonly CalendarLesson[], date: string): NextLessons {
+  const on = lessons.filter((l) => l.date === date && runs(l));
+  return { date, lessons: on.length, swimmers: new Set(on.flatMap((l) => l.students.map((s) => s.id))).size };
+}
+
+export function nextLessons(lessons: readonly CalendarLesson[], today: string): NextLessons | null {
+  const first = lessons.find((l) => l.date > today && runs(l));
+  return first ? dayCount(lessons, first.date) : null;
+}
+
+export function countText({ lessons, swimmers }: NextLessons): string {
+  return `${lessons} ${lessons === 1 ? "lesson" : "lessons"}, ${swimmers} ${swimmers === 1 ? "swimmer" : "swimmers"}`;
+}
 
 export function todayBoard(lessons: readonly CalendarLesson[], today: string, nowMinutes: number): TodayBoard {
   const all = lessons.filter((l) => l.date === today);
@@ -63,7 +79,7 @@ export function todayBoard(lessons: readonly CalendarLesson[], today: string, no
           title: l.title,
           colour: l.colourKey,
           time: formatTime(l.start),
-          children: `${total} ${total === 1 ? "child" : "children"}`,
+          children: l.capacity ? `${total} of ${l.capacity} places` : `${total} ${total === 1 ? "child" : "children"}`,
           status,
           tone,
           left: percent(l.startMin - from * 60),

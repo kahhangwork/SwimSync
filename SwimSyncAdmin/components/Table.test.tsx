@@ -139,19 +139,19 @@ describe("a sortable column", () => {
     expect(actions.querySelector("button")).toBeNull();
   });
 
-  it("makes every column hug its content", () => {
+  it("never squeezes a column below its own text", () => {
     render(<Harness />);
-    for (const th of Array.from(document.querySelectorAll("thead th"))) {
-      expect(th.className).toContain("w-px");
-      expect(th.className).toContain("whitespace-nowrap");
+    for (const cell of Array.from(document.querySelectorAll("thead th, tbody td"))) {
+      expect(cell.className).toContain("whitespace-nowrap");
     }
   });
 
-  it("gives the last column the leftover width, from the table itself", () => {
+  it("shares the leftover width between the columns, not all to the last one", () => {
     render(<Harness />);
     const table = document.querySelector("table") as HTMLElement;
-    expect(table.className).toContain("[&_th:last-child]:w-full");
-    expect(table.className).toContain("[&_td:last-child]:w-full");
+    expect(table.className.split(" ")).toContain("w-full");
+    expect(table.className).not.toContain("last-child");
+    for (const cell of Array.from(document.querySelectorAll("th, td"))) expect(cell.className).not.toMatch(/(^| )w-/);
   });
 
   it("caps a `wrap` column instead of letting it push the table sideways", () => {

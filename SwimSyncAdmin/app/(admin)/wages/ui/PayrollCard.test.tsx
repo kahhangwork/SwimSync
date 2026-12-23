@@ -92,3 +92,13 @@ it("clears the previous month's search when switching months", () => {
   expect(screen.getByLabelText("Search payouts")).toHaveProperty("value", "");
   expect(screen.getByText("Coach 0")).toBeTruthy();
 });
+
+it("adds up the month beside the month picker, and shows no total while the read failed or is loading", () => {
+  setup();
+  expect(screen.getByTestId("payroll-total").textContent).toBe("S$2,550.00 in total");
+  document.body.innerHTML = "";
+  setup(payouts, "offline");
+  setup(payouts, null, true);
+  setup([]);
+  expect(screen.queryByTestId("payroll-total")).toBeNull();
+});

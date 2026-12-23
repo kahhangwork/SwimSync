@@ -1,3 +1,5 @@
+import { ListCount } from "@/components/ListCount";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { TableFilters } from "@/components/TableFilters";
 import type { QueueColumn } from "../types";
 import type { useUnassigned } from "../domain/useUnassigned";
@@ -12,15 +14,8 @@ export function UnassignedToolbar({ model }: { model: ReturnType<typeof useUnass
   const { list, canSeePayment, filterRevision } = model;
   const { query } = list;
   return (
-    <div className="flex flex-wrap items-center gap-3 mb-4">
-      <input
-        type="text"
-        aria-label="Search by student or parent name"
-        placeholder="Search by student or parent name..."
-        value={query.search}
-        onChange={e => list.change({ search: e.target.value })}
-        className="w-full max-w-sm rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
-      />
+    <Toolbar>
+      <SearchBox label="Search student or parent" value={query.search} onChange={(search) => list.change({ search })} />
       <TableFilters<QueueColumn>
         key={filterRevision}
         columns={canSeePayment ? columns : columns.filter(column => column.key !== "payment")}
@@ -33,6 +28,12 @@ export function UnassignedToolbar({ model }: { model: ReturnType<typeof useUnass
         narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0 ||
           (!!list.error && query.sort.key === "payment")}
       />
-    </div>
+      <ListCount
+        noun="unassigned children"
+        total={list.pending ? undefined : list.page?.scopeTotal}
+        shown={list.page?.total}
+        narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0}
+      />
+    </Toolbar>
   );
 }

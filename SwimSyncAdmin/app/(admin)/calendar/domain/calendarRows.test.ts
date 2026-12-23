@@ -41,7 +41,8 @@ describe("calendar derivations", () => {
 
   it("rangeLabel picks a format per view", () => {
     expect(rangeLabel("month", "2026-09-14")).toBe("September 2026");
-    expect(rangeLabel("day", "2026-09-14")).toMatch(/Sep/);
-    expect(rangeLabel("week", "2026-09-14")).toContain("–");
+    expect(rangeLabel("day", "2026-09-14")).toBe("Mon 14 Sept 2026");
+    expect(rangeLabel("week", "2026-09-14")).toBe("14 to 20 Sept 2026");
+    expect(rangeLabel("agenda", "2026-09-30")).toBe("30 Sept to 6 Oct 2026");
   });
 });

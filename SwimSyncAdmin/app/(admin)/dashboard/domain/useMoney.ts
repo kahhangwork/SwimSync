@@ -1,9 +1,17 @@
 import { useEffect, useState } from "react";
 import { todayInSg } from "@/lib/lessonDates";
+import { loadUnpaidFor } from "../dao/dashboard.repo";
 import { lastMonthCollected } from "../dao/dashboard.rpc";
 import type { MoneyState } from "../types";
-import { lastMonthMoney } from "./lastMonthMoney";
+import { lastMonthMoney, stillToCome } from "./lastMonthMoney";
 import type { DashboardAccess } from "./useDashboardAccess";
+
+async function readMoney(): Promise<MoneyState> {
+  const reply = await lastMonthCollected();
+  const month = reply.data?.[0]?.billing_month;
+  const toCome = month ? await loadUnpaidFor(month).then(stillToCome, () => null) : null;
+  return lastMonthMoney(reply, todayInSg(), toCome);
+}
 
 export function useMoney({ tenantId, allowed }: DashboardAccess, tick: number): MoneyState {
   const [state, setState] = useState<MoneyState>({ status: "none" });
@@ -12,14 +20,10 @@ export function useMoney({ tenantId, allowed }: DashboardAccess, tick: number): 
   useEffect(() => {
     if (!tenantId || !billing) return;
     let stale = false;
-    lastMonthCollected().then(
-      (reply) => {
-        if (!stale) setState(lastMonthMoney(reply, todayInSg()));
-      },
-      () => {
-        if (!stale) setState({ status: "failed" });
-      }
-    );
+    const show = (next: MoneyState) => {
+      if (!stale) setState(next);
+    };
+    readMoney().then(show, () => show({ status: "failed" }));
     return () => {
       stale = true;
     };

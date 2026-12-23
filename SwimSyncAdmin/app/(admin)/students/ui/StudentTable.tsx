@@ -5,7 +5,7 @@ import { Person } from "@/components/ui/Person";
 import { InfoTip } from "@/components/ui/InfoTip";
 import type { StudentQuery } from "../domain/studentTableContract";
 import { Tag } from "@/components/ui/Tag";
-import { Button } from "@/components/Button";
+import { MoreHorizontal } from "lucide-react";
 import { FirstOfMany } from "@/components/ui/CellDetails";
 import { ageFromDob, formatSgStamp } from "@/lib/lessonDates";
 import { Table, Thead, Th, Tbody, Tr, Td, controlledTableSort } from "@/components/Table";
@@ -131,7 +131,7 @@ export function StudentTable(p: StudentTableProps) {
             <Tr key={s.id}>
               <Td className="sticky left-0 z-10 border-r border-border bg-surface font-medium text-ink">
                 <button
-                  className="max-w-32 min-[600px]:max-w-60 max-[599px]:[&_[data-initials]]:hidden truncate align-middle text-primary hover:underline"
+                  className="max-w-32 min-[600px]:max-w-60 max-[599px]:[&_[data-initials]]:hidden truncate align-middle hover:underline"
                   title={s.full_name}
                   onClick={() => p.onActions(s)}
                   disabled={p.busyId === s.id}
@@ -207,7 +207,8 @@ export function StudentTable(p: StudentTableProps) {
                           ? packageMessage
                           : adHoc || cov?.lessonsRemaining == null
                             ? "—"
-                            : <Meter value={cov.lessonsRemaining} max={p.lessonsBought?.get(s.id) ?? null} label={`${cov.lessonsRemaining} left`} />}
+                            : <Meter value={cov.lessonsRemaining} max={p.lessonsBought?.get(s.id) ?? null} label={<>{cov.lessonsRemaining}<span className="sr-only"> left</span></>} />}
+                        {!packageMessage && !adHoc && cov?.low && <Tag tone="warning" className="ml-1.5">Low</Tag>}
                       </Td>
                     )}
                     {show("expires") && (
@@ -253,14 +254,16 @@ export function StudentTable(p: StudentTableProps) {
                 <Td>{[...new Set(s.classes.map((c) => c.coach_name).filter(Boolean))].join(", ") || "—"}</Td>
               )}
               <Td className="sticky right-0 z-10 border-l border-border bg-surface">
-                <Button
-                  size="sm"
-                  variant="outline"
+                <button
+                  type="button"
+                  aria-label="Actions"
+                  title={`Actions for ${s.full_name}`}
                   onClick={() => p.onActions(s)}
                   disabled={p.busyId === s.id}
+                  className="inline-flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-control border border-border-strong bg-surface text-ink-secondary hover:bg-ground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:text-ink-muted"
                 >
-                  Actions
-                </Button>
+                  <MoreHorizontal aria-hidden className="h-4 w-4" />
+                </button>
               </Td>
             </Tr>
           ))

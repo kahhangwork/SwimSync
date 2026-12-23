@@ -1,5 +1,4 @@
 import Link from "next/link";
-import { UserCheck } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { TablePager } from "@/components/TablePager";
 import { Button } from "@/components/Button";
@@ -53,9 +52,8 @@ export function UnassignedTable({ model }: { model: ReturnType<typeof useUnassig
                   <Td>{student.coverage ? <PackageChip coverage={student.coverage} /> : "—"}</Td>
                 )}
                 <Td>
-                  <Button size="sm" onClick={() => openAssign(student)}>
-                    <UserCheck className="h-3.5 w-3.5" />
-                    Assign
+                  <Button size="sm" variant="outline" onClick={() => openAssign(student)}>
+                    Assign class
                   </Button>
                 </Td>
               </Tr>

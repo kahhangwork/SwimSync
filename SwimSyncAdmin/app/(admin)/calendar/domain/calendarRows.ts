@@ -6,6 +6,7 @@ import {
   type DateRange,
 } from "@/lib/calendarLessons";
 import { formatSgDate } from "@/lib/lessonDates";
+import { longDay } from "@/lib/longDay";
 
 
 export function visibleLessons(
@@ -33,15 +34,14 @@ export function rangeLabel(view: CalendarView, anchor: string): string {
   const { from, to } = rangeForView(view, anchor);
   switch (view) {
     case "day":
-      return formatSgDate(anchor, { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      return longDay(anchor);
     case "month":
       return formatSgDate(anchor, { month: "long", year: "numeric" });
     case "week":
-    case "agenda":
-      return `${formatSgDate(from, { day: "numeric", month: "short" })} – ${formatSgDate(to, {
-        day: "numeric",
-        month: "short",
-        year: "numeric",
-      })}`;
+    case "agenda": {
+      const sameMonth = from.slice(0, 7) === to.slice(0, 7);
+      const start = sameMonth ? String(Number(from.slice(8, 10))) : formatSgDate(from, { day: "numeric", month: "short" });
+      return `${start} to ${formatSgDate(to, { day: "numeric", month: "short", year: "numeric" })}`;
+    }
   }
 }

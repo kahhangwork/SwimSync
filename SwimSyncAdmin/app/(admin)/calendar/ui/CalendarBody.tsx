@@ -1,6 +1,8 @@
+import { EmptyState } from "@/components/ui/EmptyState";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { CalendarToolbar } from "@/components/calendar/CalendarToolbar";
 import { TimeGrid } from "@/components/calendar/TimeGrid";
+import { WeekColumns } from "@/components/calendar/WeekColumns";
 import { MonthGrid } from "@/components/calendar/MonthGrid";
 import { AgendaList } from "@/components/calendar/AgendaList";
 import { LessonTooltip } from "@/components/calendar/LessonTooltip";
@@ -10,6 +12,9 @@ import type { CalendarState } from "../domain/useCalendar";
 
 export function CalendarBody(c: CalendarState) {
   const { view, anchor, location, coach, setParams } = c;
+  const holidays = c.data?.holidays ?? [];
+  const nothingOn = !c.loading && !c.error && !!c.data?.classes.length && c.allLessons.length === 0;
+  const dayHoliday = holidays.find((h) => h.holiday_date === anchor);
 
   return (
     <>
@@ -26,7 +31,6 @@ export function CalendarBody(c: CalendarState) {
         coaches={c.data?.coachOptions ?? []}
         coach={coach}
         onCoach={(v) => setParams({ coach: v })}
-        summary={c.summary}
       />
 
       {c.error && (
@@ -39,14 +43,12 @@ export function CalendarBody(c: CalendarState) {
       )}
 
       {!c.loading && !c.error && c.data && c.data.classes.length === 0 && (
-        <div className="rounded-card border border-dashed border-border-strong bg-surface p-8 text-center text-body text-ink-muted">
-          No classes yet — create one on the Classes page and it will appear here on its weekday.
-        </div>
+        <EmptyState title="No classes yet" hint="Create one on the Classes page and its lessons appear here." />
       )}
 
       {!c.loading && !c.error && c.data && c.data.classes.length > 0 && c.lessons.length === 0 && c.allLessons.length > 0 && (
         <div className="mb-3 rounded-card bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
-          No lessons {location ? `at ${location}` : ""} {coach ? "for that coach" : ""} in this {view === "month" ? "month" : view === "day" ? "day" : "week"}.
+          No lessons {location ? `at ${location}` : ""} {coach ? "for that coach" : ""} in {view === "agenda" ? "these 7 days" : `this ${view}`}.
           {" "}
           <button type="button" className="font-medium underline" onClick={() => setParams({ location: "", coach: "" })}>
             Clear filters
@@ -54,13 +56,29 @@ export function CalendarBody(c: CalendarState) {
         </div>
       )}
 
-      {(view === "day" || view === "week") && (
+      {nothingOn && (view === "day" || view === "agenda") && (
+        <EmptyState title={view === "day" ? "No lessons on this day" : "No lessons in these 7 days"} hint={view === "day" ? dayHoliday?.name : undefined} />
+      )}
+      {view === "day" && c.lessons.length > 0 && (
         <TimeGrid
+          key={anchor}
           days={c.days}
           lessons={c.lessons}
           today={c.today}
-          laneMinPx={view === "day" ? 220 : 128}
-          dayMinPx={view === "day" ? 320 : 128}
+          laneMinPx={280}
+          dayMinPx={480}
+          selectedKey={c.pinned?.lesson.key ?? null}
+          onOpen={c.onOpen}
+          onHover={c.onHover}
+          onPin={c.onPin}
+        />
+      )}
+      {view === "week" && (
+        <WeekColumns
+          days={c.days}
+          lessons={c.lessons}
+          holidays={holidays}
+          today={c.today}
           selectedKey={c.pinned?.lesson.key ?? null}
           onOpen={c.onOpen}
           onHover={c.onHover}
@@ -72,6 +90,7 @@ export function CalendarBody(c: CalendarState) {
         <MonthGrid
           anchor={anchor}
           lessons={c.lessons}
+          holidays={holidays}
           today={c.today}
           selectedKey={c.pinned?.lesson.key ?? null}
           onOpen={c.onOpen}
@@ -84,6 +103,7 @@ export function CalendarBody(c: CalendarState) {
         <AgendaList
           days={c.days}
           lessons={c.lessons}
+          holidays={holidays}
           today={c.today}
           selectedKey={c.pinned?.lesson.key ?? null}
           onOpen={c.onOpen}
@@ -103,7 +123,8 @@ export function CalendarBody(c: CalendarState) {
       )}
 
       <p className="mt-2 text-label font-normal text-ink-muted">
-        Dashed border = attendance incomplete · ✓ = fully marked<InfoTip about="calendar symbols" text="4+1/6 means four enrolled, one guest and six places. No maximum appears for unlimited classes. (Sub) means substitute. Faded means a public holiday void." />
+        <span role="status">{c.summary}</span>
+        <InfoTip about="calendar symbols" text="Point at or click a lesson for its details. Double-click to open it. 4+1/6 means four enrolled, one guest and six places. (Sub) means substitute. Faded means cancelled or a public holiday." />
       </p>
     </>
   );

@@ -35,7 +35,7 @@ it("keeps server order and resets the offset on student or parent search", async
   click("Next");
   await screen.findByText("51–51 of 51");
   expect(screen.getByText("Child 50")).toBeTruthy();
-  fireEvent.change(screen.getByPlaceholderText("Search by student or parent name..."), { target: { value: "guardian" } });
+  fireEvent.change(screen.getByPlaceholderText("Search student or parent"), { target: { value: "guardian" } });
   await waitFor(() => expect(read.mock.lastCall?.[0]).toMatchObject({ search: "guardian", offset: 0 }));
   click("Clear all");
   await waitFor(() => expect(read.mock.lastCall?.[0]).toMatchObject({ search: "", filters: {} }));
@@ -156,7 +156,7 @@ it("a search with no matches keeps the table and shows no drawing", async () => 
   read.mockImplementation(async ({ search }) => (search ? { ...nobody, scopeTotal: 51 } : page));
   const { container } = render(<UnassignedPage />);
   await screen.findByText("1–50 of 51");
-  fireEvent.change(screen.getByPlaceholderText("Search by student or parent name..."), { target: { value: "zzz" } });
+  fireEvent.change(screen.getByPlaceholderText("Search student or parent"), { target: { value: "zzz" } });
   const row = await screen.findByText("No unassigned children found.");
   expect(row.closest("table")).toBeTruthy();
   expect(drawing(container)).toBeNull();

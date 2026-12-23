@@ -124,6 +124,27 @@ describe("AccountingPage wages withholding", () => {
   });
 });
 
+describe("AccountingPage money bars", () => {
+  const widths = () => screen.getAllByTestId("bar").map((b) => (b.firstElementChild as HTMLElement).style.width);
+  const words = () => screen.getAllByTestId("money-bar").map((b) => b.textContent);
+
+  it("draws invoices, packages and wages against the largest of them", async () => {
+    state.summary = { ...FINAL, revenue_invoiced: "200.00", revenue_packages: "50.00", wages: "100.00" };
+    render(<AccountingPage />);
+    await screen.findByText("Net in July 2026");
+    expect(words()).toEqual(["InvoicesS$200.00", "Packages soldS$50.00", "WagesS$100.00"]);
+    expect(widths()).toEqual(["100%", "25%", "50%"]);
+  });
+
+  it("draws no wages before the payouts are run, and keeps Outstanding in view", async () => {
+    state.summary = RUN_PAYOUTS;
+    render(<AccountingPage />);
+    expect((await screen.findByTestId("tile-outstanding")).textContent).toBe("Outstanding S$100.00");
+    expect(words()[2]).toBe("Wages—");
+    expect(widths()[2]).toBe("0%");
+  });
+});
+
 describe("AccountingPage package revenue (Wave 2 U1)", () => {
   it("shows packages sold as its own line, apart from packages applied, with the basis note", async () => {
     state.summary = { ...FINAL, revenue: "460.00", revenue_packages: "270.00", net: "280.00" };

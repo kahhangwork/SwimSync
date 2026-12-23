@@ -28,7 +28,7 @@ export function RowMenu({
         aria-controls={open ? panelId : undefined}
         title={label}
         onClick={toggle}
-        className="inline-flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-control border border-transparent text-ink-secondary transition-colors hover:border-border-strong hover:bg-surface hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="inline-flex h-[1.875rem] w-[1.875rem] items-center justify-center rounded-control border border-border-strong bg-surface text-ink-secondary transition-colors hover:bg-ground hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <MoreHorizontal className="h-4 w-4" />
       </button>

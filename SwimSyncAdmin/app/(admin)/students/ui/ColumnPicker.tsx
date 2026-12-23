@@ -19,7 +19,7 @@ export function ColumnPicker({ columns: c }: { columns: ReturnType<typeof useCol
           change(c.hidden);
           panel.toggle();
         }}
-        className="flex items-center gap-2 rounded-control border border-border-strong bg-surface px-3 py-2 text-label font-semibold"
+        className="flex items-center gap-2 rounded-control border border-border-strong bg-surface h-9 px-3 text-label font-semibold"
       >
         <Columns3 size={14} /> Columns <ChevronDown size={13} />
       </button>

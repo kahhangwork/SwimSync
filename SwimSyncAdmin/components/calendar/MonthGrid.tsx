@@ -1,7 +1,8 @@
 "use client";
 
 import { useMemo } from "react";
-import { monthGridDates, type CalendarLesson } from "@/lib/calendarLessons";
+import { type CalendarHoliday, type CalendarLesson } from "@/lib/calendarLessons";
+import { monthDates } from "./monthDates";
 import { cn } from "@/lib/utils";
 import { LessonCard } from "./LessonCard";
 
@@ -11,17 +12,18 @@ const MAX_CHIPS = 3;
 type Props = {
   anchor: string;
   lessons: readonly CalendarLesson[];
+  holidays: readonly CalendarHoliday[];
   today: string;
   selectedKey: string | null;
   onOpen: (lesson: CalendarLesson) => void;
   onHover: (lesson: CalendarLesson | null, e: React.MouseEvent) => void;
-  onPin: (lesson: CalendarLesson, e: React.MouseEvent) => void;
+  onPin: (lesson: CalendarLesson, at: { clientX: number; clientY: number }) => void;
   onDayOpen: (date: string) => void;
 };
 
-export function MonthGrid({ anchor, lessons, today, selectedKey, onOpen, onHover, onPin, onDayOpen }: Props) {
-  const dates = useMemo(() => monthGridDates(anchor), [anchor]);
+export function MonthGrid({ anchor, lessons, holidays, today, selectedKey, onOpen, onHover, onPin, onDayOpen }: Props) {
   const month = anchor.slice(0, 7);
+  const dates = useMemo(() => monthDates(anchor), [anchor]);
   const byDate = useMemo(() => {
     const m = new Map<string, CalendarLesson[]>();
     for (const l of lessons) {
@@ -35,7 +37,7 @@ export function MonthGrid({ anchor, lessons, today, selectedKey, onOpen, onHover
   return (
     <div className="overflow-x-auto rounded-card border border-border bg-surface">
       <div className="min-w-[840px]">
-        <div className="grid grid-cols-7 border-b border-border text-label font-semibold text-ink-muted">
+        <div className="grid grid-cols-7 border-b border-border text-label font-medium text-ink-muted">
           {DOW.map((d) => (
             <div key={d} className="px-2 py-2">
               {d}
@@ -46,6 +48,7 @@ export function MonthGrid({ anchor, lessons, today, selectedKey, onOpen, onHover
           {dates.map((date) => {
             const inMonth = date.slice(0, 7) === month;
             const list = byDate.get(date) ?? [];
+            const holiday = holidays.find((h) => h.holiday_date === date);
             const extra = list.length - MAX_CHIPS;
             return (
               <div
@@ -53,7 +56,7 @@ export function MonthGrid({ anchor, lessons, today, selectedKey, onOpen, onHover
                 data-testid="month-cell"
                 data-date={date}
                 className={cn(
-                  "min-h-[104px] border-b border-r border-border p-1",
+                  "min-h-[104px] min-w-0 border-b border-r border-divider p-1",
                   !inMonth && "bg-ground text-ink-muted"
                 )}
               >
@@ -68,7 +71,10 @@ export function MonthGrid({ anchor, lessons, today, selectedKey, onOpen, onHover
                 >
                   {Number(date.slice(8, 10))}
                 </button>
-                <div className="space-y-0.5">
+                <div className={cn("space-y-1", !inMonth && "opacity-60")}>
+                  {holiday && (
+                    <p className="rounded-control bg-status-neutral-bg px-1.5 py-0.5 text-label font-normal text-status-neutral-text">{holiday.name}</p>
+                  )}
                   {list.slice(0, MAX_CHIPS).map((l) => (
                     <LessonCard
                       key={l.key}

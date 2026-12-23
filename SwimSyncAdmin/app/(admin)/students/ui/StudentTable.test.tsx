@@ -178,7 +178,7 @@ describe("colour in the list", () => {
 
   it("draws the lessons left as a bar, keeping the words and the low colour", () => {
     setup({ students: [kid("Anna", null, null)], covMap: new Map([["Anna", cover]]), lessonsBought: new Map([["Anna", 10]]) });
-    expect(lefts()[0].textContent).toBe("7 left");
+    expect(lefts()[0].textContent).toBe("7 leftLow");
     expect(lefts()[0].className).toContain("text-status-warning-text");
     expect(lefts()[0].querySelector<HTMLElement>("[style]")?.style.width).toBe("70%");
   });
@@ -186,7 +186,7 @@ describe("colour in the list", () => {
   it("draws no bar without a maximum, for ad-hoc, or while packages load", () => {
     const { rerender, ...props } = setup({ students: [kid("Anna", null, null), kid("Ben", null, null)],
       covMap: new Map([["Anna", cover]]), lessonsBought: new Map([["Ben", 10]]) });
-    expect(lefts().map((c) => c.textContent)).toEqual(["7 left", "—"]);
+    expect(lefts().map((c) => c.textContent)).toEqual(["7 leftLow", "—"]);
     expect(lefts().every((c) => !c.querySelector("[style]"))).toBe(true);
     rerender(<StudentTable {...props} packageLoading />);
     expect(lefts().map((c) => c.textContent)).toEqual(["Loading…", "Loading…"]);

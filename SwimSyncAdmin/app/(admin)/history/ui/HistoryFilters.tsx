@@ -10,7 +10,7 @@ type Props = {
 };
 
 const inputClass =
-  "rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary";
+  "h-9 rounded-control border border-border-strong bg-surface px-2 text-body font-normal text-ink focus:outline-none focus:ring-2 focus:ring-primary";
 
 export function HistoryFilters({
   entityFilter,
@@ -21,10 +21,9 @@ export function HistoryFilters({
   setDateTo,
 }: Props) {
   return (
-    <div className="mb-4 flex flex-wrap items-end gap-3">
-      <label className="flex flex-col gap-1 text-label font-medium text-ink-muted">
-        Type
+    <>
         <select
+          aria-label="Type"
           value={entityFilter}
           onChange={(e) => setEntityFilter(e.target.value)}
           className={inputClass}
@@ -36,8 +35,7 @@ export function HistoryFilters({
             </option>
           ))}
         </select>
-      </label>
-      <label className="flex flex-col gap-1 text-label font-medium text-ink-muted">
+      <label className="flex items-center gap-2 text-body text-ink-secondary">
         From
         <input
           type="date"
@@ -47,7 +45,7 @@ export function HistoryFilters({
           className={inputClass}
         />
       </label>
-      <label className="flex flex-col gap-1 text-label font-medium text-ink-muted">
+      <label className="flex items-center gap-2 text-body text-ink-secondary">
         To
         <input
           type="date"
@@ -57,6 +55,6 @@ export function HistoryFilters({
           className={inputClass}
         />
       </label>
-    </div>
+    </>
   );
 }

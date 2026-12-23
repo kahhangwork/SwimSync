@@ -1,3 +1,4 @@
+import { money as plainMoney } from "@/lib/money";
 import { todayInSg } from "@/lib/lessonDates";
 import type { LessonLine, PayoutItem } from "./payoutItems";
 import type { CoachRow } from "../types";
@@ -8,7 +9,7 @@ export function currentMonth(): string {
 }
 
 export function money(amount: number): string {
-  return `${amount < 0 ? "−" : ""}S$${Math.abs(amount).toFixed(2)}`;
+  return `${amount < 0 ? "−" : ""}${plainMoney(Math.abs(amount))}`;
 }
 
 export function lineDetail(line: LessonLine): string {

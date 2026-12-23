@@ -27,7 +27,7 @@ beforeEach(() => {
 it("shows front desk the join code to copy, with no way to change it", async () => {
   render(<ParentsPage />);
   const row = await screen.findByTestId("join-code");
-  expect(row.textContent).toContain("Parent join codeSWIM-TEST");
+  expect(row.textContent).toContain("Join codeSWIM-TEST");
   expect(screen.queryByRole("link", { name: "Business profile" })).toBeNull();
   expect(screen.queryByRole("button", { name: /generate/i })).toBeNull();
   fireEvent.click(screen.getByRole("button", { name: "Copy" }));

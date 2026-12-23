@@ -44,6 +44,10 @@ const check = (name, pass, detail = "") => {
   results.push({ name, pass, detail });
   console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? ` — ${detail}` : ""}`);
 };
+const cancelInMenu = async (row) => {
+  await row.getByRole("button", { name: "More actions" }).click();
+  await row.page().locator("[data-row-menu]").getByRole("button", { name: "Cancel", exact: true }).click();
+};
 const modal = (page, title) => page.locator("div.fixed.inset-0.z-50")
   .filter({ has: page.getByRole("heading", { name: title, exact: true }) });
 
@@ -61,7 +65,7 @@ try {
 
   await page.goto(`${ADMIN}/trials`, { waitUntil: "networkidle" });
   await waitForAny(page.getByText("GradAdm Trialkid"), { timeout: 15000 });
-  const pastPanel = page.locator("div.rounded-card").filter({ hasText: /trials? still need marking/ });
+  const pastPanel = page.locator("div.rounded-card").filter({ hasText: /trials? still needs? marking/ });
   await pastPanel.locator("li", { hasText: "GradAdm Trialkid" })
     .getByRole("button", { name: "Convert to enrolled" }).click();
   const convert = modal(page, "Convert to enrolled");
@@ -85,7 +89,7 @@ try {
   await page.waitForTimeout(800);
   const upcomingTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Status" }) });
   const upcomingRow = await rowIn(upcomingTable, "GradAdm Trialkid");
-  await upcomingRow.getByRole("button", { name: "Cancel" }).click();
+  await cancelInMenu(upcomingRow);
   const futureCancelled = await dbUntil(
     `SELECT count(*) FROM trial_bookings WHERE student_id='${TRIALKID}' AND cancelled_at IS NOT NULL
         AND session_date > app_today()`, (v) => v === "1");
@@ -132,7 +136,7 @@ try {
 
   await page.waitForTimeout(800);
   const makeupTable = page.locator("table").filter({ has: page.getByRole("columnheader", { name: "Joining" }) });
-  await (await rowIn(makeupTable, "GradAdm Twoclass")).getByRole("button", { name: "Cancel" }).click();
+  await cancelInMenu(await rowIn(makeupTable, "GradAdm Twoclass"));
   const mkCancelled = await dbUntil(
     `SELECT count(*) FROM makeup_bookings WHERE student_id='${TWOCLASS}' AND cancelled_at IS NOT NULL`,
     (v) => v === "1");

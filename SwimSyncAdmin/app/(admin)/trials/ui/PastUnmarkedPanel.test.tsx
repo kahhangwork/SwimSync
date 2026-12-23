@@ -11,8 +11,8 @@ it("draws initials and the class colour beside each unmarked trial and keeps its
   } as unknown as TrialsState;
   const { container } = render(<PastUnmarkedPanel t={t} />);
   const rows = [...container.querySelectorAll("li")];
-  expect(rows.map(row => [...row.children].slice(0, 2).map(cell => cell.textContent)))
-    .toEqual([["Emma Tan", "Sat 9am · Sat, 19 Dec"], ["Ben Lim", "— · Sat, 19 Dec"]]);
+  expect(rows.map(row => [...row.children].slice(0, 3).map(cell => cell.textContent)))
+    .toEqual([["Emma Tan", "Sat 9am", "Sat 19 Dec 2026"], ["Ben Lim", "—", "Sat 19 Dec 2026"]]);
   expect(rows.map(row => row.querySelector("[data-initials]")?.getAttribute("data-initials"))).toEqual(["ET", "BL"]);
   expect(rows.map(row => row.children[1].querySelector("[aria-hidden]")?.className.match(/bg-\S+/)?.[0])).toEqual(["bg-rose-500", "bg-gray-400"]);
 });

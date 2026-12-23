@@ -7,7 +7,7 @@ import { sortRows, type SortDir, type SortValue } from "@/lib/tableSort";
 export function Table({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
     <div className={cn("w-full overflow-x-auto rounded-card border border-border bg-surface", className)}>
-      <table className="w-full text-body [&_th:last-child]:w-full [&_td:last-child]:w-full">
+      <table className="w-full text-body">
         {children}
       </table>
     </div>
@@ -44,7 +44,7 @@ export function Th({
     <th
       aria-sort={active ? (sort!.dir === "asc" ? "ascending" : "descending") : sortable ? "none" : undefined}
       className={cn(
-        "px-4 py-3 text-left text-label font-medium text-ink-muted w-px",
+        "px-4 py-3 text-left text-label font-medium text-ink-muted",
         wrap ? "min-w-48 max-w-xs whitespace-normal" : "whitespace-nowrap",
         className
       )}
@@ -109,7 +109,7 @@ export function Td({
     <td
       colSpan={colSpan}
       className={cn(
-        "h-[3.4375rem] px-4 py-2 text-ink-secondary w-px",
+        "h-[3.4375rem] px-4 py-2 text-ink-secondary",
         wrap ? "min-w-48 max-w-xs whitespace-normal" : "whitespace-nowrap",
         className
       )}

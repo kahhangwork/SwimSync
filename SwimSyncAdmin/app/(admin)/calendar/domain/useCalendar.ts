@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { monthDates } from "@/components/calendar/monthDates";
 import { lessonHref } from "@/components/calendar/LessonTooltip";
 import {
   buildCalendarLessons,
@@ -71,10 +72,13 @@ export function useCalendar() {
   const today = todayInSg();
   const nowMinutes = nowMinutesInSg();
 
-  const allLessons = useMemo(
-    () => (data ? buildCalendarLessons({ range, today, nowMinutes, ...data }) : []),
-    [data, range, today, nowMinutes]
-  );
+  const allLessons = useMemo(() => {
+    if (!data) return [];
+    const built = buildCalendarLessons({ range, today, nowMinutes, ...data });
+    if (view !== "month") return built;
+    const shown = new Set(monthDates(anchor));
+    return built.filter((l) => shown.has(l.date));
+  }, [data, range, today, nowMinutes, view, anchor]);
   const lessons = useMemo(
     () => visibleLessons(allLessons, location, coach),
     [allLessons, location, coach]
@@ -87,7 +91,7 @@ export function useCalendar() {
   const onHover = useCallback((lesson: CalendarLesson | null, e: React.MouseEvent) => {
     setHover(lesson ? { lesson, x: e.clientX, y: e.clientY } : null);
   }, []);
-  const onPin = useCallback((lesson: CalendarLesson, e: React.MouseEvent) => {
+  const onPin = useCallback((lesson: CalendarLesson, e: { clientX: number; clientY: number }) => {
     setPinned((cur) => (cur && cur.lesson.key === lesson.key ? null : { lesson, x: e.clientX, y: e.clientY }));
   }, []);
   const onOpen = useCallback(

@@ -6,6 +6,8 @@ import { ClassName } from "@/components/ui/ClassName";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Person } from "@/components/ui/Person";
 import { Tag } from "@/components/ui/Tag";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
+import { dayMatches, longDay } from "@/lib/longDay";
 import { useLocalTable, type LocalColumn } from "@/components/useLocalTable";
 import { formatSgDate } from "@/lib/lessonDates";
 import type { CoveredLesson } from "../domain/coveredLessons";
@@ -19,7 +21,7 @@ const columns: LocalColumn<CoveredLesson, Column>[] = [
   },
   {
     key: "session_date", label: "Date", text: l => formatSgDate(l.session_date), sort: l => l.session_date,
-    search: (l, term) => [formatSgDate(l.session_date).toLowerCase(), term.includes("-") ? l.session_date : ""].some(t => t.includes(term)),
+    search: (l, term) => dayMatches(l.session_date, term) || (term.includes("-") && l.session_date.includes(term)),
   },
   { key: "class_coach", label: "Class coach", text: l => l.class_coach },
   { key: "coach", label: "Teaching", text: l => l.coach },
@@ -41,20 +43,18 @@ export function CoveredTable({ readOnly, lessons, loading, loadError, busy, onAs
   const assign = !readOnly && onAssign && <Button onClick={onAssign}>Assign a substitute</Button>;
 
   if (!loading && !loadError && !table.narrowed && lessons.length === 0) {
-    return <EmptyState title="No covered lessons in this month." action={assign} />;
+    return <div className="w-full"><EmptyState title="No covered lessons in this month." action={assign} /></div>;
   }
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <input aria-label="Search covered lessons" placeholder="Search covered lessons..." value={table.search}
-          onChange={event => table.onSearch(event.target.value)}
-          className="w-72 max-w-full rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary" />
+      <Toolbar end={assign} className="contents">
+        <SearchBox label="Search covered lessons" className="w-48" value={table.search} onChange={table.onSearch} />
         {!loading && !loadError && (
           <ListCount noun="covered lessons" total={lessons.length} shown={table.total} narrowed={table.narrowed} />
         )}
-        {assign && <div className="ml-auto">{assign}</div>}
-      </div>
+      </Toolbar>
+      <div className="w-full">
       <Table>
         <Thead>
           <Th sort={table.sort} sortKey="class_title">Lesson</Th>
@@ -83,18 +83,13 @@ export function CoveredTable({ readOnly, lessons, loading, loadError, busy, onAs
                     </Tag>
                   )}
                 </Td>
-                <Td>{formatSgDate(lesson.session_date)}</Td>
+                <Td>{longDay(lesson.session_date)}</Td>
                 <Td>{lesson.class_coach}</Td>
                 <Td><Person name={lesson.coach} /></Td>
                 {!readOnly && <Td>
-                  <button
-                    type="button"
-                    disabled={busy || !canChange(lesson)}
-                    onClick={() => onChange(lesson)}
-                    className="text-body font-medium text-primary underline disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
+                  <Button size="sm" variant="outline" disabled={busy || !canChange(lesson)} onClick={() => onChange(lesson)}>
                     Change
-                  </button>
+                  </Button>
                 </Td>}
               </Tr>
             ))
@@ -102,6 +97,7 @@ export function CoveredTable({ readOnly, lessons, loading, loadError, busy, onAs
         </Tbody>
       </Table>
       <TablePager {...table.pager} />
+      </div>
     </>
   );
 }

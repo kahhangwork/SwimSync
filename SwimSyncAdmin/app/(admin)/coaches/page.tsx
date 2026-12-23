@@ -20,12 +20,7 @@ export default function CoachesPage() {
 
   return (
     <div>
-      <PageHeader
-        title="Coaches"
-        count={<ListCount noun="coaches" total={count} shown={pending ? undefined : page?.total}
-          narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0} />}
-        action={<NewCoachButton onOpen={p.openCreate} />}
-      />
+      <PageHeader title="Coaches" />
 
       {p.createWarning && (
         <p role="alert" className="mb-4 rounded-card bg-status-warning-bg p-3 text-body text-status-warning-text">
@@ -33,7 +28,13 @@ export default function CoachesPage() {
         </p>
       )}
 
-      <CoachesTable model={p} pay={pay} />
+      <CoachesTable
+        model={p}
+        pay={pay}
+        count={<ListCount noun="coaches" total={count} shown={pending ? undefined : page?.total}
+          narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0} />}
+        end={<NewCoachButton onOpen={p.openCreate} />}
+      />
 
       <RateModal model={pay} />
 

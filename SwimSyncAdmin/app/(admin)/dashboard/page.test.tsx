@@ -6,6 +6,7 @@ const h = vi.hoisted(() => ({
   permissions: { current: {} as object },
   calendar: vi.fn(),
   money: vi.fn(),
+  unpaid: vi.fn(),
   steps: { current: {} as Record<string, unknown> },
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.permissions.current }));
@@ -16,6 +17,7 @@ vi.mock("./dao/dashboard.repo", () => {
   return {
     loadCalendarData: (...args: unknown[]) => h.calendar(...args),
     fetchUnmarkedLessonCount: async () => 0,
+    loadUnpaidFor: (...args: unknown[]) => h.unpaid(...args),
     countPendingClaims: none, loadUnassigned: none, loadOverdue: none, loadClaimedPaid: none,
     loadBillingMonthsInput: async () => [{ data: { invoice_run_day: 1 }, error: null }, ...Array(3).fill({ data: [], error: null })],
   };
@@ -28,7 +30,7 @@ vi.mock("./dao/dashboard.rpc", () => ({
 vi.mock("@/app/(admin)/settings/setup/dao/setup.repo", () =>
   Object.fromEntries(
     ["loadName", "loadPayNow", "countLocations", "countClassTypes", "countCoaches", "countClasses",
-      "countPricedClassTypes", "countLevels", "countPackages", "countFamilies"]
+      "loadClassTypeNames", "loadPricedClassTypes", "loadLevelSkills", "countPackages", "countFamilies", "loadNotUsed"]
       .map((name) => [name, async () => h.steps.current[name] ?? { count: 2, error: null }])
   ));
 
@@ -53,12 +55,19 @@ const day = (classes: object[]) => ({
 const READY = {
   loadName: { data: { display_name: "Bluefin" }, error: null },
   loadPayNow: { data: { paynow_uen: "2026A", paynow_mobile: null, paynow_qr_url: null }, error: null },
+  loadClassTypeNames: { data: [{ id: "g", name: "Group" }], error: null },
+  loadPricedClassTypes: { data: [{ id: "g" }], error: null },
+  loadLevelSkills: { data: [{ label: "Starfish", tenant_level_skills: [{ id: "s" }] }], error: null },
+  loadNotUsed: { data: { setup_not_used: [] }, error: null },
 };
 
 beforeEach(() => {
-  signIn({ billing: "view" });
+  signIn({ billing: "view", pricing: "view", packages: "view" });
   h.calendar = vi.fn().mockResolvedValue(day([]));
   h.money = vi.fn().mockResolvedValue({ data: [{ billing_month: "2026-11", collected: 8190, billed: 9860 }], error: null });
+  h.unpaid = vi.fn().mockResolvedValue({ data: [
+    { parent_id: "a", net_amount: 1000 }, { parent_id: "a", net_amount: 270.1 }, { parent_id: "b", net_amount: 399.9 }, { parent_id: "c", net_amount: 0 },
+  ], count: 4, error: null });
   h.steps.current = { ...READY };
 });
 
@@ -72,8 +81,16 @@ it("shows all of today's lessons by coach, each opening its own lesson", async (
   const links = card.getAllByRole("link").filter((a) => a.getAttribute("href")?.startsWith("/lessons/"));
   expect(links).toHaveLength(7);
   expect(links[0].getAttribute("href")).toBe("/lessons/c08/2026-12-22");
-  expect(links[0].textContent).toContain("8:00 AM · 0 childrenNo children");
+  expect(links[0].textContent).toContain("8:00 AM · 0 of 6 placesNo children");
   expect(h.calendar.mock.calls).toEqual([[{ from: "2026-12-22", to: "2026-12-22" }]]);
+  expect(card.getByText("7 lessons, 0 swimmers")).toBeTruthy();
+});
+
+it("on an empty day, says when the next lessons are", async () => {
+  const later = day([cls("sun", "09:00:00", "10:00:00", "k")]);
+  h.calendar.mockImplementation(async ({ from }: { from: string }) => (from === "2026-12-22" ? day([]) : later));
+  render(<DashboardPage />);
+  expect(await screen.findByText("No lessons today. The next ones are on Tue 29 Dec: 1 lesson, 0 swimmers.")).toBeTruthy();
 });
 
 it("keeps an empty day apart from a failed read", async () => {
@@ -86,12 +103,25 @@ it("keeps an empty day apart from a failed read", async () => {
   expect(screen.queryByText("No lessons today.")).toBeNull();
 });
 
-it("shows what was collected for the last closed month, and nothing about what is owed", async () => {
+it("shows what was collected for the last closed month, and what is still to come from how many families", async () => {
   render(<DashboardPage />);
   const card = await screen.findByTestId("money-card");
-  expect(card.textContent).toContain("November moneyS$8,190.00collected of S$9,860.00 billed");
+  expect(card.textContent).toBe(
+    "November moneyMonthly invoicesS$8,190.00collected of S$9,860.00 billedS$1,670.00 still to come from 2 families"
+  );
+  expect(h.unpaid).toHaveBeenCalledWith("2026-11");
   expect(within(card).getByRole("link").getAttribute("href")).toBe("/invoices");
-  expect(document.body.textContent).not.toMatch(/still to come|owe/);
+});
+
+it.each([
+  ["the unpaid read failed", { data: null, count: null, error: { message: "x" } }],
+  ["not every unpaid invoice came back", { data: [{ parent_id: "a", net_amount: 5 }], count: 1001, error: null }],
+  ["nothing is unpaid", { data: [], count: 0, error: null }],
+])("leaves the still to come line out when %s", async (_why, reply) => {
+  h.unpaid.mockResolvedValue(reply);
+  render(<DashboardPage />);
+  expect((await screen.findByTestId("money-card")).textContent).toContain("collected of S$9,860.00 billed");
+  expect(screen.queryByText(/still to come/)).toBeNull();
 });
 
 it("never asks for the money for a role without Billing", async () => {
@@ -99,6 +129,7 @@ it("never asks for the money for a role without Billing", async () => {
   render(<DashboardPage />);
   await settled();
   expect(h.money).not.toHaveBeenCalled();
+  expect(h.unpaid).not.toHaveBeenCalled();
   expect(screen.queryByTestId("money-card")).toBeNull();
 });
 
@@ -117,17 +148,22 @@ it("shows no money card when no month was ever closed", async () => {
   expect(screen.queryByTestId("money-card")).toBeNull();
 });
 
-it("shows the setup card with what is left, and drops it when six are done", async () => {
+it("shows the setup card with what is left, and drops it when all ten are done or not used", async () => {
   h.steps.current = { ...READY, countCoaches: { count: 0, error: null }, countClasses: { count: null, error: { message: "x" } } };
   const first = render(<DashboardPage />);
   const card = await screen.findByTestId("setup-card");
-  expect(card.textContent).toContain("Setup: 4 of 6 done");
+  expect(card.textContent).toContain("Setup: 8 of 10 done");
   expect(card.textContent).toContain("Left to do: Coaches");
   expect(card.textContent).toContain("Could not check: Classes.");
   expect(within(card).getByRole("link", { name: "Finish setup" }).getAttribute("href")).toBe("/settings/setup");
   first.unmount();
 
-  h.steps.current = { ...READY };
+  h.steps.current = { ...READY, countPackages: { count: 0, error: null } };
+  const second = render(<DashboardPage />);
+  expect((await screen.findByTestId("setup-card")).textContent).toContain("Setup: 9 of 10 doneLeft to do: Packages for sale");
+  second.unmount();
+
+  h.steps.current = { ...h.steps.current, loadNotUsed: { data: { setup_not_used: ["packages"] }, error: null } };
   render(<DashboardPage />);
   await settled();
   await screen.findByTestId("money-card");

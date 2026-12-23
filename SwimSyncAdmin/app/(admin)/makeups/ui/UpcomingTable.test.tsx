@@ -9,6 +9,10 @@ const bookings = Array.from({ length: 51 }, (_, i) => ({
   session_date: i === 50 ? "2027-01-10" : "2027-01-03", marked: i === 50,
 }));
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const cancelRow = (row = 0) => {
+  fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[row]);
+  click("Cancel");
+};
 const search = (value: string) => fireEvent.change(screen.getByLabelText("Search make-ups"), { target: { value } });
 
 function setup(upcoming: object[] = bookings, flags = {}, canBook = true) {
@@ -25,12 +29,12 @@ it("pages by lesson date, searches across pages and cancels only the chosen book
   expect(screen.queryByText("Child 50")).toBeNull();
   click("Next");
   expect(screen.getByText("Child 50")).toBeTruthy();
-  click("Cancel");
+  cancelRow();
   expect(handleCancel.mock.calls).toEqual([["booking-50"]]);
   search("lesson 49");
   expect(screen.getByText("Child 49")).toBeTruthy();
   expect(screen.getByTestId("list-count").textContent).toBe("Showing 1 of 51 upcoming make-ups");
-  click("Cancel");
+  cancelRow();
   expect(handleCancel.mock.lastCall).toEqual(["booking-49"]);
   search("2027-01-10");
   expect(screen.getByText("Marked")).toBeTruthy();
@@ -58,7 +62,7 @@ it("filters separate IDs for namesake children and joining classes", async () =>
   fireEvent.click(await screen.findByRole("checkbox", { name: /Lesson 0.*class-50/ }));
   click("Apply");
   expect(screen.getAllByRole("row")).toHaveLength(2);
-  click("Cancel");
+  cancelRow();
   expect(handleCancel.mock.calls).toEqual([["booking-50"]]);
 });
 
@@ -66,13 +70,13 @@ it.each(["pickerFailed", "pickerLoading"])("blocks only new bookings during %s",
   const { setBookOpen, handleCancel } = setup([bookings[0]], { [key]: true });
   click("Book a make-up");
   expect(setBookOpen).not.toHaveBeenCalled();
-  click("Cancel");
+  cancelRow();
   expect(handleCancel.mock.calls).toEqual([["booking-0"]]);
 });
 
 it("blocks duplicate cancellation while a request is pending", () => {
   const { handleCancel } = setup([bookings[0]], { cancelling: true });
-  click("Cancel");
+  cancelRow();
   expect(handleCancel).not.toHaveBeenCalled();
 });
 
@@ -137,4 +141,10 @@ it.each([{ loading: true }, { loadFailed: true }])("%j shows no drawing", flags 
   const { container } = setup([], flags);
   expect(container.querySelector("svg[viewBox='0 0 180 120']")).toBeNull();
   expect(container.querySelector("table")).toBeTruthy();
+});
+
+it("the menu on the second row cancels the second booking", () => {
+  const { handleCancel } = setup(bookings.slice(0, 3));
+  cancelRow(1);
+  expect(handleCancel.mock.calls).toEqual([["booking-1"]]);
 });

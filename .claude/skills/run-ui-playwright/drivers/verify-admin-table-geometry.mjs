@@ -88,7 +88,7 @@ try {
         };
         const start = first.getBoundingClientRect().left;
         const action = last.querySelector("button");
-        const actions = action && !action.disabled && action.innerText === "Actions" && visible(action) && scroller.scrollLeft === 0;
+        const actions = action && !action.disabled && action.getAttribute("aria-label") === "Actions" && visible(action) && scroller.scrollLeft === 0;
         scroller.scrollLeft = scroller.scrollWidth;
         return {
           actions,

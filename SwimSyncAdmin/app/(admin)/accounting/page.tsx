@@ -53,7 +53,7 @@ export default function AccountingPage() {
       <PageHeader title="Accounting" />
 
       {months.length > 0 && (
-        <div className="mb-5 flex">
+        <div className="mb-4 flex">
           <MonthPicker months={months} selected={selected} onSelect={setSelected} />
         </div>
       )}
@@ -80,7 +80,7 @@ export default function AccountingPage() {
       ) : loadingSummary || !summary ? (
         <p className="text-body text-ink-muted">Loading figures…</p>
       ) : (
-        <Figures summary={summary} />
+        <Figures summary={summary} month={selected ?? ""} />
       )}
     </div>
   );

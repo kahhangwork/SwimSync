@@ -11,6 +11,7 @@ export function MonthPicker({
 }) {
   return (
     <select
+      aria-label="Month"
       value={selected ?? ""}
       onChange={(e) => onSelect(e.target.value)}
       data-testid="month-picker"

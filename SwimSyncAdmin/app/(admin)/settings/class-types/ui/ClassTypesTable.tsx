@@ -20,7 +20,7 @@ export function ClassTypesTable({
   onRemove?: (type: ClassType) => void;
 }) {
   return (
-    <Table>
+    <Table className="[&_td]:px-2.5 [&_th]:px-2.5">
       <Thead>
         <Th>Class type</Th>
         <Th>Most students</Th>

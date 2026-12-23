@@ -44,7 +44,7 @@ it("keeps response order, includes inactive families by default and resets the o
   expect(screen.getByRole("button", { name: "Reactivate" })).toBeTruthy();
   fireEvent.click(screen.getByRole("checkbox", { name: "Include inactive" }));
   await waitFor(() => expect(read.mock.lastCall).toEqual([expect.objectContaining({ offset: 0 }), false]));
-  fireEvent.change(screen.getByPlaceholderText("Search by parent name or email..."), { target: { value: "family-" } });
+  fireEvent.change(screen.getByPlaceholderText("Search parent or email"), { target: { value: "family-" } });
   await waitFor(() => expect(read.mock.lastCall?.[0].search).toBe("family-"));
   click("Clear all");
   await waitFor(() => expect(read.mock.lastCall).toEqual([expect.objectContaining({ search: "", filters: {} }), true]));
@@ -201,7 +201,7 @@ describe("a business with no families", () => {
     await screen.findByText("No families found.", { selector: "td" });
     fireEvent.click(screen.getByRole("checkbox", { name: "Include inactive" }));
     await waitFor(() => expect(screen.queryByRole("table")).toBeNull());
-    fireEvent.change(screen.getByPlaceholderText("Search by parent name or email..."), { target: { value: "zed" } });
+    fireEvent.change(screen.getByPlaceholderText("Search parent or email"), { target: { value: "zed" } });
     await screen.findByText("No families found.", { selector: "td" });
   });
 });

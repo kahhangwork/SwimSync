@@ -23,7 +23,7 @@ const childRows = () => sql(
   try {
     await loginAdmin(page, "coach@swimsync.test", "password123");
     await page.goto(`${ADMIN}/parents`, { waitUntil: "networkidle" });
-    await untilText(page, "Parent join code");
+    await untilText(page, "Join code");
     await settles(page, () => /SWIM-[A-Z0-9]{4,}/.test(document.body.innerText));
     const body = await page.evaluate(() => document.body.innerText);
 

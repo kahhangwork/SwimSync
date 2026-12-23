@@ -15,10 +15,6 @@ export default function MakeupsPage() {
   return (
     <div>
       <PageHeader title="Make-ups" />
-      <p className="mb-4 text-body text-ink-secondary">
-        An attended make-up uses eligible package credit. Without credit, the child pays the usual rate for their home class.
-      </p>
-
       {m.loading && <p>Loading…</p>}
       {m.loadFailed && <p role="alert">Could not load make-ups. <button type="button" onClick={() => m.retry()}>Retry</button></p>}
       {m.pickerFailed && <p role="alert">Could not load booking choices. <button type="button" onClick={() => m.retryPicker()}>Retry</button></p>}
@@ -28,7 +24,9 @@ export default function MakeupsPage() {
         <UpcomingTable m={m} canBook={canBook} />
       </fieldset>
 
-      <p className="mt-4 max-w-2xl text-label text-ink-muted">
+      <p className="mt-4 max-w-3xl text-body-secondary text-ink-muted">
+        An attended make-up uses eligible package credit. Without credit, the child pays the usual rate for their home class.
+        <br />
         Choose the same class type. For another date with the same class, use <strong>Extra lesson</strong> on{" "}
         <Link href="/classes" className="font-semibold text-primary hover:underline">
           Classes

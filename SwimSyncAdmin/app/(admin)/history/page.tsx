@@ -1,6 +1,7 @@
 "use client";
 
 import { PageHeader } from "@/components/PageHeader";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
 import { ListCount } from "@/components/ListCount";
@@ -22,6 +23,9 @@ export default function HistoryPage() {
         This is not a complete legal audit. Gaps do not prove that nothing happened.
       </p>
 
+      <Toolbar>
+        <SearchBox label="Search history" title="Search a name, a change or a date like 2026-12-21" className="w-44"
+          value={query.search} onChange={(search) => h.table.change({ search })} />
       <HistoryFilters
         entityFilter={h.entityFilter}
         setEntityFilter={h.setEntityFilter}
@@ -30,11 +34,6 @@ export default function HistoryPage() {
         dateTo={h.dateTo}
         setDateTo={h.setDateTo}
       />
-
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <input aria-label="Search history" placeholder="Search history or YYYY-MM-DD"
-          value={query.search} onChange={event => h.table.change({ search: event.target.value })}
-          className="w-80 max-w-full rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary" />
         <TableFilters<HistoryColumn>
           columns={[
             { key: "created_at", label: "When" }, { key: "actor", label: "Who" },
@@ -47,7 +46,7 @@ export default function HistoryPage() {
           <ListCount noun="changes" total={page.scopeTotal} shown={page.total}
             narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0} />
         )}
-      </div>
+      </Toolbar>
       {error !== null ? (
         <div role="alert" className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
           {h.invalidRange ? "Check the date range. Use four-digit years and choose an end date on or after the start date." : (

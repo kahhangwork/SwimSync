@@ -77,14 +77,14 @@ export default function ClassesPage() {
         retireError={retire.retireError}
         retireFor={retire.retireFor}
         action={startsHere ? undefined : newClass}
-      />
-
-      <ListCount
-        className="mb-2"
-        noun={model.showRetired ? "classes" : "active classes"}
-        total={model.summary && model.summary.active + (model.showRetired ? model.summary.retired : 0)}
-        shown={pending ? undefined : page?.total}
-        narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0}
+        count={
+          <ListCount
+            noun={model.showRetired ? "classes" : "active classes"}
+            total={model.summary && model.summary.active + (model.showRetired ? model.summary.retired : 0)}
+            shown={pending ? undefined : page?.total}
+            narrowed={!!query.search.trim() || Object.keys(query.filters).length > 0}
+          />
+        }
       />
 
       <ClassTable

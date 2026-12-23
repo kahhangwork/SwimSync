@@ -20,15 +20,30 @@ export const countCoaches = (tenantId: string) =>
 export const countClasses = (tenantId: string) =>
   supabase.from("classes").select("id", HEAD).eq("tenant_id", tenantId).eq("is_active", true);
 
-export const countPricedClassTypes = (tenantId: string, today: string) =>
+export const loadClassTypeNames = (tenantId: string) =>
+  supabase.from("class_categories").select("id, name").eq("tenant_id", tenantId).order("name");
+
+export const loadPricedClassTypes = (tenantId: string, today: string) =>
   supabase
     .from("class_categories")
-    .select("id, trial_rates!inner(id)", HEAD)
+    .select("id, trial_rates!inner(id)")
     .eq("tenant_id", tenantId)
     .lte("trial_rates.effective_from", today);
 
-export const countLevels = (tenantId: string) =>
-  supabase.from("tenant_levels").select("id", HEAD).eq("tenant_id", tenantId);
+export const loadLevelSkills = (tenantId: string) =>
+  supabase.from("tenant_levels").select("label, tenant_level_skills(id)").eq("tenant_id", tenantId).order("sort_order");
+
+export const loadNotUsed = (tenantId: string) =>
+  supabase.from("tenants").select("setup_not_used").eq("id", tenantId).single();
+
+export const saveNotUsed = (tenantId: string, read: string[], keys: string[]) =>
+  supabase
+    .from("tenants")
+    .update({ setup_not_used: keys })
+    .eq("id", tenantId)
+    .filter("setup_not_used", "eq", `{${read.join(",")}}`)
+    .select("setup_not_used")
+    .single();
 
 export const countPackages = (tenantId: string) =>
   supabase.from("package_products").select("id", HEAD).eq("tenant_id", tenantId).eq("is_active", true);

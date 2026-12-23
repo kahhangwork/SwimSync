@@ -71,15 +71,15 @@ it("returns to the first page when searching from the last page", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Next" }));
   await screen.findByText("Lesson 50");
   expect(screen.queryByText("Lesson 0")).toBeNull();
-  fireEvent.change(screen.getByPlaceholderText("Search by class name or coach..."), { target: { value: "Lesson 0" } });
+  fireEvent.change(screen.getByLabelText("Search by class name or coach"), { target: { value: "Lesson 0" } });
   await screen.findByText("Lesson 0");
   expect(read.mock.lastCall?.[0]).toMatchObject({ offset: 0, search: "Lesson 0" });
 });
 
 it.each([
-  ["its own limit", { capacity: 4 }, "2+1/ 4", "50%"],
-  ["the class type's limit", {}, "2+1/ 8", "25%"],
-  ["more children than places", { capacity: 1, trial_count: 0 }, "2/ 1", "100%"],
+  ["its own limit", { capacity: 4 }, "2+1of 4", "50%"],
+  ["the class type's limit", {}, "2+1of 8", "25%"],
+  ["more children than places", { capacity: 1, trial_count: 0 }, "2of 1", "100%"],
   ["no limit", { category_default_capacity: null }, "2+1", undefined],
 ])("shows places taken against %s and keeps the text", async (_name, patch, text, width) => {
   read.mockResolvedValue({ ...page, total: 1, rows: [{ ...row, ...patch }] });

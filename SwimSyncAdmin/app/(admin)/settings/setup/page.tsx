@@ -1,16 +1,16 @@
 "use client";
 
 import { PageHeader } from "@/components/PageHeader";
-import { useSetup } from "./domain/useSetup";
+import { useSetupChecklist } from "./domain/useSetup";
 import { SetupSteps } from "./ui/SetupSteps";
 
 export default function SetupPage() {
-  const steps = useSetup(true);
+  const checklist = useSetupChecklist();
 
   return (
     <div>
       <PageHeader title="Setup checklist" />
-      <SetupSteps steps={steps} />
+      <SetupSteps {...checklist} />
     </div>
   );
 }

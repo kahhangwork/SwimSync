@@ -28,8 +28,14 @@ it("counts only what is in use, for this business", async () => {
   expect(log.filter((c) => c[1] === "is_active")).toHaveLength(3);
 });
 
-it("counts class types whose trial price has started", async () => {
-  await repo.countPricedClassTypes("t1", "2026-12-22");
-  expect(log).toContainEqual(["select", "id, trial_rates!inner(id)", { count: "exact", head: true }]);
+it("reads class types whose trial price has started", async () => {
+  await repo.loadPricedClassTypes("t1", "2026-12-22");
+  expect(log).toContainEqual(["select", "id, trial_rates!inner(id)"]);
   expect(log).toContainEqual(["lte", "trial_rates.effective_from", "2026-12-22"]);
+});
+
+it("saves the skipped steps only over the list it read, so two admins can't undo each other", async () => {
+  await repo.saveNotUsed("t1", ["packages"], ["packages", "levels"]);
+  expect(log).toContainEqual(["update", { setup_not_used: ["packages", "levels"] }]);
+  expect(log).toContainEqual(["filter", "setup_not_used", "eq", "{packages}"]);
 });

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Admin panel redesign</title>
-<meta name="claude:search" content="A redesign proposal for a swim school admin panel, with a clickable mock-up at the top. Click through eight menu sections, and switch the menu between deep navy and light. Below it: what is wrong today, where all 27 pages and 21 settings move, and the visual changes. Also known as a UX audit, information architecture plan or UI prototype.">
+<meta name="claude:search" content="A clickable mock-up of a swim school admin panel, showing how the live pages will look after the next two releases. Click through eight menu sections, switch the calendar between day, week, month and list, and switch between a busy school and a small one. Below it: what changes on each page and what stays the same. Also known as a UI prototype or redesign preview.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -54,92 +54,44 @@ a,.see{color:var(--link)}
 .ask p{margin-bottom:8px;font-size:16px}
 @media(max-width:820px){.ask,.pair{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.stack thead{display:none}.stack tr{display:block;padding:12px 0;border-bottom:1px solid var(--rule)}.stack td{display:block;width:auto!important;border:0;padding:3px 0}.stack td[data-l]::before{content:attr(data-l) ": ";color:var(--fg2)}.stack .sec{padding:0;border:0}.stack .sec td{padding:9px 12px;margin-top:8px}.stack .sec span{display:block;margin:0}}
+.chg td:first-child{width:32%}.chg .see{padding:0;min-height:0;font-weight:600;font-size:15px}
 </style>
 </head>
 <body>
 <section class="band" id="top"><div class="in">
-<h1>A clearer, less plain admin panel</h1>
-<p>Your friend is right on all five points. Most of the fix is moving things: 27 menu links become 8, every setting goes into one Settings area, and no page is lost.</p>
+<h1>How the live admin panel will look</h1>
+<p>This is what I plan to build next. Nothing on the live site changes until you approve it. Switch to the small school to see long class names, 30-minute lessons and empty pages.</p>
 <div class="ctl">
+<div role="group" aria-label="Sample school"><span>School</span><button type="button" data-school="busy" aria-pressed="true">Busy</button><button type="button" data-school="small" aria-pressed="false">Small, no packages</button></div>
 <div role="group" aria-label="Menu colour"><span>Menu</span><button type="button" data-look="deep" aria-pressed="true">Deep</button><button type="button" data-look="light" aria-pressed="false">Light</button></div>
 </div>
 <div id="app" class="app"></div>
-<p class="note">Click any section, tab or setting. The school, names and amounts are samples, and buttons such as Mark paid do nothing here. Changes to names, roles and class types are not kept.</p>
+<p class="note">Point at a lesson, or click it, for its details. Both schools, their names and their amounts are samples. Buttons such as Mark paid do nothing here, and Settings always shows the busy school except for the setup checklist.</p>
 </div></section>
 
-<nav class="scroll" aria-label="On this page"><a href="#why">What is wrong</a><a href="#map">Where pages go</a><a href="#moves">Where settings go</a><a href="#look">The look</a><a href="#build">Timing</a></nav>
+<nav class="scroll" aria-label="On this page"><a href="#changes">What changes</a><a href="#same">What stays the same</a></nav>
 
-<section class="band" id="why"><div class="in">
-<h2>What causes each complaint, and the fix</h2>
-<table class="doc stack why"><thead><tr><th>He said</th><th>What I found</th><th>Fix</th></tr></thead><tbody>
-<tr><td>Things are not where I expect</td><td>Coaches sits under Settings, but their pay sits under Billing. Class types are created on Packages. The dashboard's "Invoices overdue" button opens the whole Invoices page, not the overdue ones.</td><td>Each section is one subject. Coaches and their pay share Team. To-do buttons open the exact list.<br><button type="button" class="see" data-jump="home/home">See Home</button></td></tr>
-<tr><td>Pages should be combined</td><td>There are 27 links in 5 folding groups. With every group open, the menu does not fit a 900-pixel-high laptop screen. Calendar, Lessons, Make-ups and Substitutes are four links to one timetable.</td><td>Related pages become tabs along the top of one section.<br><button type="button" class="see" data-jump="schedule/calendar">See Schedule</button></td></tr>
-<tr><td>Setting up a feature is not intuitive</td><td>One class type is set up on two pages: size and package on Packages, trial price on Trials. One page calls it a category, the other a class type. Some settings save when you click away, some per row, some with a Save button. Nothing tells a new school what to do first.</td><td>One row per class type holds everything. One Save bar everywhere. A setup checklist gives the order.<br><button type="button" class="see" data-jump="set/types">See Class types</button> &nbsp; <button type="button" class="see" data-jump="set/setup">See the checklist</button></td></tr>
-<tr><td>Settings are mixed with the information</td><td>21 settings sit on six working pages, and none of them is under Settings. Your PayNow details are below the invoice table, under up to 50 rows.</td><td>Working pages only show work. A Settings link at the top right of the tabs opens the matching settings, and those link back.<br><button type="button" class="see" data-jump="set/invoices">See Invoices and PayNow</button></td></tr>
-<tr><td>It looks very plain</td><td>The menu, page and tables share the same greys. The menu says "SwimSync Admin Panel", never the school's name. Outside Calendar, a class colour is only a small dot. Empty pages are one grey line.</td><td>A deep menu with the school's name, class colours wherever a class appears, initials beside people, and bars for places and lessons left.<br><button type="button" class="see" data-jump="classes/classes">See Classes</button></td></tr>
-</tbody></table>
-<p style="margin-top:18px">I also found a gap: the Front desk role can create a class, but it cannot open Packages, where the class types it must choose from are made. The new Class types page fixes that.</p>
+<section class="band" id="changes"><div class="in">
+<h2>What changes on each page</h2>
+<p>Press a page name to open it above.</p>
+<table class="doc stack chg"><thead><tr><th>Page</th><th>Change</th></tr></thead><tbody><tr class="sec"><td colspan="2">First release: pages that don't touch billing</td></tr><tr><td><button type="button" class="see" data-jump="home/home">Home</button></td><td data-l="Change">The setup card counts all 10 steps and stays until they are done. The card names what is left.</td></tr><tr><td><button type="button" class="see" data-jump="schedule/calendar|week">Calendar, Week</button></td><td data-l="Change">Cards stack under each day, with no hour grid. The full class name shows, up to two lines.</td></tr><tr><td><button type="button" class="see" data-jump="schedule/calendar|day">Calendar, Day</button></td><td data-l="Change">Keeps the hours. A 30-minute lesson still fits its name, time, coach and places.</td></tr><tr><td><button type="button" class="see" data-jump="schedule/calendar|month">Calendar, Month</button></td><td data-l="Change">Class names only, then "+4 more", which opens the day.</td></tr><tr><td><button type="button" class="see" data-jump="schedule/calendar|list">Calendar, List</button></td><td data-l="Change">Today's Agenda, renamed. Still lists the children.</td></tr><tr><td><button type="button" class="see" data-jump="schedule/makeups">Make-ups</button></td><td data-l="Change">One row of controls. Unmarked past make-ups sit in a red-topped table.</td></tr><tr><td><button type="button" class="see" data-jump="schedule/subs">Substitutes</button></td><td data-l="Change">Month and class on one row, and a button to change each substitute.</td></tr><tr><td><button type="button" class="see" data-jump="schedule/holidays">Holidays</button></td><td data-l="Change">Dates read Fri 25 Dec 2026. Voided or not is a coloured tag.</td></tr><tr><td><button type="button" class="see" data-jump="students/all">Students</button></td><td data-l="Change">Level reads as plain text until you point at it. Bars and Low tags show for package students.</td></tr><tr><td><button type="button" class="see" data-jump="students/families">Families, Trials, No class yet, Parent requests</button></td><td data-l="Change">The same single row of controls. A request shows both children side by side.</td></tr><tr><td><button type="button" class="see" data-jump="classes/classes">Classes and Assessment</button></td><td data-l="Change">Bars show on a laptop too, not only on wide screens.</td></tr><tr><td><button type="button" class="see" data-jump="team/pay">Coaches and Monthly pay</button></td><td data-l="Change">Initials beside each coach, and the month's total in view.</td></tr><tr><td><button type="button" class="see" data-jump="reports/accounting">Accounting</button></td><td data-l="Change">Bars for invoices, packages sold and wages. All nine lines stay.</td></tr><tr class="sec"><td colspan="2">Second release: billing pages, live by 30 Dec or after December is billed</td></tr><tr><td><button type="button" class="see" data-jump="schedule/lessons">Lessons to mark</button></td><td data-l="Change">One table, with a bar for how much of each lesson is marked.</td></tr><tr><td><button type="button" class="see" data-jump="billing/overview">Overview</button></td><td data-l="Change">New here. Matches the other billing pages, with a bar for package lessons left.</td></tr><tr><td><button type="button" class="see" data-jump="billing/invoices">Monthly invoices</button></td><td data-l="Change">Closing the month comes first, in three steps. Closed months fold away, but one with a problem stays in view. The main button follows the status.</td></tr><tr><td><button type="button" class="see" data-jump="billing/packages">Packages</button></td><td data-l="Change">A bar for lessons remaining, and one blue button, Record a sale.</td></tr><tr><td><button type="button" class="see" data-jump="billing/credits">Credit notes and Attendance</button></td><td data-l="Change">The same controls and tags.</td></tr></tbody></table>
 </div></section>
 
-<section class="band tint" id="map"><div class="in">
-<h2>Where all 27 pages go</h2>
-<p>Working pages keep their addresses, and old settings addresses forward to the new ones, so bookmarks keep working. Tabs a role cannot open stay hidden, as menu links do now.</p>
-<p>No table loses a column. Students keeps its Columns button, and wide tables keep the name and actions in view while you scroll. Two pages gain columns: Coaches gets the pay rates from Wages, and Substitutes names the class and its usual coach.</p>
-<table class="doc stack" id="pages"><thead><tr><th>Page today</th><th>Becomes</th><th>What changes on it</th></tr></thead><tbody></tbody></table>
-<p style="margin-top:18px">The Platform page is only for you, so it keeps its place. The sign-in pages keep their layout.</p>
-</div></section>
-
-<section class="band" id="moves"><div class="in">
-<h2>Where the 21 settings go</h2>
-<table class="doc stack"><thead><tr><th>Found today on</th><th>Settings</th><th>New home</th></tr></thead><tbody>
-<tr><td>Invoices</td><td>Automatic billing, billing day, days to pay, PayNow UEN, PayNow mobile</td><td>Settings, Invoices and PayNow</td></tr>
-<tr><td>Packages</td><td>Class types, most students, package to offer</td><td>Settings, Class types</td></tr>
-<tr><td>Packages</td><td>Packages you sell, default for all classes, running low by lessons, running low by days</td><td>Settings, Packages for sale</td></tr>
-<tr><td>Trials</td><td>Trial price for each class type</td><td>Settings, Class types</td></tr>
-<tr><td>Holidays</td><td>Days a cancelled holiday adds to a package</td><td>Settings, Packages for sale</td></tr>
-<tr><td>Referrals</td><td>On or off, discount type, discount value, reward time limit</td><td>Settings, Referral programme</td></tr>
-<tr><td>Wages</td><td>Pay for rain, pay day</td><td>Settings, Coach pay rules</td></tr>
-<tr><td>Wages</td><td>Each coach's rate</td><td>Team, Coaches, beside the coach's classes</td></tr>
-</tbody></table>
-<p style="margin-top:18px">Three things make each settings page easier: a search box that finds "PayNow" or "rain", a sentence that says what your choice will do ("December invoices go out on 7 Jan and are due by 28 Jan"), and one Save bar.</p>
-<p>One surprise: the coach pay day is saved, but I found nothing in the app that uses it. Here it would set the due date shown on Monthly pay.</p>
-</div></section>
-
-<section class="band tint" id="look"><div class="in">
-<h2>More colour, same design system</h2>
-<div class="pair"><div><h3>What changes</h3><ul>
-<li>The menu turns deep navy and carries the school's name.</li>
-<li>Class colours show wherever a class is named, including Students, Trials and Make-ups.</li>
-<li>People get initials in a coloured circle, so long lists are easier to scan.</li>
-<li>Two small charts, each answering a real question: how much of the month is collected, and which classes have space.</li>
-<li>Empty pages get a drawing and the first thing to do.</li>
-</ul></div><div><h3>What stays</h3><ul>
-<li>Geist, the one blue, and the five status colours</li>
-<li>Flat cards, thin borders and small corners</li>
-<li>Every table column, equal row heights and aligned money</li>
-<li>The parent and coach apps</li>
+<section class="band tint" id="same"><div class="in">
+<h2>What stays the same</h2>
+<div class="pair"><div><h3>On your pages</h3><ul>
+<li>Every table keeps every column it has today, in the same order.</li>
+<li>Every page keeps its address, tabs and permissions.</li>
+<li>The calendar's filters, and opening a lesson from it, work as they do now.</li>
+<li>Settings pages already match, apart from small fixes.</li>
+</ul></div><div><h3>In billing</h3><ul>
+<li>Amounts and billing rules don't change.</li>
+<li>An unmarked lesson still blocks Generate.</li>
+<li>You can still bill an earlier month.</li>
+<li>You press Generate yourself. Nothing on the live site sends invoices on its own.</li>
 </ul></div></div>
-<p style="margin-top:18px">You marked the look as final on 11 October. On 22 December you approved the deep menu, so <code>DESIGN.md</code> changes with step 1.</p>
 </div></section>
-
-<section class="band" id="build"><div class="in">
-<h2>Timing and decisions</h2>
-<p>These live in <code>docs/plans/ADMIN_REDESIGN_PLAN.md</code>. Where this mock-up and the plan differ, the plan wins.</p>
-</div></section>
-<script>
-{
-const G=[
-["Home","",[["Dashboard","Home","Adds today's timetable, money collected and setup progress. To-do buttons open the exact list."]]],
-["Schedule","Calendar, Lessons to mark, Make-ups, Substitutes, Holidays",[["Calendar","Calendar","Stays as it is and opens first."],["Lessons","Lessons to mark","Opens on lessons that still need marking. The red count moves to Schedule."],["Make-ups","Make-ups","Same table and booking."],["Substitutes","Substitutes","Lists every covered lesson. Today you see one class and one month at a time."],["Holidays","Holidays","The package extension setting leaves."]]],
-["Students","Students, Families, Trials, No class yet, Parent requests",[["Students","Students","Class colours and a lessons-left bar. All columns and filters stay."],["Parents","Families","Renamed, because the page already counts families."],["Trials","Trials","Bookings only. Trial prices leave."],["Unassigned","No class yet","Renamed to say what is missing."],["Parent Requests","Parent requests","Same decisions, in plainer words."]]],
-["Classes","Classes, Assessment",[["Classes","Classes","Shows places filled, such as 5 of 6."],["Assessment","Assessment","Same grid. Links to Levels and grades."]]],
-["Billing","Invoices, Packages, Credit notes, Referrals",[["Invoices","Invoices","Billing months and Generate become one \"Close the month\" card. Every column stays. Settings leave."],["Packages","Packages","Only payments to confirm and who holds a package. What you sell and class types leave."],["Credit Notes","Credit notes","Same table and export."],["Referrals","Referrals","Referrals, rewards and codes. Programme settings leave."]]],
-["Team","Coaches, Monthly pay",[["Coaches","Coaches","Moves out of Settings and gains the pay rate, for roles that can see pay."],["Wages","Monthly pay","Only the monthly run. Rates and rules leave."]]],
-["Reports","Accounting, Attendance, Change history",[["Accounting","Accounting","Adds a simple bar for each figure."],["Attendance Log","Attendance","Same filters and export."],["Change History","Change history","Shows names. Today a level change shows a long internal ID."]]],
-["Settings","A list down the side, with search",[["Business","Business profile","Gains logo upload."],["Admins","Admins and roles","Joined with Roles, so you see what a role can do as you give it."],["Roles","Admins and roles","Joined with Admins."],["Levels","Levels and grades","The grading scale sits in view, not behind a button."],["Locations","Locations","Same list."]]]];
-document.querySelector("#pages tbody").innerHTML=G.map(([s,t,r])=>`<tr class="sec"><td colspan="3">${s}<span>${t}</span></td></tr>`+r.map(([a,b,c])=>`<tr><td>${a}</td><td data-l="Becomes">${b}</td><td>${c}</td></tr>`).join("")).join("");
-}
-</script>
+<div id="pop" role="tooltip" hidden></div>
 <script src="app.js"></script>
 </body>
 </html>

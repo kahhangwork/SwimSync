@@ -17,14 +17,6 @@ export default function LessonCoachesPage() {
     <div>
       <PageHeader title="Substitutes" />
 
-      <SubstitutesFilters
-        choices={s.classOptions}
-        classId={s.classId}
-        month={s.month}
-        onClass={s.selectClass}
-        onMonth={s.selectMonth}
-      />
-
       {s.pickerError && (
         <div className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
           Could not load the classes and coaches. {s.pickerError}
@@ -43,8 +35,16 @@ export default function LessonCoachesPage() {
         </div>
       )}
 
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-4">
+      <SubstitutesFilters
+        choices={s.classOptions}
+        classId={s.classId}
+        month={s.month}
+        onClass={s.selectClass}
+        onMonth={s.selectMonth}
+      />
       {!s.selected && !s.month ? (
-        <div className="rounded-card border border-border bg-surface p-6 text-body text-ink-secondary">
+        <div className="w-full rounded-card border border-border bg-surface p-6 text-body text-ink-secondary">
           Choose a month to see its covered lessons.
         </div>
       ) : !s.selected ? (
@@ -78,6 +78,7 @@ export default function LessonCoachesPage() {
           handleRemove={s.handleRemove}
         />
       )}
+      </div>
     </div>
   );
 }

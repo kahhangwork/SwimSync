@@ -1,14 +1,19 @@
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
-import { Check } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
 import { TableFilters } from "@/components/TableFilters";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
+import { Tag } from "@/components/ui/Tag";
+import { longDay } from "@/lib/longDay";
 import { TablePager } from "@/components/TablePager";
 import type { HolidaysState } from "../domain/useHolidays";
 import type { Holiday, HolidayColumn } from "../types";
 
 type Props = {
   readOnly?: boolean;
+  count?: React.ReactNode;
+  actions?: React.ReactNode;
+  note?: React.ReactNode;
   holidays: Holiday[];
   table: HolidaysState["table"];
   loading: boolean;
@@ -18,20 +23,14 @@ type Props = {
   onRemove: (h: Holiday) => void;
 };
 
-export function HolidaysTable({ readOnly, holidays, table, loading, busy, onVoid, onUnvoid, onRemove }: Props) {
+export function HolidaysTable({ readOnly, count, actions, note, holidays, table, loading, busy, onVoid, onUnvoid, onRemove }: Props) {
   const { query, sort } = table;
   const narrowed = !!query.search.trim() || Object.keys(query.filters).length > 0;
 
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-3">
-        <input
-          aria-label="Search holidays"
-          placeholder="Search holidays..."
-          value={query.search}
-          onChange={event => table.change({ search: event.target.value })}
-          className="w-72 max-w-full rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
-        />
+      <Toolbar className={note ? "mb-2" : undefined} end={actions}>
+        <SearchBox label="Search holidays" value={query.search} onChange={search => table.change({ search })} />
         <TableFilters<HolidayColumn>
           columns={[
             { key: "holiday_date", label: "Date" },
@@ -44,7 +43,9 @@ export function HolidaysTable({ readOnly, holidays, table, loading, busy, onVoid
           onClear={table.clearAll}
           narrowed={narrowed}
         />
-      </div>
+        {count}
+      </Toolbar>
+      {note}
       {table.error !== null ? (
         <div role="alert" className="text-body text-status-danger-text">
           Could not load holidays. <Button variant="ghost" onClick={table.reload}>Retry</Button>
@@ -76,22 +77,19 @@ export function HolidaysTable({ readOnly, holidays, table, loading, busy, onVoid
                   const voided = h.void_count;
                   return (
                     <Tr key={h.id}>
-                      <Td className="font-medium text-ink">{h.holiday_date}</Td>
+                      <Td className="font-medium text-ink">{longDay(h.holiday_date)}</Td>
                       <Td>{h.name}</Td>
                       <Td>
                         {voided > 0 ? (
-                          <span className="inline-flex items-center gap-1 font-medium text-status-success-text">
-                            <Check className="h-3.5 w-3.5" />
-                            Voided · {voided} attendance record{voided === 1 ? "" : "s"}
-                          </span>
+                          <Tag tone="success">Voided, {voided} attendance record{voided === 1 ? "" : "s"}</Tag>
                         ) : (
-                          "Not voided"
+                          <Tag tone="neutral">Not voided</Tag>
                         )}
                       </Td>
                       {!readOnly && <Td>
-                        <div className="flex items-center justify-end gap-1">
+                        <div className="flex items-center gap-1">
                           {voided > 0 ? (
-                            <Button size="sm" variant="ghost" onClick={() => onUnvoid(h)} disabled={busy}>
+                            <Button size="sm" variant="outline" onClick={() => onUnvoid(h)} disabled={busy}>
                               Restore
                             </Button>
                           ) : (

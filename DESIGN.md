@@ -309,7 +309,8 @@ across rows go in a bulk-selection bar.
   opens in full (`ClippedText`).
 - Three things may make a row taller: the children on an invoice or a package, one line each (`NameStack`), each child's payment tag on Overview, and an error under the button
   that failed. The role grid is a form: every row has a hint under its name, so its rows are equal.
-- Own columns only where the table still fits a 1280px laptop. Never count on spare width at the right.
+- Own columns only where the table still fits a 1280px laptop. Spare width is shared between the columns, as in the approved mock-up
+  (2026-12-23), so a wide screen never leaves one empty stretch at the right. A column is never narrower than its text.
 
 The Students table can scroll horizontally with Student and Actions pinned. The column picker floats above the table. On desktop the admin sidebar can collapse to icons. A student name opens the same tabbed drawer as Actions. International contact fields use a searchable country dropdown on admin and a bottom sheet in the mobile app, with the calling code on the left.
 
@@ -317,10 +318,22 @@ The Students table can scroll horizontally with Student and Actions pinned. The 
 Four components in `components/ui/` carry it. Colour never says anything the words beside it don't.
 - **`Person`:** initials in a disc, for the row's key person only. Coach columns stay plain text.
 - **`ClassName`:** the class's colour dot, then its title. Hover names the colour.
-- **`Meter`:** a short bar beside a number (places taken, lessons left). No known limit, no bar. In Classes and Assessment it shows from
-  1440px, because narrower it pushed columns out of view.
+- **`Meter`:** a short bar beside a number (places taken, lessons left). No known limit, no bar. It shows at every
+  width.
 - **`EmptyState`:** a drawing, one sentence and the first thing to do, in place of the table. Only when nothing exists yet: a search or
   filter with no matches keeps the table and says so there. The page's own button moves into the drawing, so there is never a second one.
+
+### Calendar (admin, 2026-12-23)
+A lesson's text is never cut off. Each view shows only what fits, and hovering a lesson gives the rest (coach, place, children).
+- **Week:** a column per day. Name, then time and coach. **Month:** the name only, on up to three lines, then "+N more".
+- **Day:** an hour grid from the first lesson to the last. **List:** one row per lesson with the children and the places bar.
+- `verify-admin-look` fails if a 31-character class name is cut at 1280px, or if the calendar's controls take a second row.
+
+### Page controls (admin, 2026-12-23)
+- **`Toolbar`:** search, filters and the count on one row, the page's own button at the right end. `SearchBox` is its search field.
+- **`Segmented`:** two to five choices that replace each other, such as Day, Week, Month and List.
+- **`Bar`:** a full-width money bar (Home, Accounting). `Meter` is the short one inside a row.
+- **`PastBookings`:** the red card for make-ups and trials that still need marking.
 
 ### Title bar (admin)
 Every admin page opens with `PageHeader`: one white bar, the same height as the menu's

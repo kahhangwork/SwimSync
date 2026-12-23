@@ -1,19 +1,21 @@
 import Link from "next/link";
-import { ArrowRight, CheckCircle, Circle, CircleAlert } from "lucide-react";
+import { Check, Circle, CircleAlert } from "lucide-react";
+import { Button } from "@/components/ui/Button";
 import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/lib/utils";
 import { setupProgress } from "../domain/setupSteps";
+import type { SetupChecklist } from "../domain/useSetup";
 import type { SetupStep } from "../types";
 
 function StatusIcon({ status }: Pick<SetupStep, "status">) {
   const size = "h-5 w-5 shrink-0";
-  if (status === "done") return <CheckCircle role="img" aria-label="Done" className={cn(size, "text-status-success-text")} />;
+  if (status === "done") return <Check role="img" aria-label="Done" strokeWidth={3} className={cn(size, "rounded-full bg-primary p-1 text-white")} />;
   if (status === "todo") return <Circle role="img" aria-label="Not done" className={cn(size, "text-ink-muted")} />;
   if (status === "failed") return <CircleAlert aria-hidden className={cn(size, "text-status-danger-text")} />;
   return <span aria-hidden className={size} />;
 }
 
-export function SetupSteps({ steps }: { steps: SetupStep[] | null }) {
+export function SetupSteps({ steps, saving, problem, skip }: SetupChecklist) {
   if (!steps) return <p className="text-body text-ink-muted">Checking…</p>;
   const { done, total, unchecked } = setupProgress(steps);
   return (
@@ -40,14 +42,25 @@ export function SetupSteps({ steps }: { steps: SetupStep[] | null }) {
                   {s.detail}
                 </p>
               )}
+              {problem === s.key && <p role="alert" className="text-body-secondary text-status-danger-text">Not saved. Try again.</p>}
             </div>
+            {skip && s.optional && (s.status === "todo" || s.status === "notUsed") && (
+              <Button
+                variant="link"
+                disabled={saving !== null}
+                aria-label={s.status === "todo" ? `We don't use this: ${s.title}` : `Undo: ${s.title}`}
+                onClick={() => skip(s.key, s.status === "todo")}
+              >
+                {saving === s.key ? "Saving…" : s.status === "todo" ? "We don't use this" : "Undo"}
+              </Button>
+            )}
             {s.href && (
               <Link
                 href={s.href}
-                aria-label={`Open ${s.title}`}
-                className="inline-flex shrink-0 items-center gap-1 text-body font-medium text-primary hover:underline"
+                aria-label={`${s.status === "todo" ? "Finish" : "View"} ${s.title}`}
+                className="inline-flex h-[1.875rem] shrink-0 items-center rounded-control border border-border-strong bg-surface px-2.5 text-label font-semibold text-ink hover:bg-ground"
               >
-                Open <ArrowRight aria-hidden className="h-4 w-4" />
+                {s.status === "todo" ? "Finish" : "View"}
               </Link>
             )}
           </li>

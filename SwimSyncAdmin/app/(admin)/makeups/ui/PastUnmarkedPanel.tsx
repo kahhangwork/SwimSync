@@ -1,39 +1,26 @@
-import { ClassName } from "@/components/ui/ClassName";
-import { Person } from "@/components/ui/Person";
-import { formatSgDate } from "@/lib/lessonDates";
+import Link from "next/link";
+import { lessonHref } from "@/components/calendar/LessonTooltip";
+import { PastBookings } from "@/components/PastBookings";
 import type { MakeupsState } from "../domain/useMakeups";
 
-export function PastUnmarkedPanel(p: { m: MakeupsState }) {
+export function PastUnmarkedPanel({ m }: { m: MakeupsState }) {
   return (
-    <>
-      {p.m.past.length > 0 && (
-        <div className="mb-6 rounded-card border border-status-danger-border bg-status-danger-bg p-4">
-          <p className="text-body font-semibold text-status-danger-text">
-            {p.m.past.length} make-up{p.m.past.length === 1 ? "" : "s"} still need marking
-          </p>
-          <p className="mt-0.5 mb-3 text-label text-status-danger-text">
-            These lessons have passed and the coach hasn&apos;t recorded them.
-            The billing month stays open until they do — mark them in the coach
-            app, or cancel the booking if the child never came.
-          </p>
-          <ul className="space-y-1">
-            {p.m.past.map((b) => (
-              <li key={b.id} className="flex items-center gap-3 text-label text-ink">
-                <span className="font-semibold"><Person name={b.student_name} /></span>
-                <span className="text-ink-muted">
-                  <ClassName title={b.class_title} colour={b.class_colour} /> · {formatSgDate(b.session_date)}
-                </span>
-                <button
-                  onClick={() => p.m.handleCancel(b.id)}
-                  className="ml-auto rounded-control border border-border-strong px-2 py-0.5 font-semibold text-ink-secondary hover:bg-surface"
-                >
-                  Cancel
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+    <PastBookings
+      testId="makeups-past"
+      title={m.past.length === 1 ? "1 make-up still needs marking" : `${m.past.length} make-ups still need marking`}
+      text="The month can't be billed until these are marked. If the child never came, cancel the booking."
+      rows={m.past}
+      cancelling={m.cancelling}
+      onCancel={m.handleCancel}
+      action={(b) => b.class_id && (
+        <Link
+          href={lessonHref({ classId: b.class_id, date: b.session_date })}
+          aria-label={`Mark ${b.student_name}`}
+          className="inline-flex h-[1.875rem] items-center rounded-control border border-border-strong bg-surface px-3 text-label font-semibold text-ink hover:bg-ground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          Mark
+        </Link>
       )}
-    </>
+    />
   );
 }

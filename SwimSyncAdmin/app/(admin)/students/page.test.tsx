@@ -225,7 +225,7 @@ describe("colour and bars in the list", () => {
   };
   const size = { id: "k1", parentId: "p1", tenantId: "t1", studentId: null, categoryId: null,
     startsOn: "2020-01-01", expiresOn: null, bought: 10, left: 7 };
-  const cell = (text: string) => screen.getByText(text, { selector: "td" });
+  const cell = (text: string) => screen.getByText((_, el) => el?.tagName === "TD" && el.textContent === text);
   const bar = (text: string) => cell(text).querySelector<HTMLElement>("[style]")?.style.width;
 
   it("draws the bar from the packages it read, and reads them again when the list reloads", async () => {

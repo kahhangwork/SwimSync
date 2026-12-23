@@ -1,4 +1,5 @@
 import { Tag } from "@/components/ui/Tag";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { TableFilters } from "@/components/TableFilters";
 import type { useClassList } from "../domain/useClassList";
 import type { ClassColumn } from "../types";
@@ -15,11 +16,13 @@ export function ClassToolbar({
   retireError,
   retireFor,
   action,
+  count,
 }: {
   model: ReturnType<typeof useClassList>;
   retireError: string | null;
   retireFor: unknown | null;
   action?: React.ReactNode;
+  count?: React.ReactNode;
 }) {
   const { list, locationOptions, locationFilter, showRetired } = model;
   const { query } = list;
@@ -28,21 +31,14 @@ export function ClassToolbar({
   const unavailable = locationFilter && !locationOptions.some(option => option.id === locationFilter);
   return (
     <>
-      <div className="mb-4 flex flex-wrap items-center gap-4">
-        <input
-          type="text"
-          placeholder="Search by class name or coach..."
-          aria-label="Search by class name or coach"
-          value={query.search}
-          onChange={(e) => list.change({ search: e.target.value })}
-          className="w-full max-w-sm rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
-        />
+      <Toolbar end={action}>
+        <SearchBox label="Search by class name or coach" placeholder="Search class or coach" value={query.search} onChange={search => list.change({ search })} />
         {locationOptions.length > 1 && (
           <select
             aria-label="Location"
             value={multiple ? "multiple" : locationFilter}
             onChange={(e) => model.setLocationFilter(e.target.value)}
-            className="rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary"
+            className="h-9 max-w-[12rem] rounded-control border border-border-strong bg-surface px-2 text-body focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">All locations</option>
             {multiple && <option value="multiple" disabled>Multiple locations</option>}
@@ -79,8 +75,8 @@ export function ClassToolbar({
           onClear={model.clearAll}
           narrowed={!!query.search || showRetired}
         />
-        {action && <div className="ml-auto">{action}</div>}
-      </div>
+        {count}
+      </Toolbar>
 
       {retireError && retireFor === null && (
         <div className="mb-4 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">

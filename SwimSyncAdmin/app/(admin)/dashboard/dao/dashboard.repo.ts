@@ -26,6 +26,13 @@ export const loadOverdue = () =>
 export const loadClaimedPaid = () =>
   openInvoices().not("paid_claimed_at", "is", null).order("paid_claimed_at").limit(NAMES_SHOWN);
 
+export const loadUnpaidFor = (month: string) =>
+  supabase
+    .from("invoices")
+    .select("parent_id, net_amount", WITH_COUNT)
+    .eq("billing_month", month)
+    .eq("status", "outstanding");
+
 export const countPendingClaims = () =>
   supabase.from("student_claims").select("id", HEAD).eq("status", "pending");
 

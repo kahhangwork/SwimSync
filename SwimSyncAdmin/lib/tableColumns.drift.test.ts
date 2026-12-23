@@ -192,7 +192,7 @@ function rowProblems({ table, columns }: Pin, component: ts.Node, files: ts.Sour
 function find({ component, search }: Pin, files: ts.SourceFile[]) {
   return files
     .flatMap(declarations)
-    .filter((d) => d.name?.getText() === component && (!search || tags(d, "input").some((i) => attribute(i, "aria-label") === search)));
+    .filter((d) => d.name?.getText() === component && (!search || (tags(d, "input").some((i) => attribute(i, "aria-label") === search) || tags(d, "SearchBox").some((i) => attribute(i, "label") === search))));
 }
 
 const show = (column: string) => (column === "" ? "(blank)" : `"${column}"`);
@@ -241,7 +241,7 @@ const PINS: Pin[] = [
   { table: "Admins", component: "AdminsTable", columns: ["Name", "Email", "Phone", "Type", "Role", "Status", "Actions"] },
   { table: "Levels", component: "LevelsTable", columns: ["Order", "Level", "Note", "Skills", "Students", "Actions"] },
   { table: "Locations", component: "LocationsTable", columns: ["Order", "Location", "Address", "Notes", "Classes", "Actions"] },
-  { table: "Accounting tiles", component: "Figures", read: labelled("Tile"), columns: ["Revenue", "Outstanding", "Wages", "Net"] },
+  { table: "Accounting figures", component: "Figures", read: labelled("Figure"), columns: ["Net", "Revenue", "Wages", "Outstanding"] },
   {
     table: "Accounting revenue lines", component: "Figures", read: labelled("Line"),
     columns: [

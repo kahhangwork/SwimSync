@@ -4,6 +4,7 @@ import { ListCount } from "@/components/ListCount";
 import { compareValues } from "@/lib/tableSort";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
 import { Tag } from "@/components/ui/Tag";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { Button } from "@/components/Button";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { formatSgDate } from "@/lib/lessonDates";
@@ -94,10 +95,8 @@ export function SubstitutesTable({
 
   return (
     <>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <input aria-label="Search lessons" placeholder="Search lessons..." value={search}
-          onChange={event => setSearch(event.target.value)}
-          className="w-72 max-w-full rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary" />
+      <Toolbar className="contents">
+        <SearchBox label="Search lessons" className="w-48" value={search} onChange={setSearch} />
         <TableFilters<Column>
           columns={[{ key: "session_date", label: "Lesson" }, { key: "coach_id", label: "Teaching" }]}
           filters={filters} loadChoices={choices} onChange={setFilters} narrowed={narrowed}
@@ -106,9 +105,9 @@ export function SubstitutesTable({
         {!loading && !loadError && (
           <ListCount noun="lessons" total={lessons.length} shown={visible.length} narrowed={narrowed} />
         )}
-      </div>
+      </Toolbar>
       {picking && narrowed && !loading && !loadError && !visible.some(row => row.session_date === picking.date) && (
-        <p role="status" className="mb-3 text-body text-ink-secondary">
+        <p role="status" className="w-full text-body text-ink-secondary">
           Your selection for {formatSgDate(picking.date)} is hidden. Clear all filters to continue editing.
         </p>
       )}
@@ -198,14 +197,9 @@ export function SubstitutesTable({
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-3">
-                        <button
-                          type="button"
-                          disabled={busy}
-                          onClick={() => openPicker(lesson.session_date)}
-                          className="text-body font-medium text-primary underline disabled:opacity-50 disabled:cursor-not-allowed"
-                        >
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => openPicker(lesson.session_date)}>
                           {lesson.main.assigned ? "Change" : "Assign a substitute"}
-                        </button>
+                        </Button>
                         {lesson.main.assigned && lesson.main.row_id && (
                           <RowMenu>
                             <RowMenuItem

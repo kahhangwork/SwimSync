@@ -8,7 +8,10 @@ import { Person } from "@/components/ui/Person";
 import { ListCount } from "@/components/ListCount";
 import { usePageCount } from "@/components/usePageCount";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
-import { formatSgDate } from "@/lib/lessonDates";
+import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
+import { Tag } from "@/components/ui/Tag";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
+import { longDay } from "@/lib/longDay";
 import type { MakeupsState } from "../domain/useMakeups";
 
 export function UpcomingTable(p: { m: MakeupsState; canBook: boolean }) {
@@ -20,19 +23,11 @@ export function UpcomingTable(p: { m: MakeupsState; canBook: boolean }) {
 
   return (
     <>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-4">
-          <h2 className="text-body font-semibold text-ink-secondary">Upcoming</h2>
-          <ListCount noun="upcoming make-ups" total={count} narrowed={table.narrowed} shown={table.total} />
-        </div>
-        {!startsHere && book}
-      </div>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <input aria-label="Search make-ups" placeholder="Search make-ups" value={table.search}
-          onChange={e => table.onSearch(e.target.value)}
-          className="h-9 rounded-control border border-border-strong bg-surface px-3 text-body" />
+      <Toolbar end={!startsHere && book}>
+        <SearchBox label="Search make-ups" value={table.search} onChange={table.onSearch} />
         <TableFilters {...table.filterProps} />
-      </div>
+        <ListCount noun="upcoming make-ups" total={count} narrowed={table.narrowed} shown={table.total} />
+      </Toolbar>
       {empty ? (
         <EmptyState title="No make-ups booked." action={startsHere && book} />
       ) : (
@@ -55,14 +50,14 @@ export function UpcomingTable(p: { m: MakeupsState; canBook: boolean }) {
                 <Tr key={b.id}>
                   <Td className="font-medium text-ink"><Person name={table.child(b)} /></Td>
                   <Td><ClassName title={table.lesson(b)} colour={b.class_colour} /></Td>
-                  <Td>{formatSgDate(b.session_date)}</Td>
+                  <Td>{longDay(b.session_date)}</Td>
+                  <Td><Tag tone={b.marked ? "success" : "info"}>{table.status(b)}</Tag></Td>
                   <Td>
-                    {table.status(b)}
-                  </Td>
-                  <Td>
-                    <Button size="sm" variant="outline" disabled={p.m.cancelling} onClick={() => p.m.handleCancel(b.id)}>
-                      Cancel
-                    </Button>
+                    <RowMenu>
+                      <RowMenuItem destructive disabled={p.m.cancelling} onClick={() => p.m.handleCancel(b.id)}>
+                        Cancel
+                      </RowMenuItem>
+                    </RowMenu>
                   </Td>
                 </Tr>
               ))

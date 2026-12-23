@@ -5,11 +5,14 @@ import { Button } from "@/components/Button";
 import { ClassName } from "@/components/ui/ClassName";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Person } from "@/components/ui/Person";
+import { Tag } from "@/components/ui/Tag";
 import { ListCount } from "@/components/ListCount";
 import { usePageCount } from "@/components/usePageCount";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { PackageChip } from "@/components/PackageChip";
-import { formatSgDate } from "@/lib/lessonDates";
+import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
+import { longDay } from "@/lib/longDay";
 import type { TrialsState } from "../domain/useTrials";
 
 export function UpcomingTable(p: { t: TrialsState; canBook: boolean }) {
@@ -21,19 +24,11 @@ export function UpcomingTable(p: { t: TrialsState; canBook: boolean }) {
 
   return (
     <>
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-4">
-          <h2 className="text-body font-semibold text-ink-secondary">Upcoming</h2>
-          <ListCount noun="upcoming trials" total={count} narrowed={table.narrowed} shown={table.total} />
-        </div>
-        {!startsHere && book}
-      </div>
-      <div className="mb-3 flex flex-wrap items-center gap-3">
-        <input aria-label="Search trials" placeholder="Search trials" value={table.search}
-          onChange={e => table.onSearch(e.target.value)}
-          className="h-9 rounded-control border border-border-strong bg-surface px-3 text-body" />
+      <Toolbar end={!startsHere && book}>
+        <SearchBox label="Search trials" value={table.search} onChange={table.onSearch} />
         <TableFilters {...table.filterProps} />
-      </div>
+        <ListCount noun="upcoming trials" total={count} narrowed={table.narrowed} shown={table.total} />
+      </Toolbar>
       {empty ? (
         <EmptyState title="No trials booked." action={startsHere && book} />
       ) : (
@@ -61,14 +56,12 @@ export function UpcomingTable(p: { t: TrialsState; canBook: boolean }) {
                     </span>
                   </Td>
                   <Td><ClassName title={table.lesson(b)} colour={b.class_colour} /></Td>
-                  <Td>{formatSgDate(b.session_date)}</Td>
+                  <Td>{longDay(b.session_date)}</Td>
+                  <Td><Tag tone={b.marked ? "success" : "info"}>{table.status(b)}</Tag></Td>
                   <Td>
-                    {table.status(b)}
-                  </Td>
-                  <Td>
-                    <Button size="sm" variant="outline" onClick={() => p.t.handleCancel(b.id)}>
-                      Cancel
-                    </Button>
+                    <RowMenu label={`More actions for ${table.child(b)}`}>
+                      <RowMenuItem destructive onClick={() => p.t.handleCancel(b.id)}>Cancel</RowMenuItem>
+                    </RowMenu>
                   </Td>
                 </Tr>
               ))

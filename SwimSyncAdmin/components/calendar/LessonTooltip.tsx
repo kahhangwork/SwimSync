@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { formatCount, type CalendarLesson, type CalendarStudent } from "@/lib/calendarLessons";
 import { formatSgDate } from "@/lib/lessonDates";
-import { cn } from "@/lib/utils";
+import { cn, formatTime } from "@/lib/utils";
 
 export function lessonHref(lesson: Pick<CalendarLesson, "classId" | "date">): string {
   return `/lessons/${lesson.classId}/${lesson.date}`;
@@ -71,13 +71,14 @@ export function LessonTooltip({ lesson, x, y, pinned, onClose }: Props) {
         )}
       </div>
       <div className="mt-0.5 text-ink-muted">
-        {formatSgDate(lesson.date, { weekday: "short", day: "numeric", month: "short" })} · {lesson.start}–{lesson.end}
+        {formatSgDate(lesson.date, { weekday: "short", day: "numeric", month: "short" })} · {formatTime(lesson.start)} to {formatTime(lesson.end)}
         {" · "}
         {lesson.mainCoach.name}
         {lesson.mainCoach.isCover && <span className="font-semibold text-ink-secondary"> (Sub)</span>}
         {" · "}
         <span className="font-semibold">{formatCount(lesson.enrolled, lesson.guests, lesson.capacity)}</span>
       </div>
+      <div className="text-ink-muted">{lesson.location}</div>
       {lesson.shadowNames.length > 0 && (
         <div className="text-ink-muted">Shadow: {lesson.shadowNames.join(", ")}</div>
       )}

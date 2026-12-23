@@ -1,5 +1,7 @@
 
 import { InfoTip } from "@/components/ui/InfoTip";
+import { Segmented } from "@/components/ui/Segmented";
+import { Toolbar } from "@/components/ui/Toolbar";
 import Link from "next/link";
 import { STATUS_FILTERS } from "../constants";
 import type { SearchField } from "../types";
@@ -9,7 +11,7 @@ export type StudentToolbarProps = {
   onSearch: (v: string) => void;
   searchField: SearchField;
   onSearchField: (v: SearchField) => void;
-  statusFilter: string;
+  statusFilter: typeof STATUS_FILTERS[number];
   onStatusFilter: (v: typeof STATUS_FILTERS[number]) => void;
   unclaimedCount: number;
   unclaimedOnly: boolean;
@@ -21,16 +23,19 @@ export type StudentToolbarProps = {
   showPackages?:boolean;
   filters?: React.ReactNode;
   action?: React.ReactNode;
+  count?: React.ReactNode;
+  columns?: React.ReactNode;
 };
 
 export function StudentToolbar(p: StudentToolbarProps) {
   return (
-    <div className="flex flex-wrap items-center gap-3 mb-4">
-      <div className="flex overflow-hidden rounded-control border border-border bg-surface focus-within:ring-2 focus-within:ring-primary">
+    <>
+    <Toolbar end={p.action}>
+      <div className="flex h-9 overflow-hidden rounded-control border border-border-strong bg-surface focus-within:ring-2 focus-within:ring-primary">
         <select
           value={p.searchField}
           onChange={(e) => p.onSearchField(e.target.value as SearchField)}
-          className="border-r border-border-strong bg-ground px-2 py-2.5 text-body text-ink-secondary focus:outline-none"
+          className="border-r border-border-strong bg-ground px-2 text-body text-ink-secondary focus:outline-none"
           aria-label="Search by"
         >
           <option value="student">Student</option>
@@ -41,31 +46,24 @@ export function StudentToolbar(p: StudentToolbarProps) {
           placeholder={p.searchField === "parent" ? "Search parent name…" : "Search student name…"}
           value={p.search}
           onChange={(e) => p.onSearch(e.target.value)}
-          className="w-56 px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none"
+          className="w-44 px-3 text-body placeholder:text-ink-muted focus:outline-none"
         />
       </div>
-      <div className="flex gap-1.5">
-        {STATUS_FILTERS.map((f) => (
-          <button
-            key={f}
-            onClick={() => p.onStatusFilter(f)}
-            aria-pressed={p.statusFilter === f}
-            className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
-              p.statusFilter === f
-                ? "bg-selected text-ink border border-border-strong"
-                : "bg-surface border border-border text-ink-secondary hover:bg-ground"
-            }`}
-          >
-            {f}
-          </button>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
+      <Segmented
+        label="Which students"
+        value={p.statusFilter}
+        options={STATUS_FILTERS.map((f) => ({ value: f, label: f }))}
+        onChange={p.onStatusFilter}
+      />
+      {p.filters}
+    </Toolbar>
+    <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+      {p.count}
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         {p.showPackages!==false&&<button
           onClick={p.onToggleLow}
           aria-pressed={p.lowOnly}
-          className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
+          className={`h-9 rounded-control px-3 text-label font-semibold transition-colors ${
             p.lowOnly
               ? "bg-selected text-ink border border-border-strong"
               : "bg-surface border border-border text-ink-secondary hover:bg-ground"
@@ -86,7 +84,7 @@ export function StudentToolbar(p: StudentToolbarProps) {
           <button
             onClick={p.onToggleUnclaimed}
             aria-pressed={p.unclaimedOnly}
-            className={`rounded-control px-3 py-2 text-label font-semibold transition-colors ${
+            className={`h-9 rounded-control px-3 text-label font-semibold transition-colors ${
               p.unclaimedOnly
                 ? "bg-selected text-ink border border-border-strong"
                 : "bg-surface border border-border text-ink-secondary hover:bg-ground"
@@ -96,9 +94,9 @@ export function StudentToolbar(p: StudentToolbarProps) {
           </button>
         )}
         {(p.unclaimedCount > 0 || p.unclaimedOnly) && <InfoTip about="unclaimed students" text="These children were added before the family registered. Unresolved billable lessons keep the month open until the family is linked or payment is settled." />}
+        {p.columns}
       </div>
-      {p.filters}
-      {p.action && <div className="ml-auto">{p.action}</div>}
     </div>
+    </>
   );
 }

@@ -35,7 +35,11 @@ export type CoachLane = { key: string; coach: string; rows: number; lessons: Tod
 
 export type TodayBoard = { lanes: CoachLane[]; hours: { label: string; left: number }[]; minWidth: number };
 
+export type ToCome = { amount: number; families: number };
+
+export type NextLessons = { date: string; lessons: number; swimmers: number };
+
 export type MoneyState =
   | { status: "none" }
   | { status: "failed" }
-  | { status: "ready"; month: string; collected: number; billed: number };
+  | { status: "ready"; month: string; collected: number; billed: number; toCome: ToCome | null };

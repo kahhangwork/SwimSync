@@ -1,52 +1,55 @@
+import { Bar } from "@/components/ui/Bar";
 import { InfoTip } from "@/components/ui/InfoTip";
-import { moneyOrDash } from "../domain/accounting";
+import { formatMonth, moneyOrDash } from "../domain/accounting";
 import type { Summary } from "../types";
-import { Tile } from "./Tile";
 
-export function Figures({ summary }: { summary: Summary }) {
-  const wagesRun = summary?.wages_state === "run_payouts";
-  const wagesDraft = summary?.wages_state === "draft";
+export function Figures({ summary, month }: { summary: Summary; month: string }) {
+  const wagesRun = summary.wages_state === "run_payouts";
+  const wages = wagesRun ? null : summary.wages;
+  const bars = [
+    { label: "Invoices", value: summary.revenue_invoiced, tone: "primary" },
+    { label: "Packages sold", value: summary.revenue_packages, tone: "soft" },
+    { label: "Wages", value: wages, tone: "ink" },
+  ] as const;
+  const longest = Math.max(0, ...bars.map((b) => Number(b.value ?? 0)));
 
   return (
     <>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Tile
-          label="Revenue"
-          value={moneyOrDash(summary.revenue)}
-          testid="tile-revenue"
-        />
-        <Tile
-          label="Outstanding"
-          value={moneyOrDash(summary.outstanding)}
-          testid="tile-outstanding"
-        />
-        <Tile
-          label="Wages"
-          value={wagesRun ? "—" : moneyOrDash(summary.wages)}
-          tone={wagesRun ? "warn" : "default"}
-          sub={
-            wagesRun
-              ? "Run coach payouts to see"
-              : wagesDraft
-                ? "Payouts still draft — may change"
-                : undefined
-          }
-          testid="tile-wages"
-        />
-        <Tile
-          label="Net"
-          value={wagesRun ? "—" : moneyOrDash(summary.net)}
-          tone={wagesRun ? "warn" : "default"}
-          sub={wagesRun ? "Needs coach payouts" : undefined}
-          testid="tile-net"
-        />
-      </div>
+      <section className="rounded-card border border-border bg-surface p-4">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+          <div data-testid="tile-net">
+            <p className="text-body-secondary text-ink-muted">Net in {formatMonth(month)}</p>
+            <Figure label="Net" big value={wagesRun ? "—" : moneyOrDash(summary.net)} warning={wagesRun && "Needs coach payouts"} />
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1">
+            <Figure label="Revenue" testid="tile-revenue" value={moneyOrDash(summary.revenue)} />
+            <Figure
+              label="Wages"
+              testid="tile-wages"
+              value={moneyOrDash(wages)}
+              warning={wagesRun ? "Run coach payouts to see" : summary.wages_state === "draft" && "Payouts still draft, may change"}
+            />
+          </div>
+        </div>
+        <dl className="mt-4 grid grid-cols-[7rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-3 text-body">
+          {bars.map((b) => (
+            <div key={b.label} data-testid="money-bar" className="contents">
+              <dt className="text-ink-secondary">{b.label}</dt>
+              <dd aria-hidden><Bar value={Number(b.value ?? 0)} max={longest} tone={b.tone} thick /></dd>
+              <dd className="text-right tabular-nums text-ink">{moneyOrDash(b.value)}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-      <div className="mt-6 rounded-card border border-border bg-surface p-4">
-        <p className="text-headline font-semibold text-ink">
-          Revenue breakdown<InfoTip about="revenue timing" text="Invoices count in the month billed. Packages count in the month paid and appear after that month closes." />
-        </p>
-        <dl className="mt-3 grid grid-cols-2 gap-x-8 gap-y-1.5 text-body sm:max-w-md">
+      <section className="mt-4 rounded-card border border-border bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-divider px-4 py-3">
+          <h2 className="text-headline font-semibold text-ink">
+            Revenue breakdown<InfoTip about="revenue timing" text="Invoices count in the month billed. Packages count in the month paid and appear after that month closes." />
+          </h2>
+          <Figure label="Outstanding" testid="tile-outstanding" value={moneyOrDash(summary.outstanding)} />
+        </div>
+        <dl className="grid grid-cols-[minmax(0,1fr)_auto] text-body">
           <Line label="Gross billed" v={moneyOrDash(summary.revenue_gross)} />
           <Line
             label="− Packages applied"
@@ -61,20 +64,34 @@ export function Figures({ summary }: { summary: Summary }) {
           <Line label="− Package refunds (paid out this month)" v={moneyOrDash(summary.revenue_package_refunds)} />
           <Line label="= Revenue" v={moneyOrDash(summary.revenue)} strong />
         </dl>
-      </div>
+      </section>
     </>
   );
 }
 
+function Figure({ label, value, warning, big, testid }: {
+  label: string;
+  value: string;
+  warning?: string | false;
+  big?: boolean;
+  testid?: string;
+}) {
+  return (
+    <p data-testid={testid} className="text-body-secondary tabular-nums text-ink-secondary">
+      {big ? <span className="mr-2 text-[1.75rem] font-semibold leading-tight text-ink">{value}</span> : `${label} ${value}`}
+      {warning && <span className="text-status-warning-text"> {warning}</span>}
+    </p>
+  );
+}
+
 function Line({ label, v, strong, help }: { label: string; v: string; strong?: boolean; help?: string }) {
+  const row = `flex min-h-9 items-center border-b border-divider px-4 [&:nth-last-child(-n+2)]:border-b-0 ${strong ? "font-semibold text-ink" : "text-ink-secondary"}`;
   return (
     <>
-      <dt className={`text-ink-muted ${strong ? "font-semibold text-ink-secondary" : ""}`}>
+      <dt className={row}>
         {label}{help && <InfoTip about="packages applied" text={help} />}
       </dt>
-      <dd className={`text-right tabular-nums ${strong ? "font-semibold text-ink" : "text-ink-secondary"}`}>
-        {v}
-      </dd>
+      <dd className={`${row} justify-end tabular-nums`}>{v}</dd>
     </>
   );
 }

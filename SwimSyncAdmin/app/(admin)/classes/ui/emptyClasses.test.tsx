@@ -34,7 +34,7 @@ const row = {
 const drawing = () => document.querySelector('svg[viewBox="0 0 180 120"]');
 const newClass = () => screen.queryAllByRole("button", { name: "New Class" });
 const inToolbar = (button: HTMLElement) =>
-  !!button.closest("div.flex-wrap")?.contains(screen.getByLabelText("Search by class name or coach"));
+  !!button.closest('[data-testid="toolbar"]')?.contains(screen.getByLabelText("Search by class name or coach"));
 
 beforeEach(() => {
   read = vi.fn();

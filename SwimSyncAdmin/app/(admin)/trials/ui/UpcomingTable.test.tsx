@@ -9,6 +9,10 @@ const upcoming = Array.from({ length: 51 }, (_, i) => ({
   session_date: i === 50 ? "2027-01-10" : "2027-01-03", marked: i === 50,
 }));
 const click = (name: string) => fireEvent.click(screen.getByRole("button", { name }));
+const cancelOnlyRow = () => {
+  fireEvent.click(screen.getByRole("button", { name: /^More actions for Child/ }));
+  click("Cancel");
+};
 
 function setup(rows: object[] = upcoming, flags = {}, canBook = true) {
   const handleCancel = vi.fn();
@@ -26,12 +30,12 @@ it("pages by lesson date and targets the correct booking when searching across p
   click("Next");
   expect(screen.getByText("Child 50")).toBeTruthy();
   expect(screen.getByText("Ad-hoc")).toBeTruthy();
-  click("Cancel");
+  cancelOnlyRow();
   expect(handleCancel.mock.calls).toEqual([["booking-50"]]);
   fireEvent.change(screen.getByLabelText("Search trials"), { target: { value: "lesson 49" } });
   expect(screen.getByText("Child 49")).toBeTruthy();
   expect(screen.getByTestId("list-count").textContent).toBe("Showing 1 of 51 upcoming trials");
-  click("Cancel");
+  cancelOnlyRow();
   expect(handleCancel.mock.lastCall).toEqual(["booking-49"]);
   click("Clear all");
   expect(screen.getByText("1–50 of 51")).toBeTruthy();

@@ -10,7 +10,7 @@ export type StepKey =
   | "packages"
   | "joinCode";
 
-export type StepStatus = "done" | "todo" | "failed" | "hidden";
+export type StepStatus = "done" | "todo" | "notUsed" | "failed" | "hidden";
 
 export type SetupStep = {
   key: StepKey;

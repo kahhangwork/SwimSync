@@ -83,7 +83,7 @@ it("pages in server order and resets the offset on literal search", async () => 
   expect(screen.queryByText("Second")).toBeNull();
   click("Next");
   await screen.findByText("Second");
-  expect(screen.getByText(/Voided.*2 attendance records/)).toBeTruthy();
+  expect(screen.getByText("Voided, 2 attendance records")).toBeTruthy();
   fireEvent.change(screen.getByLabelText("Search holidays"), { target: { value: "%_," } });
   await waitFor(() => expect(read.mock.lastCall?.[0]).toMatchObject({ search: "%_,", offset: 0 }));
 });

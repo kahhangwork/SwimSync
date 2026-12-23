@@ -5,6 +5,9 @@ import { Fragment, useMemo } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { Person } from "@/components/ui/Person";
+import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { Tag } from "@/components/ui/Tag";
 import { money } from "../domain/wageRows";
 import type { PayoutRow } from "../types";
@@ -19,7 +22,8 @@ const columns: LocalColumn<Row, Column>[] = [
   { key: "lessons", label: "Lessons", text: p => String(p.summary.lessons), sort: p => p.summary.lessons,
     search: (p, term) => String(p.summary.lessons).includes(term) ||
       (p.summary.adjustmentTotal !== 0 && correction(p.summary.adjustmentTotal).toLowerCase().includes(term)) },
-  { key: "gross_amount", label: "Amount", text: p => money(p.gross_amount), sort: p => p.gross_amount },
+  { key: "gross_amount", label: "Amount", text: p => money(p.gross_amount), sort: p => p.gross_amount,
+    search: (p, term) => [money(p.gross_amount), money(p.gross_amount).replace(/,/g, "")].some(t => t.toLowerCase().includes(term)) },
   { key: "status", label: "Status", text: p => p.status === "paid" ? "Paid" : "Draft" },
 ];
 
@@ -39,33 +43,32 @@ type Props = {
 };
 
 export function PayrollCard(props: Props) {
-  const { period, setPeriod, handleRun, busy, message, loadingPayouts } = props;
+  const { period, setPeriod, handleRun, busy, message, loadError, loadingPayouts, payouts } = props;
   return (
-    <div className="rounded-card border border-border bg-surface p-4">
-      <div className="mb-3 flex flex-wrap items-end gap-3">
-        <div>
-          <label className="block text-label font-semibold text-ink-muted mb-1">
-            Month
-          </label>
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-4">
+      <Toolbar className="contents">
+        <label className="flex items-center gap-2 text-body text-ink-secondary">
+          Month
           <input
             type="month"
             disabled={busy}
             value={period}
             onChange={(e) => setPeriod(e.target.value)}
-            className="rounded-control border border-border-strong px-3 py-2 text-body"
+            className="h-9 rounded-control border border-border-strong bg-surface px-3 text-body text-ink"
           />
-        </div>
-        <button
-          onClick={handleRun}
-          disabled={busy || loadingPayouts || !period}
-          className="rounded-control bg-primary px-4 py-2 text-body font-medium text-white hover:bg-primary-hover disabled:opacity-50"
-        >
-          {busy ? "Working…" : "Calculate payroll"}
-        </button>
-      </div>
+        </label>
+        {period && !loadingPayouts && loadError === null && payouts.length > 0 && (
+          <p data-testid="payroll-total" className="text-body text-ink-secondary">
+            <span className="font-semibold tabular-nums text-ink">{money(payouts.reduce((sum, p) => sum + Math.round(p.gross_amount * 100), 0) / 100)}</span> in total
+          </p>
+        )}
+      </Toolbar>
+      <Button className="order-1 ml-auto" onClick={handleRun} disabled={busy || loadingPayouts || !period}>
+        {busy ? "Working…" : "Calculate payroll"}
+      </Button>
 
       {message && (
-        <div className="mb-3 rounded-card bg-status-info-bg px-3 py-2 text-body text-status-info-text">
+        <div className="order-2 w-full rounded-card bg-status-info-bg px-3 py-2 text-body text-status-info-text">
           {message}
         </div>
       )}
@@ -87,32 +90,24 @@ function MonthlyPayouts({ period, busy, loadError, loadingPayouts, payouts, retr
   return (
     <>
       {!period ? (
-        <p className="py-6 text-center text-body text-ink-muted">Choose a month to view payouts.</p>
+        <p className="order-2 w-full py-6 text-center text-body text-ink-muted">Choose a month to view payouts.</p>
       ) : loadError !== null && !loadingPayouts ? (
-        <div role="alert" className="mb-3 rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
+        <div role="alert" className="order-2 w-full rounded-card border border-status-danger-border bg-status-danger-bg px-4 py-3 text-body text-status-danger-text">
           {loadError || "Could not load payouts."} <Button variant="ghost" disabled={busy} onClick={retry}>Retry</Button>
         </div>
       ) : loadingPayouts ? (
-        <p className="py-6 text-center text-body text-ink-muted">
+        <p className="order-2 w-full py-6 text-center text-body text-ink-muted">
           Loading payouts…
         </p>
       ) : payouts.length === 0 ? (
-        <p className="py-6 text-center text-body text-ink-muted">
-          No payouts for this month yet.
-        </p>
+        <div className="order-2 w-full"><EmptyState title="No payouts for this month yet." /></div>
       ) : (
         <>
-          <div className="mb-3 flex flex-wrap items-center gap-3">
-            <input
-              type="text"
-              aria-label="Search payouts"
-              placeholder="Search payouts…"
-              value={table.search}
-              onChange={e => table.onSearch(e.target.value)}
-              className="w-72 rounded-control border border-border-strong bg-surface px-4 py-2.5 text-body placeholder:text-ink-muted focus:outline-none focus:ring-2 focus:ring-primary"
-            />
+          <Toolbar className="contents">
+            <SearchBox label="Search payouts" value={table.search} onChange={table.onSearch} />
             <TableFilters {...table.filterProps} />
-          </div>
+          </Toolbar>
+          <div className="order-2 w-full">
           <Table>
             <Thead>
               <Th sort={payoutSort} sortKey="coach_name">Coach</Th>
@@ -142,7 +137,7 @@ function MonthlyPayouts({ period, busy, loadError, loadingPayouts, payouts, retr
                         ) : (
                           <ChevronRight className="h-4 w-4 text-ink-muted" />
                         )}
-                        {p.label}
+                        <Person name={p.label} />
                       </button>
                     </Td>
                     <Td>
@@ -193,6 +188,7 @@ function MonthlyPayouts({ period, busy, loadError, loadingPayouts, payouts, retr
             </Tbody>
           </Table>
           <TablePager {...table.pager} />
+          </div>
         </>
       )}
     </>

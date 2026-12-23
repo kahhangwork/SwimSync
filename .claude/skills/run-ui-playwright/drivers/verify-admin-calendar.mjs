@@ -103,7 +103,7 @@ try {
 
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.waitForTimeout(300);
-  const fill = await page.getByTestId("time-grid-scroll").evaluate((el) => {
+  const fill = await page.getByTestId("week-scroll").evaluate((el) => {
     const fits = el.scrollWidth <= el.clientWidth;
     if (!fits) el.scrollLeft = el.scrollWidth;
     const cols = el.querySelectorAll('[data-testid="day-column"]');

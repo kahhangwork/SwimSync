@@ -22,10 +22,10 @@ export default function DashboardPage() {
 
   return (
     <div>
-      <PageHeader title="Home" />
+      <PageHeader title="Home" note={today.dateLabel} />
 
       <div className="space-y-4">
-        <TodayCard {...today} />
+        <TodayCard today={today.today} />
 
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
           <div className="min-w-0 lg:flex-[1.65]">

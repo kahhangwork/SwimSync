@@ -16,8 +16,7 @@ export default function ParentsPage() {
     <div>
       <PageHeader title="Families" />
 
-      <JoinCodeRow {...join} />
-      <ParentsToolbar model={p} />
+      <ParentsToolbar model={p} end={<JoinCodeRow {...join} />} />
       <ParentsTable model={p} />
 
       <FamilyStatusModal

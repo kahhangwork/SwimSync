@@ -1,13 +1,12 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
-import { layoutLanes, timeAxis, type CalendarLesson } from "@/lib/calendarLessons";
-import { formatSgDate } from "@/lib/lessonDates";
-import { cn } from "@/lib/utils";
+import { useMemo } from "react";
+import { layoutLanes, type CalendarLesson } from "@/lib/calendarLessons";
+import { cn, formatTime } from "@/lib/utils";
 import { LessonCard } from "./LessonCard";
 
-export const ROW_PX = 44;
-export const GUTTER_PX = 64;
+export const ROW_PX = 48;
+export const GUTTER_PX = 76;
 
 type Props = {
   days: readonly string[];
@@ -18,16 +17,8 @@ type Props = {
   selectedKey: string | null;
   onOpen: (lesson: CalendarLesson) => void;
   onHover: (lesson: CalendarLesson | null, e: React.MouseEvent) => void;
-  onPin: (lesson: CalendarLesson, e: React.MouseEvent) => void;
-  onDayClick?: (date: string) => void;
+  onPin: (lesson: CalendarLesson, at: { clientX: number; clientY: number }) => void;
 };
-
-function fmtAxis(min: number): string {
-  const h = Math.floor(min / 60);
-  const m = min % 60;
-  const hh = h % 12 || 12;
-  return `${hh}:${String(m).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
-}
 
 function dayFlex(width: number): React.CSSProperties {
   return { flex: `1 0 ${width}px` };
@@ -43,13 +34,14 @@ export function TimeGrid({
   onOpen,
   onHover,
   onPin,
-  onDayClick,
 }: Props) {
-  const scrollRef = useRef<HTMLDivElement>(null);
-
-  const axis = useMemo(() => timeAxis(lessons), [lessons]);
+  const axis = useMemo(() => ({
+    startMin: Math.floor(Math.min(...lessons.map((l) => l.startMin)) / 60) * 60,
+    endMin: Math.ceil(Math.max(...lessons.map((l) => l.endMin)) / 60) * 60,
+  }), [lessons]);
   const rows = (axis.endMin - axis.startMin) / 30;
   const gridHeight = rows * ROW_PX;
+  const hours = Array.from({ length: Math.ceil(rows / 2) }, (_, i) => axis.startMin + i * 60);
 
   const columns = useMemo(() => {
     return days.map((date) => {
@@ -64,77 +56,23 @@ export function TimeGrid({
 
   const totalWidth = GUTTER_PX + columns.reduce((s, c) => s + c.width, 0);
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
-    const eight = Math.max(0, (8 * 60 - axis.startMin) / 30) * ROW_PX;
-    el.scrollTop = eight;
-  }, [axis.startMin, days[0]]);
-
   return (
     <div
-      ref={scrollRef}
       data-testid="time-grid-scroll"
-      className="relative max-h-[calc(100vh-240px)] overflow-auto rounded-card border border-border bg-surface"
+      className="relative max-h-[calc(100vh-190px)] overflow-auto rounded-card border border-border bg-surface"
     >
       <div style={{ width: totalWidth, minWidth: "100%" }}>
-        <div className="sticky top-0 z-20 flex border-b border-border bg-surface">
-          <div
-            data-testid="time-gutter-corner"
-            className="sticky left-0 z-30 shrink-0 border-r border-border bg-surface"
-            style={{ width: GUTTER_PX }}
-          />
-          {columns.map((c) => {
-            const isToday = c.date === today;
-            return (
-              <div
-                key={c.date}
-                className={cn(
-                  "border-r border-border px-2 py-2 text-label",
-                  isToday && "bg-status-info-bg"
-                )}
-                style={dayFlex(c.width)}
-              >
-                <button
-                  type="button"
-                  onClick={() => onDayClick?.(c.date)}
-                  className={cn(
-                    "font-semibold hover:underline",
-                    isToday ? "text-primary" : "text-ink-secondary"
-                  )}
-                >
-                  {formatSgDate(c.date, { weekday: "short", day: "numeric", month: "short" })}
-                </button>
-                <span className="ml-2 text-ink-muted">
-                  {c.dayLessons.length} lesson{c.dayLessons.length === 1 ? "" : "s"}
-                </span>
-              </div>
-            );
-          })}
-        </div>
-
         <div className="flex" style={{ height: gridHeight }}>
           <div
             data-testid="time-gutter"
             className="sticky left-0 z-10 shrink-0 border-r border-border bg-surface"
             style={{ width: GUTTER_PX }}
           >
-            {Array.from({ length: rows }, (_, i) => {
-              const min = axis.startMin + i * 30;
-              const hour = min % 60 === 0;
-              return (
-                <div
-                  key={min}
-                  className={cn(
-                    "pr-2 text-right text-label leading-none",
-                    hour ? "font-semibold text-ink-secondary" : "text-ink-muted"
-                  )}
-                  style={{ height: ROW_PX, paddingTop: 2 }}
-                >
-                  {fmtAxis(min)}
-                </div>
-              );
-            })}
+            {hours.map((min) => (
+              <div key={min} className="pr-2.5 pt-0.5 text-right text-label font-normal leading-none text-ink-muted" style={{ height: ROW_PX * 2 }}>
+                {formatTime(`${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`)}
+              </div>
+            ))}
           </div>
 
           {columns.map((c) => (
@@ -142,24 +80,17 @@ export function TimeGrid({
               key={c.date}
               data-testid="day-column"
               data-date={c.date}
-              className={cn("relative border-r border-border", c.date === today && "bg-status-info-bg")}
+              className={cn("relative border-r border-border", days.length > 1 && c.date === today && "bg-status-info-bg")}
               style={dayFlex(c.width)}
             >
-              {Array.from({ length: rows }, (_, i) => (
-                <div
-                  key={i}
-                  className={cn(
-                    "absolute left-0 right-0 border-t",
-                    (axis.startMin + i * 30) % 60 === 0 ? "border-border" : "border-border"
-                  )}
-                  style={{ top: i * ROW_PX }}
-                />
+              {hours.map((min, i) => (
+                <div key={min} className="absolute left-0 right-0 border-t border-border" style={{ top: i * ROW_PX * 2 }} />
               ))}
               {c.dayLessons.map((l) => {
                 const p = c.lanes.get(l.key) ?? { lane: 0, lanes: 1 };
                 const lanePct = 100 / p.lanes;
                 const top = ((l.startMin - axis.startMin) / 30) * ROW_PX;
-                const height = Math.max(ROW_PX * 0.9, ((l.endMin - l.startMin) / 30) * ROW_PX - 2);
+                const height = Math.max(ROW_PX * 0.9, ((l.endMin - l.startMin) / 30) * ROW_PX - 4);
                 return (
                   <LessonCard
                     key={l.key}
@@ -170,7 +101,7 @@ export function TimeGrid({
                     onPin={onPin}
                     className="absolute"
                     style={{
-                      top,
+                      top: top + 2,
                       height,
                       left: `calc(${p.lane * lanePct}% + 2px)`,
                       width: `calc(${lanePct}% - 4px)`,

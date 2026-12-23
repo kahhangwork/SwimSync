@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { CalendarLesson, LessonProgress } from "@/lib/calendarLessons";
-import { todayBoard } from "./todayLessons";
+import { dayCount, todayBoard } from "./todayLessons";
 
 const DAY = "2026-12-19";
 const lesson = (hour: number, progress: LessonProgress, over: Partial<CalendarLesson> = {}) =>
@@ -72,4 +72,10 @@ describe("todayBoard", () => {
   it("has no lanes on a day without lessons", () => {
     expect(todayBoard([lesson(9, "upcoming", { date: "2026-12-20" })], DAY, 0).lanes).toEqual([]);
   });
+});
+
+it("counts a child with two lessons in a day once", () => {
+  const kid = (id: string) => ({ id, name: id, kind: "enrolled" as const, status: null });
+  const day = [lesson(9, "upcoming", { students: [kid("a"), kid("b")] }), lesson(11, "upcoming", { students: [kid("a")] })];
+  expect(dayCount(day, DAY)).toEqual({ date: DAY, lessons: 2, swimmers: 2 });
 });

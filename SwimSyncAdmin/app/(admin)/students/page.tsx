@@ -156,6 +156,16 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
           />
         }
         action={!nothingYet && addButton}
+        count={
+          <StudentCount
+            totals={totals}
+            shown={total}
+            columnFilters={columnFilters}
+            failed={loadError !== null}
+            filters={listFilters}
+          />
+        }
+        columns={<ColumnPicker columns={columns} />}
       />
 
       {candidates.failed && <p role="alert">Could not check for duplicate students. Reload to try again.</p>}
@@ -168,17 +178,6 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
         onDismissFlash={status.dismissFlash}
       />
 
-      <div className="mb-2 flex items-center justify-between gap-3">
-        <StudentCount
-          totals={totals}
-          shown={total}
-          columnFilters={columnFilters}
-          failed={loadError !== null}
-          filters={listFilters}
-        />
-
-        <ColumnPicker columns={columns} />
-      </div>
       <StudentTable
         readOnly={!edit}
         hidden={money ? columns.hidden : Array.from(new Set([...columns.hidden, ...paymentColumns]))}

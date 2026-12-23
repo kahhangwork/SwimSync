@@ -13,12 +13,13 @@ interface Props {
   title: React.ReactNode;
   count?: React.ReactNode;
   subtitle?: string;
+  note?: string;
   action?: React.ReactNode;
   back?: PageLink;
   related?: PageLink;
 }
 
-export function PageHeader({ title, help, subtitle, count, action, back, related }: Props) {
+export function PageHeader({ title, help, subtitle, note, count, action, back, related }: Props) {
   return (
     <>
       <div
@@ -34,6 +35,7 @@ export function PageHeader({ title, help, subtitle, count, action, back, related
             <span className="text-[1.375rem] font-normal tracking-[-0.01em] text-ink-secondary"> · {subtitle}</span>
           )}
         </h1>
+        {note && <span className="ml-3 text-body text-ink-secondary">{note}</span>}
         {help && <InfoTip {...help} />}
       </div>
       <SectionTabs />

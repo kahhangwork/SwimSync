@@ -31,7 +31,7 @@ it("passes a literal search, selected location and retirement scope to the serve
   fireEvent.change(screen.getByLabelText("Location"), { target: { value: "1000" } });
   await waitFor(() => expect(read.mock.lastCall?.[0].filters).toEqual({ location_name: ["1000"] }));
   fireEvent.click(screen.getByRole("checkbox", { name: /Show retired classes/ }));
-  fireEvent.change(screen.getByPlaceholderText("Search by class name or coach..."), { target: { value: "%_" } });
+  fireEvent.change(screen.getByLabelText("Search by class name or coach"), { target: { value: "%_" } });
   await waitFor(() => expect(read.mock.lastCall).toEqual([expect.objectContaining({
     search: "%_", filters: { location_name: ["1000"] },
   }), true]));
@@ -41,7 +41,7 @@ it("keeps the retired total while a search is pending and hides it after a serve
   await setup();
   let rejectSearch!: (error: Error) => void;
   read.mockImplementationOnce(() => new Promise((_, reject) => { rejectSearch = reject; }));
-  fireEvent.change(screen.getByPlaceholderText("Search by class name or coach..."), { target: { value: "Monday" } });
+  fireEvent.change(screen.getByLabelText("Search by class name or coach"), { target: { value: "Monday" } });
   await waitFor(() => expect(read.mock.lastCall?.[0].search).toBe("Monday"));
   expect(screen.getByText("7")).toBeTruthy();
   await act(async () => rejectSearch(new Error("offline")));

@@ -5,7 +5,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Meter } from "@/components/ui/Meter";
 import { Tag } from "@/components/ui/Tag";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
-import { Users, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { toSgDate, formatSgDate } from "@/lib/lessonDates";
 import { formatTime } from "@/lib/utils";
@@ -116,7 +116,7 @@ export function ClassTable({
                 <Td className="text-right font-medium tabular-nums text-ink">
                   S${cls.price_per_lesson.toFixed(2)}
                 </Td>
-                <Td className="max-[1439px]:[&_[aria-hidden]]:hidden">
+                <Td>
                   <Meter
                     value={cls.student_count}
                     max={places}
@@ -144,7 +144,7 @@ export function ClassTable({
                                 : "Maximum students (category default)"
                             }
                           >
-                            / {places}
+                            of {places}
                           </span>
                         )}
                       </>
@@ -155,7 +155,6 @@ export function ClassTable({
                   <div className="flex items-center gap-1.5">
                     {cls.is_active ? (
                       <Button size="sm" variant="outline" onClick={() => onSeeStudents(cls)} className="whitespace-nowrap">
-                        <Users className="h-3.5 w-3.5 shrink-0" />
                         See students
                       </Button>
                     ) : (

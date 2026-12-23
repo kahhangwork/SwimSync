@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText, unmarkedOnMarking, settles, untilText, pollUntil, fieldSelect, waitForAny, tap, inRowOf, rowAction } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText, unmarkedOnMarking, settles, untilText, pollUntil, waitForAny, tap, inRowOf, rowAction } from "./lib.mjs";
 
 const CLASS_A = "c7000000-0000-0000-0000-00000000000a";
 const CLASS_A_TITLE = "RosterCov Lane";
@@ -41,6 +41,7 @@ const PATTERN_DATE = sql(
 );
 const MONTH = PATTERN_DATE.slice(0, 7);
 const LESSON_LABEL = sgLabel(PATTERN_DATE);
+const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 4)}`;
 
 (async () => {
   const coaches = Number(
@@ -94,7 +95,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await ap.goto(`${ADMIN}/substitutes`, { waitUntil: "domcontentloaded" });
   await settles(ap, (id) => !!document.querySelector(`option[value="${id}"]`), CLASS_A);
 
-  const coveredRow = () => ap.locator("tr").filter({ hasText: CLASS_A_TITLE }).filter({ hasText: LESSON_LABEL });
+  const coveredRow = () => ap.locator("tr").filter({ hasText: CLASS_A_TITLE }).filter({ hasText: COVERED_LABEL });
   async function openCovered() {
     await ap.goto(`${ADMIN}/substitutes`, { waitUntil: "domcontentloaded" });
     await settles(ap, (id) => !!document.querySelector(`option[value="${id}"]`), CLASS_A);
@@ -105,14 +106,14 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await openCovered();
   check(
     "0b — Substitutes opens on the covered lessons, and an uncovered lesson is not one",
-    (await fieldSelect(ap, "Class").inputValue()) === "" && (await coveredRow().count()) === 0 &&
+    (await ap.getByLabel("Class", { exact: true }).inputValue()) === "" && (await coveredRow().count()) === 0 &&
       /No covered lessons in this month|Total covered lessons/.test(await ap.locator("body").innerText()),
     "paired with check 8b — absent here, listed there"
   );
 
   async function openRoster(p = ap) {
-    await fieldSelect(p, "Class").selectOption("").catch(() => {});
-    await fieldSelect(p, "Class").selectOption(CLASS_A);
+    await p.getByLabel("Class", { exact: true }).selectOption("").catch(() => {});
+    await p.getByLabel("Class", { exact: true }).selectOption(CLASS_A);
     await p.locator('input[type="month"]').fill(MONTH);
     await p.waitForTimeout(2500);
   }
@@ -257,7 +258,7 @@ const LESSON_LABEL = sgLabel(PATTERN_DATE);
   await row(LESSON_LABEL).getByRole("button", { name: "Save" }).waitFor();
   check(
     "8c — Change opens that lesson's class with its picker open",
-    (await fieldSelect(ap, "Class").inputValue()) === CLASS_A,
+    (await ap.getByLabel("Class", { exact: true }).inputValue()) === CLASS_A,
     CLASS_A_TITLE
   );
   await admin.close();
