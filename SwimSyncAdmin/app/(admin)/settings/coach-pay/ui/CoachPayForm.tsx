@@ -1,14 +1,23 @@
 import Link from "next/link";
+import { usePermissions } from "@/components/PermissionsProvider";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { SettingsForm } from "@/components/settings/SettingsForm";
-import { Example, NumberField, SettingRow, SettingsCard, Switch } from "@/components/settings/fields";
+import { Example, FIELD, NumberField, SettingRow, SettingsCard } from "@/components/settings/fields";
 import { useSettingsForm } from "@/components/settings/useSettingsForm";
+import { TermChange } from "@/app/(admin)/classes/ui/TermChange";
+import { useTermChange } from "@/app/(admin)/classes/domain/useTermChange";
 import { todayInSg } from "@/lib/lessonDates";
 import { coachPayExample, coachPaySettings } from "../domain/coachPaySettings";
+import { RAIN_PAY } from "../domain/rainPay";
+
+const PAID = { yes: true, no: false } as const;
+const yesNo = (pays: boolean) => (pays ? "Yes" : "No");
 
 export function CoachPayForm() {
   const form = useSettingsForm(coachPaySettings);
-  const v = form.values;
+  const { tenantId } = usePermissions();
+  const rain = useTermChange(RAIN_PAY, () => {}, tenantId);
+  const v = form.values && { ...form.values, rain_pays_coach: rain.today?.value ?? form.values.rain_pays_coach };
   return (
     <SettingsForm form={form} usedIn={{ href: "/wages", label: "Monthly pay" }} notes={<PayNotes />}>
       <Example>{v && coachPayExample(v, todayInSg())}</Example>
@@ -21,9 +30,25 @@ export function CoachPayForm() {
             </>
           )}
         </SettingRow>
-        <SettingRow label="Pay coaches for lessons cancelled by rain">
-          {(id) => <Switch id={id} checked={v?.rain_pays_coach ?? false} onChange={(on) => form.set("rain_pays_coach", on)} />}
-        </SettingRow>
+        {v && tenantId && (
+          <div className="px-4">
+            <TermChange
+              label="Pay coaches for lessons cancelled by rain" noun="rain pay" longLabel ownerId={tenantId}
+              change={rain} readOnly={!form.canEdit} now={yesNo(v.rain_pays_coach)} show={yesNo}
+              value={rain.typed === "yes" || rain.typed === "no" ? PAID[rain.typed] : null}
+              afterSave="If coach pay was already calculated for these lessons, calculate it again."
+            >
+              <div>
+                <label htmlFor="new-rain-pay" className="mb-1.5 block text-body font-medium text-ink-secondary">Pay for rain</label>
+                <select id="new-rain-pay" value={rain.typed} disabled={rain.saving} onChange={(e) => rain.setTyped(e.target.value)} className={`w-full ${FIELD}`}>
+                  <option value="">Choose…</option>
+                  <option value="yes">Yes</option>
+                  <option value="no">No</option>
+                </select>
+              </div>
+            </TermChange>
+          </div>
+        )}
       </SettingsCard>
     </SettingsForm>
   );

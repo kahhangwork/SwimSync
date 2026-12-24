@@ -419,12 +419,9 @@ SELECT is(pg_temp.live('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f
 SELECT pg_temp.as_user('f6100000-0000-0000-0000-0000000000a1');
 SET LOCAL ROLE authenticated;
 SELECT lives_ok($$ SELECT unmark_day_holiday('f6000000-0000-0000-0000-0000000000a0', (SELECT d0 FROM f)) $$,
-  '26: un-voiding still works when a returned draw references the session it deletes (CASCADE)');
+  '26: un-voiding brings the marks back though the package that paid was cancelled since');
 RESET ROLE;
 
-INSERT INTO attendance (lesson_session_id, student_id, status, marked_by)
-VALUES (pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f)), 'f6300000-0000-0000-0000-000000000004', 'present', 'f6100000-0000-0000-0000-0000000000c1'),
-       (pg_temp.s('f6500000-0000-0000-0000-000000000001', (SELECT d0 FROM f)), 'f6300000-0000-0000-0000-000000000005', 'present', 'f6100000-0000-0000-0000-0000000000c1');
 SELECT is((SELECT count(*)::int FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
             WHERE ls.session_date = (SELECT d0 FROM f) AND a.status = 'present'
               AND a.student_id IN ('f6300000-0000-0000-0000-000000000004','f6300000-0000-0000-0000-000000000005')

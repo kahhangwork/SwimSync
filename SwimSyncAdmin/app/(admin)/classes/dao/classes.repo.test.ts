@@ -1,5 +1,5 @@
 import { expect, it, vi } from "vitest";
-import { fetchClassChoices, fetchClassPage, loadShadowRates } from "./classes.repo";
+import { fetchClassChoices, fetchClassPage, loadShadowRates, updateClassDetails } from "./classes.repo";
 import type { ClassQuery, ClassRecord } from "../types";
 
 const { rpc, from } = vi.hoisted(() => ({ rpc: vi.fn(), from: vi.fn() }));
@@ -73,3 +73,17 @@ it.each([{ data: [], count: 1, error: null }, { data: null, count: null, error: 
     expect(result.data).toBeNull();
     expect(result.error?.message).toBeTruthy();
   });
+
+it.each([
+  ["leaves the times alone", null, { title: "New" }, [["id", id]]],
+  ["moves a class only over the times it saw",
+    { to: { start_time: "09:15", end_time: "10:15" }, seen: { start_time: "09:00:00", end_time: "10:00:00" } },
+    { title: "New", start_time: "09:15", end_time: "10:15" },
+    [["id", id], ["start_time", "09:00:00"], ["end_time", "10:00:00"]]],
+])("an edit %s", async (_, move, sent, matched) => {
+  const chain = { update: vi.fn(() => chain), eq: vi.fn(() => chain), select: vi.fn(async () => ({ data: [{ id }], error: null })) };
+  from.mockReturnValue(chain);
+  await updateClassDetails(id, { title: "New" } as Parameters<typeof updateClassDetails>[1], move);
+  expect(chain.update).toHaveBeenCalledWith(sent);
+  expect(chain.eq.mock.calls).toEqual(matched);
+});

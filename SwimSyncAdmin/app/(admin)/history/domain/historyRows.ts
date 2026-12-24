@@ -25,3 +25,11 @@ export const KIND_LABEL: Record<AuditDiff["kind"], string> = {
   deleted: "Removed",
   unknown: "—",
 };
+
+export const ACTION_LABEL = new Map([
+  ["holiday_voided", "Holiday voided"],
+  ["holiday_restored", "Holiday restored"],
+  ["substitute_assigned", "Substitute assigned"],
+  ["substitute_changed", "Substitute changed"],
+  ["substitute_removed", "Substitute removed"],
+]);

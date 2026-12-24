@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(12);
+SELECT plan(13);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code)
@@ -73,11 +73,13 @@ SELECT is(
   (SELECT count(*)::int FROM credit_notes WHERE lesson_session_id = 'd0000000-0000-0000-0000-000000000002'),
   0, 'no credit note for an edit on a non-invoiced lesson');
 
-UPDATE attendance SET status = 'trial_paid'
-  WHERE lesson_session_id = 'd0000000-0000-0000-0000-000000000001';
+SELECT throws_ok($$ UPDATE attendance SET status = 'trial_paid'
+  WHERE lesson_session_id = 'd0000000-0000-0000-0000-000000000001' $$, 'TR001',
+  'TAP Kid: this lesson is already on an invoice as Present, so it can''t be changed to a paid trial. None of your changes were saved. Mark TAP Kid Absent to credit the lesson in full, then collect the trial price separately.',
+  'an invoiced lesson cannot become a paid trial');
 SELECT is(
   (SELECT count(*)::int FROM credit_notes WHERE lesson_session_id = 'd0000000-0000-0000-0000-000000000001'),
-  0, 'no credit note for a billable->billable change (present->trial_paid)');
+  0, 'and the refused change makes no credit note');
 
 UPDATE attendance SET status = 'absent', edit_reason = 'correction'
   WHERE lesson_session_id = 'd0000000-0000-0000-0000-000000000001';

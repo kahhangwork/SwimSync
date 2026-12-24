@@ -1,34 +1,45 @@
 import { Button } from "@/components/Button";
 import { formatSgDate, todayInSg } from "@/lib/lessonDates";
+import { cn } from "@/lib/utils";
 import type { useTermChange } from "../domain/useTermChange";
 
 const LONG = { day: "numeric", month: "short", year: "numeric" } as const;
 
 const intoView = (box: HTMLDivElement | null) => box?.scrollIntoView?.({ block: "center" });
 
-export function TermChange<T>({ label, noun, now, suffix, classId, change, value, show, afterSave, children }: {
+export function TermChange<T>({ label, noun, now, suffix, ownerId, change, value, show, afterSave, longLabel, readOnly, children }: {
   label: string;
   noun: string;
   now: string;
   suffix?: string;
-  classId: string;
+  ownerId: string;
   change: ReturnType<typeof useTermChange<T>> | null;
   value: T | null;
   show: (value: T) => string;
   afterSave?: string;
+  longLabel?: boolean;
+  readOnly?: boolean;
   children?: React.ReactNode;
 }) {
-  const id = `class-${noun}-from`;
+  const id = `${noun.replace(" ", "-")}-from`;
   const saved = change?.saved;
   return (
     <section aria-label={label} className="py-3">
       <div className="flex items-center gap-3">
-        <p className="w-16 text-body font-medium text-ink-secondary">{label}</p>
-        <p className="min-w-0 flex-1 truncate text-body text-ink">{change?.today ? show(change.today.value) : now}{suffix}</p>
-        {change && !change.isOpen && (
-          <Button size="sm" variant="outline" aria-label={`Change ${noun}`} onClick={() => change.open(classId)}>Change</Button>
+        <p className={cn("text-body font-medium", longLabel ? "min-w-0 flex-1 text-ink" : "w-16 text-ink-secondary")}>{label}</p>
+        <p className={cn("text-body text-ink", !longLabel && "min-w-0 flex-1 truncate")}>{change?.today ? show(change.today.value) : now}{suffix}</p>
+        {change && !readOnly && !change.isOpen && (
+          <Button size="sm" variant="outline" aria-label={`Change ${noun}`} onClick={() => change.open(ownerId)}>Change</Button>
         )}
       </div>
+      {change?.coming && (
+        <p className="mt-1 text-label text-ink-secondary">
+          Changes to {show(change.coming.value)} on {formatSgDate(change.coming.from, LONG)}.
+        </p>
+      )}
+      {change?.unchecked && (
+        <p className="mt-1 text-label text-ink-secondary">Could not check for a coming change. Reload the page to try again.</p>
+      )}
       {saved && (
         <p role="status" className="mt-1 text-label text-status-success-text">
           Saved: {show(saved.value)} from {formatSgDate(saved.from, LONG)}
