@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-24 — Open work after v1.4.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-24 — Open work after v1.4.1. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -524,6 +524,14 @@ doesn't check it when it adds a linked child's lessons. The guide *Make the mont
 **Notes:** found by reading the code, not reproduced. `cancel_trial_booking` and `cancel_makeup_booking` don't look at attendance. Refuse the cancel once the child is
 marked, and say to change the mark first. Needs a migration. The guides *Book a trial* and *Book a make-up* warn about it.
 
+### Present changed to a paid trial after billing changes nothing — **S** `[2026-12-24]`
+**Money.** Once a lesson is on an invoice, changing its mark from *Present* to a paid trial leaves the amount as it was, and the other way round too.
+
+**Why:** the family keeps paying the lesson price for a trial, or the trial price for a lesson, and nobody is told.
+
+**Notes:** found by reading the code, not reproduced. `handle_attendance_update()` acts only when a mark moves between charged and free, and both of these are charged. Decide first
+whether to refuse the change or correct the amount. Needs a migration.
+
 ### A shadow coach can't be ended once their first month is paid — **S** `[2026-12-24]`
 If a coach started shadowing a class in a month whose coach pay is marked paid, *End* is refused. Disabling that coach is refused too.
 
@@ -617,6 +625,16 @@ Pointing at **Parent informed** in the admin panel shows when the message arrive
 **Why:** a school that charges for late notice will rely on that time (Wave 17 B2).
 
 **Notes:** `formatSgStamp()` in `SwimSyncAdmin/lib/lessonDates.ts` cuts the stamp to a day before it formats, so an `hour` option has nothing to show (`components/ui/ParentInformed.tsx`). The stored time is right. The child's Swimming tab formats its own times, in `students/domain/progressTimeline.ts`. Fix it before B2.
+
+### Old names and wrong words left in the admin panel — **S** `[2026-12-24]`
+Messages still use names the screens dropped: "Makeups page" (`MakeupModal.tsx`, `useAttendance.ts`), "Unassigned" (`RemoveFromClassModal.tsx`), a "Generate Invoices" button
+(`invoiceSettings.ts`) and "tenant default" (`ProductModal.tsx`). Two attendance messages tell an admin to "ask your admin" (`lib/attendanceSaveError.ts`, `lib/attendanceWindow.ts`).
+Change history lists the types `lesson_session` and `ParentTenant`.
+
+**Why:** an admin looks for a page or a button that doesn't exist.
+
+**Notes:** found while the guides were written. Also reported then, not checked since: WhatsApp reminders include parents who said they paid, *Generate a new code*, *Deactivate* and
+*Mark paid* act without a question, a disabled coach can be picked for a new class, and the invite form ignores the email typed in *Add student*. Grep the browser tests for each string before changing it.
 
 ### Guides for older versions, and release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
 The guide website is live and always describes the current version.

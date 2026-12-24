@@ -2153,7 +2153,7 @@ All three in CI; every case was red on the code before its fix.
 - **`supabase/tests/http/script_sql_real.sh` (new, CI `backend-tests`):** pins the stack, runs `lib.mjs`'s clock-state
   SQL (`drivers/clockState.mjs`) and the real `clock-unpin.sh`, asserts unpinned (§7.358). Restores the stack on exit.
 - **`drivers/selftest-lib.mjs`** adds: `pressByText` throws on a miss, `{ optional: true }` returns false (§7.365);
-  `sidebarLinks` reads every section's tabs, and the Settings side list, and throws when a school admin has none (§7.322); `loginExpo` throws when a sign-in lands on `/login` (§7.263, ~40 s).
+  `sidebarLinks` reads every section's tabs, and the Settings side list, skips a link that leaves the app (Help), and throws when a school admin has none (§7.322); `loginExpo` throws when a sign-in lands on `/login` (§7.263, ~40 s).
 - **`drivers/check-sidebar-reads.sh` (new, CI):** refuses a raw `aside a` href read — use `sidebarLinks()` (§7.322).
 - **`lib.mjs` refuses a hand `node verify-*.mjs`** unless `DRIVER_RUNNER=1` (the runner) or `DRIVER_HAND_RUN=1` (§7.118).
 - **`check-click-sleep.sh`** now also covers `tap`, `pressByText`, `pressByTextMatch`, `pressClassButton`; 0 sites left.

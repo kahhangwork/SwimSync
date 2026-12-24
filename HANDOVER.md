@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-24 — **v1.4.0 is live: Wave 18 (coach updates, the school's check, one timeline for parents) is finished.** Next: the full run on 31 Dec, then bill December from 1 Jan. See §9._
+_Last updated: 2026-12-24 — **v1.4.1 is live: Help in all three apps opens the guides.** Next: the full run on 31 Dec, then bill December from 1 Jan. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -343,6 +343,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.257 (2026-12-24) — Help opens the guides
+
+**v1.4.1 is live** ([Deployment #194](docs/DEPLOYMENT.md)): Help on the parent's Account tab, the coach's Me tab and the admin menu (PRD §14). The child record guide mentions progress.
+Findings left on the `admin-wording` worktree's list are filed in `BACKLOG.md`: a trial correction that changes no money, and old names in admin messages.
+**Left as is:** if a browser blocks the new tab in the parent or coach app, no message shows. The app can't tell.
+**Not checked:** nobody has pressed Help while signed in to the live sites.
+
 ## 8.256 (2026-12-24) — Wave 18 finished and live, two small releases, and the guide website
 
 **v1.3.2 and v1.3.3 are live** ([Deployments #190 and #191](docs/DEPLOYMENT.md)): every grade and level change is now kept with its date and two security gaps are closed, then admins can tell people
@@ -350,13 +357,6 @@ with one name apart and see why a class price is refused. **The guides are live*
 **v1.4.0 is live** (#193, PRD §7.15): coaches write updates from a new Students tab, admins check them, parents read one timeline.
 Three agents built the screens side by side, each with its own browser test. What was accepted is in the [plan](docs/plans/archive/WAVE18_PROGRESS_PLAN.md); what is left is two small items in `BACKLOG.md`.
 **Not checked:** nobody has signed in to the live site to open the new screens. Every school's schedule is off, so no child shows as due yet.
-
-## 8.255 (2026-12-24) — Four small fixes, and two security gaps put first
-
-**v1.3.1 is live** ([Deployment #189](docs/DEPLOYMENT.md)). Menu and tab badges count again after a save that can change them (PRD §5.2), and Holidays search takes a day as the table shows it (PRD §7.16).
-CI runs the admin tests a second time with React slowed down, and local scripts name their database container in full (`docs/TESTING.md`, `features/worktrees.md` #8). App tests now get 20 seconds each,
-because the first test in a file compiles its screen and went over 5 on GitHub.
-**Checked by the user on 24 December:** signed in to the live admin panel, and everything works.
 
 ## 9. Next steps (pick with the user)
 
@@ -370,7 +370,7 @@ because the first test in a file compiles its screen and went over 5 on GitHub.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · v1.4.0.** [51574175449](https://github.com/kahhangwork/SwimSync/actions/runs/51574175449) on the live commit `85e42fcc`: 88 of 88 passed, 2026-12-24. It ran beside the release's pull request, so it is that release's run. The run already approved for 31 Dec must still pass on the exact live version before December is billed.
+**Full run · v1.4.0.** [51574175449](https://github.com/kahhangwork/SwimSync/actions/runs/51574175449) on `85e42fcc`: 88 of 88 passed, 2026-12-24. v1.4.1 (`a5df62ab`) went live after it with five chosen tests, so no full run covers the live version yet. The run already approved for 31 Dec must pass on the exact live version before December is billed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -388,7 +388,7 @@ which mutate shared seed state — are in the same section.
 
 ### Can be picked up now
 
-None of these is started. A push before the 31 December run is fine, after it nothing goes live.
+It is not started. A push before the 31 December run is fine, after it nothing goes live.
 
 1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
 
@@ -411,11 +411,11 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commits on a billing path shipped with v1.4.0, in its database, coach and parent parts. Check coverage against the release commit `85e42fcc`, which holds them all. The 24 December full run was on it. Any later one needs a new green full run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commit on a billing path is `a5df62ab` (v1.4.1, two screen files of the parent app). The 24 December full run was on `85e42fcc` and does not cover it, so a new green full run is needed before December is billed: the 31 December one. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.4.0. The engine itself last changed in v1.2.16: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commit is v1.4.1's. The engine itself last changed in v1.2.16: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 

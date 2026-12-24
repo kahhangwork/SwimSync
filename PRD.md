@@ -1946,8 +1946,8 @@ Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *C
 - **Home** answers what a parent asks first: the next lesson (who, when, where, which coach), what there is to pay, messages already sent to the school, new
   progress updates, and a card per child. A child's card opens their own page: class, lessons left, skills, progress (§7.15) and their lessons.
 - **Lessons** lists what is coming up and what is past, for everyone or one child, with **Can't make it** (§7.6). A past lesson says what it cost.
-- **Payments** lists what to pay, lessons left, *What lessons cost*, packages on sale, credit with its reason, and past payments. The tab carries the number of bills to pay.
-- **Account** holds the family's children, phone and address, *Contact the school*, *Invite a friend*, **Help** and sign out. Help opens the parent guides at docs.swimsync.sg in a new tab *(2026-12-24)*.
+- **Payments** lists what to pay, lessons left, *What lessons cost*, packages on sale, credit with its reason, past payments and *Invite a friend*. The tab carries the number of bills to pay.
+- **Account** holds the family's children, phone and address, *Contact the school*, **Help** and sign out. Help opens the parent guides at docs.swimsync.sg in a new tab *(2026-12-24)*.
 - **A read that fails is an error, never S$0.00 or an empty list.** After a good load, a failed one keeps the page and says it may be out of date.
 - **I've paid works for a package bought in the app too**, as it already did on the public page. A package order can be cancelled, even one already said to be paid,
   with a warning about the money.
@@ -2612,7 +2612,7 @@ cash paid always equals value granted — nothing to reconcile.
   a family **pays** for a package (`amount_payable`), never what the package is **worth**
   (`total_value` / `value_remaining` / invoice netting are untouched). Every member of a
   business has a **referral code** — a second kind of join code, `REF-XXXXX`, shown under
-  **Account → Invite a friend** (one **per business**), with Copy and Share-on-WhatsApp. A
+  **Payments → Invite a friend** (one **per business**), with Copy and Share-on-WhatsApp. A
   friend enters it at registration or on the Join screen (the field accepts `SWIM-` join codes
   **or** `REF-` referral codes); entering a `REF-` code joins the referrer's business **and**
   records the referral. A code given at registration is used on the first Home load: if it is refused the
