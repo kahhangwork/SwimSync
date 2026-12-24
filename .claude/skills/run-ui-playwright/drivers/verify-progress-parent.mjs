@@ -180,5 +180,5 @@ try {
   const passed = results.filter(Boolean).length;
   if (results.length !== EXPECTED_CHECKS) console.log(`\n✗ ran ${results.length} checks, expected ${EXPECTED_CHECKS}`);
   console.log(`\n${passed}/${results.length} checks passed`);
-  process.exit(results.length === EXPECTED_CHECKS && passed === results.length ? 0 : 1);
+  process.exit(results.length > 0 && results.length === EXPECTED_CHECKS && passed === results.length ? 0 : 1);
 }

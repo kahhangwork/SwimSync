@@ -64,9 +64,10 @@ paynow-fallback	21
 platform-admin	6
 platform-admin-scope	33
 platform-controls	41
-progress-parent	32
-progress-coach	30
 progress-admin	30
+progress-coach	30
+progress-flow	16
+progress-parent	32
 referrals	14
 roles	13
 schedule-week	21
