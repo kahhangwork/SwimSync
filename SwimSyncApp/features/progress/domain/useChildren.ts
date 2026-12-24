@@ -35,5 +35,10 @@ export function useChildren() {
     await Promise.all([readList(), refreshDue()]);
   }, [readList, refreshDue]);
 
-  return { ...state, reload };
+  const restart = useCallback(async () => {
+    setState((s) => ({ ...s, children: s.children.map((c) => ({ ...c, late: null })) }));
+    await reload();
+  }, [reload]);
+
+  return { ...state, reload, restart };
 }

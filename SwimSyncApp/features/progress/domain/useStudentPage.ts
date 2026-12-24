@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useState } from "react";
 import type { TimelineEntry } from "@/lib/progressTimeline";
 import { useProgressTimeline } from "@/lib/useProgressTimeline";
 import { fetchTimeline } from "../dao/progress.rpc";
@@ -12,35 +12,25 @@ function lastOfMine(entries: readonly TimelineEntry[]): WritingBox["last"] {
 }
 
 export function useStudentPage(studentId: string) {
-  const { status, children, reload: reloadChildren } = useChildren();
+  const { status, children, reload: reloadChildren, restart: restartChildren } = useChildren();
   const { skills, reload: reloadSkills } = useSkillCount(studentId);
-  const { status: timelineStatus, entries, reload: reloadTimeline } = useProgressTimeline(studentId, fetchTimeline);
+  const { status: timelineStatus, entries, reload: reloadTimeline, restart: restartTimeline } = useProgressTimeline(studentId, fetchTimeline);
   const [writing, setWriting] = useState<WritingBox | null>(null);
-  const [settling, setSettling] = useState(false);
-  const latest = useRef(0);
-  const found = children.find((c) => c.id === studentId) ?? null;
-  const child = found && settling ? { ...found, late: null } : found;
+  const child = children.find((c) => c.id === studentId) ?? null;
 
   const reload = useCallback(async () => {
     await Promise.all([reloadChildren(), reloadSkills(), reloadTimeline()]);
   }, [reloadChildren, reloadSkills, reloadTimeline]);
 
   const refresh = useCallback(async () => {
-    const asked = ++latest.current;
-    setSettling(true);
-    try {
-      await Promise.all([reloadChildren(), reloadTimeline()]);
-    } finally {
-      if (asked === latest.current) setSettling(false);
-    }
-  }, [reloadChildren, reloadTimeline]);
+    await Promise.all([restartChildren(), restartTimeline()]);
+  }, [restartChildren, restartTimeline]);
 
   return {
     status,
     child,
     skills,
-    settling,
-    timeline: { status: settling ? ("loading" as const) : timelineStatus, entries },
+    timeline: { status: timelineStatus, entries },
     reload,
     refresh,
     reloadTimeline,

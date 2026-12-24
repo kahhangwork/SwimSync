@@ -27,7 +27,7 @@ export default function StudentScreen() {
       </ScrollView>
       {page.child?.canWrite ? (
         <View className="border-t border-border bg-surface px-5 py-3">
-          <Button label="Write update" disabled={page.settling} onPress={page.write} />
+          <Button label="Write update" onPress={page.write} />
         </View>
       ) : null}
       {page.writing ? <WriteSheet box={page.writing} onRefresh={page.refresh} onClose={page.closeWriting} /> : null}

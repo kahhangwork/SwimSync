@@ -72,7 +72,7 @@ async function parentReads(name) {
   return progress().innerText();
 }
 async function parentHome() {
-  const asked = parent.page.waitForResponse((r) => r.url().includes("/rpc/my_new_progress"), { timeout: 30000 });
+  const asked = parent.page.waitForResponse((r) => r.url().includes("/rpc/my_new_progress") && r.ok(), { timeout: 30000 });
   await parent.page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
   await asked;
   await parent.page.waitForTimeout(1000);

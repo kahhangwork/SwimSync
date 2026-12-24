@@ -27,5 +27,10 @@ export function useProgressTimeline(studentId: string, fetchTimeline: FetchTimel
     if (asked === latest.current) setHeld({ studentId, state });
   }, [studentId, fetchTimeline]);
 
-  return { ...(held.studentId === studentId ? held.state : LOADING), reload };
+  const restart = useCallback(async () => {
+    setHeld({ studentId, state: LOADING });
+    await reload();
+  }, [studentId, reload]);
+
+  return { ...(held.studentId === studentId ? held.state : LOADING), reload, restart };
 }

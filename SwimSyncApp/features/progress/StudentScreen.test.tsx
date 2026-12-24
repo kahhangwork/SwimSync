@@ -25,6 +25,7 @@ const mockConfirm = jest.fn();
 jest.mock("@/lib/confirm", () => ({ confirmAction: (...a: unknown[]) => mockConfirm(...a) }));
 jest.mock("@/lib/lessonDates", () => ({ ...jest.requireActual("@/lib/lessonDates"), todayInSg: () => "2026-12-24" }));
 const mockDismissTo = jest.fn();
+let mockFocus: () => void = () => undefined;
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
@@ -32,6 +33,7 @@ jest.mock("expo-router", () => {
     useLocalSearchParams: () => ({ id: "ava" }),
     useFocusEffect: (cb: () => void) =>
       useEffect(() => {
+        mockFocus = cb;
         cb();
       }, [cb]),
   };
@@ -323,6 +325,7 @@ describe("changing an update the school has not checked", () => {
     await press("Change");
     let release = (_: unknown) => {};
     mockRpc.fetchTimeline.mockReturnValueOnce(new Promise((done) => { release = done; }));
+    mockRpc.fetchChildren.mockReturnValueOnce(new Promise(() => {}));
     await edit();
     await act(async () => {
       if (button === "Delete") mockConfirm.mock.calls[0][2]();
@@ -333,10 +336,24 @@ describe("changing an update the school has not checked", () => {
     expect(screen.queryByText("4 weeks late")).toBeNull();
     expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
     expect(screen.getByLabelText("Loading progress")).toBeTruthy();
-    expect(isOff("Write update")).toBe(true);
-    await act(async () => release(ok([update()])));
+    let releaseNewer = (_: unknown) => {};
+    mockRpc.fetchTimeline.mockReturnValueOnce(new Promise((done) => { releaseNewer = done; }));
+    await act(async () => mockFocus());
+    await act(async () => release(ok([waiting, update()])));
+    expect(screen.queryByText("With the school")).toBeNull();
+    await act(async () => releaseNewer(ok([update()])));
     expect(screen.getByText("Kicks are stronger.")).toBeTruthy();
-    expect(isOff("Write update")).toBeFalsy();
+  });
+
+  it("a tab number that never answers doesn't hold the timeline back after a save", async () => {
+    await open();
+    await press("Change");
+    type("Floats and kicks.");
+    mockRpc.fetchDueCount.mockReturnValue(new Promise(() => {}));
+    mockRpc.fetchTimeline.mockResolvedValue(ok([update()]));
+    await act(async () => { fireEvent.press(screen.getByRole("button", { name: "Save changes" })); });
+    expect(screen.getByText("Kicks are stronger.")).toBeTruthy();
+    expect(screen.queryByLabelText("Loading progress")).toBeNull();
   });
 
   it("Delete asks first, then deletes and refreshes the number", async () => {
