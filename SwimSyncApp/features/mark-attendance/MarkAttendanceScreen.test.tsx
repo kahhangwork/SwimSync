@@ -534,8 +534,19 @@ describe("a parent has said the child can't come", () => {
       pressText("All present");
       tell(["ben"]);
       when("loadNotices", async () => ({ data: null, error: { message: "offline" } }));
-      await refused(/^database: message about ben/);
+      await refused(/^database: message about Ben Lim/);
       expect(screen.getByText(/Messages from parents could not be loaded/)).toBeTruthy();
+      await save();
+      expect(written()).toEqual({ anna: "present", ben: "present" });
+    });
+
+    it("messages that can't be read again: each child is named before their mark is saved over a message", async () => {
+      await open({});
+      pressText("All present");
+      tell(["anna", "ben"]);
+      when("loadNotices", async () => ({ data: null, error: { message: "offline" } }));
+      await refused(/^database: message about Anna Tan/);
+      await refused(/^database: message about Ben Lim/);
       await save();
       expect(written()).toEqual({ anna: "present", ben: "present" });
     });

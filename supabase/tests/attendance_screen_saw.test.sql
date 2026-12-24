@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-16 18:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(29);
+SELECT plan(31);
 SELECT is(app_today(), '2026-12-16'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('ab5e07ed-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -119,6 +119,11 @@ SELECT lives_ok($$ SELECT mark_day_holiday(pg_temp.u(900), '2026-12-16') $$, 'ma
 SELECT is(pg_temp.marks(), 'Ava holiday, Ben holiday', 'and reaches every child');
 SELECT is(pg_temp.save(11, 'present', '{"status":"present"}', 'present', '{"status":"absent"}'),
   'AN002 Olive Owner changed the mark for Ben while you had this lesson open. Nothing was saved. Check the marks, then save again.', 'and the refusal names who set the holiday, not who marked before');
+
+SELECT pg_temp.wipe();
+SELECT is(pg_temp.save(11, 'present', '{"status":"holiday"}', 'present', '{"status":"holiday"}'),
+  'AN002 The saved mark for Ben was removed while you had this lesson open. Nothing was saved. Check the marks, then save again.', 'a screen that saw a mark which is gone now is refused');
+SELECT is(pg_temp.marks(), NULL, 'and brings nothing back');
 
 SELECT * FROM finish();
 ROLLBACK;

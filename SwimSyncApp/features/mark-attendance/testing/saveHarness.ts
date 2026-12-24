@@ -82,7 +82,7 @@ export function refusalFor(
       return { code: "TR003", message: `${now.nameOf?.(id) ?? id}: this booking was cancelled.` };
     }
     if (saved === null && "notice" in screen_saw && (now.notices[id] ?? null) !== screen_saw.notice) {
-      return { code: "AN001", message: `database: message about ${id}` };
+      return { code: "AN001", message: `database: message about ${now.nameOf?.(id) ?? id}` };
     }
     if (saved !== null && saved !== screen_saw.status && saved !== status) {
       return { code: "AN002", message: `database: mark for ${id}` };

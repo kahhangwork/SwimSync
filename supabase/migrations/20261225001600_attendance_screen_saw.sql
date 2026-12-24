@@ -12,6 +12,7 @@ DECLARE
   v_kid    text;
   v_notice uuid;
   v_what   text;
+  v_removed boolean := false;
 BEGIN
   IF NEW.screen_saw IS NULL THEN
     RETURN NEW;
@@ -27,7 +28,7 @@ BEGIN
     v_what := format('%s changed the mark for %s while you had this lesson open.',
       COALESCE((SELECT full_name FROM profiles WHERE id = COALESCE(CASE WHEN OLD.status <> 'holiday' THEN OLD.last_edited_by END, OLD.marked_by)), 'Someone'), v_kid);
   ELSE
-    IF NOT NEW.screen_saw ? 'notice' THEN
+    IF NOT NEW.screen_saw ? 'notice' AND NEW.screen_saw->>'status' IS NULL THEN
       RETURN NEW;
     END IF;
     SELECT full_name INTO v_kid FROM students WHERE id = NEW.student_id FOR KEY SHARE;
@@ -35,14 +36,16 @@ BEGIN
                 WHERE lesson_session_id = NEW.lesson_session_id AND student_id = NEW.student_id) THEN
       RETURN NEW;
     END IF;
+    v_removed := NEW.screen_saw->>'status' IS NOT NULL;
     SELECT n.id INTO v_notice
       FROM lesson_sessions ls
       JOIN absence_notices n ON n.class_id = ls.class_id AND n.session_date = ls.session_date
      WHERE ls.id = NEW.lesson_session_id AND n.student_id = NEW.student_id AND n.withdrawn_at IS NULL;
-    IF v_notice::text IS NOT DISTINCT FROM NEW.screen_saw->>'notice' THEN
+    IF NOT v_removed AND v_notice::text IS NOT DISTINCT FROM NEW.screen_saw->>'notice' THEN
       RETURN NEW;
     END IF;
-    v_what := format(CASE WHEN v_notice IS NULL
+    v_what := format(CASE WHEN v_removed THEN 'The saved mark for %s was removed while you had this lesson open.'
+      WHEN v_notice IS NULL
       THEN 'The message that %s can''t come was taken back.'
       ELSE 'The school was just told that %s can''t come.' END, v_kid);
   END IF;
@@ -51,7 +54,7 @@ BEGIN
           OR has_admin_area(session_tenant(NEW.lesson_session_id), 'operations', 'edit')) THEN
     RETURN NEW;
   END IF;
-  IF TG_OP = 'UPDATE' THEN
+  IF TG_OP = 'UPDATE' OR v_removed THEN
     RAISE EXCEPTION '% Nothing was saved. Check the marks, then save again.', v_what USING ERRCODE = 'AN002';
   END IF;
   RAISE EXCEPTION '% Nothing was saved. Check the marks, then save again.', v_what USING ERRCODE = 'AN001';

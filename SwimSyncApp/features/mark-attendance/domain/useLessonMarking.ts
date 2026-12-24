@@ -36,7 +36,7 @@ export function useLessonMarking({
   const showToast = useAppStore((s) => s.showToast);
   const me = useAppStore((s) => s.session?.id);
   const pressed = useRef(false);
-  const unreadable = useRef(false);
+  const warned = useRef(new Set<string>());
   const tappedOne = useRef(new Set<string>());
 
   const { saving, handleSave } = useSaveAttendance({
@@ -58,14 +58,16 @@ export function useLessonMarking({
 
   function saw(studentId: string): ScreenSaw {
     const status = lesson.loadedStatuses.current[studentId] ?? null;
-    if (mode !== "ran" || status !== null || unreadable.current) return { status };
+    if (mode !== "ran" || status !== null || warned.current.has(studentId)) return { status };
     return { status, notice: told.get(studentId) ?? null };
   }
 
   async function showWhatChanged(sessionId: string, refusal: string, code: string | undefined) {
     const now = await lesson.refresh(sessionId);
     if (!now) {
-      unreadable.current = code === "AN001";
+      if (code === "AN001") {
+        students.filter((s) => refusal.includes(s.full_name)).forEach((s) => warned.current.add(s.id));
+      }
       showToast(refusal, "error");
       return;
     }
@@ -119,7 +121,7 @@ export function useLessonMarking({
 
   function reload() {
     tappedOne.current.clear();
-    unreadable.current = false;
+    warned.current.clear();
     setChosen(null);
     setTouched(false);
     setLater(false);
