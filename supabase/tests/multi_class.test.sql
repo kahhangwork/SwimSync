@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(20);
+SELECT plan(21);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 
@@ -176,6 +176,11 @@ SELECT throws_ok($$
                                  'ef000000-0000-0000-0000-000000000003')
 $$, 'P0001', 'not permitted to change this student''s enrolment',
    'a coach CANNOT close an enrolment in their own class either');
+
+SELECT throws_ok($$
+  SELECT close_student_enrolment('e5000000-0000-0000-0000-000000000001', TRUE, NULL)
+$$, 'P0001', 'not permitted to change this student',
+   'and CANNOT set the child inactive, which would close every class');
 
 RESET ROLE;
 INSERT INTO coaches (profile_id, tenant_id)
