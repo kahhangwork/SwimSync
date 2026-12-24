@@ -1,14 +1,8 @@
 import { useCallback, useRef, useState } from "react";
 import { backlogWindowStart, dayOfWeekOf, formatSgStamp } from "@/lib/lessonDates";
 import { addDays, selectableWeekOffsets } from "@/lib/scheduleWeek";
-import type { CoachChild } from "../types";
 import { useScheduleLoad } from "./useScheduleLoad";
 import { useWeek } from "./useWeek";
-
-export function childrenMatching(children: CoachChild[], query: string): CoachChild[] {
-  const q = query.trim().toLowerCase();
-  return q ? children.filter((c) => c.name.toLowerCase().includes(q)) : children;
-}
 
 export function useCoachWeek() {
   const week = useWeek();
@@ -53,7 +47,6 @@ export function useCoachWeek() {
       .filter((l) => l.date === chosen)
       .sort((a, b) => a.startTime.localeCompare(b.startTime) || a.title.localeCompare(b.title)),
     holiday: load.holidays.get(chosen) ?? null,
-    children: load.children,
     canGoBack: weekOffset > bounds.min,
     canGoOn: weekOffset < bounds.max,
     move: (by: number) => setWeekOffset(weekOffset + by),

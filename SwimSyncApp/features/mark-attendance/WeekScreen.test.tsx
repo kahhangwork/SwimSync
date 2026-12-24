@@ -51,10 +51,7 @@ jest.mock("./domain/useScheduleLoad", () => ({
     notLoaded: mockNotLoaded,
     truncated: false,
     holidays: mockHolidays,
-    children: [
-      { id: "isla", name: "Isla Koh", classes: [{ title: "Stroke School", dayOfWeek: "wednesday", startTime: "16:30:00" }] },
-      { id: "owen", name: "Owen Teo", classes: [{ title: "Stroke School", dayOfWeek: "wednesday", startTime: "16:30:00" }] },
-    ],
+    children: [],
     loadData: mockLoad,
   }),
 }));
@@ -183,7 +180,7 @@ describe("Week", () => {
     expect(writesIn()).toEqual([]);
   });
 
-  it("Find a child: any part of a name, and the child's page opens with classes, last lessons and skills", async () => {
+  it("a child opened from a lesson shows classes, last lessons and skills", async () => {
     when("fetchChild", async () => ({
       data: {
         id: "isla", full_name: "Isla Koh", date_of_birth: "2018-06-01", notes: "Asthma", tenant_id: "t",
@@ -202,9 +199,7 @@ describe("Week", () => {
     when("fetchGradeScale", async () => ({ data: [{ id: "g1", rank: 1, label: "Trying" }, { id: "g2", rank: 2, label: "Got it" }], error: null }));
     when("fetchSkillProgress", async () => ({ data: [{ skill_id: "k1", grade_level_id: "g2" }], error: null }));
     await open();
-    fireEvent.press(screen.getByLabelText("Find a child"));
-    fireEvent.changeText(screen.getByLabelText("Child's name"), "KOH");
-    expect(screen.queryByText("Owen Teo")).toBeNull();
+    fireEvent.press(screen.getByText("4:30 PM, Stroke School"));
     fireEvent.press(screen.getByText("Isla Koh"));
     await screen.findByText("From the parent's notes");
     expect(screen.getByText("Wed, 4:30 PM")).toBeTruthy();
@@ -225,7 +220,7 @@ describe("Week", () => {
       }));
       when(read, async () => ({ data: null, error: { message: "offline" } }));
       await open();
-      fireEvent.press(screen.getByLabelText("Find a child"));
+      fireEvent.press(screen.getByText("4:30 PM, Stroke School"));
       fireEvent.press(screen.getByText("Isla Koh"));
       await screen.findByText("Could not load this child");
       expect(screen.queryByText(/No lessons marked yet|0 of/)).toBeNull();
@@ -239,23 +234,18 @@ describe("Week", () => {
     expect(screen.getByText("Public holidays could not be loaded. Open this page again to retry.")).toBeTruthy();
   });
 
-  it("nobody matching says so with the word typed; a failed load is an error, not an empty week", async () => {
+  it("finding a child is on Students now, not here", async () => {
     await open();
-    fireEvent.press(screen.getByLabelText("Find a child"));
-    fireEvent.changeText(screen.getByLabelText("Child's name"), "zed");
-    expect(screen.getByText('No one matches "zed"')).toBeTruthy();
-    screen.unmount();
+    expect(screen.queryByLabelText("Find a child")).toBeNull();
+  });
+
+  it("a failed load is an error, not an empty week", async () => {
     mockFailed = true;
     mockLessons = [];
     render(<WeekScreen />);
     await screen.findByText("Your lessons could not be loaded");
     expect(screen.queryByText("No lessons")).toBeNull();
-    fireEvent.press(screen.getByLabelText("Find a child"));
-    expect(screen.getByText("Your children could not be loaded. Close this and try again.")).toBeTruthy();
-    expect(screen.queryByText("Isla Koh")).toBeNull();
-    expect(screen.queryByText("No children in your classes yet")).toBeNull();
-    fireEvent.press(screen.getByLabelText("Close"));
     fireEvent.press(screen.getByText("Try again"));
-    await waitFor(() => expect(mockLoad.mock.calls.length).toBeGreaterThanOrEqual(3));
+    await waitFor(() => expect(mockLoad).toHaveBeenCalledTimes(2));
   });
 });
