@@ -53,14 +53,18 @@ it("a business with no classes sees the drawing, and the one New Class button mo
   expect(screen.getByRole("heading", { name: /class/i, level: 2 })).toBeTruthy();
 });
 
-it("a view-only role gets the drawing without an action, and the toolbar stays as it was", async () => {
+it("a view-only role never sees New Class, with no classes or with some", async () => {
   permState.perms.levels.operations = "view";
   read.mockResolvedValue(page(0, 0));
-  render(<ClassesPage />);
+  const view = render(<ClassesPage />);
   await screen.findByText("No classes found.");
   expect(drawing()).toBeTruthy();
-  expect(newClass()).toHaveLength(1);
-  expect(inToolbar(newClass()[0])).toBe(true);
+  expect(newClass()).toHaveLength(0);
+  view.unmount();
+  read.mockResolvedValue({ ...page(1, 0), total: 1, rows: [row] });
+  render(<ClassesPage />);
+  await screen.findByText("Zulu");
+  expect(newClass()).toHaveLength(0);
 });
 
 it("retired classes count: the table keeps its row while they are hidden", async () => {

@@ -119,14 +119,11 @@ it.each(["pickerFailed", "pickerLoading"])("the empty page's Book button is off 
   expect(setBookOpen).not.toHaveBeenCalled();
 });
 
-it("a view-only role keeps the header button as it was, searching or not, and gets none in the drawing", () => {
-  const { container } = setup([], {}, false);
-  const drawing = container.querySelector("svg[viewBox='0 0 180 120']")!.parentElement!;
-  expect(screen.getByText("No make-ups booked.")).toBeTruthy();
-  expect(drawing.querySelector("button")).toBeNull();
-  const header = screen.getByRole("button", { name: "Book a make-up" });
+it.each([["nothing booked", []], ["some booked", bookings]])("a view-only role never sees the Book button, with %s, searching or not", (_name, rows) => {
+  setup(rows, {}, false);
+  expect(screen.queryByRole("button", { name: "Book a make-up" })).toBeNull();
   fireEvent.change(screen.getByLabelText("Search make-ups"), { target: { value: "zzz" } });
-  expect(screen.getByRole("button", { name: "Book a make-up" })).toBe(header);
+  expect(screen.queryByRole("button", { name: "Book a make-up" })).toBeNull();
 });
 
 it.each([[bookings], [[]]])("a search with no matches keeps the table and shows no drawing", rows => {

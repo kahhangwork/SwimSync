@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { termsCoachOn } from "@/lib/lessonAttribution";
 import { todayInSg, formatSgDate, monthBounds } from "@/lib/lessonDates";
 import {
   lessonDatesInMonth,
@@ -10,6 +11,7 @@ import {
 } from "@/lib/sessionRoster";
 import {
   assignSessionCoach,
+  loadCoachTerms,
   loadMonthSessions,
   loadPickerData,
   loadSessionCoaches,
@@ -66,10 +68,13 @@ export function useSubstitutes() {
       return;
     }
 
-    const { data: sessionData, error: sessionErr } = await loadMonthSessions(cls.id, start, end);
+    const [{ data: sessionData, error: sessionErr }, terms] = await Promise.all([
+      loadMonthSessions(cls.id, start, end),
+      loadCoachTerms(cls.id),
+    ]);
     if (isStale()) return;
-    if (sessionErr) {
-      setLoadError(sessionErr);
+    if (sessionErr || terms.error) {
+      setLoadError(sessionErr ?? terms.error);
       setLessons([]);
       return;
     }
@@ -93,6 +98,7 @@ export function useSubstitutes() {
       rosterRows = rosterData ?? [];
     }
 
+    const coachNames = new Map(coaches.map((c) => [c.id, c.name]));
     setLoadError(null);
     setLessons(
       buildLessonRosters({
@@ -100,9 +106,11 @@ export function useSubstitutes() {
         dayOfWeek: cls.day_of_week,
         sessions,
         rosterRows,
-        coachNames: new Map(coaches.map((c) => [c.id, c.name])),
-        classCoachId: cls.coach_id,
-        classCoachName: cls.coach_name,
+        coachNames,
+        classCoachOn: (date) => {
+          const id = termsCoachOn(terms.data ?? [], cls.id, date) ?? cls.coach_id;
+          return { id, name: id === cls.coach_id ? cls.coach_name : coachNames.get(id) ?? "Unknown coach" };
+        },
       })
     );
   }
@@ -143,12 +151,16 @@ export function useSubstitutes() {
     }
 
     const who = coaches.find((c) => c.id === pickedCoach)?.name ?? "That coach";
+    const before = lessons.find((l) => l.session_date === date);
     setPicking(null);
     setPickedCoach("");
     await Promise.all([reload(), covered.reload()]);
     setBusy(false);
+    const same = before?.main.coach_id === pickedCoach;
+    const moved = !same && before?.class_coach.id === selected.coach_id;
     setMessage(
-      `${who} is now teaching ${formatSgDate(date)}. This lesson has moved onto their marking list and off ${selected.coach_name}'s.`
+      `${who} is ${same ? "still" : "now"} teaching ${formatSgDate(date)}.` +
+        (moved ? ` This lesson has moved onto their marking list and off ${before.main.name}'s.` : "")
     );
   }
 

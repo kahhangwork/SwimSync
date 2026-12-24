@@ -8,6 +8,7 @@ const h = vi.hoisted(() => ({
   queries: [] as { table: string; calls: [string, unknown[]][] }[],
   rpcs: [] as [string, unknown][],
   unmarked: vi.fn(),
+  noClass: vi.fn(),
   held: null as null | Promise<unknown>,
   claims: 0,
 }));
@@ -20,6 +21,7 @@ vi.mock("next/link", () => ({
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.access }));
 vi.mock("@/lib/unmarkedLessonCount", () => ({ fetchUnmarkedLessonCount: (tenant: string) => h.unmarked(tenant) }));
+vi.mock("@/lib/noClassYetCount", () => ({ fetchNoClassYetCount: () => h.noClass() }));
 vi.mock("@/lib/supabase", () => ({
   supabase: {
     from: (table: string) => {
@@ -60,7 +62,7 @@ const asked = () => ({
   invoices: h.rpcs.length,
   lessons: h.unmarked.mock.calls.length,
   claims: h.queries.filter((q) => q.table === "student_claims").length,
-  students: h.queries.filter((q) => q.table === "students").length,
+  students: h.noClass.mock.calls.length,
 });
 
 beforeEach(() => {
@@ -73,6 +75,7 @@ beforeEach(() => {
     claims: 0,
   });
   h.unmarked = vi.fn().mockResolvedValue(null);
+  h.noClass = vi.fn().mockResolvedValue(null);
 });
 
 describe("NavCountsProvider", () => {
@@ -86,13 +89,17 @@ describe("NavCountsProvider", () => {
     expect(asked()).toEqual({ invoices: 2, lessons: 2, claims: 2, students: 2 });
   });
 
-  it("counts only this business's children and lessons", async () => {
+  it("shows the No class yet page's own count", async () => {
+    h.noClass.mockResolvedValue(3);
+    h.pathname = "/unassigned";
     render(tree());
     await settle();
-    const students = h.queries.find((q) => q.table === "students")!;
-    expect(students.calls).toContainEqual(["eq", ["tenant_id", "t1"]]);
-    expect(students.calls).toContainEqual(["eq", ["assignment_status", "unassigned"]]);
-    expect(students.calls).toContainEqual(["eq", ["is_active", true]]);
+    expect(screen.getByRole("link", { name: /No class yet/ }).textContent).toContain("3");
+  });
+
+  it("counts only this business's lessons", async () => {
+    render(tree());
+    await settle();
     expect(h.unmarked).toHaveBeenCalledWith("t1");
     expect(h.rpcs).toEqual([["unbilled_sealed_lessons", { p_tenant: "t1" }]]);
   });

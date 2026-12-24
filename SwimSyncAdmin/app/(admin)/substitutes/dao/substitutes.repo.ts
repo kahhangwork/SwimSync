@@ -137,10 +137,10 @@ export async function loadCoveredSessions(start: string, end: string) {
   }
 }
 
-export async function loadCoachTerms() {
+export async function loadCoachTerms(classId?: string) {
   try {
     const data = await readTableRows((from, to) => supabase
-      .rpc("class_coach_terms", { p_class_ids: null }, { count: "exact" })
+      .rpc("class_coach_terms", { p_class_ids: classId ? [classId] : null }, { count: "exact" })
       .order("class_id").order("effective_from").range(from, to), row => `${checkedId(row.class_id)}:${row.effective_from}`);
     for (const row of data) {
       checkedId(row.paid_coach_id);
