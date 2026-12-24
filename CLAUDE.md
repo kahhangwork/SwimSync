@@ -33,6 +33,7 @@ cd SwimSyncAdmin && npm test                        # vitest
 cd SwimSyncApp   && npm test                        # jest-expo
 cd <app> && npm run typecheck                       # tsc --noEmit, enforced in CI
 .claude/skills/run-ui-playwright/drivers/check-fixture-roundtrip.sh  # UI fixtures, in CI
+scripts/browser-tests.sh <name>...                           # 1-15 chosen UI drivers, on GitHub or this Mac (--on, --default)
 .claude/skills/run-ui-playwright/drivers/run-all-drivers.sh  # ALL UI drivers (nightly CI) — resets the DB per driver; never beside a worktree
                                                               # ⚠ full sweep = USER-REQUESTED ONLY (see Conventions)
 ```
@@ -136,12 +137,14 @@ here only when no check can see it. Read the matching `features/<area>.md` map b
 - **The nightly runs only when the user explicitly asks for it.** Never dispatch or re-run the CI nightly
   (`ui-drivers.yml` — `gh workflow run`, `gh run rerun`) and never start the full local sweep
   (`run-all-drivers.sh` with no `--only`) on your own initiative — not to clear a gate, not after a red. Propose it
-  and wait for a yes. Reading a run (`gh run view`, logs, artifacts) is fine, and so is verifying a change with
-  single drivers (`run-all-drivers.sh --only <driver>`) when Local UAT applies. (User's rule, 2026-09-24.)
+  and wait for a yes. Reading a run (`gh run view`, logs, artifacts) is fine. (User's rule, 2026-09-24.)
+- **Chosen browser tests need no yes: `scripts/browser-tests.sh <name>…`, up to 15, when Local UAT applies** (user, 2026-12-24).
+  The user picks where: `--default github|mac` for every session, `--on` for one run. On GitHub it pushes your own branch,
+  which is public, so an unreleased security fix always runs `--on mac`. If GitHub is down, say so and ask. Never switch place yourself.
 - **`scripts/overnight.sh` starts only on the user's word, never to fill idle time** (user, 2026-12-18). While its
   `.claude/worktrees/overnight-*` worktree exists, no database work, dev servers or drivers: `docs/WORKTREES.md`.
 - **Single `main` branch.** Feature branch → implement → review and commit → merge locally → when authorised deploy → delete the
-  branch. No PRs unless asked.
+  branch. **One pull request per release**, opened and landed by `/deploy` (user, 2026-12-24). No others unless asked.
 - **Worktrees share one database and one set of documents.** A worktree **never authors a
   migration** — write it in the root checkout on a `db/…` branch, land it on `main`, then
   merge to consume it. No worktree edits `HANDOVER.md` / `PRD.md` / `BACKLOG.md`; findings

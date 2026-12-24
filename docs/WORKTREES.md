@@ -202,6 +202,9 @@ or `supabase test db`, start dev servers on any port, or touch or remove that wo
 
 ## Phase 4 — While you work
 
+**Browser tests need no turn on GitHub.** Commit, then `scripts/browser-tests.sh --on github <name>…` pushes your branch and tests it
+there, on a database built from that branch. Several worktrees can do it at once. `--on mac` still needs the turn below.
+
 **Never reset the database.** It rebuilds the one database every worktree shares, from
 whichever branch happens to be running it — a sibling mid-flight loses their state and will
 not know why. If you genuinely need one, **announce it first**, and expect to re-seed

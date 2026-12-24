@@ -74,6 +74,7 @@ if [[ "$1" == run ]]; then
     ci-down) unreachable ;;
     ci-none) exit 0 ;;
     ci-blip) ((now < 1200)) && unreachable ;;
+    ci-pull-request-first) [[ "$*" == *"--branch main"* && "$*" == *"--event push"* ]] || { echo "completed success https://pull-request-checks"; exit 0; } ;;
   esac
   echo "completed success https://ci"; exit 0
 fi
@@ -115,6 +116,7 @@ t wrong-sha 2 'no Vercel status'
 t ci-down 2 'cannot say: GitHub API unreachable'
 t ci-none 2 'no CI run found'
 t ci-blip 0 'CI  success'
+t ci-pull-request-first 0 '— https://ci'
 t broken 1 'FAIL  Vercel – swimsync-app: failure'
 t broken 1 'may be the preview build'
 t preview-first 0 'swimsync-admin: success on '"$(git -C "$ROOT" rev-parse HEAD | cut -c1-7)"' (200s)'

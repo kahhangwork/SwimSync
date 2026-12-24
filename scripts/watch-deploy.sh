@@ -156,7 +156,7 @@ done
 
 answered=0
 while :; do
-  ask_github gh run list --commit "$SHA" --workflow CI --limit 1 --json status,conclusion,url \
+  ask_github gh run list --commit "$SHA" --workflow CI --branch main --event push --limit 1 --json status,conclusion,url \
         --jq '.[0] // empty | "\(.status) \(if (.conclusion // "") == "" then "-" else .conclusion end) \(.url)"' \
     || { sleep "$POLL"; continue; }
   run="$answer"

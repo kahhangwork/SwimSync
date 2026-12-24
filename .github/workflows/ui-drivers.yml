@@ -1,4 +1,5 @@
 name: UI drivers (nightly)
+run-name: "${{ inputs.only && format('UI drivers [{0}] {1}', inputs.tag, inputs.only) || 'UI drivers (nightly)' }}"
 
 # Runs every verify-*.mjs Playwright driver against the real apps — Expo web +
 # the admin panel + a full local Supabase stack — on GitHub's runners.
@@ -27,7 +28,11 @@ on:
   workflow_dispatch:
     inputs:
       only:
-        description: "Run ONE driver by name (e.g. admin-lesson-detail); blank = full sweep"
+        description: "Up to 15 driver names, commas or spaces (e.g. levels,roles); blank = full sweep"
+        required: false
+        default: ""
+      tag:
+        description: "Set by scripts/browser-tests.sh to find its own run; leave blank"
         required: false
         default: ""
 
@@ -35,20 +40,36 @@ permissions:
   contents: read
 
 concurrency:
-  group: ui-drivers
+  group: ui-drivers-${{ inputs.only && github.run_id || github.ref }}
   cancel-in-progress: false
 
 jobs:
+  plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      parts: ${{ steps.parts.outputs.parts }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Check the names and choose how many machines
+        id: parts
+        env:
+          ONLY: ${{ github.event.inputs.only }}
+        run: node scripts/lib/driver-pick.mjs --parts "$ONLY" >> "$GITHUB_OUTPUT"
+
   # The sweep is split over five runners (2026-12-22): one runner took about 75 minutes.
   # Every driver starts from its own database reset, so no driver depends on another.
-  # A single-driver dispatch needs one runner. `report` below puts the parts back together.
+  # A chosen list gets one runner per driver, up to five. `report` below puts the parts back together.
   drivers:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(github.event.inputs.only && '[1]' || '[1,2,3,4,5]') }}
+        part: ${{ fromJSON(needs.plan.outputs.parts) }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -171,7 +192,7 @@ jobs:
         run: |
           export RUN_DIR="$RUNNER_TEMP/ui-drivers"
           echo "run_dir=$RUN_DIR" >> "$GITHUB_OUTPUT"
-          if [ -n "$ONLY" ]; then args=(--only "$ONLY"); else args=(--shard "$SHARD"); fi
+          args=(--shard "$SHARD"); if [ -n "$ONLY" ]; then args+=(--only "$ONLY"); fi
           .claude/skills/run-ui-playwright/drivers/run-all-drivers.sh "${args[@]}"
 
       # functions.log lives in $RUNNER_TEMP, outside the uploaded dir — so the
@@ -250,10 +271,10 @@ jobs:
       # the issue if it exists — so an open ui-driver-rot issue always means
       # "red right now", never "red once, long fixed".
       - name: Update the rolling rot issue
-        # A filtered single-driver dispatch (only != '') must NOT touch the rolling
-        # rot issue: one green driver does not prove the other 51. Only a FULL sweep
-        # (schedule, or dispatch with no `only`) opens/closes it.
-        if: always() && github.event.inputs.only == ''
+        # A filtered dispatch (only != '') must NOT touch the rolling
+        # rot issue: a few green drivers do not prove the rest. Only a FULL sweep
+        # of main (schedule, or dispatch with no `only`) opens/closes it.
+        if: always() && github.event.inputs.only == '' && github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
           OUTCOME: ${{ needs.drivers.result == 'success' && steps.merge.outcome || 'failure' }}

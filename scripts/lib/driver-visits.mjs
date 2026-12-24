@@ -71,7 +71,7 @@ export function merge({ old, runDir, known, pages }) {
 
 function download(id) {
   const gh = (...args) => execFileSync("gh", args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
-  const run = id ?? JSON.parse(gh("run", "list", "--workflow=ui-drivers.yml", "--status=completed", "--limit=1", "--json", "databaseId"))[0]?.databaseId;
+  const run = id ?? JSON.parse(gh("run", "list", "--workflow=ui-drivers.yml", "--event=schedule", "--status=completed", "--limit=1", "--json", "databaseId"))[0]?.databaseId;
   if (!run) throw new Error("no finished nightly found");
   const dir = mkdtempSync(join(tmpdir(), "driver-visits-"));
   gh("run", "download", String(run), "-n", "ui-driver-run", "-D", dir);

@@ -121,6 +121,28 @@ Before marking, confirm [release verification](../../../01_SESSION_WORKFLOW.md#r
 for the complete candidate and all mandatory checks in this skill. Include the
 post-deployment regression plan and any dispatch authority in the ordered plan.
 
+## Step 2b — The release's pull request: green BEFORE anything goes live
+
+One per release (user, 2026-12-24). GitHub's checks on `main` only start once the sites are deploying, so this is where a red
+still costs nothing. Skip it only for a documents-only push, or for an urgent fix when the user says so. State the skip.
+
+```bash
+git fetch origin && git merge-base --is-ancestor origin/main <sha>    # exit 0, or merge main in first and start again
+git push origin <branch>                                              # the release branch, never main
+gh pr create --base main --head <branch> --title "<release>" --body-file <notes>
+gh run list --commit <sha> --workflow CI --event pull_request --json databaseId,conclusion
+scripts/watch-run.sh <id>                                             # background terminal
+gh pr view <n> --json headRefOid,mergeStateStatus                     # headRefOid must be <sha>
+```
+
+- **Stop unless that CI run succeeded on `<sha>`, the exact commit going live.** A new commit means a new run.
+- **Run the first line again right before the first production change** (`db push` or `functions deploy`). If `main` moved
+  meanwhile, the final push would be refused with the backend already live. Merge `main` in and start again.
+- An authorised full browser run goes beside it: `gh workflow run ui-drivers.yml --ref <branch>`. It still needs the user's yes.
+- **Never merge it on GitHub**, by button or `gh pr merge`: that deploys the apps before the database and lands a commit nobody
+  tested. Step 3d's push lands `<sha>` itself, and GitHub then marks the pull request merged.
+- An unreleased security fix is public from the moment its branch is pushed. Ask the user how to ship it first.
+
 ## Step 3 — Print the ordered plan, then execute top-down
 
 State the plan back before running it — the order is the deliverable:
@@ -228,6 +250,7 @@ Before pushing apps to `main`, assert **all** of:
 - [ ] Any engine/function this app change depends on is deployed and bundle-grep
       confirmed.
 - [ ] Grant dump clean (if privileges changed).
+- [ ] The release's pull request is green on this exact commit, or its skip was stated (Step 2b).
 
 If any box is unchecked, **STOP** — deploying the apps now breaks prod. Finish the
 backend steps first.
