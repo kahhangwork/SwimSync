@@ -28,12 +28,13 @@ export function useAttendanceSave(input: {
   labels: Map<string, string>;
   notices: Notices;
   refreshLesson: (sessionId: string) => Promise<LessonNow | null>;
+  fillsAbsent: boolean;
   draft: Marks;
   setDraft: Dispatch<SetStateAction<Marks>>;
   newRowsAllowed: boolean;
   reload: () => void;
 }) {
-  const { classId, date, cls, actorId, sessionId, roster, labels, notices, refreshLesson, draft, setDraft, newRowsAllowed, reload } = input;
+  const { classId, date, cls, actorId, sessionId, roster, labels, notices, refreshLesson, fillsAbsent, draft, setDraft, newRowsAllowed, reload } = input;
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<SaveMsg>(null);
   const [confirmHoliday, setConfirmHoliday] = useState<number | null>(null);
@@ -43,16 +44,16 @@ export function useAttendanceSave(input: {
     if (!now) return `${refusal} This page could not update, so reload it first.`;
     const { marks, gone, notices: current } = now;
     const names = (rows: RosterRow[]) => rows.map((r) => labels.get(r.studentId) ?? r.name).join(", ");
-    const changed = roster.filter((r) => (marks.get(r.studentId)?.status ?? null) !== r.prev);
+    const changed = roster.filter((r) => !gone.includes(r) && (marks.get(r.studentId)?.status ?? null) !== r.prev);
     const maker = (r: RosterRow) => lastChangedBy(marks.get(r.studentId));
     const makers = [...new Map(changed.map((r) => [maker(r)?.id, maker(r)])).values()];
-    const fresh = roster.filter((r) => r.prev === null && draft[r.studentId] && !marks.has(r.studentId) && !gone.includes(r));
+    const fresh = roster.filter((r) => r.prev === null && !marks.has(r.studentId) && !gone.includes(r));
     const takenBack = fresh.filter((r) => notices.has(r.studentId) && !current.has(r.studentId));
     const told = newlyTold(notices, current);
     const news = fresh.filter((r) => told.has(r.studentId));
-    const removed = changed.filter((r) => !marks.has(r.studentId) && current.has(r.studentId));
-    const filled = news.filter((r) => draft[r.studentId] !== "absent");
-    const away = news.filter((r) => draft[r.studentId] === "absent");
+    const removed = changed.filter((r) => fillsAbsent && !marks.has(r.studentId) && current.has(r.studentId));
+    const filled = news.filter((r) => fillsAbsent && draft[r.studentId] !== "absent");
+    const away = news.filter((r) => !filled.includes(r));
     const changes = [
       ...makers.map((by) => {
         const theirs = changed.filter((r) => maker(r)?.id === by?.id);

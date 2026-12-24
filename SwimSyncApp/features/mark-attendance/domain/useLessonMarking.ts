@@ -5,7 +5,7 @@ import type { ScreenSaw } from "@/lib/attendancePayload";
 import { fromDBStatus } from "./attendanceStatus";
 import { useAttendanceLoad } from "./useAttendanceLoad";
 import { useSaveAttendance, type Refusal } from "./useSaveAttendance";
-import { allAbsent, allPresent, cameAnyway, firstName, markOf, marksFor, marksReplaced, modeOf, noticeChanges, saveButton, STATE_OF, tapped, type Mark, type Mode } from "./marks";
+import { allAbsent, allPresent, cameAnyway, firstName, markOf, marksFor, marksUnderneath, marksReplaced, modeOf, noticeChanges, saveButton, STATE_OF, tapped, type Mark, type Mode } from "./marks";
 import type { AttState, StudentRow } from "../types";
 
 export type SavedLesson = { mode: Mode; later: boolean };
@@ -87,7 +87,7 @@ export function useLessonMarking({
     };
     const wholeLesson = mode !== "ran" && modeOf(now.students, next) === mode;
     replaced.forEach((id) => tappedOne.current.delete(id));
-    setAttendance(next);
+    setAttendance(wholeLesson ? marksUnderneath(attendance, next, replaced, back, away) : next);
     setChosen(now.students.length === 0 ? null : wholeLesson ? mode : "ran");
     if (!wholeLesson) setLater(false);
     if (now.students.length === 0) setTouched(false);

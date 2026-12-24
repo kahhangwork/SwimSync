@@ -24,6 +24,7 @@ function setup(reload = vi.fn()) {
       roster: [],
       labels: new Map(),
       notices: new Map(),
+      fillsAbsent: true,
       refreshLesson: vi.fn(async () => null),
       draft: {},
       setDraft: vi.fn(),

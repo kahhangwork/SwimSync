@@ -228,9 +228,10 @@ export function useLessonDetail(classId: string, date: string) {
   const guestCount = roster.filter((r) => r.expected && r.bookingId !== null).length;
   const full = !!cls && isFull(enrolledCount, guestCount, cls.capacity);
 
+  const fillsAbsent = !cancelled && (isFuture || newRowsAllowed);
   const base = useMemo(
-    () => startingMarks(roster, notices, !cancelled && (isFuture || newRowsAllowed)),
-    [roster, notices, cancelled, isFuture, newRowsAllowed]
+    () => startingMarks(roster, notices, fillsAbsent),
+    [roster, notices, fillsAbsent]
   );
   const draft = useMemo<Marks>(() => ({ ...base, ...choices }), [base, choices]);
   const dirty = roster.some((r) => draft[r.studentId] !== base[r.studentId]);
@@ -247,6 +248,7 @@ export function useLessonDetail(classId: string, date: string) {
     notices,
     refreshNotices,
     refreshLesson,
+    fillsAbsent,
     base,
     draft,
     setDraft,

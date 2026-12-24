@@ -590,6 +590,21 @@ describe("a parent has said the child can't come", () => {
       });
     });
 
+    it.each<[string, Setup, string[], string[], Saved]>([
+      ["the marks made before are back", {}, ["Anna Tan: Present", "Ben Lim: Absent"], [], { anna: "present", ben: "absent" }],
+      ["a child whose parent sent a message meanwhile is Absent, not Present", {}, ["All present"], ["ben"], { anna: "present", ben: "absent" }],
+      ["an Absent filled in for a message since taken back is cleared", { told: ["ben"] }, ["Anna Tan: Present"], [], { anna: "present", ben: null as never }],
+    ])("rained out, refused for a cancelled booking, then It ran: %s", async (_name, setup, taps, told, expected) => {
+      await open({ ...setup, makeups: ["mak"] });
+      for (const t of taps) (screen.queryByLabelText(t) ? press : pressText)(t);
+      pressText("Rained out");
+      Object.assign(db, { cancelled: ["mak"], notices: notes(told) });
+      await refused(/Mak Ong is off the list/);
+      expect(shownMarks(screen, ["anna", "ben"])).toEqual({ anna: "cancelled_rain", ben: "cancelled_rain" });
+      pressText("It ran");
+      expect(shownMarks(screen, ["anna", "ben"])).toEqual(expected);
+    });
+
     it("marks an admin saved meanwhile are shown with who saved them, not written over", async () => {
       await open({});
       press("Anna Tan: Present");
