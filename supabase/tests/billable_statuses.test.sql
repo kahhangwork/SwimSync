@@ -19,9 +19,9 @@ SELECT cmp_ok((SELECT count(*)::int FROM billable_lists), '>=', 6,
 SELECT is(
   (SELECT string_agg(fn || ': (' || list || ')', '; ' ORDER BY fn) FROM billable_lists
     WHERE list <> '''present'',''trial_paid'''
-      AND NOT (fn = 'session_pays_coach' AND list = '''present'',''trial_paid'',''trial_free''')),
+      AND NOT (fn IN ('session_pays_coach', 'my_presence_questions') AND list = '''present'',''trial_paid'',''trial_free''')),
   NULL,
-  'one billable set: every SQL copy is (present, trial_paid) — absent, trial_free and the cancellations are never billed; session_pays_coach alone adds trial_free (a coach is paid for a free trial) (§7.5)');
+  'one billable set: every SQL copy is (present, trial_paid) — absent, trial_free and the cancellations are never billed; only session_pays_coach and my_presence_questions add trial_free (a coach is paid for a free trial) (§7.5)');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -375,6 +375,12 @@ jobs:
       - name: Missed lessons - a charged miss goes from the mark to the invoice and back as credit
         run: supabase/tests/http/missed_lesson_billing.sh
 
+      - name: Referral discount - one reward is never used on two bills made at once (two sessions)
+        run: supabase/tests/http/referral_reward_race.sh
+
+      - name: Coach question - pay calculated while an answer is being saved still counts it (two sessions)
+        run: supabase/tests/http/presence_payroll_race.sh
+
       - name: .or() search values stay literal against real PostgREST (§7.217)
         run: supabase/tests/http/or_value_probe.sh
 
