@@ -53,45 +53,34 @@ theme.
 > someone picking work actually reads. **When an item ships, delete it here and in its own section, then grep this
 > document for its name before you close the file.**
 
-### Current build order — re-ranked 2026-12-20 with the user
+### Current build order — re-ranked 2026-12-24 with the user
 
-The new absence notice rule changes both package balances and ad-hoc invoices. Build it with
-optional expiry before make-ups and reporting so each uses the same decision about who pays.
+Each batch comes before the ones that would otherwise reopen it. Coach pay comes first among the money batches because nobody has been
+paid through SwimSync yet, so there are no paid months to protect. Absence charging builds on the same code as batch 4.
 
-[Decisions for Waves 16–19](#decisions-settled-2026-12-20) cover search, pagination, filters, missed lessons, progression and exports.
+[Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-Use the [Waves 16–19 execution plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) for agent ownership,
-dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER §9.
-The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
-Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
+#### Batches 1 to 5 — being built
+
+The [batches 1–5 plan](docs/plans/BATCHES_1_5_PLAN.md) holds the scope, the owners and the three releases.
+
+1. **Small visible fixes:** sign-up's discount promise, the "Parent informed" time, old names in the admin panel, the coach's Students tab, cancelled packages in Past payments.
+2. **Stronger tests:** the whole monthly run, staff invitations, browser tests that pass on a wrong screen, the slow database tests.
+3. **Coach pay:** lessons marked after the month is paid, dated class length and rain pay, *Mark paid*, ending a shadow coach.
+4. **Family billing:** lessons paid outside, restoring a holiday, trials and make-ups, a parent's message during a save.
+5. **Who can see what:** class prices, direct price edits, the substitute's name, grade dates.
 
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
-1. *Test audit*, what is left of it (see its entry).
-2. *Absence notice and missed lesson charges* (**L**): charging, built on the notices that went live with v1.3.0. See Wave 17 below.
-3. *A native smoke test before the first store build* (**M**), on the user's own phone.
-4. *Native store builds* (**M**), then *Push notifications* (**M**).
+6. *Absence notice and missed lesson charges* (**L**) with *Optional package expiry* (**L**). The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved.
+7. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*. Both need batch 6's saved charge decision.
+8. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
+9. **Phone app:** *Native store builds* (**M**) after *A native smoke test* (**M**) and *Phone build differences*, then *Push notifications* (**M**). Nothing above depends on it, so it can move earlier.
+10. *Referral discount on a first monthly invoice* (**L**). It changes invoices again, and has five open questions.
 
-#### Post-release checks
-
-- Track [admin list follow-ups](#admin-list-follow-ups) separately.
-
-#### Wave 17 — Package coverage and absence notice
-
-- Design *Optional package expiry* (**L**) and *Absence notice and missed lesson charges* (**L**)
-  together. Identify eligible coverage on the lesson date before deciding what an absence costs.
-  Include parent and staff notice entry in the first release.
-- Build *Make up a missed lesson after package expiry* (**M**) once the original absence's
-  charge and package are known. A replacement must account for any credit already used.
-
-#### Wave 19 — Attendance reporting
-
-- *Attendance Log CSV by student and lesson* (**M**)
-
-Finish the export once the table filters, payment rules and level history are ready. That lets the
-rows reflect the filtered lessons and the agreed payment model and swimming level for each lesson.
+**Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
 #### Wave 15 — workflow reference
 
