@@ -31,6 +31,7 @@ INSERT INTO reviewed VALUES
   ('public.pin_package_product_terms()', 'pins it with the other terms'),
   ('public.reassign_package_child(uuid, uuid)', 'rechecks holidays, which never choose an undated package'),
   ('public.record_carried_over_package(uuid, uuid, date, integer, uuid)', 'skips the expired check'),
+  ('public.restore_day_holiday(uuid, date)', 'takes a lesson back from an undated package too'),
   ('public.student_package_coverage()', 'runs low by lesson count only'),
   ('public.student_table_choices(jsonb, text)', 'shows No end date'),
   ('public.suggest_package_start(uuid, uuid, uuid)', 'forecasts from lessons left, or today without classes'),

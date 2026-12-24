@@ -1,6 +1,6 @@
 const WINDOW_GUARD_MESSAGE = /^That lesson \([^)]+\) /;
 
-export const ATTENDANCE_GUARD_SQLSTATES = ["CN001", "CN002", "PK001"] as const;
+export const ATTENDANCE_GUARD_SQLSTATES = ["CN001", "CN002", "PK001", "TR001"] as const;
 
 export function attendanceSaveErrorMessage(
   code: string | undefined,
@@ -16,6 +16,12 @@ export function attendanceSaveErrorMessage(
     return (
       dbMessage ||
       "A family package can't cover an earlier unmarked lesson. None of your changes were saved — mark the earlier lesson first, then this one."
+    );
+  }
+  if (code === "TR001") {
+    return (
+      dbMessage ||
+      "A lesson already on an invoice can't change between Present and a paid trial. None of your changes were saved — mark that child Absent to credit it in full, then collect the right price separately."
     );
   }
   if (code === "P0001" && dbMessage && WINDOW_GUARD_MESSAGE.test(dbMessage)) {

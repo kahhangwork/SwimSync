@@ -28,6 +28,12 @@ describe("attendanceSaveErrorMessage (admin copy)", () => {
     }
   });
 
+  it("returns the DB message verbatim for a TR001, so the child is named", () => {
+    const db = "Ava: this lesson is already on an invoice as a paid trial, so it can't be changed to Present.";
+    expect(attendanceSaveErrorMessage("TR001", db)).toBe(db);
+    expect(attendanceSaveErrorMessage("TR001", "")).toMatch(/absent/i);
+  });
+
   it("names the refusal + recovery for a CN002 (voided note, charge already billed)", () => {
     const msg = attendanceSaveErrorMessage("CN002");
     expect(msg).toMatch(/admin/i);
