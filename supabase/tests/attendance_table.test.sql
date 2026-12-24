@@ -164,6 +164,8 @@ VALUES
   (pg_temp.sid(63),pg_temp.sid(53),pg_temp.sid(33),'present',pg_temp.sid(13)),
   (pg_temp.sid(64),pg_temp.sid(55),pg_temp.sid(31),'holiday',pg_temp.sid(12));
 
+ANALYZE students, student_class_enrolments, attendance;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 SELECT assign_class_shadow(pg_temp.sid(41), id, '2026-08-01') FROM staff WHERE n IN (21,22);

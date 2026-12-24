@@ -97,6 +97,7 @@ INSERT INTO tenant_levels (id,tenant_id,label,sort_order)
 SELECT pg_temp.sid(k),pg_temp.sid(2),
   CASE k WHEN 1001 THEN 'A Level 2' WHEN 1002 THEN 'a Level 10' ELSE 'Bulk '||k END,90
 FROM generate_series(2001,1001,-1) k;
+ANALYZE tenant_levels;
 
 INSERT INTO tenant_level_skills (id,level_id,label,sort_order) VALUES
   (pg_temp.sid(50),pg_temp.sid(40),'Kick',2),

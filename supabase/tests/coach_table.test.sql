@@ -67,6 +67,7 @@ SELECT pg_temp.make_user(14, 'Twin', 'coach', 1);
 SELECT pg_temp.make_user(20, 'Dormant', 'coach', 1);
 SELECT pg_temp.make_user(n, 'Foreign', 'coach', 2) FROM generate_series(1001,2001) n;
 SELECT pg_temp.make_user(16, 'Platform Only', 'platform_admin');
+ANALYZE profiles, coaches;
 
 SELECT pg_temp.as_user(10);
 SELECT create_role(label, jsonb_build_object(

@@ -175,6 +175,8 @@ FROM (VALUES
   (1002,33,'Historic Kid',42,2.5,'2026-07-04')
 ) AS lines(inv,student,snapshot,lesson,amount,day);
 
+ANALYZE invoices;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 SELECT results_eq(

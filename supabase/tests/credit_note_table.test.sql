@@ -158,6 +158,8 @@ SELECT pg_temp.sid(6000+n),
 FROM notes_seed CROSS JOIN parents p WHERE p.profile_id = pg_temp.sid(14)
 ORDER BY n DESC;
 
+ANALYZE lesson_sessions, invoice_items, credit_notes;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 
