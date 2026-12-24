@@ -97,6 +97,7 @@ INSERT INTO tenant_public_holidays(id,tenant_id,holiday_date,name) VALUES
 INSERT INTO tenant_public_holidays(id,tenant_id,holiday_date,name)
 SELECT pg_temp.sid(k),pg_temp.sid(2),date '2026-03-02'+(k-1001),'Bulk '||(k-1000)
 FROM generate_series(2001,1001,-1) k;
+ANALYZE tenant_public_holidays;
 INSERT INTO locations(id,tenant_id,name) VALUES (pg_temp.sid(22),pg_temp.sid(1),'Pool');
 INSERT INTO class_categories(id,tenant_id,name,default_capacity) VALUES (pg_temp.sid(21),pg_temp.sid(1),'Group',15);
 INSERT INTO classes(id,tenant_id,coach_id,title,day_of_week,start_time,end_time,location_id,price_per_lesson,category_id,capacity)

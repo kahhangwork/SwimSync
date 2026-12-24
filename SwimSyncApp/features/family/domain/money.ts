@@ -173,11 +173,14 @@ export function paymentsOf(details: InvoiceDetail[], packages: PackageRow[], nam
       what: d.what ? `Monthly invoice, ${d.what}` : "Monthly invoice",
       amount: d.net,
       paidOn: d.paidOn,
+      cancelled: false,
+      cancelledOn: null,
+      reference: d.reference,
       invoiceId: d.id,
       packageId: null,
     }));
   const prepaid = packages
-    .filter((p) => p.status === "active" && p.carried_over_start === null)
+    .filter((p) => (p.status === "active" || (p.status === "cancelled" && p.confirmed_at !== null)) && p.carried_over_start === null)
     .map((p): Payment => ({
       key: `package:${p.id}`,
       schoolId: p.tenant_id,
@@ -185,6 +188,9 @@ export function paymentsOf(details: InvoiceDetail[], packages: PackageRow[], nam
       what: "Package",
       amount: Number(p.amount_payable),
       paidOn: p.confirmed_at ? toSgDate(p.confirmed_at) : null,
+      cancelled: p.status === "cancelled",
+      cancelledOn: p.cancelled_at ? toSgDate(p.cancelled_at) : null,
+      reference: p.reference_number,
       invoiceId: null,
       packageId: p.id,
     }));

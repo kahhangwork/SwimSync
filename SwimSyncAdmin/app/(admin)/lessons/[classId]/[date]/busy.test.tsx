@@ -182,7 +182,7 @@ it("fills in Absent for a parent's message, marks nobody else, and does not coun
   await openLesson({ told: ["Ava"] });
   expect(pressed("Ava")).toEqual(["Absent"]);
   expect(pressed("Ben")).toEqual([]);
-  expect(row("Ava").getByText("Parent informed").getAttribute("title")).toContain("1 Dec");
+  expect(row("Ava").getByText("Parent informed").getAttribute("title")).toMatch(/^Received 1 Dec, 9:00\sam$/i);
   expect(screen.queryByText("Unsaved changes")).toBeNull();
   expect(screen.getByText(/Absent is filled in because the parent informed you/)).toBeTruthy();
   expect(screen.getByTestId("save-attendance")).toHaveProperty("disabled", false);

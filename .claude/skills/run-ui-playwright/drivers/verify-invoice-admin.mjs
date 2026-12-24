@@ -63,11 +63,12 @@ await ctx.route(/\/(rest|auth|functions|storage)\/v1\//, (route) => {
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
 
-const settingsQ = `SELECT coalesce(paynow_uen,'∅')||'/'||coalesce(paynow_mobile,'∅')||'/'||invoice_run_day
+const settingsQ = `SELECT coalesce(paynow_uen,'∅')||'/'||coalesce(paynow_mobile,'∅')||'/'||invoice_run_day||'/'||invoice_payment_days
                      FROM tenants WHERE id='${TENANT}'`;
 const uen = page.locator("#paynow-uen");
 const mobile = page.locator("#paynow-mobile");
 const runDay = page.locator("#run-day");
+const toPay = page.locator("#payment-days");
 const saveBar = page.getByTestId("save-bar");
 async function save() {
   await saveBar.getByRole("button", { name: "Save changes" }).click();
@@ -76,7 +77,7 @@ async function save() {
 }
 const openSettings = async () => {
   await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
-  await runDay.and(page.locator(":enabled")).waitFor();
+  await toPay.and(page.locator(":enabled")).waitFor();
 };
 const exportBtn = page.getByRole("button", { name: "Export CSV" });
 const exportError = page.getByText(/^Could not export the complete list/);
@@ -97,7 +98,7 @@ try {
   await loginAdmin(page, "invoice-admin-owner@swimsync.test");
   await openSettings();
 
-  check("PRECONDITION: no PayNow proxy, run day 7", sql(settingsQ) === "∅/∅/7", sql(settingsQ));
+  check("PRECONDITION: no PayNow proxy, run day 7, 14 days to pay", sql(settingsQ) === "∅/∅/7/14", sql(settingsQ));
   check("PRECONDITION: the inputs read the tenant's values (blank, blank, 7)",
     (await uen.inputValue()) === "" && (await mobile.inputValue()) === "" && (await runDay.inputValue()) === "7",
     `${await uen.inputValue()}|${await mobile.inputValue()}|${await runDay.inputValue()}`);
@@ -105,46 +106,46 @@ try {
   await uen.fill("201403121W");
   await uen.blur();
   await page.waitForTimeout(500);
-  check("nothing saves until Save changes is pressed", sql(settingsQ) === "∅/∅/7", sql(settingsQ));
+  check("nothing saves until Save changes is pressed", sql(settingsQ) === "∅/∅/7/14", sql(settingsQ));
   const uenMsg = await save();
-  check("UEN saves, and says so", uenMsg === "Saved" && sql(settingsQ) === "201403121W/∅/7", `${uenMsg} · ${sql(settingsQ)}`);
+  check("UEN saves, and says so", uenMsg === "Saved" && sql(settingsQ) === "201403121W/∅/7/14", `${uenMsg} · ${sql(settingsQ)}`);
 
   await mobile.fill("+65 9123 4567");
   await save();
-  check("a +65-prefixed, spaced mobile is stored as the bare 8 digits", sql(settingsQ) === "201403121W/91234567/7", sql(settingsQ));
+  check("a +65-prefixed, spaced mobile is stored as the bare 8 digits", sql(settingsQ) === "201403121W/91234567/7/14", sql(settingsQ));
 
   await page.reload({ waitUntil: "networkidle" });
-  await runDay.and(page.locator(":enabled")).waitFor();
+  await toPay.and(page.locator(":enabled")).waitFor();
   check("a reload reads both back from the tenant",
     (await uen.inputValue()) === "201403121W" && (await mobile.inputValue()) === "91234567",
     `${await uen.inputValue()}|${await mobile.inputValue()}`);
 
   await uen.fill("");
   await save();
-  check("clearing the UEN stores NULL", sql(settingsQ) === "∅/91234567/7", sql(settingsQ));
+  check("clearing the UEN stores NULL", sql(settingsQ) === "∅/91234567/7/14", sql(settingsQ));
 
   await mobile.fill("9123456");
   const warned = await page.getByText("That mobile number isn't 8 digits, so a payment QR can't be built from it — parents will see no QR until it's fixed.")
     .waitFor({ timeout: 5000 }).then(() => true).catch(() => false);
   check("⚠ with no UEN, a 7-digit mobile warns that no QR can be built", warned);
   await save();
-  check("…but STILL saves (advisory, never a blocked save)", sql(settingsQ) === "∅/9123456/7", sql(settingsQ));
+  check("…but STILL saves (advisory, never a blocked save)", sql(settingsQ) === "∅/9123456/7/14", sql(settingsQ));
   await mobile.fill("91234567");
   await save();
   check("…and the warning clears once the number is whole",
-    (await page.getByText("isn't 8 digits").count()) === 0 && sql(settingsQ) === "∅/91234567/7", sql(settingsQ));
+    (await page.getByText("isn't 8 digits").count()) === 0 && sql(settingsQ) === "∅/91234567/7/14", sql(settingsQ));
 
-  for (const day of ["31", "0"]) {
-    await runDay.fill(day);
+  for (const days of ["91", "0"]) {
+    await toPay.fill(days);
     const msg = await save();
-    check(`⚠ day ${day} is refused, and nothing is written`,
-      msg === "Enter the billing day as a whole number from 1 to 28." && sql(settingsQ) === "∅/91234567/7", `${msg} · ${sql(settingsQ)}`);
+    check(`⚠ ${days} days to pay is refused, and nothing is written`,
+      msg === "Enter the days to pay as a whole number from 1 to 90." && sql(settingsQ) === "∅/91234567/7/14", `${msg} · ${sql(settingsQ)}`);
   }
 
-  await runDay.fill("15");
+  await toPay.fill("21");
   await save();
   const example = flat(await page.getByTestId("settings-example").innerText());
-  check("day 15 saves, and the example says so", sql(settingsQ) === "∅/91234567/15" && /before day 15 of the next one/.test(example),
+  check("21 days to pay saves without touching the billing day, and the example says who bills", sql(settingsQ) === "∅/91234567/7/21" && /press Generate invoices on Monthly invoices/.test(example),
     `DB ${sql(settingsQ)} · ${example}`);
 
   const isTenantPatch = (url) => {
@@ -164,18 +165,18 @@ try {
   async function refusedSave(shape, typed) {
     const handler = refuse(shape);
     await page.route(isTenantPatch, handler);
-    await runDay.fill(typed);
+    await toPay.fill(typed);
     const msg = await save();
     await page.unroute(isTenantPatch, handler);
-    return { msg, db: sql(settingsQ), kept: await runDay.inputValue() };
+    return { msg, db: sql(settingsQ), kept: await toPay.inputValue() };
   }
-  const refusedErr = await refusedSave("error", "20");
+  const refusedErr = await refusedSave("error", "30");
   check("⚠ a save the DB refuses with an error names what didn't save, and keeps it on screen to try again",
-    refusedErr.msg === "Not saved: Billing day (forced refusal)" && refusedErr.db === "∅/91234567/15" && refusedErr.kept === "20" && patches === 1,
+    refusedErr.msg === "Not saved: Days to pay (forced refusal)" && refusedErr.db === "∅/91234567/7/21" && refusedErr.kept === "30" && patches === 1,
     `${JSON.stringify(refusedErr)} · patches ${patches}`);
-  const refusedSilent = await refusedSave("silent", "21");
+  const refusedSilent = await refusedSave("silent", "35");
   check("⚠ a save that changed no row (RLS-shaped) says so too",
-    refusedSilent.msg === "Not saved: Billing day (nothing was changed)" && refusedSilent.db === "∅/91234567/15" && patches === 2,
+    refusedSilent.msg === "Not saved: Days to pay (nothing was changed)" && refusedSilent.db === "∅/91234567/7/21" && patches === 2,
     `${JSON.stringify(refusedSilent)} · patches ${patches}`);
   await saveBar.getByRole("button", { name: "Discard" }).click();
 

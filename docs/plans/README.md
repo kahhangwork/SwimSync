@@ -23,6 +23,7 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 
 | Plan | Status | What it is |
 |---|---|---|
+| BATCHES_1_5_PLAN.md | IN PROGRESS — approved 2026-12-24 | [Backlog batches 1 to 5](BATCHES_1_5_PLAN.md) · small screen fixes, stronger tests, coach pay, family billing and who can see prices, in three releases |
 | PARALLEL_BUILD_PLAN.md | REFERENCE | Wave 15.1 · [Shared agent workflow](../../.claude/skills/parallel-build/SKILL.md) and verification gates |
 | ADMIN_WAVES_16_19_PLAN.md | IN PROGRESS | [Parallel execution guide](ADMIN_WAVES_16_19_PLAN.md) for admin tables, absence charges, student progress and reporting |
 | ADMIN_REDESIGN_PLAN.md | IN PROGRESS — approved 2026-12-22; 3 pull requests, one full GitHub run each. PR 1 (releases 1 and 2) live 2026-12-22 as v1.2.5, PR 2 (releases 3a and 3b) as v1.2.6, PR 3 (release 4) 2026-12-23 as v1.2.8. Release 5 live 2026-12-23 as v1.2.10. Open until December is billed | [Admin redesign](ADMIN_REDESIGN_PLAN.md) · 27 menu links to 8 sections, one Settings area, new look. 6 releases, by 2026-12-30 where they touch billing pages |

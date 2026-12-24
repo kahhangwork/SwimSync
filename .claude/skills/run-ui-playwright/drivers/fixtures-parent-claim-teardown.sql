@@ -9,6 +9,8 @@ DELETE FROM student_claims
 CREATE TEMP TABLE _claim_students ON COMMIT DROP AS
 SELECT 'c1a00000-0000-0000-0000-00000000e001'::uuid AS id
 UNION
+SELECT 'c1a00000-0000-0000-0000-00000000e002'::uuid
+UNION
 SELECT ps.student_id
   FROM parent_students ps
   JOIN parents p ON p.id = ps.parent_id

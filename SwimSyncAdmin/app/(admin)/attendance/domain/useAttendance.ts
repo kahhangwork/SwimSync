@@ -125,7 +125,7 @@ export function useAttendance() {
     const name = makeupRow.student_name;
     setMakeupRow(null);
     setMkSuccess(
-      `Make-up booked for ${name}. It now appears on the Makeups page, where it ` +
+      `Make-up booked for ${name}. It now appears on the Make-ups page, where it ` +
         `stays until the coach marks it.`
     );
   }

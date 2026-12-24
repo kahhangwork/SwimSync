@@ -159,7 +159,7 @@ export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheet
                 end={
                   <View className="items-end">
                     <Text className="text-app-row font-semibold text-ink" style={TABULAR}>{formatSgd(p.amount)}</Text>
-                    <Tag label="Paid" tone="success" className="self-end" />
+                    <Tag label={p.cancelled ? "Cancelled" : "Paid"} tone={p.cancelled ? "neutral" : "success"} className="self-end" />
                   </View>
                 }
               />

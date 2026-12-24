@@ -125,6 +125,8 @@ describe("saveAdminAttendance", () => {
     if (!r.ok) {
       expect(r.step).toBe("upsert");
       expect(r.message).toMatch(/credit was already applied/);
+      expect(r.message).toMatch(/Void this lesson's credit note on the Credit notes page/);
+      expect(r.message).not.toMatch(/your admin/i);
       expect(r.message).toMatch(/None of your changes were saved/);
     }
     expect(calls.insertAudit).toHaveLength(0);

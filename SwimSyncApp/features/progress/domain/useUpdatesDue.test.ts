@@ -62,3 +62,21 @@ it("a number that arrives after signing out is dropped", async () => {
   await act(async () => release({ data: 9, error: null }));
   expect(useAppStore.getState().updatesDue).toBe(0);
 });
+
+it("after an update is sent, a number that can't be read again is taken away, not left wrong", async () => {
+  mockCount.mockResolvedValueOnce({ data: 4, error: null });
+  const { result } = renderHook(() => ({ due: useUpdatesDue(), refresh: useRefreshUpdatesDue() }));
+  await act(async () => {});
+  mockCount.mockResolvedValue({ data: null, error: { message: "down" } });
+  await act(async () => result.current.refresh());
+  expect(result.current.due).toBe(4);
+  await act(async () => {
+    await Promise.all([result.current.refresh(true), result.current.refresh()]);
+  });
+  expect(result.current.due).toBe(0);
+  mockCount.mockResolvedValue({ data: 3, error: null });
+  await act(async () => result.current.refresh());
+  mockCount.mockRejectedValue(new TypeError("Failed to fetch"));
+  await act(async () => result.current.refresh());
+  expect(result.current.due).toBe(3);
+});

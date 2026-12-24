@@ -11,7 +11,7 @@ Exit:  0 clean · 1 a risky locator · 2 the check itself is broken
 USAGE
 }
 
-RULES=(force nth first-last press-index positional-alt page-select page-tr input-value colour-class button-detached px-size)
+RULES=(force nth first-last press-index positional-alt page-select page-tr input-value colour-class button-detached px-size gone-name)
 
 why() {
   case "$1" in
@@ -25,11 +25,68 @@ why() {
     input-value)  echo "React does not keep the value attribute in step — locate the input by label and read .value (§7.397)" ;;
     colour-class) echo "a colour class goes blind after a restyle — give the element a role or a data- marker and select that (§7.375)" ;;
     px-size)      echo "a size pinned in px pins the viewport: the admin's root font-size shrinks below 1536px wide — read getComputedStyle(document.documentElement).fontSize in the same evaluate and assert in rem (§7.193)" ;;
+    gone-name)    echo "\"this name is gone\" also passes when the screen shows a shorter name — read the full name on that screen first, then check that it went, or read another full name from the same text (tenant-suspension, 2026-12-24)" ;;
     button-detached) echo "a button found by its name reads as detached the moment it relabels (\"Suspend\" → \"Suspending…\") — wait for the response or the outcome instead (§7.240)" ;;
   esac
 }
 
+fixture_names() {
+  perl -0777 -ne '
+    while (/\x27([A-Z][\w.-]*(?: [A-Z0-9][\w.-]*)+)\x27|"(?:full_name|display_name)":\s*"([^"]+ [^"]+)"/g) { print(($1 // $2), "\n") }
+  ' fixtures-*.sql ../../../../supabase/seed.sql | sort -u
+}
+NAMES="$(fixture_names)"
+((${#NAMES} >= 1000)) || { echo "✗ check-driver-locators: read almost no names from the fixtures and the seed" >&2; exit 2; }
+
 scan() {
+  if [[ "$1" == gone-name ]]; then
+    NAMES="$NAMES" perl -0777 -ne '
+      my %fixture = map { $_ => 1 } split /\n/, $ENV{NAMES};
+      my (%const, %word);
+      while (/\bconst\s+(\w+)\s*=\s*(["\x27`])([^"\x27`\n]*)\2/g) { $const{$1} = $3; push @{$word{$3}}, $1 }
+      my $src = $_;
+      my $includes = qr/(!?)[\w.\[\]]+(?:\([\w.]*\))?\??\.includes\(\s*(?:"([^"\n]*)"|\x27([^\x27\n]*)\x27|(\w+))\s*\)/;
+      my $regex = qr/(!?)\/((?:[^\/\\\n]|\\.)+)\/\w*\.test\(/;
+      my $reader = qr/(?:getByText|getByRole|hasText|rowIn|inRowOf|childRow|showsLine|untilText|sheetText|waitForAny|openChildPage|cardSays|inOrder)\b[^;\n]*/;
+      my $seen = sub {
+        my ($name, $end) = @_;
+        my $before = substr($src, 0, $end);
+        while ($before =~ /$includes/g) { return 1 if !$1 && index($2 // $3 // $const{$4} // "", $name) >= 0 }
+        while ($before =~ /$regex/g) { return 1 if !$1 && index($2, $name) >= 0 }
+        my $ways = join "|", "[\"\x27\/]\Q$name\E[\"\x27\/]", map { "\\b$_\\b" } @{$word{$name} // []};
+        return 1 if $before =~ /(?:$ways)[^;\n]*\]\.every\(\((\w+)\) => [^;\n]*\bincludes\(\1\)/;
+        return $before =~ /$reader(?:$ways)/ ? 1 : 0;
+      };
+      my $control = sub {
+        my ($var, $name, $at) = @_;
+        return 0 unless $var =~ /^\w+$/;
+        my $from = 0;
+        my $all = $src;
+        my $until = length $all;
+        while ($all =~ /\b(?:const|let)\s+$var\s*=|(?<![\w.])$var\s*=(?![=>])/g) {
+          if ($-[0] <= $at) { $from = $-[0] } else { $until = $-[0]; last }
+        }
+        my $same = substr($all, $from, $until - $from);
+        my $full = sub { my $t = shift; grep { $_ ne $name && index($t, $_) >= 0 } keys %fixture };
+        while ($same =~ /(?<![!\w.])$var\.includes\(\s*(?:"([^"\n]*)"|\x27([^\x27\n]*)\x27|(\w+))\s*\)/g) { return 1 if $full->($1 // $2 // $const{$3} // "") }
+        while ($same =~ /(!?)\/((?:[^\/\\\n]|\\.)+)\/\w*\.test\($var\)/g) { return 1 if !$1 && $full->($2) }
+        return 0;
+      };
+      my %hit;
+      my $try = sub {
+        my ($name, $at, $var) = @_;
+        return unless $fixture{$name};
+        return if $control->($var, $name, $at);
+        my $rest = substr($src, $at) =~ /^([^\n]*)/ ? $1 : "";
+        return if $rest =~ /\/\/\s*locator-ok:\s*\S/ || $seen->($name, $at);
+        $hit{(substr($src, 0, $at) =~ tr/\n//) + 1} = 1;
+      };
+      while ($src =~ /$includes/g) { next unless $1; my ($at, $name) = ($-[0], $2 // $3 // $const{$4} // ""); $try->($name, $at, substr($src, $at) =~ /^!(\w+)\.includes/ ? $1 : "") }
+      while ($src =~ /$regex/g) { next unless $1; my ($at, $end, $body) = ($-[0], $+[0], $2); my $var = substr($src, $end) =~ /^(\w+)\)/ ? $1 : ""; $try->($_, $at, $var) for split /\|/, $body }
+      print "$_\n" for sort { $a <=> $b } keys %hit;
+    '
+    return
+  fi
   if [[ "$1" == px-size ]]; then
     perl -0777 -ne '
       exit if /fontSize/ || !/getBoundingClientRect|boundingBox\(/ || !/loginAdmin\(/;
@@ -81,8 +138,17 @@ scan() {
 }
 
 selftest() {
-  local rule probe
+  local rule probe NAMES=$'Probe Gone Kid\nProbe Keep Kid'
   local -a flag=(
+    'gone-name|check("gone", !text.includes("Probe Gone Kid"));'
+    'gone-name|check("gone", rows > 0 && !/Probe Gone Kid/.test(body));'
+    'gone-name|check("gone", !/Probe Gone Kid|Probe Keep Kid/.test(body));'
+    $'gone-name|const LEFT = "Probe Gone Kid";\ncheck("gone", !body.includes(LEFT));'
+    $'gone-name|await box.fill("Probe Gone Kid");\ncheck("Probe Gone Kid has left", !body.includes("Probe Gone Kid"));'
+    $'gone-name|const text = await read();\ncheck("kept", text.includes("Probe Keep Kid"));\n{ const text = await other();\ncheck("gone", !text.includes("Probe Gone Kid")); }'
+    $'gone-name|const text = await read();\ncheck("kept is gone too", !text.includes("Probe Keep Kid"));\ncheck("gone", !text.includes("Probe Gone Kid"));'
+    $'gone-name|check("one", !a.includes("Probe Gone Kid"));\ncheck("shorter", a.includes("Kid"));'
+    $'gone-name|check("gone", !a.includes("Probe Gone Kid"));\ncheck("seen too late", b.includes("Probe Gone Kid"));'
     'force|await btn.click({ force: true });'
     'nth|await page.locator("select").nth(2).selectOption("x");'
     'nth|await pw.nth(n - 2).fill("password123");'
@@ -112,6 +178,15 @@ selftest() {
     $'button-detached|const gone = await row.getByRole("button", { name: "Extend" })\n    .waitFor({ state: "detached", timeout: 8000 });'
   )
   local -a pass=(
+    $'gone-name|check("there", before.includes("Probe Gone Kid"));\ncheck("gone", !after.includes("Probe Gone Kid"));'
+    $'gone-name|const LEFT = "Probe Gone Kid";\nawait rowIn(table, LEFT);\ncheck("gone", !body.includes(LEFT));'
+    $'gone-name|await page.getByText("Probe Gone Kid").waitFor();\ncheck("gone", !/Probe Gone Kid/.test(body));'
+    $'gone-name|const text = await read();\ncheck("kept", text.includes("Probe Keep Kid"));\ncheck("gone", !text.includes("Probe Gone Kid"));'
+    $'gone-name|const text = await read();\ncheck("both", !/Probe Gone Kid/.test(text));\ncheck("kept", /Probe Keep Kid/.test(text));'
+    $'gone-name|check("there", before.includes("\\nProbe Gone Kid\\n1 lesson"));\ncheck("gone", !after.includes("Probe Gone Kid"));'
+    $'gone-name|await settles(page, () => ["Probe Gone Kid", "x"].every((s) => document.body.innerText.includes(s)));\ncheck("gone", !after.includes("Probe Gone Kid"));'
+    'gone-name|check("no error", !text.includes("Could Not Save"));'
+    'gone-name|check("no notice", !text.includes("Waiting"));'
     'force|await btn.click();'
     'nth|await page.locator("select").nth(2); // locator-ok: the second of two fixed password boxes'
     'nth|await tap(inRowOf(page, "Ann", "Present"), "Ann Present");'

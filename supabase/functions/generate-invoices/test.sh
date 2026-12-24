@@ -24,6 +24,7 @@ TESTS=(
   test/invoices.test.ts
   test/isolation.test.ts
   test/makeups.test.ts
+  test/monthlyRun.test.ts
   test/multiClass.test.ts
   test/orderingGuard.test.ts
   test/packages.test.ts

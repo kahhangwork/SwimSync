@@ -1,4 +1,5 @@
 import { ENTITY_TYPES } from "../constants";
+import { entityLabel } from "../domain/historyRows";
 
 type Props = {
   entityFilter: string;
@@ -31,7 +32,7 @@ export function HistoryFilters({
           <option value="All">All types</option>
           {ENTITY_TYPES.map((t) => (
             <option key={t} value={t}>
-              {t}
+              {entityLabel(t)}
             </option>
           ))}
         </select>

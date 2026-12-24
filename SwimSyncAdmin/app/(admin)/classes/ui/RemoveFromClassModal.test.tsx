@@ -48,7 +48,7 @@ describe("RemoveFromClassModal", () => {
   it("says when this is their only class", () => {
     const { result } = setup();
     render(<RemoveFromClassModal r={result.current} />);
-    expect(screen.getByText(/return to Unassigned/)).toBeTruthy();
+    expect(screen.getByText(/they move to No class yet/)).toBeTruthy();
   });
 
   it("says other classes are untouched when they have some", () => {

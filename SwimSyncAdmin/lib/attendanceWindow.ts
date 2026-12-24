@@ -1,4 +1,5 @@
 
+import type { Reader } from "./attendanceSaveError";
 import { backlogWindowStart, dayOfWeekOf, type DayOfWeek } from "./lessonDates";
 
 export type MarkableCheck =
@@ -19,9 +20,11 @@ export function checkMarkableDate(opts: {
   classTitle: string;
   sessionExists: boolean;
   windowFloor?: string | null;
+  reader?: Reader;
 }): MarkableCheck {
   const { date, today, classDayOfWeek, classTitle, sessionExists, windowFloor } =
     opts;
+  const isAdmin = opts.reader === "admin";
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
     return {
@@ -47,8 +50,10 @@ export function checkMarkableDate(opts: {
       title: "That lesson is closed",
       detail:
         `Attendance can be marked back to ${floor}. An earlier lesson sits behind ` +
-        `an invoice that has already been sent, so a correction to it needs a ` +
-        `credit note rather than a late mark — ask your admin.`,
+        `an invoice that has already been sent, so ` +
+        (isAdmin
+          ? "a missed mark can't be added to it."
+          : "a correction to it needs a credit note rather than a late mark. Ask your admin."),
     };
   }
 
@@ -59,7 +64,9 @@ export function checkMarkableDate(opts: {
       detail:
         `${classTitle} runs on ${classDayOfWeek}, and ${date} is a ` +
         `${dayOfWeekOf(date) ?? "different day"}. If the lesson genuinely moved, ` +
-        `your admin can schedule it as an extra lesson.`,
+        (isAdmin
+          ? "add it with Extra lesson on the Classes page."
+          : "your admin can schedule it as an extra lesson."),
     };
   }
 

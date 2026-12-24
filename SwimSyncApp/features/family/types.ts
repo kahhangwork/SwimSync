@@ -143,6 +143,9 @@ export type Payment = {
   what: string;
   amount: number;
   paidOn: string | null;
+  cancelled: boolean;
+  cancelledOn: string | null;
+  reference: string | null;
   invoiceId: string | null;
   packageId: string | null;
 };

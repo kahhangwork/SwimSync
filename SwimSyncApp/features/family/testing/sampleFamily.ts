@@ -39,7 +39,7 @@ export const AVA_PACK = {
   id: "ava-pack", tenant_id: SCHOOL, name: "10 lessons", category_id: "group", lesson_count: 10, rate_per_lesson: 35, total_value: 350,
   amount_payable: 350, discount_amount: 0, status: "active", offered_by: null as string | null, start_date: "2026-11-28" as string | null,
   expires_on: "2027-03-20" as string | null, no_expiry: false, requested_at: "2026-11-27T10:00:00+08:00",
-  confirmed_at: "2026-11-28T10:00:00+08:00" as string | null, paid_claimed_at: null as string | null, not_received_at: null as string | null,
+  confirmed_at: "2026-11-28T10:00:00+08:00" as string | null, cancelled_at: null as string | null, paid_claimed_at: null as string | null, not_received_at: null as string | null,
   reference_number: "PKG-2026-0031", holiday_extension_days: 0, cancel_extension_days: 0, carried_over_start: null as string | null,
   student_id: "ava" as string | null, class_categories: { name: "group" } as { name: string } | null,
 };

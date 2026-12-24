@@ -106,6 +106,7 @@ SELECT pg_temp.sid(1000+n), pg_temp.sid(CASE WHEN n=1003 THEN 2 ELSE 1 END),
   CASE WHEN n IN (1,2) THEN pg_temp.sid(20) END, 10,
   CASE WHEN n=2 THEN 2.50 ELSE 10 END, 12, n=2, n<>1002
 FROM generate_series(1,1003) s(n) ORDER BY n DESC;
+ANALYZE package_products;
 
 INSERT INTO parent_tenants (parent_id, tenant_id)
 SELECT id, pg_temp.sid(1) FROM parents WHERE profile_id=pg_temp.sid(14);

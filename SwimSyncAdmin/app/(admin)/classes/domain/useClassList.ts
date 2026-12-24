@@ -85,6 +85,7 @@ export function useClassList() {
         id: c.id,
         full_name: c.profiles?.full_name ?? "Unknown",
         email: c.profiles?.email,
+        disabled: Boolean(c.disabled_at),
         shadowRateFrom: shadowRates ? earliestShadowRate.get(c.id) ?? null : undefined,
         shadowRateUnread: seesPay && !shadowRates,
       }))

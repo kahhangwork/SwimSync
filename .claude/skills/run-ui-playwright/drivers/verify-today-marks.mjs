@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   launch, loginExpo, gotoAuthed, tap, onTop, waitForAny, pollUntil, todaySg, sql, EXPO, todayText, openCard, openWeek,
-  childRow, markChild, saveLabel, saveMarks, saveIsOff, clickSaveEvenIfOff, unmarkedOnMarking,
+  childRow, markChild, saveLabel, saveOffered, saveMarks, saveIsOff, clickSaveEvenIfOff, unmarkedOnMarking,
 } from "./lib.mjs";
 
 for (const u of [EXPO]) {
@@ -13,7 +13,7 @@ for (const u of [EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 21;
+const EXPECTED_CHECKS = 24;
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, `today-marks-${name}.png`);
 
@@ -52,6 +52,16 @@ page.on("dialog", (d) => dialogs.push(d.message()));
 let asked = 0;
 let answered = 0;
 let scheduleReads = 0;
+const sent = [];
+page.on("request", (r) => {
+  if (r.method() !== "POST" || new URL(r.url()).pathname !== "/rest/v1/attendance") return;
+  sent.push(...new Set(r.postDataJSON().map((row) => row.lesson_session_id)));
+});
+const timesSent = () => [["First", FIRST], ["Drizzle", DRIZZLE], ["Rainy", RAINY], ["Admins", ADMINS], ["Later", LATER]]
+  .map(([name, classId]) => {
+    const lesson = sql(`SELECT id FROM lesson_sessions WHERE class_id = '${classId}' AND session_date = DATE '${today}'`);
+    return `${name} ${sent.filter((id) => id === lesson).length}`;
+  }).join(", ");
 page.on("request", (r) => {
   asked += 1;
   if (r.url().includes("/rest/v1/class_shadow_coaches")) scheduleReads += 1;
@@ -155,6 +165,8 @@ try {
     marksOf(DRIZZLE) === "Dot:cancelled_rain:coach" && /Rained out/.test(drizzleRow) && written() === "2 lessons, 4 marks, 2 saves",
     `${marksOf(DRIZZLE)} · ${drizzleRow} · ${written()}`);
 
+  const adminsCard = await openCard(page, ADMINS, today);
+  await waitForAny(childRow(adminsCard, "Abe TodayMarks"));
   card = await openCard(page, RAINY, today);
   await waitForAny(childRow(card, "Rae TodayMarks"));
   await press(card, "Rained out");
@@ -174,6 +186,10 @@ try {
   const ADMIN_MARKS = "Ada:present:admin";
   if (marksOf(ADMINS) !== ADMIN_MARKS) throw new Error(`the admin's marks were not set up: ${marksOf(ADMINS)}`);
 
+  await page.waitForTimeout(1000);
+  check("the admin's lesson is open on the coach's screen, and still shows both children unmarked",
+    (await adminsCard.count()) === 1 && (await unmarkedOnMarking(adminsCard)) === 2, `${await unmarkedOnMarking(adminsCard)} unmarked · ${await saveLabel(adminsCard)}`);
+
   await saveMarks(card);
   const problem = page.getByText(/^1 lesson was not saved$/);
   await waitForAny(problem, { timeout: 30000 }).catch(() => {});
@@ -185,12 +201,21 @@ try {
   const notice = (await onTop(problem).count()) === 1 ? (await onTop(problem).locator("xpath=..").innerText()).split("\n").map((line) => line.trim()).filter(Boolean) : [];
   check("…and the screen names that lesson, and only that one, as not saved",
     notice.join(" | ") === "1 lesson was not saved | 9:00 AM, TodayMarks Admins: it was already marked. | OK, got it", notice.join(" | ") || "(no notice)");
+  const adminsSays = async () => ((await saveOffered(adminsCard)) ? saveLabel(adminsCard) : "(loading)");
+  await pollUntil(async () => (await adminsSays()) === "Mark Abe to save", 15000);
+  const ada = onTop(adminsCard.getByRole("button", { name: "Ada TodayMarks: Present", exact: true }));
+  const adaPressed = (await ada.count()) === 1 && (await ada.getAttribute("aria-pressed")) === "true";
+  check("the lesson that stayed open now shows the admin's mark, and asks only for the other child",
+    adaPressed && (await unmarkedOnMarking(adminsCard)) === 1 && (await adminsSays()) === "Mark Abe to save",
+    `Ada ${adaPressed ? "present" : "not marked"} · ${await adminsSays()}`);
   const rows = [await done(RAINY), await done(LATER), await saveLabel(await openCard(page, ADMINS, today))];
   check("Done shows both as Rained out, and the admin's lesson still asks for its other child",
     /Rained out/.test(rows[0]) && /Rained out/.test(rows[1]) && rows[2] === "Mark Abe to save", rows.join(" | "));
   check("the lessons saved before keep their marks, the earlier lesson still has none, no lesson is cancelled or saved twice, and no question was asked",
     marksOf(FIRST) === FIRST_SAVED && marksOf(DRIZZLE) === "Dot:cancelled_rain:coach" && marksOf(DAWN) === "" && cancelledLessons() === "0 of 5" && savesPerLesson() === "First 1, Drizzle 1, Rainy 1, Admins 0, Later 1" && dialogs.length === 0,
     `${marksOf(FIRST)} · ${marksOf(DRIZZLE)} · earlier: ${marksOf(DAWN) || "none"} · cancelled ${cancelledLessons()} · saves: ${savesPerLesson()} · ${dialogs.length} dialog(s)`);
+  check("each lesson's marks were sent once, and the admin's lesson was never sent",
+    timesSent() === "First 1, Drizzle 1, Rainy 1, Admins 0, Later 1", timesSent());
 } catch (e) {
   check("driver ran to completion", false, String(e).split("\n")[0]);
   await page.screenshot({ path: shot("error"), fullPage: true }).catch(() => {});

@@ -94,7 +94,7 @@ export async function fetchClassChoices(query: ClassQuery, column: ClassColumn, 
 }
 
 export function loadCoaches() {
-  return supabase.from("coaches").select("id, profiles(full_name, email)");
+  return supabase.from("coaches").select("id, disabled_at, profiles(full_name, email)");
 }
 
 export async function loadShadowRates() {

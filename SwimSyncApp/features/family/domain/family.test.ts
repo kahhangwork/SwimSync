@@ -324,6 +324,17 @@ describe("money", () => {
     expect(build((r) => { r.packages[0].carried_over_start = "2026-11-01"; }).payments.map((p) => p.title)).toEqual(["October", "September"]);
   });
 
+  it("a paid package the school cancelled stays in past payments, marked cancelled, and is no longer one to use", () => {
+    const f = build((r) => {
+      Object.assign(r.packages[0], { status: "cancelled", cancelled_at: "2026-12-20T10:00:00+08:00" });
+      r.balances = [];
+    });
+    expect(f.payments[0]).toMatchObject({ title: "Ava's 10 lessons", amount: 350, paidOn: "2026-11-28", cancelled: true, cancelledOn: "2026-12-20", reference: "PKG-2026-0031" });
+    expect([f.packs, f.bills.filter((b) => b.kind === "package")]).toEqual([[], []]);
+    const neverPaid = build((r) => { Object.assign(r.packages[0], { status: "cancelled", confirmed_at: null }); r.balances = []; });
+    expect(neverPaid.payments.map((p) => p.title)).toEqual(["October", "September"]);
+  });
+
   it("an invoice keeps the name it was issued with after the child is renamed", () => {
     const f = build((r) => { r.parent.parent_students[1].students!.full_name = "Benjamin Ong"; });
     expect(f.children.map((c) => c.fullName)).toContain("Benjamin Ong");

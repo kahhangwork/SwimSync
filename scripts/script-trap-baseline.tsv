@@ -28,7 +28,6 @@
 .claude/skills/run-ui-playwright/drivers/verify-enrolment-start.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-invoice-controls.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-join-code.mjs	zero-check-exit	1
-.claude/skills/run-ui-playwright/drivers/verify-levels-table.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-makeups.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-orphan-report.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-package-draw-at-marking.mjs	zero-check-exit	1
@@ -39,13 +38,10 @@
 .claude/skills/run-ui-playwright/drivers/verify-parent-pay-claim.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-paynow-fallback.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-platform-admin-scope.mjs	zero-check-exit	1
-.claude/skills/run-ui-playwright/drivers/verify-platform-admin.mjs	fixture-write-unread	2
-.claude/skills/run-ui-playwright/drivers/verify-platform-admin.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-referrals.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-roles.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-schedule-week.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-stale-screen.mjs	zero-check-exit	1
-.claude/skills/run-ui-playwright/drivers/verify-tenant-admin.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-tenant-branding.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-tenant-provisioning.mjs	zero-check-exit	1
 .claude/skills/run-ui-playwright/drivers/verify-tenant-suspension.mjs	zero-check-exit	1

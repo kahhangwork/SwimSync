@@ -100,6 +100,7 @@ INSERT INTO locations (id,tenant_id,name,sort_order,address,notes,archived_at) V
 INSERT INTO locations (id,tenant_id,name,sort_order,address)
 SELECT pg_temp.sid(k),pg_temp.sid(2),'Bulk '||(k-1000),90,'Same'
 FROM generate_series(2001,1001,-1) k;
+ANALYZE locations;
 
 INSERT INTO class_categories (id,tenant_id,name,default_capacity) VALUES
   (pg_temp.sid(21),pg_temp.sid(1),'TAP Group',15);

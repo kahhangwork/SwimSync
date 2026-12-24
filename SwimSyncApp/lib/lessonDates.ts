@@ -51,13 +51,15 @@ export function toSgDate(iso: string): string {
   return todayInSg(new Date(iso));
 }
 
+const DAY_MONTH: Intl.DateTimeFormatOptions = {
+  weekday: "short",
+  day: "numeric",
+  month: "short",
+};
+
 export function formatSgDate(
   date: string,
-  opts: Intl.DateTimeFormatOptions = {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-  }
+  opts: Intl.DateTimeFormatOptions = DAY_MONTH
 ): string {
   const ms = parseDate(date);
   if (Number.isNaN(ms)) return date;
@@ -66,11 +68,11 @@ export function formatSgDate(
 
 export function formatSgStamp(
   iso: string,
-  opts?: Intl.DateTimeFormatOptions
+  opts: Intl.DateTimeFormatOptions = DAY_MONTH
 ): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return iso;
-  return formatSgDate(todayInSg(d), opts);
+  return d.toLocaleString("en-SG", { ...opts, timeZone: "Asia/Singapore" });
 }
 
 const DAY_NAMES: DayOfWeek[] = [
