@@ -2223,6 +2223,9 @@ part that earns the table: a ladder sorted alphabetically puts "Advanced" above
 | Places a child on it | The business's **admin** |
 | Sees it | The child's **coach** (roster) and their **parent** (child profile), read-only |
 
+*(implemented 2026-12-24)* The database refuses a level change from anyone else, a parent on their own child included, and it keeps
+every level and grade change with its date and who made it. No screen shows that history yet (Wave 18).
+
 The coach deliberately has **no write path**. Granting coaches `UPDATE` on students to set
 a level would also let them edit names, dates of birth and notes, because row-level
 security is row-level, not column-level — the same reasoning that made closing an enrolment
