@@ -388,9 +388,9 @@ which mutate shared seed state — are in the same section.
 
 ### Can be picked up now
 
-It is not started. A push before the 31 December run is fine, after it nothing goes live.
+A push before the 31 December run is fine, after it nothing goes live.
 
-1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
+1. **Built, not released:** a price saved while invoices are being made (PRD §7.7). It is on local `main` only. It needs the user's word, then `/deploy`: migration `20261224001000`, then the engine, then the apps. Either order of the first two is safe. Until it is live, don't change prices while Generate runs.
 
 ### Wave 17 · B1 is finished, B2 is planned
 

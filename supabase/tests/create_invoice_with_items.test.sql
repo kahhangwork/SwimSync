@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(17);
+SELECT plan(23);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -125,7 +125,15 @@ CREATE FUNCTION pg_temp.make(p_month TEXT, p_items JSONB) RETURNS TEXT LANGUAGE 
   $$ SELECT format('SELECT * FROM create_invoice_with_items(%L, %L, %L, %L)',
        pg_temp.parent('a2000000-0000-0000-0000-0000000000b1'), '99999999-0000-0000-0000-0000000000f1', p_month, p_items) $$;
 
+CREATE FUNCTION pg_temp.priced(p_amount NUMERIC, p_date DATE, p_class TEXT DEFAULT 'b2000000-0000-0000-0000-000000000001')
+RETURNS JSONB LANGUAGE sql AS
+  $$ SELECT pg_temp.item(p_amount) || jsonb_build_object('session_date', p_date, 'price_class_id', p_class) $$;
+
+INSERT INTO class_rates (class_id, price_per_lesson, paid_coach_id, effective_from)
+SELECT id, 40.00, coach_id, '2026-05-15' FROM classes WHERE id = 'b2000000-0000-0000-0000-000000000001';
+
 GRANT EXECUTE ON FUNCTION pg_temp.parent(TEXT)        TO service_role;
+GRANT EXECUTE ON FUNCTION pg_temp.priced(NUMERIC, DATE, TEXT) TO service_role;
 GRANT EXECUTE ON FUNCTION pg_temp.item(NUMERIC, TEXT)  TO service_role;
 GRANT EXECUTE ON FUNCTION pg_temp.make(TEXT, JSONB)    TO service_role;
 
@@ -182,6 +190,24 @@ SELECT throws_ok(pg_temp.make('2026-04', jsonb_build_array(pg_temp.item(30))), '
   'a credit step that fails refuses the whole invoice');
 SELECT is((SELECT count(*)::int FROM invoices WHERE billing_month = '2026-04'
              AND tenant_id = '99999999-0000-0000-0000-0000000000f1'), 0, 'and leaves no invoice row behind either');
+
+RESET ROLE;
+UPDATE parent_tenant_balances SET debit_balance = 0
+ WHERE tenant_id = '99999999-0000-0000-0000-0000000000f1';
+DELETE FROM credit_applications WHERE credit_note_id = '11110000-0000-0000-0000-000000000001' AND debited_at IS NOT NULL;
+SET LOCAL ROLE service_role;
+SELECT throws_ok(pg_temp.make('2026-05', jsonb_build_array(pg_temp.priced(30, '2026-05-14'), pg_temp.priced(30, '2026-05-15'))),
+  'PR001', 'a class price changed after this invoice was worked out', 'one lesson at an old price refuses the whole invoice');
+SELECT is((SELECT count(*)::int FROM invoices WHERE billing_month = '2026-05'
+             AND tenant_id = '99999999-0000-0000-0000-0000000000f1'), 0, 'and leaves no invoice row behind');
+SELECT throws_ok(pg_temp.make('2026-05', jsonb_build_array(pg_temp.priced(30, '2026-05-14', '00000000-0000-4000-8000-000000000000'))),
+  'PR001', 'a class price changed after this invoice was worked out', 'a line priced by a class that is gone is refused');
+SELECT lives_ok(pg_temp.make('2026-05', jsonb_build_array(pg_temp.priced(30, '2026-05-14'), pg_temp.priced(40, '2026-05-15'))),
+  'each lesson is checked against the price on its own date');
+SELECT lives_ok(pg_temp.make('2026-06', jsonb_build_array(pg_temp.item(18) || '{"price_class_id": null}'::jsonb)),
+  'a line at a trial price is not checked against the class price');
+SELECT lives_ok(pg_temp.make('2026-07', jsonb_build_array(pg_temp.item(18))),
+  'lines from the engine version before this one are still accepted');
 
 SELECT * FROM finish();
 ROLLBACK;

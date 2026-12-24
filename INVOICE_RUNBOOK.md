@@ -274,6 +274,8 @@ month emails it — a stale bill for a month already paid. Count first with the 
 - **"N families were not billed: their invoices could not be saved"** means the save failed, not the marking. Nothing
   was half-written and the month stays open. Press Generate again: families already billed are skipped. If it fails
   twice, stop and escalate; do not edit invoices or balances by hand.
+- **"A class price changed while the invoices were being made"** means someone saved a price during the run. Those families
+  were not billed at the old price. Press Generate again: they are billed at the new one.
 - **A finished month gets "closed" (sealed).** When a run leaves every class
   marked, every parent invoiced and nothing failed, the month is recorded in
   `billing_periods` and later runs skip it with *"already_complete"*. The

@@ -119,13 +119,13 @@ async function generateForTenant(
 
   const tTally = performance.now();
 
-  const { invoicesCreated, invoiceWritesFailed } = await writeInvoices(supabase, parentItems, {
+  const { invoicesCreated, invoiceWritesFailed, pricesChanged } = await writeInvoices(supabase, parentItems, {
     tenantId, billingMonth, deferredParents, created, log,
   });
 
   return await sealAndReport(supabase, {
     tenantId, billingMonth, mode, force, classesComplete, classesIncomplete, deferredParents,
-    unclaimedBillable, unclaimedStudents, invoicesCreated, invoiceWritesFailed, created, log,
-    tStart, tGuards, tTally,
+    unclaimedBillable, unclaimedStudents, invoicesCreated, invoiceWritesFailed, pricesChanged,
+    created, log, tStart, tGuards, tTally,
   });
 }

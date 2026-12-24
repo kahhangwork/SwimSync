@@ -366,6 +366,9 @@ jobs:
       - name: Absence notices and Not received — a save at the same moment is refused, not lost
         run: supabase/tests/http/notice_payment_race.sh
 
+      - name: A class price saved while invoices are written — one waits for the other (two sessions)
+        run: supabase/tests/http/price_invoice_race.sh
+
       - name: .or() search values stay literal against real PostgREST (§7.217)
         run: supabase/tests/http/or_value_probe.sh
 

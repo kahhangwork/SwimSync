@@ -309,6 +309,7 @@ export function tallyClasses(input: TallyInput) {
             class_title: isGuest ? `${cls.title} (make-up)` : cls.title,
             session_date: sessionDate,
             student_name: studentNameById.get(ps.student_id) ?? null,
+            price_class_id: pricedBy?.class_id ?? null,
           });
         }
       }

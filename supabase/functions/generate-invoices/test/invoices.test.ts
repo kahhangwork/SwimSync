@@ -11,6 +11,7 @@ const item = (session_date: string, amount: number, student_id = "child-1"): Inv
   class_title: "Sat Beginners",
   session_date,
   student_name: "Alice",
+  price_class_id: "class-sat",
 });
 
 const SETTLED: Record<string, { credit_applied: number; balance_adjustment: number; net_amount: number }> = {
@@ -45,7 +46,7 @@ Deno.test("invoice email figures: the lessons total is each family's own lessons
     ["parent-a", [item("2026-12-05", 30), item("2026-12-12", 45.5)]],
     ["parent-b", [item("2026-12-05", 22, "child-2")]],
   ]));
-  assertEquals(result, { invoicesCreated: 2, invoiceWritesFailed: 0 });
+  assertEquals(result, { invoicesCreated: 2, invoiceWritesFailed: 0, pricesChanged: 0 });
   assertEquals(
     created.map((c) => [c.parent_id, c.gross, c.credit, c.balance_adjustment, c.net]),
     [["parent-a", 75.5, 10, 5, 70.5], ["parent-b", 22, 7, 0, 15]],

@@ -1585,6 +1585,12 @@ they press Generate again. Anyone else is told who to ask. *(implemented 2026-12
 type, here and on the class form. The message also names children with no parent account, whose lessons the counts leave out. A free trial, a trial at its own rate, a lesson paid by a package and a family already
 invoiced for the month don't stop it. If an automatic run stops for this, nobody is emailed (`BACKLOG.md`).
 
+#### A class price saved while invoices are being made *(implemented 2026-12-24)*
+
+An invoice is never written at a price that has just changed. If a price is saved after a run has worked out a family's lessons, that family is left out and the
+result says a class price changed. The month stays open, and pressing Generate again bills them at the new price. If the invoice is written first, the price
+change is refused, because the lesson is already on an invoice. Three rare ways past that refusal are in `BACKLOG.md`, *Small gaps left by the price and coach split*.
+
 #### An invoice keeps the name it was issued with *(implemented 2026-07-19)*
 
 Each invoice line records the student's name **as invoiced**, and each credit note

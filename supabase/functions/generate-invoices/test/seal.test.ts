@@ -13,6 +13,7 @@ import {
   getInvoice,
   checkInvariants,
   withBadLineItem,
+  withPriceSavedMidRun,
   svc,
 } from "./helpers.ts";
 
@@ -253,6 +254,31 @@ Deno.test("seal: a failed invoice write leaves NOTHING behind, and the next run 
     const { count } = await s.db
       .from("invoice_items").select("id", { count: "exact", head: true }).eq("invoice_id", inv!.id);
     assertEquals(count, 1, "the sealed invoice carries its line item");
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("price saved mid-run: the family is not billed at the old price, and the next run uses the new one", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2027-09") });
+  try {
+    const a = await s.addSession("2027-09-04"); await s.mark(a, "present");
+    await s.completeMonth("2027-09");
+    const opts = { tenant_id: s.tenantId, mode: "manual" as const, billing_month: "2027-09", now: s.now };
+
+    const raced = await generateInvoices(withPriceSavedMidRun(s.db, s.classId, 45), opts);
+    assertEquals(raced.invoices_created, 0);
+    assertEquals(raced.sealed, false);
+    assertEquals(raced.status, "invoice_write_failed");
+    assertEquals(
+      raced.message,
+      "A class price changed while the invoices were being made, so 1 family was not billed. Press Generate again."
+    );
+    assertEquals(await getInvoice(s.db, s.parentId, "2027-09"), null);
+
+    const retried = await generateInvoices(s.db, opts);
+    assertEquals(retried.sealed, true);
+    assertEquals((await getInvoice(s.db, s.parentId, "2027-09"))!.gross, 45);
   } finally {
     await s.teardown();
   }

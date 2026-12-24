@@ -112,4 +112,5 @@ export type InvoiceItem = {
   class_title: string;
   session_date: string;
   student_name: string | null;
+  price_class_id: string | null;
 };

@@ -5,7 +5,11 @@ import * as repo from "../dao/billing.repo.ts";
 import type { CreatedInvoice, GenerateResult, UnclaimedStudent } from "../types.ts";
 import { timingsSince } from "./timings.ts";
 
-function writeFailedMessage(families: number): string {
+function writeFailedMessage(families: number, pricesChanged: number): string {
+  if (pricesChanged === families) {
+    return `A class price changed while the invoices were being made, so ` +
+      `${families === 1 ? "1 family was" : `${families} families were`} not billed. Press Generate again.`;
+  }
   return families === 1
     ? "1 family was not billed: the invoice could not be saved. Press Generate again."
     : `${families} families were not billed: their invoices could not be saved. Press Generate again.`;
@@ -25,6 +29,7 @@ export async function sealAndReport(
     unclaimedStudents: UnclaimedStudent[];
     invoicesCreated: number;
     invoiceWritesFailed: number;
+    pricesChanged: number;
     created: CreatedInvoice[];
     log: unknown[];
     tStart: number;
@@ -44,6 +49,7 @@ export async function sealAndReport(
     unclaimedStudents,
     invoicesCreated,
     invoiceWritesFailed,
+    pricesChanged,
     created,
     log,
     tStart,
@@ -95,7 +101,7 @@ export async function sealAndReport(
             `The month has been left OPEN — generate again once attendance is marked.`,
         }
       : {}),
-    ...(invoiceWritesFailed > 0 ? { message: writeFailedMessage(invoiceWritesFailed) } : {}),
+    ...(invoiceWritesFailed > 0 ? { message: writeFailedMessage(invoiceWritesFailed, pricesChanged) } : {}),
     results: log,
     created,
     timings_ms: timingsSince(tStart, tGuards, tTally, performance.now()),

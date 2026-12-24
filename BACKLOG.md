@@ -461,7 +461,8 @@ One admin moves a class to a new coach while another disables the old coach. The
 
 **Why:** the class ends up with, and pays, the wrong coach. It needs two saves in the same instant, so it is rare.
 
-**Notes:** `disable_coach` reads the classes without locking them. Add `FOR UPDATE` to its class loop. Found by review, not reproduced.
+**Notes:** `disable_coach` reads the classes without locking them. Add `FOR UPDATE` to its class loop. Found by review, not reproduced. Lock them all first, in `id` order:
+`create_invoice_with_items` locks a family's classes in that order, so today a disable during Generate can deadlock. One of the two is refused and trying again works.
 
 ### Restoring a holiday leaves its credit notes behind — **S** `[2026-12-24]`
 **Money.** *Void lessons* on a holiday replaces that day's marks, and makes a credit note for each lesson already invoiced. *Restore* only deletes the holiday marks.
@@ -473,12 +474,12 @@ The earlier marks don't come back and the credit notes stay.
 (`handle_attendance_update`). Also, removing a voided holiday from the list leaves its lessons voided and takes the *Restore* button away. Needs a migration. Until
 then, void the credit notes by hand, as the guide *Public holidays* says.
 
-### A price saved while invoices are being made can miss that run — **S** `[2026-12-23]`
-Generate reads the prices once. A price changed after that, and before the run finishes, is not on that run's invoices.
+### The billing engine reads at most 1,000 class prices — **S** `[2026-12-24]`
+`readClassRates` in `generate-invoices/dao/billing.repo.ts` doesn't page, and the API returns 1,000 rows at most.
 
-**Why:** the invoice shows the old price and can't be edited afterwards, only credited. Do this one first: it is the only gap in this group that can put a wrong amount on an invoice.
+**Why:** a school with more price and coach changes than that would have families refused on every run, with a message that a class price changed.
 
-**Notes:** older than the price and coach split. `set_class_price` checks for issued invoices, but can't see a run in progress. Let one wait for the other, per school.
+**Notes:** far off for any school today. Read it with `readAllIn`, as the other reads do. Found by review, not reproduced.
 
 ### A coach is never paid for a lesson marked after the month is paid — **S** `[2026-12-24]`
 **Money.** If a lesson is first marked, or changed to Present, after that month's pay is marked paid, the class's own coach never gets paid for it.

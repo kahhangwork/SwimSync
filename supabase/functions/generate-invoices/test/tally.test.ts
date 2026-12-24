@@ -6,7 +6,7 @@ const CATEGORY = "cat-group";
 
 type TrialRates = NonNullable<TallyInput["trialRates"]>;
 
-function paidTrialsOn(dates: string[], trialRates: TrialRates) {
+function paidTrialItems(dates: string[], trialRates: TrialRates) {
   const input: TallyInput = {
     tenantId: "tenant-1",
     monthStart: "2026-12-01",
@@ -44,8 +44,11 @@ function paidTrialsOn(dates: string[], trialRates: TrialRates) {
     studentNameById: new Map(dates.map((d) => [`child-${d}`, `Child ${d}`])),
   };
   const { parentItems } = tallyClasses(input);
-  return (parentItems.get("parent-1") ?? []).map((i) => [i.session_date, i.amount]);
+  return parentItems.get("parent-1") ?? [];
 }
+
+const paidTrialsOn = (dates: string[], trialRates: TrialRates) =>
+  paidTrialItems(dates, trialRates).map((i) => [i.session_date, i.amount]);
 
 const rate = (effective_from: string, amount: number, category_id = CATEGORY) =>
   ({ category_id, rate: amount, effective_from });
@@ -69,5 +72,12 @@ Deno.test("trial price: another class type's price is never used", () => {
   assertEquals(
     paidTrialsOn(["2026-12-12"], [rate("2026-01-01", 15), rate("2026-12-01", 99, "cat-private")]),
     [["2026-12-12", 15]],
+  );
+});
+
+Deno.test("price check: a paid trial names its class only when the class price was used", () => {
+  assertEquals(
+    paidTrialItems(["2026-12-05", "2026-12-12"], [rate("2026-12-12", 18)]).map((i) => [i.amount, i.price_class_id]),
+    [[30, CLASS_ID], [18, null]],
   );
 });

@@ -1952,6 +1952,9 @@ until a reset, so this caution stands.
 - **HTTP `supabase/tests/http/student_history_race.sh`** (11, CI) — two real sessions: a level is deleted while a child is moved off it, and
   a child is merged while two grades are being saved. One waits for the other, both save, and the newest history row is the truth. Red without
   the row lock in `record_level_deletion()` and without the table lock in `lock_student_merge()` (deadlock).
+- **HTTP `supabase/tests/http/price_invoice_race.sh`** (8, CI) — two real sessions: a class price is saved while an invoice for that class is
+  written, in both orders. One waits for the other, and the second is refused. Red without the class lock and price check in
+  `create_invoice_with_items()`. The engine's half is *price saved mid-run* in `seal.test.ts`.
 - **pgTAP `email_claim.test.sql`** (26) — the five delivery states + boundaries, both claim RPCs (SENDING refuses,
   MAY_HAVE_SENT only when manual), re-issue clears the claim, the invoice email-column pin, grants. Red without the
   pin / re-issue trigger (5 fail).
