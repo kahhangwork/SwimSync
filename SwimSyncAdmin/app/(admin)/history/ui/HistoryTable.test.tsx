@@ -117,7 +117,7 @@ describe("HistoryTable", () => {
     ["substitute_assigned", "lesson_session", "Substitute assigned"],
     ["substitute_changed", "lesson_session", "Substitute changed"],
     ["substitute_removed", "lesson_session", "Substitute removed"],
-    ["lesson_cancelled", "lesson_session", "Created lesson_session"],
+    ["lesson_cancelled", "lesson_session", "Created Lesson"],
   ])("says what %s means", (action, entity_type, label) => {
     render(
       <HistoryTable
