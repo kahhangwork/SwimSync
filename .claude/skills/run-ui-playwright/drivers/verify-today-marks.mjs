@@ -3,7 +3,7 @@ import os from "node:os";
 import path from "node:path";
 import {
   launch, loginExpo, gotoAuthed, tap, onTop, waitForAny, pollUntil, todaySg, sql, EXPO, todayText, openCard, openWeek,
-  childRow, markChild, saveLabel, saveMarks, unmarkedOnMarking,
+  childRow, markChild, saveLabel, saveMarks, saveIsOff, clickSaveEvenIfOff, unmarkedOnMarking,
 } from "./lib.mjs";
 
 for (const u of [EXPO]) {
@@ -69,7 +69,6 @@ async function refreshed(before) {
 }
 
 const press = (scope, name) => tap(scope.getByRole("button", { name, exact: true }), name);
-const saveIsOff = (card) => onTop(card.getByTestId("lesson-save")).evaluate((e) => !!e.closest('[aria-disabled="true"], :disabled'));
 const done = async (classId) => {
   const row = onTop(page.getByTestId(`done-row-${classId}-${today}`));
   await waitForAny(row, { timeout: 15000 }).catch(() => {});
@@ -114,7 +113,7 @@ try {
   await page.waitForTimeout(400);
   check("All present asks free or paid for the trial, and Save is off until then",
     (await saveLabel(card)) === "Choose free or paid for Tia" && (await saveIsOff(card)), await saveLabel(card));
-  await onTop(card.getByTestId("lesson-save")).evaluate((e) => e.click());
+  await clickSaveEvenIfOff(card);
   await page.waitForTimeout(1500);
   check("pressing Save anyway writes nothing", written() === NOTHING, written());
   await page.screenshot({ path: shot("ask"), fullPage: true });
