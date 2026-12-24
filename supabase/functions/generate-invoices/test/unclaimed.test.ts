@@ -1,7 +1,7 @@
 
-import { assertEquals, assert } from "https://deno.land/std@0.208.0/assert/mod.ts";
+import { assertEquals, assert, assertRejects } from "https://deno.land/std@0.208.0/assert/mod.ts";
 import { generateInvoices } from "../core.ts";
-import { newScenario, monthEnded, getInvoice } from "./helpers.ts";
+import { newScenario, monthEnded, getInvoice, unreadable } from "./helpers.ts";
 
 Deno.test("TRIPWIRE: no unclaimed students → billing and sealing unchanged", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2026-10") });
@@ -213,6 +213,159 @@ Deno.test("an ongoing unclaimed student blocks for every lesson attended", async
       "the run must name the student so the admin can act on it"
     );
   } finally {
+    await s.teardown();
+  }
+});
+
+for (const kind of ["paid_outside", "written_off"] as const) {
+  Deno.test(`a parent who joins after a lesson was settled (${kind}) is billed only for the lessons after it`, async () => {
+    const s = await newScenario({ price: 30, billing: monthEnded("2027-06") });
+    try {
+      const child = await s.addUnclaimedStudent({ name: "Joined Late", enrolment: "ongoing" });
+      for (const d of ["2027-06-05", "2027-06-12", "2027-06-19"]) {
+        const sess = await s.addSession(d);
+        await s.mark(sess, "present");
+        await s.mark(sess, "present", child);
+      }
+      await s.settle(child, { through: "2027-06-12", kind, amount: 60 });
+      await s.db.from("parent_students").insert({ parent_id: s.parentId, student_id: child }).throwOnError();
+      await s.completeMonth("2027-06");
+
+      const res = await generateInvoices(s.db, {
+        tenant_id: s.tenantId, mode: "manual", billing_month: "2027-06", now: s.now,
+      });
+
+      assertEquals(res.unclaimed_billable, 0);
+      assertEquals(res.sealed, true);
+      const inv = await getInvoice(s.db, s.parentId, "2027-06");
+      const { data: items } = await s.db.from("invoice_items")
+        .select("student_id, session_date").eq("invoice_id", inv!.id).order("session_date");
+      assertEquals(items!.filter((i) => i.student_id === child).map((i) => i.session_date), ["2027-06-19"]);
+      assertEquals(items!.filter((i) => i.student_id !== child).length, 3, "a sibling's lessons are untouched");
+      assertEquals(inv!.gross, 120);
+    } finally {
+      await s.teardown();
+    }
+  });
+}
+
+Deno.test("a reversed settlement bills the parent who joined for every lesson", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2027-07") });
+  try {
+    const child = await s.addUnclaimedStudent({ name: "Joined Late", enrolment: "ongoing" });
+    const sess = await s.addSession("2027-07-03");
+    await s.mark(sess, "present");
+    await s.mark(sess, "present", child);
+    await s.settle(child, { through: "2027-07-03", reversed: true });
+    await s.db.from("parent_students").insert({ parent_id: s.parentId, student_id: child }).throwOnError();
+    await s.completeMonth("2027-07");
+
+    await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2027-07", now: s.now,
+    });
+
+    assertEquals((await getInvoice(s.db, s.parentId, "2027-07"))!.gross, 60);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("a month whose only lessons were settled seals without an invoice", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2027-08") });
+  try {
+    const sess = await s.addSession("2027-08-07");
+    await s.mark(sess, "present");
+    await s.settle(s.studentId, { through: "2027-08-07" });
+    await s.completeMonth("2027-08");
+
+    const res = await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2027-08", now: s.now,
+    });
+
+    assertEquals(res.invoices_created, 0);
+    assertEquals(res.sealed, true);
+    assertEquals(await getInvoice(s.db, s.parentId, "2027-08"), null);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("settlements that cannot be read stop the run before anything is invoiced", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2027-09") });
+  try {
+    const sess = await s.addSession("2027-09-04");
+    await s.mark(sess, "present");
+    await s.completeMonth("2027-09");
+
+    await assertRejects(
+      () => generateInvoices(unreadable(s.db, "student_settlements"), {
+        tenant_id: s.tenantId, mode: "manual", billing_month: "2027-09", now: s.now,
+      }),
+      Error,
+      "student_settlements",
+    );
+    assertEquals(await getInvoice(s.db, s.parentId, "2027-09"), null);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("a blocked run counts lessons with no parent, but names nobody to settle until every class is marked", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2027-10") });
+  try {
+    const child = await s.addUnclaimedStudent({ name: "No Parent", enrolment: "ongoing" });
+    const { data: later } = await s.db.from("classes").insert({
+      coach_id: s.coachId, title: `Half marked ${s.tag}`, day_of_week: "sunday", start_time: "09:00", end_time: "10:00",
+      location_id: s.locationId, price_per_lesson: 30, category_id: s.categoryId,
+    }).select("id").single().throwOnError();
+    await s.db.from("student_class_enrolments").insert({
+      student_id: child, class_id: later!.id, is_active: true, enrolled_at: "2027-10-01",
+    }).throwOnError();
+    const { data: half } = await s.db.from("lesson_sessions").insert({
+      class_id: later!.id, session_date: "2027-10-03", status: "scheduled",
+    }).select("id").single().throwOnError();
+    await s.mark(half!.id, "present", child);
+    const sess = await s.addSession("2027-10-16");
+    await s.mark(sess, "present");
+    await s.mark(sess, "present", child);
+    await s.completeMonth("2027-10");
+
+    const blocked = await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2027-10", now: s.now,
+    });
+    assertEquals([blocked.status, blocked.unclaimed_billable, blocked.unclaimed_students], ["incomplete_attendance", 1, undefined]);
+
+    await s.completeMonth("2027-10", later!.id);
+    const complete = await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2027-10", now: s.now,
+    });
+    assertEquals(
+      (complete.unclaimed_students ?? []).map((u) => [u.student_id, u.lessons, u.earliest_session_date, u.latest_session_date]),
+      [[child, 2, "2027-10-03", "2027-10-16"]],
+    );
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("another school's settlement never removes a lesson from this school's invoice", async () => {
+  const s = await newScenario({ price: 30, billing: monthEnded("2027-11") });
+  const other = await newScenario({ price: 30 });
+  let settlement: string | null = null;
+  try {
+    const sess = await s.addSession("2027-11-06");
+    await s.mark(sess, "present");
+    settlement = await other.settle(s.studentId, { through: "2027-11-30" });
+    await s.completeMonth("2027-11");
+
+    await generateInvoices(s.db, {
+      tenant_id: s.tenantId, mode: "manual", billing_month: "2027-11", now: s.now,
+    });
+
+    assertEquals((await getInvoice(s.db, s.parentId, "2027-11", s.tenantId))?.gross, 30);
+  } finally {
+    if (settlement) await s.db.from("student_settlements").delete().eq("id", settlement);
+    await other.teardown();
     await s.teardown();
   }
 });

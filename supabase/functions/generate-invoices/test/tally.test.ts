@@ -25,7 +25,7 @@ function paidTrialItems(dates: string[], trialRates: TrialRates) {
     }] as unknown as TallyInput["classes"],
     makeupRows: [],
     classRates: [{
-      class_id: CLASS_ID, price_per_lesson: 30, paid_coach_id: "coach-1", effective_from: "2000-01-01",
+      id: "rate-1", class_id: CLASS_ID, price_per_lesson: 30, paid_coach_id: "coach-1", effective_from: "2000-01-01",
     }],
     trialRates,
     sessionsByClass: new Map([[CLASS_ID, dates.map((d) => ({

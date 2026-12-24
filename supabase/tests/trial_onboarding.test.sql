@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(36);
+SELECT plan(38);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE TEMP TABLE td AS
@@ -264,5 +264,19 @@ SELECT lives_ok(
              (SELECT id FROM students WHERE full_name='Trial Kid'),
              '2026-08-01','paid_outside',30,'66000000-0000-0000-0000-0000000000a1') $$,
   'the owning business admin CAN record a settlement');
+
+RESET ROLE;
+INSERT INTO students (id, full_name, tenant_id, assignment_status)
+VALUES ('66000000-0000-0000-0000-00000000b0b1', 'Kid at B', '66666666-0000-0000-0000-000000000002', 'unassigned');
+SET ROLE authenticated;
+SELECT throws_ok(
+  $$ INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
+     VALUES ('66666666-0000-0000-0000-000000000001', '66000000-0000-0000-0000-00000000b0b1',
+             '2026-08-01','paid_outside',30,'66000000-0000-0000-0000-0000000000a1') $$,
+  '23514', 'that child is not at this school', 'an admin cannot settle lessons of a child at another school');
+SELECT throws_ok(
+  $$ UPDATE student_settlements SET student_id = '66000000-0000-0000-0000-00000000b0b1'
+      WHERE tenant_id = '66666666-0000-0000-0000-000000000001' $$,
+  '23514', 'that child is not at this school', 'nor point an existing settlement at one');
 
 ROLLBACK;

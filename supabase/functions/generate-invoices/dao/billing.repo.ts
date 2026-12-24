@@ -40,22 +40,30 @@ export function readClasses(supabase: Db, tenantId: string) {
 }
 
 export function readMakeups(supabase: Db, tenantId: string, monthStart: string, monthEnd: string) {
-  return supabase
-    .from("makeup_bookings")
-    .select("student_id, class_id, session_date, home_class_id")
-    .eq("tenant_id", tenantId)
-    .is("cancelled_at", null)
-    .gte("session_date", monthStart)
-    .lte("session_date", monthEnd);
+  return readPaged(
+      () =>
+        supabase
+          .from("makeup_bookings")
+          .select("id, student_id, class_id, session_date, home_class_id", { count: "exact" })
+          .eq("tenant_id", tenantId)
+          .is("cancelled_at", null)
+          .gte("session_date", monthStart)
+          .lte("session_date", monthEnd),
+      "id",
+      "makeup_bookings"
+    );
 }
 
 export function readClassRates(supabase: Db, classes: readonly { id: string }[] | null) {
-  return supabase
-    .from("class_rates")
-    .select("class_id, price_per_lesson, paid_coach_id, effective_from")
-    .in("class_id", [
-      ...new Set((classes ?? []).map((c) => c.id as string)),
-    ]);
+  return readAllIn(
+      (classes ?? []).map((c) => c.id as string),
+      (ids) =>
+        supabase
+          .from("class_rates")
+          .select("id, class_id, price_per_lesson, paid_coach_id, effective_from", { count: "exact" })
+          .in("class_id", ids),
+      "class_rates"
+    );
 }
 
 export function readTrialRates(supabase: Db, tenantId: string) {
@@ -139,12 +147,18 @@ export function readStudentNamesIn(supabase: Db, studentIds: string[]) {
     );
 }
 
-export function readSettlements(supabase: Db, unclaimedStudentIds: string[]) {
-  return supabase
-      .from("student_settlements")
-      .select("student_id, settled_through")
-      .in("student_id", unclaimedStudentIds)
-      .is("reversed_at", null);
+export function readSettlementsIn(supabase: Db, tenantId: string, studentIds: string[]) {
+  return readAllIn(
+      studentIds,
+      (ids) =>
+        supabase
+          .from("student_settlements")
+          .select("id, student_id, settled_through", { count: "exact" })
+          .eq("tenant_id", tenantId)
+          .in("student_id", ids)
+          .is("reversed_at", null),
+      "student_settlements"
+    );
 }
 
 export function readUnsettledNames(supabase: Db, unsettled: readonly { student_id: string }[]) {

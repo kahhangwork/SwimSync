@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(31);
+SELECT plan(34);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 SELECT ok(
@@ -344,6 +344,40 @@ SELECT is(
       AND skill_id='a4000000-0000-0000-0000-000000000001'),
   'a2000000-0000-0000-0000-0000000000a2'::uuid,
   'a bare student_id repoint PRESERVES the original grader');
+
+INSERT INTO auth.users (instance_id, id, aud, role, email, encrypted_password,
+  email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at,
+  updated_at, confirmation_token, recovery_token, email_change_token_new, email_change)
+VALUES
+  ('00000000-0000-0000-0000-000000000000','a2000000-0000-0000-0000-0000000000a9',
+   'authenticated','authenticated','skp-past-grader@test.local', crypt('x', gen_salt('bf')), app_now(),
+   '{"provider":"email"}', '{"full_name":"SKP Past Grader","role":"parent"}', app_now(), app_now(), '','','','');
+
+ALTER TABLE student_skill_progress DISABLE TRIGGER trg_skill_progress_tenant;
+UPDATE student_skill_progress SET graded_by = 'a2000000-0000-0000-0000-0000000000a9'
+ WHERE student_id = 'a7000000-0000-0000-0000-000000000002'
+   AND skill_id   = 'a4000000-0000-0000-0000-000000000001';
+ALTER TABLE student_skill_progress ENABLE TRIGGER trg_skill_progress_tenant;
+
+CREATE TEMP TABLE grade_before_login_deleted AS
+SELECT * FROM student_skill_progress
+ WHERE student_id = 'a7000000-0000-0000-0000-000000000002'
+   AND skill_id   = 'a4000000-0000-0000-0000-000000000001';
+
+SET LOCAL request.jwt.claims = '{"sub":"a2000000-0000-0000-0000-0000000000a1","role":"authenticated"}';
+SELECT lives_ok(
+  $$ DELETE FROM auth.users WHERE id = 'a2000000-0000-0000-0000-0000000000a9' $$,
+  'a coach''s login can be deleted');
+
+SELECT is(
+  (SELECT p.graded_at FROM student_skill_progress p JOIN grade_before_login_deleted b USING (id)),
+  (SELECT graded_at FROM grade_before_login_deleted),
+  'deleting the grader''s login keeps the date of the grade');
+
+SELECT is(
+  (SELECT p.graded_by FROM student_skill_progress p JOIN grade_before_login_deleted b USING (id)),
+  NULL,
+  'deleting the grader''s login does not name whoever deleted it as the grader');
 
 SELECT * FROM finish();
 ROLLBACK;
