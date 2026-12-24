@@ -1,10 +1,10 @@
 import { AlertTriangle } from "lucide-react";
 import { Tag } from "@/components/ui/Tag";
-import type { Todo } from "../types";
+import type { TodoList } from "../types";
 import { ActionLink } from "./ActionLink";
 import { CardHead } from "./CardHead";
 
-export function TodoCard({ state }: { state: { todos: Todo[]; unchecked: string[] } | null }) {
+export function TodoCard({ state }: { state: TodoList | null }) {
   const n = state?.todos.length ?? 0;
   return (
     <section data-testid="todo-card" className="rounded-card border border-border bg-surface">
@@ -15,7 +15,10 @@ export function TodoCard({ state }: { state: { todos: Todo[]; unchecked: string[
           Could not check: {state.unchecked.join(", ")}. Reload to try again.
         </p>
       )}
-      {state && n === 0 && state.unchecked.length === 0 && (
+      {state && state.checking.length > 0 && (
+        <p role="status" className="border-b border-divider px-4 py-3 text-body text-ink-muted">Still checking {state.checking.join(", ")}…</p>
+      )}
+      {state && n === 0 && state.unchecked.length === 0 && state.checking.length === 0 && (
         <p className="p-4 text-body text-ink-secondary">Nothing waiting. You&rsquo;re up to date.</p>
       )}
       <ul className="divide-y divide-divider">

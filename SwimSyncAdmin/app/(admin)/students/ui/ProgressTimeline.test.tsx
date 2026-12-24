@@ -181,3 +181,26 @@ it("nothing yet is said only when it was read", async () => {
   await press("Retry");
   expect(screen.getByText("No updates, grades or level changes yet.")).toBeTruthy();
 });
+
+it.each([
+  ["a take back", ["Take back", "Yes, take it back"], () => {}],
+  ["an edit", ["Edit", "Save"], () => fireEvent.change(box(), { target: { value: "Strong kick." } })],
+])("%s that saved but could not be read back never shows the old state as current", async (_what, [first, last], typeWords) => {
+  await open(false, [row({}), row({ entry_key: "update:u2", update_id: "u2", words: "Floats alone." })]);
+  const entry = within(screen.getAllByTestId("progress-update")[0]);
+  fireEvent.click(entry.getByRole("button", { name: first }));
+  typeWords();
+  rpc.studentTimeline.mockRejectedValueOnce(new Error("offline"));
+  await act(async () => fireEvent.click(entry.getByRole("button", { name: last })));
+  expect(screen.getAllByRole("alert").map((a) => a.textContent)).toEqual([
+    "Your change was saved, but the list could not be refreshed. Retry to see what the parent sees now. Retry",
+  ]);
+  expect(entry.queryByText("Shared")).toBeNull();
+  expect(entry.queryByText("Good kick.")).toBeNull();
+  expect(entry.getAllByRole("button").map((b) => b.textContent)).toEqual(["Retry"]);
+  expect(screen.getByText("Floats alone.")).toBeTruthy();
+  rpc.studentTimeline.mockResolvedValue(ok([row({ update_status: "taken_back", update_version: 3 })]));
+  await press("Retry");
+  expect(screen.getByText("Taken back")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+});

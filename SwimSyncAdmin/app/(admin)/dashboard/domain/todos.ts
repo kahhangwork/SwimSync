@@ -1,4 +1,4 @@
-import type { Todo, TodoArea, TodoKey, Waiting } from "../types";
+import type { Todo, TodoArea, TodoKey, TodoList, Waiting } from "../types";
 
 type Rule = Omit<Todo, "key" | "count" | "title" | "detail"> & {
   key: Exclude<TodoKey, "billing">;
@@ -40,16 +40,19 @@ export type TodoInput = {
   waiting: Partial<Record<Rule["key"], Waiting>>;
   billing: { summary: string | null; failed: boolean };
   allowed: (area: TodoArea) => boolean;
+  checking?: readonly Rule["key"][];
 };
 
-export function buildTodos({ waiting, billing, allowed }: TodoInput): { todos: Todo[]; unchecked: string[] } {
+export function buildTodos({ waiting, billing, allowed, checking: pending = [] }: TodoInput): TodoList {
   const todos: Todo[] = [];
   const unchecked: string[] = [];
+  const checking: string[] = [];
   for (const r of RULES) {
     if (allowed(r.area)) {
       const w = waiting[r.key] ?? null;
-      if (w === null) unchecked.push(CHECKED[r.key]);
-      else if (w.count > 0) {
+      if (pending.includes(r.key)) checking.push(CHECKED[r.key]);
+      else if (w === null) unchecked.push(CHECKED[r.key]);
+      if (w !== null && w.count > 0) {
         todos.push({
           key: r.key,
           count: w.count,
@@ -68,7 +71,7 @@ export function buildTodos({ waiting, billing, allowed }: TodoInput): { todos: T
       }
     }
   }
-  return { todos, unchecked };
+  return { todos, unchecked, checking };
 }
 
 export function countLowPackages(rows: Iterable<{ low: boolean; packageId: string | null; parentId: string }>): number {

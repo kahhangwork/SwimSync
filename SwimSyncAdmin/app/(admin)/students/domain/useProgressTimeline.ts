@@ -32,13 +32,16 @@ export function useProgressTimeline(studentId: string) {
   const [takingBack, setTakingBack] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<{ id: string; message: string } | null>(null);
+  const [unread, setUnread] = useState<readonly string[]>([]);
   const saving = useRef(false);
 
   const reload = useGuardedLoad(async (isStale) => {
     const next = await read(studentId);
     if (isStale()) return;
     setFailed(!next);
-    if (next) setEntries(next);
+    if (!next) return;
+    setEntries(next);
+    setUnread([]);
   });
 
   useEffect(() => {
@@ -53,7 +56,10 @@ export function useProgressTimeline(studentId: string) {
     try {
       const message = await problemWith(request);
       if (message) setProblem({ id, message });
-      else setEditing(null);
+      else {
+        setEditing(null);
+        setUnread((ids) => [...ids, id]);
+      }
       setTakingBack(null);
       await reload();
     } finally {
@@ -77,6 +83,7 @@ export function useProgressTimeline(studentId: string) {
     editing,
     editingGone: editing !== null && !current,
     takingBack,
+    unread,
     busy,
     problem,
     reload,

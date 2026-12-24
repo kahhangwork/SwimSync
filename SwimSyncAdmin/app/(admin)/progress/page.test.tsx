@@ -99,6 +99,20 @@ describe("waiting for review", () => {
     expect(h.rpc.shareUpdate.mock.calls.at(-1)).toEqual(["u1", 2, "Strong kick."]);
   });
 
+  it("two records joined while typing: names the child it now belongs to, never blames the coach, and keeps the words", async () => {
+    await open();
+    type("Ava Tan", "Strong kick.");
+    h.rpc.shareUpdate.mockResolvedValueOnce(failed(CHANGED));
+    h.rpc.reviewQueue.mockResolvedValue(ok([{ ...ava, update_version: 2, student_id: "s9", student_name: "Ava Tan Li" }, kai]));
+    await press("Ava Tan", "Share with parent");
+    const moved = card("Ava Tan Li");
+    expect(moved.getByText("This update now belongs to Ava Tan Li's record. Your words are kept below.")).toBeTruthy();
+    expect(moved.queryByText(/The coach changed/)).toBeNull();
+    expect(box("Ava Tan Li").value).toBe("Strong kick.");
+    await press("Ava Tan Li", "Share with parent");
+    expect(h.rpc.shareUpdate.mock.calls.at(-1)).toEqual(["u1", 2, "Strong kick."]);
+  });
+
   it("the coach's new words can be taken instead", async () => {
     await open();
     type("Ava Tan", "Strong kick.");

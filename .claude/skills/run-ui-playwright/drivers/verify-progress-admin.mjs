@@ -34,6 +34,7 @@ async function shoot(page, name) {
 }
 const fits = (page) => page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth);
 async function bothSizes(page, name) {
+  await page.waitForTimeout(400);
   await shoot(page, `${name}-desktop`);
   await page.setViewportSize(PHONE);
   await page.waitForTimeout(500);

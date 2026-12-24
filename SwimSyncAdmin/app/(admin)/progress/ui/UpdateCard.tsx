@@ -23,6 +23,7 @@ export function UpdateCard(p: Props) {
   const id = useId();
   const refusal = wordsProblem(card.words);
   const saving = p.busy === card.id;
+  const compare = card.state === "changed" || card.state === "moved";
   const label = card.state === "open" ? "What the parent will read" : "What you typed";
 
   return (
@@ -38,6 +39,11 @@ export function UpdateCard(p: Props) {
           The coach changed this update after you started typing. Your words are kept below.
         </p>
       )}
+      {card.state === "moved" && (
+        <p className="mt-3 rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
+          This update now belongs to {row.student_name}&apos;s record. Your words are kept below.
+        </p>
+      )}
       {card.state === "gone" && (
         <p className="mt-3 rounded-card border border-status-warning-border bg-status-warning-bg px-3 py-2 text-body text-status-warning-text">
           This update is no longer waiting. It was already checked, or the coach deleted it. {row.student_name}&apos;s Swimming tab in Students shows what was shared. Your words are kept below.
@@ -48,9 +54,9 @@ export function UpdateCard(p: Props) {
         <p className={`mt-3 ${WORDS}`}>{row.words}</p>
       ) : (
         <>
-          <div className={card.state === "changed" ? "mt-3 grid gap-4 md:grid-cols-2" : "mt-3"}>
+          <div className={compare ? "mt-3 grid gap-4 md:grid-cols-2" : "mt-3"}>
             <div>
-              <label htmlFor={id} className="text-label font-medium text-ink-muted">{label}</label>
+              <label htmlFor={id} className="block text-label font-medium text-ink-muted">{label}</label>
               <textarea
                 id={id}
                 rows={4}
@@ -60,12 +66,12 @@ export function UpdateCard(p: Props) {
                 className="mt-1 block w-full rounded-control border border-border-strong bg-surface px-3 py-2 text-body text-ink read-only:bg-ground focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary"
               />
             </div>
-            {card.state === "changed" && (
+            {compare && (
               <div data-testid="new-words">
-                <p className="text-label font-medium text-ink-muted">The coach&apos;s new words</p>
+                <p className="text-label font-medium text-ink-muted">{card.state === "moved" ? "The coach's words" : "The coach's new words"}</p>
                 <p className={`mt-1 rounded-control border border-border bg-ground px-3 py-2 ${WORDS}`}>{row.words}</p>
                 <Button variant="outline" size="sm" className="mt-2" disabled={saving} onClick={() => p.onForget(card.id)}>
-                  Use the coach&apos;s new words
+                  {card.state === "moved" ? "Use the coach's words" : "Use the coach's new words"}
                 </Button>
               </div>
             )}

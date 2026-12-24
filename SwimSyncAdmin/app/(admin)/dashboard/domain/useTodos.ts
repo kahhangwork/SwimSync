@@ -9,8 +9,8 @@ import {
   loadUnassigned,
 } from "../dao/dashboard.repo";
 import { progressReviewCount, studentPackageCoverage } from "../dao/dashboard.rpc";
-import type { Todo, Waiting } from "../types";
-import { buildTodos, countLowPackages } from "./todos";
+import type { TodoList, Waiting } from "../types";
+import { buildTodos, countLowPackages, type TodoInput } from "./todos";
 import { loadBillingAlert } from "./billingAlert";
 import type { DashboardAccess } from "./useDashboardAccess";
 
@@ -28,17 +28,25 @@ async function progressToCheck(): Promise<Waiting> {
   }
 }
 
-export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
-  const [state, setState] = useState<{ todos: Todo[]; unchecked: string[] } | null>(null);
+export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number): TodoList | null {
+  const [loaded, setLoaded] = useState<TodoInput | null>(null);
+  const [progress, setProgress] = useState<{ waiting: Waiting; checking: boolean }>({ waiting: null, checking: true });
 
   useEffect(() => {
     if (!tenantId) return;
     let stale = false;
+    let progressAnswered = false;
     const billing = allowed("billing");
     const packages = allowed("packages");
 
+    void progressToCheck().then((waiting) => {
+      if (stale) return;
+      progressAnswered = true;
+      setProgress({ waiting, checking: false });
+    });
+
     void (async () => {
-      const [unmarked, claims, unassigned, overdue, claimed, claimedPackages, coverage, alert, progress] = await Promise.all([
+      const [unmarked, claims, unassigned, overdue, claimed, claimedPackages, coverage, alert] = await Promise.all([
         fetchUnmarkedLessonCount(tenantId),
         countPendingClaims(),
         loadUnassigned(),
@@ -47,11 +55,10 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
         packages ? loadClaimedPackages() : null,
         packages ? studentPackageCoverage() : null,
         billing ? loadBillingAlert(tenantId) : { summary: null, failed: false },
-        progressToCheck(),
       ]);
       if (stale) return;
-      setState(
-        buildTodos({
+      if (!progressAnswered) setProgress((last) => ({ ...last, checking: true }));
+      setLoaded({
           allowed,
           billing: alert,
           waiting: {
@@ -66,15 +73,19 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
               coverage === null || coverage.error
                 ? null
                 : { count: countLowPackages(coverageByStudent(coverage.data).values()), names: [] },
-            progress,
           },
-        })
-      );
+        });
     })();
     return () => {
       stale = true;
     };
   }, [tenantId, tick]);
 
-  return state;
+  if (!loaded) return null;
+  return buildTodos({
+    ...loaded,
+    allowed,
+    waiting: { ...loaded.waiting, progress: progress.waiting },
+    checking: progress.checking ? ["progress"] : [],
+  });
 }

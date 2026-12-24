@@ -4,6 +4,7 @@ import { Button } from "@/components/Button";
 import { Tag, type Tone } from "@/components/ui/Tag";
 import type { ProgressUpdate, UpdateStatus } from "../domain/progressTimeline";
 import type { ProgressModel } from "../domain/useProgressTimeline";
+import { Failed } from "./Failed";
 import { UpdateEditor } from "./UpdateEditor";
 import { UpdateHistory } from "./UpdateHistory";
 
@@ -22,6 +23,19 @@ export function UpdateEntry({ when, update, progress: p, readOnly }: Props) {
   const editing = p.editing?.seen.id === update.id ? p.editing : null;
   const takingBack = p.takingBack === update.id;
   const locked = p.busy || p.editing !== null || p.takingBack !== null;
+
+  if (p.unread.includes(update.id)) {
+    return (
+      <>
+        <p className="text-body-secondary text-ink-secondary">{when}</p>
+        {p.refreshFailed ? (
+          <Failed onRetry={p.reload}>Your change was saved, but the list could not be refreshed. Retry to see what the parent sees now.</Failed>
+        ) : (
+          <p role="status" className="text-ink-muted">Saved. Loading the latest…</p>
+        )}
+      </>
+    );
+  }
 
   return (
     <>

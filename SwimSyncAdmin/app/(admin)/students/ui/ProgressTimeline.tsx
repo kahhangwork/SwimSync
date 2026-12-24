@@ -2,6 +2,7 @@ import { ArrowUp, Check, Flag, MessageCircle, type LucideIcon } from "lucide-rea
 import { Button } from "@/components/Button";
 import { useProgressTimeline } from "../domain/useProgressTimeline";
 import type { TimelineEntry } from "../domain/progressTimeline";
+import { Failed } from "./Failed";
 import { UpdateEntry } from "./UpdateEntry";
 
 const LOOK: Record<TimelineEntry["look"], { icon: LucideIcon; box: string }> = {
@@ -11,15 +12,6 @@ const LOOK: Record<TimelineEntry["look"], { icon: LucideIcon; box: string }> = {
   level: { icon: Flag, box: "bg-status-neutral-bg text-status-neutral-text" },
 };
 
-function Failed({ children, onRetry }: { children: React.ReactNode; onRetry: () => Promise<void> }) {
-  return (
-    <p role="alert" className="mb-3 text-status-danger-text">
-      {children}{" "}
-      <button type="button" className="font-semibold text-primary hover:underline" onClick={() => onRetry()}>Retry</button>
-    </p>
-  );
-}
-
 export function ProgressTimeline({ studentId, readOnly }: { studentId: string; readOnly?: boolean }) {
   const p = useProgressTimeline(studentId);
   return (
@@ -27,7 +19,7 @@ export function ProgressTimeline({ studentId, readOnly }: { studentId: string; r
       <h3 className="mb-2 text-label font-semibold uppercase tracking-wide text-ink-muted">Progress</h3>
       {p.status === "loading" && <p className="text-ink-muted">Loading progress…</p>}
       {p.status === "failed" && <Failed onRetry={p.reload}>Could not load progress.</Failed>}
-      {p.refreshFailed && <Failed onRetry={p.reload}>Could not refresh progress, so it may be out of date.</Failed>}
+      {p.refreshFailed && p.unread.length === 0 && <Failed onRetry={p.reload}>Could not refresh progress, so it may be out of date.</Failed>}
       {p.status === "ready" && p.entries.length === 0 && <p className="text-ink-muted">No updates, grades or level changes yet.</p>}
       {p.editing && p.editingGone && (
         <div className="mb-4 rounded-card border border-status-warning-border bg-status-warning-bg p-3 text-status-warning-text">

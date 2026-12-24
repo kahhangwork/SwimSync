@@ -82,3 +82,24 @@ it("an admin who can only view reads the setting and can't change it", async () 
   fireEvent.click(screen.getByRole("switch"));
   expect(screen.queryByRole("button", { name: "Save changes" })).toBeNull();
 });
+
+it("off, on, 2 weeks and off again leaves nothing to save", async () => {
+  await open();
+  const toggle = screen.getByRole("switch");
+  fireEvent.click(toggle);
+  fireEvent.change(screen.getByLabelText("How often"), { target: { value: "2" } });
+  fireEvent.change(screen.getByLabelText("Weeks or months"), { target: { value: "week" } });
+  expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  fireEvent.click(toggle);
+  expect(screen.queryByTestId("save-bar")).toBeNull();
+});
+
+it("a saved schedule switched off and on again comes back as it was, with nothing to save", async () => {
+  h.rpc.loadProgressSettings.mockResolvedValue(reply(6, "week"));
+  await open();
+  fireEvent.click(screen.getByRole("switch"));
+  expect(screen.getByText("Unsaved changes")).toBeTruthy();
+  fireEvent.click(screen.getByRole("switch"));
+  expect(screen.getByLabelText<HTMLInputElement>("How often").value).toBe("6");
+  expect(screen.queryByTestId("save-bar")).toBeNull();
+});

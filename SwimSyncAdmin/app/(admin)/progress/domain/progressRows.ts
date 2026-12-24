@@ -46,12 +46,17 @@ export function groupByCoach(rows: readonly OverdueRow[]): CoachOverdue[] {
   return [...groups.values()];
 }
 
+function stateOf(row: ReviewRow, draft: Draft | undefined): ReviewCard["state"] {
+  if (!draft) return "open";
+  if (draft.row.student_id !== row.student_id) return "moved";
+  return draft.row.update_version === row.update_version ? "open" : "changed";
+}
+
 export function reviewCards(queue: readonly ReviewRow[], drafts: Record<string, Draft>): ReviewCard[] {
   const waiting = new Set(queue.map((row) => row.update_id));
   const open = queue.map((row): ReviewCard => {
     const draft = drafts[row.update_id];
-    const changed = draft !== undefined && draft.row.update_version !== row.update_version;
-    return { id: row.update_id, row, words: draft?.words ?? row.words, state: changed ? "changed" : "open" };
+    return { id: row.update_id, row, words: draft?.words ?? row.words, state: stateOf(row, draft) };
   });
   const gone = Object.values(drafts)
     .filter((draft) => !waiting.has(draft.row.update_id))

@@ -11,7 +11,7 @@ export type ReviewCard = {
   id: string;
   row: ReviewRow;
   words: string;
-  state: "open" | "changed" | "gone";
+  state: "open" | "changed" | "moved" | "gone";
 };
 
 export type Problem = { name: string; message: string };

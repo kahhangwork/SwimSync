@@ -16,7 +16,7 @@ export function UpdateEditor({ update, editing, progress: p }: { update: Progres
           <p className="mt-1 whitespace-pre-wrap break-words text-ink">{update.words}</p>
         </div>
       )}
-      <label htmlFor={id} className="text-label font-medium text-ink-muted">{changed ? "What you typed" : "What the parent will read"}</label>
+      <label htmlFor={id} className="block text-label font-medium text-ink-muted">{changed ? "What you typed" : "What the parent will read"}</label>
       <textarea
         id={id}
         rows={4}

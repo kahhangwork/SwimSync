@@ -15,6 +15,8 @@ export type Todo = {
   href: string;
 };
 
+export type TodoList = { todos: Todo[]; unchecked: string[]; checking: string[] };
+
 export type TodoArea = Extract<AdminArea, "operations" | "billing" | "packages">;
 
 export type TodayLesson = {
