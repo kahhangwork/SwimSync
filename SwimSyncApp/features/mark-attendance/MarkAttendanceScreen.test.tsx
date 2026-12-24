@@ -1,7 +1,7 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
 import { dayOfWeekOf } from "@/lib/lessonDates";
-import { calls, childrenMock, confirms, repoMock, resetHarness, toasts, when, writesIn } from "./testing/saveHarness";
+import { calls, childrenMock, confirms, expectNoWrites, repoMock, resetHarness, toasts, when, writesIn } from "./testing/saveHarness";
 
 const DATE = "2026-09-05";
 
@@ -400,6 +400,129 @@ describe("a parent has said the child can't come", () => {
     pressText("All present");
     await save();
     expect(written()).toEqual({ anna: "present", ben: "present" });
+  });
+
+  describe("and it changes while the lesson is open", () => {
+    const tell = (ids: string[]) =>
+      when("loadNotices", async () => ({ data: ids.map((student_id) => ({ student_id })), error: null }));
+    async function refused(text: RegExp) {
+      fireEvent.press(screen.getByTestId("lesson-save"));
+      await waitFor(() => expect(toasts().at(-1)).toEqual([expect.stringMatching(text), "error"]));
+      await waitFor(() => expect(screen.queryByText("Saving…")).toBeNull());
+      expectNoWrites();
+      expect(mockReplace).not.toHaveBeenCalled();
+    }
+
+    it("a late message fills in Absent and saves nothing; the next Save writes it", async () => {
+      await open({});
+      pressText("All present");
+      tell(["ben"]);
+      await refused(/^Not saved yet\. The school was just told that Ben Lim can't come, so Absent is filled in\. Check the marks/);
+      expect([on("Anna Tan: Present"), on("Ben Lim: Absent")]).toEqual([true, true]);
+      expect(row("ben").getByText("Parent informed")).toBeTruthy();
+      await save();
+      expect(written()).toEqual({ anna: "present", ben: "absent" });
+    });
+
+    it("the coach can still mark that child Present, because they came", async () => {
+      await open({});
+      pressText("All present");
+      tell(["ben"]);
+      await refused(/Ben Lim can't come/);
+      press("Ben Lim: Present");
+      await save();
+      expect(written()).toEqual({ anna: "present", ben: "present" });
+    });
+
+    it("a mark the coach tapped for one child is kept, and the coach is told once", async () => {
+      await open({});
+      press("Ben Lim: Present");
+      pressText("All present");
+      tell(["ben"]);
+      await refused(/^Not saved yet\. The school was just told that Ben Lim can't come\. Your mark is kept\. Check the marks/);
+      expect(on("Ben Lim: Present")).toBe(true);
+      expect(row("ben").getByText("Came after all")).toBeTruthy();
+      await save();
+      expect(written()).toEqual({ anna: "present", ben: "present" });
+    });
+
+    it("an Absent the coach tapped stays when the message is taken back", async () => {
+      await open({ told: ["ben"] });
+      press("Ben Lim: Present");
+      press("Ben Lim: Absent");
+      press("Anna Tan: Present");
+      tell([]);
+      await refused(/^Not saved yet\. Ben Lim can come after all\. Check the marks/);
+      expect(on("Ben Lim: Absent")).toBe(true);
+      await save();
+      expect(written()).toEqual({ anna: "present", ben: "absent" });
+    });
+
+    it("All absent stays when a message is taken back, because the coach saw nobody came", async () => {
+      await open({ told: ["ben"] });
+      pressText("All absent");
+      tell([]);
+      await refused(/Ben Lim can come after all/);
+      await save();
+      expect(written()).toEqual({ anna: "absent", ben: "absent" });
+    });
+
+    it("All present over a tapped Absent is no longer the coach's own mark for that child", async () => {
+      await open({});
+      press("Ben Lim: Absent");
+      pressText("All present");
+      act(() => confirms[0].onConfirm());
+      await waitFor(() => expect(on("Ben Lim: Present")).toBe(true));
+      tell(["ben"]);
+      await refused(/Ben Lim can't come, so Absent is filled in/);
+      expect(on("Ben Lim: Absent")).toBe(true);
+    });
+
+    it("a mark tapped on and off again is not the coach's own mark", async () => {
+      await open({});
+      press("Ben Lim: Present");
+      press("Ben Lim: Present");
+      pressText("All present");
+      tell(["ben"]);
+      await refused(/Ben Lim can't come, so Absent is filled in/);
+    });
+
+    it("a message taken back clears the Absent it filled in, and the coach marks the child", async () => {
+      await open({ told: ["ben"] });
+      press("Anna Tan: Present");
+      tell([]);
+      await refused(/^Not saved yet\. Ben Lim can come after all\. Check the marks/);
+      expect(saveLabel()).toBe("Mark Ben to save");
+      press("Ben Lim: Present");
+      await save();
+      expect(written()).toEqual({ anna: "present", ben: "present" });
+    });
+
+    it("a mark saved earlier is never changed by a late message", async () => {
+      await open({ saved: { anna: "present", ben: "present" } });
+      press("Anna Tan: Absent");
+      tell(["ben"]);
+      await save();
+      expect(written()).toEqual({ anna: "absent", ben: "present" });
+    });
+
+    it("a check that fails warns once, and pressing Save again saves", async () => {
+      await open({});
+      pressText("All present");
+      when("loadNotices", async () => ({ data: null, error: { message: "offline" } }));
+      await refused(/^Not saved yet\. Messages from parents could not be checked/);
+      expect(screen.getByText(/Messages from parents could not be loaded/)).toBeTruthy();
+      await save();
+      expect(written()).toEqual({ anna: "present", ben: "present" });
+    });
+
+    it("a rained out lesson does not wait for the check", async () => {
+      await open({});
+      pressText("Rained out");
+      tell(["ben"]);
+      await save();
+      expect(written()).toEqual({ anna: "cancelled_rain", ben: "cancelled_rain" });
+    });
   });
 });
 

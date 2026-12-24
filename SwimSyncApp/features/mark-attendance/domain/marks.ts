@@ -83,6 +83,20 @@ const bulk = (label: string): BulkState => {
   return { top: o.top, sub: o.sub };
 };
 
+export function noticeChanges(
+  students: readonly StudentRow[],
+  marks: Marks,
+  saved: Readonly<Record<string, string | null>>,
+  before: ReadonlySet<string>,
+  now: ReadonlySet<string>
+): { back: StudentRow[]; away: StudentRow[] } {
+  const fresh = markable(students, marks).filter((s) => !saved[s.id]);
+  return {
+    back: fresh.filter((s) => before.has(s.id) && !now.has(s.id) && markOf(marks[s.id]) === "away"),
+    away: fresh.filter((s) => !before.has(s.id) && now.has(s.id) && cameAnyway(markOf(marks[s.id]))),
+  };
+}
+
 export function allAbsent(students: readonly StudentRow[], marks: Marks): Marks {
   return applyBulkStatus(markable(students, marks).map((s) => s.id), marks, bulk("Absent"));
 }

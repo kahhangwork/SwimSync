@@ -32,7 +32,7 @@ FROM coaches co,
        ('7e0c1a55-0000-0000-0000-000000000001'::uuid, 'Makeup Home Sunday',
         'sunday',   '09:00', '10:00', 20.00),
        ('7e0c1a55-0000-0000-0000-000000000002'::uuid, 'Makeup Host Saturday',
-        'saturday', '11:00', '12:00', 25.00)
+        'saturday', '23:00', '23:45', 25.00)
      ) AS v(id, title, dow, t1, t2, price)
 WHERE co.profile_id = 'c0000000-0000-0000-0000-000000000001'
 ON CONFLICT (id) DO NOTHING;

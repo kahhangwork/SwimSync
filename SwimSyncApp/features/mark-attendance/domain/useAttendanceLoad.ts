@@ -205,6 +205,20 @@ export function useAttendanceLoad(id: string, date: string) {
     setLoading(false);
   }
 
+  async function refreshNotices(): Promise<ReadonlySet<string> | null> {
+    const token = loadToken.current;
+    const { data, error } = await loadNotices(id, date);
+    if (token !== loadToken.current) return null;
+    if (error || !data) {
+      setNoticesFailed(true);
+      return null;
+    }
+    const informed = new Set(data.map((n) => n.student_id));
+    setTold(informed);
+    setNoticesFailed(false);
+    return informed;
+  }
+
   return {
     classTitle,
     students,
@@ -221,6 +235,7 @@ export function useAttendanceLoad(id: string, date: string) {
     role,
     told,
     noticesFailed,
+    refreshNotices,
     load,
   };
 }
