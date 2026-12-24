@@ -51,7 +51,7 @@ race() {
 }
 
 clean || exit 1
-sql "SELECT 1 FROM app_settings WHERE key = 'coach_question_from'" | grep -q 1 && { echo "presence_payroll_race: coach_question_from is already set here"; exit 1; }
+[ -z "$(sql "SELECT 1 FROM app_settings WHERE key = 'coach_question_from'")" ] || { echo "presence_payroll_race: coach_question_from is already set here"; exit 1; }
 sql "BEGIN;
 INSERT INTO app_settings (key, value) VALUES ('coach_question_from', '\"2026-01-01\"');
 INSERT INTO tenants (id, slug, display_name, join_code, rain_pays_coach) VALUES ('$T', 'presence-race', 'Presence Race', 'SWIM-PRRC', FALSE);

@@ -261,8 +261,8 @@ SELECT is((SELECT referral_invoice_enabled FROM tenants WHERE id = 'e7000000-000
 SELECT is(ARRAY(SELECT pg_temp.try(who, format('UPDATE tenants SET %s WHERE id = %L', change, 'e7000000-0000-0000-0000-0000000000a0'))
   FROM unnest(ARRAY['b1', 'b2']) who, unnest(ARRAY['referral_invoice_enabled = false', 'referral_invoice_discount_type = ''percent''', 'referral_invoice_discount_value = 11']) change),
   array_fill('42501'::text, ARRAY[6]), 'for each part of it');
-SELECT throws_ok($q$SELECT pg_temp.setting(NULL, NULL)$q$, '23514', NULL, 'it cannot be on without an amount');
-SELECT throws_ok($q$SELECT pg_temp.setting('percent', 101)$q$, '23514', NULL, 'nor more than 100%');
+SELECT throws_ok($q$SELECT pg_temp.setting(NULL, NULL)$q$, '23514', 'new row for relation "tenants" violates check constraint "tenants_referral_invoice_enabled_check"', 'it cannot be on without an amount');
+SELECT throws_ok($q$SELECT pg_temp.setting('percent', 101)$q$, '23514', 'new row for relation "tenants" violates check constraint "tenants_referral_invoice_value_check"', 'nor more than 100%');
 SELECT pg_temp.bill('2026-12', 'present:40 present:40') IS NULL;
 SELECT is(pg_temp.try('a1', format('UPDATE invoices SET referral_discount = 0 WHERE id = %L', pg_temp.inv('2026-12'))), '23514', 'nobody edits the discount on an invoice');
 SELECT is(pg_temp.try('a1', format('SELECT discount_invoice(%L)', pg_temp.inv('2026-12'))), '42501', 'nor runs it again');
