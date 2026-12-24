@@ -30,6 +30,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
+| **8.254** | 2026-12-24 | The new parent and coach apps, live as v1.2.17, v1.2.18 and v1.3.0 | PRD §7.6, §7.9, §7.11 · plans/archive/APP_REDESIGN_BUILD_PLAN.md · DEPLOYMENT #186–188 |
 | **8.251** | 2026-12-23 | Accounting's Invoices bar shows paid and outstanding, live as v1.2.15 | PRD §7.23 · DEPLOYMENT #184 |
 | **8.253** | 2026-12-23 | Price and coach change separately; a S$0 class stops billing, live as v1.2.16 | PRD §7.7 · DEPLOYMENT #185 |
 | **8.252** | 2026-12-23 | Test audit finished; class prices follow Pricing access, live as v1.2.13 | plans/TEST_AUDIT_ENGINE_BROWSER.md · TEST_AUDIT_DATABASE.md · DEPLOYMENT #182 |

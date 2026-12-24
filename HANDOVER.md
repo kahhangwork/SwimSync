@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-24 — **v1.3.1 is live: menu badges update after a save, and Holidays finds a typed day.** Two security gaps are now high priority. December billing is next: full run on 31 Dec, then bill from 1 Jan. See §9._
+_Last updated: 2026-12-24 — **v1.3.3 is live. Wave 18 (coach updates, the school's check, timelines) is finished but NOT live**: it waits for the user's yes to the pictures, one full browser run, then /deploy. December billing: full run on 31 Dec, bill from 1 Jan. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -343,20 +343,20 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.256 (2026-12-24) — Wave 18 built, two small releases, and the guide website
+
+**v1.3.2 and v1.3.3 are live** ([Deployments #190 and #191](docs/DEPLOYMENT.md)): every grade and level change is now kept with its date and two security gaps are closed, then admins can tell people
+with one name apart and see why a class price is refused. **The guides are live** at https://docs.swimsync.sg (#192).
+**Wave 18's second release is finished and not live** (PRD §7.15): coaches write updates from a new Students tab, admins check them, parents read one timeline.
+Three agents built the screens side by side, each with its own browser test. What was accepted is in the [plan](docs/plans/WAVE18_PROGRESS_PLAN.md).
+**Not checked:** the new screens have not been opened on the live site, and the full browser run has not been started.
+
 ## 8.255 (2026-12-24) — Four small fixes, and two security gaps put first
 
 **v1.3.1 is live** ([Deployment #189](docs/DEPLOYMENT.md)). Menu and tab badges count again after a save that can change them (PRD §5.2), and Holidays search takes a day as the table shows it (PRD §7.16).
 CI runs the admin tests a second time with React slowed down, and local scripts name their database container in full (`docs/TESTING.md`, `features/worktrees.md` #8). App tests now get 20 seconds each,
 because the first test in a file compiles its screen and went over 5 on GitHub.
 **Checked by the user on 24 December:** signed in to the live admin panel, and everything works.
-
-## 8.254 (2026-12-24) — The new parent and coach apps are live
-
-**v1.2.17, v1.2.18 and v1.3.0 went live** ([Deployments #186–188](docs/DEPLOYMENT.md)): the Expo update, the new coach app (Today, Week, Me), then the new parent app (Home, Lessons,
-Payments, Account). Parents can say "Can't make it", admins can answer *Not received* (PRD §7.6, §7.9, §7.11), and only admins can take a child out of a class or set them inactive (PRD §7.4).
-Coaches' saves check parents' messages again. The test audit's admin browser gaps and engine gaps are closed. Decisions taken while building are in the
-two archived plans ([app](docs/plans/archive/APP_REDESIGN_BUILD_PLAN.md), [admin and database](docs/plans/archive/ADMIN_NOTICE_PAYMENTS_PLAN.md)); what was left open is in `BACKLOG.md`.
-**Not checked:** no signed-in page was opened on the live site.
 
 ## 9. Next steps (pick with the user)
 
@@ -384,7 +384,11 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+1. **Wave 18, second release: needs the user.** It is on local `main`, with one migration (`20261224000900`). In order: approve the pictures, say yes to one full browser run, then `/deploy`
+   (database first, then the sites). The run must have passed and the pictures be approved by **3 PM on 30 December**, or all of it waits until December is billed. **Until it is live, a billing fix must branch from `origin/main`, not local `main`.**
+   Just before the migration, check that production's `merge_students`, `lock_student_merge` and `guard_tenant_columns` still match what it replaces (plan, *Before it goes live*).
+   The guides *Your week* and others still describe the old screens: change them in the same release.
+2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
 
 ### Can be picked up now
 

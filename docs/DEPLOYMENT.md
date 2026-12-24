@@ -1894,3 +1894,9 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
 189. **Badges after a save, Holidays search, and test tooling · v1.3.1 (§8.255, 2026-12-24).** No migration and no function: 248 on production, none pending. Both sites live at `7fb51e22` through pull request #38, checked by the commit in
     each served bundle. The app's only change is a test setting. The pull request went red twice on one app test's 5-second limit, now 20. [14 chosen browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/51521730434) passed on `be475e62`; no
     full run, the 31 December one covers it. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51528629302) passed. Pages were opened signed out only.
+190. **Grade and level history, and two gaps closed · v1.3.2 (§8.256, 2026-12-24).** Migrations `20261224000600`, `000700` and `000800` first, then both sites, live at `057bc994` through pull request #39. 251 on production, none pending. No function.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51546649211) passed.
+191. **People with one name told apart, and why a class price is refused · v1.3.3 (§8.256, 2026-12-24).** Admin panel only: no migration, no function. Live at `1d89e9f6` through pull request #40.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51552989960) passed.
+192. **The guide website, https://docs.swimsync.sg (§8.256, 2026-12-24).** Landed on `main` at `0bb09d20` through pull request #41; [push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51556050514) passed. It is a third Vercel project, `swimsync-docs`, with the
+    root folder `SwimSyncDocs`. **Any push to `main` rebuilds it**, and `scripts/watch-deploy.sh` does not watch it. Cloudflare holds a CNAME for `docs`, DNS only. 47 public guides under `/parent/`, `/coach/` and `/admin/`. The apps don't link to them yet (`BACKLOG.md`).

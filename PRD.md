@@ -1943,8 +1943,8 @@ still advertise a tool they cannot use).
 
 Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *Can't make it* open as popups over the page; the old addresses still open them.
 
-- **Home** answers what a parent asks first: the next lesson (who, when, where, which coach), what there is to pay, messages already sent to the school, and a
-  card per child. A child's card opens their own page: class, lessons left, skills and their lessons.
+- **Home** answers what a parent asks first: the next lesson (who, when, where, which coach), what there is to pay, messages already sent to the school, new
+  progress updates, and a card per child. A child's card opens their own page: class, lessons left, skills, progress (§7.15) and their lessons.
 - **Lessons** lists what is coming up and what is past, for everyone or one child, with **Can't make it** (§7.6). A past lesson says what it cost.
 - **Payments** lists what to pay, lessons left, *What lessons cost*, packages on sale, credit with its reason, and past payments. The tab carries the number of bills to pay.
 - **Account** holds the family's children, phone and address, *Contact the school*, *Invite a friend* and sign out.
@@ -2354,6 +2354,25 @@ grid, for the one-off correction rather than the tour.
 populated: parents stopped choosing an ability in §5.1, and nothing else ever wrote it.
 Deliberately not re-added: a parent-facing level picker — self-reported ability was
 removed on purpose, and a level is the coach's judgement.)*
+
+#### Progress updates and each child's timeline *(implemented 2026-12-24)*
+
+One timeline per child holds three things, newest first: **coach updates**, **assessment results** and **level changes**. Grades and levels are kept
+with their dates since v1.3.2, so nothing shows from before that. A day's grade changes are one entry, with the final grade of the day only.
+
+- **A coach writes** from **Students → the child → Write update**: one box that asks *What has improved, and what's next?*, up to 1,000 characters.
+  A child's own class coaches can write. A shadow or a covering coach can read and not write.
+- **The school checks it first.** An update waits in the admin panel's **Progress updates** (Operations). An admin shares it, changing the words if
+  needed, or presses *Don't share*. A coach who is also an admin with that right shares straight away. The coach can change or delete an update until the school has checked it.
+- **Parents see only the shared words**, on the child's page under the skills. They never get the coach's original words, or an update that is waiting, not shared
+  or taken back. Home says *New update for Ava* until the page has been opened.
+- **After sharing**, an admin can edit the words or take the update back from **Students → Actions → Swimming**. The coach's own words and every change are kept there.
+- **Update schedule** (Settings) is off until a school turns it on: every 1 to 52 weeks or 1 to 12 months. Each child has their own date, counted from their last update,
+  or from the day they joined their class if later. One coach's update counts for both coaches, and substitutes are never asked. Saving a change spreads the first round over the period, so no coach gets every child at once.
+- **Who is due** is at the top of the coach's Students tab, longest overdue first, with a number on the tab. The admin's page lists overdue children by coach.
+- If progress can't load, the pages around it still work: what a family owes, marking and the billing to-dos never wait for it.
+
+Reminders are numbers and lines in the apps for now. Push notifications wait for the phone app (`BACKLOG.md`).
 
 ### 7.16 Prepaid Lesson Packages *(implemented 2026-07-20)*
 
@@ -3806,6 +3825,24 @@ Written only by `record_absence_notice` and `withdraw_absence_notice`.
 
 ---
 
+### 9.26 ProgressUpdates *(implemented 2026-12-24)*
+
+*A coach's update about a child (§7.15). No one reads or writes the table directly: every read and save goes through a function.*
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| **student_id**, **tenant_id** | UUID (FK) | Yes | Which child, at which school |
+| **coach_id**, **coach_name**, **written_by**, **written_at** | — | Yes | Who wrote it and when. The name is kept as it was |
+| **original_words** | Text | Yes | The coach's own words. Never sent to a parent |
+| **shared_words** | Text | No | What the parent reads |
+| **status** | Enum | Yes | waiting \| shared \| not_shared \| taken_back \| deleted |
+| **version** | Integer | Yes | Goes up with each change. A save made against an older one is refused |
+
+Beside it: every change to an update, who has seen it, and the spread due dates. **StudentGradeHistory** and **StudentLevelHistory** keep every grade
+and level change with its date since v1.3.2.
+
+---
+
 ## 10. Invoice Calculation Logic
 
 For each parent account, SwimSync performs the following:
@@ -3974,7 +4011,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **Login / Register** | Email, password fields; Register / Login toggle | Forgot password link. Unchanged by the rebuild |
 | **Home** | Next lesson, what to pay, messages sent, one card per child | A family with no child yet sees *You're all set up* or *One more step* |
 | **Add / Edit Child** | Name, date of birth, gender, notes | Still pages of their own. The web uses the **browser's date picker**; a native build keeps the `YYYY-MM-DD` text field. **Gender is required and never pre-selected** (2026-10-16): a default had been saved on edits as a gender nobody chose |
-| **Child's page** | Class, lessons left, level and skills, their lessons | From the child's card on Home |
+| **Child's page** | Class, lessons left, level and skills, progress, their lessons | From the child's card on Home |
 | **Lessons** | Coming up / past, everyone or one child | A lesson opens its details: who, where with directions, what it cost, contact the school |
 | **Payments** | To pay, lessons left, packages on sale, credit, past payments | An unpaid bill says when it is due. A claimed one reads *Waiting* and stays outstanding: a claim is a statement, never a status change |
 | **Pay** (popup) | The business's QR with amount and reference | Correct QR per **business** (§7.10). Falls back to the picture, then to asking the school (§7.21) |
@@ -3982,7 +4019,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 
 ### 14.2 Coach App — Screen Flow
 
-> Login → Today → mark a lesson · Week → any lesson · Me → My pay, your school, account
+> Login → Today → mark a lesson · Week → any lesson · Students → a child → Write update · Me → My pay, your school, account
 
 *(Rebuilt 2026-12-24 from the same mock-up.)*
 
@@ -3992,7 +4029,8 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **Today** | Past lessons not marked yet, then today's lessons as cards that are marked in place, then *Done* | The default tab. Its red number counts **past days only**. Unmarked lessons are listed back to the marking floor, never by week, because they block billing. Each card says who is expected, with guests, trials and parents' messages |
 | **Week** | One week, Monday first, with holidays | Any lesson opens its details. A past one can be marked or corrected, a coming one can't be marked |
 | **A lesson's own page** | The same marking screen, by class and date | The same address as before. Trials need free or paid, and a past correction can issue a credit note |
-| **Find a child** | Search across the coach's own classes | A child's sheet shows class, level, age and the parent's notes |
+| **Students** | *Update due* first, then everyone else, with a search | *(2026-12-24)* Replaces *Find a child* on Week. With no schedule set it is one list and the tab has no number |
+| **A child's page** | Class, age, level, skills done, the timeline, *Write update* | §7.15. A child in a class the coach only covers or shadows has no *Write update* |
 | **Me** | My pay, your school, account | **My pay is absent until the coach has a payout**, which is the finished state for a private coach (§7.13). Only ever their own. PayNow and the admin panel link show only to a coach who also runs the school (§7.10) |
 
 The old **Classes** and **My Pay** tabs are gone; their addresses still open. Invoices and credit notes left the coach app on 2026-08-02 (§7.9).
@@ -4009,6 +4047,7 @@ The old **Classes** and **My Pay** tabs are gone; their addresses still open. In
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
 | **Classes** | Table of all classes; CRUD operations; coach assignment | Create/edit class form with all fields |
 | **Students** | All students table with filters; assignment status column | Click to view profile; show parent link. *(implemented — opens on **Active**, sorted by class day/time; see §7.4. A line above the table counts what is shown: "Total active students: 24", or "Showing 2 of 24 active students" once narrowed; every admin list page has one — DESIGN.md, List count, 2026-12-19.)* |
+| **Progress updates** | Updates waiting for review, then overdue children by coach | *(implemented 2026-12-24)* Under Students. Its count is on the menu and on Home's to-do list. See §7.15 |
 | **Attendance** | Filter by class, coach, date range; per-student records | Read-only marks with a paged history. Operations editors can book eligible make-ups. *(2026-12-23 — dates are picked from a list of months; **Choose dates** opens From and To.)* |
 | **Monthly invoices** | All invoices with filters; mark as paid; view line items; close the month | Its address can open it filtered (`?status=overdue`). Show gross, credit, net columns. *(implemented 2026-12-19 — three cards at the top: Total outstanding, Overdue and Claimed; a search narrows them and they say so, and an amount that could not be loaded reads "—", never S$0.00. Each child on an invoice has a line of their own in its one row. Since 2026-12-23 the cards sit under the Close card, and pressing one shows exactly the invoices behind it.)* |
 | **Credit Notes** | All credit notes; filter by parent, status, date | Read-only; linked to invoices and lessons. *(2026-12-19 — Resend sits with the row's actions; why an email cannot be resent, and a long reason, open on an ⓘ. 2026-12-23 — with none yet, the page says when one appears.)* |
@@ -4052,7 +4091,7 @@ Bookings in two classes of one name are told apart by day. No column was dropped
 
 #### Coach App (Mobile)
 
-- *(implemented — changed 2026-12-24)* Bottom tabs: **Today, Week, Me**. It was *Schedule, Classes, My Pay, Settings*
+- *(implemented — changed 2026-12-24)* Bottom tabs: **Today, Week, Students, Me**. It was *Schedule, Classes, My Pay, Settings*
 - **Today is the default tab.** Lessons still to mark reach back to the marking floor whatever week is shown on *Week*
 - A bookmarked `/pay` or `/classes` still opens and shows the coach's own data only
 

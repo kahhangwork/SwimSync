@@ -117,7 +117,7 @@ Aim: live by the evening of 30 December, or it waits until December is billed.
 - ⚠ RISK 3 MITIGATION: it touches the parent's money pages just before billing. **Two cut-offs, and it is all or nothing:**
   - the database part joined on `release/progress` with tests passing by the end of 28 December
   - the full run passed and pictures approved by 3 PM on 30 December
-- Until it ships it stays on `release/progress`, never on local `main`, so a billing fix can still go out from `main`.
+- It was to stay on `release/progress`, never on local `main`. **Changed by the user on 24 December:** it is merged to local `main` for one final release. Until it is live, a billing fix branches from `origin/main`.
 
 ### Database (me)
 7. The setting on `tenants` (number and unit), changed only through a function by an admin with Operations edit. Saving it also spreads the due dates.
@@ -163,6 +163,15 @@ Push notifications (listed in `BACKLOG.md`), AI rewriting, photos or video, emai
 - **Reordering levels** can change an old "Moved up to" into "Moved to".
 - **Taken back, reworded and shared again** while a parent's phone is still sending "seen": Home may not mention it. The page is right.
 - **Joining two records** shows the parent the kept record's grades and level only. The other's stay in the history table.
+
+## Accepted in Release 2's screens, 24 December
+- **An old update shared late**, with more than ten newer entries above it: Home keeps its line until the parent presses *Show all*.
+- **Home's line can stay a moment** when the "seen" save is very slow. It goes at the next load.
+- **Lists stop at 1,000 children** for one coach or one school. No school is near that.
+- **Two admins saving the schedule in the same instant:** the last one wins. An ordinary clash is caught.
+
+## Before it goes live
+Read these three functions on production. If one differs, something changed since the migration was written: stop and rebuild it. md5 of `pg_get_functiondef`: `merge_students` starts `5d38feec`, `lock_student_merge` `44367e4a`, `guard_tenant_columns` `338e1a14`.
 
 ## Gate before each commit joins
 **These four first. An unticked box stops it.**

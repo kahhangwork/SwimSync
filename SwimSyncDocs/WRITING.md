@@ -8,7 +8,7 @@ Readers are swim school admins, coaches and parents in Singapore. Many are busy 
 2. Use `PRD.md` for rules the code doesn't make obvious. Search it, don't read it all. If it disagrees with the code, the code wins.
 3. Can't confirm something? Leave it out.
 
-Never write about: progress updates or a Students tab in the coach app (not built yet), the Platform page, or anything that `BACKLOG.md` says is unbuilt. Never include a real person's name, a price list, or how the system is protected inside.
+Never write about: the Platform page, or anything that `BACKLOG.md` says is unbuilt. Never include a real person's name, a price list, or how the system is protected inside.
 
 ## How to write
 

@@ -86,13 +86,6 @@ The user has billed December and deleted `scripts/billing-freeze.txt`. This is a
 - Build *Make up a missed lesson after package expiry* (**M**) once the original absence's
   charge and package are known. A replacement must account for any credit already used.
 
-#### Wave 18 — Student progression
-
-- *Student progress timeline* (**L**)
-
-This can run alongside Waves 16 and 17. Start recording dated changes early because past levels
-may be impossible to reconstruct from a student's current level.
-
 #### Wave 19 — Attendance reporting
 
 - *Attendance Log CSV by student and lesson* (**M**)
@@ -188,19 +181,6 @@ Household split billing needs a credit-splitting rule first. For automatic PayNo
 ---
 
 ## Coach workflow
-
-### Student progress timeline — **L** `[2026-12-20]`
-Show dated coach updates, assessment results and official level changes together on the student
-profile. Let admins read new updates immediately. Show parents the child's progress in their app,
-including only coach updates an admin has reviewed and shared.
-
-**Why:** When parents ask how their child is progressing, staff can explain what has improved
-and what the child is practising next, even between assessments or while the level stays the same.
-
-**Notes:** Prompt coaches for what improved and what comes next. Keep official grading, promotion
-and corrections with admins. Reuse the school's skills, grade scale and assessment workflow
-(PRD §7.15). Preserve dated results and level changes so an admin can compare assessments.
-Keep unshared updates private and preserve the existing parent view of official grades.
 
 ### ~~A child in EVERY class of their kind has no per-child make-up~~ — **S/M** — **NOT DOING 2026-09-27** → *Deliberately not doing*
 When a child is enrolled in every class of their category, there is nowhere to guest them
@@ -433,8 +413,8 @@ the phone app. The last column is what happens until then.
 
 | Who | When | Asked for in | Until then |
 |---|---|---|---|
-| Coach | A progress update is due for a child | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Number on the Students tab (planned) |
-| Parent | The school shares a progress update | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Line on Home until opened (planned) |
+| Coach | A progress update is due for a child | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Number on the Students tab |
+| Parent | The school shares a progress update | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Line on Home until opened |
 | Parent | An invoice is ready | *Push notifications* above | WhatsApp queue |
 | Parent | Attendance is marked | *Push notifications* above | Shown in the app |
 | Parent | An invoice is still unpaid | *Automated reminder workflows* below. Also needs cron | WhatsApp queue |
@@ -609,7 +589,7 @@ Swimming level, `classId`, Location, Lesson day, Start time, End time, Date, Att
 **Why:** Admins can sort and filter lessons independently, including two lessons on the same day.
 Each row keeps the class, times, mark and remarks together.
 
-**Notes:** Use the official level effective on the lesson date from *Student progress timeline*.
+**Notes:** Use the official level effective on the lesson date, from `student_level_history` (kept since v1.3.2, 2026-12-24).
 A later promotion must leave earlier lessons unchanged. Default to blank when history is unavailable.
 
 ### ~~More polished dashboards~~ — **RETIRED 2026-08-16** `[Phase 2]`
@@ -631,19 +611,19 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
-### Customer documentation website — **L** `[2026-12-20, release-versioning handoff]`
+### Help link to the guides — **S** `[2026-12-24]`
+**Help** in all three apps opens the guides: the parent app's Account tab opens `https://docs.swimsync.sg/parent/`, the coach app's Me tab `/coach/`, and the admin side menu `/admin/`.
 
-**Why** Tenant admins, coaches and parents need searchable instructions for the version
-they use and a way to see what changed between releases.
+**Why:** the guides are live, but nothing in the apps links to them, so people find them only if someone sends the link.
 
-**Notes** Consider a separate `SwimSyncDocs/` project deployed independently to
-`docs.swimsync.sg`. Use the [PrivX documentation](https://privx.docs.ssh.com/v46/docs/deployment/)
-as a reference for task-based guides and version selection. Default to current guides,
-keep customer release notes for each product version and retain older major or minor
-guides when workflows differ. Use the customer summary and guide impact from the
-[release workflow](docs/RELEASES.md) to draft updates. Check every step against the app
-and review before publication, especially billing. Keep clone-local records, evidence
-and customer data private. This project is separate from release activation.
+**Notes:** the user asked for it, to the backlog only. Open it in a new tab, so nobody loses unsaved work. No database change.
+
+### Guides for older versions, and release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
+The guide website is live and always describes the current version.
+
+**Why:** a school that wants to know what changed, or how a screen used to work, has nowhere to look.
+
+**Notes:** write notes from the customer summary and guide impact in the [release workflow](docs/RELEASES.md). Keep older guides only when a workflow really differs.
 
 ### Verify contextual help with device screen readers — **S** `[2026-12-20, info-help handoff]`
 

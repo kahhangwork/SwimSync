@@ -2339,3 +2339,12 @@ All three in CI; every case was red on the code before its fix.
   closed months of the test's own school only.
 - **Drivers:** 19 admin checks that passed on a wrong screen now fail on one. `verify-tenant-suspension` reads each child's own card: Home shows short names, so its
   "the child is gone" check could not fail.
+
+### 2026-12-24 — coach updates and timelines (Wave 18, §8.256)
+
+- **`verify-progress-flow`** (own fixture, `a7f10000-`): the whole path in three browsers. A coach writes, an admin rewords and shares, the parent reads it, then it is edited and taken back. It reads
+  every database answer the parent's page got: the coach's own words must be in none of them. A coach who is also an admin shares straight away.
+- **`verify-progress-coach`** (`17000000-`), **`-admin`** (`e6a10000-`), **`-parent`** (`ae500000-`): one app each. The coach's loses a save's answer after the server has stored it, and must end with one update. The parent's
+  family owes S$160.00, which must still show when progress fails or never answers.
+- **`progress_updates.test.sql`** (pgTAP) and **`supabase/tests/http/progress_privacy.sh`** (over HTTP, in CI): who may read, write and share, due dates, merges and school moves.
+- **Unit:** `features/family/ParentProgress.test.tsx` puts five kinds of failure behind the money pages.
