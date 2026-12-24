@@ -3,7 +3,7 @@ import { FirstOfMany } from "@/components/ui/CellDetails";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Person } from "@/components/ui/Person";
 import { diffSnapshots, formatAuditValue, actorLabel } from "../domain/auditDiff";
-import { distinctNames, subjectName, withNames } from "../domain/auditNames";
+import { distinctNames, LESSON_FIELDS, subjectName, substituteLesson, withNames } from "../domain/auditNames";
 import { ACTION_LABEL, formatWhen, KIND_LABEL } from "../domain/historyRows";
 import type { AuditNames, AuditRow } from "../types";
 
@@ -38,7 +38,9 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
           rows.map((r) => {
             const diff = diffSnapshots(r.old_value, r.new_value);
             const who = actorLabel(r.actor_id, r.actor_name);
-            const subject = subjectName(r, shown);
+            const lesson = substituteLesson(r, shown);
+            const subject = lesson ?? subjectName(r, shown);
+            const changes = lesson ? diff.changes.filter((c) => !LESSON_FIELDS.includes(c.field)) : diff.changes;
             const action = ACTION_LABEL.get(r.action);
             return (
               <Tr key={r.id}>
@@ -56,12 +58,12 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
                 </Td>
                 <Td>
                   {subject && <><span title={r.entity_id}>{subject}</span> · </>}
-                  {diff.changes.length === 0 ? (
+                  {changes.length === 0 ? (
                     r.action
                   ) : (
                   <FirstOfMany
                     about={`changes to ${r.entity_type}`}
-                    items={diff.changes.map((c) => {
+                    items={changes.map((c) => {
                       const [from, to] = [c.from, c.to].map((value) => {
                         const stored = formatAuditValue(value);
                         const text = formatAuditValue(withNames(c.field, value, shown));

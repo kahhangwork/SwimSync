@@ -152,7 +152,7 @@ UPDATE parent_packages SET value_remaining = 0 WHERE id = pg_temp.i('b8', 6);
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.act_as(3);
 SELECT throws_ok($$ SELECT unmark_day_holiday(pg_temp.i('b0', 1), '2026-09-08') $$, 'HD003',
-  'Nothing was restored. The package that paid for this day has no lesson left to take: Fay. Mark that day''s lessons by hand instead.',
+  'Nothing was restored. No package or later invoice would charge for this day: Fay. Mark that day''s lessons by hand, and collect for the children named here yourself.',
   'an invoiced package lesson that cannot be taken again refuses the whole day');
 RESET ROLE;
 SELECT is(pg_temp.marks() || pg_temp.left_on(2), 'holiday holiday holiday holiday holiday holiday absent holiday80.00', 'again nothing moved');
@@ -186,8 +186,7 @@ SELECT is((SELECT count(*)::int FROM session_coaches WHERE lesson_session_id = p
 
 SET LOCAL ROLE authenticated;
 SELECT is(unmark_day_holiday(pg_temp.i('b0', 1), '2026-09-08'), 0, 'pressing Restore again does nothing');
-UPDATE attendance SET before_holiday = '{"status":"present"}' WHERE student_id = pg_temp.i('b5', 3);
-SELECT is((SELECT before_holiday FROM attendance WHERE student_id = pg_temp.i('b5', 3)), NULL, 'nobody can write a saved mark by hand');
+SELECT throws_ok('SELECT * FROM private.mark_before_holiday', '42501', 'permission denied for schema private', 'nobody signed in can read or write a saved mark');
 
 SELECT mark_day_holiday(pg_temp.i('b0', 1), '2026-09-08');
 RESET ROLE;
@@ -204,6 +203,7 @@ SELECT mark_day_holiday(pg_temp.i('b0', 1), '2026-09-08');
 RESET ROLE;
 INSERT INTO student_settlements (tenant_id, student_id, settled_through, kind, amount, recorded_by)
 VALUES (pg_temp.i('b0', 1), pg_temp.i('b5', 2), '2026-09-08', 'paid_outside', 50, pg_temp.i('b1', 1));
+UPDATE student_settlements SET recorded_at = recorded_at + interval '1 hour' WHERE student_id = pg_temp.i('b5', 2);
 SET LOCAL ROLE authenticated;
 SELECT unmark_day_holiday(pg_temp.i('b0', 1), '2026-09-08');
 RESET ROLE;

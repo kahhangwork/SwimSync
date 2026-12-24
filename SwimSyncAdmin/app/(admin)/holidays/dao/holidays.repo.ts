@@ -83,12 +83,15 @@ export async function markDayHoliday(
   return { count: (data as number | null) ?? null, error: error?.message ?? null };
 }
 
-export async function unmarkDayHoliday(
+export type RestoredDay = { restored: number; unsaved: number; invoiced: string[] };
+
+export async function restoreDayHoliday(
   tenant: string,
   date: string
-): Promise<{ count: number | null; error: string | null }> {
-  const { data, error } = await supabase.rpc("unmark_day_holiday", { p_tenant: tenant, p_date: date });
-  return { count: (data as number | null) ?? null, error: error?.message ?? null };
+): Promise<{ day: RestoredDay; error: null } | { day: null; error: string }> {
+  const { data, error } = await supabase.rpc("restore_day_holiday", { p_tenant: tenant, p_date: date });
+  if (error) return { day: null, error: error.message?.trim() || "Could not restore that day." };
+  return { day: data as RestoredDay, error: null };
 }
 
 export async function insertHoliday(

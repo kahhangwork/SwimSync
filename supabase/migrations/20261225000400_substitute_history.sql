@@ -27,7 +27,8 @@ BEGIN
                WHEN 'UPDATE' THEN 'substitute_changed'
                ELSE 'substitute_removed' END,
     'lesson_session', v_session,
-    CASE WHEN TG_OP <> 'INSERT' THEN v_lesson || jsonb_build_object('coach_id', OLD.coach_id) END,
+    CASE TG_OP WHEN 'UPDATE' THEN jsonb_build_object('coach_id', OLD.coach_id)
+               WHEN 'DELETE' THEN v_lesson || jsonb_build_object('coach_id', OLD.coach_id) END,
     CASE WHEN TG_OP <> 'DELETE' THEN v_lesson || jsonb_build_object('coach_id', NEW.coach_id) END
   );
   RETURN NULL;

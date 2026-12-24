@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(9);
+SELECT plan(10);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.i(p_kind text, n integer) RETURNS uuid LANGUAGE sql IMMUTABLE AS $$
@@ -45,6 +45,8 @@ SELECT is(jsonb_array_length(pg_temp.rows()), 1, 'saving the same substitute aga
 
 SELECT assign_session_coach(pg_temp.i('c4', 1), '2026-09-22', pg_temp.coach(4));
 SELECT is(pg_temp.rows()->1, jsonb_build_array('substitute_changed', pg_temp.coach(3), pg_temp.coach(4)), 'swapping one for another is one row');
+SELECT is((history_table('{"search":"SH Class","searchField":"all","filters":{},"sort":{"key":"created_at","dir":"desc"},"offset":0,"limit":50}',
+  '', 'lesson_session')->>'total')::int, 2, 'and a swap is found by its class, like an assignment');
 DELETE FROM session_coaches WHERE id IN (SELECT id FROM first_row);
 SELECT is((SELECT coach_id FROM session_coaches WHERE tenant_id = pg_temp.i('c0', 1)), pg_temp.coach(4), 'a stale screen cannot remove the new substitute');
 

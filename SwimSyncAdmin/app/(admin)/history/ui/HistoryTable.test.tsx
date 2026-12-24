@@ -129,6 +129,30 @@ describe("HistoryTable", () => {
     expect(screen.getAllByRole("row")[1].children[2].textContent).toBe(label);
   });
 
+  it("shows which lesson each substitute row is about", () => {
+    const lesson = (day: string) => ({ class_id: emma, class_title: "Old title", session_date: day });
+    const swap = { action: "substitute_changed", entity_type: "lesson_session", old_value: { coach_id: emma } };
+    render(
+      <HistoryTable
+        rows={[
+          entry({ ...swap, id: "1", new_value: { ...lesson("2026-12-19"), coach_id: other } }),
+          entry({ ...swap, id: "2", new_value: { ...lesson("2026-12-26"), coach_id: other } }),
+          entry({ id: "3", action: "substitute_assigned", entity_type: "lesson_session", new_value: { ...lesson("2026-12-26"), coach_id: other } }),
+          entry({ id: "4", action: "substitute_removed", entity_type: "lesson_session", old_value: { ...lesson("2026-12-26"), class_id: other, coach_id: other } }),
+        ]}
+        names={{ classes: new Map([[emma, "Seahorses"]]), coaches: new Map([[emma, "Ann"], [other, "Bob"]]) }}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    expect(screen.getAllByRole("row").slice(1).map((row) => row.children[3].textContent)).toEqual([
+      "Seahorses, Sat 19 Dec 2026 · coach_id: Ann → Bob",
+      "Seahorses, Sat 26 Dec 2026 · coach_id: Ann → Bob",
+      "Seahorses, Sat 26 Dec 2026 · coach_id: Bob",
+      "Old title, Sat 26 Dec 2026 · coach_id: Bob",
+    ]);
+  });
+
   it("draws initials for a known person only", () => {
     render(
       <HistoryTable

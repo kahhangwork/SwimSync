@@ -1,3 +1,4 @@
+import { longDay } from "@/lib/longDay";
 import { UUID } from "../constants";
 import type { AuditNames, AuditRow, NameIds, NameTable } from "../types";
 
@@ -69,6 +70,16 @@ export function distinctNames(names: AuditNames): AuditNames {
     for (const name of byId.values()) uses.set(spaced(name), (uses.get(spaced(name)) ?? 0) + 1);
     return [table, new Map([...byId].map(([id, name]) => [id, uses.get(spaced(name)) === 1 ? name : `${name} (${id})`]))];
   }));
+}
+
+export const LESSON_FIELDS = ["class_id", "class_title", "session_date"];
+
+export function substituteLesson(row: AuditRow, names: AuditNames): string | undefined {
+  if (!row.action.startsWith("substitute_")) return undefined;
+  const lesson = (row.new_value ?? row.old_value) as Record<string, unknown> | null;
+  const [id, title, date] = LESSON_FIELDS.map((field) => lesson?.[field]);
+  if (typeof id !== "string" || typeof title !== "string" || typeof date !== "string") return undefined;
+  return `${names.classes?.get(id) ?? title}, ${longDay(date)}`;
 }
 
 export function subjectName(row: AuditRow, names: AuditNames): string | undefined {

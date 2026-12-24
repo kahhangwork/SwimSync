@@ -120,4 +120,5 @@ $function$
 
 ;
 
-ALTER TABLE attendance DROP COLUMN before_holiday;
+DROP FUNCTION restore_day_holiday(UUID, DATE);
+DROP TABLE private.mark_before_holiday;

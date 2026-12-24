@@ -9,7 +9,7 @@ import {
   fetchHolidayChoices,
   markDayHoliday,
   myTenantId,
-  unmarkDayHoliday,
+  restoreDayHoliday,
   upsertHolidays,
   type Holiday,
 } from "../dao/holidays.repo";
@@ -79,13 +79,13 @@ export function useHolidays() {
     setBusy(true);
     setError(null);
     setVoidMsg(null);
-    const { count, error: err } = await unmarkDayHoliday(tenantId, h.holiday_date);
+    const { day, error: err } = await restoreDayHoliday(tenantId, h.holiday_date);
     setBusy(false);
-    if (err) {
-      setError(err || "Could not un-void that day.");
+    if (err !== null) {
+      setError(err);
       return;
     }
-    setVoidMsg(restoredMessage(h.holiday_date, count ?? 0, h.void_count));
+    setVoidMsg(restoredMessage(h.holiday_date, day));
     table.reload();
   }
 
