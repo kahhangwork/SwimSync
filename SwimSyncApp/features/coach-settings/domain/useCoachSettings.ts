@@ -4,6 +4,7 @@ import { router } from "expo-router";
 import * as ImagePicker from "expo-image-picker";
 import { useAppStore } from "@/store/useAppStore";
 import { confirmAction, showNotice } from "@/lib/confirm";
+import { COACH_GUIDES_URL } from "@/lib/guides";
 import { ADMIN_PANEL_URL } from "../constants";
 import {
   fetchCoach,
@@ -71,6 +72,14 @@ export function useCoachSettings() {
       return;
     }
     Linking.openURL(ADMIN_PANEL_URL);
+  }
+
+  async function openGuides() {
+    try {
+      await Linking.openURL(COACH_GUIDES_URL);
+    } catch {
+      showToast("The guides could not be opened.", "error");
+    }
   }
 
   async function handleUploadQR() {
@@ -161,6 +170,7 @@ export function useCoachSettings() {
     setShowQrUpload,
     loadCoach,
     openAdminPanel,
+    openGuides,
     handleUploadQR,
     confirmLogout,
   };

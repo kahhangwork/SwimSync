@@ -75,7 +75,7 @@ expect("pressByText: { optional: true } returns false on a miss", optionalMiss =
 const menuPage = (sections, tabs) => page.route("http://menu.test/**", (route) => {
   const path = new URL(route.request().url()).pathname;
   const link = (href, id) => `<a href="${href}"${id ? ` data-testid="navsection-${id}"` : ""}${href === path ? ' aria-current="page"' : ""}>${href}</a>`;
-  return route.fulfill({ contentType: "text/html", body: `<aside>${sections.map(([href, id]) => link(href, id)).join("")}</aside>
+  return route.fulfill({ contentType: "text/html", body: `<aside>${sections.map(([href, id]) => link(href, id)).join("")}<a href="https://docs.swimsync.sg/admin/" target="_blank">Help</a></aside>
 <div data-testid="title-bar"></div>${tabs[path] ? `<nav data-testid="section-tabs">${tabs[path].map((href) => link(href)).join("")}</nav>` : ""}` });
 });
 const readMenu = async (sections, tabs) => {

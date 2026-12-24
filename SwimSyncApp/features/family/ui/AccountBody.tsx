@@ -48,13 +48,14 @@ export function AccountBody(p: {
   );
 }
 
-export function AccountYou(p: { onContact: () => void; onPassword: () => void; onSignOut: () => void }) {
+export function AccountYou(p: { onContact: () => void; onPassword: () => void; onHelp: () => void; onSignOut: () => void }) {
   return (
     <>
       <SectionHead title="You" />
       <Card className="py-1.5">
         <ListRow icon="person" title="Phone and address" onPress={p.onContact} />
         <ListRow icon="lock" title="Change password" onPress={p.onPassword} />
+        <ListRow icon="help" title="Help" onPress={p.onHelp} />
         <ListRow icon="out" title="Sign out" end={null} last onPress={p.onSignOut} />
       </Card>
     </>

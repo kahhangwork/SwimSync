@@ -883,6 +883,15 @@ describe("a child's page and Account", () => {
     expect(screen.queryByText(/Harbour Swim/)).toBeNull();
   });
 
+  it("Help opens the parent guides, even when the page can't load", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    openURL.mockClear();
+    mockDb.fail.add("fetchParent");
+    await open(Account);
+    press("Help");
+    expect(openURL.mock.calls).toEqual([["https://docs.swimsync.sg/parent/"]]);
+  });
+
   it("Sign out and Change password still work when the page can't load", async () => {
     mockDb.fail.add("fetchParent");
     await open(Account);

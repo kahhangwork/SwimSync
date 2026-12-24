@@ -680,7 +680,7 @@ export async function pressByText(page, label, index = 0, { includeHidden = fals
 }
 
 export async function sidebarLinks(page) {
-  const sections = page.locator("aside a[href]");
+  const sections = page.locator('aside a[href^="/"]');
   await waitForAny(sections, { timeout: 15000 });
   const hrefsOf = (links) => links.evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   const found = await hrefsOf(sections);

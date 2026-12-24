@@ -30,6 +30,7 @@ const GLYPH = {
   people: "users",
   up: "arrow-up",
   flag: "flag",
+  help: "help-circle",
 } as const;
 
 export type IconName = keyof typeof GLYPH;

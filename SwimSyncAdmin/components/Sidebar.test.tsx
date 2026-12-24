@@ -80,6 +80,18 @@ describe("Sidebar", () => {
     expect(screen.getAllByTestId("menu-school")[0].textContent).toBe("Marlin Swim School");
   });
 
+  it("opens the admin guides in a new tab, from the full menu and the collapsed one", async () => {
+    await mount();
+    const isHelp = () => {
+      const help = screen.getByRole("link", { name: "Help" });
+      expect(help.getAttribute("href")).toBe("https://docs.swimsync.sg/admin/");
+      expect(help.getAttribute("target")).toBe("_blank");
+    };
+    isHelp();
+    fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }));
+    isHelp();
+  });
+
   it("shows the eight sections and marks the one holding the open page", async () => {
     await mount();
     const links = menu().getAllByRole("link");

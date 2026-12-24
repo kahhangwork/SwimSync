@@ -618,20 +618,6 @@ Pointing at **Parent informed** in the admin panel shows when the message arrive
 
 **Notes:** `formatSgStamp()` in `SwimSyncAdmin/lib/lessonDates.ts` cuts the stamp to a day before it formats, so an `hour` option has nothing to show (`components/ui/ParentInformed.tsx`). The stored time is right. The child's Swimming tab formats its own times, in `students/domain/progressTimeline.ts`. Fix it before B2.
 
-### Help link to the guides — **S** `[2026-12-24]`
-**Help** in all three apps opens the guides: the parent app's Account tab opens `https://docs.swimsync.sg/parent/`, the coach app's Me tab `/coach/`, and the admin side menu `/admin/`.
-
-**Why:** the guides are live, but nothing in the apps links to them, so people find them only if someone sends the link.
-
-**Notes:** the user asked for it, to the backlog only. Open it in a new tab, so nobody loses unsaved work. No database change.
-
-### The child record guide doesn't mention progress — **S** `[2026-12-24]`
-The admin guide about a child's record should say that the **Swimming** tab also shows the child's progress.
-
-**Why:** since v1.4.0 the tab shows a third part, **Progress**, and the guide still lists only skills and classes.
-
-**Notes:** `SwimSyncDocs/src/content/docs/admin/children/child-record.mdx`, the **Swimming** row of the table. Link it to `admin/children/progress-updates`. Its picture, `child-drawer.webp`, ends above the Progress part, so check whether it needs retaking. Guides only.
-
 ### Guides for older versions, and release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
 The guide website is live and always describes the current version.
 

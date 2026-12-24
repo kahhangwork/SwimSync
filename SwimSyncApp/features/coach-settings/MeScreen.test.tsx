@@ -1,4 +1,5 @@
 import React from "react";
+import { Linking } from "react-native";
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react-native";
 
 jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
@@ -73,6 +74,8 @@ beforeEach(() => {
   mockSignOut.mockClear();
   Object.assign(mock, { role: "coach", mayBill: false, uen: "202312345K", payouts: { data: [], error: null }, items: [], itemError: null, wait: null, schoolError: null });
 });
+
+afterEach(() => jest.restoreAllMocks());
 
 async function open() {
   render(<MeScreen />);
@@ -189,6 +192,16 @@ describe("Me", () => {
     Object.assign(mock, { role: "tenant_admin", mayBill: true, uen: null });
     await open();
     await waitFor(() => expect(screen.getByText("No PayNow ID set yet")).toBeTruthy());
+  });
+
+  it("Help opens the coach guides, and says so when it can't", async () => {
+    const openURL = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
+    await open();
+    fireEvent.press(screen.getByText("Help"));
+    expect(openURL.mock.calls).toEqual([["https://docs.swimsync.sg/coach/"]]);
+    openURL.mockRejectedValue(new Error("no browser"));
+    fireEvent.press(screen.getByText("Help"));
+    await waitFor(() => expect(mockStore.showToast).toHaveBeenCalledWith("The guides could not be opened.", "error"));
   });
 
   it("Sign out asks first", async () => {

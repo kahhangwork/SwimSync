@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { LogOut, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { CircleHelp, LogOut, Menu, X, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { LogoMark } from "@/components/Logo";
 import { NavBadge } from "@/components/NavBadge";
 import { useNav } from "@/components/NavContext";
@@ -12,6 +12,7 @@ import { usePermissions } from "@/components/PermissionsProvider";
 import { ReleaseVersion } from "@/components/ReleaseVersion";
 import { SETTINGS_SAVED } from "@/components/settings/useSettingsForm";
 import { sectionForPath, type VisibleSection } from "@/lib/adminNav";
+import { ADMIN_GUIDES_URL } from "@/lib/guides";
 import { supabase } from "@/lib/supabase";
 import { clearAllDrafts } from "@/lib/settingsDrafts";
 import { cn } from "@/lib/utils";
@@ -138,6 +139,15 @@ export function Sidebar() {
             <p className="truncate text-label text-menu-muted">{userEmail ?? "—"}</p>
           </div>
         </div>
+        <a
+          href={ADMIN_GUIDES_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className={cn("flex w-full items-center gap-2 rounded-control px-3 py-2 text-body", QUIET)}
+        >
+          <CircleHelp aria-hidden className="h-4 w-4" />
+          Help
+        </a>
         <button
           onClick={handleSignOut}
           className={cn("flex w-full items-center gap-2 rounded-control px-3 py-2 text-body", QUIET)}
@@ -164,11 +174,21 @@ export function Sidebar() {
           <nav aria-label="Main menu" className="flex-1 space-y-1 overflow-y-auto p-2">
             {sections.map((s) => renderSection(s, true))}
           </nav>
+          <a
+            href={ADMIN_GUIDES_URL}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Help"
+            title="Help"
+            className={cn("flex justify-center border-t border-white/15 py-4", QUIET)}
+          >
+            <CircleHelp aria-hidden size={16} />
+          </a>
           <button
             aria-label="Sign Out"
             title="Sign Out"
             onClick={handleSignOut}
-            className={cn("flex justify-center border-t border-white/15 py-4", QUIET)}
+            className={cn("flex justify-center py-4", QUIET)}
           >
             <LogOut size={16} />
           </button>

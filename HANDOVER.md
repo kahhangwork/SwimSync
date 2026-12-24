@@ -391,7 +391,6 @@ which mutate shared seed state — are in the same section.
 None of these is started. A push before the 31 December run is fine, after it nothing goes live.
 
 1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
-2. *The child record guide doesn't mention progress* and *Help link to the guides* (both **S**).
 
 ### Wave 17 · B1 is finished, B2 is planned
 

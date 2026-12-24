@@ -33,7 +33,7 @@ export default function MeScreen() {
         <View className="px-5 pt-[18px]">
           <MyPay myPayouts={pay.myPayouts} breakdowns={pay.breakdowns} rates={pay.rates} failed={pay.failed} linesFailed={pay.linesFailed} />
           <YourSchool s={settings} />
-          <Account session={settings.session} confirmLogout={settings.confirmLogout} />
+          <Account session={settings.session} openGuides={settings.openGuides} confirmLogout={settings.confirmLogout} />
           <ReleaseVersion />
         </View>
       </ScrollView>

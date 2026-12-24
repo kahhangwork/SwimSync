@@ -1947,7 +1947,7 @@ Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *C
   progress updates, and a card per child. A child's card opens their own page: class, lessons left, skills, progress (§7.15) and their lessons.
 - **Lessons** lists what is coming up and what is past, for everyone or one child, with **Can't make it** (§7.6). A past lesson says what it cost.
 - **Payments** lists what to pay, lessons left, *What lessons cost*, packages on sale, credit with its reason, and past payments. The tab carries the number of bills to pay.
-- **Account** holds the family's children, phone and address, *Contact the school*, *Invite a friend* and sign out.
+- **Account** holds the family's children, phone and address, *Contact the school*, *Invite a friend*, **Help** and sign out. Help opens the parent guides at docs.swimsync.sg in a new tab *(2026-12-24)*.
 - **A read that fails is an error, never S$0.00 or an empty list.** After a good load, a failed one keeps the page and says it may be out of date.
 - **I've paid works for a package bought in the app too**, as it already did on the public page. A package order can be cancelled, even one already said to be paid,
   with a warning about the money.
@@ -4032,7 +4032,7 @@ The following section provides a screen-by-screen reference for each SwimSync us
 | **A lesson's own page** | The same marking screen, by class and date | The same address as before. Trials need free or paid, and a past correction can issue a credit note |
 | **Students** | *Update due* first, then everyone else, with a search | *(2026-12-24)* Replaces *Find a child* on Week. With no schedule set it is one list and the tab has no number |
 | **A child's page** | Class, age, level, skills done, the timeline, *Write update* | §7.15. A child in a class the coach only covers or shadows has no *Write update* |
-| **Me** | My pay, your school, account | **My pay is absent until the coach has a payout**, which is the finished state for a private coach (§7.13). Only ever their own. PayNow and the admin panel link show only to a coach who also runs the school (§7.10) |
+| **Me** | My pay, your school, account | **Help** opens the coach guides in a new tab *(2026-12-24)*. **My pay is absent until the coach has a payout**, which is the finished state for a private coach (§7.13). Only ever their own. PayNow and the admin panel link show only to a coach who also runs the school (§7.10) |
 
 The old **Classes** and **My Pay** tabs are gone; their addresses still open. Invoices and credit notes left the coach app on 2026-08-02 (§7.9).
 
@@ -4100,7 +4100,8 @@ Bookings in two classes of one name are told apart by day. No column was dropped
 
 - Menu and tabs *(implemented 2026-12-22)*: a navy menu headed by the school's name, with eight sections — Home, Schedule,
   Students, Classes, Billing, Team, Reports, Settings. A section's pages are **tabs under the title bar**. A page, or a whole
-  section, that the admin's role can't open is not shown, and a section opens on the first page they can. Every page kept its
+  section, that the admin's role can't open is not shown, and a section opens on the first page they can. **Help**, above Sign Out,
+  opens the admin guides in a new tab *(2026-12-24)*. Every page kept its
   address. Six took a new name: Families (Parents), No class yet (Unassigned Children), Monthly pay (Wages), Lessons to mark
   (Lessons), Levels and grades (Swimming Levels) and Business profile (Business settings). The platform admin sees one link and
   no tabs. A tab carries a count badge in the status colour of what it counts — **red** for unmarked lessons (they block
