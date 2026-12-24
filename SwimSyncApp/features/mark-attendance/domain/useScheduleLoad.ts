@@ -153,7 +153,7 @@ export function useScheduleLoad({
       classIds.length > 0
         ? fetchNotices(classIds, rangeStart, rangeEnd)
         : Promise.resolve({ data: [] as NoticeRow[], error: null }),
-      fetchHolidays(weekStart, weekEnd),
+      fetchHolidays(coach, weekStart, weekEnd),
     ]);
     const bookingRows = bookingsRes.data ?? [];
     const makeupRows = makeupsRes.data ?? [];

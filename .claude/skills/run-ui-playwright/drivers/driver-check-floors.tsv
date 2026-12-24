@@ -13,7 +13,7 @@ app-home-writes	10
 app-money	33
 assessment	29
 attendance-guard	22
-bulk-setall	10
+bulk-setall	13
 cancel-lesson	29
 carried-over-package	20
 child-profile	21
@@ -76,6 +76,7 @@ tenant-admin	9
 tenant-branding	6
 tenant-provisioning	15
 tenant-suspension	12
+today-marks	19
 trial-onboarding	15
 trial-visibility	11
 trials	16

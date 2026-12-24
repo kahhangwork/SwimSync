@@ -589,6 +589,11 @@ export const saveLabel = async (scope) =>
 
 export const saveOffered = async (scope) => (await onTop(scope.getByTestId("lesson-save")).count()) > 0;
 
+export const saveIsOff = (scope) =>
+  onTop(scope.getByTestId("lesson-save")).evaluate((e) => !!e.closest('[aria-disabled="true"], :disabled'));
+
+export const clickSaveEvenIfOff = (scope) => onTop(scope.getByTestId("lesson-save")).evaluate((e) => e.click());
+
 export async function saveMarks(scope) {
   await tap(onTop(scope.getByTestId("lesson-save")), "Save");
 }

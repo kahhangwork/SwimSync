@@ -7,6 +7,7 @@ function createRepo() {
     fetchLevelChoices: vi.fn(),
     insertSkill: vi.fn(),
     deleteSkill: vi.fn(),
+    saveSkillOrder: vi.fn(),
     deleteLevel: vi.fn(),
     loadGradeScale: vi.fn().mockResolvedValue({ data: [] }),
     getAuthUser: vi.fn().mockResolvedValue({ data: { user: null } }),
@@ -23,6 +24,7 @@ vi.mock("../dao/levels.repo", () => ({
   fetchLevelChoices: (...args: unknown[]) => repo.fetchLevelChoices(...args),
   insertSkill: (...args: unknown[]) => repo.insertSkill(...args),
   deleteSkill: (...args: unknown[]) => repo.deleteSkill(...args),
+  saveSkillOrder: (...args: unknown[]) => repo.saveSkillOrder(...args),
   deleteLevel: (...args: unknown[]) => repo.deleteLevel(...args),
   loadGradeScale: (...args: unknown[]) => repo.loadGradeScale(...args),
   getAuthUser: (...args: unknown[]) => repo.getAuthUser(...args),
@@ -190,6 +192,51 @@ it.each([false, true])("keeps a delayed skill removal error on its own level whe
   expect(result.current.newSkill).toBe("Float");
   if (switched) expect(result.current.skillError).toBeNull();
   else expect(result.current.skillError).toMatch(/graded.*records are kept/i);
+});
+
+describe("moving a skill", () => {
+  const kick = { id: "kick", label: "Kick", sort_order: 1 };
+  const float = { id: "float", label: "Float", sort_order: 2 };
+  const glide = { id: "glide", label: "Glide", sort_order: 3 };
+  const level = { ...rows[0], skills: [kick, float, glide] };
+  const ok = { error: null };
+  const failed = { error: { code: "XX000" } };
+
+  async function moveKickDown(reply: unknown) {
+    repo.fetchLevelPage.mockResolvedValue({ ...page, rows: [level, rows[1]] });
+    repo.saveSkillOrder.mockResolvedValueOnce(reply);
+    const { result } = await mounted();
+    act(() => result.current.setExpanded(level.id));
+    const reads = repo.fetchLevelPage.mock.calls.length;
+    await act(async () => { await result.current.moveSkill(level, 0, 1); });
+    await waitFor(() => expect(repo.fetchLevelPage.mock.calls.length).toBe(reads + 1));
+    expect(repo.saveSkillOrder.mock.calls).toEqual([[[float, kick, glide]]]);
+    expect(result.current.skillBusy).toBe(false);
+    return result;
+  }
+
+  it("saves the new order once, reads the list again and shows no error", async () => {
+    const result = await moveKickDown(ok);
+    expect(result.current.skillError).toBeNull();
+  });
+
+  it("moves up too, and does nothing past either end", async () => {
+    const result = await moveKickDown(ok);
+    repo.saveSkillOrder.mockClear().mockResolvedValue(ok);
+    await act(async () => { await result.current.moveSkill(level, 0, -1); });
+    await act(async () => { await result.current.moveSkill(level, 2, 1); });
+    expect(repo.saveSkillOrder).not.toHaveBeenCalled();
+    await act(async () => { await result.current.moveSkill(level, 2, -1); });
+    expect(repo.saveSkillOrder.mock.calls).toEqual([[[kick, glide, float]]]);
+  });
+
+  it("names the skill that did not move, until the next move saves", async () => {
+    const result = await moveKickDown(failed);
+    expect(result.current.skillError).toBe('Could not finish moving "Kick". Check the order below before you move it again.');
+    repo.saveSkillOrder.mockResolvedValueOnce(ok);
+    await act(async () => { await result.current.moveSkill(level, 0, 1); });
+    expect(result.current.skillError).toBeNull();
+  });
 });
 
 it("clears the expanded editor without a moved notice when deleting a level after saving a skill", async () => {
