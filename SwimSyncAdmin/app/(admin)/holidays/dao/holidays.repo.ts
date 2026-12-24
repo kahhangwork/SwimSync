@@ -102,9 +102,9 @@ export async function insertHoliday(
   return { code: error?.code ?? null, error: error?.message ?? null };
 }
 
-export async function deleteHoliday(id: string): Promise<string | null> {
+export async function deleteHoliday(id: string): Promise<{ code: string | null; error: string | null }> {
   const { error } = await supabase.from("tenant_public_holidays").delete().eq("id", id);
-  return error?.message ?? null;
+  return { code: error?.code ?? null, error: error?.message ?? null };
 }
 
 export async function upsertHolidays(

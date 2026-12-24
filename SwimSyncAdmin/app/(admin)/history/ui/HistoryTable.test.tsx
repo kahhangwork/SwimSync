@@ -111,6 +111,24 @@ describe("HistoryTable", () => {
     expect(change()).toBe("Seahorses · class_updated");
   });
 
+  it.each([
+    ["holiday_voided", "Tenant", "Holiday voided"],
+    ["holiday_restored", "Tenant", "Holiday restored"],
+    ["substitute_assigned", "lesson_session", "Substitute assigned"],
+    ["substitute_changed", "lesson_session", "Substitute changed"],
+    ["substitute_removed", "lesson_session", "Substitute removed"],
+    ["lesson_cancelled", "lesson_session", "Created lesson_session"],
+  ])("says what %s means", (action, entity_type, label) => {
+    render(
+      <HistoryTable
+        rows={[entry({ action, entity_type, old_value: null, new_value: { holiday_date: "2026-12-25" } })]}
+        loading={false}
+        anyFilter={false}
+      />
+    );
+    expect(screen.getAllByRole("row")[1].children[2].textContent).toBe(label);
+  });
+
   it("draws initials for a known person only", () => {
     render(
       <HistoryTable

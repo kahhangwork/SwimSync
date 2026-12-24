@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import { parseHolidaysCsv } from "./holidaysCsv";
+import { restoredMessage } from "./restoredMessage";
 import {
   deleteHoliday,
   insertHoliday,
@@ -61,6 +62,7 @@ export function useHolidays() {
   async function voidDay(h: Holiday) {
     if (!tenantId) return;
     setBusy(true);
+    setError(null);
     setVoidMsg(null);
     const { count, error: err } = await markDayHoliday(tenantId, h.holiday_date);
     setBusy(false);
@@ -75,6 +77,7 @@ export function useHolidays() {
   async function unvoidDay(h: Holiday) {
     if (!tenantId) return;
     setBusy(true);
+    setError(null);
     setVoidMsg(null);
     const { count, error: err } = await unmarkDayHoliday(tenantId, h.holiday_date);
     setBusy(false);
@@ -82,7 +85,7 @@ export function useHolidays() {
       setError(err || "Could not un-void that day.");
       return;
     }
-    setVoidMsg(`Restored ${count ?? 0} attendance record${count === 1 ? "" : "s"} on ${h.holiday_date}.`);
+    setVoidMsg(restoredMessage(h.holiday_date, count ?? 0, h.void_count));
     table.reload();
   }
 
@@ -110,9 +113,11 @@ export function useHolidays() {
 
   async function removeHoliday(h: Holiday) {
     setBusy(true);
-    const err = await deleteHoliday(h.id);
+    setError(null);
+    setVoidMsg(null);
+    const { code, error: err } = await deleteHoliday(h.id);
     setBusy(false);
-    if (err) setError("Could not remove that holiday.");
+    if (err) setError(code === "HD001" ? err : "Could not remove that holiday.");
     table.reload();
   }
 

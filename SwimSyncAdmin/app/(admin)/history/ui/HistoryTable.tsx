@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Person } from "@/components/ui/Person";
 import { diffSnapshots, formatAuditValue, actorLabel } from "../domain/auditDiff";
 import { distinctNames, subjectName, withNames } from "../domain/auditNames";
-import { formatWhen, KIND_LABEL } from "../domain/historyRows";
+import { ACTION_LABEL, formatWhen, KIND_LABEL } from "../domain/historyRows";
 import type { AuditNames, AuditRow } from "../types";
 
 type Props = { sort?: TableSort<AuditRow>; rows: AuditRow[]; names?: AuditNames; loading: boolean; anyFilter: boolean };
@@ -39,6 +39,7 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
             const diff = diffSnapshots(r.old_value, r.new_value);
             const who = actorLabel(r.actor_id, r.actor_name);
             const subject = subjectName(r, shown);
+            const action = ACTION_LABEL.get(r.action);
             return (
               <Tr key={r.id}>
                 <Td className="tabular-nums">
@@ -49,9 +50,9 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
                 </Td>
                 <Td>
                   <span className="font-medium text-ink" title={r.action}>
-                    {KIND_LABEL[diff.kind]}
-                  </span>{" "}
-                  <span className="text-ink-muted">{r.entity_type}</span>
+                    {action ?? KIND_LABEL[diff.kind]}
+                  </span>
+                  {!action && <>{" "}<span className="text-ink-muted">{r.entity_type}</span></>}
                 </Td>
                 <Td>
                   {subject && <><span title={r.entity_id}>{subject}</span> · </>}
