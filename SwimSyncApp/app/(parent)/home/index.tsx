@@ -10,10 +10,12 @@ import { ChildCard } from "@/features/family/ui/ChildCard";
 import { FamilyScreen } from "@/features/family/ui/FamilyScreen";
 import { ClaimNotes, HomeNotes } from "@/features/family/ui/HomeNotes";
 import { HomeTop } from "@/features/family/ui/HomeTop";
+import { NewUpdates } from "@/features/family/ui/NewUpdates";
 import { SettingUp } from "@/features/family/ui/SettingUp";
 import { LinkText, SectionHead } from "@/features/family/ui/bits";
 
 const addChild = () => router.push("/(parent)/home/add-child");
+const openChild = (id: string) => router.push(`/(parent)/home/child/${id}`);
 const join = () => router.push("/(parent)/home/join-tenant");
 
 export default function ParentHomeScreen() {
@@ -40,6 +42,7 @@ export default function ParentHomeScreen() {
               <HomeNotes family={family} absence={absence} />
               <ClaimNotes family={family} onDismiss={dismiss} onAddChild={addChild} />
               <BillCards family={family} sheets={sheets} buy={buy} />
+              <NewUpdates family={family} onOpen={openChild} />
               {starting ? <SettingUp family={family} child={starting} /> : null}
               {family.children.length > 0 && !(starting && family.children.length === 1) ? (
                 <>
@@ -51,7 +54,7 @@ export default function ParentHomeScreen() {
                       key={child.id}
                       family={family}
                       child={child}
-                      onPress={() => router.push(`/(parent)/home/child/${child.id}`)}
+                      onPress={() => openChild(child.id)}
                     />
                   ))}
                 </>

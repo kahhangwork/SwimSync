@@ -9,6 +9,7 @@ import type { Sheets } from "../domain/useSheets";
 import { schoolOf } from "../domain/family";
 import { useOpenLink } from "../domain/useOpenLink";
 import { dayWord, fullDate, plural, timeRange } from "../domain/format";
+import { ChildProgress } from "./ChildProgress";
 import { PackLeft } from "./PackLeft";
 import { NextLessonRow, PastLessonRow } from "./LessonRows";
 import { Card, LinkText, Press, SectionHead } from "./bits";
@@ -120,6 +121,7 @@ export function ChildBody(p: { family: Family; child: Child; sheets: Sheets; onS
           </Card> : null}
         </>
       ) : null}
+      <ChildProgress key={child.id} family={family} childId={child.id} />
       {past.length > 0 ? (
         <>
           <SectionHead title="Last lessons">
