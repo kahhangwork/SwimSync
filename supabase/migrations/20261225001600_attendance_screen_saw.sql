@@ -1,0 +1,64 @@
+ALTER TABLE public.attendance ADD COLUMN screen_saw jsonb;
+COMMENT ON COLUMN public.attendance.screen_saw IS
+  'What the screen that sent this mark had seen: status = the saved mark (null for none), notice = the id of the parent''s message (null for none). A missing key is not checked.';
+
+CREATE FUNCTION public.guard_attendance_screen_saw()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+DECLARE
+  v_kid    text;
+  v_notice uuid;
+  v_what   text;
+BEGIN
+  IF NEW.screen_saw IS NULL THEN
+    RETURN NEW;
+  END IF;
+
+  IF TG_OP = 'UPDATE' THEN
+    IF NOT NEW.screen_saw ? 'status'
+       OR OLD.status::text IS NOT DISTINCT FROM NEW.screen_saw->>'status'
+       OR OLD.status = NEW.status THEN
+      RETURN NEW;
+    END IF;
+    SELECT full_name INTO v_kid FROM students WHERE id = NEW.student_id;
+    v_what := format('%s changed the mark for %s while you had this lesson open.',
+      COALESCE((SELECT full_name FROM profiles WHERE id = COALESCE(CASE WHEN OLD.status <> 'holiday' THEN OLD.last_edited_by END, OLD.marked_by)), 'Someone'), v_kid);
+  ELSE
+    IF NOT NEW.screen_saw ? 'notice' THEN
+      RETURN NEW;
+    END IF;
+    SELECT full_name INTO v_kid FROM students WHERE id = NEW.student_id FOR KEY SHARE;
+    IF EXISTS (SELECT 1 FROM attendance
+                WHERE lesson_session_id = NEW.lesson_session_id AND student_id = NEW.student_id) THEN
+      RETURN NEW;
+    END IF;
+    SELECT n.id INTO v_notice
+      FROM lesson_sessions ls
+      JOIN absence_notices n ON n.class_id = ls.class_id AND n.session_date = ls.session_date
+     WHERE ls.id = NEW.lesson_session_id AND n.student_id = NEW.student_id AND n.withdrawn_at IS NULL;
+    IF v_notice::text IS NOT DISTINCT FROM NEW.screen_saw->>'notice' THEN
+      RETURN NEW;
+    END IF;
+    v_what := format(CASE WHEN v_notice IS NULL
+      THEN 'The message that %s can''t come was taken back.'
+      ELSE 'The school was just told that %s can''t come.' END, v_kid);
+  END IF;
+
+  IF NOT (coach_is_main_on_session(NEW.lesson_session_id) OR is_platform_admin()
+          OR has_admin_area(session_tenant(NEW.lesson_session_id), 'operations', 'edit')) THEN
+    RETURN NEW;
+  END IF;
+  IF TG_OP = 'UPDATE' THEN
+    RAISE EXCEPTION '% Nothing was saved. Check the marks, then save again.', v_what USING ERRCODE = 'AN002';
+  END IF;
+  RAISE EXCEPTION '% Nothing was saved. Check the marks, then save again.', v_what USING ERRCODE = 'AN001';
+END;
+$function$;
+REVOKE ALL ON FUNCTION public.guard_attendance_screen_saw() FROM PUBLIC, anon, authenticated;
+
+CREATE TRIGGER guard_screen_saw_trg
+  BEFORE INSERT OR UPDATE OF screen_saw ON public.attendance
+  FOR EACH ROW EXECUTE FUNCTION public.guard_attendance_screen_saw();

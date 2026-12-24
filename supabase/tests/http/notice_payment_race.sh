@@ -115,6 +115,25 @@ expect "taking a notice back waits for attendance already being saved" "$WAITED"
 matches "…then is refused, because the child is marked" "$SECOND" "attendance is already saved for this lesson"
 expect "…and the notice stands" "$(sql "SELECT count(*) FROM absence_notices WHERE tenant_id = '$T' AND withdrawn_at IS NULL")" 1
 
+sql "DELETE FROM attendance WHERE lesson_session_id = '${U}41'; DELETE FROM absence_notices WHERE tenant_id = '$T';"
+MARK_SEEN_NONE="$AS_ADMIN
+INSERT INTO attendance (lesson_session_id, student_id, status, marked_by, screen_saw)
+VALUES ('${U}41', '${U}32', 'present', '${U}01', '{\"notice\": null, \"status\": null}');"
+race "$RECORD" "$MARK_SEEN_NONE"
+expect "a mark waits for a notice already being recorded" "$WAITED" yes
+matches "…then is refused, because the screen had not seen the notice" "$SECOND" "The school was just told that Race Kid can't come"
+expect "…and nothing is marked" "$(sql "SELECT count(*) FROM attendance WHERE lesson_session_id = '${U}41'")" 0
+
+sql "DELETE FROM absence_notices WHERE tenant_id = '$T';"
+race "$MARK" "${MARK_SEEN_NONE%;} ON CONFLICT (lesson_session_id, student_id) DO UPDATE SET status = EXCLUDED.status, screen_saw = EXCLUDED.screen_saw;"
+expect "a second save waits for one already being made" "$WAITED" yes
+expect "…and the same mark twice is saved, not refused" "$SECOND" ""
+sql "DELETE FROM attendance WHERE lesson_session_id = '${U}41';"
+race "$MARK" "$(sed "s/'present'/'absent'/" <<<"${MARK_SEEN_NONE%;}") ON CONFLICT (lesson_session_id, student_id) DO UPDATE SET status = EXCLUDED.status, screen_saw = EXCLUDED.screen_saw;"
+matches "…but a different mark is refused, and says who made the first" "$SECOND" "Race Coach changed the mark for Race Kid"
+expect "…so the first mark stands" "$(sql "SELECT status FROM attendance WHERE lesson_session_id = '${U}41'")" present
+sql "DELETE FROM attendance WHERE lesson_session_id = '${U}41';"
+
 race "$CONFIRM" "$LOST"
 expect "Not received waits for a payment already being confirmed" "$WAITED" yes
 matches "…then is refused, because the invoice is paid" "$SECOND" "this invoice is already paid"

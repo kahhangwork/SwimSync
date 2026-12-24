@@ -45,7 +45,7 @@ export const loadMyRosterRow = (sid: string) =>
 export const loadAttendance = (sid: string) =>
   supabase
           .from("attendance")
-          .select("id, student_id, status, students(id, full_name)")
+          .select("id, student_id, status, marked_by, last_edited_by, students(id, full_name), marker:profiles!attendance_marked_by_fkey(full_name), editor:profiles!attendance_last_edited_by_fkey(full_name)")
           .eq("lesson_session_id", sid);
 
 export const loadTrialBookings = (id: string, date: string) =>
@@ -67,7 +67,7 @@ export const loadMakeupBookings = (id: string, date: string) =>
 export const loadNotices = (id: string, date: string) =>
   supabase
       .from("absence_notices")
-      .select("student_id")
+      .select("id, student_id")
       .eq("class_id", id)
       .eq("session_date", date)
       .is("withdrawn_at", null);
@@ -118,7 +118,7 @@ export const insertAuditLog = (row: TablesInsert<"audit_log">) =>
   supabase.from("audit_log").insert(row);
 
 export type EnrolmentRow = DataOf<typeof loadClass>["student_class_enrolments"][number];
-export type AttendanceLoadRow = RlsNullable<DataOf<typeof loadAttendance>[number], "students">;
+export type AttendanceLoadRow = RlsNullable<DataOf<typeof loadAttendance>[number], "students" | "marker" | "editor">;
 export type GuestBookingRow =
   | RlsNullable<DataOf<typeof loadTrialBookings>[number], "students">
   | RlsNullable<DataOf<typeof loadMakeupBookings>[number], "students">;

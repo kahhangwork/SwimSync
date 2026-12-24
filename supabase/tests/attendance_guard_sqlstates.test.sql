@@ -11,7 +11,7 @@ SELECT is(
           regexp_matches(p.prosrc, 'ERRCODE\s*=\s*''([A-Z0-9]{5})''', 'g') m
     WHERE NOT t.tgisinternal
       AND t.tgrelid IN ('public.attendance'::regclass, 'public.lesson_sessions'::regclass)),
-  ARRAY['CN001', 'CN002', 'PK001'],
+  ARRAY['AN001', 'AN002', 'CN001', 'CN002', 'PK001'],
   'the attendance guards raise exactly these SQLSTATEs — a new one must be added to ATTENDANCE_GUARD_SQLSTATES in BOTH apps'' lib/attendanceSaveError.ts with its own message, then here (§7.324)');
 
 SELECT * FROM finish();

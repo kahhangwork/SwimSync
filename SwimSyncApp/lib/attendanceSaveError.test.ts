@@ -1,4 +1,4 @@
-import { ATTENDANCE_GUARD_SQLSTATES, attendanceSaveErrorMessage } from "./attendanceSaveError";
+import { ATTENDANCE_GUARD_SQLSTATES, attendanceSaveErrorMessage, changedMeanwhile } from "./attendanceSaveError";
 
 describe("attendanceSaveErrorMessage", () => {
   it("names the refusal + recovery for a CN001 (spent-credit) rollback", () => {
@@ -13,6 +13,13 @@ describe("attendanceSaveErrorMessage", () => {
   it("returns the DB message verbatim for a PK001 (package out-of-order guard)", () => {
     const db = "Mark 3 Oct first — the package has 1 lesson left. (Ava · Dolphins Fri 4pm)";
     expect(attendanceSaveErrorMessage("PK001", db)).toBe(db);
+  });
+
+  it.each(["AN001", "AN002", "TR003"])("passes on the database's words for %s, which name the child", (code) => {
+    const db = "The school was just told that Ava can't come. Nothing was saved. Check the marks, then save again.";
+    expect(attendanceSaveErrorMessage(code, db)).toBe(db);
+    expect(changedMeanwhile(code)).toBe(true);
+    expect(changedMeanwhile("PK001")).toBe(false);
   });
 
   it("never sends a PK001 to the retry-forever line, even with no DB text", () => {

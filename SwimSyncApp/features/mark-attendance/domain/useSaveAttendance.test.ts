@@ -19,6 +19,7 @@ import {
   student,
   toasts,
   when,
+  writesIn,
 } from "../testing/saveHarness";
 
 jest.mock("../dao/markAttendance.repo", () => require("../testing/saveHarness").repoMock);
@@ -52,6 +53,8 @@ function props(over: Partial<Props> = {}): Props {
     setResolved: jest.fn(),
     shadowsHere: [],
     loadedStatuses: { current: {} } as MutableRefObject<Record<string, DBStatus | null>>,
+    saw: (id) => ({ status: null, notice: `seen-${id}` }),
+    onChanged: jest.fn(),
     leaveScreen,
     ...over,
   };
@@ -83,8 +86,8 @@ describe("useSaveAttendance — the happy save (positive control)", () => {
     await runSave(result);
 
     expect(upsertedRows()).toEqual([
-      { lesson_session_id: "sess-1", student_id: "s1", status: "present", marked_by: "profile-1", last_edited_by: "profile-1" },
-      { lesson_session_id: "sess-1", student_id: "s2", status: "present", marked_by: "profile-1", last_edited_by: "profile-1" },
+      { lesson_session_id: "sess-1", student_id: "s1", status: "present", marked_by: "profile-1", last_edited_by: "profile-1", screen_saw: { status: null, notice: "seen-s1" } },
+      { lesson_session_id: "sess-1", student_id: "s2", status: "present", marked_by: "profile-1", last_edited_by: "profile-1", screen_saw: { status: null, notice: "seen-s2" } },
     ]);
     expect(toasts()).toContainEqual(["Attendance saved.", "success"]);
     expect(leaveScreen).toHaveBeenCalledTimes(1);
@@ -175,12 +178,35 @@ describe("useSaveAttendance — the right lesson (§7.64)", () => {
     expect(upsertedRows().every((r) => r.lesson_session_id === "sess-1")).toBe(true);
   });
 
-  it("this date with no lesson yet creates it, without looking it up again", async () => {
+  it("the lesson's record was made after this screen opened: it is used, not made again", async () => {
+    when("loadSessionId", async () => ({ data: { id: "sess-admin" }, error: null }));
+    const { result, p } = setup(props({ resolved: { date: DATE, sessionId: null } }));
+    await runSave(result);
+
+    expect(repoMock.createSession).not.toHaveBeenCalled();
+    expect(upsertedRows().every((r) => r.lesson_session_id === "sess-admin")).toBe(true);
+    expect(p.setResolved).toHaveBeenCalledWith({ date: DATE, sessionId: "sess-admin" });
+  });
+
+  it("someone makes the record at the same moment: theirs is used", async () => {
+    let made = false;
+    when("loadSessionId", async () => ({ data: made ? { id: "sess-admin" } : null, error: null }));
+    when("createSession", async () => {
+      made = true;
+      return { data: null, error: { code: "23505", message: "duplicate key" } };
+    });
+    const { result } = setup(props({ resolved: { date: DATE, sessionId: null } }));
+    await runSave(result);
+
+    expect(upsertedRows().every((r) => r.lesson_session_id === "sess-admin")).toBe(true);
+    expect(toasts()).toEqual([["Attendance saved.", "success"]]);
+  });
+
+  it("this date with no lesson yet creates it", async () => {
     const { result, p } = setup(props({ resolved: { date: DATE, sessionId: null } }));
     await runSave(result);
 
     expect(repoMock.createSession).toHaveBeenCalledWith(CLASS, DATE);
-    expect(repoMock.loadSessionId).not.toHaveBeenCalled();
     expect(upsertedRows().every((r) => r.lesson_session_id === "sess-new")).toBe(true);
     expect(p.setResolved).toHaveBeenCalledWith({ date: DATE, sessionId: "sess-new" });
   });
@@ -239,6 +265,32 @@ describe("useSaveAttendance — the right lesson (§7.64)", () => {
 });
 
 describe("useSaveAttendance — failure paths", () => {
+  it("each row carries what this screen saw", async () => {
+    const { result } = setup();
+    await runSave(result);
+    expect(upsertedRows().map((r) => r.screen_saw)).toEqual([
+      { status: null, notice: "seen-s1" },
+      { status: null, notice: "seen-s2" },
+    ]);
+  });
+
+  it.each(["AN001", "AN002", "TR003"])("%s: something changed meanwhile, so the screen is asked to show it, and nothing else is written", async (code) => {
+    when("upsertAttendance", async () => ({ error: { code, message: "Ava changed." } }));
+    const { result, p } = setup();
+    await runSave(result);
+    expect(p.onChanged).toHaveBeenCalledWith("sess-1", "Ava changed.", code);
+    expect(toasts()).toEqual([]);
+    expect(writesIn()).toEqual(["upsertAttendance"]);
+    expect(result.current.saving).toBe(false);
+  });
+
+  it("after a save the marks just saved are the ones this screen has seen", async () => {
+    const loadedStatuses = { current: { s1: "absent" } as Record<string, DBStatus | null> };
+    const { result } = setup(props({ loadedStatuses }));
+    await runSave(result);
+    expect(loadedStatuses.current).toEqual({ s1: "present", s2: "present" });
+  });
+
   it("PK001 toasts the DB's own words and stops: no absences, no audit, no email, stays", async () => {
     const db = "Mark 3 Oct first — the package has 1 lesson left. (Ava · Dolphins Fri 4pm)";
     when("upsertAttendance", async () => ({ error: { code: "PK001", message: db } }));

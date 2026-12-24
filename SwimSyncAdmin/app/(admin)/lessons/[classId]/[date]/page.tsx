@@ -45,6 +45,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
     labels: ld.table.labels,
     notices: ld.notices,
     refreshNotices: ld.refreshNotices,
+    refreshMarks: ld.refreshMarks,
     draft: ld.draft,
     setDraft: ld.setDraft,
     newRowsAllowed: ld.newRowsAllowed,

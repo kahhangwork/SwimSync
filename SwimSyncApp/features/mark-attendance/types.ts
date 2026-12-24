@@ -24,6 +24,8 @@ export type AttState = {
   sub: string | null;
 };
 
+export type Informed = Pick<ReadonlySet<string>, "has">;
+
 export type LessonChild = {
   id: string;
   name: string;

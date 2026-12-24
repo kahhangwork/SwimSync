@@ -1,7 +1,7 @@
 import React from "react";
 import { Text, TouchableOpacity, useWindowDimensions, View } from "react-native";
 import { Icon } from "@/components/ui/Icon";
-import type { StudentRow } from "../types";
+import type { Informed, StudentRow } from "../types";
 import { cameAnyway, MARK_LABEL, markOf, type Mark, type Marks } from "../domain/marks";
 import type { ChildDetail } from "../domain/useChildDetails";
 
@@ -57,7 +57,7 @@ export function ChildMarkRow(p: {
   student: StudentRow;
   name: string;
   marks: Marks;
-  told: ReadonlySet<string>;
+  told: Informed;
   detail: ChildDetail | undefined;
   readOnly: boolean;
   disabled: boolean;

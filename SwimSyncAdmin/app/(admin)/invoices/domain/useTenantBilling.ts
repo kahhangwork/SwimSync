@@ -2,17 +2,11 @@ import { useState } from "react";
 import { blankToNull, normalizeSgPhone } from "@/lib/sgPhone";
 import * as repo from "../dao/invoices.repo";
 import { payNowProxyWarning } from "./paynow";
-import { runDaySaveOutcome } from "./runDay";
 import { paymentDaysOf, paymentDaysSaveOutcome } from "./paymentDays";
 
 export function useTenantBilling() {
   const [tenantId, setTenantId] = useState<string | null>(null);
   const [isPlatformAdmin, setIsPlatformAdmin] = useState(false);
-  const [autoEnabled, setAutoEnabled] = useState<boolean | null>(null);
-  const [togglingAuto, setTogglingAuto] = useState(false);
-  const [runDay, setRunDay] = useState<number | null>(null);
-  const [savingRunDay, setSavingRunDay] = useState(false);
-  const [runDayMessage, setRunDayMessage] = useState<string | null>(null);
   const [paymentDays, setPaymentDays] = useState<number | null>(null);
   const [savingPaymentDays, setSavingPaymentDays] = useState(false);
   const [paymentDaysMessage, setPaymentDaysMessage] = useState<string | null>(null);
@@ -35,9 +29,6 @@ export function useTenantBilling() {
     const { data: tenant } = await repo.fetchTenant(tid);
 
     setBusinessName((tenant?.display_name as string | null) ?? "your swim school");
-    setAutoEnabled(tenant?.auto_invoice_enabled ?? true);
-    const n = Number(tenant?.invoice_run_day);
-    setRunDay(Number.isFinite(n) && n >= 1 ? Math.min(28, n) : 7);
     setPaymentDays(paymentDaysOf(tenant?.invoice_payment_days));
     setPaynowUen((tenant?.paynow_uen as string | null) ?? "");
     setPaynowMobile((tenant?.paynow_mobile as string | null) ?? "");
@@ -64,26 +55,6 @@ export function useTenantBilling() {
     if (!error && field === "paynow_uen") setPaynowUen(value ?? "");
   }
 
-  async function handleSaveRunDay(next: number) {
-    if (!tenantId) return;
-    const clamped = Math.min(28, Math.max(1, Math.trunc(next)));
-    setSavingRunDay(true);
-    setRunDayMessage(null);
-    const { error } = await repo.updateTenant(tenantId, {
-      invoice_run_day: clamped,
-      updated_at: new Date().toISOString(),
-    });
-    const { data: stored, error: readError } = await repo.fetchTenant(tenantId);
-    const outcome = runDaySaveOutcome(
-      clamped,
-      error?.message ?? null,
-      readError || !stored ? undefined : stored.invoice_run_day
-    );
-    if (outcome.day !== null) setRunDay(outcome.day);
-    setRunDayMessage(outcome.message);
-    setSavingRunDay(false);
-  }
-
   async function handleSavePaymentDays(next: number) {
     if (!tenantId) return;
     const clamped = Math.min(90, Math.max(1, Math.trunc(next) || 1));
@@ -104,27 +75,9 @@ export function useTenantBilling() {
     setSavingPaymentDays(false);
   }
 
-  async function handleToggleAuto() {
-    if (autoEnabled === null || !tenantId) return;
-    setTogglingAuto(true);
-    const next = !autoEnabled;
-    const { error } = await repo.updateTenant(tenantId, {
-      auto_invoice_enabled: next,
-      updated_at: new Date().toISOString(),
-    });
-    if (!error) setAutoEnabled(next);
-    setTogglingAuto(false);
-  }
-
   return {
     tenantId,
     isPlatformAdmin,
-    autoEnabled,
-    togglingAuto,
-    runDay,
-    setRunDay,
-    savingRunDay,
-    runDayMessage,
     paymentDays,
     setPaymentDays,
     savingPaymentDays,
@@ -138,7 +91,5 @@ export function useTenantBilling() {
     businessName,
     loadTenant,
     handleSavePaynow,
-    handleSaveRunDay,
-    handleToggleAuto,
   };
 }

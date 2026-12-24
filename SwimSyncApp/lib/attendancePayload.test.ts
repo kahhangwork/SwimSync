@@ -8,11 +8,11 @@ const SESSION = "ac1aebcb-0bf3-42f4-9566-116400adcf5f";
 const COACH = "c0000000-0000-0000-0000-000000000001";
 
 const PARTIALLY_MARKED: AttendanceRowInput[] = [
-  { studentId: "aayra", status: "present" },
-  { studentId: "swan", status: "present" },
-  { studentId: "ashlyn", status: "absent" },
-  { studentId: "aadi", status: "absent" },
-  { studentId: "anya", status: "absent" },
+  { studentId: "aayra", status: "present", saw: { status: null } },
+  { studentId: "swan", status: "present", saw: { status: null } },
+  { studentId: "ashlyn", status: "absent", saw: { status: null } },
+  { studentId: "aadi", status: "absent", saw: { status: null } },
+  { studentId: "anya", status: "absent", saw: { status: null } },
 ];
 
 describe("buildAttendanceRows", () => {
@@ -28,6 +28,7 @@ describe("buildAttendanceRows", () => {
       "last_edited_by",
       "lesson_session_id",
       "marked_by",
+      "screen_saw",
       "status",
       "student_id",
     ]);

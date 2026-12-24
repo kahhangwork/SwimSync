@@ -57,8 +57,9 @@ describe("saveAdminAttendance", () => {
     expect(hasUniformKeys(rows)).toBe(true);
     expect(rows[2]).toEqual({
       lesson_session_id: "sess-new", student_id: "s4", status: "holiday",
-      marked_by: "admin-1", last_edited_by: "admin-1",
+      marked_by: "admin-1", last_edited_by: "admin-1", screen_saw: { status: null, notice: null },
     });
+    expect(rows[1].screen_saw).toEqual({ status: "present" });
     expect(rows.some((x: any) => x.status === "holiday")).toBe(true);
 
     const audit = (calls.insertAudit[0] as any[])[0];
@@ -88,6 +89,25 @@ describe("saveAdminAttendance", () => {
     });
     expect(r.ok && r.sessionId).toBe("sess-found");
     expect(calls.insertSession).toHaveLength(0);
+  });
+
+  it("uses a record someone made at the same moment", async () => {
+    let made = false;
+    const { deps, calls } = mockDeps({
+      findSession: vi.fn(async () => (made ? { id: "sess-theirs" } : null)),
+      insertSession: vi.fn(async () => { made = true; return { error: { code: "23505", message: "duplicate key" } }; }),
+    });
+    const r = await saveAdminAttendance({ deps, classId: "c1", date: "2026-08-10", actorProfileId: "a", knownSessionId: null, entries: ENTRIES });
+    expect(r.ok && r.sessionId).toBe("sess-theirs");
+    expect(calls.upsertAttendance).toHaveLength(1);
+  });
+
+  it.each(["AN001", "AN002", "TR003"])("%s: reports a change made meanwhile with the lesson it is about, and stops", async (code) => {
+    const { deps, calls } = mockDeps({ upsertAttendance: vi.fn(async () => ({ error: { code, message: "Ava changed." } })) });
+    const r = await saveAdminAttendance({ deps, classId: "c1", date: "d", actorProfileId: "a", knownSessionId: "s", entries: [{ studentId: "s1", status: "present", prevStatus: null, notice: "n1" }] });
+    expect(r).toEqual({ ok: false, step: "changed", code, sessionId: "s", message: "Ava changed." });
+    expect(vi.mocked(deps.upsertAttendance).mock.calls[0][0][0].screen_saw).toEqual({ status: null, notice: "n1" });
+    expect(calls.insertAudit).toHaveLength(0);
   });
 
   it("emails the credit note ONLY when a sent row left a billable status", async () => {
