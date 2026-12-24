@@ -37,9 +37,9 @@ const cover = () => {
 
 const uncover = () => document.querySelectorAll("[data-sample]").forEach((e) => e.remove());
 
-async function open(browser, kind, email) {
+async function open(context, kind, email) {
   const phone = kind === "app";
-  const page = await (await browser.newContext({ viewport: phone ? { width: 390, height: 760 } : { width: 1080, height: 800 }, deviceScaleFactor: 2, isMobile: phone })).newPage();
+  const page = await context.newPage();
   const base = phone ? APP : ADMIN;
   const press = async (name, opts = {}) => {
     const target = opts.in ?? page;
@@ -75,16 +75,18 @@ async function open(browser, kind, email) {
   return { page, press, go, shot, dialog: page.locator(".shadow-float.z-10, [role=dialog]").locator("visible=true").last(), menu: async (row, item) => { await row.getByRole("button", { name: /more actions/i }).last().click(); await page.locator("[data-row-menu]").getByRole("button", { name: item, exact: true }).click(); await page.waitForTimeout(700); } };
 }
 
+const browser = await chromium.launch({ channel: "chrome" });
 let failed = 0;
 async function as(kind, email, steps) {
-  const browser = await chromium.launch({ channel: "chrome" });
+  const phone = kind === "app";
+  const context = await browser.newContext({ viewport: phone ? { width: 390, height: 760 } : { width: 1080, height: 800 }, deviceScaleFactor: 2, isMobile: phone });
   let s;
   try {
-    s = await open(browser, kind, email);
+    s = await open(context, kind, email);
   } catch (e) {
     failed++;
     console.error(`✗ could not sign in ${email ?? kind}: ${e.message.split("\n")[0]}`);
-    await browser.close();
+    await context.close();
     return;
   }
   s.page.setDefaultTimeout(9000);
@@ -97,7 +99,7 @@ async function as(kind, email, steps) {
       await s.page.screenshot({ path: join(tmpdir(), `picture-failed-${name}.png`) }).catch((x) => console.error(x.message));
     }
   }
-  await browser.close();
+  await context.close();
 }
 
 const day = (n) => new Date(Date.now() + n * 864e5 + 288e5).toISOString().slice(0, 10);
@@ -240,4 +242,4 @@ await as("app", "aidan@example.com", {
 });
 
 console.log(failed ? `✗ ${failed} step(s) failed` : "✓ every picture taken");
-process.exitCode = failed ? 1 : 0;
+process.exit(failed ? 1 : 0);
