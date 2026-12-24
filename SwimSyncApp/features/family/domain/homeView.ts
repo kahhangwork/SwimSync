@@ -2,6 +2,7 @@ import { addDays } from "@/lib/scheduleWeek";
 import type { Child, Family, Lesson, School } from "../types";
 import { WEEKS_AHEAD } from "../constants";
 import { schoolOf } from "./family";
+import { lastDay } from "./lessons";
 
 export type HomeView =
   | { kind: "next"; lesson: Lesson }
@@ -12,21 +13,23 @@ export type HomeView =
 export const isOn = (l: Lesson) => !l.cancelled && !l.notice;
 
 export function homeView(f: Family): HomeView {
-  const next = f.upcoming.find(isOn);
-  if (next) return { kind: "next", lesson: next };
   const active = f.children.filter((c) => c.active);
-  if (f.children.length === 0) return { kind: "noChildren", joined: f.schools.some((s) => s.active) };
   const inClass = active.some((c) => c.classes.length > 0);
+  const known = inClass ? f.upcoming.filter((l) => l.date <= lastDay(f.today)) : f.upcoming;
+  const next = known.find(isOn);
+  if (next) return { kind: "next", lesson: next };
+  if (f.children.length === 0) return { kind: "noChildren", joined: f.schools.some((s) => s.active) };
   if (!inClass && f.upcoming.length === 0 && active.length > 0 && !f.past.some((p) => active.some((c) => c.id === p.childId))) {
     const school = schoolOf(f, active[0].schoolId);
     if (school) return { kind: "waiting", child: active[0].name, school };
   }
-  if (f.upcoming.length > 0 && f.upcoming.every((l) => l.notice || l.cancelled)) {
+  if (known.length > 0 && known.every((l) => l.notice || l.cancelled)) {
+    const all = inClass ? `lesson in the next ${WEEKS_AHEAD} weeks` : "lesson booked so far";
     return {
       kind: "none",
-      why: f.upcoming.some((l) => !l.cancelled)
-        ? `The school knows you'll miss every lesson in the next ${WEEKS_AHEAD} weeks.`
-        : `Every lesson in the next ${WEEKS_AHEAD} weeks is cancelled.`,
+      why: known.some((l) => !l.cancelled)
+        ? `The school knows you'll miss every ${all}.`
+        : `Every ${all} is cancelled.`,
     };
   }
   return { kind: "none", why: inClass ? `No lessons in the next ${WEEKS_AHEAD} weeks.` : "The school has not picked a class yet." };

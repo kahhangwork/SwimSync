@@ -31,9 +31,9 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
   const [schools, trials, makeups, notices, past, progress, claims, invoices, packages, balances, credits, rewards] =
     await Promise.all([
       fetchSchools(parent.id),
-      fetchTrials(ids, start, end),
-      fetchMakeups(ids, start, end),
-      fetchNotices(ids, start, end),
+      fetchTrials(ids, start),
+      fetchMakeups(ids, start),
+      fetchNotices(ids, start),
       fetchPastLessons(ids, today),
       fetchSkillProgress(ids),
       fetchClaims(parent.id),
@@ -50,9 +50,10 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
       ...[...must(trials), ...must(makeups)].flatMap((b) => (b.classes ? [b.classes.id] : [])),
     ]),
   ];
+  const furthest = [end, ...[...must(trials), ...must(makeups)].map((b) => b.session_date)].sort().at(-1)!;
   const [sessions, holidays, scales, products] = await Promise.all([
-    fetchSessions(classIds, start, end),
-    fetchHolidays(schoolIds, start, end),
+    fetchSessions(classIds, start, furthest),
+    fetchHolidays(schoolIds, start, furthest),
     fetchGradeScales(schoolIds),
     fetchProducts(schoolIds),
   ]);
@@ -102,7 +103,7 @@ export function useFamily() {
       if (mine !== turn.current) return true;
       setFamily(next);
       setFailed(false);
-      if (ask > shown) {
+      if (ask > shown && useAppStore.getState().session?.id === session.id) {
         shown = ask;
         setPaymentsDue(toPayCount(next.bills));
       }

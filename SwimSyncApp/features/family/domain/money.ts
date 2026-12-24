@@ -130,6 +130,7 @@ export function billsOf(
         due: i.due_date,
         overdue: i.is_overdue === true,
         offered: false,
+        noEnd: false,
         discount: null,
       };
     })
@@ -151,6 +152,7 @@ export function billsOf(
         due: null,
         overdue: false,
         offered: p.offered_by !== null,
+        noEnd: p.no_expiry,
         discount: Number(p.discount_amount) > 0 ? { off: Number(p.discount_amount), from: Number(p.total_value) } : null,
       };
     });

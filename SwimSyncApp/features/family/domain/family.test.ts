@@ -31,6 +31,43 @@ describe("lessons coming up", () => {
     expect(f.upcoming.map((l) => l.date)).toEqual([...f.upcoming.map((l) => l.date)].sort());
   });
 
+  it("a booking weeks away is the next lesson only for a family with no class, whose lessons in between are not known", () => {
+    const cls = sampleFamily().parent.parent_students[0].students!.student_class_enrolments[0].classes!;
+    const far = { student_id: "ben", session_date: "2027-02-06", classes: cls };
+    const away = build((r) => {
+      r.trials.push({ ...far, student_id: "cara" });
+      r.parent.parent_students.push({ students: { ...r.parent.parent_students[1].students!, id: "cara", full_name: "Cara Tan", student_class_enrolments: [] } });
+      const off = (class_id: string, days: string[]) => days.map((session_date) => session({ class_id, session_date, cancelled_at: "2026-12-22T10:00:00+08:00" }));
+      r.sessions = [...off("stroke", ["2026-12-26", "2027-01-02", "2027-01-09", "2027-01-16"]), ...off("fins", ["2026-12-24", "2026-12-31", "2027-01-07", "2027-01-14"])];
+    });
+    expect(homeView(away)).toEqual({ kind: "none", why: "Every lesson in the next 4 weeks is cancelled." });
+    const fresh = build((r) => {
+      r.trials.push(far);
+      r.parent.parent_students.forEach((p) => { p.students!.student_class_enrolments = []; });
+    });
+    expect(homeView(fresh)).toMatchObject({ kind: "next", lesson: { date: "2027-02-06" } });
+    const told = build((r) => {
+      r.trials.push(far);
+      r.parent.parent_students.forEach((p) => { p.students!.student_class_enrolments = []; });
+      r.notices.push({ id: "n", student_id: "ben", class_id: "stroke", session_date: "2027-02-06", source: "parent" });
+    });
+    expect(homeView(told)).toEqual({ kind: "none", why: "The school knows you'll miss every lesson booked so far." });
+  });
+
+  it("a booking further ahead shows for a child with no class yet; a child in a class keeps to four weeks, with no gap in between", () => {
+    const cls = sampleFamily().parent.parent_students[0].students!.student_class_enrolments[0].classes!;
+    const makeup = (student_id: string) => ({ student_id, session_date: "2027-02-13", category_id: "group", home: { price_per_lesson: 40 }, classes: cls });
+    const f = build((r) => {
+      r.parent.parent_students[1].students!.student_class_enrolments = [];
+      r.packages[0].student_id = null;
+      r.trials.push({ student_id: "ben", session_date: "2027-02-06", classes: cls });
+      r.makeups.push(makeup("ben"), makeup("ava"));
+    });
+    expect(at(f, "ben:stroke:2027-02-06")!.cost).toEqual({ from: "trial" });
+    expect(at(f, "ben:stroke:2027-02-13")!.cost).toEqual({ from: "ask" });
+    expect(days(f, "ava")).toEqual(["2026-12-26", "2027-01-02", "2027-01-09", "2027-01-16"]);
+  });
+
   it("a public holiday at the child's own school takes the lesson away, another school's does not", () => {
     expect(days(build((r) => r.holidays.push({ tenant_id: SCHOOL, holiday_date: "2027-01-02" })), "ava")).not.toContain("2027-01-02");
     expect(days(build((r) => r.holidays.push({ tenant_id: "other", holiday_date: "2027-01-02" })), "ava")).toContain("2027-01-02");
@@ -341,6 +378,16 @@ describe("money", () => {
     });
     expect(at(f, "ben:fins:2026-12-31")!.cost).toEqual({ from: "package", packageId: "a-newer" });
     expect(at(f, "ava:stroke:2026-12-26")!.cost).toEqual({ from: "package", packageId: "z-older" });
+  });
+
+  it("a school the family left sells them nothing, even while an old bill keeps its name", () => {
+    const f = build((r) => {
+      r.schools.push({ ...r.schools[0], tenant_id: "old", is_active: false });
+      r.products.push({ ...r.products[0], id: "old-ten", tenant_id: "old", single_child: false });
+      r.invoices[2].tenant_id = "old";
+    });
+    expect(f.schools.map((s) => s.id)).toEqual([SCHOOL, "old"]);
+    expect(f.products.map((p) => p.id)).toEqual(["ten", "five"]);
   });
 
   it("the invite promises an amount only when every package gives it", () => {

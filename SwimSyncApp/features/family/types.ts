@@ -110,6 +110,7 @@ export type Bill = {
   due: string | null;
   overdue: boolean;
   offered: boolean;
+  noEnd: boolean;
   discount: { off: number; from: number } | null;
 };
 

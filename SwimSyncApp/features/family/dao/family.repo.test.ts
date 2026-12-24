@@ -35,9 +35,9 @@ describe("every read names whose rows it wants, so a parent who also runs the sc
     ["claims", () => repo.fetchClaims("p1"), [["eq", "parent_id", "p1"], ["is", "dismissed_at", null]]],
     ["past lessons", () => repo.fetchPastLessons(["a"], "2026-12-23"), [["in", "attendance.student_id", ["a"]], ["lte", "session_date", "2026-12-23"]]],
     ["skills", () => repo.fetchSkillProgress(["a"]), [["in", "student_id", ["a"]]]],
-    ["notices still standing", () => repo.fetchNotices(["a"], "x", "y"), [["in", "student_id", ["a"]], ["is", "withdrawn_at", null]]],
-    ["trials still on", () => repo.fetchTrials(["a"], "x", "y"), [["in", "student_id", ["a"]], ["is", "cancelled_at", null]]],
-    ["make-ups still on", () => repo.fetchMakeups(["a"], "x", "y"), [["in", "student_id", ["a"]], ["is", "cancelled_at", null]]],
+    ["notices still standing", () => repo.fetchNotices(["a"], "x"), [["in", "student_id", ["a"]], ["is", "withdrawn_at", null]]],
+    ["trials still on", () => repo.fetchTrials(["a"], "x"), [["in", "student_id", ["a"]], ["is", "cancelled_at", null]]],
+    ["make-ups still on", () => repo.fetchMakeups(["a"], "x"), [["in", "student_id", ["a"]], ["is", "cancelled_at", null]]],
     ["products on sale at these schools", () => repo.fetchProducts(["t"]), [["in", "tenant_id", ["t"]], ["eq", "is_active", true]]],
     ["a lesson's bill, for this child", () => repo.fetchLessonInvoice("s", "a"), [["eq", "lesson_session_id", "s"], ["eq", "student_id", "a"]]],
     ["a lesson's package, for this child, not given back", () => repo.fetchLessonPackage("s", "a"), [["eq", "lesson_session_id", "s"], ["eq", "student_id", "a"], ["is", "reversed_at", null]]],
@@ -46,6 +46,14 @@ describe("every read names whose rows it wants, so a parent who also runs the sc
     const calls = chain(run);
     for (const f of filters) expect(calls).toContainEqual(f);
   });
+});
+
+it("bookings and messages have a first day but no last day, so one far ahead is never lost", () => {
+  for (const read of [repo.fetchTrials, repo.fetchMakeups, repo.fetchNotices]) {
+    const calls = chain(() => read(["a"], "2026-12-23"));
+    expect(calls).toContainEqual(["gte", "session_date", "2026-12-23"]);
+    expect(calls.map((c) => c[0])).not.toContain("lte");
+  }
 });
 
 describe("the amount to pay is what the family owes", () => {

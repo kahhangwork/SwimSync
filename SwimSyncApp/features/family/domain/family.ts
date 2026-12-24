@@ -8,7 +8,7 @@ import type {
 } from "../dao/family.repo";
 import type { LiveBalanceRow } from "../dao/family.rpc";
 import { callName, shortNames } from "./format";
-import { classesOf, firstDay, hasHadLessonDay, pastLessons, unmarkedLessons, withCosts } from "./lessons";
+import { classesOf, firstDay, hasHadLessonDay, lastDay, pastLessons, unmarkedLessons, withCosts } from "./lessons";
 import { billsOf, creditsOf, invoicesOf, issuedName, packsOf, paymentsOf, productsOf } from "./money";
 
 export type FamilyRows = {
@@ -108,7 +108,7 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
   const oldest = pastCut ? addDays(rows.past[rows.past.length - 1].session_date, 1) : "";
   const from = [firstDay(today), oldest].sort()[1];
   const unmarked = unmarkedLessons({ ...rows, students, names, marked, from: from < today ? from : today, today, nowMins });
-  const upcoming = withCosts(unmarked, packs).filter((l) => !l.over);
+  const upcoming = withCosts(unmarked, packs, lastDay(today)).filter((l) => !l.over);
   const billed = issuedName(students, names);
   const credits = creditsOf(rows.credits, billed);
   const invoices = invoicesOf(rows.invoices, credits, billed, today);
@@ -126,7 +126,7 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
     packs,
     payments: paymentsOf(invoices, rows.packages, names),
     credits: credits.filter((c) => c.left > 0),
-    products: productsOf(rows.products),
+    products: productsOf(rows.products.filter((p) => rows.schools.some((s) => s.is_active && s.tenant_id === p.tenant_id))),
     claims: rows.claims.map((c) => ({ id: c.id, name: c.claimed_name, status: c.status, createdAt: c.created_at })),
   };
 }

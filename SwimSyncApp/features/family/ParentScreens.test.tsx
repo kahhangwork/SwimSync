@@ -1,6 +1,6 @@
 import React from "react";
 import { Linking, Platform } from "react-native";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, screen, within } from "@testing-library/react-native";
 import { SCHOOL, sampleFamily } from "./testing/sampleFamily";
 
 const mockParams: { now: Record<string, string> } = { now: {} };
@@ -38,7 +38,8 @@ const mockStore = {
   setPaymentsDue: jest.fn(),
   clearSession: jest.fn(),
 };
-jest.mock("@/store/useAppStore", () => ({ useAppStore: (pick: (s: unknown) => unknown) => pick(mockStore) }));
+const mockSignedIn: { now: { id: string } | null } = { now: { id: "me" } };
+jest.mock("@/store/useAppStore", () => ({ useAppStore: Object.assign((pick: (s: unknown) => unknown) => pick(mockStore), { getState: () => ({ session: mockSignedIn.now }) }) }));
 
 type Answer = { data: unknown; error: unknown };
 const mockDb: { rows: ReturnType<typeof sampleFamily>; fail: Set<string>; calls: unknown[][]; answers: Record<string, () => Answer | Promise<Answer>> } = {
@@ -116,6 +117,7 @@ beforeEach(() => {
   Object.assign(mockDb, { rows: sampleFamily(), fail: new Set(), calls: [], answers: {} });
   Object.assign(mockTenant, { paynow_uen: "202312345K", paynow_qr_url: null });
   mockParams.now = {};
+  mockSignedIn.now = { id: "me" };
 });
 afterEach(() => jest.restoreAllMocks());
 
@@ -131,6 +133,20 @@ describe("Home", () => {
       expect(screen.getByText(text)).toBeTruthy();
     }
     expect(mockStore.setPaymentsDue).toHaveBeenLastCalledWith(1);
+  });
+
+  it("a page still loading at sign-out never puts the old parent's red number back", async () => {
+    mockSignedIn.now = null;
+    await open(Home);
+    expect(mockStore.setPaymentsDue).not.toHaveBeenCalled();
+  });
+
+  it("the lessons and holidays read reach as far as the furthest booking", async () => {
+    const cls = mockDb.rows.parent.parent_students[0].students!.student_class_enrolments[0].classes!;
+    mockDb.rows.trials.push({ student_id: "ben", session_date: "2027-02-06", classes: cls });
+    await open(Home);
+    expect(sent("fetchSessions")[0][2]).toBe("2027-02-06");
+    expect(sent("fetchHolidays")[0][2]).toBe("2027-02-06");
   });
 
   it("a child's card opens their page", async () => {
@@ -576,6 +592,16 @@ describe("Payments", () => {
     await settle();
     expect(screen.getByText("Pay S$160.00")).toBeTruthy();
     expect(sent("fetchPackageForPay")).toEqual([]);
+  });
+
+  it("a package without an end date says so before it is paid", async () => {
+    mockDb.rows.packages.push({ ...mockDb.rows.packages[0], id: "forever", status: "pending", amount_payable: 330, no_expiry: true, expires_on: null, confirmed_at: null });
+    await open(Payments);
+    expect(within(screen.getByTestId("bill-forever")).getByText("No end date")).toBeTruthy();
+    const before = screen.getAllByText("No end date").length;
+    fireEvent.press(within(screen.getByTestId("bill-forever")).getByRole("button", { name: "Pay" }));
+    await settle();
+    expect(screen.getAllByText("No end date").length).toBe(before + 1);
   });
 
   it("a package that costs nothing asks for no transfer", async () => {

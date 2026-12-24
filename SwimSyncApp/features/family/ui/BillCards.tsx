@@ -27,6 +27,7 @@ function BillCard(p: { bill: Bill; school: string | null; kind: string | null; o
               {b.state === "free" ? "Nothing to pay." : "You said this is paid."} {b.kind === "invoice" ? "The school will confirm it." : "The lessons are ready to use once the school confirms it."}
             </Text>
             {kind ? <Text className="text-app-sub text-ink-secondary">{kind}</Text> : null}
+            {b.noEnd ? <Text className="text-app-sub text-ink-secondary">No end date</Text> : null}
             {school || b.reference ? (
               <Text className="text-app-sub text-ink-secondary">{[school, b.reference].filter(Boolean).join(", ")}</Text>
             ) : null}
@@ -52,6 +53,7 @@ function BillCard(p: { bill: Bill; school: string | null; kind: string | null; o
           <Text className="text-app-title font-semibold text-ink" style={TABULAR}>{formatSgd(b.amount)}</Text>
           <Text className="text-app-sub text-ink-secondary">{b.what}</Text>
           {kind ? <Text className="text-app-sub text-ink-secondary">{kind}</Text> : null}
+          {b.noEnd ? <Text className="text-app-sub text-ink-secondary">No end date</Text> : null}
           {school ? <Text className="text-app-sub text-ink-secondary">{school}</Text> : null}
           {b.offered ? <Text className="text-app-sub text-ink-secondary">The school prepared this for you</Text> : null}
           {b.discount ? (

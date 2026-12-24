@@ -66,6 +66,7 @@ export function PaySheet(p: { bill: Bill; sheets: Sheets; reload: () => Promise<
 
   return (
     <Sheet title={`Pay ${amount}`} sub={sub} onClose={sheets.close}>
+      {bill.noEnd ? <Text className="mb-2 text-app-sub text-ink-secondary">No end date</Text> : null}
       {failed ? <Problem text="The payment details could not be loaded. Close this and try again." /> : null}
       {!info && !failed ? <ActivityIndicator color="#2563eb" className="my-16" accessibilityLabel="Loading" /> : null}
       {info ? (

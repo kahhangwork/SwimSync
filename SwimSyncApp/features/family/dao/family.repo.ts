@@ -24,16 +24,15 @@ export const fetchSchools = (parentId: string) =>
     .eq("parent_id", parentId)
     .order("joined_at");
 
-export const fetchTrials = (ids: string[], from: string, to: string) =>
+export const fetchTrials = (ids: string[], from: string) =>
   supabase
     .from("trial_bookings")
     .select(`student_id, session_date, classes(${CLASS})` as const)
     .in("student_id", ids)
     .is("cancelled_at", null)
-    .gte("session_date", from)
-    .lte("session_date", to);
+    .gte("session_date", from);
 
-export const fetchMakeups = (ids: string[], from: string, to: string) =>
+export const fetchMakeups = (ids: string[], from: string) =>
   supabase
     .from("makeup_bookings")
     .select(
@@ -41,17 +40,15 @@ export const fetchMakeups = (ids: string[], from: string, to: string) =>
     )
     .in("student_id", ids)
     .is("cancelled_at", null)
-    .gte("session_date", from)
-    .lte("session_date", to);
+    .gte("session_date", from);
 
-export const fetchNotices = (ids: string[], from: string, to: string) =>
+export const fetchNotices = (ids: string[], from: string) =>
   supabase
     .from("absence_notices")
     .select("id, student_id, class_id, session_date, source")
     .in("student_id", ids)
     .is("withdrawn_at", null)
-    .gte("session_date", from)
-    .lte("session_date", to);
+    .gte("session_date", from);
 
 export const fetchHolidays = (tenantIds: string[], from: string, to: string) =>
   supabase

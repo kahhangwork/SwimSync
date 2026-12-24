@@ -60,10 +60,11 @@ export function unmarkedLessons(input: {
   const sessionAt = new Map(sessions.map((s) => [`${s.class_id}:${s.session_date}`, s]));
   const noticeAt = new Map(notices.map((n) => [`${n.student_id}:${n.class_id}:${n.session_date}`, n]));
   const out = new Map<string, Lesson>();
+  const inClass = new Set(students.filter((s) => s.student_class_enrolments.some((e) => e.is_active && e.classes)).map((s) => s.id));
 
   const add = (childId: string, cls: ClassInfo, date: string, kind: Lesson["kind"], price: number | null = cls.price) => {
     const key = `${childId}:${cls.id}:${date}`;
-    if (out.has(key) || marked.has(key) || date < begin || date > end) return;
+    if (out.has(key) || marked.has(key) || date < begin || (date > end && inClass.has(childId))) return;
     const session = sessionAt.get(`${cls.id}:${date}`);
     const start = session?.start_time ?? cls.start;
     const finish = session?.end_time ?? cls.end;
@@ -135,7 +136,7 @@ export const drawOrder = (a: Pack, b: Pack) =>
   Number(a.confirmedAt > b.confirmedAt) - Number(a.confirmedAt < b.confirmedAt) ||
   a.id.localeCompare(b.id);
 
-export function withCosts(lessons: Lesson[], packs: Pack[]): Lesson[] {
+export function withCosts(lessons: Lesson[], packs: Pack[], known: string): Lesson[] {
   const left = new Map(packs.map((p) => [p.id, p.left]));
   const held = new Map<string, number>();
   const order = [...packs].sort(drawOrder);
@@ -146,6 +147,7 @@ export function withCosts(lessons: Lesson[], packs: Pack[]): Lesson[] {
       if (pack) held.set(pack.id, (held.get(pack.id) ?? 0) + 1);
       return { ...l, cost: { from: "trial" } };
     }
+    if (pack && l.date > known) return { ...l, cost: { from: "ask" } };
     if (pack && left.get(pack.id)! <= (held.get(pack.id) ?? 0)) {
       left.set(pack.id, left.get(pack.id)! - 1);
       return { ...l, cost: { from: "ask" } };
