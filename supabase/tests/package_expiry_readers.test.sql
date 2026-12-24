@@ -14,6 +14,7 @@ INSERT INTO reviewed VALUES
   ('public.assert_package_kind_free(uuid, uuid, boolean)', 'an undated package counts while it has lessons left'),
   ('public.book_trial(uuid, date, uuid)', 'already treats a missing end date as open'),
   ('public.derive_package_product_validity()', 'fills in weeks and months, which an undated package keeps as a placeholder'),
+  ('public.discount_invoice(uuid)', 'a referrer with an undated package that has lessons left keeps the reward for their next package'),
   ('public.draw_previewed_lessons(uuid, date, date, text)', 'reads the end date only to lock packages in draw order'),
   ('public.enforce_parent_package_lifecycle()', 'copies, removes and restores it'),
   ('public.extend_package(uuid, integer, text)', 'refuses an undated package'),
