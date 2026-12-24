@@ -348,14 +348,16 @@ Deno.test("a blocked run counts lessons with no parent, but names nobody to sett
   }
 });
 
-Deno.test("another school's settlement never removes a lesson from this school's invoice", async () => {
+Deno.test("a settlement made at a child's earlier school never removes a lesson from this school's invoice", async () => {
   const s = await newScenario({ price: 30, billing: monthEnded("2027-11") });
   const other = await newScenario({ price: 30 });
   let settlement: string | null = null;
   try {
     const sess = await s.addSession("2027-11-06");
     await s.mark(sess, "present");
+    await s.db.from("students").update({ tenant_id: other.tenantId }).eq("id", s.studentId).throwOnError();
     settlement = await other.settle(s.studentId, { through: "2027-11-30" });
+    await s.db.from("students").update({ tenant_id: s.tenantId }).eq("id", s.studentId).throwOnError();
     await s.completeMonth("2027-11");
 
     await generateInvoices(s.db, {
