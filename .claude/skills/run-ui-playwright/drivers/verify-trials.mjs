@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, tap, pressByText, visibleText, untilText, pollUntil, todaySg as todaySgLib, ADMIN, fieldSelect, pickOption, settles, openClasses, todayText, pastLessons, onTop, waitForAny, markChild, saveMarks, saveLabel, sql } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, pressByText, visibleText, untilText, pollUntil, todaySg as todaySgLib, ADMIN, fieldSelect, pickOption, settles, openClasses, todayText, pastLessons, onTop, waitForAny, childRow, markChild, saveMarks, saveLabel, sql } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -125,7 +125,8 @@ check(
   "the roster's target must be the date someone is actually due at"
 );
 
-const guestCard = onTop(page.locator('[data-testid^="lesson-card-"]').filter({ hasText: KID }));
+const CLASS_ID = sql("SELECT id FROM classes WHERE title = 'Saturday Beginners'");
+const guestCard = onTop(page.getByTestId(`lesson-card-${CLASS_ID}-${dateValues[targetIdx]}`));
 await tap(onTop(page.locator('a[href="/schedule"]')), "Today tab");
 await todayText(page);
 await waitForAny(guestCard, { timeout: 30000 }).catch(() => {});
@@ -143,15 +144,14 @@ check(
   "a class with no enrolled students still has a guest to mark"
 );
 await untilText(page, KID, { visible: true });
-const marking = await guestCard.innerText();
 check(
   "the booked child IS on the attendance screen for their own lesson",
-  marking.includes(KID),
+  (await childRow(guestCard, KID).count()) === 1,
   "without this the trial is unmarkable and the month never closes"
 );
 check(
   "and is labelled Trial, not left looking like a regular",
-  /Trial/.test(marking),
+  (await childRow(guestCard, KID).innerText()).split("\n").some((line) => line.trim() === "Trial"),
   "the status the coach picks decides what the family is charged"
 );
 await page.screenshot({ path: shot("trials-04-coach-marking.png"), fullPage: true });

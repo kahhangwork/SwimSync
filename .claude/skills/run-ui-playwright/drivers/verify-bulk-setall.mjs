@@ -91,7 +91,8 @@ check("Cancelled over a student already marked: the card says who it covers and 
   dialogs.length === beforeCancel && /All 2 children: cancelled/.test(text) && /Not saved/.test(text) && marksSaved() === "/0",
   text.replace(/\s+/g, " "));
 check("The Save button names the change", (await saveLabel(card)) === "Save: cancelled", await saveLabel(card));
-check("No student is left unmarked", (await unmarkedOnMarking(card)) === 0);
+const rowsShown = () => card.locator('[data-testid^="child-row-"]').count();
+check("While Cancelled is chosen no student can be marked on their own", (await rowsShown()) === 0, `${await rowsShown()} student row(s) shown`);
 await choose(card, "It ran");
 check("It ran brings back the mark already made, and only that one",
   (await unmarkedOnMarking(card)) === 1 && (await saveLabel(card)) === "Mark Ben to save", await saveLabel(card));
@@ -105,7 +106,7 @@ await choose(card, "Rained out");
 await coach.waitForTimeout(700);
 check("No confirm dialog on an all-unmarked lesson", dialogs.length === beforeRain);
 check("One tap set every student to Rained out",
-  (await unmarkedOnMarking(card)) === 0 && /All 2 children: rained out/.test(await card.innerText()) && (await saveLabel(card)) === "Save: rained out");
+  (await rowsShown()) === 0 && /All 2 children: rained out/.test(await card.innerText()) && (await saveLabel(card)) === "Save: rained out");
 await coach.screenshot({ path: shot("setall-cancelled-rain.png"), fullPage: true });
 
 await saveMarks(card);

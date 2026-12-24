@@ -73,7 +73,7 @@ app	/profile/contact	-	smoke-app
 app	/profile/join-tenant	-	smoke-app
 app	/register	-	join-code,smoke-app,tenant-branding
 app	/reset-password	app-auth	-
-app	/schedule	bulk-setall,coach-roster,coach-schedule-roles,schedule-week,stale-screen,trials,unmarked-lessons	app-auth,attendance-guard,cancel-lesson,coach-marking,package-draw-at-marking,smoke-app
+app	/schedule	bulk-setall,coach-roster,coach-schedule-roles,schedule-week,stale-screen,today-marks,trials,unmarked-lessons	app-auth,attendance-guard,cancel-lesson,coach-marking,package-draw-at-marking,smoke-app
 app	/settings	coach-roster,coach-wages	paynow-fallback,smoke-app
 app	/settings/change-password	-	smoke-app
 app	/week	-	smoke-app
