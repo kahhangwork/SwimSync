@@ -185,6 +185,7 @@ function allowWrites() {
         const now = saved.get(student_id) ?? null;
         if (now === null && student_id === "guest" && !(await guestsNow()).has("booking")) return { error: { code: "TR003", message: "Guest: this booking was cancelled." } };
         if (now === null && "notice" in screen_saw && (messages.get(student_id) ?? null) !== screen_saw.notice) return { error: { code: "AN001", message: "database" } };
+        if (now === null && screen_saw.status !== null) return { error: { code: "AN002", message: "database" } };
         if (now !== null && now !== screen_saw.status && now !== status) return { error: { code: "AN002", message: "database" } };
       }
       accepted.push(...rows.map((r) => `${r.student_id}:${r.status}`));
@@ -317,7 +318,7 @@ it("takes a child whose booking was cancelled off the list, keeps the other mark
   await saveNow();
   expect(written()).toEqual([]);
   expect(guestsNow).toHaveBeenCalledWith("class", date);
-  expect(screen.getByTestId("save-message").textContent).toBe("Guest: this booking was cancelled.");
+  expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. Guest is off the list, because the booking was cancelled. Check the marks, then save again.");
   expect(screen.getAllByTestId("roster-row").map((r) => r.dataset.student)).toEqual(["Ava", "Ben"]);
   expect([pressed("Ava"), pressed("Ben")]).toEqual([["Absent"], ["Present"]]);
   await saveNow();
@@ -333,6 +334,60 @@ it("says a booking was cancelled even when a parent's message is what stopped th
   allowWrites();
   await saveNow();
   expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. Guest is off the list, because the booking was cancelled. The school has just been told that Ava can’t come, so Absent is filled in. Check the marks, then save again.");
+});
+
+const STATUS_OF: Record<string, string> = {
+  Present: "present", Absent: "absent", "Cancelled,Rain": "cancelled_rain", "Cancelled,Coach": "cancelled_coach", "": "none",
+};
+const shownNow = () => Object.fromEntries(screen.getAllByTestId("roster-row").map((r) => [r.dataset.student!, STATUS_OF[pressed(r.dataset.student!).join()]]));
+const mark = (student_id: string, status: string) => ({ student_id, status, marked_by: "someone", marker: { full_name: "Olive Owner" } });
+
+it.each<[string, { told?: string[]; marked?: boolean }, string[], { notes?: object[]; marks?: object[]; guests?: string[] }, RegExp, Record<string, string>]>([
+  ["Present over a message, taken back, and a new one sent", { told: ["Ava"], marked: false }, ["all:present", "Ava:Present"], { notes: [{ ...note("Ava"), id: "note-2" }] }, /told that Ava can’t come, so Absent is filled in/, { Ava: "absent", Ben: "present", guest: "present" }],
+  ["everyone set to rained out, and a mark by someone else", { marked: false }, ["all:present", "all:cancelled_rain"], { marks: [mark("Ben", "present")] }, /Olive Owner marked Ben/, { Ava: "cancelled_rain", Ben: "present", guest: "cancelled_rain" }],
+  ["everyone set to rained out, and a message", { marked: false }, ["all:cancelled_rain"], { notes: [note("Ben")] }, /told that Ben can’t come, so Absent is filled in/, { Ava: "cancelled_rain", Ben: "absent", guest: "cancelled_rain" }],
+  ["a chosen Absent, and a message", { marked: false }, ["all:absent"], { notes: [note("Ben")] }, /told that Ben can’t come\. Check/, { Ava: "absent", Ben: "absent", guest: "absent" }],
+  ["a saved mark removed from a child whose parent sent a message", { told: ["guest"] }, ["all:present", "guest:Cancelled"], { marks: [] }, /mark for Guest was removed\..*Guest can’t come, so Absent is filled in/, { Ava: "present", Ben: "present", guest: "absent" }],
+  ["a booking cancelled", { marked: false }, ["all:present"], { guests: [] }, /Guest/, { Ava: "present", Ben: "present" }],
+])("what the page shows after a refusal is what the next save leaves: %s", async (_name, setup, taps, changed, says, expected) => {
+  await openLesson(setup);
+  for (const tap of taps) {
+    const [who, what] = tap.split(":");
+    if (who === "all") change("Set all to", what);
+    else fireEvent.click(row(who).getByRole("button", { name: what }));
+  }
+  notices.mockResolvedValue(ok(changed.notes ?? (setup.told ?? []).map(note)));
+  marksNow.mockResolvedValue(ok(changed.marks ?? (setup.marked === false ? [] : [mark("guest", "present")])));
+  if (changed.guests) guestsNow.mockResolvedValue(new Set(changed.guests));
+  const written = allowWrites();
+  await saveNow();
+  expect(written()).toEqual([]);
+  expect(screen.getByTestId("save-message").textContent).toMatch(says);
+  const shown = shownNow();
+  const already = Object.fromEntries(((await marksNow()).data as Sent[]).map((m) => [m.student_id, m.status]));
+  await saveNow();
+  expect([shown, { ...already, ...Object.fromEntries(written().map((w) => w.split(":"))) }]).toEqual([expected, expected]);
+});
+
+it("changes nothing on the page when only part of it could be read again after a refusal", async () => {
+  await openLesson({ marked: false });
+  change("Set all to", "present");
+  notices.mockResolvedValue(ok([note("Ava"), note("Ben")]));
+  marksNow.mockResolvedValue({ data: null, error: { message: "offline" } });
+  writes = vi.fn(() => ({ findSession: async () => ({ id: "session" }), upsertAttendance: async () => ({ error: { code: "AN001", message: "Ava can’t come." } }) }));
+  await saveNow();
+  expect(screen.getByTestId("save-message").textContent).toBe("Ava can’t come. This page could not update, so reload it first.");
+  expect([pressed("Ava"), pressed("Ben")]).toEqual([["Present"], ["Present"]]);
+});
+
+it("a message sent again while another child's is recorded fills in Absent over Present, and says so", async () => {
+  await openLesson({ told: ["Ben"] });
+  fireEvent.click(row("Ben").getByRole("button", { name: "Present" }));
+  told.mockResolvedValue({ error: null });
+  notices.mockResolvedValue(ok([note("Ava"), { ...note("Ben"), id: "note-2" }]));
+  await act(async () => click("Parent informed: Ava"));
+  expect(pressed("Ben")).toEqual(["Absent"]);
+  expect(screen.getByTestId("save-message").textContent).toMatch(/also just told that Ben can.t come, so Absent is filled in/);
 });
 
 it("forgets a filled-in Absent after Set all to Present once the message is taken back", async () => {

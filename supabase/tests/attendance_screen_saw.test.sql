@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-16 18:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(31);
+SELECT plan(35);
 SELECT is(app_today(), '2026-12-16'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('ab5e07ed-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -22,6 +22,8 @@ INSERT INTO classes (id, coach_id, title, day_of_week, start_time, end_time, loc
 SELECT pg_temp.u(101), id, 'Saw', 'wednesday', '19:00', '20:00', pg_temp.u(211), 30, pg_temp.u(201) FROM coaches WHERE profile_id = pg_temp.u(11);
 INSERT INTO students (id, tenant_id, full_name, assignment_status)
 SELECT pg_temp.u(n), pg_temp.u(900), nm, 'assigned' FROM (VALUES (301, 'Ava'), (302, 'Ben')) v(n, nm);
+INSERT INTO tenants (id, slug, display_name, join_code) VALUES (pg_temp.u(901), 'tap-saw-other', 'TAP Saw Other', 'SWIM-SAW2');
+INSERT INTO students (id, tenant_id, full_name) VALUES (pg_temp.u(399), pg_temp.u(901), 'Secret Sam');
 INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at)
 SELECT pg_temp.u(n), pg_temp.u(101), '2026-12-01 09:00+08' FROM unnest(ARRAY[301, 302]) n;
 INSERT INTO parent_tenants (parent_id, tenant_id) SELECT id, pg_temp.u(900) FROM parents WHERE profile_id = pg_temp.u(21);
@@ -124,6 +126,25 @@ SELECT pg_temp.wipe();
 SELECT is(pg_temp.save(11, 'present', '{"status":"holiday"}', 'present', '{"status":"holiday"}'),
   'AN002 The saved mark for Ben was removed while you had this lesson open. Nothing was saved. Check the marks, then save again.', 'a screen that saw a mark which is gone now is refused');
 SELECT is(pg_temp.marks(), NULL, 'and brings nothing back');
+
+SELECT pg_temp.as_user(11);
+CREATE FUNCTION pg_temp.probe(p_kid UUID, p_saw JSONB) RETURNS TEXT AS $$
+DECLARE v_detail TEXT;
+BEGIN
+  INSERT INTO attendance (lesson_session_id, student_id, status, marked_by, screen_saw) VALUES (pg_temp.u(401), p_kid, 'present', pg_temp.u(11), p_saw);
+  RETURN 'saved';
+EXCEPTION WHEN OTHERS THEN
+  GET STACKED DIAGNOSTICS v_detail = PG_EXCEPTION_DETAIL;
+  RETURN SQLERRM || ' [' || v_detail || ']';
+END $$ LANGUAGE plpgsql;
+SELECT is(pg_temp.probe(pg_temp.u(399), '{"status":"present"}'),
+  'The saved mark for one child was removed while you had this lesson open. Nothing was saved. Check the marks, then save again. [' || pg_temp.u(399) || ']', 'a child from another school is not named, whatever the screen says it saw');
+SELECT is(pg_temp.probe(pg_temp.u(399), '{"status":null,"notice":"x"}'),
+  'The message that one child can''t come was taken back. Nothing was saved. Check the marks, then save again. [' || pg_temp.u(399) || ']', 'nor through a message');
+SELECT is(pg_temp.probe(pg_temp.u(398), '{"status":"present"}'),
+  'The saved mark for one child was removed while you had this lesson open. Nothing was saved. Check the marks, then save again. [' || pg_temp.u(398) || ']', 'an id that is no child gets the same answer');
+SELECT is(pg_temp.probe(pg_temp.u(301), '{"status":"present"}'),
+  'The saved mark for Ava was removed while you had this lesson open. Nothing was saved. Check the marks, then save again. [' || pg_temp.u(301) || ']', 'a child of this school is named, and the refusal carries which child it is');
 
 SELECT * FROM finish();
 ROLLBACK;

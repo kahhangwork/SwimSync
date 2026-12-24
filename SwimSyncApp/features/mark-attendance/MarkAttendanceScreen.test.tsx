@@ -3,6 +3,8 @@ import { act, fireEvent, render, screen, waitFor, within } from "@testing-librar
 import { dayOfWeekOf } from "@/lib/lessonDates";
 import { calls, childrenMock, confirms, refusalFor, repoMock, resetHarness, toasts, when, writesIn } from "./testing/saveHarness";
 
+import { shownMarks } from "./testing/shownMarks";
+
 const DATE = "2026-09-05";
 
 jest.mock("@/lib/lessonDates", () => ({
@@ -42,6 +44,7 @@ const NAMES: Record<string, string> = {
   hana: "Hana Goh",
   tia: "Tia Low",
   mak: "Mak Ong",
+  benOnly: "Ben",
 };
 
 type Saved = Record<string, string>;
@@ -551,6 +554,42 @@ describe("a parent has said the child can't come", () => {
       expect(written()).toEqual({ anna: "present", ben: "present" });
     });
 
+    it("messages that can't be read again: naming Ben Lim does not let Ben through", async () => {
+      await open({ enrolled: ["ben", "benOnly"] });
+      pressText("All present");
+      tell(["ben", "benOnly"]);
+      when("loadNotices", async () => ({ data: null, error: { message: "offline" } }));
+      await refused(/^database: message about Ben Lim\.$/);
+      await refused(/^database: message about Ben\.$/);
+      await save();
+      expect(written()).toEqual({ ben: "present", benOnly: "present" });
+    });
+
+    describe("what the screen shows after a refusal is what the next Save sends", () => {
+      const RAIN = "cancelled_rain";
+      it.each<[string, Setup, string[], Partial<typeof db>, RegExp, Saved]>([
+        ["rained out over All present", {}, ["All present", "Rained out"], { marks: { ben: "present" } }, /marked Ben Lim while/, { anna: RAIN, ben: "present" }],
+        ["rained out over saved marks", { saved: { anna: "present", ben: "present" } }, ["Rained out"], { marks: { anna: "present", ben: "absent" } }, /marked Ben Lim while/, { anna: RAIN, ben: "absent" }],
+        ["cancelled over All present", {}, ["All present", "Cancelled"], { marks: { ben: "present" } }, /marked Ben Lim while/, { anna: "cancelled_coach", ben: "present" }],
+        ["rained out, with a trial", { trials: ["tia"] }, ["Rained out"], { marks: { ben: "present" } }, /marked Ben Lim while/, { anna: RAIN, ben: "present", tia: RAIN }],
+        ["rained out, and someone else marked it cancelled", {}, ["All present", "Rained out"], { marks: { ben: "cancelled_coach" } }, /marked Ben Lim while/, { anna: RAIN, ben: "cancelled_coach" }],
+        ["rained out, and a booking is cancelled", { makeups: ["mak"] }, ["All present", "Rained out"], { cancelled: ["mak"] }, /Mak Ong/, { anna: RAIN, ben: RAIN }],
+        ["All present, and a message", {}, ["All present"], { notices: notes(["ben"]) }, /Ben Lim can't come, so Absent is filled in/, { anna: "present", ben: "absent" }],
+        ["All absent, and a message", {}, ["All absent"], { notices: notes(["ben"]) }, /Ben Lim can't come\. Check/, { anna: "absent", ben: "absent" }],
+        ["Present for a child whose message was sent again", { told: ["ben"] }, ["Ben Lim: Present", "Anna Tan: Present"], { notices: { ben: "note-2" } }, /Ben Lim can't come\. Your mark is kept/, { anna: "present", ben: "present" }],
+        ["a saved mark removed, and a message", { saved: { anna: "present", ben: "present" } }, ["Anna Tan: Absent"], { marks: { anna: "present" }, notices: notes(["ben"]) }, /mark for Ben Lim was removed\..*Ben Lim can't come, so Absent is filled in/, { anna: "absent", ben: "absent" }],
+        ["a removed mark the coach had tapped, and a message", { saved: { anna: "present", ben: "absent" } }, ["Ben Lim: Present"], { marks: { anna: "present" }, notices: notes(["ben"]) }, /mark for Ben Lim was removed\..*Ben Lim can't come, so Absent is filled in/, { anna: "present", ben: "absent" }],
+      ])("%s", async (_name, setup, taps, change, says, expected) => {
+        await open(setup);
+        for (const t of taps) (screen.queryByLabelText(t) ? press : pressText)(t);
+        Object.assign(db, { by: "admin-1", ...change });
+        await refused(says);
+        const shown = shownMarks(screen, Object.keys(NAMES));
+        await save();
+        expect([shown, written()]).toEqual([expect.objectContaining(expected), expected]);
+      });
+    });
+
     it("marks an admin saved meanwhile are shown with who saved them, not written over", async () => {
       await open({});
       press("Anna Tan: Present");
@@ -578,8 +617,8 @@ describe("a parent has said the child can't come", () => {
       pressText("Rained out");
       Object.assign(db, { marks: { ben: "present" }, by: "admin-1" });
       await refused(/Olive Owner marked Ben Lim while this was open/);
-      expect([on("Ben Lim: Present"), saveLabel()]).toEqual([true, "Mark Anna to save"]);
-      pressText("Rained out");
+      expect([on("Ben Lim: Present"), saveLabel()]).toEqual([true, "Save: 1 present, 1 rained out"]);
+      fireEvent.press(screen.getAllByText("Rained out")[0]);
       await save();
       expect(written()).toEqual({ anna: "cancelled_rain", ben: "cancelled_rain" });
     });
@@ -601,7 +640,7 @@ describe("a parent has said the child can't come", () => {
       press("Ben Lim: Absent");
       taps.forEach(press);
       db.cancelled = [id];
-      await refused(new RegExp(`^${NAMES[id]}: this booking was cancelled\\.$`));
+      await refused(new RegExp(`^Not saved yet\\. ${NAMES[id]} is off the list, because the booking was cancelled\\. Check the marks, then save again\\.$`));
       expect(screen.queryByTestId(`child-row-${id}`)).toBeNull();
       expect([on("Anna Tan: Present"), on("Ben Lim: Absent")]).toEqual([true, true]);
       await save();
@@ -624,7 +663,7 @@ describe("a parent has said the child can't come", () => {
       await open({ enrolled: [], makeups: ["mak"] });
       press("Mak Ong: Present");
       db.cancelled = ["mak"];
-      await refused(/^Mak Ong: this booking was cancelled\.$/);
+      await refused(/^Not saved yet\. Mak Ong is off the list, because the booking was cancelled\.$/);
       expect(screen.queryByTestId("lesson-save")).toBeNull();
     });
 
