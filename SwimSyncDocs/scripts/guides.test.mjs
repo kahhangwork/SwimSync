@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boldLabels, internalLinks, onScreen, pathOf, plain, problems, shownWords } from "./guides.mjs";
+import { boldLabels, links, onScreen, pathOf, plain, problems, shownWords } from "./guides.mjs";
 
 const page = (path, body) => ({ path, text: `---\ntitle: T\ndescription: D\n---\n${body}` });
 const check = (body, screen = 'label="Send" <p>Can&apos;t{" "}\n  make it</p>') =>
@@ -25,7 +25,9 @@ test("a link must reach a guide, and its heading", () => {
   assert.deepEqual(check("[x](/parent/b/#gone)"), ["/parent/a/ links to /parent/b/#gone, but that heading is gone"]);
   assert.deepEqual(check("[x](../gone/) [y](https://swimsync.sg)"), ["/parent/a/ links to ../gone/, which must start with / or https:"]);
   assert.deepEqual(check("[x](#gone)"), ["/parent/a/ links to #gone, which must start with / or https:"]);
-  assert.deepEqual(internalLinks('<LinkCard href="/parent/b/" />'), ["/parent/b/"]);
+  assert.deepEqual(check('<LinkCard href="../gone/" />'), ["/parent/a/ links to ../gone/, which must start with / or https:"]);
+  assert.deepEqual(check('[x](/parent/c/ "Title")'), ["/parent/a/ links to /parent/c/, which is not a guide"]);
+  assert.deepEqual(links('<LinkCard href="/parent/b/" />'), ["/parent/b/"]);
 });
 
 test("a guide without a description is refused", () => {
