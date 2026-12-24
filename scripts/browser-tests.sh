@@ -53,7 +53,7 @@ only="$(node scripts/lib/driver-pick.mjs ${names[@]+"${names[@]}"})" || exit 2
 if [[ "$on" == mac ]]; then
   [[ "$ROOT" == */overnight-* ]] || ! grep -q '/overnight-[^/]*$' <<<"$(git worktree list --porcelain | grep '^worktree ')" \
     || refuse "the overnight loop has this Mac until scripts/overnight.sh --morning. Use --on github"
-  busy="$(pgrep -f 'run-all-drivers\.sh|node [^ ]*verify-[a-z0-9-]+\.mjs|supabase test db|deno test|supabase db reset|db-reset\.sh' | tr '\n' ' ')"
+  busy="$(pgrep -f 'run-all-drivers\.sh|phone-tests\.sh|node [^ ]*verify-[a-z0-9-]+\.mjs|supabase test db|deno test|supabase db reset|db-reset\.sh' | tr '\n' ' ')"
   [[ -z "$busy" ]] || refuse "other tests are using the local database (process $busy). Wait for them, or use --on github"
   for url in "${ADMIN_URL:-http://localhost:3000}" "${EXPO_URL:-http://localhost:8081}"; do
     [[ "$url" =~ ^http://(localhost|127\.0\.0\.1):([0-9]+)/?$ ]] || refuse "$url is not a server on this Mac"

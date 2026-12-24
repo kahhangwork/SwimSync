@@ -1,0 +1,11 @@
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "${OPENS_ON}"
+    timeout: 10000
+- takeScreenshot: picker
+- tapOn: "${BORN}"
+- tapOn: "Next month"
+- tapOn: "Next month"
+- tapOn: "14"
+- tapOn: "OK"

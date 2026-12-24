@@ -1,0 +1,22 @@
+appId: host.exp.exponent
+---
+- assertVisible: "Use 1 Jan ${OPENS_ON}"
+- tapOn:
+    point: "74%,42%"
+    waitToSettleTimeoutMs: 800
+- assertVisible: "Use 1 Jan ${BORN}"
+- tapOn:
+    point: "43%,52%"
+    waitToSettleTimeoutMs: 800
+- assertVisible: "Use 1 Mar ${BORN}"
+- repeat:
+    times: 6
+    commands:
+      - tapOn:
+          point: "22%,52%"
+          waitToSettleTimeoutMs: 800
+- tapOn:
+    point: "22%,49%"
+    waitToSettleTimeoutMs: 800
+- takeScreenshot: picker
+- tapOn: "Use 14 Mar ${BORN}"

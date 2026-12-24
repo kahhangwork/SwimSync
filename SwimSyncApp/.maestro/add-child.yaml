@@ -1,0 +1,33 @@
+appId: host.exp.exponent
+name: add a child with the date picker
+---
+- runFlow: parts/sign-in.yaml
+- tapOn: "Add another child"
+- extendedWaitUntil:
+    visible: "e.g. Emma Tan"
+    timeout: 20000
+- tapOn: "e.g. Emma Tan"
+- inputText: "Robin Phone"
+- hideKeyboard
+- tapOn:
+    id: "date-field"
+- runFlow:
+    when:
+      platform: iOS
+    file: parts/pick-14-march-ios.yaml
+- runFlow:
+    when:
+      platform: Android
+    file: parts/pick-14-march-android.yaml
+- assertVisible:
+    id: "date-field"
+- takeScreenshot: chosen
+- tapOn: "Female"
+- tapOn: "Save Child Profile"
+- extendedWaitUntil:
+    visible: "Born 14 Mar ${BORN} .*"
+    timeout: 10000
+- tapOn: "Yes, add this child"
+- extendedWaitUntil:
+    visible: "Robin Phone's profile has been created.*"
+    timeout: 20000

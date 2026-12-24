@@ -2351,3 +2351,10 @@ All three in CI; every case was red on the code before its fix.
   family owes S$160.00, which must still show when progress fails or never answers.
 - **`progress_updates.test.sql`** (pgTAP) and **`supabase/tests/http/progress_privacy.sh`** (over HTTP, in CI): who may read, write and share, due dates, merges and school moves.
 - **Unit:** `features/family/ParentProgress.test.tsx` puts five kinds of failure behind the money pages.
+
+### 2026-12-25 — phone tests
+
+- **`scripts/phone-tests.sh android|ios`** (Maestro flows in `SwimSyncApp/.maestro/`, own family `a10e0000-`): the first tests of the app outside a browser. `add-child` picks 14 March
+  in the phone's own picker and reads the birthday back from the database, in any `--zone` (on 25 December the iPhone app was seen running 13 hours ahead for Auckland; the script itself does not check that). `pay` scans the QR on the screen and the one saved to Photos. Commands: `LOCAL_DEV_GUIDE.md`.
+- **Not covered on a phone:** the coach's screens, and "I've paid". A real store build is not covered either: Expo Go asks for photo access under its own name.
+- **Unit:** `PhonePay.test.tsx` and `DateField.test.tsx` run as iPhone, Android and web. `lib/qrPicture.test.ts` unpacks the drawn QR and compares every square with the QR library's.

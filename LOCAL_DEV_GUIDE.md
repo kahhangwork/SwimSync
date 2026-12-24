@@ -309,6 +309,24 @@ Each test seeds its own data and rolls back / tears down, so they leave the DB a
 they found it. See `supabase/tests/*.test.sql` and
 `supabase/functions/generate-invoices/core.test.ts`.
 
+### Phone tests (Android emulator and iPhone simulator)
+
+```bash
+scripts/phone-tests.sh android            # or: ios
+scripts/phone-tests.sh ios --zone Pacific/Auckland add-child
+```
+
+They tap through the real app in Expo Go: sign in, add a child with the date picker, pay with the QR and save it. The script checks the
+birthday in the database, and scans the QR on the screen and in the phone's photos. It needs the local stack, and adds and deletes its
+own test family. Set up once:
+
+1. Maestro (`https://docs.maestro.dev`) and Android Studio, with one emulator.
+2. `xcodebuild -downloadPlatform iOS`.
+3. Expo Go: run `npx expo start --android`, then `npx expo start --ios`, in `SwimSyncApp`.
+
+Expo Go is wiped on the Android emulator it uses: `PHONE_AVD=<name>` picks another. The iPhone is a simulator of its own, *SwimSync phone tests*.
+They run on this Mac only, not in CI.
+
 ---
 
 ## 5. Reset to a clean slate

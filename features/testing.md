@@ -54,3 +54,5 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
 10. **An expected value from the code under test proves nothing.** `paynow.test.ts`'s payload and CRC strings come
     from independent generators and the published check vector, never from `buildPayNowPayload`'s own output. When
     adding a case, name the independent source the expected string came from.
+11. **The phone's date picker answers in the phone's own time zone.** `toSgDate()` on it gives a parent in Auckland the day before. Use
+   `SwimSyncApp/lib/pickerDate.ts`, and run its test with `TEST_TZ=Pacific/Auckland`: UTC and Singapore cannot show the mistake.

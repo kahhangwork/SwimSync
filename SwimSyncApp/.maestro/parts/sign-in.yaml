@@ -1,0 +1,20 @@
+appId: host.exp.exponent
+---
+- extendedWaitUntil:
+    visible: "you@email.com"
+    timeout: 90000
+- tapOn: "you@email.com"
+- inputText: "phone-tests-parent@swimsync.test"
+- tapOn: "•+"
+- inputText: "password123"
+- hideKeyboard
+- runFlow:
+    when:
+      visible: "Forgot password\\?"
+    commands:
+      - tapOn:
+          text: "Sign In"
+          below: "Forgot password\\?"
+- extendedWaitUntil:
+    visible: "Finding Pat a class"
+    timeout: 30000

@@ -1,0 +1,28 @@
+appId: host.exp.exponent
+name: pay an invoice with the QR
+---
+- runFlow: parts/sign-in.yaml
+- tapOn: "Payments(,.*)?"
+- extendedWaitUntil:
+    visible: "Pay"
+    timeout: 20000
+- tapOn: "Pay"
+- extendedWaitUntil:
+    visible: "PayNow to Phone Test Swim. The amount and reference are already filled in."
+    timeout: 20000
+- assertVisible: "Pay S\\$88.00"
+- takeScreenshot: pay
+- tapOn: "Save QR"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn: "Allow|OK"
+- extendedWaitUntil:
+    visible: "QR saved to your photos."
+    timeout: 10000
+- takeScreenshot: saved
+- tapOn: "Copy PayNow ID"
+- extendedWaitUntil:
+    visible: "PayNow ID copied."
+    timeout: 10000
