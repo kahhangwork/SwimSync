@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/Button";
 import { Modal } from "@/components/Modal";
@@ -11,14 +12,30 @@ export function SettingsForm({
   wide,
   usedIn,
   notes,
+  confirm,
   children,
 }: {
   form: SettingsFormModel;
   wide?: boolean;
   usedIn?: { href: string; label: string };
   notes?: React.ReactNode;
+  confirm?: { title: string; body: React.ReactNode; action: string } | null;
   children: React.ReactNode;
 }) {
+  const [asking, setAsking] = useState(false);
+  const answer = useRef<(saved: boolean) => void>(() => {});
+  const save = () => {
+    if (!confirm) return form.save();
+    setAsking(true);
+    return new Promise<boolean>((resolve) => {
+      answer.current = resolve;
+    });
+  };
+  const settleAsk = async (go: boolean) => {
+    setAsking(false);
+    answer.current(go ? await form.save() : false);
+  };
+
   if (form.status === "loading") return <p className="text-body text-ink-muted">Loading…</p>;
   if (form.status === "failed") {
     return (
@@ -54,13 +71,21 @@ export function SettingsForm({
           {form.dirty && (
             <div className="ml-auto flex gap-2">
               <Button variant="outline" disabled={form.saving} onClick={form.discard}>Discard</Button>
-              <Button disabled={form.saving} onClick={form.save}>{form.saving ? "Saving…" : "Save changes"}</Button>
+              <Button disabled={form.saving} onClick={save}>{form.saving ? "Saving…" : "Save changes"}</Button>
             </div>
           )}
         </div>
       )}
 
-      <LeaveGuard dirty={form.dirty} saving={form.saving} onSave={form.save} onDiscard={form.discard} />
+      <LeaveGuard dirty={form.dirty} saving={form.saving} onSave={save} onDiscard={form.discard} />
+
+      <Modal title={confirm?.title ?? ""} open={asking && !!confirm} onClose={() => settleAsk(false)}>
+        <div className="mb-4 space-y-3 text-body text-ink-secondary">{confirm?.body}</div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button variant="outline" onClick={() => settleAsk(false)}>Cancel</Button>
+          <Button onClick={() => settleAsk(true)}>{confirm?.action}</Button>
+        </div>
+      </Modal>
 
       <Modal
         title="Someone else changed this"

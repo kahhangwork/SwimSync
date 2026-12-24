@@ -42,6 +42,7 @@ const SCOPE_DIRS = [
   "app/(admin)/settings/progress",
   "app/(admin)/settings/packages",
   "app/(admin)/settings/invoices",
+  "app/(admin)/settings/missed-lessons",
   "app/(admin)/settings/coach-pay",
   "app/(admin)/settings/referrals",
   "app/login",

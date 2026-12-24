@@ -42,10 +42,19 @@ describe("areaForPath", () => {
   });
 });
 
+describe("a page two areas share", () => {
+  const see = (...areas: string[]) =>
+    navFor(A_TENANT, permissionsFromRows(areas.map((area) => ({ area, level: "view" })))).some((n) => n.href === "/settings/missed-lessons");
+
+  it("is seen by either area, and by nobody else", () => {
+    expect([see("billing"), see("packages"), see("operations", "wages")]).toEqual([true, true, false]);
+  });
+});
+
 describe("navFor", () => {
   it("gives a business admin every business page and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
-    expect(hrefs).toHaveLength(36);
+    expect(hrefs).toHaveLength(37);
     expect(hrefs).toContain("/roles");
     expect(hrefs).toContain("/business");
     expect(hrefs).toContain("/assessment");
@@ -86,7 +95,7 @@ describe("navFor", () => {
       ["operations", "profile", "admins", "pricing", "billing", "packages", "wages", "accounting"]
         .map((area) => ({ area, level: "edit" }))
     );
-    expect(navFor(A_TENANT, all)).toHaveLength(36);
+    expect(navFor(A_TENANT, all)).toHaveLength(37);
   });
 
   it("gives a platform admin ONLY Platform", () => {
@@ -208,6 +217,7 @@ describe("every page keeps its permission area", () => {
       "/settings/progress": "operations",
       "/settings/packages": "packages",
       "/settings/invoices": "billing",
+      "/settings/missed-lessons": "billing",
       "/settings/coach-pay": "wages",
       "/settings/referrals": "packages",
       "/platform": null,

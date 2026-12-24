@@ -17,6 +17,7 @@ export const SETTINGS_INDEX: Record<string, { group: string; find: string }> = {
   "/settings/progress": { group: "Teaching", find: "progress coach how often every weeks months reminder" },
   "/settings/packages": { group: "Money", find: "running low expiry end date product price lessons default holiday extension" },
   "/settings/invoices": { group: "Money", find: "uen mobile qr automatic billing day days to pay overdue" },
+  "/settings/missed-lessons": { group: "Money", find: "absent absence notice charge no show hours" },
   "/settings/coach-pay": { group: "Money", find: "wages payroll rain pay day" },
   "/settings/referrals": { group: "Money", find: "discount reward friend code" },
 };

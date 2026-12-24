@@ -19,6 +19,7 @@ export type NavItem = {
   label: string;
   scope: NavScope;
   area: AdminArea | null;
+  sharedWith?: AdminArea;
 };
 
 export const NAV: readonly NavItem[] = [
@@ -56,6 +57,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/settings/progress", label: "Update schedule",     scope: "tenant", area: "operations" },
   { href: "/settings/packages", label: "Packages for sale",   scope: "tenant", area: "packages" },
   { href: "/settings/invoices", label: "Invoices and PayNow", scope: "tenant", area: "billing" },
+  { href: "/settings/missed-lessons", label: "Missed lessons", scope: "tenant", area: "billing", sharedWith: "packages" },
   { href: "/settings/coach-pay", label: "Coach pay rules",    scope: "tenant", area: "wages" },
   { href: "/settings/referrals", label: "Referral programme", scope: "tenant", area: "packages" },
   { href: "/platform",     label: "Platform",          scope: "platform", area: null },
@@ -69,19 +71,27 @@ export function hasTenant(tenantId: string | null | undefined): boolean {
   return typeof tenantId === "string" && tenantId.length > 0;
 }
 
+export function seesPage(perms: Permissions, page: Pick<NavItem, "area" | "sharedWith">): boolean {
+  return page.area === null || can(perms, page.area, "view") || (page.sharedWith !== undefined && can(perms, page.sharedWith, "view"));
+}
+
 export function navFor(
   tenantId: string | null | undefined,
   perms?: Permissions
 ): NavItem[] {
   const scope: NavScope = hasTenant(tenantId) ? "tenant" : "platform";
   return NAV.filter(
-    (n) => n.scope === scope && (!perms || n.area === null || can(perms, n.area, "view"))
+    (n) => n.scope === scope && (!perms || seesPage(perms, n))
   );
 }
 
 export function areaForPath(pathname: string): AdminArea | null {
   const match = NAV.find((n) => isUnder(pathname, n.href));
   return match ? match.area : "operations";
+}
+
+export function accessForPath(pathname: string): Pick<NavItem, "area" | "sharedWith"> {
+  return NAV.find((n) => isUnder(pathname, n.href)) ?? { area: "operations" };
 }
 
 export function scopeForPath(pathname: string): NavScope {
@@ -108,7 +118,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
   { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/overview", "/invoices", "/packages"] },
   { id: "team",     label: "Team",     icon: UserCog,      hrefs: ["/coaches", "/wages"] },
   { id: "reports",  label: "Reports",  icon: BarChart3,    hrefs: ["/accounting", "/attendance", "/history"] },
-  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/settings/setup", "/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/progress", "/settings/invoices", "/settings/packages", "/settings/coach-pay", "/settings/referrals"] },
+  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/settings/setup", "/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/progress", "/settings/invoices", "/settings/packages", "/settings/missed-lessons", "/settings/coach-pay", "/settings/referrals"] },
   { id: "platform", label: "Platform", icon: Globe,        hrefs: ["/platform"] },
 ];
 
