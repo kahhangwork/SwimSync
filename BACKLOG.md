@@ -631,6 +631,8 @@ Pointing at **Parent informed** in the admin panel shows when the message arrive
 Messages still use names the screens dropped: "Makeups page" (`MakeupModal.tsx`, `useAttendance.ts`), "Unassigned" (`RemoveFromClassModal.tsx`), a "Generate Invoices" button
 (`invoiceSettings.ts`) and "tenant default" (`ProductModal.tsx`). Two attendance messages tell an admin to "ask your admin" (`lib/attendanceSaveError.ts`, `lib/attendanceWindow.ts`).
 Change history lists the types `lesson_session` and `ParentTenant`.
+The approve box on Parent requests says "future lessons will be invoiced to them" (`ApproveClaimModal.tsx`). Past lessons in a month that isn't closed yet are invoiced to the
+parent too. Voiding a holiday's lessons and assigning a substitute don't appear in Change history: `mark_day_holiday` and `assign_session_coach` write no `audit_log` row, so that part needs a migration.
 
 **Why:** an admin looks for a page or a button that doesn't exist.
 

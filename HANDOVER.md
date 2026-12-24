@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-24 — **v1.4.1 is live: Help in all three apps opens the guides.** Next: the full run on 31 Dec, then bill December from 1 Jan. See §9._
+_Last updated: 2026-12-24 — **v1.4.1 is live. A billing fix is on local `main`, not released** (§9). Next: release it by 30 Dec, the full run on 31 Dec, then bill December from 1 Jan._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -343,20 +343,20 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.258 (2026-12-24) — A price saved while invoices are being made
+
+**Built, on local `main` as `e7a5a490`, not released.** A family whose class price changed during the run is left out, and the next Generate bills the new price (PRD §7.7).
+Reproduced first with two database sessions. Reviewed by Codex and a separate verifier. The rollback and the old engine on the new database were both tested (ARCHITECTURE §6).
+On production, read-only: the live function is the one this replaces, and no other migration is waiting.
+**Left as is:** three older ways to change a price after its invoice is written, a rare deadlock with *Disable coach*, and a 1,000-row limit on price reads. All three are in `BACKLOG.md`.
+**Not checked:** GitHub's checks have not run on it. No browser test was run, because no app screen changed.
+
 ## 8.257 (2026-12-24) — Help opens the guides
 
 **v1.4.1 is live** ([Deployment #194](docs/DEPLOYMENT.md)): Help on the parent's Account tab, the coach's Me tab and the admin menu (PRD §14). The child record guide mentions progress.
 Findings left on the `admin-wording` worktree's list are filed in `BACKLOG.md`: a trial correction that changes no money, and old names in admin messages.
 **Left as is:** if a browser blocks the new tab in the parent or coach app, no message shows. The app can't tell.
 **Not checked:** nobody has pressed Help while signed in to the live sites.
-
-## 8.256 (2026-12-24) — Wave 18 finished and live, two small releases, and the guide website
-
-**v1.3.2 and v1.3.3 are live** ([Deployments #190 and #191](docs/DEPLOYMENT.md)): every grade and level change is now kept with its date and two security gaps are closed, then admins can tell people
-with one name apart and see why a class price is refused. **The guides are live** at https://docs.swimsync.sg (#192).
-**v1.4.0 is live** (#193, PRD §7.15): coaches write updates from a new Students tab, admins check them, parents read one timeline.
-Three agents built the screens side by side, each with its own browser test. What was accepted is in the [plan](docs/plans/archive/WAVE18_PROGRESS_PLAN.md); what is left is two small items in `BACKLOG.md`.
-**Not checked:** nobody has signed in to the live site to open the new screens. Every school's schedule is off, so no child shows as due yet.
 
 ## 9. Next steps (pick with the user)
 
@@ -383,14 +383,15 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
-2. **The user, any time:** open the new screens on the live site, and choose how often updates are due at Settings, *Update schedule*.
+1. **By 30 December:** release what is waiting on local `main`, on the user's word.
+2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+3. **The user, any time:** open the new screens on the live site, and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
 
 A push before the 31 December run is fine, after it nothing goes live.
 
-1. **Built, not released:** a price saved while invoices are being made (PRD §7.7). It is on local `main` only. It needs the user's word, then `/deploy`: migration `20261224001000`, then the engine, then the apps. Either order of the first two is safe. Until it is live, don't change prices while Generate runs.
+1. **Built, not released:** a price saved while invoices are being made (PRD §7.7). It is on local `main` only (`e7a5a490`). The user said on 24 December not to deploy yet, and will do other fixes in new sessions first. **It ships with whatever goes out next, by 30 December.** It needs the user's word, then `/deploy`: migration `20261224001000`, then the engine, then the apps. Either order of the first two is safe. Until it is live, don't change prices while Generate runs.
 
 ### Wave 17 · B1 is finished, B2 is planned
 

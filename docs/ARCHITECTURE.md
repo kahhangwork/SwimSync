@@ -92,6 +92,8 @@ the shape of the system changes:_
   `20261216000100`). Never split them back into separate calls: the engine skips a parent whose invoice exists, so a
   half-written one is never repaired and the next run seals the month over it. It computes `gross_amount` from the
   items, refuses an empty list, and calls `apply_credit_to_invoice()` itself; the engine no longer pre-reads balances.
+  Since `20261224001000` it also locks each line's `price_class_id` class and checks the price again before it writes. `set_class_price` takes the same lock before
+  it looks for issued invoices, so keep both locks first: without either one, a price saved during a run is missed (`price_invoice_race.sh`).
 - **A PACKAGE IS MONEY AT A LOCKED RATE, AND ONLY THE ENGINE MOVES IT** (2026-07-20,
   PRD §7.16, `PACKAGES_DESIGN.md`). The rules that must not be re-derived wrongly:
   - **Dollars stored, lessons derived** (`balance ÷ rate` — exact because drawdown is
