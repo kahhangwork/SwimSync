@@ -1,5 +1,5 @@
 import { useMemo, useRef, useState } from "react";
-import { priceFrom } from "@/lib/classPrice";
+import { PRICE_HINT, priceFrom } from "@/lib/classPrice";
 import { formLocationOptions } from "./locationOptions";
 import * as repo from "../dao/classes.repo";
 import type { ClassRow, LocationOpt } from "../types";
@@ -97,7 +97,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     }
     const price = setsPrice ? priceFrom(rate) : 0;
     if (!editingId && price === null) {
-      setSaveError("Enter a price above S$0, in dollars and cents.");
+      setSaveError(PRICE_HINT);
       return;
     }
     if (!categoryId) {

@@ -3,6 +3,7 @@ import { Button } from "@/components/Button";
 import { IdenticalClassesNotice } from "@/components/ClassOptions";
 import { classChoices, isAmbiguous } from "@/lib/classChoices";
 import { Modal } from "@/components/Modal";
+import { coachLabels } from "@/lib/personLabels";
 import { StartsOnField, type StartsOnState } from "@/components/StartsOnField";
 import type { ClassOption, Coach, Student } from "../types";
 import { capitalize, formatTime } from "../domain/unassignedRows";
@@ -25,6 +26,8 @@ type Props = {
 export function AssignModal(p: Props) {
   const { assignModal } = p;
   const choices = classChoices(p.classOptions);
+  const labels = coachLabels(p.coaches);
+
   return (
     <Modal
       title={`Assign ${assignModal?.full_name ?? ""} to a Class`}
@@ -52,7 +55,7 @@ export function AssignModal(p: Props) {
             <option value="">— Choose a coach —</option>
             {p.coaches.map((c) => (
               <option key={c.id} value={c.id}>
-                {c.full_name}
+                {labels.get(c.id)}
               </option>
             ))}
           </select>

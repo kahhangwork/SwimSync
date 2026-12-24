@@ -24,6 +24,7 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
     bookKidRow,
     choices,
     makeupCandidates,
+    kidLabels,
     requestBook,
   } = gb;
   const countText = formatCount(enrolledCount, guestCount, cls.capacity);
@@ -48,7 +49,7 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
                 <option value="">Choose a child ({makeupCandidates.length})…</option>
                 {makeupCandidates.map((k) => (
                   <option key={k.id} value={k.id}>
-                    {k.full_name} — {k.home_class_titles.join(", ")}
+                    {kidLabels.get(k.id)} — {k.home_class_titles.join(", ")}
                   </option>
                 ))}
               </select>
@@ -74,7 +75,7 @@ export function BookGuestModal({ date, cls, ld, gb }: { date: string; cls: Class
                 <option value="">Choose a child not yet in a class ({trialKids.length})…</option>
                 {trialKids.map((k) => (
                   <option key={k.id} value={k.id}>
-                    {k.full_name}
+                    {kidLabels.get(k.id)}
                   </option>
                 ))}
               </select>

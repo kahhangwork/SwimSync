@@ -20,8 +20,8 @@ describe("unassigned domain — pure helpers", () => {
   });
 
   it("maps coaches, defaulting a missing name to Unknown", () => {
-    expect(toCoaches([{ id: "c1", profiles: { full_name: "Coach A" } }, { id: "c2", profiles: null }])).toEqual([
-      { id: "c1", full_name: "Coach A" },
+    expect(toCoaches([{ id: "c1", profiles: { full_name: "Coach A", email: "a@x.test" } }, { id: "c2", profiles: null }])).toEqual([
+      { id: "c1", full_name: "Coach A", email: "a@x.test" },
       { id: "c2", full_name: "Unknown" },
     ]);
   });

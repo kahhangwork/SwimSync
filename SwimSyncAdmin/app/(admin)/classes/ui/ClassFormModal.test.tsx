@@ -128,3 +128,23 @@ it.each([
   fireEvent.click(button("Dismiss")!);
   expect(idle.form.setShowModal).toHaveBeenCalledWith(false);
 });
+
+it.each([["30.555", true], ["", false], ["35", false]])("typing %j as the new price explains itself: %s", (typed, says) => {
+  show({ editing: cls }, { price: change({ isOpen: true, typed, was: { from: "2000-01-01", value: 30 } }) });
+  const box = screen.getByLabelText("New price (S$)");
+  expect(!!screen.queryByText(/^Enter a price above S\$0/)).toBe(says);
+  expect(box.getAttribute("aria-invalid")).toBe(String(says));
+  if (says) expect(document.getElementById(box.getAttribute("aria-describedby")!)!.textContent).toMatch(/such as 30\.50/);
+});
+
+const twins = [{ id: "k1", full_name: "Ben", email: "b1@x.test" }, { id: "k2", full_name: "Ben", email: "b2@x.test" }] as Props["coaches"];
+const choices = () => screen.getAllByRole<HTMLOptionElement>("option").filter((o) => /^k/.test(o.value)).map((o) => o.textContent);
+
+it("tells two coaches with one name apart, on a new class and on a coach change", () => {
+  show({}, { coaches: twins });
+  expect(choices()).toEqual(["Ben · b1@x.test", "Ben · b2@x.test"]);
+  document.body.innerHTML = "";
+  show({ editing: cls }, { coaches: twins, coach: change({ isOpen: true, was: { from: "2000-01-01", value: "k1" } }) });
+  expect(choices()).toEqual(["Ben · b1@x.test", "Ben · b2@x.test"]);
+  expect(screen.getByText(/it is Ben · b1@x\.test\./)).toBeTruthy();
+});

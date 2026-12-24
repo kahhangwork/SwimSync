@@ -1,5 +1,7 @@
 
+import { childLabels, type LabelledChild } from "@/lib/childLabels";
 import { formatSgStamp } from "@/lib/lessonDates";
+import { personLabels, type LabelledPerson } from "@/lib/personLabels";
 import { DMY, money } from "../constants";
 import type { Category, ChildOption, Product, Purchase, ParentOption, LiveRefund } from "../types";
 import type {
@@ -19,26 +21,31 @@ export function mapCategories(rows: CategoryRow[] | null): Category[] {
 }
 
 export function childOptionsByParent(rows: ChildRow[] | null): Map<string, ChildOption[]> {
-  const map = new Map<string, ChildOption[]>();
+  const map = new Map<string, LabelledChild[]>();
   for (const r of rows ?? []) {
     const s = Array.isArray(r.students) ? r.students[0] : r.students;
     if (!s?.is_active || !s?.id || !s?.full_name) continue;
     const arr = map.get(r.parent_id) ?? [];
-    arr.push({ id: s.id, name: s.full_name });
+    arr.push({ id: s.id, full_name: s.full_name, date_of_birth: s.date_of_birth ?? null });
     map.set(r.parent_id, arr);
   }
-  for (const arr of map.values()) arr.sort((a, b) => a.name.localeCompare(b.name));
-  return map;
+  return new Map([...map].map(([parent, children]) => [
+    parent,
+    [...childLabels(children)].map(([id, name]) => ({ id, name })).sort((a, b) => a.name.localeCompare(b.name)),
+  ]));
 }
 
 export function mapParents(rows: ParentOptionRow[] | null): ParentOption[] {
-  return (rows ?? [])
+  const parents = (rows ?? [])
     .map((r) => ({
       id: r.parents?.id,
       name:
         r.parents?.profiles?.full_name ?? r.parents?.profiles?.email ?? "",
+      email: r.parents?.profiles?.email,
     }))
-    .filter((p) => p.id) as ParentOption[];
+    .filter((p) => p.id) as LabelledPerson[];
+  const labels = personLabels(parents);
+  return parents.map((p) => ({ id: p.id, name: labels.get(p.id) ?? p.name }));
 }
 
 

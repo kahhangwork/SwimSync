@@ -15,6 +15,7 @@ export type Student = {
 export type Coach = {
   id: string;
   full_name: string;
+  email?: string | null;
 };
 
 export type ClassOption = {

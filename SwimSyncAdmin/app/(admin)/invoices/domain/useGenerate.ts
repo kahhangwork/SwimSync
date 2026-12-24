@@ -28,7 +28,7 @@ export function useGenerate({
 }: {
   tenantId: string | null;
   setUnclaimed: (rows: UnclaimedStudent[]) => void;
-  setUnpriced: (rows: UnpricedClass[]) => void;
+  setUnpriced: (rows: UnpricedClass[], noParent: UnclaimedStudent[]) => void;
   afterGenerate: () => Promise<void>;
   afterAnyRun?: () => void;
 }) {
@@ -125,7 +125,7 @@ export function useGenerate({
         setUnclaimed(json.unclaimed_students ?? []);
         setGenResult(null);
       } else if (json.status === UNPRICED && json.unpriced?.length) {
-        setUnpriced(json.unpriced);
+        setUnpriced(json.unpriced, json.unclaimed_students ?? []);
         setGenResult(null);
       } else if (json.status === "nothing_to_bill") {
         setGenResult(

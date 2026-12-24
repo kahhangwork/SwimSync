@@ -69,7 +69,7 @@ function todaySg(): string {
 }
 
 export function loadCoaches() {
-  return supabase.from("coaches").select("id, profiles(full_name)").order("id");
+  return supabase.from("coaches").select("id, profiles(full_name, email)").order("id");
 }
 
 export function loadClassesForCoach(coachId: string) {

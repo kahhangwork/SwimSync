@@ -104,3 +104,12 @@ it("prevents overlapping substitute changes before the next render", async () =>
   expect(rpc.assignSessionCoach).toHaveBeenCalledOnce();
   expect(repo.deleteSessionCoach).not.toHaveBeenCalled();
 });
+
+it("tells a substitute from a coach with the same name, even the class's own", () => {
+  const ben = (id: string) => ({ id, name: "Ben", email: `${id}@x.test` });
+  const { result } = renderHook(() => useSubstitute({
+    classId: "c1", date: "2026-08-17", cls, coaches: [ben("classCoach"), ben("k2"), { id: "k3", name: "Ann" }], termsCoachId: null, attr: null, reload: vi.fn(),
+  }));
+  expect(result.current.substituteOptions).toEqual([{ id: "k2", name: "Ben · k2@x.test" }, { id: "k3", name: "Ann" }]);
+  expect(result.current.classCoachName).toBe("Ben");
+});

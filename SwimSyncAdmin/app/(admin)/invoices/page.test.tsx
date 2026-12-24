@@ -253,6 +253,31 @@ describe("a class still priced S$0", () => {
     expect(screen.getByText("Sat 9:00 AM, Ann")).toBeTruthy();
   };
 
+  it("says which lessons it left out, and only when there are some", async () => {
+    await refuse();
+    expect(screen.queryByText(/This check leaves out/)).toBeNull();
+    h.api.generateInvoices.mockResolvedValueOnce({ ok: true, json: {
+      status: "class_without_price", invoices_created: 0, sealed: false, unpriced,
+      unclaimed_students: [{ ...child, student_name: "Kai", lessons: 2, earliest_session_date: "2026-11-07" }, { ...child, student_id: "s9", student_name: null, lessons: 1, earliest_session_date: "2026-11-14" }],
+    } });
+    await press(button("Close"));
+    await press(generateButton());
+    await press(button("Yes, generate"));
+    expect(screen.getByText(
+      "This check leaves out children with no parent account: Kai (2 lessons from Sat, 7 Nov), Unnamed child (1 lesson from Sat, 14 Nov). Check their classes have a price too.",
+    )).toBeTruthy();
+  });
+
+  it("explains a price it can't take", async () => {
+    h.levels = { ...h.levels, pricing: "edit" };
+    await refuse();
+    const box = screen.getByLabelText("Price per lesson for Tadpoles");
+    expect(screen.queryByText(/^Enter a price above/)).toBeNull();
+    fireEvent.change(box, { target: { value: "30.555" } });
+    expect(button("Set price from Sat, 7 Nov").disabled).toBe(true);
+    expect(document.getElementById(box.getAttribute("aria-describedby")!)!.textContent).toBe("Enter a price above S$0, in dollars and cents, such as 30.50.");
+  });
+
   it("takes the price in the popup, then bills on the next press", async () => {
     h.levels = { ...h.levels, pricing: "edit" };
     await refuse();

@@ -1,4 +1,5 @@
 
+import { personLabels } from "./personLabels";
 import { readTableRows } from "./readTableRows";
 import { supabase } from "./supabase";
 import {
@@ -38,7 +39,7 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
         .select(
           "id, title, day_of_week, start_time, end_time, location_id, locations(name), coach_id, colour, capacity, is_active, deactivated_at, class_categories(default_capacity)"
         ),
-      supabase.from("coaches").select("id, profiles(full_name)"),
+      supabase.from("coaches").select("id, profiles(full_name, email)"),
       supabase.rpc("class_coach_terms", { p_class_ids: null }),
       supabase
         .from("lesson_sessions")
@@ -129,10 +130,12 @@ export async function loadCalendarData(range: DateRange): Promise<CalendarLoad> 
     deactivated_at: c.deactivated_at ?? null,
   }));
 
-  const coachOptions = (coachesRes.data ?? [])
-    .map((c) => ({ id: c.id as string, name: (c.profiles?.full_name as string) ?? "Unknown coach" }))
+  const coaches = (coachesRes.data ?? [])
+    .map((c) => ({ id: c.id as string, name: (c.profiles?.full_name as string) ?? "Unknown coach", email: c.profiles?.email }));
+  const coachNames = new Map(coaches.map((c) => [c.id, c.name]));
+  const coachOptions = [...personLabels(coaches)]
+    .map(([id, name]) => ({ id, name }))
     .sort((a, b) => a.name.localeCompare(b.name));
-  const coachNames = new Map(coachOptions.map((c) => [c.id, c.name]));
 
   const enrolments: BuildInput["enrolments"] = (enrolRes.data ?? []).map((e) => ({
     student_id: e.student_id,

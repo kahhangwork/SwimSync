@@ -4,6 +4,7 @@ import { Tag } from "@/components/ui/Tag";
 import { Drawer } from "@/components/Drawer";
 import { PackageChip } from "@/components/PackageChip";
 import { RowMenu, RowMenuItem } from "@/components/ui/RowMenu";
+import { coachLabels } from "@/lib/personLabels";
 import { assignableClassShadows } from "@/lib/sessionRoster";
 import { todayInSg, toSgDate, formatSgDate } from "@/lib/lessonDates";
 import { formatTime } from "@/lib/utils";
@@ -67,6 +68,8 @@ export function RosterDrawer({
   openRoster: OpenRoster;
   covMap: Map<string, StudentCoverage>;
 }) {
+  const labels = coachLabels(coaches);
+
   return (
     <Drawer
       open={drawerClass !== null}
@@ -150,7 +153,7 @@ export function RosterDrawer({
                   shadows
                     .filter((sh) => sh.effective_to === null)
                     .map((sh) => sh.coach_id),
-                  coaches.map((c) => ({ id: c.id, name: c.full_name }))
+                  coaches.map((c) => ({ id: c.id, name: labels.get(c.id) ?? c.full_name }))
                 ).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
