@@ -19,6 +19,7 @@ import {
   fetchNotices,
   fetchHolidays,
 } from "../dao/schedule.repo";
+import { ROW_LIMIT } from "../constants";
 import type { BookingRow, NoticeRow, ScheduleClassRow, WindowSessionRow } from "../dao/schedule.repo";
 import { fetchMarkableFloor, fetchCoveredOutSessions } from "../dao/schedule.rpc";
 import type { WeekLesson, BacklogItem, CoachChild } from "../types";
@@ -194,7 +195,7 @@ export function useScheduleLoad({
     setHolidays(new Map((holidaysRes.data ?? []).map((h) => [h.holiday_date, h.name])));
 
     setNotLoaded([
-      ...(noticesRes.error ? ["Messages from parents"] : []),
+      ...(noticesRes.error || (noticesRes.data ?? []).length >= ROW_LIMIT ? ["Messages from parents"] : []),
       ...(holidaysRes.error ? ["Public holidays"] : []),
     ]);
     setFailed(false);
