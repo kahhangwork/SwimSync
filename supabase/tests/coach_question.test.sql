@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2027-01-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(46);
+SELECT plan(48);
 SELECT is(app_today(), '2027-01-20'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('ce000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -129,6 +129,10 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(22);
 SELECT is(pg_temp.mine(), NULL, 'a lesson rained out ahead of time is not asked about before it starts');
 SELECT throws_ok($$ SELECT answer_lesson_presence(pg_temp.u(412), TRUE) $$, 'LP005', NULL, 'nor can it be answered');
+SELECT pg_temp.as_user(14);
+SELECT is(pg_temp.month('2027-01'), '402 21 true', 'nor listed for the office');
+SELECT lives_ok($$ SELECT mark_payout_paid(pg_temp.payout(22), 0) $$, 'nor does it hold up paying the coach');
+SELECT pg_temp.as_user(22);
 SELECT set_config('swimsync.now', '2027-01-09 11:00+08', true);
 SELECT is(pg_temp.mine(), '412', 'it is asked from the start time');
 RESET ROLE;
