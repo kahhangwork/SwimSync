@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-24 — Open work after v1.3.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-24 — Open work after v1.4.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -413,8 +413,8 @@ the phone app. The last column is what happens until then.
 
 | Who | When | Asked for in | Until then |
 |---|---|---|---|
-| Coach | A progress update is due for a child | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Number on the Students tab |
-| Parent | The school shares a progress update | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Line on Home until opened |
+| Coach | A progress update is due for a child | [Wave 18 plan](docs/plans/archive/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Number on the Students tab |
+| Parent | The school shares a progress update | [Wave 18 plan](docs/plans/archive/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Line on Home until opened |
 | Parent | An invoice is ready | *Push notifications* above | WhatsApp queue |
 | Parent | Attendance is marked | *Push notifications* above | Shown in the app |
 | Parent | An invoice is still unpaid | *Automated reminder workflows* below. Also needs cron | WhatsApp queue |
@@ -625,6 +625,13 @@ Pointing at **Parent informed** in the admin panel shows when the message arrive
 
 **Notes:** the user asked for it, to the backlog only. Open it in a new tab, so nobody loses unsaved work. No database change.
 
+### The child record guide doesn't mention progress — **S** `[2026-12-24]`
+The admin guide about a child's record should say that the **Swimming** tab also shows the child's progress.
+
+**Why:** since v1.4.0 the tab shows a third part, **Progress**, and the guide still lists only skills and classes.
+
+**Notes:** `SwimSyncDocs/src/content/docs/admin/children/child-record.mdx`, the **Swimming** row of the table. Link it to `admin/children/progress-updates`. Its picture, `child-drawer.webp`, ends above the Progress part, so check whether it needs retaking. Guides only.
+
 ### Guides for older versions, and release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
 The guide website is live and always describes the current version.
 
@@ -665,6 +672,16 @@ In the parent app a lesson someone else covered still shows the class's own coac
 **Why:** a parent asking about that lesson may ask for the wrong person.
 
 **Notes:** a parent's account can't read who covered a lesson. Give it a narrow read of the name only, never pay.
+
+### The coach's Students tab can be out of date after an update is sent — **S** `[2026-12-24]`
+Two rare cases, both on a slow or failing connection. Nothing wrong is saved.
+
+1. **The list:** a coach who sends an update and goes straight back to **Students** can still see the child as late until the list has loaded again.
+2. **The number on the tab:** it keeps the old count if its own refresh fails.
+
+**Why:** a coach could think the update wasn't sent, and write it again.
+
+**Notes:** found by the last independent check of Wave 18. The child's own page is already right: it calls `restart()` after a save (`SwimSyncApp/features/progress/domain/useChildren.ts`), but the list behind it (`useStudents.ts`) only calls `reload()`. The count is in `useUpdatesDue.ts`, which ignores an error. No database change.
 
 ### Small parent app gaps — **S** `[2026-12-24]`
 - A paid package the school later cancels is not in *Past payments*. The old app hid it too.

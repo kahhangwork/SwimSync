@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-24 — **v1.3.3 is live. Wave 18 (coach updates, the school's check, timelines) is finished but NOT live**: it waits for the user's yes to the pictures, one full browser run, then /deploy. December billing: full run on 31 Dec, bill from 1 Jan. See §9._
+_Last updated: 2026-12-24 — **v1.4.0 is live: Wave 18 (coach updates, the school's check, one timeline for parents) is finished.** Next: the full run on 31 Dec, then bill December from 1 Jan. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -343,13 +343,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
-## 8.256 (2026-12-24) — Wave 18 built, two small releases, and the guide website
+## 8.256 (2026-12-24) — Wave 18 finished and live, two small releases, and the guide website
 
 **v1.3.2 and v1.3.3 are live** ([Deployments #190 and #191](docs/DEPLOYMENT.md)): every grade and level change is now kept with its date and two security gaps are closed, then admins can tell people
 with one name apart and see why a class price is refused. **The guides are live** at https://docs.swimsync.sg (#192).
-**Wave 18's second release is finished and not live** (PRD §7.15): coaches write updates from a new Students tab, admins check them, parents read one timeline.
-Three agents built the screens side by side, each with its own browser test. What was accepted is in the [plan](docs/plans/WAVE18_PROGRESS_PLAN.md).
-**Not checked:** the new screens have not been opened on the live site, and the full browser run has not been started.
+**v1.4.0 is live** (#193, PRD §7.15): coaches write updates from a new Students tab, admins check them, parents read one timeline.
+Three agents built the screens side by side, each with its own browser test. What was accepted is in the [plan](docs/plans/archive/WAVE18_PROGRESS_PLAN.md); what is left is two small items in `BACKLOG.md`.
+**Not checked:** nobody has signed in to the live site to open the new screens. Every school's schedule is off, so no child shows as due yet.
 
 ## 8.255 (2026-12-24) — Four small fixes, and two security gaps put first
 
@@ -370,8 +370,7 @@ because the first test in a file compiles its screen and went over 5 on GitHub.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · v1.3.0.** [51512673661](https://github.com/kahhangwork/SwimSync/actions/runs/51512673661) on `04c69ece`: 83 of 84 passed. `tenant-suspension` failed on its own wording, was fixed in the test only and [passed](https://github.com/kahhangwork/SwimSync/actions/runs/51518427764)
-on the live commit `398f590e`. The run already approved for 31 Dec must still pass on the exact live version before December is billed.
+**Full run · v1.4.0.** [51574175449](https://github.com/kahhangwork/SwimSync/actions/runs/51574175449) on the live commit `85e42fcc`: 88 of 88 passed, 2026-12-24. It ran beside the release's pull request, so it is that release's run. The run already approved for 31 Dec must still pass on the exact live version before December is billed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -384,15 +383,15 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **Wave 18, second release: needs the user.** It is on local `main`, with one migration (`20261224000900`). In order: approve the pictures, say yes to one full browser run, then `/deploy`
-   (database first, then the sites). The run must have passed and the pictures be approved by **3 PM on 30 December**, or all of it waits until December is billed. **Until it is live, a billing fix must branch from `origin/main`, not local `main`.**
-   Just before the migration, check that production's `merge_students`, `lock_student_merge` and `guard_tenant_columns` still match what it replaces (plan, *Before it goes live*).
-   The guides *Your week* and others still describe the old screens: change them in the same release.
-2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+2. **The user, any time:** open the new screens on the live site, and choose how often updates are due at Settings, *Update schedule*.
 
 ### Can be picked up now
 
+None of these is started. A push before the 31 December run is fine, after it nothing goes live.
+
 1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
+2. *The child record guide doesn't mention progress* and *Help link to the guides* (both **S**).
 
 ### Wave 17 · B1 is finished, B2 is planned
 
@@ -413,11 +412,11 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commits on a billing path shipped with v1.3.0 (`398f590e`), and three migrations through `20261224000800` followed with v1.3.2. They need a green full run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commits on a billing path shipped with v1.4.0, in its database, coach and parent parts. Check coverage against the release commit `85e42fcc`, which holds them all. The 24 December full run was on it. Any later one needs a new green full run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.3.0. The engine itself last changed in v1.2.16: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.4.0. The engine itself last changed in v1.2.16: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -436,7 +435,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 251 migrations through `20261224000800` verified on 2026-12-24. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 252 migrations through `20261224000900` verified on 2026-12-24. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

@@ -1,11 +1,11 @@
 # Wave 18: student progress history and coach updates
 
-2026-12-24 · **Approved by the user on 24 December**, with both security fixes added. Reviewed by `plan-reviewer` the same day. Status in [plan index](README.md). In this plan, "you" is the user and "I" is the main session.
+2026-12-24 · **Approved by the user on 24 December**, with both security fixes added. Reviewed by `plan-reviewer` the same day. Status in [plan index](../README.md). In this plan, "you" is the user and "I" is the main session.
 
 **Problem:** parents ask how their child is doing. The app shows only today's level and skills, regrading overwrites the old grade, and coaches have nowhere to write what they see.
 **Result:** every grade and level change is kept with its date, coaches write short updates, you check them, and parents see one timeline.
 
-Pictures you picked: option A of the [Students list](../design/wave18-progress/students-list.png), option A of the [child page](../design/wave18-progress/child-page.png), and the [writing box](../design/wave18-progress/write-update.png).
+Pictures you picked: option A of the [Students list](../../design/wave18-progress/students-list.png), option A of the [child page](../../design/wave18-progress/child-page.png), and the [writing box](../../design/wave18-progress/write-update.png).
 
 ## What you decided, 24 December
 - **Coach app:** a fourth tab, Today, Week, **Students**, Me. Due children on top, latest first, then everyone else, with search. A number on the tab counts due children. "Find a child" moves here from Week. Today stays only about marking.
@@ -35,7 +35,7 @@ Pictures you picked: option A of the [Students list](../design/wave18-progress/s
 11. The database itself, not only the screens, lets only admins change a child's level.
 
 ## Who builds what
-Follow [parallel-build](../../.claude/skills/parallel-build/SKILL.md). **Release 1 is me alone:** it is one database change, so splitting it saves nothing. Release 2 uses three agents.
+Follow [parallel-build](../../../.claude/skills/parallel-build/SKILL.md). **Release 1 is me alone:** it is one database change, so splitting it saves nothing. Release 2 uses three agents.
 
 | Who | Builds | Files only they may write | Own browser test on GitHub |
 |---|---|---|---|
@@ -186,10 +186,10 @@ Read these three functions on production. If one differs, something changed sinc
 **Then:**
 - [x] Every refusal is tested, and each test fails without the fix.
 - [x] The agent wrote only its own files, and its browser tests passed on the exact commit I am joining.
-- [ ] Rewritten database functions are proven by diff (done), and match production before the push (just before going live).
+- [x] Rewritten database functions are proven by diff, and matched production just before the push.
 - [x] Every new admin save that changes a badge is in `lib/countChanges.ts`.
 - [x] Types, both apps' tests, database tests and the billing tests twice all pass.
-- [ ] The cut-off times are met, or Release 2 waits whole.
+- [x] The cut-off times are met: live on 24 December as v1.4.0.
 
 ## Checks to keep afterwards
 1. A merge refuses any table linked to a child that it doesn't know how to move. Already there.

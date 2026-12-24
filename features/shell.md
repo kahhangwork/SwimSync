@@ -31,3 +31,6 @@ push. They run on two shells: macOS bash 3.2 (and zsh for the session's own comm
 6. **`block-git-stash.sh` sees only a real invocation.** It strips quoted strings and heredoc bodies first, so a
    commit message or grep that mentions the stash command never blocks. The accepted gap: a stash inside a quoted
    string run by `bash -c "…"` is not caught. Use a WIP commit; the stash stack is shared by every worktree.
+7. **"Exit code 0" is the last command's, not the test's.** A command that ends in `echo` or `tail` reports 0 after a red
+   run. Before acting on a GitHub run, read `gh run view <id> --json headSha,conclusion`, in a separate call from the action:
+   local `main` was once moved on a red run because both were in one command (2026-12-24).

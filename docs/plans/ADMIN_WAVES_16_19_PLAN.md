@@ -1,6 +1,6 @@
 # Waves 16–19 execution plan
 
-2026-12-20 · Status in [plan index](README.md). Product decisions and scope live in [BACKLOG](../../BACKLOG.md#decisions-settled-2026-12-20). Wave 16 shipped in v1.2.0. Later waves remain pending.
+2026-12-20 · Status in [plan index](README.md). Product decisions and scope live in [BACKLOG](../../BACKLOG.md#decisions-settled-2026-12-20). Wave 16 shipped in v1.2.0, Wave 17 B1 by v1.2.4 and Wave 18 in v1.3.2 and v1.4.0. B2, B3 and Wave 19 remain.
 
 ## Start or resume
 

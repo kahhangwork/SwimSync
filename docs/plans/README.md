@@ -32,7 +32,6 @@ Statuses: `NOT STARTED` · `IN PROGRESS` · `DONE` · `DONE (partly superseded)`
 | TEST_AUDIT_ENGINE_BROWSER.md | DONE — reported 2026-12-23; most fixes merged 2026-12-24, the rest are in BACKLOG | [Engine and browser test audit](TEST_AUDIT_ENGINE_BROWSER.md) · which breaks the 389 billing and email tests and the 82 browser drivers miss |
 | WAVE17_B1_PACKAGE_EXPIRY_PLAN.md | DONE 2026-12-22 (v1.2.2 to v1.2.4), nightly green; kept here while the B2 plan cites it | [Wave 17 B1](WAVE17_B1_PACKAGE_EXPIRY_PLAN.md) · Extend fixes, then packages with no end date, switched off until B2 |
 | WAVE17_B2_ABSENCE_CHARGES_PLAN.md | NOT STARTED — approved 2026-12-22; waits for December's billing and the freeze file's removal | [Wave 17 B2](WAVE17_B2_ABSENCE_CHARGES_PLAN.md) · absence notice, charging for missed lessons, and selling packages with no end date. 4 releases |
-| WAVE18_PROGRESS_PLAN.md | IN PROGRESS — Release 1 live as v1.3.2. Release 2 finished 2026-12-24 on local `main`, waiting for the user's yes to go live | [Wave 18](WAVE18_PROGRESS_PLAN.md) · dated grades and levels, coach updates an admin reviews, and a timeline for parents. 2 releases |
 | COMMENT_PURGE_PLAN.md | IN PROGRESS — all phases on `main`, Phase 6 closed 2026-12-16 (nightly `49731703311` green); open until the checks before billing and the December run | Remove ~99% of prose comments and retire the gotcha list by turning each gotcha into a check (Lauren Tan's /correct ladder); billing freeze 2027-01-01 |
 | EDGE_FUNCTIONS_REFACTOR_PLAN.md | DONE — kept here: the December run uses its O2/O4 lines | Tiered Edge Functions (engine v41 on) |
 | FENCE_TRIAGE.md | REFERENCE — with `FENCE_RULINGS.tsv`, read by `scripts/lib/fences.mjs` | The comment purge's fence ledger |
@@ -49,6 +48,7 @@ _The first 2026-09-27 audit checked these against SESSIONS / BACKLOG / git / mig
 
 | Plan | Status | Shipped |
 |---|---|---|
+| WAVE18_PROGRESS_PLAN.md | DONE 2026-12-24 | [Wave 18](archive/WAVE18_PROGRESS_PLAN.md) · dated grades and levels, coach updates an admin reviews, one timeline for parents · v1.3.2, v1.4.0 · §8.256 |
 | APP_REDESIGN_BUILD_PLAN.md | DONE 2026-12-24 | [App redesign](archive/APP_REDESIGN_BUILD_PLAN.md) · Expo 58, new coach app, new parent app · v1.2.17, v1.2.18, v1.3.0 · §8.254 |
 | ADMIN_NOTICE_PAYMENTS_PLAN.md | DONE 2026-12-24 | [Admin and database half](archive/ADMIN_NOTICE_PAYMENTS_PLAN.md) · parents' messages, "Not received", contact number, only admins remove a child · v1.2.18, v1.3.0 · §8.254 |
 | MATCH_MOCKUP_PLAN.md | DONE 2026-12-23 | [Match the mock-up](archive/MATCH_MOCKUP_PLAN.md) · v1.2.12 and v1.2.14 · §8.249, §8.250 |
