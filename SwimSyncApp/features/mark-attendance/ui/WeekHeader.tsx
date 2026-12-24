@@ -21,13 +21,11 @@ function Square(p: { icon: IconName; label: string; disabled?: boolean; onPress:
   );
 }
 
-export function WeekHeader(p: { w: CoachWeek; onFind: () => void }) {
-  const { w, onFind } = p;
+export function WeekHeader({ w }: { w: CoachWeek }) {
   return (
     <>
       <View className="flex-row items-center gap-3 px-5 pb-2.5 pt-6">
         <Text accessibilityRole="header" className="min-w-0 flex-1 text-app-title font-semibold text-ink">{w.title}</Text>
-        <Square icon="find" label="Find a child" onPress={onFind} />
         <Square icon="back" label="Previous week" disabled={!w.canGoBack} onPress={() => w.move(-1)} />
         <Square icon="next" label="Next week" disabled={!w.canGoOn} onPress={() => w.move(1)} />
       </View>

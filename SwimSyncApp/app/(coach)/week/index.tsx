@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback } from "react";
 import { ActivityIndicator, SafeAreaView, ScrollView, Text, View } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { Button } from "@/components/ui/Button";
@@ -6,7 +6,6 @@ import { NoteBox } from "@/components/ui/NoteBox";
 import { useCoachWeek } from "@/features/mark-attendance/domain/useCoachWeek";
 import { useLessonSheets } from "@/features/mark-attendance/domain/useLessonSheets";
 import { tagOf } from "@/features/mark-attendance/domain/todayView";
-import { FindChildSheet } from "@/features/mark-attendance/ui/FindChildSheet";
 import { LessonRow } from "@/features/mark-attendance/ui/LessonRow";
 import { LessonSheets } from "@/features/mark-attendance/ui/LessonSheets";
 import { TruncatedNotice } from "@/features/mark-attendance/ui/TruncatedNotice";
@@ -15,7 +14,6 @@ import { WeekHeader } from "@/features/mark-attendance/ui/WeekHeader";
 export default function WeekScreen() {
   const w = useCoachWeek();
   const sheets = useLessonSheets();
-  const [finding, setFinding] = useState(false);
   const { onFocus } = w;
 
   useFocusEffect(
@@ -27,7 +25,7 @@ export default function WeekScreen() {
   return (
     <SafeAreaView className="flex-1 bg-ground">
       <ScrollView contentContainerClassName="pb-7" showsVerticalScrollIndicator={false}>
-        <WeekHeader w={w} onFind={() => setFinding(true)} />
+        <WeekHeader w={w} />
         <View className="px-5 pt-[18px]">
           {w.failed ? (
             <>
@@ -69,7 +67,6 @@ export default function WeekScreen() {
           )}
         </View>
       </ScrollView>
-      {finding ? <FindChildSheet failed={w.failed} people={w.children} onChild={(id) => sheets.openChild(id)} onClose={() => setFinding(false)} /> : null}
       <LessonSheets sheets={sheets} today={w.today} onSaved={w.onFocus} />
     </SafeAreaView>
   );
