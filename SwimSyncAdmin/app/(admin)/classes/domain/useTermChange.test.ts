@@ -34,7 +34,7 @@ it("saves with the value it showed for the chosen day, then closes and says how 
   act(() => r.current.setFrom("2026-12-05"));
   expect(r.current).toMatchObject({ was: { value: 30 }, next: { from: "2026-12-20", value: 40 } });
   await act(() => r.current.submit(35));
-  expect(save.mock.calls).toEqual([["c1", 35, "2026-12-05", 30]]);
+  expect(save.mock.calls).toEqual([["c1", 35, "2026-12-05", 30, "2026-12-19"]]);
   expect(onSaved.mock.calls).toEqual([[{ value: 35, from: "2026-12-05", until: "2026-12-19" }]]);
   expect(r.current).toMatchObject({ isOpen: false, saved: { value: 35, from: "2026-12-05", until: "2026-12-19" }, today: { value: 40 } });
 });
@@ -48,6 +48,12 @@ it("shows the new value at once when the change reaches today, and opens empty a
   act(() => r.current.close());
   await act(() => r.current.open("c1"));
   expect(r.current).toMatchObject({ typed: "", saved: null, from: "2026-12-23" });
+});
+
+it("with nothing saved after it, says so", async () => {
+  const r = await opened();
+  await act(() => r.current.submit(35));
+  expect(save.mock.calls).toEqual([["c1", 35, "2026-12-23", 40, "infinity"]]);
 });
 
 it("a refused save stays open, says why, and shows the value another admin just set", async () => {

@@ -183,7 +183,7 @@ SELECT lives_ok($$ SELECT set_class_coach(pg_temp.u(102), pg_temp.k(13), '2026-1
 SELECT throws_ok($$ SELECT set_class_coach(pg_temp.u(102), pg_temp.k(12), '2026-12-21', pg_temp.k(13)) $$, 'P0001',
   'a coach can start today or earlier, not in the future', 'a handover cannot be dated tomorrow');
 RESET ROLE;
-INSERT INTO class_shadow_coaches (class_id, coach_id, effective_from) VALUES (pg_temp.u(102), pg_temp.k(12), '2026-12-15');
+INSERT INTO class_shadow_coaches (class_id, coach_id, effective_from, effective_to) VALUES (pg_temp.u(102), pg_temp.k(12), '2026-12-15', '2026-12-20');
 SET LOCAL ROLE authenticated;
 SELECT is(set_class_coach(pg_temp.u(102), pg_temp.k(12), '2026-12-02', pg_temp.k(11)), '2026-12-08'::date,
   'a disabled coach, now a shadow from later on, can be named for past lessons up to the next change of coach');
@@ -235,8 +235,8 @@ SELECT results_eq($$ SELECT action, old_value, new_value - 'effective_from' - 'e
             ('class_price_changed', '{"price_per_lesson":30.00}', '{"price_per_lesson":35}'),
             ('class_price_changed', '{"price_per_lesson":30.00}', '{"price_per_lesson":40}') $$,
   'Change history keeps each change as one before and after, a price and a coach never in one row');
-SELECT is(has_function_privilege('anon', 'set_class_price(uuid,numeric,date,numeric)', 'EXECUTE')
-       OR has_function_privilege('anon', 'set_class_coach(uuid,uuid,date,uuid)', 'EXECUTE'), FALSE, 'nobody signed out can call either');
+SELECT is(has_function_privilege('anon', 'set_class_price(uuid,numeric,date,numeric,date)', 'EXECUTE')
+       OR has_function_privilege('anon', 'set_class_coach(uuid,uuid,date,uuid,date)', 'EXECUTE'), FALSE, 'nobody signed out can call either');
 
 SELECT * FROM finish();
 ROLLBACK;

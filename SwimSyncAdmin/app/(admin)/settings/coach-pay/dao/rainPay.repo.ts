@@ -9,6 +9,7 @@ export type SetRainPayArgs = {
   p_pays: boolean;
   p_from: string;
   p_expected: boolean;
+  p_until: string;
 };
 export function setRainPay(args: SetRainPayArgs) {
   return supabase.rpc("set_rain_pay", args);

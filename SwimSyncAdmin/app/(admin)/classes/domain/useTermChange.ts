@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { addDays } from "@/lib/calendarLessons";
 import { todayInSg } from "@/lib/lessonDates";
 import { nextChange, periodOn, type Period } from "./periods";
 
@@ -7,9 +8,14 @@ type Answer<T> = { data: T | null; error: { message: string } | null };
 
 export type TermSource<T> = {
   read: (ownerId: string) => PromiseLike<Answer<Period<T>[]>>;
-  save: (ownerId: string, value: T, from: string, expected: T) => PromiseLike<Answer<string>>;
+  save: (ownerId: string, value: T, from: string, expected: T, until: string) => PromiseLike<Answer<string>>;
 };
 export type TermSaved<T> = { value: T; from: string; until: string | null };
+
+function lastDay<T>(periods: Period<T>[], from: string): string {
+  const next = nextChange(periods, from);
+  return next ? addDays(next.from, -1) : "infinity";
+}
 
 const NOT_LOADED = "Could not load this. Try again.";
 
@@ -70,7 +76,7 @@ export function useTermChange<T>(source: TermSource<T>, onSaved: (saved: TermSav
     setSaving(true);
     setError(null);
     try {
-      const { data: until, error: refused } = await source.save(ownerId, value, from, was.value);
+      const { data: until, error: refused } = await source.save(ownerId, value, from, was.value, lastDay(periods, from));
       if (refused) {
         setError(refused.message);
         await read(ownerId);

@@ -153,7 +153,7 @@ export function RosterDrawer({
                   shadows
                     .filter((sh) => sh.effective_to === null)
                     .map((sh) => sh.coach_id),
-                  coaches.map((c) => ({ id: c.id, name: labels.get(c.id) ?? c.full_name }))
+                  coaches.filter((c) => !c.disabled).map((c) => ({ id: c.id, name: labels.get(c.id) ?? c.full_name }))
                 ).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}

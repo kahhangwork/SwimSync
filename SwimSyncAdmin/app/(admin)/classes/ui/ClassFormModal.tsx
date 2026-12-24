@@ -98,7 +98,7 @@ export function ClassFormModal({
             className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">— Choose a coach —</option>
-            {coaches.map((c) => (
+            {coaches.filter((c) => !c.disabled).map((c) => (
               <option key={c.id} value={c.id}>
                 {labels.get(c.id)}
               </option>

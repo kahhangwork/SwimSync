@@ -139,6 +139,16 @@ describe("RosterDrawer — the shadow-rate warning is a date comparison against 
     { id: "k2", full_name: "Shadow Sam", shadowRateFrom },
   ];
 
+  it("leaves a disabled coach out of the shadow list, but keeps their past shadowing", () => {
+    drawer({
+      coaches: [{ id: "k2", full_name: "Ben", shadowRateFrom: null }, { id: "k3", full_name: "Cat", shadowRateFrom: null, disabled: true }] as never,
+      shadows: [{ id: "sh1", coach_id: "k3", coach_name: "Cat", effective_from: "2026-01-01", effective_to: "2026-02-01" }] as never,
+    });
+    expect(screen.getAllByRole("option").map((o) => o.textContent)).toContain("Ben");
+    expect(screen.queryByRole("option", { name: "Cat" })).toBeNull();
+    expect(screen.getByText("Cat")).toBeTruthy();
+  });
+
   it("tells two coaches with one name apart in the shadow list", () => {
     const twins = [["k2", "s1@x.test"], ["k3", "s2@x.test"]].map(([id, email]) => ({ id, full_name: "Sam", email, shadowRateFrom: null }));
     drawer({ coaches: twins as never });

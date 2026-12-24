@@ -194,7 +194,7 @@ describe("wages RPCs", () => {
   });
 
   it("markPayoutPaid passes its args through untouched", async () => {
-    await markPayoutPaid({ p_payout_id: "payout-1" });
-    expect(log).toEqual([["rpc", "mark_payout_paid", { p_payout_id: "payout-1" }]]);
+    await markPayoutPaid({ p_payout_id: "payout-1", p_expected: 120.5 });
+    expect(log).toEqual([["rpc", "mark_payout_paid", { p_payout_id: "payout-1", p_expected: 120.5 }]]);
   });
 });
