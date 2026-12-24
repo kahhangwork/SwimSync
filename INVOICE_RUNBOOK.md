@@ -114,18 +114,17 @@ Billing is based on **actual attendance**, so make sure last month is complete:
    - 🚩 **"Some lessons have no attendance marked"**, naming each class and the
      missing dates (e.g. *Saturday Beginners — 3 of 4 lessons marked · Missing:
      Sat, 18 Jul*). **Stop.** Cancel, get the coach to mark those lessons (they
-     appear under **NEEDS MARKING** on the coach's Schedule tab), then come back.
+     come first on the coach's **Today** tab), then come back.
      **The dialog's Yes, generate button is disabled — there is no "generate anyway".** That is
      deliberate: a lesson marked *after* an invoice exists can never be added to it,
      so billing around a gap loses that money permanently.
      Two ways forward, both legitimate:
-     - **The lesson ran** → the coach marks it (it appears under **NEEDS MARKING**
-       on their Schedule tab — the coach's landing tab, renamed from Today on
-       2026-08-08). Come back and generate.
+     - **The lesson ran** → the coach marks it (past lessons not marked yet come first
+       on their **Today** tab). Come back and generate.
      - **The lesson didn't run** → the coach marks everyone **Cancelled — rain** or
        **Cancelled — coach**. Non-billable, and it clears the block.
      - **A child has stopped coming** and is holding the class open → **Remove from
-       class** on admin → Students (or the coach's roster). Lessons they already
+       class** on admin → Students. Only an admin can. Lessons they already
        attended are still billed.
      - **The lesson was on a day the class doesn't normally run** (a makeup, a holiday
        shift) → it only exists if an admin scheduled it (Classes → **Extra lesson**),
@@ -284,7 +283,7 @@ month emails it — a stale bill for a month already paid. Count first with the 
     *(2026-08-10)*. If a trial or make-up guest was booked into a lesson and nobody
     marked it, that lesson holds the month open even though the class has no
     students on its roster. Mark it the way you would any other — the coach's
-    **NEEDS MARKING** list shows it, and so does the class's own page. Before this
+    **Today** tab shows it, and so does the class's own page. Before this
     the guest's lesson was silently skipped and the month closed over it, which
     lost that money for good.
   - **"Month left open — N billable lesson(s) have no parent account to bill" is an

@@ -23,7 +23,7 @@ Metro serves the Expo app on :8081. UI drivers need all of it at once. Setup and
    file under `app/`, restart with `npx expo start --clear`.
 3. **Metro can serve a stale bundle (§7.238).** Before believing a fix failed, fetch the served bundle
    (`lazy=false`) and grep for the changed code, not a comment (comments are stripped).
-4. **`CI=1 npx expo start` never rebuilds (§7.253).** Start Expo without `CI=1`.
+4. **`CI=1 npx expo start` never rebuilds (§7.253).** Start Expo without `CI=1`. On Expo 58 it can also crash (nativewind).
 5. **`next dev` dies after hours of hot reloads (§7.332).** Restart it before a long driver batch, with
    `NODE_OPTIONS=--max-old-space-size=8192`.
 6. **`next build` or `rm -rf .next` under a live `next dev` breaks every page (§7.182, §7.352).** Stop the dev server

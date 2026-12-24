@@ -27,6 +27,11 @@ and which UI driver proves what. The **commands** for running them live in
 
 ---
 
+> **Old screen names in this file.** Entries before 2026-12-24 describe the apps as they were. Coach: *Schedule* and *Needs marking* are now **Today** and
+> **Week**, *Classes* and *My Pay* lost their tabs, *Settings* is **Me**, and *Set all* is **All present / All absent / Rained out**. Parent: *Attendance* is
+> **Lessons**, *Billing* is **Payments**, *Profile* is **Account**, and paying or opening an invoice is a popup. The drivers named here were rewritten for the
+> new screens with their check counts kept; `driver-check-floors.tsv` holds today's counts and the driver itself is the fact.
+
 ## 5. Running the tests
 
 Backend integration tests run against the **local** stack (prereq:
@@ -605,6 +610,8 @@ migration that carried pre-Wave-7 stamps verbatim (today: three lines of `202610
 > `drivers/run-all-drivers.sh` — which is also the way to run the whole set locally. Since 2026-12-22 CI splits it over
 > five runners (`--shard 1/5` … `5/5`), and the `report` job combines them with `scripts/merge-driver-parts.mjs`. That job
 > is red if any driver was not reported exactly once: `NOT RUN` in the summary means a part died, so read that part's job log.
+> **A few chosen drivers: `scripts/browser-tests.sh <name>…`** (1 to 15, since 2026-12-24), on GitHub or this Mac. On GitHub it pushes the branch and the `plan` job
+> shares the names over up to five runners.
 > The protocol per driver is uniform, deliberately: `supabase db reset` → kong restart
 > (§7.44) → load its fixture → run it under a hard timeout. The next reset is the cleanup,
 > so teardowns are not run — which is why this must NEVER run beside a sibling worktree
@@ -2309,3 +2316,16 @@ All three in CI; every case was red on the code before its fix.
   `-payment-collection`, `-packages-admin`, `-single-child-packages`, `-carried-over-package`,
   `-tenant-suspension`, `-platform-controls`. Register's phone field is found by the substring `"9123 4567"`
   (`-app-home-writes`, `-join-code`, `-parent-address`, `-tenant-branding`).
+
+### 2026-12-24 — the new apps, parents' messages, and tests that could not fail (§8.254)
+
+- **`verify-today-marks`** (own fixture, `9a000000-`): the coach marks four lessons on Today. All present, the trial question, *Same for my later lessons*, an admin's
+  mark that must survive, and a parent's message that arrives after the lesson was opened. Every check reads the stored rows.
+- **`verify-notices-payments`** (own fixture, `b5010000-`): the admin's *Parent informed* label, the filled-in Absent, *Not received* on an invoice and a package, and packages on Home.
+- **pgTAP:** absence notices, *Not received*, the package claim and the contact number. `multi_class` and `wrong_person_refused` now expect a class's own coach to be
+  **refused** when removing a child or setting one inactive.
+- **App:** `features/family/ParentScreens.test.tsx` renders the parent screens whole, with the dao mocked. `MarkAttendanceScreen.test.tsx` covers the message check before a save.
+- **Deno:** `supabase/functions/entryPoints.test.ts` covers who the five functions answer and refuse. `test/fakeDb.ts` runs the engine's real queries without a database. The clean-up now deletes
+  closed months of the test's own school only.
+- **Drivers:** 19 admin checks that passed on a wrong screen now fail on one. `verify-tenant-suspension` reads each child's own card: Home shows short names, so its
+  "the child is gone" check could not fail.

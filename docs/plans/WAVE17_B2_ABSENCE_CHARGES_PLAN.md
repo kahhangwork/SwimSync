@@ -26,7 +26,7 @@ Read with the [B0 decisions](ADMIN_WAVES_16_19_PLAN.md#b0-decisions-settled-2026
 - "Were you there for this lesson?" for coaches ships separately, last.
 
 ## Release 1: setting and notice, nothing charged yet
-⚠ **Changed 2026-12-23.** Steps 2 and 3, and the admin half of step 4, are built earlier by the [app plan](APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](ADMIN_NOTICE_PAYMENTS_PLAN.md).
+⚠ **Changed 2026-12-23.** Steps 2 and 3, and the admin half of step 4, went live on 2026-12-24 (v1.3.0) through the [app plan](archive/APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](archive/ADMIN_NOTICE_PAYMENTS_PLAN.md).
 Check what shipped before starting. What stays here: step 1, saying whether a notice is in time, and letting an admin add or correct a notice after the lesson is marked, which that build refuses.
 1. Database: the on/off setting and notice hours, keeping every change with its time and who made it.
 2. Database: notice records for one child, class and date, with who gave it, when it was received and the lesson's start time. It works before the lesson has any attendance.
