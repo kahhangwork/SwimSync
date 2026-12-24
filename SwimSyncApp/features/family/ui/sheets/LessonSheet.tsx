@@ -7,6 +7,8 @@ import type { Family, Lesson } from "../../types";
 import type { Sheets } from "../../domain/useSheets";
 import type { Absence } from "../../domain/useAbsence";
 import { MISSED_LESSON } from "../../constants";
+import { missText, takeBackText } from "../../domain/missText";
+import { useMissCosts } from "../../domain/useMissCosts";
 import { costText } from "../../domain/costText";
 import { useOpenLink } from "../../domain/useOpenLink";
 import { shortDay, timeRange } from "../../domain/format";
@@ -18,6 +20,9 @@ export function LessonSheet({ family, lesson: l, sheets, absence }: { family: Fa
   const away = !l.cancelled && l.notice !== null;
   const address = l.cls.address;
   const where = [l.cls.place, l.cls.placeNote].filter(Boolean).join("\n") || "Ask the school";
+  const open = !l.cancelled && !l.started;
+  const misses = useMissCosts(family, l.cancelled ? [] : [l]);
+  const miss = misses.of(l);
   const phone = schoolOf(family, l.cls.schoolId)?.phone;
   return (
     <Sheet title={shortDay(l.date)} sub={`${l.child}, ${l.cls.title}`} onClose={sheets.close}>
@@ -35,7 +40,19 @@ export function LessonSheet({ family, lesson: l, sheets, absence }: { family: Fa
       <KeyValue name="Time" value={timeRange(l)} />
       <KeyValue name="Where" value={where} />
       <KeyValue name="Coach" value={l.cls.coach} />
-      <KeyValue name="Cost" value={l.cost ? costText(l.cost, family) : MISSED_LESSON.charge} last />
+      {l.cost || misses.hours === null ? <KeyValue name="Cost" value={l.cost ? costText(l.cost, family) : MISSED_LESSON.charge} last={misses.hours === null} /> : null}
+      {misses.hours !== null ? (
+        <KeyValue
+          name={away ? "Cost" : "If missed"}
+          value={miss ? missText(miss, Date.now()) : misses.failed ? "Could not be loaded. Close this and try again" : "Loading…"}
+          last
+        />
+      ) : null}
+      {away && open && misses.hours !== null && miss?.cost !== "free" ? (
+        <View className="mt-3.5">
+          <NoteBox tone="warning" title={`Is ${l.child} coming after all?`} detail={takeBackText(l.child)} />
+        </View>
+      ) : null}
       {absence.problems.map((text) => (
         <Problem key={text} text={text} />
       ))}

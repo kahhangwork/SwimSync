@@ -4,7 +4,8 @@ import { KeyValue } from "@/components/ui/ListRow";
 import { Sheet } from "@/components/ui/Sheet";
 import { formatSgd } from "@/lib/money";
 import type { Credit, InvoiceDetail } from "../../types";
-import { fullDate, isCharged, listOf, markOf, shortDay } from "../../domain/format";
+import { MISSED_LESSON } from "../../constants";
+import { fullDate, listOf, markOf, shortDay } from "../../domain/format";
 import { useInvoicePackages } from "../../domain/useInvoicePackages";
 import { TABULAR } from "../bits";
 
@@ -25,7 +26,7 @@ export function InvoiceSheet({ invoice: d, school, onClose }: { invoice: Invoice
           <View className="min-w-0 flex-1">
             <Text className="text-app-row text-ink">{shortDay(l.date)}, {l.child}</Text>
             <Text className="text-app-sub text-ink-secondary">
-              {[l.title, isCharged(l.status) && l.status === "present" ? null : markOf(l.status).label, packages.has(l.id) ? `From ${packages.get(l.id)}` : null]
+              {[l.title, l.status === "present" ? null : l.status === "absent" ? MISSED_LESSON.noNotice : markOf(l.status).label, packages.has(l.id) ? `From ${packages.get(l.id)}` : null]
                 .filter(Boolean)
                 .join(". ")}
             </Text>

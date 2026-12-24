@@ -2,7 +2,7 @@ import { toSgDate } from "@/lib/lessonDates";
 import type { Bill, BillState, Credit, InvoiceDetail, Pack, Payment, Product } from "../types";
 import type { CreditRow, InvoiceRow, PackageRow, ProductRow } from "../dao/family.repo";
 import type { LiveBalanceRow } from "../dao/family.rpc";
-import { isCharged, lessonCount, listOf, monthName } from "./format";
+import { isBilledLine, lessonCount, listOf, monthName } from "./format";
 
 function stateOf(row: { paid_claimed_at: string | null; not_received_at: string | null }): BillState {
   if (row.paid_claimed_at) return "waiting";
@@ -76,7 +76,7 @@ export function invoicesOf(
 ): InvoiceDetail[] {
   return rows.map((inv) => {
     const items = [...inv.invoice_items].sort((a, b) => a.session_date.localeCompare(b.session_date));
-    const charged = items.filter((i) => isCharged(i.attendance_status));
+    const charged = items.filter((i) => isBilledLine(i.attendance_status));
     const who = listOf([...new Set(charged.map((i) => nameOf(i)))]);
     return {
       id: inv.id,

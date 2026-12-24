@@ -167,8 +167,14 @@ describe("mayHaveIssuedCreditNote", () => {
     ).toBe(false);
   });
 
+  it("true when a miss that may have been charged stops being a miss", () => {
+    expect(mayHaveIssuedCreditNote({ s1: "absent" }, { s1: "cancelled_rain" })).toBe(true);
+    expect(mayHaveIssuedCreditNote({ s1: "absent" }, { s1: "present" })).toBe(false);
+  });
+
   it("false when a non-billable status changes to another non-billable one", () => {
-    expect(mayHaveIssuedCreditNote({ s1: "absent" }, { s1: "cancelled_rain" })).toBe(false);
+    expect(mayHaveIssuedCreditNote({ s1: "cancelled_coach" }, { s1: "cancelled_rain" })).toBe(false);
+    expect(mayHaveIssuedCreditNote({ s1: "cancelled_rain" }, { s1: "absent" })).toBe(false);
   });
 
   it("true if ANY student in the lesson made the transition", () => {

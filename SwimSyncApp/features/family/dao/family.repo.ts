@@ -50,6 +50,20 @@ export const fetchNotices = (ids: string[], from: string) =>
     .is("withdrawn_at", null)
     .gte("session_date", from);
 
+export const fetchChargeTerms = (tenantIds: string[]) =>
+  supabase
+    .from("absence_charge_terms")
+    .select("tenant_id, enabled, notice_hours")
+    .in("tenant_id", tenantIds)
+    .order("id", { ascending: false });
+
+export const fetchMissDecision = (sessionId: string, studentId: string) =>
+  supabase
+    .from("absence_decisions")
+    .select("reason")
+    .eq("lesson_session_id", sessionId)
+    .eq("student_id", studentId);
+
 export const fetchHolidays = (tenantIds: string[], from: string, to: string) =>
   supabase
     .from("tenant_public_holidays")
@@ -212,6 +226,7 @@ export type SchoolRow = DataOf<typeof fetchSchools>[number];
 export type TrialRow = DataOf<typeof fetchTrials>[number];
 export type MakeupRow = DataOf<typeof fetchMakeups>[number];
 export type NoticeRow = DataOf<typeof fetchNotices>[number];
+export type TermsRow = DataOf<typeof fetchChargeTerms>[number];
 export type HolidayRow = DataOf<typeof fetchHolidays>[number];
 export type SessionRow = DataOf<typeof fetchSessions>[number];
 export type PastRow = DataOf<typeof fetchPastLessons>[number];

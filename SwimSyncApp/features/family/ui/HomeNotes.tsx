@@ -4,6 +4,8 @@ import { NoteBox } from "@/components/ui/NoteBox";
 import { waitingSince } from "@/lib/claimCandidates";
 import type { Family, Lesson } from "../types";
 import type { Absence } from "../domain/useAbsence";
+import { schoolOf } from "../domain/family";
+import type { Sheets } from "../domain/useSheets";
 import { homeNews } from "../domain/homeView";
 import { dayOf, daysUntil, formatTime, shortDay } from "../domain/format";
 import { LinkText, Problem } from "./bits";
@@ -15,7 +17,7 @@ function dayWords(l: Lesson, today: string) {
   return word.startsWith("in ") ? ` on ${shortDay(l.date)}` : ` ${word}`;
 }
 
-export function HomeNotes({ family, absence }: { family: Family; absence: Absence }) {
+export function HomeNotes({ family, absence, sheets }: { family: Family; absence: Absence; sheets: Sheets }) {
   const { cancelled, away } = homeNews(family);
   return (
     <>
@@ -33,7 +35,11 @@ export function HomeNotes({ family, absence }: { family: Family; absence: Absenc
             {l.notice?.bySchool ? "The school recorded this." : "You told the school."} {l.cls.coach} can see it.
           </Text>
           {l.started ? null : (
-            <LinkText label={`${l.child} can come after all`} disabled={absence.saving} onPress={() => absence.save({ away: [], back: [l] })} />
+            <LinkText
+              label={`${l.child} can come after all`}
+              disabled={absence.saving}
+              onPress={() => (schoolOf(family, l.cls.schoolId)?.missHours == null ? absence.save({ away: [], back: [l] }) : sheets.show({ kind: "lesson", key: l.key }))}
+            />
           )}
         </NoteBox>
       ))}

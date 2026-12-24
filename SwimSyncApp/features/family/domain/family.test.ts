@@ -319,8 +319,13 @@ describe("money", () => {
     expect(() => build((r) => { r.balances = []; })).toThrow("no balance");
   });
 
-  it("only charged lessons are counted in words, and every line is kept", () => {
+  it("a miss that is on the bill was charged, so it counts as a lesson", () => {
     const f = build((r) => { r.invoices[0].invoice_items[0].attendance_status = "absent"; });
+    expect(f.invoices[0].what).toBe("Ben, 4 lessons");
+  });
+
+  it("only charged lessons are counted in words, and every line is kept", () => {
+    const f = build((r) => { r.invoices[0].invoice_items[0].attendance_status = "cancelled_rain"; });
     expect(f.invoices[0].what).toBe("Ben, 3 lessons");
     expect(f.invoices[0].lines).toHaveLength(4);
   });
