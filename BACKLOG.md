@@ -522,12 +522,10 @@ and TalkBack announce each help button and return to the right form field on a p
 Check reading order, focus return, Back, edited forms and nested dialogs.
 
 ### Phone build differences left by the new app — **S** `[2026-12-22]`
-The new parent and coach app is live on the web (v1.3.0). Three things work differently on a phone build:
-- PayNow shows the QR code with the amount filled in on the web only.
-- A child's birthday must be typed as `YYYY-MM-DD`, with no date picker (`components/ui/DateField.tsx`). A picker may need a new package.
-- 21 files use React Native's `SafeAreaView`, which does nothing on Android. Android 16 draws under the status bar, so headings may sit beneath it. Found by review, not seen on a device.
+The new parent and coach app is live on the web (v1.3.0). One thing still works differently on a phone build:
+- 20 files use React Native's `SafeAreaView`, which does nothing on Android. Android 16 draws under the status bar, so headings may sit beneath it. Seen on an Android 16 emulator on 2026-12-25: the titles of Payments and Add Child sit under the clock.
 
-**Why:** each is a rough edge the first store build would show.
+**Why:** it is a rough edge the first store build would show.
 
 **Notes:** do it with *A native smoke test before the first store build*.
 
@@ -538,7 +536,7 @@ The new parent and coach app is live on the web (v1.3.0). Three things work diff
 **Why:** each can make a family's own sum disagree with the app.
 
 ### A native smoke test before the first store build — **M** `[raised 2026-12-15, comment purge Phase 4]`
-Every UI driver runs in a browser against RN-web; nothing exercises the native build. The 2026-12-15 fence proofs
+Every UI driver runs in a browser against RN-web, and only two parent flows run on a phone. The 2026-12-15 fence proofs
 showed nine rules held only by web drivers (`docs/plans/FENCE_RULINGS.tsv`, verdict `enforced`, `drivers/` in the
 note), so each is unproven on a phone.
 
@@ -546,8 +544,8 @@ note), so each is unproven on a phone.
 `lib/confirm.ts` (`confirmAction`, `showNotice`) takes its `Alert.alert` branch only there — jest mocks it, nothing
 runs it on a device.
 
-**Notes:** a handful of flows is enough to start: login, mark attendance, Schedule, parent Billing. Tool choice
-(Maestro, Detox) is open.
+**Notes:** Started 2026-12-25: `scripts/phone-tests.sh` runs two parent flows on an Android emulator and an iPhone simulator (`docs/TESTING.md`). Left: coach sign in, marking
+attendance and Schedule, the `confirmAction` pop-up, and one run on the user's own phone. The tests use Expo Go, so a real store build is still unproven, including its photo permission.
 
 ### Native store builds (iOS / Android) — **M** `[handover]`
 EAS builds → Android APK / iOS TestFlight → the stores.
