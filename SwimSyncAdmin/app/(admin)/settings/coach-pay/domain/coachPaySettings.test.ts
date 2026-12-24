@@ -39,8 +39,8 @@ it("describes each value in plain words", () => {
   expect([describe("wage_run_day", 15), describe("wage_run_day", null)]).toEqual(["Day 15 of the month", "None"]);
 });
 
-it("saves rain pay and pay day separately", () => {
-  expect(coachPaySettings.groups).toEqual([["rain_pays_coach"], ["wage_run_day"]]);
+it("saves the pay day only, because rain pay needs a start date", () => {
+  expect(coachPaySettings.groups).toEqual([["wage_run_day"]]);
   expect([coachPaySettings.id, coachPaySettings.area]).toEqual(["coach-pay", "wages"]);
 });
 

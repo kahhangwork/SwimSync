@@ -35,7 +35,7 @@ it("saves with the value it showed for the chosen day, then closes and says how 
   expect(r.current).toMatchObject({ was: { value: 30 }, next: { from: "2026-12-20", value: 40 } });
   await act(() => r.current.submit(35));
   expect(save.mock.calls).toEqual([["c1", 35, "2026-12-05", 30]]);
-  expect(onSaved).toHaveBeenCalledTimes(1);
+  expect(onSaved.mock.calls).toEqual([[{ value: 35, from: "2026-12-05", until: "2026-12-19" }]]);
   expect(r.current).toMatchObject({ isOpen: false, saved: { value: 35, from: "2026-12-05", until: "2026-12-19" }, today: { value: 40 } });
 });
 
@@ -68,7 +68,7 @@ it("a lost connection while saving is shown, and the button comes back", async (
 
 it.each([
   ["an error", () => read.mockResolvedValue({ data: null, error: { message: "no access" } }), "no access"],
-  ["no history", () => read.mockResolvedValue({ data: [], error: null }), "Could not load this class. Try again."],
+  ["no history", () => read.mockResolvedValue({ data: [], error: null }), "Could not load this. Try again."],
   ["a lost connection", () => read.mockRejectedValue(new Error("Failed to fetch")), "Failed to fetch"],
 ])("%s while loading is shown and nothing can be saved", async (_, fail, message) => {
   fail();

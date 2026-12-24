@@ -5,7 +5,7 @@ sidebar:
   order: 8
 ---
 import Screen from "../../../../components/Screen.astro";
-import { Steps, Aside } from "@astrojs/starlight/components";
+import { Steps } from "@astrojs/starlight/components";
 
 SwimSync works out coach pay from marked lessons. You send the money yourself.
 
@@ -32,9 +32,7 @@ If a coach shadows a class, open the same box again, set **Rate type** to **Shad
 
 ## Pay for a month
 
-<Aside type="caution" title="Wait until the month is finished">
-Mark every lesson first. If you mark a lesson after pressing **Mark paid**, SwimSync doesn't pay the class's own coach for it.
-</Aside>
+Wait until the month is finished, and mark every lesson first.
 
 <Steps>
 
@@ -54,24 +52,34 @@ Mark every lesson first. If you mark a lesson after pressing **Mark paid**, Swim
 
 While pay is a **Draft**, you can fix marks and calculate again. To fix a wrong rate, save a new one with a different **From** date. You can't save two for the same date.
 
-If you change a lesson that was already in a paid month, SwimSync puts the difference on a later month's pay. Don't pay that one yourself.
+## If you mark or change a lesson after paying
 
-## If you missed a lesson
-
-1. Press the coach's name for the month you paid. Check that the lesson isn't in the list.
-
-2. Calculate the next month and look for it there. SwimSync adds a missed lesson for a substitute or a shadow coach, so don't pay that one yourself.
-
-3. If it isn't there and they were the class's own coach, pay them for it yourself.
+SwimSync puts the difference on a later month's pay. This covers a lesson you forgot to mark, and one you marked wrongly. Don't pay it yourself, or the coach is paid twice.
 
 ## Which lessons pay
 
 - A lesson pays if at least one child came, including on a free trial.
 - It pays nothing if every child was absent or the coach cancelled.
-- For rain, choose in **Settings → Coach pay rules**. Decide before you first pay your coaches. If you turn it off later, SwimSync takes back rain pay from months you have already paid.
+- For rain, choose in **Settings → Coach pay rules**. See below.
 - [A substitute](/admin/lessons/substitutes/) gets their own rate. The coach they replaced gets nothing for that lesson.
 - Shorter lessons pay a share of the rate. At S$30.00 for 60 minutes, a 45-minute lesson pays S$22.50.
 
 If a shadow coach has no shadow rate, pay isn't worked out for anyone. Save the rate, then calculate again.
+
+## Change pay for rain
+
+<Steps>
+
+1. Open **Settings → Coach pay rules**.
+
+2. Press **Change** beside **Pay coaches for lessons cancelled by rain**.
+
+3. Choose **Yes** or **No**.
+
+4. Check **Starting from**, then press the save button in that box.
+
+</Steps>
+
+Lessons before that date keep the old rule. The date can be today or earlier, but not in or before a month you have marked as paid. If you already worked out pay for those lessons, calculate it again.
 
 You need Edit on Wages. To open Coaches, you also need View on Operations.

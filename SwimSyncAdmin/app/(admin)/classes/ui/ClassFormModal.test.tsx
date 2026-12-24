@@ -5,7 +5,7 @@ import { ClassFormModal } from "./ClassFormModal";
 
 type Props = Parameters<typeof ClassFormModal>[0];
 
-const cls = { id: "c1", title: "Tadpoles", coach_id: "k1", coach_name: "Ann", price_per_lesson: 30 } as ClassRow;
+const cls = { id: "c1", title: "Tadpoles", coach_id: "k1", coach_name: "Ann", price_per_lesson: 30, start_time: "09:00:00", end_time: "10:00:00" } as ClassRow;
 const coaches = [{ id: "k1", full_name: "Ann" }, { id: "k2", full_name: "Ben" }] as Props["coaches"];
 
 function change<T>(over: object = {}) {
@@ -17,7 +17,7 @@ function change<T>(over: object = {}) {
 
 function show(form: Partial<Props["form"]>, props: Partial<Props> = {}) {
   const all: Props = {
-    coaches, price: change(), coach: change(), seesPrice: true,
+    coaches, price: change(), coach: change(), length: change(), seesPrice: true,
     form: {
       showModal: true, setShowModal: vi.fn(), editing: null, title: "", coachId: "", day: "", startTime: "", endTime: "",
       locationId: "", rate: "", setsPrice: true, dayLock: "open", categories: [], categoryId: "", capacity: "", colour: null,
@@ -43,8 +43,11 @@ it("a role that cannot set prices is told a new class starts at S$0", () => {
   expect(screen.getByText(/starts at S\$0 a lesson.*Invoices can't be generated/)).toBeTruthy();
 });
 
-it("an existing class shows its price and coach, each with its own Change", () => {
-  const { price, coach } = show({ editing: cls });
+it("an existing class shows its price, coach and length, each with its own Change", () => {
+  const { price, coach, length } = show({ editing: cls });
+  expect(within(screen.getByRole("region", { name: "Length" })).getByText("60 minutes")).toBeTruthy();
+  fireEvent.click(button("Change length")!);
+  expect(length!.open).toHaveBeenCalledWith("c1");
   expect(within(screen.getByRole("region", { name: "Price" })).getByText("S$30.00 a lesson")).toBeTruthy();
   expect(within(screen.getByRole("region", { name: "Coach" })).getByText("Ann")).toBeTruthy();
   fireEvent.click(button("Change price")!);
@@ -64,9 +67,10 @@ it("a role that only sees prices gets no Change price, and one that cannot see t
 });
 
 it("a role that cannot edit classes sees the coach but cannot change it", () => {
-  show({ editing: cls }, { coach: null });
+  show({ editing: cls }, { coach: null, length: null });
   expect(screen.getByText("Ann")).toBeTruthy();
   expect(button("Change coach")).toBeNull();
+  expect(button("Change length")).toBeNull();
   expect(button("Change price")).toBeTruthy();
 });
 
@@ -96,10 +100,26 @@ it("price and coach cannot be opened while the class details are saving", () => 
   }
 });
 
-it("the class details cannot be saved over an unfinished price change", () => {
-  show({ editing: cls }, { price: change({ isOpen: true }) });
+it("the end time of an existing class is shown, not typed", () => {
+  show({ editing: cls, startTime: "09:15", endTime: "10:15" });
+  expect(screen.getByText("End Time").nextElementSibling!.textContent).toMatch(/^10:15/);
+  document.body.innerHTML = "";
+  show({});
+  expect(screen.getByText("End Time").nextElementSibling!.tagName).toBe("INPUT");
+});
+
+it.each([["", true], ["60", true], ["45.5", true], ["45", false]])("Save length with %j typed is blocked: %s", (typed, blocked) => {
+  const { length } = show({ editing: cls }, { length: change({ isOpen: true, typed, was: { from: "2000-01-01", value: 60 } }) });
+  expect(screen.getByText(/On 5 Dec 2026 it is 60 minutes\./)).toBeTruthy();
+  expect(!!screen.queryByText("Enter whole minutes, such as 45.")).toBe(typed === "45.5");
+  fireEvent.click(button("Save length")!);
+  expect(vi.mocked(length!.submit).mock.calls).toEqual(blocked ? [] : [[45]]);
+});
+
+it.each(["price", "length"] as const)("the class details cannot be saved over an unfinished %s change", (which) => {
+  show({ editing: cls }, { [which]: change({ isOpen: true }) });
   expect(button("Save Changes")!.disabled).toBe(true);
-  expect(screen.getByText("Save or cancel the price or coach change below first.")).toBeTruthy();
+  expect(screen.getByText("Save or cancel the price, coach or length change below first.")).toBeTruthy();
 });
 
 it("a saved coach change says to calculate coach pay again", () => {

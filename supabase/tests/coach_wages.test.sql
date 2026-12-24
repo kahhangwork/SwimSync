@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(40);
+SELECT plan(41);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code, rain_pays_coach)
@@ -73,8 +73,12 @@ SELECT ok(NOT session_pays_coach('44000000-0000-0000-0000-00000000000d'),
           'cancelled by the coach -> never pays');
 
 UPDATE tenants SET rain_pays_coach = TRUE WHERE id='88888888-0000-0000-0000-000000000001';
+SELECT ok(NOT session_pays_coach('44000000-0000-0000-0000-00000000000c'),
+          'rain pay turned on today -> a March lesson still does NOT pay');
+SELECT set_config('request.jwt.claims', '{"sub":"77000000-0000-0000-0000-000000000001","role":"authenticated"}', true);
+SELECT set_rain_pay('88888888-0000-0000-0000-000000000001', TRUE, '2026-03-01', FALSE);
 SELECT ok(session_pays_coach('44000000-0000-0000-0000-00000000000c'),
-          'rained off, tenant DOES pay for rain -> pays');
+          'rained off, tenant DOES pay for rain from March -> pays');
 
 INSERT INTO session_pay_overrides (lesson_session_id, pays_coach)
 VALUES ('44000000-0000-0000-0000-00000000000d', TRUE);

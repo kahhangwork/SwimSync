@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 import Screen from "../../../../components/Screen.astro";
-import { Steps, Aside } from "@astrojs/starlight/components";
+import { Steps } from "@astrojs/starlight/components";
 
 A class repeats every week on one day. You need a [location](/admin/set-up/locations/), a [class type](/admin/set-up/class-types/) and a [coach](/admin/set-up/add-a-coach/) first.
 
@@ -43,11 +43,9 @@ Next, [put children in the class](/admin/children/put-in-a-class/).
 
 </Steps>
 
-Price and coach have their own **Change** buttons. See [change a price or coach](/admin/set-up/price-or-coach-change/). A new time is refused if it puts a child in two classes at once.
+A new **Start Time** keeps the class the same length, so the end time moves with it. It is refused if it puts a child in two classes at once.
 
-<Aside type="caution" title="Don't change how long a class lasts">
-Coach pay for past lessons is worked out from the class's times today, even in months you have already paid. If lessons become longer or shorter, add a new class and [move the children](/admin/children/change-class/).
-</Aside>
+Price, coach and length have their own **Change** buttons, because each needs a start date. See [change a price, coach or length](/admin/set-up/price-or-coach-change/).
 
 The day is fixed once the class has a lesson on record. For a new day, add a new class and [move the children](/admin/children/change-class/).
 

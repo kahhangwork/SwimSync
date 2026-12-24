@@ -2,23 +2,24 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import type { ClassRow } from "../types";
 
-const { price, coach } = vi.hoisted(() => {
+const { price, coach, length } = vi.hoisted(() => {
   const source = () => ({ read: vi.fn(), save: vi.fn() });
-  return { price: source(), coach: source() };
+  return { price: source(), coach: source(), length: source() };
 });
-vi.mock("../domain/termSources", () => ({ PRICE: price, COACH: coach }));
+vi.mock("../domain/termSources", () => ({ PRICE: price, COACH: coach, LENGTH: length }));
 
 import { ClassFormWindow } from "./ClassFormWindow";
 
 type Props = Parameters<typeof ClassFormWindow>[0];
 
-const row = (id: string) => ({ id, title: id, coach_id: "k1", coach_name: "Ann", price_per_lesson: 30 }) as ClassRow;
+const row = (id: string) => ({ id, title: id, coach_id: "k1", coach_name: "Ann", price_per_lesson: 30, start_time: "09:00:00", end_time: "10:00:00" }) as ClassRow;
 
+const setMinutes = vi.fn();
 function window(editing: ClassRow | null, access: Props["access"] = { pricing: "edit", operations: "edit" }, showModal = editing !== null) {
   const form = {
     showModal, setShowModal: vi.fn(), editing, title: "", coachId: "", day: "", startTime: "", endTime: "",
     locationId: "", rate: "", setsPrice: true, dayLock: "open", categories: [], categoryId: "", capacity: "", colour: null,
-    pickerOptions: [], saving: false, saveError: null,
+    pickerOptions: [], saving: false, saveError: null, setMinutes,
   } as unknown as Props["form"];
   return <ClassFormWindow form={form} coaches={[{ id: "k1", full_name: "Ann" }] as Props["coaches"]} access={access} onSaved={vi.fn()} />;
 }
@@ -63,4 +64,16 @@ it.each([
   expect(!!screen.queryByRole("region", { name: "Price" })).toBe(seesPrice);
   expect(!!button("Change price")).toBe(changesPrice);
   expect(!!button("Change coach")).toBe(changesCoach);
+  expect(!!button("Change length")).toBe(changesCoach);
+});
+
+it.each([[null, [[45]]], ["2026-12-19", []]])("a saved length that lasts until %s reaches the form's times: %j", async (until, told) => {
+  length.read.mockResolvedValue({ data: [{ from: "2000-01-01", value: 60 }], error: null });
+  length.save.mockResolvedValue({ data: until, error: null });
+  render(window(row("c1")));
+  await act(async () => { fireEvent.click(button("Change length")!); });
+  fireEvent.change(screen.getByLabelText("New length (minutes)"), { target: { value: "45" } });
+  await act(async () => { fireEvent.click(button("Save length")!); });
+  expect(length.save.mock.calls[0].slice(0, 2)).toEqual(["c1", 45]);
+  expect(setMinutes.mock.calls).toEqual(told);
 });
