@@ -135,6 +135,7 @@ For local work, record the SHA and tree, finish any required independent verific
 and continue. This skill grants no release authority.
 
 Only when shipping is authorised, fetch origin and rebase onto origin/main as needed.
+Once a branch is on GitHub (a browser test run pushes it), merge origin/main in instead: a rebase makes the next push fail.
 Apply [release verification](../../../01_SESSION_WORKFLOW.md#release-and-milestone-verification)
 to the full outgoing range. Ship per change unless the user authorised grouping.
 

@@ -186,11 +186,14 @@ served files during the check. Verify the specific outcome, including persistenc
 role boundaries and relevant widths where applicable. Clean up fixtures and report
 any leftovers. Repeat only the affected check after a correction.
 
-For a targeted run use `run-all-drivers.sh --only <name>` from the drivers directory.
+For a targeted run use `scripts/browser-tests.sh <name>…` (up to 15). It runs on GitHub or this Mac, as `--default`
+says, and `--on github|mac` overrides that once. GitHub runs need no local stack, dev server or database turn.
+They test the commit, on that branch's own migrations. Use `--on mac` to study a failure live, for one quick test, and always for
+an unreleased security fix. The Mac path is `run-all-drivers.sh --only <name>[,<name>…]`.
 Preview any mapped selection with `scripts/drivers-for-change.sh <base>` before
 using `scripts/run-change-drivers.sh <base>` on a clean tree.
-Each driver resets the database. Check worktree ownership, ports and the
+On the Mac each driver resets the database. Check worktree ownership, ports and the
 served bundles first. Keep assertion floors, inspect relevant screenshots and
 report the actual revision and scope. Retest failures selectively. Never infer
 a full pass from partial runs. Keep pinned and unpinned proof for new drivers.
-Full sweeps and reruns of GitHub workflows require the user's explicit request.
+Full sweeps and `gh run rerun` require the user's explicit request.

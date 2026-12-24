@@ -71,7 +71,9 @@ browser tests **only** when one of these conditions applies.
 Otherwise skip the browser, including at release or milestone verification.
 No routine temporary Playwright scripts, screenshots, receipts or waivers.
 Missing browser evidence outside these cases cannot block acceptance.
-For required checks use the [local browser procedure](.claude/skills/run-ui-playwright/SKILL.md#integrated-local-checks).
+Run chosen tests with `scripts/browser-tests.sh <name>…`, on GitHub or this Mac as the user set it
+(`--default`). Commit first: GitHub tests only what is committed. Keep an unreleased security fix on the Mac.
+For required checks on the Mac use the [local browser procedure](.claude/skills/run-ui-playwright/SKILL.md#integrated-local-checks).
 Keep shared-resource restrictions, driver fixture checks and assertion floors.
 Production regression smoke checks remain non-destructive. Full browser regression
 runs on the isolated GitHub Actions stack under the policy below.
@@ -88,6 +90,7 @@ runs on the isolated GitHub Actions stack under the policy below.
 - Never dispatch or rerun without explicit user authority. After deployment,
   confirm remote main still matches the deployed SHA. For an authorised full
   run use `gh workflow run ui-drivers.yml --ref main` once with `only` empty.
+  **One full run per release:** if one passed beside the release's pull request on the exact deployed SHA, it is this run. Don't dispatch another.
   Identify the new run by ID, event, branch, time and full headSha. If main
   moved or dispatch is uncertain, reconcile before retrying. A later scheduled
   run can cover a descendant. Verify ancestry and report its actual SHA.
@@ -169,7 +172,8 @@ retained agents at batch boundaries and session close. Cleanup never waives a ga
   integrated verification             ← release candidate or requested milestone
         │
         ▼
-  /deploy                             ← only when authorised
+  /deploy                             ← only when authorised. Opens the release's one
+        │                                pull request and waits for its checks first
         │
         ▼
   /worktree-close                     ← if you started one. MUST precede
@@ -245,6 +249,7 @@ no longer exists.
 obvious changes — running them on a one-line fix is theatre.
 
 Every commit goes through `/commit-review`. Every push to main goes through `/deploy`.
+Never press GitHub's Merge button: it puts the sites live without the database going first.
 
 `/update-docs` and `/session-close` are not optional either, and they are the two most
 often skipped. Both are quick when the session was small.

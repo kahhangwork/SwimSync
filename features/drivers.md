@@ -18,6 +18,8 @@ the local stack, and each fixture has a teardown. Shared helpers live in `lib.mj
 
 - Apply [Local UAT](../01_SESSION_WORKFLOW.md#local-uat) first. A targeted
   `run-all-drivers.sh --only <driver>` resets the local DB.
+- `scripts/browser-tests.sh <name>…` runs 1 to 15 drivers on GitHub or this Mac (`--default`, `--on`). The GitHub path uses no
+  local database. A branch without that script must merge `main` first, because GitHub runs the branch's own workflow.
 - `scripts/drivers-for-change.sh` previews suggestions and `scripts/run-change-drivers.sh`
   runs a selection on a committed tree. A mapping gap does not require a browser run.
 - If the preview covers the full suite, the change runner refuses it. Use `run-all-drivers.sh --only <name>` for a single diagnostic or seek explicit full-sweep authority. Each successful selection writes its own report with the base, tree and warnings. Use the path printed by that run.

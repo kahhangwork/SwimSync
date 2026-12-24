@@ -1,15 +1,12 @@
 #!/usr/bin/env node
 import { appendFileSync, cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { allDrivers, pick } from "./lib/driver-pick.mjs";
 
-const DRIVERS = join(dirname(fileURLToPath(import.meta.url)), "../.claude/skills/run-ui-playwright/drivers");
-const USAGE = "usage: merge-driver-parts.mjs <parts-dir> <out-dir> [--only <driver>]";
+export { allDrivers };
+const USAGE = "usage: merge-driver-parts.mjs <parts-dir> <out-dir> [--only <driver>[,<driver>...]]";
 const ROW = /^\| ([a-z0-9-]+) \| (.+?) \| (.*?) \| (\d+) \|$/;
-
-export function allDrivers(dir = DRIVERS) {
-  return readdirSync(dir).map((f) => f.match(/^verify-(.+)\.mjs$/)?.[1]).filter(Boolean).sort();
-}
 
 export function mergeParts({ partsDir, outDir, expected }) {
   mkdirSync(outDir, { recursive: true });
@@ -67,7 +64,7 @@ export function mergeParts({ partsDir, outDir, expected }) {
 function main(argv) {
   const [partsDir, outDir, flag, only] = argv;
   if (!partsDir || !outDir || (flag && (flag !== "--only" || !only)) || argv.length > 4) return console.error(USAGE), 2;
-  const got = mergeParts({ partsDir, outDir, expected: only ? [only] : allDrivers() });
+  const got = mergeParts({ partsDir, outDir, expected: only ? pick(only) : allDrivers() });
   for (const p of got.problems) console.log(`::error::${p}`);
   if (got.failed.length) console.log(`✗ not passed: ${got.failed.join(", ")}`);
   console.log(`${got.ok ? "✓" : "✗"} ${got.ran} driver(s) reported, ${got.failed.length} not passed`);

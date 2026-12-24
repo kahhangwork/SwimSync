@@ -64,7 +64,8 @@ Prereqs (the script verifies all four and refuses to start otherwise):
 Usage:
   run-all-drivers.sh                 # the full sweep
   run-all-drivers.sh --only parent-claim
-  run-all-drivers.sh --shard 2/5     # every 5th driver from the 2nd: one part of the nightly
+  run-all-drivers.sh --only parent-claim,levels   # a chosen list, commas or spaces
+  run-all-drivers.sh --shard 2/5     # every 5th driver from the 2nd: one part of the nightly, or of an --only list
   run-all-drivers.sh --shard 2/5 --list   # print that selection and stop; needs no stack
   run-all-drivers.sh --only schedule-week --now '2026-10-01 07:59+08'
   TIMEOUT_SECS=1200 run-all-drivers.sh
@@ -115,7 +116,7 @@ SHARD=""
 LIST=0
 while (($#)); do
   case "$1" in
-    --only) ONLY="${2:-}"; shift 2 ;;
+    --only) ONLY="${2:-}"; [[ "$ONLY" == *[!,[:space:]]* ]] || { echo "--only needs a driver name" >&2; exit 2; }; shift 2 ;;
     --shard) SHARD="${2:-}"; [[ -n "$SHARD" ]] || { echo "--shard needs <part>/<parts>" >&2; exit 2; }; shift 2 ;;
     --list) LIST=1; shift ;;
     --now) NOW_IN="${2:-}"; [[ -n "$NOW_IN" ]] || { echo "--now needs a timestamp with an offset" >&2; exit 2; }; shift 2 ;;
@@ -125,21 +126,32 @@ while (($#)); do
 done
 
 if [[ -n "$SHARD" ]]; then
-  [[ -z "$ONLY" ]] || { echo "✗ --shard and --only together: use one" >&2; exit 2; }
   [[ "$SHARD" =~ ^([1-9][0-9]?)/([1-9][0-9]?)$ ]] && ((BASH_REMATCH[1] <= BASH_REMATCH[2])) \
     || { echo "✗ --shard '$SHARD' is not <part>/<parts>, e.g. 2/5" >&2; exit 2; }
   SHARD_I="${BASH_REMATCH[1]}" SHARD_N="${BASH_REMATCH[2]}"
 fi
 
+PICKED=()
+[[ -z "$ONLY" ]] || IFS=$' \t\n' read -r -d '' -a PICKED < <(printf '%s\0' "${ONLY//,/ }")
+for name in ${PICKED[@]+"${PICKED[@]}"}; do
+  [[ -f "verify-$name.mjs" ]] || { echo "✗ no such driver: $name" >&2; exit 2; }
+done
+is_picked() {
+  local p
+  for p in ${PICKED[@]+"${PICKED[@]}"}; do [[ "$p" == "$1" ]] && return 0; done
+  return 1
+}
+
 DRIVERS=()
 seen=0
 for f in verify-*.mjs; do
   name="${f#verify-}"; name="${name%.mjs}"
-  if [[ -n "$ONLY" && "$name" != "$ONLY" ]]; then continue; fi
+  if [[ -n "$ONLY" ]] && ! is_picked "$name"; then continue; fi
   seen=$((seen + 1))
   if [[ -n "$SHARD" ]] && (((seen - 1) % SHARD_N != SHARD_I - 1)); then continue; fi
   DRIVERS+=("$name")
 done
+[[ -z "$ONLY" ]] || ((seen <= 15)) || { echo "✗ $seen drivers named, and 15 is the most. A full sweep runs only on the user's word" >&2; exit 2; }
 if ((${#DRIVERS[@]} == 0)); then
   echo "✗ no drivers matched${ONLY:+ --only $ONLY}${SHARD:+ --shard $SHARD}" >&2
   exit 2
@@ -319,9 +331,12 @@ marker_of() {
   head -n 40 "$1" | sed -n -E 's#^// clock: (pinnable|own-literal)$#\1#p' | head -1
 }
 
-if [[ -n "$PIN" && -n "$ONLY" && -f "verify-$ONLY.mjs" && -z "$(marker_of "verify-$ONLY.mjs")" ]]; then
-  echo "✗ verify-$ONLY.mjs has no '// clock: pinnable' marker — it cannot run under --now (it would run half-pinned)" >&2
-  exit 2
+if [[ -n "$PIN" ]]; then
+  for name in ${PICKED[@]+"${PICKED[@]}"}; do
+    [[ -n "$(marker_of "verify-$name.mjs")" ]] && continue
+    echo "✗ verify-$name.mjs has no '// clock: pinnable' marker — it cannot run under --now (it would run half-pinned)" >&2
+    exit 2
+  done
 fi
 
 preflight || { echo "✗ preflight failed — fix the line(s) above and re-run" >&2; exit 1; }
@@ -500,7 +515,7 @@ done
 
 teardown_verdict() {
   [[ -n "$TEARDOWN_FAILED" ]] || return 0
-  echo "✗ $ONLY passed, but $TEARDOWN_FAILED failed: its fixture may still be in the database."
+  echo "✗ the driver passed, but $TEARDOWN_FAILED failed: its fixture may still be in the database."
   echo "  Usually the driver created a row the teardown does not name (features/driver-fixtures.md #2): delete that"
   echo "  row in the teardown too. To clear the database now: scripts/db-reset.sh"
   echo "logs + screenshots: $RUN_DIR"
