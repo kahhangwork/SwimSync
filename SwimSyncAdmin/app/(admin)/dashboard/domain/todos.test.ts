@@ -3,7 +3,7 @@ import { buildTodos, countLowPackages, nameList, type TodoInput } from "./todos"
 
 const none = { count: 0, names: [] };
 const quiet: TodoInput = {
-  waiting: { unmarked: none, overdue: none, claimed: none, claimedPackages: none, claims: none, unassigned: none, packages: none, progress: none },
+  waiting: { unmarked: none, overdue: none, claimed: none, claimedPackages: none, claims: none, unassigned: none, packages: none, misses: none, progress: none },
   billing: { summary: null, failed: false },
   allowed: () => true,
 };
@@ -31,7 +31,7 @@ describe("buildTodos", () => {
     const one = { count: 1, names: ["Lim"] };
     const { todos } = buildTodos({
       ...quiet,
-      waiting: { unmarked: one, overdue: one, claimed: one, claimedPackages: one, claims: one, unassigned: one, packages: one, progress: one },
+      waiting: { unmarked: one, overdue: one, claimed: one, claimedPackages: one, claims: one, unassigned: one, packages: one, misses: one, progress: one },
       billing: { summary: "Nov 2026 has not been billed yet", failed: false },
     });
     expect(todos.map((t) => [t.key, t.href])).toEqual([
@@ -43,6 +43,7 @@ describe("buildTodos", () => {
       ["claims", "/claims"],
       ["unassigned", "/unassigned"],
       ["packages", "/packages"],
+      ["misses", "/students?missed=2"],
       ["progress", "/progress"],
     ]);
   });
@@ -93,4 +94,17 @@ it("a line still being checked is neither done nor failed, and keeps the count i
   expect(pending(null)).toEqual({ todos: [], unchecked: [], checking: ["progress updates"] });
   expect(pending({ count: 2, names: [] }).todos.map((t) => t.count)).toEqual([2]);
   expect(buildTodos({ ...quiet, checking: ["progress"], allowed: (area) => area !== "operations" }).checking).toEqual([]);
+});
+
+it("names the children who missed 2 in a row", () => {
+  const waiting = { ...quiet.waiting, misses: { count: 4, names: ["Ava", "Ben", "Cai"] } };
+  expect(buildTodos({ ...quiet, waiting }).todos).toEqual([
+    expect.objectContaining({ count: 4, title: "Children missed 2 lessons in a row", detail: "Ava, Ben, Cai and 1 more" }),
+  ]);
+});
+
+it("only a login that runs lessons is told about repeated misses", () => {
+  const waiting = { ...quiet.waiting, misses: { count: 2, names: ["Ava", "Ben"] } };
+  const keysFor = (area: string) => buildTodos({ ...quiet, waiting, allowed: (a) => a === area }).todos.map((t) => t.key);
+  expect([keysFor("operations"), keysFor("billing")]).toEqual([["misses"], []]);
 });

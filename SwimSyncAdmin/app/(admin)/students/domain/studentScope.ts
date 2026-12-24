@@ -18,11 +18,13 @@ export function narrowsScope(f: {
   search: string;
   lowOnly: boolean;
   unclaimedOnly: boolean;
+  missedOnly: boolean;
 }): boolean {
   return (
     f.search.trim() !== "" ||
     f.lowOnly ||
     f.unclaimedOnly ||
+    f.missedOnly ||
     f.statusFilter === "Assigned" ||
     f.statusFilter === "Unassigned"
   );

@@ -7,8 +7,9 @@ import {
   loadClaimedPaid,
   loadOverdue,
   loadUnassigned,
+  NAMES_SHOWN,
 } from "../dao/dashboard.repo";
-import { progressReviewCount, studentPackageCoverage } from "../dao/dashboard.rpc";
+import { progressReviewCount, repeatedMisses, studentPackageCoverage } from "../dao/dashboard.rpc";
 import type { TodoList, Waiting } from "../types";
 import { buildTodos, countLowPackages, type TodoInput } from "./todos";
 import { loadBillingAlert } from "./billingAlert";
@@ -18,6 +19,12 @@ type Counted = { count: number | null; error: unknown };
 
 const waitingOf = ({ count, error }: Counted, names: (string | null | undefined)[] = []): Waiting =>
   error || count === null ? null : { count, names: names.map((n) => n ?? "Unnamed family") };
+
+function missedInARow({ data, error }: { data: { student_id: string; student_name: string }[] | null; error: unknown }): Waiting {
+  if (error || !data) return null;
+  const names = [...new Map(data.map((r) => [r.student_id, r.student_name])).values()];
+  return { count: names.length, names: names.slice(0, NAMES_SHOWN) };
+}
 
 async function progressToCheck(): Promise<Waiting> {
   try {
@@ -46,7 +53,7 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number): 
     });
 
     void (async () => {
-      const [unmarked, claims, unassigned, overdue, claimed, claimedPackages, coverage, alert] = await Promise.all([
+      const [unmarked, claims, unassigned, overdue, claimed, claimedPackages, coverage, misses, alert] = await Promise.all([
         fetchUnmarkedLessonCount(tenantId),
         countPendingClaims(),
         loadUnassigned(),
@@ -54,6 +61,7 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number): 
         billing ? loadClaimedPaid() : null,
         packages ? loadClaimedPackages() : null,
         packages ? studentPackageCoverage() : null,
+        repeatedMisses(tenantId),
         billing ? loadBillingAlert(tenantId) : { summary: null, failed: false },
       ]);
       if (stale) return;
@@ -69,6 +77,7 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number): 
             claimed: claimed && waitingOf(claimed, (claimed.data ?? []).map((i) => i.parents?.profiles?.full_name)),
             claimedPackages:
               claimedPackages && waitingOf(claimedPackages, (claimedPackages.data ?? []).map((p) => p.parents?.profiles?.full_name)),
+            misses: missedInARow(misses),
             packages:
               coverage === null || coverage.error
                 ? null

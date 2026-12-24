@@ -13,6 +13,7 @@ const initialQuery: StudentQuery = {
   statusFilter: DEFAULT_STATUS_FILTER,
   lowOnly: false,
   unclaimedOnly: false,
+  missedOnly: false,
   filters: {},
   sort: { key: "class_sort_key", dir: "asc" },
   offset: 0,
@@ -22,8 +23,8 @@ const initialQuery: StudentQuery = {
 const ACCESS_REFUSED = "42501";
 const emptyRows: StudentPage["rows"] = [];
 
-export function useStudentList() {
-  const [query, setQuery] = useState(initialQuery);
+export function useStudentList(startWithMissed = false) {
+  const [query, setQuery] = useState({ ...initialQuery, missedOnly: startWithMissed });
   const [page, setPage] = useState<StudentPage | null>(null);
   const [pending, setPending] = useState(true);
   const [loadedQuery, setLoadedQuery] = useState<StudentQuery>();
@@ -89,6 +90,7 @@ export function useStudentList() {
     totals: loading ? null : page?.totals ?? null,
     total: page?.total ?? 0,
     unclaimedCount: page?.unclaimedCount ?? 0,
+    missedCount: page?.missedCount ?? 0,
     loading, pending,
     loadError,
     search: query.search,
@@ -101,6 +103,8 @@ export function useStudentList() {
     setLowOnly: (lowOnly: boolean) => change({ lowOnly }),
     unclaimedOnly: query.unclaimedOnly,
     setUnclaimedOnly: (unclaimedOnly: boolean) => change({ unclaimedOnly }),
+    missedOnly: query.missedOnly,
+    setMissedOnly: (missedOnly: boolean) => change({ missedOnly }),
     setFilters: (filters: StudentQuery["filters"]) => change({ filters }),
     setSort: (sort: StudentQuery["sort"]) => change({ sort }),
     setOffset: (offset: number) => setQuery(current => ({ ...current, offset })),

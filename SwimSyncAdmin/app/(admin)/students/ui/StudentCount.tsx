@@ -6,7 +6,7 @@ export function StudentCount(p: {
   shown: number;
   columnFilters?: boolean;
   failed: boolean;
-  filters: { statusFilter: string; search: string; lowOnly: boolean; unclaimedOnly: boolean };
+  filters: { statusFilter: string; search: string; lowOnly: boolean; unclaimedOnly: boolean; missedOnly: boolean };
 }) {
   const scope = studentScope(p.filters.statusFilter);
   return (

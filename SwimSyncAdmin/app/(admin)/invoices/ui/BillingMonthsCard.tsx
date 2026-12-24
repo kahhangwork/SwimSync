@@ -1,5 +1,6 @@
 "use client";
 
+import { formatSgMoment } from "@/lib/sgMoment";
 import { useState } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 import { Button } from "@/components/Button";
@@ -248,12 +249,7 @@ function MonthRow({
                 <span className="font-mono text-ink-muted">{u.reference ?? "—"}</span>
                 <span className="text-ink-muted">
                   sending since{" "}
-                  {formatSgStamp(u.claimedAt, {
-                    day: "numeric",
-                    month: "short",
-                    hour: "numeric",
-                    minute: "2-digit",
-                  })}
+                  {formatSgMoment(u.claimedAt)}
                 </span>
                 <Button
                   size="sm"

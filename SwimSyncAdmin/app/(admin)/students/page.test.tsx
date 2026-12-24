@@ -4,7 +4,7 @@ import { NO_ACCESS, type Grid } from "@/lib/permissions";
 import type { StudentPage } from "./domain/studentTableContract";
 
 const { h, repo, page, tags, sizes } = vi.hoisted(() => ({
-  h: { levels: {} as Record<string, string> },
+  h: { levels: {} as Record<string, string>, asked: "" },
   repo: {
     getCurrentUser: vi.fn(), fetchTenantPackageSettings: vi.fn(), fetchActiveClasses: vi.fn(), fetchLevels: vi.fn(),
     fetchClassColours: vi.fn(),
@@ -20,6 +20,7 @@ const { h, repo, page, tags, sizes } = vi.hoisted(() => ({
 vi.mock("@/components/PermissionsProvider", () => ({
   usePermissions: () => ({ userId: "u1", tenantId: "t1", isOwner: false, perms: { levels: h.levels } }),
 }));
+vi.mock("next/navigation", () => ({ useSearchParams: () => new URLSearchParams(h.asked) }));
 vi.mock("./dao/students.repo", () => repo);
 vi.mock("./dao/students.rpc", () => ({}));
 vi.mock("./dao/students.api", () => ({}));
@@ -36,11 +37,11 @@ const ok = (data: unknown) => async () => ({ data, error: null });
 
 function result(paymentTag: "monthly" | "package" | null): StudentPage {
   return {
-    offset: 0, total: 1, totals: { active: 1, inactive: 0, all: 1 }, unclaimedCount: 0,
+    offset: 0, total: 1, totals: { active: 1, inactive: 0, all: 1 }, unclaimedCount: 0, missedCount: 0,
     rows: [{
       id: "s1", full_name: "Mia Koh", date_of_birth: null, gender: null, level_id: null, level_label: null,
       assignment_status: "unassigned", is_active: true, inactivated_at: null, parent_id: null, parent_name: "—",
-      classes: [], class_sort_key: null, coach_name: null, lessons: 0, postalCodes: [], coverage: null, paymentTag,
+      classes: [], class_sort_key: null, coach_name: null, lessons: 0, postalCodes: [], coverage: null, paymentTag, missedInARow: null,
     }],
   };
 }
@@ -66,6 +67,7 @@ async function openAccount() {
 
 beforeEach(() => {
   vi.resetAllMocks();
+  h.asked = "";
   role({ packages: "view" });
   repo.getCurrentUser.mockResolvedValue({ data: { user: { id: "u1" } } });
   repo.fetchTenantPackageSettings.mockImplementation(ok({ tenant_id: "t1", tenants: null }));
@@ -321,4 +323,21 @@ describe("a business with no students", () => {
     fireEvent.change(screen.getByPlaceholderText("Search student name…"), { target: { value: "zed" } });
     await screen.findByText(/No students found\./, { selector: "td" });
   });
+});
+
+it("opens on the children who missed 2 in a row when Home sends you, and marks them", async () => {
+  h.asked = "missed=2";
+  const missed = result("monthly");
+  page.fetchStudentPage.mockResolvedValue({ ...missed, missedCount: 1, rows: [{ ...missed.rows[0], missedInARow: 3 }] });
+  await open();
+  expect(page.fetchStudentPage.mock.calls[0][0]).toMatchObject({ missedOnly: true, statusFilter: "Active" });
+  expect(screen.getByText("Missed 3 in a row")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Missed 2 in a row (1)" }));
+  await waitFor(() => expect(page.fetchStudentPage.mock.lastCall![0]).toMatchObject({ missedOnly: false }));
+});
+
+it("shows no missed badge or filter while nobody has missed 2 in a row", async () => {
+  await open();
+  expect(page.fetchStudentPage.mock.calls[0][0]).toMatchObject({ missedOnly: false });
+  expect(screen.queryByText(/in a row/)).toBeNull();
 });

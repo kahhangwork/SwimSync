@@ -7,7 +7,7 @@ vi.mock("@/lib/supabase", () => ({ supabase: { get rpc() { return rpc; } } }));
 
 const query: StudentQuery = {
   offset: 50, limit: 50, search: " a%,_ ", searchField: "parent", statusFilter: "Active",
-  unclaimedOnly: false, lowOnly: true, filters: { postal: ["001234", null] },
+  unclaimedOnly: false, missedOnly: false, lowOnly: true, filters: { postal: ["001234", null] },
   sort: { key: "age", dir: "desc" },
 };
 const request = { ...query, search: "a%,_" };

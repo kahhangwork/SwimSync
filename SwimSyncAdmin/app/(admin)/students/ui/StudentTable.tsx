@@ -138,6 +138,7 @@ export function StudentTable(p: StudentTableProps) {
                 >
                   <Person name={s.full_name} />
                 </button>
+                {!!s.missedInARow && <Tag tone="warning" className="mt-1 block w-fit">Missed {s.missedInARow} in a row</Tag>}
               </Td>
               {show("age") && <Td>{ageFromDob(s.date_of_birth) ?? "—"}</Td>}
               {show("gender") && <Td className="capitalize">{s.gender ?? "—"}</Td>}

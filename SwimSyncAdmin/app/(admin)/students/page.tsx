@@ -6,7 +6,8 @@ import { ColumnPicker } from "./ui/ColumnPicker";
 import { useColumns, paymentColumns } from "./domain/useColumns";
 import { Button } from "@/components/Button";
 import { PageHeader } from "@/components/PageHeader";
-import { useEffect } from "react";
+import { Suspense, useEffect } from "react";
+import { useSearchParams } from "next/navigation";
 import { useStudentList } from "./domain/useStudentList";
 import { TableFilters } from "@/components/TableFilters";
 import { TablePager } from "@/components/TablePager";
@@ -61,8 +62,8 @@ export default function StudentsPage() {
   const edit = perms.levels.operations === "edit";
   const packages = ["edit", "view"].includes(perms.levels.packages);
   if (!tenantId || perms.levels.operations === "none") return null;
-  return <Roster key={[tenantId, edit, packages].join("/")} tenant={tenantId} edit={edit} money={packages}
-    showTag={packages || perms.levels.billing !== "none"} editTag={perms.levels.billing === "edit"} />;
+  return <Suspense fallback={<p className="text-body text-ink-muted">Loading…</p>}><Roster key={[tenantId, edit, packages].join("/")} tenant={tenantId} edit={edit} money={packages}
+    showTag={packages || perms.levels.billing !== "none"} editTag={perms.levels.billing === "edit"} /></Suspense>;
 }
 
 type RosterProps = {
@@ -90,8 +91,9 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
     setLowOnly,
     unclaimedOnly,
     setUnclaimedOnly,
+    missedCount, missedOnly, setMissedOnly,
     load, loadChoices, revision, covMap, codes,
-  } = useStudentList();
+  } = useStudentList(useSearchParams().get("missed") !== null);
   const classColour = useClassColours();
   const lessonsBought = useLessonsBought(money, covMap);
   const rename = useRename(load);
@@ -117,7 +119,7 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
   }, []);
 
   const columnFilters = Object.keys(query.filters).length > 0;
-  const listFilters = { statusFilter, search, lowOnly, unclaimedOnly };
+  const listFilters = { statusFilter, search, lowOnly, unclaimedOnly, missedOnly };
   const nothingYet = noStudentsYet(totals, columnFilters, listFilters);
   const addButton = edit && <Button onClick={() => { addStudent.open(); void addClass.loadClasses(); }}>Add student</Button>;
 
@@ -141,6 +143,9 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
         unclaimedCount={unclaimedCount}
         unclaimedOnly={unclaimedOnly}
         onToggleUnclaimed={() => setUnclaimedOnly(!unclaimedOnly)}
+        missedCount={missedCount}
+        missedOnly={missedOnly}
+        onToggleMissed={() => setMissedOnly(!missedOnly)}
         lowOnly={lowOnly}
         onToggleLow={() => setLowOnly(!lowOnly)}
         threshold={packages.threshold}
@@ -152,7 +157,7 @@ function Roster({ tenant, edit, money, showTag, editTag }: RosterProps) {
             loadChoices={loadChoices}
             onChange={setFilters}
             onClear={clearAll}
-            narrowed={!!search.trim() || statusFilter !== "All" || lowOnly || unclaimedOnly}
+            narrowed={!!search.trim() || statusFilter !== "All" || lowOnly || unclaimedOnly || missedOnly}
           />
         }
         action={!nothingYet && addButton}

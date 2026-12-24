@@ -23,13 +23,16 @@ export type StudentQuery = TableQuery<StudentColumn, StudentSort> & {
   statusFilter: typeof STUDENT_STATUSES[number];
   lowOnly: boolean;
   unclaimedOnly: boolean;
+  missedOnly: boolean;
 };
 
 export type StudentPage = TablePage<StudentRow & {
   postalCodes: string[];
   coverage: StudentCoverage | null;
   paymentTag: PaymentTag | null;
+  missedInARow: number | null;
 }> & {
   totals: StudentTotals;
   unclaimedCount: number;
+  missedCount: number;
 };

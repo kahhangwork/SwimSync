@@ -25,7 +25,7 @@ export function useMergeCandidates(
   const [saved, setSaved] = useState<Candidates | null>(null);
   const key = JSON.stringify([query.searchField, query.search, revision]);
   const complete = (query.statusFilter === "Active" || query.statusFilter === "All")
-    && !query.lowOnly && !query.unclaimedOnly && !Object.keys(query.filters).length && rows.length === total;
+    && !query.lowOnly && !query.unclaimedOnly && !query.missedOnly && !Object.keys(query.filters).length && rows.length === total;
   const ordered = useMemo(() => complete && enabled
     ? mergeOrder(rows)
     : [], [complete, enabled, rows]);
@@ -38,7 +38,7 @@ export function useMergeCandidates(
       let count: number | undefined;
       do {
         const page = await fetchStudentPage({
-          ...query, filters: {}, statusFilter: "Active", lowOnly: false, unclaimedOnly: false,
+          ...query, filters: {}, statusFilter: "Active", lowOnly: false, unclaimedOnly: false, missedOnly: false,
           sort: { key: "full_name", dir: "asc" }, offset: found.length, limit: 1000,
         });
         if (cancelled) return;

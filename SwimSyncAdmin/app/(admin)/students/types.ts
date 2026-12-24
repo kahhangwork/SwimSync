@@ -19,6 +19,7 @@ export type StudentRow = {
   coach_name: string | null;
   lessons: number;
   paymentTag?: PaymentTag | null;
+  missedInARow?: number | null;
 };
 
 export type EnrolledClass = {
