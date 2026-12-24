@@ -1,6 +1,6 @@
 # Admin and database: parent notices, payments not received, contact number
 
-2026-12-23 · Approved by the user. B1 built 2026-12-24, not live. Status in [plan index](README.md). In this plan, "you" is the user.
+2026-12-23 · Approved by the user. **Done 2026-12-24.** Status in [plan index](../README.md). In this plan, "you" is the user.
 
 Design: the admin panel in the approved mock-up, [`docs/design/app-redesign/`](../design/app-redesign/index.html).
 This is session B of two. The app session follows [APP_REDESIGN_BUILD_PLAN.md](APP_REDESIGN_BUILD_PLAN.md).
@@ -62,4 +62,12 @@ This is session B of two. The app session follows [APP_REDESIGN_BUILD_PLAN.md](A
 - `close_student_enrolment` lets a coach in through `coach_owns_class`. `PRD.md` says coaches may remove a child (search *Remove from class*), so correct it when B3 ships.
 
 ## Not in this plan
-Charging for missed lessons, the on/off setting and the notice deadline stay in the [B2 plan](WAVE17_B2_ABSENCE_CHARGES_PLAN.md).
+Charging for missed lessons, the on/off setting and the notice deadline stay in the [B2 plan](../WAVE17_B2_ABSENCE_CHARGES_PLAN.md).
+
+## As shipped (24 December 2026)
+- B1 went live with v1.2.18, B2 and B3 with v1.3.0.
+- **B3 grew:** `set_students_active` also let a coach set a child inactive, which closes every class. The user agreed to close it too (`20261224000500`).
+- **Saving checks messages again** in the admin panel and, on the user's word, in the coach app. The split second between that check and the write stays open (`BACKLOG.md`).
+- *Set all to Present* on the admin's lesson page leaves a child whose parent informed the school as they are.
+- *Not received* on invoices is not offered to the platform admin. The calendar's day, week and month cards show the label only in their details.
+- Left as they are: a parent unlinked while their message waits, and a referral reward voided at the same moment as a new claim.

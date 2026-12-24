@@ -38,6 +38,9 @@ Make sure **Docker Desktop is running** first. Check status any time with
 > `[auth].additional_redirect_urls` (the password-reset redirect allow-list) are
 > only read at boot, so the mobile reset link is rejected until you restart.
 
+> **A picture or logo upload fails with error 42P10?** The running storage service is older than the database setup a reset applies. `supabase stop` then
+> `supabase start` should fix it (not tried yet). It stops every session's database, so ask first.
+
 ### Terminal 2 — Edge Functions (needed for Generate Invoices, and package emails)
 ```bash
 cd /Users/kahhang/Documents/Code/SwimSync
@@ -78,6 +81,7 @@ Opens at **http://localhost:3000**. Restart this if you change `.env.local`.
 cd /Users/kahhang/Documents/Code/SwimSync/SwimSyncApp
 npx expo start
 ```
+The app needs **Node 22.13+, 24.3+ or 26+** (Expo 58). Node 25 is not supported.
 Then press **`w`** for web (simplest) or **`i`** for the iOS simulator, and
 **`r`** to reload after code changes.
 (Shortcuts: `npm run web`, `npm run ios`, `npm run android`.)

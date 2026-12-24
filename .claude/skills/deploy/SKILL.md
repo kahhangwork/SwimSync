@@ -300,6 +300,9 @@ git ls-remote origin refs/heads/main                 # must now print <sha>
            timeout_ms: 1800000
   ```
 
+  `--expect` refuses text an earlier commit of the same push already had. For a grouped release leave it out, and grep both served bundles for the
+  full commit SHA plus one new string yourself (on the admin site the SHA is in the `(admin)/layout` chunk, which the login page doesn't load).
+
   **Tell the user the moment the `DEPLOY`/`LIVE` lines arrive** — do not wait for
   `CI`. Lines start `DEPLOY · LIVE · CI · FAIL`; every exit prints one. Then, for a
   data-reading change, load the affected page against prod: a green build is not

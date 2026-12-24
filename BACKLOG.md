@@ -1,6 +1,6 @@
 # SwimSync — Backlog
 
-_Last updated: 2026-12-23 — Open work after v1.2.16. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
+_Last updated: 2026-12-24 — Open work after v1.3.0. Earlier filing history remains in `docs/BACKLOG_SHIPPED.md`, moved out 2026-12-18._
 
 Things SwimSync **could** become. Nothing here is built or committed to — if it were
 built, it would be in [PRD.md](PRD.md) instead. See [docs/README.md](docs/README.md) for why the
@@ -65,27 +65,14 @@ dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER
 The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
 Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
 
-#### 1. Now: parent and coach app, live by 30 December 2026
-
-Approved by the user on 2026-12-23. Two sessions build it at the same time. The step order for both is in the app plan's *Order across both sessions*.
-
-| Session | Plan | Backlog items it covers |
-|---|---|---|
-| App | [APP_REDESIGN_BUILD_PLAN.md](docs/plans/APP_REDESIGN_BUILD_PLAN.md) | *Update Expo*, then *App redesign* |
-| Admin and database | [ADMIN_NOTICE_PAYMENTS_PLAN.md](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md) | *Money not received, and package payments on Home*, then the notice, contact number and removal parts of *App redesign* |
-
-The S$0 billing stop and the Edit Class split, which both had to come first, are live as v1.2.16.
-Anything not passing by the evening of 30 December waits until December is billed. This replaces the order settled on 2026-12-22.
-
-#### 2. After December is billed
+#### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
-1. Any release from section 1 that missed 30 December.
-2. *Test audit*, what is left of it (see its entry).
-3. *Absence notice and missed lesson charges* (**L**): charging, built on the notices from section 1. See Wave 17 below.
-4. *A native smoke test before the first store build* (**M**), on the user's own phone.
-5. *Native store builds* (**M**), then *Push notifications* (**M**).
+1. *Test audit*, what is left of it (see its entry).
+2. *Absence notice and missed lesson charges* (**L**): charging, built on the notices that went live with v1.3.0. See Wave 17 below.
+3. *A native smoke test before the first store build* (**M**), on the user's own phone.
+4. *Native store builds* (**M**), then *Push notifications* (**M**).
 
 #### Post-release checks
 
@@ -289,14 +276,8 @@ for this rule. Show the consequence of that choice.
 cover the on/off setting, who may record or undo, coach pay, trials, make-ups and repeated misses without notice.
 The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and waits for its start conditions.
 
-**Added 2026-12-23 by the user, for the app redesign:** "Can't make it" in the parent app asks for confirmation in a popup. The child then shows
-as "Absent, parent informed" straight away in the parent app, the coach app and the admin panel, wherever staff see or mark that lesson. On the
-day the marking screen opens with Absent filled in, and saving the lesson makes it the real mark (settled with the user). It can't be a real mark
-earlier: the database refuses marks for future dates, and `cancel_lesson` refuses a lesson that has any mark. Notice goes through the app, not
-WhatsApp. If a parent sends a message instead, only an admin can record it. A coach can't (user, 2026-12-23).
-The [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md) build all of this without charging. Charging stays in the B2 plan.
-
-**Contact the school, parent app only:** a button in Account and on each lesson's details. It needs a contact number in the admin panel's Settings.
+**Live since v1.3.0 (2026-12-24), without charging:** parents say "Can't make it", staff see it, and an admin can record one that came another way (PRD §7.6).
+What is left here is the charge, the on/off setting and the notice deadline. The parent app's "missed lessons are free" wording is in one place, so it can change with it.
 
 **Why:** A dated package already limits the time available to use credits. For other lessons,
 a family can avoid paying for a missed slot by giving sufficient notice.
@@ -337,20 +318,6 @@ underbill once the month seals.
 engine's existing-invoice guard filtered to `kind = 'lessons'` — an engine change, so billing path. Today's
 behaviour is pinned by `constraints.test.sql` case 2 (proven red with the constraint dropped, 2026-12-13); change
 that test deliberately when this is built. Decision D3 of `COMMENT_PURGE_PLAN.md` Phase 3.
-
-### Money not received, and package payments on Home — **M** `[2026-12-23]`
-Asked for by the user while reviewing the app redesign. **Plan:** the [admin and database plan](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md).
-Items 2 and 4 show in the parent app, so the [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md) builds those screens.
-
-1. **Money not received:** a choice beside *Confirm payment* on Invoices and *Payment received* on Packages, shown once a parent has said they
-   paid, behind a confirmation popup. It clears the claim, so an unpaid invoice counts as outstanding or overdue again.
-2. **Tell the parent:** the bill goes back to *To pay* with "The school hasn't received this payment", in the app and on the emailed or WhatsApp
-   pay pages (`/invoice/[token]`, `/package/[token]`). They can pay again or press *I've paid* again.
-3. **Home:** packages a parent says are paid join the to-do list. Today it counts invoices only (`loadClaimedPaid`).
-4. **I've paid for a package bought in the app:** today only the pay page has that button.
-
-**Why:** a parent who presses *I've paid* by mistake stays *Claimed*, and Home's overdue line leaves claimed invoices out, so the money can be
-forgotten. Keep who cleared the claim and when. Needs a migration, so it is live by 30 December or waits for the billing freeze to lift.
 
 ### Automatic PayNow payment detection — **L** `[MVP-excluded]` `[Phase 3]`
 Reconcile incoming PayNow transfers against outstanding invoices automatically.
@@ -505,25 +472,6 @@ instead of 8 (DEPLOYMENT #169). The eleven can do the same.
 **Notes** — Needs the local database. Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
 is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
 
-### A failed payment tag save can go unseen — **S** `[2026-12-23]`
-Change a child's payment tag, then change page or filter before it finishes. If that save fails, no message shows, because the message lives in
-the row that has gone. The right tag shows the next time the page loads.
-
-**Why:** the admin believes the tag changed when it didn't, so Doesn't match on Overview can list the family for no clear reason.
-
-**Notes:** show the failure somewhere that outlives the row. `savePaymentTag` in `lib/paymentTag.rpc.ts` already returns the right words, including
-for a dropped connection. The label never affects a bill or a package draw, so no money is at risk.
-
-### Hide New Class and Book a trial from a view-only role — **S** `[2026-12-23]`
-A role with Operations at View still sees **New Class** on Classes, and **Book a trial** and **Book a make-up** on Trials and Make-ups. Pressing
-one ends in the database's refusal. Hide all three.
-
-**Why:** a button that can never work wastes the person's time.
-
-**Notes:** asked for by the user on 2026-12-23, after the page-by-page version for every control was refused on 2026-10-05. This covers these three
-buttons only. The empty pages already hide theirs: `canBook` in the two `UpcomingTable.tsx` files, `startsHere` in `classes/page.tsx`. Some unit
-tests hold today's behaviour ("a view-only role keeps the header button as it was") and must change with it.
-
 ### A coach's or Front desk login can read the class price through the API — **S** `[2026-12-23]`
 No screen shows them the class price, but the database still gives it to a login that asks for it directly.
 
@@ -577,18 +525,11 @@ Unmarked lessons send a "billing is blocked" email. A S$0 class doesn't.
 
 **Why:** a month could sit unbilled unnoticed. It matters only once automatic runs are switched on, which they aren't.
 
-### Substitutes judges an old lesson by today's class coach — **S** `[2026-12-23]`
-Hand a class from one coach to another, then open a lesson from before the handover in the class view. It says the substitute covers for the new
-coach, leaves the new coach out of the choices and offers the old one, which the database then refuses. The covered list is right.
+### Sign-up promises a referral discount while referrals are off — **S** `[2026-12-24]`
+The register screen says "Your first package is discounted!" after a referral code, even when the school's referral programme is off. The rest of the parent app
+promises a discount only when every package gives one.
 
-**Why:** the page says something untrue about who was teaching, and a valid substitute can't be picked there.
-
-**Notes:** the covered list already reads the coach on the date (`termsCoachOn` in `lib/lessonAttribution.ts`). Use it in the class view too. Older than
-the redesign, found in review of release 5. Pay is safe, because the database applies the right rule.
-
-### Parents still see a referral code while referrals are off — **S** `[2026-12-22]`
-Turning referrals off stops every discount, but the parent app still shows the family's code with Copy and Share. **Decide first:** hide the
-code, or say it earns nothing for now.
+**Why:** a new family is told something untrue at the first step.
 
 ### Automatic billing has a switch but nothing runs it — **S** `[2026-12-22]`
 "Send invoices automatically" does nothing in production, because no scheduled job calls the billing engine. The settings page now says to
@@ -597,10 +538,6 @@ press Generate Invoices if a month is still open. **Decide first:** hide the swi
 ### Menu and tab badges stay until you change page — **S** `[2026-12-22]`
 Approve the last parent request and the page says nothing is waiting while its tab still shows 1. The counts refresh on a page change only,
 as they did before the redesign, but the tab now sits beside the list. Refresh them after an action that changes a count.
-
-### The No class yet badge counts children the page hides — **S** `[2026-12-22]`
-The badge counts every active child with no class. The page leaves out a child who has a trial coming up, so the two numbers can differ.
-Give both one source. Found in review of the redesign's Release 1; the difference was there before it.
 
 ### Admin list follow-ups
 
@@ -665,33 +602,52 @@ and TalkBack announce each help button and return to the right form field on a p
 **Notes** Follow the [information help plan](docs/plans/archive/INFORMATION_TOOLTIP_PLAN.md).
 Check reading order, focus return, Back, edited forms and nested dialogs.
 
-### Update Expo — **M** `[2026-12-22]`
-**Plan:** step A1 of the [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md), approved 2026-12-23. It ships first and alone.
-
-Move `SwimSyncApp` from Expo SDK 52 to a current version. SDK 58 was the newest stable release on 2026-12-22.
-
-**Why:** the stores won't take the app as it is. React Native 0.76 targets Android level 34 and Google Play asks new apps for 36. Apple
-asks for a build made with Xcode 26, and Expo recommends SDK 54 or later for that. The update can affect every screen, so doing it before the
-redesign avoids checking the redesign twice.
-
-**Notes:** `package-lock.json` matches `scripts/lib/billing-paths.txt`, so from 1 January the freeze blocks this, and it needs a green full browser
-run. A trial of SDK 58 on 2026-12-23 built the web app and passed 975 of 980 tests. The user approved the five packages it needs.
-
-### App redesign — **L** `[2026-12-22]`
-**Mock-up:** `docs/design/app-redesign/`, approved by the user on 2026-12-23 and covering both phones and the admin panel.
-**Plans:** the [app plan](docs/plans/APP_REDESIGN_BUILD_PLAN.md) and the [admin and database plan](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md).
-
-**Coaches can't remove a child from a class** (user, 2026-12-23): only admins may. Today the coach app has the button and the database allows it.
-
-Give the parent and coach app the same kind of rethink as the admin panel.
-
-**Why:** the user wants it to match the admin redesign.
-
-**Notes:** the app is one Expo codebase for web, iPhone and Android, so one redesign covers all three. It may be smaller than the
-admin one: each role has 4 tabs, and colours, fonts and buttons were redone in October (`docs/plans/UI_RESTYLE_PLAN.md`).
-Two screens already work differently on a phone build:
-- PayNow shows the QR code with the amount filled in on the web only (`features/paynow/domain/usePayNow.ts`).
+### Phone build differences left by the new app — **S** `[2026-12-22]`
+The new parent and coach app is live on the web (v1.3.0). Three things work differently on a phone build:
+- PayNow shows the QR code with the amount filled in on the web only.
 - A child's birthday must be typed as `YYYY-MM-DD`, with no date picker (`components/ui/DateField.tsx`). A picker may need a new package.
+- 21 files use React Native's `SafeAreaView`, which does nothing on Android. Android 16 draws under the status bar, so headings may sit beneath it. Found by review, not seen on a device.
+
+**Why:** each is a rough edge the first store build would show.
+
+**Notes:** do it with *A native smoke test before the first store build*.
+
+### A parent's message can arrive while a coach is saving — **S** `[2026-12-24]`
+The coach app and the admin's lesson page check for messages just before a save. One that arrives in the split second after that check is missed, and an *All present*
+mark is stored for a child whose parent said they can't come.
+
+**Why:** a missed lesson could be billed. The parent still sees their message, and an admin can correct the mark.
+
+**Notes:** close it in the database: refuse the save when a message is newer than the one the screen saw. That changes how attendance is saved, so it is a billing path and needs the
+user's go-ahead. An admin's mark changed at the same moment has the same gap, and is older.
+
+### A past lesson names the class's coach, not the substitute — **S** `[2026-12-24]`
+In the parent app a lesson someone else covered still shows the class's own coach.
+
+**Why:** a parent asking about that lesson may ask for the wrong person.
+
+**Notes:** a parent's account can't read who covered a lesson. Give it a narrow read of the name only, never pay.
+
+### A family that left a school can still order its packages through the database — **S** `[2026-12-24]`
+The app no longer offers them, but the rule `parent_in_tenant()` accepts a membership that has ended.
+
+**Why:** a parent could pay a school they have left. Nobody can today: on 2026-12-24 no school with an ended membership had a package on sale.
+
+**Notes:** other rules use the same function, so check each before narrowing it. Give packages their own check instead if one needs the old meaning.
+
+### A child's active status can be changed outside the proper steps — **S** `[2026-12-24]`
+A parent, or whoever created the record, can change `is_active` and `assignment_status` on a child through the API. No screen does this.
+
+**Why:** the child would read as inactive while still in a class. Setting a child inactive is for admins only (user, 2026-12-24), and `set_students_active()` already refuses a coach.
+
+**Notes:** `students_update` allows every column. Grant only the columns a parent edits, as other tables do. Production had no child created by a coach on 2026-12-24.
+
+### Small parent app gaps — **S** `[2026-12-24]`
+- A paid package the school later cancels is not in *Past payments*. The old app hid it too.
+- When one shared package lesson is left and two children swim the same day, the app guesses who uses it. The database gives it to whoever is marked first.
+- *Balance after* in a package's used lessons follows lesson dates, not the order they were marked.
+
+**Why:** each can make a family's own sum disagree with the app.
 
 ### A native smoke test before the first store build — **M** `[raised 2026-12-15, comment purge Phase 4]`
 Every UI driver runs in a browser against RN-web; nothing exercises the native build. The 2026-12-15 fence proofs
@@ -715,7 +671,7 @@ between "a link the coach sends parents" and "an app."
 **Notes:** deliberately deferred until the app "sticks" — iOS is **$99/yr** and the
 whole stack is $0 today. **Blocks push notifications.** Decision point is willingness to
 spend, not engineering.
-Planned after the *App redesign*, so the store screenshots show the final design (user, 2026-12-22). The $99 a year is still not approved.
+The new app design is live, so store screenshots can be taken from it. The $99 a year is still not approved.
 Apple also requires an app with sign-up to let people start deleting their account inside the app
 (https://developer.apple.com/help/app-review/guideline-reference/5-1-1-account-deletion/). Parents can register in ours and a search found no
 delete option. **Decide first:** what happens to invoices and attendance when a parent deletes their account.
@@ -740,53 +696,28 @@ that are quietly waiting to break something.
 
 **Notes:** match `supabase_db_SwimSync` exactly, and add a check that refuses the wildcard. Until then see `features/worktrees.md` #8.
 
-### Billing tests delete every school's closed months — **S** `[2026-12-23]`
-Make the clean-up in the billing tests touch only the school the test made.
+### Test the last billing, email and invitation breaks nothing notices — **S** `[2026-12-23]`
+The six gaps the audit listed first are covered. Two are left:
+1. **The monthly run from end to end.** No test runs `generate-invoices/index.ts` with a real school, so recording the run after the emails, or never retrying an
+   unsent email, would go unnoticed.
+2. **Staff invitations.** Five mistakes stay green in `signup_trust.sh`: a used invitation working again, one working for any email address, one never expiring, the school taken
+   from the sign-up, and "also a coach" being dropped. And `or_value_probe.sh` never checks that a search finds a name with `%` or `*` in it. About 40 lines.
 
-**Why:** a run wipes other schools' closed months in the shared local database, and `multiClass` fails when another school has closed the same month. The live site isn't affected.
+**Why:** the code is right today, and these are who gets staff access and which bills go out.
 
-**Notes:** `billing_periods` is deleted by month with no school filter in `multiClass`, `guards`, `seal` and `helpers.ts:549`. Several "is it closed?" reads in
-those tests have the same gap. Do this before the next item, so new tests don't copy it. The same freeze applies.
+**Notes:** the first is in the billing freeze. Smaller gaps are in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 1.
 
-### Test the billing and email breaks nothing notices — **M** `[2026-12-23]`
-Add a test for each of these. Today the code can be wrong and all 389 billing and email tests still pass.
-
-**Why:** a wrong lesson day can close a month with unmarked lessons, and a wrong email shows a parent the wrong figure.
-
-| What can be wrong | Where, in `supabase/functions/` |
-|---|---|
-| Any weekday except Saturday | `generate-invoices/dates.ts:61` |
-| The lessons total in the invoice email | `generate-invoices/domain/invoices.ts:57` |
-| Whether the owner and Operations admins get the "month is blocked" email | `generate-invoices/domain/emailDelivery.ts:422-430` |
-| The recipient of a credit note email | `credit-note-emails/domain/email.ts:242` |
-| A trial price on its first day, or after a price change | `generate-invoices/domain/tally.ts:47-49` |
-| The PayNow number on the public invoice and package pages | `public-invoice/core.ts:52`, `public-package/core.ts:62` |
-
-**Notes:**
-- Then test who each of the five functions answers and who it refuses. No Deno test opens their `index.ts` files, including the password check on the monthly run.
-- `tierBoundaries.test.ts` skips `public-invoice` and `public-package`. Add them.
-- Tests only, but most of these files are in the billing freeze. Push before 2027-01-01, or after the user deletes `scripts/billing-freeze.txt` once December is billed.
-- Smaller gaps are in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 1.
-
-### Browser checks that pass on a wrong screen — **M** `[2026-12-23]`
-29 breaks go unnoticed by both the browser drivers and the unit tests that import that code. Most of those checks look for a word anywhere on the page.
+### Browser checks that pass on a wrong screen, what is left — **S** `[2026-12-23]`
+The admin ones are fixed (2026-12-24). Left:
+1. **Parent app:** postal code (`parent-address`), "no, a different child" (`parent-claim`), the child's name (`student-identity`), the amount on the PayNow card
+   (`paynow-fallback`), a failed copy (`app-money`). Their drivers were rewritten for the new app, so break the code first and see which still pass.
+2. **Repeats:** fold `platform-admin`, `tenant-admin` and `levels-table` into other drivers. Keep the ordinary "Move child" check from `platform-admin`: nothing else proves that move works.
+3. **Refuse the pattern:** a "this name is gone" check passes when the screen shows a shorter name. `tenant-suspension` could not fail for that reason on 2026-12-24. Add a rule to
+   `check-driver-locators.sh` that refuses `!text.includes("<full fixture name>")` unless the same driver has first seen that exact text.
 
 **Why:** a green browser run is what we rely on before a release, and these would stay green with the screen wrong.
 
-Do them in this order:
-1. **Money:** the date on a payment made outside the app (`orphan-report`), a draft payout that reads Paid (`coach-wages`), the offer price in the WhatsApp list
-   (`referrals`), the amount on the PayNow card (`paynow-fallback`), Generate left on with unmarked lessons (`unmarked-lessons`; the engine still refuses).
-2. **Saves:** check the stored row, not the page. Clear on a substitute (`coach-roster`), postal code (`parent-address`), "no, a different child" (`parent-claim`),
-   the child's name (`student-identity`), Move down (`grading-admin`). Save on a cancelled lesson (`cancel-lesson`) needs a component
-   test: in the browser Save is already off for other reasons.
-3. **Checks that can't fail:** five look for things that are gone, `admin-table-geometry` never measures Make-ups or Trials, and `referrals:156` passes when the function is off.
-4. **Repeats:** fold `platform-admin`, `tenant-admin` and `levels-table` into other drivers. Keep the ordinary "Move child" check from `platform-admin`: nothing else proves that move works.
-5. **Three small ones:** Escape in paint mode (`assessment`), a failed copy (`app-money`), and the list reloading after Write off (`orphan-report`).
-6. **Names and labels:** 15 loose checks, when next in the file.
-
-**Notes:**
-- The full list, with line numbers, is in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 2. Its "Found by reading" part is not proven: break the code before changing or deleting a check there.
-- The billing freeze doesn't cover the drivers. Do the parent and coach app ones after the new app is live, because the redesign rewrites those screens.
+**Notes:** the full list is in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 2. Its "Found by reading" part is not proven.
 
 ### Two gaps in the coach's Today browser test — **S** `[2026-12-24]`
 `verify-today-marks` presses All present, All absent and "Same for my later lessons", then reads what was saved. It can't see two things:
@@ -798,13 +729,6 @@ Do them in this order:
 
 **Notes:** for the first, open the 9:00 lesson again after the page reload, check that both children are unmarked, and leave it open while the admin's mark goes in.
 Whether the app gets this right is not checked, so it may turn up a real bug. Raised by the outside review of `0ad29320`.
-
-### Moving a skill up or down can half save — **S** `[2026-12-23]`
-On Levels, Move up and Move down save the two skills one after the other and never read the error.
-
-**Why:** if one save fails, two skills share a position and the admin is told nothing.
-
-**Notes:** `moveSkill` in `levels/domain/useLevels.ts:248`. Save both in one step or show the error. Found by reading during the test audit, not reported by a user.
 
 ### Run the admin tests with the page slowed down — **S** `[2026-12-23]`
 A CI step that runs the admin tests a second time with React's effects delayed by 25 ms, and refuses any test that then fails.
@@ -820,7 +744,7 @@ so keep the real `setTimeout` in the setup file and check those five again. The 
 Go through every suite and sort each test into keep, fix, merge or delete.
 
 **Why:** a stale test costs time on every run and can hide a gap by passing for the wrong reason. The Expo update and the app redesign will
-both lean on these tests.
+both leaned on these tests.
 
 **Scope on 2026-12-22, in files:** 132 database (pgTAP), 6 HTTP, 36 Deno, 357 admin, 145 app, 80 browser drivers. Count again before starting.
 
@@ -844,10 +768,10 @@ A test is stale if it:
 - Best done after the admin redesign is live, because that rewrites many drivers. The browser tests are best left until the new app is live, for the same reason.
 - **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md), [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
   [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. Also Part 1 for the
-  [billing, email and browser](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md) tests, with no fixes started. The 7 HTTP tests are not audited yet.
+  [billing, email and browser](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md) tests. The 7 HTTP tests were audited on 2026-12-24: all can fail.
 - **Left from those reports:** after December is billed, the unused billing code. From the database report, only
-  its section 4, which the user has not approved yet. From the billing, email and browser report: *Billing tests delete every school's closed months*,
-  *Test the billing and email breaks nothing notices* and *Browser checks that pass on a wrong screen*.
+  its section 4, which the user has not approved yet. From the billing, email and browser report: 
+  *Test the last billing, email and invitation breaks nothing notices* and *Browser checks that pass on a wrong screen, what is left*.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.

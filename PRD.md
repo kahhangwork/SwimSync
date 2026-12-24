@@ -193,7 +193,7 @@ A parent registers on SwimSync using email/password and creates profiles for the
 #### Parent Restrictions
 
 - Cannot assign child to coach or class
-- Cannot edit attendance
+- Cannot edit attendance. *(implemented 2026-12-24)* They can tell the school a child can't make a lesson; the mark stays the coach's or admin's (§7.6)
 - Cannot mark payments as paid
 - Cannot view children not linked to their account
 
@@ -206,8 +206,8 @@ A coach uses SwimSync to manage attendance and payment tracking for students ass
 - View own classes and assigned students
 - Mark and edit attendance (edit triggers credit note if invoice exists)
 - *(implemented — changed 2026-08-02)* View **their own pay** (`coach_payouts`), and
-  nothing else about money. The coach app shows **no invoices, no credit notes and no
-  mark-as-paid**; see §7.9. The Classes tab shows no class price either (user, 2026-12-23)
+  nothing else about money. The coach app shows **no invoices, no credit notes, no
+  mark-as-paid** and no class price; see §7.9
 - Upload own PayNow QR *(only if they are also the business's admin — see below)*
 
 #### Coach Restrictions
@@ -221,6 +221,8 @@ A coach uses SwimSync to manage attendance and payment tracking for students ass
   regardless. A private coach adds children through their **tenant admin** account, which
   they hold anyway.)*
 - Cannot assign children to classes in MVP
+- *(implemented 2026-12-24)* **Cannot take a child out of a class or set a child inactive** (user, 2026-12-23). The functions that do it refuse a coach (one narrow gap: `BACKLOG.md`, *A child's active status can be changed outside the proper steps*). A coach who runs
+  the school does it as its admin (§7.4)
 - Cannot view children not assigned to their own classes
 - *(implemented)* Cannot see a **colleague's** classes either. Cross-class visibility
   within a school belongs to the tenant admin — restrictive is cheap to widen later,
@@ -601,7 +603,7 @@ proves DOB insufficient.)*
   *Unassigned Children* until 2026-12-22) — its tab carries an **amber count badge** of the
   active children with no class yet, and the Students section adds it to its own badge,
   so a child with no class is visible from any page *(implemented 2026-08-22)*
-- *(implemented)* The No class yet table excludes children with an uncancelled trial today or later in Singapore. The total counts eligible children before search and filters. Search by child or parent name, filter and sort across all matches, then browse 50 at a time. Payment details require Packages access. Assignment checks for new trials again before enrolling a child.
+- *(implemented)* The No class yet table excludes children with an uncancelled trial today or later in Singapore. The total counts eligible children before search and filters, and the badge uses that same total *(2026-12-24)*. Search by child or parent name, filter and sort across all matches, then browse 50 at a time. Payment details require Packages access. Assignment checks for new trials again before enrolling a child.
 - Once assigned, the child appears in the relevant coach's roster and under the parent's account with class details visible
 - A coach should only see children enrolled in that coach's own classes
 
@@ -757,15 +759,8 @@ there, which is what the one-invoice-per-parent-per-business rule requires.
 This reverses an earlier decision to pool credit per parent. That was correct while
 SwimSync served a single business and became wrong the moment it served two.
 
-**What the parent sees** *(implemented 2026-10-05)*: the **child profile's Balances card**
-shows what the family owes, and the credit it holds, **at that child's business only** —
-siblings at the same business included, because invoices are per parent per business.
-The **home screen's** Outstanding and Credit cards stay **family-wide across every
-business** ("Across all children"), deliberately: they are the family's total, and each
-invoice on the Billing tab shows what its own business's credit covered. *(Until
-2026-10-05 the child card also summed every business, so a child at one school showed
-credit only spendable at another. No live family was affected — none belonged to two
-businesses.)*
+**What the parent sees** *(implemented; rebuilt 2026-12-24)*: credit is shown on **Payments**, per school, with the reason it was given. A child's page
+never shows a total that mixes schools, because credit is only spendable at the school that owes it.
 
 #### Credit Note Flow
 
@@ -939,7 +934,7 @@ when attendance is marked, per §7.5.)
 #### Retiring a class *(implemented 2026-08-09)*
 
 A class that has stopped running is **retired** from the admin Classes page. Retiring it
-takes it off the schedule — it disappears from the coach's class list and Schedule tab, and
+takes it off the schedule — it disappears from the coach's app, and
 no new lessons can be marked on it — while **everything it already taught still bills**.
 Retired classes are hidden behind a **Show retired classes** tick-box, carry a *Retired*
 badge with the date, and can be **restored** at any time.
@@ -1061,6 +1056,7 @@ marked, drawn or billed.
   bought package that hasn't started yet is not a mismatch.
 - Students has a **Payment tag** column beside Package, with sort, filter and a place in the column picker, for roles with Packages.
 - Merging two students keeps the surviving child's tag.
+- A tag that fails to save after its row has left the page says so at the bottom right of any admin page, until dismissed *(2026-12-24)*.
 
 Select a name or **Actions** to open one drawer. **Profile** contains identity, level and notes. **Family** shows the linked parent’s phone, email and read-only home address with postal code. Unclaimed children show the provisional contact. **Swimming** holds skill grades, enrolments and class actions. **Account** holds activity status and permitted package details. All business admins with Operations View can view the family's address. Changes require Operations Edit, and package details and referrals require Packages access.
 
@@ -1085,16 +1081,15 @@ SwimSync shall allow **parents to create student profiles** and **superadmin to 
     document calls immutable (§7.8), because five screens read the student's name live.
     Names are now snapshotted onto the document — see §7.7.
 - Student can be marked active/inactive by the business's admin — see §7.14
-- *(implemented)* **Remove from class** and **Set inactive** are available to the
-  **business's tenant admin and to the coach whose class the child is in** (§4.3). These are
+- *(implemented; admins only since 2026-12-24)* **Remove from class** and **Set inactive** belong to the **business's tenant admin**
+  (an admin with Operations edit). A coach had both until v1.3.0; the user took them away and the database now refuses a coach. These are
   **different questions**: removing returns the child to **Unassigned** while they remain a
   customer; setting inactive says they have left (§7.14). Both **close** the class enrolment
   rather than deleting it, so attendance and billing history survive (§11.5) and any credit
   balance is untouched (§11.8) — and lessons already attended that month are still invoiced.
   Both are audit-logged. Closing the enrolment matters beyond tidiness: an open enrolment for
   a child who no longer attends keeps their class permanently incomplete, which **blocks
-  invoice generation** (§7.7), so it is the in-app remedy. *(Interim permission model: when
-  coach type lands, a private coach keeps this and a school coach's admin takes it over.)*
+  invoice generation** (§7.7), so it is the in-app remedy.
 - Newly created profiles default to **Unassigned**
 - Superadmin can view all unassigned profiles in the **Unassigned Children** section
 - Superadmin can assign or reassign a student to a class
@@ -1173,22 +1168,15 @@ The requirement that actually mattered — knowing a lesson *should* have happen
 by **deriving expected lesson dates from the class's `day_of_week` at read time** rather
 than materialising rows ahead of time. This is what makes a forgotten lesson visible:
 
-- The **coach's Schedule tab** leads with **Needs marking (N)** (past lessons not fully
-  marked) and links straight to marking them;
-  *(implemented 2026-10-12, UI restyle)* it is styled as the screen's one blocker — a red (Danger) panel above
-  *Today*, a sentence naming what it holds back (*"Sept and Oct can't be billed until these lessons are marked."*),
-  and the screen's only primary button, **Mark oldest lesson**, which opens the oldest row. While it shows, the
-  Mark buttons on *Today*'s cards turn secondary: a routine lesson never outranks the billing blocker (`DESIGN.md`,
-  Blocker-Outranks-Routine). More than 5 rows fold to 3 behind *Show all N*; N is always the whole list. Day
-  labels on this screen read `Sat 26 Sept` (no comma, `DESIGN.md` One Date Style); the class roster shows expected-but-missing
-  dates as a distinct *"Not marked"* state.
+- The **coach's Today** puts past lessons that are not fully marked above the rest of the day, under a red notice, and each is marked there
+  *(rebuilt 2026-12-24; it was the Schedule tab's *Needs marking* list)*. The number on the tab counts these lessons.
   > **A lesson whose only attendee is a GUEST counts on both screens** *(corrected
   > 2026-08-10)*. A trial or make-up guest makes a lesson real even when nobody is enrolled
   > in that class — a class between intakes, or one whose students have all moved on, still
   > has that one lesson to teach and mark. Until this was corrected the class roster asked
   > whether anyone was *enrolled* and so showed no lessons and no Mark button at all, while
-  > the Schedule tab asked who was *expected* and listed the same lesson under *Needs
-  > marking*. Two coach screens disagreeing about whether a lesson exists is the confusing
+  > the coach's landing tab asked who was *expected* and listed the same lesson as needing
+  > marks. Two coach screens disagreeing about whether a lesson exists is the confusing
   > half; the expensive half is that the same lesson blocks billing with no override.
   > **That list is FLOOR-scoped, not week-scoped, and the distinction is load-bearing.**
   > It spans the business's `markable_floor` up to today whatever week the selector
@@ -1197,7 +1185,7 @@ than materialising rows ahead of time. This is what makes a forgotten lesson vis
   > invoice generation outright with no override (§7.7 of this document, HANDOVER §8i).
   > `verify-schedule-week.mjs` is the guard.
 - **Every lesson list states which of five states it is in, and what was recorded**
-  *(implemented)* — on the Schedule tab's lesson cards, the *Needs marking* rows and the class
+  *(implemented)* — on the coach's lessons and the class
   roster: **Upcoming** (nothing recorded, the class has not ended), **Not marked**
   (nothing recorded, it has), **2 of 4 marked**, **Marked**, and **No students** for an
   empty roster. A breakdown names what was entered — *"2 students · 3 present ·
@@ -1252,7 +1240,7 @@ has an attendance record on it — the same rule the invoice engine applies.
 
 **Upcoming lessons** *(implemented 2026-08-17; make-ups + extra lessons added 2026-08-21;
 cancelled lessons added 2026-08-21)*:
-the parent Attendance screen shows an **Upcoming** section above the marked history, listing the
+the parent's **Lessons** tab opens on **Coming up**, with past lessons one press away, listing the
 lessons scheduled for the selected child over roughly the next four weeks. It merges **four
 sources**: the weekly projection off each active enrolment's weekday (**derived at read time**
 via the same `expectedLessonDates` logic the coach's unmarked-lessons view uses — **no sessions
@@ -1287,20 +1275,34 @@ the admin recorded as covering it (§7.13).
 - A **substitute** sees only the lessons they were rostered onto, in a class they do not
   otherwise see, and marks them — including **both guest types** (trial and make-up), without
   which the guest could not be marked and the billing month could never close (§7.7).
-- The **class's own coach keeps the lesson card**, badged **Covered** and read-only, and it
-  **leaves their *Needs marking* list** — a straggler they are not permitted to clear would be a
+- The **class's own coach keeps the lesson**, marked **Covered** and read-only ("Another coach takes this one"), and it
+  **leaves their list of lessons to mark** — a straggler they are not permitted to clear would be a
   nag with no available action.
 - A **shadow** sees the class's **whole schedule**, read-only, for as long as they are
   assigned — the opposite of a substitute, who sees only the lesson they were named on. They
   never mark, so the main coach stays unambiguous for marking exactly as they are for pay, and
-  a shadowed lesson never enters anybody's *Needs marking* list but the marker's.
+  a shadowed lesson is never on anybody's list to mark but the marker's.
 - **Once a shadow assignment ends, the class disappears from that coach's app** — unless they
-  have since become its coach. Their own pay history is unaffected; My Pay reads their payout
+  have since become its coach. Their own pay history is unaffected; My pay reads their payout
   records, not the class.
-- A substitute gains **nothing else**: they cannot remove a child from the class, set a child
-  inactive, or see the class's other lessons.
+- A substitute gains **nothing else**: they cannot see the class's other lessons.
 
-**My Pay** names a correction for an earlier month rather than quietly moving the total.
+**My pay** names a correction for an earlier month rather than quietly moving the total.
+
+#### A parent says "Can't make it" *(implemented 2026-12-24)*
+
+- **The parent** ticks the lessons a child will miss, reads the days back and confirms. The message reaches the school at once. They can take it back
+  until the lesson starts or that child is marked, whichever comes first. Each message is for one child, class and date.
+- **Everyone sees the same words, "Absent, parent informed"**: the parent app, the coach's lesson, and the admin's lesson page, calendar list and
+  lesson details.
+- **It is not a mark.** On the marking screen Absent is filled in for that child, and nothing is stored until someone presses Save. A saved mark is never
+  replaced. Billing never reads a message, so it changes no charge today: an absence is still free (§7.7).
+- **An admin with Operations edit can record a message that came another way** (*Parent informed*) or undo one, until that child is marked. A coach
+  can only read them (user, 2026-12-23). Nothing is deleted: who recorded it and who took it back are kept.
+- **Messages are checked again on Save**, by the coach app *(user, 2026-12-24)* and the admin's lesson page. If one arrived or was taken back since
+  the lesson was opened, nothing is saved and the screen says for whom and what changed. A mark the coach tapped for that one child is kept; a mark
+  made by *All present* changes. If the messages can't be checked, the coach app says so, and a second press saves.
+- **Known gap:** a message that arrives between that check and the write is missed. Closing it needs a database change (`BACKLOG.md`).
 
 #### The marking window is a rule, not a convention *(implemented 2026-07-27)*
 
@@ -1389,8 +1391,8 @@ enrols between the cancel and the billing run is not expected at it either.
 
 What a cancelled lesson means, everywhere at once (one rule, five readers — §7.203):
 - **Parent** — Upcoming shows it struck *Cancelled* with the reason (§7.5).
-- **Coach** — the Schedule card is struck *Cancelled by your admin*; it leaves *Needs marking* and
-  the class roster's backlog; opening it (from Schedule's DONE list, today's card or the roster's
+- **Coach** — the lesson is marked *Cancelled*; it leaves the lessons to mark and
+  the class roster's backlog; opening it (from Today, Week or the roster's
   Past Sessions) shows *This lesson was cancelled*, naming the class and the admin's reason, with
   **Back to class** and nothing to mark. *(implemented 2026-09-24 — until then that screen never
   rendered: the tap spun forever, BACKLOG.)*
@@ -1494,23 +1496,19 @@ session id — the row may not exist yet). There the admin:
   on a *not a lesson* date, and reads *Lesson navigation unavailable* if the day's lessons cannot
   be loaded.
 
-#### Bulk "Set all to…" *(implemented)*
+#### Marking a whole lesson *(implemented; rebuilt 2026-12-24)*
 
-The most common whole-class case — a lesson rained off, or everyone present — is a one-tap
-**"Set all"** menu in the Mark Attendance screen's bottom action area, beside Save (moved
-there from the header in UI restyle step 2.2, within a thumb's reach; the menu opens upward).
-It sets every enrolled student to a
-single status at once (Present, Absent, Cancelled — Rain, or Cancelled — Coach), which the
-coach then adjusts individually. It **overwrites** all students — **except a public-holiday
-void, which it leaves exactly as it is** (admin-owned and read-only to a coach; fixed
-2026-10-02, when Set all had been deleting it and Save then refused the lesson); if any
-student is already marked it asks for confirmation first, so a stray tap can't wipe
-individual edits. **Trial
-is deliberately not offered in bulk** — a whole class of trials doesn't happen, and its
-Paid/Free split needs a per-student choice. This is a client-side shortcut layered over the
-existing per-student marking and the single upsert-all save (§7.6 above); it changes no
-billing or storage behaviour, and matters because an abandoned cancellation is
-indistinguishable from a forgotten lesson (§7.5), which is what silently underbills.
+A lesson on the coach's **Today** has one-press buttons above the children: **All present**, **All absent** and **Rained out**, with the rest behind *More*.
+The Save button names what it will save ("Save: 2 present, 1 free trial") and stays off until every child has a mark.
+
+- The buttons ask first when they would change a mark already made. They leave a **public-holiday void exactly as it is** (admin-owned).
+- **All present never decides a trial.** The coach still answers free or paid for that child.
+- **Rained out offers "Same for my later lessons today"**, off by default. Each later lesson is saved on its own, a lesson someone has already started
+  marking is skipped, and any that could not be saved is named. One with a shadowing coach is left to the coach, because that coach may be paid for
+  not coming.
+
+The admin's lesson page has **Set all** instead. Neither changes billing or storage: they fill in the same per-child marks and use the same save. It matters because an
+abandoned cancellation is indistinguishable from a forgotten lesson (§7.5), which is what silently underbills.
 
 ### 7.7 Invoice Generation
 
@@ -1895,6 +1893,10 @@ SwimSync shall support manual payment verification.
 
 - Parent sees invoice status and outstanding amount (net of any credits applied)
 - Paid timestamp should be stored
+- *(implemented 2026-12-24)* **Not received.** Once a parent has said they paid, an admin can answer *Not received* instead of confirming, on Invoices
+  (Billing edit) and on Packages (Packages edit). The claim is cleared, the amount never changes, and the parent sees "The school hasn't received this
+  payment" in the app and on the public pay page. They can pay or say they paid again. It is refused if the bill is already paid, or if the parent has
+  claimed again since the page was opened. Who and when are kept
 - No auto-payment detection required for MVP
 
 *(implemented — changed 2026-08-02)* **Marking an invoice paid is a TENANT ADMIN action,
@@ -1928,7 +1930,7 @@ read-only and is told to ask their admin.
 
 *(implemented 2026-08-09 — the QR image is no longer the primary mechanism)* Since
 §7.21 the primary way a parent pays is a **computed QR built from the business's PayNow
-ID**, entered on the admin panel. The coach-Settings card therefore leads with whether
+ID**, entered on the admin panel. The PayNow popup under the coach's *Me* therefore leads with whether
 that ID is set, and the image upload sits **collapsed behind "Fallback QR image —
 advanced"** — always present, never conditionally removed (§7.21 explains the outage
 that hiding it would cause). The same screen gained an **Open admin panel** link to
@@ -1936,14 +1938,22 @@ that hiding it would cause). The same screen gained an **Open admin panel** link
 does not see it at all, because the panel's own door refuses them (a disabled link would
 still advertise a tool they cannot use).
 
-### 7.11 Parent Portal
+### 7.11 Parent Portal *(rebuilt 2026-12-24, v1.3.0)*
 
-SwimSync shall provide parent-facing views.
+Four tabs: **Home, Lessons, Payments, Account**. Paying, invoices, buying and *Can't make it* open as popups over the page; the old addresses still open them.
 
-- Parent can see all linked children and their profiles
-- Parent can see assignment status (assigned or unassigned) for each child
-- Parent can view class details, attendance history, invoices, credit notes, and payment status
-- Parent can view PayNow QR for payment
+- **Home** answers what a parent asks first: the next lesson (who, when, where, which coach), what there is to pay, messages already sent to the school, and a
+  card per child. A child's card opens their own page: class, lessons left, skills and their lessons.
+- **Lessons** lists what is coming up and what is past, for everyone or one child, with **Can't make it** (§7.6). A past lesson says what it cost.
+- **Payments** lists what to pay, lessons left, *What lessons cost*, packages on sale, credit with its reason, and past payments. The tab carries the number of bills to pay.
+- **Account** holds the family's children, phone and address, *Contact the school*, *Invite a friend* and sign out.
+- **A read that fails is an error, never S$0.00 or an empty list.** After a good load, a failed one keeps the page and says it may be out of date.
+- **I've paid works for a package bought in the app too**, as it already did on the public page. A package order can be cancelled, even one already said to be paid,
+  with a warning about the money.
+- **Contact the school** appears only when the school has set its **contact number** (Settings → Business profile, Profile edit).
+- A child is shown by a short name when the surname is clear, and names are kept apart when two would look the same.
+- A past or covered lesson names the **class's coach**: a parent's account can't read who covered it (`BACKLOG.md`).
+- A school the family has left sells them nothing and is not under *Contact the school*. Its credit and history stay.
 
 ### 7.12 Web Admin Panel
 
@@ -2035,6 +2045,7 @@ because they are different shapes:
   each lesson. Admins can search the whole month by date, coach or teaching status, sort either column
   and combine lesson and teacher filters. Editors assign or change the substitute inline and use **More actions → Clear**
   to return to the regular coach. View-only admins see the roster without edit controls.
+  An old lesson is judged by who was the **class coach on its own date**, so a class that changed hands since still shows and offers the right people *(2026-12-24)*.
 - **Classes → a class → Shadow coaches** adds a shadow with a start date, ends an active one,
   and lists past assignments with their date ranges. Ended ones stay visible because they
   still explain money. The class's own coach is not offered.
@@ -2378,8 +2389,7 @@ cash paid always equals value granted — nothing to reconcile.
     family keeps one family row); a family row offers shared products and a child's row one-child products, and
     each audience can hold its own open offer.
   - **Showing it.** Package cards (parent) and the admin's held/awaiting rows read **"For Ava only" / "Ava only"**;
-    the child profile's Balances line reads *Package — N lessons left · Ava's own* instead of *shared across the
-    family*.
+    the parent app says *Shared by all your children* under a shared package only.
   - **Change child** *(packages:edit)* moves a one-child package to a sibling **only while no lesson has ever drawn
     from it** (a reversed draw still counts); otherwise *"A lesson has already drawn from this package — refund it
     instead."* Holiday/cancel extensions are recomputed for the new child, and the change is audited.
@@ -2471,8 +2481,7 @@ cash paid always equals value granted — nothing to reconcile.
   a chip beside the child reads **"Package · N left"** or **"Ad-hoc"** — explicit both
   ways, so a missing chip is never the signal — on the admin's Students, Classes
   roster, Attendance, Trials, Credit Notes, Unassigned and Platform
-  surfaces, and in the parent app on each home child card and the child profile's
-  Balances card. The verdict is **per child and category-aware**: a family holding
+  surfaces. The parent app shows it as lessons left on the child's card and page. The verdict is **per child and category-aware**: a family holding
   only a "Private" package sees "Ad-hoc" beside their child in a "Group" class,
   because that package cannot pay for it. *(The first-shipped chip summed the family's
   lessons by parent, ignoring both category and expiry — the same family's every child
@@ -2560,7 +2569,7 @@ cash paid always equals value granted — nothing to reconcile.
   **default** the admin sets on the Packages page. The parent gets a business-branded email
   and a tokenised **`/package` pay page** — the same dynamic PayNow QR, locked amount +
   `PKG-` reference, and "I've paid" claim an invoice has (§7.21); *(implemented 2026-11-11)* its "Prefer a different
-  package?" line links to **Billing → Packages** (Sign In first when signed out) — no business contact is shown, by
+  package?" line links to **Payments → Buy a package** (Sign In first when signed out) — no business contact is shown, by
   the user's choice — and the admin works a
   **WhatsApp queue** of `wa.me` links, the same shared queue the invoice reminders use. A
   per-family **Generate invoice** button acts on one family; **Generate all** previews every
@@ -2579,8 +2588,8 @@ cash paid always equals value granted — nothing to reconcile.
   The business's own marketing, and SwimSync's **first price modifier**: it changes only what
   a family **pays** for a package (`amount_payable`), never what the package is **worth**
   (`total_value` / `value_remaining` / invoice netting are untouched). Every member of a
-  business has a **referral code** — a second kind of join code, `REF-XXXXX`, shown on their
-  parent **Billing** tab (one card **per business**), with Copy and Share-on-WhatsApp. A
+  business has a **referral code** — a second kind of join code, `REF-XXXXX`, shown under
+  **Account → Invite a friend** (one **per business**), with Copy and Share-on-WhatsApp. A
   friend enters it at registration or on the Join screen (the field accepts `SWIM-` join codes
   **or** `REF-` referral codes); entering a `REF-` code joins the referrer's business **and**
   records the referral. A code given at registration is used on the first Home load: if it is refused the
@@ -3174,7 +3183,7 @@ directly, and no gateway takes a percentage. What the product supplies is
   *(implemented 2026-08-09)* **A package request now gets the same QR** — see §7.16 —
   so "the static image is the fallback for package requests" is no longer true. What
   the static image is now: the fallback for **native builds** (no canvas) and for a
-  business whose stored PayNow ID cannot be encoded. The coach-Settings upload that
+  business whose stored PayNow ID cannot be encoded. The upload in the coach app that
   writes it is **collapsed behind a disclosure but never removed**, and the reason is
   the failure it prevents: `normalizeSgPhone` only strips non-digits and `checkSgPhone`
   never blocks, so a nine-digit mobile saves cleanly, `selectPayNowProxy` calls the
@@ -3543,6 +3552,7 @@ Below is the detailed SwimSync MVP entity structure with field-level definitions
 | **due_date** | Date | Yes | *(implemented 2026-11-12)* SGT generated date + the business's Days to pay; stored at creation, moved later only by `change_invoice_due_date()` (audited in `invoice_due_date_changes`). Overdue = outstanding and past it (computed, `is_overdue`) |
 | **paid_at** | Timestamp | No | When marked as paid |
 | **paid_marked_by** | UUID (FK) | No | References Profiles.id |
+| **not_received_at** | Timestamp | No | *(implemented 2026-12-24)* When an admin answered *Not received* (§7.9). Emptied by a new claim or a payment. `parent_packages` has the same column |
 
 ### 9.11 InvoiceItems
 
@@ -3661,6 +3671,7 @@ from this: `available` until the note is fully drawn, then `applied`.*
 | **kind** | Enum | Yes | private \| school. **Onboarding copy and future pricing only — never appears in a permission rule** |
 | **logo_url** | String | No | Shown on invoice, package and credit note emails. Uploaded on Business profile to the `tenant-logos` storage folder *(2026-12-22)*. *(2026-10-14, UI restyle Phase 6 — every business-branded email is headed on WHITE, not a coloured band, so a logo drawn white-on-colour does not show; no live business has a logo yet)* |
 | **paynow_qr_url** | String | No | The business's payee (§7.10) |
+| **contact_phone** | String | No | *(implemented 2026-12-24)* The number behind *Contact the school*, stored as `+6591234567` |
 | **join_code** | String | Yes | Unique. What a parent types to join (§5.1). Regenerable |
 | **auto_invoice_enabled** | Boolean | Yes | Per-business, was global |
 | **invoice_run_day** | Integer | Yes | Per-business, was global |
@@ -3774,6 +3785,22 @@ months card (§7.7). Written only by the billing engine; readable by the busines
 | **blocking** / **unclaimed_students** | JSON | No | The unmarked lessons / the children with no parent account, as reported |
 | **message** / **error** | Text | No | The engine's message; an error's text (message only, ≤ 500 characters) |
 
+### 9.25 AbsenceNotices *(implemented 2026-12-24)*
+
+*A family's message that a child will miss a lesson (§7.6). Never a mark, never read by billing, never deleted.*
+
+| Field | Type | Required | Description |
+|-------|------|----------|-------------|
+| **student_id**, **class_id**, **session_date** | — | Yes | Which child and lesson. One active notice for each |
+| **source** | Enum | Yes | parent \| school (an admin recorded it) |
+| **received_at** | Timestamp | Yes | Set by the database, never the phone |
+| **recorded_by** | UUID (FK) | Yes | References Profiles.id |
+| **withdrawn_at**, **withdrawn_by** | — | No | Both set when it is taken back. Empty = active |
+
+Written only by `record_absence_notice` and `withdraw_absence_notice`.
+
+---
+
 ## 10. Invoice Calculation Logic
 
 For each parent account, SwimSync performs the following:
@@ -3835,7 +3862,7 @@ If a student is unenrolled and the parent has an outstanding credit balance with
 ## 12. UI / UX Notes
 
 **Release information** *(implemented)* — The expanded admin menu,
-coach Settings and parent Profile show the live product version separately from the build
+the coach's Me tab and the parent's Account show the live product version separately from the build
 loaded on the device. If the live version is unavailable, the build remains visible.
 
 **Contextual help** *(implemented)* — Admin, Coach and Parent screens use
@@ -3853,11 +3880,11 @@ The SwimSync parent onboarding should be simple:
 3. Wait for assignment
 4. View class/attendance/invoice once assigned
 
-**Key information for parents:** child profile, assignment status, class info, attendance history, outstanding amount, credit balance, payment status, PayNow QR.
+The four tabs and what each answers: §7.11.
 
 ### Coach Experience
 
-The SwimSync coach workflow should prioritize speed and simplicity. The most frequent action is attendance marking, so that screen should require minimal taps.
+The SwimSync coach workflow should prioritize speed and simplicity. The most frequent action is attendance marking, so it happens on the first screen, **Today**, without opening a class first *(2026-12-24)*.
 
 ### Superadmin Experience
 
@@ -3933,35 +3960,37 @@ The following section provides a screen-by-screen reference for each SwimSync us
 
 ### 14.1 Parent App — Screen Flow
 
-> Login/Register → Home Dashboard → Child Profile → Class Details → Attendance History → Invoices & Credit Notes → Payment (PayNow QR)
+> Login/Register → Home → a child's page · Lessons → Can't make it · Payments → Pay · Account
+
+*(Rebuilt 2026-12-24 from the mock-up in `docs/design/app-redesign/`. What each tab does: §7.11.)*
 
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
-| **Login / Register** | Email, password fields; Register / Login toggle | Simple form; forgot password link. *(implemented 2026-10-14, UI restyle 4.1–4.4 — Welcome, Sign In, Register, Forgot / Reset password and Accept-invite share DESIGN.md's flat card, labelled 44px inputs and one Lane Blue primary; every word unchanged. The admin panel's four sign-in pages follow in 4.7)* |
-| **Home Dashboard** | List of children with status badges; outstanding amount summary | Tap child card to drill down; show "Not Assigned Yet" if applicable. *(implemented 2026-10-13, UI restyle 3.4 — a card carries a status tag **only when the state is not routine** (Unassigned, Inactive); an active, assigned child has none. The family's outstanding total is an amber (Due) card, not red)* |
-| **Add / Edit Child** | Name, DOB, gender, notes fields | Form with save/cancel; validation on required fields (no swimming-ability field — see §5.1). *(implemented 2026-10-13 — Date of Birth is the **browser's date picker** on the web; a native build keeps the `YYYY-MM-DD` text field. Either way the stored value is the same `YYYY-MM-DD`. **Gender is required and never pre-selected** (2026-10-16): the form opens with neither option chosen — including Edit, for a child with no gender on file — and Save is refused until one is. A default had been saved on edits as a gender nobody chose)* |
-| **Child Profile** | Child details card; assignment status; class info if assigned | Show coach name, class day/time/location when assigned |
-| **Attendance History** | Chronological list of lessons with status badges | Color-coded: green = present, grey = absent, blue = trial |
-| **Invoices** | Monthly invoice list with status; **pay or claim from the card itself**; tap for detail | Show gross, credit applied, net amount; red = outstanding. *(implemented 2026-10-13, UI restyle 3.1 — labelled in the parent's words: **Lessons / Package / Credit / To pay**, never Gross / Net; amounts in black, unpaid is an amber **Outstanding** tag, and a claimed invoice's tag reads **Claimed** (blue) while it stays outstanding. *(2026-11-12)* Each unpaid card also says **Due 26 Nov**, and past that date the tag is a red **Overdue** with **Overdue — was due 26 Nov**; Claimed still wins. **Pay via PayNow** is the one full-width button; **I've paid** is a text link beneath it)* *(implemented — each card names the invoice by its **`INV-YYYY-NNNN` reference**, the same string as the QR and the bank statement, §7.21)*. *(implemented 2026-08-08 — an outstanding card carries **Pay via PayNow** and **I've paid** directly, so the in-app path is no longer slower than the public tokenized page the WhatsApp reminder links to. A claimed card replaces the button with the same acknowledgement line the other two surfaces use, and stays **outstanding** — a claim is a statement, never a status change)* |
-| **Invoice Detail** | Line items per lesson; credit notes applied; total | PayNow QR button to open payment view. *(implemented — carries the **reference**, selectable so it can be copied into a transfer made outside the QR, §7.21)*. *(implemented 2026-10-13 — the same words and tags as the list; the lesson line counts the invoice's lines ("8 lessons"); Pay sits above the line items; an invoice with no lines says so instead of showing an empty card)* |
-| **Credit Notes** | List of credit notes with reference number and amount | Linked to original invoice; show applied/pending status |
-| **PayNow QR** | The QR of the business that issued the invoice; invoice amount display | Correct QR per **business** *(implemented — changed from per-coach, §7.10)*; amount shown for reference |
+| **Login / Register** | Email, password fields; Register / Login toggle | Forgot password link. Unchanged by the rebuild |
+| **Home** | Next lesson, what to pay, messages sent, one card per child | A family with no child yet sees *You're all set up* or *One more step* |
+| **Add / Edit Child** | Name, date of birth, gender, notes | Still pages of their own. The web uses the **browser's date picker**; a native build keeps the `YYYY-MM-DD` text field. **Gender is required and never pre-selected** (2026-10-16): a default had been saved on edits as a gender nobody chose |
+| **Child's page** | Class, lessons left, level and skills, their lessons | From the child's card on Home |
+| **Lessons** | Coming up / past, everyone or one child | A lesson opens its details: who, where with directions, what it cost, contact the school |
+| **Payments** | To pay, lessons left, packages on sale, credit, past payments | An unpaid bill says when it is due. A claimed one reads *Waiting* and stays outstanding: a claim is a statement, never a status change |
+| **Pay** (popup) | The business's QR with amount and reference | Correct QR per **business** (§7.10). Falls back to the picture, then to asking the school (§7.21) |
+| **Invoice** (popup) | Every line, credit used, the `INV-` reference | A link to an unpaid invoice opens its payment |
 
 ### 14.2 Coach App — Screen Flow
 
-> Login → Today's Classes → Class Roster → Mark Attendance → Invoices → Credit Notes → PayNow QR Management
+> Login → Today → mark a lesson · Week → any lesson · Me → My pay, your school, account
+
+*(Rebuilt 2026-12-24 from the same mock-up.)*
 
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
-| **Login** | Email/password | Coach accounts created by superadmin |
-| **Today's Classes** | List of today's classes with student count; quick-action buttons | Default landing screen; highlight current/next class. *(implemented — each card also carries its **attendance state** and a breakdown of what was recorded, §7.6, and names **guests separately** from students: "4 students + 1 guest", §7.20)* |
-| **My Classes** | Every class the coach teaches, **grouped by weekday with today first** | *(implemented 2026-08-02)* The tab's landing screen. It always opens here: the attendance screen lives in this tab's stack but is pushed from Today, and a leftover one used to be what the coach saw instead (§7.80) |
-| **Class Roster** | Student list for selected class; attendance status per student | Tap student row to mark/edit attendance |
-| **Mark Attendance** | Status picker per student: Present, Absent, Cancelled, Trial | Minimal taps; if Trial, sub-prompt for Paid/Free; **"Set all"** shortcut beside Save in the bottom action area to set every student at once (§7.6); an unmarked student carries a **"Not marked"** Warning tag; batch save |
-| **Edit Past Attendance** | Calendar/date picker; select lesson; edit status | Warning shown if lesson already invoiced; confirm triggers credit note |
-| **My Pay** | The coach's own `coach_payouts` — period, amount, draft vs paid | *(implemented 2026-08-02 — replaced the Invoices/Credit Notes screens, §7.9)* **Hidden entirely when the coach has no payouts**, which is the finished state for a private coach (§7.13), not missing setup. Only ever their own; a colleague's pay is not inferable |
-| ~~Invoices~~ / ~~Credit Notes~~ | — | **Removed from the coach app 2026-08-02.** Both live on the admin panel, which is the only surface with the reference, the QR and the reminder queue (§7.9, §7.21) |
-| **PayNow QR Mgmt** | Current QR image; upload/replace button | Image picker; preview before save. Only for a coach who is also the business's admin (§7.10) |
+| **Login** | Email/password | Coach accounts created by the business's admin |
+| **Today** | Past lessons not marked yet, then today's lessons as cards that are marked in place, then *Done* | The default tab. Its red number counts **past days only**. Unmarked lessons are listed back to the marking floor, never by week, because they block billing. Each card says who is expected, with guests, trials and parents' messages |
+| **Week** | One week, Monday first, with holidays | Any lesson opens its details. A past one can be marked or corrected, a coming one can't be marked |
+| **A lesson's own page** | The same marking screen, by class and date | The same address as before. Trials need free or paid, and a past correction can issue a credit note |
+| **Find a child** | Search across the coach's own classes | A child's sheet shows class, level, age and the parent's notes |
+| **Me** | My pay, your school, account | **My pay is absent until the coach has a payout**, which is the finished state for a private coach (§7.13). Only ever their own. PayNow and the admin panel link show only to a coach who also runs the school (§7.10) |
+
+The old **Classes** and **My Pay** tabs are gone; their addresses still open. Invoices and credit notes left the coach app on 2026-08-02 (§7.9).
 
 ### 14.3 Superadmin Web Panel — Screen Flow
 
@@ -4013,29 +4042,14 @@ Bookings in two classes of one name are told apart by day. No column was dropped
 
 #### Parent App (Mobile)
 
-- Bottom tab navigation: Home, Attendance, Billing, Profile
-- Home tab shows children list as the primary entry point
-- Billing tab shows combined invoices and credit notes across all children
-- Profile tab allows editing parent info and child profiles
+- *(implemented — changed 2026-12-24)* Bottom tabs: **Home, Lessons, Payments, Account**. It was *Home, Attendance, Billing, Profile*
+- Pressing Home returns to the child's page last open; a second press goes to Home itself
 
 #### Coach App (Mobile)
 
-- *(implemented — changed 2026-08-08)* Bottom tab navigation: **Schedule, Classes, My Pay,
-  Settings** — and **My Pay is absent** unless the coach has a payout, so a private coach
-  sees **three** tabs. *(2026-09-24)* The tab is hidden, not the screen: a typed or bookmarked
-  `/pay` now opens it (a refresh no longer bounces to Schedule, §7.1) and shows the coach's own
-  empty state — their own data only, never access control. It was *Today, Classes, Billing, Settings*; the Billing tab held an
-  invoice list and a Mark Paid button, both now admin-only (§7.9), and the **Today tab
-  became Schedule** (below)
-- **Schedule is the default tab**, and it is a WEEK rather than a day: a week selector
-  (Monday-start, fixed) over four sections — **Needs marking**, **Today**, **Coming up**,
-  **Done** (sentence case since 2026-10-12; they were all caps). It replaced the Today tab outright rather than sitting beside it, because two
-  tabs both listing today's lessons with marking chips is duplication in the app's most
-  prominent navigation
-- Classes tab shows all assigned classes, **grouped by weekday with today's first**, and
-  **always opens on that list** — pressing the tab unwinds anything the Schedule tab
-  pushed into its stack (§7.80)
-- Settings tab for PayNow QR upload and account management
+- *(implemented — changed 2026-12-24)* Bottom tabs: **Today, Week, Me**. It was *Schedule, Classes, My Pay, Settings*
+- **Today is the default tab.** Lessons still to mark reach back to the marking floor whatever week is shown on *Week*
+- A bookmarked `/pay` or `/classes` still opens and shows the coach's own data only
 
 #### Superadmin Panel (Web)
 

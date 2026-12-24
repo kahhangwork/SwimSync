@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-23 — **v1.2.16 is live: a class's price and coach change separately, and a class still priced S$0 stops the month's invoices.** December billing is next: nightly on 31 Dec, then bill from 1 Jan. See §9._
+_Last updated: 2026-12-24 — **v1.3.0 is live: the new parent app and coach app, and only admins can remove a child.** December billing is next: full run on 31 Dec, then bill from 1 Jan. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -106,11 +106,11 @@ behaviour is deployed to production; the rest is verified on the local stack onl
 | Password reset · attendance marking + "Set all" · parent Attendance empty states | UI + backend, LIVE | PRD §7.1, §7.6, §5.1 |
 | A billing month must have ENDED before it can be billed | UI + backend, LIVE | PRD §7.7 · §8.6 |
 | Invoice generation — automatic + manual, one invoice per parent, month sealing | Deno ×2, LIVE | PRD §7.7 · §8a, §8a.1 |
-| Closing an enrolment — "Remove from class" / "Set inactive" via `close_student_enrolment()` | UI + DB, LIVE | PRD §7.14 · §8a |
+| Closing an enrolment, admins only — "Remove from class" / "Set inactive" via `close_student_enrolment()` | UI + DB, LIVE | PRD §7.14 · §8a |
 | Credit-note flow — billable→non-billable auto-issues, FIFO drawdown | UI + backend, LIVE | PRD §5.6 · §8m |
 | PayNow QR — belongs to the BUSINESS, not the coach | UI + backend, LIVE | PRD §7.10 |
 | The coach app shows NO invoices — Billing became My Pay, hidden when empty | UI, LIVE 2026-08-03 | PRD §7.9, §7.13, §7.21 · §8.27 |
-| Unmarked-lesson safety net — NEEDS MARKING + `N of M lessons marked` | UI + backend, LIVE | PRD §7.6 |
+| Unmarked-lesson safety net — past lessons first on the coach's Today + `N of M lessons marked` | UI + backend, LIVE | PRD §7.6 |
 | Full RLS — parents see only their data, coaches only their classes | pgTAP, LIVE | `docs/ARCHITECTURE.md` §6 |
 | Multi-tenancy — cross-tenant isolation, 24 pgTAP checks | UI + backend, LIVE | PRD §4.3 · §8.1 |
 | Coach wages — effective-dated rates, the pay-decision surface | UI + backend, LIVE | PRD §7.13 · §8.3 |
@@ -244,10 +244,9 @@ first-firing trigger is what to watch for.
   this fact has been wrong. A private coach arranges trials through their tenant-admin
   account; `add_unclaimed_student()` is **admin-only on both arms** as of §7.202 (2026-08-21) —
   the coach caller it once accepted server-side is refused, and no UI ever reached it. §8.10/§8.11.
-- **NEEDS MARKING is FLOOR-scoped and deliberately ignores the week selector** — week-scoping
+- **The coach's lessons to mark are FLOOR-scoped and deliberately ignore the week shown** — week-scoping
   hides a straggler the coach has no reason to look for, and unmarked attendance blocks
-  billing with no override (§8i). `verify-schedule-week.mjs` pins it, proven red by scoping
-  the query to the week.
+  billing with no override (§8i). `verify-schedule-week.mjs` pins it.
 - **The coach's week is an offset integer, not a stored Monday** (§7.95) — an absolute Monday
   captured at mount goes stale on a PWA surviving a Sunday→Monday boundary, and the symptom
   is indistinguishable from a quiet day.
@@ -272,9 +271,8 @@ first-firing trigger is what to watch for.
   have failed the check (§7.125). §8.43.
 - **`close_student_enrolment()`'s `p_class_id` has NO default and NULL is refused.** There is
   deliberately no spelling that means "every class": the dangerous value must not be the one
-  a forgotten argument produces. Its per-class authorization is `coach_owns_class()`, **never
-  `coach_serves_student()`** — the latter is true for any class the child is in and would let
-  one coach close a row on another's roster. §8.43.
+  a forgotten argument produces. §8.43. **Neither it nor `set_students_active()` lets a coach in** (user, 2026-12-24): don't add
+  `coach_owns_class()` or `coach_serves_student()` back. `multi_class` and `wrong_person_refused` pin it.
 - **`book_makeup()` refuses EVERY class the child attends, not just the named home.** Booking
   into their other class bills correctly and silently voids the make-up. PRD §7.20 · §8.43.
 - **`billableStudentIds` is not widened** — four consumers read it, and widening is safe only
@@ -345,18 +343,20 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.254 (2026-12-24) — The new parent and coach apps are live
+
+**v1.2.17, v1.2.18 and v1.3.0 went live** ([Deployments #186–188](docs/DEPLOYMENT.md)): the Expo update, the new coach app (Today, Week, Me), then the new parent app (Home, Lessons,
+Payments, Account). Parents can say "Can't make it", admins can answer *Not received* (PRD §7.6, §7.9, §7.11), and only admins can take a child out of a class or set them inactive (PRD §7.4).
+Coaches' saves check parents' messages again. The test audit's admin browser gaps and engine gaps are closed. Decisions taken while building are in the
+two archived plans ([app](docs/plans/archive/APP_REDESIGN_BUILD_PLAN.md), [admin and database](docs/plans/archive/ADMIN_NOTICE_PAYMENTS_PLAN.md)); what was left open is in `BACKLOG.md`.
+**Not checked:** no signed-in page was opened on the live site.
+
 ## 8.253 (2026-12-23) — Price and coach change separately, and a S$0 class stops billing
 
 **v1.2.16 is live** ([Deployment #185](docs/DEPLOYMENT.md)). The user wanted invoices and coach wages kept fully apart. Edit Class now has one Change button for price
 and one for coach (PRD §7.3). Generate makes no invoices while a class is still priced S$0 (PRD §7.7). Front desk sees class prices, and a way for it to read coach pay was
 closed (PRD, roles). The five database tests that couldn't fail are repaired. The gaps left on purpose are in `BACKLOG.md`; do
 *A price saved while invoices are being made can miss that run* first.
-
-## 8.251 (2026-12-23) — Accounting's Invoices bar shows paid and outstanding
-
-**v1.2.15 is live** ([Deployment #184](docs/DEPLOYMENT.md)). The user noticed the bar was always full, and picked this version from three pictures (PRD §7.23).
-Push CI then failed on an older Accounting test that sometimes ran ahead of the page. The fix is `8819a324`, and CI passed on it. The check that would catch
-the next one is in `BACKLOG.md`.
 
 ## 9. Next steps (pick with the user)
 
@@ -370,7 +370,8 @@ the next one is in `BACKLOG.md`.
 > rot issue's own state are the fact. This section once read *"✅ NO RED SIGNALS"* for a
 > full day after the sweep had gone red beneath it.
 
-**Full run · passed on v1.2.14.** [51293067149](https://github.com/kahhangwork/SwimSync/actions/runs/51293067149), asked for by the user, passed all five parts on `82584ee7`. v1.2.16 (`a88edf66`) changed billing after that, so it needs a new full run before December is billed. The one already approved for 31 Dec covers it. Its 11 affected browser checks passed locally before release.
+**Full run · v1.3.0.** [51512673661](https://github.com/kahhangwork/SwimSync/actions/runs/51512673661) on `04c69ece`: 83 of 84 passed. `tenant-suspension` failed on its own wording, was fixed in the test only and [passed](https://github.com/kahhangwork/SwimSync/actions/runs/51518427764)
+on the live commit `398f590e`. The run already approved for 31 Dec must still pass on the exact live version before December is billed.
 
 A red `app-auth` prints `DIAG` lines — read them before anything else. A red names its driver: replay it `--only`. If it fails with `edge runtime never came up`, read `functions.log` in the artifact (TESTING §5).
 A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, not the product.
@@ -381,14 +382,12 @@ A red that reads "stale clock pin" / "preflight failed" is the §8.144 tooling, 
 §7.108's cold compile, then the four triage rules). Hand-run caveats — which drivers are not re-runnable,
 which mutate shared seed state — are in the same section.
 
-### Next: the parent and coach app, live by 30 December
+### Next
 
-Approved by the user on 2026-12-23, not started. Two sessions build it at the same time, each from its own plan:
-- **App session:** [APP_REDESIGN_BUILD_PLAN.md](docs/plans/APP_REDESIGN_BUILD_PLAN.md). It holds the step order for both.
-- **Admin and database session:** [ADMIN_NOTICE_PAYMENTS_PLAN.md](docs/plans/ADMIN_NOTICE_PAYMENTS_PLAN.md).
+1. **Look at the live apps signed in**, as a parent and as a coach. Nobody has yet. To go back: v1.2.18 is `16eea866`; DEPLOYMENT #188 says when the database must go back too.
+2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
 
-Step 0 is done: the S$0 billing stop and both migrations went live as v1.2.16. All three releases touch
-billing paths, so the 31 December run must cover the last of them.
+**Being built in another session:** four small admin and test fixes on `fix/small-admin-fixes` (`.claude/worktrees/small-fixes`). They have the user's yes to build, not to push or go live.
 
 ### Can be picked up now
 
@@ -397,7 +396,7 @@ billing paths, so the 31 December run must cover the last of them.
 ### Wave 17 · B1 is finished, B2 is planned
 
 Packages with no end date stay switched off until B2. On 2026-12-22 production had one package on sale and no purchases.
-The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. The new app builds its notices early, without charging. **Do not build the rest** until December is billed,
+The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved and every question is answered. Its notices are live since v1.3.0, without charging. **Do not build the rest** until December is billed,
 and the user has deleted `scripts/billing-freeze.txt`. The admin redesign it also waited for is live. B3 follows B2.
 
 ### Admin redesign · all five releases are live
@@ -413,11 +412,11 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commits on a billing path shipped with v1.2.16 (`a88edf66`), and `20261223000600` is the newest migration. No full run covers them yet. They need a green one before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commits on a billing path shipped with v1.3.0 (`398f590e`), and `20261224000500` is the newest migration. They need a green full run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
-All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.2.16. They change the engine: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
+All migrations and even tests under Packages match `scripts/lib/billing-paths.txt`. The latest matching commits came with v1.3.0. The engine itself last changed in v1.2.16: it stops at a S$0 class. Amounts are worked out as before. Recompute after further changes. Check coverage with `git merge-base --is-ancestor <last-billing-commit> <nightly-head>`. December is the first real run on engine v48–v51. Before billing, follow S1 for Deno twice, pgTAP and the eight named drivers with the user's approval.
 
 ### Standing checks
 
@@ -436,7 +435,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 243 migrations through `20261223000600` verified on 2026-12-23. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 248 migrations through `20261224000500` verified on 2026-12-24. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted

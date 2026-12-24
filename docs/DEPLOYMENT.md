@@ -1880,3 +1880,14 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     Then the apps, live at `a88edf66`: both sites carry the commit, and Classes and Invoices serve the new wording. The signed-in pages were not opened on production.
     `functions download` returns reformatted code, so compare it by tokens, not by bytes. `--expect` was not used: the last commit adds no new wording.
     Before the push: 3,833 database, 399 billing (twice), 3,881 admin and 1,039 app tests, and 11 local browser checks. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51373553166) passed. No full browser run yet.
+186. **Expo 52 to 58 · v1.2.17 (§8.254, 2026-12-24).** App only, live at `dd04fac8`. No migration and no function. Same look. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51389256714)
+    passed 82 of 82 on that commit. The app needs Node 22.13+, 24.3+ or 26+; both Vercel projects are on 24.x.
+187. **The new coach app, and the database half of the app redesign · v1.2.18 (§8.254, 2026-12-24).** Migrations `20261224000100` to `20261224000300` first (246 on production), then `public-invoice` v7 and
+    `public-package` v8, then the sites, live at `16eea866`. The other three functions had only type changes and were compared with their hosted code, not redeployed. The
+    [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51489374734) passed 83 of 83. First release through a pull request (#36). **Vercel previews are off for branches** from here, in both sites' `vercel.json`:
+    a preview used the live database.
+188. **The new parent app, and coaches can't remove a child · v1.3.0 (§8.254, 2026-12-24).** Migrations `20261224000400` and `20261224000500` first: 248 on production, none pending, both functions match the tested bodies by
+    hash and permissions are unchanged. No function. Then both sites, live at `398f590e`. The [full run](https://github.com/kahhangwork/SwimSync/actions/runs/51512673661) on `04c69ece` passed 83 of 84. The red one, `tenant-suspension`, was the
+    test's own wording. It was fixed in the test only and [passed](https://github.com/kahhangwork/SwimSync/actions/runs/51518427764) on the shipped commit; the user approved going live without a second full run.
+    [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51519726768) passed. No signed-in page was opened on production. **If the coach app ever goes back before v1.2.18, also run the DOWN file of `20261224000400`**: its Remove button
+    needs that permission. Leave `20261224000500` in place, nothing in the old app needs it undone.

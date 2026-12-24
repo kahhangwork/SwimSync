@@ -1,6 +1,6 @@
 # App redesign: build plan for the parent and coach app
 
-2026-12-23 · Approved by the user, not started. Status in [plan index](README.md). In this plan, "you" is the user.
+2026-12-23 · Approved by the user. **Done 2026-12-24.** Status in [plan index](../README.md). In this plan, "you" is the user.
 
 Design: the approved mock-up, [`docs/design/app-redesign/`](../design/app-redesign/index.html). Open it in a browser and press everything before writing a screen.
 The admin and database half is [ADMIN_NOTICE_PAYMENTS_PLAN.md](ADMIN_NOTICE_PAYMENTS_PLAN.md), built by a second session at the same time.
@@ -29,11 +29,11 @@ When you finish a step, tick it here from the main folder, on `main`:
 - [x] B1 built (on local `main` since 24 Dec, not pushed)
 - [x] Release 1 live (v1.2.17, 24 Dec)
 - [x] A2 built (`feat/coach-app`, waits for your look at the pictures)
-- [ ] Release 2 live
+- [x] Release 2 live (v1.2.18, 24 Dec)
 - [x] B2 built (`feat/admin-notices-payments`, waits for release 3)
-- [ ] A3 built
-- [ ] B3 built
-- [ ] Release 3 live
+- [x] A3 built (`feat/parent-app`)
+- [x] B3 built
+- [x] Release 3 live (v1.3.0, 24 Dec)
 
 ## What I need from you
 - For each release: a look at the pictures, then a yes to one full GitHub browser run (about 22 minutes) and to going live.
@@ -122,3 +122,9 @@ When you finish a step, tick it here from the main folder, on `main`:
 
 ## Not in this plan
 Charging for missed lessons, the coach pay question, notifications, and the app stores.
+
+## As shipped (24 December 2026)
+Decisions taken while building, where the mock-up was silent:
+- **Coach:** the location filter chips are gone. A coach's own unsaved marks win over a change an admin made meanwhile, as before. A rained-out later lesson with a shadowing coach is left to the coach.
+- **Parent:** *Add a child* and *Join a school* stay pages. "Who is it for?" is asked only for a one-child package. The invite code shows even with referrals off, but a discount is promised only when every
+  package gives one. A class with no price says to ask the school.
