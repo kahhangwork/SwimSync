@@ -40,6 +40,14 @@
           "resizeMode": "contain",
           "backgroundColor": "#2563eb"
         }
+      ],
+      "@react-native-community/datetimepicker",
+      [
+        "expo-media-library",
+        {
+          "savePhotosPermission": "SwimSync saves the PayNow QR to your photos, so your bank app can scan it.",
+          "granularPermissions": []
+        }
       ]
     ]
   }
