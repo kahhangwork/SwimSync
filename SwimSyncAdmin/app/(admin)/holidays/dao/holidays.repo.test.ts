@@ -23,6 +23,16 @@ it("sends literal criteria and preserves the scope and attendance count", async 
   expect(rpc.mock.calls).toEqual([["holiday_table", { p_query: query, p_column: "" }]]);
 });
 
+it("searches the stored date for a day typed as the table shows it, in the list and in the filter choices", async () => {
+  const typed = { ...query, search: "Fri 25 Dec 2026" };
+  rpc.mockResolvedValue({ data: { ...page, total: 0, rows: [] } });
+  await fetchHolidayPage(typed);
+  await fetchHolidayChoices(typed, "name");
+  expect(rpc.mock.calls.map(([, args]) => args.p_query)).toEqual([
+    { ...typed, search: "2026-12-25" }, { ...typed, search: "2026-12-25" },
+  ]);
+});
+
 it("preserves separate namesake and date choices", async () => {
   for (const column of ["name", "holiday_date"] as const) {
     const value = column === "name" ? id : row.holiday_date;

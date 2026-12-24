@@ -1,5 +1,5 @@
 import { act, render, screen } from "@testing-library/react";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ADMIN_AREAS, permissionsFromRows } from "@/lib/permissions";
 
 const h = vi.hoisted(() => ({
@@ -11,6 +11,7 @@ const h = vi.hoisted(() => ({
   noClass: vi.fn(),
   held: null as null | Promise<unknown>,
   claims: 0,
+  down: null as null | { message: string },
 }));
 
 vi.mock("next/navigation", () => ({ usePathname: () => h.pathname }));
@@ -34,18 +35,19 @@ vi.mock("@/lib/supabase", () => ({
           return chain;
         };
       }
-      const answer = { count: table === "student_claims" ? h.claims : 0, error: null };
+      const answer = { count: h.down ? null : table === "student_claims" ? h.claims : 0, error: h.down };
       const held = h.held;
       chain.then = (resolve: (v: unknown) => unknown) => (held ?? Promise.resolve()).then(() => answer).then(resolve);
       return chain;
     },
     rpc: (name: string, args: unknown) => {
       h.rpcs.push([name, args]);
-      return Promise.resolve({ data: [{}, {}], error: null });
+      return Promise.resolve({ data: h.down ? null : [{}, {}], error: h.down });
     },
   },
 }));
 
+import { fetchAndAnnounce } from "@/lib/countChanges";
 import { NavCountsProvider } from "./NavCountsProvider";
 import { SectionTabs } from "./SectionTabs";
 
@@ -73,6 +75,7 @@ beforeEach(() => {
     rpcs: [],
     held: null,
     claims: 0,
+    down: null,
   });
   h.unmarked = vi.fn().mockResolvedValue(null);
   h.noClass = vi.fn().mockResolvedValue(null);
@@ -136,5 +139,78 @@ describe("NavCountsProvider", () => {
     release();
     await settle();
     expect(screen.getByTitle(/waiting/).textContent).toBe("1");
+  });
+
+  describe("after a save that changes a count", () => {
+    const save = (name = "approve_student_claim") =>
+      act(async () => { await fetchAndAnnounce(`https://local.test/rest/v1/rpc/${name}`, { method: "POST" }); });
+    const wait = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms); });
+
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.stubGlobal("fetch", async () => new Response("null"));
+    });
+    afterEach(() => {
+      vi.useRealTimers();
+      vi.unstubAllGlobals();
+    });
+
+    it("clears the badge while the admin stays on the page", async () => {
+      h.claims = 1;
+      h.pathname = "/claims";
+      render(tree());
+      await wait(0);
+      expect(screen.getByTitle(/waiting/).textContent).toBe("1");
+      h.claims = 0;
+      await save();
+      await wait(300);
+      expect(screen.queryByTitle(/waiting/)).toBeNull();
+    });
+
+    it.each([
+      ["/claims", "1"],
+      ["/invoices", "2"],
+      ["/lessons", "4"],
+      ["/unassigned", "3"],
+    ])("keeps the last count on %s when the new one cannot be read", async (page, shown) => {
+      h.claims = 1;
+      h.unmarked.mockResolvedValue(4);
+      h.noClass.mockResolvedValue(3);
+      h.pathname = page;
+      render(tree());
+      await wait(0);
+      const badge = () => document.querySelector(`a[href="${page}"] [title]`)?.textContent;
+      expect(badge()).toBe(shown);
+      h.down = { message: "down" };
+      h.unmarked.mockResolvedValue(null);
+      h.noClass.mockResolvedValue(null);
+      await save();
+      await wait(300);
+      expect(asked().claims).toBe(2);
+      expect(badge()).toBe(shown);
+    });
+
+    it("asks once for several saves in a row", async () => {
+      render(tree());
+      await wait(0);
+      await save();
+      await wait(200);
+      await save("set_enrolment_start");
+      await wait(299);
+      expect(asked()).toEqual({ invoices: 1, lessons: 1, claims: 1, students: 1 });
+      await wait(1);
+      expect(asked()).toEqual({ invoices: 2, lessons: 2, claims: 2, students: 2 });
+    });
+
+    it("asks nothing more once the panel is closed", async () => {
+      const view = render(tree());
+      await wait(0);
+      await save();
+      view.unmount();
+      await wait(1000);
+      await save();
+      await wait(1000);
+      expect(asked()).toEqual({ invoices: 1, lessons: 1, claims: 1, students: 1 });
+    });
   });
 });

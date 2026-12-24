@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase";
 import type { Rpc } from "@/lib/database.overrides";
+import { storedDayTerm } from "@/lib/longDay";
 import { checkServerPage, type ServerPage, type TableChoice } from "@/lib/tableQuery";
 import type { Holiday, HolidayColumn, HolidayQuery } from "../types";
 
@@ -33,7 +34,7 @@ function calendarDate(value: unknown) {
 }
 
 async function read<Row>(query: HolidayQuery, column: HolidayColumn | "") {
-  const args = { p_query: query, p_column: column } satisfies Required<Rpc<"holiday_table">["Args"]>;
+  const args = { p_query: { ...query, search: storedDayTerm(query.search) }, p_column: column } satisfies Required<Rpc<"holiday_table">["Args"]>;
   const { data, error } = await supabase.rpc("holiday_table", args);
   if (error) throw Object.assign(new Error(error.message?.trim() || "Could not load holidays."), { code: error.code });
   const page = data as ServerPage<Row>;
