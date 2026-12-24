@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { NoteBox } from "@/components/ui/NoteBox";
@@ -15,9 +15,13 @@ export default function ChildScreen() {
   const { reload, sheets } = page;
   const child = page.load.family?.children.find((c) => c.id === id);
 
+  const [showing, setShowing] = useState(false);
+
   useFocusEffect(
     useCallback(() => {
+      setShowing(true);
       void reload();
+      return () => setShowing(false);
     }, [reload])
   );
 
@@ -38,6 +42,7 @@ export default function ChildScreen() {
             <ChildBody
               family={family}
               child={child}
+              showing={showing}
               sheets={sheets}
               onSeeAll={(seg) => router.push({ pathname: "/(parent)/attendance", params: { who: id, seg, at: freshAsk() } })}
             />

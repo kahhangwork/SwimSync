@@ -9,6 +9,7 @@ import type { Sheets } from "../domain/useSheets";
 import { schoolOf } from "../domain/family";
 import { useOpenLink } from "../domain/useOpenLink";
 import { dayWord, fullDate, plural, timeRange } from "../domain/format";
+import { ChildProgress } from "./ChildProgress";
 import { PackLeft } from "./PackLeft";
 import { NextLessonRow, PastLessonRow } from "./LessonRows";
 import { Card, LinkText, Press, SectionHead } from "./bits";
@@ -63,8 +64,8 @@ function ClassCard({ cls, children }: { cls: ClassInfo; children?: React.ReactNo
   );
 }
 
-export function ChildBody(p: { family: Family; child: Child; sheets: Sheets; onSeeAll: (seg: "next" | "past") => void }) {
-  const { family, child, sheets, onSeeAll } = p;
+export function ChildBody(p: { family: Family; child: Child; showing: boolean; sheets: Sheets; onSeeAll: (seg: "next" | "past") => void }) {
+  const { family, child, showing, sheets, onSeeAll } = p;
   const next = family.upcoming.filter((l) => l.childId === child.id).slice(0, 2);
   const past = family.past.filter((l) => l.childId === child.id).slice(0, 3);
   const level = child.level;
@@ -120,6 +121,7 @@ export function ChildBody(p: { family: Family; child: Child; sheets: Sheets; onS
           </Card> : null}
         </>
       ) : null}
+      <ChildProgress key={child.id} family={family} childId={child.id} showing={showing} />
       {past.length > 0 ? (
         <>
           <SectionHead title="Last lessons">

@@ -21,6 +21,13 @@ export const dismissStudentClaim = (id: string) => supabase.rpc("dismiss_student
 
 export const joinTenantByCode = (code: string) => supabase.rpc("join_tenant_by_code", { p_code: code });
 
+export const fetchTimeline = (studentId: string) => supabase.rpc("student_timeline", { p_student_id: studentId });
+
+export const fetchNewProgress = () => supabase.rpc("my_new_progress");
+
+export const markProgressSeen = (studentId: string, updateIds: string[]) =>
+  supabase.rpc("mark_progress_seen", { p_student_id: studentId, p_update_ids: updateIds });
+
 export type LiveBalanceRow = DataOf<typeof fetchLiveBalances>[number];
 export type UsageRow = DataOf<typeof fetchPackageUsage>[number];
 export type ReferralRow = DataOf<typeof fetchReferrals>[number];
