@@ -5,6 +5,7 @@ import { usePermissions } from "@/components/PermissionsProvider";
 import { can } from "@/lib/permissions";
 import { recordAbsenceNotice, withdrawAbsenceNotice } from "../dao/lessonDetail.rpc";
 import type { LessonDetail } from "./useLessonDetail";
+import { newlyTold } from "./lessonDetailRows";
 import type { RosterRow, SaveMsg } from "../types";
 
 type Reply = { error: { message: string; code?: string } | null };
@@ -35,7 +36,7 @@ export function useAbsenceNotices(input: {
     }
     const current = await ld.refreshNotices();
     setNoticeBusy(false);
-    const others = !current ? [] : ld.roster.filter((r) => (failure || r.studentId !== row.studentId) && r.prev === null && current.has(r.studentId) && !ld.notices.has(r.studentId));
+    const others = !current ? [] : ld.roster.filter((r) => (failure || r.studentId !== row.studentId) && r.prev === null && newlyTold(ld.notices, current).has(r.studentId));
     const also = others.length > 0 ? ` The school was also just told that ${others.map((r) => ld.table.labels.get(r.studentId) ?? r.name).join(", ")} can’t come, so Absent is filled in.` : "";
     if (failure) setSaveMsg({ kind: "error", text: failure + also });
     else if (!current) setSaveMsg({ kind: "error", text: "Saved, but this page could not update. Reload it." });

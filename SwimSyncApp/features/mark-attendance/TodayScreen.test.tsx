@@ -143,6 +143,7 @@ jest.mock("./dao/schedule.repo", () => ({
   fetchHolidays: async () => mockOk([]),
 }));
 
+import { shownMarks } from "./testing/shownMarks";
 import TodayScreen from "@/app/(coach)/schedule/index";
 
 const notices: { now: Record<string, string> } = { now: {} };
@@ -332,7 +333,7 @@ describe("Today", () => {
     fireEvent.press(card("stroke").getByText("All present"));
     cancelled.now = ["cal"];
     saveIn("stroke");
-    await waitFor(() => expect(toasts()).toEqual([["Cal Yeo: this booking was cancelled.", "error"]]));
+    await waitFor(() => expect(toasts()).toEqual([["Not saved yet. Cal Yeo is off the list, because the booking was cancelled. Check the marks, then save again.", "error"]]));
     await waitFor(() => expect(card("stroke").queryByTestId("child-row-cal")).toBeNull());
     await waitFor(() => expect(card("stroke").queryByText("Saving…")).toBeNull());
     saveIn("stroke");
@@ -350,7 +351,7 @@ describe("Today", () => {
     expect(card("stroke").getByText("Not saved")).toBeTruthy();
     cancelled.now = ["cal"];
     saveIn("stroke");
-    await waitFor(() => expect(toasts()).toEqual([["Cal Yeo: this booking was cancelled.", "error"]]));
+    await waitFor(() => expect(toasts()).toEqual([["Not saved yet. Cal Yeo is off the list, because the booking was cancelled.", "error"]]));
     await waitFor(() => expect(card("stroke").queryByText("Not saved")).toBeNull());
     expect(card("stroke").queryByTestId("lesson-save")).toBeNull();
   });
@@ -383,6 +384,38 @@ describe("Today", () => {
     await waitFor(() => expect(toasts().at(-1)?.[0]).toMatch(/^Not saved yet\. Olive Owner marked Isla Koh and Owen Teo while this was open/));
     expect(saved("stroke")).toEqual({ isla: "absent", owen: "absent" });
     expect(card("stroke").getByLabelText("Isla Koh: Absent").props.accessibilityState.selected).toBe(true);
+  });
+
+  it.each(["Rained out", "Cancelled"])("%s over earlier marks, with later lessons ticked, and an admin marks one child: the card shows what the next save sends, and says the later lessons are off", async (label) => {
+    const status = label === "Cancelled" ? "cancelled_coach" : "cancelled_rain";
+    await open();
+    fireEvent.press(card("stroke").getByText("All present"));
+    fireEvent.press(card("stroke").getByText(label));
+    fireEvent.press(card("stroke").getByText(/^Same for my/));
+    adminMarks("stroke", { owen: "present" });
+    saveIn("stroke");
+    await waitFor(() => expect(toasts().at(-1)?.[0]).toMatch(/^Not saved yet\. Olive Owner marked Owen Teo while this was open\. The new marks are shown\. Your later lessons are not included now\. Check/));
+    await waitFor(() => expect(card("stroke").queryByText("Saving…")).toBeNull());
+    expect(shownMarks(card("stroke"), ["isla", "owen"])).toEqual({ isla: status, owen: "present" });
+    saveIn("stroke");
+    await waitFor(() => expect(saved("stroke")).toEqual({ isla: status, owen: "present" }));
+    expect([saved("duo"), saved("junior")]).toEqual([{}, {}]);
+  });
+
+  it("rained out with later lessons ticked, and a booking is cancelled: the lesson stays rained out and the later lessons still go", async () => {
+    when("loadMakeupBookings", async (id: string) =>
+      mockOk(id === "stroke" && !cancelled.now.length ? [{ student_id: "cal", students: { id: "cal", full_name: "Cal Yeo" } }] : [])
+    );
+    await open();
+    fireEvent.press(card("stroke").getByText("Rained out"));
+    fireEvent.press(card("stroke").getByText(/^Same for my/));
+    cancelled.now = ["cal"];
+    saveIn("stroke");
+    await waitFor(() => expect(toasts().at(-1)?.[0]).toBe("Not saved yet. Cal Yeo is off the list, because the booking was cancelled. Check the marks, then save again."));
+    await waitFor(() => expect(card("stroke").getByText("Save: rained out, 3 lessons")).toBeTruthy());
+    saveIn("stroke");
+    await waitFor(() => expect(saved("junior")).toEqual({ abel: "cancelled_rain", sara: "cancelled_rain" }));
+    expect(saved("stroke")).toEqual({ isla: "cancelled_rain", owen: "cancelled_rain" });
   });
 
   it("a day with only a cancelled lesson shows it and why, not a day off", async () => {

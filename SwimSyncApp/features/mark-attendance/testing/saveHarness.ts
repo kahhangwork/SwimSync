@@ -75,17 +75,20 @@ type SentRow = ReturnType<typeof buildAttendanceRows>[number];
 export function refusalFor(
   rows: SentRow[],
   now: { marks: Record<string, string>; notices: Record<string, string>; cancelled?: string[]; nameOf?: (id: string) => string }
-): { code: string; message: string } | null {
+): { code: string; message: string; details?: string } | null {
   for (const { student_id: id, status, screen_saw } of rows) {
     const saved = now.marks[id] ?? null;
     if (saved === null && now.cancelled?.includes(id)) {
       return { code: "TR003", message: `${now.nameOf?.(id) ?? id}: this booking was cancelled.` };
     }
     if (saved === null && "notice" in screen_saw && (now.notices[id] ?? null) !== screen_saw.notice) {
-      return { code: "AN001", message: `database: message about ${now.nameOf?.(id) ?? id}` };
+      return { code: "AN001", message: `database: message about ${now.nameOf?.(id) ?? id}.`, details: id };
+    }
+    if (saved === null && screen_saw.status !== null) {
+      return { code: "AN002", message: `database: mark for ${id} removed`, details: id };
     }
     if (saved !== null && saved !== screen_saw.status && saved !== status) {
-      return { code: "AN002", message: `database: mark for ${id}` };
+      return { code: "AN002", message: `database: mark for ${id}`, details: id };
     }
   }
   return null;

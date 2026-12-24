@@ -46,7 +46,7 @@ export function useSaveLater({
     shadowsHere: lesson.shadowsHere,
     loadedStatuses,
     saw: (studentId) => ({ status: loadedStatuses.current[studentId] ?? null }),
-    onChanged: (_sessionId, _message, code) => {
+    onChanged: (_sessionId, { code }) => {
       why.current = code === "TR003" ? "a booking in it was just cancelled. Open it, then save it" : "it was already marked";
     },
     leaveScreen: () => {

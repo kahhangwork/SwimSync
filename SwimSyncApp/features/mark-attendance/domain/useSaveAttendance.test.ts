@@ -275,10 +275,10 @@ describe("useSaveAttendance — failure paths", () => {
   });
 
   it.each(["AN001", "AN002", "TR003"])("%s: something changed meanwhile, so the screen is asked to show it, and nothing else is written", async (code) => {
-    when("upsertAttendance", async () => ({ error: { code, message: "Ava changed." } }));
+    when("upsertAttendance", async () => ({ error: { code, message: "Ava changed.", details: "s1" } }));
     const { result, p } = setup();
     await runSave(result);
-    expect(p.onChanged).toHaveBeenCalledWith("sess-1", "Ava changed.", code);
+    expect(p.onChanged).toHaveBeenCalledWith("sess-1", { code, text: "Ava changed.", studentId: "s1" });
     expect(toasts()).toEqual([]);
     expect(writesIn()).toEqual(["upsertAttendance"]);
     expect(result.current.saving).toBe(false);

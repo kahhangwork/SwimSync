@@ -18,6 +18,8 @@ import {
 } from "../dao/markAttendance.repo";
 import { notifyCreditNotes } from "../dao/markAttendance.rpc";
 
+export type Refusal = { code: string | undefined; text: string; studentId: string | null };
+
 export function useSaveAttendance({
   id,
   date,
@@ -40,7 +42,7 @@ export function useSaveAttendance({
   shadowsHere: { coach_id: string; name: string; present: boolean }[];
   loadedStatuses: MutableRefObject<Record<string, DBStatus | null>>;
   saw: (studentId: string) => ScreenSaw;
-  onChanged: (sessionId: string, message: string, code: string | undefined) => void | Promise<void>;
+  onChanged: (sessionId: string, refusal: Refusal) => void | Promise<void>;
   leaveScreen: () => void;
 }) {
   const session = useAppStore((s) => s.session);
@@ -115,9 +117,9 @@ export function useSaveAttendance({
     const { error: upsertError } = await upsertAttendance(rows);
 
     if (upsertError) {
-      const { code, message } = upsertError as { code?: string; message?: string };
+      const { code, message, details } = upsertError as { code?: string; message?: string; details?: string | null };
       const text = attendanceSaveErrorMessage(code, message);
-      if (changedMeanwhile(code)) await onChanged(finalSessionId, text, code);
+      if (changedMeanwhile(code)) await onChanged(finalSessionId, { code, text, studentId: details ?? null });
       else showToast(text, "error");
       setSaving(false);
       return;

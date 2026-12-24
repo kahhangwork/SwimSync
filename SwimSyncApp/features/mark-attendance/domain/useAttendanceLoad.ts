@@ -211,7 +211,7 @@ export function useAttendanceLoad(id: string, date: string) {
     setLoading(false);
   }
 
-  async function refresh(sid: string): Promise<Refreshed | null> {
+  async function refresh(sid: string): Promise<Refreshed | "unreadable" | "superseded"> {
     const token = loadToken.current;
     const [marks, notices, trials, makeups] = await Promise.all([
       loadAttendance(sid),
@@ -219,9 +219,10 @@ export function useAttendanceLoad(id: string, date: string) {
       loadTrialBookings(id, date),
       loadMakeupBookings(id, date),
     ]);
-    if (token !== loadToken.current) return null;
-    setNoticesFailed(Boolean(notices.error));
-    if (marks.error || notices.error || trials.error || makeups.error) return null;
+    if (token !== loadToken.current) return "superseded";
+    if (notices.error) setNoticesFailed(true);
+    if (marks.error || notices.error || trials.error || makeups.error) return "unreadable";
+    setNoticesFailed(false);
     const now = noticesOf(notices.data);
     const before = loadedStatuses.current;
     const here = stillExpected(students, [...(trials.data ?? []), ...(makeups.data ?? [])], marks.data);

@@ -74,6 +74,10 @@ export function noticesFrom(rows: NoticeReadRow[]): Notices {
   return new Map(rows.map(({ student_id, id, received_at }) => [student_id, { id, received_at }]));
 }
 
+export function newlyTold(before: Notices, after: Notices): ReadonlySet<string> {
+  return new Set([...after].filter(([id, notice]) => before.get(id)?.id !== notice.id).map(([id]) => id));
+}
+
 export function startingMarks(roster: readonly RosterRow[], notices: Notices, fillable: boolean): Marks {
   return Object.fromEntries(
     roster.map((r) => [r.studentId, r.prev ?? (fillable && notices.has(r.studentId) ? "absent" : null)])
