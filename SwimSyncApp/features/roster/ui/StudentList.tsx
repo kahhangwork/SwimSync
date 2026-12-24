@@ -9,12 +9,10 @@ export function StudentList(p: {
   id: string;
   students: Student[];
   duplicateNames: Set<string>;
-  removingId: string | null;
-  handleRemove: (student: Student) => void;
   openLevelFor: string | null;
   setOpenLevelFor: (id: string | null) => void;
 }) {
-  const { id, students, duplicateNames, removingId, handleRemove, openLevelFor, setOpenLevelFor } = p;
+  const { id, students, duplicateNames, openLevelFor, setOpenLevelFor } = p;
   return (
     <>
         <View className="flex-row items-center justify-between mb-3">
@@ -69,15 +67,6 @@ export function StudentList(p: {
                   className="min-h-11 px-3 justify-center rounded-control border border-border-strong bg-surface"
                 >
                   <Text className="text-body-secondary font-semibold text-ink">Skills</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => handleRemove(student)}
-                  disabled={removingId === student.id}
-                  className="min-h-11 px-3 justify-center rounded-control border border-border-strong bg-surface"
-                >
-                  <Text className="text-body-secondary font-semibold text-status-danger-text">
-                    {removingId === student.id ? "Removing…" : "Remove"}
-                  </Text>
                 </Pressable>
                </View>
 

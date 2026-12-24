@@ -3,7 +3,7 @@ import { render, screen, within } from "@testing-library/react-native";
 import { InvoicesTab } from "./InvoicesTab";
 import type { Invoice } from "../types";
 
-jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/lib/supabase", () => {
   throw new Error("tripwire: InvoicesTab test reached the real supabase client");

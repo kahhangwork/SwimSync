@@ -5,7 +5,8 @@ import { checkMarkableDate } from "@/lib/attendanceWindow";
 
 jest.mock("@expo/vector-icons", () => {
   const { Text } = jest.requireActual("react-native");
-  return { Ionicons: (p: { name: string }) => <Text>{`icon:${p.name}`}</Text> };
+  const Glyph = (p: { name: string }) => <Text>{`icon:${p.name}`}</Text>;
+  return { Ionicons: Glyph, Feather: Glyph };
 });
 
 function closedLesson() {

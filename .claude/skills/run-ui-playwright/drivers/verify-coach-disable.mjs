@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import os from "node:os";
-import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, rowIn, settles, sql, untilText } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, appLoginDies as appLoginDiesOn, loginVerdictDetail, ADMIN, rowAction, rowActionCount, rowIn, settles, sql, untilText, wholeWeekText } from "./lib.mjs";
 import { cellDetails } from "./cell-details.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
@@ -87,7 +87,7 @@ await page.screenshot({ path: shot("04-login-dead.png"), fullPage: true });
 
 await loginExpo(page, "dc-replace@swimsync.test");
 await page.waitForTimeout(2500);
-body = await page.evaluate(() => document.body.innerText);
+body = await wholeWeekText(page);
 check("the replacement's week shows the inherited class",
   body.includes("DisableCov Lane"), body.slice(0, 400));
 await page.screenshot({ path: shot("05-replacement-week.png"), fullPage: true });

@@ -25,14 +25,18 @@ interface AppStore {
   toast: ToastState | null;
   showToast: (message: string, type?: ToastType) => void;
   hideToast: () => void;
+  lessonsToMark: number;
+  setLessonsToMark: (n: number) => void;
 }
 
 export const useAppStore = create<AppStore>((set) => ({
   session: null,
   setSession: (session) => set({ session }),
-  clearSession: () => set({ session: null }),
+  clearSession: () => set({ session: null, lessonsToMark: 0 }),
   toast: null,
   showToast: (message, type = "info") =>
     set({ toast: { id: Date.now(), message, type } }),
   hideToast: () => set({ toast: null }),
+  lessonsToMark: 0,
+  setLessonsToMark: (lessonsToMark) => set({ lessonsToMark }),
 }));

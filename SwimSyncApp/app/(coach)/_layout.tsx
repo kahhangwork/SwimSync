@@ -1,51 +1,25 @@
-import { Tabs, router } from "expo-router";
-import { useTabScreenOptions, tabIcon } from "@/components/TabBar";
-import { useCoachHasPayouts } from "@/lib/useCoachHasPayouts";
+import { Tabs } from "expo-router";
+import { useTabScreenOptions, appTabIcon } from "@/components/TabBar";
+import { useAppStore } from "@/store/useAppStore";
 
 export default function CoachLayout() {
-  const hasPayouts = useCoachHasPayouts();
   const tabScreenOptions = useTabScreenOptions();
+  const toMark = useAppStore((s) => s.lessonsToMark);
 
   return (
     <Tabs screenOptions={tabScreenOptions}>
       <Tabs.Screen
         name="schedule"
         options={{
-          title: "Schedule",
-          tabBarIcon: tabIcon("calendar-outline"),
+          title: "Today",
+          tabBarIcon: appTabIcon("tick", toMark),
+          tabBarAccessibilityLabel: toMark > 0 ? `Today, ${toMark} not marked` : "Today",
         }}
       />
-      <Tabs.Screen
-        name="classes"
-        options={{
-          title: "Classes",
-          tabBarIcon: tabIcon("people-outline"),
-        }}
-        listeners={({ navigation }) => ({
-          tabPress: () => {
-            if (navigation.isFocused()) return;
-
-            setTimeout(() => {
-              router.replace("/(coach)/classes");
-            }, 0);
-          },
-        })}
-      />
-      <Tabs.Screen
-        name="pay"
-        options={{
-          title: "My Pay",
-          href: hasPayouts ? undefined : null,
-          tabBarIcon: tabIcon("wallet-outline"),
-        }}
-      />
-      <Tabs.Screen
-        name="settings"
-        options={{
-          title: "Settings",
-          tabBarIcon: tabIcon("settings-outline"),
-        }}
-      />
+      <Tabs.Screen name="week" options={{ title: "Week", tabBarIcon: appTabIcon("week") }} />
+      <Tabs.Screen name="settings" options={{ title: "Me", tabBarIcon: appTabIcon("person") }} />
+      <Tabs.Screen name="classes" options={{ title: "Classes", href: null }} />
+      <Tabs.Screen name="pay" options={{ title: "My Pay", href: null }} />
     </Tabs>
   );
 }

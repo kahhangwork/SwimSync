@@ -5,7 +5,7 @@ import { ReferralSection } from "./ReferralSection";
 import { fetchReferralMemberships, fetchReferralRewards } from "../dao/billing.repo";
 import { fetchMyReferrals } from "../dao/billing.rpc";
 
-jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 jest.mock("../dao/billing.repo", () => ({ fetchReferralMemberships: jest.fn(), fetchReferralRewards: jest.fn() }));
 jest.mock("../dao/billing.rpc", () => ({ fetchMyReferrals: jest.fn() }));
 
@@ -42,7 +42,7 @@ it("keeps rewards and referred friends on the card of the business they belong t
 });
 
 it("shares the code of the card that was pressed", async () => {
-  const link = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  const link = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   await open([membership("a", "School A", "REF-AAAAA"), membership("b", "Coach B", "REF-BBBBB")]);
   const buttons = screen.getAllByText("Share");
   expect(buttons).toHaveLength(2);

@@ -17,7 +17,7 @@ function show(classes: ChildDetail["classes"]) {
 afterEach(() => jest.restoreAllMocks());
 
 it("each class with an address opens its own address in Maps; one without has no link", async () => {
-  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(true);
+  const open = jest.spyOn(Linking, "openURL").mockResolvedValue(undefined);
   show([lesson("Pool A", "1 Pool Rd"), lesson("Pool B", null), lesson("Pool C", "3 Lane St")]);
   expect(screen.getAllByRole("link")).toHaveLength(2);
   await act(async () => {

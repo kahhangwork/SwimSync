@@ -3,7 +3,7 @@ import { Modal, Pressable, TextInput } from "react-native";
 import { fireEvent, render, screen } from "@testing-library/react-native";
 import { InfoTip } from "./InfoTip";
 
-jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 
 it("keeps edits and the parent overlay intact through dismissal and Back", () => {
   const submit = jest.fn();

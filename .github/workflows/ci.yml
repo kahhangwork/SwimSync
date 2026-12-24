@@ -29,7 +29,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
 
       # Every UI fixture seeds the ONE local database that all worktrees share,
       # and /session-close forbids `supabase db reset` as cleanup. A fixture with
@@ -357,6 +357,9 @@ jobs:
       - name: Drawing a lesson while it is corrected or invoiced charges it once (two sessions)
         run: supabase/tests/http/package_draw_race.sh
 
+      - name: Absence notices and Not received — a save at the same moment is refused, not lost
+        run: supabase/tests/http/notice_payment_race.sh
+
       - name: .or() search values stay literal against real PostgREST (§7.217)
         run: supabase/tests/http/or_value_probe.sh
 
@@ -476,7 +479,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: |
             SwimSyncApp/package-lock.json
@@ -537,7 +540,7 @@ jobs:
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: ${{ matrix.app }}/package-lock.json
 

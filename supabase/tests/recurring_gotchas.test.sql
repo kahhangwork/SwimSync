@@ -17,6 +17,7 @@ HAVING count(*) > 1;
 
 CREATE TEMP TABLE _known_pairs (pair text) ON COMMIT DROP;
 INSERT INTO _known_pairs VALUES
+  ('absence_notices|profiles'),
   ('attendance|profiles'),
   ('class_categories|package_products'),
   ('class_shadow_coaches|profiles'),

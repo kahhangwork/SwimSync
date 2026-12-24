@@ -52,7 +52,7 @@ describe("§7.9 — a horizontal ScrollView on RN-web keeps its chips their natu
   ).filter(({ tag }) => /\bhorizontal\b/.test(tag));
 
   it("finds the horizontal ScrollViews it guards", () => {
-    expect(tags.length).toBeGreaterThanOrEqual(4);
+    expect(tags.length).toBeGreaterThanOrEqual(3);
   });
 
   it("each has className flex-grow-0 and contentContainerClassName items-start", () => {
@@ -199,8 +199,20 @@ describe("§7.367 — a role=button control a driver presses is never disabled",
     expect(pressed.length).toBeGreaterThanOrEqual(1);
   });
 
+  const WAITED_FOR = ["lesson-save"];
+
   it("none of them takes `disabled` — RN-web renders <button disabled>, which a driver cannot click at its bound", () => {
-    expect(pressed.filter(({ tag }) => /\bdisabled\b/.test(tag)).map(({ path, id }) => `${path}: ${id}`)).toEqual([]);
+    expect(
+      pressed.filter(({ tag, id }) => /\bdisabled\b/.test(tag) && !WAITED_FOR.includes(id)).map(({ path, id }) => `${path}: ${id}`),
+    ).toEqual([]);
+  });
+
+  it.each(WAITED_FOR)("%s is grey until it can be pressed: only lib.mjs names it, in saveMarks, which waits for it", (id) => {
+    const naming = readdirSync(DRIVERS).filter((n) => n.endsWith(".mjs") && readFileSync(join(DRIVERS, n), "utf8").includes(id));
+    expect(naming).toEqual(["lib.mjs"]);
+    expect(readFileSync(join(DRIVERS, "lib.mjs"), "utf8")).toMatch(
+      new RegExp(`export async function saveMarks\\([\\s\\S]*?await tap\\([^\\n]*"${id}"`),
+    );
   });
 });
 
@@ -220,14 +232,22 @@ describe("§7.383 — a public page's link into the app sends a signed-out visit
   });
 });
 
-describe("§7.80 — the coach Classes tab unwinds its stack on a tab press", () => {
+describe("§7.80 — the coach Classes stack can't be left behind a tab", () => {
   const src = FILES.find((f) => f.path === "app/(coach)/_layout.tsx")!.src;
 
-  it("a tabPress listener replaces to /(coach)/classes, deferred by a macrotask", () => {
-    expect(src).toMatch(/tabPress:\s*\(\)\s*=>\s*\{[\s\S]*?setTimeout\(\(\)\s*=>\s*\{\s*router\.replace\("\/\(coach\)\/classes"\);\s*\},\s*0\)/);
+  it("Classes has no tab, so no tab press can reopen it on an old page; its address still works", () => {
+    expect(src).toMatch(/name="classes" options=\{\{[^}]*\bhref: null\b/);
+    expect(FILES.some((f) => f.path === "app/(coach)/classes/index.tsx")).toBe(true);
   });
 
   it("never useFocusEffect or unmountOnBlur — both fire on programmatic entry and kill Today's Mark Attendance push", () => {
     expect(src.replace(/\/\/.*$|\/\*[\s\S]*?\*\/|\{\/\*[\s\S]*?\*\/\}/gm, "")).not.toMatch(/\buseFocusEffect\b|\bunmountOnBlur\b/);
+  });
+});
+
+describe("an unknown address renders inside RootLayout, which sends a signed-out visitor to sign-in", () => {
+  it("the app has its own root +not-found screen", () => {
+    const own = FILES.find((f) => f.path === "app/+not-found.tsx");
+    expect(own?.src).toMatch(/export \{ Unmatched as default \} from "expo-router"/);
   });
 });

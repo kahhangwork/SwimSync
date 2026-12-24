@@ -14,7 +14,7 @@ t 'SwimSyncAdmin/app/(admin)/wages/page.tsx' REFUSE
 t 'SwimSyncAdmin/app/(admin)/accounting/page.tsx' REFUSE
 t 'SwimSyncAdmin/app/(admin)/invoices/page.tsx' REFUSE
 t 'SwimSyncAdmin/app/api/generate-invoices/route.ts' REFUSE
-t 'SwimSyncApp/features/coach-pay/CoachPayScreen.tsx' REFUSE
+t 'SwimSyncApp/features/coach-settings/ui/MyPay.tsx' REFUSE
 t 'SwimSyncApp/features/public-invoice/index.tsx' REFUSE
 t 'SwimSyncApp/features/public-package/index.tsx' REFUSE
 t 'SwimSyncApp/lib/markableFloor.ts' REFUSE

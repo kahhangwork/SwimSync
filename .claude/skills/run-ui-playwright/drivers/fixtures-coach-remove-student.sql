@@ -14,6 +14,12 @@ VALUES ('00000000-0000-0000-0000-000000000000','b4000000-0000-0000-0000-00000000
   crypt('password123', gen_salt('bf')), now(),  -- clock-real: auth.users stamps are real time
   '{"provider":"email","providers":["email"]}',
   '{"full_name":"CoachRm Coach","role":"coach","tenant_id":"b4000000-0000-0000-0000-000000000001"}',
+  now(), now(), '','','',''),  -- clock-real: auth.users stamps are real time
+ ('00000000-0000-0000-0000-000000000000','b4000000-0000-0000-0000-0000000000a2',
+  'authenticated','authenticated','coach-remove-owner@swimsync.test',
+  crypt('password123', gen_salt('bf')), now(),  -- clock-real: auth.users stamps are real time
+  '{"provider":"email","providers":["email"]}',
+  '{"full_name":"CoachRm Owner","role":"tenant_admin","tenant_id":"b4000000-0000-0000-0000-000000000001"}',
   now(), now(), '','','','')  -- clock-real: auth.users stamps are real time
 ON CONFLICT (id) DO NOTHING;
 

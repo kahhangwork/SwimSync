@@ -5,7 +5,7 @@ jest.mock("./supabase", () => ({
 
 import { fetchMarkableFloor } from "./markableFloor";
 import * as rosterRpc from "@/features/roster/dao/roster.rpc";
-import * as scheduleRpc from "@/features/schedule/dao/schedule.rpc";
+import * as scheduleRpc from "@/features/mark-attendance/dao/schedule.rpc";
 
 let consoleSpies: jest.SpyInstance[] = [];
 

@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, tap, dumpText, sgLabel, installDerivedClock, unmarkedOnMarking, EXPO, settles, pollUntil, untilText } from "./lib.mjs";
+import { launch, loginExpo, tap, sgLabel, installDerivedClock, unmarkedOnMarking, EXPO, pollUntil, untilText, todayText, openCard, pastLessons, markChild, saveMarks, saveLabel, onTop } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(
@@ -23,6 +23,7 @@ const missingLabel = sgLabel(missingIso, { day: "numeric", month: "short" });
 
 const TODAY_SGT = new Date(`${missingIso}T04:00:00Z`);
 TODAY_SGT.setUTCDate(TODAY_SGT.getUTCDate() + 4);
+const todayIso = TODAY_SGT.toISOString().slice(0, 10);
 console.log(`scenario: marked ${markedIso}, missing ${missingIso} ("${missingLabel}")`);
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, name);
@@ -53,65 +54,76 @@ coach.on("dialog", (d) => {
 await loginExpo(coach, "coach@swimsync.test", "password123");
 await coach.waitForTimeout(3000);
 
+const CLASS_ID = sql("SELECT id FROM classes WHERE title = 'Saturday Beginners'");
+const ANA = "Ana Tan";
+const marksSaved = () => sql(`
+  SELECT coalesce(string_agg(DISTINCT a.status::text, ','), '') || '/' || count(*) FROM attendance a
+    JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
+   WHERE ls.class_id = '${CLASS_ID}' AND ls.session_date = DATE '${missingIso}'`);
+const sessionState = () => sql(`
+  SELECT count(*) || '/' || count(cancelled_at) FROM lesson_sessions
+   WHERE class_id = '${CLASS_ID}' AND session_date = DATE '${missingIso}'`);
+
 async function openMissingSaturday() {
   await coach.goto(`${EXPO}/schedule`);
-  await untilText(coach, "Needs marking");
-  await tap(coach.getByRole("button").filter({ hasText: "Saturday Beginners" }).filter({ hasText: missingLabel }), `backlog row → ${missingLabel}`);
-  await settles(coach, (iso) => location.search.includes(`date=${iso}`)
-    && /Ana Tan/.test(document.body.innerText) && /Ben Tan/.test(document.body.innerText), missingIso);
+  await todayText(coach);
+  const card = await openCard(coach, CLASS_ID, missingIso);
+  await untilText(coach, "Mark all 2 children to save", { visible: true });
+  return card;
 }
+const choose = (card, name) => tap(card.getByRole("button", { name, exact: true }), name);
 
-await openMissingSaturday();
-let text = await dumpText(coach);
-check(`Attendance opened at ${missingLabel} with both students`, /Ana Tan/.test(text) && /Ben Tan/.test(text));
-check("Both students start unmarked", (await unmarkedOnMarking(coach)) === 2);
+let card = await openMissingSaturday();
+let text = await card.innerText();
+check(`The ${missingLabel} lesson opens with both students`, /Ana Tan/.test(text) && /Ben Tan/.test(text) && text.includes(missingLabel));
+check("Both students start unmarked", (await unmarkedOnMarking(card)) === 2);
 
-await tap(coach.getByTestId("mark-attendance-roster").locator("div").filter({ hasText: "Ana Tan" }).filter({ hasNotText: "Ben Tan" }).getByRole("button", { name: "Present", exact: true }), "row Present (Ana)");
+await markChild(card, ANA, "Present");
 await coach.waitForTimeout(400);
-
-const beforeConfirm = dialogs.length;
-await tap(coach.getByText("Set all", { exact: true }), "Set all button");
-await coach.waitForTimeout(600);
 await coach.screenshot({ path: shot("setall-menu-open.png"), fullPage: true });
-text = await dumpText(coach);
-check("Dropdown menu renders all four options", /Cancelled — Rain/.test(text) && /Cancelled — Coach/.test(text));
+check("The card asks what happened: It ran, Rained out or Cancelled", /It ran/.test(text) && /Rained out/.test(text) && /Cancelled/.test(text));
 
-await tap(coach.getByText("Cancelled — Coach", { exact: true }), "menu → Cancelled — Coach");
+const beforeCancel = dialogs.length;
+await choose(card, "Cancelled");
 await coach.waitForTimeout(700);
-check("Confirm guard fired when a student was already marked", dialogs.length === beforeConfirm + 1,
-  dialogs[dialogs.length - 1] ?? "(no dialog)");
-check("Confirm message names the count and status",
-  /change all 2 students to Cancelled — Coach/i.test(dialogs[dialogs.length - 1] ?? ""));
-text = await dumpText(coach);
-check("After confirm, both rows are Cancelled (Coach)", (await unmarkedOnMarking(coach)) === 0 && /Reason:/.test(text));
+text = await card.innerText();
+check("Cancelled over a student already marked: the card says who it covers and that nothing is saved yet",
+  dialogs.length === beforeCancel && /All 2 children: cancelled/.test(text) && /Not saved/.test(text) && marksSaved() === "/0",
+  text.replace(/\s+/g, " "));
+check("The Save button names the change", (await saveLabel(card)) === "Save: cancelled", await saveLabel(card));
+check("No student is left unmarked", (await unmarkedOnMarking(card)) === 0);
+await choose(card, "It ran");
+check("It ran brings back the mark already made, and only that one",
+  (await unmarkedOnMarking(card)) === 1 && (await saveLabel(card)) === "Mark Ben to save", await saveLabel(card));
 
-await openMissingSaturday();
-text = await dumpText(coach);
-check("Reopened 11 Jul is fresh again (nothing was saved)",
-  (await unmarkedOnMarking(coach)) === 2);
+card = await openMissingSaturday();
+check(`Reopened ${missingLabel} is fresh again (nothing was saved)`,
+  (await unmarkedOnMarking(card)) === 2 && marksSaved() === "/0", marksSaved());
 
-const beforeNoConfirm = dialogs.length;
-await tap(coach.getByText("Set all", { exact: true }), "Set all button");
-await coach.waitForTimeout(500);
-await tap(coach.getByText("Cancelled — Rain", { exact: true }), "menu → Cancelled — Rain");
+const beforeRain = dialogs.length;
+await choose(card, "Rained out");
 await coach.waitForTimeout(700);
-check("No confirm dialog on an all-unmarked screen", dialogs.length === beforeNoConfirm);
-text = await dumpText(coach);
-check("One tap set every student to Cancelled (Rain)",
-  (await unmarkedOnMarking(coach)) === 0 && /Reason:/.test(text));
+check("No confirm dialog on an all-unmarked lesson", dialogs.length === beforeRain);
+check("One tap set every student to Rained out",
+  (await unmarkedOnMarking(card)) === 0 && /All 2 children: rained out/.test(await card.innerText()) && (await saveLabel(card)) === "Save: rained out");
 await coach.screenshot({ path: shot("setall-cancelled-rain.png"), fullPage: true });
 
-await tap(coach.getByText("Save Attendance", { exact: true }), "Save Attendance");
-await pollUntil(() => sql(`
-  SELECT count(*) > 0 FROM attendance a
-    JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
-    JOIN classes c ON c.id = ls.class_id
-   WHERE c.title = 'Saturday Beginners' AND ls.session_date = DATE '${missingIso}'`) === "t");
-await settles(coach, () => location.pathname === "/schedule");
+await saveMarks(card);
+await pollUntil(() => marksSaved() === "cancelled_rain/2");
+check("DB: Rained out is saved as cancelled_rain for both, and the lesson itself is not cancelled",
+  marksSaved() === "cancelled_rain/2" && sessionState() === "1/0", `${marksSaved()} · sessions ${sessionState()}`);
 await coach.goto(`${EXPO}/schedule`);
-await untilText(coach, "Today ·");
-text = await dumpText(coach);
-check(`After bulk save, ${missingLabel} clears the unmarked backlog`, !/Needs marking/.test(text));
+text = await todayText(coach);
+check(`After bulk save, ${missingLabel} clears the unmarked backlog`,
+  !(await pastLessons(coach, todayIso)).some((l) => l.classId === CLASS_ID && l.iso === missingIso) && !/not marked/.test(text));
+
+await coach.goto(`${EXPO}/classes/${CLASS_ID}/attendance?date=${missingIso}`);
+await untilText(coach, "Save: rained out", { visible: true });
+await choose(onTop(coach.getByTestId("mark-attendance-roster")), "Cancelled");
+await saveMarks(coach);
+await pollUntil(() => marksSaved() === "cancelled_coach/2");
+check("DB: changed to Cancelled, it is saved as cancelled_coach for both",
+  marksSaved() === "cancelled_coach/2" && sessionState() === "1/0", `${marksSaved()} · sessions ${sessionState()}`);
 
 await browser.close();
 

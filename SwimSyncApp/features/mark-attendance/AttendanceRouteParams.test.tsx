@@ -13,7 +13,8 @@ jest.mock("@/lib/lessonDates", () => ({
 
 jest.mock("@expo/vector-icons", () => {
   const { Text } = jest.requireActual("react-native");
-  return { Ionicons: (p: { name: string }) => <Text>{`icon:${p.name}`}</Text> };
+  const Glyph = (p: { name: string }) => <Text>{`icon:${p.name}`}</Text>;
+  return { Ionicons: Glyph, Feather: Glyph };
 });
 
 const mockReplace = jest.fn();
@@ -23,6 +24,7 @@ jest.mock("expo-router", () => ({
 }));
 
 jest.mock("./dao/markAttendance.repo", () => require("./testing/saveHarness").repoMock);
+jest.mock("./dao/children.repo", () => require("./testing/saveHarness").childrenMock);
 jest.mock("./dao/markAttendance.rpc", () => require("./testing/saveHarness").rpcMock);
 jest.mock("@/store/useAppStore", () => ({
   useAppStore: (sel: any) => sel(require("./testing/saveHarness").store),
@@ -62,13 +64,13 @@ beforeEach(() => {
 describe("Mark Attendance route params", () => {
   it("a sessionId in the URL is ignored: the session comes from class and date", async () => {
     render(<MarkAttendanceScreen />);
-    await screen.findByText("Save Attendance");
+    await screen.findByText("Mark Anna to save");
 
     expect(screen.getAllByText("Anna Tan")).toHaveLength(1);
     const present = screen.getAllByText("Present");
     expect(present).toHaveLength(1);
     fireEvent.press(present[0]);
-    fireEvent.press(screen.getByText("Save Attendance"));
+    fireEvent.press(screen.getByText("Save: 1 present"));
 
     await waitFor(() => expect(mockReplace).toHaveBeenCalledWith("/(coach)/schedule"));
     const written = calls.filter((c) => c.fn === "upsertAttendance");
