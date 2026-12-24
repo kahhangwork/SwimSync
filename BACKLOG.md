@@ -65,13 +65,6 @@ dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER
 The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
 Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
 
-#### High priority: two security gaps
-
-Put first by the user on 2026-12-24. Both need a migration, so each is live by 30 December or waits until December is billed. Building either still needs the user's go-ahead.
-
-1. *A child's active status can be changed outside the proper steps* (**S**): the wider of the two, because any parent could do it today.
-2. *A family that left a school can still order its packages through the database* (**S**): nobody can do it today, because no school with an ended membership has a package on sale.
-
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
@@ -434,6 +427,20 @@ Notification Preferences buttons were **removed** from coach Settings and parent
 as dead stubs; `docs/ARCHITECTURE.md` §12 has the restore notes. Don't re-add the button until there's
 a real feature behind it.
 
+#### Push notification list
+**The running list** (user, 2026-12-24). When a decision says "push will do this later", add a row here in the same change. Every row waits for
+the phone app. The last column is what happens until then.
+
+| Who | When | Asked for in | Until then |
+|---|---|---|---|
+| Coach | A progress update is due for a child | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Number on the Students tab (planned) |
+| Parent | The school shares a progress update | [Wave 18 plan](docs/plans/WAVE18_PROGRESS_PLAN.md), user 2026-12-24 | Line on Home until opened (planned) |
+| Parent | An invoice is ready | *Push notifications* above | WhatsApp queue |
+| Parent | Attendance is marked | *Push notifications* above | Shown in the app |
+| Parent | An invoice is still unpaid | *Automated reminder workflows* below. Also needs cron | WhatsApp queue |
+| Parent | A package is running low | *The UNPROMPTED parent low-balance nudge*. Also needs cron | The admin sends a renewal offer |
+| Parent | A referral reward is about to expire | *Three more settled 2026-08-16* above. Also needs cron | Nothing |
+
 ### Automated reminder workflows — **M** `[MVP-excluded]` `[Phase 3]`
 Scheduled, rules-driven nudges (e.g. "invoice unpaid after 7 days") rather than one-off
 sends.
@@ -448,15 +455,6 @@ constraint is the real gate here, not the feature.
 ---
 
 ## Admin and operations
-
-### Same-name people in pickers
-
-**S** [2026-12-22]
-
-Trials and Make-ups show the birthday beside a name two children share. The lesson page and the coach, family and package sale pickers
-still show names only. Check each, and give a repeated name something to tell it apart. `lib/childLabels.ts` already does it for children.
-
-**Why** — Choosing the wrong child books and bills the wrong family.
 
 ### Bulk database tests can stall CI
 
@@ -485,12 +483,75 @@ One admin moves a class to a new coach while another disables the old coach. The
 
 **Notes:** `disable_coach` reads the classes without locking them. Add `FOR UPDATE` to its class loop. Found by review, not reproduced.
 
+### Restoring a holiday leaves its credit notes behind — **S** `[2026-12-24]`
+**Money.** *Void lessons* on a holiday replaces that day's marks, and makes a credit note for each lesson already invoiced. *Restore* only deletes the holiday marks.
+The earlier marks don't come back and the credit notes stay.
+
+**Why:** if the wrong day is voided and restored, the families keep credit for lessons that ran, so the school loses that money.
+
+**Notes:** found by reading the code, not reproduced. `unmark_day_holiday` deletes the marks, and credit notes are only handled when a mark is updated
+(`handle_attendance_update`). Also, removing a voided holiday from the list leaves its lessons voided and takes the *Restore* button away. Needs a migration. Until
+then, void the credit notes by hand, as the guide *Public holidays* says.
+
 ### A price saved while invoices are being made can miss that run — **S** `[2026-12-23]`
 Generate reads the prices once. A price changed after that, and before the run finishes, is not on that run's invoices.
 
 **Why:** the invoice shows the old price and can't be edited afterwards, only credited. Do this one first: it is the only gap in this group that can put a wrong amount on an invoice.
 
 **Notes:** older than the price and coach split. `set_class_price` checks for issued invoices, but can't see a run in progress. Let one wait for the other, per school.
+
+### A coach is never paid for a lesson marked after the month is paid — **S** `[2026-12-24]`
+**Money.** If a lesson is first marked, or changed to Present, after that month's pay is marked paid, the class's own coach never gets paid for it.
+
+**Why:** the coach loses the pay, and nothing on screen says so. *Mark paid* promises that a later correction goes on the next month.
+
+**Notes:** proven on the local database on 2026-12-24, in tests that were rolled back: a lesson worth S$45.00 added S$0 to the next month, both ways. A lesson
+that was already in the paid month does carry, up or down. The last loop of `generate_coach_payouts` looks only at `session_coaches` and shadow coaches, so it
+misses a coach whose claim comes from the class itself (`coach_attribution_kind` = `terms`). Needs a migration. Fix it together with the next item, which changes
+the same function. Then change the warning in the guide *Pay your coaches*. Until then, mark every lesson before pressing *Mark paid*.
+
+### Changing how long a class lasts changes coach pay for past lessons — **M** `[2026-12-24]`
+**Money.** Coach pay is worked out from the class's times as they are now, not from the times when the lesson ran.
+
+**Why:** shorten a class from 60 to 45 minutes, and the next payroll takes money back for lessons already paid. Lengthen it, and coaches are paid extra for old lessons.
+
+**Notes:** found by reading the code, not reproduced. `session_pay_amount` uses `classes.end_time - start_time`, and `generate_coach_payouts` prices every paid
+lesson again on each run. `lesson_sessions` has its own start and end time, so check that those are filled in and right for old lessons before using them. Needs a
+migration. The guide *Add, edit or retire a class* warns about it.
+
+### Turning off rain pay takes it back from months already paid — **S** `[2026-12-24]`
+**Money.** The rain setting in *Coach pay rules* has no start date, so a change also applies to lessons already paid.
+
+**Why:** a school that turns it off for the future takes back rain pay its coaches already received.
+
+**Notes:** found by reading the code, not reproduced. `session_pays_coach` reads `tenants.rain_pays_coach` as it is now. Give the setting a start date, or don't price
+paid lessons again when only this setting changed. Needs a migration. The guide *Pay your coaches* warns about it.
+
+### A lesson paid outside SwimSync can still be invoiced — **S** `[2026-12-24]`
+**Money.** The admin records a lesson of a child with no parent account as *Paid outside SwimSync* or *Write off*. If the parent joins before that month closes, the next
+Generate puts the same lesson on their invoice.
+
+**Why:** the family is asked to pay twice.
+
+**Notes:** found by reading the code, not reproduced. The billing engine reads `student_settlements` only for children with no parent (`domain/unclaimed.ts`). `tally.ts`
+doesn't check it when it adds a linked child's lessons. The guide *Make the monthly invoices* warns about it.
+
+### Cancelling a trial or make-up that is already marked can change its price — **S** `[2026-12-24]`
+**Money.** *Cancel* still works on today's bookings after they are marked. The mark and its charge stay, but billing no longer knows it was a trial or a make-up.
+
+**Why:** a paid trial is then billed at the class's normal price, and a make-up at the price of the class the child joined.
+
+**Notes:** found by reading the code, not reproduced. `cancel_trial_booking` and `cancel_makeup_booking` don't look at attendance. Refuse the cancel once the child is
+marked, and say to change the mark first. Needs a migration. The guides *Book a trial* and *Book a make-up* warn about it.
+
+### A shadow coach can't be ended once their first month is paid — **S** `[2026-12-24]`
+If a coach started shadowing a class in a month whose coach pay is marked paid, *End* is refused. Disabling that coach is refused too.
+
+**Why:** the coach stays on the class and keeps being paid as a shadow, unless each lesson is unticked by hand. They also can't become that class's coach.
+
+**Notes:** found by reading the code, not reproduced. `end_class_shadow` checks the end date, but the trigger function `class_shadow_guard` checks the start month on every
+update. For an update that only sets the end date, it should check the end date. A comment in the disable migration calls its refusal intended, so decide that
+case first. Needs a migration. The guide *When a coach leaves* warns about it.
 
 ### Pay can be recalculated just after it is marked paid — **S** `[2026-12-23]`
 If payroll is running when someone presses Mark paid, the payout stays Paid but its amount and lessons can still change.
@@ -513,11 +574,6 @@ Seven known gaps, none seen happening.
 5. A make-up child who also joined the visited class is billed at that class's price, but `set_class_price` looks only at the home class.
 6. A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
 7. `set_class_terms` is still used by `disable_coach` and old browser tabs. Close it to the apps once those tabs are gone.
-
-### Wording gaps when setting a class price — **S** `[2026-12-23]`
-A price like 30.555 only greys the button, with no reason. The S$0 message on Generate doesn't mention lessons of children with no parent account.
-
-**Why:** the admin can't tell what to fix.
 
 ### Nobody is emailed when an automatic run stops for a S$0 class — **S** `[2026-12-23]`
 Unmarked lessons send a "billing is blocked" email. A S$0 class doesn't.
@@ -623,24 +679,6 @@ In the parent app a lesson someone else covered still shows the class's own coac
 
 **Notes:** a parent's account can't read who covered a lesson. Give it a narrow read of the name only, never pay.
 
-### A family that left a school can still order its packages through the database — **S** `[2026-12-24]`
-**High priority: security** (user, 2026-12-24).
-
-The app no longer offers them, but the rule `parent_in_tenant()` accepts a membership that has ended.
-
-**Why:** a parent could pay a school they have left. Nobody can today: on 2026-12-24 no school with an ended membership had a package on sale.
-
-**Notes:** other rules use the same function, so check each before narrowing it. Give packages their own check instead if one needs the old meaning.
-
-### A child's active status can be changed outside the proper steps — **S** `[2026-12-24]`
-**High priority: security** (user, 2026-12-24).
-
-A parent, or whoever created the record, can change `is_active` and `assignment_status` on a child through the API. No screen does this.
-
-**Why:** the child would read as inactive while still in a class. Setting a child inactive is for admins only (user, 2026-12-24), and `set_students_active()` already refuses a coach.
-
-**Notes:** `students_update` allows every column. Grant only the columns a parent edits, as other tables do. Production had no child created by a coach on 2026-12-24.
-
 ### Small parent app gaps — **S** `[2026-12-24]`
 - A paid package the school later cancels is not in *Past payments*. The old app hid it too.
 - When one shared package lesson is left and two children swim the same day, the app guesses who uses it. The database gives it to whoever is marked first.
@@ -721,6 +759,14 @@ The admin ones are fixed (2026-12-24). Left:
 
 **Notes:** for the first, open the 9:00 lesson again after the page reload, check that both children are unmarked, and leave it open while the admin's mark goes in.
 Whether the app gets this right is not checked, so it may turn up a real bug. Raised by the outside review of `0ad29320`.
+
+### Deleting a member of staff re-dates the grades they gave — **S** `[2026-12-24]`
+
+Deleting a person's login empties `graded_by` on their grades, and `enforce_skill_progress_tenant()` treats that as a new grade: `graded_at` becomes now.
+
+**Why:** the grade would look as if it was given today. The admin panel refuses to delete anyone who has graded, so it takes the Supabase dashboard or direct SQL.
+
+**Notes:** the grade history is not affected (`student_history.test.sql`). Keep `graded_at` when only `graded_by` changes.
 
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.

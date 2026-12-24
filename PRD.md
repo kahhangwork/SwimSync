@@ -1581,7 +1581,8 @@ created, and the lesson could never be billed again.
 
 If a run would bill a lesson at a class price of S$0, it makes **no invoices** and closes nothing. There is **no override**. Generate lists each class with its day,
 time, coach, number of lessons and first lesson. Someone with Edit on both Billing and Pricing can type the price there. It starts from that first lesson, and
-they press Generate again. Anyone else is told who to ask. A free trial, a trial at its own rate, a lesson paid by a package and a family already
+they press Generate again. Anyone else is told who to ask. *(implemented 2026-12-24)* A price that can't be used, such as 30.555, says what to
+type, here and on the class form. The message also names children with no parent account, whose lessons the counts leave out. A free trial, a trial at its own rate, a lesson paid by a package and a family already
 invoiced for the month don't stop it. If an automatic run stops for this, nobody is emailed (`BACKLOG.md`).
 
 #### An invoice keeps the name it was issued with *(implemented 2026-07-19)*
@@ -2223,6 +2224,9 @@ part that earns the table: a ladder sorted alphabetically puts "Advanced" above
 | Places a child on it | The business's **admin** |
 | Sees it | The child's **coach** (roster) and their **parent** (child profile), read-only |
 
+*(implemented 2026-12-24)* The database refuses a level change from anyone else, a parent on their own child included, and it keeps
+every level and grade change with its date and who made it. No screen shows that history yet (Wave 18).
+
 The coach deliberately has **no write path**. Granting coaches `UPDATE` on students to set
 a level would also let them edit names, dates of birth and notes, because row-level
 security is row-level, not column-level — the same reasoning that made closing an enrolment
@@ -2519,7 +2523,7 @@ cash paid always equals value granted — nothing to reconcile.
   add by hand or **import a data.gov.sg CSV**), and it still hides holiday dates from the
   parent's upcoming-lessons list. What changed is the mechanism: on the Holidays page the
   admin presses **Void lessons** for a date. Each row counts voided student attendance records.
-  Admins can search by holiday name, ISO date or the day as the table shows it ("25 Dec", "Fri 25 Dec 2026", "Dec 2026") *(2026-12-24)* and combine date, holiday and attendance filters across all pages.
+  Admins can search by holiday name, ISO date or the day as the table shows it ("25 Dec", "Fri 25 Dec 2026", "Dec 2026") *(2026-12-24)*, and combine date, holiday and attendance filters across all pages. A search that reads as a date matches the date only, so a holiday whose name holds another date isn't found by it, and a wrong weekday is ignored.
   **Restore** undoes the void. Operations editors remove a holiday through **More actions → Remove**.
   The days a voided holiday adds are set on **Settings → Packages for sale** and need Packages Edit. Voiding marks every scheduled
   lesson that day — for every class still running on that date, judged by its **SGT
@@ -3107,7 +3111,8 @@ is in*. **Which class is "home" is asked, not guessed, once a child has more tha
 *(implemented 2026-08-11)*: it is snapshotted onto the booking and therefore decides both
 the price and the package category, so a derived answer would have been an arbitrary one.
 A child with a single class is not asked. *(implemented 2026-12-23)* On Make-ups and Trials, a name two children share shows the birthday beside
-it, or "no birthday", in the booking search, the lists and Convert. Until all the children have loaded, only a name repeated among the bookings gets one. *(implemented 2026-12-22)* Every admin class picker
+it, or "no birthday", in the booking search, the lists and Convert. Until all the children have loaded, only a name repeated among the bookings gets one. *(implemented 2026-12-24)* The lesson page, Record a sale and Change child show the birthday the same
+way. Coaches, families and admins who share a name show their email wherever one is picked: class forms, Assign class, substitutes, sales, new owner and the Calendar's coach filter. *(implemented 2026-12-22)* Every admin class picker
 (Make-ups, Attendance make-ups, Trials, Add student, Add class and Substitutes) lists classes
 alphabetically and adds weekday and start time to repeated titles. Substitutes also adds the
 coach if those still match. The Attendance dialog names the missed class the same way. Classes that still look identical, including when assigning an

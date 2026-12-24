@@ -357,6 +357,9 @@ jobs:
       - name: Drawing a lesson while it is corrected or invoiced charges it once (two sessions)
         run: supabase/tests/http/package_draw_race.sh
 
+      - name: Child history stays right when a level is deleted or a child merged at the same moment (two sessions)
+        run: supabase/tests/http/student_history_race.sh
+
       - name: Absence notices and Not received — a save at the same moment is refused, not lost
         run: supabase/tests/http/notice_payment_race.sh
 
