@@ -146,6 +146,14 @@ BEGIN
 END;
 $function$;
 
+ALTER POLICY audit_log_select ON public.audit_log USING (
+  is_platform_admin()
+  OR (has_admin_area(tenant_id, 'operations', 'view')
+      AND (action <> ALL (ARRAY['payment_tag_changed', 'payment_tag_failed'])
+           OR has_admin_area(tenant_id, 'billing', 'view')
+           OR has_admin_area(tenant_id, 'packages', 'view'))));
+
+DROP FUNCTION admin_tables.entity_label(text);
 DROP FUNCTION admin_tables.class_changes();
 DROP FUNCTION admin_tables.class_prices();
 DROP FUNCTION admin_tables.holds_class_price(jsonb,jsonb);

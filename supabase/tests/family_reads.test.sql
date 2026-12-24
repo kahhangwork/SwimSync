@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(24);
+SELECT plan(27);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -105,6 +105,22 @@ SELECT is(pg_temp.coaches(), '60=First Coach 61=Later Coach', 'a lesson still to
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 
 RESET ROLE;
+SELECT pg_temp.as_user(16);
+SAVEPOINT moved;
+SELECT reassign_student_tenant(pg_temp.sid(50), pg_temp.sid(2), jsonb_build_object('from_tenant_id', pg_temp.sid(1),
+  'enrolment_ids', NULL, 'credit', NULL, 'stranded_credit', NULL));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user(20);
+SELECT is(pg_temp.coaches(), '60=First Coach 61=Later Coach 62=Substitute', 'a child who moved school keeps their old lessons');
+RESET ROLE;
+SELECT pg_temp.as_user(16);
+SELECT suspend_tenant(pg_temp.sid(1));
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user(20);
+SELECT is(pg_temp.coaches(), 'none', 'but no names once the old school is suspended');
+SELECT is(pg_temp.prices(), 'none', 'and no prices from it');
+RESET ROLE;
+ROLLBACK TO moved;
 SELECT pg_temp.as_user(16);
 SELECT suspend_tenant(pg_temp.sid(1));
 SET LOCAL ROLE authenticated;

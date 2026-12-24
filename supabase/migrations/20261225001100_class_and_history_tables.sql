@@ -40,8 +40,33 @@ BEGIN
 END;
 $function$;
 
-REVOKE ALL ON FUNCTION admin_tables.holds_class_price(jsonb,jsonb), admin_tables.class_prices(), admin_tables.class_changes() FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION admin_tables.holds_class_price(jsonb,jsonb), admin_tables.class_prices(), admin_tables.class_changes() TO authenticated;
+CREATE FUNCTION admin_tables.entity_label(p_type text)
+ RETURNS text
+ LANGUAGE sql
+ IMMUTABLE
+ SET search_path TO ''
+AS $function$
+  SELECT CASE p_type
+    WHEN 'Tenant' THEN 'Business'
+    WHEN 'TenantRole' THEN 'Role'
+    WHEN 'ParentTenant' THEN 'Family'
+    WHEN 'lesson_session' THEN 'Lesson'
+    WHEN 'credit_note' THEN 'Credit note'
+    WHEN 'parent_package' THEN 'Package'
+    WHEN 'referral' THEN 'Referral'
+    ELSE p_type END
+$function$;
+
+REVOKE ALL ON FUNCTION admin_tables.holds_class_price(jsonb,jsonb), admin_tables.class_prices(), admin_tables.class_changes(), admin_tables.entity_label(text) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION admin_tables.holds_class_price(jsonb,jsonb), admin_tables.class_prices(), admin_tables.class_changes(), admin_tables.entity_label(text) TO authenticated;
+
+ALTER POLICY audit_log_select ON public.audit_log USING (
+  is_platform_admin()
+  OR (has_admin_area(tenant_id, 'operations', 'view')
+      AND (action <> ALL (ARRAY['payment_tag_changed', 'payment_tag_failed'])
+           OR has_admin_area(tenant_id, 'billing', 'view')
+           OR has_admin_area(tenant_id, 'packages', 'view'))
+      AND (action <> 'rain_pay_changed' OR has_admin_area(tenant_id, 'wages', 'view'))));
 
 CREATE OR REPLACE FUNCTION public.class_table(p_query jsonb, p_column text DEFAULT ''::text, p_show_retired boolean DEFAULT false)
  RETURNS jsonb
@@ -146,7 +171,7 @@ BEGIN
       UNION ALL
       SELECT * FROM admin_tables.class_changes() WHERE NOT sees_price
     ) a LEFT JOIN public.profiles p ON p.id=a.actor_id
-    WHERE (p_entity='All' OR a.entity_type=p_entity)
+    WHERE (p_entity='All' OR p_entity IN (a.entity_type,admin_tables.entity_label(a.entity_type)))
       AND (p_from IS NULL OR a.created_at >= (p_from::timestamp AT TIME ZONE 'Asia/Singapore'))
       AND (p_to IS NULL OR a.created_at < ((p_to+1)::timestamp AT TIME ZONE 'Asia/Singapore'))
   ), described AS (
@@ -158,19 +183,23 @@ BEGIN
       CASE WHEN jsonb_typeof(a.old_value)='object' THEN a.old_value END AS before_row,
       CASE WHEN jsonb_typeof(a.new_value)='object' THEN a.new_value END AS after_row
     FROM scoped a
-  ), expanded AS (
+  ), named AS (
     SELECT d.*,
+      CASE WHEN before_row IS NOT NULL AND after_row IS NOT NULL THEN 'Changed'
+        WHEN before_row IS NOT NULL THEN 'Removed' WHEN after_row IS NOT NULL THEN 'Created'
+        ELSE '—' END AS kind,
       CASE action
         WHEN 'holiday_voided' THEN 'Holiday voided'
         WHEN 'holiday_restored' THEN 'Holiday restored'
         WHEN 'substitute_assigned' THEN 'Substitute assigned'
         WHEN 'substitute_changed' THEN 'Substitute changed'
-        WHEN 'substitute_removed' THEN 'Substitute removed'
-        ELSE (CASE WHEN before_row IS NOT NULL AND after_row IS NOT NULL THEN 'Changed'
-          WHEN before_row IS NOT NULL THEN 'Removed' WHEN after_row IS NOT NULL THEN 'Created'
-          ELSE '—' END)||' '||entity_type END AS what_label,
+        WHEN 'substitute_removed' THEN 'Substitute removed' END AS event
+    FROM described d
+  ), expanded AS (
+    SELECT d.*,coalesce(event,kind||' '||entity_type) AS what_stored,
+      coalesce(event,kind||' '||admin_tables.entity_label(entity_type)) AS what_label,
       diff.first_field,diff.options,diff.details
-    FROM described d CROSS JOIN LATERAL (
+    FROM named d CROSS JOIN LATERAL (
       SELECT min(k COLLATE "C") AS first_field,
         jsonb_agg(jsonb_build_array(k,k) ORDER BY k COLLATE "C") AS options,
         string_agg(concat_ws(' ',k,before_row->>k,after_row->>k),' ') AS details
@@ -188,10 +217,11 @@ BEGIN
       'options',jsonb_build_object(
         'created_at',jsonb_build_array(jsonb_build_array(day_label,day_label)),
         'actor',jsonb_build_array(jsonb_build_array(actor_id,actor_label)),
-        'what',jsonb_build_array(jsonb_build_array(what_label,what_label)),
+        'what',jsonb_build_array(jsonb_build_array(what_stored,what_label))||
+          CASE WHEN p_column='what' THEN '[]'::jsonb ELSE jsonb_build_array(jsonb_build_array(what_label)) END,
         'change',coalesce(options,jsonb_build_array(jsonb_build_array(action,action))))) AS item
     FROM expanded
-    WHERE term='' OR strpos(lower(actor_label),term)>0 OR strpos(lower(what_label),term)>0
+    WHERE term='' OR strpos(lower(actor_label),term)>0 OR strpos(lower(what_label),term)>0 OR strpos(lower(what_stored),term)>0
       OR strpos(day_label,term)>0 OR strpos(lower(action),term)>0 OR strpos(lower(details),term)>0
   )
   SELECT admin_tables.page(p_query,p_column,jsonb_agg(item),(SELECT count(*) FROM scoped))

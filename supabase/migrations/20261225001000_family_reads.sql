@@ -32,6 +32,7 @@ AS $function$
     JOIN profiles p ON p.id = k.profile_id
    WHERE ls.id = ANY (p_session_ids)
      AND ls.session_date <= app_today()
+     AND parent_has_child_in_class(ls.class_id)
      AND EXISTS (SELECT 1 FROM attendance a
                   WHERE a.lesson_session_id = ls.id
                     AND a.student_id IN (SELECT ps.student_id FROM parent_students ps
