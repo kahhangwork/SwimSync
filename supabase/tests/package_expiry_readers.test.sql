@@ -6,11 +6,14 @@ SELECT plan(3);
 CREATE TEMP TABLE reviewed (fn TEXT PRIMARY KEY, undated TEXT NOT NULL CHECK (length(undated) > 10));
 INSERT INTO reviewed VALUES
   ('admin_tables.backlog_source(uuid, date, date)', 'reads only through the two functions that decide'),
+  ('private.absence_packages(uuid, uuid, uuid, date, timestamp with time zone, timestamp with time zone)', 'charges a miss to it only while it had no end date'),
+  ('private.package_undated_at(uuid, boolean, timestamp with time zone)', 'says whether it had an end date when the lesson started'),
+  ('private.settle_absences(uuid, jsonb)', 'takes one lesson for a miss without notice'),
   ('public.apply_cancel_reconcile(uuid, date)', 'keeps the extension records of an undated package'),
   ('public.apply_holiday_reconcile(date[])', 'keeps the extension records of an undated package'),
   ('public.assert_package_kind_free(uuid, uuid, boolean)', 'an undated package counts while it has lessons left'),
   ('public.book_trial(uuid, date, uuid)', 'already treats a missing end date as open'),
-  ('public.derive_package_product_validity()', 'refuses it from a signed-in user until B2'),
+  ('public.derive_package_product_validity()', 'fills in weeks and months, which an undated package keeps as a placeholder'),
   ('public.draw_previewed_lessons(uuid, date, date, text)', 'reads the end date only to lock packages in draw order'),
   ('public.enforce_parent_package_lifecycle()', 'copies, removes and restores it'),
   ('public.extend_package(uuid, integer, text)', 'refuses an undated package'),
@@ -32,6 +35,7 @@ INSERT INTO reviewed VALUES
   ('public.reassign_package_child(uuid, uuid)', 'rechecks holidays, which never choose an undated package'),
   ('public.record_carried_over_package(uuid, uuid, date, integer, uuid)', 'skips the expired check'),
   ('public.restore_day_holiday(uuid, date)', 'takes a lesson back from an undated package too'),
+  ('public.set_package_end_date_removed(uuid, boolean)', 'removes and restores it'),
   ('public.student_package_coverage()', 'runs low by lesson count only'),
   ('public.student_table_choices(jsonb, text)', 'shows No end date'),
   ('public.suggest_package_start(uuid, uuid, uuid)', 'forecasts from lessons left, or today without classes'),

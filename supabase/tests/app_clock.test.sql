@@ -156,7 +156,6 @@ $$, $$
     ('enforce_skill_progress_tenant', 1),
     ('enrolment_start_bounds', 1),
     ('generate_coach_payouts', 1),
-    ('handle_attendance_update', 11),
     ('handle_new_user', 2),
     ('mark_payout_paid', 1),
     ('merge_students', 1),

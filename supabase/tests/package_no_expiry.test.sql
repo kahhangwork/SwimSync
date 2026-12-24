@@ -52,10 +52,10 @@ SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"9e100000-0000-0000-0000-000000000001","role":"authenticated"}';
 SELECT ok(has_admin_area('9e000000-0000-0000-0000-000000000001','packages','edit'),
   'PRECONDITION: the admin may edit packages');
-SELECT throws_ok($$
+SELECT lives_ok($$
   INSERT INTO package_products (tenant_id, name, lesson_count, rate_per_lesson, validity_weeks, no_expiry)
-  VALUES ('9e000000-0000-0000-0000-000000000001','Mine',5,30.00,5,true)
-$$, '23514', 'A package without an end date cannot be offered yet.', 'an admin cannot offer a product without an end date');
+  VALUES ('9e000000-0000-0000-0000-000000000001','Mine open',5,30.00,5,true)
+$$, 'an admin can offer a product without an end date');
 SELECT lives_ok($$
   INSERT INTO package_products (tenant_id, name, lesson_count, rate_per_lesson, validity_weeks)
   VALUES ('9e000000-0000-0000-0000-000000000001','Mine',5,30.00,5)
@@ -94,10 +94,10 @@ $$, 'a parent requests the undated product without naming the setting');
 
 SET LOCAL "request.jwt.claims" TO '{"sub":"9e100000-0000-0000-0000-000000000003","role":"authenticated"}';
 SELECT ok(is_platform_admin(), 'PRECONDITION: signed in as the platform admin');
-SELECT throws_ok($$
+SELECT lives_ok($$
   INSERT INTO package_products (tenant_id, name, lesson_count, rate_per_lesson, validity_weeks, no_expiry)
   VALUES ('9e000000-0000-0000-0000-000000000001','Platform',5,30.00,5,true)
-$$, '23514', 'A package without an end date cannot be offered yet.', 'a platform admin cannot offer one either');
+$$, 'a platform admin can offer one too');
 SELECT throws_ok($$
   UPDATE parent_packages SET no_expiry = true WHERE id = '9e300000-0000-0000-0000-000000000001'
 $$, '23514', 'A package''s end date is removed or restored by the system, not edited directly.',

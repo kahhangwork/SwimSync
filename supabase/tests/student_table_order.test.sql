@@ -133,7 +133,7 @@ SELECT is(
 
 SELECT is(
   public.student_table_page(pg_temp.student_query('{"offset":2000}')),
-  '{"rows":[],"total":1004,"offset":2000,"totals":{"active":1012,"inactive":0,"all":1012},"unclaimedCount":1004}'::jsonb,
+  '{"rows":[],"total":1004,"offset":2000,"totals":{"active":1012,"inactive":0,"all":1012},"unclaimedCount":1004,"missedCount":0}'::jsonb,
   'empty page retains requested offset, exact search count and global totals'
 );
 

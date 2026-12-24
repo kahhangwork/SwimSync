@@ -2,7 +2,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(92);
+SELECT plan(96);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -125,6 +125,13 @@ VALUES ('e5aa0000-0000-0000-0000-000000000001','e5aa0000-0000-0000-0000-00000000
 INSERT INTO absence_notices (tenant_id, student_id, class_id, session_date, scheduled_start, source, received_at, recorded_by)
 VALUES ('e5bb0000-0000-0000-0000-000000000001','e5bb0000-0000-0000-0000-000000000021','e5bb0000-0000-0000-0000-000000000011','2026-08-15',
        '2026-08-15 10:00+08','school', app_now(), 'e5bb0000-0000-0000-0000-0000000000a1');
+INSERT INTO absence_charge_terms (tenant_id, enabled, notice_hours, changed_by)
+VALUES ('e5aa0000-0000-0000-0000-000000000001', false, 4, 'e5aa0000-0000-0000-0000-0000000000a1'),
+       ('e5bb0000-0000-0000-0000-000000000001', false, 4, 'e5bb0000-0000-0000-0000-0000000000a1');
+INSERT INTO absence_decisions (attendance_id, tenant_id, lesson_session_id, student_id, starts_at, reason, first_marked_at)
+SELECT a.id, s.tenant_id, a.lesson_session_id, a.student_id, app_now(), 'setting_off', app_now()
+  FROM attendance a JOIN students s ON s.id = a.student_id
+ WHERE s.tenant_id IN ('e5aa0000-0000-0000-0000-000000000001', 'e5bb0000-0000-0000-0000-000000000001');
 
 INSERT INTO invoices (tenant_id, id, parent_id, billing_month, gross_amount, credit_applied, net_amount, status)
 SELECT 'e5aa0000-0000-0000-0000-000000000001','e5aa0000-0000-0000-0000-000000000051', p.id,'2026-07',40,0,40,'outstanding'
@@ -238,6 +245,10 @@ SELECT is((SELECT COUNT(*)::int FROM trial_bookings), 2,
   'control: trial bookings from both tenants');
 SELECT is((SELECT COUNT(*)::int FROM absence_notices), 2,
   'control: absence notices from both tenants');
+SELECT is((SELECT COUNT(*)::int FROM absence_charge_terms), 2,
+  'control: missed lesson settings from both tenants');
+SELECT is((SELECT COUNT(*)::int FROM absence_decisions), 2,
+  'control: missed lesson decisions from both tenants');
 SELECT is((SELECT COUNT(*)::int FROM makeup_bookings), 2,
   'control: make-up bookings from both tenants');
 SELECT is((SELECT COUNT(*)::int FROM classes), 4,
@@ -350,6 +361,10 @@ SELECT is((SELECT COUNT(*)::int FROM trial_bookings), 1,
   'trial bookings: K only');
 SELECT is((SELECT COUNT(*)::int FROM absence_notices), 1,
   'absence notices: K only');
+SELECT is((SELECT COUNT(*)::int FROM absence_charge_terms), 1,
+  'missed lesson settings: K only');
+SELECT is((SELECT COUNT(*)::int FROM absence_decisions), 1,
+  'missed lesson decisions: K only');
 SELECT is((SELECT COUNT(*)::int FROM makeup_bookings), 1,
   'make-up bookings: K only');
 SELECT is((SELECT COUNT(*)::int FROM classes), 2,
@@ -569,6 +584,8 @@ SELECT is(
         AND (COALESCE(p.qual, '') || ' ' || COALESCE(p.with_check, '')) ~ ('\m' || h.proname || '\('))
    SELECT COALESCE(string_agg(arm, ', ' ORDER BY arm), '') FROM arms
     WHERE arm <> ALL (ARRAY[
+    'absence_charge_terms.absence_charge_terms_select',
+    'absence_decisions.absence_decisions_select',
     'absence_notices.absence_notices_select',
     'attendance.attendance_select',
     'class_categories.class_categories_select',

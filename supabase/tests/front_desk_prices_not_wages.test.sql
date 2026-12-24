@@ -78,7 +78,7 @@ SELECT is((SELECT COALESCE(string_agg(DISTINCT p.proname, ', ' ORDER BY p.pronam
             WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
               AND p.prosrc ~ '\m(coach_rates|coach_payouts|coach_payout_items|session_pay_overrides|class_rate_overrides|coach_rate_on|session_pay_amount|session_carried_for_coach)\M'
               AND has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  'accounting_summary, assign_class_shadow, disable_coach, end_class_shadow, generate_coach_payouts, mark_payout_paid, platform_tenant_overview, restore_day_holiday, session_pays_coach, set_class_coach, set_class_length, set_rain_pay',
+  'accounting_summary, assign_class_shadow, disable_coach, end_class_shadow, generate_coach_payouts, mark_payout_paid, platform_tenant_overview, restore_day_holiday, session_pays_coach, set_class_coach, set_class_length, set_class_terms, set_rain_pay',
   'every signed-in function that touches coach pay is on this list — before adding one, prove it refuses a role without Wages');
 
 SELECT * FROM finish();
