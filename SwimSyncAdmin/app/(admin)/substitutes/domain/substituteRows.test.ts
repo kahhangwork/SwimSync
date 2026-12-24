@@ -27,9 +27,9 @@ describe("mapClasses", () => {
 describe("mapCoaches", () => {
   it("flattens either embed shape with a fallback", () => {
     const rows = [
-      { id: "co1", profiles: { full_name: "Ana" } },
-      { id: "co2", profiles: [{ full_name: "Bo" }] },
-      { id: "co3", profiles: null },
+      { id: "co1", disabled_at: null, profiles: { full_name: "Ana" } },
+      { id: "co2", disabled_at: null, profiles: [{ full_name: "Bo" }] },
+      { id: "co3", disabled_at: null, profiles: null },
     ];
     expect(mapCoaches(rows)).toEqual([
       { id: "co1", name: "Ana" },

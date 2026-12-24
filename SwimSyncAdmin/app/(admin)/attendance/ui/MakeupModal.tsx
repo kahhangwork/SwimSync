@@ -63,7 +63,7 @@ export function MakeupModal({
             {makeupHosts.length === 0 && (
               <span className="mt-1 block text-label text-status-warning-text">
                 No other class of this kind to host the make-up. Create one, or
-                book it from the Makeups page.
+                book it from the Make-ups page.
               </span>
             )}
           </label>

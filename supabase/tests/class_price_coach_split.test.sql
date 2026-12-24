@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(59);
+SELECT plan(63);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES
@@ -67,7 +67,7 @@ SELECT is(set_class_price(pg_temp.u(101), 30, '2026-12-05', 0), NULL,
   'a forgotten S$0 price is set although December pay is settled and the class changed coach');
 SELECT is(pg_temp.line(101), '01-01 0.00 11, 12-05 30.00 11, 12-10 30.00 12',
   'both coaches'' lessons take the price, and each keeps their own lessons');
-SELECT is((SELECT price_per_lesson FROM classes WHERE id = pg_temp.u(101)), 30.00, 'the class shows the new price');
+SELECT is((SELECT price_per_lesson FROM admin_tables.class_prices() WHERE class_id = pg_temp.u(101)), 30.00, 'the class shows the new price');
 SELECT is(set_class_price(pg_temp.u(101), 40, '2026-12-20', 30), NULL, 'a price rise from today');
 SELECT is(set_class_price(pg_temp.u(101), 35, '2026-12-05', 30), '2026-12-19'::date, 'fixing an earlier price stops the day before the next price change');
 SELECT is(pg_temp.line(101), '01-01 0.00 11, 12-05 35.00 11, 12-10 35.00 12, 12-20 40.00 12', 'the price set from 20 Dec stays');
@@ -115,6 +115,31 @@ SET LOCAL ROLE authenticated;
 SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(104), 40, '2026-12-19', 35) $$, 'P0001',
   'lessons up to 19 Dec 2026 are already on invoices at S$35.00, so a new price can only start from 20 Dec 2026 or later',
   'a make-up in another class is billed at the home class''s price, so it counts');
+RESET ROLE;
+SAVEPOINT joined;
+INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at) VALUES (pg_temp.u(301), pg_temp.u(102), true, '2026-12-19 23:00+08');
+UPDATE invoice_items SET amount = 50 WHERE lesson_session_id = pg_temp.u(404);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 55, '2026-12-19', 50) $$, 'P0001',
+  'lessons up to 19 Dec 2026 are already on invoices at S$50.00, so a new price can only start from 20 Dec 2026 or later',
+  'a make-up child who joined the visited class by that day was billed at its price, so it counts there');
+SELECT lives_ok($$ SELECT set_class_price(pg_temp.u(104), 40, '2026-12-19', 35) $$, 'and no longer at the home class');
+RESET ROLE;
+ROLLBACK TO joined;
+UPDATE invoice_items SET amount = 50 WHERE lesson_session_id = pg_temp.u(404);
+INSERT INTO student_class_enrolments (student_id, class_id, is_active, enrolled_at) VALUES (pg_temp.u(301), pg_temp.u(102), true, '2026-12-20 00:30+08');
+SET LOCAL ROLE authenticated;
+SELECT lives_ok($$ SELECT set_class_price(pg_temp.u(102), 55, '2026-12-19', 50) $$, 'joining the day after leaves the guest at the home price');
+RESET ROLE;
+ROLLBACK TO joined;
+UPDATE invoice_items SET amount = 50, attendance_status = 'trial_paid' WHERE lesson_session_id = pg_temp.u(404);
+SET LOCAL ROLE authenticated;
+SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 55, '2026-12-19', 50) $$, 'P0001',
+  'lessons up to 19 Dec 2026 are already on invoices at S$50.00, so a new price can only start from 20 Dec 2026 or later',
+  'a paid trial is never billed at a home class''s price');
+RESET ROLE;
+ROLLBACK TO joined;
+SET LOCAL ROLE authenticated;
 SELECT is(set_class_price(pg_temp.u(103), 65, '2026-12-06', 60), '2026-12-07'::date, 'a lesson billed after the next price change does not lock the days before it');
 SELECT throws_ok($$ SELECT set_class_price(pg_temp.u(102), 60, '2026-12-21', 50) $$, 'P0001',
   'a price can start today or earlier, not in the future', 'tomorrow is refused');
@@ -158,7 +183,7 @@ SELECT lives_ok($$ SELECT set_class_coach(pg_temp.u(102), pg_temp.k(13), '2026-1
 SELECT throws_ok($$ SELECT set_class_coach(pg_temp.u(102), pg_temp.k(12), '2026-12-21', pg_temp.k(13)) $$, 'P0001',
   'a coach can start today or earlier, not in the future', 'a handover cannot be dated tomorrow');
 RESET ROLE;
-INSERT INTO class_shadow_coaches (class_id, coach_id, effective_from) VALUES (pg_temp.u(102), pg_temp.k(12), '2026-12-15');
+INSERT INTO class_shadow_coaches (class_id, coach_id, effective_from, effective_to) VALUES (pg_temp.u(102), pg_temp.k(12), '2026-12-15', '2026-12-20');
 SET LOCAL ROLE authenticated;
 SELECT is(set_class_coach(pg_temp.u(102), pg_temp.k(12), '2026-12-02', pg_temp.k(11)), '2026-12-08'::date,
   'a disabled coach, now a shadow from later on, can be named for past lessons up to the next change of coach');
@@ -210,8 +235,8 @@ SELECT results_eq($$ SELECT action, old_value, new_value - 'effective_from' - 'e
             ('class_price_changed', '{"price_per_lesson":30.00}', '{"price_per_lesson":35}'),
             ('class_price_changed', '{"price_per_lesson":30.00}', '{"price_per_lesson":40}') $$,
   'Change history keeps each change as one before and after, a price and a coach never in one row');
-SELECT is(has_function_privilege('anon', 'set_class_price(uuid,numeric,date,numeric)', 'EXECUTE')
-       OR has_function_privilege('anon', 'set_class_coach(uuid,uuid,date,uuid)', 'EXECUTE'), FALSE, 'nobody signed out can call either');
+SELECT is(has_function_privilege('anon', 'set_class_price(uuid,numeric,date,numeric,date)', 'EXECUTE')
+       OR has_function_privilege('anon', 'set_class_coach(uuid,uuid,date,uuid,date)', 'EXECUTE'), FALSE, 'nobody signed out can call either');
 
 SELECT * FROM finish();
 ROLLBACK;

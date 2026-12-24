@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { formatSgDate } from "@/lib/lessonDates";
+import { mapCoaches } from "../domain/substituteRows";
 import { SubstitutesTable } from "./SubstitutesTable";
 
 const LINE = "The class's regular coach is not paid for this lesson.";
@@ -241,4 +242,39 @@ describe("a class handed from Ben to Alice between two covered lessons", () => {
     click("Clear");
     expect(handleRemove.mock.calls).toEqual([["2026-12-07", `${formatSgDate("2026-12-07")} is back with Ben.`]]);
   });
+});
+
+it.each([["2026-12-05", false], [date, true]])("a coach disabled on %s is offered for 6 December: %s, and stays named on lessons they cover", (disabledOn, offered) => {
+  render(
+    <SubstitutesTable
+      coaches={mapCoaches([
+        { id: "k2", disabled_at: `${disabledOn}T08:00:00+00:00`, profiles: { full_name: "Sam" } },
+        { id: "k3", disabled_at: null, profiles: { full_name: "Bea" } },
+      ])}
+      lessons={[{ ...lesson(date), main: { coach_id: "k2", name: "Sam", is_cover: true, assigned: true, row_id: "a" } }]}
+      loading={false} loadError={null} busy={false} picking={{ date }} pickedCoach=""
+      setPickedCoach={vi.fn()} setPicking={vi.fn()} openPicker={vi.fn()} handleAssign={vi.fn()} handleRemove={vi.fn()}
+    />
+  );
+  expect(screen.queryByRole("option", { name: "Bea" })).toBeTruthy();
+  expect(!!screen.queryByRole("option", { name: "Sam" })).toBe(offered);
+  expect(screen.getAllByText("Sam").some((el) => el.tagName !== "OPTION")).toBe(true);
+});
+
+it("says so when no coach is left to pick, with nothing to save", () => {
+  render(
+    <SubstitutesTable
+      coaches={mapCoaches([
+        { id: "k1", disabled_at: null, profiles: { full_name: "Lead" } },
+        { id: "k2", disabled_at: "2026-12-01T08:00:00+00:00", profiles: { full_name: "Sam" } },
+      ])}
+      lessons={[lesson(date)]}
+      loading={false} loadError={null} busy={false} picking={{ date }} pickedCoach=""
+      setPickedCoach={vi.fn()} setPicking={vi.fn()} openPicker={vi.fn()} handleAssign={vi.fn()} handleRemove={vi.fn()}
+    />
+  );
+  expect(screen.getByText("No other coach can cover this lesson.")).toBeTruthy();
+  expect(screen.queryByRole("button", { name: "Save" })).toBeNull();
+  expect(screen.queryByText(LINE)).toBeNull();
+  expect(screen.getByRole("button", { name: "Cancel" })).toBeTruthy();
 });

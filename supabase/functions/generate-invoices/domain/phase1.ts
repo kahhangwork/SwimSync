@@ -16,13 +16,10 @@ export async function readPhase1(
 
   if (clsErr) throw new Error(clsErr.message);
 
-  const { data: makeupRows, error: makeupErr } = await repo.readMakeups(supabase, tenantId, monthStart, monthEnd);
-
-  if (makeupErr) throw new Error(makeupErr.message);
-
-  const { data: classRates, error: rateErr } = await repo.readClassRates(supabase, classes);
-
-  if (rateErr) throw new Error(rateErr.message);
+  const [makeupRows, classRates] = await Promise.all([
+    repo.readMakeups(supabase, tenantId, monthStart, monthEnd),
+    repo.readClassRates(supabase, classes),
+  ]);
 
   const { data: trialRates, error: trialRateErr } = await repo.readTrialRates(supabase, tenantId);
 

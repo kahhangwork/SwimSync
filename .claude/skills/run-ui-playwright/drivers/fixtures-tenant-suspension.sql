@@ -48,12 +48,6 @@ UPDATE tenants SET owner_profile_id = 'e6aa0000-0000-0000-0000-000000000001'
  WHERE id = 'e6aa0000-0000-0000-0000-000000000001'
    AND owner_profile_id IS DISTINCT FROM 'e6aa0000-0000-0000-0000-000000000001';
 
-UPDATE coaches SET disabled_at = COALESCE(disabled_at, NOW())  -- clock-real: disabled_at is a real stamp (disable_coach writes NOW())
- WHERE profile_id = 'e6aa0000-0000-0000-0000-000000000002';
-UPDATE auth.users SET banned_until = NOW() + INTERVAL '100 years'  -- clock-real: an auth ban is a REAL-TIME window (§6af)
- WHERE id = 'e6aa0000-0000-0000-0000-000000000002'
-   AND (banned_until IS NULL OR banned_until <= NOW());  -- clock-real: the same real ban window
-
 INSERT INTO locations (id, tenant_id, name) VALUES
   ('e6aa0000-0000-0000-0000-0000000010c1','e6aa0000-0000-0000-0000-000000000001','SuspendCov Gone Pool'),
   ('e6aa0000-0000-0000-0000-0000000010c2','70000000-0000-0000-0000-000000000001','SuspendCov Keep Pool')
@@ -79,7 +73,13 @@ SELECT v.id, co.id, v.title, tsx.class_dow, v.st::time, v.et::time,
           'e6aa0000-0000-0000-0000-0000000010c2'::uuid,'16:30','17:30')
        ) AS v(id, title, coach_pid, cat, tenant, loc, st, et)
   JOIN coaches co ON co.profile_id = v.coach_pid
-ON CONFLICT (id) DO NOTHING;
+ WHERE NOT EXISTS (SELECT 1 FROM classes c WHERE c.id = v.id);
+
+UPDATE coaches SET disabled_at = COALESCE(disabled_at, NOW())  -- clock-real: disabled_at is a real stamp (disable_coach writes NOW())
+ WHERE profile_id = 'e6aa0000-0000-0000-0000-000000000002';
+UPDATE auth.users SET banned_until = NOW() + INTERVAL '100 years'  -- clock-real: an auth ban is a REAL-TIME window (§6af)
+ WHERE id = 'e6aa0000-0000-0000-0000-000000000002'
+   AND (banned_until IS NULL OR banned_until <= NOW());  -- clock-real: the same real ban window
 
 INSERT INTO students (id, full_name, assignment_status, is_active, tenant_id)
 VALUES

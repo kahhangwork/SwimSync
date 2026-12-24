@@ -19,6 +19,10 @@ function checkedId(id: string) {
   return id;
 }
 
+function knownStatus(status: unknown) {
+  return typeof status === "string" && Object.prototype.hasOwnProperty.call(STATUS_LABELS, status);
+}
+
 function timestamp(value: unknown) {
   if (typeof value !== "string") return false;
   const match = /^(\d{4})-(\d{2})-(\d{2})T(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/.exec(value);
@@ -111,11 +115,21 @@ export function loadAbsenceNotices(classId: string, date: string) {
   }));
 }
 
-export function loadMarkedAmong(classId: string, date: string, studentIds: string[]) {
+export function loadMarksNow(sid: string) {
   return readList(() => readTableRows((from, to) => supabase.from("attendance")
-    .select("student_id, lesson_sessions!inner(class_id, session_date)", { count: "exact" })
-    .eq("lesson_sessions.class_id", classId).eq("lesson_sessions.session_date", date)
-    .in("student_id", studentIds).order("student_id").range(from, to), row => checkedId(row.student_id)));
+    .select("student_id, status, marked_by, last_edited_by, marker:profiles!attendance_marked_by_fkey(full_name), editor:profiles!attendance_last_edited_by_fkey(full_name)", { count: "exact" })
+    .eq("lesson_session_id", sid).order("student_id").range(from, to), row => {
+    if (!knownStatus(row.status)) incomplete();
+    return checkedId(row.student_id);
+  }));
+}
+
+export async function loadGuestsNow(classId: string, date: string) {
+  const [trials, makeups] = await Promise.all([
+    readList(() => bookings("trial_bookings", classId, date)),
+    readList(() => bookings("makeup_bookings", classId, date)),
+  ]);
+  return trials.data && makeups.data ? new Set([...trials.data, ...makeups.data].map((b) => b.id)) : null;
 }
 
 export function loadLessonReads(classId: string, date: string) {
@@ -128,7 +142,7 @@ export function loadLessonReads(classId: string, date: string) {
       .maybeSingle(),
     supabase.from("lesson_sessions").select("id, cancelled_at, cancellation_reason").eq("class_id", classId).eq("session_date", date).maybeSingle(),
     readList(() => readTableRows((from, to) => supabase.from("coaches")
-      .select("id, profiles(full_name, email)", { count: "exact" }).order("id").range(from, to), row => {
+      .select("id, disabled_at, profiles(full_name, email)", { count: "exact" }).order("id").range(from, to), row => {
       if (row.profiles !== null && typeof row.profiles?.full_name !== "string") incomplete();
       return checkedId(row.id);
     })),
@@ -147,6 +161,7 @@ export function loadLessonReads(classId: string, date: string) {
 type LessonReads = Awaited<ReturnType<typeof loadLessonReads>>;
 type DataAt<I extends 1 | 3 | 4 | 5> = NonNullable<LessonReads[I]["data"]>;
 export type ClassReadRow = RlsNullable<DataAt<1>, "locations" | "class_categories">;
+export type MarkNowRow = RlsNullable<NonNullable<Awaited<ReturnType<typeof loadMarksNow>>["data"]>[number], "marker" | "editor">;
 export type NoticeReadRow = NonNullable<Awaited<ReturnType<typeof loadAbsenceNotices>>["data"]>[number];
 export type CoachReadRow = RlsNullable<DataAt<3>[number], "profiles">;
 export type EnrolmentReadRow = RlsNullable<DataAt<4>[number], "students">;
@@ -162,7 +177,7 @@ export function loadSessionReads(sid: string) {
     readList(() => readTableRows((from, to) => supabase.from("attendance")
       .select("student_id, status", { count: "exact" }).eq("lesson_session_id", sid)
       .order("student_id").range(from, to), row => {
-      if (typeof row.status !== "string" || !Object.prototype.hasOwnProperty.call(STATUS_LABELS, row.status)) incomplete();
+      if (!knownStatus(row.status)) incomplete();
       return checkedId(row.student_id);
     })),
     readList(() => readTableRows((from, to) => supabase.from("session_coaches")

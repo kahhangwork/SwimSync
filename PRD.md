@@ -367,11 +367,12 @@ coach; one step hands every active class over (effective-dated **today**, so wag
 history stays with whoever taught it) and disables the coach — or nothing happens at
 all. A refusal anywhere aborts the whole action, including the money guards (a sealed
 billing month at or after the current one, or an already-paid payout for it), whose own
-messages are shown as-is.
+messages are shown as-is. Unpaid coach pay already calculated for the two coaches from this month on is cleared, and the dialog says to calculate it again
+*(2026-12-25)*. A coach who shadowed the class until today can take it over today.
 
 **Disabling is forward-looking; nothing already taught changes.** Past lessons, pay and
 payout generation are untouched; a retired class keeps naming its old coach as history.
-Their shadow assignments are end-dated (never deleted — past shadow pay stands), and
+Their shadow assignments end today, even when this month's pay is already paid (never deleted — past shadow pay stands), and
 their **future** substitute bookings are cleared. A past or today's substitute booking is
 kept — that lesson becomes **the admin's to mark** (the replacement was never its coach),
 and the dialog lists exactly those lessons before the admin confirms, because an
@@ -640,7 +641,7 @@ SwimSync generates invoices for a month only **after that month has ended**, so 
 
 *(implemented)* The original spec said the **1st** of the following month. The automatic
 run now waits until a **configurable day** of the following month — the business's own run day
-(`tenants.invoice_run_day`, edited on Settings → Invoices and PayNow), **default the 7th**. The 1st proved too early in practice: the month's final lessons are
+(`tenants.invoice_run_day`, shown but locked on Settings → Invoices and PayNow until automatic billing exists), **default the 7th**. The 1st proved too early in practice: the month's final lessons are
 often still unmarked, and a lesson marked *after* the invoice exists can never be added to
 it (§11.6), so billing on the 1st converts a fixable gap into a permanent underbill. A
 **manual** run ignores the run day entirely — the superadmin generating on demand is an
@@ -963,7 +964,8 @@ admin wants to tidy away, and there is nothing left to strand.
 **Restoring is never refused.** A retired class that is holding up a billing month has to be
 reachable, so restore has no conditions attached — it is the way out. A class restored after
 sitting idle across a lesson date will then ask for that lesson to be marked; a lesson that
-did not run is recorded as *cancelled*, never skipped (§7.6).
+did not run is recorded as *cancelled*, never skipped (§7.6). If its coach has been disabled, the class still comes back and the page says to
+change the coach *(2026-12-25)*.
 
 **Nothing new can be put INTO a retired class** *(implemented 2026-08-10)*. A trial booking,
 a make-up booking and an admin-scheduled extra lesson are all refused with *"<class> is no
@@ -1000,8 +1002,12 @@ The new value covers lessons from that date until the next change already on rec
 |---|---|---|---|
 | **Price** | Pricing: Edit | the date is in or before the last month closed for invoices, or a lesson from that date is already invoiced at the old price | coach pay |
 | **Coach** | Operations: Edit | the date is in or before the last month with coach pay marked paid, or the new coach shadows the class in that period | invoices |
+| **Length** *(2026-12-25)* | Operations: Edit | the date is in or before the last month with coach pay marked paid | invoices |
 
-A refusal about settled money names the first date that would work. A price must be more than S$0. If someone else changed the value since the form was opened, the save is
+A new **start time** keeps the length and moves the lessons recorded from today on. A class must end after it starts, and before midnight. **Pay for lessons cancelled by rain**
+(Settings → Coach pay) asks for a start date in the same way, so past lessons keep the setting of their own day *(2026-12-25)*.
+
+A refusal about settled money names the first date that would work. A price must be more than S$0. If someone else changed the value, or the day it ends, since the form was opened, the save is
 refused and nothing changes. Changing the coach clears any **unpaid** payout of the old and new coach for the months it covers, so pay for those months has to be
 calculated again, and the form says so. A past value can still be corrected by choosing the day it was first wrong. Money already settled is put right with a credit note or a payout
 adjustment. This replaced one form that asked *A change from today* or *Fixing a mistake*, where a paid coach could stop a price change.
@@ -1302,7 +1308,9 @@ the admin recorded as covering it (§7.13).
 - **Messages are checked again on Save**, by the coach app *(user, 2026-12-24)* and the admin's lesson page. If one arrived or was taken back since
   the lesson was opened, nothing is saved and the screen says for whom and what changed. A mark the coach tapped for that one child is kept; a mark
   made by *All present* changes. If the messages can't be checked, the coach app says so, and a second press saves.
-- **Known gap:** a message that arrives between that check and the write is missed. Closing it needs a database change (`BACKLOG.md`).
+- **The database checks once more as it saves** *(2026-12-25)*. If a message arrived or was taken back, or someone else changed a mark, after the screen loaded, nothing is
+  saved and the screen names the child. The coach checks the marks and saves again. Every other child keeps the mark the screen showed: a lesson chosen as
+  rained out stays rained out for them.
 
 #### The marking window is a rule, not a convention *(implemented 2026-07-27)*
 
@@ -1589,7 +1597,14 @@ invoiced for the month don't stop it. If an automatic run stops for this, nobody
 
 An invoice is never written at a price that has just changed. If a price is saved after a run has worked out a family's lessons, that family is left out and the
 result says a class price changed. The month stays open, and pressing Generate again bills them at the new price. If the invoice is written first, the price
-change is refused, because the lesson is already on an invoice. Three rare ways past that refusal are in `BACKLOG.md`, *Small gaps left by the price and coach split*.
+change is refused, because the lesson is already on an invoice. An attendance mark changed during a run works the same way: that family is left out, and the next run bills the new
+mark *(2026-12-25)*. What is left is in `BACKLOG.md`, *Rare billing cases left after batches 3 to 5*.
+
+#### A lesson paid outside, a cancelled booking and an invoiced trial *(implemented 2026-12-25)*
+
+- A lesson settled with *Paid outside* or *Write off* is never put on an invoice, even when a parent joins later. The two buttons are offered only once every class is marked.
+- A trial or make-up can't be cancelled once the child is marked for it: change the mark first. A new mark for a child whose booking was cancelled is refused.
+- Once a lesson is on an invoice, Present can't become a paid trial, or the other way round. Mark the child Absent to credit the lesson in full, and collect the trial price separately.
 
 #### An invoice keeps the name it was issued with *(implemented 2026-07-19)*
 
@@ -2026,7 +2041,7 @@ nobody has touched, and there was no backfill.
   ending it *does* change is visibility — see §7.6.
 - **A month whose coach payouts are already paid is frozen for both.** Neither a shadow
   assignment nor an attendance tick can be backdated into it, or edited within it, and there
-  is deliberately no override.
+  is deliberately no override. An assignment that began in a paid month can still be **ended** in a later, unpaid one *(2026-12-25)*.
 - A **class flat-rate override applies only when the class's own paid coach teaches it.** A
   substitute always falls through to their own rate, because that is what "paid their own
   rate" means. *(No flat-rate class exists yet; this is the rule the first one will meet.)*
@@ -2034,7 +2049,11 @@ nobody has touched, and there was no backfill.
   coach is clawed back and the substitute paid, both as adjustments carried **once** onto the
   next payout, leaving the paid record intact (§7.13's draft/freeze model, unchanged).
 
-**A class's own coach cannot also shadow it** *(2026-08-12)*. They are its main coach by the
+**A lesson marked after its month was paid is paid in the next payroll**, once, to whoever taught it *(2026-12-25)*. If its coach changes afterwards, the first coach's payment is taken
+back. *Mark paid* is refused if the pay was calculated again since the page loaded. **A disabled coach** can't be picked for a class, shadow one, or cover a lesson after the day they were
+disabled.
+
+**A class's own coach cannot also shadow it** *(2026-08-12)*. That includes days they taught it before it changed coach *(2026-12-25)*. They are its main coach by the
 absence rule, so an assignment would say two different things about one person: the lesson
 becomes one the coach is required to mark, is not permitted to mark, and is never reminded
 about. Refused when the shadow is added, and refused again the other way round — **handing a
@@ -2549,7 +2568,9 @@ cash paid always equals value granted — nothing to reconcile.
   parent's upcoming-lessons list. What changed is the mechanism: on the Holidays page the
   admin presses **Void lessons** for a date. Each row counts voided student attendance records.
   Admins can search by holiday name, ISO date or the day as the table shows it ("25 Dec", "Fri 25 Dec 2026", "Dec 2026") *(2026-12-24)*, and combine date, holiday and attendance filters across all pages. A search that reads as a date matches the date only, so a holiday whose name holds another date isn't found by it, and a wrong weekday is ignored.
-  **Restore** undoes the void. Operations editors remove a holiday through **More actions → Remove**.
+  **Restore** brings back every mark the void replaced, cancels the credit notes it made and takes the package lessons again *(2026-12-25)*. It refuses the whole day, naming the children,
+  if a credit was already used, or if nothing would pay for a lesson because its month is closed or the family's invoice exists. Operations editors remove a holiday through
+  **More actions → Remove**, but not while its lessons are voided.
   The days a voided holiday adds are set on **Settings → Packages for sale** and need Packages Edit. Voiding marks every scheduled
   lesson that day — for every class still running on that date, judged by its **SGT
   retirement date, inclusive** *(2026-08-20; a class retired 00:00–08:00 SGT was previously

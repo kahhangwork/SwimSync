@@ -21,7 +21,7 @@ export const coachPaySettings: SettingsSpec<CoachPaySettings> = {
     rain_pays_coach: "Pay for lessons cancelled by rain",
     wage_run_day: "Pay day",
   },
-  groups: [["rain_pays_coach"], ["wage_run_day"]],
+  groups: [["wage_run_day"]],
   check,
   describe: (key, value) => describe[key](value),
   load: loadCoachPaySettings,

@@ -14,11 +14,7 @@ const check = (label, pass, detail = "") => {
 const autoToggle = (page) => page.getByRole("switch", { name: "Send invoices automatically", exact: true });
 const openSettings = async (page) => {
   await page.goto(`${ADMIN}/settings/invoices`, { waitUntil: "networkidle" });
-  await waitForAny(autoToggle(page).and(page.locator(":enabled")));
-};
-const save = async (page) => {
-  await page.getByRole("button", { name: "Save changes" }).click();
-  await page.getByTestId("save-bar").getByText("Saved", { exact: true }).waitFor();
+  await waitForAny(page.locator("#payment-days").and(page.locator(":enabled")));
 };
 
 async function toggleBox(page) {
@@ -30,7 +26,7 @@ async function toggleBox(page) {
       knob: { w: k.width, h: k.height, l: k.left, r: k.right },
       rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
       pressed: btn.getAttribute("aria-checked"),
-      disabled: btn.disabled,
+      disabled: btn.matches(":disabled"),
     };
   });
 }
@@ -78,28 +74,17 @@ try {
   const before = await toggleBox(page);
   console.log("tenant-admin toggle:", JSON.stringify(before));
   assertToggleGeometry("tenant admin", before);
-  check("toggle is ENABLED for a tenant admin", before.disabled === false);
+  check("automatic billing is LOCKED, and the page says it isn't available yet",
+    before.disabled === true && (await page.getByText("Automatic billing isn't available yet", { exact: false }).count()) === 1);
+  check("its day is shown and LOCKED too",
+    (await page.locator("#run-day").isDisabled()) && Number(await page.locator("#run-day").inputValue()) >= 1);
 
-  const wasPressed = before.pressed;
-  await autoToggle(page).click();
-  await save(page);
-  const flipped = await toggleBox(page);
-  check("clicking FLIPS the toggle", flipped.pressed !== wasPressed,
-    `${wasPressed} -> ${flipped.pressed}`);
-  assertToggleGeometry("after flip", flipped);
-  check("knob MOVES between states", flipped.knob.l !== before.knob.l,
-    `${before.knob.l} -> ${flipped.knob.l}`);
-
-  await openSettings(page);
-  const persisted = await toggleBox(page);
-  check("the new state PERSISTS across a reload (it really saved)",
-    persisted.pressed === flipped.pressed,
-    `${flipped.pressed} -> ${persisted.pressed}`);
-
-  await autoToggle(page).click();
-  await save(page);
-  const restored = await toggleBox(page);
-  check("restored to the original state", restored.pressed === wasPressed);
+  const box = await autoToggle(page).boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const pressed = await toggleBox(page);
+  check("pressing it changes nothing, and there is nothing to save",
+    pressed.pressed === before.pressed && (await page.getByTestId("save-bar").count()) === 0,
+    `${before.pressed} -> ${pressed.pressed}`);
 
   await page.screenshot({ path: `${SHOT}/invoice-controls-tenant.png`, fullPage: true });
 

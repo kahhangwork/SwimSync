@@ -85,7 +85,8 @@ try {
     "…and the screen offers the PayNow ID instead of a grey placeholder",
     text.slice(0, 500));
   check(/912345678/.test(text), "the ID itself is shown, to be retyped into a bank app");
-  check(/S\$180\.00/.test(text), "the amount is shown");
+  check(/\nAmount\nS\$180\.00\n/.test(text), "the amount is on its own line of the payment details, not only in the title",
+    text.match(/\nAmount\n[^\n]*/)?.[0]);
   check(text.includes(reference), `the reference is shown (${reference})`);
   check(!/has not set up PayNow/.test(text),
     "…and it is NOT reported as unconfigured — it is configured, just unencodable");

@@ -5,7 +5,7 @@ sidebar:
   order: 6
 ---
 import Screen from "../../../../components/Screen.astro";
-import { Steps, Aside } from "@astrojs/starlight/components";
+import { Steps } from "@astrojs/starlight/components";
 
 A class repeats every week on one day. You need a [location](/admin/set-up/locations/), a [class type](/admin/set-up/class-types/) and a [coach](/admin/set-up/add-a-coach/) first.
 
@@ -43,11 +43,9 @@ Next, [put children in the class](/admin/children/put-in-a-class/).
 
 </Steps>
 
-Price and coach have their own **Change** buttons. See [change a price or coach](/admin/set-up/price-or-coach-change/). A new time is refused if it puts a child in two classes at once.
+A new **Start Time** keeps the class the same length, so the end time moves with it. It is refused if it puts a child in two classes at once.
 
-<Aside type="caution" title="Don't change how long a class lasts">
-Coach pay for past lessons is worked out from the class's times today, even in months you have already paid. If lessons become longer or shorter, add a new class and [move the children](/admin/children/change-class/).
-</Aside>
+Price, coach and length have their own **Change** buttons, because each needs a start date. See [change a price, coach or length](/admin/set-up/price-or-coach-change/).
 
 The day is fixed once the class has a lesson on record. For a new day, add a new class and [move the children](/admin/children/change-class/).
 
@@ -69,6 +67,6 @@ It is refused while:
 - a trial or make-up child is booked for today or later
 - a lesson still needs to be [marked](/admin/lessons/mark-lessons/)
 
-To bring a class back, tick **Show retired classes** and press **Restore**. Classes can't be deleted.
+To bring a class back, tick **Show retired classes** and press **Restore**. If its coach is disabled, then press **More actions**, **Edit**, and [change the coach](/admin/set-up/price-or-coach-change/). Classes can't be deleted.
 
 You need Edit on Operations. Setting the price needs Edit on Pricing. Without it, the class starts at S$0. Once it has lessons to bill, you can't make that month's invoices for any family until someone sets a price. Start the price from the class's first lesson.

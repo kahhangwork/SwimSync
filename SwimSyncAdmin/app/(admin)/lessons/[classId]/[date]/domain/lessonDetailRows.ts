@@ -25,7 +25,7 @@ export function classInfoFrom(c: ClassReadRow): ClassInfo {
 
 export function coachListFrom(rows: CoachReadRow[]): CoachOpt[] {
   return rows
-    .map((x) => ({ id: x.id, name: x.profiles?.full_name ?? "Unknown coach", email: x.profiles?.email }))
+    .map((x) => ({ id: x.id, name: x.profiles?.full_name ?? "Unknown coach", email: x.profiles?.email, disabledOn: x.disabled_at ? toSgDate(x.disabled_at) : undefined }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -72,6 +72,10 @@ export function buildRoster(input: {
 
 export function noticesFrom(rows: NoticeReadRow[]): Notices {
   return new Map(rows.map(({ student_id, id, received_at }) => [student_id, { id, received_at }]));
+}
+
+export function newlyTold(before: Notices, after: Notices): ReadonlySet<string> {
+  return new Set([...after].filter(([id, notice]) => before.get(id)?.id !== notice.id).map(([id]) => id));
 }
 
 export function startingMarks(roster: readonly RosterRow[], notices: Notices, fillable: boolean): Marks {

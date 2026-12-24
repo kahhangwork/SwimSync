@@ -119,6 +119,7 @@ SELECT is(
   'd15b0000-0000-0000-0000-0000000000b1'::uuid,
   'control: B''s sole admin owns B (the sole-owner-coach guard has a real subject)');
 
+GRANT EXECUTE ON FUNCTION set_class_terms(uuid, text, day_of_week, time, time, text, numeric, uuid, date, boolean, text, uuid) TO authenticated;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"d15a0000-0000-0000-0000-0000000000c1","role":"authenticated"}';
 

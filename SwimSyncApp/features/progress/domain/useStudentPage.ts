@@ -23,8 +23,8 @@ export function useStudentPage(studentId: string) {
   }, [reloadChildren, reloadSkills, reloadTimeline]);
 
   const refresh = useCallback(async () => {
-    await Promise.all([restartChildren(), restartTimeline()]);
-  }, [restartChildren, restartTimeline]);
+    await Promise.all([restartChildren(studentId), restartTimeline()]);
+  }, [restartChildren, restartTimeline, studentId]);
 
   return {
     status,

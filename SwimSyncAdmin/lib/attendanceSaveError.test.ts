@@ -28,6 +28,24 @@ describe("attendanceSaveErrorMessage (admin copy)", () => {
     }
   });
 
+  it("tells an admin what to do, never to ask an admin", () => {
+    expect(attendanceSaveErrorMessage("CN001", undefined, "admin")).toMatch(/saved\. Void this lesson's credit note/);
+    expect(attendanceSaveErrorMessage("CN002", undefined, "admin")).toMatch(/saved\. Reverse that charge/);
+    for (const code of ATTENDANCE_GUARD_SQLSTATES) expect(attendanceSaveErrorMessage(code, undefined, "admin")).not.toMatch(/your admin/i);
+  });
+
+  it("returns the DB message verbatim for a TR001, so the child is named", () => {
+    const db = "Ava: this lesson is already on an invoice as a paid trial, so it can't be changed to Present.";
+    expect(attendanceSaveErrorMessage("TR001", db)).toBe(db);
+    expect(attendanceSaveErrorMessage("TR001", "")).toMatch(/absent/i);
+  });
+
+  it("returns the DB message verbatim for a TR003, and otherwise says to open the lesson again", () => {
+    const db = "Cal: this booking was cancelled, so no mark can be saved.";
+    expect(attendanceSaveErrorMessage("TR003", db)).toBe(db);
+    expect(attendanceSaveErrorMessage("TR003", "")).toMatch(/open the lesson again/i);
+  });
+
   it("names the refusal + recovery for a CN002 (voided note, charge already billed)", () => {
     const msg = attendanceSaveErrorMessage("CN002");
     expect(msg).toMatch(/admin/i);

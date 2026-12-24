@@ -12,12 +12,17 @@ sql() { docker exec -i "$DB_CONTAINER" psql -U postgres -d postgres -At -v ON_ER
 RUN="st$$"
 TENANT="$(sql "SELECT id FROM tenants ORDER BY created_at LIMIT 1;")"
 [ -n "$TENANT" ] || { echo "signup_trust: no tenant to target (seed missing?)"; exit 1; }
+OTHER="$(sql "SELECT gen_random_uuid();")"
 
 cleanup() {
   sql "DELETE FROM auth.users WHERE email LIKE 'signup-trust-${RUN}-%@test.local';" >/dev/null || true
   sql "DELETE FROM staff_invitations WHERE email LIKE 'signup-trust-${RUN}-%@test.local';" >/dev/null || true
+  sql "DELETE FROM audit_log WHERE tenant_id = '$OTHER';" >/dev/null || true
+  sql "DELETE FROM tenants WHERE id = '$OTHER';" >/dev/null || true
 }
 trap cleanup EXIT
+sql "INSERT INTO tenants (id, slug, display_name, join_code)
+     VALUES ('$OTHER', 'signup-trust-$RUN', 'Signup Trust Other', 'TRUST-$RUN');" >/dev/null
 
 FAIL=0
 pass() { echo "ok - $1"; }
@@ -50,17 +55,56 @@ code="$(signup pr '{"role":"parent","full_name":"Trust Parent"}')"
 [ "$code" = 200 ] && [ "$(role_of pr)" = parent ] && pass "a parent still signs up" \
   || fail "parent signUp returned $code / role $(role_of pr)"
 
+school_of() {
+  sql "SELECT COALESCE((SELECT CASE tenant_id WHEN '$TENANT' THEN 'invited' WHEN '$OTHER' THEN 'other' ELSE 'none' END
+                          FROM profiles WHERE email = 'signup-trust-${RUN}-$1@test.local'), 'none');"
+}
+coach_rows() {
+  sql "SELECT count(*) FROM coaches c JOIN profiles p ON p.id = c.profile_id
+        WHERE p.email = 'signup-trust-${RUN}-$1@test.local' AND c.tenant_id = '$TENANT';"
+}
+used() { sql "SELECT consumed_at IS NOT NULL FROM staff_invitations WHERE nonce = '$1';"; }
+invite_row() {
+  sql "INSERT INTO staff_invitations (nonce, email, role, tenant_id, is_coach, expires_at)
+       VALUES ('$1', 'signup-trust-${RUN}-$2@test.local', '$3', '$TENANT', $4, now() + interval '$5');" >/dev/null
+}
+
+REFUSED=500
 NONCE="$(openssl rand -hex 32)"
-sql "INSERT INTO staff_invitations (nonce, email, role, tenant_id, is_coach)
-     VALUES ('$NONCE', 'signup-trust-${RUN}-in@test.local', 'tenant_admin', '$TENANT', TRUE);" >/dev/null
-admin_invite in "{\"invitation_nonce\":\"$NONCE\",\"role\":\"platform_admin\"}" >/dev/null
+invite_row "$NONCE" in tenant_admin TRUE '15 minutes'
+FORGED="{\"invitation_nonce\":\"$NONCE\",\"role\":\"platform_admin\",\"tenant_id\":\"$OTHER\",\"is_coach\":false}"
+admin_invite in "$FORGED" >/dev/null
 [ "$(role_of in)" = tenant_admin ] && pass "an invited admin gets the invitation's role, not the metadata's" \
   || fail "invited user got $(role_of in)"
-[ "$(sql "SELECT consumed_at IS NOT NULL FROM staff_invitations WHERE nonce = '$NONCE';")" = t ] \
-  && pass "the invitation is consumed" || fail "the invitation was not consumed"
+[ "$(school_of in)" = invited ] && pass "…and the invitation's school, not the one in the sign-up" \
+  || fail "invited user landed in: $(school_of in) school"
+[ "$(coach_rows in)" = 1 ] && pass "…and is also a coach there, as the invitation says" \
+  || fail "an invitation marked 'also a coach' made $(coach_rows in) coach rows"
+[ "$(used "$NONCE")" = t ] && pass "the invitation is consumed" || fail "the invitation was not consumed"
 
-admin_invite re "{\"invitation_nonce\":\"$NONCE\"}" >/dev/null
-[ "$(role_of re)" = none ] && pass "a consumed invitation cannot be reused" \
-  || fail "reused nonce produced $(role_of re)"
+sql "DELETE FROM auth.users WHERE email = 'signup-trust-${RUN}-in@test.local';" >/dev/null
+[ "$(role_of in)" = none ] || fail "setup: the first invited admin is still there, so reuse cannot be tried"
+code="$(admin_invite in "{\"invitation_nonce\":\"$NONCE\"}")"
+[ "$code" = "$REFUSED" ] && [ "$(role_of in)" = none ] && pass "a used invitation cannot be used again, even by the person it was for" \
+  || fail "a used invitation answered $code and produced $(role_of in)"
+
+MINE="$(openssl rand -hex 32)"
+invite_row "$MINE" own coach FALSE '15 minutes'
+code="$(admin_invite else "{\"invitation_nonce\":\"$MINE\"}")"
+[ "$code" = "$REFUSED" ] && [ "$(role_of else)" = none ] && [ "$(used "$MINE")" = f ] && pass "an invitation works only for the email address it was sent to" \
+  || fail "someone else's email answered $code and got $(role_of else), invitation used: $(used "$MINE")"
+admin_invite own "{\"invitation_nonce\":\"$MINE\"}" >/dev/null
+[ "$(role_of own)" = coach ] && [ "$(coach_rows own)" = 1 ] && pass "…and still works for that address" \
+  || fail "the invited coach got $(role_of own), $(coach_rows own) coach rows"
+
+LATE="$(openssl rand -hex 32)"
+invite_row "$LATE" late coach FALSE '-1 minute'
+code="$(admin_invite late "{\"invitation_nonce\":\"$LATE\"}")"
+[ "$code" = "$REFUSED" ] && [ "$(role_of late)" = none ] && [ "$(used "$LATE")" = f ] && pass "an invitation past its time is refused" \
+  || fail "an expired invitation answered $code and produced $(role_of late)"
+sql "UPDATE staff_invitations SET expires_at = now() + interval '15 minutes' WHERE nonce = '$LATE';" >/dev/null
+admin_invite late "{\"invitation_nonce\":\"$LATE\"}" >/dev/null
+[ "$(role_of late)" = coach ] && pass "…and only because of the time: the same one works before it runs out" \
+  || fail "the same invitation before its time gave $(role_of late)"
 
 exit "$FAIL"

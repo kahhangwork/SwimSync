@@ -1,6 +1,6 @@
 // clock: own-literal
 
-import { launch, loginExpo, tap, EXPO, sgLabel, untilText, settles, openClasses, openChildPage, openParent } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, sgLabel, untilText, settles, openClasses, openChildPage, openParent, pollUntil, sql } from "./lib.mjs";
 
 const TODAY = "2026-07-19T10:00:00+08:00";
 let pass = 0, fail = 0;
@@ -111,6 +111,14 @@ try {
   check(!leftForm,
     "a same-named child with a DIFFERENT birthday still saves (form closed)");
 
+  const added = () => sql(`
+    SELECT coalesce(string_agg(concat_ws('|', s.full_name, s.date_of_birth, s.gender), ', ' ORDER BY s.date_of_birth), 'none')
+      FROM students s JOIN parent_students ps ON ps.student_id = s.id JOIN parents p ON p.id = ps.parent_id
+      JOIN profiles pr ON pr.id = p.profile_id
+     WHERE pr.email = 'identity@test.local' AND s.id::text NOT LIKE '5e000000-%'`);
+  await pollUntil(() => added() !== "none", 10000);
+  check(added() === "Maya Tan|2022-01-05|male",
+    "DB: only that child is added, under the name and birthday the parent typed", added());
 
   console.log(`\n${pass}/${pass + fail} checks passed`);
   if (fail) process.exitCode = 1;

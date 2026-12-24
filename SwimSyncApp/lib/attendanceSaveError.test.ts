@@ -1,4 +1,4 @@
-import { ATTENDANCE_GUARD_SQLSTATES, attendanceSaveErrorMessage } from "./attendanceSaveError";
+import { ATTENDANCE_GUARD_SQLSTATES, attendanceSaveErrorMessage, changedMeanwhile } from "./attendanceSaveError";
 
 describe("attendanceSaveErrorMessage", () => {
   it("names the refusal + recovery for a CN001 (spent-credit) rollback", () => {
@@ -13,6 +13,13 @@ describe("attendanceSaveErrorMessage", () => {
   it("returns the DB message verbatim for a PK001 (package out-of-order guard)", () => {
     const db = "Mark 3 Oct first — the package has 1 lesson left. (Ava · Dolphins Fri 4pm)";
     expect(attendanceSaveErrorMessage("PK001", db)).toBe(db);
+  });
+
+  it.each(["AN001", "AN002", "TR003"])("passes on the database's words for %s, which name the child", (code) => {
+    const db = "The school was just told that Ava can't come. Nothing was saved. Check the marks, then save again.";
+    expect(attendanceSaveErrorMessage(code, db)).toBe(db);
+    expect(changedMeanwhile(code)).toBe(true);
+    expect(changedMeanwhile("PK001")).toBe(false);
   });
 
   it("never sends a PK001 to the retry-forever line, even with no DB text", () => {
@@ -62,6 +69,18 @@ describe("attendanceSaveErrorMessage", () => {
         expect(msg).toMatch(/none of your changes were saved/i);
       }
     }
+  });
+
+  it("returns the DB message verbatim for a TR001, so the child is named", () => {
+    const db = "Ava: this lesson is already on an invoice as a paid trial, so it can't be changed to Present.";
+    expect(attendanceSaveErrorMessage("TR001", db)).toBe(db);
+    expect(attendanceSaveErrorMessage("TR001", "")).toMatch(/absent/i);
+  });
+
+  it("returns the DB message verbatim for a TR003, and otherwise says to open the lesson again", () => {
+    const db = "Cal: this booking was cancelled, so no mark can be saved.";
+    expect(attendanceSaveErrorMessage("TR003", db)).toBe(db);
+    expect(attendanceSaveErrorMessage("TR003", "")).toMatch(/open the lesson again/i);
   });
 
   it("names the refusal + recovery for a CN002 (voided note, charge already billed)", () => {

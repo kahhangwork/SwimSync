@@ -1,19 +1,13 @@
 
-export function ilikeContains(term: string): string {
-  const escaped = term.trim().replace(/([\\%_])/g, "\\$1");
-  return `%${escaped}%`;
-}
+const likeLiteral = (term: string) => term.trim().replace(/([\\%_])/g, "\\$1");
 
-function orValue(term: string): string {
-  const escaped = term
-    .trim()
-    .replace(/\\/g, "\\\\")
-    .replace(/"/g, '\\"')
-    .replace(/([*%_])/g, "\\\\$1");
-  return `"*${escaped}*"`;
-}
+const regexLiteral = (term: string) => term.trim().replace(/[\\^$.|?*+()[\]{}]/g, "\\$&");
+
+const quoted = (value: string) => `"${value.replace(/(["\\])/g, "\\$1")}"`;
 
 export function orIlike(columns: readonly string[], term: string): string {
-  const v = orValue(term);
-  return columns.map((c) => `${c}.ilike.${v}`).join(",");
+  const filter = term.includes("*")
+    ? `imatch.${quoted(regexLiteral(term))}`
+    : `ilike.${quoted(`*${likeLiteral(term)}*`)}`;
+  return columns.map((c) => `${c}.${filter}`).join(",");
 }

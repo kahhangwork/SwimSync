@@ -12,6 +12,7 @@ import { tallyClasses } from "./domain/tally.ts";
 import { reduceUnclaimed } from "./domain/unclaimed.ts";
 import { incompleteAttendanceStop } from "./domain/hardStop.ts";
 import { dropDrawnLessons } from "./domain/drawn.ts";
+import { dropSettledLessons } from "./domain/settled.ts";
 import { unpricedClasses, unpricedStop } from "./domain/unpriced.ts";
 import { writeInvoices } from "./domain/invoices.ts";
 import { sealAndReport } from "./domain/seal.ts";
@@ -92,15 +93,18 @@ async function generateForTenant(
 
   const { unclaimedStudents, unclaimedBillable } = await reduceUnclaimed(
     supabase,
+    tenantId,
     unclaimedAttendance
   );
 
   if (blocking.length) {
     return incompleteAttendanceStop({
       tenantId, billingMonth, mode, force, blocking, classesIncomplete, deferredParents,
-      unclaimedBillable, unclaimedStudents, log, tStart, tGuards,
+      unclaimedBillable, log, tStart, tGuards,
     });
   }
+
+  await dropSettledLessons(supabase, parentItems, { tenantId, log });
 
   const drawn = await dropDrawnLessons(supabase, parentItems, {
     tenantId, billingMonth, mode, force, log,
@@ -119,13 +123,13 @@ async function generateForTenant(
 
   const tTally = performance.now();
 
-  const { invoicesCreated, invoiceWritesFailed, pricesChanged } = await writeInvoices(supabase, parentItems, {
+  const { invoicesCreated, invoiceWritesFailed, pricesChanged, marksChanged } = await writeInvoices(supabase, parentItems, {
     tenantId, billingMonth, deferredParents, created, log,
   });
 
   return await sealAndReport(supabase, {
     tenantId, billingMonth, mode, force, classesComplete, classesIncomplete, deferredParents,
-    unclaimedBillable, unclaimedStudents, invoicesCreated, invoiceWritesFailed, pricesChanged,
+    unclaimedBillable, unclaimedStudents, invoicesCreated, invoiceWritesFailed, pricesChanged, marksChanged,
     created, log, tStart, tGuards, tTally,
   });
 }

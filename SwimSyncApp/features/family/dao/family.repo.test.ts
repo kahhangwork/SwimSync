@@ -29,7 +29,8 @@ describe("every read names whose rows it wants, so a parent who also runs the sc
     ["parent", () => repo.fetchParent({ id: "me" }), [["eq", "profile_id", "me"], ["single"]]],
     ["schools", () => repo.fetchSchools("p1"), [["eq", "parent_id", "p1"]]],
     ["invoices", () => repo.fetchInvoices("p1"), [["eq", "parent_id", "p1"]]],
-    ["packages", () => repo.fetchPackages("p1"), [["eq", "parent_id", "p1"], ["in", "status", ["pending", "active"]]]],
+    ["packages", () => repo.fetchPackages("p1"), [["eq", "parent_id", "p1"], ["or", "status.in.(pending,active),and(status.eq.cancelled,confirmed_at.not.is.null)"]]],
+    ["what a school promises a friend", () => repo.fetchReferralTerms("t"), [["from", "tenants"], ["eq", "id", "t"], ["single"]]],
     ["credit notes, never a reversed one", () => repo.fetchCreditNotes("p1"), [["eq", "parent_id", "p1"], ["neq", "status", "reversed"]]],
     ["rewards still to use", () => repo.fetchRewards("p1"), [["eq", "parent_id", "p1"], ["eq", "status", "available"]]],
     ["claims", () => repo.fetchClaims("p1"), [["eq", "parent_id", "p1"], ["is", "dismissed_at", null]]],
@@ -54,6 +55,14 @@ it("bookings and messages have a first day but no last day, so one far ahead is 
     expect(calls).toContainEqual(["gte", "session_date", "2026-12-23"]);
     expect(calls.map((c) => c[0])).not.toContain("lte");
   }
+});
+
+it("a class's price and a past lesson's coach are never read from the class itself", () => {
+  for (const run of [() => repo.fetchParent({ id: "me" }), () => repo.fetchTrials(["a"], "x"), () => repo.fetchMakeups(["a"], "x")]) {
+    expect(columns(run)).toContain("day_of_week");
+    expect(columns(run)).not.toContain("price_per_lesson");
+  }
+  expect(columns(() => repo.fetchPastLessons(["a"], "x"))).not.toContain("coaches");
 });
 
 describe("the amount to pay is what the family owes", () => {

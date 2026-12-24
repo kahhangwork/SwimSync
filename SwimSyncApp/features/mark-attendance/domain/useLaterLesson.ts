@@ -34,6 +34,7 @@ export function useSaveLater({
 }) {
   const { students, attendance, blocked, role, loadedStatuses } = lesson;
   const saved = useRef(false);
+  const why = useRef("it could not be saved");
 
   const { handleSave } = useSaveAttendance({
     id: classId,
@@ -44,6 +45,10 @@ export function useSaveLater({
     setResolved: lesson.setResolved,
     shadowsHere: lesson.shadowsHere,
     loadedStatuses,
+    saw: (studentId) => ({ status: loadedStatuses.current[studentId] ?? null }),
+    onChanged: (_sessionId, { code }) => {
+      why.current = code === "TR003" ? "a booking in it was just cancelled. Open it, then save it" : "it was already marked";
+    },
     leaveScreen: () => {
       saved.current = true;
     },
@@ -64,13 +69,13 @@ export function useSaveLater({
   }
 
   useEffect(() => {
-    const why = reasonToSkip();
-    if (why) {
-      onDone({ saved: false, why });
+    const skip = reasonToSkip();
+    if (skip) {
+      onDone({ saved: false, why: skip });
       return;
     }
     const finish = () =>
-      onDone(saved.current ? { saved: true } : { saved: false, why: "it could not be saved" });
+      onDone(saved.current ? { saved: true } : { saved: false, why: why.current });
     handleSave().then(finish, finish);
   }, []);
 }

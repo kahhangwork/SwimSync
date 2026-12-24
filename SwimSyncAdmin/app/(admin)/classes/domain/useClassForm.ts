@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from "react";
 import { PRICE_HINT, priceFrom } from "@/lib/classPrice";
+import { endAfter, minutesBetween } from "./classLength";
 import { formLocationOptions } from "./locationOptions";
 import * as repo from "../dao/classes.repo";
 import type { ClassRow, LocationOpt } from "../types";
@@ -14,7 +15,8 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
   const [coachId, setCoachId] = useState("");
   const [day, setDay] = useState<Enums<"day_of_week"> | "">("");
   const [startTime, setStartTime] = useState("");
-  const [endTime, setEndTime] = useState("");
+  const [newEnd, setEndTime] = useState("");
+  const [minutes, setMinutes] = useState(0);
   const [locationId, setLocationId] = useState("");
   const [rate, setRate] = useState("");
   const [editing, setEditing] = useState<ClassRow | null>(null);
@@ -40,6 +42,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
   }
 
   const editingId = editing?.id ?? null;
+  const endTime = editing ? endAfter(startTime, minutes) ?? "" : newEnd;
 
   function resetForm() {
     setTitle("");
@@ -68,7 +71,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setCoachId("");
     setDay(cls.day_of_week);
     setStartTime(cls.start_time.slice(0, 5));
-    setEndTime(cls.end_time.slice(0, 5));
+    setMinutes(minutesBetween(cls.start_time, cls.end_time));
     setLocationId(cls.location_id);
     setRate("");
     setCategoryId(cls.category_id ?? "");
@@ -91,7 +94,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
   }
 
   async function handleSubmit() {
-    if (!title || !day || !startTime || !endTime || !locationId || (!editingId && (!coachId || (setsPrice && !rate)))) {
+    if (!title || !day || !startTime || (!editingId && !newEnd) || !locationId || (!editingId && (!coachId || (setsPrice && !rate)))) {
       setSaveError("Please fill in all fields.");
       return;
     }
@@ -109,29 +112,41 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
       setSaveError("Capacity must be a whole number of 1 or more, or left blank.");
       return;
     }
+    if (!editing && minutesBetween(startTime, newEnd) <= 0) {
+      setSaveError("The end time must be after the start time.");
+      return;
+    }
+    if (editing && !endTime) {
+      setSaveError("The class must end before midnight.");
+      return;
+    }
     setSaving(true);
     setSaveError(null);
 
     const details = {
       title,
       day_of_week: day,
-      start_time: startTime,
-      end_time: endTime,
       location_id: locationId,
       category_id: categoryId,
       capacity: capacityValue,
       colour,
     };
 
-    if (editingId) {
-      const { data, error } = await repo.updateClassDetails(editingId, details);
+    if (editing) {
+      const length = minutesBetween(editing.start_time, editing.end_time);
+      const seenEnd = minutes === length ? editing.end_time : endAfter(editing.start_time, minutes)!;
+      const move = startTime === editing.start_time.slice(0, 5) ? null : {
+        to: { start_time: startTime, end_time: endTime },
+        seen: { start_time: editing.start_time, end_time: seenEnd },
+      };
+      const { data, error } = await repo.updateClassDetails(editing.id, details, move);
       if (error || !data?.length) {
         setSaveError(error?.message ?? "Nothing was saved. Refresh the page and try again.");
         setSaving(false);
         return;
       }
     } else {
-      const { error } = await repo.insertClass({ ...details, coach_id: coachId, price_per_lesson: price!, is_active: true });
+      const { error } = await repo.insertClass({ ...details, start_time: startTime, end_time: endTime, coach_id: coachId, price_per_lesson: price!, is_active: true });
       if (error) {
         setSaveError(error.message);
         setSaving(false);
@@ -166,6 +181,7 @@ export function useClassForm(load: () => void, setsPrice: boolean) {
     setStartTime,
     endTime,
     setEndTime,
+    setMinutes,
     locationId,
     setLocationId,
     setsPrice,

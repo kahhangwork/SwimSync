@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, tap, onTop, EXPO, settles, waitForAny, openParent } from "./lib.mjs";
+import { launch, tap, onTop, EXPO, settles, waitForAny, openParent, pollUntil, sql } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -73,6 +73,11 @@ try {
     .isVisible()
     .catch(() => false);
   check(!stillOnForm, "a valid edit saves and closes the form");
+
+  const stored = () => sql(`SELECT coalesce(pa.postal_code, 'none') || ' | ' || coalesce(pa.address, 'none')
+    FROM parents pa JOIN profiles pr ON pr.id = pa.profile_id WHERE pr.email = '${EMAIL}'`);
+  await pollUntil(() => stored().startsWith("120123"), 10000);
+  check(stored() === "120123 | Blk 9 Test Road", "DB: the new postal code is stored and the address is kept", stored());
 
   console.log(`\n${pass}/${pass + fail} checks passed`);
   if (fail) process.exitCode = 1;

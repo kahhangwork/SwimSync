@@ -16,7 +16,7 @@ export function RemoveFromClassModal({ r }: { r: RemoveFromClassState }) {
             They come off this class&apos;s roster only.{" "}
             {t.otherClasses > 0
               ? "Their other classes are untouched."
-              : "This is their only class, so they return to Unassigned for you to place elsewhere."}{" "}
+              : "This is their only class, so they move to No class yet, where you can give them another."}{" "}
             The enrolment is closed, not deleted.
           </p>
           <p className="rounded-control border border-border bg-ground px-3 py-2 text-label text-ink-secondary">

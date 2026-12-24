@@ -3,7 +3,7 @@ import { renderHook, act } from "@testing-library/react";
 
 
 const { repo } = vi.hoisted(() => ({
-  repo: { getUser: vi.fn(), fetchStudentTenant: vi.fn(), insertSettlement: vi.fn() },
+  repo: { getUser: vi.fn(), insertSettlement: vi.fn() },
 }));
 
 vi.mock("../dao/invoices.repo", () => repo);
@@ -11,7 +11,7 @@ vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useUnclaimed test reached the real supabase client");
 });
 
-import { useUnclaimed, STUDENT_NOT_FOUND_MESSAGE } from "./useUnclaimed";
+import { useUnclaimed } from "./useUnclaimed";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 import type { UnclaimedStudent } from "../types";
 
@@ -21,12 +21,11 @@ const setGenResult = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   repo.getUser.mockResolvedValue({ data: { user: { id: "admin-1" } } });
-  repo.fetchStudentTenant.mockResolvedValue({ data: { tenant_id: "tenant-A" }, error: null });
   repo.insertSettlement.mockResolvedValue({ error: { message: "null value in column" } });
 });
 
-async function settle() {
-  const h = renderHook(() => useUnclaimed());
+async function settle(tenantId: string | null = "tenant-A") {
+  const h = renderHook(() => useUnclaimed(tenantId));
   await act(async () => {
     await h.result.current.handleSettle(KID, "written_off", null, "2026-08", setGenResult);
   });
@@ -42,11 +41,17 @@ describe("useUnclaimed settle with nothing to settle against", () => {
     expect(result.current.settling).toBeNull();
   });
 
-  it("the child's row is missing: sends nothing and says so", async () => {
-    repo.fetchStudentTenant.mockResolvedValue({ data: null, error: { message: "0 rows" } });
-    const result = await settle();
+  it("no school on screen: sends nothing and says so", async () => {
+    const result = await settle(null);
     expect(repo.insertSettlement).not.toHaveBeenCalled();
-    expect(result.current.settleError).toBe(STUDENT_NOT_FOUND_MESSAGE);
+    expect(result.current.settleError).toBe(NO_TENANT_MESSAGE);
     expect(result.current.settling).toBeNull();
+  });
+
+  it("saves the school being billed, which a child who moved is no longer at", async () => {
+    await settle("the-school-being-billed");
+    expect(repo.insertSettlement).toHaveBeenCalledWith(
+      expect.objectContaining({ tenant_id: "the-school-being-billed", student_id: "s1", settled_through: "2026-08-29" })
+    );
   });
 });

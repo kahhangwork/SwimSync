@@ -94,7 +94,7 @@ export async function fetchClassChoices(query: ClassQuery, column: ClassColumn, 
 }
 
 export function loadCoaches() {
-  return supabase.from("coaches").select("id, profiles(full_name, email)");
+  return supabase.from("coaches").select("id, disabled_at, profiles(full_name, email)");
 }
 
 export async function loadShadowRates() {
@@ -178,10 +178,14 @@ export function insertClass(row: TablesInsert<"classes">) {
   return supabase.from("classes").insert(row);
 }
 
+type ClassTimes = Pick<TablesInsert<"classes">, "start_time" | "end_time">;
+
 export function updateClassDetails(
   id: string,
   fields: Pick<TablesInsert<"classes">,
-    "title" | "day_of_week" | "start_time" | "end_time" | "location_id" | "category_id" | "capacity" | "colour">
+    "title" | "day_of_week" | "location_id" | "category_id" | "capacity" | "colour">,
+  move: { to: ClassTimes; seen: ClassTimes } | null
 ) {
-  return supabase.from("classes").update(fields).eq("id", id).select("id");
+  const query = supabase.from("classes").update({ ...fields, ...move?.to }).eq("id", id);
+  return (move ? query.eq("start_time", move.seen.start_time).eq("end_time", move.seen.end_time) : query).select("id");
 }

@@ -14,7 +14,7 @@ export function PastSheet({ family, lesson: l, sheets }: { family: Family; lesso
   return (
     <Sheet title={shortDay(l.date)} sub={`${l.child}, ${l.title}`} onClose={sheets.close}>
       <KeyValue name="Attendance" value={markOf(l.status).label} />
-      <KeyValue name="Class coach" value={l.coach} />
+      <KeyValue name="Coach" value={l.coach} />
       <KeyValue name="Cost" value={cost} last />
       {schoolOf(family, l.schoolId)?.phone ? (
         <Press

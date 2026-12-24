@@ -46,11 +46,12 @@ export function UsedSheet({ pack, school, onClose }: { pack: Pack; school: strin
 export function PaidPackageSheet({ family, payment: p, onClose }: { family: Family; payment: Payment; onClose: () => void }) {
   const pack = family.packs.find((k) => k.id === p.packageId);
   return (
-    <Sheet title={p.title} sub={pack?.reference ?? undefined} onClose={onClose}>
+    <Sheet title={p.title} sub={p.reference ?? undefined} onClose={onClose}>
       {pack ? <KeyValue name={`${lessonCount(pack.count)} at ${formatSgd(pack.rate)}`} value={formatSgd(pack.total)} /> : null}
       {pack && pack.total !== p.amount ? <KeyValue name="Referral discount" value="Taken off" /> : null}
       <KeyValue name="Total" value={formatSgd(p.amount)} />
-      <KeyValue name="Paid" value={p.paidOn ? fullDate(p.paidOn) : "Yes"} last />
+      <KeyValue name="Paid" value={p.paidOn ? fullDate(p.paidOn) : "Yes"} last={!p.cancelled} />
+      {p.cancelled ? <KeyValue name="Cancelled by the school" value={p.cancelledOn ? fullDate(p.cancelledOn) : "Yes"} last /> : null}
     </Sheet>
   );
 }

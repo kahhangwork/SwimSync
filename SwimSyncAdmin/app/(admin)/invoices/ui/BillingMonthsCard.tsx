@@ -163,8 +163,8 @@ function MonthRow({
 }) {
   const [showUndelivered, setShowUndelivered] = useState(false);
   const latest = row.recentRuns[0] ?? null;
-  const unclaimedCount = latest?.unclaimed_students?.length ?? 0;
   const blockedCount = latest?.blocking?.length ?? 0;
+  const unclaimedCount = blockedCount ? 0 : (latest?.unclaimed_students?.length ?? 0);
 
   return (
     <li data-testid={`billing-month-${row.month}`} data-state={row.state} className="px-4 py-2.5">

@@ -1,10 +1,10 @@
 import { supabase } from "@/lib/supabase";
-import type { DataOf, RlsNullable } from "@/lib/database.overrides";
+import type { DataOf } from "@/lib/database.overrides";
 
 type Session = { id: string };
 
 const CLASS =
-  "id, title, tenant_id, day_of_week, start_time, end_time, price_per_lesson, colour, category_id, is_active, locations(name, address, notes), coaches(profiles(full_name))";
+  "id, title, tenant_id, day_of_week, start_time, end_time, colour, category_id, is_active, locations(name, address, notes), coaches(profiles(full_name))";
 
 export const fetchParent = (session: Session) =>
   supabase
@@ -36,7 +36,7 @@ export const fetchMakeups = (ids: string[], from: string) =>
   supabase
     .from("makeup_bookings")
     .select(
-      `student_id, session_date, category_id, home:classes!makeup_bookings_home_class_id_fkey(price_per_lesson), classes!makeup_bookings_class_id_fkey(${CLASS})` as const
+      `student_id, session_date, category_id, home_class_id, classes!makeup_bookings_class_id_fkey(${CLASS})` as const
     )
     .in("student_id", ids)
     .is("cancelled_at", null)
@@ -72,7 +72,7 @@ export const fetchPastLessons = (ids: string[], today: string) =>
   supabase
     .from("lesson_sessions")
     .select(
-      "id, class_id, session_date, start_time, classes(title, colour, tenant_id, coaches(profiles(full_name))), attendance!inner(student_id, status)"
+      "id, class_id, session_date, start_time, classes(title, colour, tenant_id), attendance!inner(student_id, status)"
     )
     .in("attendance.student_id", ids)
     .lte("session_date", today)
@@ -107,10 +107,10 @@ export const fetchPackages = (parentId: string) =>
   supabase
     .from("parent_packages")
     .select(
-      "id, tenant_id, name, category_id, lesson_count, rate_per_lesson, total_value, amount_payable, discount_amount, status, offered_by, start_date, expires_on, no_expiry, requested_at, confirmed_at, paid_claimed_at, not_received_at, reference_number, holiday_extension_days, cancel_extension_days, carried_over_start, student_id, class_categories(name)"
+      "id, tenant_id, name, category_id, lesson_count, rate_per_lesson, total_value, amount_payable, discount_amount, status, offered_by, start_date, expires_on, no_expiry, requested_at, confirmed_at, paid_claimed_at, not_received_at, reference_number, holiday_extension_days, cancel_extension_days, carried_over_start, cancelled_at, student_id, class_categories(name)"
     )
     .eq("parent_id", parentId)
-    .in("status", ["pending", "active"])
+    .or("status.in.(pending,active),and(status.eq.cancelled,confirmed_at.not.is.null)")
     .order("requested_at", { ascending: false });
 
 export const fetchProducts = (tenantIds: string[]) =>
@@ -195,6 +195,13 @@ export function cancelPackageRequest(packageId: string, claimedAt: string | null
 export const fetchSignupJoinCode = (session: Session) =>
   supabase.from("parents").select("id, signup_join_code").eq("profile_id", session.id).single();
 
+export const fetchReferralTerms = (tenantId: string) =>
+  supabase
+    .from("tenants")
+    .select("referral_enabled, referral_discount_type, referral_discount_value")
+    .eq("id", tenantId)
+    .single();
+
 export const clearSignupJoinCode = (parentId: string) =>
   supabase.from("parents").update({ signup_join_code: null }).eq("id", parentId);
 
@@ -203,7 +210,7 @@ export type StudentRow = NonNullable<ParentRow["parent_students"][number]["stude
 export type ClassRow = NonNullable<StudentRow["student_class_enrolments"][number]["classes"]>;
 export type SchoolRow = DataOf<typeof fetchSchools>[number];
 export type TrialRow = DataOf<typeof fetchTrials>[number];
-export type MakeupRow = RlsNullable<DataOf<typeof fetchMakeups>[number], "home">;
+export type MakeupRow = DataOf<typeof fetchMakeups>[number];
 export type NoticeRow = DataOf<typeof fetchNotices>[number];
 export type HolidayRow = DataOf<typeof fetchHolidays>[number];
 export type SessionRow = DataOf<typeof fetchSessions>[number];

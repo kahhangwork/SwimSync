@@ -7,11 +7,14 @@ import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { dayOfWeekOf, todayInSg } from "@/lib/lessonDates";
 import { isFull } from "@/lib/calendarLessons";
 import { attributeLessons, termsCoachOn, type AbsenceRow, type ClassRateRow, type ClassShadowRow, type SubstituteRow } from "@/lib/lessonAttribution";
-import { fetchMarkableFloor, loadAbsenceNotices, loadLessonReads, loadSessionReads, loadStudentPicker } from "../dao/lessonDetail.repo";
+import { fetchMarkableFloor, loadAbsenceNotices, loadGuestsNow, loadLessonReads, loadMarksNow, loadSessionReads, loadStudentPicker } from "../dao/lessonDetail.repo";
+import type { MarkNowRow } from "../dao/lessonDetail.repo";
 import { lessonMarkability, type DbStatus } from "./lessonMarking";
-import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, noticesFrom, startingMarks, trialKidsFrom } from "./lessonDetailRows";
+import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, newlyTold, noticesFrom, startingMarks, trialKidsFrom } from "./lessonDetailRows";
 import { firstLoadError, SIGNED_OUT_MESSAGE } from "./lessonLoadErrors";
 import type { ClassInfo, CoachOpt, EligibleKid, Marks, Notices, RosterRow } from "../types";
+
+export type LessonNow = { notices: Notices; marks: ReadonlyMap<string, MarkNowRow>; gone: RosterRow[] };
 
 export function useLessonDetail(classId: string, date: string) {
   const [loading, setLoading] = useState(true);
@@ -161,13 +164,17 @@ export function useLessonDetail(classId: string, date: string) {
     };
   }, [classId, date, validDate, reloadTick]);
 
+  const withoutToldAgain = (d: Marks, current: Notices) => {
+    const fresh = newlyTold(notices, current);
+    return Object.fromEntries(Object.entries(d).filter(([id, mark]) => mark === "absent" || !fresh.has(id)));
+  };
+
   const readNotices = useGuardedLoad(async (isStale, show: (current: Notices) => void) => {
     const { data } = await loadAbsenceNotices(classId, date);
     if (isStale() || !data) return;
     const current = noticesFrom(data);
     setNotices(current);
-    setDraft((d) => Object.fromEntries(
-      Object.entries(d).filter(([id, mark]) => mark === "absent" || notices.has(id) || !current.has(id))));
+    setDraft((d) => withoutToldAgain(d, current));
     show(current);
   });
 
@@ -176,6 +183,30 @@ export function useLessonDetail(classId: string, date: string) {
     await readNotices((current) => { read = current; });
     return read as Notices | null;
   }, [readNotices]);
+
+  const readChanges = useGuardedLoad(async (isStale, sid: string, show: (now: LessonNow) => void) => {
+    const [{ data: told }, { data }, guests] = await Promise.all([
+      loadAbsenceNotices(classId, date), loadMarksNow(sid), loadGuestsNow(classId, date),
+    ]);
+    if (isStale() || !told || !data || !guests) return;
+    const current = noticesFrom(told);
+    const now = new Map<string, MarkNowRow>(data.map((m) => [m.student_id, m]));
+    const rows = roster
+      .map((r) => ({ ...r, prev: (now.get(r.studentId)?.status as DbStatus | undefined) ?? null }))
+      .filter((r) => r.prev !== null || r.bookingId === null || guests.has(r.bookingId));
+    const kept = new Set(rows.filter((r) => r.prev === roster.find((o) => o.studentId === r.studentId)?.prev).map((r) => r.studentId));
+    setSessionId(sid);
+    setRoster(rows);
+    setNotices(current);
+    setDraft((d) => Object.fromEntries(Object.entries(withoutToldAgain(d, current)).filter(([id]) => kept.has(id))));
+    show({ notices: current, marks: now, gone: roster.filter((r) => !rows.some((k) => k.studentId === r.studentId)) });
+  });
+
+  const refreshLesson = useCallback(async (sid: string) => {
+    let read: LessonNow | null = null;
+    await readChanges(sid, (now) => { read = now; });
+    return read as LessonNow | null;
+  }, [readChanges]);
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -197,9 +228,10 @@ export function useLessonDetail(classId: string, date: string) {
   const guestCount = roster.filter((r) => r.expected && r.bookingId !== null).length;
   const full = !!cls && isFull(enrolledCount, guestCount, cls.capacity);
 
+  const fillsAbsent = !cancelled && (isFuture || newRowsAllowed);
   const base = useMemo(
-    () => startingMarks(roster, notices, !cancelled && (isFuture || newRowsAllowed)),
-    [roster, notices, cancelled, isFuture, newRowsAllowed]
+    () => startingMarks(roster, notices, fillsAbsent),
+    [roster, notices, fillsAbsent]
   );
   const draft = useMemo<Marks>(() => ({ ...base, ...choices }), [base, choices]);
   const dirty = roster.some((r) => draft[r.studentId] !== base[r.studentId]);
@@ -215,6 +247,8 @@ export function useLessonDetail(classId: string, date: string) {
     table,
     notices,
     refreshNotices,
+    refreshLesson,
+    fillsAbsent,
     base,
     draft,
     setDraft,

@@ -1,5 +1,5 @@
 
-import type { BlockingLesson, EarlyReturn, UnclaimedStudent } from "../types.ts";
+import type { BlockingLesson, EarlyReturn } from "../types.ts";
 import { timingsSince } from "./timings.ts";
 
 export function incompleteAttendanceStop(c: {
@@ -11,7 +11,6 @@ export function incompleteAttendanceStop(c: {
   classesIncomplete: number;
   deferredParents: ReadonlySet<string>;
   unclaimedBillable: number;
-  unclaimedStudents: UnclaimedStudent[];
   log: unknown[];
   tStart: number;
   tGuards: number;
@@ -25,7 +24,6 @@ export function incompleteAttendanceStop(c: {
     classesIncomplete,
     deferredParents,
     unclaimedBillable,
-    unclaimedStudents,
     log,
     tStart,
     tGuards,
@@ -45,7 +43,6 @@ export function incompleteAttendanceStop(c: {
     classes_still_incomplete: classesIncomplete,
     parents_deferred: deferredParents.size,
     unclaimed_billable: unclaimedBillable,
-    ...(unclaimedStudents.length ? { unclaimed_students: unclaimedStudents } : {}),
     sealed: false,
     blocking,
     message:

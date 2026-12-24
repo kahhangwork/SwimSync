@@ -1,9 +1,12 @@
 
 import type { Enums } from "./database.overrides";
 
+export type ScreenSaw = { status: string | null; notice?: string | null };
+
 export type AttendanceRowInput = {
   studentId: string;
   status: Enums<"attendance_status">;
+  saw: ScreenSaw;
 };
 
 export type AttendanceRow = {
@@ -12,6 +15,7 @@ export type AttendanceRow = {
   status: Enums<"attendance_status">;
   marked_by: string;
   last_edited_by: string;
+  screen_saw: ScreenSaw;
 };
 
 export function buildAttendanceRows(
@@ -25,6 +29,7 @@ export function buildAttendanceRows(
     status: e.status,
     marked_by: actorProfileId,
     last_edited_by: actorProfileId,
+    screen_saw: e.saw,
   }));
 }
 

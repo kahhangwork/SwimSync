@@ -1,13 +1,13 @@
 ---
-title: Change a class's price or coach
-description: Set a new price or coach from the day it should start.
+title: Change a class's price, coach or length
+description: Set a new price, coach or length from the day it should start.
 sidebar:
   order: 7
 ---
 import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
-Use this when a price goes up, a class gets a new coach, or either one was wrong. For one lesson only, [book a substitute](/admin/lessons/substitutes/).
+Use this when a price goes up, a class gets a new coach, lessons become longer or shorter, or one of these was wrong. For one lesson only, [book a substitute](/admin/lessons/substitutes/).
 
 <Steps>
 
@@ -15,9 +15,9 @@ Use this when a price goes up, a class gets a new coach, or either one was wrong
 
 2. Press **More actions** on the class row, then **Edit**.
 
-3. Press **Change** beside **Price** or **Coach**.
+3. Press **Change** beside **Price**, **Coach** or **Length**.
 
-4. Enter the new price or choose the new coach.
+4. Enter the new price or length, or choose the new coach.
 
 5. Check **Starting from**. It can be today or earlier, not a future date.
 
@@ -35,17 +35,19 @@ The change covers every lesson from that day on. If another change is already sa
 
 ## What happens next
 
-- Lessons before the date keep the old price or coach.
+- Lessons before the date keep the old price, coach or length.
 - Invoices you already made don't change.
-- After a coach change, if you already worked out pay for those lessons and it isn't marked as paid, [calculate it again](/admin/money/coach-pay/).
+- A new length moves the end time. The start time stays.
+- After a coach or length change, if you already worked out pay for those lessons and it isn't marked as paid, [calculate it again](/admin/money/coach-pay/).
 
 ## If it is refused
 
-The message says what is in the way. If it says the change can only start from a date, use that date or a later one.
+The message says what is in the way. If it says the change can only start from a date, use that date or a later one. If it says someone has changed it since you opened it, check the new details in the box, then save again.
 
 - Price: invoices are closed for that month or a later one, or those lessons are already on an invoice. SwimSync can't correct part of a lesson's price on an invoice you already made. If the family paid too much, send them the difference yourself. If they paid too little, agree it with them.
-- Coach: coach pay is already marked as paid for that month or a later one.
+- Coach or length: coach pay is already marked as paid for that month or a later one.
+- Length: it puts a child in two classes at once.
 - Coach: the new coach's account is disabled.
 - Coach: the new coach is shadowing this class. Press **See students** on the class, then **End** beside their name. Come back tomorrow and start the change from that day.
 
-You need Edit on Pricing to change a price, and Edit on Operations to change a coach.
+You need Edit on Pricing to change a price, and Edit on Operations to change a coach or a length.

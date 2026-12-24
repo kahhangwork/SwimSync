@@ -53,6 +53,7 @@ SELECT '67100000-0000-0000-0000-000000000001', c.id, 'Weekday Test', 'monday',
            AND lower(trim(cc.name)) = 'default group')
   FROM coaches c WHERE c.profile_id='79100000-0000-0000-0000-000000000002';
 
+GRANT EXECUTE ON FUNCTION set_class_terms(uuid, text, day_of_week, time, time, text, numeric, uuid, date, boolean, text, uuid) TO authenticated;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"79100000-0000-0000-0000-000000000001","role":"authenticated"}';
 

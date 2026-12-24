@@ -1,6 +1,6 @@
 import React from "react";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react-native";
-import { calls, resetHarness, toasts, when, writesIn } from "./testing/saveHarness";
+import { calls, refusalFor, resetHarness, toasts, when, writesIn } from "./testing/saveHarness";
 
 const TODAY = "2026-12-23";
 let mockNow = 16 * 60 + 40;
@@ -143,8 +143,11 @@ jest.mock("./dao/schedule.repo", () => ({
   fetchHolidays: async () => mockOk([]),
 }));
 
+import { shownMarks } from "./testing/shownMarks";
 import TodayScreen from "@/app/(coach)/schedule/index";
 
+const notices: { now: Record<string, string> } = { now: {} };
+const cancelled: { now: string[] } = { now: [] };
 const sessionOf = (class_id: string, date: string) =>
   mockDb.sessions.find((s) => s.class_id === class_id && s.session_date === date);
 
@@ -176,17 +179,22 @@ beforeEach(() => {
     const k = KLASS[id];
     return mockOk({ title: k.title, day_of_week: k.day, coach_id: "coach-1", student_class_enrolments: mockEnrolments(k) });
   });
+  notices.now = {};
+  cancelled.now = [];
+  when("loadNotices", async () => mockOk(Object.entries(notices.now).map(([student_id, id]) => ({ id, student_id }))));
   when("loadSession", async (id: string, date: string) => mockOk(sessionOf(id, date) ?? null));
   when("loadSessionId", async (id: string, date: string) => mockOk(sessionOf(id, date) ?? null));
   when("createSession", async (id: string, date: string) => mockOk(addSession(id, date)));
   when("loadAttendance", async (sid: string) =>
     mockOk(
       Object.entries(mockDb.marks[sid] ?? {}).map(([student_id, status]) => ({
-        id: `${sid}-${student_id}`, student_id, status, students: { id: student_id, full_name: mockName(student_id) },
+        id: `${sid}-${student_id}`, student_id, status, students: { id: student_id, full_name: mockName(student_id) }, marked_by: "admin-1", marker: { full_name: "Olive Owner" }, last_edited_by: null, editor: null,
       }))
     )
   );
-  when("upsertAttendance", async (rows: { lesson_session_id: string; student_id: string; status: string }[]) => {
+  when("upsertAttendance", async (rows: Parameters<typeof refusalFor>[0]) => {
+    const error = refusalFor(rows, { marks: mockDb.marks[rows[0].lesson_session_id] ?? {}, notices: notices.now, cancelled: cancelled.now, nameOf: (id) => (id === "cal" ? "Cal Yeo" : mockName(id)) });
+    if (error) return { error };
     for (const r of rows) (mockDb.marks[r.lesson_session_id] ??= {})[r.student_id] = r.status;
     return { error: null };
   });
@@ -303,6 +311,111 @@ describe("Today", () => {
     fireEvent.press(card("stroke").getByText("All present"));
     saveIn("stroke");
     await waitFor(() => expect(card("little").getByLabelText("Noah Lee: Absent").props.accessibilityState.selected).toBe(true));
+  });
+
+  it.each(["All present", "All absent"])("%s, then a parent's message arrives: nothing is saved, the child is named, the next save works", async (all) => {
+    await open();
+    fireEvent.press(card("stroke").getByText(all));
+    notices.now = { owen: "note-1" };
+    saveIn("stroke");
+    await waitFor(() => expect(toasts().at(-1)?.[0]).toMatch(/^Not saved yet\. The school was just told that Owen Teo can't come/));
+    expect(saved("stroke")).toEqual({});
+    await waitFor(() => expect(card("stroke").queryByText("Saving…")).toBeNull());
+    saveIn("stroke");
+    await waitFor(() => expect(saved("stroke")).toEqual({ isla: all === "All present" ? "present" : "absent", owen: "absent" }));
+  });
+
+  it("All present with a make-up whose booking is cancelled meanwhile: the child leaves the card, the next save works", async () => {
+    when("loadMakeupBookings", async (id: string) =>
+      mockOk(id === "stroke" && !cancelled.now.length ? [{ student_id: "cal", students: { id: "cal", full_name: "Cal Yeo" } }] : [])
+    );
+    await open();
+    fireEvent.press(card("stroke").getByText("All present"));
+    cancelled.now = ["cal"];
+    saveIn("stroke");
+    await waitFor(() => expect(toasts()).toEqual([["Not saved yet. Cal Yeo is off the list, because the booking was cancelled. Check the marks, then save again.", "error"]]));
+    await waitFor(() => expect(card("stroke").queryByTestId("child-row-cal")).toBeNull());
+    await waitFor(() => expect(card("stroke").queryByText("Saving…")).toBeNull());
+    saveIn("stroke");
+    await waitFor(() => expect(saved("stroke")).toEqual({ isla: "present", owen: "present" }));
+  });
+
+  it("the only child's booking is cancelled meanwhile: the card has nothing left to save", async () => {
+    when("loadClass", async (id: string) => mockOk({ title: KLASS[id].title, day_of_week: KLASS[id].day, coach_id: "coach-1", student_class_enrolments: [] }));
+    when("loadMakeupBookings", async (id: string) =>
+      mockOk(id === "stroke" && !cancelled.now.length ? [{ student_id: "cal", students: { id: "cal", full_name: "Cal Yeo" } }] : [])
+    );
+    render(<TodayScreen />);
+    await screen.findByTestId("child-row-cal");
+    fireEvent.press(card("stroke").getByText("Rained out"));
+    expect(card("stroke").getByText("Not saved")).toBeTruthy();
+    cancelled.now = ["cal"];
+    saveIn("stroke");
+    await waitFor(() => expect(toasts()).toEqual([["Not saved yet. Cal Yeo is off the list, because the booking was cancelled.", "error"]]));
+    await waitFor(() => expect(card("stroke").queryByText("Not saved")).toBeNull());
+    expect(card("stroke").queryByTestId("lesson-save")).toBeNull();
+  });
+
+  it("a later lesson's booking is cancelled just as it is being saved: it is left to the coach, who is told why", async () => {
+    when("loadMakeupBookings", async (id: string) =>
+      mockOk(id === "junior" && !cancelled.now.length ? [{ student_id: "cal", students: { id: "cal", full_name: "Cal Yeo" } }] : [])
+    );
+    await open();
+    fireEvent.press(card("stroke").getByText("Rained out"));
+    fireEvent.press(card("stroke").getByText(/^Same for my/));
+    when("upsertAttendance", async (rows: Parameters<typeof refusalFor>[0]) => {
+      if (rows.some((r) => r.student_id === "cal")) {
+        cancelled.now = ["cal"];
+        return { error: refusalFor(rows, { marks: {}, notices: {}, cancelled: ["cal"] }) };
+      }
+      for (const r of rows) (mockDb.marks[r.lesson_session_id] ??= {})[r.student_id] = r.status;
+      return { error: null };
+    });
+    saveIn("stroke");
+    await screen.findByText("6:00 PM, Juniors: a booking in it was just cancelled. Open it, then save it.");
+    expect([saved("duo"), saved("junior")]).toEqual([{ finn: "cancelled_rain" }, {}]);
+  });
+
+  it("an admin marked the open lesson, whose record did not exist yet: their marks are shown, not written over", async () => {
+    await open();
+    fireEvent.press(card("stroke").getByText("All present"));
+    adminMarks("stroke", { isla: "absent", owen: "absent" });
+    saveIn("stroke");
+    await waitFor(() => expect(toasts().at(-1)?.[0]).toMatch(/^Not saved yet\. Olive Owner marked Isla Koh and Owen Teo while this was open/));
+    expect(saved("stroke")).toEqual({ isla: "absent", owen: "absent" });
+    expect(card("stroke").getByLabelText("Isla Koh: Absent").props.accessibilityState.selected).toBe(true);
+  });
+
+  it.each(["Rained out", "Cancelled"])("%s over earlier marks, with later lessons ticked, and an admin marks one child: the card shows what the next save sends, and says the later lessons are off", async (label) => {
+    const status = label === "Cancelled" ? "cancelled_coach" : "cancelled_rain";
+    await open();
+    fireEvent.press(card("stroke").getByText("All present"));
+    fireEvent.press(card("stroke").getByText(label));
+    fireEvent.press(card("stroke").getByText(/^Same for my/));
+    adminMarks("stroke", { owen: "present" });
+    saveIn("stroke");
+    await waitFor(() => expect(toasts().at(-1)?.[0]).toMatch(/^Not saved yet\. Olive Owner marked Owen Teo while this was open\. The new marks are shown\. Your later lessons are not included now\. Check/));
+    await waitFor(() => expect(card("stroke").queryByText("Saving…")).toBeNull());
+    expect(shownMarks(card("stroke"), ["isla", "owen"])).toEqual({ isla: status, owen: "present" });
+    saveIn("stroke");
+    await waitFor(() => expect(saved("stroke")).toEqual({ isla: status, owen: "present" }));
+    expect([saved("duo"), saved("junior")]).toEqual([{}, {}]);
+  });
+
+  it("rained out with later lessons ticked, and a booking is cancelled: the lesson stays rained out and the later lessons still go", async () => {
+    when("loadMakeupBookings", async (id: string) =>
+      mockOk(id === "stroke" && !cancelled.now.length ? [{ student_id: "cal", students: { id: "cal", full_name: "Cal Yeo" } }] : [])
+    );
+    await open();
+    fireEvent.press(card("stroke").getByText("Rained out"));
+    fireEvent.press(card("stroke").getByText(/^Same for my/));
+    cancelled.now = ["cal"];
+    saveIn("stroke");
+    await waitFor(() => expect(toasts().at(-1)?.[0]).toBe("Not saved yet. Cal Yeo is off the list, because the booking was cancelled. Check the marks, then save again."));
+    await waitFor(() => expect(card("stroke").getByText("Save: rained out, 3 lessons")).toBeTruthy());
+    saveIn("stroke");
+    await waitFor(() => expect(saved("junior")).toEqual({ abel: "cancelled_rain", sara: "cancelled_rain" }));
+    expect(saved("stroke")).toEqual({ isla: "cancelled_rain", owen: "cancelled_rain" });
   });
 
   it("a day with only a cancelled lesson shows it and why, not a day off", async () => {
@@ -437,6 +550,19 @@ describe("Same for my later lessons today", () => {
     await screen.findByText("6:00 PM, Juniors: it was already marked.");
     expect(saved("junior")).toEqual({ abel: "present", sara: "absent" });
     expect(saved("duo")).toEqual({ finn: "cancelled_rain" });
+  });
+
+  it("an admin marks a later lesson just as it is being saved: their marks stay", async () => {
+    await rainOut();
+    when("loadCoachRecord", async () => {
+      if (saved("duo").finn) adminMarks("junior", { abel: "present" });
+      return mockOk({ id: "coach-1" });
+    });
+    saveIn("stroke");
+    await finished();
+    await screen.findByText("6:00 PM, Juniors: it was already marked.");
+    expect(saved("junior")).toEqual({ abel: "present" });
+    expect(toasts().map(([t]) => t).filter((t) => /marked/.test(String(t)))).toEqual([]);
   });
 
   it("an admin marked one child of a later lesson: the whole lesson is still left to them", async () => {

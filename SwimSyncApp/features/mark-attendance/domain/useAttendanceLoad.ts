@@ -14,8 +14,12 @@ import {
   initialAttendance,
   loadedStatusesOf,
   LOAD_FAILED,
+  marksChanged,
+  noticesOf,
   shadowRows,
+  stillExpected,
   withNotices,
+  type ChangedMark,
 } from "./attendanceRows";
 import {
   loadAttendance,
@@ -34,6 +38,8 @@ import {
   sessionShadowCoaches,
 } from "../dao/markAttendance.rpc";
 
+type Refreshed = { students: StudentRow[]; told: ReadonlyMap<string, string>; changed: ChangedMark[] };
+
 export function useAttendanceLoad(id: string, date: string) {
   const session = useAppStore((s) => s.session);
 
@@ -49,7 +55,7 @@ export function useAttendanceLoad(id: string, date: string) {
   >([]);
   const [shadowsFailed, setShadowsFailed] = useState(false);
   const [role, setRole] = useState<LessonRole>("owner");
-  const [told, setTold] = useState<Set<string>>(new Set());
+  const [told, setTold] = useState<ReadonlyMap<string, string>>(new Map());
   const [noticesFailed, setNoticesFailed] = useState(false);
   const loadToken = useRef(0);
 
@@ -62,7 +68,7 @@ export function useAttendanceLoad(id: string, date: string) {
     setStudents([]);
     setAttendance({});
     setRole("owner");
-    setTold(new Set());
+    setTold(new Map());
     setNoticesFailed(false);
     setShadowsFailed(false);
 
@@ -197,7 +203,7 @@ export function useAttendanceLoad(id: string, date: string) {
 
     const initAtt = initialAttendance(roster, attData, sid);
 
-    const informed = new Set((noticeRows ?? []).map((n) => n.student_id));
+    const informed = noticesOf(noticeRows);
     setTold(informed);
     setNoticesFailed(Boolean(noticeError));
     setAttendance(withNotices(initAtt, informed));
@@ -205,18 +211,26 @@ export function useAttendanceLoad(id: string, date: string) {
     setLoading(false);
   }
 
-  async function refreshNotices(): Promise<ReadonlySet<string> | null> {
+  async function refresh(sid: string): Promise<Refreshed | "unreadable" | "superseded"> {
     const token = loadToken.current;
-    const { data, error } = await loadNotices(id, date);
-    if (token !== loadToken.current) return null;
-    if (error || !data) {
-      setNoticesFailed(true);
-      return null;
-    }
-    const informed = new Set(data.map((n) => n.student_id));
-    setTold(informed);
+    const [marks, notices, trials, makeups] = await Promise.all([
+      loadAttendance(sid),
+      loadNotices(id, date),
+      loadTrialBookings(id, date),
+      loadMakeupBookings(id, date),
+    ]);
+    if (token !== loadToken.current) return "superseded";
+    if (notices.error) setNoticesFailed(true);
+    if (marks.error || notices.error || trials.error || makeups.error) return "unreadable";
     setNoticesFailed(false);
-    return informed;
+    const now = noticesOf(notices.data);
+    const before = loadedStatuses.current;
+    const here = stillExpected(students, [...(trials.data ?? []), ...(makeups.data ?? [])], marks.data);
+    const changed = marksChanged(here, before, marks.data);
+    loadedStatuses.current = { ...before, ...Object.fromEntries(changed.map((c) => [c.student.id, c.status])) };
+    setTold(now);
+    setStudents(here);
+    return { students: here, told: now, changed };
   }
 
   return {
@@ -235,7 +249,7 @@ export function useAttendanceLoad(id: string, date: string) {
     role,
     told,
     noticesFailed,
-    refreshNotices,
+    refresh,
     load,
   };
 }

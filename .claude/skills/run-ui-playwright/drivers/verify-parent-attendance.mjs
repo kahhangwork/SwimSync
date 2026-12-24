@@ -55,7 +55,8 @@ await untilText(page, "They show here once the school picks a class for Julia.",
 let text = await visibleText(page);
 await page.screenshot({ path: `${SHOT}/attendance-unassigned.png`, fullPage: true });
 check("a child in no class is told the school picks one", /No lessons (yet|coming up)/.test(text) && /once the school picks a class for Julia\./.test(text));
-check("…and is not shown another child's lessons", !/Saturday Beginners/.test(text));
+check("…and is not shown another child's lessons",
+  (await onTop(page.locator('[data-testid^="next-"], [data-testid^="past-"]')).count()) === 0);
 
 await tap(page.getByRole("button", { name: "Past", exact: true }), "Past");
 await untilText(page, "No past lessons yet", { visible: true });
@@ -72,7 +73,7 @@ check("a child in a class shows their marked lessons, and only theirs",
 const [lastMarked] = await past.evaluateAll((rows) => rows.map((r) => r.getAttribute("data-testid")));
 await tap(page.getByTestId(lastMarked), "the last lesson");
 const sheet = await sheetText(page, "Attendance");
-check("a past lesson says how it was marked, and by whom", /\nAttendance\n+(Present|Absent|Rained out|Cancelled|Holiday)\n/.test(sheet) && /\nClass coach\n+Coach /.test(sheet), sheet.replace(/\n/g, " | "));
+check("a past lesson says how it was marked, and by whom", /\nAttendance\n+(Present|Absent|Rained out|Cancelled|Holiday)\n/.test(sheet) && /\nCoach\n+Coach /.test(sheet), sheet.replace(/\n/g, " | "));
 await untilText(page, "Not on an invoice", { visible: true });
 const priced = await sheetText(page, "Cost");
 check("…and its cost: attended, last month, on no invoice",

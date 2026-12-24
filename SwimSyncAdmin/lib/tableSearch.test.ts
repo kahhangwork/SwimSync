@@ -1,24 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { ilikeContains, orIlike } from "./tableSearch";
-
-describe("ilikeContains — the injection-safe `.ilike(col, pattern)` argument", () => {
-  it("wraps a plain term for a case-insensitive substring match", () => {
-    expect(ilikeContains("anya")).toBe("%anya%");
-  });
-
-  it("trims surrounding whitespace so a stray space is not part of the match", () => {
-    expect(ilikeContains("  tan  ")).toBe("%tan%");
-  });
-
-  it("escapes the LIKE wildcards so a literal % or _ matches itself, not everything", () => {
-    expect(ilikeContains("50%")).toBe("%50\\%%");
-    expect(ilikeContains("a_b")).toBe("%a\\_b%");
-  });
-
-  it("escapes a backslash so it cannot start an escape sequence of its own", () => {
-    expect(ilikeContains("a\\b")).toBe("%a\\\\b%");
-  });
-});
+import { orIlike } from "./tableSearch";
 
 describe("orIlike — the `.or()` string for a field spanning several columns", () => {
   it("matches the term against every column, case-insensitively", () => {
@@ -41,12 +22,16 @@ describe("orIlike — the `.or()` string for a field spanning several columns", 
     expect(orIlike(["full_name"], 'a"b')).toBe('full_name.ilike."*a\\"b*"');
   });
 
-  it("escapes a backslash in the term", () => {
-    expect(orIlike(["full_name"], "a\\b")).toBe('full_name.ilike."*a\\\\b*"');
+  it("escapes a backslash for the pattern and again for the quotes, so it matches itself", () => {
+    expect(orIlike(["full_name"], "a\\b")).toBe('full_name.ilike."*a\\\\\\\\b*"');
   });
 
-  it("escapes the wildcard so a literal * or % matches itself", () => {
-    expect(orIlike(["full_name"], "a*b")).toBe('full_name.ilike."*a\\\\*b*"');
+  it("a term with a star is matched as plain text, because ilike turns every star into %", () => {
+    expect(orIlike(["full_name", "email"], " a*b ")).toBe('full_name.imatch."a\\\\*b",email.imatch."a\\\\*b"');
+    expect(orIlike(["full_name"], '*.+(x)"')).toBe('full_name.imatch."\\\\*\\\\.\\\\+\\\\(x\\\\)\\""');
+  });
+
+  it("escapes the wildcard so a literal % matches itself", () => {
     expect(orIlike(["full_name"], "50%")).toBe('full_name.ilike."*50\\\\%*"');
   });
 });

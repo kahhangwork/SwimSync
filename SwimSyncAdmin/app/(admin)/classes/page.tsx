@@ -52,7 +52,7 @@ export default function ClassesPage() {
   const rename = useRenameChild(() => roster.loadRoster());
   const extra = useExtraLesson();
   const cancel = useCancelLesson();
-  const retire = useRetire(list.reload);
+  const retire = useRetire(list.reload, model.coaches);
   const form = useClassForm(model.load, setsPrice);
 
   useEffect(() => {

@@ -5,7 +5,6 @@ const { save } = vi.hoisted(() => ({
   save: { saveAdminAttendance: vi.fn() },
 }));
 vi.mock("../dao/lessonDetail.save", () => ({ supabaseSaveDeps: () => ({}) }));
-vi.mock("../dao/lessonDetail.repo", () => ({ loadMarkedAmong: vi.fn() }));
 vi.mock("./adminAttendanceSave", () => save);
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useAttendanceSave test reached the real supabase client");
@@ -25,7 +24,8 @@ function setup(reload = vi.fn()) {
       roster: [],
       labels: new Map(),
       notices: new Map(),
-      refreshNotices: vi.fn(),
+      fillsAbsent: true,
+      refreshLesson: vi.fn(async () => null),
       draft: {},
       setDraft: vi.fn(),
       newRowsAllowed: true,
@@ -48,6 +48,14 @@ describe("useAttendanceSave — a failed save reloads only when the attendance i
     expect(result.current.saving).toBe(false);
     expect(result.current.saveMsg).toEqual({ kind: "error", text: "Lesson is locked (CN001)" });
     expect(reload).not.toHaveBeenCalled();
+  });
+
+  it("something changed meanwhile but the page can't be read again: the database's words stay, and it says to reload", async () => {
+    save.saveAdminAttendance.mockResolvedValue({ ok: false, step: "changed", code: "AN001", sessionId: "s1", message: "Ava changed." });
+    const { result, reload } = setup();
+    await act(() => result.current.doSave());
+    expect(result.current.saveMsg).toEqual({ kind: "error", text: "Ava changed. This page could not update, so reload it first." });
+    expect([result.current.saving, reload.mock.calls.length]).toEqual([false, 0]);
   });
 
   it("a failed audit write after the attendance committed shows the message and reloads once", async () => {

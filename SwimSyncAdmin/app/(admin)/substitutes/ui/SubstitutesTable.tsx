@@ -8,7 +8,7 @@ import { SearchBox, Toolbar } from "@/components/ui/Toolbar";
 import { Button } from "@/components/Button";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { formatSgDate } from "@/lib/lessonDates";
-import type { LessonRoster } from "@/lib/sessionRoster";
+import { activeCoachesOn, type LessonRoster } from "@/lib/sessionRoster";
 import type { Coach } from "../domain/substituteRows";
 import type { Picking } from "../domain/useSubstitutes";
 
@@ -68,11 +68,11 @@ export function SubstitutesTable({
   }), [filters, lessons, term]);
   const visible = sort.apply(matches());
   const eligible = useMemo(() => {
-    const classCoach = lessons.find(row => row.session_date === picking?.date)?.class_coach;
-    if (!classCoach) return [];
+    const lesson = lessons.find(row => row.session_date === picking?.date);
+    if (!lesson) return [];
     const counts = new Map<string, number>();
     for (const { name } of coaches) counts.set(name, (counts.get(name) ?? 0) + 1);
-    return coaches.filter(coach => coach.id !== classCoach.id).map(({ id, name }) => {
+    return activeCoachesOn(coaches, lesson.session_date).filter(coach => coach.id !== lesson.class_coach.id).map(({ id, name }) => {
       const first = lessons.find(row => row.main.coach_id === id);
       const label = counts.get(name) === 1 ? name : `${name} · ${first ? lessonLabel(first) : id}`;
       return { id, label };
@@ -166,6 +166,10 @@ export function SubstitutesTable({
                   {!readOnly && <Td>
                     {pickingHere ? (
                       <div className="flex flex-wrap items-center gap-2">
+                        {eligible.length === 0 ? (
+                          <p className="text-ink-muted">No other coach can cover this lesson.</p>
+                        ) : (
+                        <>
                         <select
                           value={pickedCoach}
                           onChange={(e) => setPickedCoach(e.target.value)}
@@ -183,6 +187,8 @@ export function SubstitutesTable({
                         >
                           Save
                         </Button>
+                        </>
+                        )}
                         <Button
                           size="sm"
                           variant="ghost"
@@ -190,9 +196,9 @@ export function SubstitutesTable({
                         >
                           Cancel
                         </Button>
-                        <p className="w-full text-ink-muted">
+                        {eligible.length > 0 && <p className="w-full text-ink-muted">
                           The class&apos;s regular coach is not paid for this lesson.
-                        </p>
+                        </p>}
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-3">

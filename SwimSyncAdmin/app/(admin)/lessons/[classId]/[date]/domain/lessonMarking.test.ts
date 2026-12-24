@@ -57,6 +57,14 @@ describe("lessonMarkability", () => {
     expect(lessonMarkability({ ...base, date: "2026-08-18", sessionExists: true }).ok).toBe(true);
   });
 
+  it("tells the admin what to do, and never to ask an admin", () => {
+    const closed = lessonMarkability({ ...base, date: "2026-06-01", sessionExists: false });
+    const wrongDay = lessonMarkability({ ...base, date: "2026-08-18", sessionExists: false });
+    expect([closed, wrongDay].map((r) => (r.ok ? "" : r.detail)).join(" ")).not.toMatch(/your admin/i);
+    expect(!closed.ok && closed.detail).toMatch(/a missed mark can't be added to it\.$/);
+    expect(!wrongDay.ok && wrongDay.detail).toMatch(/add it with Extra lesson on the Classes page\.$/);
+  });
+
   it("a past Monday inside the window is markable", () => {
     expect(lessonMarkability({ ...base, date: "2026-08-17", sessionExists: false }).ok).toBe(true);
   });

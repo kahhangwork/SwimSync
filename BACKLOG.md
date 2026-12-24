@@ -53,45 +53,30 @@ theme.
 > someone picking work actually reads. **When an item ships, delete it here and in its own section, then grep this
 > document for its name before you close the file.**
 
-### Current build order — re-ranked 2026-12-20 with the user
+### Current build order — re-ranked 2026-12-24 with the user
 
-The new absence notice rule changes both package balances and ad-hoc invoices. Build it with
-optional expiry before make-ups and reporting so each uses the same decision about who pays.
+Each batch comes before the ones that would otherwise reopen it. Coach pay comes first among the money batches because nobody has been
+paid through SwimSync yet, so there are no paid months to protect. Absence charging builds on the same code as batch 4.
 
-[Decisions for Waves 16–19](#decisions-settled-2026-12-20) cover search, pagination, filters, missed lessons, progression and exports.
+[Decisions for Waves 16–19](#decisions-settled-2026-12-20) still hold.
 
-Use the [Waves 16–19 execution plan](docs/plans/ADMIN_WAVES_16_19_PLAN.md) for agent ownership,
-dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER §9.
-The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
-Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
+#### Batches 1 to 5 — built, waiting for three releases
+
+The [batches 1–5 plan](docs/plans/BATCHES_1_5_PLAN.md) holds the scope and the release order. Release 1 is the small visible fixes and the stronger tests, release 2 is
+coach pay, family billing and names, and release 3 closes class prices to logins without Pricing. Release 3 waits until release 2's apps are live. What was left out is in
+*Rare billing cases left after batches 3 to 5*, *Amounts some admins can still see* and *Admin buttons that act without asking*.
 
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
 
-1. *Test audit*, what is left of it (see its entry).
-2. *Absence notice and missed lesson charges* (**L**): charging, built on the notices that went live with v1.3.0. See Wave 17 below.
-3. *A native smoke test before the first store build* (**M**), on the user's own phone.
-4. *Native store builds* (**M**), then *Push notifications* (**M**).
+6. *Absence notice and missed lesson charges* (**L**) with *Optional package expiry* (**L**). The [B2 plan](docs/plans/WAVE17_B2_ABSENCE_CHARGES_PLAN.md) is approved.
+7. *Make up a missed lesson after package expiry* (**M**), and the two package display points left in *Small parent app gaps*. Both need batch 6's saved charge decision.
+8. **Wave 19:** *Attendance Log CSV by student and lesson* (**M**), with *Admin list follow-ups* (**M**). The export needs the final payment rules.
+9. **Phone app:** *Native store builds* (**M**) after *A native smoke test* (**M**) and *Phone build differences*, then *Push notifications* (**M**). Nothing above depends on it, so it can move earlier.
+10. *Referral discount on a first monthly invoice* (**L**). It changes invoices again, and has five open questions.
 
-#### Post-release checks
-
-- Track [admin list follow-ups](#admin-list-follow-ups) separately.
-
-#### Wave 17 — Package coverage and absence notice
-
-- Design *Optional package expiry* (**L**) and *Absence notice and missed lesson charges* (**L**)
-  together. Identify eligible coverage on the lesson date before deciding what an absence costs.
-  Include parent and staff notice entry in the first release.
-- Build *Make up a missed lesson after package expiry* (**M**) once the original absence's
-  charge and package are known. A replacement must account for any credit already used.
-
-#### Wave 19 — Attendance reporting
-
-- *Attendance Log CSV by student and lesson* (**M**)
-
-Finish the export once the table filters, payment rules and level history are ready. That lets the
-rows reflect the filtered lessons and the agreed payment model and swimming level for each lesson.
+**Any time:** *Guides for older versions, and release notes for customers*, and what is left of *Audit every test for stale ones*. Its unused billing code waits for December.
 
 #### Wave 15 — workflow reference
 
@@ -436,148 +421,18 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### Bulk database tests can stall CI
+### A misleading reason on an earlier price start date — **S** `[2026-12-23]`
+A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
 
-**S** [2026-12-22]
+**Why:** it only confuses the admin.
 
-`check-pgtap-traps.sh` now refuses a new test that inserts 1,000 or more rows and queries them without `ANALYZE`. Eleven older files are
-excused in `scripts/pgtap-trap-baseline.tsv` under `bulk-analyze`. Add the `ANALYZE` to each, run it, then re-write the baseline.
+### Automatic billing — **M** `[2026-12-22]`
+"Send invoices automatically" and its day are shown but locked, because no scheduled job calls the billing engine (user, 2026-12-24).
 
-**Why** — `parent_table.test.sql` hung CI twice and held up the v1.2.1 tag (DEPLOYMENT #168). `unassigned_table.test.sql` then took 106 seconds
-instead of 8 (DEPLOYMENT #169). The eleven can do the same.
+**Why:** the user presses Generate every month.
 
-**Notes** — Needs the local database. Reproduce by analysing the empty tables before the insert. Repeat each trial, because the stall
-is intermittent and one pass proves nothing. Marking the query's CTEs as materialised did not fix it.
-
-### A coach's or Front desk login can read the class price through the API — **S** `[2026-12-23]`
-No screen shows them the class price, but the database still gives it to a login that asks for it directly.
-
-**Why:** coaches see their own pay and no other money (user, 2026-12-23), and Front desk holds no Pricing access.
-
-**Notes:** the table grant and `classes_select` allow `classes.price_per_lesson`, and staff can read old prices in `audit_log`. Needs a migration, and the admin panel reads the same column.
-
-### Disabling a coach can undo a class change saved at the same moment — **S** `[2026-12-23]`
-One admin moves a class to a new coach while another disables the old coach. The disable can hand the class to its own replacement instead.
-
-**Why:** the class ends up with, and pays, the wrong coach. It needs two saves in the same instant, so it is rare.
-
-**Notes:** `disable_coach` reads the classes without locking them. Add `FOR UPDATE` to its class loop. Found by review, not reproduced. Lock them all first, in `id` order:
-`create_invoice_with_items` locks a family's classes in that order, so today a disable during Generate can deadlock. One of the two is refused and trying again works.
-
-### Restoring a holiday leaves its credit notes behind — **S** `[2026-12-24]`
-**Money.** *Void lessons* on a holiday replaces that day's marks, and makes a credit note for each lesson already invoiced. *Restore* only deletes the holiday marks.
-The earlier marks don't come back and the credit notes stay.
-
-**Why:** if the wrong day is voided and restored, the families keep credit for lessons that ran, so the school loses that money.
-
-**Notes:** found by reading the code, not reproduced. `unmark_day_holiday` deletes the marks, and credit notes are only handled when a mark is updated
-(`handle_attendance_update`). Also, removing a voided holiday from the list leaves its lessons voided and takes the *Restore* button away. Needs a migration. Until
-then, void the credit notes by hand, as the guide *Public holidays* says.
-
-### The billing engine reads at most 1,000 class prices — **S** `[2026-12-24]`
-`readClassRates` in `generate-invoices/dao/billing.repo.ts` doesn't page, and the API returns 1,000 rows at most.
-
-**Why:** a school with more price and coach changes than that would have families refused on every run, with a message that a class price changed.
-
-**Notes:** far off for any school today. Read it with `readAllIn`, as the other reads do. Found by review, not reproduced.
-
-### A coach is never paid for a lesson marked after the month is paid — **S** `[2026-12-24]`
-**Money.** If a lesson is first marked, or changed to Present, after that month's pay is marked paid, the class's own coach never gets paid for it.
-
-**Why:** the coach loses the pay, and nothing on screen says so. *Mark paid* promises that a later correction goes on the next month.
-
-**Notes:** proven on the local database on 2026-12-24, in tests that were rolled back: a lesson worth S$45.00 added S$0 to the next month, both ways. A lesson
-that was already in the paid month does carry, up or down. The last loop of `generate_coach_payouts` looks only at `session_coaches` and shadow coaches, so it
-misses a coach whose claim comes from the class itself (`coach_attribution_kind` = `terms`). Needs a migration. Fix it together with the next item, which changes
-the same function. Then change the warning in the guide *Pay your coaches*. Until then, mark every lesson before pressing *Mark paid*.
-
-### Changing how long a class lasts changes coach pay for past lessons — **M** `[2026-12-24]`
-**Money.** Coach pay is worked out from the class's times as they are now, not from the times when the lesson ran.
-
-**Why:** shorten a class from 60 to 45 minutes, and the next payroll takes money back for lessons already paid. Lengthen it, and coaches are paid extra for old lessons.
-
-**Notes:** found by reading the code, not reproduced. `session_pay_amount` uses `classes.end_time - start_time`, and `generate_coach_payouts` prices every paid
-lesson again on each run. `lesson_sessions` has its own start and end time, so check that those are filled in and right for old lessons before using them. Needs a
-migration. The guide *Add, edit or retire a class* warns about it.
-
-### Turning off rain pay takes it back from months already paid — **S** `[2026-12-24]`
-**Money.** The rain setting in *Coach pay rules* has no start date, so a change also applies to lessons already paid.
-
-**Why:** a school that turns it off for the future takes back rain pay its coaches already received.
-
-**Notes:** found by reading the code, not reproduced. `session_pays_coach` reads `tenants.rain_pays_coach` as it is now. Give the setting a start date, or don't price
-paid lessons again when only this setting changed. Needs a migration. The guide *Pay your coaches* warns about it.
-
-### A lesson paid outside SwimSync can still be invoiced — **S** `[2026-12-24]`
-**Money.** The admin records a lesson of a child with no parent account as *Paid outside SwimSync* or *Write off*. If the parent joins before that month closes, the next
-Generate puts the same lesson on their invoice.
-
-**Why:** the family is asked to pay twice.
-
-**Notes:** found by reading the code, not reproduced. The billing engine reads `student_settlements` only for children with no parent (`domain/unclaimed.ts`). `tally.ts`
-doesn't check it when it adds a linked child's lessons. The guide *Make the monthly invoices* warns about it.
-
-### Cancelling a trial or make-up that is already marked can change its price — **S** `[2026-12-24]`
-**Money.** *Cancel* still works on today's bookings after they are marked. The mark and its charge stay, but billing no longer knows it was a trial or a make-up.
-
-**Why:** a paid trial is then billed at the class's normal price, and a make-up at the price of the class the child joined.
-
-**Notes:** found by reading the code, not reproduced. `cancel_trial_booking` and `cancel_makeup_booking` don't look at attendance. Refuse the cancel once the child is
-marked, and say to change the mark first. Needs a migration. The guides *Book a trial* and *Book a make-up* warn about it.
-
-### Present changed to a paid trial after billing changes nothing — **S** `[2026-12-24]`
-**Money.** Once a lesson is on an invoice, changing its mark from *Present* to a paid trial leaves the amount as it was, and the other way round too.
-
-**Why:** the family keeps paying the lesson price for a trial, or the trial price for a lesson, and nobody is told.
-
-**Notes:** found by reading the code, not reproduced. `handle_attendance_update()` acts only when a mark moves between charged and free, and both of these are charged. Decide first
-whether to refuse the change or correct the amount. Needs a migration.
-
-### A shadow coach can't be ended once their first month is paid — **S** `[2026-12-24]`
-If a coach started shadowing a class in a month whose coach pay is marked paid, *End* is refused. Disabling that coach is refused too.
-
-**Why:** the coach stays on the class and keeps being paid as a shadow, unless each lesson is unticked by hand. They also can't become that class's coach.
-
-**Notes:** found by reading the code, not reproduced. `end_class_shadow` checks the end date, but the trigger function `class_shadow_guard` checks the start month on every
-update. For an update that only sets the end date, it should check the end date. A comment in the disable migration calls its refusal intended, so decide that
-case first. Needs a migration. The guide *When a coach leaves* warns about it.
-
-### Pay can be recalculated just after it is marked paid — **S** `[2026-12-23]`
-If payroll is running when someone presses Mark paid, the payout stays Paid but its amount and lessons can still change.
-
-**Why:** the record of what a coach was paid would no longer match the money sent.
-
-**Notes:** found by review, not reproduced, and older than v1.2.16. The last `UPDATE` in `generate_coach_payouts` needs `status = 'draft'`. While there, take
-`LOCK TABLE coach_payouts IN ROW EXCLUSIVE MODE` at its start: changing a class's coach during payroll can now fail with a raw "deadlock detected". Nothing is lost and trying again works.
-
-### Small gaps left by the price and coach split — **M** `[2026-12-23]`
-Seven known gaps, none seen happening.
-
-**Why:** each needs rare timing or a direct API call, but two of them affect who gets paid.
-
-**Notes:**
-1. Shadow coaches: a class's past main coach can be added as its shadow for the same dates, and `assign_class_shadow` can cross with a coach change. Affects pay.
-2. Two admins editing one class in the same minute can carry a dated change past the end date shown. Affects price or pay.
-3. Pricing Edit can write `class_rates` directly through the API, past the checks in `set_class_price`.
-4. Roles without Pricing can still read `classes.price_per_lesson` and old prices in `audit_log` through the API. No screen shows them.
-5. A make-up child who also joined the visited class is billed at that class's price, but `set_class_price` looks only at the home class.
-6. A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
-7. `set_class_terms` is still used by `disable_coach` and old browser tabs. Close it to the apps once those tabs are gone.
-
-### Nobody is emailed when an automatic run stops for a S$0 class — **S** `[2026-12-23]`
-Unmarked lessons send a "billing is blocked" email. A S$0 class doesn't.
-
-**Why:** a month could sit unbilled unnoticed. It matters only once automatic runs are switched on, which they aren't.
-
-### Sign-up promises a referral discount while referrals are off — **S** `[2026-12-24]`
-The register screen says "Your first package is discounted!" after a referral code, even when the school's referral programme is off. The rest of the parent app
-promises a discount only when every package gives one.
-
-**Why:** a new family is told something untrue at the first step.
-
-### Automatic billing has a switch but nothing runs it — **S** `[2026-12-22]`
-"Send invoices automatically" does nothing in production, because no scheduled job calls the billing engine. The settings page now says to
-press Generate Invoices if a month is still open. **Decide first:** hide the switch and its day until a schedule exists, or keep them.
+**Notes:** when it is built, unlock both settings (`InvoiceSettingsForm.tsx`, `invoiceSettings.ts`), and email the admin when a run stops for a S$0 class, as it does for unmarked
+lessons. Until then the locked day still decides when an unbilled month is flagged (`lib/billingMonths.ts`), and a school can't change it.
 
 ### Admin list follow-ups
 
@@ -588,6 +443,37 @@ separate sale pickers, the Unassigned class picker and lesson coach history beyo
 Keep settings-dependent referral and renewal wording accurate when the business read fails.
 Review dashboard and Students links that suggest edits to Packages View users.
 Role changes in another session require a refresh for updated controls. Server permissions still apply.
+
+### Rare billing cases left after batches 3 to 5 — **M** `[2026-12-25]`
+None was seen happening. Each was found by reading the code.
+
+1. **An earlier lesson changed to Present after a settlement** (*Paid outside* or *Write off*) is never billed, because the settlement covers every lesson up to its date. **Decide first:**
+   warn the admin, or bill it.
+2. **An invoiced package lesson set to Absent and back to Present** gives the package lesson back but doesn't take it again (`handle_attendance_update`).
+3. **A lesson marked, or a day restored, in the seconds while Generate runs** is left off that invoice. It shows under *Recorded after billing*.
+4. **Restore and Generate at the same moment** can stop each other. One is refused and trying again works.
+5. **A child who moved school:** `package_candidates_for`, `package_month_funding` and `unbilled_sealed_lessons` don't check which school a settlement belongs to. The engine and Restore do.
+6. **An invoice line whose mark was deleted** during Generate is still written. No screen deletes a mark. Refusing it breaks 19 database test files that write lines without marks.
+7. **A coach who shadowed a class until today and takes it over today** sees *Shadowing* on today's line in the pay breakdown. The amount is right. The label needs the reason saved with each pay line.
+8. **Two saves in the same second, through the API only:** a disabled coach's cover can end up on a lesson moved past the day they were disabled, and a direct edit of a shadow's start can
+   stop a disable, which works when tried again.
+
+**Why:** each could charge a family wrongly, or not at all.
+
+### Amounts some admins can still see — **S** `[2026-12-25]`
+Needs the owner's decision on each:
+
+1. Operations View shows package rates and refunds in `audit_log`, without Billing or Packages.
+2. An Operations Edit admin could link a test child to a parent login of their own, book a trial and read that class's price.
+3. Accounting View shows monthly totals, which in a very small school can equal one lesson's price.
+
+**Why:** the other ways to learn a class price without Pricing are closed.
+
+### Admin buttons that act without asking — **S** `[2026-12-25]`
+*Generate a new code* (`JoinCodeCard.tsx`), *Deactivate* (`AdminsTable.tsx`), *Mark paid* and *Confirm payment* (`InvoiceTable.tsx`), and coach pay's *Mark paid* (`PayrollCard.tsx`) act
+on one press. WhatsApp reminders also include parents who already said they paid (`useInvoiceList.ts`). **Decide first:** which of them should ask.
+
+**Why:** a slip of the finger changes money or access.
 
 ### Attendance Log CSV by student and lesson — **M** `[2026-12-20]`
 Export one row per student per lesson, preserving the Attendance Log filters. Identify students
@@ -620,25 +506,6 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
-### "Parent informed" shows the wrong time — **S** `[2026-12-24]`
-Pointing at **Parent informed** in the admin panel shows when the message arrived. The day is right, but the time is always the same.
-
-**Why:** a school that charges for late notice will rely on that time (Wave 17 B2).
-
-**Notes:** `formatSgStamp()` in `SwimSyncAdmin/lib/lessonDates.ts` cuts the stamp to a day before it formats, so an `hour` option has nothing to show (`components/ui/ParentInformed.tsx`). The stored time is right. The child's Swimming tab formats its own times, in `students/domain/progressTimeline.ts`. Fix it before B2.
-
-### Old names and wrong words left in the admin panel — **S** `[2026-12-24]`
-Messages still use names the screens dropped: "Makeups page" (`MakeupModal.tsx`, `useAttendance.ts`), "Unassigned" (`RemoveFromClassModal.tsx`), a "Generate Invoices" button
-(`invoiceSettings.ts`) and "tenant default" (`ProductModal.tsx`). Two attendance messages tell an admin to "ask your admin" (`lib/attendanceSaveError.ts`, `lib/attendanceWindow.ts`).
-Change history lists the types `lesson_session` and `ParentTenant`.
-The approve box on Parent requests says "future lessons will be invoiced to them" (`ApproveClaimModal.tsx`). Past lessons in a month that isn't closed yet are invoiced to the
-parent too. Voiding a holiday's lessons and assigning a substitute don't appear in Change history: `mark_day_holiday` and `assign_session_coach` write no `audit_log` row, so that part needs a migration.
-
-**Why:** an admin looks for a page or a button that doesn't exist.
-
-**Notes:** found while the guides were written. Also reported then, not checked since: WhatsApp reminders include parents who said they paid, *Generate a new code*, *Deactivate* and
-*Mark paid* act without a question, a disabled coach can be picked for a new class, and the invite form ignores the email typed in *Add student*. Grep the browser tests for each string before changing it.
-
 ### Guides for older versions, and release notes for customers — **M** `[2026-12-20, release-versioning handoff]`
 The guide website is live and always describes the current version.
 
@@ -664,34 +531,7 @@ The new parent and coach app is live on the web (v1.3.0). Three things work diff
 
 **Notes:** do it with *A native smoke test before the first store build*.
 
-### A parent's message can arrive while a coach is saving — **S** `[2026-12-24]`
-The coach app and the admin's lesson page check for messages just before a save. One that arrives in the split second after that check is missed, and an *All present*
-mark is stored for a child whose parent said they can't come.
-
-**Why:** a missed lesson could be billed. The parent still sees their message, and an admin can correct the mark.
-
-**Notes:** close it in the database: refuse the save when a message is newer than the one the screen saw. That changes how attendance is saved, so it is a billing path and needs the
-user's go-ahead. An admin's mark changed at the same moment has the same gap, and is older.
-
-### A past lesson names the class's coach, not the substitute — **S** `[2026-12-24]`
-In the parent app a lesson someone else covered still shows the class's own coach.
-
-**Why:** a parent asking about that lesson may ask for the wrong person.
-
-**Notes:** a parent's account can't read who covered a lesson. Give it a narrow read of the name only, never pay.
-
-### The coach's Students tab can be out of date after an update is sent — **S** `[2026-12-24]`
-Two rare cases, both on a slow or failing connection. Nothing wrong is saved.
-
-1. **The list:** a coach who sends an update and goes straight back to **Students** can still see the child as late until the list has loaded again.
-2. **The number on the tab:** it keeps the old count if its own refresh fails.
-
-**Why:** a coach could think the update wasn't sent, and write it again.
-
-**Notes:** found by the last independent check of Wave 18. The child's own page is already right: it calls `restart()` after a save (`SwimSyncApp/features/progress/domain/useChildren.ts`), but the list behind it (`useStudents.ts`) only calls `reload()`. The count is in `useUpdatesDue.ts`, which ignores an error. No database change.
-
 ### Small parent app gaps — **S** `[2026-12-24]`
-- A paid package the school later cancels is not in *Past payments*. The old app hid it too.
 - When one shared package lesson is left and two children swim the same day, the app guesses who uses it. The database gives it to whoever is marked first.
 - *Balance after* in a package's used lessons follows lesson dates, not the order they were marked.
 
@@ -737,48 +577,6 @@ real tenant asks — that is the one honest reason, and nobody has.
 These aren't features; they're the things that will make future features cost more, or
 that are quietly waiting to break something.
 
-### Test the last billing, email and invitation breaks nothing notices — **S** `[2026-12-23]`
-The six gaps the audit listed first are covered. Two are left:
-1. **The monthly run from end to end.** No test runs `generate-invoices/index.ts` with a real school, so recording the run after the emails, or never retrying an
-   unsent email, would go unnoticed.
-2. **Staff invitations.** Five mistakes stay green in `signup_trust.sh`: a used invitation working again, one working for any email address, one never expiring, the school taken
-   from the sign-up, and "also a coach" being dropped. And `or_value_probe.sh` never checks that a search finds a name with `%` or `*` in it. About 40 lines.
-
-**Why:** the code is right today, and these are who gets staff access and which bills go out.
-
-**Notes:** the first is in the billing freeze. Smaller gaps are in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 1.
-
-### Browser checks that pass on a wrong screen, what is left — **S** `[2026-12-23]`
-The admin ones are fixed (2026-12-24). Left:
-1. **Parent app:** postal code (`parent-address`), "no, a different child" (`parent-claim`), the child's name (`student-identity`), the amount on the PayNow card
-   (`paynow-fallback`), a failed copy (`app-money`). Their drivers were rewritten for the new app, so break the code first and see which still pass.
-2. **Repeats:** fold `platform-admin`, `tenant-admin` and `levels-table` into other drivers. Keep the ordinary "Move child" check from `platform-admin`: nothing else proves that move works.
-3. **Refuse the pattern:** a "this name is gone" check passes when the screen shows a shorter name. `tenant-suspension` could not fail for that reason on 2026-12-24. Add a rule to
-   `check-driver-locators.sh` that refuses `!text.includes("<full fixture name>")` unless the same driver has first seen that exact text.
-
-**Why:** a green browser run is what we rely on before a release, and these would stay green with the screen wrong.
-
-**Notes:** the full list is in the [engine and browser audit](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md), section 2. Its "Found by reading" part is not proven.
-
-### Two gaps in the coach's Today browser test — **S** `[2026-12-24]`
-`verify-today-marks` presses All present, All absent and "Same for my later lessons", then reads what was saved. It can't see two things:
-1. **An open card that is out of date.** An admin marks a lesson while the coach has its card open, and the card should show the admin's marks after the coach's
-   next save. The test only opens the card afterwards.
-2. **The same marks sent twice.** It counts entries in the save history, not the saves themselves.
-
-**Why:** a coach looking at old marks could save over the admin's. The second is low risk, because the same marks saved twice end up the same.
-
-**Notes:** for the first, open the 9:00 lesson again after the page reload, check that both children are unmarked, and leave it open while the admin's mark goes in.
-Whether the app gets this right is not checked, so it may turn up a real bug. Raised by the outside review of `0ad29320`.
-
-### Deleting a member of staff re-dates the grades they gave — **S** `[2026-12-24]`
-
-Deleting a person's login empties `graded_by` on their grades, and `enforce_skill_progress_tenant()` treats that as a new grade: `graded_at` becomes now.
-
-**Why:** the grade would look as if it was given today. The admin panel refuses to delete anyone who has graded, so it takes the Supabase dashboard or direct SQL.
-
-**Notes:** the grade history is not affected (`student_history.test.sql`). Keep `graded_at` when only `graded_by` changes.
-
 ### Audit every test for stale ones — **L** `[2026-12-22]`
 Go through every suite and sort each test into keep, fix, merge or delete.
 
@@ -803,14 +601,12 @@ A test is stale if it:
 - Update `docs/TESTING.md` in the same pass. Its command block still says 397 database tests in 22 files. Eight database test files and two drivers
   (`verify-class-terms`, `verify-coach-wages`) aren't mentioned in it.
 - A search for skipped, todo or "only" tests found none, so stale ones won't announce themselves.
-- Take in *Bulk database tests can stall CI* while there.
 - Best done after the admin redesign is live, because that rewrites many drivers. The browser tests are best left until the new app is live, for the same reason.
 - **Done 2026-12-23:** Part 1 for the [app](docs/plans/TEST_AUDIT_APP.md), [admin](docs/plans/TEST_AUDIT_ADMIN.md) and
   [database](docs/plans/TEST_AUDIT_DATABASE.md) tests, and most fixes. Also Part 1 for the
   [billing, email and browser](docs/plans/TEST_AUDIT_ENGINE_BROWSER.md) tests. The 7 HTTP tests were audited on 2026-12-24: all can fail.
 - **Left from those reports:** after December is billed, the unused billing code. From the database report, only
-  its section 4, which the user has not approved yet. From the billing, email and browser report: 
-  *Test the last billing, email and invitation breaks nothing notices* and *Browser checks that pass on a wrong screen, what is left*.
+  its section 4, which the user has not approved yet. Smaller gaps are in section 1 of the billing, email and browser report.
 
 ### Run the overnight loop as a separate macOS user — **M** `[third outside review of Unit 4, 2026-12-18]`
 A macOS account with no keychain entries, no `gh`/Supabase/Vercel login and no SSH key, which `scripts/overnight.sh` runs `claude -p` as.

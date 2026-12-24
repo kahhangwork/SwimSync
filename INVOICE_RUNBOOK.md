@@ -22,8 +22,8 @@ the "bill the *previous* month" detail.
 The app runs on a free Supabase/Vercel tier with no scheduled job (a paused free
 project wouldn't fire one). So nothing generates invoices automatically — **you
 click the button**. The "Send invoices automatically" switch on Settings → Invoices
-and PayNow is wired for a cron that isn't running on this plan, so treat it as inert:
-you still generate manually every month.
+and PayNow is shown but locked, because automatic billing isn't available yet:
+you generate manually every month.
 
 > **Cron-default billing month is now timezone-correct.** The billing function
 > derives its default month from the calendar date in the **app timezone**
@@ -34,7 +34,7 @@ you still generate manually every month.
 > manual button is unaffected either way — it always sends an explicit month.
 
 > **The automatic path now waits until a configurable day** —
-> the business's own `tenants.invoice_run_day`, **default 7**, editable on Settings → Invoices
+> the business's own `tenants.invoice_run_day`, **default 7**, shown but locked on Settings → Invoices
 > and PayNow ("Send from day _N_", from 1 to
 > 28 so it can still fire in February). If cron is ever switched on, a run
 > before that day returns `before_run_day` and does nothing. Billing on the 1st
@@ -276,6 +276,8 @@ month emails it — a stale bill for a month already paid. Count first with the 
   twice, stop and escalate; do not edit invoices or balances by hand.
 - **"A class price changed while the invoices were being made"** means someone saved a price during the run. Those families
   were not billed at the old price. Press Generate again: they are billed at the new one.
+- **"An attendance mark changed while the invoices were being made"** means someone changed a mark during the run. Those
+  families were not billed for the old mark. Press Generate again: they are billed for the new one.
 - **A finished month gets "closed" (sealed).** When a run leaves every class
   marked, every parent invoiced and nothing failed, the month is recorded in
   `billing_periods` and later runs skip it with *"already_complete"*. The

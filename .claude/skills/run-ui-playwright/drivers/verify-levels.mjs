@@ -48,7 +48,7 @@ try {
   const empty = await page.evaluate(() => document.body.innerText);
   check(/No levels yet/.test(empty), "a business with no ladder gets an empty state",
     `the ladder is NOT empty after sweeping this driver's own ${PREFIX}levels, so what remains ` +
-    `belongs to another fixture (fixtures-levels-table.sql seeds 'LvlTbl ' on this same tenant). ` +
+    `belongs to another fixture (fixtures-admin-table-geometry.sql seeds 'AdmGeo ' on this same tenant). ` +
     `This driver deliberately will NOT delete it — students.level_id is ON DELETE SET NULL and the ` +
     `blanking is silent (§7.69). Tear that fixture down, or supabase db reset.`);
 

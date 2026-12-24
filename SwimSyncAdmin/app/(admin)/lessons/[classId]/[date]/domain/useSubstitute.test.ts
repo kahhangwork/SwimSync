@@ -113,3 +113,12 @@ it("tells a substitute from a coach with the same name, even the class's own", (
   expect(result.current.substituteOptions).toEqual([{ id: "k2", name: "Ben · k2@x.test" }, { id: "k3", name: "Ann" }]);
   expect(result.current.classCoachName).toBe("Ben");
 });
+
+it.each([["2026-08-16", ["other"]], ["2026-08-17", ["ratePaid", "other"]]])(
+  "a coach disabled on %s is offered only up to that day's lesson, and is still named as the class's coach", (disabledOn, offered) => {
+    const list = coaches.map((c) => (c.id === "ratePaid" ? { ...c, disabledOn } : c));
+    const pickerFor = (termsCoachId: string) => renderHook(() =>
+      useSubstitute({ classId: "c1", date: "2026-08-17", cls, coaches: list, termsCoachId, attr: null, reload: vi.fn() })).result.current;
+    expect(pickerFor("classCoach").substituteOptions.map((c) => c.id)).toEqual(offered);
+    expect(pickerFor("ratePaid").classCoachName).toBe("Rae");
+  });

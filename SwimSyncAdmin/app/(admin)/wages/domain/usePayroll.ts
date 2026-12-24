@@ -129,16 +129,18 @@ export function usePayroll(
   const pending = useRef(false);
   async function writePayout(id?: string) {
     if (!tenantId || !period || pending.current || loadingPayouts || (id !== undefined && loadError)) return;
-    if (id !== undefined && !payouts.some(p => p.id === id && p.grossOk && p.status === "draft")) return;
+    const paying = payouts.find(p => p.id === id && p.grossOk && p.status === "draft");
+    if (id !== undefined && !paying) return;
     pending.current = true;
     setBusy(true);
     setMessage(null);
     try {
-      const { error, status } = id === undefined
+      const { error, status } = !paying
         ? await rpc.generateCoachPayouts({ p_tenant_id: tenantId, p_period_month: period })
-        : await rpc.markPayoutPaid({ p_payout_id: id });
+        : await rpc.markPayoutPaid({ p_payout_id: paying.id, p_expected: paying.gross_amount });
       if (unknownWriteOutcome(status)) throw new Error("Unknown payroll outcome");
       if (error) {
+        if (paying) await loadPayouts();
         setMessage(`Could not ${id === undefined ? "run payroll" : "mark paid"}: ${error.message}`);
         return;
       }

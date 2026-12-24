@@ -3,6 +3,11 @@ import type { DataOf } from "@/lib/database.overrides";
 
 export const fetchLiveBalances = (parentId: string) => supabase.rpc("package_live_balances").eq("parent_id", parentId);
 
+export const fetchClassPrices = () => supabase.rpc("my_class_prices");
+
+export const fetchLessonCoaches = (sessionIds: string[]) =>
+  supabase.rpc("my_lesson_coaches", { p_session_ids: sessionIds });
+
 export const fetchPackageUsage = (packageId: string) => supabase.rpc("package_usage", { p_package: packageId });
 
 export const fetchReferrals = () => supabase.rpc("my_referrals");
@@ -29,5 +34,7 @@ export const markProgressSeen = (studentId: string, updateIds: string[]) =>
   supabase.rpc("mark_progress_seen", { p_student_id: studentId, p_update_ids: updateIds });
 
 export type LiveBalanceRow = DataOf<typeof fetchLiveBalances>[number];
+export type ClassPriceRow = DataOf<typeof fetchClassPrices>[number];
+export type LessonCoachRow = DataOf<typeof fetchLessonCoaches>[number];
 export type UsageRow = DataOf<typeof fetchPackageUsage>[number];
 export type ReferralRow = DataOf<typeof fetchReferrals>[number];

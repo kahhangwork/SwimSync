@@ -24,7 +24,7 @@ export function StatusChangeModal({ status }: { status: StudentStatusState }) {
                 : `They come off this class's roster only. ${
                     (pending.student.classes.length ?? 0) > 1
                       ? "Their other classes are untouched."
-                      : "This is their only class, so they return to Unassigned for you to place elsewhere."
+                      : "This is their only class, so they move to No class yet, where you can give them another."
                   } The enrolment is closed, not deleted.`}
             </p>
             {pending.mode === "inactive" && siblings.length > 0 && (

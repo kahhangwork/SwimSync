@@ -250,18 +250,21 @@ try {
   await page.goto(`${ADMIN}/settings/coach-pay`, { waitUntil: "networkidle" });
   const policyQ = `SELECT rain_pays_coach||'|'||wage_run_day FROM tenants WHERE id='${TENANT}'`;
   check("PRECONDITION: rain does not pay, pay day 15", sql(policyQ) === "false|15", sql(policyQ));
-  const rain = page.getByRole("switch", { name: "Pay coaches for lessons cancelled by rain" });
+  const rain = page.getByRole("region", { name: "Pay coaches for lessons cancelled by rain" });
   await waitForAny(rain, { timeout: 15000 });
-  await rain.click();
-  await saveSettings();
+  const setRain = async (answer) => {
+    await rain.getByRole("button", { name: "Change rain pay" }).click();
+    await rain.getByText(/^On .* it is (Yes|No)\./).waitFor({ timeout: 8000 });
+    await rain.getByLabel("Pay for rain").selectOption({ label: answer });
+    await rain.getByRole("button", { name: "Save rain pay" }).click();
+    await rain.getByRole("status").filter({ hasText: `Saved: ${answer} from` }).waitFor({ timeout: 10000 });
+  };
+  await setRain("Yes");
   const rainOn = await dbUntil(policyQ, (v) => v.startsWith("true"));
   check("switching rain pay on saves it, and leaves the pay day alone", rainOn === "true|15", rainOn);
-  await saveBar.getByRole("status").filter({ hasText: /^Saved$/ }).waitFor({ timeout: 10000 });
-  await rain.click();
-  await saveSettings();
+  await setRain("No");
   const rainOff = await dbUntil(policyQ, (v) => v.startsWith("false"));
   check("switching it off saves it OFF", rainOff === "false|15", rainOff);
-  await saveBar.getByRole("status").filter({ hasText: /^Saved$/ }).waitFor({ timeout: 10000 });
 
   const payDay = page.getByLabel("Pay coaches on day");
   await payDay.fill("40");

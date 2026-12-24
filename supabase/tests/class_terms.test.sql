@@ -56,6 +56,7 @@ SELECT '67000000-0000-0000-0000-000000000001', c.id, 'Terms Test', 'monday',
 CREATE FUNCTION pg_temp.rate_on(p_class uuid, p_date date) RETURNS TABLE (price_per_lesson numeric)
 LANGUAGE sql SECURITY DEFINER AS $$ SELECT r.price_per_lesson FROM public.class_rate_on(p_class, p_date) r $$;
 GRANT EXECUTE ON FUNCTION pg_temp.rate_on(uuid, date) TO authenticated;
+GRANT EXECUTE ON FUNCTION set_class_terms(uuid, text, day_of_week, time, time, text, numeric, uuid, date, boolean, text, uuid) TO authenticated;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"79000000-0000-0000-0000-000000000001","role":"authenticated"}';
 

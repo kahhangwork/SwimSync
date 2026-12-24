@@ -20,14 +20,9 @@ const on: InvoiceSettings = {
 beforeEach(() => { calls.length = 0; });
 
 it.each<[Partial<InvoiceSettings>]>([
-  [{}], [{ invoice_run_day: 1, invoice_payment_days: 1 }], [{ invoice_run_day: 28, invoice_payment_days: 90 }],
+  [{}], [{ invoice_payment_days: 1 }], [{ invoice_payment_days: 90 }],
   [{ paynow_mobile: "964" }],
 ])("accepts %j", (patch) => expect(invoiceSettings.check({ ...on, ...patch })).toBeNull());
-
-it.each([null, NaN, 0, -1, 29, 1.5])("refuses billing day %s", (invoice_run_day) => {
-  expect(invoiceSettings.check({ ...on, invoice_run_day })).toBe("Enter the billing day as a whole number from 1 to 28.");
-  expect(invoiceExample({ ...on, invoice_run_day }, "2026-12-22")).toBeNull();
-});
 
 it.each([null, NaN, 0, -1, 91, 1.5])("refuses %s days to pay", (invoice_payment_days) => {
   expect(invoiceSettings.check({ ...on, invoice_payment_days })).toBe("Enter the days to pay as a whole number from 1 to 90.");
@@ -35,17 +30,12 @@ it.each([null, NaN, 0, -1, 91, 1.5])("refuses %s days to pay", (invoice_payment_
 });
 
 it.each([
-  ["2026-12-22", 7, 14, "5 Jan"],
-  ["2027-01-31", 28, 1, "1 Feb"],
-])("on %s, with billing day %s and %s days to pay, gives the rule and never promises a date to bill", (today, invoice_run_day, invoice_payment_days, due) =>
-  expect(invoiceExample({ ...on, invoice_run_day, invoice_payment_days }, today)).toBe(
-    `Automatic billing never bills a month before day ${invoice_run_day} of the next one, and needs every lesson marked. ` +
-    `Check Monthly invoices after that day. If the month is still open, press Generate Invoices there. An invoice created today is due by ${due}.`));
-
-it("says who has to act when automatic billing is off", () => {
-  expect(invoiceExample({ ...on, auto_invoice_enabled: false }, "2026-12-22")).toBe(
-    "Invoices go out when you press Generate Invoices on Monthly invoices. An invoice created today is due by 5 Jan.");
-});
+  ["2026-12-22", true, 14, "5 Jan"],
+  ["2026-12-22", false, 14, "5 Jan"],
+  ["2027-01-31", true, 1, "1 Feb"],
+])("on %s, with automatic billing saved as %s and %s days to pay, says who has to act", (today, auto_invoice_enabled, invoice_payment_days, due) =>
+  expect(invoiceExample({ ...on, auto_invoice_enabled, invoice_payment_days }, today)).toBe(
+    `Invoices are made when you press Generate invoices on Monthly invoices. An invoice created today is due by ${due}.`));
 
 it.each([
   ["9123 4567", "91234567"], ["+65 9123 4567", "91234567"], ["0065 9123 4567", "91234567"], ["964", "964"], ["  ", null], ["", null],
@@ -68,10 +58,8 @@ it("describes each value in plain words", () => {
   expect([describe("paynow_uen", "T12LL3456A"), describe("paynow_uen", null), describe("paynow_mobile", null)]).toEqual(["T12LL3456A", "None", "None"]);
 });
 
-it("saves each setting on its own, and where parents pay in one go, behind the billing permission", () => {
-  expect(invoiceSettings.groups).toEqual([
-    ["auto_invoice_enabled"], ["invoice_run_day"], ["invoice_payment_days"], ["paynow_uen", "paynow_mobile"],
-  ]);
+it("saves days to pay on its own and where parents pay in one go, never automatic billing, behind the billing permission", () => {
+  expect(invoiceSettings.groups).toEqual([["invoice_payment_days"], ["paynow_uen", "paynow_mobile"]]);
   expect([invoiceSettings.id, invoiceSettings.area]).toEqual(["invoices", "billing"]);
 });
 

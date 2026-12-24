@@ -112,6 +112,7 @@ INSERT INTO wp_calls VALUES
   ('rename_role', $q$(SELECT id FROM wp_role), 'x'$q$, $q$only the business owner may rename roles$q$, $q$no such role in your business$q$);
 GRANT SELECT ON wp_coach, wp_parent, wp_role, wp_calls TO authenticated;
 
+GRANT EXECUTE ON FUNCTION set_class_terms(uuid, text, day_of_week, time, time, text, numeric, uuid, date, boolean, text, uuid) TO authenticated;
 SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claims', '{"sub":"f0000000-0000-0000-0000-0000000000a1","role":"authenticated"}', true);
 SELECT throws_ok(format('SELECT %s(%s)', fn, args), NULL, refusal, 'the child''s own school is refused: ' || fn) FROM wp_calls WHERE fn = 'reassign_student_tenant';

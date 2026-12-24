@@ -3,9 +3,11 @@ import type { SupabaseClient } from "npm:@supabase/supabase-js@2.110.2";
 import type { Database } from "../../_shared/database.overrides.ts";
 import * as repo from "../dao/billing.repo.ts";
 import type { UnclaimedStudent } from "../types.ts";
+import { settledLessons } from "./settled.ts";
 
 export async function reduceUnclaimed(
   supabase: SupabaseClient<Database>,
+  tenantId: string,
   unclaimedAttendance: readonly { student_id: string; session_date: string }[]
 ): Promise<{ unclaimedStudents: UnclaimedStudent[]; unclaimedBillable: number }> {
   const unclaimedStudentIds = [
@@ -14,21 +16,8 @@ export async function reduceUnclaimed(
 
   let unclaimedStudents: UnclaimedStudent[] = [];
   if (unclaimedStudentIds.length) {
-    const { data: settlements } = await repo.readSettlements(supabase, unclaimedStudentIds);
-
-    const coveredThrough = new Map<string, string>();
-    for (const st of settlements ?? []) {
-      const prev = coveredThrough.get(st.student_id as string);
-      const through = st.settled_through as string;
-      if (!prev || through > prev) {
-        coveredThrough.set(st.student_id as string, through);
-      }
-    }
-
-    const unsettled = unclaimedAttendance.filter((u) => {
-      const through = coveredThrough.get(u.student_id);
-      return !through || u.session_date > through;
-    });
+    const isSettled = await settledLessons(supabase, tenantId, unclaimedStudentIds);
+    const unsettled = unclaimedAttendance.filter((u) => !isSettled(u));
 
     if (unsettled.length) {
       const { data: names } = await repo.readUnsettledNames(supabase, unsettled);

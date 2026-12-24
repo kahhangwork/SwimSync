@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(17);
+SELECT plan(18);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 INSERT INTO tenants (id, slug, display_name, join_code) VALUES ('fd100000-0000-0000-0000-0000000000a0', 'tap-desk', 'TAP Desk', 'SWIM-DSK1');
@@ -64,10 +64,13 @@ SELECT throws_ok($$ SELECT session_carried_for_coach('fd100000-0000-0000-0000-00
   'permission denied for function session_carried_for_coach', 'nor what a coach was already paid for it');
 SELECT throws_ok($$ SELECT * FROM generate_coach_payouts('fd100000-0000-0000-0000-0000000000a0', '2026-12') $$, 'P0001',
   'not permitted to run payroll for this business', 'nor runs payroll');
+SELECT throws_ok($$ SELECT set_rain_pay('fd100000-0000-0000-0000-0000000000a0', TRUE, '2026-12-20', FALSE) $$, '42501',
+  'your role cannot change pay for rain', 'nor changes pay for rain');
 RESET ROLE;
 SELECT is((SELECT COALESCE(string_agg(p.polrelid::regclass || '.' || p.polname, ', ' ORDER BY p.polname), '') FROM pg_policy p
             WHERE p.polrelid IN ('coach_rates'::regclass, 'coach_payouts'::regclass, 'coach_payout_items'::regclass,
-                                 'session_pay_overrides'::regclass, 'class_rate_overrides'::regclass)
+                                 'session_pay_overrides'::regclass, 'class_rate_overrides'::regclass,
+                                 'rain_pay_settings'::regclass)
               AND pg_get_expr(p.polqual, p.polrelid) !~ '''wages''::admin_area'),
   '', 'every rule on a pay table asks for Wages');
 
@@ -75,7 +78,7 @@ SELECT is((SELECT COALESCE(string_agg(DISTINCT p.proname, ', ' ORDER BY p.pronam
             WHERE p.pronamespace = 'public'::regnamespace AND p.prosecdef
               AND p.prosrc ~ '\m(coach_rates|coach_payouts|coach_payout_items|session_pay_overrides|class_rate_overrides|coach_rate_on|session_pay_amount|session_carried_for_coach)\M'
               AND has_function_privilege('authenticated', p.oid, 'EXECUTE')),
-  'accounting_summary, generate_coach_payouts, mark_payout_paid, platform_tenant_overview, session_pays_coach, set_class_coach, set_class_terms',
+  'accounting_summary, assign_class_shadow, disable_coach, end_class_shadow, generate_coach_payouts, mark_payout_paid, platform_tenant_overview, restore_day_holiday, session_pays_coach, set_class_coach, set_class_length, set_rain_pay',
   'every signed-in function that touches coach pay is on this list — before adding one, prove it refuses a role without Wages');
 
 SELECT * FROM finish();

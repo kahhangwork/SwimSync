@@ -737,8 +737,8 @@ thing to notice here: `5/8` is not a small failure, it is seven unrun checks** (
 why its waits are outcome-based and why its assertions are scoped to the success panel);
 `verify-invoice-controls.mjs` drives the admin invoice controls — it MEASURES the toggle's
 track and knob rects from the DOM (§7.34) **in rem, not pixels** (§7.193 — the admin root
-font-size shrinks with viewport width) in both states and asserts the knob stays inside the
-track, that a click round-trips through the DB, and that the billing month defaults to and is
+font-size shrinks with viewport width), asserts the knob stays inside the track and the
+switch is locked, and that the billing month defaults to and is
 capped at the last completed month;
 `verify-trial-onboarding.mjs` (+ `fixtures-trial-onboarding.sql`) drives the case of a
 **billable lesson with nobody to bill** (15 checks since 2026-09-22 — the five new ones: the engine
@@ -1109,21 +1109,13 @@ Singapore's for 19 hours out of 24, and needs no clock faking. The deterministic
 same assertion lives in `lib/assessment.test.ts`, which pins the boundary across five zones in both
 directions; the driver is time-dependent coverage and would have gone green by itself the next night.
 
-`verify-levels-table.mjs` (+ `fixtures-levels-table.sql` and its `-teardown.sql`) pins the
-Swimming Levels table's **column geometry** — it MEASURES each `th`'s rect against its
-column's `td` and fails if they diverge by more than 2px. Written because §7.54's bug was
-invisible to every text assertion: the labels were all correct and merely in the wrong
-place. **It fails on the pre-fix code with a worst offset of 488px, which is the point**
-(12 checks; admin-only, port 3100). **It deliberately keeps its own inline copy of the
-measurement** rather than importing `lib.mjs`'s: it is the *calibrated reference*, and an
-edit to the shared helper must not be able to move what it asserts;
 `verify-admin-table-geometry.mjs` (+ `fixtures-admin-table-geometry.sql` and its
 `-teardown.sql`) applies that same measurement to the **other admin tables** — 14 tenant admin
 routes that render a `<Table>`, via `lib.mjs`'s `measureTableGeometry()` /
 `TABLE_GEOMETRY_TOLERANCE`. `/platform` is excluded because it is a *platform-admin* page
 and renders nothing for a tenant admin — a missing role, not missing data. Four checks per
 route: header row not nested, cell count matches the header, every header within 2px of
-its column, and no crushed column. The dashboard no longer has a table. Four Students checks cover the 13 default headers, horizontal scrolling at 960px, the pinned name and a reachable Actions button. With the coverage check the floor remains 61. **Proven load-bearing by injecting
+its column, and no crushed column. The dashboard no longer has a table. Four Students checks cover the 13 default headers, horizontal scrolling at 960px, the pinned name and a reachable Actions button. `/levels` keeps its own measurement, separate from `lib.mjs`'s, and its opened skills row is checked. The floor is 73. **Proven load-bearing by injecting
 §7.54's nesting into `/parents`: 675px, two checks red.** Two rules it is built around —
 **an empty table is SKIPPED and listed, never counted as a pass**, and a run that measures
 zero tables FAILS; and **a route that THROWS is a failure, not a skip**, because collapsing
@@ -1640,7 +1632,7 @@ with its own fixture + teardown (UUID prefix `ac{1,2,3}00000-…`, emails `app-{
 |---|---|---|---|
 | `verify-app-auth` | `fixtures-app-auth` | 29 | ONE-SHOT login ×2 roles (§7.263), change password, forgot → Mailpit, reset + accept-invite through real `generateLink` links, parent Sign Out. Steps 4 and 5 HOLD the layout's `profiles` read 4 s and assert the typed form survives the late session restore (§7.274 — proven red without `showAuthScreen`, 7 checks). Steps 4–5 also run at **6× CPU** (`SLOW_CPU`; `CPU_THROTTLE=<n>` raises every step): slow enough that supabase-js clears the `#…type=recovery` hash before the layout's effect — proven red 2/2 without the module-load `launchAuthType` read (2026-12-13; the nightly red on CLI v3). A failing step 4/5 prints `DIAG` lines: navigation trail, final URL, visible text, a `-failure` screenshot. **Needs Expo on exactly :8081** (§7.268) |
 | `verify-app-home-writes` | `fixtures-app-home-writes` | 10 | dismiss a declined claim; register WITH a join code → the first Home load joins once |
-| `verify-app-money` | `fixtures-app-money` (its OWN tenant) | 33 | Invoice Detail's *I've paid*; referral Copy; `/package/<token>` in and out, request-header NAMES only (§7.264); that page's own *I've paid* logged OUT (one bare POST, `paid_claimed_at` stamped, stays `pending`, survives reload); C3 that page's *different package?* link (signed out → Sign In, signed in → Billing on Packages, real link clicks §7.382); cancel a package request, which asks first (exactly one *Discard* confirm) |
+| `verify-app-money` | `fixtures-app-money` (its OWN tenant) | 34 | Invoice Detail's *I've paid*; referral Copy; `/package/<token>` in and out, request-header NAMES only (§7.264); that page's own *I've paid* logged OUT (one bare POST, `paid_claimed_at` stamped, stays `pending`, survives reload); C3 that page's *different package?* link (signed out → Sign In, signed in → Billing on Packages, real link clicks §7.382); cancel a package request, which asks first (exactly one *Discard* confirm) |
 | `verify-app-coach-settings` | none (restores the seed PayNow QR in `finally`) | 6 | coach QR upload (waits for the button to leave "Loading…", §7.390); coach Sign Out; a throw saves `app-coach-settings-FAIL.png` |
 | `verify-child-profile` | `fixtures-parent-detail` (its OWN tenant, `ac900000-`) | 21 | The parent's Child Profile: details and age, level card and skill grades, two classes (one with an address and *Open in Maps*), balances and package line, both quick links; an unassigned and an inactive child; another family is refused |
 | `verify-invoice-detail` | `fixtures-parent-detail` (shared with the row above) | 19 | Invoice Detail's contents: summary sums, overdue line, lesson order, package-paid line, credit note, the PayNow link; a paid invoice offers no payment; another family is refused. *I've paid* itself is `verify-app-money`'s |
@@ -1675,7 +1667,7 @@ and carries its mutation proofs in its header:
 | `verify-single-child-packages` | `fixtures-single-child-packages` (+ teardown; its OWN tenant, `a5c00000-` / `scp`; refuses to load unless draw-at-marking is on and Ava drew / Ben did not) | 19 | Single-child packages (PRD §7.16), both apps. PRECONDITIONS first as their own checks (RISK 11): Ava's own package active and covering T−8, Ben's T−8 present inside it — then Ava drew, Ben did not. Parent: chips *Package · 4 left* / *Ad-hoc*, profile *Ava's own*, card *For Ava Scp only*, *Which child is this for?*, a SHARED request refused inline with the D11 sentence, Ben's request tied to Ben. Admin: *Who can use it*, *Ava Scp only* / *Ben Scp only*, Change child on a USED package refused inline (nothing moved), a one-child sale shown-not-asked and tied to Cai, the kind flip confirmed *Applies to new sales only*. Proven red: per-child coverage reverted → Ben's chip check; the matcher filter reverted → the fixture's own starting-state guard. Pinned + unpinned 19/19 |
 | `verify-invoice-admin` | `fixtures-invoice-admin` (its OWN tenant, `d3000000-`) | 33 | The four Invoices-page settings actions: PayNow UEN / mobile save on blur (a 7-digit mobile STILL saves but shows the 8-digit advisory; `+65 9123 4567` stores `91234567`; clearing stores NULL; a reload reads both back); run day 31 → 28 and 0 → 1 (DB + input), 15 → the schedule line; a REFUSED run-day save (the tenants PATCH `page.route`d to a 400, then to an empty 204) shows the stored 15 and says so; Export CSV downloads the three real rows (header + references in the file), then the list GET is `page.route`d (GET-only, hit once, unrouted) to the real rows repeated to 1000 → the export is REFUSED with no download and the cap banner, and clears on the real list; Write off on a S$40 pending debit — Cancel and a blank reason leave the DB unchanged (refusal by name), a real reason → `debit_balance` 0, the debited application stamped by the admin, one `parent_debit_written_off` audit row. Aborts any non-local Supabase call |
 | `verify-class-admin` | `fixtures-class-admin` (its OWN tenant, `d4000000-`) | 18 | The Classes roster drawer's shadow-coach actions: the drawer's `class_shadow_coaches` GET `page.route`d → 500 (GET-only, hit once, unrouted before End) shows the error, never an empty "nobody shadows" list; ongoing AND ended assignments both listed; the rate warning — a coach with a TEACHING rate only warns "no shadow rate yet", a rate starting in 30 days warns "only starts on …" and an assignment starting ON that day clears it, picking writes nothing; End on an ongoing shadow → `effective_to` = the DB's `today_sg()`, `ended_by` = the admin, row COUNT unchanged (END, never DELETE), the drawer shows it ended and re-offers the coach with no warning. Aborts any non-local Supabase call |
-| `verify-platform-controls` | `fixtures-platform-controls` (TWO own tenants, `d5000000-`, slugs `platform-ctl-a/-b`) | 41 | The five Platform surfaces, as the seed platform admin, asserting its OWN rows by name (the surfaces are cross-tenant): the stranded-parents panel lists a parent with zero memberships and not one with a membership; the `N unpaid` chip reads `1 unpaid` for one rate-less STAFF coach (a rated one and the rate-less ADMIN coaches not counted, §7.131); Set owner on an ownerless business and Change owner (current owner listed but disabled) → `owner_profile_id` + the `owner_reassigned` audit row; the owner modal's STALE-RESPONSE guard — business A's admin list HELD by a promise gate in `page.route` until B's modal shows B's admins, then released and awaited to `requestfinished` — never lands in B's modal; the credit advisory's BOTH `checkFailed` sites (the parent-link read and the balance read each `page.route`d → 500, GET-only, hit once, unrouted) still prompt with the couldn't-check copy, only the linked family’s credit (S$100.00), Cancel and × move nothing and reset the picker, Move anyway moves the child, gives only the linked parent a membership at B and leaves both families’ credit at A; a child with NO credit still gets a confirm naming the child, the new business and the class that closes; a sibling still at A → the credit "stays there" and is never called unspendable; Family status — one row per business, each with all of THAT business's children and no other's, Active/Inactive, found by email, and "No families matched.". Aborts any non-local Supabase call |
+| `verify-platform-controls` | `fixtures-platform-controls` (TWO own tenants, `d5000000-`, slugs `platform-ctl-a/-b`) | 42 | The five Platform surfaces, as the seed platform admin, asserting its OWN rows by name (the surfaces are cross-tenant): the stranded-parents panel lists a parent with zero memberships and not one with a membership; the `N unpaid` chip reads `1 unpaid` for one rate-less STAFF coach (a rated one and the rate-less ADMIN coaches not counted, §7.131); Set owner on an ownerless business and Change owner (current owner listed but disabled) → `owner_profile_id` + the `owner_reassigned` audit row; the owner modal's STALE-RESPONSE guard — business A's admin list HELD by a promise gate in `page.route` until B's modal shows B's admins, then released and awaited to `requestfinished` — never lands in B's modal; the credit advisory's BOTH `checkFailed` sites (the parent-link read and the balance read each `page.route`d → 500, GET-only, hit once, unrouted) still prompt with the couldn't-check copy, only the linked family’s credit (S$100.00), Cancel and × move nothing and reset the picker, Move anyway moves the child, gives only the linked parent a membership at B and leaves both families’ credit at A; a child with NO credit still gets a confirm naming the child, the new business and the class that closes; a sibling still at A → the credit "stays there" and is never called unspendable; Family status — one row per business, each with all of THAT business's children and no other's, Active/Inactive, found by email, and "No families matched.". Aborts any non-local Supabase call |
 | `verify-admin-reset-password` | `fixtures-admin-reset-password` (its OWN tenant + tenant_admin, `d6000000-`; every load resets `password123`) | 19 | The page names the account (the recovery session's email, 2026-11-11). The admin panel's RECOVERY path through a real `generateLink({type:"recovery"})` link: the verify redirect must land on `${ADMIN}/reset-password` (else "redirect not allow-listed", §7.41); the valid link renders the form; a mismatch and a 7-character password (GoTrue's own minimum is 6) are refused by name (the error line read as `p[role="alert"]` since 2026-10-14 — by colour class it went blind on the 4.7 restyle, §7.375) with the `auth.users` hash UNCHANGED; Update → "Password updated", the hash changes, a PER-RUN password (asserted refused beforehand) signs in on a fresh anon client and `password123` no longer does; the recovery session is signed out; the used link reads "Link expired" on re-open; an `#error=` link reads "Link expired" in a browser ALREADY SIGNED IN (the hash check is what stops the form being offered for the live session). Promotes `batch-e-handchecks.mjs` check 7 |
 
 **`simulate-date.sh <YYYY-MM-DD> --only a,b` (2026-09-26, a tool — not in the nightly, no CI job).** Runs the named
@@ -1942,7 +1934,8 @@ until a reset, so this caution stands.
 
 ### Staff invitations, crash-safe email claim, roles & permissions (2026-09-27, §8.131)
 
-- **HTTP `supabase/tests/http/signup_trust.sh`** (7, CI step "Sign-up trust (HTTP)") — a public `signUp` with a
+- **Deno `test/monthlyRun.test.ts`** runs `index.ts` itself for one school: billed, on record before the first email, a refused email sent by the next run, once.
+- **HTTP `supabase/tests/http/signup_trust.sh`** (13, CI step "Sign-up trust (HTTP)") — a public `signUp` with a
   `platform_admin` / `tenant_admin` / forged-nonce payload creates nothing privileged; a parent still signs up; a
   real invitation yields the ROW's role (metadata ignored), is consumed, and cannot be reused. Drives real GoTrue
   because pgTAP cannot act as its DB role (§7.295). Red on the pre-`20260927000200` trigger (3 fail).
@@ -1987,7 +1980,7 @@ until a reset, so this caution stands.
   move and changes nothing; unknown (`null`) values are not compared; no `p_shown` is refused. Red on the two-argument function, and 7,
   11–13 red on the body where `p_shown` was optional. The parents lock was proven by a two-session run, not by this file.
 - **Deno `credit.test.ts`** — a moved child's last lessons are still invoiced by the old business, and the credit left there pays them.
-- **`verify-platform-controls` (41)** adds: a class closed behind the open confirm refuses the move; the credit wording. Red with `p_shown`
+- **`verify-platform-controls` (42)** adds: a class closed behind the open confirm refuses the move; the credit wording. Red with `p_shown`
   dropped from the call: the child moved.
 - **`drivers/selftest-lib.mjs`** — a `browser.close()` that never settles is given up after 15 s (`lib.mjs`), and one that fails still throws.
   `check-driver-floors.sh` refuses a driver with no `process.exit()`. The hang is real (`locations`, 2026-12-18); its cause is unknown.
@@ -2307,7 +2300,7 @@ All three in CI; every case was red on the code before its fix.
   text and a `<table>` that sets a small size, and asserts `Td`'s row height. `RoleGrid` is the one named exception.
 - **vitest (admin):** `ui/CellDetails.test.tsx`; `HistoryTable.test.tsx` (an entry with no field changes names its action); `HeldTable` and
   `PendingPanel` (a name holding a comma is one child; a one-child package says so).
-- **Drivers:** `drivers/cell-details.mjs` `cellDetails(row)` opens each info button and "+N more" and returns the text. `verify-levels-table` expects six
+- **Drivers:** `drivers/cell-details.mjs` `cellDetails(row)` opens each info button and "+N more" and returns the text. `verify-admin-table-geometry` expects six
   columns; `verify-locations` reads the address from its own cell.
 
 ### 2026-12-19 — the title bar, list counts and the to-do dashboard (§8.228)
@@ -2351,6 +2344,16 @@ All three in CI; every case was red on the code before its fix.
   family owes S$160.00, which must still show when progress fails or never answers.
 - **`progress_updates.test.sql`** (pgTAP) and **`supabase/tests/http/progress_privacy.sh`** (over HTTP, in CI): who may read, write and share, due dates, merges and school moves.
 - **Unit:** `features/family/ParentProgress.test.tsx` puts five kinds of failure behind the money pages.
+
+### 2026-12-25 — coach pay, family billing and prices (batches 3 to 5)
+
+- **Coach pay (pgTAP):** `coach_pay_start_dates` (length, rain, late marks, *Mark paid*, a late lesson that changes coach), `shadow_and_disabled_coaches`,
+  `disabled_coach_everywhere`, `paid_lesson_stays`, `stale_screens`.
+- **Family billing (pgTAP):** `holiday_restore`, `holiday_restore_pays`, `substitute_history`, `marked_guests`, `attendance_screen_saw`. **Deno:** `unclaimed.test.ts` (settled lessons, a
+  child who changed school), `seal.test.ts` (*mark saved mid-run*), `rates.test.ts` (over 1,000 prices).
+- **Who sees what (pgTAP):** `class_price_access` (who may read or write a class price, and in Change history), `family_reads` (the parent's own prices and the name of the coach who taught), `history_table`, `class_table`. `historyLabels.drift.test.ts` keeps the words
+  Change history searches equal to the words it shows.
+- **Two sessions at once** were run by hand for the locks: disable against Generate, *Mark paid* against a payroll run, Restore against voiding a credit note, cancel against a mark.
 
 ### 2026-12-25 — phone tests
 

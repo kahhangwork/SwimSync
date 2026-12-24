@@ -5,10 +5,12 @@ import { CLASS_COLOURS } from "@/lib/classColours";
 import { coachLabels } from "@/lib/personLabels";
 import { Field } from "./Field";
 import { DAYS } from "../constants";
+import { endAfter } from "../domain/classLength";
 import { capitalize } from "../domain/classRows";
+import { formatTime } from "@/lib/utils";
 import type { useClassForm } from "../domain/useClassForm";
 import type { Coach } from "../types";
-import { PriceAndCoach, type CoachChange, type PriceChange } from "./PriceAndCoach";
+import { PriceAndCoach, type CoachChange, type LengthChange, type PriceChange } from "./PriceAndCoach";
 import type { Enums } from "@/lib/database.overrides";
 
 export function ClassFormModal({
@@ -16,12 +18,16 @@ export function ClassFormModal({
   coaches,
   price,
   coach,
+  length,
+  changesLength,
   seesPrice,
 }: {
   form: ReturnType<typeof useClassForm>;
   coaches: Coach[];
   price: PriceChange | null;
   coach: CoachChange | null;
+  length: LengthChange;
+  changesLength: boolean;
   seesPrice: boolean;
 }) {
   const {
@@ -57,11 +63,12 @@ export function ClassFormModal({
     handleSubmit,
   } = form;
 
-  const busy = saving || !!coach?.saving || !!price?.saving;
-  const unsaved = !!coach?.isOpen || !!price?.isOpen;
+  const busy = saving || !!coach?.saving || !!price?.saving || length.saving;
+  const unsaved = !!coach?.isOpen || !!price?.isOpen || length.isOpen;
   const close = () => setShowModal(false);
 
   const labels = coachLabels(coaches);
+  const endsToday = length.today ? endAfter(startTime, length.today.value) : endTime;
 
   return (
     <Modal
@@ -91,7 +98,7 @@ export function ClassFormModal({
             className="w-full rounded-control border border-border-strong bg-surface px-3 py-2.5 text-body focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <option value="">— Choose a coach —</option>
-            {coaches.map((c) => (
+            {coaches.filter((c) => !c.disabled).map((c) => (
               <option key={c.id} value={c.id}>
                 {labels.get(c.id)}
               </option>
@@ -152,13 +159,20 @@ export function ClassFormModal({
             value={startTime}
             onChange={setStartTime}
           />
-          <Field
-            label="End Time"
-            placeholder="10:00"
-            type="time"
-            value={endTime}
-            onChange={setEndTime}
-          />
+          {editing ? (
+            <div>
+              <p className="mb-1.5 text-body font-medium text-ink-secondary">End Time</p>
+              <p className="py-2.5 text-body text-ink">{endsToday ? formatTime(endsToday) : "—"}</p>
+            </div>
+          ) : (
+            <Field
+              label="End Time"
+              placeholder="10:00"
+              type="time"
+              value={endTime}
+              onChange={setEndTime}
+            />
+          )}
         </div>
 
         <div className="grid grid-cols-2 gap-3">
@@ -282,11 +296,11 @@ export function ClassFormModal({
         </div>
 
         {unsaved && (
-          <p className="text-label text-ink-secondary">Save or cancel the price or coach change below first.</p>
+          <p className="text-label text-ink-secondary">Save or cancel the price, coach or length change below first.</p>
         )}
 
         {editing && (
-          <PriceAndCoach editing={editing} coaches={coaches} price={price} coach={coach} seesPrice={seesPrice} locked={saving} />
+          <PriceAndCoach editing={editing} coaches={coaches} price={price} coach={coach} length={length} changesLength={changesLength} seesPrice={seesPrice} locked={saving} />
         )}
       </div>
     </Modal>

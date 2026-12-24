@@ -5,10 +5,7 @@ import { settlementPayload } from "./settlementPayload";
 import { formatBillingMonth } from "./invoiceRows";
 import { NO_TENANT_MESSAGE } from "@/lib/noTenant";
 
-export const STUDENT_NOT_FOUND_MESSAGE =
-  "That child's record couldn't be found, so nothing was saved. Refresh the page and try again.";
-
-export function useUnclaimed() {
+export function useUnclaimed(tenantId: string | null) {
   const [unclaimed, setUnclaimed] = useState<UnclaimedStudent[]>([]);
   const [settling, setSettling] = useState<string | null>(null);
   const [settleAmount, setSettleAmount] = useState<Record<string, string>>({});
@@ -26,22 +23,15 @@ export function useUnclaimed() {
       data: { user },
     } = await repo.getUser();
 
-    if (!user) {
+    if (!user || !tenantId) {
       setSettling(null);
       setSettleError(NO_TENANT_MESSAGE);
       return;
     }
 
-    const { data: student } = await repo.fetchStudentTenant(u.student_id);
-    if (!student) {
-      setSettling(null);
-      setSettleError(STUDENT_NOT_FOUND_MESSAGE);
-      return;
-    }
-
     const { error } = await repo.insertSettlement(
       settlementPayload({
-        tenantId: student.tenant_id,
+        tenantId,
         studentId: u.student_id,
         settledThrough: u.latest_session_date,
         kind,

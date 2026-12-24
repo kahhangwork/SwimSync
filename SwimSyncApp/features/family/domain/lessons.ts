@@ -9,7 +9,9 @@ import { coachTitle } from "./format";
 export const lastDay = (today: string) => addDays(today, WEEKS_AHEAD * 7);
 export const firstDay = (today: string) => addDays(today, -WEEKS_BACK * 7);
 
-export function classOf(row: ClassRow): ClassInfo {
+export type Prices = ReadonlyMap<string, number>;
+
+export function classOf(row: ClassRow, prices: Prices): ClassInfo {
   return {
     id: row.id,
     title: row.title,
@@ -17,7 +19,7 @@ export function classOf(row: ClassRow): ClassInfo {
     day: row.day_of_week as DayOfWeek,
     start: row.start_time,
     end: row.end_time,
-    price: Number(row.price_per_lesson),
+    price: prices.get(row.id) ?? 0,
     colour: row.colour,
     categoryId: row.category_id,
     place: row.locations?.name ?? null,
@@ -29,9 +31,9 @@ export function classOf(row: ClassRow): ClassInfo {
 
 const WEEK: DayOfWeek[] = ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"];
 
-export function classesOf(student: StudentRow): ClassInfo[] {
+export function classesOf(student: StudentRow, prices: Prices): ClassInfo[] {
   return student.student_class_enrolments
-    .flatMap((e) => (e.is_active && e.classes ? [classOf(e.classes)] : []))
+    .flatMap((e) => (e.is_active && e.classes ? [classOf(e.classes, prices)] : []))
     .sort((a, b) => WEEK.indexOf(a.day) - WEEK.indexOf(b.day) || a.start.localeCompare(b.start));
 }
 
@@ -43,6 +45,7 @@ export const hasHadLessonDay = (student: StudentRow, today: string) =>
 export function unmarkedLessons(input: {
   students: StudentRow[];
   names: Map<string, string>;
+  prices: Prices;
   trials: TrialRow[];
   makeups: MakeupRow[];
   holidays: HolidayRow[];
@@ -53,7 +56,7 @@ export function unmarkedLessons(input: {
   today: string;
   nowMins: number;
 }): Lesson[] {
-  const { students, names, trials, makeups, holidays, sessions, notices, marked, today, nowMins } = input;
+  const { students, names, prices, trials, makeups, holidays, sessions, notices, marked, today, nowMins } = input;
   const begin = input.from;
   const end = lastDay(today);
   const closed = new Set(holidays.map((h) => `${h.tenant_id}:${h.holiday_date}`));
@@ -88,12 +91,12 @@ export function unmarkedLessons(input: {
     });
   };
 
-  for (const t of trials) if (t.classes) add(t.student_id, classOf(t.classes), t.session_date, "trial");
+  for (const t of trials) if (t.classes) add(t.student_id, classOf(t.classes, prices), t.session_date, "trial");
   for (const m of makeups) {
     if (!m.classes) continue;
-    const cls = classOf(m.classes);
+    const cls = classOf(m.classes, prices);
     const joined = students.some((s) => s.id === m.student_id && s.student_class_enrolments.some((e) => e.is_active && e.classes?.id === cls.id && toSgDate(e.enrolled_at) <= m.session_date));
-    const price = joined ? cls.price : m.home ? Number(m.home.price_per_lesson) : null;
+    const price = joined ? cls.price : prices.get(m.home_class_id) ?? null;
     add(m.student_id, { ...cls, categoryId: m.category_id }, m.session_date, "makeup", price);
   }
 
@@ -101,7 +104,7 @@ export function unmarkedLessons(input: {
     if (!student.is_active) continue;
     for (const e of student.student_class_enrolments) {
       if (!e.is_active || !e.classes) continue;
-      const cls = classOf(e.classes);
+      const cls = classOf(e.classes, prices);
       const from = [begin, toSgDate(e.enrolled_at)].sort()[1];
       for (const s of sessions) {
         if (s.class_id !== cls.id || s.session_date < from) continue;
@@ -162,7 +165,7 @@ export function withCosts(lessons: Lesson[], packs: Pack[], known: string): Less
   });
 }
 
-export function pastLessons(rows: PastRow[], names: Map<string, string>): PastLesson[] {
+export function pastLessons(rows: PastRow[], names: Map<string, string>, taught: ReadonlyMap<string, string>): PastLesson[] {
   return rows
     .flatMap((s) =>
       s.attendance.map((a) => ({
@@ -173,7 +176,7 @@ export function pastLessons(rows: PastRow[], names: Map<string, string>): PastLe
         schoolId: s.classes?.tenant_id ?? "",
         title: s.classes?.title ?? "Lesson",
         colour: s.classes?.colour ?? null,
-        coach: coachTitle(s.classes?.coaches?.profiles?.full_name),
+        coach: coachTitle(taught.get(s.id)),
         date: s.session_date,
         start: s.start_time,
         status: a.status,

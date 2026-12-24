@@ -85,6 +85,18 @@ await page.screenshot({ path: shot("class-change-coach.png"), fullPage: true });
 await page.getByRole("button", { name: "Save coach" }).click();
 await saved("Coach");
 check("changing the coach leaves the price alone", priceOn("app_today()") === "60.00" && terms().endsWith(`60.00 ${OTHER}`), terms());
+
+const lengths = () => sql(
+  "SELECT string_agg(l.minutes::text, ',' ORDER BY l.effective_from) || ' ' || (EXTRACT(EPOCH FROM (k.end_time - k.start_time)) / 60)::int FROM class_lengths l JOIN classes k ON k.id = l.class_id WHERE k.title LIKE 'Saturday Beginners%' GROUP BY k.id"
+);
+const was = Number(lengths().split(",")[0].split(" ")[0]);
+await page.getByRole("button", { name: "Change length" }).click();
+await page.getByText(`it is ${was} minutes`).waitFor({ timeout: 8000 });
+await page.getByLabel("New length (minutes)").fill(String(was - 15));
+await page.screenshot({ path: shot("class-change-length.png"), fullPage: true });
+await page.getByRole("button", { name: "Save length" }).click();
+await saved("Length");
+check("a new length starts today, keeps the old one for earlier lessons and moves the end time", lengths() === `${was},${was - 15} ${was - 15}`, lengths());
 await page.getByRole("button", { name: "Dismiss" }).click();
 await (await rowIn(page.locator("table"), "Saturday Beginners")).filter({ hasText: OTHER }).waitFor({ timeout: 8000 });
 const listed = await (await rowIn(page.locator("table"), "Saturday Beginners")).innerText();

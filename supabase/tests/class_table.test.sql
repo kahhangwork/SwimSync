@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 00:30+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(73);
+SELECT plan(75);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -129,6 +129,8 @@ SELECT pg_temp.sid(n),pg_temp.sid(k),app_today()+days,pg_temp.sid(1),pg_temp.sid
   CASE WHEN n=66 THEN app_now() END,CASE WHEN n=66 THEN pg_temp.sid(10) END
 FROM (VALUES (63,41,-1),(64,40,0),(65,40,7),(66,40,7)) v(n,k,days);
 
+ANALYZE classes;
+
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 SELECT ok(class_table(pg_temp.q()) @>
@@ -214,11 +216,13 @@ SELECT pg_temp.as_user(19);
 SELECT is(class_table(pg_temp.q())->>'total','3','Operations Edit sees local classes');
 SELECT is(jsonb_path_query_array(class_table(pg_temp.q()),'$.rows[*].price_per_lesson'),'[null,null,null]'::jsonb,
   'a role without Pricing gets no class price');
+SELECT is((SELECT count(*)::int FROM admin_tables.class_prices()),0,'nor from the price list behind the table');
 SELECT throws_ok(format('SELECT class_table(pg_temp.q(%L),%L)',patch,col),
   '22023','invalid_parameter_value','a role without Pricing cannot '||what||' by class price')
 FROM (VALUES ('{}','price_per_lesson','list choices'),('{"sort":{"key":"price_per_lesson","dir":"asc"}}','','sort'),
   ('{"filters":{"price_per_lesson":["9.00"]}}','','filter')) v(patch,col,what);
 SELECT pg_temp.as_user(20);
+SELECT is((SELECT count(*)::int FROM admin_tables.class_prices()),4,'Pricing View reads this business''s prices only');
 SELECT ok(class_table(pg_temp.q())->'rows' @> '[{"title":"Lane","price_per_lesson":9}]','Pricing View sees the class price');
 SELECT is(class_table(pg_temp.q('{"filters":{"price_per_lesson":["100.00"]}}'))->>'total','1','Pricing View filters by the class price');
 SELECT is(class_table(pg_temp.q(),'price_per_lesson')->>'total','3','Pricing View lists price choices');

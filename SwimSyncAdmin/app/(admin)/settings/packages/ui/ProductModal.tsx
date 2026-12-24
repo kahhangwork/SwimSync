@@ -166,8 +166,8 @@ export function ProductModal({
           {!pRefOverride ? (
             <p className="mt-1 text-label text-ink-muted">
               {tenantReferral.enabled && tenantReferral.type
-                ? `Inherits the tenant default (${discountLabel(tenantReferral.type, tenantReferral.value ?? 0)}).`
-                : "Referrals are off, or no tenant default is set — no discount applies."}
+                ? `Uses your usual referral discount (${discountLabel(tenantReferral.type, tenantReferral.value ?? 0)}).`
+                : "Referrals are off, or no usual discount is set. No discount applies."}
             </p>
           ) : (
             <div className="mt-2 flex items-end gap-2">

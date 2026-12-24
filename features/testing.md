@@ -46,7 +46,7 @@ before it counts (CLAUDE.md, §7.25). The suites themselves: `features/pgtap.md`
    MARKING check passed with `sessions_i_am_main_on` dropped because the lesson was already marked. Run absence
    checks while the state still holds, and paste the measured sabotage signature into the driver header.
 8. **A smoke driver's exact `h1` cannot tell a refusal from content (§7.245).** `/platform` renders the same title
-   for both. A gate is proven by `verify-platform-admin-scope` / `verify-platform-admin` asserting refusal text,
+   for both. A gate is proven by `verify-platform-admin-scope` asserting refusal text,
    never by smoke.
 9. **"State resets when you come back" passes vacuously through `page.goto` (§7.379).** A goto reloads every
    `useState`. Leave and return by client-side navigation (the sidebar links), assert first that the state changed,

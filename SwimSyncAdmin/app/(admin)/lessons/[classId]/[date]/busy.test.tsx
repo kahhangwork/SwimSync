@@ -1,5 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, type Mock, vi } from "vitest";
+import { addDays } from "@/lib/calendarLessons";
 import { dayOfWeekOf, todayInSg } from "@/lib/lessonDates";
 import LessonPage from "./page";
 
@@ -16,24 +17,28 @@ const { access } = vi.hoisted(() => ({ access: { operations: "edit" } }));
 let told: Mock;
 let untell: Mock;
 let notices: Mock;
-let marked: Mock;
+let marksNow: Mock;
+let guestsNow: Mock;
 let writes: Mock;
 let savedMark: string;
+let floor: string | null;
+let lessonDay: string;
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => ({ perms: { levels: access } }) }));
-vi.mock("next/navigation", () => ({ useParams: () => ({ classId: "class", date }) }));
+vi.mock("next/navigation", () => ({ useParams: () => ({ classId: "class", date: lessonDay }) }));
 vi.mock("./domain/useLessonNav", () => ({ useLessonNav: () => ({ leaveOpen: false }) }));
 vi.mock("./ui/LessonNavStrip", () => ({ LessonNavStrip: () => null }));
 vi.mock("./dao/lessonDetail.save", () => ({ supabaseSaveDeps: () => writes() }));
 vi.mock("./dao/lessonDetail.repo", () => ({
   loadLessonReads: (...args: unknown[]) => reads(...args),
-  fetchMarkableFloor: async () => null,
+  fetchMarkableFloor: async () => floor,
   loadSessionReads: async () => [
     ok([{ student_id: "guest", status: savedMark }]),
     ok([{ id: "original", coach_id: "cover", lesson_session_id: "session" }]),
     ok([]),
   ],
   loadStudentPicker: () => picker(),
-  loadMarkedAmong: (...args: unknown[]) => marked(...args),
+  loadGuestsNow: (...args: unknown[]) => guestsNow(...args),
+  loadMarksNow: (...args: unknown[]) => marksNow(...args),
   loadAbsenceNotices: (...args: unknown[]) => notices(...args),
   deleteSessionCoach: (...args: unknown[]) => remove(...args),
 }));
@@ -56,8 +61,11 @@ beforeEach(() => {
   told = vi.fn();
   untell = vi.fn();
   notices = vi.fn();
-  marked = vi.fn(async () => ok([]));
+  guestsNow = vi.fn(async () => new Set(["booking"]));
+  marksNow = vi.fn(async () => ok([{ student_id: "guest", status: savedMark, marked_by: "operator", marker: null }]));
   savedMark = "present";
+  floor = null;
+  lessonDay = date;
   writes = vi.fn(() => { throw new Error("Unexpected attendance write"); });
   reads = vi.fn().mockResolvedValue([
     ok({ session: { user: { id: "operator" } } }),
@@ -169,6 +177,30 @@ it.each([
 
 const kid = (n: string) => ({ student_id: n, enrolled_at: "2026-01-01T00:00:00+08:00", unenrolled_at: null, students: { full_name: n } });
 const note = (n: string) => ({ id: "note-" + n, student_id: n, received_at: "2026-12-01T09:00:00+08:00" });
+const saveNow = () => act(async () => { fireEvent.click(screen.getByTestId("save-attendance")); });
+type Sent = { student_id: string; status: string; screen_saw: { status: string | null; notice?: string | null } };
+function allowWrites() {
+  const accepted: string[] = [];
+  writes = vi.fn(() => ({
+    findSession: async () => ({ id: "session" }),
+    upsertAttendance: async (rows: Sent[]) => {
+      const saved = new Map(((await marksNow()).data as Sent[]).map((m) => [m.student_id, m.status]));
+      const messages = new Map((((await notices())?.data ?? []) as { id: string; student_id: string }[]).map((n) => [n.student_id, n.id]));
+      for (const { student_id, status, screen_saw } of rows) {
+        const now = saved.get(student_id) ?? null;
+        if (now === null && student_id === "guest" && !(await guestsNow()).has("booking")) return { error: { code: "TR003", message: "Guest: this booking was cancelled." } };
+        if (now === null && "notice" in screen_saw && (messages.get(student_id) ?? null) !== screen_saw.notice) return { error: { code: "AN001", message: "database" } };
+        if (now === null && screen_saw.status !== null) return { error: { code: "AN002", message: "database" } };
+        if (now !== null && now !== screen_saw.status && now !== status) return { error: { code: "AN002", message: "database" } };
+      }
+      accepted.push(...rows.map((r) => `${r.student_id}:${r.status}`));
+      return { error: null };
+    },
+    insertAudit: async () => ({ error: null }),
+    notifyCreditNote: async () => {},
+  }));
+  return () => accepted;
+}
 async function openLesson({ told: children = [] as string[], marked = true } = {}) {
   const lesson = await reads();
   reads.mockResolvedValue(lesson.with(4, ok([kid("Ava"), kid("Ben")])).with(10, ok(children.map(note))).with(2, ok(marked ? { id: "session" } : null)));
@@ -182,7 +214,7 @@ it("fills in Absent for a parent's message, marks nobody else, and does not coun
   await openLesson({ told: ["Ava"] });
   expect(pressed("Ava")).toEqual(["Absent"]);
   expect(pressed("Ben")).toEqual([]);
-  expect(row("Ava").getByText("Parent informed").getAttribute("title")).toContain("1 Dec");
+  expect(row("Ava").getByText("Parent informed").getAttribute("title")).toMatch(/^Received 1 Dec, 9:00\sam$/i);
   expect(screen.queryByText("Unsaved changes")).toBeNull();
   expect(screen.getByText(/Absent is filled in because the parent informed you/)).toBeTruthy();
   expect(screen.getByTestId("save-attendance")).toHaveProperty("disabled", false);
@@ -248,34 +280,189 @@ it("leaves the filled-in Absent alone when everyone else is set to Present, unle
   expect(pressed("Ava")).toEqual(["Absent"]);
 });
 
-it.each([
-  ["was taken back", ok([]), /message about Ava was taken back/],
-  ["cannot be checked", { data: null, error: { message: "offline" } }, /nothing was saved/],
-])("saves nothing when the message behind a filled-in Absent %s", async (_why, reply, says) => {
-  await openLesson({ told: ["Ava"] });
-  notices.mockResolvedValue(reply);
-  await act(async () => { fireEvent.click(screen.getByTestId("save-attendance")); });
+it("saves nothing when the message behind a filled-in Absent was taken back, and the next save works", async () => {
+  await openLesson({ told: ["Ava", "Ben"] });
+  notices.mockResolvedValue(ok([note("Ben")]));
+  const written = allowWrites();
+  await saveNow();
+  expect(written()).toEqual([]);
   expect(notices).toHaveBeenCalledWith("class", date);
-  expect(screen.getByTestId("save-message").textContent).toMatch(says);
+  expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. The message about Ava was taken back. Check the marks, then save again.");
+  await saveNow();
+  expect(written()).toEqual(["Ben:absent"]);
 });
 
 it.each([
-  ["someone has marked that child meanwhile", ok([{ student_id: "Ava" }]), /already marked Ava/],
-  ["that cannot be checked", { data: null, error: { message: "offline" } }, /nothing was saved/],
-])("saves nothing over a filled-in Absent when %s", async (_why, reply, says) => {
-  await openLesson({ told: ["Ava"] });
+  ["Olive Owner", "someone"],
+  ["You", "operator"],
+])("shows marks %s made while the page was open, writes nothing over them, and the next save works", async (who, by) => {
+  await openLesson({ told: ["Ava"], marked: false });
+  change("Set all to", "present");
+  fireEvent.click(row("Ava").getByRole("button", { name: "Present" }));
   notices.mockResolvedValue(ok([note("Ava")]));
-  marked.mockResolvedValue(reply);
-  await act(async () => { fireEvent.click(screen.getByTestId("save-attendance")); });
-  expect(marked).toHaveBeenCalledWith("class", date, ["Ava"]);
+  marksNow.mockResolvedValue(ok([{ student_id: "Ava", status: "absent", marked_by: "first", marker: { full_name: "First Marker" }, last_edited_by: by, editor: { full_name: "Olive Owner" } }]));
+  const written = allowWrites();
+  await saveNow();
+  expect(written()).toEqual([]);
+  expect(marksNow).toHaveBeenCalledWith("session");
+  expect(screen.getByTestId("save-message").textContent).toBe(`Nothing was saved. ${who} marked Ava while this page was open. The new marks are shown. Check the marks, then save again.`);
+  expect([pressed("Ava"), pressed("Ben")]).toEqual([["Absent"], ["Present"]]);
+  fireEvent.click(row("Ava").getByRole("button", { name: "Present" }));
+  await saveNow();
+  expect(written().sort()).toEqual(["Ava:present", "Ben:present", "guest:present"]);
+});
+
+it("takes a child whose booking was cancelled off the list, keeps the other marks, and the next save works", async () => {
+  await openLesson({ marked: false });
+  change("Set all to", "present");
+  fireEvent.click(row("Ava").getByRole("button", { name: "Absent" }));
+  guestsNow.mockResolvedValue(new Set());
+  marksNow.mockResolvedValue(ok([]));
+  notices.mockResolvedValue(ok([]));
+  const written = allowWrites();
+  await saveNow();
+  expect(written()).toEqual([]);
+  expect(guestsNow).toHaveBeenCalledWith("class", date);
+  expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. Guest is off the list, because the booking was cancelled. Check the marks, then save again.");
+  expect(screen.getAllByTestId("roster-row").map((r) => r.dataset.student)).toEqual(["Ava", "Ben"]);
+  expect([pressed("Ava"), pressed("Ben")]).toEqual([["Absent"], ["Present"]]);
+  await saveNow();
+  expect(written().sort()).toEqual(["Ava:absent", "Ben:present"]);
+});
+
+it("says a booking was cancelled even when a parent's message is what stopped the save", async () => {
+  await openLesson({ marked: false });
+  change("Set all to", "present");
+  guestsNow.mockResolvedValue(new Set());
+  marksNow.mockResolvedValue(ok([]));
+  notices.mockResolvedValue(ok([note("Ava")]));
+  allowWrites();
+  await saveNow();
+  expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. Guest is off the list, because the booking was cancelled. The school has just been told that Ava can’t come, so Absent is filled in. Check the marks, then save again.");
+});
+
+const STATUS_OF: Record<string, string> = {
+  Present: "present", Absent: "absent", "Cancelled,Rain": "cancelled_rain", "Cancelled,Coach": "cancelled_coach", "": "none",
+};
+const shownNow = () => Object.fromEntries(screen.getAllByTestId("roster-row").map((r) => [r.dataset.student!, STATUS_OF[pressed(r.dataset.student!).join()]]));
+const mark = (student_id: string, status: string) => ({ student_id, status, marked_by: "someone", marker: { full_name: "Olive Owner" } });
+
+it.each<[string, { told?: string[]; marked?: boolean }, string[], { notes?: object[]; marks?: object[]; guests?: string[] }, RegExp, Record<string, string>]>([
+  ["Present over a message, taken back, and a new one sent", { told: ["Ava"], marked: false }, ["all:present", "Ava:Present"], { notes: [{ ...note("Ava"), id: "note-2" }] }, /told that Ava can’t come, so Absent is filled in/, { Ava: "absent", Ben: "present", guest: "present" }],
+  ["everyone set to rained out, and a mark by someone else", { marked: false }, ["all:present", "all:cancelled_rain"], { marks: [mark("Ben", "present")] }, /Olive Owner marked Ben/, { Ava: "cancelled_rain", Ben: "present", guest: "cancelled_rain" }],
+  ["everyone set to rained out, and a message", { marked: false }, ["all:cancelled_rain"], { notes: [note("Ben")] }, /told that Ben can’t come, so Absent is filled in/, { Ava: "cancelled_rain", Ben: "absent", guest: "cancelled_rain" }],
+  ["a chosen Absent, and a message", { marked: false }, ["all:absent"], { notes: [note("Ben")] }, /told that Ben can’t come\. Check/, { Ava: "absent", Ben: "absent", guest: "absent" }],
+  ["a saved mark removed from a child whose parent sent a message", { told: ["guest"] }, ["all:present", "guest:Cancelled"], { marks: [] }, /mark for Guest was removed\..*Guest can’t come, so Absent is filled in/, { Ava: "present", Ben: "present", guest: "absent" }],
+  ["a booking cancelled", { marked: false }, ["all:present"], { guests: [] }, /Guest/, { Ava: "present", Ben: "present" }],
+])("what the page shows after a refusal is what the next save leaves: %s", async (_name, setup, taps, changed, says, expected) => {
+  await openLesson(setup);
+  for (const tap of taps) {
+    const [who, what] = tap.split(":");
+    if (who === "all") change("Set all to", what);
+    else fireEvent.click(row(who).getByRole("button", { name: what }));
+  }
+  notices.mockResolvedValue(ok(changed.notes ?? (setup.told ?? []).map(note)));
+  marksNow.mockResolvedValue(ok(changed.marks ?? (setup.marked === false ? [] : [mark("guest", "present")])));
+  if (changed.guests) guestsNow.mockResolvedValue(new Set(changed.guests));
+  const written = allowWrites();
+  await saveNow();
+  expect(written()).toEqual([]);
   expect(screen.getByTestId("save-message").textContent).toMatch(says);
+  const shown = shownNow();
+  const already = Object.fromEntries(((await marksNow()).data as Sent[]).map((m) => [m.student_id, m.status]));
+  await saveNow();
+  expect([shown, { ...already, ...Object.fromEntries(written().map((w) => w.split(":"))) }]).toEqual([expected, expected]);
+});
+
+it("names every child a message filled in Absent for, also one with no mark yet", async () => {
+  await openLesson({ marked: false });
+  fireEvent.click(row("Ava").getByRole("button", { name: "Present" }));
+  notices.mockResolvedValue(ok([note("Ava"), note("Ben")]));
+  marksNow.mockResolvedValue(ok([]));
+  const written = allowWrites();
+  await saveNow();
+  expect([pressed("Ava"), pressed("Ben"), pressed("guest")]).toEqual([["Absent"], ["Absent"], []]);
+  expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. The school has just been told that Ava, Ben can’t come, so Absent is filled in. Check the marks, then save again.");
+  await saveNow();
+  expect(written().sort()).toEqual(["Ava:absent", "Ben:absent"]);
+});
+
+it("names a child whose filled-in Absent went away while another child's message is recorded", async () => {
+  await openLesson({ told: ["Ben"] });
+  told.mockResolvedValue({ error: null });
+  notices.mockResolvedValue(ok([note("Ava")]));
+  await act(async () => click("Parent informed: Ava"));
+  expect([pressed("Ava"), pressed("Ben")]).toEqual([["Absent"], []]);
+  expect(screen.getByTestId("save-message").textContent).toBe("Saved. The coach and the parent can see it. The message about Ben was also taken back.");
+});
+
+it("names the child whose own message is gone when the answer to undoing it was lost", async () => {
+  await openLesson({ told: ["Ava"] });
+  untell.mockRejectedValue(new Error("offline"));
+  notices.mockResolvedValue(ok([]));
+  await act(async () => click("Undo parent informed: Ava"));
+  expect(pressed("Ava")).toEqual([]);
+  expect(screen.getByTestId("save-message").textContent).toMatch(/^Could not reach the server.* The message about Ava was also taken back\.$/);
+});
+
+it("says only that a child is off the list when their holiday mark and then their booking went away", async () => {
+  savedMark = "holiday";
+  await openLesson({ told: ["guest"] });
+  fireEvent.click(row("Ava").getByRole("button", { name: "Present" }));
+  notices.mockResolvedValue(ok([note("guest"), note("Ava")]));
+  marksNow.mockResolvedValue(ok([]));
+  guestsNow.mockResolvedValue(new Set());
+  allowWrites();
+  await saveNow();
+  expect(screen.getAllByTestId("roster-row").map((r) => r.dataset.student)).toEqual(["Ava", "Ben"]);
+  expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. Guest is off the list, because the booking was cancelled. The school has just been told that Ava can’t come, so Absent is filled in. Check the marks, then save again.");
+});
+
+it("a lesson too old for new marks fills in nothing, and the message does not say it did", async () => {
+  floor = date;
+  lessonDay = addDays(date, -200);
+  await openLesson();
+  fireEvent.click(row("guest").getByRole("button", { name: "Absent" }));
+  notices.mockResolvedValue(ok([note("Ben")]));
+  marksNow.mockResolvedValue(ok([mark("guest", "cancelled_rain")]));
+  allowWrites();
+  await saveNow();
+  expect([pressed("Ben"), pressed("guest")]).toEqual([[], ["Cancelled", "Rain"]]);
+  expect(screen.getByTestId("save-message").textContent).toBe("Nothing was saved. Olive Owner marked Guest while this page was open. The new marks are shown. The school has just been told that Ben can’t come. Check the marks, then save again.");
+  told.mockResolvedValue({ error: null });
+  notices.mockResolvedValue(ok([note("Ben"), note("Ava")]));
+  await act(async () => click("Undo parent informed: Ben"));
+  expect(pressed("Ava")).toEqual([]);
+  expect(screen.getByTestId("save-message").textContent).toMatch(/also just told that Ava can’t come\.$/);
+});
+
+it("changes nothing on the page when only part of it could be read again after a refusal", async () => {
+  await openLesson({ marked: false });
+  change("Set all to", "present");
+  notices.mockResolvedValue(ok([note("Ava"), note("Ben")]));
+  marksNow.mockResolvedValue({ data: null, error: { message: "offline" } });
+  writes = vi.fn(() => ({ findSession: async () => ({ id: "session" }), upsertAttendance: async () => ({ error: { code: "AN001", message: "Ava can’t come." } }) }));
+  await saveNow();
+  expect(screen.getByTestId("save-message").textContent).toBe("Ava can’t come. This page could not update, so reload it first.");
+  expect([pressed("Ava"), pressed("Ben")]).toEqual([["Present"], ["Present"]]);
+});
+
+it("a message sent again while another child's is recorded fills in Absent over Present, and says so", async () => {
+  await openLesson({ told: ["Ben"] });
+  fireEvent.click(row("Ben").getByRole("button", { name: "Present" }));
+  told.mockResolvedValue({ error: null });
+  notices.mockResolvedValue(ok([note("Ava"), { ...note("Ben"), id: "note-2" }]));
+  await act(async () => click("Parent informed: Ava"));
+  expect(pressed("Ben")).toEqual(["Absent"]);
+  expect(screen.getByTestId("save-message").textContent).toMatch(/also just told that Ben can.t come, so Absent is filled in/);
 });
 
 it("forgets a filled-in Absent after Set all to Present once the message is taken back", async () => {
   await openLesson({ told: ["Ava"] });
   change("Set all to", "present");
   notices.mockResolvedValue(ok([]));
-  await act(async () => { fireEvent.click(screen.getByTestId("save-attendance")); });
+  allowWrites();
+  await saveNow();
   expect(pressed("Ava")).toEqual([]);
   expect(pressed("Ben")).toEqual(["Present"]);
 });
@@ -293,21 +480,15 @@ it("leaves the saved mark of an informed child alone when everyone else is set t
   expect(pressed("Ava")).toEqual(["Present"]);
 });
 
-const saveNow = () => act(async () => { fireEvent.click(screen.getByTestId("save-attendance")); });
-function allowWrites() {
-  const upsertAttendance = vi.fn<(rows: { student_id: string; status: string }[]) => Promise<{ error: null }>>(async () => ({ error: null }));
-  writes = vi.fn(() => ({ upsertAttendance, insertAudit: async () => ({ error: null }), notifyCreditNote: async () => {} }));
-  return () => upsertAttendance.mock.calls.flat(2).map((r) => `${r.student_id}:${r.status}`);
-}
-
 it("stops for messages that changed after the page opened, names each, and fills in Absent over an unsaved Present", async () => {
   await openLesson({ told: ["Ava"] });
   change("Set all to", "present");
   notices.mockResolvedValue(ok([note("Ben")]));
+  const written = allowWrites();
   await saveNow();
+  expect(written()).toEqual([]);
   expect(screen.getByTestId("save-message").textContent).toMatch(/message about Ava was taken back.*just been told that Ben can.t come/);
   expect([pressed("Ava"), pressed("Ben")]).toEqual([[], ["Absent"]]);
-  const written = allowWrites();
   await saveNow();
   expect(written()).toEqual(["Ben:absent"]);
 });
@@ -360,6 +541,7 @@ it("tells two children with the same name apart in both messages, as the list do
   await act(async () => click("Parent informed: Ava"));
   expect(screen.getByTestId("save-message").textContent).toContain("told that Ben · Enrolled · #2 can");
   notices.mockResolvedValue(ok([note("ben-1"), note("ben-2")]));
+  allowWrites();
   await saveNow();
   expect(screen.getByTestId("save-message").textContent).toContain("been told that Ben · Enrolled · #1 can");
 });

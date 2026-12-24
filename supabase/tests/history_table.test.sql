@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 00:30+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(48);
+SELECT plan(68);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -68,17 +68,19 @@ SELECT pg_temp.make_user(16, 'Platform Only', 'platform_admin');
 SELECT pg_temp.as_user(10);
 SELECT create_role(label, jsonb_build_object(
   'operations', ops, 'packages', packages, 'profile', 'none', 'admins', 'none',
-  'pricing', 'none', 'billing', 'none', 'wages', 'none', 'accounting', 'none'
+  'pricing', 'none', 'billing', 'none', 'wages', wages, 'accounting', 'none'
 ))
 FROM (VALUES
-  ('History None', 'none', 'none'),
-  ('History View', 'view', 'none'),
-  ('History Edit', 'edit', 'none')
-) AS r(label, ops, packages);
+  ('History None', 'none', 'none', 'none'),
+  ('History View', 'view', 'none', 'none'),
+  ('History Edit', 'edit', 'none', 'none'),
+  ('History Pay', 'view', 'none', 'view')
+) AS r(label, ops, packages, wages);
 
 SELECT pg_temp.make_user(17, 'None A', 'tenant_admin', 1, 'History None');
 SELECT pg_temp.make_user(18, 'View A', 'tenant_admin', 1, 'History View');
 SELECT pg_temp.make_user(19, 'Edit A', 'tenant_admin', 1, 'History Edit');
+SELECT pg_temp.make_user(20, 'Pay A', 'tenant_admin', 1, 'History Pay');
 
 SELECT set_config('request.jwt.claims', '{}', true);
 
@@ -90,6 +92,7 @@ INSERT INTO audit_log(id,tenant_id,actor_id,entity_type,entity_id,created_at,act
 INSERT INTO audit_log(id,tenant_id,actor_id,entity_type,entity_id,created_at,action,new_value)
 SELECT pg_temp.sid(k),pg_temp.sid(2),pg_temp.sid(11),'Tenant',pg_temp.sid(2),app_now(),'bulk',jsonb_build_object('foreign',k)
 FROM generate_series(2001,1001,-1) k;
+ANALYZE audit_log;
 SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(10);
 SELECT ok(history_table(pg_temp.q()) @> '{"scopeTotal":3,"total":3}', 'tenant scope');
@@ -152,6 +155,56 @@ SELECT pg_temp.as_user(10);
 SELECT ok(history_table(pg_temp.q('{"search":"77.77"}'))->'rows' @>
   '[{"old_value":{"price_per_lesson":66.66},"new_value":{"price_per_lesson":77.77,"class":{"price_per_lesson":77.77}}}]',
   'the owner still sees the class price in the history');
+RESET ROLE;
+INSERT INTO audit_log (id,tenant_id,actor_id,action,entity_type,entity_id,old_value,new_value,created_at)
+SELECT pg_temp.sid(3010+n),pg_temp.sid(1),pg_temp.sid(10),act,'Tenant',pg_temp.sid(1),was::jsonb,became::jsonb,app_now()
+FROM (VALUES (1,'holiday_voided',NULL,'{"d":1}'),(2,'holiday_restored','{"d":1}',NULL),(3,'substitute_assigned',NULL,'{"d":1}'),
+  (4,'substitute_changed','{"d":1}','{"d":2}'),(5,'substitute_removed','{"d":1}',NULL)) v(n,act,was,became);
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT string_agg(item->>'value',', ' ORDER BY item->>'value') FROM jsonb_array_elements(history_table(pg_temp.q(),'what')->'rows') item),
+  'Changed Class, Changed ParentTenant, Created Tenant, Holiday restored, Holiday voided, Removed Tenant, Substitute assigned, Substitute changed, Substitute removed',
+  'the What filter keeps the values an open tab may still hold');
+SELECT is((SELECT string_agg(item->>'label',', ' ORDER BY item->>'label') FROM jsonb_array_elements(history_table(pg_temp.q(),'what')->'rows') item),
+  'Changed Class, Changed Family, Created Business, Holiday restored, Holiday voided, Removed Business, Substitute assigned, Substitute changed, Substitute removed',
+  'and offers the words the screen shows');
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q(jsonb_build_object('filters',jsonb_build_object('what',jsonb_build_array(word))))),'$.rows[*].id'),
+  jsonb_build_array(pg_temp.sid(41)),'the What filter takes "'||word||'"')
+FROM (VALUES ('Changed Family'),('Changed ParentTenant')) v(word);
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q(jsonb_build_object('search',word))),'$.rows[*].id'),
+  jsonb_build_array(pg_temp.sid(41)),'searching "'||word||'" finds the family change')
+FROM (VALUES ('Changed Family'),('changed parenttenant')) v(word);
+SELECT is(history_table(pg_temp.q(),'',kind)->>'total','1','the Type filter takes "'||kind||'"')
+FROM (VALUES ('Family'),('ParentTenant')) v(kind);
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q(jsonb_build_object('search',label))),'$.rows[*].id'),
+  jsonb_build_array(pg_temp.sid(3010+n)),'searching "'||label||'" finds that change only')
+FROM (VALUES (1,'Holiday voided'),(2,'holiday restored'),(3,'Substitute assigned'),(4,'Substitute changed'),(5,'Substitute removed')) v(n,label);
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q('{"filters":{"what":["Holiday voided"]}}')),'$.rows[*].id'),
+  jsonb_build_array(pg_temp.sid(3011)),'and the filter picks it out');
+SELECT is(history_table(pg_temp.q('{"filters":{"what":["Created Tenant"]}}'))->>'total','1','which "Created Tenant" no longer does');
+SELECT pg_temp.as_user(19);
+SELECT ok((SELECT count(*)=0 FROM admin_tables.class_changes() WHERE admin_tables.holds_class_price(old_value,new_value))
+  AND (SELECT count(*)=1 FROM admin_tables.class_changes()),'class changes read for a role without Pricing hold no price');
+RESET ROLE;
+SELECT is((SELECT string_agg(stored||'='||admin_tables.entity_label(stored),', ' ORDER BY stored COLLATE "C")
+  FROM (SELECT DISTINCT m[1] AS stored FROM pg_proc, regexp_matches(prosrc,'WHEN ''(\w+)'' THEN','g') m WHERE proname='audit_log_tenant_of') kinds),
+  'Class=Class, Coach=Coach, ParentTenant=Family, Profile=Profile, Student=Student, Tenant=Business, TenantRole=Role, credit_note=Credit note, lesson_session=Lesson, parent_package=Package, referral=Referral',
+  'every kind of thing the history can hold has a name for the screen');
+INSERT INTO audit_log (id,tenant_id,actor_id,action,entity_type,entity_id,old_value,new_value,created_at)
+VALUES (pg_temp.sid(3020),pg_temp.sid(1),pg_temp.sid(10),'rain_pay_changed','Tenant',pg_temp.sid(1),
+  '{"rain_pays_coach":true}','{"rain_pays_coach":false,"effective_from":"2026-09-15"}',app_now());
+CREATE FUNCTION pg_temp.rain() RETURNS text LANGUAGE sql AS $$
+  SELECT concat_ws(' ',history_table(pg_temp.q('{"search":"rain_pay"}'))->>'total',(history_table(pg_temp.q())::text ~ 'rain_pay'),
+    (history_table(pg_temp.q(),'change')::text ~ 'rain_pay'),(SELECT count(*) FROM audit_log WHERE action='rain_pay_changed'),
+    history_table(pg_temp.q())->>'scopeTotal')
+$$;
+GRANT EXECUTE ON FUNCTION pg_temp.rain() TO authenticated;
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user(20);
+SELECT is(pg_temp.rain(),'1 t t 1 10','Wages View reads a change to rain pay');
+SELECT pg_temp.as_user(10);
+SELECT is(pg_temp.rain(),'1 t t 1 10','and so does the owner');
+SELECT pg_temp.as_user(18);
+SELECT is(pg_temp.rain(),'0 f f 0 9','a role without Wages does not, on the page, in its filters or counts, or directly');
 SELECT pg_temp.as_user(12);
 SELECT pg_temp.denied('Coach');
 SELECT pg_temp.as_user(13);

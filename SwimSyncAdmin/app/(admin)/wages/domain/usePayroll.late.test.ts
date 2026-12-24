@@ -132,3 +132,22 @@ it.each(["mark", "run"])("requires a fresh read after a resolved transport error
   await act(async () => { await result.current.retry(); });
   expect(result.current.payouts).toHaveLength(1);
 });
+
+it("marks paid the amount on screen, and shows the new one when it was calculated again", async () => {
+  const messages: (string | null)[] = [];
+  const amount = (n: number) => ({ data: [{ ...payout("x").data[0], gross_amount: String(n), coach_payout_items: [
+    { id: "i", lesson_session_id: "s", class_title: "T", session_date: "2026-11-01", basis: "flat", minutes: null, amount: n, is_adjustment: false, original_period: null }] }], error: null });
+  const empty = { data: [], error: null };
+  repo.loadPayouts.mockResolvedValueOnce(amount(120)).mockResolvedValue(amount(60));
+  repo.loadSessionCoaches.mockResolvedValue(empty);
+  repo.loadLessonSessions.mockResolvedValue(empty);
+  repo.loadClassShadowCoaches.mockResolvedValue(empty);
+  repo.loadSessionCoachAbsences.mockResolvedValue(empty);
+  rpc.markPayoutPaid.mockResolvedValue({ error: { message: "The pay was calculated again. Check the new amount." }, status: 400 });
+  const { result } = renderHook(() => usePayroll("t1", coaches, () => {}, (m) => { messages.push(m); }));
+  await waitFor(() => expect(result.current.payouts[0]?.gross_amount).toBe(120));
+  await act(async () => { await result.current.handleMarkPaid("p-x"); });
+  expect(rpc.markPayoutPaid.mock.calls).toEqual([[{ p_payout_id: "p-x", p_expected: 120 }]]);
+  expect(result.current.payouts[0].gross_amount).toBe(60);
+  expect(messages.at(-1)).toBe("Could not mark paid: The pay was calculated again. Check the new amount.");
+});

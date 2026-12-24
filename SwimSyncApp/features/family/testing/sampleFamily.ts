@@ -8,11 +8,11 @@ const coach = { profiles: { full_name: "Daniel Lim" } };
 
 export const STROKE = {
   id: "stroke", title: "Stroke School", tenant_id: SCHOOL, day_of_week: "saturday" as const, start_time: "09:00:00", end_time: "09:45:00",
-  price_per_lesson: 45, colour: "sky", category_id: "group", is_active: true, locations: place, coaches: coach,
+  colour: "sky", category_id: "group", is_active: true, locations: place, coaches: coach,
 };
 export const FINS = {
   id: "fins", title: "Little Fins", tenant_id: SCHOOL, day_of_week: "thursday" as const, start_time: "17:00:00", end_time: "17:45:00",
-  price_per_lesson: 40, colour: "orange", category_id: "group", is_active: true, locations: place, coaches: coach,
+  colour: "orange", category_id: "group", is_active: true, locations: place, coaches: coach,
 };
 
 const skills = (level: string, labels: string[]) => labels.map((label, i) => ({ id: `${level}-${i + 1}`, label, sort_order: i + 1 }));
@@ -20,7 +20,7 @@ const enrolled = (cls: typeof STROKE | typeof FINS) => ({ is_active: true, enrol
 
 const past = (id: string, cls: typeof STROKE | typeof FINS, student: string, date: string, status: string) => ({
   id, class_id: cls.id, session_date: date, start_time: cls.start_time,
-  classes: { title: cls.title, colour: cls.colour, tenant_id: SCHOOL, coaches: coach },
+  classes: { title: cls.title, colour: cls.colour, tenant_id: SCHOOL },
   attendance: [{ student_id: student, status: status as never }],
 });
 
@@ -39,7 +39,7 @@ export const AVA_PACK = {
   id: "ava-pack", tenant_id: SCHOOL, name: "10 lessons", category_id: "group", lesson_count: 10, rate_per_lesson: 35, total_value: 350,
   amount_payable: 350, discount_amount: 0, status: "active", offered_by: null as string | null, start_date: "2026-11-28" as string | null,
   expires_on: "2027-03-20" as string | null, no_expiry: false, requested_at: "2026-11-27T10:00:00+08:00",
-  confirmed_at: "2026-11-28T10:00:00+08:00" as string | null, paid_claimed_at: null as string | null, not_received_at: null as string | null,
+  confirmed_at: "2026-11-28T10:00:00+08:00" as string | null, cancelled_at: null as string | null, paid_claimed_at: null as string | null, not_received_at: null as string | null,
   reference_number: "PKG-2026-0031", holiday_extension_days: 0, cancel_extension_days: 0, carried_over_start: null as string | null,
   student_id: "ava" as string | null, class_categories: { name: "group" } as { name: string } | null,
 };
@@ -97,6 +97,8 @@ export function sampleFamily(): FamilyRows {
       past("p5", STROKE, "ava", "2026-12-05", "present"), past("p6", FINS, "ben", "2026-12-03", "absent"),
       past("p7", STROKE, "ava", "2026-11-28", "present"), past("p8", FINS, "ben", "2026-11-26", "present"),
     ],
+    coaches: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ lesson_session_id: `p${n}`, coach_name: "Daniel Lim" })),
+    prices: [{ class_id: "stroke", price_per_lesson: 45 }, { class_id: "fins", price_per_lesson: 40 }],
     pastLimit: 200,
     scales: [
       { id: "learning", tenant_id: SCHOOL, rank: 1, label: "Not yet" },

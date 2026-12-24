@@ -1,8 +1,8 @@
 import { useState } from "react";
 import * as rpc from "../dao/classes.rpc";
-import type { ClassRow } from "../types";
+import type { ClassRow, Coach } from "../types";
 
-export function useRetire(load: () => void) {
+export function useRetire(load: () => void, coaches: readonly Coach[]) {
   const [retireFor, setRetireFor] = useState<ClassRow | null>(null);
   const [retireSaving, setRetireSaving] = useState(false);
   const [restoringId, setRestoringId] = useState<string | null>(null);
@@ -39,6 +39,9 @@ export function useRetire(load: () => void) {
     if (error) {
       setRetireError(`Could not restore ${cls.title}: ${error.message}`);
       return;
+    }
+    if (coaches.some((c) => c.id === cls.coach_id && c.disabled)) {
+      setRetireError(`${cls.title} is restored, but its coach is disabled. Press More actions, then Edit, and change the coach.`);
     }
     load();
   }

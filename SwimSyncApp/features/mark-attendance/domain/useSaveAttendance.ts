@@ -1,8 +1,8 @@
 import { useState } from "react";
 import type { MutableRefObject } from "react";
 import { useAppStore } from "@/store/useAppStore";
-import { buildAttendanceRows } from "@/lib/attendancePayload";
-import { attendanceSaveErrorMessage } from "@/lib/attendanceSaveError";
+import { buildAttendanceRows, type ScreenSaw } from "@/lib/attendancePayload";
+import { attendanceSaveErrorMessage, changedMeanwhile } from "@/lib/attendanceSaveError";
 import { resolveSessionForDate, type ResolvedSession } from "@/lib/attendanceSession";
 import { mayHaveIssuedCreditNote } from "@/lib/creditNoteEmail";
 import type { AttState, DBStatus, StudentRow } from "../types";
@@ -18,6 +18,8 @@ import {
 } from "../dao/markAttendance.repo";
 import { notifyCreditNotes } from "../dao/markAttendance.rpc";
 
+export type Refusal = { code: string | undefined; text: string; studentId: string | null };
+
 export function useSaveAttendance({
   id,
   date,
@@ -27,6 +29,8 @@ export function useSaveAttendance({
   setResolved,
   shadowsHere,
   loadedStatuses,
+  saw,
+  onChanged,
   leaveScreen,
 }: {
   id: string;
@@ -37,11 +41,18 @@ export function useSaveAttendance({
   setResolved: (r: ResolvedSession | null) => void;
   shadowsHere: { coach_id: string; name: string; present: boolean }[];
   loadedStatuses: MutableRefObject<Record<string, DBStatus | null>>;
+  saw: (studentId: string) => ScreenSaw;
+  onChanged: (sessionId: string, refusal: Refusal) => void | Promise<void>;
   leaveScreen: () => void;
 }) {
   const session = useAppStore((s) => s.session);
   const showToast = useAppStore((s) => s.showToast);
   const [saving, setSaving] = useState(false);
+
+  async function sessionOnFile(): Promise<string | null> {
+    const { data } = await loadSessionId(id, date);
+    return data?.id ?? null;
+  }
 
   async function handleSave() {
     for (const student of students) {
@@ -74,21 +85,10 @@ export function useSaveAttendance({
     let finalSessionId =
       decision.kind === "use" ? decision.sessionId : null;
 
-    if (decision.kind === "stale") {
-      const { data: existingSession } = await loadSessionId(id, date);
-      finalSessionId = existingSession?.id ?? null;
-    }
-
+    if (!finalSessionId) finalSessionId = await sessionOnFile();
     if (!finalSessionId) {
-      const { data: newSession, error: sessionError } = await createSession(id, date);
-
-      if (sessionError || !newSession) {
-        showToast("Could not create session record.", "error");
-        setSaving(false);
-        return;
-      }
-
-      finalSessionId = newSession.id;
+      const { data: newSession } = await createSession(id, date);
+      finalSessionId = newSession?.id ?? (await sessionOnFile());
     }
 
     if (!finalSessionId) {
@@ -110,14 +110,17 @@ export function useSaveAttendance({
             attendance[student.id].top,
             attendance[student.id].sub
           )!,
+          saw: saw(student.id),
         }))
     );
 
     const { error: upsertError } = await upsertAttendance(rows);
 
     if (upsertError) {
-      const { code, message } = upsertError as { code?: string; message?: string };
-      showToast(attendanceSaveErrorMessage(code, message), "error");
+      const { code, message, details } = upsertError as { code?: string; message?: string; details?: string | null };
+      const text = attendanceSaveErrorMessage(code, message);
+      if (changedMeanwhile(code)) await onChanged(finalSessionId, { code, text, studentId: details ?? null });
+      else showToast(text, "error");
       setSaving(false);
       return;
     }
@@ -170,6 +173,7 @@ export function useSaveAttendance({
     if (mayHaveIssuedCreditNote(loadedStatuses.current, savedStatuses)) {
       await notifyCreditNotes(finalSessionId);
     }
+    loadedStatuses.current = { ...loadedStatuses.current, ...(savedStatuses as Record<string, DBStatus>) };
 
     setSaving(false);
     showToast("Attendance saved.", "success");

@@ -136,10 +136,10 @@ describe("useAttendanceLoad: a read that fails blocks marking, so saved marks ca
   });
 
   it("a notice fills in Absent on the screen, but the lesson still counts as never marked", async () => {
-    mockReads.notices = { data: [{ student_id: "s1" }] };
+    mockReads.notices = { data: [{ id: "n1", student_id: "s1" }] };
     const hook = await runLoad();
     expect(hook.attendance.s1).toEqual({ top: "absent", sub: null });
     expect(hook.loadedStatuses.current).toEqual({ s1: null });
-    expect([...hook.told]).toEqual(["s1"]);
+    expect([...hook.told]).toEqual([["s1", "n1"]]);
   });
 });

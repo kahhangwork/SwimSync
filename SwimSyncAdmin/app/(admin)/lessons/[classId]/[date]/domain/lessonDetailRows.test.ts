@@ -107,7 +107,7 @@ describe("classInfoFrom", () => {
 
 describe("coachListFrom", () => {
   it("names each coach from their profile ('Unknown coach' when missing), sorted by name", () => {
-    expect(coachListFrom([{ id: "k2", profiles: { full_name: "Zoe", email: "z@x.test" } }, { id: "k1", profiles: null }, { id: "k3", profiles: { full_name: "Ann", email: "a@x.test" } }])).toEqual([
+    expect(coachListFrom([{ id: "k2", disabled_at: null, profiles: { full_name: "Zoe", email: "z@x.test" } }, { id: "k1", disabled_at: null, profiles: null }, { id: "k3", disabled_at: null, profiles: { full_name: "Ann", email: "a@x.test" } }])).toEqual([
       { id: "k3", name: "Ann", email: "a@x.test" },
       { id: "k1", name: "Unknown coach" },
       { id: "k2", name: "Zoe", email: "z@x.test" },
@@ -143,4 +143,8 @@ describe("eligibleKidsFrom / trialKidsFrom — two filters that look alike (RISK
       { id: "d", full_name: "No enrolments", date_of_birth: null },
     ]);
   });
+});
+
+it("a coach carries the Singapore day their account was disabled", () => {
+  expect(coachListFrom([{ id: "k1", disabled_at: "2026-12-08T16:30:00+00:00", profiles: { full_name: "Ann", email: null } } as never])[0].disabledOn).toBe("2026-12-09");
 });

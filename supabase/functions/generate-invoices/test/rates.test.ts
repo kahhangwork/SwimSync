@@ -6,6 +6,7 @@ import {
   assertStringIncludes,
 } from "jsr:@std/assert@1";
 import { generateInvoices } from "../core.ts";
+import { readClassRates } from "../dao/billing.repo.ts";
 import { emailCreatedInvoices, retryUnsentInvoiceEmails } from "../domain/emailDelivery.ts";
 import {
   newScenario,
@@ -115,6 +116,23 @@ Deno.test("invoice_items snapshots the student name, and a rename cannot rewrite
       after![0].student_name !== "Renamed Entirely",
       "the rename reached back into an already-issued invoice",
     );
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("class prices: every price change is read, past the 1,000 rows one answer can hold", async () => {
+  const s = await newScenario({ price: 30 });
+  try {
+    const day = (n: number) => new Date(Date.UTC(2010, 0, 1 + n)).toISOString().slice(0, 10);
+    const rows = Array.from({ length: 1100 }, (_, n) => ({
+      class_id: s.classId, price_per_lesson: 31, paid_coach_id: s.coachId, effective_from: day(n),
+    }));
+    await s.db.from("class_rates").insert(rows).throwOnError();
+    const { count } = await s.db.from("class_rates").select("id", { count: "exact", head: true }).eq("class_id", s.classId);
+    const read = await readClassRates(s.db, [{ id: s.classId }]);
+    assertEquals([read.length, new Set(read.map((r) => r.effective_from)).size], [count, count]);
+    assert(count! > 1000);
   } finally {
     await s.teardown();
   }
