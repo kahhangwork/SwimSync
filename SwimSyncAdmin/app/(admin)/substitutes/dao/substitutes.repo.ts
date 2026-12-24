@@ -46,7 +46,7 @@ export async function loadPickerData() {
         .order("title").order("id").range(from, to), row => checkedId(row.id)),
       readTableRows((from, to) => supabase
         .from("coaches")
-        .select("id, profiles(full_name)", { count: "exact" })
+        .select("id, disabled_at, profiles(full_name)", { count: "exact" })
         .eq("tenant_id", tenant)
         .order("id").range(from, to), row => checkedId(row.id)),
     ]);
