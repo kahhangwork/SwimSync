@@ -4,7 +4,7 @@ description: Put a weekly class on the schedule, change it, or take it off.
 sidebar:
   order: 6
 ---
-import { Steps } from "@astrojs/starlight/components";
+import { Steps, Aside } from "@astrojs/starlight/components";
 
 A class repeats every week on one day. You need a [location](/admin/set-up/locations/), a [class type](/admin/set-up/class-types/) and a [coach](/admin/set-up/add-a-coach/) first.
 
@@ -24,7 +24,7 @@ A class repeats every week on one day. You need a [location](/admin/set-up/locat
 
 </Steps>
 
-**Max students** is optional. Left blank, it uses the limit from the class type. A full class takes no more children until you raise the limit.
+**Max students** is optional. Left blank, it uses the limit from the class type. A full class takes no more children until one leaves or you raise the limit.
 
 Next, [put children in the class](/admin/children/put-in-a-class/).
 
@@ -41,6 +41,10 @@ Next, [put children in the class](/admin/children/put-in-a-class/).
 </Steps>
 
 Price and coach have their own **Change** buttons. See [change a price or coach](/admin/set-up/price-or-coach-change/). A new time is refused if it puts a child in two classes at once.
+
+<Aside type="caution" title="Don't change how long a class lasts">
+Coach pay for past lessons is worked out from the class's times today, even in months you have already paid. If lessons become longer or shorter, add a new class and [move the children](/admin/children/change-class/).
+</Aside>
 
 The day is fixed once the class has a lesson on record. For a new day, add a new class and [move the children](/admin/children/change-class/).
 
@@ -64,4 +68,4 @@ It is refused while:
 
 To bring a class back, tick **Show retired classes** and press **Restore**. Classes can't be deleted.
 
-You need Edit on Operations. Setting the price needs Edit on Pricing. Without it, the class starts at S$0 and its lessons can't be invoiced until someone sets a price.
+You need Edit on Operations. Setting the price needs Edit on Pricing. Without it, the class starts at S$0. Once it has lessons to bill, you can't make that month's invoices for any family until someone sets a price. Start the price from the class's first lesson.

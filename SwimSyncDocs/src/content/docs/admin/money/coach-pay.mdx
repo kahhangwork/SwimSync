@@ -22,12 +22,17 @@ SwimSync works out coach pay from marked lessons. You send the money yourself.
 
 </Steps>
 
-A new rate applies to lessons from its date. Earlier lessons keep the old rate. If a coach shadows a class, also save a **Shadow rate**.
+If a coach shadows a class, open the same box again, set **Rate type** to **Shadow rate** and save that too. Date it on or before the first lesson they shadow.
+
+- A new rate applies to lessons from its date. Earlier lessons keep the old rate.
+- Lessons before a coach's first rate pay nothing, so date it on or before their first lesson.
+- A coach with no rate isn't on the pay list at all.
+- If the date is in a month you have already paid, SwimSync puts the difference on a later month's pay.
 
 ## Pay for a month
 
 <Aside type="caution" title="Wait until the month is finished">
-Mark every lesson first. After you press **Mark paid**, a lesson that wasn't in that month's pay is never added, even if you mark it **Present** later.
+Mark every lesson first. If you mark a lesson after pressing **Mark paid**, SwimSync doesn't pay the class's own coach for it.
 </Aside>
 
 <Steps>
@@ -44,17 +49,23 @@ Mark every lesson first. After you press **Mark paid**, a lesson that wasn't in 
 
 </Steps>
 
-While pay is a **Draft**, you can fix marks or rates and calculate again. If you change a lesson that was already in a paid month, SwimSync puts the difference on a later month's pay. Don't pay that one yourself.
+While pay is a **Draft**, you can fix marks and calculate again. To fix a wrong rate, save a new one with a different **From** date. You can't save two for the same date.
+
+If you change a lesson that was already in a paid month, SwimSync puts the difference on a later month's pay. Don't pay that one yourself.
 
 ## If you missed a lesson
 
-Press the coach's name for the month you paid. If the lesson isn't in the list, and isn't in a later month either, SwimSync won't add it. Pay the coach for it yourself.
+1. Press the coach's name for the month you paid. Check that the lesson isn't in the list.
+
+2. Calculate the next month and look for it there. SwimSync adds a missed lesson for a substitute or a shadow coach, so don't pay that one yourself.
+
+3. If it isn't there and they were the class's own coach, pay them for it yourself.
 
 ## Which lessons pay
 
 - A lesson pays if at least one child came, including on a free trial.
 - It pays nothing if every child was absent or the coach cancelled.
-- For rain, choose in **Settings → Coach pay rules**.
+- For rain, choose in **Settings → Coach pay rules**. Decide before you first pay your coaches. If you turn it off later, SwimSync takes back rain pay from months you have already paid.
 - [A substitute](/admin/lessons/substitutes/) gets their own rate. The coach they replaced gets nothing for that lesson.
 - Shorter lessons pay a share of the rate. At S$30.00 for 60 minutes, a 45-minute lesson pays S$22.50.
 
