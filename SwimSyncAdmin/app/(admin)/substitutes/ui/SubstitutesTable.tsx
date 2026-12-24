@@ -166,6 +166,10 @@ export function SubstitutesTable({
                   {!readOnly && <Td>
                     {pickingHere ? (
                       <div className="flex flex-wrap items-center gap-2">
+                        {eligible.length === 0 ? (
+                          <p className="text-ink-muted">No other coach can cover this lesson.</p>
+                        ) : (
+                        <>
                         <select
                           value={pickedCoach}
                           onChange={(e) => setPickedCoach(e.target.value)}
@@ -183,6 +187,8 @@ export function SubstitutesTable({
                         >
                           Save
                         </Button>
+                        </>
+                        )}
                         <Button
                           size="sm"
                           variant="ghost"
@@ -190,9 +196,9 @@ export function SubstitutesTable({
                         >
                           Cancel
                         </Button>
-                        <p className="w-full text-ink-muted">
+                        {eligible.length > 0 && <p className="w-full text-ink-muted">
                           The class&apos;s regular coach is not paid for this lesson.
-                        </p>
+                        </p>}
                       </div>
                     ) : (
                       <div className="flex flex-wrap items-center gap-3">
