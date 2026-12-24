@@ -12,7 +12,7 @@ for (const u of [ADMIN, EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 41;
+const EXPECTED_CHECKS = 42;
 
 const DB = execFileSync("docker", ["ps", "--format", "{{.Names}}"], { encoding: "utf8" })
   .split("\n").find((n) => n === "supabase_db_SwimSync");
@@ -295,6 +295,17 @@ try {
     `message ${staleMsg} · tenant ${tenantOf(CHECKKID)}`);
   sql(`UPDATE student_class_enrolments SET is_active=true, unenrolled_at=NULL WHERE id='${openEnrolment}'`);
 
+  await pickerOf("PlatCtl Checkkid").selectOption({ label: BRAVO_NAME });
+  await plainModal.waitFor({ timeout: 8000 });
+  await plainModal.getByRole("button", { name: "Move child" }).click();
+  const plainTenant = await dbUntil(`SELECT tenant_id FROM students WHERE id='${CHECKKID}'`, (v) => v === BRAVO);
+  const plainMsg = await moveCard.getByText(/^Moved\. Any active class enrolment was closed/)
+    .waitFor({ timeout: 8000 }).then(() => true).catch(() => false);
+  await pickerOf("PlatCtl Checkkid").and(page.locator(":enabled")).waitFor();
+  const stillEnrolled = sql(`SELECT count(*) FROM student_class_enrolments WHERE student_id='${CHECKKID}' AND is_active`);
+  check("⚠ an ordinary Move child, with no credit to warn about, DOES move the child, closes their class and says 'Moved.'",
+    plainTenant === BRAVO && plainMsg && stillEnrolled === "0", `tenant ${plainTenant} · message ${plainMsg} · still enrolled ${stillEnrolled}`);
+
   await searchChild("PlatCtl Kid Alpha");
   await pickerOf("PlatCtl Kid Alpha").selectOption({ label: BRAVO_NAME });
   const sibModal = modalTitled("Move PlatCtl Kid Alpha?");
@@ -390,8 +401,8 @@ try {
   check("a search returns one row PER BUSINESS for a two-business parent",
     (await famRow(ALPHA_NAME).count()) === 1 && (await famRow(BRAVO_NAME).count()) === 1, `${alphaFam} || ${bravoFam}`);
   check("⚠ each row carries all of THAT business's children and no other's (the tenant narrowing)",
-    alphaFam.includes("PlatCtl Kid Alpha") && alphaFam.includes("PlatCtl Kid Sibling") && !alphaFam.includes("PlatCtl Kid Bravo") &&
-      bravoFam.includes("PlatCtl Kid Bravo") && !/PlatCtl Kid (Alpha|Sibling)/.test(bravoFam),
+    alphaFam.includes("PlatCtl Kid Alpha") && alphaFam.includes("PlatCtl Kid Sibling") && bravoFam.includes("PlatCtl Kid Bravo") &&
+      !alphaFam.includes("PlatCtl Kid Bravo") && !/PlatCtl Kid (Alpha|Sibling)/.test(bravoFam),
     `${alphaFam} || ${bravoFam}`);
   check("…and the family's status per business (Active at Alpha, Inactive at Bravo)",
     /\bActive\b/.test(alphaFam) && !/Inactive/.test(alphaFam) && /Inactive/.test(bravoFam),

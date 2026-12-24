@@ -120,7 +120,7 @@ try {
 
   const plat = await go(page, "/platform");
   check("/platform refuses a tenant admin (the inverse guard still works)",
-    /platform admin/i.test(plat.text));
+    /This page is for the SwimSync platform admin/.test(plat.text) && plat.rows === 0);
 
   await page.screenshot({ path: `${SHOT}/scope-tenant.png`, fullPage: true });
   console.log(`\nscreenshots in ${SHOT}`);

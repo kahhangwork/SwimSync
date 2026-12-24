@@ -71,14 +71,33 @@ try {
   {
     const { browser, page } = await launch();
     browsers.push(browser);
+    await page.addInitScript(() => {
+      window.copyTest = { copied: [], refuse: false };
+      Object.defineProperty(navigator, "clipboard", {
+        configurable: true,
+        value: {
+          writeText: async (text) => {
+            if (window.copyTest.refuse) throw new Error("copy refused by the driver");
+            window.copyTest.copied.push(text);
+          },
+        },
+      });
+    });
     await loginExpo(page, PARENT);
     await openParent(page, "Payments");
     await tap(page.getByRole("button", { name: /^Invite a friend/ }), "Invite a friend");
     const invite = await sheetText(page, "Your code");
     check("B: the invite sheet shows the code", /REF-APPM1/.test(invite), invite.replace(/\n/g, " | "));
     await tap(inSheet(page, "Copy the code"), "Copy the code");
-    const copied = page.getByText(/Code copied\.|Long-press the code to copy it\./);
-    check("B: Copy fires its Toast", await waitOk(waitForAny(copied, { timeout: 8000 })));
+    const copied = page.getByText("Code copied.", { exact: true });
+    const saidCopied = await waitOk(waitForAny(copied, { timeout: 8000 }));
+    const onClipboard = await page.evaluate(() => window.copyTest.copied.join());
+    check("B: Copy puts the code itself on the clipboard, and says so", saidCopied && onClipboard === "REF-APPM1", `said ${saidCopied} · copied ${onClipboard || "nothing"}`);
+    await page.evaluate(() => { window.copyTest.refuse = true; });
+    await tap(inSheet(page, "Copy the code"), "Copy the code, refused");
+    const longPress = page.getByText("Long-press the code to copy it.", { exact: true });
+    check("B: a copy the browser refuses says to long-press instead, and never says it was copied",
+      (await waitOk(waitForAny(longPress, { timeout: 8000 }))) && (await onTop(copied).count()) === 0);
     await page.screenshot({ path: shot("B-referral") });
     await closeSheet(page);
 

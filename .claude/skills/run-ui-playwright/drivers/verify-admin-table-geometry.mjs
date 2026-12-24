@@ -5,6 +5,7 @@ import {
   loginAdmin,
   ADMIN,
   measureTableGeometry,
+  rowIn,
   settleForMeasurement,
   TABLE_GEOMETRY_TOLERANCE,
 } from "./lib.mjs";
@@ -27,6 +28,9 @@ const ROUTES = [
   "unassigned",
   "wages",
 ];
+
+const LEVELS_HEADERS = ["Order", "Level", "Note", "Skills", "Students", "Actions"];
+const LEVELS_TOLERANCE = 2;
 
 let pass = 0;
 let fail = 0;
@@ -104,6 +108,37 @@ try {
       check("Actions is reachable before scrolling", edges.actions);
       await page.screenshot({path: `${process.env.SHOT_DIR ?? "/tmp"}/students-scrolled.png`});
       await page.setViewportSize(viewport);
+    }
+
+    if (route === "levels") {
+      const own = await page.evaluate(() => {
+        const table = document.querySelector("table");
+        const heads = [...table.querySelectorAll("thead th")];
+        const cells = [...table.querySelectorAll("tbody tr")]
+          .map((tr) => [...tr.querySelectorAll("td")])
+          .find((tds) => tds.length > 1) ?? [];
+        return {
+          nested: table.querySelectorAll("thead tr tr").length,
+          names: heads.map((th) => th.innerText.trim().toLowerCase()),
+          cells: cells.length,
+          offsets: heads.map((th, i) => cells[i] ? Math.abs(th.getBoundingClientRect().left - cells[i].getBoundingClientRect().left) : Infinity),
+        };
+      });
+      check(`/levels: the headers read ${LEVELS_HEADERS.join(" · ")}`,
+        own.names.join("|") === LEVELS_HEADERS.join("|").toLowerCase(), JSON.stringify(own.names));
+      check("/levels: measured without lib.mjs, the header row is flat, the first row has six cells and all six headers sit above them",
+        own.nested === 0 && own.cells === 6 && own.offsets.length === 6 && own.offsets.every((d) => d <= LEVELS_TOLERANCE),
+        `nested ${own.nested} · cells ${own.cells} · offsets ${own.offsets.map((d) => Math.round(d)).join(", ")}px`);
+
+      await (await rowIn(page.locator("table"), "AdmGeo Starter")).getByRole("button", { name: /^1 skill / }).click();
+      await page.getByRole("listitem").filter({ hasText: "AdmGeo Float" }).waitFor({ timeout: 10000 }).catch(() => {});
+      const span = await page.evaluate(() => {
+        const table = document.querySelector("table");
+        const wide = [...table.querySelectorAll("tbody tr")].map((tr) => tr.querySelectorAll("td")).find((tds) => tds.length === 1);
+        return wide ? { colSpan: wide[0].colSpan, short: Math.abs(wide[0].getBoundingClientRect().width - table.getBoundingClientRect().width) } : null;
+      });
+      check("/levels: the opened skills row is there and declares colSpan 6", span?.colSpan === 6, span ? `colSpan ${span.colSpan}` : "no such row");
+      check("/levels: the opened skills row spans the whole table", span !== null && span.short <= LEVELS_TOLERANCE + 2, span ? `${Math.round(span.short)}px short` : "no such row");
     }
 
     measured.push(route);

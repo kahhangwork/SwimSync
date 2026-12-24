@@ -69,6 +69,7 @@ invite_row() {
        VALUES ('$1', 'signup-trust-${RUN}-$2@test.local', '$3', '$TENANT', $4, now() + interval '$5');" >/dev/null
 }
 
+REFUSED=500
 NONCE="$(openssl rand -hex 32)"
 invite_row "$NONCE" in tenant_admin TRUE '15 minutes'
 FORGED="{\"invitation_nonce\":\"$NONCE\",\"role\":\"platform_admin\",\"tenant_id\":\"$OTHER\",\"is_coach\":false}"
@@ -83,24 +84,24 @@ admin_invite in "$FORGED" >/dev/null
 
 sql "DELETE FROM auth.users WHERE email = 'signup-trust-${RUN}-in@test.local';" >/dev/null
 [ "$(role_of in)" = none ] || fail "setup: the first invited admin is still there, so reuse cannot be tried"
-admin_invite in "{\"invitation_nonce\":\"$NONCE\"}" >/dev/null
-[ "$(role_of in)" = none ] && pass "a used invitation cannot be used again, even by the person it was for" \
-  || fail "a used invitation produced $(role_of in)"
+code="$(admin_invite in "{\"invitation_nonce\":\"$NONCE\"}")"
+[ "$code" = "$REFUSED" ] && [ "$(role_of in)" = none ] && pass "a used invitation cannot be used again, even by the person it was for" \
+  || fail "a used invitation answered $code and produced $(role_of in)"
 
 MINE="$(openssl rand -hex 32)"
 invite_row "$MINE" own coach FALSE '15 minutes'
-admin_invite else "{\"invitation_nonce\":\"$MINE\"}" >/dev/null
-[ "$(role_of else)" = none ] && [ "$(used "$MINE")" = f ] && pass "an invitation works only for the email address it was sent to" \
-  || fail "someone else's email got $(role_of else), invitation used: $(used "$MINE")"
+code="$(admin_invite else "{\"invitation_nonce\":\"$MINE\"}")"
+[ "$code" = "$REFUSED" ] && [ "$(role_of else)" = none ] && [ "$(used "$MINE")" = f ] && pass "an invitation works only for the email address it was sent to" \
+  || fail "someone else's email answered $code and got $(role_of else), invitation used: $(used "$MINE")"
 admin_invite own "{\"invitation_nonce\":\"$MINE\"}" >/dev/null
 [ "$(role_of own)" = coach ] && [ "$(coach_rows own)" = 1 ] && pass "…and still works for that address" \
   || fail "the invited coach got $(role_of own), $(coach_rows own) coach rows"
 
 LATE="$(openssl rand -hex 32)"
 invite_row "$LATE" late coach FALSE '-1 minute'
-admin_invite late "{\"invitation_nonce\":\"$LATE\"}" >/dev/null
-[ "$(role_of late)" = none ] && [ "$(used "$LATE")" = f ] && pass "an invitation past its time is refused" \
-  || fail "an expired invitation produced $(role_of late)"
+code="$(admin_invite late "{\"invitation_nonce\":\"$LATE\"}")"
+[ "$code" = "$REFUSED" ] && [ "$(role_of late)" = none ] && [ "$(used "$LATE")" = f ] && pass "an invitation past its time is refused" \
+  || fail "an expired invitation answered $code and produced $(role_of late)"
 sql "UPDATE staff_invitations SET expires_at = now() + interval '15 minutes' WHERE nonce = '$LATE';" >/dev/null
 admin_invite late "{\"invitation_nonce\":\"$LATE\"}" >/dev/null
 [ "$(role_of late)" = coach ] && pass "…and only because of the time: the same one works before it runs out" \

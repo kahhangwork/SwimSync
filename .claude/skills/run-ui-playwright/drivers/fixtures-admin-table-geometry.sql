@@ -105,6 +105,10 @@ BEGIN
     ('a6000000-0000-0000-0000-0000000000c2'::uuid, v_tenant, 'AdmGeo Improver', 2)
   ON CONFLICT (id) DO NOTHING;
 
+  INSERT INTO tenant_level_skills (id, level_id, label, sort_order) VALUES
+    ('a6000000-0000-0000-0000-0000000000c3'::uuid, 'a6000000-0000-0000-0000-0000000000c1'::uuid, 'AdmGeo Float', 1)
+  ON CONFLICT (id) DO NOTHING;
+
   UPDATE students SET level_id = 'a6000000-0000-0000-0000-0000000000c1'::uuid
    WHERE id = 'a6000000-0000-0000-7000-0000000000a1'::uuid;
 

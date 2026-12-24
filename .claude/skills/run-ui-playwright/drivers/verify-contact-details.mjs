@@ -232,7 +232,7 @@ check(
 );
 check(
   "the modal reloads the provisional contact form",
-  !values.includes("Devi Raman") && !values.includes("Priya Raman") &&
+  values.length > 0 && !/Raman/.test(values.join(" ")) &&
     (await page.getByRole("button", { name: "Save contact details", exact: true }).count()) === 1
 );
 
