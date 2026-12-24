@@ -108,11 +108,18 @@ SELECT '70000000-0000-0000-0000-000000000001'::uuid,
       AND p.skill_id = '12100000-0000-0000-0000-000000000001'::uuid
  );
 
+BEGIN;
 ALTER TABLE student_skill_progress DISABLE TRIGGER trg_skill_progress_tenant;
+ALTER TABLE student_skill_progress DISABLE TRIGGER trg_record_grade_history;
 UPDATE student_skill_progress
    SET graded_at = app_now() - interval '90 days'
  WHERE student_id = '12200000-0000-0000-0000-000000000001'::uuid;
 ALTER TABLE student_skill_progress ENABLE TRIGGER trg_skill_progress_tenant;
+ALTER TABLE student_skill_progress ENABLE TRIGGER trg_record_grade_history;
+UPDATE student_grade_history SET changed_at = app_now() - interval '90 days'
+ WHERE student_id = '12200000-0000-0000-0000-000000000001' AND from_grade_id IS NULL
+   AND skill_id IN ('12100000-0000-0000-0000-000000000001', '12100000-0000-0000-0000-000000000002');
+COMMIT;
 
 
 SELECT s.full_name,

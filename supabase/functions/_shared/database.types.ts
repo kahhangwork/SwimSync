@@ -1482,6 +1482,70 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"student_grade_history": {
+                  Row: {
+                    "changed_at": string,"changed_by": string | null,"from_grade_id": string | null,"from_label": string | null,"from_rank": number | null,"id": number,"level_id": string | null,"level_label": string | null,"skill_id": string,"skill_label": string | null,"source": string,"student_id": string,"tenant_id": string,"to_grade_id": string | null,"to_label": string | null,"to_rank": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at": string,"changed_by"?: string | null,"from_grade_id"?: string | null,"from_label"?: string | null,"from_rank"?: number | null,"id"?: never,"level_id"?: string | null,"level_label"?: string | null,"skill_id": string,"skill_label"?: string | null,"source": string,"student_id": string,"tenant_id": string,"to_grade_id"?: string | null,"to_label"?: string | null,"to_rank"?: number | null
+                  }
+                  Update: {
+                    "changed_at"?: string,"changed_by"?: string | null,"from_grade_id"?: string | null,"from_label"?: string | null,"from_rank"?: number | null,"id"?: never,"level_id"?: string | null,"level_label"?: string | null,"skill_id"?: string,"skill_label"?: string | null,"source"?: string,"student_id"?: string,"tenant_id"?: string,"to_grade_id"?: string | null,"to_label"?: string | null,"to_rank"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_grade_history_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_grade_history_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_grade_history_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"student_level_history": {
+                  Row: {
+                    "changed_at": string | null,"changed_by": string | null,"from_label": string | null,"from_level_id": string | null,"id": number,"source": string,"student_id": string,"tenant_id": string,"to_label": string | null,"to_level_id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "changed_at"?: string | null,"changed_by"?: string | null,"from_label"?: string | null,"from_level_id"?: string | null,"id"?: never,"source": string,"student_id": string,"tenant_id": string,"to_label"?: string | null,"to_level_id"?: string | null
+                  }
+                  Update: {
+                    "changed_at"?: string | null,"changed_by"?: string | null,"from_label"?: string | null,"from_level_id"?: string | null,"id"?: never,"source"?: string,"student_id"?: string,"tenant_id"?: string,"to_label"?: string | null,"to_level_id"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "student_level_history_changed_by_fkey"
+      columns: ["changed_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_level_history_student_id_fkey"
+      columns: ["student_id"]
+isOneToOne: false
+      referencedRelation: "students"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "student_level_history_tenant_id_fkey"
+      columns: ["tenant_id"]
+isOneToOne: false
+      referencedRelation: "tenants"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"student_payment_tags": {
                   Row: {
                     "payment_tag": string,"student_id": string,"tenant_id": string,"updated_at": string
@@ -2302,6 +2366,9 @@ isOneToOne: false
 { Args: { "p_package": string }; Returns: {
               "amount": number,"applied_at": string,"class_title": string,"lesson_date": string,"reversed_at": string,"source": string,"student_id": string,"student_name": string
             }[]
+                           },
+"parent_active_in_tenant":
+{ Args: { "p_tenant_id": string }; Returns: boolean
                            },
 "parent_has_child_in_class":
 { Args: { "p_class_id": string }; Returns: boolean

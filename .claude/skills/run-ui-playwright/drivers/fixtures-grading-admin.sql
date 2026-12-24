@@ -79,6 +79,8 @@ DELETE FROM makeup_bookings    WHERE student_id = 'c3000000-0000-0000-0000-00000
 DELETE FROM student_class_enrolments WHERE student_id = 'c3000000-0000-0000-0000-0000000000d1';
 DELETE FROM student_skill_progress
  WHERE student_id IN ('c3000000-0000-0000-0000-0000000000d3','c3000000-0000-0000-0000-0000000000d5');
+DELETE FROM student_grade_history
+ WHERE student_id IN ('c3000000-0000-0000-0000-0000000000d3','c3000000-0000-0000-0000-0000000000d5');
 
 INSERT INTO student_class_enrolments (student_id, class_id, is_active)
 SELECT v.sid, v.cid, TRUE
@@ -112,9 +114,13 @@ SELECT 'c3000000-0000-0000-0000-000000000001', 'c3000000-0000-0000-0000-00000000
   FROM tenant_level_skills s WHERE s.level_id = 'c3000000-0000-0000-0000-0000000001e1';
 
 ALTER TABLE student_skill_progress DISABLE TRIGGER trg_skill_progress_tenant;
+ALTER TABLE student_skill_progress DISABLE TRIGGER trg_record_grade_history;
 UPDATE student_skill_progress SET graded_at = app_now() - interval '90 days'
  WHERE student_id = 'c3000000-0000-0000-0000-0000000000d3';
 ALTER TABLE student_skill_progress ENABLE TRIGGER trg_skill_progress_tenant;
+ALTER TABLE student_skill_progress ENABLE TRIGGER trg_record_grade_history;
+UPDATE student_grade_history SET changed_at = app_now() - interval '90 days'
+ WHERE student_id = 'c3000000-0000-0000-0000-0000000000d3';
 
 INSERT INTO student_skill_progress (tenant_id, student_id, skill_id, grade_level_id)
 SELECT 'c3000000-0000-0000-0000-000000000001', 'c3000000-0000-0000-0000-0000000000d4',
