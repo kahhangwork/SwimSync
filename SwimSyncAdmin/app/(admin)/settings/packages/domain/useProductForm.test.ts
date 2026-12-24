@@ -42,3 +42,34 @@ describe("useProductForm with no business", () => {
     expect(result.current.productModal).toBe(true);
   });
 });
+
+describe("a package with no end date", () => {
+  const fill = async (noEnd: boolean, weeks: string) => {
+    rpc.myTenantId.mockResolvedValue("t1");
+    repo.insertProduct.mockResolvedValue({ error: null });
+    const { result } = renderHook(() => useProductForm(shared));
+    act(() => result.current.openProductModal());
+    act(() => {
+      result.current.setPName("10-pack");
+      result.current.setPLessons("10");
+      result.current.setPRate("35");
+      result.current.setPWeeks(weeks);
+      result.current.setPNoEnd(noEnd);
+    });
+    await act(async () => { await result.current.saveProduct(); });
+    return result.current;
+  };
+
+  it("is saved as such, and the weeks box no longer matters", async () => {
+    await fill(true, "");
+    expect(repo.insertProduct).toHaveBeenCalledWith(expect.objectContaining({ no_expiry: true, validity_weeks: 12 }));
+  });
+
+  it("otherwise the weeks are saved, and must be a whole number", async () => {
+    await fill(false, "8");
+    expect(repo.insertProduct).toHaveBeenCalledWith(expect.objectContaining({ no_expiry: false, validity_weeks: 8 }));
+    repo.insertProduct.mockClear();
+    expect((await fill(false, "")).formError).toBe("Validity must be a whole number of weeks.");
+    expect(repo.insertProduct).not.toHaveBeenCalled();
+  });
+});

@@ -61,6 +61,9 @@ export const extendPackageTo = (packageId: string, seenEnd: string, newEnd: stri
     p_reason: reason,
   });
 
+export const setPackageEndDateRemoved = (packageId: string, removed: boolean) =>
+  supabase.rpc("set_package_end_date_removed", { p_package: packageId, p_removed: removed });
+
 export const markPackageNotReceived = (packageId: string, claimedAt: string) =>
   supabase.rpc("mark_package_not_received", { p_package_id: packageId, p_claimed_at: claimedAt });
 
