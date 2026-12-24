@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { boldLabels, internalLinks, onScreen, pathOf, plain, problems } from "./guides.mjs";
+import { boldLabels, internalLinks, onScreen, pathOf, plain, problems, shownWords } from "./guides.mjs";
 
 const page = (path, body) => ({ path, text: `---\ntitle: T\ndescription: D\n---\n${body}` });
 const check = (body, screen = 'label="Send" <p>Can&apos;t{" "}\n  make it</p>') =>
@@ -34,4 +34,10 @@ test("paths and plain text", () => {
   assert.equal(pathOf("/d/admin/money/x.mdx", "/d"), "/admin/money/x/");
   assert.equal(pathOf("/d/index.mdx", "/d"), "/");
   assert.equal(plain("a &amp;\n  b"), "a & b");
+});
+
+test("only words a screen shows count, not names in the code", () => {
+  const shown = shownWords('import { useState } from "react";\nconst sent = useState(1);\n<Button label="Pay now" />\n<p>I&rsquo;m not sure</p>\nconst t = `Hello`;');
+  for (const label of ["Pay now", "I'm not sure", "Hello"]) assert.equal(onScreen(label, shown), true, label);
+  for (const name of ["useState", "react", "sent", "const"]) assert.equal(onScreen(name, shown), false, name);
 });

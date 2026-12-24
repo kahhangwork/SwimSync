@@ -9,18 +9,25 @@ export const filesIn = (dir, keep) =>
 
 const ENTITIES = { apos: "'", rsquo: "'", lsquo: "'", quot: '"', ldquo: '"', rdquo: '"', amp: "&", nbsp: " ", rarr: "→" };
 
+const decoded = (text) => text.replace(/&([a-z]+);/g, (all, name) => ENTITIES[name] ?? all).replace(/\{" "\}/g, " ");
+
 export const plain = (text) =>
-  text
-    .replace(/&([a-z]+);/g, (all, name) => ENTITIES[name] ?? all)
-    .replace(/\{" "\}/g, " ")
+  decoded(text)
     .replace(/[’‘]/g, "'")
     .replace(/[“”]/g, '"')
     .replace(/\s+/g, " ");
 
+const SHOWN = [/"([^"\n]*)"/g, /`([^`]*)`/g, /[>}]([^<>{}=;]*)(?=[<{])/g];
+
+export const shownWords = (source) => {
+  const code = decoded(source.replace(/^import [\s\S]*?;$/gm, ""));
+  return SHOWN.flatMap((shape) => [...code.matchAll(shape)].map((m) => plain(m[1]))).join("\n");
+};
+
 export const screenText = (dirs) =>
   dirs
     .flatMap((dir) => filesIn(dir, (f) => /\.tsx?$/.test(f) && !/\.test\.|database\.types|\/testing\//.test(f)))
-    .map((f) => plain(readFileSync(f, "utf8")))
+    .map((f) => shownWords(readFileSync(f, "utf8")))
     .join("\n");
 
 const escaped = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
