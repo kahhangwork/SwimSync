@@ -26,7 +26,7 @@ async function toggleBox(page) {
       knob: { w: k.width, h: k.height, l: k.left, r: k.right },
       rem: parseFloat(getComputedStyle(document.documentElement).fontSize),
       pressed: btn.getAttribute("aria-checked"),
-      disabled: btn.disabled,
+      disabled: btn.matches(":disabled"),
     };
   });
 }

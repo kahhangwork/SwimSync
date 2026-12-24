@@ -1,5 +1,6 @@
 
-import { useRef, useState } from "react";
+import { useState } from "react";
+import { useGuardedLoad } from "@/components/useGuardedLoad";
 import * as api from "../dao/students.api";
 import { fetchStudentContact } from "../dao/students.repo";
 import type { StudentRow } from "../types";
@@ -16,10 +17,13 @@ async function knownEmail(studentId: string): Promise<string | null> {
 export function useInvite(reload: () => Promise<void>) {
   const [inviting, setInviting] = useState<StudentRow | null>(null);
   const [inviteEmail, setEmail] = useState("");
-  const wanted = useRef<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteResult, setInviteResult] = useState<string | null>(null);
   const [inviteSent, setInviteSent] = useState(false);
+  const prefill = useGuardedLoad(async (isStale, studentId: string | null) => {
+    const known = studentId && (await knownEmail(studentId));
+    if (known && !isStale()) setEmail(known);
+  });
 
   async function handleInviteParent() {
     if (!inviting) return;
@@ -54,22 +58,19 @@ export function useInvite(reload: () => Promise<void>) {
   }
 
   function open(student: StudentRow) {
-    wanted.current = student.id;
     setInviting(student);
     setEmail("");
     setInviteResult(null);
-    void knownEmail(student.id).then((known) => {
-      if (known && wanted.current === student.id) setEmail(known);
-    });
+    void prefill(student.id);
   }
 
   function setInviteEmail(typed: string) {
-    wanted.current = null;
+    void prefill(null);
     setEmail(typed);
   }
 
   function close() {
-    wanted.current = null;
+    void prefill(null);
     setInviting(null);
     setInviteSent(false);
     setInviteResult(null);

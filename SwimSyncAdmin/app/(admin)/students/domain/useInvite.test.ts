@@ -49,6 +49,17 @@ it("one child's email never lands in another child's form", async () => {
   expect([invite.current.inviting?.id, invite.current.inviteEmail]).toEqual(["s2", ""]);
 });
 
+it("closed and opened again for the same child: the older, slower answer never replaces the newer one", async () => {
+  const slow = later();
+  contact.mockReturnValueOnce(slow.answer).mockResolvedValueOnce(saved("dad@x.sg"));
+  const invite = mount();
+  act(() => invite.current.open(kai));
+  act(() => invite.current.close());
+  await act(async () => invite.current.open(kai));
+  await act(async () => slow.release(saved("mum@x.sg")));
+  expect(invite.current.inviteEmail).toBe("dad@x.sg");
+});
+
 it("opens empty when the saved email can't be read", async () => {
   contact.mockRejectedValue(new TypeError("Failed to fetch"));
   const invite = mount();

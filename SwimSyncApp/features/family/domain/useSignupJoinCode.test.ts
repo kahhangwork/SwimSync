@@ -8,7 +8,7 @@ jest.mock("../dao/family.repo", () => ({
   fetchSignupJoinCode: async () => ({ data: { id: "parent-1", signup_join_code: "SWIM-4821" } }),
   clearSignupJoinCode: (id: string) => mockClear(id),
   fetchReferralTerms: (id: string) => mockTerms(id),
-  fetchProducts: async (ids: string[]) => ({ data: ids.map(() => ({ referral_discount_type: null, referral_discount_value: null })), error: null }),
+  fetchProducts: async (ids: string[]) => ({ data: ids.map(() => ({ lesson_count: 10, rate_per_lesson: 35, referral_discount_type: null, referral_discount_value: null })), error: null }),
 }));
 jest.mock("../dao/family.rpc", () => ({ joinTenantByCode: (code: string) => mockJoin(code) }));
 jest.mock("@/lib/supabase", () => {
@@ -62,6 +62,7 @@ const terms = { referral_enabled: true, referral_discount_type: "percent", refer
 it.each([
   ["every package gives one", { data: terms, error: null }, "Joined Marcus. Your first package is discounted!"],
   ["referrals are off", { data: { ...terms, referral_enabled: false }, error: null }, "Joined Marcus."],
+  ["the discount rounds to nothing", { data: { ...terms, referral_discount_value: 0.001 }, error: null }, "Joined Marcus."],
   ["the school's terms can't be read", { data: null, error: { message: "down" } }, "Joined Marcus."],
 ])("a friend's code promises a discount only when it is true: %s", async (_name, answer, said) => {
   mockTerms.mockResolvedValue(answer);
