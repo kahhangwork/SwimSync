@@ -62,6 +62,9 @@ DECLARE
   sid   uuid;
   day   int;
 BEGIN
+  IF app_today() <> (now() AT TIME ZONE 'Asia/Singapore')::date THEN
+    RAISE EXCEPTION 'the database clock is set to %, not today: put it back first', app_today();
+  END IF;
   INSERT INTO coach_rates (coach_id, amount, unit_minutes, effective_from, role)
   VALUES (aidan, 40, 60, first, 'main'), (mei, 45, 60, first, 'main');
 

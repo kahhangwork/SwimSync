@@ -75,6 +75,10 @@ async function open(context, kind, email) {
   return { page, press, go, shot, dialog: page.locator(".shadow-float.z-10, [role=dialog]").locator("visible=true").last(), menu: async (row, item) => { await row.getByRole("button", { name: /more actions/i }).last().click(); await page.locator("[data-row-menu]").getByRole("button", { name: item, exact: true }).click(); await page.waitForTimeout(700); } };
 }
 
+for (const url of [ADMIN, APP]) {
+  if (!["localhost", "127.0.0.1"].includes(new URL(url).hostname)) throw new Error(`Pictures only run on this computer, not on ${url}`);
+}
+
 const browser = await chromium.launch({ channel: "chrome" });
 let failed = 0;
 async function as(kind, email, steps) {
