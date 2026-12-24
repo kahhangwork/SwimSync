@@ -9,7 +9,7 @@ import { Button } from "@/components/Button";
 import { Table, Thead, Th, Tbody, Tr, Td, useTableSort } from "@/components/Table";
 import { formatSgDate } from "@/lib/lessonDates";
 import type { LessonRoster } from "@/lib/sessionRoster";
-import type { ClassRow, Coach } from "../domain/substituteRows";
+import type { Coach } from "../domain/substituteRows";
 import type { Picking } from "../domain/useSubstitutes";
 
 type Column = "session_date" | "coach_id";
@@ -21,7 +21,6 @@ function lessonLabel(lesson: LessonRoster) {
 
 type Props = {
   readOnly?: boolean;
-  selected: ClassRow;
   coaches: Coach[];
   lessons: LessonRoster[];
   loading: boolean;
@@ -38,7 +37,6 @@ type Props = {
 
 export function SubstitutesTable({
   readOnly,
-  selected,
   coaches,
   lessons,
   loading,
@@ -64,21 +62,22 @@ export function SubstitutesTable({
     const { main, session_date } = lesson;
     if (skip !== "session_date" && filters.session_date?.length && !filters.session_date.includes(session_date)) return false;
     if (skip !== "coach_id" && filters.coach_id?.length && !filters.coach_id.includes(main.coach_id)) return false;
-    const status = main.is_cover ? `Covering for ${selected.coach_name}` : main.assigned ? "Assigned" : "class coach";
+    const status = main.is_cover ? `Covering for ${lesson.class_coach.name}` : main.assigned ? "Assigned" : "class coach";
     const date = term.includes("-") ? session_date : session_date.slice(-2);
     return [date, lessonLabel(lesson), main.name, status].some(text => text.toLowerCase().includes(term));
-  }), [filters, lessons, selected.coach_name, term]);
+  }), [filters, lessons, term]);
   const visible = sort.apply(matches());
   const eligible = useMemo(() => {
-    if (!picking) return [];
+    const classCoach = lessons.find(row => row.session_date === picking?.date)?.class_coach;
+    if (!classCoach) return [];
     const counts = new Map<string, number>();
     for (const { name } of coaches) counts.set(name, (counts.get(name) ?? 0) + 1);
-    return coaches.filter(coach => coach.id !== selected.coach_id).map(({ id, name }) => {
+    return coaches.filter(coach => coach.id !== classCoach.id).map(({ id, name }) => {
       const first = lessons.find(row => row.main.coach_id === id);
       const label = counts.get(name) === 1 ? name : `${name} · ${first ? lessonLabel(first) : id}`;
       return { id, label };
     }).sort((a, b) => compareValues(a.label, b.label) || a.id.localeCompare(b.id));
-  }, [coaches, lessons, picking, selected.coach_id]);
+  }, [coaches, lessons, picking]);
   const choices = useCallback(async (column: Column) => {
     const names = new Map(lessons.map(({ main }) => [main.coach_id, main.name]));
     const rows = matches(column);
@@ -151,7 +150,7 @@ export function SubstitutesTable({
                     <span className="text-ink">{lesson.main.name}</span>
                     {lesson.main.is_cover ? (
                       <Tag tone="info" className="ml-1.5">
-                        Covering for {selected.coach_name}
+                        Covering for {lesson.class_coach.name}
                       </Tag>
                     ) : lesson.main.assigned ? (
                       <Tag tone="neutral" className="ml-1.5">
@@ -207,7 +206,7 @@ export function SubstitutesTable({
                               disabled={busy}
                               onClick={() => handleRemove(
                                 lesson.main.row_id!,
-                                `${formatSgDate(lesson.session_date)} is back with ${selected.coach_name}.`
+                                `${formatSgDate(lesson.session_date)} is back with ${lesson.class_coach.name}.`
                               )}
                             >
                               Clear

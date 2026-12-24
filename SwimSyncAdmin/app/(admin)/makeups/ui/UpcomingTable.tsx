@@ -23,7 +23,7 @@ export function UpcomingTable(p: { m: MakeupsState; canBook: boolean }) {
 
   return (
     <>
-      <Toolbar end={!startsHere && book}>
+      <Toolbar end={p.canBook && !startsHere && book}>
         <SearchBox label="Search make-ups" value={table.search} onChange={table.onSearch} />
         <TableFilters {...table.filterProps} />
         <ListCount noun="upcoming make-ups" total={count} narrowed={table.narrowed} shown={table.total} />

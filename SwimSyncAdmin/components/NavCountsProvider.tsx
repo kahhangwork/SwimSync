@@ -6,6 +6,7 @@ import { NavContext, type NavCounts } from "@/components/NavContext";
 import { usePermissions } from "@/components/PermissionsProvider";
 import { sectionsFor } from "@/lib/adminNav";
 import { supabase } from "@/lib/supabase";
+import { fetchNoClassYetCount } from "@/lib/noClassYetCount";
 import { fetchUnmarkedLessonCount } from "@/lib/unmarkedLessonCount";
 
 export function NavCountsProvider({ children }: { children: React.ReactNode }) {
@@ -40,15 +41,7 @@ export function NavCountsProvider({ children }: { children: React.ReactNode }) {
         .eq("status", "pending")
         .then(({ count }) => count ?? 0)
     );
-    void load("/unassigned", () =>
-      supabase
-        .from("students")
-        .select("id", { count: "exact", head: true })
-        .eq("tenant_id", tenantId)
-        .eq("assignment_status", "unassigned")
-        .eq("is_active", true)
-        .then(({ count }) => count ?? 0)
-    );
+    void load("/unassigned", async () => (await fetchNoClassYetCount()) ?? 0);
     return () => {
       stale = true;
     };

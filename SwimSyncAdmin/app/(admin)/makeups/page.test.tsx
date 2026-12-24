@@ -13,10 +13,12 @@ vi.mock("./ui/BookMakeupModal", () => ({ BookMakeupModal: () => null }));
 
 import MakeupsPage from "./page";
 
-it.each([["edit", true], ["view", false]] as const)("an empty page for a role that can %s has one Book button, in the drawing: %s", (level, inDrawing) => {
+it.each([["edit", 1], ["view", 0]] as const)("an empty page for a role that can %s has %i Book buttons, only ever in the drawing", (level, count) => {
   h.operations = level;
   render(<MakeupsPage />);
   expect(screen.getByText("No make-ups booked.")).toBeTruthy();
   const drawing = document.querySelector("svg[viewBox='0 0 180 120']")!.parentElement!;
-  expect(drawing.contains(screen.getByRole("button", { name: "Book a make-up" }))).toBe(inDrawing);
+  const buttons = screen.queryAllByRole("button", { name: "Book a make-up" });
+  expect(buttons).toHaveLength(count);
+  expect(buttons.every(button => drawing.contains(button))).toBe(true);
 });

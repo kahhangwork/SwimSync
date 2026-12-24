@@ -8,6 +8,7 @@ const lesson = (session_date: string) => ({
   session_date,
   session_id: session_date,
   off_pattern: false,
+  class_coach: { id: "k1", name: "Lead" },
   main: { coach_id: "k1", name: "Lead", is_cover: false, assigned: false, row_id: null },
 });
 
@@ -23,7 +24,6 @@ function table(picking: { date: string } | null, { busy = false, readOnly = fals
   };
   render(
     <SubstitutesTable
-      selected={{ id: "c1", title: "Sun 9am", coach_id: "k1", coach_name: "Lead", day_of_week: "sunday", start_time: "09:00:00", is_active: true }}
       coaches={[{ id: "k2", name: "Sam" }, { id: "k3", name: "Sam" }, { id: "k4", name: "A%_," }]}
       lessons={[
         {
@@ -201,4 +201,44 @@ it("orders eligible coaches by name and keeps namesake lesson labels attached to
   expect(options[3].textContent).toMatch(/Sam.*20 Dec/);
   fireEvent.change(screen.getByRole("combobox"), { target: { value: "k3" } });
   expect(setPickedCoach.mock.calls).toEqual([["k3"]]);
+});
+
+describe("a class handed from Ben to Alice between two covered lessons", () => {
+  const coaches = [{ id: "ben", name: "Ben" }, { id: "alice", name: "Alice" }, { id: "carl", name: "Carl" }];
+  const covered = (session_date: string, class_coach: { id: string; name: string }) => ({
+    ...lesson(session_date),
+    class_coach,
+    main: { coach_id: "carl", name: "Carl", is_cover: true, assigned: true, row_id: session_date },
+  });
+  const show = (date: string | null, handleRemove = vi.fn()) => {
+    render(
+      <SubstitutesTable
+        coaches={coaches}
+        lessons={[covered("2026-12-07", coaches[0]), covered("2026-12-21", coaches[1])]}
+        loading={false} loadError={null} busy={false} picking={date ? { date } : null} pickedCoach=""
+        setPickedCoach={vi.fn()} setPicking={vi.fn()} openPicker={vi.fn()} handleAssign={vi.fn()} handleRemove={handleRemove}
+      />
+    );
+    return handleRemove;
+  };
+
+  it("says who was covered for on each date, and search finds it", () => {
+    show(null);
+    expect(screen.getAllByText(/Covering for/).map(tag => tag.textContent)).toEqual(["Covering for Ben", "Covering for Alice"]);
+    search("Covering for Ben");
+    expect(dates()).toEqual(["7"]);
+  });
+
+  it.each([["2026-12-07", ["", "alice", "carl"]], ["2026-12-21", ["", "ben", "carl"]]])(
+    "leaves only that date's class coach out of the choices for %s", (date, ids) => {
+      show(date);
+      expect((screen.getAllByRole("option") as HTMLOptionElement[]).map(o => o.value)).toEqual(ids);
+    });
+
+  it("hands a cleared lesson back to that date's coach", () => {
+    const handleRemove = show(null);
+    fireEvent.click(screen.getAllByRole("button", { name: "More actions" })[0]);
+    click("Clear");
+    expect(handleRemove.mock.calls).toEqual([["2026-12-07", `${formatSgDate("2026-12-07")} is back with Ben.`]]);
+  });
 });

@@ -63,7 +63,6 @@ export default function LessonCoachesPage() {
         <SubstitutesTable
           key={`${s.classId}:${s.month}`}
           readOnly={readOnly}
-          selected={s.selected}
           coaches={s.coaches}
           lessons={s.lessons}
           loading={s.loading}

@@ -1,5 +1,6 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PaymentTagFailures } from "./PaymentTagFailures";
 import { PaymentTagField } from "./PaymentTagField";
 
 const h = vi.hoisted(() => ({ rpc: vi.fn() }));
@@ -56,4 +57,60 @@ it("can be changed straight back before the page has reloaded", async () => {
   fireEvent.change(select(), { target: { value: "monthly" } });
   await waitFor(() => expect(onSaved).toHaveBeenLastCalledWith("monthly"));
   expect(h.rpc.mock.calls.map(([, args]) => args.p_tag)).toEqual(["package", "monthly"]);
+});
+
+const REFUSED = { status: 403, error: { message: "Billing was taken away." } };
+
+function page(shown: boolean) {
+  return <PaymentTagFailures>{shown && field()}</PaymentTagFailures>;
+}
+
+async function failAfterLeaving() {
+  let answer!: (value: typeof REFUSED) => void;
+  h.rpc.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  const view = render(page(true));
+  fireEvent.change(select(), { target: { value: "package" } });
+  view.rerender(page(false));
+  expect(screen.queryByRole("alert")).toBeNull();
+  await act(async () => answer(REFUSED));
+  return view;
+}
+
+it("names the child in a message that outlives the row, until it is dismissed", async () => {
+  const view = await failAfterLeaving();
+  expect(screen.getByRole("alert").textContent).toBe("Payment tag for Mia Tan. Not saved. Billing was taken away.");
+  view.rerender(page(true));
+  expect(screen.getByRole("alert")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Dismiss the message about Mia Tan" }));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("drops the message when the same child's tag is tried again", async () => {
+  const view = await failAfterLeaving();
+  view.rerender(page(true));
+  h.rpc.mockResolvedValueOnce({ status: 204, error: null });
+  fireEvent.change(select(), { target: { value: "package" } });
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("package"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("ignores an old failure that arrives after a retry has worked", async () => {
+  let failFirst!: (value: typeof REFUSED) => void;
+  h.rpc.mockReturnValueOnce(new Promise((resolve) => { failFirst = resolve; }));
+  const view = render(page(true));
+  fireEvent.change(select(), { target: { value: "package" } });
+  view.rerender(page(false));
+  view.rerender(page(true));
+  h.rpc.mockResolvedValueOnce({ status: 204, error: null });
+  fireEvent.change(select(), { target: { value: "package" } });
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith("package"));
+  await act(async () => failFirst(REFUSED));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("says it once, in the row, while the row is still there", async () => {
+  h.rpc.mockResolvedValue(REFUSED);
+  render(page(true));
+  fireEvent.change(select(), { target: { value: "package" } });
+  expect((await screen.findByRole("alert")).textContent).toBe("Not saved. Billing was taken away.");
 });

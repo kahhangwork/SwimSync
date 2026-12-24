@@ -25,9 +25,12 @@ export type RosterMain = {
   row_id: string | null;
 };
 
+export type ClassCoach = { id: string; name: string };
+
 export type LessonRoster = {
   session_date: string;
   session_id: string | null;
+  class_coach: ClassCoach;
   main: RosterMain;
   off_pattern: boolean;
 };
@@ -54,8 +57,7 @@ export function buildLessonRosters(input: {
   sessions: readonly LessonSessionRow[];
   rosterRows: readonly SessionCoachRow[];
   coachNames: ReadonlyMap<string, string>;
-  classCoachId: string;
-  classCoachName: string;
+  classCoachOn: (date: string) => ClassCoach;
 }): LessonRoster[] {
   const {
     dates,
@@ -63,8 +65,7 @@ export function buildLessonRosters(input: {
     sessions,
     rosterRows,
     coachNames,
-    classCoachId,
-    classCoachName,
+    classCoachOn,
   } = input;
 
   const sessionByDate = new Map(sessions.map((s) => [s.session_date, s.id]));
@@ -81,18 +82,19 @@ export function buildLessonRosters(input: {
     const rows = session_id ? rosterBySession.get(session_id) ?? [] : [];
 
     const mainRow = rows[0] ?? null;
+    const class_coach = classCoachOn(session_date);
 
     const main: RosterMain = mainRow
       ? {
           coach_id: mainRow.coach_id,
           name: coachNames.get(mainRow.coach_id) ?? "Unknown coach",
           assigned: true,
-          is_cover: mainRow.coach_id !== classCoachId,
+          is_cover: mainRow.coach_id !== class_coach.id,
           row_id: mainRow.id,
         }
       : {
-          coach_id: classCoachId,
-          name: classCoachName,
+          coach_id: class_coach.id,
+          name: class_coach.name,
           assigned: false,
           is_cover: false,
           row_id: null,
@@ -101,6 +103,7 @@ export function buildLessonRosters(input: {
     return {
       session_date,
       session_id,
+      class_coach,
       main,
       off_pattern: dayOfWeekOf(session_date) !== dayOfWeek,
     };

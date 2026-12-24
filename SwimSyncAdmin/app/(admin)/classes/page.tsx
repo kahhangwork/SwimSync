@@ -69,7 +69,8 @@ export default function ClassesPage() {
     trials: [],
   };
   const newClass = <NewClassButton onOpen={form.openNew} />;
-  const startsHere = access.operations === "edit" && hasNoClasses(model);
+  const canAdd = access.operations === "edit";
+  const startsHere = canAdd && hasNoClasses(model);
   return (
     <div>
       <PageHeader title="Classes" />
@@ -79,7 +80,7 @@ export default function ClassesPage() {
         seesPrice={seesPrice}
         retireError={retire.retireError}
         retireFor={retire.retireFor}
-        action={startsHere ? undefined : newClass}
+        action={canAdd && !startsHere ? newClass : undefined}
         count={
           <ListCount
             noun={model.showRetired ? "classes" : "active classes"}

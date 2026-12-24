@@ -161,7 +161,7 @@ export function StudentDetails(p: DetailProps & { student: StudentRow; tab: Tab 
               "Payment tag",
               tag ? (
                 <PaymentTagField
-                  key="tag"
+                  key={s.id}
                   student={s}
                   tag={tag}
                   canEdit={!!p.editTag}

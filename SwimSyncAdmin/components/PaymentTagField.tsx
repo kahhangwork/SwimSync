@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { usePaymentTagFailures } from "@/components/PaymentTagFailures";
 import { Tag } from "@/components/ui/Tag";
 import { cn } from "@/lib/utils";
 import { PAYMENT_TAG_LABEL, PAYMENT_TAGS, isPaymentTag, type PaymentTag } from "@/lib/paymentTag";
@@ -19,6 +20,15 @@ export function PaymentTagField({ student, tag, canEdit, onSaved, plain }: Props
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const busy = useRef(false);
+  const onScreen = useRef(true);
+  const { startSave } = usePaymentTagFailures();
+
+  useLayoutEffect(() => {
+    onScreen.current = true;
+    return () => {
+      onScreen.current = false;
+    };
+  }, []);
 
   useEffect(() => {
     setChosen(tag);
@@ -34,10 +44,13 @@ export function PaymentTagField({ student, tag, canEdit, onSaved, plain }: Props
     setChosen(value);
     setSaving(true);
     setError(null);
+    const reportLater = startSave(student.id);
     const problem = await savePaymentTag(student.id, value);
     busy.current = false;
     setSaving(false);
-    if (problem) {
+    if (problem && !onScreen.current) {
+      reportLater({ name: student.full_name, problem });
+    } else if (problem) {
       setChosen(chosen);
       setError(problem);
     } else {

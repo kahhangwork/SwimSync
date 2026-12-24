@@ -24,7 +24,7 @@ export function UpcomingTable(p: { t: TrialsState; canBook: boolean }) {
 
   return (
     <>
-      <Toolbar end={!startsHere && book}>
+      <Toolbar end={p.canBook && !startsHere && book}>
         <SearchBox label="Search trials" value={table.search} onChange={table.onSearch} />
         <TableFilters {...table.filterProps} />
         <ListCount noun="upcoming trials" total={count} narrowed={table.narrowed} shown={table.total} />

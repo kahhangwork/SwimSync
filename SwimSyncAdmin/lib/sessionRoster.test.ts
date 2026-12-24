@@ -17,7 +17,7 @@ const NAMES = new Map([
   [T, "Trainee T"],
 ]);
 
-const CLASS = { classCoachId: A, classCoachName: "Coach A" };
+const CLASS = { classCoachOn: () => ({ id: A, name: "Coach A" }) };
 
 const JULY_TUESDAYS = ["2026-07-07", "2026-07-14", "2026-07-21", "2026-07-28"];
 
@@ -129,6 +129,30 @@ describe("buildLessonRosters — a cover", () => {
       { ...mainRow, coach_id: "cccccccc-cccc-cccc-cccc-cccccccccccc" },
     ]);
     expect(lessons[1].main.name).toBe("Unknown coach");
+  });
+});
+
+describe("buildLessonRosters — a class handed from B to A on 14 July", () => {
+  const lessons = (rosterRows: SessionCoachRow[]) => buildLessonRosters({
+    dates: JULY_TUESDAYS,
+    dayOfWeek: "tuesday",
+    sessions: [{ id: "s1", session_date: "2026-07-07" }, { id: "s2", session_date: "2026-07-14" }],
+    rosterRows,
+    coachNames: NAMES,
+    classCoachOn: (date) => date < "2026-07-14" ? { id: B, name: "Coach B" } : { id: A, name: "Coach A" },
+  });
+
+  it("names the coach who had the class on each date", () => {
+    expect(lessons([]).map((l) => l.main.name)).toEqual(["Coach B", "Coach A", "Coach A", "Coach A"]);
+    expect(lessons([]).map((l) => l.class_coach.id)).toEqual([B, A, A, A]);
+  });
+
+  it("judges a cover against that date's coach, not today's", () => {
+    const rows = lessons([
+      { id: "r1", lesson_session_id: "s1", coach_id: A },
+      { id: "r2", lesson_session_id: "s2", coach_id: A },
+    ]);
+    expect(rows.slice(0, 2).map((l) => l.main.is_cover)).toEqual([true, false]);
   });
 });
 

@@ -188,7 +188,7 @@ async function saveFrom(month: string) {
 
 it("going back after a save reads the covered lessons again", async () => {
   await saveFrom("2026-08");
-  await screen.findByText(/Sam is now teaching/);
+  await screen.findByText(/Sam is still teaching/);
   setClass("");
   expect(screen.queryByRole("row", { name: /Squad/ })).toBeNull();
   expect(await screen.findByText("No covered lessons in this month.")).toBeTruthy();

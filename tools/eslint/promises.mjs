@@ -13,7 +13,7 @@ const READ_RPCS = new Set([
   "package_renewal_candidates", "package_usage", "platform_stranded_parents", "platform_tenant_admins",
   "platform_tenant_overview", "preview_package_price", "session_shadow_coaches", "session_tenant",
   "sessions_i_am_main_on", "student_package_coverage", "suggest_package_start", "tenant_unmarked_lesson_count",
-  "unbilled_sealed_lessons",
+  "unassigned_table", "unbilled_sealed_lessons",
 ]);
 const PAGE_STEPS = new Set([
   "check", "clear", "click", "close", "dblclick", "dispatchEvent", "evaluate", "fill", "focus", "goBack", "goto", "hover",
