@@ -1,90 +1,84 @@
 import { useCallback } from "react";
-import { View, ScrollView, SafeAreaView, ActivityIndicator } from "react-native";
-import { useFocusEffect } from "expo-router";
-import { useWeek } from "@/features/schedule/domain/useWeek";
-import { useScheduleLoad } from "@/features/schedule/domain/useScheduleLoad";
-import { useScheduleSections } from "@/features/schedule/domain/useScheduleSections";
-import { Greeting } from "@/features/schedule/ui/Greeting";
-import { WeekSelector } from "@/features/schedule/ui/WeekSelector";
-import { LocationChips } from "@/features/schedule/ui/LocationChips";
-import { BackToThisWeek } from "@/features/schedule/ui/BackToThisWeek";
-import { TruncatedNotice } from "@/features/schedule/ui/TruncatedNotice";
-import { NeedsMarkingSection } from "@/features/schedule/ui/NeedsMarkingSection";
-import { TodaySection } from "@/features/schedule/ui/TodaySection";
-import { ComingUpSection } from "@/features/schedule/ui/ComingUpSection";
-import { DoneSection } from "@/features/schedule/ui/DoneSection";
-import { EmptyWeek } from "@/features/schedule/ui/EmptyWeek";
+import { ActivityIndicator, SafeAreaView, ScrollView, Text, View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
+import { Button } from "@/components/ui/Button";
+import { NoteBox } from "@/components/ui/NoteBox";
+import { useToday } from "@/features/mark-attendance/domain/useToday";
+import { useCoachName } from "@/features/mark-attendance/domain/useCoachName";
+import { useLessonSheets } from "@/features/mark-attendance/domain/useLessonSheets";
+import { longDay, todayLine } from "@/features/mark-attendance/domain/todayView";
+import { DayOff } from "@/features/mark-attendance/ui/DayOff";
+import { LaterLessonSaver } from "@/features/mark-attendance/ui/LaterLessonSaver";
+import { LessonSheets } from "@/features/mark-attendance/ui/LessonSheets";
+import { TodayLessons } from "@/features/mark-attendance/ui/TodayLessons";
+import { TruncatedNotice } from "@/features/mark-attendance/ui/TruncatedNotice";
 
-export default function ScheduleScreen() {
-  const {
-    weekOffset,
-    setWeekOffset,
-    todayDate,
-    nowMins,
-    todayStr,
-    weekStart,
-    weekEnd,
-    showsTodaySection,
-    label,
-  } = useWeek();
-  const { session, needsMarking, weekLessons, floor, truncated, loading, loadData } =
-    useScheduleLoad({ weekOffset, todayDate, nowMins, weekStart, weekEnd });
-
-  const {
-    bounds,
-    setLocationFilter,
-    expandedDays,
-    visibleNeedsMarking,
-    scheduleLocationOpts,
-    effLocationFilter,
-    buckets,
-    todayLessons,
-    todayStudents,
-    todayGuests,
-    toggleDay,
-    openAttendance,
-  } = useScheduleSections({ todayDate, showsTodaySection, needsMarking, weekLessons, floor });
+export default function TodayScreen() {
+  const t = useToday();
+  const coach = useCoachName();
+  const sheets = useLessonSheets();
+  const { onFocus } = t;
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
-    }, [loadData])
+      void onFocus();
+    }, [onFocus])
   );
+
+  const { view: v, queue } = t;
+  const dayOff = t.ready && !t.failed && v.lessonCount === 0 && v.others.length === 0 && v.past.length === 0;
 
   return (
     <SafeAreaView className="flex-1 bg-ground">
-      <ScrollView
-        contentContainerClassName="px-5 py-6 pb-10"
-        showsVerticalScrollIndicator={false}
-      >
-        <Greeting session={session} todayStr={todayStr} nowMins={nowMins} />
-
-        <WeekSelector weekOffset={weekOffset} setWeekOffset={setWeekOffset} weekStart={weekStart} weekEnd={weekEnd} label={label} bounds={bounds} />
-
-        <LocationChips scheduleLocationOpts={scheduleLocationOpts} effLocationFilter={effLocationFilter} setLocationFilter={setLocationFilter} />
-
-        <BackToThisWeek weekOffset={weekOffset} setWeekOffset={setWeekOffset} />
-
-        <TruncatedNotice truncated={truncated} />
-
-        {loading ? (
-          <View className="items-center py-16">
-            <ActivityIndicator size="large" color="#2563eb" />
-          </View>
+      <ScrollView contentContainerClassName="pb-7" showsVerticalScrollIndicator={false}>
+        {dayOff ? (
+          <DayOff coach={coach} today={t.today} next={v.next} onWeek={() => router.push("/(coach)/week")} />
         ) : (
-          <>
-            <NeedsMarkingSection visibleNeedsMarking={visibleNeedsMarking} openAttendance={openAttendance} />
-
-            <TodaySection showsTodaySection={showsTodaySection} todayDate={todayDate} nowMins={nowMins} todayLessons={todayLessons} todayStudents={todayStudents} todayGuests={todayGuests} openAttendance={openAttendance} blockerShown={visibleNeedsMarking.length > 0} />
-
-            <ComingUpSection buckets={buckets} expandedDays={expandedDays} toggleDay={toggleDay} openAttendance={openAttendance} />
-
-            <DoneSection buckets={buckets} expandedDays={expandedDays} toggleDay={toggleDay} openAttendance={openAttendance} />
-
-            <EmptyWeek weekLessons={weekLessons} visibleNeedsMarking={visibleNeedsMarking} showsTodaySection={showsTodaySection} />
-          </>
+          <View className="px-5 pb-1 pt-6">
+            <Text accessibilityRole="header" className="text-app-title font-semibold text-ink">{longDay(t.today)}</Text>
+            {t.ready && !t.failed ? <Text className="text-app-sub text-ink-secondary">{todayLine(v)}</Text> : null}
+          </View>
         )}
+        <View className="px-5 pt-[18px]">
+          {t.failed ? (
+            <View className="mb-4">
+              <NoteBox tone="warning" title="Your lessons could not be loaded" detail="Check your connection and try again." />
+              <Button variant="secondary" label="Try again" onPress={t.onFocus} />
+            </View>
+          ) : null}
+          <TruncatedNotice truncated={t.truncated} />
+          {queue ? (
+            <>
+              <NoteBox tone="info" title={`Saving ${queue.steps.length} more ${queue.steps.length === 1 ? "lesson" : "lessons"}…`} />
+              <LaterLessonSaver
+                key={`${queue.steps[0].lesson.classId}:${queue.steps[0].lesson.date}`}
+                lesson={queue.steps[0].lesson}
+                mode={queue.steps[0].mode}
+                isStarted={t.isStarted}
+                onDone={t.onLaterDone}
+              />
+            </>
+          ) : null}
+          {t.problems.length > 0 ? (
+            <NoteBox tone="danger" title={t.problems.length === 1 ? "1 lesson was not saved" : `${t.problems.length} lessons were not saved`}>
+              {t.problems.map((line) => (
+                <Text key={line} className="text-app-row text-ink">{line}</Text>
+              ))}
+              <Button variant="link" label="OK, got it" onPress={t.clearProblems} />
+            </NoteBox>
+          ) : null}
+          {!t.ready ? (
+            <View className="items-center py-16">
+              <ActivityIndicator size="large" color="#2563eb" />
+            </View>
+          ) : dayOff ? (
+            <NoteBox tone="success" title="Everything is marked" detail="No lessons are waiting for you." />
+          ) : t.failed && v.lessonCount === 0 && v.past.length === 0 ? null : (
+            <TodayLessons t={t} sheets={sheets} />
+          )}
+        </View>
       </ScrollView>
+      <LessonSheets sheets={sheets} today={t.today} onSaved={t.onFocus} />
     </SafeAreaView>
   );
 }

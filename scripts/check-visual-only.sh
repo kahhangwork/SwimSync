@@ -15,7 +15,7 @@ git rev-parse --verify -q "$HEAD^{commit}" >/dev/null || { echo "check-visual-on
 
 UI_PATHS='^(SwimSyncApp/app/.*|SwimSyncApp/features/[^/]+/ui/.*|SwimSyncApp/components/.*|SwimSyncAdmin/app/.*|SwimSyncAdmin/components/.*|SwimSyncApp/tailwind\.config\.js|SwimSyncAdmin/tailwind\.config\.ts|SwimSyncAdmin/app/globals\.css|brand/.*|SwimSyncApp/assets/.*|SwimSyncAdmin/public/.*|\.claude/skills/run-ui-playwright/drivers/[^/]+\.mjs|.*\.test\.tsx?|.*\.md|SwimSyncApp/\.db-any-allowance|SwimSyncAdmin/\.db-any-allowance)$'
 
-DISPLAY_HELPERS='^(SwimSyncApp/features/schedule/domain/scheduleFormat\.ts|SwimSyncApp/lib/statusTone\.ts|SwimSyncAdmin/lib/statusTone\.ts)$'
+DISPLAY_HELPERS='^(SwimSyncApp/features/mark-attendance/domain/scheduleFormat\.ts|SwimSyncApp/lib/statusTone\.ts|SwimSyncAdmin/lib/statusTone\.ts)$'
 
 NEVER_VISUAL='^(SwimSyncApp/app/_layout\.tsx|SwimSyncApp/app/\(auth\)/.*|SwimSyncApp/app/(invoice|package)/.*|SwimSyncAdmin/app/(login|accept-invite|forgot-password|reset-password|api)/.*|SwimSyncAdmin/app/layout\.tsx|SwimSyncAdmin/components/(AuthGuard|RequiresTenant|PermissionsProvider|Sidebar)\.tsx|SwimSyncAdmin/lib/adminNav\.ts|SwimSyncAdmin/lib/classColours\.ts|.*/dao/.*|supabase/.*|.*[Ee]mail[^/]*\.ts|.*package(-lock)?\.json|.*/app\.json)$'
 

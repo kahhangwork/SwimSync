@@ -8,8 +8,8 @@ import {
 } from "react-native";
 import { useFocusEffect } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
-import { useMyPay } from "@/features/coach-pay/domain/useMyPay";
-import { PayoutCards } from "@/features/coach-pay/ui/PayoutCards";
+import { useMyPay } from "@/features/coach-settings/domain/useMyPay";
+import { PayoutCards } from "@/features/coach-settings/ui/PayoutCards";
 import { Surface } from "@/components/ui/Surface";
 
 

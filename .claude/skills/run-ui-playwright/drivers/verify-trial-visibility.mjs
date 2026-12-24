@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, tap, rowIn, sgLabel, ADMIN, fieldSelect, pickOption, untilText } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, sgLabel, ADMIN, fieldSelect, pickOption, untilText, openClasses } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -55,7 +55,7 @@ check(
 const coach = await launch({ mobile: true });
 await loginExpo(coach.page, "coach@swimsync.test");
 await coach.page.waitForTimeout(2500);
-await tap(coach.page.getByText("Classes", { exact: true }), "Classes tab");
+await openClasses(coach.page);
 await coach.page.waitForTimeout(3000);
 await tap(
   coach.page.getByTestId("coach-class-card").filter({ hasText: "Saturday Beginners" }).getByText(/View Roster & Sessions/i),

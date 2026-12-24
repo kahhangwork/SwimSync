@@ -3,6 +3,4 @@
 app/(coach)/classes/[id]/attendance.tsx 1
 app/(parent)/profile/index.tsx 2
 features/coach-settings/domain/useCoachSettings.ts 1
-features/coach-settings/ui/MenuItem.tsx 1
-features/coach-settings/ui/Row.tsx 1
 features/parent-attendance/ui/HistoryList.tsx 1

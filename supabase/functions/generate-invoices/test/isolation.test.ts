@@ -13,6 +13,7 @@ import {
   getInvoice,
   checkInvariants,
   svc,
+  svcSeeingOnly,
 } from "./helpers.ts";
 
 
@@ -200,5 +201,29 @@ Deno.test("credit note references are numbered PER TENANT, both from 0001", asyn
     assert(refB.endsWith("-0001"), `tenant B got ${refB}`);
   } finally {
     await a.teardown(); await b.teardown();
+  }
+});
+
+Deno.test("all schools in one run: the totals add up every school's invoices", async () => {
+  const a = await newScenario({ price: 30, billing: monthEnded("2026-06") });
+  const made = [a];
+  try {
+    const b = await newScenario({ price: 45, billing: monthEnded("2026-06") });
+    made.push(b);
+    for (const s of made) {
+      await s.mark(await s.addSession("2026-06-06"), "present");
+      await s.completeMonth("2026-06");
+    }
+    const db = svcSeeingOnly([a.tenantId, b.tenantId]);
+    const res = await generateInvoices(db, { mode: "manual", billing_month: "2026-06", now: a.now });
+    const countFor = (id: string) => (res.per_tenant ?? []).find((r) => r.tenant_id === id)?.invoices_created;
+    assertEquals([countFor(a.tenantId), countFor(b.tenantId)], [1, 1]);
+    assertEquals(res.invoices_created, 2);
+    assertEquals((res.created ?? []).map((c) => c.tenant_id).sort(), [a.tenantId, b.tenantId].sort());
+    assertEquals(res.per_tenant?.length, 2, "no other school in the shared database was billed");
+  } finally {
+    await Promise.allSettled(made.map((s) => s.teardown())).then((ends) => {
+      for (const end of ends) if (end.status === "rejected") throw end.reason;
+    });
   }
 });

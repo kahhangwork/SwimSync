@@ -5,7 +5,7 @@ import { ReferralSection } from "./ReferralSection";
 import { fetchReferralMemberships, fetchReferralRewards } from "../dao/billing.repo";
 import { fetchMyReferrals } from "../dao/billing.rpc";
 
-jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 jest.mock("../dao/billing.repo", () => ({ fetchReferralMemberships: jest.fn(), fetchReferralRewards: jest.fn() }));
 jest.mock("../dao/billing.rpc", () => ({ fetchMyReferrals: jest.fn() }));
 

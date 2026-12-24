@@ -38,7 +38,7 @@ export function landingFor(
 
 export const LANDING_SEGMENTS: Record<NonNullable<Landing["route"]>, readonly string[]> = {
   "/(parent)/home": ["home", "attendance", "billing", "profile"],
-  "/(coach)/schedule": ["schedule", "classes", "pay", "settings"],
+  "/(coach)/schedule": ["schedule", "week", "classes", "pay", "settings"],
 };
 
 export function isInsideLanding(

@@ -1,70 +1,29 @@
-import React, { useEffect } from "react";
-import { SafeAreaView, ScrollView } from "react-native";
+import React, { useEffect, useState } from "react";
+import { SafeAreaView, ScrollView, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
-import { useAttendanceLoad } from "@/features/mark-attendance/domain/useAttendanceLoad";
-import { useSaveAttendance } from "@/features/mark-attendance/domain/useSaveAttendance";
-import { useMarking } from "@/features/mark-attendance/domain/useMarking";
 import { exitHrefOf } from "@/features/mark-attendance/domain/exitHref";
 import { isShowingDate, roleView } from "@/features/mark-attendance/domain/screenState";
+import { useLessonMarking } from "@/features/mark-attendance/domain/useLessonMarking";
 import AttendanceLoading from "@/features/mark-attendance/ui/AttendanceLoading";
 import BlockedLesson from "@/features/mark-attendance/ui/BlockedLesson";
 import AttendanceHeader from "@/features/mark-attendance/ui/AttendanceHeader";
-import RoleNotice from "@/features/mark-attendance/ui/RoleNotice";
-import StudentMarkList from "@/features/mark-attendance/ui/StudentMarkList";
-import CoachesPresent from "@/features/mark-attendance/ui/CoachesPresent";
-import SetAllMenu from "@/features/mark-attendance/ui/SetAllMenu";
-import AttendanceActions from "@/features/mark-attendance/ui/AttendanceActions";
+import { ChildSheet } from "@/features/mark-attendance/ui/ChildSheet";
+import { MarkingBody } from "@/features/mark-attendance/ui/MarkingBody";
 
 export default function MarkAttendanceScreen() {
-  const { id } = useLocalSearchParams<{
-    id: string;
-    date: string;
-  }>();
-  const { date, from } = useLocalSearchParams<{
-    date: string;
-    from?: string;
-  }>();
-
+  const { id, date, from } = useLocalSearchParams<{ id: string; date: string; from?: string }>();
   const exitHref = exitHrefOf(from, id);
 
   function leaveScreen() {
     router.replace(exitHref as any); // db-any-ok: href
   }
 
-  const {
-    classTitle,
-    students,
-    attendance,
-    setAttendance,
-    loadedStatuses,
-    resolved,
-    setResolved,
-    loading,
-    blocked,
-    shadowsHere,
-    setShadowsHere,
-    role,
-    load,
-  } = useAttendanceLoad(id, date);
-  const { saving, handleSave } = useSaveAttendance({
-    id,
-    date,
-    students,
-    attendance,
-    resolved,
-    setResolved,
-    shadowsHere,
-    loadedStatuses,
-    leaveScreen,
-  });
-  const { menuOpen, setMenuOpen, setTop, setSub, onSetAll } = useMarking(
-    students,
-    attendance,
-    setAttendance
-  );
+  const marking = useLessonMarking({ classId: id, date, laterLessons: 0, onSaved: leaveScreen });
+  const { reload, loading, resolved, blocked, classTitle, role } = marking;
+  const [child, setChild] = useState<string | null>(null);
 
   useEffect(() => {
-    load();
+    reload();
   }, [id, date]);
 
   if (loading || !isShowingDate(resolved, date)) {
@@ -82,50 +41,26 @@ export default function MarkAttendanceScreen() {
     );
   }
 
-  const { readOnly, notice } = roleView(role);
-
   return (
     <SafeAreaView className="flex-1 bg-ground">
       <AttendanceHeader
-        readOnly={readOnly}
+        readOnly={roleView(role).readOnly}
         classTitle={classTitle}
         date={date}
         leaveScreen={leaveScreen}
       />
-
       <ScrollView
         testID="mark-attendance-roster"
-        contentContainerClassName="px-5 pb-6 gap-3"
+        contentContainerClassName="px-5 pb-6"
         showsVerticalScrollIndicator={false}
       >
-        <RoleNotice notice={notice} />
-
-        <StudentMarkList
-          students={students}
-          attendance={attendance}
-          readOnly={readOnly}
-          setTop={setTop}
-          setSub={setSub}
-        />
-
-        <CoachesPresent
-          readOnly={readOnly}
-          shadowsHere={shadowsHere}
-          setShadowsHere={setShadowsHere}
-        />
+        <View className="rounded-[12px] border border-border bg-surface px-4 pb-4">
+          <MarkingBody marking={marking} lessonName={classTitle} laterLessons={0} onChild={setChild} />
+        </View>
       </ScrollView>
-
-      {!readOnly && (
-        <AttendanceActions
-          hasStudents={students.length > 0}
-          menuOpen={menuOpen}
-          setMenuOpen={setMenuOpen}
-          saving={saving}
-          onSave={handleSave}
-        />
-      )}
-
-      <SetAllMenu menuOpen={menuOpen} setMenuOpen={setMenuOpen} onSetAll={onSetAll} />
+      {child ? (
+        <ChildSheet id={child} informed={marking.told.has(child)} onClose={() => setChild(null)} />
+      ) : null}
     </SafeAreaView>
   );
 }

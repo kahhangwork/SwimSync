@@ -1,3 +1,5 @@
+import type { DbStatus, LessonProgress } from "@/lib/attendanceSummary";
+import type { LessonRole } from "@/lib/coachRoster";
 
 export type TopStatus = "unmarked" | "present" | "absent" | "cancelled" | "trial" | "holiday";
 export type DBStatus =
@@ -22,3 +24,48 @@ export type AttState = {
   sub: string | null;
 };
 
+export type LessonChild = {
+  id: string;
+  name: string;
+  guest: "Make-up" | "Trial" | null;
+  status: DbStatus | null;
+};
+
+export type WeekLesson = {
+  classId: string;
+  date: string;
+  startTime: string;
+  endTime: string;
+  title: string;
+  location: string;
+  locationId: string | null;
+  address: string | null;
+  colour: string | null;
+  sessionId: string | null;
+  progress: LessonProgress;
+  summary: string;
+  students: number;
+  guests: number;
+  children: LessonChild[];
+  told: string[];
+  role: LessonRole;
+  classCoach: string | null;
+  cancelled: boolean;
+  cancelReason: string | null;
+};
+
+export type BacklogItem = {
+  class_id: string;
+  class_title: string;
+  date: string;
+  session_id: string | null;
+  progress: LessonProgress;
+  summary: string;
+  lesson: WeekLesson;
+};
+
+export type CoachChild = {
+  id: string;
+  name: string;
+  classes: { title: string; dayOfWeek: string; startTime: string }[];
+};

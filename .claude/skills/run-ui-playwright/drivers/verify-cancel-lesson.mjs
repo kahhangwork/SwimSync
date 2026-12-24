@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, waitForAny, rowIn, dumpText, visibleText, pressByText, sgLabel, todaySg, ADMIN, EXPO, rowAction, untilText, settles, onTop } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, waitForAny, rowIn, visibleText, pressByText, todaySg, ADMIN, EXPO, rowAction, settles, onTop, todayText, openWeekDay, dayButton, saveOffered, SAVE_TEXT } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -15,29 +15,6 @@ const sql = (q) =>
   execSync(`docker exec -i supabase_db_SwimSync psql -U postgres -d postgres -Atc "${q.replace(/"/g, '\\"')}"`, { encoding: "utf8" }).trim();
 
 const IGNORED_ERRORS = [];
-
-async function pressAfterDone(pg, pattern, { first = false } = {}) {
-  const n = await pg.evaluate(({ source, first }) => {
-    const re = new RegExp(source);
-    const leaves = [...document.querySelectorAll("*")].filter((e) => e.children.length === 0);
-    const vis = (e) => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
-    const done = leaves.find((e) => e.textContent.trim() === "Done" && vis(e));
-    if (!done) return 0;
-    const hits = leaves.filter((e) =>
-      vis(e) && re.test(e.textContent.trim()) &&
-      (done.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING));
-    if (hits.length === 1 || (first && hits.length > 1)) {
-      const t = hits[0].parentElement;
-      const o = { bubbles: true, cancelable: true, pointerId: 1, isPrimary: true, button: 0 };
-      t.dispatchEvent(new PointerEvent("pointerdown", o));
-      t.dispatchEvent(new PointerEvent("pointerup", o));
-      t.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
-    }
-    return hits.length;
-  }, { source: pattern.source, first });
-  console.log(`pressed after DONE: ${pattern} (${n} match${n === 1 ? "" : "es"})`);
-  return n;
-}
 
 const ROSE = "ca1c1a55-0000-0000-0000-000000000001";
 const REASON = "Driver: pool closed for maintenance";
@@ -53,6 +30,7 @@ const lastWeek = shift(today, -7);
 const rowState = () =>
   sql(`SELECT status::text || ':' || (cancelled_at IS NOT NULL)::text || ':' || coalesce(cancellation_reason,'') FROM lesson_sessions WHERE class_id='${ROSE}' AND session_date='${nextWeek}'`);
 
+const weekRow = (pg, iso) => onTop(pg.getByTestId(`lesson-row-${ROSE}-${iso}`));
 const { browser, page } = await launch();
 const pageErrors = [];
 page.on("pageerror", (e) => pageErrors.push(e.message));
@@ -111,31 +89,15 @@ try {
   const coach = await cctx.newPage();
   coach.on("dialog", (d) => d.accept().catch(() => {}));
   await loginExpo(coach, "coach@swimsync.test", "password123");
-  await gotoAuthed(coach, `${EXPO}/schedule`);
-  await untilText(coach, "Today ·");
-  await tap(coach.getByTestId("week-next"), "week-next");
-  await untilText(coach, "Next week", { visible: true });
-  const sgOpts = (o) => sgLabel(nextWeek, o);
-  const dayHeader = new RegExp(`^${sgOpts({ weekday: "short" })}\\w*,? ${sgOpts({ day: "numeric" })} ${sgOpts({ month: "short" })}\\w*$`);
-  await settles(coach, (source) => {
-    const re = new RegExp(source);
-    return [...document.querySelectorAll("*")].some((e) => {
-      const r = e.getBoundingClientRect();
-      return e.children.length === 0 && r.width > 0 && r.height > 0 && re.test(e.textContent.trim());
-    });
-  }, dayHeader.source);
-  const header = onTop(coach.getByText(dayHeader));
-  const headerCount = await header.count();
-  check(`coach app: next week's COMING UP lists the fixture's day (${dayHeader})`, headerCount === 1, `matched ${headerCount}`);
-  if (headerCount === 1) {
-    await tap(header, "expand the coming-up day");
-    await untilText(coach, "Cancelled by your admin", { visible: true });
-  }
-  const t = await dumpText(coach, 6000);
+  await todayText(coach);
+  await openWeekDay(coach, nextWeek, today);
+  const dayName = await dayButton(coach, nextWeek).getAttribute("aria-label");
+  check(`coach app: next week lists the fixture's day (${dayName})`, /, [1-9]\d* lessons?$/.test(dayName ?? ""), dayName ?? "(no such day)");
+  const ahead = weekRow(coach, nextWeek);
+  const t = (await ahead.innerText().catch(() => "(not listed)")).replace(/\s+/g, " ");
   await coach.screenshot({ path: shot("cancel-lesson-coach.png"), fullPage: true });
-  check("coach app: next week's Rose card reads 'Cancelled by your admin'",
-    /Next week/.test(t) && /Cal Rose Full/.test(t) && /Cancelled by your admin/.test(t),
-    t.match(/.{0,60}Cancelled by your admin.{0,20}/)?.[0] ?? "(no 'Cancelled by your admin' text)");
+  check("coach app: next week's Rose lesson reads Cancelled, with the admin's reason",
+    /Cal Rose Full/.test(t) && /Cancelled/.test(t) && t.includes(REASON), t);
   await cctx.close();
 
   const twoWeeksAgo = shift(today, -14);
@@ -152,40 +114,25 @@ try {
     spin.on("pageerror", (e) => spinErrors.push(e.message));
     spin.on("dialog", (d) => d.accept().catch(() => {}));
     await loginExpo(spin, "coach@swimsync.test", "password123");
-    await gotoAuthed(spin, `${EXPO}/schedule`);
-    await untilText(spin, "Today ·");
-    await tap(spin.getByTestId("week-prev"), "week-prev");
-    await untilText(spin, "Last week", { visible: true });
-    await tap(spin.getByTestId("week-prev"), "week-prev (2 weeks back)");
-    await settles(spin, () => {
-      const shown = [...document.querySelectorAll("*")].filter((e) => {
-        const r = e.getBoundingClientRect();
-        return e.children.length === 0 && r.width > 0 && r.height > 0;
-      }).map((e) => e.textContent.trim());
-      return shown.includes("Back to this week") && !shown.includes("Last week");
-    });
+    await todayText(spin);
+    await openWeekDay(spin, twoWeeksAgo, today);
+    const doneName = await dayButton(spin, twoWeeksAgo).getAttribute("aria-label");
+    check(`coach app: two weeks back lists the cancelled lesson's day (${doneName})`, /, [1-9]\d* lessons?$/.test(doneName ?? ""), doneName ?? "(no such day)");
+    const cancelledRow = weekRow(spin, twoWeeksAgo);
+    const doneText = (await cancelledRow.innerText().catch(() => "(not listed)")).replace(/\s+/g, " ");
+    const struck = await cancelledRow.getByText(/Cal Rose Full/).evaluate((e) => getComputedStyle(e).textDecorationLine).catch(() => "");
+    check("coach app: the past lesson is struck through and reads Cancelled",
+      /Cal Rose Full/.test(doneText) && /Cancelled/.test(doneText) && struck.includes("line-through"), `${doneText} · ${struck}`);
 
-    const sg2 = (o) => sgLabel(twoWeeksAgo, o);
-    const doneHeader = new RegExp(`^${sg2({ weekday: "short" })}\\w*,? ${sg2({ day: "numeric" })} ${sg2({ month: "short" })}\\w*$`);
-    await settles(spin, (source) => {
-      const re = new RegExp(source);
-      return [...document.querySelectorAll("*")].some((e) => {
-        const r = e.getBoundingClientRect();
-        return e.children.length === 0 && r.width > 0 && r.height > 0 && re.test(e.textContent.trim());
-      });
-    }, doneHeader.source);
-    const doneHits = await pressAfterDone(spin, doneHeader);
-    const expanded = doneHits === 1;
-    check(`coach app: two weeks back, DONE lists the cancelled lesson's day (${doneHeader})`, expanded,
-      `matched ${doneHits} under DONE`);
-    await spin.waitForTimeout(1500);
-    const doneText = await visibleText(spin);
-    check("coach app: the DONE card is struck 'Cancelled by your admin'",
-      /Cal Rose Full/.test(doneText) && /Cancelled by your admin/.test(doneText),
-      doneText.match(/.{0,40}Cancelled by your admin/)?.[0] ?? "(not listed)");
-
-    const opened = (await pressAfterDone(spin, /^Cal Rose Full$/, { first: true })) >= 1;
-    check("coach app: tapped the cancelled Rose card", opened);
+    await tap(cancelledRow, "the cancelled Rose lesson");
+    const sheet = spin.getByRole("dialog");
+    await waitForAny(sheet);
+    const st = await sheet.innerText();
+    check("coach app: opening it says the school cancelled it, why, and that there is nothing to mark",
+      st.includes("Cal Rose Full") && /Cancelled by the school/.test(st) && st.includes(REASON) && /Nothing to mark/.test(st) &&
+        !/Mark attendance|Edit attendance/.test(st), st.replace(/\s+/g, " ").slice(0, 200));
+    await tap(sheet.getByRole("button", { name: "Close", exact: true }), "Close");
+    await gotoAuthed(spin, `${EXPO}/classes/${ROSE}/attendance?date=${twoWeeksAgo}`);
     const notice = spin.getByText("This lesson was cancelled", { exact: true });
     let noticeShown = true;
     try {
@@ -202,19 +149,14 @@ try {
       nt.match(/Your business's admin cancelled.{0,120}/)?.[0] ?? "(no notice detail)");
     check("coach app: a 'Back to class' control is offered",
       (await onTop(spin.getByText("Back to class", { exact: true })).count()) >= 1 && /Back to class/.test(nt));
-    check("coach app: no roster or Save is rendered for a cancelled lesson", !/Save Attendance/i.test(nt));
+    check("coach app: no roster or Save is rendered for a cancelled lesson", !SAVE_TEXT.test(nt) && !(await saveOffered(spin)));
 
     const backed = await pressByText(spin, "Back to class", 0, { optional: true });
-    await settles(spin, () => {
-      const shown = [...document.querySelectorAll("*")].filter((e) => {
-        const r = e.getBoundingClientRect();
-        return e.children.length === 0 && r.width > 0 && r.height > 0;
-      }).map((e) => e.textContent.trim());
-      return shown.includes("Done") && !shown.some((t) => t.includes("This lesson was cancelled"));
-    });
+    await settles(spin, () => location.pathname === "/schedule");
+    await todayText(spin);
     const after = await visibleText(spin);
-    check("coach app: 'Back to class' leaves the notice for Schedule",
-      backed && !/This lesson was cancelled/.test(after) && /\nDone\n/.test(after),
+    check("coach app: 'Back to class' leaves the notice for Today",
+      backed && !/This lesson was cancelled/.test(after) && new URL(spin.url()).pathname === "/schedule",
       spin.url());
     const realErrors = spinErrors.filter((m) => !IGNORED_ERRORS.some((s) => m.includes(s)));
     check("no uncaught page errors (coach, cancelled lesson)", realErrors.length === 0, realErrors.join(" || "));

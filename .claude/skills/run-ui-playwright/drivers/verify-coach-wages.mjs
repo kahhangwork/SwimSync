@@ -105,13 +105,16 @@ check(
     await onTop(page.locator('input[type="password"]')).fill("password123");
     await tap(page.getByRole("button", { name: "Sign In", exact: true }), "sign in");
     await settles(page, () =>
-      !location.pathname.endsWith("/login") && document.body.innerText.includes("My Pay"));
+      !location.pathname.endsWith("/login") && !!document.querySelector('a[href="/settings"]'));
 
-    await tap(page.locator('a[href="/pay"]'), "my pay tab");
-    await untilText(page, "Your pay", { visible: true });
+    await tap(onTop(page.locator('a[href="/settings"]')), "Me tab");
+    await untilText(page, "My pay", { visible: true });
     const body = await page.evaluate(() => document.body.innerText);
-    check("coach sees a 'Your pay' section", body.includes("Your pay"), "");
-    check("coach sees their own payout amount", body.includes("40.00"), "");
+    check("coach sees a 'My pay' section", body.includes("My pay"), "");
+    const june = onTop(page.getByRole("button").filter({ hasText: "June 2026" }));
+    await waitForAny(june).catch(() => {});
+    const pay = (await june.count()) === 1 ? (await june.innerText()).split("\n").map((line) => line.trim()).filter(Boolean) : [];
+    check("coach sees June's whole amount, and that it is paid", pay.includes("S$40.00") && pay.includes("Paid") && !pay.includes("Draft"), pay.join(" | ") || "(no June row)");
   } catch (e) {
     check("coach step completed", false, String(e));
   } finally {

@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, within } from "@testing-library/react-native";
 import { ChildrenSection } from "./ChildrenSection";
 
-jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null }));
+jest.mock("@expo/vector-icons", () => ({ Ionicons: () => null, Feather: () => null }));
 jest.mock("expo-router", () => ({ router: { push: jest.fn() } }));
 jest.mock("@/lib/supabase", () => {
   throw new Error("tripwire: ChildrenSection test reached the real supabase client");

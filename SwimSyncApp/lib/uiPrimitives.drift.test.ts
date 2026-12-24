@@ -30,7 +30,7 @@ const maps = files.flatMap((f) =>
 describe("components/ui variant maps are whole literals", () => {
   it("found the maps (guards a silent zero-row pass)", () => {
     expect(maps.map((m) => `${m.file}:${m.name}`).sort()).toEqual(
-      ["Button.tsx:BOX", "Button.tsx:DISABLED_BOX", "Button.tsx:LABEL", "Tag.tsx:BOX", "Tag.tsx:TEXT"],
+      ["Button.tsx:BOX", "Button.tsx:DISABLED_BOX", "Button.tsx:LABEL", "NoteBox.tsx:NOTE_BOX", "NoteBox.tsx:NOTE_ICON", "NoteBox.tsx:NOTE_TITLE", "Tag.tsx:BOX", "Tag.tsx:TEXT"],
     );
   });
 

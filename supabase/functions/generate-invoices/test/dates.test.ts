@@ -6,6 +6,7 @@ import {
   dayOfMonthInTimeZone,
   DEFAULT_INVOICE_RUN_DAY,
   earliestEnrolmentDate,
+  expectedLessonDates,
   previousBillingMonth,
 } from "../dates.ts";
 
@@ -82,4 +83,28 @@ Deno.test("earliestEnrolmentDate: the EARLIEST wins, compared as SGT dates", () 
     "2026-09-30",
   );
   assertEquals(earliestEnrolmentDate([], "Asia/Singapore"), undefined);
+});
+
+Deno.test("expectedLessonDates: every weekday lands on its own dates (December 2026)", () => {
+  const december: Record<string, number[]> = {
+    monday: [7, 14, 21, 28],
+    tuesday: [1, 8, 15, 22, 29],
+    wednesday: [2, 9, 16, 23, 30],
+    thursday: [3, 10, 17, 24, 31],
+    friday: [4, 11, 18, 25],
+    saturday: [5, 12, 19, 26],
+    sunday: [6, 13, 20, 27],
+  };
+  for (const [day, dates] of Object.entries(december)) {
+    assertEquals(
+      expectedLessonDates(day, "2026-12-01", "2026-12-31"),
+      dates.map((d) => `2026-12-${String(d).padStart(2, "0")}`),
+      day,
+    );
+  }
+});
+
+Deno.test("expectedLessonDates: an unknown weekday or a backwards range gives no dates", () => {
+  assertEquals(expectedLessonDates("someday", "2026-12-01", "2026-12-31"), []);
+  assertEquals(expectedLessonDates("monday", "2026-12-31", "2026-12-01"), []);
 });

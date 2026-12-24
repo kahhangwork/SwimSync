@@ -15,7 +15,7 @@ SwimSyncAdmin/lib/billingMonths.ts	features/billing.md
 SwimSyncAdmin/lib/packageCoverage.ts	features/billing.md
 SwimSyncApp/features/billing/**	features/billing.md
 SwimSyncApp/features/child-profile/**	features/billing.md
-SwimSyncApp/features/coach-pay/**	features/billing.md
+SwimSyncApp/features/coach-settings/**	features/billing.md
 SwimSyncApp/features/invoice-detail/**	features/billing.md
 SwimSyncApp/features/mark-attendance/**	features/billing.md
 SwimSyncApp/features/parent-home/**	features/billing.md
