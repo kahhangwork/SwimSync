@@ -3,7 +3,7 @@ import type { Tone } from "@/components/ui/Tag";
 
 export type Waiting = { count: number; names: string[] } | null;
 
-export type TodoKey = "unmarked" | "billing" | "overdue" | "claimed" | "claimedPackages" | "claims" | "unassigned" | "packages";
+export type TodoKey = "unmarked" | "billing" | "overdue" | "claimed" | "claimedPackages" | "claims" | "unassigned" | "packages" | "progress";
 
 export type Todo = {
   key: TodoKey;
@@ -14,6 +14,8 @@ export type Todo = {
   action: string;
   href: string;
 };
+
+export type TodoList = { todos: Todo[]; unchecked: string[]; checking: string[] };
 
 export type TodoArea = Extract<AdminArea, "operations" | "billing" | "packages">;
 

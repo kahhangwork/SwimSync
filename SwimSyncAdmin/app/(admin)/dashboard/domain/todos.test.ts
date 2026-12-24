@@ -3,14 +3,14 @@ import { buildTodos, countLowPackages, nameList, type TodoInput } from "./todos"
 
 const none = { count: 0, names: [] };
 const quiet: TodoInput = {
-  waiting: { unmarked: none, overdue: none, claimed: none, claimedPackages: none, claims: none, unassigned: none, packages: none },
+  waiting: { unmarked: none, overdue: none, claimed: none, claimedPackages: none, claims: none, unassigned: none, packages: none, progress: none },
   billing: { summary: null, failed: false },
   allowed: () => true,
 };
 
 describe("buildTodos", () => {
   it("lists nothing when nothing waits", () => {
-    expect(buildTodos(quiet)).toEqual({ todos: [], unchecked: [] });
+    expect(buildTodos(quiet)).toEqual({ todos: [], unchecked: [], checking: [] });
   });
 
   it("puts what blocks billing first, and words one and many", () => {
@@ -31,7 +31,7 @@ describe("buildTodos", () => {
     const one = { count: 1, names: ["Lim"] };
     const { todos } = buildTodos({
       ...quiet,
-      waiting: { unmarked: one, overdue: one, claimed: one, claimedPackages: one, claims: one, unassigned: one, packages: one },
+      waiting: { unmarked: one, overdue: one, claimed: one, claimedPackages: one, claims: one, unassigned: one, packages: one, progress: one },
       billing: { summary: "Nov 2026 has not been billed yet", failed: false },
     });
     expect(todos.map((t) => [t.key, t.href])).toEqual([
@@ -43,6 +43,7 @@ describe("buildTodos", () => {
       ["claims", "/claims"],
       ["unassigned", "/unassigned"],
       ["packages", "/packages"],
+      ["progress", "/progress"],
     ]);
   });
 
@@ -58,7 +59,7 @@ describe("buildTodos", () => {
       billing: { summary: "Nov 2026 has not been billed yet", failed: false },
       allowed: (area) => area === "operations",
     });
-    expect(r).toEqual({ todos: [], unchecked: [] });
+    expect(r).toEqual({ todos: [], unchecked: [], checking: [] });
   });
 });
 
@@ -78,4 +79,18 @@ it("names the families who say they paid for a package, only for a role with Pac
   const input: TodoInput = { ...quiet, waiting: { ...quiet.waiting, claimedPackages: { count: 1, names: ["Mei Ling Tan"] } } };
   expect(buildTodos(input).todos).toEqual([expect.objectContaining({ title: "Package a parent says is paid", detail: "Mei Ling Tan", action: "Check" })]);
   expect(buildTodos({ ...input, allowed: (area) => area !== "packages" }).todos).toEqual([]);
+});
+
+it("the progress line comes last, words one and many, and is for Operations only", () => {
+  const waiting = (count: number): TodoInput => ({ ...quiet, waiting: { ...quiet.waiting, unassigned: { count: 1, names: ["Ethan"] }, progress: { count, names: [] } } });
+  expect(buildTodos(waiting(1)).todos.map((t) => t.title)).toEqual(["Child with no class", "Progress update to check"]);
+  expect(buildTodos(waiting(3)).todos.at(-1)).toMatchObject({ count: 3, title: "Progress updates to check", action: "Review", href: "/progress" });
+  expect(buildTodos({ ...waiting(3), allowed: (area) => area !== "operations" })).toEqual({ todos: [], unchecked: [], checking: [] });
+});
+
+it("a line still being checked is neither done nor failed, and keeps the count it last had", () => {
+  const pending = (progress: TodoInput["waiting"]["progress"]) => buildTodos({ ...quiet, waiting: { ...quiet.waiting, progress }, checking: ["progress"] });
+  expect(pending(null)).toEqual({ todos: [], unchecked: [], checking: ["progress updates"] });
+  expect(pending({ count: 2, names: [] }).todos.map((t) => t.count)).toEqual([2]);
+  expect(buildTodos({ ...quiet, checking: ["progress"], allowed: (area) => area !== "operations" }).checking).toEqual([]);
 });

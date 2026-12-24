@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { beforeEach, expect, it, vi } from "vitest";
 import { NO_ACCESS, type Grid } from "@/lib/permissions";
 
@@ -7,7 +7,10 @@ const h = vi.hoisted(() => ({
   calendar: vi.fn(),
   money: vi.fn(),
   unpaid: vi.fn(),
+  progress: vi.fn(),
   steps: { current: {} as Record<string, unknown> },
+  claims: { current: { count: 0, error: null } as object },
+  unmarked: { current: 0 },
 }));
 vi.mock("@/components/PermissionsProvider", () => ({ usePermissions: () => h.permissions.current }));
 vi.mock("@/lib/lessonDates", async (load) => ({ ...(await load<object>()), todayInSg: () => "2026-12-22" }));
@@ -16,14 +19,15 @@ vi.mock("./dao/dashboard.repo", () => {
   const none = async () => ({ data: [], count: 0, error: null });
   return {
     loadCalendarData: (...args: unknown[]) => h.calendar(...args),
-    fetchUnmarkedLessonCount: async () => 0,
+    fetchUnmarkedLessonCount: async () => h.unmarked.current,
     loadUnpaidFor: (...args: unknown[]) => h.unpaid(...args),
-    countPendingClaims: none, loadUnassigned: none, loadOverdue: none, loadClaimedPaid: none, loadClaimedPackages: none,
+    countPendingClaims: async () => h.claims.current, loadUnassigned: none, loadOverdue: none, loadClaimedPaid: none, loadClaimedPackages: none,
     loadBillingMonthsInput: async () => [{ data: { invoice_run_day: 1 }, error: null }, ...Array(3).fill({ data: [], error: null })],
   };
 });
 vi.mock("./dao/dashboard.rpc", () => ({
   lastMonthCollected: (...args: unknown[]) => h.money(...args),
+  progressReviewCount: () => h.progress(),
   packageMonthFunding: async () => ({ data: [], error: null }),
   studentPackageCoverage: async () => ({ data: [], error: null }),
 }));
@@ -64,6 +68,9 @@ const READY = {
 beforeEach(() => {
   signIn({ billing: "view", pricing: "view", packages: "view" });
   h.calendar = vi.fn().mockResolvedValue(day([]));
+  h.claims.current = { count: 0, error: null };
+  h.unmarked.current = 0;
+  h.progress = vi.fn().mockResolvedValue({ data: 0, error: null });
   h.money = vi.fn().mockResolvedValue({ data: [{ billing_month: "2026-11", collected: 8190, billed: 9860 }], error: null });
   h.unpaid = vi.fn().mockResolvedValue({ data: [
     { parent_id: "a", net_amount: 1000 }, { parent_id: "a", net_amount: 270.1 }, { parent_id: "b", net_amount: 399.9 }, { parent_id: "c", net_amount: 0 },
@@ -184,4 +191,76 @@ it("no longer holds the join code or the six numbers", async () => {
   await settled();
   expect(screen.queryByText(/join code/i)).toBeNull();
   expect(screen.queryByText(/Active students/)).toBeNull();
+});
+
+const parentRequest = { count: 1, error: null };
+const todoTitles = () => screen.queryAllByTestId(/^todo-(?!card)/).map((row) => row.querySelector("p")!.textContent);
+
+it("ends the to-do list with the progress updates to check", async () => {
+  h.claims.current = parentRequest;
+  h.progress.mockResolvedValue({ data: 2, error: null });
+  render(<DashboardPage />);
+  await settled();
+  expect(todoTitles()).toEqual(["Billing needs you", "Parent request", "Progress updates to check"]);
+  expect(screen.getByRole("link", { name: "Review: Progress updates to check" }).getAttribute("href")).toBe("/progress");
+});
+
+it.each([
+  ["answers with an error", () => h.progress.mockResolvedValue({ data: null, error: { message: "x" } })],
+  ["throws", () => h.progress.mockRejectedValue(new Error("offline"))],
+])("when the progress count %s, every other line still shows and the card says what is missing", async (_how, breakIt) => {
+  h.claims.current = parentRequest;
+  breakIt();
+  render(<DashboardPage />);
+  await settled();
+  expect(todoTitles()).toEqual(["Billing needs you", "Parent request"]);
+  expect(within(screen.getByTestId("todo-card")).getByRole("alert").textContent).toBe("Could not check: progress updates. Reload to try again.");
+});
+
+const never = () => new Promise<never>(() => {});
+const todoCard = () => within(screen.getByTestId("todo-card"));
+
+it("a progress count that never answers still shows the marking and billing lines, and says it is being checked", async () => {
+  h.unmarked.current = 3;
+  h.progress.mockReturnValue(never());
+  render(<DashboardPage />);
+  await settled();
+  expect(todoTitles()).toEqual(["Lessons need marking", "Billing needs you"]);
+  expect(todoCard().getByRole("status").textContent).toBe("Still checking progress updates…");
+  expect(todoCard().queryByRole("alert")).toBeNull();
+});
+
+it("with nothing else waiting, an unanswered progress count never reads as up to date", async () => {
+  signIn({});
+  let answer = (_: unknown) => {};
+  h.progress.mockReturnValue(new Promise((resolve) => { answer = resolve; }));
+  render(<DashboardPage />);
+  await settled();
+  expect(todoCard().queryByText(/up to date/)).toBeNull();
+  expect(todoCard().getByText("Still checking progress updates…")).toBeTruthy();
+  await act(async () => answer({ data: 0, error: null }));
+  expect(todoCard().getByText(/up to date/)).toBeTruthy();
+  expect(todoCard().queryByText(/Still checking/)).toBeNull();
+});
+
+it("a late progress answer from an older load never replaces a newer one", async () => {
+  let late = (_: unknown) => {};
+  h.progress.mockReturnValueOnce(new Promise((resolve) => { late = resolve; })).mockResolvedValue({ data: 1, error: null });
+  render(<DashboardPage />);
+  await settled();
+  fireEvent(document, new Event("visibilitychange"));
+  await screen.findByText("Progress update to check");
+  await act(async () => late({ data: 9, error: null }));
+  expect(screen.getByText("Progress update to check")).toBeTruthy();
+  expect(screen.queryByText("Progress updates to check")).toBeNull();
+});
+
+it("a refresh that has not answered yet keeps the last count, and says it is being checked", async () => {
+  h.progress.mockResolvedValueOnce({ data: 2, error: null }).mockReturnValue(never());
+  render(<DashboardPage />);
+  await screen.findByText("Progress updates to check");
+  expect(todoCard().queryByText(/Still checking/)).toBeNull();
+  fireEvent(document, new Event("visibilitychange"));
+  await todoCard().findByText("Still checking progress updates…");
+  expect(screen.getByText("Progress updates to check")).toBeTruthy();
 });

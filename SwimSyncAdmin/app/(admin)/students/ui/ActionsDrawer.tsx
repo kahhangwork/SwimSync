@@ -3,6 +3,7 @@ import { tabs, StudentDetails, type DetailProps, type Tab } from "./StudentDetai
 
 import { ClassName } from "@/components/ui/ClassName";
 import { Drawer } from "@/components/Drawer";
+import { ProgressTimeline } from "./ProgressTimeline";
 import type { ActionsDrawerState } from "../domain/useActionsDrawer";
 import { classTime, isUnclaimed, statusLabel } from "../domain/studentRows";
 import type { EnrolledClass, StudentRow } from "../types";
@@ -167,6 +168,7 @@ export function ActionsDrawer(p: ActionsDrawerProps) {
                   </div>
                 </div>
               )}
+              <ProgressTimeline key={drawerFor.id} studentId={drawerFor.id} readOnly={p.readOnly} />
             </div>
           )}
           {tab === "Account" && !p.readOnly && (

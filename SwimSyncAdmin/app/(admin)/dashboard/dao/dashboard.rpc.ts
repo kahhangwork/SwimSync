@@ -8,6 +8,10 @@ export function studentPackageCoverage() {
   return supabase.rpc("student_package_coverage");
 }
 
+export function progressReviewCount() {
+  return supabase.rpc("progress_review_count");
+}
+
 export function lastMonthCollected() {
   return supabase.rpc("last_month_collected");
 }
