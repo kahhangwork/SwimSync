@@ -85,6 +85,7 @@ try {
     await tap(page.getByRole("button", { name: /^4 lessons, S\$120\.00/ }), "the 4-lesson package");
     await sheetText(page, "Price");
     await tap(inSheet(page, "Pay S$120.00"), "Pay S$120.00");
+    await waitForAny(inSheet(page, "I've paid")).catch(() => {});
     const pay = await sheetText(page, /PKG-\d{4}-\d{4,}/).catch(() => "");
     check("C: ordering lands on the payment sheet, with its reference", /Pay S\$\d+\.\d\d/.test(pay) && /I've paid/.test(pay), pay.replace(/\n/g, " | "));
     const pending = psql(`SELECT count(*) FROM parent_packages WHERE tenant_id = '${TENANT}' AND status = 'pending'`);
