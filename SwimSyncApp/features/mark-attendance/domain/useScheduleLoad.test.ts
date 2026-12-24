@@ -55,7 +55,7 @@ const empty = { data: [], error: null };
 
 beforeEach(() => {
   jest.clearAllMocks();
-  mockRepo.fetchCoach.mockResolvedValue({ data: { id: "coach-1" }, error: null });
+  mockRepo.fetchCoach.mockResolvedValue({ data: { id: "coach-1", tenant_id: "school-1" }, error: null });
   mockRpc.fetchMarkableFloor.mockResolvedValue(null);
   mockRepo.fetchOwnedClasses.mockResolvedValue({
     data: [{ id: "class-1", title: "Sat 9am", day_of_week: 6, start_time: "09:00", is_active: true }],
@@ -90,7 +90,7 @@ describe("useScheduleLoad bounds every needs-marking feed to the UNION of backlo
     expect(mockRepo.fetchTrialBookings).toHaveBeenCalledWith(["class-1"], ...range);
     expect(mockRepo.fetchMakeupBookings).toHaveBeenCalledWith(["class-1"], ...range);
     expect(mockRepo.fetchWindowSessions).toHaveBeenCalledWith(["class-1"], ...range);
-    expect(mockRepo.fetchRosterRows).toHaveBeenCalledWith({ id: "coach-1" }, ...range);
+    expect(mockRepo.fetchRosterRows).toHaveBeenCalledWith({ id: "coach-1", tenant_id: "school-1" }, ...range);
   });
 
   it("a past week still fetches trials and make-ups up to today", async () => {
@@ -98,6 +98,11 @@ describe("useScheduleLoad bounds every needs-marking feed to the UNION of backlo
     const range = ["2026-11-01", "2026-12-13"];
     expect(mockRepo.fetchTrialBookings).toHaveBeenCalledWith(["class-1"], ...range);
     expect(mockRepo.fetchMakeupBookings).toHaveBeenCalledWith(["class-1"], ...range);
+  });
+
+  it("asks for the holidays of the coach's own school only", async () => {
+    await load(0, "2026-12-07", "2026-12-13");
+    expect(mockRepo.fetchHolidays).toHaveBeenCalledWith(expect.objectContaining({ tenant_id: "school-1" }), "2026-12-07", "2026-12-13");
   });
 
   it("an older marking floor widens the start to the floor", async () => {
