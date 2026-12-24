@@ -87,6 +87,7 @@ command -v maestro >/dev/null || refuse "Maestro is not installed: https://docs.
 
 OUT="$(mktemp -d "$(dirname "${TMPDIR:-/tmp}/x")/phone-tests.XXXXXX")"
 expo="" started="" device="" old_zone="" go="" added="" photos_before="" emulator_pid=""
+[[ "$(TZ=Asia/Singapore date +%z)" == "+0800" ]] || { echo "✗ TZ=Asia/Singapore is not +0800 here — install tzdata" >&2; exit 2; }
 OPENS_ON=$(($(TZ=Asia/Singapore date +%Y) - 6))
 BORN=$((OPENS_ON - 1))
 finish() {
