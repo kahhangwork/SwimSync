@@ -4,6 +4,7 @@ description: Pay by PayNow and tell the school you've paid.
 sidebar:
   order: 5
 ---
+import Screen from "../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 <Steps>
@@ -19,6 +20,8 @@ import { Steps, Aside } from "@astrojs/starlight/components";
 5. Press **Yes, I've paid** once your bank app shows the transfer.
 
 </Steps>
+
+<Screen name="parent-pay" alt="The payment page. The QR code is hidden in this picture" />
 
 The bill then says **Waiting** until the school checks its account and confirms.
 

@@ -4,6 +4,7 @@ description: Set up a package, confirm payments and record sales.
 sidebar:
   order: 5
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 A package is a set of lessons a family pays for first. Each lesson comes off it when the child is marked present.
@@ -39,6 +40,8 @@ A family can't have both kinds at once. They can switch when the first is used u
 3. Check the **Start date**, then press **Payment received** again.
 
 </Steps>
+
+<Screen name="package-request" alt="A package request waiting for payment to be confirmed" />
 
 No money? Press **Not received** if the parent said they paid. To turn the request down, open **More actions** and press **Decline**.
 

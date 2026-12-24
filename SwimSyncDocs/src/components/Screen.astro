@@ -1,0 +1,14 @@
+---
+import { Image } from "astro:assets";
+const { name, alt } = Astro.props;
+const all = import.meta.glob("../assets/screens/*.webp", { eager: true });
+const picture = all[`../assets/screens/${name}.webp`]?.default;
+if (!picture) throw new Error(`No picture called "${name}". Take it with: npm run pictures`);
+if (!alt) throw new Error(`The picture "${name}" needs alt text`);
+const phone = /^(parent|coach)-/.test(name) && !["parent-request", "coach-pay"].includes(name);
+const width = phone ? 280 : Math.min(720, Math.round(picture.width / 2));
+---
+
+<a href={picture.src} class="screen-link" title="Open the full picture">
+  <Image src={picture} alt={alt} width={width} densities={[1, 2]} class="screen" style={`width:${width}px`} />
+</a>

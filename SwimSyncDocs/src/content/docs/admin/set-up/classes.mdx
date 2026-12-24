@@ -4,6 +4,7 @@ description: Put a weekly class on the schedule, change it, or take it off.
 sidebar:
   order: 6
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 A class repeats every week on one day. You need a [location](/admin/set-up/locations/), a [class type](/admin/set-up/class-types/) and a [coach](/admin/set-up/add-a-coach/) first.
@@ -23,6 +24,8 @@ A class repeats every week on one day. You need a [location](/admin/set-up/locat
 5. Press **Create Class**.
 
 </Steps>
+
+<Screen name="new-class" alt="The new class form, filled in" />
 
 **Max students** is optional. Left blank, it uses the limit from the class type. A full class takes no more children until one leaves or you raise the limit.
 

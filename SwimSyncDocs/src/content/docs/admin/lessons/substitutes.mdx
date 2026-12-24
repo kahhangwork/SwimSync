@@ -4,6 +4,7 @@ description: Record who is teaching when the usual coach is away.
 sidebar:
   order: 7
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 This changes one lesson only. You can do it before or after the lesson.
@@ -21,6 +22,8 @@ This changes one lesson only. You can do it before or after the lesson.
 5. Press **Save**.
 
 </Steps>
+
+<Screen name="substitute" alt="Choosing who taught a lesson" />
 
 The lesson moves to the substitute's list to mark, and off the usual coach's.
 

@@ -4,6 +4,7 @@ description: Set each coach's rate, work out the month's pay and mark it paid.
 sidebar:
   order: 8
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 SwimSync works out coach pay from marked lessons. You send the money yourself.
@@ -48,6 +49,8 @@ Mark every lesson first. If you mark a lesson after pressing **Mark paid**, Swim
 5. Send the money, then press **Mark paid**. You can't undo this.
 
 </Steps>
+
+<Screen name="coach-pay" alt="A month's pay, with one coach's lessons listed" />
 
 While pay is a **Draft**, you can fix marks and calculate again. To fix a wrong rate, save a new one with a different **From** date. You can't save two for the same date.
 

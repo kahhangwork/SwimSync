@@ -4,6 +4,7 @@ description: Add a child so the school can give them a class.
 sidebar:
   order: 2
 ---
+import Screen from "../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 Join your school first. If you haven't, see [Get started](/parent/get-started/).
@@ -21,6 +22,8 @@ Join your school first. If you haven't, see [Get started](/parent/get-started/).
 5. Check the spelling and birthday, then press **Yes, add this child**.
 
 </Steps>
+
+<Screen name="parent-add-child" alt="The Add Child form with name, date of birth, gender and notes" />
 
 <Aside type="caution" title="Check before you add">
 You can't delete a child's profile afterwards. If you added one by mistake, ask your school.

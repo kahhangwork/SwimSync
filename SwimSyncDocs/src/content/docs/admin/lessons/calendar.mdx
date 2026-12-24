@@ -4,6 +4,7 @@ description: See who is teaching, who is coming and what still needs marking.
 sidebar:
   order: 1
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 <Steps>
@@ -19,6 +20,8 @@ import { Steps, Aside } from "@astrojs/starlight/components";
 5. Press a lesson to see its children. Then press **Open lesson →**, or double-click the lesson.
 
 </Steps>
+
+<Screen name="calendar-week" alt="The calendar in Week view" />
 
 On the lesson's page, depending on its date, you can [mark attendance](/admin/lessons/mark-lessons/), [cancel the lesson](/admin/lessons/cancel-a-lesson/), or book a [make-up](/admin/lessons/make-ups/), [trial](/admin/lessons/trials/) or [substitute](/admin/lessons/substitutes/).
 

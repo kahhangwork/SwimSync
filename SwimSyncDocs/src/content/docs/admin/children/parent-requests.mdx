@@ -4,6 +4,7 @@ description: Check that a child on your list belongs to the parent who is asking
 sidebar:
   order: 3
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 When a parent adds a child who looks like one already on your list, SwimSync asks you before linking them.
@@ -19,6 +20,8 @@ When a parent adds a child who looks like one already on your list, SwimSync ask
 4. Choose which name to keep, then press **Yes, link them**.
 
 </Steps>
+
+<Screen name="parent-request" alt="A parent's details beside the child already on the list" />
 
 If it isn't their child, press **Not their child**. This happens at once, so check first. The parent can send another request or add the child as new.
 

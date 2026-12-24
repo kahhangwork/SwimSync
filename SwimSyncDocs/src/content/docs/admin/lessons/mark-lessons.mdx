@@ -4,6 +4,7 @@ description: Record who came, and know what each mark does to the family's bill.
 sidebar:
   order: 2
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 Coaches usually mark lessons in their app. Do it here when one is missed or wrong.
@@ -21,6 +22,8 @@ Coaches usually mark lessons in their app. Do it here when one is missed or wron
 5. Press **Save attendance**.
 
 </Steps>
+
+<Screen name="mark-lesson" alt="A lesson page, with the marks beside each child" />
 
 To correct an older lesson, find it in the [calendar](/admin/lessons/calendar/) and open it.
 

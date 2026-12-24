@@ -4,6 +4,7 @@ description: Set a new price or coach from the day it should start.
 sidebar:
   order: 7
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 Use this when a price goes up, a class gets a new coach, or either one was wrong. For one lesson only, [book a substitute](/admin/lessons/substitutes/).
@@ -23,6 +24,8 @@ Use this when a price goes up, a class gets a new coach, or either one was wrong
 6. Press the save button in that box. **Save Changes** is only for the other fields.
 
 </Steps>
+
+<Screen name="price-change" alt="The price box inside Edit Class, with its own save button" />
 
 For a change that starts later, come back on that day.
 

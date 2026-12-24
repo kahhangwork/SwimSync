@@ -4,6 +4,7 @@ description: Remind parents by WhatsApp, then mark invoices paid when the money 
 sidebar:
   order: 2
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 Do this after you [make the monthly invoices](/admin/money/monthly-invoices/). Parents pay your PayNow account directly, so SwimSync can't see the money arrive.
@@ -26,6 +27,8 @@ Do this after you [make the monthly invoices](/admin/money/monthly-invoices/). P
 
 </Steps>
 
+<Screen name="whatsapp-reminders" alt="The list of reminders to send" />
+
 ## Mark an invoice paid
 
 <Aside type="caution" title="Check your bank first">
@@ -41,6 +44,8 @@ The invoice is marked paid as soon as you press the button. You can't undo it on
 3. Press **Confirm payment**. For other invoices, press **Mark paid**.
 
 </Steps>
+
+<Screen name="payment-claimed" alt="An invoice a parent says they paid, with the buttons to confirm it or not" />
 
 On an overdue invoice, **Mark paid** may be in the **More actions** menu (three dots).
 

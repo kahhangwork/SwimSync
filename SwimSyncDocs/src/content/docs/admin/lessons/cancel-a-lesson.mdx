@@ -4,6 +4,7 @@ description: Call off a coming lesson for the whole class, or record one that di
 sidebar:
   order: 3
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 ## A lesson on a later day
@@ -21,6 +22,8 @@ import { Steps, Aside } from "@astrojs/starlight/components";
 5. Press **Cancel the lesson**.
 
 </Steps>
+
+<Screen name="cancel-lesson" alt="The box that asks for a reason before a lesson is cancelled" />
 
 Nobody is charged and there is nothing to mark. Parents see the lesson crossed out in the app.
 

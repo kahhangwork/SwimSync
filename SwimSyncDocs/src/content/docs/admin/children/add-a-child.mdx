@@ -4,6 +4,7 @@ description: Add a child before their parent signs up, then invite the parent.
 sidebar:
   order: 2
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 Use this for a child who is already swimming but whose parent has no account yet. For a child trying one lesson, [book a trial](/admin/lessons/trials/) instead.
@@ -21,6 +22,8 @@ Use this for a child who is already swimming but whose parent has no account yet
 5. Press **Add student** at the bottom.
 
 </Steps>
+
+<Screen name="add-student" alt="The Add a student form" />
 
 The child is in the class straight away, and the coach can mark them.
 

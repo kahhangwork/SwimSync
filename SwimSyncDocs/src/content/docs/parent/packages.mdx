@@ -4,6 +4,7 @@ description: Pay for several lessons at once and see how many are left.
 sidebar:
   order: 6
 ---
+import Screen from "../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 A package is a set of lessons paid for in one go. You'll see this only if your school sells them.
@@ -23,6 +24,8 @@ A package is a set of lessons paid for in one go. You'll see this only if your s
 5. Pay, then press **I've paid** and **Yes, I've paid**.
 
 </Steps>
+
+<Screen name="parent-buy-package" alt="A package with its price, price per lesson and time to use it" />
 
 The lessons are ready to use once the school confirms your payment.
 

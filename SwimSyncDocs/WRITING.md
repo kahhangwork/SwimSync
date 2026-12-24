@@ -61,6 +61,26 @@ Only for a real risk.
 Link to other guides like `[mark lessons](/admin/lessons/mark-lessons/)`.
 If a guide needs a certain role, say so in one line near the end: "You need Edit on Billing & payments."
 
+## Pictures
+
+The pictures show a made-up school, "Demo Swim School". Never use a picture of a real school.
+
+1. Start SwimSync on this Mac, as in `LOCAL_DEV_GUIDE.md`. Make sure no other session is using the database.
+2. Run `npm run pictures` here. It adds the made-up school, takes every picture again and removes the school.
+3. Look at every new picture before you commit it. Every PayNow QR must be covered by the word "Sample".
+
+If the apps use other ports, set `ADMIN_URL` and `EXPO_URL` first.
+
+Add a picture to a guide like this, after the last step:
+
+```mdx
+import Screen from "../../../../components/Screen.astro";
+
+<Screen name="book-trial" alt="The Book a trial form" />
+```
+
+To add a new picture, add a step to `pictures/take.mjs`.
+
 ## The guides
 
 - `/parent/`: get-started, add-a-child, lessons, cant-make-it, pay, packages, invite-a-friend, your-account

@@ -4,6 +4,7 @@ description: Book one lesson for a new child, mark it, then put them in a class.
 sidebar:
   order: 5
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 A trial is one lesson for a child who isn't in a class.
@@ -12,13 +13,15 @@ A trial is one lesson for a child who isn't in a class.
 
 1. Open **Students → Trials** and press **Book a trial**.
 
-2. Choose the **Class**, then the **Lesson**.
+2. Choose the **Class**, then the **Lesson**. The list starts with past lessons, so check the date.
 
 3. Choose a child already in SwimSync. For a new child, type their name, choose the **Gender** and type the parent's phone number.
 
 4. Press **Book the trial**.
 
 </Steps>
+
+<Screen name="book-trial" alt="The Book a trial form" />
 
 The coach sees the child on that lesson only.
 

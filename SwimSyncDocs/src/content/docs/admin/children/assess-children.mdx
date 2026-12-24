@@ -4,6 +4,7 @@ description: Grade a class's skills and move children up a level.
 sidebar:
   order: 7
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 Each child is graded on the skills in their level. Set up [levels, skills and grades](/admin/set-up/levels/) first.
@@ -21,6 +22,8 @@ Each child is graded on the skills in their level. Set up [levels, skills and gr
 5. Press **Done painting (Esc)** when you finish.
 
 </Steps>
+
+<Screen name="assessment" alt="The assessment grid, with a grade for each child and skill" />
 
 Grades save by themselves. Older grades are grey, with their date.
 

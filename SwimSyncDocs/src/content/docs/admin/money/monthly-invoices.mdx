@@ -4,6 +4,7 @@ description: Bill a month once it has ended and every lesson is marked.
 sidebar:
   order: 1
 ---
+import Screen from "../../../../components/Screen.astro";
 import { Steps, Aside } from "@astrojs/starlight/components";
 
 Do this at the start of each month, for the month before. SwimSync doesn't make invoices by itself. They are made when you press the button.
@@ -25,6 +26,8 @@ Each family gets one invoice a month for all their children. You can't add a les
 5. Read the result on the card. Then check a few invoices in the list below.
 
 </Steps>
+
+<Screen name="invoices-before" alt="The card for the month, with every lesson marked" />
 
 When everything is billed, the month closes by itself.
 

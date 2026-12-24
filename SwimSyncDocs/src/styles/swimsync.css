@@ -53,3 +53,12 @@
 .hero {
   padding-block: 2rem 1.5rem;
 }
+
+.sl-markdown-content img.screen {
+  border: 1px solid var(--sl-color-gray-5);
+  border-radius: 0.5rem;
+  display: block;
+  height: auto;
+  margin-block: 1.25rem;
+  max-width: 100%;
+}
