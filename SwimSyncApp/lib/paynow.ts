@@ -28,6 +28,10 @@ export function crc16(input: string): string {
   return crc.toString(16).toUpperCase().padStart(4, "0");
 }
 
+function plainLetters(text: string): string {
+  return text.replace(/[\u2018\u2019]/g, "'").normalize("NFKD").replace(/[^\x20-\x7e]/g, "").trim();
+}
+
 export function buildPayNowPayload(opts: PayNowPayloadOpts): string {
   const { proxyType, amount, merchantName, reference, expiry } = opts;
   const proxyValue = opts.proxyValue.trim();
@@ -45,8 +49,8 @@ export function buildPayNowPayload(opts: PayNowPayloadOpts): string {
   if (ref.length < 1 || ref.length > 25) {
     throw new Error("paynow: reference must be 1-25 chars (EMV Tag 62 limit)");
   }
-  const name = merchantName.trim().slice(0, 25);
-  if (name === "") throw new Error("paynow: blank merchant name");
+  if (merchantName.trim() === "") throw new Error("paynow: blank merchant name");
+  const name = plainLetters(merchantName).slice(0, 25).trim() || "NA";
   if (expiry !== undefined && !/^\d{8}$/.test(expiry)) {
     throw new Error("paynow: expiry must be YYYYMMDD");
   }

@@ -2,10 +2,11 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import QRCode from "qrcode";
 import { buildPayNowPayload, selectPayNowProxy } from "@/lib/paynow";
+import { qrPicture } from "@/lib/qrPicture";
 import { useAppStore } from "@/store/useAppStore";
 import { fetchInvoiceForPay, fetchPackageForPay } from "../dao/family.repo";
 import { claimInvoicePaid, claimPackagePaid } from "../dao/family.rpc";
-import { copyText } from "./copyText";
+import { copyText, savePicture } from "./copyText";
 
 export type PayInfo = {
   amount: number;
@@ -28,18 +29,16 @@ async function readPay({ bill, id }: Pick<Source, "bill" | "id">): Promise<PayIn
   const amount = Number(row.amount);
   const proxy = selectPayNowProxy(row.tenants);
   let qr: string | null = null;
-  if (Platform.OS === "web" && proxy && row.reference_number && amount > 0) {
+  if (proxy && row.reference_number && amount > 0) {
     try {
-      qr = await QRCode.toDataURL(
-        buildPayNowPayload({
-          proxyType: proxy.type,
-          proxyValue: proxy.value,
-          amount,
-          merchantName: row.tenants.display_name,
-          reference: row.reference_number,
-        }),
-        { width: 512, margin: 2 }
-      );
+      const payload = buildPayNowPayload({
+        proxyType: proxy.type,
+        proxyValue: proxy.value,
+        amount,
+        merchantName: row.tenants.display_name,
+        reference: row.reference_number,
+      });
+      qr = Platform.OS === "web" ? await QRCode.toDataURL(payload, { width: 512, margin: 2 }) : qrPicture(payload);
     } catch {
       qr = null;
     }
@@ -102,5 +101,15 @@ export function usePay(source: Source, reload: () => Promise<unknown>) {
     showToast(copied ? "PayNow ID copied." : `PayNow ID: ${info.payId}`, copied ? "success" : "info");
   }
 
-  return { info, failed, saving, claim, copyId };
+  async function saveQr(): Promise<string | null> {
+    if (!info?.qr) return null;
+    const saved = await savePicture(info.qr, info.reference ?? "paynow");
+    if (saved === "in photos") showToast("QR saved to your photos.", "success");
+    const instead = info.payId ? "Or copy the PayNow ID and type in the amount and reference." : "";
+    if (saved === "refused") return `SwimSync can't save to your photos. Allow it in your phone's settings, then try again. ${instead}`.trim();
+    if (saved === "failed") return `The QR could not be saved. Try again. ${instead}`.trim();
+    return null;
+  }
+
+  return { info, failed, saving, claim, copyId, saveQr };
 }

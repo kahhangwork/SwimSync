@@ -2354,3 +2354,10 @@ All three in CI; every case was red on the code before its fix.
 - **Who sees what (pgTAP):** `class_price_access` (who may read or write a class price, and in Change history), `family_reads` (the parent's own prices and the name of the coach who taught), `history_table`, `class_table`. `historyLabels.drift.test.ts` keeps the words
   Change history searches equal to the words it shows.
 - **Two sessions at once** were run by hand for the locks: disable against Generate, *Mark paid* against a payroll run, Restore against voiding a credit note, cancel against a mark.
+
+### 2026-12-25 — phone tests
+
+- **`scripts/phone-tests.sh android|ios`** (Maestro flows in `SwimSyncApp/.maestro/`, own family `a10e0000-`): the first tests of the app outside a browser. `add-child` picks 14 March
+  in the phone's own picker and reads the birthday back from the database, in any `--zone` (on 25 December the iPhone app was seen running 13 hours ahead for Auckland; the script itself does not check that). `pay` scans the QR on the screen and the one saved to Photos. Commands: `LOCAL_DEV_GUIDE.md`.
+- **Not covered on a phone:** the coach's screens, and "I've paid". A real store build is not covered either: Expo Go asks for photo access under its own name.
+- **Unit:** `PhonePay.test.tsx` and `DateField.test.tsx` run as iPhone, Android and web. `lib/qrPicture.test.ts` unpacks the drawn QR and compares every square with the QR library's.

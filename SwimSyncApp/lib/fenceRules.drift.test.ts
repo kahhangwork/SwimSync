@@ -118,10 +118,31 @@ describe("fence rules — the purge's comment rules, as checks", () => {
     assertNone(offenders, "Each feature binds its own dao/; a second feature's binding is a second owner of the same call.");
   });
 
-  it("sharing uses the web APIs: no Share.share and no expo-clipboard", () => {
+  it("sharing uses the web APIs: no Share.share", () => {
     assertNone(hits(ALL, /\bShare\.share\(/), "Share.share is a no-op or an error on RN-web; referralShare uses navigator.share / navigator.clipboard.");
-    const pkg = JSON.parse(readFileSync(join(APP, "package.json"), "utf8"));
-    expect(Object.keys({ ...pkg.dependencies, ...pkg.devDependencies })).not.toContain("expo-clipboard");
+  });
+
+  const PHONE_ONLY: Record<string, string> = {
+    "expo-clipboard": "features/family/domain/copyText.ts",
+    "expo-media-library": "features/family/domain/copyText.ts",
+    "@react-native-community/datetimepicker": "components/ui/DateField.tsx",
+  };
+
+  it.each(Object.entries(PHONE_ONLY))("%s loads on a phone only: one file may name it, with require() behind a platform branch", (pkg, home) => {
+    const name = pkg.replace(/[/.]/g, "\\$&");
+    const inHome = ALL.filter((s) => s.file === home);
+    expect(inHome).toHaveLength(1);
+    assertNone(
+      hits(ALL.filter((s) => s.file !== home), new RegExp(`["'\`]${name}(/[^"'\`]*)?["'\`]`)),
+      `Only ${home} may use ${pkg}. A second user can load it on the live web app.`
+    );
+    const { code } = inHome[0];
+    const uses = [...code.matchAll(new RegExp(`(\\brequire\\(|\\btypeof import\\()?["'\`]${name}(/[^"'\`]*)?["'\`]`, "g"))];
+    const depthAt = (index: number) => code.slice(0, index).split("{").length - code.slice(0, index).split("}").length;
+    const loose = uses.filter((m) => !m[1] || depthAt(m.index ?? 0) < 1).map((m) => `${home}:${lineOf(code, m.index ?? 0)}  ${m[0]}`);
+    assertNone(loose, `Load ${pkg} with require() inside a function, in its phone branch. The top of the file runs on the web too.`);
+    const all = uses.length;
+    if (all > 0) expect(inHome[0].code).toMatch(/Platform\.OS\s*[!=]==\s*"web"/);
   });
 
   it("Alert.alert appears only inside lib/confirm.ts, behind a platform branch (it does nothing on web)", () => {
