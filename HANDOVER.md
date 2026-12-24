@@ -384,12 +384,9 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **Sign in to the live admin panel** and press one thing that changes a badge, such as approving a parent request. v1.3.1 changed the connection every admin page uses, and it was checked live signed out only. To go back: v1.3.0 is `398f590e`, no database step.
-2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
+1. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
 
 ### Can be picked up now
-
-**High priority (user, 2026-12-24): the two security gaps** at the top of `BACKLOG.md`'s build order. Both need a migration: live by 30 December, or after December is billed. Each needs the user's go-ahead.
 
 1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
 
@@ -412,7 +409,7 @@ Schools should not upload a logo until December's invoices are out.
 
 The user authorised one manual run, now complete. No dispatch or rerun without fresh authority.
 
-1. The last commits on a billing path shipped with v1.3.0 (`398f590e`), and `20261224000500` is the newest migration. They need a green full run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
+1. The last commits on a billing path shipped with v1.3.0 (`398f590e`), and three migrations through `20261224000800` followed with v1.3.2. They need a green full run before December is billed. A full sweep the user asks for by hand counts, a single driver does not.
 
 **Billing release limits.** On Dec 22 the user moved the freeze to 2027-01-01, the earliest day December can be billed. [Standing rule S1](docs/plans/COMMENT_PURGE_PLAN.md) holds the limits: the last billing push, then a green nightly, then the final checks, then billing. Never bypass the freeze. Only the user changes `scripts/billing-freeze.txt`.
 
@@ -435,7 +432,7 @@ All migrations and even tests under Packages match `scripts/lib/billing-paths.tx
 Follow [verification](01_SESSION_WORKFLOW.md#verification) and [post-deploy regression](01_SESSION_WORKFLOW.md#post-deploy-nightly).
 For December billing, S1 says which manual runs count.
 
-**Production** · All 248 migrations through `20261224000500` verified on 2026-12-24. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
+**Production** · All 251 migrations through `20261224000800` verified on 2026-12-24. Wave 6's A/B rollbacks are VOID as written (banner in each) — the column they read is gone.
 **`supabase migration list --remote` is the fact (bare = LOCAL on CLI v3, §7.405); a prose status is a hint.**
 
 > **Cron-gated follow-ups stay parked** (reminders remain manual): reward-expiry nudge, unprompted
