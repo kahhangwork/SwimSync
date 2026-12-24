@@ -59,9 +59,10 @@ function PayNotes() {
     <SettingsCard>
       <div className="space-y-2 px-4 py-3.5 text-body text-ink-secondary">
         <div className="flex items-center">
-          <p>Coaches earn pay when anyone attends. They earn no pay if everyone is absent or the coach cancels.</p>
+          <p>Coaches earn pay when anyone attends. If no child came or it rained, the coach is asked if they were there, and Yes pays. They earn no pay if the lesson was cancelled.</p>
           <InfoTip about="lesson pay" text="You can override a single session. Expand a payout to see cover and shadow lessons." />
         </div>
+        <p>Coaches are asked about lessons from 1 Jan 2027. Before that, the rain setting above decides, and a lesson with every child absent pays nothing.</p>
         <p>Substitutes and shadow coaches earn their own rates. The replaced coach receives no pay for that lesson.</p>
         <p>
           Each coach&apos;s rate is on <Link href="/coaches" className="text-primary underline">Coaches</Link>.
