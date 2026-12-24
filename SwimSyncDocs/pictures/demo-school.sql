@@ -102,7 +102,7 @@ BEGIN
     IF child.class IS NOT NULL THEN
       INSERT INTO student_class_enrolments (student_id, class_id, enrolled_at)
       VALUES (sid, ('de300000-0000-0000-0000-0000000000' || child.class)::uuid,
-              (CASE WHEN child.id = 'd8' THEN today - 6 ELSE first END)::timestamp AT TIME ZONE 'Asia/Singapore');
+              (CASE WHEN child.id = 'd8' THEN greatest(today - 6, date_trunc('month', today)::date) ELSE first END)::timestamp AT TIME ZONE 'Asia/Singapore');
     END IF;
   END LOOP;
 

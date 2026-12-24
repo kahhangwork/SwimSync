@@ -37,8 +37,7 @@ const cover = () => {
 
 const uncover = () => document.querySelectorAll("[data-sample]").forEach((e) => e.remove());
 
-async function open(kind, email) {
-  const browser = await chromium.launch({ channel: "chrome" });
+async function open(browser, kind, email) {
   const phone = kind === "app";
   const page = await (await browser.newContext({ viewport: phone ? { width: 390, height: 760 } : { width: 1080, height: 800 }, deviceScaleFactor: 2, isMobile: phone })).newPage();
   const base = phone ? APP : ADMIN;
@@ -57,7 +56,7 @@ async function open(kind, email) {
     if (width) await page.setViewportSize({ width, height: 800 });
     await page.waitForTimeout(400);
     await page.evaluate(cover);
-        const size = page.viewportSize();
+    const size = page.viewportSize();
     const x = phone || menu ? 0 : await page.locator("aside, nav").first().evaluate((e) => e.getBoundingClientRect().right);
     const box = target ? await target.boundingBox() : { x, y: 0, width: size.width - x, height: size.height };
     const png = await page.screenshot({ clip: { ...box, height: Math.min(box.height, height ?? box.height) } });
@@ -73,12 +72,21 @@ async function open(kind, email) {
     await page.waitForURL((u) => !u.pathname.endsWith("/login"), { timeout: 30000 });
     await page.waitForTimeout(1500);
   }
-  return { browser, page, press, go, shot, dialog: page.locator(".shadow-float.z-10, [role=dialog]").locator("visible=true").last(), menu: async (row, item) => { await row.getByRole("button", { name: /more actions/i }).last().click(); await page.locator("[data-row-menu]").getByRole("button", { name: item, exact: true }).click(); await page.waitForTimeout(700); } };
+  return { page, press, go, shot, dialog: page.locator(".shadow-float.z-10, [role=dialog]").locator("visible=true").last(), menu: async (row, item) => { await row.getByRole("button", { name: /more actions/i }).last().click(); await page.locator("[data-row-menu]").getByRole("button", { name: item, exact: true }).click(); await page.waitForTimeout(700); } };
 }
 
 let failed = 0;
 async function as(kind, email, steps) {
-  const s = await open(kind, email);
+  const browser = await chromium.launch({ channel: "chrome" });
+  let s;
+  try {
+    s = await open(browser, kind, email);
+  } catch (e) {
+    failed++;
+    console.error(`✗ could not sign in ${email ?? kind}: ${e.message.split("\n")[0]}`);
+    await browser.close();
+    return;
+  }
   s.page.setDefaultTimeout(9000);
   for (const [name, run] of Object.entries(steps)) {
     try {
@@ -86,15 +94,20 @@ async function as(kind, email, steps) {
     } catch (e) {
       failed++;
       console.error(`✗ ${name}: ${e.message.split("\n").slice(0, 2).join(" ")}`);
-      await s.page.screenshot({ path: join(tmpdir(), `picture-failed-${name}.png`) });
+      await s.page.screenshot({ path: join(tmpdir(), `picture-failed-${name}.png`) }).catch((x) => console.error(x.message));
     }
   }
+  await browser.close();
 }
 
 const day = (n) => new Date(Date.now() + n * 864e5 + 288e5).toISOString().slice(0, 10);
 const row = (page, text) => page.locator("tr", { hasText: text });
 
 runSql("demo-school-teardown.sql");
+process.on("exit", () => {
+  if (process.env.KEEP_DEMO !== "1") runSql("demo-school-teardown.sql");
+});
+process.on("SIGTERM", () => process.exit(1));
 runSql("demo-school.sql");
 
 await Promise.all([
@@ -226,6 +239,5 @@ await as("app", "aidan@example.com", {
   pay: async ({ go, shot }) => { await go("/settings"); await shot("coach-pay-app"); },
 });
 
-if (process.env.KEEP_DEMO !== "1") runSql("demo-school-teardown.sql");
 console.log(failed ? `✗ ${failed} step(s) failed` : "✓ every picture taken");
-process.exit(failed ? 1 : 0);
+process.exitCode = failed ? 1 : 0;
