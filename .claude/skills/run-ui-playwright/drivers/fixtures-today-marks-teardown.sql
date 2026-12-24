@@ -6,6 +6,7 @@ DELETE FROM attendance        WHERE lesson_session_id IN
 DELETE FROM audit_log         WHERE tenant_id = '9a000000-0000-0000-0000-000000000001'
   OR entity_id::text LIKE '9a000000-%'
   OR entity_id IN (SELECT id FROM lesson_sessions WHERE class_id::text LIKE '9a000000-%');
+DELETE FROM absence_notices   WHERE tenant_id = '9a000000-0000-0000-0000-000000000001';
 DELETE FROM lesson_sessions   WHERE class_id::text LIKE '9a000000-%';
 DELETE FROM trial_bookings    WHERE tenant_id = '9a000000-0000-0000-0000-000000000001';
 DELETE FROM student_class_enrolments WHERE student_id::text LIKE '9a000000-%';

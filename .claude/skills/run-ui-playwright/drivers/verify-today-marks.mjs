@@ -13,7 +13,7 @@ for (const u of [EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 19;
+const EXPECTED_CHECKS = 21;
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (name) => path.join(SHOT, `today-marks-${name}.png`);
 
@@ -121,6 +121,17 @@ try {
   await markChild(card, "Tia TodayMarks", "Free trial");
   check("with the trial answered, Save says what it will save",
     (await saveLabel(card)) === "Save: 2 present, 1 free trial", await saveLabel(card));
+
+  sql(`INSERT INTO absence_notices (tenant_id, student_id, class_id, session_date, scheduled_start, source, received_at, recorded_by)
+       VALUES ('${id("01")}', '${id("d2")}', '${FIRST}', DATE '${today}', app_now() + interval '1 hour', 'school', app_now(), '${OWNER}')`);
+  await saveMarks(card);
+  const told = page.getByText(/^Not saved yet\. The school was just told that Bea TodayMarks can't come, so Absent is filled in\. Check the marks, then save again\.$/);
+  await waitForAny(told).catch(() => {});
+  check("a parent's message that arrived after the lesson was opened stops the save, fills in Absent and says why; nothing is written",
+    (await onTop(told).count()) === 1 && (await saveLabel(card)) === "Save: 1 present, 1 absent, 1 free trial" && written() === NOTHING,
+    `${await saveLabel(card)} · ${written()}`);
+  await markChild(card, "Bea TodayMarks", "Present");
+  check("the coach can still say the child came", (await saveLabel(card)) === "Save: 2 present, 1 free trial", await saveLabel(card));
   await saveMarks(card);
   await pollUntil(() => marksOf(FIRST) !== "");
   const FIRST_SAVED = "Ann:present:coach, Bea:present:coach, Tia:trial_free:coach";
