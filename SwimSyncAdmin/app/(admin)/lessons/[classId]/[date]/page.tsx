@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useLessonDetail } from "./domain/useLessonDetail";
 import { useAttendanceSave } from "./domain/useAttendanceSave";
 import { useAbsenceNotices } from "./domain/useAbsenceNotices";
+import { useMissedLessons } from "./domain/useMissedLessons";
 import { useSubstitute } from "./domain/useSubstitute";
 import { useGuestBooking } from "./domain/useGuestBooking";
 import { useCancelLesson } from "./domain/useCancelLesson";
@@ -20,6 +21,7 @@ import { CoachesPanel } from "./ui/CoachesPanel";
 import { GuestsPanel } from "./ui/GuestsPanel";
 import { CancelLessonModal } from "./ui/CancelLessonModal";
 import { HolidayConfirmModal } from "./ui/HolidayConfirmModal";
+import { MissedLessonModal } from "./ui/MissedLessonModal";
 import { BookGuestModal } from "./ui/BookGuestModal";
 import { LessonNavStrip } from "./ui/LessonNavStrip";
 import { LeaveConfirmModal } from "./ui/LeaveConfirmModal";
@@ -55,6 +57,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
   const gb = useGuestBooking({ classId, date, cls, kids: ld.kids, trialKids: ld.trialKids, reload, setSaveMsg: sv.setSaveMsg });
   const cx = useCancelLesson(classId, date, reload, sv.setSaveMsg);
   const an = useAbsenceNotices({ classId, date, ld, setSaveMsg: sv.setSaveMsg });
+  const ml = useMissedLessons({ classId, date, ld, setSaveMsg: sv.setSaveMsg });
   const busy = sv.saving || an.noticeBusy || cx.cancelBusy || sub.coachBusy || gb.bookBusy;
   const nav = useLessonNav({
     classId,
@@ -83,7 +86,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
           <NotALesson date={date} cls={cls} />
         ) : (
           <div className="grid gap-4 lg:grid-cols-3">
-            <AttendancePanel cls={cls} ld={ld} sv={sv} gb={gb} an={an} />
+            <AttendancePanel cls={cls} ld={ld} sv={sv} gb={gb} an={an} ml={ml} />
 
             <div className="space-y-4">
               <CoachesPanel ld={ld} sub={sub} />
@@ -95,6 +98,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
 
       <CancelLessonModal date={date} cls={cls} cx={cx} />
       <HolidayConfirmModal ld={ld} sv={sv} />
+      <MissedLessonModal ml={ml} labels={ld.table.labels} />
       <BookGuestModal date={date} cls={cls} ld={ld} gb={gb} />
       <LeaveConfirmModal nav={nav} />
     </div>

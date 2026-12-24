@@ -18,9 +18,8 @@ export function mayHaveIssuedCreditNote(
 ): boolean {
   for (const [studentId, next] of Object.entries(after)) {
     const prev = before[studentId] ?? null;
-    if (prev !== null && BILLABLE.includes(prev) && !BILLABLE.includes(next ?? "")) {
-      return true;
-    }
+    if (prev === null || BILLABLE.includes(next ?? "")) continue;
+    if (BILLABLE.includes(prev) || (prev === "absent" && next !== "absent")) return true;
   }
   return false;
 }

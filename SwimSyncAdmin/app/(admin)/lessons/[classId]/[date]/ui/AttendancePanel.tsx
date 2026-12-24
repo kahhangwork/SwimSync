@@ -13,9 +13,11 @@ import type { AbsenceNoticesState } from "../domain/useAbsenceNotices";
 import type { GuestBookingState } from "../domain/useGuestBooking";
 import type { ClassInfo, RosterRow } from "../types";
 import { ParentInformed } from "@/components/ui/ParentInformed";
+import type { MissedLessonsState } from "../domain/useMissedLessons";
+import { MissedLessonActions, MissedLessonTag } from "./MissedLessonActions";
 import { StatusButtons } from "./StatusButtons";
 
-export function AttendancePanel({ cls, ld, sv, gb, an }: { cls: ClassInfo; ld: LessonDetail; sv: AttendanceSaveState; gb: GuestBookingState; an: AbsenceNoticesState }) {
+export function AttendancePanel({ cls, ld, sv, gb, an, ml }: { cls: ClassInfo; ld: LessonDetail; sv: AttendanceSaveState; gb: GuestBookingState; an: AbsenceNoticesState; ml: MissedLessonsState }) {
   const { roster, notices, base, draft, setDraft, cancelled, isFuture, markability, newRowsAllowed, full, enrolledCount, guestCount, dirty } = ld;
   const { saving, saveMsg, requestSave, setAll } = sv;
   const { cancelBooking } = gb;
@@ -114,7 +116,8 @@ export function AttendancePanel({ cls, ld, sv, gb, an }: { cls: ClassInfo; ld: L
                           {r.kind === "trial" ? "Trial" : "Make-up"}
                         </Tag>
                       )}
-                      {notice && <ParentInformed receivedAt={notice.received_at} />}
+                      {notice && <ParentInformed receivedAt={notice.received_at} className="mr-2" />}
+                      <MissedLessonTag row={r} ml={ml} />
                     </td>
                     <td className="px-4 py-2">
                       <StatusButtons
@@ -144,6 +147,7 @@ export function AttendancePanel({ cls, ld, sv, gb, an }: { cls: ClassInfo; ld: L
                           Undo
                         </Button>
                       )}
+                      {!changed && <MissedLessonActions row={r} name={name} cancelled={!!cancelled} disabled={saving || dirty} ml={ml} />}
                       {r.bookingId && (
                         <button type="button" disabled={saving || dirty} onClick={() => cancelBooking(r)} className="ml-2 text-status-danger-text hover:underline disabled:opacity-50">
                           Cancel booking
@@ -161,6 +165,9 @@ export function AttendancePanel({ cls, ld, sv, gb, an }: { cls: ClassInfo; ld: L
       {dirty && roster.some(row => row.bookingId) && (
         <p className="px-4 py-2 text-body text-ink-secondary">Save or undo your marks before cancelling a booking.</p>
       )}
+      {dirty && ml.charging && (
+        <p className="px-4 py-2 text-body text-ink-secondary">Save or undo your marks before entering a message time or undoing a charge.</p>
+      )}
       {hidden > 0 && (
         <p role="status" className="px-4 py-2 text-body text-status-warning-text">
           Save attendance includes {hidden} hidden {hidden === 1 ? "change" : "changes"}.
@@ -175,6 +182,7 @@ export function AttendancePanel({ cls, ld, sv, gb, an }: { cls: ClassInfo; ld: L
         {roster.some(filled) && !saving && (
           <span className="text-label text-ink-muted">Absent is filled in because the parent informed you. Saving the lesson makes it final.</span>
         )}
+        {ml.failed && <span role="alert" className="text-label text-status-danger-text">Could not check who was charged. Reload the page.</span>}
         {saveMsg && (
           <span data-testid="save-message" className={cn("text-body", saveMsg.kind === "ok" ? "text-status-success-text" : "text-status-danger-text")}>
             {saveMsg.text}

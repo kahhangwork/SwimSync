@@ -1,4 +1,5 @@
 
+import { notifyCreditNoteEmails } from "@/lib/creditNoteEmail";
 import { supabase } from "@/lib/supabase";
 
 export function cancelLesson(classId: string, date: string, reason: string) {
@@ -35,4 +36,22 @@ export function cancelTrialBooking(bookingId: string) {
 
 export function cancelMakeupBooking(bookingId: string) {
   return supabase.rpc("cancel_makeup_booking", { p_booking_id: bookingId });
+}
+
+export function recordAbsenceMessage(studentId: string, classId: string, date: string, receivedAt: string, reason: string) {
+  return supabase.rpc("record_absence_message", {
+    p_student: studentId, p_class: classId, p_date: date, p_received_at: receivedAt, p_reason: reason,
+  });
+}
+
+export function readUndoReasons(sessionId: string) {
+  return supabase.rpc("absence_undo_reasons", { p_session: sessionId });
+}
+
+export function undoAbsenceCharge(sessionId: string, studentId: string, reason: string) {
+  return supabase.rpc("undo_absence_charge", { p_session: sessionId, p_student: studentId, p_reason: reason });
+}
+
+export function emailCreditNotes(sessionId: string) {
+  return notifyCreditNoteEmails(supabase, sessionId);
 }
