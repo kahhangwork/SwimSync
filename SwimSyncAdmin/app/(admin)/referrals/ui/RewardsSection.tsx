@@ -77,7 +77,10 @@ export function RewardsSection({
                 <Tr key={r.id}>
                   <Td className="font-medium text-ink">{r.beneficiary}</Td>
                   <Td>{kind(r)}</Td>
-                  <Td><StatusBadge status={r.label} /></Td>
+                  <Td>
+                    <StatusBadge status={r.label} />
+                    {r.onInvoice && <span className="ml-2">{r.onInvoice}</span>}
+                  </Td>
                   <Td>{formatSgStamp(r.earned_at, DMY)}</Td>
                   <Td>{r.expires_at ? formatSgStamp(r.expires_at, DMY) : "never"}</Td>
                   <Td>

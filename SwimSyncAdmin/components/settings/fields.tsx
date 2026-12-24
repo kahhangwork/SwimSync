@@ -34,13 +34,14 @@ export function SettingRow({
   );
 }
 
-export function Switch({ id, checked, onChange }: { id: string; checked: boolean; onChange: (next: boolean) => void }) {
+export function Switch({ id, checked, onChange, disabled }: { id: string; checked: boolean; onChange: (next: boolean) => void; disabled?: boolean }) {
   return (
     <button
       type="button"
       role="switch"
       id={id}
       aria-checked={checked}
+      disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn(
         "relative h-6 w-11 rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:opacity-50",

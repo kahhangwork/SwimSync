@@ -114,7 +114,12 @@ export function InvoiceTable({
                   <NameStack names={inv.student_name_list} />
                 </Td>
                 <Td>{formatBillingMonth(inv.billing_month)}</Td>
-                <Td className="text-right tabular-nums text-ink">S${inv.gross_amount.toFixed(2)}</Td>
+                <Td className="text-right tabular-nums text-ink">
+                  S${inv.gross_amount.toFixed(2)}
+                  {inv.referral_discount > 0 && (
+                    <CellInfo about={`gross for ${inv.parent_name}`} lines={[`Referral discount: −S$${inv.referral_discount.toFixed(2)}`]} />
+                  )}
+                </Td>
                 <Td className="text-right tabular-nums">
                   {inv.package_applied > 0
                     ? `−S$${inv.package_applied.toFixed(2)}`

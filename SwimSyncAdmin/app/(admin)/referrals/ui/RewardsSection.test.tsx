@@ -3,7 +3,7 @@ import { expect, it, vi } from "vitest";
 import { RewardsSection } from "./RewardsSection";
 
 const rewards = Array.from({ length: 51 }, (_, i) => ({
-  id: String(i), beneficiaryId: "family-" + i, beneficiary: "Family " + i, kind: i === 0 ? "referee_first" : "manual",
+  id: String(i), beneficiaryId: "family-" + i, beneficiary: "Family " + i, kind: i === 0 ? "referee_first" : "manual", onInvoice: null,
   status: i === 0 ? "available" : "reserved", earned_at: "2020-12-31T16:00:00." + String(i).padStart(6, "0") + "Z",
   expires_at: i === 0 ? "2021-01-31T16:00:00Z" : null, void_reason: null,
 }));
@@ -38,4 +38,9 @@ it("filters by derived expiry while preserving the stored-status void rule", asy
   click("Apply");
   click("Void");
   expect(onVoid.mock.calls).toEqual([["0"]]);
+});
+
+it("says when a reward went on a monthly invoice", () => {
+  render(<RewardsSection rewards={[{ ...rewards[0], status: "used", onInvoice: "on the Dec 2026 invoice" }, { ...rewards[1], status: "used" }]} busy={false} onVoid={vi.fn()} onGrant={vi.fn()} />);
+  expect(screen.getAllByText("on the Dec 2026 invoice")).toHaveLength(1);
 });

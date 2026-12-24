@@ -13,6 +13,7 @@ export const INVOICE_CSV_COLUMNS: CsvColumn<InvoiceRow>[] = [
   { header: "Month", value: (r) => r.billing_month },
   { header: "Gross", value: (r) => r.gross_amount },
   { header: "Package", value: (r) => r.package_applied },
+  { header: "Referral discount", value: (r) => r.referral_discount },
   { header: "Credit", value: (r) => r.credit_applied },
   { header: "Adjustment", value: (r) => r.balance_adjustment },
   { header: "Net", value: (r) => r.net_amount },

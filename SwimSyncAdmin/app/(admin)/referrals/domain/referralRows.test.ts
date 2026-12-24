@@ -35,13 +35,19 @@ describe("toReferrals / toRewards", () => {
 
   it("reward maps beneficiary and nulls the optional fields", () => {
     const [w] = toRewards([{ id: "w1", parent_id: "p1", kind: "referrer", status: "available", earned_at: "e" }] as any, names);
-    expect(w).toEqual({ id: "w1", beneficiaryId: "p1", beneficiary: "Ann", kind: "referrer", status: "available",
+    expect(w).toEqual({ id: "w1", beneficiaryId: "p1", beneficiary: "Ann", kind: "referrer", onInvoice: null, status: "available",
       earned_at: "e", expires_at: null, void_reason: null });
+  });
+
+  it("a reward says which invoice used it, or only that one did when Billing is closed to this login", () => {
+    const base = { id: "w1", parent_id: "p1", kind: "referrer", status: "used", earned_at: "e", used_invoice_id: "i1" };
+    const rows = toRewards([{ ...base, invoices: { billing_month: "2026-12" } }, { ...base, invoices: null }] as any, names);
+    expect(rows.map((r) => r.onInvoice)).toEqual(["on the Dec 2026 invoice", "on a monthly invoice"]);
   });
 });
 
 describe("displayStatus (RISK 14 — derived, no write)", () => {
-  const base: Reward = { id: "w", beneficiaryId: "p1", beneficiary: "A", kind: "referrer", status: "available",
+  const base: Reward = { id: "w", beneficiaryId: "p1", beneficiary: "A", kind: "referrer", onInvoice: null, status: "available",
     earned_at: "2020-01-01", expires_at: null, void_reason: null };
 
   it("available + past expiry reads expired", () => {

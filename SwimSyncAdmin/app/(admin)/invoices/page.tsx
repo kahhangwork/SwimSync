@@ -243,6 +243,9 @@ function InvoicesInner() {
       />
 
       <NotReceivedSaved form={list.notReceived} />
+      {list.rewardEmailFailed && (
+        <p role="alert">The payment is saved, but we couldn&apos;t email the family who referred them. If they earned a reward, they can still see it in the app.</p>
+      )}
       <InvoiceTable
         loading={list.pending}
         loadError={list.loadError}

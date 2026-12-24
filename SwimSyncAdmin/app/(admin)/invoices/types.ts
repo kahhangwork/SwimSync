@@ -14,6 +14,7 @@ export type InvoiceRow = {
   billing_month: string;
   gross_amount: number;
   package_applied: number;
+  referral_discount: number;
   credit_applied: number;
   balance_adjustment: number;
   net_amount: number;
@@ -69,7 +70,7 @@ export type PendingDebit = {
 };
 
 export type InvoiceData = Pick<Tables<"invoices">,
-  "id" | "billing_month" | "gross_amount" | "package_applied" | "credit_applied" | "balance_adjustment" |
+  "id" | "billing_month" | "gross_amount" | "package_applied" | "referral_discount" | "credit_applied" | "balance_adjustment" |
   "net_amount" | "status" | "reference_number" | "public_token" | "reminded_at" | "paid_claimed_at" | "not_received_at" | "due_date"
 > & {
   is_overdue: boolean;

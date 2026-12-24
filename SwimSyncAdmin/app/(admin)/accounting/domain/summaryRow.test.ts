@@ -25,6 +25,10 @@ describe("toSummary", () => {
     expect(s.revenue_package_refunds).toBe(150);
   });
 
+  it("maps revenue_referral_discount", () => {
+    expect(loose({ revenue_referral_discount: "25.50", wages_state: "final" })!.revenue_referral_discount).toBe(25.5);
+  });
+
   it("a withheld figure (null / missing) stays null, never 0", () => {
     const s = loose({ wages: null, wages_state: "run_payouts" })!;
     expect(s.wages).toBeNull();

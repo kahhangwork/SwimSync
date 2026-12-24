@@ -23,6 +23,7 @@ export type Reward = {
   beneficiaryId: string;
   beneficiary: string;
   kind: string;
+  onInvoice: string | null;
   status: string;
   earned_at: string;
   expires_at: string | null;

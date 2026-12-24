@@ -32,7 +32,7 @@ function validInvoice(row: InvoiceData) {
     typeof row.billing_month === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(row.billing_month) &&
     typeof row.reference_number === "string" && row.reference_number.trim() !== "" &&
     typeof row.public_token === "string" && row.public_token.trim() !== "" &&
-    [row.gross_amount, row.package_applied, row.credit_applied, row.balance_adjustment, row.net_amount]
+    [row.gross_amount, row.package_applied, row.referral_discount, row.credit_applied, row.balance_adjustment, row.net_amount]
       .every((value) => amount(value) && value < 100_000_000) &&
     (row.status === "outstanding" || row.status === "paid") &&
     calendarDate(row.due_date) && typeof row.is_overdue === "boolean" &&

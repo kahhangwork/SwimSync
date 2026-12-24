@@ -8,6 +8,7 @@ export type Summary = {
   revenue_package_refunds: number | null;
   revenue_gross: number | null;
   revenue_package_applied: number | null;
+  revenue_referral_discount: number | null;
   revenue_credit_applied: number | null;
   revenue_balance_adjustment: number | null;
   outstanding: number | null;
