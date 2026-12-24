@@ -43,6 +43,8 @@ export const boldLabels = (markdown) =>
 export const internalLinks = (markdown) =>
   [...body(markdown).matchAll(/\]\((\/[^)\s]*)\)|(?:href|link)[=:]\s*"?(\/[^"\s}]*)/g)].map((m) => m[1] ?? m[2]);
 
+const otherLinks = (markdown) => [...body(markdown).matchAll(/\]\((?!\/|https:)([^)]*)\)/g)].map((m) => m[1]);
+
 const slug = (heading) => heading.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s/g, "-");
 
 export const anchors = (markdown) => new Set([...markdown.matchAll(/^#{2,4} (.+)$/gm)].map((m) => slug(m[1])));
@@ -57,6 +59,7 @@ export function problems(guides, sourceFor) {
   return guides.flatMap(({ path, text }) => [
     ...(/^description: \S/m.test(text) || path === "/" ? [] : [`${path} has no description`]),
     ...boldLabels(text).filter((label) => !onScreen(label, sourceFor(path))).map((label) => `${path} names "${label}", which no screen shows`),
+    ...otherLinks(text).map((link) => `${path} links to ${link}, which must start with / or https:`),
     ...internalLinks(text).flatMap((link) => {
       const [page, anchor] = link.split("#");
       if (!pages.has(page)) return [`${path} links to ${link}, which is not a guide`];

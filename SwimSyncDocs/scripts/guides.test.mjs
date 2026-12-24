@@ -23,6 +23,8 @@ test("a link must reach a guide, and its heading", () => {
   assert.deepEqual(check("[x](/parent/b/) [y](/parent/b/#pay-late)"), []);
   assert.deepEqual(check("[x](/parent/c/)"), ["/parent/a/ links to /parent/c/, which is not a guide"]);
   assert.deepEqual(check("[x](/parent/b/#gone)"), ["/parent/a/ links to /parent/b/#gone, but that heading is gone"]);
+  assert.deepEqual(check("[x](../gone/) [y](https://swimsync.sg)"), ["/parent/a/ links to ../gone/, which must start with / or https:"]);
+  assert.deepEqual(check("[x](#gone)"), ["/parent/a/ links to #gone, which must start with / or https:"]);
   assert.deepEqual(internalLinks('<LinkCard href="/parent/b/" />'), ["/parent/b/"]);
 });
 
