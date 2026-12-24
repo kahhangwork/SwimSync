@@ -2344,3 +2344,12 @@ All three in CI; every case was red on the code before its fix.
   family owes S$160.00, which must still show when progress fails or never answers.
 - **`progress_updates.test.sql`** (pgTAP) and **`supabase/tests/http/progress_privacy.sh`** (over HTTP, in CI): who may read, write and share, due dates, merges and school moves.
 - **Unit:** `features/family/ParentProgress.test.tsx` puts five kinds of failure behind the money pages.
+
+### 2026-12-25 — coach pay, family billing and prices (batches 3 to 5)
+
+- **Coach pay (pgTAP):** `coach_pay_start_dates` (length, rain, late marks, *Mark paid*, a late lesson that changes coach), `shadow_and_disabled_coaches`, `stale_screens`.
+- **Family billing (pgTAP):** `holiday_restore`, `holiday_restore_pays`, `substitute_history`, `marked_guests`, `attendance_screen_saw`. **Deno:** `unclaimed.test.ts` (settled lessons, a
+  child who changed school), `seal.test.ts` (*mark saved mid-run*), `rates.test.ts` (over 1,000 prices).
+- **Who sees what (pgTAP):** `family_reads` (the parent's own prices and the name of the coach who taught), `history_table`, `class_table`. `historyLabels.drift.test.ts` keeps the words
+  Change history searches equal to the words it shows.
+- **Two sessions at once** were run by hand for the locks: disable against Generate, *Mark paid* against a payroll run, Restore against voiding a credit note, cancel against a mark.

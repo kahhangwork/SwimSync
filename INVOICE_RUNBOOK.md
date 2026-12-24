@@ -276,6 +276,8 @@ month emails it — a stale bill for a month already paid. Count first with the 
   twice, stop and escalate; do not edit invoices or balances by hand.
 - **"A class price changed while the invoices were being made"** means someone saved a price during the run. Those families
   were not billed at the old price. Press Generate again: they are billed at the new one.
+- **"An attendance mark changed while the invoices were being made"** means someone changed a mark during the run. Those
+  families were not billed for the old mark. Press Generate again: they are billed for the new one.
 - **A finished month gets "closed" (sealed).** When a run leaves every class
   marked, every parent invoiced and nothing failed, the month is recorded in
   `billing_periods` and later runs skip it with *"already_complete"*. The
