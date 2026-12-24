@@ -3,6 +3,7 @@ import { useServerTable } from "@/components/useServerTable";
 import { fetchHistoryChoices, fetchHistoryPage } from "../dao/history.repo";
 import { fetchNames } from "../dao/names.repo";
 import { nameIds } from "./auditNames";
+import { whatLabel } from "./historyRows";
 import type { AuditNames, AuditRow, HistoryColumn, HistoryQuery, HistoryScope } from "../types";
 
 const defaults: HistoryScope = { entityFilter: "All", dateFrom: "", dateTo: "" };
@@ -19,8 +20,10 @@ export function useHistory() {
     const page = await fetchHistoryPage(query, scope);
     return { ...page, summary: await fetchNames(nameIds(page.rows)) };
   }, [scope, invalidRange]);
-  const choices = useCallback((query: HistoryQuery, column: HistoryColumn) =>
-    fetchHistoryChoices(query, column, scope), [scope]);
+  const choices = useCallback(async (query: HistoryQuery, column: HistoryColumn) => {
+    const found = await fetchHistoryChoices(query, column, scope);
+    return column === "what" ? { ...found, rows: found.rows.map(row => ({ ...row, label: whatLabel(row.label) })) } : found;
+  }, [scope]);
   const table = useServerTable<AuditRow, HistoryColumn, HistoryColumn, "all", AuditNames>(initial, read, choices);
   const { query, pending, error, page } = table;
   const anyFilter = scope.entityFilter !== "All" || !!scope.dateFrom || !!scope.dateTo ||

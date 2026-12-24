@@ -513,6 +513,18 @@ describe("Payments", () => {
     expect(sent("cancelPackageRequest")).toEqual([["new-pack", "2026-12-23T09:00:00+08:00"]]);
   });
 
+  it("a paid package the school cancelled is still under Past payments, and says when it was cancelled", async () => {
+    Object.assign(mockDb.rows.packages[0], { status: "cancelled", cancelled_at: "2026-12-20T10:00:00+08:00" });
+    mockDb.rows.balances = [];
+    await open(Payments);
+    expect(screen.getByText("Cancelled")).toBeTruthy();
+    press(/^Ava's 10 lessons/);
+    expect(screen.getByText("PKG-2026-0031")).toBeTruthy();
+    expect(screen.getByText("28 Nov 2026")).toBeTruthy();
+    expect(screen.getByText("Cancelled by the school")).toBeTruthy();
+    expect(screen.getByText("20 Dec 2026")).toBeTruthy();
+  });
+
   it("the credit is the school's balance, with the reason", async () => {
     mockDb.rows.parent.parent_tenant_balances = [{ tenant_id: SCHOOL, credit_balance: 25 }];
     mockDb.rows.credits = [

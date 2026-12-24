@@ -1,11 +1,22 @@
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import * as api from "../dao/students.api";
+import { fetchStudentContact } from "../dao/students.repo";
 import type { StudentRow } from "../types";
+
+async function knownEmail(studentId: string): Promise<string | null> {
+  try {
+    const { data } = await fetchStudentContact(studentId);
+    return data?.provisional_contact_email ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export function useInvite(reload: () => Promise<void>) {
   const [inviting, setInviting] = useState<StudentRow | null>(null);
-  const [inviteEmail, setInviteEmail] = useState("");
+  const [inviteEmail, setEmail] = useState("");
+  const wanted = useRef<string | null>(null);
   const [inviteBusy, setInviteBusy] = useState(false);
   const [inviteResult, setInviteResult] = useState<string | null>(null);
   const [inviteSent, setInviteSent] = useState(false);
@@ -43,12 +54,22 @@ export function useInvite(reload: () => Promise<void>) {
   }
 
   function open(student: StudentRow) {
+    wanted.current = student.id;
     setInviting(student);
-    setInviteEmail("");
+    setEmail("");
     setInviteResult(null);
+    void knownEmail(student.id).then((known) => {
+      if (known && wanted.current === student.id) setEmail(known);
+    });
+  }
+
+  function setInviteEmail(typed: string) {
+    wanted.current = null;
+    setEmail(typed);
   }
 
   function close() {
+    wanted.current = null;
     setInviting(null);
     setInviteSent(false);
     setInviteResult(null);

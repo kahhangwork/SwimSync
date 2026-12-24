@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWhen, KIND_LABEL } from "./historyRows";
+import { entityLabel, formatWhen, KIND_LABEL, whatLabel } from "./historyRows";
 
 describe("formatWhen", () => {
   it("renders an instant in Singapore time regardless of the browser zone", () => {
@@ -21,5 +21,13 @@ describe("KIND_LABEL", () => {
       deleted: "Removed",
       unknown: "—",
     });
+  });
+});
+
+describe("the type of thing changed", () => {
+  it("is named the way the screens name it, and an unknown type is shown as stored", () => {
+    expect(["lesson_session", "ParentTenant", "Tenant", "parent_package", "Student", "new_kind"].map(entityLabel))
+      .toEqual(["Lesson", "Family", "Business", "Package", "Student", "new_kind"]);
+    expect(["Changed lesson_session", "Created ParentTenant", "— Class"].map(whatLabel)).toEqual(["Changed Lesson", "Created Family", "— Class"]);
   });
 });

@@ -1,5 +1,5 @@
 import React from "react";
-import { act, fireEvent, render, screen } from "@testing-library/react-native";
+import { act, fireEvent, render, renderHook, screen } from "@testing-library/react-native";
 
 const mockDao = { fetchChildren: jest.fn(), fetchDueCount: jest.fn() };
 jest.mock("./dao/progress.rpc", () => ({
@@ -24,6 +24,7 @@ jest.mock("expo-router", () => {
 
 import StudentsScreen from "@/app/(coach)/students/index";
 import { useAppStore } from "@/store/useAppStore";
+import { useChildren } from "./domain/useChildren";
 
 const kid = (id: string, full_name: string, days_late: number | null, last: string | null = null) => ({
   student_id: id,
@@ -106,4 +107,34 @@ it("the list and the tab's number are read again each time Students opens", asyn
   await act(async () => mockFocus());
   expect(useAppStore.getState().updatesDue).toBe(1);
   expect(screen.queryByText("Ava Sample")).toBeNull();
+});
+
+it("coming back after sending an update, that child is no longer late while the list is still loading", async () => {
+  const childPage = renderHook(() => useChildren());
+  await open();
+  let release: (v: unknown) => void = () => {};
+  mockDao.fetchChildren.mockReturnValue(new Promise((r) => (release = r)));
+  await act(async () => {
+    void childPage.result.current.restart("ava");
+    mockFocus();
+  });
+  expect(screen.queryByText("4 weeks late")).toBeNull();
+  expect(screen.getByText("Ava Sample")).toBeTruthy();
+  expect(screen.getByText("Due today")).toBeTruthy();
+  await act(async () => release(answer([kid("ava", "Ava Sample", 1), kid("emma", "Emma Sample", 0)])));
+  expect(screen.getByText("1 day late")).toBeTruthy();
+});
+
+it("a list asked for before the update was sent never brings the old lateness back", async () => {
+  const childPage = renderHook(() => useChildren());
+  await open();
+  let early: (v: unknown) => void = () => {};
+  mockDao.fetchChildren.mockReturnValueOnce(new Promise((r) => (early = r))).mockReturnValue(new Promise(() => {}));
+  await act(async () => mockFocus());
+  await act(async () => {
+    void childPage.result.current.restart("ava");
+  });
+  await act(async () => early(answer([kid("ava", "Ava Sample", 28), kid("emma", "Emma Sample", 0)])));
+  expect(screen.queryByText("4 weeks late")).toBeNull();
+  expect(screen.getByText("Due today")).toBeTruthy();
 });

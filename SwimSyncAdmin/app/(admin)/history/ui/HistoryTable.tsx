@@ -4,7 +4,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Person } from "@/components/ui/Person";
 import { diffSnapshots, formatAuditValue, actorLabel } from "../domain/auditDiff";
 import { distinctNames, subjectName, withNames } from "../domain/auditNames";
-import { formatWhen, KIND_LABEL } from "../domain/historyRows";
+import { entityLabel, formatWhen, KIND_LABEL } from "../domain/historyRows";
 import type { AuditNames, AuditRow } from "../types";
 
 type Props = { sort?: TableSort<AuditRow>; rows: AuditRow[]; names?: AuditNames; loading: boolean; anyFilter: boolean };
@@ -51,7 +51,7 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
                   <span className="font-medium text-ink" title={r.action}>
                     {KIND_LABEL[diff.kind]}
                   </span>{" "}
-                  <span className="text-ink-muted">{r.entity_type}</span>
+                  <span className="text-ink-muted">{entityLabel(r.entity_type)}</span>
                 </Td>
                 <Td>
                   {subject && <><span title={r.entity_id}>{subject}</span> · </>}
@@ -59,7 +59,7 @@ export function HistoryTable({ sort, rows, names = {}, loading, anyFilter }: Pro
                     r.action
                   ) : (
                   <FirstOfMany
-                    about={`changes to ${r.entity_type}`}
+                    about={`changes to ${entityLabel(r.entity_type)}`}
                     items={diff.changes.map((c) => {
                       const [from, to] = [c.from, c.to].map((value) => {
                         const stored = formatAuditValue(value);

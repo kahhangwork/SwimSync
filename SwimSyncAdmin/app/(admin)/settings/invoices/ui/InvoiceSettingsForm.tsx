@@ -15,17 +15,15 @@ export function InvoiceSettingsForm() {
     <SettingsForm form={form} usedIn={{ href: "/invoices", label: "Monthly invoices" }} notes={<PayNowNotes />}>
       <Example>{v && invoiceExample(v, todayInSg())}</Example>
       <SettingsCard title="When invoices go out">
-        <SettingRow label="Send invoices automatically" hint="Bills the month before">
-          {(id) => <Switch id={id} checked={v?.auto_invoice_enabled ?? false} onChange={(on) => form.set("auto_invoice_enabled", on)} />}
-        </SettingRow>
-        <FieldRow
-          id="run-day"
-          label="Send from day"
-          hint={v?.auto_invoice_enabled ? "From 1 to 28" : "From 1 to 28. No effect while automatic billing is off"}
-        >
-          <NumberField id="run-day" min={1} max={28} value={v?.invoice_run_day ?? null} onChange={(n) => form.set("invoice_run_day", n)} />
-          of the month
-        </FieldRow>
+        <fieldset disabled className="min-w-0 divide-y divide-divider">
+          <SettingRow label="Send invoices automatically" hint="Automatic billing isn't available yet. Make the invoices yourself on Monthly invoices">
+            {(id) => <Switch id={id} checked={v?.auto_invoice_enabled ?? false} onChange={(on) => form.set("auto_invoice_enabled", on)} />}
+          </SettingRow>
+          <FieldRow id="run-day" label="Send from day" hint="Only for automatic billing">
+            <NumberField id="run-day" value={v?.invoice_run_day ?? null} onChange={(n) => form.set("invoice_run_day", n)} />
+            of the month
+          </FieldRow>
+        </fieldset>
         <FieldRow id="payment-days" label="Days to pay" hint="After this an unpaid invoice shows as Overdue. New invoices only">
           <NumberField id="payment-days" min={1} max={90} value={v?.invoice_payment_days ?? null} onChange={(n) => form.set("invoice_payment_days", n)} />
           days

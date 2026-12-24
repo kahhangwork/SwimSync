@@ -63,8 +63,6 @@ it("doesn't count an old, untidy number as a change until it is edited", async (
 });
 
 it.each<[string, () => void, Partial<InvoiceSettings>, Partial<InvoiceSettings>]>([
-  ["automatic billing", () => fireEvent.click(auto()), { auto_invoice_enabled: false }, { auto_invoice_enabled: true }],
-  ["the billing day", () => type("run-day", "12"), { invoice_run_day: 12 }, { invoice_run_day: 7 }],
   ["days to pay", () => type("payment-days", "21"), { invoice_payment_days: 21 }, { invoice_payment_days: 14 }],
   ["the UEN", () => type("paynow-uen", " T12LL3456A "), { paynow_uen: "T12LL3456A", paynow_mobile: "91234567" }, { paynow_uen: "201403121W", paynow_mobile: "91234567" }],
   ["the mobile", () => type("paynow-mobile", "+65 9876 5432"), { paynow_uen: "201403121W", paynow_mobile: "98765432" }, { paynow_uen: "201403121W", paynow_mobile: "91234567" }],
@@ -95,9 +93,6 @@ it("Discard brings the saved number back", async () => {
 });
 
 it.each([
-  ["run-day", "0", /billing day as a whole number from 1 to 28/],
-  ["run-day", "29", /billing day as a whole number from 1 to 28/],
-  ["run-day", "", /billing day as a whole number from 1 to 28/],
   ["payment-days", "0", /days to pay as a whole number from 1 to 90/],
   ["payment-days", "91", /days to pay as a whole number from 1 to 90/],
 ])("refuses %s %j instead of changing it to something allowed", async (id, value, message) => {
@@ -122,13 +117,26 @@ it("warns about a mobile that can't make a QR code when there is no UEN, but sti
   expect(screen.getByText(/isn't 8 digits/)).toBeTruthy();
 });
 
-it("says what the choices do, on and off", async () => {
+it.each([true, false])("shows automatic billing saved as %s and its day, but neither can be changed", async (saved) => {
+  db.auto_invoice_enabled = saved;
   await open();
-  expect(example()).toMatch(/never bills a month before day 7 of the next one/);
-  expect(screen.queryByText(/No effect while automatic billing is off/)).toBeNull();
+  expect(screen.getByText(/Automatic billing isn't available yet/)).toBeTruthy();
+  expect(example()).toMatch(/^Invoices are made when you press Generate invoices/);
+  expect([auto().matches(":disabled"), at("run-day").matches(":disabled"), at("payment-days").matches(":disabled")]).toEqual([true, true, false]);
   fireEvent.click(auto());
-  expect(example()).toMatch(/^Invoices go out when you press Generate Invoices/);
-  expect(screen.getByText(/No effect while automatic billing is off/)).toBeTruthy();
+  type("run-day", "12");
+  expect([auto().getAttribute("aria-checked"), at("run-day").value, bar()]).toEqual([String(saved), "7", null]);
+});
+
+it("a change to automatic billing left unsaved before it was locked is dropped, never saved", async () => {
+  sessionStorage.setItem("swimsync-settings:u1:t1:invoices", JSON.stringify({
+    auto_invoice_enabled: { base: { auto_invoice_enabled: true }, mine: { auto_invoice_enabled: false } },
+    invoice_payment_days: { base: { invoice_payment_days: 14 }, mine: { invoice_payment_days: 21 } },
+  }));
+  await open();
+  expect([auto().getAttribute("aria-checked"), at("payment-days").value]).toEqual(["true", "21"]);
+  await press("Save changes");
+  expect(h.save.mock.calls).toEqual([["t1", { invoice_payment_days: 21 }, { invoice_payment_days: 14 }]]);
 });
 
 it("shows a role that can only view the values, locked, with the PayNow help still open to it", async () => {
@@ -159,10 +167,10 @@ it("asks when someone else changed the same setting first", async () => {
 it("says so when a save is refused, and keeps what was typed", async () => {
   h.save.mockResolvedValue({ data: null, error: { message: "not allowed" }, status: 403 });
   await open();
-  type("run-day", "12");
+  type("payment-days", "21");
   await press("Save changes");
-  expect(screen.getByRole("alert").textContent).toBe("Not saved: Billing day (not allowed)");
-  expect(at("run-day").value).toBe("12");
+  expect(screen.getByRole("alert").textContent).toBe("Not saved: Days to pay (not allowed)");
+  expect(at("payment-days").value).toBe("21");
 });
 
 it("shows no values at all when they can't be loaded", async () => {

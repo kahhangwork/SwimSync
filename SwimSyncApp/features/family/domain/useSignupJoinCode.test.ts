@@ -3,9 +3,12 @@ import { useSignupJoinCode } from "./useSignupJoinCode";
 
 const mockClear = jest.fn(async (_id: string) => ({ error: null }));
 const mockJoin = jest.fn();
+const mockTerms = jest.fn();
 jest.mock("../dao/family.repo", () => ({
   fetchSignupJoinCode: async () => ({ data: { id: "parent-1", signup_join_code: "SWIM-4821" } }),
   clearSignupJoinCode: (id: string) => mockClear(id),
+  fetchReferralTerms: (id: string) => mockTerms(id),
+  fetchProducts: async (ids: string[]) => ({ data: ids.map(() => ({ referral_discount_type: null, referral_discount_value: null })), error: null }),
 }));
 jest.mock("../dao/family.rpc", () => ({ joinTenantByCode: (code: string) => mockJoin(code) }));
 jest.mock("@/lib/supabase", () => {
@@ -53,4 +56,17 @@ it("a join that breaks off half way is said out loud, never left silent", async 
   mockClear.mockRejectedValueOnce(new TypeError("Failed to fetch"));
   const { showToast } = await run({ data: [{ display_name: "Marcus", referred: false }], error: null });
   expect(showToast).toHaveBeenCalledWith(expect.stringMatching(/Reopen the app/), "error");
+});
+
+const terms = { referral_enabled: true, referral_discount_type: "percent", referral_discount_value: 10 };
+it.each([
+  ["every package gives one", { data: terms, error: null }, "Joined Marcus. Your first package is discounted!"],
+  ["referrals are off", { data: { ...terms, referral_enabled: false }, error: null }, "Joined Marcus."],
+  ["the school's terms can't be read", { data: null, error: { message: "down" } }, "Joined Marcus."],
+])("a friend's code promises a discount only when it is true: %s", async (_name, answer, said) => {
+  mockTerms.mockResolvedValue(answer);
+  const { showToast, loadData } = await run({ data: [{ tenant_id: "t1", display_name: "Marcus", referred: true }], error: null });
+  expect(mockTerms).toHaveBeenCalledWith("t1");
+  expect(showToast.mock.calls).toEqual([[said, "success"]]);
+  expect(loadData).toHaveBeenCalledTimes(1);
 });

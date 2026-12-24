@@ -20,7 +20,7 @@ export function InviteModal({ invite }: { invite: InviteState }) {
         </p>
         <label className="block">
           <span className="text-label font-semibold text-ink-secondary">
-            Parent&apos;s email <span className="font-normal">(optional)</span>
+            Parent&apos;s email
           </span>
           <input
             type="email"

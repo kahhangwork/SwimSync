@@ -52,6 +52,7 @@ export function lessonMarkability(opts: {
     classTitle: opts.classTitle,
     sessionExists: opts.sessionExists,
     windowFloor: opts.windowFloor,
+    reader: "admin",
   });
 }
 
