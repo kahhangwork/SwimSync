@@ -8,12 +8,13 @@ FIND_TRIES="${FIND_TRIES:-30}"
 
 usage() {
   cat <<'USAGE'
-usage: scripts/browser-tests.sh [--on github|mac] <name> [<name>...]
+usage: scripts/browser-tests.sh [--on github|mac] [--my-turn] <name> [<name>...]
        scripts/browser-tests.sh --default [github|mac]
 
 Runs 1 to 15 chosen browser tests.
   github  Pushes this branch to the PUBLIC repo and tests the commit there, on up to 5 machines. Uses no local database.
-  mac     Tests what your dev servers serve here, uncommitted edits included, and resets the shared local database before each test. Take turns.
+  mac     Tests what your dev servers serve here, uncommitted edits included, and resets the shared local database before each test.
+          While other worktrees exist it needs --my-turn: say it only after agreeing a turn with their sessions.
 --default shows or sets where a run goes when --on is not given. Every worktree shares it.
 An unreleased security fix must use --on mac.
 
@@ -24,7 +25,7 @@ USAGE
 refuse() { echo "✗ $1" >&2; exit 2; }
 no_answer() { echo "✗ cannot say: $1" >&2; echo "  To run on the Mac instead, when the local database is free: --on mac" >&2; exit 3; }
 
-on="" names=()
+on="" my_turn=0 names=()
 while (($#)); do
   case "$1" in
     -h|--help) usage; exit 0 ;;
@@ -36,6 +37,7 @@ while (($#)); do
         *) refuse "--default takes github or mac" ;;
       esac ;;
     --on) on="${2:-}"; [[ -n "$on" ]] || refuse "--on takes github or mac"; shift 2 ;;
+    --my-turn) my_turn=1; shift ;;
     -*) usage >&2; exit 2 ;;
     *) names+=("$1"); shift ;;
   esac
@@ -54,7 +56,8 @@ if [[ "$on" == mac ]]; then
   busy="$(pgrep -f 'run-all-drivers\.sh|node [^ ]*verify-[a-z0-9-]+\.mjs|supabase test db|deno test|supabase db reset|db-reset\.sh' | tr '\n' ' ')"
   [[ -z "$busy" ]] || refuse "other tests are using the local database (process $busy). Wait for them, or use --on github"
   for url in "${ADMIN_URL:-http://localhost:3000}" "${EXPO_URL:-http://localhost:8081}"; do
-    port="${url##*:}"; port="${port%%/*}"
+    [[ "$url" =~ ^http://(localhost|127\.0\.0\.1):([0-9]+)/?$ ]] || refuse "$url is not a server on this Mac"
+    port="${BASH_REMATCH[2]}"
     pid="$(lsof -nP -tiTCP:"$port" -sTCP:LISTEN | head -1)"
     [[ -n "$pid" ]] || refuse "nothing listens on :$port. Start both dev servers from this checkout first"
     cwd="$(lsof -a -p "$pid" -d cwd -Fn | sed -n 's/^n//p')"
@@ -62,6 +65,8 @@ if [[ "$on" == mac ]]; then
   done
   lock="$(cd "$(git rev-parse --git-common-dir)" && pwd)/swimsync-browser-tests.lock"
   if command -v lockf >/dev/null; then hold=(lockf -k -s -t 0 "$lock"); else hold=(flock -n -E 75 "$lock"); fi
+  others=$(($(git worktree list --porcelain | grep -c '^worktree ') - 1))
+  ((others == 0 || my_turn)) || refuse "$others other worktree(s) share the database this resets. Agree a turn with their sessions, then add --my-turn"
   echo "Running on this Mac: $only"
   [[ -z "$(git status --porcelain)" ]] || echo "⚠ uncommitted changes are included, so a pass proves nothing about the commit"
   "${hold[@]}" .claude/skills/run-ui-playwright/drivers/run-all-drivers.sh --only "$only"
@@ -79,6 +84,8 @@ dirty="$(git status --porcelain)" || refuse "git status failed, so uncommitted c
 sha="$(git rev-parse HEAD)"
 
 echo "Running on GitHub: $only"
+new="$(git log --format='  %h %s' HEAD --not --remotes=origin)" || refuse "the commits this push would publish could not be listed"
+[[ -z "$new" ]] || printf '%s commit(s) become public:\n%s\n' "$(wc -l <<<"$new" | tr -d ' ')" "$new"
 echo "Pushing $branch (${sha:0:8}) to the public repo"
 git push origin "HEAD:refs/heads/$branch" || no_answer "the push of $branch did not go through, so nothing ran"
 tag="$(date +%s)-$$-$RANDOM"

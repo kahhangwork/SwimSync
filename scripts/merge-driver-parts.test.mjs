@@ -193,6 +193,8 @@ test("a GitHub run pushes its own branch, waits, and reports the real verdict", 
   assert.equal(ok.rc, 0, ok.out);
   assert.match(ok.out, /\| levels \| PASS \|/);
   assert.match(s.pushed(), /refs\/heads\/feat\/x/);
+  assert.match(ok.out, /1 commit\(s\) become public:\n *[0-9a-f]+ base/);
+  assert.doesNotMatch(s.go(["levels"]).out, /become public/);
   assert.match(s.calls(), /run download 9 /);
   assert.equal(s.go(["levels"], { VERDICT: "failure" }).rc, 1);
   assert.equal(s.go(["levels"], { VERDICT: "cancelled" }).rc, 1);
@@ -261,8 +263,15 @@ test("a Mac run refuses while the overnight loop has the machine, and refuses an
   assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: "none" }).rc, 2);
   assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: `${realpathSync(s.repo)}/.claude/worktrees/other/SwimSyncApp` }).rc, 2);
   assert.equal(s.go(["--on", "mac", "levels"], { SERVER_CWD: `${realpathSync(s.repo)}/SwimSyncAdmin` }).rc, 0);
+  assert.equal(s.go(["--on", "mac", "levels"], { ADMIN_URL: "http://another-host:3000" }).rc, 2);
+  assert.doesNotMatch(s.go(["--on", "mac", "levels"]).out, /other worktree/);
+  s.git("worktree", "add", "-q", join(s.repo, "../sibling"), "-b", "sibling");
+  const shared = s.go(["--on", "mac", "levels"]);
+  assert.equal(shared.rc, 2);
+  assert.match(shared.out, /1 other worktree\(s\) share the database this resets.*--my-turn/);
+  assert.equal(s.go(["--on", "mac", "--my-turn", "levels"]).rc, 0);
   s.git("worktree", "add", "-q", join(s.repo, "../overnight-1"), "-b", "night");
-  const night = s.go(["--on", "mac", "levels"]);
+  const night = s.go(["--on", "mac", "--my-turn", "levels"]);
   assert.equal(night.rc, 2);
   assert.match(night.out, /overnight/);
 });
