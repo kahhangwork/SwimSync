@@ -1,0 +1,6 @@
+---
+import Search from "@astrojs/starlight/components/Search.astro";
+import { sectionOf } from "../sections.mjs";
+---
+
+{sectionOf(Astro.url.pathname) && <Search />}

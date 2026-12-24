@@ -1,24 +1,26 @@
 import starlight from "@astrojs/starlight";
 import { defineConfig } from "astro/config";
+import { fileURLToPath } from "node:url";
+import { SECTIONS } from "./src/sections.mjs";
 
-const group = (label, directory, collapsed = false) => ({ label, collapsed, items: [{ autogenerate: { directory } }] });
+const group = ([label, directory]) => ({ label, items: [{ autogenerate: { directory } }] });
 
 export default defineConfig({
   site: "https://docs.swimsync.sg",
+  vite: {
+    resolve: {
+      alias: [{ find: /^@pagefind\/default-ui$/, replacement: fileURLToPath(new URL("./src/section-search.mjs", import.meta.url)) }],
+    },
+  },
   integrations: [
     starlight({
       title: "SwimSync Guides",
       logo: { src: "./src/assets/logo.svg" },
       favicon: "/favicon.svg",
       customCss: ["@fontsource-variable/geist", "./src/styles/swimsync.css"],
-      sidebar: [
-        group("Parents", "parent"),
-        group("Coaches", "coach"),
-        group("Admins: set up", "admin/set-up"),
-        group("Admins: children", "admin/children"),
-        group("Admins: lessons", "admin/lessons"),
-        group("Admins: money", "admin/money"),
-      ],
+      sidebar: Object.values(SECTIONS).flatMap(({ groups }) => Object.entries(groups).map(group)),
+      routeMiddleware: "./src/section-route.ts",
+      components: { Search: "./src/components/Search.astro" },
     }),
   ],
 });

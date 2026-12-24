@@ -82,6 +82,13 @@ import Screen from "../../../../components/Screen.astro";
 
 To add a new picture, add a step to `pictures/take.mjs`.
 
+## The three sections
+
+Parents, coaches and admins each have a start page, a menu and a search that show only their own guides.
+A guide's folder decides its section, so a new guide needs no other setup. The sections are in `src/sections.mjs`.
+
+After updating Starlight, search for "pay" in the coach guides. Only coach guides should come up.
+
 ## The guides
 
 - `/parent/`: get-started, add-a-child, lessons, cant-make-it, pay, packages, invite-a-friend, your-account

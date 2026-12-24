@@ -1,0 +1,14 @@
+---
+import { getCollection } from "astro:content";
+import { CardGrid, LinkCard } from "@astrojs/starlight/components";
+
+const { folder } = Astro.props;
+const guides = (await getCollection("docs", ({ id, data }) => id.startsWith(`${folder}/`) && !data.draft)).sort(
+  (a, b) => (a.data.sidebar.order ?? 0) - (b.data.sidebar.order ?? 0),
+);
+if (guides.length === 0) throw new Error(`No guides in "${folder}"`);
+---
+
+<CardGrid>
+  {guides.map((g) => <LinkCard title={g.data.title} description={g.data.description} href={`/${g.id}/`} />)}
+</CardGrid>

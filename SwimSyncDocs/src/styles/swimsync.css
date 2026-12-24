@@ -62,3 +62,7 @@
   margin-block: 1.25rem;
   max-width: 100%;
 }
+
+#starlight__search .pagefind-ui__filter-panel {
+  display: none;
+}
