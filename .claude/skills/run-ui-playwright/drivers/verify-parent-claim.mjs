@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, tap, waitForAny, untilText, ADMIN, EXPO, onTop, settles, openParent } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, waitForAny, untilText, ADMIN, EXPO, onTop, settles, openParent, pollUntil, sql } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -12,6 +12,15 @@ const check = (l, p, d = "") => {
 };
 
 const PARENT = "claimparent@swimsync.test";
+const PARENT_PROFILE = "c1a00000-0000-0000-0000-00000000d001";
+const CLAIMED = "c1a00000-0000-0000-0000-00000000e001";
+const OTHER_UNCLAIMED = "c1a00000-0000-0000-0000-00000000e002";
+const createdByParent = () => sql(`
+  SELECT coalesce(string_agg(concat_ws('|', s.full_name, s.date_of_birth, s.gender,
+           CASE WHEN EXISTS (SELECT 1 FROM audit_log a WHERE a.entity_id = s.id AND a.action = 'child_created_despite_candidates')
+                THEN 'answered no' ELSE 'never asked' END), ', ' ORDER BY s.id), 'none')
+    FROM students s JOIN parent_students ps ON ps.student_id = s.id JOIN parents p ON p.id = ps.parent_id
+   WHERE p.profile_id = '${PARENT_PROFILE}' AND s.id <> '${CLAIMED}'`);
 
 const { browser, page } = await launch({ mobile: true });
 await loginExpo(page, PARENT);
@@ -156,6 +165,9 @@ check(
 );
 await page.screenshot({ path: shot("claim-04-arrived.png"), fullPage: true });
 
+sql(`INSERT INTO students (id, full_name, tenant_id, assignment_status, is_active, provisional_contact_name, provisional_contact_phone)
+     VALUES ('${OTHER_UNCLAIMED}', 'Zara Lim', '70000000-0000-0000-0000-000000000001', 'unassigned', TRUE, 'Claim Parent', '+6591234567')`);
+
 await openAddChild();
 await untilText(page, "Save Child Profile", { visible: true });
 await page.getByPlaceholder("Emma Tan").fill("Ethan Tan");
@@ -165,17 +177,19 @@ await tap(page.getByText("Save Child Profile"), "save (a genuinely different chi
 await tap(page.getByText(/Yes, add this child/i), "confirm the details (different child)");
 await untilText(page, ["Is this your child?", "profile has been created", "already registered"], { visible: true });
 text = await page.evaluate(() => document.body.innerText);
-
-if (/Is this your child\?/i.test(text)) {
-  await tap(page.getByText(/add .* as a new child/i), "no, a different child");
-  await untilText(page, ["profile has been created", "already registered"], { visible: true });
-}
-text = await page.evaluate(() => document.body.innerText);
 check(
-  "answering 'no' creates the child as entered",
-  /Ethan Tan/.test(text),
-  "the parent may be right — and the admin gets told about the pair either way"
+  "another unclaimed child with the parent's phone is asked about too, and nothing is created yet",
+  /Is this your child\?/i.test(text) && /Zara L\./.test(text) && createdByParent() === "none",
+  createdByParent()
 );
+await tap(page.getByText("No, add Ethan Tan as a new child", { exact: true }), "no, a different child");
+await pollUntil(() => createdByParent() !== "none", 15000);
+check(
+  "DB: answering 'no' creates one child, as entered, for this parent",
+  createdByParent() === "Ethan Tan|2019-01-01|male|answered no",
+  createdByParent()
+);
+sql(`DELETE FROM students WHERE id = '${OTHER_UNCLAIMED}'`);
 
 await admin.page.goto(`${ADMIN}/students`);
 await settles(admin.page, () => /may be the same child/i.test(document.body.innerText));

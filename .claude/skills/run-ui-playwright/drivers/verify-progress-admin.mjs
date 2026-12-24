@@ -148,8 +148,8 @@ try {
   const reed = await overdue.getByRole("region", { name: "Coach ProgAdm Reed" }).innerText();
   const firDay = dayOf(sql(`SELECT (written_at AT TIME ZONE 'Asia/Singapore')::date FROM progress_updates WHERE id='${FIR}'`));
   check("who is overdue is grouped by coach, with how late in words",
-    pike.includes("PA Elm") && pike.includes("No update yet") && pike.includes("4 weeks late") && !pike.includes("PA Fir") &&
-      reed.includes("PA Fir") && reed.includes(`Last update ${firDay}`) && reed.includes("4 days late"), `${pike} / ${reed}`);
+    pike.includes("PA Elm") && pike.includes("No update yet") && pike.includes("4 weeks late") &&
+      reed.includes("PA Fir") && !pike.includes("PA Fir") && reed.includes(`Last update ${firDay}`) && reed.includes("4 days late"), `${pike} / ${reed}`);
   check("the overdue list fits a phone", await bothSizes(page, "overdue"));
 
   let drawer = await openSwimming(page, "PA Fir");

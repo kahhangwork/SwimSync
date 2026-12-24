@@ -36,7 +36,7 @@ const names = [
   { term: "East\\West", name: `Probe East\\West ${run}`, near: `Probe East-West ${run}` },
 ];
 const rows = names.flatMap((n) => [n.name, n.near]).map((display_name, i) => ({
-  display_name, slug: `or-probe-${run}-${i}`, join_code: `ORPROBE-${run}-${i}`,
+  id: crypto.randomUUID(), display_name, slug: `or-probe-${run}-${i}`, join_code: `ORPROBE-${run}-${i}`,
 }));
 try {
   const made = await fetch(rest, { method: "POST", headers, body: JSON.stringify(rows) });
@@ -53,7 +53,7 @@ try {
     }
   }
 } finally {
-  const gone = await fetch(`${rest}?slug=like.or-probe-${run}-*`, { method: "DELETE", headers });
+  const gone = await fetch(`${rest}?id=in.(${rows.map((r) => r.id).join(",")})`, { method: "DELETE", headers });
   if (!gone.ok) fails.push(`the probe's own rows were not removed → HTTP ${gone.status} ${await gone.text()}`);
 }
 if (fails.length) {
