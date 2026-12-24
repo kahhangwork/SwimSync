@@ -13,7 +13,7 @@ for (const u of [EXPO]) {
   }
 }
 
-const EXPECTED_CHECKS = 28;
+const EXPECTED_CHECKS = 30;
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 
 const id = (tail) => `17000000-0000-0000-0000-0000000000${tail}`;
@@ -108,7 +108,7 @@ try {
   await openBox("Write update");
   const sheetSays = await sheet(page).innerText();
   check("the box shows my last update, says the school checks it, and is off while empty",
-    sheetSays.includes(`You wrote on ${ago(59)}`) && sheetSays.includes(LAST_WORDS) && sheetSays.includes(CHECKED) && (await isOff(inSheet(page, "Send to the school"))),
+    sheetSays.includes(`Your last update, ${ago(59)}`) && sheetSays.includes(LAST_WORDS) && sheetSays.includes(CHECKED) && (await isOff(inSheet(page, "Send to the school"))),
     oneLine(sheetSays));
   await shot("write");
 
@@ -117,17 +117,28 @@ try {
   await tap(inSheet(page, "Close"), "Close");
   check("closing with typed words asks first, and staying keeps them", (await box().inputValue()) === "Breathes to the side now. Next, longer glides.");
 
-  await page.route("**/rest/v1/rpc/write_progress_update", async (route) => {
-    await route.fetch();
+  const SENT = "waiting v1: Breathes to the side now. Next, longer glides.";
+  let status = null;
+  const loseAnswer = (change = {}) => page.route("**/rest/v1/rpc/write_progress_update", async (route) => {
+    const answer = await route.fetch({ postData: JSON.stringify({ ...route.request().postDataJSON(), ...change }) });
+    status = answer.status();
     await route.abort();
   }, { times: 1 });
-  await tap(inSheet(page, "Send to the school"), "Send, but the answer is lost");
+  const savedUnseen = async (change) => {
+    status = null;
+    await loseAnswer(change);
+    await tap(inSheet(page, "Send to the school"), "Send, but the answer is lost");
+    await pollUntil(() => status !== null);
+    return status === 200 && updatesOf(AVA) === SENT;
+  };
+  check("CONTROL: a first request the server refuses does not count as saved", (await savedUnseen({ p_words: " " })) === false && status === 400 && updatesOf(AVA) === "", `HTTP ${status} · ${updatesOf(AVA) || "nothing saved"}`);
+  check("the server saves the update although its answer is lost", await savedUnseen(), `HTTP ${status} · ${updatesOf(AVA)}`);
   const lost = await shown("Could not save. Check your connection and try again.");
   check("when the answer is lost the words stay and the coach is told", lost && (await box().inputValue()).startsWith("Breathes to the side"));
   await shot("write-failed");
   await tap(inSheet(page, "Send to the school"), "Send again");
   const sent = await shown("Sent to the school");
-  check("sending again saves one update, not two", sent && updatesOf(AVA) === "waiting v1: Breathes to the side now. Next, longer glides.", updatesOf(AVA));
+  check("sending again saves one update, not two", sent && updatesOf(AVA) === SENT, updatesOf(AVA));
   check("the page shows it as With the school, and the tab counts one fewer",
     (await shown("With the school")) && (await tabSays("Students, 3 updates due")), await tabNow());
   const lateGone = await waitForNone(page.getByText("4 weeks late", { exact: true }), { scope: button("Write update"), timeout: 15000 }).then(() => true, () => false);

@@ -3,7 +3,7 @@ import { confirmAction } from "@/lib/confirm";
 import { useAppStore } from "@/store/useAppStore";
 import { changeUpdate, deleteUpdate, writeUpdate } from "../dao/progress.rpc";
 import type { WritingBox } from "../types";
-import { boxWords, tooLongBy, whyNotSaved } from "./writing";
+import { boxWords, leaveQuestion, tooLongBy, whyNotSaved } from "./writing";
 import { newSaveKey } from "./saveKey";
 
 type Done = { said: string } | { error: { code?: string; message: string } };
@@ -23,6 +23,14 @@ async function remove(change: NonNullable<WritingBox["change"]>): Promise<Done> 
   return error ? { error } : { said: "Update deleted" };
 }
 
+async function attempt(work: () => Promise<Done>): Promise<Done> {
+  try {
+    return await work();
+  } catch (e) {
+    return { error: { message: String(e) } };
+  }
+}
+
 export function useWriteUpdate(p: { box: WritingBox; onRefresh: () => Promise<void>; onClose: () => void }) {
   const { box, onRefresh, onClose } = p;
   const showToast = useAppStore((s) => s.showToast);
@@ -31,7 +39,8 @@ export function useWriteUpdate(p: { box: WritingBox; onRefresh: () => Promise<vo
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const working = useRef(false);
-  const unsure = useRef(false);
+  const failed = useRef(false);
+  const maybeSent = useRef(false);
 
   const typed = words.trim();
   const touched = typed !== (box.change?.words ?? "");
@@ -42,7 +51,7 @@ export function useWriteUpdate(p: { box: WritingBox; onRefresh: () => Promise<vo
     working.current = true;
     setBusy(true);
     setProblem(null);
-    const done = await work();
+    const done = await attempt(work);
     working.current = false;
     setBusy(false);
     if ("said" in done) {
@@ -51,15 +60,16 @@ export function useWriteUpdate(p: { box: WritingBox; onRefresh: () => Promise<vo
       await onRefresh();
       return;
     }
-    unsure.current = true;
-    const { message, reload } = whyNotSaved(done.error);
+    const { message, reload, refused } = whyNotSaved(done.error);
+    failed.current = true;
+    if (!refused) maybeSent.current = true;
     setProblem(message);
     if (reload) await onRefresh();
   }
 
   async function leave(): Promise<void> {
     onClose();
-    if (unsure.current) await onRefresh();
+    if (failed.current) await onRefresh();
   }
 
   return {
@@ -81,7 +91,8 @@ export function useWriteUpdate(p: { box: WritingBox; onRefresh: () => Promise<vo
         await leave();
         return;
       }
-      confirmAction("Leave without sending?", "Your words are not sent. Leave without sending?", leave, "Leave");
+      const { title, message } = leaveQuestion(maybeSent.current);
+      confirmAction(title, message, leave, "Leave");
     },
   };
 }

@@ -44,8 +44,7 @@ function Section({ title, people, onChild }: { title: string; people: ProgressCh
 
 function Search({ query, onQuery }: { query: string; onQuery: (words: string) => void }) {
   return (
-    <View className="mb-3 h-[46px] flex-row items-center gap-3 rounded-[8px] border border-border-strong bg-surface pl-3.5">
-      <Icon name="find" size={18} color="#525252" />
+    <View className="mb-3">
       <TextInput
         value={query}
         onChangeText={onQuery}
@@ -53,8 +52,11 @@ function Search({ query, onQuery }: { query: string; onQuery: (words: string) =>
         placeholderTextColor="#636363"
         accessibilityLabel="Find a child"
         autoCorrect={false}
-        className="h-full min-w-0 flex-1 rounded-[8px] pr-3.5 text-[16px] text-ink"
+        className="h-[46px] rounded-[8px] border border-border-strong bg-surface pl-11 pr-3.5 text-[16px] text-ink"
       />
+      <View pointerEvents="none" className="absolute bottom-0 left-3.5 top-0 justify-center">
+        <Icon name="find" size={18} color="#525252" />
+      </View>
     </View>
   );
 }

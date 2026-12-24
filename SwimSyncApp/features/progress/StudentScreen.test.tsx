@@ -140,7 +140,7 @@ describe("writing an update", () => {
     mockRpc.writeUpdate.mockReturnValue(new Promise((r) => (answer = r)));
     await open();
     await press("Write update");
-    expect(screen.getByText("You wrote on 26 Oct")).toBeTruthy();
+    expect(screen.getByText("Your last update, 26 Oct")).toBeTruthy();
     expect(screen.getByText("The school checks this before Ava's parents see it.")).toBeTruthy();
     expect(isOff("Send to the school")).toBe(true);
     type("   ");
@@ -169,7 +169,7 @@ describe("writing an update", () => {
     mockRpc.fetchTimeline.mockResolvedValue(ok([update({ is_mine: false })]));
     await open();
     await press("Write update");
-    expect(screen.queryByText(/^You wrote on/)).toBeNull();
+    expect(screen.queryByText(/^Your last update/)).toBeNull();
   });
 
   it("a coach whose words skip the check is told parents see them straight away", async () => {
@@ -235,8 +235,45 @@ describe("writing an update", () => {
     type("Maybe saved.");
     await press("Send to the school");
     await press("Close");
+    expect(mockConfirm.mock.calls[0].slice(0, 2)).toEqual(["Leave this update?", "Your words may already have been sent. Leave and check the child's page?"]);
     await act(async () => mockConfirm.mock.calls[0][2]());
     expect(mockRpc.fetchTimeline).toHaveBeenCalledTimes(2);
+  });
+
+  it.each(["PU001", "42501", "23514"])("refused with %s, nothing was sent, and leaving says so", async (code) => {
+    mockRpc.writeUpdate.mockResolvedValue(refused(code, "The school's own words."));
+    await open();
+    await press("Write update");
+    type("Refused.");
+    await press("Send to the school");
+    expect(screen.getByText("The school's own words.")).toBeTruthy();
+    await press("Close");
+    expect(mockConfirm.mock.calls[0][1]).toBe("Your words are not sent. Leave without sending?");
+  });
+
+  it("a lost answer is remembered when the next try is refused", async () => {
+    mockRpc.writeUpdate.mockResolvedValueOnce(OFFLINE).mockResolvedValueOnce(refused("42501", "Not your child."));
+    await open();
+    await press("Write update");
+    type("Maybe saved.");
+    await press("Send to the school");
+    await press("Send to the school");
+    await press("Close");
+    expect(mockConfirm.mock.calls[0][1]).toMatch(/^Your words may already have been sent\./);
+  });
+
+  it("a save that throws keeps the words, says so, and leaves the box usable", async () => {
+    mockRpc.writeUpdate.mockRejectedValueOnce(new Error("socket hang up"));
+    await open();
+    await press("Write update");
+    type("Thrown away?");
+    await press("Send to the school");
+    expect(screen.getByText("Could not save. Check your connection and try again.")).toBeTruthy();
+    expect(screen.getByLabelText(QUESTION).props.value).toBe("Thrown away?");
+    await press("Close");
+    expect(mockConfirm).toHaveBeenCalledTimes(1);
+    await press("Send to the school");
+    expect(toast()).toBe("Sent to the school");
   });
 
   it("more than 1,000 characters is said before sending, counted as people see them", async () => {

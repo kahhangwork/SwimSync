@@ -8,7 +8,7 @@ import { useSkillCount } from "./useSkillCount";
 
 function lastOfMine(entries: readonly TimelineEntry[]): WritingBox["last"] {
   const mine = entries.find((e) => e.update?.mine);
-  return mine?.update ? { when: `You wrote on ${mine.when.split(",")[0]}`, words: mine.update.words } : null;
+  return mine?.update ? { when: `Your last update, ${mine.when.split(",")[0]}`, words: mine.update.words } : null;
 }
 
 export function useStudentPage(studentId: string) {
