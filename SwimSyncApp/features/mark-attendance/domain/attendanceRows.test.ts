@@ -70,7 +70,7 @@ describe("attendanceRows (characterisation)", () => {
     expect(initialAttendance(roster, null, "sess").s1).toEqual({ top: "unmarked", sub: null });
   });
 
-  it("5. loadedStatusesOf maps holiday -> null and unmarked -> null (what the credit-note guard compares)", () => {
+  it("5. loadedStatusesOf keeps holiday and maps unmarked -> null (what the save compares)", () => {
     expect(
       loadedStatusesOf({
         s1: { top: "present", sub: null },
@@ -78,7 +78,7 @@ describe("attendanceRows (characterisation)", () => {
         s3: { top: "holiday", sub: null },
         s4: { top: "trial", sub: "paid" },
       })
-    ).toEqual({ s1: "present", s2: null, s3: null, s4: "trial_paid" });
+    ).toEqual({ s1: "present", s2: null, s3: "holiday", s4: "trial_paid" });
   });
 
   it("6. shadowRows: missing name -> 'Unknown coach'; absent -> not present; null -> []", () => {

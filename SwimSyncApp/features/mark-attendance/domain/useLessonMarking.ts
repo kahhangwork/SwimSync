@@ -1,9 +1,11 @@
 import { useRef, useState } from "react";
 import { useAppStore } from "@/store/useAppStore";
 import { confirmAction } from "@/lib/confirm";
+import type { ScreenSaw } from "@/lib/attendancePayload";
+import { fromDBStatus } from "./attendanceStatus";
 import { useAttendanceLoad } from "./useAttendanceLoad";
 import { useSaveAttendance } from "./useSaveAttendance";
-import { allAbsent, allPresent, firstName, marksFor, marksReplaced, modeOf, noticeChanges, saveButton, STATE_OF, tapped, type Mark, type Mode } from "./marks";
+import { allAbsent, allPresent, cameAnyway, firstName, markOf, marksFor, marksReplaced, modeOf, noticeChanges, saveButton, STATE_OF, tapped, type Mark, type Mode } from "./marks";
 import type { AttState, StudentRow } from "../types";
 
 export type SavedLesson = { mode: Mode; later: boolean };
@@ -32,8 +34,9 @@ export function useLessonMarking({
   const alsoLater = later && mode !== "ran" && laterLessons > 0;
 
   const showToast = useAppStore((s) => s.showToast);
-  const [checking, setChecking] = useState(false);
+  const me = useAppStore((s) => s.session?.id);
   const pressed = useRef(false);
+  const unreadable = useRef(false);
   const tappedOne = useRef(new Set<string>());
 
   const { saving, handleSave } = useSaveAttendance({
@@ -45,54 +48,78 @@ export function useLessonMarking({
     setResolved: lesson.setResolved,
     shadowsHere: lesson.shadowsHere,
     loadedStatuses: lesson.loadedStatuses,
+    saw,
+    onChanged: showWhatChanged,
     leaveScreen: () => {
       setTouched(false);
       onSaved({ mode, later: alsoLater });
     },
   });
 
-  async function noticesUnchanged(): Promise<boolean> {
-    if (mode !== "ran") return true;
-    const now = await lesson.refreshNotices();
+  function saw(studentId: string): ScreenSaw {
+    const status = lesson.loadedStatuses.current[studentId] ?? null;
+    if (mode !== "ran" || status !== null || unreadable.current) return { status };
+    return { status, notice: told.get(studentId) ?? null };
+  }
+
+  async function showWhatChanged(sessionId: string, refusal: string, code: string | undefined) {
+    const now = await lesson.refresh(sessionId);
     if (!now) {
-      if (lesson.noticesFailed) return true;
-      showToast("Not saved yet. Messages from parents could not be checked. Check the marks, then save again.", "error");
-      return false;
+      unreadable.current = code === "AN001";
+      showToast(refusal, "error");
+      return;
     }
-    const { back, away } = noticeChanges(students, marks, lesson.loadedStatuses.current, told, now);
-    if (back.length + away.length === 0) return true;
+    const { changed } = now;
+    const { back, away } = noticeChanges(now.students, lesson.loadedStatuses.current, told, now.told);
+    const gone = students.filter((s) => !now.students.includes(s) && !refusal.includes(s.full_name));
     const own = (s: StudentRow) => tappedOne.current.has(s.id);
-    const filled = away.filter((s) => !own(s));
-    const kept = away.filter(own);
+    const came = away.filter((s) => cameAnyway(markOf(marks[s.id])));
+    const filled = came.filter((s) => !own(s));
+    const kept = came.filter(own);
+    const rest = away.filter((s) => !came.includes(s));
+    changed.forEach((c) => tappedOne.current.delete(c.student.id));
+    if (changed.length > 0) setChosen("ran");
     setAttendance((prev) => ({
       ...prev,
-      ...Object.fromEntries(back.filter((s) => !own(s)).map((s) => [s.id, UNMARKED])),
+      ...Object.fromEntries(changed.map((c) => [c.student.id, c.status ? fromDBStatus(c.status) : UNMARKED])),
+      ...Object.fromEntries(back.filter((s) => !own(s) && markOf(marks[s.id]) === "away").map((s) => [s.id, UNMARKED])),
       ...Object.fromEntries(filled.map((s) => [s.id, STATE_OF.away])),
     }));
     const names = (rows: StudentRow[]) => rows.map((s) => s.full_name).join(" and ");
+    const makers = [...new Map(changed.map((c) => [c.by?.id, c.by])).values()];
     const news = [
+      ...makers.map((by) => {
+        const theirs = names(changed.filter((c) => c.by?.id === by?.id).map((c) => c.student));
+        if (!by) return `The saved mark for ${theirs} was removed.`;
+        return `${by.id === me ? "You" : by.name} marked ${theirs} while this was open. The new marks are shown.`;
+      }),
+      gone.length > 0 ? `${names(gone)} is off the list, because the booking was cancelled.` : "",
       back.length > 0 ? `${names(back)} can come after all.` : "",
       filled.length > 0 ? `The school was just told that ${names(filled)} can't come, so Absent is filled in.` : "",
       kept.length > 0 ? `The school was just told that ${names(kept)} can't come. Your mark is kept.` : "",
+      rest.length > 0 ? `The school was just told that ${names(rest)} can't come.` : "",
     ].filter(Boolean);
-    showToast(`Not saved yet. ${news.join(" ")} Check the marks, then save again.`, "error");
-    return false;
+    const said = code === "TR003" ? refusal : "Not saved yet.";
+    if (now.students.length === 0) {
+      setTouched(false);
+      setChosen(null);
+    }
+    showToast(news.length > 0 ? `${said} ${news.join(" ")} Check the marks, then save again.` : refusal, "error");
   }
 
-  async function checkThenSave() {
+  async function saveOnce() {
     if (pressed.current) return;
     pressed.current = true;
-    setChecking(true);
     try {
-      if (await noticesUnchanged()) await handleSave();
+      await handleSave();
     } finally {
       pressed.current = false;
-      setChecking(false);
     }
   }
 
   function reload() {
     tappedOne.current.clear();
+    unreadable.current = false;
     setChosen(null);
     setTouched(false);
     setLater(false);
@@ -151,8 +178,8 @@ export function useLessonMarking({
     setMode,
     setAll,
     toggleCoach,
-    saving: saving || checking,
-    handleSave: checkThenSave,
+    saving,
+    handleSave: saveOnce,
     button: saveButton(students, marks, mode, alsoLater ? laterLessons : 0),
   };
 }

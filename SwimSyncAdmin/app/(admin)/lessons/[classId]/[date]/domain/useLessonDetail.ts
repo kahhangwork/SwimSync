@@ -7,11 +7,14 @@ import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { dayOfWeekOf, todayInSg } from "@/lib/lessonDates";
 import { isFull } from "@/lib/calendarLessons";
 import { attributeLessons, termsCoachOn, type AbsenceRow, type ClassRateRow, type ClassShadowRow, type SubstituteRow } from "@/lib/lessonAttribution";
-import { fetchMarkableFloor, loadAbsenceNotices, loadLessonReads, loadSessionReads, loadStudentPicker } from "../dao/lessonDetail.repo";
+import { fetchMarkableFloor, loadAbsenceNotices, loadGuestsNow, loadLessonReads, loadMarksNow, loadSessionReads, loadStudentPicker } from "../dao/lessonDetail.repo";
+import type { MarkNowRow } from "../dao/lessonDetail.repo";
 import { lessonMarkability, type DbStatus } from "./lessonMarking";
 import { buildRoster, classInfoFrom, coachListFrom, eligibleKidsFrom, noticesFrom, startingMarks, trialKidsFrom } from "./lessonDetailRows";
 import { firstLoadError, SIGNED_OUT_MESSAGE } from "./lessonLoadErrors";
 import type { ClassInfo, CoachOpt, EligibleKid, Marks, Notices, RosterRow } from "../types";
+
+export type MarksNow = { marks: ReadonlyMap<string, MarkNowRow>; gone: RosterRow[] };
 
 export function useLessonDetail(classId: string, date: string) {
   const [loading, setLoading] = useState(true);
@@ -177,6 +180,26 @@ export function useLessonDetail(classId: string, date: string) {
     return read as Notices | null;
   }, [readNotices]);
 
+  const readMarks = useGuardedLoad(async (isStale, sid: string, show: (now: MarksNow) => void) => {
+    const [{ data }, guests] = await Promise.all([loadMarksNow(sid), loadGuestsNow(classId, date)]);
+    if (isStale() || !data || !guests) return;
+    const now = new Map<string, MarkNowRow>(data.map((m) => [m.student_id, m]));
+    const rows = roster
+      .map((r) => ({ ...r, prev: (now.get(r.studentId)?.status as DbStatus | undefined) ?? null }))
+      .filter((r) => r.prev !== null || r.bookingId === null || guests.has(r.bookingId));
+    const kept = new Set(rows.filter((r) => r.prev === roster.find((o) => o.studentId === r.studentId)?.prev).map((r) => r.studentId));
+    setSessionId(sid);
+    setRoster(rows);
+    setDraft((d) => Object.fromEntries(Object.entries(d).filter(([id]) => kept.has(id))));
+    show({ marks: now, gone: roster.filter((r) => !rows.some((k) => k.studentId === r.studentId)) });
+  });
+
+  const refreshMarks = useCallback(async (sid: string) => {
+    let read: MarksNow | null = null;
+    await readMarks(sid, (now) => { read = now; });
+    return read as MarksNow | null;
+  }, [readMarks]);
+
   const reload = useCallback(() => {
     setLoading(true);
     setReloadTick(t => t + 1);
@@ -215,6 +238,7 @@ export function useLessonDetail(classId: string, date: string) {
     table,
     notices,
     refreshNotices,
+    refreshMarks,
     base,
     draft,
     setDraft,

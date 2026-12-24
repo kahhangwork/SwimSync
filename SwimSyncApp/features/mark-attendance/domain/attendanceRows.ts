@@ -1,6 +1,6 @@
 import { toSgDate } from "@/lib/lessonDates";
 import type { MarkableCheck } from "@/lib/attendanceWindow";
-import type { AttState, DBStatus, StudentRow } from "../types";
+import type { AttState, DBStatus, Informed, StudentRow } from "../types";
 import { formatDate, fromDBStatus, toDBStatus } from "./attendanceStatus";
 import type { AttendanceLoadRow, EnrolmentRow, GuestBookingRow } from "../dao/markAttendance.repo";
 import type { ShadowCoachRow } from "../dao/markAttendance.rpc";
@@ -60,7 +60,7 @@ export function loadedStatusesOf(
   initAtt: Record<string, AttState>
 ): Record<string, DBStatus | null> {
   return Object.fromEntries(
-    Object.entries(initAtt).map(([id, st]) => [id, toDBStatus(st.top, st.sub)])
+    Object.entries(initAtt).map(([id, st]) => [id, st.top === "holiday" ? "holiday" : toDBStatus(st.top, st.sub)])
   );
 }
 
@@ -96,7 +96,7 @@ export const LOAD_FAILED: Extract<MarkableCheck, { ok: false }> = {
 
 export function withNotices(
   marks: Record<string, AttState>,
-  told: ReadonlySet<string>
+  told: Informed
 ): Record<string, AttState> {
   return Object.fromEntries(
     Object.entries(marks).map(([id, state]) => [
@@ -104,4 +104,43 @@ export function withNotices(
       told.has(id) && state.top === "unmarked" ? { top: "absent" as const, sub: null } : state,
     ])
   );
+}
+
+export const noticesOf = (rows: { id: string; student_id: string }[] | null | undefined): ReadonlyMap<string, string> =>
+  new Map((rows ?? []).map((n) => [n.student_id, n.id]));
+
+function lastChangedBy(row: AttendanceLoadRow): { id: string; name: string } {
+  const edited = row.status !== "holiday" && row.last_edited_by;
+  return edited
+    ? { id: edited, name: row.editor?.full_name ?? "Someone" }
+    : { id: row.marked_by, name: row.marker?.full_name ?? "Someone" };
+}
+
+export function stillExpected(
+  students: readonly StudentRow[],
+  booked: { student_id: string }[],
+  saved: AttendanceLoadRow[] | null | undefined
+): StudentRow[] {
+  const listed = new Set([...booked, ...(saved ?? [])].map((r) => r.student_id));
+  return students.filter((s) => (!s.isTrial && !s.isMakeup) || listed.has(s.id));
+}
+
+export type ChangedMark = { student: StudentRow; status: DBStatus | null; by: { id: string; name: string } | null };
+
+export function marksChanged(
+  students: readonly StudentRow[],
+  before: Readonly<Record<string, DBStatus | null>>,
+  saved: AttendanceLoadRow[] | null | undefined
+): ChangedMark[] {
+  const now = new Map((saved ?? []).map((a) => [a.student_id, a]));
+  return students
+    .map((student) => {
+      const row = now.get(student.id);
+      return {
+        student,
+        status: (row?.status as DBStatus | undefined) ?? null,
+        by: row ? lastChangedBy(row) : null,
+      };
+    })
+    .filter((c) => c.status !== (before[c.student.id] ?? null));
 }

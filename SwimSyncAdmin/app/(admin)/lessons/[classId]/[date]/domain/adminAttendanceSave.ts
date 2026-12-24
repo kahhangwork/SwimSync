@@ -1,6 +1,6 @@
 
-import { buildAttendanceRows, type AttendanceRow } from "@/lib/attendancePayload";
-import { attendanceSaveErrorMessage } from "@/lib/attendanceSaveError";
+import { buildAttendanceRows, type AttendanceRow, type ScreenSaw } from "@/lib/attendancePayload";
+import { attendanceSaveErrorMessage, changedMeanwhile } from "@/lib/attendanceSaveError";
 import { mayHaveIssuedCreditNote } from "@/lib/creditNoteEmail";
 import type { Enums, Json } from "@/lib/database.overrides";
 
@@ -8,7 +8,11 @@ export type SaveEntry = {
   studentId: string;
   status: Enums<"attendance_status">;
   prevStatus: string | null;
+  notice?: string | null;
 };
+
+const sawOf = (e: SaveEntry): ScreenSaw =>
+  e.prevStatus === null ? { status: null, notice: e.notice ?? null } : { status: e.prevStatus };
 
 export type SaveError = { code?: string; message: string };
 
@@ -28,7 +32,8 @@ export type SaveDeps = {
 
 export type SaveResult =
   | { ok: true; sessionId: string | null; sent: number; emailed: boolean }
-  | { ok: false; step: "session" | "upsert" | "audit"; message: string };
+  | { ok: false; step: "session" | "upsert" | "audit"; message: string }
+  | { ok: false; step: "changed"; code: string | undefined; message: string; sessionId: string };
 
 export function rowsToSend(entries: readonly SaveEntry[]): SaveEntry[] {
   return entries.filter((e) => e.prevStatus === null || e.prevStatus !== e.status);
@@ -57,15 +62,15 @@ export async function saveAdminAttendance(input: {
   if (!sessionId) {
     const created = await deps.insertSession(classId, date);
     if ("error" in created) {
-      return { ok: false, step: "session", message: created.error.message };
-    }
-    sessionId = created.id;
+      sessionId = (await deps.findSession(classId, date))?.id ?? null;
+      if (!sessionId) return { ok: false, step: "session", message: created.error.message };
+    } else sessionId = created.id;
   }
 
   const rows = buildAttendanceRows(
     sessionId,
     actorProfileId,
-    changed.map((e) => ({ studentId: e.studentId, status: e.status }))
+    changed.map((e) => ({ studentId: e.studentId, status: e.status, saw: sawOf(e) }))
   );
   const { error: upsertError } = await deps.upsertAttendance(rows);
   if (upsertError) {
@@ -74,6 +79,7 @@ export async function saveAdminAttendance(input: {
       upsertError.code === "CN001"
         ? mapped
         : upsertError.message || mapped;
+    if (changedMeanwhile(upsertError.code)) return { ok: false, step: "changed", code: upsertError.code, message, sessionId };
     return { ok: false, step: "upsert", message };
   }
 

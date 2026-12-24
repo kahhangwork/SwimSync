@@ -1,4 +1,4 @@
-import type { AttState, StudentRow } from "../types";
+import type { AttState, Informed, StudentRow } from "../types";
 import { applyBulkStatus, SET_ALL_OPTIONS, type BulkState } from "@/lib/attendanceBulk";
 
 export type Mark = "here" | "away" | "rain" | "coach" | "free" | "paid" | "ask";
@@ -66,7 +66,7 @@ export const cameAnyway = (mark: Mark | null) =>
 export function allPresent(
   students: readonly StudentRow[],
   marks: Marks,
-  told: ReadonlySet<string>
+  told: Informed
 ): Marks {
   const next: Marks = { ...marks };
   for (const s of markable(students, marks)) {
@@ -85,15 +85,14 @@ const bulk = (label: string): BulkState => {
 
 export function noticeChanges(
   students: readonly StudentRow[],
-  marks: Marks,
   saved: Readonly<Record<string, string | null>>,
-  before: ReadonlySet<string>,
-  now: ReadonlySet<string>
+  before: ReadonlyMap<string, string>,
+  now: ReadonlyMap<string, string>
 ): { back: StudentRow[]; away: StudentRow[] } {
-  const fresh = markable(students, marks).filter((s) => !saved[s.id]);
+  const fresh = students.filter((s) => !saved[s.id]);
   return {
-    back: fresh.filter((s) => before.has(s.id) && !now.has(s.id) && markOf(marks[s.id]) === "away"),
-    away: fresh.filter((s) => !before.has(s.id) && now.has(s.id) && cameAnyway(markOf(marks[s.id]))),
+    back: fresh.filter((s) => before.has(s.id) && !now.has(s.id)),
+    away: fresh.filter((s) => now.has(s.id) && now.get(s.id) !== before.get(s.id)),
   };
 }
 

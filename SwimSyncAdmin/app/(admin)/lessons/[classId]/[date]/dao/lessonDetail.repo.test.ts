@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { loadAbsenceNotices, loadMarkedAmong, loadLessonReads, loadSessionReads, loadStudentPicker } from "./lessonDetail.repo";
+import { loadAbsenceNotices, loadGuestsNow, loadLessonReads, loadMarksNow, loadSessionReads, loadStudentPicker } from "./lessonDetail.repo";
 
 const id = (n: number) => "16970000-0000-0000-0000-" + String(n).padStart(12, "0");
 const classId = id(1);
@@ -179,10 +179,22 @@ it("reads only the messages that still stand for this lesson, and refuses a half
   expect((await loadAbsenceNotices(classId, day)).error).not.toBeNull();
 });
 
-it("looks for marks on this lesson among the given children only", async () => {
-  read = () => ({ data: [{ student_id: id(4) }], count: 1 });
-  expect((await loadMarkedAmong(classId, day, [id(4), id(5)])).data).toEqual([{ student_id: id(4) }]);
-  expect(requests[0]).toMatchObject({ table: "attendance", filters: { "lesson_sessions.class_id": classId, "lesson_sessions.session_date": day, student_id: [id(4), id(5)] } });
+it("reads the marks as they are now, and who made each", async () => {
+  const mark = { student_id: id(4), status: "absent", marked_by: id(7), marker: { full_name: "Olive" } };
+  read = () => ({ data: [mark], count: 1 });
+  expect((await loadMarksNow(id(1))).data).toEqual([mark]);
+  expect(requests[0]).toMatchObject({ table: "attendance", filters: { lesson_session_id: id(1) } });
+  read = () => ({ data: [{ ...mark, status: "gone" }], count: 1 });
+  expect((await loadMarksNow(id(1))).error).not.toBeNull();
+});
+
+it("reads which bookings still stand, or nothing when either list fails", async () => {
+  const booking = { id: id(8), student_id: id(4), students: { full_name: "Cal" } };
+  read = r => (r.table === "trial_bookings" ? { data: [booking], count: 1 } : empty);
+  expect(await loadGuestsNow(classId, day)).toEqual(new Set([id(8)]));
+  expect(requests[0]).toMatchObject({ filters: { class_id: classId, session_date: day, cancelled_at: null } });
+  read = r => (r.table === "trial_bookings" ? { data: [booking], count: 1 } : { data: null, count: null, error: { message: "down" } });
+  expect(await loadGuestsNow(classId, day)).toBeNull();
 });
 
 it.each([undefined, 5])("refuses a student list with birthday %j", async date_of_birth => {
