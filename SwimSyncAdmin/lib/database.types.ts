@@ -70,14 +70,14 @@ isOneToOne: false
                   ]
                 },"attendance": {
                   Row: {
-                    "edit_reason": string | null,"id": string,"last_edited_at": string | null,"last_edited_by": string | null,"lesson_session_id": string,"marked_at": string,"marked_by": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
+                    "edit_reason": string | null,"id": string,"last_edited_at": string | null,"last_edited_by": string | null,"lesson_session_id": string,"marked_at": string,"marked_by": string,"screen_saw": Json | null,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "edit_reason"?: string | null,"id"?: string,"last_edited_at"?: string | null,"last_edited_by"?: string | null,"lesson_session_id": string,"marked_at"?: string,"marked_by": string,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
+                    "edit_reason"?: string | null,"id"?: string,"last_edited_at"?: string | null,"last_edited_by"?: string | null,"lesson_session_id": string,"marked_at"?: string,"marked_by": string,"screen_saw"?: Json | null,"status": Database["public"]['Enums']["attendance_status"],"student_id": string
                   }
                   Update: {
-                    "edit_reason"?: string | null,"id"?: string,"last_edited_at"?: string | null,"last_edited_by"?: string | null,"lesson_session_id"?: string,"marked_at"?: string,"marked_by"?: string,"status"?: Database["public"]['Enums']["attendance_status"],"student_id"?: string
+                    "edit_reason"?: string | null,"id"?: string,"last_edited_at"?: string | null,"last_edited_by"?: string | null,"lesson_session_id"?: string,"marked_at"?: string,"marked_by"?: string,"screen_saw"?: Json | null,"status"?: Database["public"]['Enums']["attendance_status"],"student_id"?: string
                   }
                   Relationships: [
                     {
