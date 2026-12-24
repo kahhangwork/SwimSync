@@ -22,6 +22,7 @@ const FUNCTIONS = [
   "cancel_makeup_booking",
   "mark_day_holiday",
   "unmark_day_holiday",
+  "draw_previewed_lessons",
 ] as const satisfies readonly (keyof Database["public"]["Functions"])[];
 
 const TABLES = ["attendance", "classes", "student_settlements"] as const satisfies readonly (keyof Database["public"]["Tables"])[];

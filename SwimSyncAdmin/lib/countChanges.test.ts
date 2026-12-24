@@ -25,6 +25,7 @@ it.each([
   ["a family leaving with its children", () => client.rpc("set_parent_tenant_active", {})],
   ["merging two records of one child", () => client.rpc("student_merge_contact", {})],
   ["unlinking a parent", () => client.rpc("unlink_parent_from_student", {})],
+  ["paying old lessons from a package", () => client.rpc("draw_previewed_lessons", {})],
   ["saving marks", () => client.from("attendance").upsert([{ id: 1 }], { onConflict: "id" })],
   ["changing a class's end time", () => client.from("classes").update({ end_time: "10:00" }).eq("id", 1)],
   ["settling a lesson outside the app", () => client.from("student_settlements").insert({ id: 1 })],
