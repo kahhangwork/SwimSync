@@ -2,8 +2,8 @@
 import { toSgDate } from "@/lib/lessonDates";
 import { expectedStudentsOn, studentsEnrolledOn, type EnrolmentSpan } from "@/lib/attendanceCompleteness";
 import type { DbStatus, RosterKind } from "./lessonMarking";
-import type { ClassInfo, CoachOpt, EligibleKid, RosterRow } from "../types";
-import type { ClassReadRow, CoachReadRow, EnrolmentReadRow, GuestReadRow, KidReadRow } from "../dao/lessonDetail.repo";
+import type { ClassInfo, CoachOpt, EligibleKid, Marks, Notices, RosterRow } from "../types";
+import type { ClassReadRow, CoachReadRow, EnrolmentReadRow, GuestReadRow, KidReadRow, NoticeReadRow } from "../dao/lessonDetail.repo";
 
 export function classInfoFrom(c: ClassReadRow): ClassInfo {
   return {
@@ -67,6 +67,16 @@ export function buildRoster(input: {
   }
   rows.sort((a, b) => a.name.localeCompare(b.name));
   return rows;
+}
+
+export function noticesFrom(rows: NoticeReadRow[]): Notices {
+  return new Map(rows.map(({ student_id, id, received_at }) => [student_id, { id, received_at }]));
+}
+
+export function startingMarks(roster: readonly RosterRow[], notices: Notices, fillable: boolean): Marks {
+  return Object.fromEntries(
+    roster.map((r) => [r.studentId, r.prev ?? (fillable && notices.has(r.studentId) ? "absent" : null)])
+  );
 }
 
 export function eligibleKidsFrom(kidRows: KidReadRow[]): EligibleKid[] {

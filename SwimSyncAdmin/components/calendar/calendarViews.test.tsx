@@ -3,6 +3,7 @@ import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { CalendarLesson } from "@/lib/calendarLessons";
 import { AgendaList } from "./AgendaList";
 import { CalendarToolbar } from "./CalendarToolbar";
+import { LessonTooltip } from "./LessonTooltip";
 import { MonthGrid } from "./MonthGrid";
 import { TimeGrid } from "./TimeGrid";
 import { WeekColumns } from "./WeekColumns";
@@ -16,8 +17,8 @@ const lesson = (over: Partial<CalendarLesson> = {}): CalendarLesson => ({
   mainCoach: { id: "k", name: "Coach Mei", isCover: true }, subName: "Coach Mei", shadowNames: [], progress: "upcoming", marked: 0,
   offPattern: false, holidayName: null, cancellationReason: null,
   students: [
-    { id: "s1", name: "Noah Lim", kind: "enrolled", status: "present" },
-    { id: "s2", name: "Ella Chan", kind: "makeup", status: null },
+    { id: "s1", name: "Noah Lim", kind: "enrolled", status: "present", informedAt: null },
+    { id: "s2", name: "Ella Chan", kind: "makeup", status: null, informedAt: "2026-12-26T01:15:00Z" },
   ],
   ...over,
 });
@@ -43,8 +44,15 @@ describe("calendar views", () => {
     expect(row.textContent).toContain("Noah Lim");
     expect(row.textContent).toContain("Ella Chan");
     expect(row.textContent).toContain("make-up");
+    expect(within(row).getAllByText("Parent informed").map((tag) => tag.closest("li")!.textContent)).toEqual([expect.stringContaining("Ella Chan")]);
     expect(row.textContent).toContain("Coach Mei (Sub)");
     expect(within(row).getByTestId("lesson-count").textContent).toBe("1+1/6");
+  });
+
+  it("a lesson's details label the child whose parent informed the school", () => {
+    render(<LessonTooltip lesson={lesson()} x={0} y={0} pinned />);
+    const labels = within(screen.getByTestId("lesson-tooltip")).getAllByText("Parent informed");
+    expect(labels.map((tag) => tag.parentElement!.textContent)).toEqual([expect.stringContaining("Ella Chan")]);
   });
 
   it("month shows three names, then how many more", () => {

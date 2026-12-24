@@ -37,6 +37,7 @@ export function mapInvoiceRow(inv: InvoiceData): InvoiceRow {
     public_token: inv.public_token ?? "",
     reminded_at: inv.reminded_at ?? null,
     paid_claimed_at: inv.paid_claimed_at ?? null,
+    not_received_at: inv.not_received_at ?? null,
     due_date: inv.due_date,
     is_overdue: inv.is_overdue === true,
     due_date_changes: (inv.invoice_due_date_changes ?? [])

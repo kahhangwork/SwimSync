@@ -22,7 +22,7 @@ vi.mock("./dao/invoices.repo", () => through("repo", [
   "getUser", "getSession", "fetchProfile", "fetchTenant", "fetchPendingDebits", "fetchBillingPeriods", "fetchBillingRuns",
   "fetchInvoiceMonths", "fetchMayNotHaveArrived", "fetchCoverageClasses", "fetchClaimedStudentIds", "fetchLiveSettlements",
 ]));
-vi.mock("./dao/invoices.rpc", () => through("rpc", ["unbilledSealedLessons", "packageMonthFunding", "confirmInvoicePaid", "setClassPrice"]));
+vi.mock("./dao/invoices.rpc", () => through("rpc", ["unbilledSealedLessons", "packageMonthFunding", "confirmInvoicePaid", "markInvoiceNotReceived", "setClassPrice"]));
 vi.mock("./dao/monthLessons.repo", () => through("lessons", ["loadCalendarData", "fetchMarkableFloor"]));
 vi.mock("./dao/invoices.api", () => through("api", ["generateInvoices", "resendInvoiceEmail"]));
 vi.mock("./dao/invoicePage.rpc", () => ({
@@ -45,7 +45,7 @@ const run = (over: object) => ({
 const invoice = (n: number, over: Partial<InvoiceRow> = {}): InvoiceRow => ({
   id: `inv-${n}`, billing_month: "2026-10", gross_amount: 120, package_applied: 0, credit_applied: 0, balance_adjustment: 0,
   net_amount: 120, status: "outstanding", parent_name: `Parent ${n}`, student_names: `Child ${n}`, reference_number: `INV-${n}`,
-  public_token: `tok-${n}`, reminded_at: null, paid_claimed_at: null, due_date: "2026-11-21", is_overdue: false,
+  public_token: `tok-${n}`, reminded_at: null, paid_claimed_at: null, not_received_at: null, due_date: "2026-11-21", is_overdue: false,
   due_date_changes: [], wa_number: "6591234567", raw_phone: "91234567", student_name_list: [`Child ${n}`], ...over,
 });
 
@@ -58,7 +58,7 @@ const mondays = (children: number, marked: number, month = "2026-11") => {
     sessions,
     enrolments: Array.from({ length: children }, (_, i) => ({ student_id: `s${i}`, class_id: "c1", enrolled_at: "2026-01-01T00:00:00+08:00", unenrolled_at: null, full_name: `Child ${i}` })),
     bookings: [], attendance: sessions.map((s) => ({ lesson_session_id: s.id, student_id: "s0", status: "present" })),
-    substitutes: [], classRates: [], shadows: [], absences: [], coachNames: new Map(), holidays: [], coachOptions: [],
+    notices: [], substitutes: [], classRates: [], shadows: [], absences: [], coachNames: new Map(), holidays: [], coachOptions: [],
   } };
 };
 const closed = (...months: string[]) => ok(months.map((billing_month) => ({ billing_month, completed_at: "2026-12-11T02:00:00Z" })));
@@ -86,6 +86,7 @@ beforeEach(() => {
     unbilledSealedLessons: vi.fn(ok([])),
     packageMonthFunding: vi.fn(ok([])),
     confirmInvoicePaid: vi.fn(ok(null)),
+    markInvoiceNotReceived: vi.fn(ok("2026-12-22T02:00:00Z")),
   };
   h.api = { generateInvoices: vi.fn(async () => ({ ok: true, json: { invoices_created: 3, sealed: true } })), resendInvoiceEmail: vi.fn() };
   h.levels = { billing: "edit", operations: "edit" };
@@ -644,4 +645,23 @@ it("a money card shows exactly the invoices behind it, and a second press shows 
   expect(button(/^Overdue S\$/).getAttribute("aria-pressed")).toBe("true");
   await press(button(/^Overdue S\$/));
   expect(asked()).toEqual({});
+});
+
+it("clears a claim from its own row, with the claim time that row showed", async () => {
+  const at = "2026-12-20T02:03:04.567891+00:00";
+  h.fetchInvoicePage.mockImplementation(async (query: InvoiceQuery) => ({
+    rows: [invoice(1), invoice(2, { paid_claimed_at: at })], total: 2, scopeTotal: 2, offset: query.offset, revision: "1",
+    summary: { total: { amount: 240, invoices: 2 }, overdue: { amount: 0, invoices: 0 }, claimed: { amount: 120, invoices: 1 } },
+  }));
+  const view = await open();
+  const reads = h.fetchInvoicePage.mock.calls.length;
+  await press(button("Not received"));
+  expect(screen.getByText(/Parent 2 will see that you haven.t received S\$120\.00/)).toBeTruthy();
+  await press(button("Yes, not received"));
+  expect(h.rpc.markInvoiceNotReceived.mock.calls).toEqual([["inv-2", at]]);
+  expect(h.fetchInvoicePage.mock.calls.length).toBeGreaterThan(reads);
+  view.unmount();
+  h.levels = { billing: "view", operations: "edit" };
+  await open();
+  expect(screen.queryByRole("button", { name: "Not received" })).toBeNull();
 });

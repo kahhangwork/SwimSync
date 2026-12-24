@@ -3,7 +3,7 @@ import { buildTodos, countLowPackages, nameList, type TodoInput } from "./todos"
 
 const none = { count: 0, names: [] };
 const quiet: TodoInput = {
-  waiting: { unmarked: none, overdue: none, claimed: none, claims: none, unassigned: none, packages: none },
+  waiting: { unmarked: none, overdue: none, claimed: none, claimedPackages: none, claims: none, unassigned: none, packages: none },
   billing: { summary: null, failed: false },
   allowed: () => true,
 };
@@ -31,7 +31,7 @@ describe("buildTodos", () => {
     const one = { count: 1, names: ["Lim"] };
     const { todos } = buildTodos({
       ...quiet,
-      waiting: { unmarked: one, overdue: one, claimed: one, claims: one, unassigned: one, packages: one },
+      waiting: { unmarked: one, overdue: one, claimed: one, claimedPackages: one, claims: one, unassigned: one, packages: one },
       billing: { summary: "Nov 2026 has not been billed yet", failed: false },
     });
     expect(todos.map((t) => [t.key, t.href])).toEqual([
@@ -39,6 +39,7 @@ describe("buildTodos", () => {
       ["billing", "/invoices"],
       ["overdue", "/invoices?status=overdue"],
       ["claimed", "/invoices?status=claimed"],
+      ["claimedPackages", "/packages"],
       ["claims", "/claims"],
       ["unassigned", "/unassigned"],
       ["packages", "/packages"],
@@ -53,7 +54,7 @@ describe("buildTodos", () => {
 
   it("leaves out, and does not report, what the role cannot see", () => {
     const r = buildTodos({
-      waiting: { ...quiet.waiting, overdue: { count: 2, names: ["Lim"] }, claimed: null, packages: null },
+      waiting: { ...quiet.waiting, overdue: { count: 2, names: ["Lim"] }, claimed: null, claimedPackages: null, packages: null },
       billing: { summary: "Nov 2026 has not been billed yet", failed: false },
       allowed: (area) => area === "operations",
     });
@@ -71,4 +72,10 @@ describe("nameList", () => {
 it("counts a package shared by two children once", () => {
   const row = (low: boolean, packageId: string | null, parentId: string) => ({ low, packageId, parentId });
   expect(countLowPackages([row(true, "k1", "p1"), row(true, "k1", "p1"), row(false, "k2", "p2"), row(true, null, "p3")])).toBe(2);
+});
+
+it("names the families who say they paid for a package, only for a role with Packages", () => {
+  const input: TodoInput = { ...quiet, waiting: { ...quiet.waiting, claimedPackages: { count: 1, names: ["Mei Ling Tan"] } } };
+  expect(buildTodos(input).todos).toEqual([expect.objectContaining({ title: "Package a parent says is paid", detail: "Mei Ling Tan", action: "Check" })]);
+  expect(buildTodos({ ...input, allowed: (area) => area !== "packages" }).todos).toEqual([]);
 });

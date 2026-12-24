@@ -1,15 +1,23 @@
 import type { SettingsSpec } from "@/components/settings/useSettingsForm";
-import { loadBusinessName, saveBusinessName } from "../dao/business.repo";
+import { contactNumber, displayPhone } from "@/lib/contactPhone";
+import { loadBusinessProfile, saveBusinessProfile } from "../dao/business.repo";
 
-export type BusinessSettings = { display_name: string };
+export type BusinessSettings = { display_name: string; contact_phone: string | null };
 
 export const businessSettings: SettingsSpec<BusinessSettings> = {
   id: "business",
   area: "profile",
-  labels: { display_name: "Business name" },
-  groups: [["display_name"]],
-  check: ({ display_name }) => (display_name.trim() ? null : "Enter a business name."),
-  describe: (_key, value) => value,
-  load: loadBusinessName,
-  save: (tenantId, patch, seen) => saveBusinessName(tenantId, { display_name: patch.display_name?.trim() }, seen),
+  labels: { display_name: "Business name", contact_phone: "Contact number" },
+  groups: [["display_name"], ["contact_phone"]],
+  check: ({ display_name, contact_phone }) => {
+    if (!display_name.trim()) return "Enter a business name.";
+    return contact_phone && !contactNumber(contact_phone) ? "Enter a full contact number, or leave it empty." : null;
+  },
+  describe: (key, value) => (key === "contact_phone" && value ? displayPhone(value) : value || "None"),
+  load: loadBusinessProfile,
+  save: (tenantId, patch, seen) => {
+    const next = { ...patch };
+    if (next.display_name !== undefined) next.display_name = next.display_name.trim();
+    return saveBusinessProfile(tenantId, next, seen);
+  },
 };

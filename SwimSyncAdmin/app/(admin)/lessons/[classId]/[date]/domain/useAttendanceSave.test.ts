@@ -5,6 +5,7 @@ const { save } = vi.hoisted(() => ({
   save: { saveAdminAttendance: vi.fn() },
 }));
 vi.mock("../dao/lessonDetail.save", () => ({ supabaseSaveDeps: () => ({}) }));
+vi.mock("../dao/lessonDetail.repo", () => ({ loadMarkedAmong: vi.fn() }));
 vi.mock("./adminAttendanceSave", () => save);
 vi.mock("@/lib/supabase", () => {
   throw new Error("tripwire: useAttendanceSave test reached the real supabase client");
@@ -22,6 +23,8 @@ function setup(reload = vi.fn()) {
       actorId: "a1",
       sessionId: null,
       roster: [],
+      notices: new Map(),
+      refreshNotices: vi.fn(),
       draft: {},
       setDraft: vi.fn(),
       newRowsAllowed: true,

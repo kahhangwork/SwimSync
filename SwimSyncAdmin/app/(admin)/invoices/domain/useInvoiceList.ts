@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
+import { useNotReceived } from "@/components/useNotReceived";
 import { useServerTable } from "@/components/useServerTable";
 import { completeTable } from "@/lib/tableQuery";
 import { todayInSg } from "@/lib/lessonDates";
@@ -139,6 +140,13 @@ export function useInvoiceList() {
     }
   }
 
+  const notReceived = useNotReceived((id, claimedAt) => rpc.markInvoiceNotReceived(id, claimedAt), reload);
+
+  function openNotReceived(inv: InvoiceRow) {
+    if (!inv.paid_claimed_at) return;
+    notReceived.open({ ...inv, amount: inv.net_amount, paid_claimed_at: inv.paid_claimed_at });
+  }
+
   function openChangeDue(inv: InvoiceRow) {
     setDueError(null);
     setDueTarget(inv);
@@ -183,7 +191,7 @@ export function useInvoiceList() {
       change({ filters });
     },
     handleExportCsv: () => table.exportAll(`invoices-${todayInSg()}.csv`, INVOICE_CSV_COLUMNS),
-    markingPaid, payErrors, queueRows, queueError, queueLoading, openQueue, queueOpen, closeQueue,
+    notReceived, openNotReceived, markingPaid, payErrors, queueRows, queueError, queueLoading, openQueue, queueOpen, closeQueue,
     copiedLink, copyLink, dueTarget, savingDue, dueError, openChangeDue, closeChangeDue,
     handleChangeDue, handleWhatsApp, handleMarkPaid,
   };

@@ -5,6 +5,7 @@ import type { CalendarHoliday, CalendarLesson } from "@/lib/calendarLessons";
 import { formatSgDate } from "@/lib/lessonDates";
 import { ClassName } from "@/components/ui/ClassName";
 import { Meter } from "@/components/ui/Meter";
+import { ParentInformed } from "@/components/ui/ParentInformed";
 import { Tag } from "@/components/ui/Tag";
 import { cn, formatTime } from "@/lib/utils";
 import { isDimmed, lessonEvents, LessonCount, LessonState } from "./LessonCard";
@@ -75,6 +76,7 @@ export function AgendaList({ days, lessons, holidays, today, selectedKey, onOpen
                           <span role="img" aria-label={g.label} title={g.label} className={cn("font-semibold", g.className)}>{g.glyph}</span>
                           {s.name}
                           {s.kind !== "enrolled" && <Tag tone="info" className="px-1 py-0">{s.kind === "trial" ? "trial" : "make-up"}</Tag>}
+                          {s.informedAt && <ParentInformed receivedAt={s.informedAt} className="px-1 py-0" />}
                         </li>
                       );
                     })}

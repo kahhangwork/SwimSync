@@ -4,6 +4,7 @@ import { Table, Thead, Th, Tbody, Tr, Td } from "@/components/Table";
 import { usePurchaseTable } from "../domain/usePurchaseTable";
 import { PurchaseControls, PurchasePager } from "./PurchaseControls";
 import { Button } from "@/components/Button";
+import { NotReceivedOn } from "@/components/NotReceived";
 import { CellInfo, NameStack } from "@/components/ui/CellDetails";
 import { InfoTip } from "@/components/ui/InfoTip";
 import { Person } from "@/components/ui/Person";
@@ -20,6 +21,7 @@ export function PendingPanel({
   refreshVersion,
   busy,
   setConfirming,
+  openNotReceived,
   setCancelling,
   canEdit,
   openChangeChild,
@@ -27,6 +29,7 @@ export function PendingPanel({
   refreshVersion: number;
   busy: boolean;
   setConfirming: (p: Purchase | null) => void;
+  openNotReceived: (p: Purchase) => void;
   setCancelling: (p: Purchase | null) => void;
   canEdit: boolean;
   openChangeChild?: (p: Purchase) => void;
@@ -85,7 +88,7 @@ export function PendingPanel({
             {pending ? <Tr><Td colSpan={canEdit ? 7 : 6}>Loading…</Td></Tr>
               : !page?.total ? <Tr><Td colSpan={canEdit ? 7 : 6}>No matching requests.</Td></Tr>
               : page.rows.map((p) => p.status === "pending" ? (
-              <Tr key={p.id}>
+              <Tr key={p.id} className={p.paid_claimed_at ? "[&>td]:!bg-status-info-bg" : undefined}>
                 <Td className="font-medium text-ink">
                   <Person name={p.parent_name} />
                   <CellInfo about={p.parent_name} lines={packageDetails(p, undefined)} />
@@ -99,6 +102,7 @@ export function PendingPanel({
                       Claimed
                     </Tag>
                   )}
+                  <NotReceivedOn at={p.not_received_at} />
                 </Td>
                 <Td>
                   <NameStack names={packageStudents(p)} />
@@ -130,6 +134,11 @@ export function PendingPanel({
                       <Button variant="outline" size="sm" onClick={() => setConfirming(p)} disabled={busy}>
                         Payment received
                       </Button>
+                      {p.paid_claimed_at && (
+                        <Button variant="outline" size="sm" onClick={() => openNotReceived(p)} disabled={busy}>
+                          Not received
+                        </Button>
+                      )}
                       <RowMenu>
                         {openChangeChild && p.student_id && (
                           <RowMenuItem onClick={() => openChangeChild(p)} disabled={busy}>

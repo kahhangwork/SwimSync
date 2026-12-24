@@ -150,6 +150,8 @@ export type CalendarBooking = {
   full_name: string;
 };
 
+export type CalendarNotice = { student_id: string; class_id: string; session_date: string; received_at: string };
+
 export type CalendarAttendance = {
   lesson_session_id: string;
   student_id: string;
@@ -165,6 +167,7 @@ export type CalendarStudent = {
   name: string;
   kind: "enrolled" | "trial" | "makeup";
   status: string | null;
+  informedAt: string | null;
 };
 
 export type CalendarLesson = {
@@ -202,6 +205,7 @@ export type BuildInput = {
   enrolments: readonly CalendarEnrolment[];
   bookings: readonly CalendarBooking[];
   attendance: readonly CalendarAttendance[];
+  notices: readonly CalendarNotice[];
   substitutes: readonly SubstituteRow[];
   classRates: readonly ClassRateRow[];
   shadows: readonly ClassShadowRow[];
@@ -278,6 +282,8 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
     m.set(a.student_id, a.status);
   }
 
+  const informed = new Map(input.notices.map((n) => [`${n.class_id}|${n.session_date}|${n.student_id}`, n.received_at]));
+
   const holidayByDate = new Map(input.holidays.map((h) => [h.holiday_date, h.name]));
 
   type Draft = { cls: CalendarClass; date: string; session: CalendarSession | null };
@@ -338,6 +344,7 @@ export function buildCalendarLessons(input: BuildInput): CalendarLesson[] {
         ? "enrolled"
         : bookingKind.get(`${cls.id}|${date}|${id}`) ?? "trial",
       status: marks?.get(id) ?? null,
+      informedAt: informed.get(`${key}|${id}`) ?? null,
     }));
 
     let progress: LessonProgress;

@@ -34,6 +34,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     reference_number: "PKG-2026-0001",
     offered_by: null,
     paid_claimed_at: null,
+    not_received_at: null,
     superseded_by: null,
     refund: null,
     children: [],
@@ -85,6 +86,7 @@ function setup({ loading = false, pending = [BOB, ALICE], superseded = [], showS
     canEdit: true,
     busy: false,
     setConfirming: vi.fn(),
+    openNotReceived: vi.fn(),
     setCancelling: vi.fn(),
     ...over,
   };
@@ -222,7 +224,7 @@ it("does not flash a confirmation panel before the initial page arrives", () => 
 it("removes confirmation and open write actions on permission loss without hiding details", () => {
   const item = purchase({ student_id: "child", student_name: "Student" });
   const { props, rerender } = setup({ pending: [item], superseded: [OLD_OFFER], openChangeChild: vi.fn() });
-  const writes = /Payment received|More actions|Change child|Decline/;
+  const writes = /Payment received|Not received|More actions|Change child|Decline/;
   fireEvent.click(screen.getByRole("button", { name: "More actions" }));
   expect(screen.getAllByRole("button", { name: writes })).toHaveLength(4);
   rerender(<PendingPanel {...props} canEdit={false} />);
@@ -243,4 +245,13 @@ it("keeps superseded context but drops write guidance and the action column in V
   expect(screen.getAllByRole("columnheader")).toHaveLength(6);
   for (const tr of bodyRows()) expect(within(tr).getAllByRole("cell")).toHaveLength(6);
   expect(screen.getByText(/a newer request replaced it/)).toBeTruthy();
+});
+
+it("offers Not received only where the parent says they paid, and shows the date afterwards", () => {
+  const lost = purchase({ id: "p9", parent_name: "Dee Ong", not_received_at: "2026-12-23T02:00:00Z" });
+  const { props } = setup({ pending: [BOB, lost] });
+  fireEvent.click(row("Bob Lim").getByRole("button", { name: "Not received" }));
+  expect(props.openNotReceived).toHaveBeenCalledWith(BOB);
+  expect(row("Dee Ong").queryByRole("button", { name: "Not received" })).toBeNull();
+  expect(row("Dee Ong").getByText("Not received, 23 Dec")).toBeTruthy();
 });

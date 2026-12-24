@@ -41,6 +41,7 @@ function purchase(over: Partial<Purchase>): Purchase {
     reference_number: "PKG-2026-0001",
     offered_by: null,
     paid_claimed_at: null,
+    not_received_at: null,
     superseded_by: null,
     refund: null,
     children: ["Mia", "Max"],

@@ -1,5 +1,5 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { loadLessonReads, loadSessionReads, loadStudentPicker } from "./lessonDetail.repo";
+import { loadAbsenceNotices, loadMarkedAmong, loadLessonReads, loadSessionReads, loadStudentPicker } from "./lessonDetail.repo";
 
 const id = (n: number) => "16970000-0000-0000-0000-" + String(n).padStart(12, "0");
 const classId = id(1);
@@ -62,7 +62,7 @@ it("reads and verifies all 1001 enrolments, trials, makeups and attendance marks
   };
   const lessonReads = await lesson();
   const sessionReads = await session();
-  expect(lessonReads).toHaveLength(10);
+  expect(lessonReads).toHaveLength(11);
   expect(sessionReads).toHaveLength(3);
   for (const result of [lessonReads[4], lessonReads[5], lessonReads[6], sessionReads[0]]) {
     expect(result.data?.map(row => row.student_id)).toEqual(ids);
@@ -167,4 +167,19 @@ it("keeps roster and coach IDs when RLS hides only the embedded names", async ()
   for (const index of [4, 5, 6] as const) {
     expect(results[index]).toMatchObject({ error: null, data: [{ student_id: booking.student_id, students: null }] });
   }
+});
+
+it("reads only the messages that still stand for this lesson, and refuses a half answer", async () => {
+  const notice = { id: id(9), student_id: id(4), received_at: "2026-09-14T09:00:00.123456+00:00" };
+  read = () => ({ data: [notice], count: 1 });
+  expect((await loadAbsenceNotices(classId, day)).data).toEqual([notice]);
+  expect(requests[0]).toMatchObject({ table: "absence_notices", filters: { class_id: classId, session_date: day, withdrawn_at: null } });
+  read = () => ({ data: [{ ...notice, received_at: null }], count: 1 });
+  expect((await loadAbsenceNotices(classId, day)).error).not.toBeNull();
+});
+
+it("looks for marks on this lesson among the given children only", async () => {
+  read = () => ({ data: [{ student_id: id(4) }], count: 1 });
+  expect((await loadMarkedAmong(classId, day, [id(4), id(5)])).data).toEqual([{ student_id: id(4) }]);
+  expect(requests[0]).toMatchObject({ table: "attendance", filters: { "lesson_sessions.class_id": classId, "lesson_sessions.session_date": day, student_id: [id(4), id(5)] } });
 });

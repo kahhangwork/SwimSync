@@ -18,7 +18,7 @@ const purchase = (n: number) => ({
   requested_at: "2026-09-15T12:00:00+08:00", start_date: null, expires_on: null, no_expiry: false,
   holiday_extension_days: 0, cancel_extension_days: 0, manual_extension_days: 0,
   reference_number: "PKG-2026-" + String(n).padStart(4, "0"), offered_by: null,
-  paid_claimed_at: null, superseded_by: null, carried_over_start: null, carried_over_lessons: null,
+  paid_claimed_at: null, not_received_at: null, superseded_by: null, carried_over_start: null, carried_over_lessons: null,
   refund: null,
 });
 const page = {

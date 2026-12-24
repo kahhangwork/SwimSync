@@ -100,6 +100,23 @@ export function loadStudentPicker() {
   return readList(studentPicker);
 }
 
+export function loadAbsenceNotices(classId: string, date: string) {
+  return readList(() => readTableRows((from, to) => supabase.from("absence_notices")
+    .select("id, student_id, received_at", { count: "exact" })
+    .eq("class_id", classId).eq("session_date", date).is("withdrawn_at", null)
+    .order("id").range(from, to), row => {
+    if (!validId(row.student_id) || !timestamp(row.received_at)) incomplete();
+    return checkedId(row.id);
+  }));
+}
+
+export function loadMarkedAmong(classId: string, date: string, studentIds: string[]) {
+  return readList(() => readTableRows((from, to) => supabase.from("attendance")
+    .select("student_id, lesson_sessions!inner(class_id, session_date)", { count: "exact" })
+    .eq("lesson_sessions.class_id", classId).eq("lesson_sessions.session_date", date)
+    .in("student_id", studentIds).order("student_id").range(from, to), row => checkedId(row.student_id)));
+}
+
 export function loadLessonReads(classId: string, date: string) {
   return Promise.all([
     supabase.auth.getSession(),
@@ -122,12 +139,14 @@ export function loadLessonReads(classId: string, date: string) {
       .select("id, class_id, coach_id, effective_from, effective_to", { count: "exact" })
       .eq("class_id", classId).order("id").range(from, to), row => checkedId(row.id))),
     supabase.from("tenants").select("holiday_extension_days").limit(1).maybeSingle(),
+    loadAbsenceNotices(classId, date),
   ]);
 }
 
 type LessonReads = Awaited<ReturnType<typeof loadLessonReads>>;
 type DataAt<I extends 1 | 3 | 4 | 5> = NonNullable<LessonReads[I]["data"]>;
 export type ClassReadRow = RlsNullable<DataAt<1>, "locations" | "class_categories">;
+export type NoticeReadRow = NonNullable<Awaited<ReturnType<typeof loadAbsenceNotices>>["data"]>[number];
 export type CoachReadRow = RlsNullable<DataAt<3>[number], "profiles">;
 export type EnrolmentReadRow = RlsNullable<DataAt<4>[number], "students">;
 export type GuestReadRow = RlsNullable<DataAt<5>[number], "students">;

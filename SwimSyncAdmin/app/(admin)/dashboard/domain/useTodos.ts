@@ -3,6 +3,7 @@ import { coverageByStudent } from "@/lib/packageCoverage";
 import {
   countPendingClaims,
   fetchUnmarkedLessonCount,
+  loadClaimedPackages,
   loadClaimedPaid,
   loadOverdue,
   loadUnassigned,
@@ -28,12 +29,13 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
     const packages = allowed("packages");
 
     void (async () => {
-      const [unmarked, claims, unassigned, overdue, claimed, coverage, alert] = await Promise.all([
+      const [unmarked, claims, unassigned, overdue, claimed, claimedPackages, coverage, alert] = await Promise.all([
         fetchUnmarkedLessonCount(tenantId),
         countPendingClaims(),
         loadUnassigned(),
         billing ? loadOverdue() : null,
         billing ? loadClaimedPaid() : null,
+        packages ? loadClaimedPackages() : null,
         packages ? studentPackageCoverage() : null,
         billing ? loadBillingAlert(tenantId) : { summary: null, failed: false },
       ]);
@@ -48,6 +50,8 @@ export function useTodos({ tenantId, allowed }: DashboardAccess, tick: number) {
             unassigned: waitingOf(unassigned, (unassigned.data ?? []).map((s) => s.full_name)),
             overdue: overdue && waitingOf(overdue, (overdue.data ?? []).map((i) => i.parents?.profiles?.full_name)),
             claimed: claimed && waitingOf(claimed, (claimed.data ?? []).map((i) => i.parents?.profiles?.full_name)),
+            claimedPackages:
+              claimedPackages && waitingOf(claimedPackages, (claimedPackages.data ?? []).map((p) => p.parents?.profiles?.full_name)),
             packages:
               coverage === null || coverage.error
                 ? null

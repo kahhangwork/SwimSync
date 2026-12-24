@@ -9,16 +9,20 @@ import { Tag } from "@/components/ui/Tag";
 import { STATUS_LABEL, SET_ALL_OPTIONS, rowEditable, type DbStatus } from "../domain/lessonMarking";
 import type { LessonDetail } from "../domain/useLessonDetail";
 import type { AttendanceSaveState } from "../domain/useAttendanceSave";
+import type { AbsenceNoticesState } from "../domain/useAbsenceNotices";
 import type { GuestBookingState } from "../domain/useGuestBooking";
-import type { ClassInfo } from "../types";
+import type { ClassInfo, RosterRow } from "../types";
+import { ParentInformed } from "@/components/ui/ParentInformed";
 import { StatusButtons } from "./StatusButtons";
 
-export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: LessonDetail; sv: AttendanceSaveState; gb: GuestBookingState }) {
-  const { roster, draft, setDraft, cancelled, isFuture, markability, newRowsAllowed, full, enrolledCount, guestCount, dirty } = ld;
+export function AttendancePanel({ cls, ld, sv, gb, an }: { cls: ClassInfo; ld: LessonDetail; sv: AttendanceSaveState; gb: GuestBookingState; an: AbsenceNoticesState }) {
+  const { roster, notices, base, draft, setDraft, cancelled, isFuture, markability, newRowsAllowed, full, enrolledCount, guestCount, dirty } = ld;
   const { saving, saveMsg, requestSave, setAll } = sv;
   const { cancelBooking } = gb;
   const { table } = ld;
   const shown = new Set(table.visible.map(row => row.studentId));
+  const toSave = roster.some(row => (draft[row.studentId] ?? null) !== row.prev);
+  const filled = (r: RosterRow) => r.prev === null && base[r.studentId] === "absent" && draft[r.studentId] === "absent";
   const hidden = roster.filter(row => !shown.has(row.studentId) && (draft[row.studentId] ?? null) !== row.prev).length;
   const countText = formatCount(enrolledCount, guestCount, cls.capacity);
 
@@ -97,16 +101,20 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
             <tbody>
               {table.visible.map((r) => {
                 const editable = !cancelled && !isFuture && rowEditable(r.prev !== null, newRowsAllowed);
-                const changed = (draft[r.studentId] ?? null) !== r.prev;
+                const changed = (draft[r.studentId] ?? null) !== base[r.studentId];
+                const notice = notices.get(r.studentId);
+                const name = table.labels.get(r.studentId) ?? r.name;
+                const tellable = an.canRecord && r.prev === null && !cancelled;
                 return (
-                  <tr key={r.studentId} data-testid="roster-row" data-student={r.studentId} className={cn("border-t border-border", changed && "bg-status-warning-bg")}>
+                  <tr key={r.studentId} data-testid="roster-row" data-student={r.studentId} className={cn("border-t border-border", notice && "bg-status-info-bg", changed && "bg-status-warning-bg")}>
                     <td className="px-4 py-2">
-                      <span className="font-medium text-ink">{table.labels.get(r.studentId) ?? r.name}</span>
+                      <span className="mr-2 font-medium text-ink">{table.labels.get(r.studentId) ?? r.name}</span>
                       {r.kind !== "enrolled" && (
-                        <Tag tone="info" className="ml-2">
+                        <Tag tone="info" className="mr-2">
                           {r.kind === "trial" ? "Trial" : "Make-up"}
                         </Tag>
                       )}
+                      {notice && <ParentInformed receivedAt={notice.received_at} />}
                     </td>
                     <td className="px-4 py-2">
                       <StatusButtons
@@ -122,12 +130,22 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
                         <button type="button" disabled={saving}
                           aria-label={`Undo mark for ${table.labels.get(r.studentId) ?? r.name}`}
                           className="mr-2 text-primary hover:underline disabled:opacity-50"
-                          onClick={() => setDraft(d => ({ ...d, [r.studentId]: r.prev }))}>
+                          onClick={() => setDraft(({ [r.studentId]: _, ...rest }) => rest)}>
                           Undo
                         </button>
                       )}
+                      {tellable && !notice && (
+                        <Button size="sm" variant="outline" className="whitespace-nowrap" disabled={saving} aria-label={`Parent informed: ${name}`} onClick={() => an.recordNotice(r)}>
+                          Parent informed
+                        </Button>
+                      )}
+                      {tellable && notice && !changed && (
+                        <Button size="sm" variant="outline" disabled={saving} aria-label={`Undo parent informed: ${name}`} onClick={() => an.undoNotice(r)}>
+                          Undo
+                        </Button>
+                      )}
                       {r.bookingId && (
-                        <button type="button" disabled={saving || dirty} onClick={() => cancelBooking(r)} className="text-status-danger-text hover:underline disabled:opacity-50">
+                        <button type="button" disabled={saving || dirty} onClick={() => cancelBooking(r)} className="ml-2 text-status-danger-text hover:underline disabled:opacity-50">
                           Cancel booking
                         </button>
                       )}
@@ -150,10 +168,13 @@ export function AttendancePanel({ cls, ld, sv, gb }: { cls: ClassInfo; ld: Lesso
       )}
 
       <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
-        <Button onClick={requestSave} disabled={saving || !dirty || isFuture || !!cancelled} data-testid="save-attendance">
+        <Button onClick={requestSave} disabled={saving || !toSave || isFuture || !!cancelled} data-testid="save-attendance">
           {saving ? "Saving…" : "Save attendance"}
         </Button>
         {dirty && !saving && <span className="text-label text-ink-muted">Unsaved changes</span>}
+        {roster.some(filled) && !saving && (
+          <span className="text-label text-ink-muted">Absent is filled in because the parent informed you. Saving the lesson makes it final.</span>
+        )}
         {saveMsg && (
           <span data-testid="save-message" className={cn("text-body", saveMsg.kind === "ok" ? "text-status-success-text" : "text-status-danger-text")}>
             {saveMsg.text}

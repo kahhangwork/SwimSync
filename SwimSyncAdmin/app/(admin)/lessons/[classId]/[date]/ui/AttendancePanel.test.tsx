@@ -17,18 +17,20 @@ function panel(rows = roster, { isFuture = false, newRowsAllowed = true, cancell
   const setAll = vi.fn();
   const cancelBooking = vi.fn();
   function Controlled() {
-    const [draft, setDraft] = useState<Props["ld"]["draft"]>(
-      () => ({ ...Object.fromEntries(rows.map(r => [r.studentId, r.prev])), ...unsaved }),
+    const [choices, setDraft] = useState<Props["ld"]["draft"]>(
+      () => unsaved,
     );
+    const base = Object.fromEntries(rows.map(r => [r.studentId, r.prev]));
+    const draft = { ...base, ...choices };
     const table = useRosterTable(rows);
     const ld = {
-      table, roster: rows, draft, setDraft, isFuture, newRowsAllowed, cancelled: cancelled ? { reason: "Rain" } : null,
+      table, roster: rows, notices: new Map(), base, draft, setDraft, isFuture, newRowsAllowed, cancelled: cancelled ? { reason: "Rain" } : null,
       dirty: rows.some(r => draft[r.studentId] !== r.prev), full: false, markability: null,
       enrolledCount: rows.filter(r => !r.bookingId).length, guestCount: rows.filter(r => r.bookingId).length,
-    } as Props["ld"];
+    } as unknown as Props["ld"];
     const sv = { requestSave: () => save(draft), setAll, saving: false, saveMsg: null } as unknown as Props["sv"];
     return <AttendancePanel cls={{ capacity: null, is_active: true } as Props["cls"]} ld={ld} sv={sv}
-      gb={{ cancelBooking } as unknown as Props["gb"]} />;
+      gb={{ cancelBooking } as unknown as Props["gb"]} an={{ canRecord: false } as Props["an"]} />;
   }
   render(<Controlled />);
   return { save, setAll, cancelBooking };

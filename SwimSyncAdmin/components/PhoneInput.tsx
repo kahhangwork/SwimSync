@@ -10,11 +10,15 @@ export function PhoneInput({
   onChange,
   label = "Phone",
   placeholder = "9123 4567",
+  note = "This cannot match a family account.",
+  id,
 }: {
   value: string;
   onChange: (v: string) => void;
   label?: string;
   placeholder?: string;
+  note?: string;
+  id?: string;
 }) {
   const p = usePhoneInput(value, onChange);
   const menu = useAnchoredPanel("left");
@@ -36,12 +40,13 @@ export function PhoneInput({
           <ChevronDown size={13} />
         </button>
         <input
+          id={id}
           type="tel"
           autoComplete="tel-national"
           aria-label={label}
           placeholder={p.country.code === "SG" ? placeholder : "Phone number"}
           className="min-w-0 w-full rounded-control border border-border-strong px-2 py-2"
-          value={p.text} onBlur={p.format}
+          value={p.text.replace(/^!/, "")} onBlur={p.format}
           onChange={(e) => p.update(e.target.value)}
         />
         {menu.open && (
@@ -86,7 +91,7 @@ export function PhoneInput({
           {p.text.replace(/\D/g, "").length < 7
             ? "Too short to be a phone number."
             : "Check the country and phone number."}{" "}
-          This cannot match a family account.
+          {note}
         </p>
       )}
     </>
