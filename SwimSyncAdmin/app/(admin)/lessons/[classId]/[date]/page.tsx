@@ -42,6 +42,7 @@ function LessonBody({ classId, date }: { classId: string; date: string }) {
     actorId: ld.actorId,
     sessionId: ld.sessionId,
     roster: ld.roster,
+    labels: ld.table.labels,
     notices: ld.notices,
     refreshNotices: ld.refreshNotices,
     draft: ld.draft,

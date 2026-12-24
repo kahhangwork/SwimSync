@@ -15,6 +15,7 @@ export function useAttendanceSave(input: {
   actorId: string | null;
   sessionId: string | null;
   roster: RosterRow[];
+  labels: Map<string, string>;
   notices: Notices;
   refreshNotices: () => Promise<Notices | null>;
   draft: Marks;
@@ -22,7 +23,7 @@ export function useAttendanceSave(input: {
   newRowsAllowed: boolean;
   reload: () => void;
 }) {
-  const { classId, date, cls, actorId, sessionId, roster, notices, refreshNotices, draft, setDraft, newRowsAllowed, reload } = input;
+  const { classId, date, cls, actorId, sessionId, roster, labels, notices, refreshNotices, draft, setDraft, newRowsAllowed, reload } = input;
   const [saving, setSaving] = useState(false);
   const [saveMsg, setSaveMsg] = useState<SaveMsg>(null);
   const [confirmHoliday, setConfirmHoliday] = useState<number | null>(null);
@@ -32,7 +33,7 @@ export function useAttendanceSave(input: {
     if (fresh.length === 0) return null;
     const current = await refreshNotices();
     if (!current) return "Could not check for messages from parents, so nothing was saved. Try again.";
-    const names = (rows: RosterRow[]) => rows.map((r) => r.name).join(", ");
+    const names = (rows: RosterRow[]) => rows.map((r) => labels.get(r.studentId) ?? r.name).join(", ");
     const filled = fresh.filter((r) => draft[r.studentId] === "absent" && notices.has(r.studentId));
     const gone = filled.filter((r) => !current.has(r.studentId));
     const news = fresh.filter((r) => draft[r.studentId] !== "absent" && !notices.has(r.studentId) && current.has(r.studentId));

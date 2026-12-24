@@ -323,6 +323,47 @@ it("fills in Absent for a message that arrives while another child's is recorded
   expect(screen.getByTestId("save-message").textContent).toMatch(/also just told that Ben can.t come, so Absent is filled in/);
 });
 
+it("still names the child whose mark a new message changed when recording another child's fails", async () => {
+  await openLesson();
+  change("Set all to", "present");
+  told.mockResolvedValue({ error: { message: "no", code: "42501" } });
+  notices.mockResolvedValue(ok([note("Ben")]));
+  fireEvent.click(row("Ava").getByRole("button", { name: "Undo mark for Ava" }));
+  expect(pressed("Ben")).toEqual(["Present"]);
+  await act(async () => click("Parent informed: Ava"));
+  expect(pressed("Ben")).toEqual(["Absent"]);
+  expect(screen.getByTestId("save-message").textContent).toMatch(/^Not saved: no\. The school was also just told that Ben can.t come, so Absent is filled in/);
+});
+
+it("names the child being recorded when the reply was lost but the message is there", async () => {
+  await openLesson();
+  change("Set all to", "present");
+  fireEvent.click(row("Ava").getByRole("button", { name: "Undo mark for Ava" }));
+  fireEvent.click(row("Ava").getByRole("button", { name: "Present" }));
+  told.mockRejectedValue(new Error("offline"));
+  notices.mockResolvedValue(ok([note("Ava")]));
+  await act(async () => click("Parent informed: Ava"));
+  expect(pressed("Ava")).toEqual(["Absent"]);
+  expect(screen.getByTestId("save-message").textContent).toMatch(/^Could not reach the server.*just told that Ava can.t come, so Absent is filled in/);
+});
+
+it("tells two children with the same name apart in both messages, as the list does", async () => {
+  const lesson = await reads();
+  const twin = (id: string) => ({ ...kid("Ben"), student_id: id });
+  reads.mockResolvedValue(lesson.with(4, ok([kid("Ava"), twin("ben-1"), twin("ben-2")])).with(10, ok([])).with(2, ok({ id: "session" })));
+  render(<LessonPage />);
+  await screen.findAllByTestId("roster-row");
+  change("Set all to", "present");
+  told.mockResolvedValue({ error: { message: "no", code: "42501" } });
+  notices.mockResolvedValue(ok([note("ben-2")]));
+  fireEvent.click(row("Ava").getByRole("button", { name: "Undo mark for Ava" }));
+  await act(async () => click("Parent informed: Ava"));
+  expect(screen.getByTestId("save-message").textContent).toContain("told that Ben · Enrolled · #2 can");
+  notices.mockResolvedValue(ok([note("ben-1"), note("ben-2")]));
+  await saveNow();
+  expect(screen.getByTestId("save-message").textContent).toContain("been told that Ben · Enrolled · #1 can");
+});
+
 it("saves Present for an informed child who came after all", async () => {
   await openLesson({ told: ["Ava"] });
   fireEvent.click(row("Ava").getByRole("button", { name: "Present" }));

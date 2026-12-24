@@ -23,6 +23,7 @@ function setup(reload = vi.fn()) {
       actorId: "a1",
       sessionId: null,
       roster: [],
+      labels: new Map(),
       notices: new Map(),
       refreshNotices: vi.fn(),
       draft: {},
