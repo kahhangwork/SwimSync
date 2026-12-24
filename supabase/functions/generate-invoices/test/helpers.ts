@@ -928,3 +928,17 @@ export function withPriceSavedMidRun(db: SupabaseClient, classId: string, price:
     },
   }) as SupabaseClient;
 }
+
+export function withMarkSavedMidRun(db: SupabaseClient, sessionId: string, status: string): SupabaseClient {
+  return new Proxy(db, {
+    get(target, prop, receiver) {
+      if (prop !== "rpc") return Reflect.get(target, prop, receiver);
+      return async (fn: string, args: Record<string, unknown>) => {
+        if (fn === "create_invoice_with_items") {
+          await target.from("attendance").update({ status }).eq("lesson_session_id", sessionId).throwOnError();
+        }
+        return await target.rpc(fn, args);
+      };
+    },
+  }) as SupabaseClient;
+}

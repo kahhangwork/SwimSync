@@ -34,6 +34,12 @@ describe("attendanceSaveErrorMessage (admin copy)", () => {
     expect(attendanceSaveErrorMessage("TR001", "")).toMatch(/absent/i);
   });
 
+  it("returns the DB message verbatim for a TR003, and otherwise says to open the lesson again", () => {
+    const db = "Cal: this booking was cancelled, so no mark can be saved.";
+    expect(attendanceSaveErrorMessage("TR003", db)).toBe(db);
+    expect(attendanceSaveErrorMessage("TR003", "")).toMatch(/open the lesson again/i);
+  });
+
   it("names the refusal + recovery for a CN002 (voided note, charge already billed)", () => {
     const msg = attendanceSaveErrorMessage("CN002");
     expect(msg).toMatch(/admin/i);

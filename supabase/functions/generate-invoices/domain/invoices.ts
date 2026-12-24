@@ -5,6 +5,7 @@ import * as rpc from "../dao/billing.rpc.ts";
 import type { CreatedInvoice, InvoiceItem } from "../types.ts";
 
 const PRICE_CHANGED = "PR001";
+const MARK_CHANGED = "MK001";
 
 export async function writeInvoices(
   supabase: SupabaseClient<Database>,
@@ -16,11 +17,12 @@ export async function writeInvoices(
     created: CreatedInvoice[];
     log: unknown[];
   }
-): Promise<{ invoicesCreated: number; invoiceWritesFailed: number; pricesChanged: number }> {
+): Promise<{ invoicesCreated: number; invoiceWritesFailed: number; pricesChanged: number; marksChanged: number }> {
   const { tenantId, billingMonth, deferredParents, created, log } = c;
   let invoicesCreated = 0;
   let invoiceWritesFailed = 0;
   let pricesChanged = 0;
+  let marksChanged = 0;
 
   const billingAny = [...parentItems.values()].some((items) => items.length > 0);
   const existingInvoices = billingAny
@@ -66,6 +68,7 @@ export async function writeInvoices(
     if (writeErr || !invoice) {
       invoiceWritesFailed++;
       if (writeErr?.code === PRICE_CHANGED) pricesChanged++;
+      if (writeErr?.code === MARK_CHANGED) marksChanged++;
       log.push({
         parent_id: parentId,
         error: `create_invoice_with_items failed: ${writeErr?.message ?? "no row returned"}`,
@@ -104,5 +107,5 @@ export async function writeInvoices(
     });
   }
 
-  return { invoicesCreated, invoiceWritesFailed, pricesChanged };
+  return { invoicesCreated, invoiceWritesFailed, pricesChanged, marksChanged };
 }

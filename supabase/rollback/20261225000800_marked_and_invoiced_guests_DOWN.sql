@@ -1,5 +1,42 @@
 DROP TRIGGER guard_invoiced_mark_trg ON attendance;
 DROP FUNCTION guard_invoiced_mark();
+DROP TRIGGER guard_cancelled_guest_trg ON attendance;
+DROP FUNCTION guard_cancelled_guest();
+
+CREATE OR REPLACE FUNCTION public.guard_invoice_item_not_drawn()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+BEGIN
+  IF NEW.lesson_session_id IS NULL OR NEW.student_id IS NULL THEN
+    RETURN NEW;
+  END IF;
+  PERFORM 1 FROM attendance a
+    WHERE a.lesson_session_id = NEW.lesson_session_id AND a.student_id = NEW.student_id
+    FOR SHARE;
+  IF EXISTS (SELECT 1 FROM package_applications pa
+              WHERE pa.lesson_session_id = NEW.lesson_session_id
+                AND pa.student_id = NEW.student_id
+                AND pa.reversed_at IS NULL) THEN
+    RAISE EXCEPTION 'lesson % for student % is already paid by a package and cannot also be invoiced',
+      NEW.lesson_session_id, NEW.student_id
+      USING ERRCODE = 'PK002';
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
+GRANT UPDATE ON trial_bookings, makeup_bookings TO authenticated;
+CREATE POLICY trial_bookings_update ON trial_bookings
+  FOR UPDATE TO authenticated
+  USING (is_platform_admin() OR has_admin_area(tenant_id, 'operations'::admin_area, 'edit'::admin_level))
+  WITH CHECK (is_platform_admin() OR has_admin_area(tenant_id, 'operations'::admin_area, 'edit'::admin_level));
+CREATE POLICY makeup_bookings_update ON makeup_bookings
+  FOR UPDATE TO authenticated
+  USING (is_platform_admin() OR has_admin_area(tenant_id, 'operations'::admin_area, 'edit'::admin_level))
+  WITH CHECK (is_platform_admin() OR has_admin_area(tenant_id, 'operations'::admin_area, 'edit'::admin_level));
 
 CREATE OR REPLACE FUNCTION public.cancel_trial_booking(p_booking_id uuid)
  RETURNS void
