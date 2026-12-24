@@ -94,6 +94,11 @@ const mockEnrolments = (k: Klass) =>
 const mockOk = (data: unknown) => ({ data, error: null });
 const mockBroken = { data: null, error: { message: "offline" } };
 
+const mockPresence = { fetch: jest.fn(), answer: jest.fn() };
+jest.mock("./dao/presence.rpc", () => ({
+  fetchPresenceQuestions: () => mockPresence.fetch(),
+  answerPresence: (...a: unknown[]) => mockPresence.answer(...a),
+}));
 jest.mock("./dao/schedule.rpc", () => ({
   fetchMarkableFloor: async () => null,
   fetchCoveredOutSessions: async () => new Set(),
@@ -171,6 +176,8 @@ beforeEach(() => {
   resetHarness();
   mockSession = mockCoach;
   mockPush.mockClear();
+  mockPresence.fetch.mockReset().mockResolvedValue({ data: [], error: null });
+  mockPresence.answer.mockReset().mockResolvedValue({ error: null });
   mockSetLessonsToMark.mockClear();
   mockNow = 16 * 60 + 40;
   for (const k of Object.keys(mockFail)) delete mockFail[k];
@@ -752,5 +759,64 @@ describe("Same for my later lessons today", () => {
     fireEvent.press(card("monday", "2026-12-21").getByText("Rained out"));
     expect(card("monday", "2026-12-21").queryByText(/^Same for my/)).toBeNull();
     expect(card("stroke").queryByText(/^Same for my/)).toBeNull();
+  });
+});
+
+describe("Were you there for this lesson?", () => {
+  const rained = { session_id: "s-mon", class_title: "Improvers", session_date: "2026-12-21", start_time: "17:00:00", rained: true };
+  const empty = { ...rained, session_id: "s-tue", session_date: "2026-12-22", rained: false };
+  const ask = (...rows: object[]) => mockPresence.fetch.mockResolvedValue({ data: rows, error: null });
+  const yes = "Yes, I was there: Mon 21 Dec, 5:00 PM, Improvers";
+
+  it("asks once for each lesson, and the answer takes it away", async () => {
+    ask(rained, empty);
+    await open();
+    expect(await screen.findAllByText("Were you there for this lesson?")).toHaveLength(2);
+    expect(screen.getByText("It was rained out. You are paid only if you were there.")).toBeTruthy();
+    expect(screen.getByText("No child came. You are paid only if you were there.")).toBeTruthy();
+    ask(empty);
+    fireEvent.press(screen.getByLabelText(yes));
+    await waitFor(() => expect(screen.getAllByText("Were you there for this lesson?").length).toBe(1));
+    expect(mockPresence.answer.mock.calls).toEqual([["s-mon", true]]);
+    expect(toasts().at(-1)?.[0]).toBe("Saved. You are paid for this lesson.");
+  });
+
+  it("a refused answer stays on the page and says why", async () => {
+    ask(rained);
+    mockPresence.answer.mockResolvedValue({ error: { code: "LP002", message: "this lesson is already answered. Ask the school to change it" } });
+    await open();
+    fireEvent.press(await screen.findByLabelText(yes));
+    await waitFor(() => expect(toasts().at(-1)?.[0]).toMatch(/already answered/));
+    expect(screen.getByText("Were you there for this lesson?")).toBeTruthy();
+  });
+
+  it("two quick presses send one answer", async () => {
+    ask(rained);
+    await open();
+    const press = await screen.findByLabelText(yes);
+    act(() => {
+      fireEvent.press(press);
+      fireEvent.press(press);
+    });
+    await waitFor(() => expect(toasts().length).toBeGreaterThan(0));
+    expect(mockPresence.answer).toHaveBeenCalledTimes(1);
+  });
+
+  it("a check that failed says so, and can be tried again", async () => {
+    mockPresence.fetch.mockResolvedValue({ data: null, error: { message: "offline" } });
+    await open();
+    expect(await screen.findByText("Could not check if you need to answer for a lesson")).toBeTruthy();
+    ask(rained);
+    fireEvent.press(screen.getByText("Check again"));
+    expect(await screen.findByText("Were you there for this lesson?")).toBeTruthy();
+    expect(screen.queryByText(/Could not check if you need/)).toBeNull();
+  });
+
+  it("asks again after a lesson is saved", async () => {
+    await open();
+    ask({ ...rained, session_id: "s-now", session_date: "2026-12-23", class_title: "Stroke School" });
+    fireEvent.press(card("stroke").getByText("Rained out"));
+    saveIn("stroke");
+    expect(await screen.findByText("Were you there for this lesson?")).toBeTruthy();
   });
 });
