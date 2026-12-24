@@ -90,3 +90,30 @@ it.each(["c2", "c1"])("a slow answer from an earlier opening is dropped, then %s
   await act(async () => { answer({ data: PERIODS, error: null }); await first; });
   expect(r.current.was?.value).toBe(99);
 });
+
+it("shows today's value and the coming change before anything is opened", async () => {
+  read.mockResolvedValue({ data: [...PERIODS, { from: "2027-01-01", value: 55 }], error: null });
+  const { result: r } = renderHook(() => useTermChange(source, onSaved, "c1"));
+  await act(async () => {});
+  expect(r.current).toMatchObject({ isOpen: false, today: { value: 40 }, coming: { from: "2027-01-01", value: 55 }, unchecked: false });
+});
+
+it.each([
+  ["refused", () => read.mockResolvedValue({ data: null, error: { message: "no access" } })],
+  ["lost", () => read.mockRejectedValue(new Error("Failed to fetch"))],
+])("a first look that is %s is said, not shown as a value", async (_, fail) => {
+  fail();
+  const { result: r } = renderHook(() => useTermChange(source, onSaved, "c1"));
+  await act(async () => {});
+  expect(r.current).toMatchObject({ unchecked: true, today: null, error: null });
+});
+
+it("a slow first look never undoes a value saved meanwhile", async () => {
+  let answer = (_: unknown) => {};
+  read.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+  const { result: r } = renderHook(() => useTermChange(source, onSaved, "c1"));
+  await act(() => r.current.open("c1"));
+  await act(() => r.current.submit(35));
+  await act(async () => { answer({ data: PERIODS, error: null }); });
+  expect(r.current.today?.value).toBe(35);
+});

@@ -18,6 +18,7 @@ import { CoachPayForm } from "./CoachPayForm";
 beforeEach(() => {
   vi.resetAllMocks();
   level.wages = "edit";
+  rain.loadRainPay.mockResolvedValue({ data: [{ effective_from: "2000-01-01", pays_coach: true }], error: null });
 });
 
 it("saves only the pay day when only the pay day changed", async () => {
@@ -71,4 +72,16 @@ it("a role that only sees coach pay cannot change rain pay", async () => {
   await act(async () => {});
   expect(screen.getByRole("region", { name: "Pay coaches for lessons cancelled by rain" }).textContent).toMatch(/Yes$/);
   expect(screen.queryByRole("button", { name: "Change rain pay" })).toBeNull();
+});
+
+it.each(["edit", "view"])("shows the rule in force today and the coming one, not the saved column (Wages %s)", async (wages) => {
+  level.wages = wages;
+  repo.loadCoachPaySettings.mockResolvedValue({ data: { rain_pays_coach: false, wage_run_day: 15 }, error: null });
+  rain.loadRainPay.mockResolvedValue({ data: [{ effective_from: "2000-01-01", pays_coach: true }, { effective_from: "2027-01-01", pays_coach: false }], error: null });
+  render(<CoachPayForm />);
+  await act(async () => {});
+  const row = screen.getByRole("region", { name: "Pay coaches for lessons cancelled by rain" });
+  expect(row.textContent).toMatch(/Yes/);
+  expect(row.textContent).toMatch(/Changes to No on 1 Jan 2027\./);
+  expect(screen.getByTestId("settings-example").textContent).toMatch(/cancelled by rain pays the coach as normal/);
 });

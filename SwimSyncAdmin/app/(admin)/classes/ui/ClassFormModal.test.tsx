@@ -11,13 +11,13 @@ const coaches = [{ id: "k1", full_name: "Ann" }, { id: "k2", full_name: "Ben" }]
 function change<T>(over: object = {}) {
   return {
     isOpen: false, loading: false, was: null, next: null, from: "2026-12-05", setFrom: vi.fn(), saving: false,
-    error: null, saved: null, typed: "", setTyped: vi.fn(), today: null, open: vi.fn(), close: vi.fn(), submit: vi.fn(), ...over,
+    error: null, saved: null, typed: "", setTyped: vi.fn(), today: null, coming: null, unchecked: false, open: vi.fn(), close: vi.fn(), submit: vi.fn(), ...over,
   } as unknown as T;
 }
 
 function show(form: Partial<Props["form"]>, props: Partial<Props> = {}) {
   const all: Props = {
-    coaches, price: change(), coach: change(), length: change(), seesPrice: true,
+    coaches, price: change(), coach: change(), length: change(), changesLength: true, seesPrice: true,
     form: {
       showModal: true, setShowModal: vi.fn(), editing: null, title: "", coachId: "", day: "", startTime: "", endTime: "",
       locationId: "", rate: "", setsPrice: true, dayLock: "open", categories: [], categoryId: "", capacity: "", colour: null,
@@ -67,7 +67,7 @@ it("a role that only sees prices gets no Change price, and one that cannot see t
 });
 
 it("a role that cannot edit classes sees the coach but cannot change it", () => {
-  show({ editing: cls }, { coach: null, length: null });
+  show({ editing: cls }, { coach: null, changesLength: false });
   expect(screen.getByText("Ann")).toBeTruthy();
   expect(button("Change coach")).toBeNull();
   expect(button("Change length")).toBeNull();
@@ -167,4 +167,19 @@ it("tells two coaches with one name apart, on a new class and on a coach change"
   show({ editing: cls }, { coaches: twins, coach: change({ isOpen: true, was: { from: "2000-01-01", value: "k1" } }) });
   expect(choices()).toEqual(["Ben · b1@x.test", "Ben · b2@x.test"]);
   expect(screen.getByText(/it is Ben · b1@x\.test\./)).toBeTruthy();
+});
+
+it("shows the length in force today, and the coming one with its date", () => {
+  show({ editing: { ...cls, end_time: "09:45:00" }, startTime: "09:00", endTime: "09:45" }, {
+    length: change({ today: { from: "2000-01-01", value: 60 }, coming: { from: "2027-01-01", value: 45 } }),
+  });
+  const row = screen.getByRole("region", { name: "Length" });
+  expect(row.textContent).toContain("60 minutes");
+  expect(within(row).getByText("Changes to 45 minutes on 1 Jan 2027.")).toBeTruthy();
+  expect(screen.getByText("End Time").nextElementSibling!.textContent).toMatch(/^10:00/);
+});
+
+it("says so when a coming change could not be checked", () => {
+  show({ editing: cls }, { length: change({ unchecked: true }) });
+  expect(screen.getByText(/Could not check for a coming change/)).toBeTruthy();
 });

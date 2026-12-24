@@ -7,7 +7,7 @@ const LONG = { day: "numeric", month: "short", year: "numeric" } as const;
 
 const intoView = (box: HTMLDivElement | null) => box?.scrollIntoView?.({ block: "center" });
 
-export function TermChange<T>({ label, noun, now, suffix, ownerId, change, value, show, afterSave, longLabel, children }: {
+export function TermChange<T>({ label, noun, now, suffix, ownerId, change, value, show, afterSave, longLabel, readOnly, children }: {
   label: string;
   noun: string;
   now: string;
@@ -18,6 +18,7 @@ export function TermChange<T>({ label, noun, now, suffix, ownerId, change, value
   show: (value: T) => string;
   afterSave?: string;
   longLabel?: boolean;
+  readOnly?: boolean;
   children?: React.ReactNode;
 }) {
   const id = `${noun.replace(" ", "-")}-from`;
@@ -27,10 +28,18 @@ export function TermChange<T>({ label, noun, now, suffix, ownerId, change, value
       <div className="flex items-center gap-3">
         <p className={cn("text-body font-medium", longLabel ? "min-w-0 flex-1 text-ink" : "w-16 text-ink-secondary")}>{label}</p>
         <p className={cn("text-body text-ink", !longLabel && "min-w-0 flex-1 truncate")}>{change?.today ? show(change.today.value) : now}{suffix}</p>
-        {change && !change.isOpen && (
+        {change && !readOnly && !change.isOpen && (
           <Button size="sm" variant="outline" aria-label={`Change ${noun}`} onClick={() => change.open(ownerId)}>Change</Button>
         )}
       </div>
+      {change?.coming && (
+        <p className="mt-1 text-label text-ink-secondary">
+          Changes to {show(change.coming.value)} on {formatSgDate(change.coming.from, LONG)}.
+        </p>
+      )}
+      {change?.unchecked && (
+        <p className="mt-1 text-label text-ink-secondary">Could not check for a coming change. Reload the page to try again.</p>
+      )}
       {saved && (
         <p role="status" className="mt-1 text-label text-status-success-text">
           Saved: {show(saved.value)} from {formatSgDate(saved.from, LONG)}

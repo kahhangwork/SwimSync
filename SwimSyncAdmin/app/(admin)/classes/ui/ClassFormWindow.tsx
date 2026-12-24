@@ -22,14 +22,15 @@ function OpenForm({ form, coaches, access, onSaved }: Props) {
   const length = useTermChange(LENGTH, ({ value, until }) => {
     if (!until) form.setMinutes(value);
     onSaved();
-  });
+  }, form.editing?.id);
   return (
     <ClassFormModal
       form={form}
       coaches={coaches}
       price={access.pricing === "edit" ? price : null}
       coach={access.operations === "edit" ? coach : null}
-      length={access.operations === "edit" ? length : null}
+      length={length}
+      changesLength={access.operations === "edit"}
       seesPrice={access.pricing !== "none"}
     />
   );

@@ -94,7 +94,7 @@ $function$
 DROP TRIGGER trg_follow_class_length ON public.classes;
 DROP FUNCTION public.set_class_length(uuid, integer, date, integer);
 DROP FUNCTION private.follow_class_length();
-DROP FUNCTION private.record_class_length(uuid, smallint, date, date, time);
+DROP FUNCTION private.record_class_length(uuid, smallint, date, date);
 DROP FUNCTION private.last_paid_coach_month(uuid);
 DROP FUNCTION private.class_length_on(uuid, date);
 DROP FUNCTION private.minutes_between(time, time);

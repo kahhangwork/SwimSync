@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useGuardedLoad } from "@/components/useGuardedLoad";
 import { todayInSg } from "@/lib/lessonDates";
 import { nextChange, periodOn, type Period } from "./periods";
@@ -13,7 +13,7 @@ export type TermSaved<T> = { value: T; from: string; until: string | null };
 
 const NOT_LOADED = "Could not load this. Try again.";
 
-export function useTermChange<T>(source: TermSource<T>, onSaved: (saved: TermSaved<T>) => void) {
+export function useTermChange<T>(source: TermSource<T>, onSaved: (saved: TermSaved<T>) => void, showFor: string | null = null) {
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [periods, setPeriods] = useState<Period<T>[] | null>(null);
   const [from, setFrom] = useState("");
@@ -21,21 +21,32 @@ export function useTermChange<T>(source: TermSource<T>, onSaved: (saved: TermSav
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<TermSaved<T> | null>(null);
   const [today, setToday] = useState<Period<T> | null>(null);
+  const [coming, setComing] = useState<Period<T> | null>(null);
+  const [unchecked, setUnchecked] = useState(false);
   const [typed, setTyped] = useState("");
 
-  const read = useGuardedLoad(async (isStale, id: string) => {
+  function show(data: Period<T>[]) {
+    setToday(periodOn(data, todayInSg()));
+    setComing(nextChange(data, todayInSg()));
+    setUnchecked(false);
+  }
+
+  const read = useGuardedLoad(async (isStale, id: string, quietly = false) => {
+    const fail = (message: string) => (quietly ? setUnchecked(true) : setError(message));
     try {
       const { data, error: failed } = await source.read(id);
       if (isStale()) return;
-      if (failed || !data?.length) setError(failed?.message ?? NOT_LOADED);
-      else {
-        setPeriods(data);
-        setToday(periodOn(data, todayInSg()));
-      }
+      if (failed || !data?.length) return fail(failed?.message ?? NOT_LOADED);
+      if (!quietly) setPeriods(data);
+      show(data);
     } catch (e) {
-      if (!isStale()) setError(e instanceof Error ? e.message : NOT_LOADED);
+      if (!isStale()) fail(e instanceof Error ? e.message : NOT_LOADED);
     }
   });
+
+  useEffect(() => {
+    if (showFor) void read(showFor, true);
+  }, [showFor, read]);
 
   function close() {
     setOwnerId(null);
@@ -68,6 +79,7 @@ export function useTermChange<T>(source: TermSource<T>, onSaved: (saved: TermSav
       const change = { value, from, until };
       setSaved(change);
       if (!until || until >= todayInSg()) setToday({ from, value });
+      if (!until) setComing(null);
       close();
       onSaved(change);
     } catch (e) {
@@ -82,7 +94,7 @@ export function useTermChange<T>(source: TermSource<T>, onSaved: (saved: TermSav
     loading: ownerId !== null && periods === null && error === null,
     was: periods && periodOn(periods, from),
     next: periods && nextChange(periods, from),
-    today,
+    today, coming, unchecked,
     typed, setTyped,
     from, setFrom, saving, error, saved, open, close, submit,
   };

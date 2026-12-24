@@ -16,7 +16,7 @@ const yesNo = (pays: boolean) => (pays ? "Yes" : "No");
 export function CoachPayForm() {
   const form = useSettingsForm(coachPaySettings);
   const { tenantId } = usePermissions();
-  const rain = useTermChange(RAIN_PAY, () => {});
+  const rain = useTermChange(RAIN_PAY, () => {}, tenantId);
   const v = form.values && { ...form.values, rain_pays_coach: rain.today?.value ?? form.values.rain_pays_coach };
   return (
     <SettingsForm form={form} usedIn={{ href: "/wages", label: "Monthly pay" }} notes={<PayNotes />}>
@@ -34,7 +34,7 @@ export function CoachPayForm() {
           <div className="px-4">
             <TermChange
               label="Pay coaches for lessons cancelled by rain" noun="rain pay" longLabel ownerId={tenantId}
-              change={form.canEdit ? rain : null} now={yesNo(v.rain_pays_coach)} show={yesNo}
+              change={rain} readOnly={!form.canEdit} now={yesNo(v.rain_pays_coach)} show={yesNo}
               value={rain.typed === "yes" || rain.typed === "no" ? PAID[rain.typed] : null}
               afterSave="If coach pay was already calculated for these lessons, calculate it again."
             >

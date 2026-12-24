@@ -1,7 +1,7 @@
 CREATE TABLE public.class_lengths (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   class_id uuid NOT NULL REFERENCES public.classes(id) ON DELETE CASCADE,
-  minutes smallint NOT NULL,
+  minutes smallint NOT NULL CHECK (minutes > 0),
   effective_from date NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(), -- clock: stamp
   UNIQUE (class_id, effective_from)
@@ -41,7 +41,7 @@ AS $function$
   SELECT max(period_month) FROM coach_payouts WHERE tenant_id = p_tenant_id AND status = 'paid'
 $function$;
 
-CREATE FUNCTION private.record_class_length(p_class_id uuid, p_minutes smallint, p_from date, p_next date, p_start time)
+CREATE FUNCTION private.record_class_length(p_class_id uuid, p_minutes smallint, p_from date, p_next date)
  RETURNS void
  LANGUAGE plpgsql
  SET search_path TO 'public'
@@ -58,8 +58,7 @@ BEGIN
      AND (p_next IS NULL OR effective_from < p_next);
 
   UPDATE lesson_sessions
-     SET start_time = COALESCE(p_start, start_time),
-         end_time   = COALESCE(p_start, start_time) + make_interval(mins => p_minutes)
+     SET end_time = start_time + make_interval(mins => p_minutes)
    WHERE class_id = p_class_id AND session_date >= p_from
      AND (p_next IS NULL OR session_date < p_next);
 
@@ -90,10 +89,21 @@ DECLARE
   v_paid    text;
   v_from    date;
 BEGIN
+  IF v_minutes <= 0 THEN
+    RAISE EXCEPTION 'a class must end after it starts';
+  END IF;
+
   IF TG_OP = 'INSERT' THEN
     INSERT INTO class_lengths (class_id, minutes, effective_from)
     VALUES (NEW.id, v_minutes, DATE '2000-01-01');
     RETURN NULL;
+  END IF;
+
+  IF NEW.start_time IS DISTINCT FROM OLD.start_time THEN
+    UPDATE lesson_sessions
+       SET start_time = NEW.start_time,
+           end_time   = NEW.start_time + make_interval(mins => private.class_length_on(NEW.id, session_date))
+     WHERE class_id = NEW.id AND session_date >= app_today();
   END IF;
 
   IF v_minutes = (SELECT l.minutes FROM class_lengths l WHERE l.class_id = NEW.id ORDER BY l.effective_from DESC LIMIT 1) THEN
@@ -104,8 +114,7 @@ BEGIN
   v_paid := private.last_paid_coach_month(NEW.tenant_id);
   v_from := GREATEST(app_today(), ((v_paid || '-01')::date + interval '1 month')::date);
   DELETE FROM class_lengths WHERE class_id = NEW.id AND effective_from > v_from;
-  PERFORM private.record_class_length(NEW.id, v_minutes, v_from, NULL,
-    CASE WHEN NEW.start_time IS DISTINCT FROM OLD.start_time THEN NEW.start_time END);
+  PERFORM private.record_class_length(NEW.id, v_minutes, v_from, NULL);
   RETURN NULL;
 END;
 $function$;
@@ -165,7 +174,7 @@ BEGIN
     RETURN v_next - 1;
   END IF;
 
-  PERFORM private.record_class_length(p_class_id, p_minutes::smallint, p_from, v_next, NULL);
+  PERFORM private.record_class_length(p_class_id, p_minutes::smallint, p_from, v_next);
   IF v_next IS NULL THEN
     UPDATE classes SET end_time = start_time + make_interval(mins => p_minutes) WHERE id = p_class_id;
   END IF;
@@ -276,7 +285,7 @@ $function$
 REVOKE ALL ON FUNCTION private.minutes_between(time, time) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.class_length_on(uuid, date) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.last_paid_coach_month(uuid) FROM PUBLIC, anon, authenticated, service_role;
-REVOKE ALL ON FUNCTION private.record_class_length(uuid, smallint, date, date, time) FROM PUBLIC, anon, authenticated, service_role;
+REVOKE ALL ON FUNCTION private.record_class_length(uuid, smallint, date, date) FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION private.follow_class_length() FROM PUBLIC, anon, authenticated, service_role;
 REVOKE ALL ON FUNCTION public.set_class_length(uuid, integer, date, integer) FROM PUBLIC, anon, service_role;
 GRANT EXECUTE ON FUNCTION public.set_class_length(uuid, integer, date, integer) TO authenticated;

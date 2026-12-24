@@ -5,6 +5,7 @@ import { CLASS_COLOURS } from "@/lib/classColours";
 import { coachLabels } from "@/lib/personLabels";
 import { Field } from "./Field";
 import { DAYS } from "../constants";
+import { endAfter } from "../domain/classLength";
 import { capitalize } from "../domain/classRows";
 import { formatTime } from "@/lib/utils";
 import type { useClassForm } from "../domain/useClassForm";
@@ -18,13 +19,15 @@ export function ClassFormModal({
   price,
   coach,
   length,
+  changesLength,
   seesPrice,
 }: {
   form: ReturnType<typeof useClassForm>;
   coaches: Coach[];
   price: PriceChange | null;
   coach: CoachChange | null;
-  length: LengthChange | null;
+  length: LengthChange;
+  changesLength: boolean;
   seesPrice: boolean;
 }) {
   const {
@@ -60,11 +63,12 @@ export function ClassFormModal({
     handleSubmit,
   } = form;
 
-  const busy = saving || !!coach?.saving || !!price?.saving || !!length?.saving;
-  const unsaved = !!coach?.isOpen || !!price?.isOpen || !!length?.isOpen;
+  const busy = saving || !!coach?.saving || !!price?.saving || length.saving;
+  const unsaved = !!coach?.isOpen || !!price?.isOpen || length.isOpen;
   const close = () => setShowModal(false);
 
   const labels = coachLabels(coaches);
+  const endsToday = length.today ? endAfter(startTime, length.today.value) : endTime;
 
   return (
     <Modal
@@ -158,7 +162,7 @@ export function ClassFormModal({
           {editing ? (
             <div>
               <p className="mb-1.5 text-body font-medium text-ink-secondary">End Time</p>
-              <p className="py-2.5 text-body text-ink">{endTime ? formatTime(endTime) : "—"}</p>
+              <p className="py-2.5 text-body text-ink">{endsToday ? formatTime(endsToday) : "—"}</p>
             </div>
           ) : (
             <Field
@@ -296,7 +300,7 @@ export function ClassFormModal({
         )}
 
         {editing && (
-          <PriceAndCoach editing={editing} coaches={coaches} price={price} coach={coach} length={length} seesPrice={seesPrice} locked={saving} />
+          <PriceAndCoach editing={editing} coaches={coaches} price={price} coach={coach} length={length} changesLength={changesLength} seesPrice={seesPrice} locked={saving} />
         )}
       </div>
     </Modal>

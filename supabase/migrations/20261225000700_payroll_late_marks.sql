@@ -211,6 +211,15 @@ BEGIN
                           AND own.period_month = to_char(ls.session_date, 'YYYY-MM')
                           AND own.status = 'paid')
                AND coach_attribution_kind(ls.id, v_coach.id) = 'terms')
+           OR EXISTS (SELECT 1
+                        FROM coach_payout_items late
+                        JOIN coach_payouts paid ON paid.id = late.payout_id
+                       WHERE paid.tenant_id = p_tenant_id
+                         AND paid.coach_id = v_coach.id
+                         AND paid.status = 'paid'
+                         AND paid.period_month < p_period_month
+                         AND late.lesson_session_id = ls.id
+                         AND late.is_adjustment)
          )
          AND EXISTS (
            SELECT 1 FROM coach_payouts settled

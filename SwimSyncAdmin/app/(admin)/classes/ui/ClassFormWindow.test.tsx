@@ -29,6 +29,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   price.read.mockResolvedValue({ data: [{ from: "2000-01-01", value: 30 }], error: null });
   price.save.mockResolvedValue({ data: null, error: null });
+  length.read.mockResolvedValue({ data: [{ from: "2000-01-01", value: 60 }], error: null });
 });
 
 it.each([["closed in between", true], ["swapped directly", false]])(
@@ -68,7 +69,6 @@ it.each([
 });
 
 it.each([[null, [[45]]], ["2026-12-19", []]])("a saved length that lasts until %s reaches the form's times: %j", async (until, told) => {
-  length.read.mockResolvedValue({ data: [{ from: "2000-01-01", value: 60 }], error: null });
   length.save.mockResolvedValue({ data: until, error: null });
   render(window(row("c1")));
   await act(async () => { fireEvent.click(button("Change length")!); });

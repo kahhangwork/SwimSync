@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-12-20 10:00+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(64);
+SELECT plan(74);
 SELECT is(app_today(), '2026-12-20'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.u(p_n INT) RETURNS UUID AS $$ SELECT ('c9000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid $$ LANGUAGE sql IMMUTABLE;
@@ -70,6 +70,10 @@ SET LOCAL ROLE authenticated;
 SELECT pg_temp.as_user(12);
 SELECT lives_ok($$ UPDATE classes SET start_time = '09:30', end_time = '10:30' WHERE id = pg_temp.u(101) $$, 'an old tab moves the class without changing its length');
 SELECT is(pg_temp.lengths(101), '2000-01-01 60', 'which starts no new length');
+SELECT is(pg_temp.times(402) || ' ' || pg_temp.times(403), '09:00-10:00 09:30-10:30', 'a lesson already on record for a later date moves with it, a past one does not');
+UPDATE classes SET end_time = '10:20' WHERE id = pg_temp.u(101);
+SELECT is(pg_temp.times(403), '09:30-10:20', 'and a new length counts from the new start');
+UPDATE classes SET start_time = '09:00', end_time = '10:00' WHERE id = pg_temp.u(101);
 SELECT lives_ok($$ UPDATE classes SET start_time = '09:00', end_time = '09:45' WHERE id = pg_temp.u(101) $$, 'an old tab shortens the class');
 SELECT is(pg_temp.lengths(101), '2000-01-01 60, 2026-12-20 45', 'the new length starts today');
 SELECT is(pg_temp.pay(402), 60.00, 'last week''s lesson still pays for the hour it lasted');
@@ -184,6 +188,38 @@ SELECT results_eq($$ SELECT action, old_value, new_value FROM audit_log WHERE te
   $$ VALUES ('class_length_changed', '{"minutes":60}'::jsonb, '{"minutes":30,"effective_from":"2026-12-12","effective_to":"2026-12-19"}'::jsonb),
             ('rain_pay_changed', '{"rain_pays_coach":true}', '{"rain_pays_coach":false,"effective_from":"2026-12-12","effective_to":"2026-12-19"}') $$,
   'Change history keeps who changed what, and from when');
+
+CREATE FUNCTION pg_temp.next_payroll(p_month TEXT) RETURNS TEXT AS $$
+BEGIN
+  PERFORM pg_temp.as_user(11);
+  PERFORM public.generate_coach_payouts(pg_temp.u(1), p_month);
+  UPDATE public.coach_payouts SET status = 'paid' WHERE tenant_id = pg_temp.u(1) AND period_month = p_month;
+  RETURN (SELECT string_agg(coach || ' ' || paid, ', ' ORDER BY coach) FROM (
+    SELECT right(p.full_name, 2) AS coach, sum(i.amount) AS paid
+      FROM public.coach_payout_items i JOIN public.coach_payouts cp ON cp.id = i.payout_id
+      JOIN public.coaches c ON c.id = cp.coach_id JOIN public.profiles p ON p.id = c.profile_id
+     WHERE i.lesson_session_id = pg_temp.u(423) GROUP BY 1) x);
+END $$ LANGUAGE plpgsql;
+UPDATE coach_payouts SET status = 'paid' WHERE tenant_id = pg_temp.u(1);
+SELECT pg_temp.as_user(11);
+SELECT assign_session_coach(pg_temp.u(103), '2026-11-21', pg_temp.k(22));
+SELECT is(pg_temp.next_payroll('2027-02'), '21 0.00, 22 60.00', 'a late lesson then given to a substitute is taken back from the usual coach and paid to the substitute');
+DELETE FROM session_coaches WHERE lesson_session_id = pg_temp.u(423);
+SELECT is(pg_temp.next_payroll('2027-03'), '21 60.00, 22 0.00', 'with the substitute removed, it is taken back from them too');
+SELECT assign_session_coach(pg_temp.u(103), '2026-11-21', pg_temp.k(22));
+SELECT is(pg_temp.next_payroll('2027-04'), '21 0.00, 22 60.00', 'and once more');
+UPDATE attendance SET status = 'absent' WHERE lesson_session_id = pg_temp.u(423);
+SELECT is(pg_temp.next_payroll('2027-05'), '21 0.00, 22 0.00', 'marked Absent, nobody keeps pay for it');
+SELECT is(pg_temp.next_payroll('2027-06'), '21 0.00, 22 0.00', 'and nothing more is carried');
+
+SET LOCAL ROLE authenticated;
+SELECT pg_temp.as_user(12);
+SELECT throws_ok($$ UPDATE classes SET start_time = '10:00', end_time = '09:00' WHERE id = pg_temp.u(102) $$, 'P0001',
+  'a class must end after it starts', 'an old tab cannot save a class that ends before it starts');
+SELECT throws_ok($$ UPDATE classes SET end_time = start_time WHERE id = pg_temp.u(102) $$, 'P0001', 'a class must end after it starts', 'nor one of no length');
+RESET ROLE;
+SELECT throws_ok($$ INSERT INTO class_lengths (class_id, minutes, effective_from) VALUES (pg_temp.u(102), 0, '2026-01-01') $$, '23514',
+  'new row for relation "class_lengths" violates check constraint "class_lengths_minutes_check"', 'and no such length can be stored');
 
 SELECT * FROM finish();
 ROLLBACK;

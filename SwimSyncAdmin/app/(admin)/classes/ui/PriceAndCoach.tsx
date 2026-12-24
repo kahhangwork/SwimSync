@@ -15,19 +15,20 @@ const money = (price: number) => `S$${price.toFixed(2)}`;
 const minutes = (length: number) => `${length} minutes`;
 const PAY_AGAIN = "If coach pay was already calculated for these lessons, calculate it again.";
 
-export function PriceAndCoach({ editing, coaches, price, coach, length, seesPrice, locked }: {
+export function PriceAndCoach({ editing, coaches, price, coach, length, changesLength, seesPrice, locked }: {
   editing: ClassRow;
   coaches: Coach[];
   price: PriceChange | null;
   coach: CoachChange | null;
-  length: LengthChange | null;
+  length: LengthChange;
+  changesLength: boolean;
   seesPrice: boolean;
   locked: boolean;
 }) {
   const labels = coachLabels(coaches);
   const nameOf = (id: string) => labels.get(id) ?? "another coach";
   const problem = priceProblem(price?.typed ?? "");
-  const lengthWrong = lengthProblem(length?.typed ?? "");
+  const lengthWrong = lengthProblem(length.typed ?? "");
 
   return (
     <fieldset disabled={locked} className="min-w-0 border-t border-divider pt-3">
@@ -61,15 +62,15 @@ export function PriceAndCoach({ editing, coaches, price, coach, length, seesPric
           </div>
         </TermChange>
         <TermChange
-          label="Length" noun="length" ownerId={editing.id} change={length} show={minutes} value={lengthFrom(length?.typed ?? "")}
+          label="Length" noun="length" ownerId={editing.id} change={length} readOnly={!changesLength} show={minutes} value={lengthFrom(length.typed ?? "")}
           now={minutes(minutesBetween(editing.start_time, editing.end_time))}
           afterSave={PAY_AGAIN}
         >
           <div>
             <label htmlFor="class-new-length" className={LABEL}>New length (minutes)</label>
-            <input id="class-new-length" inputMode="numeric" placeholder="45" value={length?.typed ?? ""} disabled={length?.saving}
+            <input id="class-new-length" inputMode="numeric" placeholder="45" value={length.typed ?? ""} disabled={length.saving}
               aria-invalid={!!lengthWrong} aria-describedby={lengthWrong ? "class-new-length-problem" : undefined}
-              onChange={(e) => length?.setTyped(e.target.value)} className={FIELD} />
+              onChange={(e) => length.setTyped(e.target.value)} className={FIELD} />
             {lengthWrong && <p id="class-new-length-problem" className="mt-1 text-label text-status-danger-text">{lengthWrong}</p>}
           </div>
         </TermChange>
