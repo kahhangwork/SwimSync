@@ -14,7 +14,8 @@ export type SheetState =
 
 export function useSheets() {
   const [open, setOpen] = useState<SheetState | null>(null);
-  return { open, show: setOpen, close: () => setOpen(null) };
+  const swap = (from: SheetState | null, to: SheetState | null) => setOpen((now) => (now === from ? to : now));
+  return { open, show: setOpen, swap, close: () => setOpen(null) };
 }
 
 export type Sheets = ReturnType<typeof useSheets>;

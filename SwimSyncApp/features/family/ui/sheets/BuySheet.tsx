@@ -18,8 +18,9 @@ export function BuySheet(p: { family: Family; product: Product; sheets: Sheets; 
   const total = formatSgd(productTotal(product));
 
   async function order() {
+    const here = sheets.open;
     const id = await buy.order(product, picked);
-    if (id) sheets.show({ kind: "pay", bill: "package", id });
+    if (id) sheets.swap(here, { kind: "pay", bill: "package", id });
   }
 
   return (

@@ -38,9 +38,10 @@ export function CantSheet(p: { family: Family; child: Child; ticked: string; she
   }
 
   async function save() {
+    const here = sheets.open;
     const saved = await absence.save({ away, back });
     setAsking(false);
-    if (saved) sheets.close();
+    if (saved) sheets.swap(here, null);
   }
 
   const label = changed === 0 ? "Tick a lesson first" : away.length > 0 ? `Tell the school, ${lessonCount(away.length)}` : "Save";

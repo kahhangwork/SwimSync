@@ -130,7 +130,10 @@ export function covers(pack: Pack, childId: string, cls: ClassInfo, date: string
 }
 
 export const drawOrder = (a: Pack, b: Pack) =>
-  Number(a.childId === null) - Number(b.childId === null) || (a.endsOn ?? "9999").localeCompare(b.endsOn ?? "9999");
+  Number(a.childId === null) - Number(b.childId === null) ||
+  (a.endsOn ?? "9999").localeCompare(b.endsOn ?? "9999") ||
+  Number(a.confirmedAt > b.confirmedAt) - Number(a.confirmedAt < b.confirmedAt) ||
+  a.id.localeCompare(b.id);
 
 export function withCosts(lessons: Lesson[], packs: Pack[]): Lesson[] {
   const left = new Map(packs.map((p) => [p.id, p.left]));

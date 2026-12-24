@@ -51,7 +51,7 @@ async function readPay({ bill, id }: Pick<Source, "bill" | "id">): Promise<PayIn
     payId: proxy ? (proxy.type === "mobile" ? `+65 ${proxy.value}` : proxy.value) : null,
     qr,
     picture: qr ? null : row.tenants.paynow_qr_url,
-    open: row.owed && !row.paid_claimed_at,
+    open: row.owed && !row.paid_claimed_at && amount > 0,
   };
 }
 

@@ -321,6 +321,28 @@ describe("money", () => {
     expect(left(0).schools.map((s) => s.id)).toEqual([SCHOOL]);
   });
 
+  it("a school the family left keeps its name while an old bill or package of theirs still shows", () => {
+    const f = build((r) => {
+      r.schools.push({ ...r.schools[0], tenant_id: "old", is_active: false });
+      r.invoices[2].tenant_id = "old";
+    });
+    expect(f.schools.map((s) => s.id)).toEqual([SCHOOL, "old"]);
+  });
+
+  it("packages ending the same day are used in the order the school confirmed them", () => {
+    const f = build((r) => {
+      const add = (id: string, confirmed_at: string, category_id: string | null) => {
+        r.packages.unshift({ ...AVA_PACK, id, student_id: null, confirmed_at, category_id });
+        r.balances.unshift({ ...r.balances[0], parent_package_id: id, live_lessons_remaining: 1 });
+      };
+      r.packages = [];
+      add("z-older", "2026-11-01T10:00:00+08:00", "group");
+      add("a-newer", "2026-11-01T10:00:00.1+08:00", null);
+    });
+    expect(at(f, "ben:fins:2026-12-31")!.cost).toEqual({ from: "package", packageId: "a-newer" });
+    expect(at(f, "ava:stroke:2026-12-26")!.cost).toEqual({ from: "package", packageId: "z-older" });
+  });
+
   it("the invite promises an amount only when every package gives it", () => {
     expect(build().schools[0].referral?.off).toBe("S$20.00 off");
     expect(build((r) => { r.products[1].referral_discount_type = "amount"; r.products[1].referral_discount_value = 0; }).schools[0].referral?.off).toBeNull();

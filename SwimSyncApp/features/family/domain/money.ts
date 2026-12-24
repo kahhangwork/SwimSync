@@ -32,6 +32,7 @@ export function packsOf(rows: PackageRow[], live: LiveBalanceRow[], names: Map<s
         reference: p.reference_number,
         holidayDays: p.no_expiry ? 0 : p.holiday_extension_days,
         cancelDays: p.no_expiry ? 0 : p.cancel_extension_days,
+        confirmedAt: p.confirmed_at ?? "",
       };
     })
     .sort((a, b) => (a.endsOn ?? "9999").localeCompare(b.endsOn ?? "9999"));
@@ -141,7 +142,7 @@ export function billsOf(
         kind: "package",
         id: p.id,
         schoolId: p.tenant_id,
-        state: stateOf(p),
+        state: Number(p.amount_payable) <= 0 ? "free" : stateOf(p),
         amount: Number(p.amount_payable),
         title: what,
         what,
@@ -156,7 +157,7 @@ export function billsOf(
   return [...monthly, ...prepaid];
 }
 
-export const toPayCount = (bills: readonly Bill[]) => bills.filter((b) => b.state !== "waiting").length;
+export const toPayCount = (bills: readonly Bill[]) => bills.filter((b) => b.state === "due" || b.state === "lost").length;
 
 export function paymentsOf(details: InvoiceDetail[], packages: PackageRow[], names: Map<string, string>): Payment[] {
   const monthly = details

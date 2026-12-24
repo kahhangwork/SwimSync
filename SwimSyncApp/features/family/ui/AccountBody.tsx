@@ -15,7 +15,7 @@ export function AccountBody(p: {
   onJoin: () => void;
 }) {
   const { family, sheets, onChild, onAddChild, onJoin } = p;
-  const reachable = family.schools.filter((s) => s.phone);
+  const reachable = family.schools.filter((s) => s.phone && (s.active || s.credit > 0));
   return (
     <>
       <SectionHead title="Children" first />

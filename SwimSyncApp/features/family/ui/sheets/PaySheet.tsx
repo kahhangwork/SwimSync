@@ -57,10 +57,11 @@ export function PaySheet(p: { bill: Bill; sheets: Sheets; reload: () => Promise<
     .join(". ");
 
   async function paid() {
+    const here = sheets.open;
     const wrong = await claim();
     setAsking(false);
     setProblem(wrong);
-    if (!wrong) sheets.close();
+    if (!wrong) sheets.swap(here, null);
   }
 
   return (
@@ -87,6 +88,10 @@ export function PaySheet(p: { bill: Bill; sheets: Sheets; reload: () => Promise<
               </Text>
             ) : null}
           </>
+        ) : info.amount <= 0 ? (
+          <Text className="text-app-row text-ink">
+            Nothing to pay. {bill.kind === "package" ? "The lessons are ready to use once the school confirms this package." : ""}
+          </Text>
         ) : (
           <Text className="text-app-row text-ink">This has changed since you opened it. Close this to see where it stands.</Text>
         )

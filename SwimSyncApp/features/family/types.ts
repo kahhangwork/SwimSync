@@ -92,9 +92,10 @@ export type Pack = {
   reference: string | null;
   holidayDays: number;
   cancelDays: number;
+  confirmedAt: string;
 };
 
-export type BillState = "due" | "lost" | "waiting";
+export type BillState = "due" | "lost" | "waiting" | "free";
 
 export type Bill = {
   kind: "invoice" | "package";

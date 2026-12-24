@@ -39,7 +39,7 @@ async function readFamily(session: { id: string; fullName: string }): Promise<Fa
       fetchClaims(parent.id),
       fetchInvoices(parent.id),
       fetchPackages(parent.id),
-      fetchLiveBalances(),
+      fetchLiveBalances(parent.id),
       fetchCreditNotes(parent.id),
       fetchRewards(parent.id),
     ]);

@@ -560,6 +560,41 @@ describe("Payments", () => {
     expect(sent("insertPackageRequest")).toHaveLength(1);
   });
 
+  it("an order that finishes late never takes over another payment the parent has opened", async () => {
+    let release = (_: { error: unknown }) => {};
+    mockEmail.mockImplementationOnce(() => new Promise((done) => { release = done; }));
+    await open(Payments);
+    press(/^10 lessons/);
+    press("Ava");
+    press(/^Pay S\$350/);
+    await settle();
+    press("Close");
+    press("Pay");
+    await settle();
+    expect(screen.getByText("Pay S$160.00")).toBeTruthy();
+    await act(async () => release({ error: null }));
+    await settle();
+    expect(screen.getByText("Pay S$160.00")).toBeTruthy();
+    expect(sent("fetchPackageForPay")).toEqual([]);
+  });
+
+  it("a package that costs nothing asks for no transfer", async () => {
+    mockDb.rows.packages.push({ ...mockDb.rows.packages[0], id: "free", status: "pending", amount_payable: 0 });
+    mockDb.answers.fetchPackageForPay = () => ({
+      data: { amount_payable: 0, reference_number: "PKG-1", status: "pending", paid_claimed_at: null, tenants: mockTenant }, error: null,
+    });
+    await open(Payments);
+    expect(screen.getByText("Nothing to pay. The lessons are ready to use once the school confirms it.")).toBeTruthy();
+    expect(screen.getAllByRole("button", { name: "Pay" })).toHaveLength(1);
+    expect(mockStore.setPaymentsDue).toHaveBeenLastCalledWith(1);
+    screen.unmount();
+    mockParams.now = { payPackage: "free" };
+    await open(Payments);
+    await settle();
+    expect(screen.getByText("Nothing to pay. The lessons are ready to use once the school confirms this package.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "I've paid" })).toBeNull();
+  });
+
   it("a bill that changes while its payment is open shows the new amount", async () => {
     await open(Payments);
     press("Pay");
@@ -806,6 +841,16 @@ describe("a child's page and Account", () => {
     mockParams.now = { id: "someone-else" };
     await open(ChildPage);
     expect(screen.getByText("This child could not be found")).toBeTruthy();
+  });
+
+  it("Contact the school leaves out a school the family has left", async () => {
+    mockDb.rows.schools.push({ ...mockDb.rows.schools[0], tenant_id: "old", is_active: false, tenants: { ...mockDb.rows.schools[0].tenants!, display_name: "Harbour Swim" } });
+    mockDb.rows.invoices[2].tenant_id = "old";
+    await open(Account);
+    press(/^Contact the school/);
+    await settle();
+    expect(screen.getAllByText(/Splash Swim School/).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/Harbour Swim/)).toBeNull();
   });
 
   it("Sign out and Change password still work when the page can't load", async () => {

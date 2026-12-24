@@ -47,7 +47,8 @@ export function LessonSheet({ family, lesson: l, sheets, absence }: { family: Fa
             disabled={absence.saving}
             className="flex-1"
             onPress={async () => {
-              if (await absence.save({ away: [], back: [l] })) sheets.close();
+              const here = sheets.open;
+              if (await absence.save({ away: [], back: [l] })) sheets.swap(here, null);
             }}
           />
         ) : (

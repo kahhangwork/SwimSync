@@ -1,7 +1,7 @@
 import { supabase } from "@/lib/supabase";
 import type { DataOf } from "@/lib/database.overrides";
 
-export const fetchLiveBalances = () => supabase.rpc("package_live_balances");
+export const fetchLiveBalances = (parentId: string) => supabase.rpc("package_live_balances").eq("parent_id", parentId);
 
 export const fetchPackageUsage = (packageId: string) => supabase.rpc("package_usage", { p_package: packageId });
 

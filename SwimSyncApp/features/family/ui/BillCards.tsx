@@ -15,7 +15,7 @@ type Buy = ReturnType<typeof useBuy>;
 
 function BillCard(p: { bill: Bill; school: string | null; kind: string | null; onPay: () => void; onLessons: () => void; onCancel: () => void }) {
   const { bill: b, school, kind, onPay, onLessons, onCancel } = p;
-  if (b.state === "waiting") {
+  if (b.state === "waiting" || b.state === "free") {
     return (
       <Card testID={`bill-${b.id}`} className="mb-3">
         <View className="flex-row items-center gap-3">
@@ -24,7 +24,7 @@ function BillCard(p: { bill: Bill; school: string | null; kind: string | null; o
               {b.kind === "invoice" ? `${formatSgd(b.amount)} for ${b.title}` : `${b.title}, ${formatSgd(b.amount)}`}
             </Text>
             <Text className="text-app-sub text-ink-secondary">
-              You said this is paid. {b.kind === "invoice" ? "The school will confirm it." : "The lessons are ready to use once the school confirms it."}
+              {b.state === "free" ? "Nothing to pay." : "You said this is paid."} {b.kind === "invoice" ? "The school will confirm it." : "The lessons are ready to use once the school confirms it."}
             </Text>
             {kind ? <Text className="text-app-sub text-ink-secondary">{kind}</Text> : null}
             {school || b.reference ? (

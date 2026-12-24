@@ -40,7 +40,7 @@ function offOf(type: string | null, value: number | null): string | null {
   return type === "percent" ? `${Number(value)}% off` : `${formatSgd(value)} off`;
 }
 
-function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | null, products: ProductRow[], now: number): School[] {
+function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | null, products: ProductRow[], now: number, named: ReadonlySet<string>): School[] {
   const credit = new Map(parent.parent_tenant_balances.map((b) => [b.tenant_id, Number(b.credit_balance)]));
   const everyPackage = (r: SchoolRow) =>
     products.every(
@@ -55,7 +55,7 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | 
     const own = products.filter((p) => p.tenant_id === r.tenant_id);
     return own.length > 0 && own.every((p) => (p.referral_discount_type ? Number(p.referral_discount_value) : usual) > 0);
   };
-  const kept = rows.filter((r) => r.is_active || (credit.get(r.tenant_id) ?? 0) > 0);
+  const kept = rows.filter((r) => r.is_active || (credit.get(r.tenant_id) ?? 0) > 0 || named.has(r.tenant_id));
   return kept.map((r) => ({
     id: r.tenant_id,
     active: r.is_active,
@@ -116,7 +116,7 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
     parentId: rows.parent.id,
     parentCalled: callName(parentName, students.map((s) => s.full_name)),
     today,
-    schools: schoolsOf(rows.schools, rows.parent, rows.rewards, rows.products, Date.parse(`${today}T00:00:00+08:00`) + nowMins * 60000),
+    schools: schoolsOf(rows.schools, rows.parent, rows.rewards, rows.products, Date.parse(`${today}T00:00:00+08:00`) + nowMins * 60000, new Set([...rows.invoices, ...rows.packages].map((b) => b.tenant_id))),
     children: childrenOf(rows, names, today),
     upcoming,
     past,

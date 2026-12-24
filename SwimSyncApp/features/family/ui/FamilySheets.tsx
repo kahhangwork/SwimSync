@@ -39,7 +39,7 @@ export function FamilySheets(p: {
       return child ? <CantSheet key={`${s.childId}:${s.ticked}`} family={f} child={child} ticked={s.ticked} sheets={sheets} absence={absence} /> : null;
     }
     case "contact":
-      return <ContactSheet schools={f.schools.filter((x) => s.schoolId === null || x.id === s.schoolId)} onClose={sheets.close} />;
+      return <ContactSheet schools={f.schools.filter((x) => (s.schoolId === null ? x.active || x.credit > 0 : x.id === s.schoolId))} onClose={sheets.close} />;
     case "pay": {
       const bill = f.bills.find((b) => b.kind === s.bill && b.id === s.id);
       return bill ? <PaySheet key={bill.id} bill={bill} sheets={sheets} reload={reload} /> : null;
