@@ -27,6 +27,8 @@ test("a link must reach a guide, and its heading", () => {
   assert.deepEqual(check("[x](#gone)"), ["/parent/a/ links to #gone, which must start with / or https:"]);
   assert.deepEqual(check('<LinkCard href="../gone/" />'), ["/parent/a/ links to ../gone/, which must start with / or https:"]);
   assert.deepEqual(check('[x](/parent/c/ "Title")'), ["/parent/a/ links to /parent/c/, which is not a guide"]);
+  assert.deepEqual(check("[x]() [y]( /parent/c/ )"), ["/parent/a/ links to , which must start with / or https:", "/parent/a/ links to /parent/c/, which is not a guide"]);
+  assert.deepEqual(check("Follow this link: read below."), []);
   assert.deepEqual(links('<LinkCard href="/parent/b/" />'), ["/parent/b/"]);
 });
 

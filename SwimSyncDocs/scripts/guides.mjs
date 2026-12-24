@@ -41,7 +41,7 @@ export const boldLabels = (markdown) =>
   [...body(markdown).matchAll(/\*\*(.+?)\*\*/gs)].flatMap((m) => m[1].split("→").map((part) => plain(part).trim()));
 
 export const links = (markdown) =>
-  [...body(markdown).matchAll(/\]\(([^)\s]+)|(?:href|link)[=:]\s*"?([^"\s}]+)/g)].map((m) => m[1] ?? m[2]).filter((link) => !link.startsWith("https:"));
+  [...body(markdown).matchAll(/\]\(\s*([^)\s]*)|href="([^"]*)"/g)].map((m) => m[1] ?? m[2]).filter((link) => !link.startsWith("https:"));
 
 const slug = (heading) => heading.toLowerCase().replace(/[^\p{L}\p{N}\s-]/gu, "").trim().replace(/\s/g, "-");
 
