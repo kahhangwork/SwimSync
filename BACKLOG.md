@@ -421,19 +421,10 @@ constraint is the real gate here, not the feature.
 
 ## Admin and operations
 
-### A coach's or Front desk login can read the class price through the API — **S** `[2026-12-23]`
-No screen shows them the class price, but the database still gives it to a login that asks for it directly.
+### A misleading reason on an earlier price start date — **S** `[2026-12-23]`
+A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
 
-**Why:** coaches see their own pay and no other money (user, 2026-12-23), and Front desk holds no Pricing access.
-
-**Notes:** the table grant and `classes_select` allow `classes.price_per_lesson`, and staff can read old prices in `audit_log`. Needs a migration, and the admin panel reads the same column.
-
-### Small gaps left by the price and coach split — **S** `[2026-12-23]`
-1. Pricing Edit can write `class_rates` directly through the API, past the checks in `set_class_price`.
-2. `set_class_terms` is still open to old browser tabs. Close it to the apps once those tabs are gone.
-3. A trial invoiced at exactly the class price blocks an earlier start date. It is safe, but the reason shown is misleading.
-
-**Why:** the first two need a direct API call. The third only confuses.
+**Why:** it only confuses the admin.
 
 ### Automatic billing — **M** `[2026-12-22]`
 "Send invoices automatically" and its day are shown but locked, because no scheduled job calls the billing engine (user, 2026-12-24).

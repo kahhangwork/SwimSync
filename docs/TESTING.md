@@ -2351,6 +2351,6 @@ All three in CI; every case was red on the code before its fix.
   `disabled_coach_everywhere`, `paid_lesson_stays`, `stale_screens`.
 - **Family billing (pgTAP):** `holiday_restore`, `holiday_restore_pays`, `substitute_history`, `marked_guests`, `attendance_screen_saw`. **Deno:** `unclaimed.test.ts` (settled lessons, a
   child who changed school), `seal.test.ts` (*mark saved mid-run*), `rates.test.ts` (over 1,000 prices).
-- **Who sees what (pgTAP):** `family_reads` (the parent's own prices and the name of the coach who taught), `history_table`, `class_table`. `historyLabels.drift.test.ts` keeps the words
+- **Who sees what (pgTAP):** `class_price_access` (who may read or write a class price, and in Change history), `family_reads` (the parent's own prices and the name of the coach who taught), `history_table`, `class_table`. `historyLabels.drift.test.ts` keeps the words
   Change history searches equal to the words it shows.
 - **Two sessions at once** were run by hand for the locks: disable against Generate, *Mark paid* against a payroll run, Restore against voiding a credit note, cancel against a mark.
