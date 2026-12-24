@@ -86,7 +86,7 @@ command -v maestro >/dev/null || refuse "Maestro is not installed: https://docs.
 ! lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null || refuse "something already listens on :$PORT. Stop it, or set PHONE_PORT"
 
 OUT="$(mktemp -d "$(dirname "${TMPDIR:-/tmp}/x")/phone-tests.XXXXXX")"
-expo="" started="" device="" old_zone="" go="" added="" photos_before=""
+expo="" started="" device="" old_zone="" go="" added="" photos_before="" emulator_pid=""
 OPENS_ON=$(($(TZ=Asia/Singapore date +%Y) - 6))
 BORN=$((OPENS_ON - 1))
 finish() {
@@ -98,7 +98,11 @@ finish() {
   [[ "$left" == 0 ]] || { echo "✗ the test family was not deleted: run SwimSyncApp/.maestro/data/teardown.sql" >&2; rc=1; }
   if [[ "$phone" == android && -n "$device" ]]; then
     [[ -z "$old_zone" ]] || emu shell cmd alarm set-timezone "$old_zone" >/dev/null
-    [[ -z "$started" ]] || emu emu kill >/dev/null 2>&1
+    if [[ -n "$started" ]]; then
+      emu emu kill >/dev/null 2>&1
+      for ((i = 0; i < 10; i++)); do kill -0 "$emulator_pid" 2>/dev/null || break; sleep 1; done
+      ((i < 10)) || kill -9 "$emulator_pid" 2>/dev/null
+    fi
   elif [[ -n "$started" ]]; then
     xcrun simctl shutdown "$device"
   fi
@@ -121,8 +125,8 @@ use_android() {
     avd="${PHONE_AVD:-$(head -1 <<<"$known")}"
     [[ -n "$avd" ]] && grep -qxF "$avd" <<<"$known" || refuse "no Android emulator is called '$avd'. Make one in Android Studio"
     ! lsof -nP -iTCP:5580 -sTCP:LISTEN >/dev/null || refuse "another emulator is on port 5580. Close it, or name it in PHONE_AVD"
-    emulator -avd "$avd" -port 5580 -no-snapshot-save -no-boot-anim >"$OUT/emulator.log" 2>&1 &
-    local emulator_pid=$!
+    emulator -avd "$avd" -port 5580 -no-snapshot-save -no-boot-anim -crash-report-mode never >"$OUT/emulator.log" 2>&1 &
+    emulator_pid=$!
     started=1
     device="emulator-5580"
     for ((i = 0; i < 90; i++)); do
@@ -132,8 +136,12 @@ use_android() {
     done
     ((i < 90)) || refuse "the emulator did not start in 3 minutes"
   fi
-  emu shell pm list packages | grep -q host.exp.exponent ||
-    refuse "Expo Go is not on $device. Run 'npx expo start --android' in SwimSyncApp once"
+  if [[ "$(emu shell dumpsys package host.exp.exponent | sed -n 's/^ *versionName=//p' | head -1)" != "$sdk".* ]]; then
+    go="$(find "$HOME/.expo/android-apk-cache" -maxdepth 1 -name "Expo-Go-$sdk.*.apk" 2>/dev/null | sort -V | tail -1)"
+    [[ -n "$go" ]] || refuse "Expo Go for SDK $sdk is not on this Mac. Run 'npx expo start --android' in SwimSyncApp once"
+    emu uninstall host.exp.exponent >/dev/null 2>&1
+    emu install "$go" >/dev/null || refuse "Expo Go could not be installed on $device"
+  fi
   if [[ -n "$zone" ]]; then
     old_zone="$(emu shell getprop persist.sys.timezone | tr -d '\r')"
     emu shell cmd alarm set-timezone "$zone" >/dev/null
