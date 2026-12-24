@@ -5,8 +5,8 @@ import type { Family } from "../types";
 import { useChildProgress } from "../domain/useChildProgress";
 import { LinkText, SectionHead } from "./bits";
 
-export function ChildProgress({ family, childId }: { family: Family; childId: string }) {
-  const { status, shown, more, showAll, reload } = useChildProgress(family, childId);
+export function ChildProgress({ family, childId, showing }: { family: Family; childId: string; showing: boolean }) {
+  const { status, shown, more, showAll, reload } = useChildProgress(family, childId, showing);
   return (
     <View testID="child-progress">
       <SectionHead title="Progress" />

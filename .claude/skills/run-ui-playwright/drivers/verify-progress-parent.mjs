@@ -3,7 +3,7 @@
 import os from "node:os";
 import { launch, loginExpo, sql, EXPO, onTop, tap, waitForAny, waitForNone, visibleText, openParent, openChildPage, parentLoaded, pollUntil, todaySg, addDaysIso, sgLabel } from "./lib.mjs";
 
-const EXPECTED_CHECKS = 31;
+const EXPECTED_CHECKS = 32;
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const AVA = "ae500000-0000-0000-0000-0000000000d1";
 const BEN = "ae500000-0000-0000-0000-0000000000d2";
@@ -140,6 +140,14 @@ try {
   check("Try again brings the timeline back", await waitForAny(progress(page).getByText(NEWEST, { exact: true }), { timeout: 15000 }).then(() => true, () => false));
   await page.unroute(TIMELINE);
 
+  await openParent(page, "Payments");
+  sql(`UPDATE progress_updates SET shared_words = 'Shared again with new words.' WHERE student_id = '${AVA}' AND shared_words LIKE 'Glides%'`);
+  sql(`DELETE FROM progress_update_views WHERE update_id IN (SELECT id FROM progress_updates WHERE student_id = '${AVA}')`);
+  await tap(onTop(page.locator('a[href^="/home"]')), "Home tab, back to Ava's page");
+  await waitForAny(progress(page).getByText("Shared again with new words.", { exact: true }));
+  check("words shared again while the parent was on another tab are marked as seen when they come back",
+    await pollUntil(() => seenBy(AVA) === "Kicksad.,Sharedds.", 10000), seenBy(AVA));
+
   await page.route(TIMELINE, () => {});
   await page.goto(`${EXPO}/home/child/${AVA}`, { waitUntil: "domcontentloaded" });
   await waitForAny(page.getByText("Last lessons", { exact: true }));
@@ -163,7 +171,7 @@ try {
   await page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
   check("PROOF the two above were not empty: the line is back once the check answers",
     await waitForAny(newLine(page, "Ava"), { timeout: 30000 }).then(() => true, () => false));
-  check("the invoice is untouched", sql("SELECT status || net_amount FROM invoices WHERE id = 'ae500000-0000-0000-0000-0000000000f1'") === "outstanding160.00");
+  check("the invoice is untouched", sql("SELECT status::text || ' ' || net_amount FROM invoices WHERE id = 'ae500000-0000-0000-0000-0000000000f1'") === "outstanding 160.00");
 } catch (e) {
   await shot(page, "FAIL").catch(() => {});
   check("the driver ran to completion", false, String(e.stack ?? e).slice(0, 600));

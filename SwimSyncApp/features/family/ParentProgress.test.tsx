@@ -6,15 +6,19 @@ import { sampleFamily } from "./testing/sampleFamily";
 const mockParams: { now: Record<string, string> } = { now: {} };
 const mockPush = jest.fn();
 let mockFocus: () => void = () => undefined;
+let mockBlur: () => void = () => undefined;
 jest.mock("expo-router", () => {
   const { useEffect } = jest.requireActual("react");
   return {
     router: { push: (...a: unknown[]) => mockPush(...a), replace: jest.fn(), back: jest.fn(), canGoBack: () => true },
     useLocalSearchParams: () => mockParams.now,
-    useFocusEffect: (cb: () => void) =>
+    useFocusEffect: (cb: () => void | (() => void)) =>
       useEffect(() => {
-        mockFocus = cb;
-        cb();
+        mockFocus = () => {
+          mockBlur = cb() ?? (() => undefined);
+        };
+        mockFocus();
+        return () => mockBlur();
       }, [cb]),
   };
 });
@@ -82,6 +86,7 @@ const many = (n: number) => Array.from({ length: n }, (_, i) => update(i + 1));
 const ids = (from: number, to: number) => Array.from({ length: to - from + 1 }, (_, i) => `u${from + i}`);
 const settle = () => act(async () => {});
 const focus = () => act(async () => mockFocus());
+const leave = () => act(async () => mockBlur());
 const press = (name: string) => act(async () => { fireEvent.press(screen.getByRole("button", { name })); });
 const ava = () => mockDb.rows.parent.parent_students[0].students!;
 
@@ -183,25 +188,50 @@ describe("Progress on the child's page", () => {
     expect(screen.queryByText("Show all")).toBeNull();
   });
 
-  it("marks exactly the updates on screen as seen, once each", async () => {
+  it("marks exactly the updates on screen as seen, once each time the timeline is read", async () => {
     const level: TimelineRow = { ...update(0), entry_key: "level:x", kind: "level", update_id: null, words: null, to_level: "Level 3", level_move: "placed" };
     mockTimeline.mockResolvedValue(answer([level, ...many(11)]));
     await open(ChildPage);
     expect(mockSeen.mock.calls).toEqual([["ava", ids(1, 9)]]);
-    await focus();
-    expect(mockTimeline).toHaveBeenCalledTimes(2);
-    expect(mockSeen).toHaveBeenCalledTimes(1);
     await press("Show all");
     expect(mockSeen.mock.calls.slice(1)).toEqual([["ava", ids(10, 11)]]);
+    mockTimeline.mockReturnValueOnce(new Promise(() => {}));
+    await leave();
+    await focus();
+    expect(mockTimeline).toHaveBeenCalledTimes(2);
+    expect(mockSeen).toHaveBeenCalledTimes(2);
+  });
+
+  it("an update taken back and shared again with new words is marked again", async () => {
+    mockTimeline.mockResolvedValue(answer([update(1)]));
+    await open(ChildPage);
+    await leave();
+    mockTimeline.mockResolvedValue(answer([{ ...update(1), words: "New words" }]));
+    await focus();
+    expect(screen.getByText("New words")).toBeTruthy();
+    expect(mockSeen.mock.calls).toEqual([["ava", ["u1"]], ["ava", ["u1"]]]);
+  });
+
+  it("a timeline that arrives behind another tab is marked only when the parent comes back", async () => {
+    let release = (_: unknown) => {};
+    mockTimeline.mockReturnValueOnce(new Promise((done) => { release = done; })).mockReturnValue(new Promise(() => {}));
+    await open(ChildPage);
+    await leave();
+    await act(async () => release(answer([update(1)])));
+    expect(screen.getByText("Words 1")).toBeTruthy();
+    expect(mockSeen).not.toHaveBeenCalled();
+    await focus();
+    expect(mockSeen.mock.calls).toEqual([["ava", ["u1"]]]);
   });
 
   it.each(BROKEN.slice(0, 3))("marking as seen %s says nothing, and is tried again next time", async (_name, reply) => {
-    mockTimeline.mockResolvedValue(answer([update(1)]));
+    mockTimeline.mockResolvedValueOnce(answer([update(1)])).mockReturnValue(new Promise(() => {}));
     mockSeen.mockImplementationOnce(reply);
     await open(ChildPage);
     expect(screen.getByText("Words 1")).toBeTruthy();
     expect(screen.queryByText(/could not/)).toBeNull();
     expect(mockStore.showToast).not.toHaveBeenCalled();
+    await leave();
     await focus();
     expect(mockSeen.mock.calls).toEqual([["ava", ["u1"]], ["ava", ["u1"]]]);
   });
