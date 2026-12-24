@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import type { TimelineEntry } from "@/lib/progressTimeline";
 import { useProgressTimeline } from "@/lib/useProgressTimeline";
 import { fetchTimeline } from "../dao/progress.rpc";
@@ -16,21 +16,31 @@ export function useStudentPage(studentId: string) {
   const { skills, reload: reloadSkills } = useSkillCount(studentId);
   const { status: timelineStatus, entries, reload: reloadTimeline } = useProgressTimeline(studentId, fetchTimeline);
   const [writing, setWriting] = useState<WritingBox | null>(null);
-  const child = children.find((c) => c.id === studentId) ?? null;
+  const [settling, setSettling] = useState(false);
+  const latest = useRef(0);
+  const found = children.find((c) => c.id === studentId) ?? null;
+  const child = found && settling ? { ...found, late: null } : found;
 
   const reload = useCallback(async () => {
     await Promise.all([reloadChildren(), reloadSkills(), reloadTimeline()]);
   }, [reloadChildren, reloadSkills, reloadTimeline]);
 
   const refresh = useCallback(async () => {
-    await Promise.all([reloadChildren(), reloadTimeline()]);
+    const asked = ++latest.current;
+    setSettling(true);
+    try {
+      await Promise.all([reloadChildren(), reloadTimeline()]);
+    } finally {
+      if (asked === latest.current) setSettling(false);
+    }
   }, [reloadChildren, reloadTimeline]);
 
   return {
     status,
     child,
     skills,
-    timeline: { status: timelineStatus, entries },
+    settling,
+    timeline: { status: settling ? ("loading" as const) : timelineStatus, entries },
     reload,
     refresh,
     reloadTimeline,

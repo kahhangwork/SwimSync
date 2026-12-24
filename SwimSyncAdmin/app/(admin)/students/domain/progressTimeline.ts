@@ -104,7 +104,7 @@ function whatHappened(now: HistoryRow, before: HistoryRow | undefined): string {
   if (before.update_status === now.update_status) return reworded ? "Words changed" : "Saved, same words";
   if (now.update_status === "taken_back") return "Taken back";
   if (now.update_status === "not_shared") return "Not shared";
-  const shared = before.update_status === "waiting" ? "shared" : "shared again";
+  const shared = before.update_status === "taken_back" ? "shared again" : "shared";
   return reworded ? `Words changed and ${shared}` : `${shared[0].toUpperCase()}${shared.slice(1)}`;
 }
 

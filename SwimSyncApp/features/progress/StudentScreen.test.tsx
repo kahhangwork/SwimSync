@@ -112,6 +112,14 @@ describe("the child's page", () => {
     expect(screen.getByText("Ava Sample")).toBeTruthy();
   });
 
+  it.each([["thrown", () => { throw new Error("broken"); }], ["rubbish", () => Promise.resolve(ok(7))]])("a list that is %s says so, with Try again", async (_how, answer) => {
+    mockRpc.fetchChildren.mockImplementationOnce(answer);
+    await open();
+    expect(screen.getByText("This child could not be loaded")).toBeTruthy();
+    await press("Try again");
+    expect(screen.getByText("Ava Sample")).toBeTruthy();
+  });
+
   it("a failed timeline or failed skills leave the rest of the page, with no made-up numbers", async () => {
     mockRpc.fetchTimeline.mockResolvedValueOnce(OFFLINE);
     mockRepo.fetchSkillGrades.mockResolvedValue(OFFLINE);
@@ -303,6 +311,32 @@ describe("changing an update the school has not checked", () => {
     expect(mockRpc.changeUpdate).toHaveBeenCalledWith("u2", 3, "Floats alone for 10 seconds.");
     expect(mockRpc.writeUpdate).not.toHaveBeenCalled();
     expect(toast()).toBe("Changes saved");
+  });
+
+  it.each([
+    ["changed", "Save changes", async () => { type("Floats and kicks."); }],
+    ["deleted", "Delete", async () => { await press("Delete"); }],
+  ])("until the page has read again after an update is %s, it shows no old status, no Change and no late tag", async (_what, button, edit) => {
+    mockRpc.fetchTimeline.mockResolvedValue(ok([waiting, update()]));
+    await open();
+    expect(screen.getByText("With the school")).toBeTruthy();
+    await press("Change");
+    let release = (_: unknown) => {};
+    mockRpc.fetchTimeline.mockReturnValueOnce(new Promise((done) => { release = done; }));
+    await edit();
+    await act(async () => {
+      if (button === "Delete") mockConfirm.mock.calls[0][2]();
+      else fireEvent.press(screen.getByRole("button", { name: button }));
+    });
+    expect(screen.queryByText("With the school")).toBeNull();
+    expect(screen.queryByText("Floats alone.")).toBeNull();
+    expect(screen.queryByText("4 weeks late")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Change" })).toBeNull();
+    expect(screen.getByLabelText("Loading progress")).toBeTruthy();
+    expect(isOff("Write update")).toBe(true);
+    await act(async () => release(ok([update()])));
+    expect(screen.getByText("Kicks are stronger.")).toBeTruthy();
+    expect(isOff("Write update")).toBeFalsy();
   });
 
   it("Delete asks first, then deletes and refreshes the number", async () => {

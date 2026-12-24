@@ -51,7 +51,7 @@ describe("historyLines", () => {
     expect(steps(["waiting", "a"], ["waiting", "b"], ["shared", "c"], ["shared", "d"], ["taken_back", "d"], ["shared", "d"])).toEqual([
       ["Written", "a"], ["Words changed", "b"], ["Words changed and shared", "c"], ["Words changed", "d"], ["Taken back", null], ["Shared again", null],
     ]);
-    expect(steps(["waiting", "a"], ["not_shared", "a"], ["shared", "b"])).toEqual([["Written", "a"], ["Not shared", null], ["Words changed and shared again", "b"]]);
+    expect(steps(["waiting", "a"], ["not_shared", "a"], ["shared", "b"])).toEqual([["Written", "a"], ["Not shared", null], ["Words changed and shared", "b"]]);
     expect(steps(["waiting", "a"], ["shared", "a"], ["shared", "a"])).toEqual([["Written", "a"], ["Shared", null], ["Saved, same words", null]]);
     expect(steps(["shared", "a"])).toEqual([["Written and shared", "a"]]);
   });

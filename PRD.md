@@ -2225,7 +2225,7 @@ part that earns the table: a ladder sorted alphabetically puts "Advanced" above
 | Sees it | The child's **coach** (roster) and their **parent** (child profile), read-only |
 
 *(implemented 2026-12-24)* The database refuses a level change from anyone else, a parent on their own child included, and it keeps
-every level and grade change with its date and who made it. No screen shows that history yet (Wave 18).
+every level and grade change with its date and who made it. Each child's timeline shows them, below.
 
 The coach deliberately has **no write path**. Granting coaches `UPDATE` on students to set
 a level would also let them edit names, dates of birth and notes, because row-level
@@ -2358,7 +2358,7 @@ removed on purpose, and a level is the coach's judgement.)*
 #### Progress updates and each child's timeline *(implemented 2026-12-24)*
 
 One timeline per child holds three things, newest first: **coach updates**, **assessment results** and **level changes**. Every grade and level
-change is kept since v1.3.2. From before that there is only the date a child's grades were last set. A day's grade changes are one entry, with the final grade of the day only.
+change is kept since v1.3.2. From before that there are the dated level changes in the change log, and the date each grade was last set. A day's grade changes are one entry, with the final grade of the day only.
 
 - **A coach writes** from **Students → the child → Write update**: one box that asks *What has improved, and what's next?*, up to 1,000 characters.
   A child's own class coaches can write. A shadow or a covering coach can read and not write.
@@ -3832,7 +3832,8 @@ Written only by `record_absence_notice` and `withdraw_absence_notice`.
 | Field | Type | Required | Description |
 |-------|------|----------|-------------|
 | **student_id**, **tenant_id** | UUID (FK) | Yes | Which child, at which school |
-| **coach_id**, **coach_name**, **written_by**, **written_at** | — | Yes | Who wrote it and when. The name is kept as it was |
+| **coach_name**, **written_at** | — | Yes | Who wrote it and when. The name is kept as it was |
+| **coach_id**, **written_by** | UUID (FK) | No | Set when it is written. Empty once that person is deleted |
 | **original_words** | Text | Yes | The coach's own words. Never sent to a parent |
 | **shared_words** | Text | No | What the parent reads |
 | **status** | Enum | Yes | waiting \| shared \| not_shared \| taken_back \| deleted |
@@ -4041,7 +4042,7 @@ The old **Classes** and **My Pay** tabs are gone; their addresses still open. In
 
 | Screen | Key Elements | Notes |
 |--------|-------------|-------|
-| **Home** | Today's lessons by coach, what needs doing, last month's money, setup | *(rebuilt 2026-12-22)* **Today at the pool** shows every lesson of the day in one lane per coach, with its children and where it stands: marked, needs marking, now, next, later, holiday, cancelled. A covered lesson sits with whoever teaches it. On a narrow screen it is a list per coach. **To do** lists only what is waiting, each with a link that opens the matching list where one exists: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Money** shows what was collected of what was billed for the last month billing closed, only to a role with Billing. Home never shows what families owe. **Setup** shows until the six required steps are done. The page refreshes itself every five minutes and on coming back to the tab. |
+| **Home** | Today's lessons by coach, what needs doing, last month's money, setup | *(rebuilt 2026-12-22)* **Today at the pool** shows every lesson of the day in one lane per coach, with its children and where it stands: marked, needs marking, now, next, later, holiday, cancelled. A covered lesson sits with whoever teaches it. On a narrow screen it is a list per coach. **To do** lists only what is waiting, each with a link that opens the matching list where one exists: lessons to mark, a month that needs billing, overdue invoices, invoices a parent says are paid, parent requests, children with no class, packages running low, progress updates to check. A role sees only its own areas, and a check that failed is named, never shown as nothing to do. **Money** shows what was collected of what was billed for the last month billing closed, only to a role with Billing. Home never shows what families owe. **Setup** shows until the six required steps are done. The page refreshes itself every five minutes and on coming back to the tab. |
 | **Overview** | One row per family: what it owes, package lessons left, credit waiting, and each child's payment tag | *(implemented 2026-12-22)* The first Billing tab. Needs Billing. Total owed always equals Total outstanding on Monthly invoices. Three cards show Total owed, Overdue and Credit waiting, with how many families; a bar shows package lessons left, and brothers and sisters each show their own *(2026-12-23)*. Filters: Monthly students, Package students, Doesn't match. Package lessons left, the automatic label and Doesn't match also need Packages. Search covers parent and child names. See §7.4, Payment tag. |
 | **No class yet** | Filterable table of unassigned students with parent info | Assign button per row; batch assign option |
 | **Assign to Class** | Select coach → select class → confirm assignment | Modal or side panel; show class capacity info |
@@ -4110,7 +4111,7 @@ Bookings in two classes of one name are told apart by day. No column was dropped
   **Below 800px** the menu becomes a top bar with a **Menu** button that opens the same navigation as a drawer
   (closes on navigation or Esc), so the page gets the full width of a phone.
 - **Settings** *(implemented 2026-12-22)*: one section with a list of its pages down the side and a search box that also finds words inside a page
-  ("rain" finds Coach pay rules). Business profile, Class types, Invoices and PayNow, Packages for sale, Coach pay rules and Referral programme
+  ("rain" finds Coach pay rules). Business profile, Class types, Invoices and PayNow, Packages for sale, Coach pay rules, Referral programme and Update schedule
   save through **one bar** that appears once something changed. It writes only what changed; the four referral settings always go together.
   A half-typed number is refused, not read as blank. If part of a save fails, the bar stays and names it.
   Clicking away asks **Save, Discard or Stay**. The browser's Back button can't be stopped, so unsaved values are kept in that browser tab, for

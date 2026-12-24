@@ -37,7 +37,7 @@ beforeEach(() => {
 it.each([
   ["shared", "Shared", ["Edit", "Take back", "Show changes"]],
   ["taken_back", "Taken back", ["Share again", "Show changes"]],
-  ["not_shared", "Not shared", ["Share again", "Show changes"]],
+  ["not_shared", "Not shared", ["Share", "Show changes"]],
   ["waiting", "Waiting for review", ["Show changes"]],
 ])("%s: the status in words, and only what can be done", async (update_status, label, offered) => {
   await open(false, [row({ update_status })]);
@@ -90,7 +90,7 @@ it("take back asks first, then sends the version on screen", async () => {
 
 it("share again shares, with or without a change to the words", async () => {
   await open(false, [row({ update_status: "not_shared", update_version: 2 })]);
-  await press("Share again");
+  await press("Share");
   await press("Share with parent");
   expect(rpc.shareUpdate.mock.calls).toEqual([["u1", 2, "Good kick."]]);
   expect(rpc.editSharedUpdate).not.toHaveBeenCalled();

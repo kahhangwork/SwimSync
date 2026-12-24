@@ -70,7 +70,7 @@ export function UpdateEntry({ when, update, progress: p, readOnly }: Props) {
             </>
           )}
           {!readOnly && (update.status === "taken_back" || update.status === "not_shared") && (
-            <Button size="sm" variant="outline" disabled={locked} onClick={() => p.edit(update)}>Share again</Button>
+            <Button size="sm" variant="outline" disabled={locked} onClick={() => p.edit(update)}>{update.status === "taken_back" ? "Share again" : "Share"}</Button>
           )}
           {!readOnly && update.status === "waiting" && (
             <Link href="/progress" className="text-label font-semibold text-primary hover:underline">Check it in Progress updates</Link>

@@ -92,8 +92,8 @@ After updating Starlight, search for "pay" in the coach guides. Only coach guide
 ## The guides
 
 - `/parent/`: get-started, add-a-child, lessons, cant-make-it, pay, packages, invite-a-friend, your-account
-- `/coach/`: get-started, mark-attendance, your-week, your-pay
+- `/coach/`: get-started, mark-attendance, your-week, your-pay, write-an-update
 - `/admin/set-up/`: first-steps, business-profile, admins-and-roles, add-a-coach, coach-leaves, classes, price-or-coach-change, class-types, locations, levels
-- `/admin/children/`: families-join, add-a-child, parent-requests, put-in-a-class, change-class, child-or-family-leaves, assess-children, child-record
+- `/admin/children/`: families-join, add-a-child, parent-requests, put-in-a-class, change-class, child-or-family-leaves, assess-children, child-record, progress-updates
 - `/admin/lessons/`: calendar, mark-lessons, cancel-a-lesson, holidays, trials, make-ups, substitutes, change-history
 - `/admin/money/`: monthly-invoices, collect-payments, paynow, credit-notes, sell-packages, package-changes, referrals, coach-pay, accounting
