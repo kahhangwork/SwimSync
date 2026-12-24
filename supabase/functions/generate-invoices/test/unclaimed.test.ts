@@ -328,14 +328,23 @@ Deno.test("a blocked run counts lessons with no parent, but names nobody to sett
     const sess = await s.addSession("2027-10-16");
     await s.mark(sess, "present");
     await s.mark(sess, "present", child);
-    await s.completeMonth("2027-10");
+    for (const rained of ["2027-10-02", "2027-10-09", "2027-10-23", "2027-10-30"]) {
+      const off = await s.addSession(rained);
+      await s.mark(off, "cancelled_rain");
+      await s.mark(off, "cancelled_rain", child);
+    }
 
     const blocked = await generateInvoices(s.db, {
       tenant_id: s.tenantId, mode: "manual", billing_month: "2027-10", now: s.now,
     });
     assertEquals([blocked.status, blocked.unclaimed_billable, blocked.unclaimed_students], ["incomplete_attendance", 1, undefined]);
 
-    await s.completeMonth("2027-10", later!.id);
+    for (const rained of ["2027-10-10", "2027-10-17", "2027-10-24", "2027-10-31"]) {
+      const { data: off } = await s.db.from("lesson_sessions").insert({
+        class_id: later!.id, session_date: rained, status: "scheduled",
+      }).select("id").single().throwOnError();
+      await s.mark(off!.id, "cancelled_rain", child);
+    }
     const complete = await generateInvoices(s.db, {
       tenant_id: s.tenantId, mode: "manual", billing_month: "2027-10", now: s.now,
     });
