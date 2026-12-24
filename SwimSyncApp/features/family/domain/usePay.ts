@@ -1,0 +1,106 @@
+import { useEffect, useState } from "react";
+import { Platform } from "react-native";
+import QRCode from "qrcode";
+import { buildPayNowPayload, selectPayNowProxy } from "@/lib/paynow";
+import { useAppStore } from "@/store/useAppStore";
+import { fetchInvoiceForPay, fetchPackageForPay } from "../dao/family.repo";
+import { claimInvoicePaid, claimPackagePaid } from "../dao/family.rpc";
+import { copyText } from "./copyText";
+
+export type PayInfo = {
+  amount: number;
+  reference: string | null;
+  payTo: string;
+  payId: string | null;
+  qr: string | null;
+  picture: string | null;
+  open: boolean;
+};
+
+type Source = { bill: "invoice" | "package"; id: string; shown: string };
+
+async function readPay({ bill, id }: Pick<Source, "bill" | "id">): Promise<PayInfo | null> {
+  const row =
+    bill === "invoice"
+      ? await fetchInvoiceForPay(id).then(({ data }) => data && { ...data, amount: data.net_amount, owed: data.status === "outstanding" })
+      : await fetchPackageForPay(id).then(({ data }) => data && { ...data, amount: data.amount_payable, owed: data.status === "pending" });
+  if (!row || !row.tenants) return null;
+  const amount = Number(row.amount);
+  const proxy = selectPayNowProxy(row.tenants);
+  let qr: string | null = null;
+  if (Platform.OS === "web" && proxy && row.reference_number && amount > 0) {
+    try {
+      qr = await QRCode.toDataURL(
+        buildPayNowPayload({
+          proxyType: proxy.type,
+          proxyValue: proxy.value,
+          amount,
+          merchantName: row.tenants.display_name,
+          reference: row.reference_number,
+        }),
+        { width: 512, margin: 2 }
+      );
+    } catch {
+      qr = null;
+    }
+  }
+  return {
+    amount,
+    reference: row.reference_number,
+    payTo: row.tenants.display_name,
+    payId: proxy ? (proxy.type === "mobile" ? `+65 ${proxy.value}` : proxy.value) : null,
+    qr,
+    picture: qr ? null : row.tenants.paynow_qr_url,
+    open: row.owed && !row.paid_claimed_at && amount > 0,
+  };
+}
+
+export function usePay(source: Source, reload: () => Promise<unknown>) {
+  const showToast = useAppStore((s) => s.showToast);
+  const { bill, id, shown } = source;
+  const [info, setInfo] = useState<PayInfo | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    setInfo(null);
+    setFailed(false);
+    readPay({ bill, id }).then(
+      (next) => {
+        if (!alive) return;
+        setInfo(next);
+        setFailed(next === null);
+      },
+      () => {
+        if (alive) setFailed(true);
+      }
+    );
+    return () => {
+      alive = false;
+    };
+  }, [bill, id, shown]);
+
+  async function claim(): Promise<string | null> {
+    setSaving(true);
+    let problem: string | null = null;
+    try {
+      const { error } = await (bill === "invoice" ? claimInvoicePaid(id) : claimPackagePaid(id));
+      if (error) problem = "That could not be saved. Check your connection and try again.";
+    } catch {
+      problem = "That could not be saved. Check your connection and try again.";
+    }
+    await reload();
+    setSaving(false);
+    if (!problem) showToast("Thanks. The school will confirm it.", "success");
+    return problem;
+  }
+
+  async function copyId() {
+    if (!info?.payId) return;
+    const copied = await copyText(info.payId.replace("+65 ", ""));
+    showToast(copied ? "PayNow ID copied." : `PayNow ID: ${info.payId}`, copied ? "success" : "info");
+  }
+
+  return { info, failed, saving, claim, copyId };
+}

@@ -30,7 +30,7 @@ export function ContactModal({ contact: c }: { contact: ContactState }) {
             use SwimSync. The email is their login — only they can change it,
             in the app under{" "}
             <span className="font-medium text-ink-secondary">
-              Profile → Contact Details
+              Account → Phone and address
             </span>
             .
           </p>

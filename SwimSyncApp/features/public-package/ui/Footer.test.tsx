@@ -12,12 +12,12 @@ jest.mock("expo-router", () => {
 
 import { Footer } from "./Footer";
 
-const LABEL = "Sign in to choose another in Billing → Packages";
+const LABEL = "Sign in to choose another in Payments";
 
-it("signed in: links to Billing on the Packages tab", () => {
+it("signed in: links to Payments", () => {
   mockSession = { id: "u1" };
   render(<Footer />);
-  expect(screen.getByTestId("href:/(parent)/billing?tab=packages")).toHaveTextContent(LABEL);
+  expect(screen.getByTestId("href:/(parent)/billing")).toHaveTextContent(LABEL);
 });
 
 it("signed out: links to Sign In", () => {

@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, tap, onTop, EXPO, untilText, settles, waitForAny } from "./lib.mjs";
+import { launch, tap, onTop, EXPO, untilText, settles, waitForAny, openParent, sheetText } from "./lib.mjs";
 import { execSync } from "node:child_process";
 
 const results = [];
@@ -32,44 +32,23 @@ try {
   );
 
   await page.reload({ waitUntil: "domcontentloaded" });
-  await untilText(page, "15.00", { visible: true });
-  let body = await page.evaluate(() => document.body.innerText);
-  check("home shows the summed credit balance", body.includes("15.00"), "");
-
-  await tap(page.getByText("Billing", { exact: true }), "billing tab");
-  await settles(page, () => {
-    const text = document.body.innerText;
-    return location.pathname.includes("/billing") && text.includes("Coach Marcus Swim School") && text.includes("Harbour Swim Club");
-  });
-  body = await page.evaluate(() => document.body.innerText);
-
+  let body = await openParent(page, "Payments");
+  check("Payments shows the credit, at the one school that holds it",
+    body.includes("S$15.00 comes off your next invoice from Harbour Swim Club") && body.split("comes off your next invoice").length === 2, body.slice(0, 300));
   check(
     "both businesses' invoices are listed for the same month",
     body.includes("Coach Marcus Swim School") && body.includes("Harbour Swim Club"),
     ""
   );
   check("both amounts present", body.includes("50.00") && body.includes("80.00"));
-
-  await tap(page.getByText("Harbour Swim Club", { exact: true }), "harbour invoice");
-  await untilText(page, "Pay via PayNow QR", { visible: true });
-  body = await page.evaluate(() => document.body.innerText);
-  const onInvoice = body.includes("Harbour Swim Club");
-  check("invoice detail opens for the right business", onInvoice, "");
-
-  const payNow = page.getByRole("button", { name: "Pay via PayNow QR", exact: true });
-  if (await payNow.count()) {
-    await tap(payNow, "paynow");
-    await settles(page, () => location.pathname.includes("/paynow"));
-    await untilText(page, ["'s PayNow", "hasn't set up PayNow yet"], { visible: true });
-    body = await page.evaluate(() => document.body.innerText);
-    check(
-      "PayNow names the BILLING business, not the coach",
-      body.includes("Harbour Swim Club") && !body.includes("Coach Marcus"),
-      ""
-    );
-  } else {
-    check("PayNow button present on the invoice", false, "not found");
-  }
+  await tap(page.locator('[data-testid^="bill-"]').filter({ hasText: "Harbour Swim Club" }).getByRole("button", { name: "Pay", exact: true }), "Pay (Harbour)");
+  body = await sheetText(page, /PayNow/);
+  check("Pay opens the right business's invoice", /Pay S\$80\.00/.test(body), body.slice(0, 200));
+  check(
+    "PayNow names the BILLING business, not the coach",
+    body.includes("Harbour Swim Club") && !body.includes("Coach Marcus"),
+    body.slice(0, 300)
+  );
 } catch (e) {
   check("driver completed without throwing", false, String(e));
 } finally {

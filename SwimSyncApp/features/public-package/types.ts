@@ -15,4 +15,5 @@ export interface PublicPackage {
   no_expiry: boolean;
   status: string;
   paid_claimed_at: string | null;
+  payment_not_received?: boolean;
 }

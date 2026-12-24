@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { loginAdmin, loginExpo, tap, rowIn, gotoAuthed, pressByText, dumpText, launch, ADMIN, EXPO, settles, untilText, pollUntil, saveMarks } from "./lib.mjs";
+import { loginAdmin, loginExpo, tap, rowIn, gotoAuthed, pressByText, launch, ADMIN, EXPO, settles, pollUntil, saveMarks, parentLoaded, waitForAny, sheetText } from "./lib.mjs";
 
 const sql = (q) =>
   execSync(`docker exec -i supabase_db_SwimSync psql -U postgres -tAc ${JSON.stringify(q.replace(/\s+/g, " ").trim())}`,
@@ -54,14 +54,12 @@ const desktop = async () => {
 };
 
 async function openPackages(page) {
-  await gotoAuthed(page, `${EXPO}/`);
-  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
-  await untilText(page, "Packages", { visible: true });
-  await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await untilText(page, "lessons remaining", { visible: true });
-  return dumpText(page, 4000);
+  await gotoAuthed(page, `${EXPO}/billing`);
+  await parentLoaded(page);
+  await waitForAny(page.getByText("Lessons left", { exact: true }));
+  return page.evaluate(() => document.body.innerText);
 }
-const remaining = (text) => Number(text.match(/(\d+)\s*\n?\s*lessons remaining/)?.[1] ?? NaN);
+const remaining = (text) => Number(text.match(/(\d+) of \d+ lessons/)?.[1] ?? NaN);
 
 async function coachMark(page, cls, iso, status) {
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${cls}/attendance?date=${iso}`);
@@ -106,16 +104,14 @@ await section("1. coach marks → the package draws; absent → it returns", asy
 });
 
 await section("4a. parent: what the package paid for", async () => {
-  await tap(parentAva.getByText(/^Show lessons used/), "Show lessons used");
-  await untilText(parentAva, "Hide lessons used", { visible: true });
-  await untilText(parentAva, "W6PD Draw", { visible: true });
-  const text = await dumpText(parentAva, 5000);
+  await tap(parentAva.getByRole("button", { name: "Lessons used", exact: true }), "Lessons used");
+  const text = (await sheetText(parentAva, /Ava W6pd/)).replace(/\n+/g, "\n");
   await parentAva.screenshot({ path: shot("parent-usage"), fullPage: true });
-  check("the toggle opened the list", /Hide lessons used/.test(text));
-  check("the live draw is listed (Ava · W6PD Draw, S$30.00)", /Ava W6pd · W6PD Draw/.test(text) && /S\$30\.00/.test(text));
-  check("the returned lesson is listed AND labelled — not hidden", /Returned to the package/.test(text));
+  check("Lessons used opened the list", /10 lessons for S\$300\.00/.test(text), text);
+  check("the live draw is listed (Ava, 1 lesson, 9 left)", /, Ava W6pd\n1 lesson, 9 left\n/.test(text), text);
+  check("the returned lesson is listed AND labelled — not hidden", /, Ava W6pd\nReturned\n/.test(text), text);
   const struck = await parentAva.evaluate(() =>
-    [...document.querySelectorAll("*")].some((e) => e.children.length === 0 && /Ava W6pd · W6PD Draw/.test(e.textContent ?? "")
+    [...document.querySelectorAll("*")].some((e) => e.children.length === 0 && /, Ava W6pd$/.test(e.textContent ?? "")
       && getComputedStyle(e).textDecorationLine.includes("line-through")));
   check("…and struck through", struck);
 });
@@ -215,11 +211,9 @@ await section("4b. another family's parent sees none of Ava's lessons", async ()
   const other = await mobile();
   await loginExpo(other, "w6pd-parent-ben@swimsync.test");
   await openPackages(other);
-  await tap(other.getByText(/^Show lessons used/), "Show lessons used (Ben)");
-  await untilText(other, "Hide lessons used", { visible: true });
-  await untilText(other, "W6PD Backdate", { visible: true });
-  const text = await dumpText(other, 5000);
-  check("Ben's parent sees Ben's lessons", /Ben W6pd · W6PD Backdate/.test(text));
+  await tap(other.getByRole("button", { name: "Lessons used", exact: true }), "Lessons used (Ben)");
+  const text = await sheetText(other, /Ben W6pd/);
+  check("Ben's parent sees Ben's lessons", /, Ben W6pd/.test(text), text);
   check("…and none of Ava's", !/Ava W6pd/.test(text));
 
   const API = process.env.API_URL ?? "http://127.0.0.1:54321";

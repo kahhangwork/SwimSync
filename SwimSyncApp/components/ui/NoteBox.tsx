@@ -35,7 +35,7 @@ export function NoteBox({
   children,
 }: {
   tone: Tone;
-  title: string;
+  title?: string;
   detail?: string;
   icon?: IconName;
   children?: React.ReactNode;
@@ -45,7 +45,7 @@ export function NoteBox({
     <View className={`mb-3.5 flex-row gap-3 rounded-[12px] border px-4 py-3.5 ${NOTE_BOX[tone]}`}>
       <Icon name={glyph} size={22} color={NOTE_ICON[tone]} />
       <View className="min-w-0 flex-1">
-        <Text className={`text-app-row font-semibold ${NOTE_TITLE[tone]}`}>{title}</Text>
+        {title ? <Text className={`text-app-row font-semibold ${NOTE_TITLE[tone]}`}>{title}</Text> : null}
         {detail ? <Text className="text-app-row text-ink">{detail}</Text> : null}
         {children}
       </View>

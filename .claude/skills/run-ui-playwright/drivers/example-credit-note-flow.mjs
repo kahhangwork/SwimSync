@@ -1,5 +1,5 @@
 
-import { launch, tap, loginExpo, loginAdmin, dumpText, untilText, EXPO, ADMIN } from "./lib.mjs";
+import { launch, tap, loginExpo, loginAdmin, dumpText, untilText, ADMIN, openParent } from "./lib.mjs";
 
 const COACH = process.env.COACH_EMAIL || "coach@swimsync.test";
 const PARENT = process.env.PARENT_EMAIL || "cn-test-parent@swimsync.test";
@@ -30,10 +30,8 @@ const SHOT_DIR = process.env.SHOT_DIR || "/tmp";
   const { browser, page } = await launch({ mobile: true });
   try {
     await loginExpo(page, PARENT);
-    await tap(page.locator('a[href="/billing"]'), "Billing tab");
-    await untilText(page, "Credit Notes", { visible: true });
-    await tap(page.getByText("Credit Notes", { exact: true }), "Credit Notes tab");
-    await untilText(page, ["CN-", "No credit notes"], { visible: true });
+    await openParent(page, "Payments");
+    await untilText(page, "comes off your next invoice", { visible: true });
     await dumpText(page);
     await page.screenshot({ path: `${SHOT_DIR}/cn-parent.png`, fullPage: true });
   } finally { await browser.close(); }

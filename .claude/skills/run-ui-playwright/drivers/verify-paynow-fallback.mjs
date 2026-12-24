@@ -1,7 +1,7 @@
 // clock: pinnable
 import { execSync } from "node:child_process";
 import path from "node:path";
-import { launch, loginExpo, tap, EXPO, untilText, settles, visibleText } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, untilText, settles, visibleText, parentLoaded, sheetText } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -42,20 +42,10 @@ async function freshLogin(email) {
 }
 
 async function openPackagePayNow() {
-  await page.goto(EXPO, { waitUntil: "networkidle" });
-  await untilText(page, "Billing", { visible: true });
-  await tap(page.getByText("Billing", { exact: true }), "Billing tab");
-  await untilText(page, "Packages", { visible: true });
-  await tap(page.getByText("Packages", { exact: true }), "Packages tab");
-  await untilText(page, ["has prepared your next package", "to confirm your PayNow payment"], { visible: true });
-  await tap(page.getByText("Pay via PayNow", { exact: true }), "Pay via PayNow");
-  await settles(page, () => location.pathname.includes("/paynow"));
-  await untilText(
-    page,
-    ["hasn't set up PayNow yet", "Transfer to this PayNow ID", "amount and reference are locked into this QR"],
-    { visible: true }
-  );
-  return page.evaluate(() => document.body.innerText);
+  await page.goto(`${EXPO}/billing`, { waitUntil: "domcontentloaded" });
+  await parentLoaded(page);
+  await tap(page.getByRole("button", { name: "Pay", exact: true }), "Pay");
+  return sheetText(page, /has not set up PayNow here yet|^PayNow ID$|The amount and reference are already filled in/);
 }
 
 async function dynamicQrCount() {
@@ -77,12 +67,12 @@ try {
   setPayNow({});
   let text = await openPackagePayNow();
   check(/S\$180\.00/.test(text), "the screen asks for the package price (4 × $45)");
-  check(/hasn't set up PayNow yet/.test(text),
+  check(/has not set up PayNow here yet/.test(text),
     "the empty state names the fix, and is distinct from 'no QR uploaded'",
     text.slice(0, 500));
   check(!/Contact your coach directly/.test(text),
     "…and the old dead-end copy is gone");
-  check(!/Transfer to this PayNow ID/.test(text),
+  check(!/\nPayNow ID\n/.test(text),
     "no payable ID is offered when the business has none");
   check((await dynamicQrCount()) === 0, "no QR is rendered");
 
@@ -91,13 +81,13 @@ try {
   text = await openPackagePayNow();
   check((await dynamicQrCount()) === 0,
     "no QR is built — lib/paynow refuses a 9-digit mobile rather than encoding it");
-  check(/Transfer to this PayNow ID/.test(text),
+  check(/\nPayNow ID\n/.test(text),
     "…and the screen offers the PayNow ID instead of a grey placeholder",
     text.slice(0, 500));
   check(/912345678/.test(text), "the ID itself is shown, to be retyped into a bank app");
   check(/S\$180\.00/.test(text), "the amount is shown");
   check(text.includes(reference), `the reference is shown (${reference})`);
-  check(!/hasn't set up PayNow yet/.test(text),
+  check(!/has not set up PayNow/.test(text),
     "…and it is NOT reported as unconfigured — it is configured, just unencodable");
 
   console.log("\n[case C] valid 8-digit PayNow mobile");
@@ -105,7 +95,7 @@ try {
   text = await openPackagePayNow();
   check((await dynamicQrCount()) >= 1,
     "a PACKAGE now gets a dynamic QR — it used to return early and never build one");
-  check(/amount and reference are locked into this QR/.test(text),
+  check(/The amount and reference are already filled in/.test(text),
     "…and the copy says so");
   check(text.includes(reference), `the reference renders beside it (${reference})`);
 

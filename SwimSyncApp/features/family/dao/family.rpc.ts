@@ -1,0 +1,26 @@
+import { supabase } from "@/lib/supabase";
+import type { DataOf } from "@/lib/database.overrides";
+
+export const fetchLiveBalances = (parentId: string) => supabase.rpc("package_live_balances").eq("parent_id", parentId);
+
+export const fetchPackageUsage = (packageId: string) => supabase.rpc("package_usage", { p_package: packageId });
+
+export const fetchReferrals = () => supabase.rpc("my_referrals");
+
+export const claimInvoicePaid = (invoiceId: string) => supabase.rpc("claim_invoice_paid", { p_invoice_id: invoiceId });
+
+export const claimPackagePaid = (packageId: string) => supabase.rpc("claim_package_paid", { p_package_id: packageId });
+
+export const recordAbsence = (studentId: string, classId: string, date: string) =>
+  supabase.rpc("record_absence_notice", { p_student_id: studentId, p_class_id: classId, p_session_date: date });
+
+export const withdrawAbsence = (noticeId: string) =>
+  supabase.rpc("withdraw_absence_notice", { p_notice_id: noticeId });
+
+export const dismissStudentClaim = (id: string) => supabase.rpc("dismiss_student_claim", { p_claim_id: id });
+
+export const joinTenantByCode = (code: string) => supabase.rpc("join_tenant_by_code", { p_code: code });
+
+export type LiveBalanceRow = DataOf<typeof fetchLiveBalances>[number];
+export type UsageRow = DataOf<typeof fetchPackageUsage>[number];
+export type ReferralRow = DataOf<typeof fetchReferrals>[number];

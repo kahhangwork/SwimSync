@@ -1,5 +1,5 @@
 // clock: own-literal
-import { launch, loginExpo, tap, untilText, settles } from "./lib.mjs";
+import { launch, loginExpo, tap, untilText, settles, openChildPage } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -13,8 +13,7 @@ await page.clock.install({ time: new Date("2026-07-19T10:00:00+08:00") });
 try {
   console.log("\n[parent] edit a child's profile");
   await loginExpo(page, "identity@test.local");
-  await tap(page.getByText("Noah Lim", { exact: true }), "Noah Lim");
-  await untilText(page, "Date of Birth", { visible: true });
+  await openChildPage(page, "Noah");
   await tap(page.getByText("Edit", { exact: true }), "Edit");
   await settles(page, () => {
     const input = document.querySelector('input[placeholder*="Emma Tan"]');

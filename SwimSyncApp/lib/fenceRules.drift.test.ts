@@ -102,9 +102,9 @@ describe("fence rules — the purge's comment rules, as checks", () => {
     assertNone(hits(coachScope(), /["'`,(]\s*\*\s*[,"'`)]|\.select\(\s*\)/), "List the columns; price_per_lesson must stay out of the coach app.");
   });
 
-  it("useReferral is loaded only by ReferralSection, never hoisted into the billing route", () => {
-    const importers = ALL.flatMap(importsOf).filter((i) => i.target === "features/billing/domain/useReferral").map((i) => i.file);
-    expect(importers).toEqual(["features/billing/ui/ReferralSection.tsx"]);
+  it("friends invited are read only by the invite sheet, never on every Payments visit", () => {
+    const importers = ALL.flatMap(importsOf).filter((i) => i.target === "features/family/domain/useInvite").map((i) => i.file);
+    expect(importers).toEqual(["features/family/ui/sheets/InviteSheet.tsx"]);
   });
 
   it("no feature imports another feature (shared code moves to lib/, it is not borrowed)", () => {

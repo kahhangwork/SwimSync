@@ -188,7 +188,7 @@ check(
 );
 check(
   "…and says the email is changed by the parent, in the app",
-  /Profile\s*→\s*Contact Details/i.test(text)
+  /Account\s*→\s*Phone and address/i.test(text)
 );
 check(
   "only Xavier's linked parent is shown",

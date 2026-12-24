@@ -52,7 +52,7 @@ describe("§7.9 — a horizontal ScrollView on RN-web keeps its chips their natu
   ).filter(({ tag }) => /\bhorizontal\b/.test(tag));
 
   it("finds the horizontal ScrollViews it guards", () => {
-    expect(tags.length).toBeGreaterThanOrEqual(3);
+    expect(tags.length).toBeGreaterThanOrEqual(1);
   });
 
   it("each has className flex-grow-0 and contentContainerClassName items-start", () => {

@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, tap, rowIn, sgLabel, ADMIN, fieldSelect, pickOption, untilText, openClasses } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowIn, sgLabel, ADMIN, fieldSelect, pickOption, untilText, openClasses, openParent } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -22,14 +22,12 @@ const sql = (q) =>
 
 const { browser, page } = await launch({ mobile: true });
 await loginExpo(page, "trialvis-parent@swimsync.test");
-await page.waitForTimeout(3000);
-
-let text = await page.evaluate(() => document.body.innerText);
+let text = await openParent(page, "Home");
 await page.screenshot({ path: shot("tv-01-parent.png"), fullPage: true });
 
 check(
   "the parent is told their child has a TRIAL BOOKED",
-  /Trial lesson booked/i.test(text),
+  /Trial booked, Saturday Beginners/.test(text),
   "before this the card said the admin would assign them soon — which was false"
 );
 const trialDayIso = sql(`
@@ -48,7 +46,7 @@ check(
 );
 check(
   "the misleading 'will assign your child soon' is gone for that child",
-  !/will assign your child soon/i.test(text),
+  !/Not in a class yet|Finding .* a class|School picks a class/i.test(text),
   "their lesson is booked; nothing is pending"
 );
 

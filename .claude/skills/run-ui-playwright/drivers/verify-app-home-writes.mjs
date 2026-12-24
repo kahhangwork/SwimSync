@@ -2,7 +2,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, tap, onTop, waitForAny, EXPO, pollUntil } from "./lib.mjs";
+import { launch, loginExpo, tap, onTop, waitForAny, waitForNone, parentLoaded, EXPO, pollUntil } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-home-writes-${n}.png`;
@@ -36,21 +36,21 @@ try {
     const { browser, page } = await launch();
     browsers.push(browser);
     await loginExpo(page, "app-home-parent@swimsync.test");
-    const notice = page.getByText(/Your coach checked/).filter({ hasText: CLAIMED });
+    const notice = page.getByText(`The school says that wasn't ${CLAIMED}`, { exact: true });
     check("A: Home shows the declined-claim notice", await waitForAny(notice, { timeout: 20000 }).then(() => true).catch(() => false));
     await page.screenshot({ path: shot("A1-notice") });
-    const row = notice.locator("xpath=ancestor::div[2]");
-    await tap(row.getByLabel("Dismiss", { exact: true }), "dismiss the declined claim");
+    await tap(page.getByRole("button", { name: "Close", exact: true }), "close the declined claim");
     await pollUntil(() => psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t");
-    check("A: the notice is gone at once (optimistic)", (await onTop(page.getByText(/Your coach checked/)).count()) === 0);
+    await waitForNone(notice, { scope: page.locator("body"), timeout: 15000 }).catch(() => {});
+    check("A: the notice goes once it is closed", (await onTop(page.getByText(/The school says that wasn/)).count()) === 0);
     check(
       "A: student_claims.dismissed_at is set (dismiss_student_claim ran)",
       psql(`SELECT dismissed_at IS NOT NULL FROM student_claims WHERE id = '${CLAIM}'`) === "t"
     );
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 });
-    await page.waitForTimeout(3000);
-    check("A: …and stays gone after a reload", (await onTop(page.getByText(/Your coach checked/)).count()) === 0);
+    await waitForAny(page.getByText(/^Hi /), { timeout: 30000 });
+    await parentLoaded(page);
+    check("A: …and stays gone after a reload", (await onTop(page.getByText(/The school says that wasn/)).count()) === 0);
     await page.screenshot({ path: shot("A2-dismissed") });
     await browser.close();
   }
@@ -92,7 +92,7 @@ try {
       );
     }
     await page.reload({ waitUntil: "domcontentloaded" });
-    await waitForAny(page.getByText("Welcome back,"), { timeout: 30000 }).catch(() => {});
+    await waitForAny(page.getByText(/^Hi /), { timeout: 30000 }).catch(() => {});
     const again = await waitForAny(page.getByText(/Joined Coach Marcus Swim School/), { timeout: 6000 })
       .then(() => true)
       .catch(() => false);

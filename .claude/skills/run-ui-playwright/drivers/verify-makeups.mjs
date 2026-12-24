@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, gotoAuthed, tap, sgLabel, todaySg, ADMIN, EXPO, fieldSelect, untilText } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, tap, sgLabel, todaySg, ADMIN, EXPO, fieldSelect, untilText, openParent, onTop } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -135,16 +135,15 @@ await browser.close();
 
 const second = await launch();
 await loginExpo(second.page, "makeupvis-parent@swimsync.test");
-await second.page.waitForTimeout(1500);
-const home = await second.page.evaluate(() => document.body.innerText);
+const home = await openParent(second.page, "Lessons");
 check(
-  "the parent's home card announces the make-up",
-  /Make-up lesson booked/.test(home) && home.includes(HOST_TITLE),
+  "the parent's Lessons page lists the make-up",
+  home.split("\n").some((line) => line.includes("Make-up, ") && line.includes(HOST_TITLE)),
   "an RLS gap here would render blank, not error"
 );
 check(
   "and the weekly class block still stands beside it",
-  /Sunday/i.test(home),
+  (await onTop(second.page.locator('[data-testid^="next-"]')).allInnerTexts()).some((t) => /Sun/.test(t) && !/Make-up/.test(t)),
   "a make-up is IN ADDITION to the class, not instead of it"
 );
 await second.page.screenshot({ path: shot("makeups-05-parent-home.png"), fullPage: true });

@@ -1,7 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import { launch, loginAdmin, loginExpo, tap, waitForAny, untilText, ADMIN, EXPO, onTop, settles } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, waitForAny, untilText, ADMIN, EXPO, onTop, settles, openParent } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -15,8 +15,12 @@ const PARENT = "claimparent@swimsync.test";
 
 const { browser, page } = await launch({ mobile: true });
 await loginExpo(page, PARENT);
+const openAddChild = async () => {
+  await openParent(page, "Home");
+  await tap(page.getByRole("button", { name: /^Add (another )?child$/ }), "Add child");
+};
 
-await tap(page.getByText("Add Child", { exact: true }), "open Add Child");
+await openAddChild();
 await untilText(page, "Save Child Profile", { visible: true });
 
 await page.getByPlaceholder("Emma Tan").fill("Ethan");
@@ -71,29 +75,28 @@ check(
 await tap(page.getByText(/Ethan T\./), "choose the candidate");
 await page.waitForTimeout(600);
 await tap(page.getByText(/that.s my child/i), "confirm");
-await untilText(page, ["Waiting for your coach", "coach to confirm"], { visible: true });
+await untilText(page, "The school is checking", { visible: true });
 
 text = await page.evaluate(() => document.body.innerText);
 check(
   "the child is NOT added straight away — it goes to the coach",
-  /Waiting for your coach/i.test(text) || /coach to confirm/i.test(text),
+  /The school is checking Ethan/.test(text) && /once they confirm/.test(text),
   "the admin decides every link; the parent's certainty cannot price the risk"
 );
 await page.screenshot({ path: shot("claim-02-pending.png"), fullPage: true });
 
-await tap(page.getByText("Add Child", { exact: true }), "open Add Child");
+await openAddChild();
 await untilText(page, "Save Child Profile", { visible: true });
 await page.getByPlaceholder("Emma Tan").fill("Ethan");
 await page.getByPlaceholder("YYYY-MM-DD").fill("2019-01-01");
 await tap(page.getByRole("button", { name: "Male", exact: true }), "gender");
 await tap(page.getByText("Save Child Profile"), "save (second attempt)");
 await tap(page.getByText(/Yes, add this child/i), "confirm the details (second attempt)");
-await untilText(page, "No children added yet", { visible: true });
-await untilText(page, "Waiting for your coach", { visible: true });
+await untilText(page, "The school is checking", { visible: true });
 text = await page.evaluate(() => document.body.innerText);
 check(
   "⚠ the parent is BLOCKED from re-adding that child while it is pending",
-  /Waiting for your coach/i.test(text) && /No children added yet/i.test(text),
+  /The school is checking Ethan/.test(text) && (await onTop(page.locator('[data-testid^="child-card-"]')).count()) === 0,
   "the second Save created nothing — without this the popup is merely advisory"
 );
 
@@ -140,20 +143,20 @@ check(
 );
 
 await page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
-await untilText(page, "Ethan");
+await waitForAny(page.getByText("Ethan added", { exact: true }));
 text = await page.evaluate(() => document.body.innerText);
 check(
   "the claimed child now appears in the parent's app, under the name the PARENT typed",
-  /Ethan/.test(text) && !/Wei Ming/.test(text),
+  /\nEthan added\n/.test(text) && !/Wei Ming/.test(text),
   "same student_id throughout — nothing was transferred, the row was renamed in place"
 );
 check(
   "and the waiting card is gone",
-  !/Waiting for your coach/i.test(text)
+  !/The school is checking/i.test(text)
 );
 await page.screenshot({ path: shot("claim-04-arrived.png"), fullPage: true });
 
-await tap(page.getByText("Add Child", { exact: true }), "open Add Child");
+await openAddChild();
 await untilText(page, "Save Child Profile", { visible: true });
 await page.getByPlaceholder("Emma Tan").fill("Ethan Tan");
 await page.getByPlaceholder("YYYY-MM-DD").fill("2019-01-01");

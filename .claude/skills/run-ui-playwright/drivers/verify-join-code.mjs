@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, tap, onTop, ADMIN, EXPO, settles, untilText, pollUntil, sql, visibleText, waitForAny } from "./lib.mjs";
+import { launch, loginAdmin, tap, onTop, ADMIN, EXPO, settles, untilText, pollUntil, sql, visibleText, waitForAny, openParent } from "./lib.mjs";
 
 const results = [];
 const check = (name, ok, detail = "") => {
@@ -63,7 +63,8 @@ const childRows = () => sql(
     await settles(page, () => !location.pathname.includes("/register"));
     check("parent registered", !page.url().includes("/register"), page.url());
 
-    await tap(page.getByText("Add Child", { exact: true }), "add child");
+    await openParent(page, "Account");
+    await tap(page.getByRole("button", { name: "Add a child", exact: true }), "add a child");
     await untilText(page, ["Join your coach first", "Save Child Profile"], { visible: true });
     await untilText(page, "Join your coach first", { visible: true });
     let body = await page.evaluate(() => document.body.innerText);

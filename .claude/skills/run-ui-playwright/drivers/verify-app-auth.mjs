@@ -2,7 +2,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginExpo, pressByText, visibleText, untilText, onTop, waitForAny, EXPO, expectDialog, tap } from "./lib.mjs";
+import { launch, loginExpo, pressByText, visibleText, untilText, onTop, waitForAny, EXPO, expectDialog, tap, openParent } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/app-auth-${n}.png`;
@@ -145,7 +145,7 @@ try {
   }
 
   for (const [email, tab, name, change] of [
-    [PARENT, "Profile", "parent", "Change Password"],
+    [PARENT, "Account", "parent", "Change password"],
     [COACH, "Me", "coach", "Change password"],
   ]) {
     const { browser, page } = await fresh();
@@ -291,10 +291,9 @@ try {
   {
     const { browser, page } = await fresh();
     await loginExpo(page, PARENT);
-    await pressByText(page, "Profile");
-    await waitForAny(page.getByText("Sign Out"), { timeout: 20000 });
+    await openParent(page, "Account");
     expectDialog(page, "accept");
-    await pressByText(page, "Sign Out");
+    await pressByText(page, "Sign out");
     check("7: parent Sign Out lands on /login", await waitOk(page.waitForURL(/\/login/, { timeout: 15000 })), page.url());
     await page.reload({ waitUntil: "domcontentloaded" });
     await page.getByPlaceholder("you@email.com").waitFor({ timeout: 45000 }).catch(() => {});

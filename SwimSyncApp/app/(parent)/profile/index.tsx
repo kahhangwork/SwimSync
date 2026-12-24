@@ -1,119 +1,50 @@
+import { useCallback } from "react";
+import { View } from "react-native";
+import { router, useFocusEffect } from "expo-router";
 import { ReleaseVersion } from "@/components/ReleaseVersion";
-import React from "react";
-import {
-  View,
-  Text,
-  ScrollView,
-  TouchableOpacity,
-  SafeAreaView,
-} from "react-native";
-import { router } from "expo-router";
-import { Ionicons } from "@expo/vector-icons";
-import { Surface } from "@/components/ui/Surface";
-import { useParentProfile } from "@/features/profile/domain/useParentProfile";
+import { useFamilyPage } from "@/features/family/domain/useFamilyPage";
+import { useSignOut } from "@/features/family/domain/useSignOut";
+import { AccountBody, AccountYou } from "@/features/family/ui/AccountBody";
+import { FamilyScreen } from "@/features/family/ui/FamilyScreen";
+import { PageHead } from "@/features/family/ui/bits";
 
+export default function AccountScreen() {
+  const page = useFamilyPage();
+  const { session, askSignOut } = useSignOut();
+  const { reload, sheets } = page;
 
-export default function ParentProfileScreen() {
-  const { session, confirmLogout } = useParentProfile();
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload])
+  );
 
   return (
-    <SafeAreaView className="flex-1 bg-ground">
-      <ScrollView
-        contentContainerClassName="px-5 py-6 pb-10"
-        showsVerticalScrollIndicator={false}
-      >
-        <View className="mb-5">
-          <Text className="text-display font-semibold text-ink">
-            {session?.fullName ?? "—"}
-          </Text>
-          <Text className="text-body-secondary text-ink-secondary mt-0.5">{session?.email ?? "—"}</Text>
+    <FamilyScreen
+      page={page}
+      head={<PageHead title={session?.fullName || "Account"} sub={session?.email} />}
+      foot={
+        <View className="px-5">
+          <AccountYou
+            onContact={() => router.push("/(parent)/profile/contact")}
+            onPassword={() => router.push("/(parent)/profile/change-password")}
+            onSignOut={askSignOut}
+          />
+          <ReleaseVersion />
         </View>
-
-        <Surface className="mb-3">
-          <Text className="text-headline font-semibold text-ink mb-2">
-            Account Details
-          </Text>
-          <View>
-            <Row label="Name"  value={session?.fullName ?? "—"} icon="person-outline" />
-            <Row label="Email" value={session?.email ?? "—"}    icon="mail-outline" />
-          </View>
-        </Surface>
-
-        <Surface className="mb-4 py-1">
-          <MenuItem
-            icon="person-add-outline"
-            label="Add Child Profile"
-            onPress={() => router.push("/(parent)/profile/add-child")}
-          />
-          <MenuItem
-            icon="location-outline"
-            label="Contact Details"
-            onPress={() => router.push("/(parent)/profile/contact")}
-          />
-          <MenuItem
-            icon="lock-closed-outline"
-            label="Change Password"
-            onPress={() => router.push("/(parent)/profile/change-password")}
-            last
-          />
-        </Surface>
-
-        <TouchableOpacity
-          onPress={confirmLogout}
-          className="min-h-11 flex-row items-center justify-center gap-2 rounded-control border border-border-strong bg-surface"
-          activeOpacity={0.8}
-        >
-          <Ionicons name="log-out-outline" size={18} color="#b91c1c" />
-          <Text className="text-body font-semibold text-status-danger-text">Sign Out</Text>
-        </TouchableOpacity>
-        <ReleaseVersion />
-      </ScrollView>
-    </SafeAreaView>
-  );
-}
-
-function Row({
-  label,
-  value,
-  icon,
-}: {
-  label: string;
-  value: string;
-  icon: string;
-}) {
-  return (
-    <View className="flex-row items-center gap-3 py-2">
-      <Ionicons name={icon as any /* db-any-ok: icon */} size={16} color="#6b6b6b" />
-      <Text className="text-body text-ink-secondary w-14">{label}</Text>
-      <Text className="text-body font-medium text-ink flex-1">{value}</Text>
-    </View>
-  );
-}
-
-function MenuItem({
-  icon,
-  label,
-  onPress,
-  last = false,
-}: {
-  icon: string;
-  label: string;
-  onPress: () => void;
-  last?: boolean;
-}) {
-  return (
-    <TouchableOpacity
-      onPress={onPress}
-      activeOpacity={0.7}
-      className={
-        last
-          ? "min-h-11 flex-row items-center gap-3 py-3"
-          : "min-h-11 flex-row items-center gap-3 py-3 border-b border-divider"
       }
     >
-      <Ionicons name={icon as any /* db-any-ok: icon */} size={20} color="#525252" />
-      <Text className="flex-1 text-body text-ink">{label}</Text>
-      <Ionicons name="chevron-forward" size={16} color="#6b6b6b" />
-    </TouchableOpacity>
+      {(family) => (
+        <View className="px-5 pt-[18px]">
+          <AccountBody
+            family={family}
+            sheets={sheets}
+            onChild={(id) => router.push(`/(parent)/home/child/${id}`)}
+            onAddChild={() => router.push("/(parent)/profile/add-child")}
+            onJoin={() => router.push("/(parent)/profile/join-tenant")}
+          />
+        </View>
+      )}
+    </FamilyScreen>
   );
 }

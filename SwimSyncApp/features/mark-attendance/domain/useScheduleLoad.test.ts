@@ -49,6 +49,7 @@ jest.mock("./scheduleRows", () => ({
   applyCoveredOut: () => ({ ownBacklog: [], weekCards: [] }),
 }));
 
+import { ROW_LIMIT } from "../constants";
 import { useScheduleLoad } from "./useScheduleLoad";
 
 const empty = { data: [], error: null };
@@ -144,4 +145,12 @@ describe("useScheduleLoad: a failed read is an error, never an empty day", () =>
     const result = await load(...week);
     expect([result.current.failed, result.current.weekLessons]).toEqual([false, []]);
   });
+});
+
+it("a list of parents' messages cut off at the limit is said to be missing, never taken as whole", async () => {
+  const rows = (n: number) => ({ data: Array.from({ length: n }, () => ({ class_id: "c", student_id: "s", session_date: "2026-12-14" })), error: null });
+  mockRepo.fetchNotices.mockResolvedValue(rows(ROW_LIMIT - 1));
+  expect((await load(0, "2026-12-07", "2026-12-13")).current.notLoaded).toEqual([]);
+  mockRepo.fetchNotices.mockResolvedValue(rows(ROW_LIMIT));
+  expect((await load(0, "2026-12-07", "2026-12-13")).current.notLoaded).toEqual(["Messages from parents"]);
 });

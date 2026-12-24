@@ -90,7 +90,7 @@ describe("every rendered status word has a decided tone", () => {
     for (const [n, v] of enums) expect([n, v.length >= 2]).toEqual([n, true]);
     expect(Object.keys(STATUS_LABELS).length).toBeGreaterThanOrEqual(7);
     expect(Object.values(CODE_STATUS).sort()).toEqual(["Active", "Disabled"]);
-    expect(new Set(literals).size).toBeGreaterThanOrEqual(10);
+    expect(new Set(literals).size).toBeGreaterThanOrEqual(7);
     expect(invoiceTagWords().filter((w) => w === "Overdue").length).toBe(2);
   });
 

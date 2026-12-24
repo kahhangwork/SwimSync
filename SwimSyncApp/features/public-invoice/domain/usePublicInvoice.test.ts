@@ -13,7 +13,9 @@ jest.mock("qrcode", () => ({
   default: { toDataURL: async (p: string) => `data:${p}` },
 }));
 let mockConfirmed: Promise<void> | null = null;
+const mockNotice = jest.fn();
 jest.mock("@/lib/confirm", () => ({
+  showNotice: (...a: unknown[]) => mockNotice(...a),
   confirmAction: (_t: string, _m: string, onYes: () => Promise<void>) => {
     mockConfirmed = onYes();
   },
@@ -60,9 +62,13 @@ describe("usePublicInvoice", () => {
     expect(result.current.qrDataUrl).toBeNull();
   });
 
-  it("a failed claim still clears claiming", async () => {
+  it.each([
+    ["a dropped connection", () => Promise.reject(new TypeError("Failed to fetch"))],
+    ["a refusal", () => Promise.resolve({ ok: false })],
+  ])("%s: the claim is said to be not saved, and can be pressed again", async (_name, answer) => {
     mockBuild.mockReturnValue("PAYLOAD");
-    mockPostClaim.mockRejectedValue(new TypeError("Failed to fetch"));
+    mockNotice.mockClear();
+    mockPostClaim.mockImplementation(answer);
     const { result } = renderHook(() => usePublicInvoice());
     await waitFor(() => expect(result.current.state).toBe("ready"));
     act(() => {
@@ -70,9 +76,11 @@ describe("usePublicInvoice", () => {
     });
     expect(result.current.claiming).toBe(true);
     await act(async () => {
-      await mockConfirmed!.catch(() => {});
+      await mockConfirmed!;
     });
     expect(mockPostClaim).toHaveBeenCalledWith("tok-1");
     expect(result.current.claiming).toBe(false);
+    expect(result.current.invoice?.paid_claimed_at).toBeNull();
+    expect(mockNotice).toHaveBeenCalledWith("Not saved", expect.stringMatching(/could not be saved/));
   });
 });

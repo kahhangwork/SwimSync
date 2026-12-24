@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, loginAdmin, loginExpo, tap, rowAction, rowIn, ADMIN, EXPO, untilText, waitForAny, openClasses } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, rowAction, rowIn, ADMIN, EXPO, untilText, waitForAny, openClasses, openChildPage } from "./lib.mjs";
 
 const PREFIX = "LvlDrv ";
 const SEAHORSE = `${PREFIX}Seahorse`;
@@ -124,13 +124,11 @@ try {
     await mob.page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
     await untilText(mob.page, "Sign In");
     await loginExpo(mob.page, "identity@test.local");
-    await tap(mob.page.getByText("Maya Tan", { exact: true }), "Maya Tan");
-    await mob.page.waitForTimeout(3000);
-    const detail = await mob.page.evaluate(() => document.body.innerText);
-    check(/Date of Birth/.test(detail), "on the child detail screen");
-    check(new RegExp(`Level[\\s\\S]{0,20}${DOLPHIN}`).test(detail),
+    const detail = await openChildPage(mob.page, "Maya");
+    check(/\nMaya Tan\n/.test(detail) && /\/home\/child\//.test(mob.page.url()), "on the child's own page");
+    check(detail.includes(DOLPHIN),
       "the parent sees their child's level",
-      detail.match(/Level[\s\S]{0,32}/)?.[0]);
+      detail.slice(0, 300));
   } finally {
     await mob.browser.close();
   }

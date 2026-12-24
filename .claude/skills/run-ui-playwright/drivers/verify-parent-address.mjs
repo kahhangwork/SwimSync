@@ -1,5 +1,5 @@
 // clock: pinnable
-import { launch, tap, onTop, EXPO, settles, untilText, waitForAny } from "./lib.mjs";
+import { launch, tap, onTop, EXPO, settles, waitForAny, openParent } from "./lib.mjs";
 
 let pass = 0, fail = 0;
 const check = (ok, label, detail = "") => {
@@ -36,18 +36,17 @@ try {
 
   await page.getByPlaceholder("120123").fill("018956");
   await tap(page.getByRole("button", { name: "Create Account", exact: true }), "Create Account");
-  await settles(page, () => /Welcome|My Children|Join your coach/i.test(document.body.innerText));
+  await settles(page, () => /Add your child|Your children|Join your school/i.test(document.body.innerText));
 
   const after = await page.evaluate(() => document.body.innerText);
   check(!/Postal code should be/.test(after), "a valid 6-digit code is accepted");
-  check(/Welcome|My Children|Join your coach/i.test(after),
+  check(/Add your child|Your children|Join your school/i.test(after),
     "registration completed and landed in the app",
     after.slice(0, 120));
 
   console.log("\n[parent] the saved details come back on the profile screen");
-  await tap(page.getByRole("tab").filter({ has: page.getByText("Profile", { exact: true }) }), "Profile tab");
-  await untilText(page, "Contact Details", { visible: true });
-  await tap(page.getByText("Contact Details", { exact: true }), "Contact Details");
+  await openParent(page, "Account");
+  await tap(page.getByRole("button", { name: "Phone and address", exact: true }), "Phone and address");
   await settles(page, () => {
     const i = document.querySelectorAll('input[placeholder="120123"]');
     return i.length === 1 && i[0].value !== "";
@@ -66,7 +65,7 @@ try {
   await tap(page.getByText("Save", { exact: true }), "Save");
   await settles(page, () => {
     const e = document.querySelector('input[placeholder*="Blk 123 Clementi Ave 3, #04-56"]');
-    return document.body.innerText.includes("Sign Out") && (!e || e.getClientRects().length === 0);
+    return document.body.innerText.includes("Sign out") && (!e || e.getClientRects().length === 0);
   });
 
   const stillOnForm = await page

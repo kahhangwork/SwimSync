@@ -1,6 +1,6 @@
 // clock: own-literal
 
-import { launch, loginExpo, tap, EXPO, sgLabel, untilText, settles, openClasses } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, sgLabel, untilText, settles, openClasses, openChildPage, openParent } from "./lib.mjs";
 
 const TODAY = "2026-07-19T10:00:00+08:00";
 let pass = 0, fail = 0;
@@ -56,32 +56,27 @@ try {
   await page.goto(`${EXPO}/login`, { waitUntil: "domcontentloaded" });
   await untilText(page, "Sign In");
   await loginExpo(page, "identity@test.local");
-  await page.waitForTimeout(2000);
-  await tap(page.getByText("Maya Tan", { exact: true }), "Maya Tan");
-  await untilText(page, "Date of Birth", { visible: true });
-
-  const detail = await page.evaluate(() => document.body.innerText);
-  check(/Date of Birth/.test(detail), "on the child detail screen");
-  check(/Age[\s\S]{0,20}6 years old/.test(detail),
-    "age renders as a labelled row derived from DOB",
-    detail.match(/Age[\s\S]{0,30}/)?.[0]);
+  const detail = await openChildPage(page, "Maya");
+  check(/\nMaya Tan\n/.test(detail) && /\/home\/child\//.test(page.url()), "on the child's own page", page.url());
+  check(/\n6 years old, /.test(detail),
+    "age renders beside the birthday, derived from DOB",
+    detail.slice(0, 200));
 
   const context = page.context();
   await context.route("https://www.google.com/**", (route) => route.fulfill({ contentType: "text/html", body: "maps" }));
   const opened = context.waitForEvent("page", { timeout: 15000 }).catch(() => null);
-  await tap(page.getByRole("link", { name: "Open Buona Vista Swimming Complex in Maps", exact: true }), "Open in Maps");
+  await tap(page.getByRole("button", { name: "Directions", exact: true }), "Directions");
   const maps = await opened;
   await maps?.waitForURL(/google/, { timeout: 15000 }).catch(() => {});
   const mapsAt = maps?.url() ?? "no tab opened";
   check(mapsAt === "https://www.google.com/maps/search/?api=1&query=76%20Holland%20Dr%2C%20Singapore",
-    "Open in Maps opens the class address in a new tab", mapsAt);
+    "Directions opens the class address in a new tab", mapsAt);
   await page.screenshot({ path: `${process.env.SHOT_DIR ?? "/tmp"}/child-maps.png`, fullPage: true });
   await maps?.close();
 
   console.log("\n[parent] add-child — the duplicate is explained, not dumped");
-  await page.goBack();
-  await page.waitForTimeout(2000);
-  await tap(page.getByText("Add Child", { exact: true }), "Add Child");
+  await openParent(page, "Account");
+  await tap(page.getByRole("button", { name: "Add a child", exact: true }), "Add a child");
   await untilText(page, "Save Child Profile", { visible: true });
   await page.getByPlaceholder("Emma Tan").fill("Maya Tan");
   await page.getByPlaceholder("YYYY-MM-DD").fill("2020-07-19");
@@ -106,7 +101,7 @@ try {
   await tap(page.getByRole("button", { name: "Yes, add this child", exact: true }), "confirm the details (different DOB)");
   await settles(page, () => {
     const input = document.querySelector('input[placeholder*="Emma Tan"]');
-    return document.body.innerText.includes("Welcome back,") && (!input || !input.checkVisibility());
+    return !!document.querySelector('a[href="/billing"]') && (!input || !input.checkVisibility());
   });
 
   const leftForm = await page

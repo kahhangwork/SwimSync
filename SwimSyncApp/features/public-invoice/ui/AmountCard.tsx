@@ -74,12 +74,22 @@ export function AmountCard(p: { invoice: PublicInvoice; paid: boolean; qrDataUrl
               </Text>
             </View>
           ) : (
-            <Button
-              label={claiming ? "Saving…" : "I've paid"}
-              variant="link"
-              onPress={claimPaid}
-              className="mt-2 items-center w-full"
-            />
+            <>
+              {invoice.payment_not_received ? (
+                <View className="mt-4 w-full bg-status-warning-bg border border-status-warning-border rounded-card px-4 py-3">
+                  <Text className="text-body font-semibold text-status-warning-text text-center">The school hasn't received this payment</Text>
+                  <Text className="text-body text-ink text-center">
+                    Check your bank app. Pay again, or press "I've paid" again if the money was sent.
+                  </Text>
+                </View>
+              ) : null}
+              <Button
+                label={claiming ? "Saving…" : "I've paid"}
+                variant="link"
+                onPress={claimPaid}
+                className="mt-2 items-center w-full"
+              />
+            </>
           ))}
       </Surface>
     </>
