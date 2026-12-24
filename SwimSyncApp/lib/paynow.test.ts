@@ -100,6 +100,25 @@ describe("buildPayNowPayload", () => {
   });
 });
 
+describe("a school name a bank can read", () => {
+  const nameIn = (merchantName: string) => {
+    const p = buildPayNowPayload({ proxyType: "uen", proxyValue: "202312345K", amount: 160, merchantName, reference: "INV-2026-0142" });
+    expect(Buffer.from(p, "utf8").length).toBe(p.length);
+    const at = p.indexOf("5802SG59") + 8;
+    return p.slice(at + 2, at + 2 + Number(p.slice(at, at + 2)));
+  };
+
+  it.each([
+    ["Swim School & Co.", "Swim School & Co."],
+    ["Café Swim", "Cafe Swim"],
+    ["Tan\u2019s Swim", "Tan's Swim"],
+    ["游泳 Swim", "Swim"],
+    ["游泳学校", "NA"],
+  ])("%s goes in as %s: the lengths and checksum count one byte a letter", (name, sent) => {
+    expect(nameIn(name)).toBe(sent);
+  });
+});
+
 describe("selectPayNowProxy", () => {
   it("prefers UEN over mobile — corporate statements carry the reference", () => {
     expect(

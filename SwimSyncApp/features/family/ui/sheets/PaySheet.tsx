@@ -6,7 +6,6 @@ import { Sheet } from "@/components/ui/Sheet";
 import { formatSgd } from "@/lib/money";
 import type { Bill } from "../../types";
 import type { Sheets } from "../../domain/useSheets";
-import { savePicture } from "../../domain/copyText";
 import { usePay, type PayInfo } from "../../domain/usePay";
 import { LinkText, Press, Problem } from "../bits";
 
@@ -48,7 +47,7 @@ function How({ info }: { info: PayInfo }) {
 
 export function PaySheet(p: { bill: Bill; sheets: Sheets; reload: () => Promise<unknown> }) {
   const { bill, sheets, reload } = p;
-  const { info, failed, saving, claim, copyId } = usePay({ bill: bill.kind, id: bill.id, shown: `${bill.amount} ${bill.state}` }, reload);
+  const { info, failed, saving, claim, copyId, saveQr } = usePay({ bill: bill.kind, id: bill.id, shown: `${bill.amount} ${bill.state}` }, reload);
   const [asking, setAsking] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const amount = formatSgd(info?.amount ?? bill.amount);
@@ -64,6 +63,11 @@ export function PaySheet(p: { bill: Bill; sheets: Sheets; reload: () => Promise<
     if (!wrong) sheets.swap(here, null);
   }
 
+  async function save() {
+    setProblem(null);
+    setProblem(await saveQr());
+  }
+
   return (
     <Sheet title={`Pay ${amount}`} sub={sub} onClose={sheets.close}>
       {bill.noEnd ? <Text className="mb-2 text-app-sub text-ink-secondary">No end date</Text> : null}
@@ -76,7 +80,7 @@ export function PaySheet(p: { bill: Bill; sheets: Sheets; reload: () => Promise<
             {info.qr || info.payId ? (
               <View className="mb-2.5 flex-row gap-2.5">
                 {info.qr ? (
-                  <Press look="plain" icon="save" label="Save QR" className="flex-1" onPress={() => savePicture(info.qr!, info.reference ?? "paynow")} />
+                  <Press look="plain" icon="save" label="Save QR" className="flex-1" onPress={save} />
                 ) : null}
                 {info.payId ? <Press look="plain" label="Copy PayNow ID" className="flex-1" onPress={copyId} /> : null}
               </View>
