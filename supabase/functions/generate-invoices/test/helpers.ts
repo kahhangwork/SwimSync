@@ -25,6 +25,19 @@ export function svc(): SupabaseClient {
   });
 }
 
+export function svcSeeingOnly(tenantIds: string[]): SupabaseClient {
+  return createClient(SUPABASE_URL, SERVICE_ROLE_KEY, {
+    auth: { autoRefreshToken: false, persistSession: false },
+    global: {
+      fetch: (input, init) => {
+        const url = new URL(input instanceof Request ? input.url : String(input));
+        if (url.pathname === "/rest/v1/tenants") url.searchParams.append("id", `in.(${tenantIds.join(",")})`);
+        return fetch(url, init);
+      },
+    },
+  });
+}
+
 export type BillingWindow = {
   billingMonth: string;
   now: Date;
@@ -343,13 +356,11 @@ export async function newScenario(
   }
 
   const sessionIds: string[] = [];
-  const billingMonths = new Set<string>();
 
   async function addSession(
     date: string,
     forClassId?: string
   ): Promise<string> {
-    billingMonths.add(date.slice(0, 7));
     const { data: s, error } = await db
       .from("lesson_sessions")
       .insert({
@@ -545,9 +556,6 @@ export async function newScenario(
     await db.from("parent_tenants").delete().eq("tenant_id", tenantId);
     await db.from("audit_log").delete().eq("tenant_id", tenantId);
     await db.from("billing_periods").delete().eq("tenant_id", tenantId);
-    if (billingMonths.size) {
-      await db.from("billing_periods").delete().in("billing_month", [...billingMonths]);
-    }
 
     const { error: pErr } = await db.auth.admin.deleteUser(parentProfileId);
     const { error: cErr } = await db.auth.admin.deleteUser(coachProfileId);

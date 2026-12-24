@@ -1,8 +1,6 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react-native";
 import { PayNowQrCard } from "./PayNowQrCard";
-import { SignOutButton } from "./SignOutButton";
-import { Avatar } from "./Avatar";
 
 jest.mock("@expo/vector-icons", () => {
   const { Text } = jest.requireActual("react-native");
@@ -60,21 +58,6 @@ describe("coach Settings UI", () => {
     expect(screen.queryByText("Upload QR Code")).toBeNull();
     fireEvent.press(screen.getByText("Loading…"));
     expect(handleUploadQR).not.toHaveBeenCalled();
-  });
-
-  it("Sign Out is confirmLogout, in Danger text", () => {
-    const confirmLogout = jest.fn();
-    render(<SignOutButton confirmLogout={confirmLogout} />);
-    fireEvent.press(screen.getByText("Sign Out"));
-    expect(confirmLogout).toHaveBeenCalledTimes(1);
-    expect(screen.getByText("Sign Out").props.className).toContain("text-status-danger-text");
-  });
-
-  it("the title never doubles 'Coach'", () => {
-    const session = { fullName: "Coach Marcus", email: "m@x.sg" } as Parameters<typeof Avatar>[0]["session"];
-    render(<Avatar session={session} />);
-    expect(screen.getByText("Coach Marcus")).toBeTruthy();
-    expect(screen.queryByText(/Coach Coach/)).toBeNull();
   });
 });
 

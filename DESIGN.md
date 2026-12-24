@@ -354,6 +354,17 @@ when the filter says All. It stays put while a search narrows the list, is absen
 and reads `1000+` when the list is cut off. On a page with a button but no filters it shares the button's row. Monthly invoices also has three money cards, Total
 outstanding, Overdue and Claimed. Pressing one shows exactly the invoices behind it (`MetricCard` with `onClick`).
 
+### Redesigned app screens (coach app, 2026-12-24; the parent app follows)
+Colours come from the tokens above. These sizes apply to the redesigned screens only (`text-app-*` in `SwimSyncApp/tailwind.config.js`).
+- **Type:** page title 26px, a lesson's time 20px, section heading 17px, rows and buttons 15px, the line under a name 14px. Amounts and times are tabular.
+- **Cards** have 12px corners. A lesson card carries a 4px stripe in its class colour; the lesson on now has a 2px Lane Blue border.
+- **Marking:** Present and Absent are 74 × 46px. Chosen, Present is `#166534` and Absent `#525252`, always with the word. A phone 360px wide or
+  narrower gets narrower buttons. Everything else a child can be marked is behind "…".
+- **Save** names what it saves ("Save: 3 present, 1 absent"). While grey, it names what is missing ("Mark Kai to save").
+- **Sheets** rise from the bottom over the page and close with their own button, a press outside or Escape. Closing with unsaved marks asks first.
+- **Icons** are Feather, through `components/ui/Icon.tsx` by meaning, never by glyph name.
+- **Tabs:** Today, Week, Me. The red number on Today counts lessons from past days that are not marked.
+
 ### Navigation
 - **Mobile tab bar:** white, 1px top border, 64px tall plus `env(safe-area-inset-bottom)`. Inactive labels 12px
   `#525252`; the active tab is Ink 600 **with a 2px Lane Blue indicator** — never shade alone.

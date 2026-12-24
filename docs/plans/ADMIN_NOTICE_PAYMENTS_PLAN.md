@@ -1,6 +1,6 @@
 # Admin and database: parent notices, payments not received, contact number
 
-2026-12-23 · Approved by the user, not started. Status in [plan index](README.md). In this plan, "you" is the user.
+2026-12-23 · Approved by the user. B1 built 2026-12-24, not live. Status in [plan index](README.md). In this plan, "you" is the user.
 
 Design: the admin panel in the approved mock-up, [`docs/design/app-redesign/`](../design/app-redesign/index.html).
 This is session B of two. The app session follows [APP_REDESIGN_BUILD_PLAN.md](APP_REDESIGN_BUILD_PLAN.md).
@@ -28,6 +28,17 @@ This is session B of two. The app session follows [APP_REDESIGN_BUILD_PLAN.md](A
   - Tests: refused on a paid invoice, a confirmed package, the wrong role and another school. The parent can press "I've paid" again.
 - ⚠ RISK 10 MITIGATION: add the number without widening who can read a school's details. Only an admin with Profile edit can change it.
 - Go-live order: database, then `public-invoice` and `public-package` by name, then the app. Check permissions on the live database afterwards.
+
+**B1 as built** (`db/notices-payments`, migrations `20261224000100` to `20261224000300`):
+- **Notices:** `record_absence_notice`, `withdraw_absence_notice` and the read-only table `absence_notices`. A notice is active while `withdrawn_at` is empty.
+  - "Until the lesson is marked" is checked per child, so a half-marked lesson still takes a notice for a child not marked yet.
+  - A coach reads notices only for lessons they teach, shadow or cover.
+- **Payments:** `claim_package_paid`, `mark_invoice_not_received`, `mark_package_not_received`. Send the claim time exactly as read, never through a JavaScript date.
+  - Show "Not received" whenever `not_received_at` has a value. The database empties it on a new claim or a payment. Both admin lists return it.
+  - Refused while the family has another open offer for the same child, so they can't pay twice. The admin declines one first.
+  - A package once marked not received keeps its price, even if its referral reward has run out.
+- **Contact number:** `tenants.contact_phone`, saved as `+6591234567`. The database refuses any other form, and 1800 numbers.
+- **Left as today**, found by the outside review: a package asked for in the app and one offered by the school can both be open, an admin can still void a referral reward after "Not received", and the platform admin can change any school's number.
 
 ### B2. Admin screens, live with release 3
 - **Lesson page you have today, no new page:** the "Parent informed" label, Absent filled in, and a button to record or undo a message.

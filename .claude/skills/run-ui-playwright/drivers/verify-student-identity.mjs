@@ -1,6 +1,6 @@
 // clock: own-literal
 
-import { launch, loginExpo, tap, EXPO, sgLabel, untilText, settles } from "./lib.mjs";
+import { launch, loginExpo, tap, EXPO, sgLabel, untilText, settles, openClasses } from "./lib.mjs";
 
 const TODAY = "2026-07-19T10:00:00+08:00";
 let pass = 0, fail = 0;
@@ -15,7 +15,7 @@ await page.clock.install({ time: new Date(TODAY) });
 try {
   console.log("\n[coach] roster — derived age + duplicate-name disambiguation");
   await loginExpo(page, "coach@swimsync.test");
-  await tap(page.getByText("Classes", { exact: true }), "Classes tab");
+  await openClasses(page);
   await untilText(page, "View Roster & Sessions", { visible: true });
   await tap(page.getByTestId("coach-class-card").filter({ has: page.getByText("Saturday Beginners", { exact: true }) }).getByText("View Roster & Sessions", { exact: true }), "View Roster");
   await settles(page, () => location.pathname.endsWith("/roster"));
@@ -45,7 +45,7 @@ try {
     "the birthday includes the YEAR, which is what actually separates them",
     roster.match(/born [^\n]*/g)?.join(" | "));
 
-  check(/Noah Lim\nRemove/.test(roster) || !/Noah Lim[\s\S]{0,25}Age/.test(roster),
+  check(/Noah Lim\nSkills/.test(roster) || !/Noah Lim[\s\S]{0,25}Age/.test(roster),
     "a child with no DOB shows no age line rather than a filler one",
     roster.match(/Noah Lim[\s\S]{0,40}/)?.[0]);
   check(!/Age 0\b/.test(roster),

@@ -1,7 +1,7 @@
 // clock: pinnable
 
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, loginExpo, pressByText, gotoAuthed, sgLabel, ADMIN, EXPO, visibleText, unmarkedOnMarking, settles, untilText, pollUntil, waitForAny, tap, inRowOf, rowAction } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, gotoAuthed, sgLabel, ADMIN, EXPO, unmarkedOnMarking, settles, untilText, pollUntil, waitForAny, tap, rowAction, todayText, pastLessons, openCard, childRow, markChild, saveMarks, saveOffered, SAVE_TEXT, openWeekDay } from "./lib.mjs";
 
 const CLASS_A = "c7000000-0000-0000-0000-00000000000a";
 const CLASS_A_TITLE = "RosterCov Lane";
@@ -36,6 +36,7 @@ function sql(q) {
   ).trim();
 }
 
+const CLASS_B = sql(`SELECT id FROM classes WHERE title = '${CLASS_B_TITLE}'`);
 const PATTERN_DATE = sql(
   `SELECT (app_today() - 7)::text`
 );
@@ -75,18 +76,17 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
 
   async function schedule() {
     await page.goto(`${EXPO}/schedule`, { waitUntil: "domcontentloaded" });
-    await untilText(page, "Today ·");
-    return visibleText(page);
+    return todayText(page);
   }
 
   await freshLogin(SEED_EMAIL);
   await assertIdentity(SEED_EMAIL, "0a");
   let text = await schedule();
-  const backlog = (t) => (t.split(/Needs marking/)[1] ?? "").split(/Today ·/)[0];
+  const backlog = async () => (await pastLessons(page)).map((l) => l.classId);
   check(
-    "0 — the fixture lesson starts on the class coach's NEEDS MARKING list",
-    backlog(text).includes(CLASS_A_TITLE),
-    `Needs marking present: ${/Needs marking/.test(text)}`
+    "0 — the fixture lesson starts on the class coach's list of lessons not marked",
+    (await pastLessons(page)).some((l) => l.classId === CLASS_A && l.iso === PATTERN_DATE) && /not marked/.test(text),
+    text.match(/[^\n]*not marked[^\n]*/)?.[0] ?? "(no notice)"
   );
 
   const admin = await ctx.browser().newContext({ viewport: { width: 1280, height: 900 } });
@@ -267,13 +267,13 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
   await assertIdentity(SEED_EMAIL, "16a");
   text = await schedule();
   check(
-    "16 — the covered lesson has LEFT the class coach's NEEDS MARKING list (§7.134)",
-    !backlog(text).includes(CLASS_A_TITLE),
+    "16 — the covered lesson has LEFT the class coach's list of lessons not marked (§7.134)",
+    !(await backlog()).includes(CLASS_A),
     "paired with check 0 — an absence assertion with no positive control proves nothing"
   );
   check(
     "17 — …and the REST of their week is untouched — 'hid everything' is not a pass",
-    backlog(text).includes(CLASS_B_TITLE),
+    (await backlog()).includes(CLASS_B),
     CLASS_B_TITLE
   );
 
@@ -289,12 +289,9 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
 
   const marking = () => page.evaluate(() => document.body.innerText);
 
-  await pressByText(page, "Mark");
-  await settles(page, ([k, g]) => {
-    const t = document.body.innerText;
-    return t.includes(k) && t.includes(g) && /Coaches present/i.test(t);
-  }, [KID, GUEST]);
-  let mtext = await marking();
+  const card = await openCard(page, CLASS_A, PATTERN_DATE);
+  await waitForAny(childRow(card, GUEST));
+  let mtext = await card.innerText();
   check("12 — the enrolled child is on the substitute's roster", mtext.includes(KID));
   check(
     "13 — THE GUEST IS VISIBLE — an invisible one is a billing month that will not close",
@@ -302,27 +299,28 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
     "the engine expects the guest, the block has no override (§8i), no screen says why"
   );
 
-  const unmarkedBefore = await unmarkedOnMarking(page);
-  await tap(inRowOf(page, KID, "Present"), `${KID} Present`);
-  await page.waitForTimeout(1200);
-  await tap(inRowOf(page, GUEST, "Present"), `${GUEST} Present`);
-  await pollUntil(async () => (await unmarkedOnMarking(page)) === 0);
-  const stillUnmarked = await unmarkedOnMarking(page);
+  const unmarkedBefore = await unmarkedOnMarking(card);
+  await markChild(card, KID, "Present");
+  await markChild(card, GUEST, "Present");
+  await markChild(card, GUEST, "Free trial");
+  await pollUntil(async () => (await unmarkedOnMarking(card)) === 0);
+  const shadowBox = card.getByRole("checkbox", { name: new RegExp(`${SHADOW_NAME} was present`) });
+  const stillUnmarked = await unmarkedOnMarking(card);
   check(
     "13b — both the enrolled child and the guest can be given a status",
     stillUnmarked === 0,
     `${stillUnmarked} still unmarked — a save with any blank row is refused outright`
   );
   check(
-    "13c — the marking coach sees a COACHES PRESENT section naming the shadow",
-    /Coaches present/i.test(mtext) && mtext.includes(SHADOW_NAME),
+    "13c — the marking coach is asked whether the shadow was there, by name, ticked to start with",
+    mtext.includes(`${SHADOW_NAME} was present`) && (await shadowBox.getAttribute("aria-checked")) === "true",
     "the only person who knows whether the trainee turned up is the one marking"
   );
 
-  await pressByText(page, SHADOW_NAME);
-  await page.waitForTimeout(1200);
+  await tap(shadowBox, `untick ${SHADOW_NAME}`);
+  await page.waitForTimeout(600);
 
-  await pressByText(page, "Save Attendance");
+  await saveMarks(card);
   await pollUntil(() => sql(
     `SELECT (SELECT count(*) FROM session_coach_absences a
                JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
@@ -330,7 +328,6 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
         AND (SELECT count(*) FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id
               WHERE ls.class_id = '${CLASS_A}' AND ls.session_date = DATE '${PATTERN_DATE}') > 0`
   ) === "t");
-  await settles(page, () => location.pathname === "/schedule");
 
   const absences = Number(
     sql(
@@ -357,7 +354,7 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
   );
 
   await gotoAuthed(page, `${EXPO}/classes/${CLASS_A}/attendance?date=${PATTERN_DATE}`);
-  await pollUntil(async () => (await marking()).includes(KID) && (await unmarkedOnMarking(page)) < unmarkedBefore);
+  await untilText(page, "Save: ", { visible: true });
   mtext = await marking();
   const unmarkedAfter = await unmarkedOnMarking(page);
   check(
@@ -369,7 +366,8 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
   await freshLogin(SHADOW_EMAIL);
   await assertIdentity(SHADOW_EMAIL, "18a");
 
-  text = await schedule();
+  await schedule();
+  text = await openWeekDay(page, PATTERN_DATE);
   check(
     "17b — the shadow's week shows the class they shadow",
     text.includes(CLASS_A_TITLE),
@@ -387,7 +385,7 @@ const COVERED_LABEL = `${LESSON_LABEL.replace(",", "")} ${PATTERN_DATE.slice(0, 
   mtext = await marking();
   check(
     "18 — a shadow SEES the lesson and gets no marking control",
-    /shadowing this lesson/i.test(mtext) && !/Save Attendance/.test(mtext),
+    /shadowing this lesson/i.test(mtext) && !SAVE_TEXT.test(mtext) && !(await saveOffered(page)),
     "a roster a coach can fill in and never save is the failure `blocked` exists to prevent"
   );
 

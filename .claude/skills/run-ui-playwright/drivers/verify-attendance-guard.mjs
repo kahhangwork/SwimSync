@@ -1,11 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import { execSync } from "node:child_process";
-import {
-  launch, loginExpo, loginAdmin, tap, dumpText, visibleText, gotoAuthed,
-  pressByText as pressByTextShared, pressClassButton, ADMIN, EXPO, rowAction,
-  untilText, settles, pollUntil, rowIn,
-} from "./lib.mjs";
+import { launch, loginExpo, loginAdmin, tap, dumpText, gotoAuthed, pressByText as pressByTextShared, ADMIN, EXPO, rowAction, untilText, settles, pollUntil, rowIn, saveMarks, SAVE_TEXT } from "./lib.mjs";
 
 const pressByText = (page, label, index = 0) =>
   pressByTextShared(page, label, index, { includeHidden: true });
@@ -145,15 +141,15 @@ try {
     /Late Joiner/.test(t) ? "Late Joiner wrongly shown" : "correctly absent");
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_REOPEN}`);
-  await untilText(page, ["Save Attendance", "That lesson is closed"]);
+  await untilText(page, [" to save", "Save: ", "That lesson is closed"]);
   t = await dumpText(page);
   await page.screenshot({ path: `${SHOT}/ag-coach-reopened.png`, fullPage: true });
   check("a lesson below the CALENDAR floor opens when its month was never sealed",
     !/That lesson is closed/.test(t),
     /That lesson is closed/.test(t) ? "wrongly closed" : "open");
   check("…and it offers a real, markable roster rather than an empty screen",
-    /Ana Guard/.test(t) && /Save Attendance/.test(t),
-    `roster=${/Ana Guard/.test(t)} save=${/Save Attendance/.test(t)}`);
+    /Ana Guard/.test(t) && SAVE_TEXT.test(t),
+    `roster=${/Ana Guard/.test(t)} save=${SAVE_TEXT.test(t)}`);
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_CLOSED}`);
   await untilText(page, "That lesson is closed");
@@ -162,7 +158,7 @@ try {
   check("an out-of-window date is refused with an explanation",
     /That lesson is closed/.test(t), t.match(/That lesson is closed/)?.[0] ?? "(no message)");
   check("…and no markable roster is offered",
-    !/Save Attendance/.test(t) && !/Set all/.test(t));
+    !SAVE_TEXT.test(t) && !/All present|Rained out/.test(t));
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_WRONGDAY}`);
   await settles(page, () => /That isn.t a lesson day/.test(document.body.innerText));
@@ -187,10 +183,10 @@ try {
     `SELECT COALESCE(a.status::text,'(none)') FROM attendance a JOIN lesson_sessions ls ON ls.id = a.lesson_session_id WHERE ls.class_id='${CLASS_ID}' AND ls.session_date='${D_PAST}'`
   );
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
-  await untilText(page, "Save Attendance");
+  await untilText(page, " to save", { visible: true });
   await pressByText(page, "Present");
   await page.waitForTimeout(700);
-  await pressByText(page, "Save Attendance");
+  await saveMarks(page);
   await pollUntil(() => markedStatus() === "present");
   await settles(page, () => location.pathname === "/schedule");
 
@@ -198,10 +194,10 @@ try {
   check("a first save on an in-window lesson persists", saved === "present", saved);
 
   await gotoAuthed(page, `${EXPO}/(coach)/classes/${CLASS_ID}/attendance?date=${D_PAST}`);
-  await untilText(page, "Save Attendance");
+  await untilText(page, "Save: ", { visible: true });
   await pressByText(page, "Absent");
   await page.waitForTimeout(700);
-  await pressByText(page, "Save Attendance");
+  await saveMarks(page);
   await pollUntil(() => markedStatus() === "absent");
   await settles(page, () => location.pathname === "/schedule");
 

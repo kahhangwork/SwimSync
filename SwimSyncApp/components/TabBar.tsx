@@ -1,6 +1,7 @@
 import { useMemo } from "react";
 import { Text, View } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
+import { Icon, type IconName } from "@/components/ui/Icon";
 import type { BottomTabNavigationOptions } from "expo-router/tabs";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -28,6 +29,38 @@ export function useTabScreenOptions(): BottomTabNavigationOptions {
       </Text>
     ),
   }), [bottom]);
+}
+
+function CountDot({ count, color }: { count: number; color: string }) {
+  return (
+    <View
+      style={{ position: "absolute", top: 0, left: 18, minWidth: 18, height: 18, borderRadius: 9, paddingHorizontal: 5, backgroundColor: color }}
+    >
+      <Text style={{ fontSize: 12, lineHeight: 18, fontWeight: "600", color: "#ffffff", textAlign: "center" }}>{count}</Text>
+    </View>
+  );
+}
+
+export function appTabIcon(name: IconName, count = 0, countColor = "#b91c1c") {
+  return ({ focused }: { focused: boolean }) => (
+    <View style={{ alignItems: "center" }}>
+      {focused && (
+        <View
+          style={{
+            position: "absolute",
+            top: -9,
+            width: 36,
+            height: 3,
+            borderBottomLeftRadius: 3,
+            borderBottomRightRadius: 3,
+            backgroundColor: LANE_BLUE,
+          }}
+        />
+      )}
+      <Icon name={name} color={focused ? LANE_BLUE : INK_SECONDARY} />
+      {count > 0 ? <CountDot count={count} color={countColor} /> : null}
+    </View>
+  );
 }
 
 export function tabIcon(name: keyof typeof Ionicons.glyphMap) {

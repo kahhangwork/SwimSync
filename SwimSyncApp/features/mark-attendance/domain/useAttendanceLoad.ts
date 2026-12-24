@@ -13,7 +13,9 @@ import {
   guestRows,
   initialAttendance,
   loadedStatusesOf,
+  LOAD_FAILED,
   shadowRows,
+  withNotices,
 } from "./attendanceRows";
 import {
   loadAttendance,
@@ -21,6 +23,7 @@ import {
   loadMakeupBookings,
   loadMyCoach,
   loadMyRosterRow,
+  loadNotices,
   loadSession,
   loadTrialBookings,
 } from "../dao/markAttendance.repo";
@@ -44,7 +47,10 @@ export function useAttendanceLoad(id: string, date: string) {
   const [shadowsHere, setShadowsHere] = useState<
     { coach_id: string; name: string; present: boolean }[]
   >([]);
+  const [shadowsFailed, setShadowsFailed] = useState(false);
   const [role, setRole] = useState<LessonRole>("owner");
+  const [told, setTold] = useState<Set<string>>(new Set());
+  const [noticesFailed, setNoticesFailed] = useState(false);
   const loadToken = useRef(0);
 
   async function load() {
@@ -56,6 +62,9 @@ export function useAttendanceLoad(id: string, date: string) {
     setStudents([]);
     setAttendance({});
     setRole("owner");
+    setTold(new Set());
+    setNoticesFailed(false);
+    setShadowsFailed(false);
 
     const [{ data: cls }, { data: me }] = await Promise.all([
       loadClass(id),
@@ -83,10 +92,17 @@ export function useAttendanceLoad(id: string, date: string) {
 
     const markableFloorPromise = fetchFloor();
 
-    const { data: existingSession } = await loadSession(id, date);
+    const { data: existingSession, error: sessionError } = await loadSession(id, date);
     const sid: string | null = existingSession?.id ?? null;
 
     if (token !== loadToken.current) return;
+
+    if (sessionError) {
+      setBlocked(LOAD_FAILED);
+      setResolved({ date, sessionId: null });
+      setLoading(false);
+      return;
+    }
 
     if (existingSession?.cancelled_at) {
       const reason = existingSession.cancellation_reason as string | null;
@@ -119,11 +135,12 @@ export function useAttendanceLoad(id: string, date: string) {
     setRole(lessonIsMine);
 
     if (canMark(lessonIsMine)) {
-      const { data: shadowRoster } = await sessionShadowCoaches(id, date);
+      const { data: shadowRoster, error: shadowError } = await sessionShadowCoaches(id, date);
 
       if (token !== loadToken.current) return;
 
       setShadowsHere(shadowRows(shadowRoster));
+      setShadowsFailed(Boolean(shadowError));
     } else {
       setShadowsHere([]);
     }
@@ -147,15 +164,27 @@ export function useAttendanceLoad(id: string, date: string) {
     }
     setBlocked(null);
 
-    const { data: attData } = sid
-      ? await loadAttendance(sid)
-      : { data: [] as AttendanceLoadRow[] };
-
-    const { data: booked } = await loadTrialBookings(id, date);
-
-    const { data: makeupBooked } = await loadMakeupBookings(id, date);
+    const [
+      { data: attData, error: attError },
+      { data: booked, error: bookedError },
+      { data: makeupBooked, error: makeupError },
+      { data: noticeRows, error: noticeError },
+    ] = await Promise.all([
+      sid
+        ? loadAttendance(sid)
+        : Promise.resolve({ data: [] as AttendanceLoadRow[], error: null }),
+      loadTrialBookings(id, date),
+      loadMakeupBookings(id, date),
+      loadNotices(id, date),
+    ]);
 
     if (token !== loadToken.current) return;
+
+    if (attError || bookedError || makeupError) {
+      setBlocked(LOAD_FAILED);
+      setLoading(false);
+      return;
+    }
 
     const roster = mergeRoster(
       enrolledOnDate,
@@ -168,7 +197,10 @@ export function useAttendanceLoad(id: string, date: string) {
 
     const initAtt = initialAttendance(roster, attData, sid);
 
-    setAttendance(initAtt);
+    const informed = new Set((noticeRows ?? []).map((n) => n.student_id));
+    setTold(informed);
+    setNoticesFailed(Boolean(noticeError));
+    setAttendance(withNotices(initAtt, informed));
     loadedStatuses.current = loadedStatusesOf(initAtt);
     setLoading(false);
   }
@@ -185,7 +217,10 @@ export function useAttendanceLoad(id: string, date: string) {
     blocked,
     shadowsHere,
     setShadowsHere,
+    shadowsFailed,
     role,
+    told,
+    noticesFailed,
     load,
   };
 }

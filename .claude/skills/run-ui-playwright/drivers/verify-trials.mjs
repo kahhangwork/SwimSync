@@ -1,20 +1,7 @@
 // clock: pinnable
 import os from "node:os";
 import path from "node:path";
-import {
-  launch,
-  loginAdmin,
-  loginExpo,
-  tap,
-  pressByText,
-  pressByTextMatch,
-  visibleText,
-  untilText,
-  pollUntil,
-  todaySg as todaySgLib,
-  ADMIN,
-  fieldSelect,
-  pickOption, settles } from "./lib.mjs";
+import { launch, loginAdmin, loginExpo, tap, pressByText, visibleText, untilText, pollUntil, todaySg as todaySgLib, ADMIN, fieldSelect, pickOption, settles, openClasses, todayText, pastLessons, onTop, waitForAny, childRow, markChild, saveMarks, saveLabel, sql } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => path.join(SHOT, n);
@@ -102,7 +89,7 @@ const bookedDate = `${dateOptions[targetIdx]} (${dateValues[targetIdx]})`;
 
 await loginExpo(page, "coach@swimsync.test");
 await page.waitForTimeout(1500);
-await tap(page.getByText("Classes", { exact: true }), "Classes tab");
+await openClasses(page);
 await page.waitForTimeout(1200);
 if (!(await pressByText(page, "Saturday Beginners", 0, { optional: true }))) throw new Error("the seed class card was not pressable on the Classes tab");
 await page.waitForTimeout(1500);
@@ -138,58 +125,55 @@ check(
   "the roster's target must be the date someone is actually due at"
 );
 
-await tap(page.getByText("Schedule", { exact: true }), "Schedule tab");
-await untilText(page, "Needs marking (", { visible: true });
+const CLASS_ID = sql("SELECT id FROM classes WHERE title = 'Saturday Beginners'");
+const guestCard = onTop(page.getByTestId(`lesson-card-${CLASS_ID}-${dateValues[targetIdx]}`));
+await tap(onTop(page.locator('a[href="/schedule"]')), "Today tab");
+await todayText(page);
+await waitForAny(guestCard, { timeout: 30000 }).catch(() => {});
 
-const beforeMark = await visibleText(page);
+const behindBefore = (await pastLessons(page)).length;
 check(
-  "NEEDS MARKING lists the guest's lesson before it is marked",
-  /Needs marking \(\d+\)/.test(beforeMark),
+  "Today lists the guest's lesson as not marked before it is marked",
+  behindBefore >= 1 && /not marked/.test(await visibleText(page)),
   "the baseline the clear-check below is measured against"
 );
 
 check(
-  "the trial-only lesson is reachable from NEEDS MARKING",
-  await pressByTextMatch(page, /^Mark$/),
+  "the trial-only lesson is open for marking on Today",
+  (await guestCard.count()) === 1,
   "a class with no enrolled students still has a guest to mark"
 );
 await untilText(page, KID, { visible: true });
-const marking = await visibleText(page);
 check(
   "the booked child IS on the attendance screen for their own lesson",
-  marking.includes(KID),
+  (await childRow(guestCard, KID).count()) === 1,
   "without this the trial is unmarkable and the month never closes"
 );
 check(
   "and is labelled Trial, not left looking like a regular",
-  /Trial/.test(marking),
+  (await childRow(guestCard, KID).innerText()).split("\n").some((line) => line.trim() === "Trial"),
   "the status the coach picks decides what the family is charged"
 );
 await page.screenshot({ path: shot("trials-04-coach-marking.png"), fullPage: true });
 
-await tap(page.getByText("Set all", { exact: true }), "open Set all");
-await page.waitForTimeout(700);
-await tap(page.locator("div").filter({ has: page.getByText("Cancelled — Rain", { exact: true }) }).filter({ hasNot: page.getByTestId("mark-attendance-roster") }).getByText("Present", { exact: true }), "Set all → Present");
-await page.waitForTimeout(900);
-await tap(page.getByText("Save Attendance", { exact: true }), "Save attendance");
-await untilText(page, ["Attendance saved", "Please mark attendance"], { visible: true });
+await markChild(guestCard, KID, "Present");
+await page.waitForTimeout(400);
+check("Present alone is not enough for a trial: the coach must say free or paid first",
+  (await saveLabel(guestCard)).startsWith("Choose free or paid for "), await saveLabel(guestCard));
+await markChild(guestCard, KID, "Paid trial");
+await saveMarks(guestCard);
+await untilText(page, "Attendance saved", { visible: true });
 await page.screenshot({ path: shot("trials-05-saved.png"), fullPage: true });
+const statusSaved = () => sql(`SELECT coalesce(string_agg(a.status::text, ','), '') FROM attendance a JOIN students s ON s.id = a.student_id WHERE s.full_name = '${KID}'`);
+await pollUntil(() => statusSaved() !== "");
+check("DB: it is saved as a paid trial", statusSaved() === "trial_paid", statusSaved());
 
-const needsMarkingCount = (t) => {
-  const m = /Needs marking \((\d+)\)/.exec(t);
-  return m ? Number(m[1]) : 0;
-};
-await tap(page.getByText("Schedule", { exact: true }), "back to Schedule");
-await pollUntil(async () => {
-  const t = await visibleText(page);
-  return /Good (morning|afternoon|evening)/.test(t) && needsMarkingCount(t) < needsMarkingCount(beforeMark);
-});
-const afterSave = await visibleText(page);
-
+await pollUntil(async () => (await pastLessons(page)).length < behindBefore);
+const behindAfter = (await pastLessons(page)).length;
 check(
-  "marking the guest CLEARS the lesson from NEEDS MARKING",
-  needsMarkingCount(afterSave) < needsMarkingCount(beforeMark),
-  `${needsMarkingCount(beforeMark)} → ${needsMarkingCount(afterSave)} · an unmarked booking blocks the month with no override, so this is the only exit`
+  "marking the guest CLEARS the lesson from the ones not marked",
+  behindAfter < behindBefore && (await guestCard.count()) === 0,
+  `${behindBefore} → ${behindAfter} · an unmarked booking blocks the month with no override, so this is the only exit`
 );
 await page.screenshot({ path: shot("trials-06-cleared.png"), fullPage: true });
 

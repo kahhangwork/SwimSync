@@ -109,6 +109,7 @@ async function signOut(page) {
   await untilText(page, "Sign In");
 }
 
+const TODAY_SCREEN = /((Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day \d+ \w+\n(\d+ lessons?(\n|, \d+ child)|All \d+ lessons are marked|Your lesson is marked|No lessons today)|No lessons today)/;
 const { browser, page } = await launch({ mobile: true, headless: true });
 watch(page);
 
@@ -121,17 +122,19 @@ try {
 
   console.log("\n[coach] every coach screen");
   await loginExpo(page, "coach@swimsync.test");
-  await visit(page, "/schedule", /Good (morning|afternoon|evening),/);
+  await visit(page, "/schedule", TODAY_SCREEN);
   await visit(page, "/classes", "My Classes");
   await visit(page, `/classes/${cls.id}/roster`, "Saturday Beginners");
   await visit(page, `/classes/${cls.id}/attendance?date=${lessonDate}&from=roster`, "Mark Attendance");
   await visit(page, `/classes/${cls.id}/grade?studentId=00000000-0000-0000-0000-000000000000`, "Could not load this child.",
     { expectedFailure: /^406 \/rest\/v1\/students\?.*id=eq\.00000000/ });
   await visit(page, "/pay", "My Pay");
-  await visit(page, "/settings", "Account Details");
-  await visit(page, "/schedule", /Good (morning|afternoon|evening),/);
-  await visitByPress(page, "Settings", "Account Details", "/settings (tab)");
-  await visitByPress(page, "Change Password", "Confirm New Password", "/settings/change-password");
+  await visit(page, "/week", /This week[\s\S]*Mon[\s\S]*Sun/);
+  await visit(page, "/settings", /Account[\s\S]*Change password[\s\S]*Sign out/);
+  await visit(page, "/schedule", TODAY_SCREEN);
+  await visitByPress(page, "Week", "This week", "/week (tab)");
+  await visitByPress(page, "Me", "Change password", "/settings (tab)");
+  await visitByPress(page, "Change password", "Confirm New Password", "/settings/change-password");
 
   console.log("\n[parent] every parent screen");
   await signOut(page);

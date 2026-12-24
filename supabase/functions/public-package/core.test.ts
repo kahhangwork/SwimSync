@@ -26,6 +26,7 @@ const ROW = {
   no_expiry: false,
   status: "pending",
   paid_claimed_at: null,
+  not_received_at: null,
   tenants: { display_name: "Swim A", paynow_uen: null, paynow_mobile: "91234567" },
 };
 
@@ -38,6 +39,7 @@ Deno.test("serializer: the public key set is EXACT — a new key is a failure", 
     "no_expiry",
     "package_name",
     "paid_claimed_at",
+    "payment_not_received",
     "paynow_mobile",
     "paynow_uen",
     "rate",
@@ -84,6 +86,17 @@ Deno.test("serializer: a carried-over package counts from its ORIGINAL start", (
 Deno.test("serializer: survives the PostgREST array-embed shape", () => {
   const p = serializePublicPackage({ ...ROW, tenants: [ROW.tenants] });
   assertEquals(p.business_name, "Swim A");
+});
+
+Deno.test("serializer: both PayNow numbers reach the page, each in its own field", () => {
+  const paynow = (tenant: Record<string, unknown>) => {
+    const p = serializePublicPackage({ ...ROW, tenants: tenant });
+    return [p.paynow_uen, p.paynow_mobile];
+  };
+  assertEquals(paynow({ paynow_uen: "201912345K", paynow_mobile: "91234567" }), ["201912345K", "91234567"]);
+  assertEquals(paynow({ paynow_uen: "201912345K", paynow_mobile: null }), ["201912345K", null]);
+  assertEquals(paynow({ paynow_uen: null, paynow_mobile: "91234567" }), [null, "91234567"]);
+  assertEquals(paynow({}), [null, null]);
 });
 
 
@@ -173,6 +186,22 @@ Deno.test("claim: stamps once on a pending offer, then idempotent", async () => 
     assertEquals(second!.paid_claimed_at, first!.paid_claimed_at);
     const p = await lookupPackage(s.db, token);
     assertEquals(p!.paid_claimed_at, first!.paid_claimed_at);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("not received: the page is told, and a new claim clears it", async () => {
+  const { s, id, token } = await offerFixture();
+  try {
+    assertEquals((await lookupPackage(s.db, token))!.payment_not_received, false);
+    await s.db.from("parent_packages").update({ not_received_at: new Date().toISOString() })
+      .eq("id", id).throwOnError();
+    assertEquals((await lookupPackage(s.db, token))!.payment_not_received, true);
+    assertNotEquals(await claimPackage(s.db, token), null);
+    const claimed = await lookupPackage(s.db, token);
+    assertEquals(claimed!.payment_not_received, false);
+    assertNotEquals(claimed!.paid_claimed_at, null);
   } finally {
     await s.teardown();
   }

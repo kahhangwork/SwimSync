@@ -14,6 +14,7 @@ const ROW = {
   paid_claimed_at: null,
   due_date: "2026-08-14",
   is_overdue: false,
+  not_received_at: null,
   reference_number: "INV-2026-0001",
   tenants: { display_name: "Swim A", paynow_uen: null, paynow_mobile: "91234567" },
   invoice_items: [
@@ -31,6 +32,7 @@ Deno.test("serializer: the public key set is EXACT — a new key is a failure", 
     "due_date",
     "is_overdue",
     "paid_claimed_at",
+    "payment_not_received",
     "paynow_mobile",
     "paynow_uen",
     "reference",
@@ -51,6 +53,17 @@ Deno.test("serializer: survives the PostgREST array-embed shape and null items",
   });
   assertEquals(arrShape.business_name, "Swim A");
   assertEquals(arrShape.students, []);
+});
+
+Deno.test("serializer: both PayNow numbers reach the page, each in its own field", () => {
+  const paynow = (tenant: Record<string, unknown>) => {
+    const inv = serializePublicInvoice({ ...ROW, tenants: tenant });
+    return [inv.paynow_uen, inv.paynow_mobile];
+  };
+  assertEquals(paynow({ paynow_uen: "201912345K", paynow_mobile: "91234567" }), ["201912345K", "91234567"]);
+  assertEquals(paynow({ paynow_uen: "201912345K", paynow_mobile: null }), ["201912345K", null]);
+  assertEquals(paynow({ paynow_uen: null, paynow_mobile: "91234567" }), [null, "91234567"]);
+  assertEquals(paynow({}), [null, null]);
 });
 
 
@@ -139,6 +152,22 @@ Deno.test("claim: stamps once, then stays idempotent at the first timestamp", as
 
     const inv = await lookupInvoice(s.db, token);
     assertEquals(inv!.paid_claimed_at, first!.paid_claimed_at);
+  } finally {
+    await s.teardown();
+  }
+});
+
+Deno.test("not received: the page is told, and a new claim clears it", async () => {
+  const { s, token } = await invoiceFixture();
+  try {
+    assertEquals((await lookupInvoice(s.db, token))!.payment_not_received, false);
+    await s.db.from("invoices").update({ not_received_at: new Date().toISOString() })
+      .eq("public_token", token).throwOnError();
+    assertEquals((await lookupInvoice(s.db, token))!.payment_not_received, true);
+    assertNotEquals(await claimInvoice(s.db, token), null);
+    const claimed = await lookupInvoice(s.db, token);
+    assertEquals(claimed!.payment_not_received, false);
+    assertNotEquals(claimed!.paid_claimed_at, null);
   } finally {
     await s.teardown();
   }

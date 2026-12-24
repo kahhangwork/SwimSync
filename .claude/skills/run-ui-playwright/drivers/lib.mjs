@@ -469,12 +469,133 @@ export async function visibleText(page) {
   }, VISIBLE_FN);
 }
 
-export async function unmarkedOnMarking(page) {
-  return page.evaluate(() =>
-    [...document.querySelectorAll('[data-testid="mark-attendance-roster"] *')].filter(
-      (e) => e.children.length === 0 && e.textContent.trim() === "Not marked" && e.getClientRects().length > 0
-    ).length
-  );
+export async function unmarkedOnMarking(scope) {
+  return scope.locator('[data-testid^="child-row-"]').evaluateAll((rows, visibleSrc) => {
+    const visible = eval(visibleSrc);
+    return rows.filter((row) => {
+      const marks = [...row.querySelectorAll("[aria-pressed]")];
+      const words = [...row.querySelectorAll("*")].filter((e) => e.children.length === 0).map((e) => e.textContent.trim());
+      return (
+        visible(row) && marks.length > 0 && marks.every((m) => m.getAttribute("aria-pressed") !== "true") &&
+        !words.some((w) => /^(Rained out|Cancelled)$/.test(w))
+      );
+    }).length;
+  }, VISIBLE_FN);
+}
+
+export const SAVE_TEXT = /(^|\n)(Save: [^\n]+|Mark [^\n]+ to save|Choose free or paid for [^\n]+)(\n|$)/;
+
+const lessonOn = (page, kind, classId, iso) => onTop(page.getByTestId(`lesson-${kind}-${classId}-${iso}`));
+
+export async function openCard(page, classId, iso, { timeout = 30000 } = {}) {
+  await waitForAny(page.getByTestId(new RegExp(`^lesson-(card|row)-${classId}-${iso}$`)), { timeout });
+  const card = lessonOn(page, "card", classId, iso);
+  if ((await card.count()) === 0) await tap(lessonOn(page, "row", classId, iso), `open ${iso}`);
+  await waitForAny(card.locator('[data-testid^="child-row-"], [data-testid="lesson-save"]'), { timeout });
+  return card;
+}
+
+export async function todayText(page) {
+  await settles(page, () => {
+    const shown = [...document.querySelectorAll("*")]
+      .filter((e) => e.children.length === 0 && !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0)
+      .map((e) => e.textContent.trim());
+    return shown.some((t) => /^(\d+ lessons?$|\d+ lessons?, \d+ child|All \d+ lessons are marked|Your lesson is marked|No lessons today)/.test(t));
+  });
+  return visibleText(page);
+}
+
+export async function pastLessons(page, today = todaySg()) {
+  const ids = await onTop(page.locator('[data-testid^="lesson-card-"], [data-testid^="lesson-row-"]'))
+    .evaluateAll((els) => els.map((e) => e.getAttribute("data-testid")));
+  return ids.map((id) => ({ classId: id.replace(/^lesson-(card|row)-/, "").slice(0, -11), iso: id.slice(-10) }))
+    .filter((l) => l.iso < today);
+}
+
+const mondayOf = (iso) => addDaysIso(iso, -((new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7));
+
+export const dayButton = (page, iso) =>
+  onTop(page.getByRole("button", { name: new RegExp(`^${sgLabel(iso, { weekday: "short" })} ${Number(iso.slice(8, 10))}, \\d+ lessons?$`) }));
+
+export async function weekSettled(page) {
+  await settles(page, () => {
+    const vis = (e) => !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0;
+    return [...document.querySelectorAll('[data-testid^="lesson-row-"]')].some(vis) ||
+      [...document.querySelectorAll("*")].some((e) =>
+        e.children.length === 0 && vis(e) && /^(Nothing on this day\.|Public holiday, no lessons\.)$/.test(e.textContent.trim()));
+  });
+}
+
+export async function openWeek(page) {
+  await tap(onTop(page.locator('a[href="/week"]')), "Week tab");
+  await untilText(page, ["This week", "Last week", "Next week", " to "], { visible: true });
+  await weekSettled(page);
+}
+
+export async function weekLoaded(page) {
+  await settles(page, () =>
+    [...document.querySelectorAll('[data-testid="week-days"]')].some(
+      (e) => !e.closest('[aria-hidden="true"],[inert]') && e.getClientRects().length > 0 && e.getAttribute("aria-busy") !== "true"
+    ));
+}
+
+export async function openWeekDay(page, iso, today = todaySg()) {
+  await openWeek(page);
+  const weeks = Math.round((Date.parse(`${mondayOf(iso)}T00:00:00Z`) - Date.parse(`${mondayOf(today)}T00:00:00Z`)) / 604800000);
+  for (let i = 0; i < Math.abs(weeks); i++) {
+    await tap(onTop(page.getByRole("button", { name: weeks > 0 ? "Next week" : "Previous week", exact: true })), weeks > 0 ? "Next week" : "Previous week");
+    await page.waitForTimeout(400);
+  }
+  await waitForAny(dayButton(page, iso));
+  await weekLoaded(page);
+  await tap(dayButton(page, iso), `day ${iso}`);
+  await weekSettled(page);
+  return visibleText(page);
+}
+
+export async function wholeWeekText(page) {
+  await openWeek(page);
+  const days = onTop(page.getByRole("button", { name: /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun) \d+, \d+ lessons?$/ }));
+  const labels = await days.evaluateAll((els) => els.map((e) => e.getAttribute("aria-label")));
+  const texts = [];
+  for (const name of labels) {
+    await tap(onTop(page.getByRole("button", { name, exact: true })), name);
+    await weekSettled(page);
+    texts.push(await visibleText(page));
+  }
+  return texts.join("\n");
+}
+
+export async function openClasses(page) {
+  await gotoAuthed(page, `${EXPO}/classes`);
+  await untilText(page, "My Classes", { visible: true });
+}
+
+export const childRow = (scope, name) =>
+  onTop(scope.locator('[data-testid^="child-row-"]').filter({ hasText: name }));
+
+export async function markChild(scope, name, mark) {
+  await tap(onTop(scope.getByRole("button", { name: `${name}: ${mark}`, exact: true })), `${name}: ${mark}`);
+}
+
+export async function markChildMore(page, name, mark) {
+  await tap(onTop(page.getByRole("button", { name: `More for ${name}`, exact: true })), `More for ${name}`);
+  const sheet = page.getByRole("dialog");
+  await tap(sheet.getByRole("button", { name: mark, exact: true }), `${name}, only: ${mark}`);
+}
+
+export const saveLabel = async (scope) =>
+  (await onTop(scope.getByTestId("lesson-save")).innerText({ timeout: 12000 })).trim();
+
+export const saveOffered = async (scope) => (await onTop(scope.getByTestId("lesson-save")).count()) > 0;
+
+export const saveIsOff = (scope) =>
+  onTop(scope.getByTestId("lesson-save")).evaluate((e) => !!e.closest('[aria-disabled="true"], :disabled'));
+
+export const clickSaveEvenIfOff = (scope) => onTop(scope.getByTestId("lesson-save")).evaluate((e) => e.click());
+
+export async function saveMarks(scope) {
+  await tap(onTop(scope.getByTestId("lesson-save")), "Save");
 }
 
 const DISABLED = '[aria-disabled="true"], :disabled';
@@ -582,7 +703,7 @@ export async function pressClassButton(page, classTitle, maxLevels = 12) {
           const btns = [...card.querySelectorAll("*")].filter(
             (e) =>
               e.children.length === 0 &&
-              /^(Mark Attendance|Edit attendance)$/.test(e.textContent.trim()) &&
+              /^(Mark Attendance|Edit attendance)$/i.test(e.textContent.trim()) &&
               visible(e)
           );
           if (btns.length > 1) break;

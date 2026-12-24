@@ -35,6 +35,12 @@ module.exports = {
         body: ["14px", { lineHeight: "21px" }],
         "body-secondary": ["13px", { lineHeight: "18.85px" }],
         label: ["12px", { lineHeight: "15.6px" }],
+        "app-title": ["26px", { lineHeight: "30px", letterSpacing: "-0.025em" }],
+        "app-time": ["20px", { lineHeight: "24px", letterSpacing: "-0.02em" }],
+        "app-section": ["17px", { lineHeight: "22px", letterSpacing: "-0.01em" }],
+        "app-row": ["15px", { lineHeight: "21.75px" }],
+        "app-sub": ["14px", { lineHeight: "20px" }],
+        "app-note": ["13px", { lineHeight: "17px" }],
       },
       fontFamily: {
         sans: ["Geist", "system-ui", "sans-serif"],

@@ -13,6 +13,7 @@ jest.mock("../dao/markAttendance.repo", () => ({
   loadSession: (...a: unknown[]) => mockLoadSession(...a),
   loadAttendance: async () => ({ data: [] }),
   loadMakeupBookings: async () => ({ data: [] }),
+  loadNotices: async () => ({ data: [] }),
   loadMyRosterRow: async () => ({ data: null }),
   loadTrialBookings: async () => ({ data: [] }),
 }));

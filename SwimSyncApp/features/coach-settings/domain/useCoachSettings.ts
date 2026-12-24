@@ -24,11 +24,13 @@ export function useCoachSettings() {
   const [paynowUrl, setPaynowUrl] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
   const [tenantId, setTenantId] = useState<string | null>(null);
+  const [schoolName, setSchoolName] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [canEditQr, setCanEditQr] = useState(false);
   const [hasPaynowId, setHasPaynowId] = useState(false);
   const [showQrUpload, setShowQrUpload] = useState(false);
   const [qrReady, setQrReady] = useState(false);
+  const [schoolFailed, setSchoolFailed] = useState(false);
 
   const loadToken = useRef(0);
 
@@ -43,14 +45,16 @@ export function useCoachSettings() {
       setCoachId(data.id);
       setTenantId(data.tenant_id);
 
-      const [{ data: tenant }, { data: profile }, { data: mayBill }] = await Promise.all([
+      const [{ data: tenant, error: tenantError }, { data: profile }, { data: mayBill }] = await Promise.all([
         fetchTenantPaynow(data.tenant_id),
         fetchProfileRole(session),
         fetchCanEditBilling(data.tenant_id),
       ]);
       if (!current()) return;
 
+      setSchoolFailed(Boolean(tenantError));
       setPaynowUrl(tenant?.paynow_qr_url ?? null);
+      setSchoolName(tenant?.display_name ?? null);
       setHasPaynowId(
         Boolean(tenant?.paynow_uen?.trim() || tenant?.paynow_mobile?.trim())
       );
@@ -149,6 +153,9 @@ export function useCoachSettings() {
     qrReady,
     canEditQr,
     isAdmin,
+    schoolName,
+    schoolFailed,
+    runsSchool: isAdmin || canEditQr,
     hasPaynowId,
     showQrUpload,
     setShowQrUpload,
