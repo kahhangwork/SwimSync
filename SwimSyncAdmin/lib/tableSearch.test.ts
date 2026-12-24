@@ -41,12 +41,16 @@ describe("orIlike — the `.or()` string for a field spanning several columns", 
     expect(orIlike(["full_name"], 'a"b')).toBe('full_name.ilike."*a\\"b*"');
   });
 
-  it("escapes a backslash in the term", () => {
-    expect(orIlike(["full_name"], "a\\b")).toBe('full_name.ilike."*a\\\\b*"');
+  it("escapes a backslash for the pattern and again for the quotes, so it matches itself", () => {
+    expect(orIlike(["full_name"], "a\\b")).toBe('full_name.ilike."*a\\\\\\\\b*"');
   });
 
-  it("escapes the wildcard so a literal * or % matches itself", () => {
-    expect(orIlike(["full_name"], "a*b")).toBe('full_name.ilike."*a\\\\*b*"');
+  it("a term with a star is matched as plain text, because ilike turns every star into %", () => {
+    expect(orIlike(["full_name", "email"], " a*b ")).toBe('full_name.imatch."a\\\\*b",email.imatch."a\\\\*b"');
+    expect(orIlike(["full_name"], '*.+(x)"')).toBe('full_name.imatch."\\\\*\\\\.\\\\+\\\\(x\\\\)\\""');
+  });
+
+  it("escapes the wildcard so a literal % matches itself", () => {
     expect(orIlike(["full_name"], "50%")).toBe('full_name.ilike."*50\\\\%*"');
   });
 });
