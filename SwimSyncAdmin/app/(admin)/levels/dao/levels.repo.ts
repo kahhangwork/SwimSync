@@ -126,13 +126,22 @@ export function deleteSkill(skill: Skill) {
     .eq("id", skill.id);
 }
 
-export async function swapSkillOrder(level_id: string, a: Skill, b: Skill) {
-  const { count, error } = await supabase.from("tenant_level_skills")
-    .select("id", { count: "exact", head: true }).in("id", [a.id, b.id]);
-  if (error) return { error };
-  if (count !== 2) return { error: { message: "A skill was removed meanwhile" } };
-  return supabase.from("tenant_level_skills").upsert([
-    { id: a.id, level_id, label: a.label, sort_order: b.sort_order },
-    { id: b.id, level_id, label: b.label, sort_order: a.sort_order },
-  ]);
+const MOVED_MEANWHILE = { error: { message: "A skill was moved or removed meanwhile" } };
+
+export async function saveSkillOrder(skills: Skill[]) {
+  const { data: saved, error: readError } = await supabase.from("tenant_level_skills")
+    .select("id, sort_order").in("id", skills.map(skill => skill.id));
+  if (readError) return { error: readError };
+  if (!skills.every(skill => saved.some(row => row.id === skill.id && row.sort_order === skill.sort_order))) {
+    return MOVED_MEANWHILE;
+  }
+  for (const [index, skill] of skills.entries()) {
+    if (skill.sort_order === index + 1) continue;
+    const { data, error } = await supabase.from("tenant_level_skills")
+      .update({ sort_order: index + 1 })
+      .eq("id", skill.id).eq("sort_order", skill.sort_order).select("id");
+    if (error) return { error };
+    if (data.length !== 1) return MOVED_MEANWHILE;
+  }
+  return { error: null };
 }
