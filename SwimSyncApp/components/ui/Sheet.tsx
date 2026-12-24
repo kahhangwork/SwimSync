@@ -15,7 +15,7 @@ export function Sheet({
   children: React.ReactNode;
 }) {
   return (
-    <Modal visible transparent animationType="none" onRequestClose={onClose}>
+    <Modal visible transparent statusBarTranslucent animationType="none" onRequestClose={onClose}>
       <View className="flex-1 justify-end" accessibilityLabel={title}>
         <Pressable
           testID="sheet-veil"
