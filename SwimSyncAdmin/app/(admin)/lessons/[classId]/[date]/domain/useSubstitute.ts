@@ -3,6 +3,7 @@
 
 import { useRef, useState } from "react";
 import { personLabels } from "@/lib/personLabels";
+import { activeCoachesOn } from "@/lib/sessionRoster";
 import { assignSessionCoach } from "../dao/lessonDetail.rpc";
 import { deleteSessionCoach } from "../dao/lessonDetail.repo";
 import type { ClassInfo, CoachOpt } from "../types";
@@ -25,7 +26,7 @@ export function useSubstitute(input: {
   const excludedCoachId = termsCoachId ?? cls?.coach_id ?? null;
   const classCoachName = coaches.find((c) => c.id === excludedCoachId)?.name ?? "the class's coach";
   const labels = personLabels(coaches);
-  const substituteOptions = coaches.filter((c) => c.id !== excludedCoachId).map((c) => ({ id: c.id, name: labels.get(c.id) ?? c.name }));
+  const substituteOptions = activeCoachesOn(coaches, date).filter((c) => c.id !== excludedCoachId).map((c) => ({ id: c.id, name: labels.get(c.id) ?? c.name }));
 
   async function changeCover(action: "assign" | "remove", send: () => PromiseLike<{ error: { message: string } | null }>) {
     if (pending.current) return;

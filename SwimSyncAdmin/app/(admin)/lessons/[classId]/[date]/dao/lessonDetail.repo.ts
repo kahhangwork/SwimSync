@@ -142,7 +142,7 @@ export function loadLessonReads(classId: string, date: string) {
       .maybeSingle(),
     supabase.from("lesson_sessions").select("id, cancelled_at, cancellation_reason").eq("class_id", classId).eq("session_date", date).maybeSingle(),
     readList(() => readTableRows((from, to) => supabase.from("coaches")
-      .select("id, profiles(full_name, email)", { count: "exact" }).order("id").range(from, to), row => {
+      .select("id, disabled_at, profiles(full_name, email)", { count: "exact" }).order("id").range(from, to), row => {
       if (row.profiles !== null && typeof row.profiles?.full_name !== "string") incomplete();
       return checkedId(row.id);
     })),

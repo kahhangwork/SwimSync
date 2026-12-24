@@ -119,3 +119,7 @@ export function assignableClassShadows(
   const taken = new Set<string>([classCoachId, ...activeShadowCoachIds]);
   return coaches.filter((c) => !taken.has(c.id));
 }
+
+export function activeCoachesOn<T extends { disabledOn?: string }>(coaches: readonly T[], date: string): T[] {
+  return coaches.filter((c) => !c.disabledOn || date <= c.disabledOn);
+}

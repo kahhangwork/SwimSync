@@ -30,7 +30,7 @@ export type AbsenceNotice = { id: string; received_at: string };
 export type Notices = ReadonlyMap<string, AbsenceNotice>;
 export type Marks = Record<string, DbStatus | null>;
 
-export type CoachOpt = { id: string; name: string; email?: string | null };
+export type CoachOpt = { id: string; name: string; email?: string | null; disabledOn?: string };
 
 export type EligibleKid = {
   id: string;

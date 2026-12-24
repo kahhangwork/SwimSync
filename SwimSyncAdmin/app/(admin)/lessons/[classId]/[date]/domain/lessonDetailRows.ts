@@ -25,7 +25,7 @@ export function classInfoFrom(c: ClassReadRow): ClassInfo {
 
 export function coachListFrom(rows: CoachReadRow[]): CoachOpt[] {
   return rows
-    .map((x) => ({ id: x.id, name: x.profiles?.full_name ?? "Unknown coach", email: x.profiles?.email }))
+    .map((x) => ({ id: x.id, name: x.profiles?.full_name ?? "Unknown coach", email: x.profiles?.email, disabledOn: x.disabled_at ? toSgDate(x.disabled_at) : undefined }))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
