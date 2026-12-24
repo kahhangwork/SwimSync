@@ -79,7 +79,7 @@ const invoice = (school: string): CreatedInvoice => ({
   due_date: "2027-01-15",
   items: [{
     student_id: `child-${school}`, student_name: null, session_date: "2026-12-05",
-    class_title: "Sat Beginners", amount: 30,
+    class_title: "Sat Beginners", amount: 30, missed: false,
   }],
 });
 

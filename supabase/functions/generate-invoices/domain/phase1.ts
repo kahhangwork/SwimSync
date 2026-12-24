@@ -55,6 +55,11 @@ export async function readPhase1(
     repo.readParentStudentsIn(supabase, tenantBillableStudentIds),
     repo.readStudentNamesIn(supabase, tenantBillableStudentIds),
   ]);
+  const missedSessionIds = [...attendanceBySession.values()].flat()
+    .filter((a) => a.status === "absent").map((a) => a.lesson_session_id);
+  const chargedMisses = new Set(
+    (await repo.readChargedMissesIn(supabase, missedSessionIds)).map((d) => `${d.lesson_session_id}:${d.student_id}`)
+  );
   const parentStudentsByStudent = groupBy(allParentStudents, (ps) => ps.student_id);
   const studentNameById = new Map(allBilledStudents.map((s) => [s.id, s.full_name]));
 
@@ -69,5 +74,6 @@ export async function readPhase1(
     attendanceBySession,
     parentStudentsByStudent,
     studentNameById,
+    chargedMisses,
   };
 }

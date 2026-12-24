@@ -169,6 +169,12 @@ async function monthHasUnbilledLessons(
       }
     }
 
+    if ((attRows ?? []).some((a) => a.status === "absent")) {
+      const { data: misses, error: cErr } = await repo.readGuardChargedMisses(supabase, sessionIds);
+      if (cErr || !misses) throw new Error(cErr?.message ?? "missed lesson charges unreadable");
+      if (misses.length) return true;
+    }
+
     const attSet = new Set(
       (attRows ?? []).map((a) => `${a.lesson_session_id}:${a.student_id}`)
     );

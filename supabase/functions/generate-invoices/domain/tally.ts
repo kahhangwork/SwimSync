@@ -37,6 +37,7 @@ export function tallyClasses(input: TallyInput) {
     attendanceBySession,
     parentStudentsByStudent,
     studentNameById,
+    chargedMisses,
     tenantId,
     monthStart,
     monthEnd,
@@ -279,7 +280,8 @@ export function tallyClasses(input: TallyInput) {
     for (const ps of parentStudents ?? []) {
       for (const sessId of sessionIds) {
         const status = attByKey[`${sessId}:${ps.student_id}`];
-        if (status && BILLABLE.has(status)) {
+        const missed = status === "absent" && chargedMisses.has(`${sessId}:${ps.student_id}`);
+        if (status && (BILLABLE.has(status) || missed)) {
           let items = parentItems.get(ps.parent_id);
           if (!items) {
             items = [];

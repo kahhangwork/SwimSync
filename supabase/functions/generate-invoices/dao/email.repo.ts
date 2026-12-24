@@ -58,7 +58,7 @@ export function readStudentNames(supabase: Db, studentIds: string[]) {
 export function readInvoiceItemsFor(supabase: Db, rows: readonly { id: string }[]) {
   return supabase
     .from("invoice_items")
-    .select("invoice_id, student_id, student_name, session_date, class_title, amount")
+    .select("invoice_id, student_id, student_name, session_date, class_title, amount, attendance_status")
     .in("invoice_id", rows.map((r) => r.id as string));
 }
 

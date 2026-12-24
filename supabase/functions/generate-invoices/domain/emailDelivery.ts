@@ -212,6 +212,7 @@ async function emailInvoices(
             sessionDate: i.session_date,
             classTitle: i.class_title,
             amount: i.amount,
+            missed: i.missed,
           })),
         });
         const action = settleActionFor(r.outcome);
@@ -283,6 +284,7 @@ async function rebuildInvoices(
       session_date: it.session_date,
       class_title: it.class_title,
       amount: Number(it.amount),
+      missed: it.attendance_status === "absent",
     });
   }
   const invoices: CreatedInvoice[] = [];

@@ -59,12 +59,13 @@ Deno.serve(withCors(async (req) => {
       }
       tenantId = sessionTenant;
 
-      const [{ data: isMain }, { data: isPlatform }, { data: hasOps }] = await Promise.all([
+      const [{ data: isMain }, { data: isPlatform }, { data: hasOps }, { data: hasBilling }] = await Promise.all([
         rpc.coachIsMainOnSession(anon, lesson_session_id),
         rpc.isPlatformAdmin(anon),
         rpc.hasOperationsEdit(anon, tenantId),
+        rpc.hasBillingEdit(anon, tenantId),
       ]);
-      const isAdmin = isPlatform === true || hasOps === true;
+      const isAdmin = isPlatform === true || hasOps === true || hasBilling === true;
       if (
         !authorizeCreditNoteEmail("session", {
           isMainOnSession: isMain === true,

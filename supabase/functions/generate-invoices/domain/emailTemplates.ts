@@ -16,6 +16,7 @@ export type InvoiceEmailItem = {
   sessionDate: string;
   classTitle: string;
   amount: number;
+  missed?: boolean;
 };
 
 export type InvoiceEmailData = {
@@ -139,7 +140,7 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
                   i.classTitle
                 )}<span style="color:#6b6b6b;"> · ${escapeHtml(
         i.studentName
-      )}</span></td>
+      )}${i.missed ? " · Missed without notice" : ""}</span></td>
                 <td style="padding:8px 0;font-size:13px;color:#0a0a0a;border-bottom:1px solid #f0f0f0;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeHtml(
                   money(i.amount)
                 )}</td>

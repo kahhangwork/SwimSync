@@ -23,6 +23,7 @@ export type CreatedInvoiceItem = {
   session_date: string;
   class_title: string;
   amount: number;
+  missed: boolean;
 };
 
 export type CreatedInvoice = {

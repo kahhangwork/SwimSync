@@ -126,6 +126,19 @@ export function readAttendanceIn(supabase: Db, sessionIds: string[]) {
     );
 }
 
+export function readChargedMissesIn(supabase: Db, sessionIds: string[]) {
+  return readAllIn(
+      sessionIds,
+      (ids) =>
+        supabase
+          .from("absence_decisions")
+          .select("id, lesson_session_id, student_id", { count: "exact" })
+          .in("lesson_session_id", ids)
+          .eq("reason", "charged_adhoc"),
+      "absence_decisions"
+    );
+}
+
 export function readParentStudentsIn(supabase: Db, studentIds: string[]) {
   return readAllIn(
       studentIds,

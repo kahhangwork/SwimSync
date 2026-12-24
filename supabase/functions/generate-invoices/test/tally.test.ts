@@ -6,8 +6,8 @@ const CATEGORY = "cat-group";
 
 type TrialRates = NonNullable<TallyInput["trialRates"]>;
 
-function paidTrialItems(dates: string[], trialRates: TrialRates) {
-  const input: TallyInput = {
+function tallyInput(dates: string[], trialRates: TrialRates): TallyInput {
+  return {
     tenantId: "tenant-1",
     monthStart: "2026-12-01",
     monthEnd: "2026-12-31",
@@ -42,9 +42,12 @@ function paidTrialItems(dates: string[], trialRates: TrialRates) {
       id: `link-${d}`, parent_id: "parent-1", student_id: `child-${d}`,
     }]])),
     studentNameById: new Map(dates.map((d) => [`child-${d}`, `Child ${d}`])),
+    chargedMisses: new Set(),
   };
-  const { parentItems } = tallyClasses(input);
-  return parentItems.get("parent-1") ?? [];
+}
+
+function paidTrialItems(dates: string[], trialRates: TrialRates) {
+  return tallyClasses(tallyInput(dates, trialRates)).parentItems.get("parent-1") ?? [];
 }
 
 const paidTrialsOn = (dates: string[], trialRates: TrialRates) =>
@@ -80,4 +83,35 @@ Deno.test("price check: a paid trial names its class only when the class price w
     paidTrialItems(["2026-12-05", "2026-12-12"], [rate("2026-12-12", 18)]).map((i) => [i.amount, i.price_class_id]),
     [[30, CLASS_ID], [18, null]],
   );
+});
+
+function missItems(charged: string[]) {
+  const dates = ["2026-12-05", "2026-12-12", "2026-12-19", "2026-12-26"];
+  const { parentItems, unclaimedAttendance, classesComplete } = tallyClasses({
+    ...tallyInput(dates, []),
+    bookingsByClass: new Map(),
+    enrolmentsByClass: new Map([[CLASS_ID, dates.map((d) => ({
+      id: `enrol-${d}`, class_id: CLASS_ID, student_id: `child-${d}`,
+      enrolled_at: "2026-12-01", unenrolled_at: null, is_active: true,
+    }))]]) as unknown as TallyInput["enrolmentsByClass"],
+    attendanceBySession: new Map(dates.map((d) => [`session-${d}`, dates.map((k) => ({
+      id: `mark-${d}-${k}`, lesson_session_id: `session-${d}`, student_id: `child-${k}`, status: "absent" as const,
+    }))])),
+    chargedMisses: new Set(charged),
+  });
+  return {
+    items: (parentItems.get("parent-1") ?? []).map((i) => [i.session_date, i.student_id, i.attendance_status, i.amount]),
+    unclaimed: unclaimedAttendance.length,
+    classesComplete,
+  };
+}
+
+Deno.test("missed lesson: billed at the class price only where the database charged that child for that lesson", () => {
+  assertEquals(missItems(["session-2026-12-05:child-2026-12-05"]).items, [
+    ["2026-12-05", "child-2026-12-05", "absent", 30],
+  ]);
+});
+
+Deno.test("missed lesson: nothing is billed when no miss was charged", () => {
+  assertEquals(missItems([]), { items: [], unclaimed: 0, classesComplete: 1 });
 });

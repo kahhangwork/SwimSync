@@ -97,6 +97,12 @@ Deno.test("html: items are date-sorted (earliest first)", () => {
   assert(html.indexOf("5 Jul 2026") < html.indexOf("12 Jul 2026"));
 });
 
+Deno.test("html: a charged miss says so on its own line, and an attended lesson does not", () => {
+  const html = buildInvoiceEmailHtml({ ...sample, items: [{ ...sample.items[0], missed: true }, sample.items[1]] });
+  assertStringIncludes(html, "Ethan Tan · Missed without notice");
+  assertEquals(html.split("Missed without notice").length, 2);
+});
+
 Deno.test("html: net=0 shows 'fully covered by credit', no PayNow prompt", () => {
   const covered: InvoiceEmailData = { ...sample, gross: 75, credit: 75, net: 0 };
   const html = buildInvoiceEmailHtml(covered);

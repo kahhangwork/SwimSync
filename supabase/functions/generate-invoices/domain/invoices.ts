@@ -94,6 +94,7 @@ export async function writeInvoices(
         session_date: i.session_date,
         class_title: i.class_title,
         amount: i.amount,
+        missed: i.attendance_status === "absent",
       })),
     });
     log.push({
