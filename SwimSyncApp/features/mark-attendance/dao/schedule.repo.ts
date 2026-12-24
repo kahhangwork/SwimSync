@@ -6,7 +6,7 @@ import { ROW_LIMIT, CLASS_SELECT } from "../constants";
 type Coach = { id: string };
 
 export const fetchCoach = (session: { id: string }) =>
-  supabase.from("coaches").select("id").eq("profile_id", session.id).single();
+  supabase.from("coaches").select("id, tenant_id").eq("profile_id", session.id).single();
 
 export const fetchOwnedClasses = (coach: Coach) =>
   supabase
@@ -79,10 +79,11 @@ export const fetchNotices = (classIds: string[], rangeStart: string, rangeEnd: s
     .lte("session_date", rangeEnd)
     .limit(ROW_LIMIT);
 
-export const fetchHolidays = (rangeStart: string, rangeEnd: string) =>
+export const fetchHolidays = (coach: { tenant_id: string }, rangeStart: string, rangeEnd: string) =>
   supabase
     .from("tenant_public_holidays")
     .select("holiday_date, name")
+    .eq("tenant_id", coach.tenant_id)
     .gte("holiday_date", rangeStart)
     .lte("holiday_date", rangeEnd);
 

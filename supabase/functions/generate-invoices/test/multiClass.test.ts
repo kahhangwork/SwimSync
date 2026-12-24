@@ -84,6 +84,7 @@ Deno.test("multi-class parent: auto run defers the parent while any of their cla
     const { data: sealedEarly } = await s.db
       .from("billing_periods")
       .select("billing_month")
+      .eq("tenant_id", s.tenantId)
       .eq("billing_month", "2026-10")
       .maybeSingle();
     assertEquals(sealedEarly, null);
@@ -105,11 +106,11 @@ Deno.test("multi-class parent: auto run defers the parent while any of their cla
     const { data: sealed } = await s.db
       .from("billing_periods")
       .select("billing_month")
+      .eq("tenant_id", s.tenantId)
       .eq("billing_month", "2026-10")
       .maybeSingle();
     assert(sealed, "fully-marked auto run should seal the month");
   } finally {
-    await s.db.from("billing_periods").delete().eq("billing_month", "2026-10");
     await s.teardown();
   }
 });
