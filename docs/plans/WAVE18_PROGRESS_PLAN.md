@@ -169,23 +169,26 @@ Push notifications (listed in `BACKLOG.md`), AI rewriting, photos or video, emai
 - **Home's line can stay a moment** when the "seen" save is very slow. It goes at the next load.
 - **Lists stop at 1,000 children** for one coach or one school. No school is near that.
 - **Two admins saving the schedule in the same instant:** the last one wins. An ordinary clash is caught.
+- **A "seen" save that fails says nothing** to the parent. It is tried again at the next read.
+- **Write update opened again within a second of sending:** the coach's last words may be missing from the box. If the school changed that coach's rights in the same second, the note under the box is out of date until it is closed.
+- **Closing a child's drawer in the admin panel** drops an unsaved edit without asking, as the drawer's other forms do.
 
 ## Before it goes live
 Read these three functions on production. If one differs, something changed since the migration was written: stop and rebuild it. md5 of `pg_get_functiondef`: `merge_students` starts `5d38feec`, `lock_student_merge` `44367e4a`, `guard_tenant_columns` `338e1a14`.
 
 ## Gate before each commit joins
 **These four first. An unticked box stops it.**
-- [ ] A parent can't reach the coach's original words, an unshared or taken-back update, the old school's history or another family's child, by any route.
-- [ ] Saving grades, clearing one, promoting, deleting a level, merging and deleting a child all still work.
-- [ ] A merge, a school move or a deleted level never shows as an assessment or a promotion.
-- [ ] A failing timeline never hides what a parent owes, and never stops a coach marking.
+- [x] A parent can't reach the coach's original words, an unshared or taken-back update, the old school's history or another family's child, by any route.
+- [x] Saving grades, clearing one, promoting, deleting a level, merging and deleting a child all still work.
+- [x] A merge, a school move or a deleted level never shows as an assessment or a promotion.
+- [x] A failing timeline never hides what a parent owes, and never stops a coach marking.
 
 **Then:**
-- [ ] Every refusal is tested, and each test fails without the fix.
-- [ ] The agent wrote only its own files, and its browser tests passed on the exact commit I am joining.
-- [ ] Rewritten database functions are proven by diff, and match production before the push.
-- [ ] Every new admin save that changes a badge is in `lib/countChanges.ts`.
-- [ ] Types, both apps' tests, database tests and the billing tests twice all pass.
+- [x] Every refusal is tested, and each test fails without the fix.
+- [x] The agent wrote only its own files, and its browser tests passed on the exact commit I am joining.
+- [ ] Rewritten database functions are proven by diff (done), and match production before the push (just before going live).
+- [x] Every new admin save that changes a badge is in `lib/countChanges.ts`.
+- [x] Types, both apps' tests, database tests and the billing tests twice all pass.
 - [ ] The cut-off times are met, or Release 2 waits whole.
 
 ## Checks to keep afterwards
