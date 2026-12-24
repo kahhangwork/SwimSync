@@ -1891,3 +1891,6 @@ pick the month → **Generate Invoices** (no cron; a paused free project wouldn'
     test's own wording. It was fixed in the test only and [passed](https://github.com/kahhangwork/SwimSync/actions/runs/51518427764) on the shipped commit; the user approved going live without a second full run.
     [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51519726768) passed. No signed-in page was opened on production. **If the coach app ever goes back before v1.2.18, also run the DOWN file of `20261224000400`**: its Remove button
     needs that permission. Leave `20261224000500` in place, nothing in the old app needs it undone.
+189. **Badges after a save, Holidays search, and test tooling · v1.3.1 (§8.255, 2026-12-24).** No migration and no function: 248 on production, none pending. Both sites live at `7fb51e22` through pull request #38, checked by the commit in
+    each served bundle. The app's only change is a test setting. The pull request went red twice on one app test's 5-second limit, now 20. [14 chosen browser tests](https://github.com/kahhangwork/SwimSync/actions/runs/51521730434) passed on `be475e62`; no
+    full run, the 31 December one covers it. [Push CI](https://github.com/kahhangwork/SwimSync/actions/runs/51528629302) passed. Pages were opened signed out only.

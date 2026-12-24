@@ -1,6 +1,6 @@
 # SwimSync — Session Handover
 
-_Last updated: 2026-12-24 — **v1.3.0 is live: the new parent app and coach app, and only admins can remove a child.** December billing is next: full run on 31 Dec, then bill from 1 Jan. See §9._
+_Last updated: 2026-12-24 — **v1.3.1 is live: menu badges update after a save, and Holidays finds a typed day.** Two security gaps are now high priority. December billing is next: full run on 31 Dec, then bill from 1 Jan. See §9._
 
 _**One `_Previously_` line, maximum, and this block is 3 lines + 1** — the rule as of
 2026-08-10, when it had stacked five sessions deep and 138 lines. A dateline is a *third*
@@ -343,6 +343,13 @@ instead of describing the shape. The table moved out on 2026-08-10 at 21.5 KB �
 trigger was "~100 rows", which at August's row sizes would have meant a **100 KB** ledger
 inside a file read at the start of every session.
 
+## 8.255 (2026-12-24) — Four small fixes, and two security gaps put first
+
+**v1.3.1 is live** ([Deployment #189](docs/DEPLOYMENT.md)). Menu and tab badges count again after a save that can change them (PRD §5.2), and Holidays search takes a day as the table shows it (PRD §7.16).
+CI runs the admin tests a second time with React slowed down, and local scripts name their database container in full (`docs/TESTING.md`, `features/worktrees.md` #8). App tests now get 20 seconds each,
+because the first test in a file compiles its screen and went over 5 on GitHub.
+**Not checked:** no signed-in page was opened on the live site.
+
 ## 8.254 (2026-12-24) — The new parent and coach apps are live
 
 **v1.2.17, v1.2.18 and v1.3.0 went live** ([Deployments #186–188](docs/DEPLOYMENT.md)): the Expo update, the new coach app (Today, Week, Me), then the new parent app (Home, Lessons,
@@ -350,13 +357,6 @@ Payments, Account). Parents can say "Can't make it", admins can answer *Not rece
 Coaches' saves check parents' messages again. The test audit's admin browser gaps and engine gaps are closed. Decisions taken while building are in the
 two archived plans ([app](docs/plans/archive/APP_REDESIGN_BUILD_PLAN.md), [admin and database](docs/plans/archive/ADMIN_NOTICE_PAYMENTS_PLAN.md)); what was left open is in `BACKLOG.md`.
 **Not checked:** no signed-in page was opened on the live site.
-
-## 8.253 (2026-12-23) — Price and coach change separately, and a S$0 class stops billing
-
-**v1.2.16 is live** ([Deployment #185](docs/DEPLOYMENT.md)). The user wanted invoices and coach wages kept fully apart. Edit Class now has one Change button for price
-and one for coach (PRD §7.3). Generate makes no invoices while a class is still priced S$0 (PRD §7.7). Front desk sees class prices, and a way for it to read coach pay was
-closed (PRD, roles). The five database tests that couldn't fail are repaired. The gaps left on purpose are in `BACKLOG.md`; do
-*A price saved while invoices are being made can miss that run* first.
 
 ## 9. Next steps (pick with the user)
 
@@ -384,10 +384,12 @@ which mutate shared seed state — are in the same section.
 
 ### Next
 
-1. **Look at the live apps signed in**, as a parent and as a coach. Nobody has yet. To go back: v1.2.18 is `16eea866`; DEPLOYMENT #188 says when the database must go back too.
+1. **Sign in to the live admin panel** and press one thing that changes a badge, such as approving a parent request. v1.3.1 changed the connection every admin page uses, and it was checked live signed out only. To go back: v1.3.0 is `398f590e`, no database step.
 2. **31 December:** the approved full run on the exact live version, then the final checks in S1 below, then bill from 1 January.
 
 ### Can be picked up now
+
+**High priority (user, 2026-12-24): the two security gaps** at the top of `BACKLOG.md`'s build order. Both need a migration: live by 30 December, or after December is billed. Each needs the user's go-ahead.
 
 1. *A price saved while invoices are being made can miss that run* (**S**, `BACKLOG.md`). It touches billing, so it needs the user's go-ahead. Until it is built, don't change prices while Generate runs.
 

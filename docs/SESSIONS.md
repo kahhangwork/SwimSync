@@ -31,6 +31,7 @@ compressed after tracing each fact to a home. Measure CHARACTERS, not bytes:
 | # | Date | What shipped | Where its reasoning lives now |
 |---|---|---|---|
 | **8.251** | 2026-12-23 | Accounting's Invoices bar shows paid and outstanding, live as v1.2.15 | PRD §7.23 · DEPLOYMENT #184 |
+| **8.253** | 2026-12-23 | Price and coach change separately; a S$0 class stops billing, live as v1.2.16 | PRD §7.7 · DEPLOYMENT #185 |
 | **8.252** | 2026-12-23 | Test audit finished; class prices follow Pricing access, live as v1.2.13 | plans/TEST_AUDIT_ENGINE_BROWSER.md · TEST_AUDIT_DATABASE.md · DEPLOYMENT #182 |
 | **8.250** | 2026-12-23 | Admin billing pages match the mock-up, live as v1.2.14 | plans/archive/MATCH_MOCKUP_PLAN.md · DEPLOYMENT #183 |
 | **8.249** | 2026-12-23 | Admin pages outside billing match the mock-up, live as v1.2.12; Roles fixes as v1.2.11 | plans/archive/MATCH_MOCKUP_PLAN.md · DEPLOYMENT #180 · #181 |

@@ -65,6 +65,13 @@ dependencies, acceptance checks and one-at-a-time releases. Resume from HANDOVER
 The user accepts verified billing releases beyond the original December cutoff (2026-12-20).
 Check HANDOVER §9 for the outstanding conflict with the enforced freeze before shipping.
 
+#### High priority: two security gaps
+
+Put first by the user on 2026-12-24. Both need a migration, so each is live by 30 December or waits until December is billed. Building either still needs the user's go-ahead.
+
+1. *A child's active status can be changed outside the proper steps* (**S**): the wider of the two, because any parent could do it today.
+2. *A family that left a school can still order its packages through the database* (**S**): nobody can do it today, because no school with an ended membership has a package on sale.
+
 #### After December is billed
 
 The user has billed December and deleted `scripts/billing-freeze.txt`. This is an order, not a go: each step needs the user's word.
@@ -617,6 +624,8 @@ In the parent app a lesson someone else covered still shows the class's own coac
 **Notes:** a parent's account can't read who covered a lesson. Give it a narrow read of the name only, never pay.
 
 ### A family that left a school can still order its packages through the database — **S** `[2026-12-24]`
+**High priority: security** (user, 2026-12-24).
+
 The app no longer offers them, but the rule `parent_in_tenant()` accepts a membership that has ended.
 
 **Why:** a parent could pay a school they have left. Nobody can today: on 2026-12-24 no school with an ended membership had a package on sale.
@@ -624,6 +633,8 @@ The app no longer offers them, but the rule `parent_in_tenant()` accepts a membe
 **Notes:** other rules use the same function, so check each before narrowing it. Give packages their own check instead if one needs the old meaning.
 
 ### A child's active status can be changed outside the proper steps — **S** `[2026-12-24]`
+**High priority: security** (user, 2026-12-24).
+
 A parent, or whoever created the record, can change `is_active` and `assignment_status` on a child through the API. No screen does this.
 
 **Why:** the child would read as inactive while still in a class. Setting a child inactive is for admins only (user, 2026-12-24), and `set_students_active()` already refuses a coach.
