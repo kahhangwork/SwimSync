@@ -2,7 +2,7 @@
 
 import os from "node:os";
 import { execSync } from "node:child_process";
-import { launch, loginAdmin, appLoginDies as appLoginDiesOn, loginVerdictDetail, rowAction, rowActionCount, rowIn, ADMIN } from "./lib.mjs";
+import { launch, loginAdmin, appLoginDies as appLoginDiesOn, loginVerdictDetail, rowAction, rowActionCount, rowIn, onTop, ADMIN } from "./lib.mjs";
 
 const SHOT = process.env.SHOT_DIR ?? os.tmpdir();
 const shot = (n) => `${SHOT}/tenant-suspension-${n}`;
@@ -32,6 +32,19 @@ async function adminLoginDies(email) {
 
 const appLoginDies = (email) => appLoginDiesOn(page, email);
 
+const GONE = "e6aa0000-0000-0000-0000-0000000000e1";
+const KEEP = "e6aa0000-0000-0000-0000-0000000000e2";
+async function homeCards() {
+  const cards = onTop(page.locator('[data-testid^="child-card-"]'));
+  const shown = {};
+  for (const card of await cards.all()) {
+    const lines = (await card.innerText()).split("\n").map((line) => line.trim());
+    shown[(await card.getAttribute("data-testid")).replace("child-card-", "")] = lines;
+  }
+  return shown;
+}
+const cardSays = (lines, name, lane) => !!lines?.includes(name) && lines.some((line) => line.startsWith(`${lane}, `));
+
 const businesses = page.locator("[data-platform-card]")
   .filter({ has: page.getByRole("heading", { name: "Businesses", exact: true }) });
 const row = (text) => rowIn(businesses, text);
@@ -42,8 +55,10 @@ try {
     loginVerdictDetail(parentDied));
   await page.waitForTimeout(2500);
   let body = await page.evaluate(() => document.body.innerText);
+  let cards = await homeCards();
   check("control: the parent sees children of BOTH businesses",
-    /Gone/.test(body) && /Keep/.test(body) && body.includes("SuspendCov Gone Lane") && body.includes("SuspendCov Keep Lane"),
+    Object.keys(cards).length === 2 &&
+      cardSays(cards[GONE], "SuspendCov Gone", "SuspendCov Gone Lane") && cardSays(cards[KEEP], "SuspendCov Keep", "SuspendCov Keep Lane"),
     parentDied === null ? loginVerdictDetail(null) : body.slice(0, 400));
   await page.screenshot({ path: shot("01-parent-before.png"), fullPage: true });
 
@@ -84,11 +99,12 @@ try {
     loginVerdictDetail(parentDiedNow));
   await page.waitForTimeout(2500);
   body = await page.evaluate(() => document.body.innerText);
+  cards = await homeCards();
   check("…and still sees their child at the OTHER business",
-    body.includes("Keep Kid") && body.includes("SuspendCov Keep Lane"),
+    cardSays(cards[KEEP], "Keep Kid", "SuspendCov Keep Lane"),
     parentDiedNow === null ? loginVerdictDetail(null) : body.slice(0, 400));
   check("…and the suspended business's child is GONE (the dark half, in a browser)",
-    body.includes("SuspendCov Keep Lane") && !/Gone/.test(body), body.slice(0, 400));
+    !!cards[KEEP] && !cards[GONE] && !/Gone/.test(body), body.slice(0, 400));
   await page.screenshot({ path: shot("05-parent-during.png"), fullPage: true });
 
   await page.goto(`${ADMIN}/login`, { waitUntil: "domcontentloaded" });
