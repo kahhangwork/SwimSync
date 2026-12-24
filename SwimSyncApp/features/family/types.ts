@@ -9,7 +9,7 @@ export type School = {
   credit: number;
   missHours: number | null;
   lastMissHours: number | null;
-  referral: { code: string; discount: boolean; off: string | null; rewards: number | null } | null;
+  referral: { code: string; discount: boolean; onInvoices: boolean; off: string | null; rewards: number | null } | null;
 };
 
 export type ClassInfo = {
@@ -128,6 +128,7 @@ export type InvoiceDetail = {
   lines: InvoiceLine[];
   gross: number;
   packageApplied: number;
+  referralDiscount: number;
   creditApplied: number;
   adjustment: number;
   net: number;

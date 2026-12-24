@@ -94,6 +94,7 @@ export function invoicesOf(
       })),
       gross: Number(inv.gross_amount),
       packageApplied: Number(inv.package_applied),
+      referralDiscount: Number(inv.referral_discount),
       creditApplied: Number(inv.credit_applied),
       adjustment: Number(inv.balance_adjustment),
       net: Number(inv.net_amount),

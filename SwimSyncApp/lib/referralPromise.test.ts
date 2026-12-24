@@ -1,6 +1,6 @@
-import { canPromiseDiscount, everyPackageDiscounted } from "./referralPromise";
+import { discountedFirst, everyPackageDiscounted } from "./referralPromise";
 
-const school = { referral_enabled: true, referral_discount_type: "percent", referral_discount_value: 10 };
+const school = { referral_enabled: true, referral_discount_type: "percent", referral_discount_value: 10, referral_invoice_enabled: false, referral_invoice_discount_type: null as string | null, referral_invoice_discount_value: null as number | null };
 const ten = { lesson_count: 10, rate_per_lesson: 35 };
 const usual = { ...ten, referral_discount_type: null, referral_discount_value: null };
 const none = { ...ten, referral_discount_type: "amount", referral_discount_value: 0 };
@@ -23,9 +23,20 @@ it.each([
 it("promises nothing when the terms can't be read", async () => {
   const read = async <T,>(data: T | null, error: unknown = null) => ({ data, error });
   const down = { message: "down" };
-  expect(await canPromiseDiscount(read(school), read([usual]))).toBe(true);
-  expect(await canPromiseDiscount(read(school, down), read([usual]))).toBe(false);
-  expect(await canPromiseDiscount(read(school), read([usual], down))).toBe(false);
-  expect(await canPromiseDiscount(read(school), read<typeof usual[]>(null))).toBe(false);
-  expect(await canPromiseDiscount(Promise.reject(new TypeError("Failed to fetch")), read([usual]))).toBe(false);
+  expect(await discountedFirst(read(school), read([usual]))).toBe("first package");
+  expect(await discountedFirst(read(school, down), read([usual]))).toBeNull();
+  expect(await discountedFirst(read(school), read([usual], down))).toBeNull();
+  expect(await discountedFirst(read(school), read<typeof usual[]>(null))).toBeNull();
+  expect(await discountedFirst(Promise.reject(new TypeError("Failed to fetch")), read([usual]))).toBeNull();
+});
+
+it.each([
+  ["both", {}, [usual], "first package or monthly invoice"],
+  ["monthly invoices only", { referral_discount_type: null, referral_discount_value: null }, [usual], "first monthly invoice"],
+  ["no package on sale", {}, [], "first monthly invoice"],
+  ["that part off", { referral_invoice_enabled: false }, [usual], "first package"],
+  ["the whole programme off", { referral_enabled: false }, [usual], null],
+])("names the bill that is discounted: %s", async (_name, over, onSale, said) => {
+  const terms = { ...school, referral_invoice_enabled: true, referral_invoice_discount_type: "amount", referral_invoice_discount_value: 15, ...over };
+  expect(await discountedFirst(Promise.resolve({ data: terms, error: null }), Promise.resolve({ data: onSale, error: null }))).toBe(said);
 });

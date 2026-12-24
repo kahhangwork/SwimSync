@@ -955,6 +955,35 @@ describe("a child's page and Account", () => {
   });
 });
 
+describe("a school that discounts monthly invoices for a referral", () => {
+  const discounting = (value: number | null) => {
+    Object.assign(mockDb.rows.schools[0].tenants!, { referral_invoice_enabled: value !== null, referral_invoice_discount_type: value === null ? null : "amount", referral_invoice_discount_value: value });
+  };
+
+  it.each([
+    [null, "You both get S$20.00 off a package", "It comes off your next package."],
+    [15, "You both get S$20.00 off a package or S$15.00 off a monthly invoice", "It comes off your next package or monthly invoice."],
+  ])("Invite a friend says what both families get: %s", async (value, get, next) => {
+    discounting(value);
+    mockDb.rows.rewards = [{ tenant_id: SCHOOL, expires_at: null }];
+    await open(Payments);
+    press("Invite a friend");
+    await settle();
+    expect(screen.getAllByText(get).length).toBeGreaterThan(0);
+    expect(screen.getByText(new RegExp(next.replace(".", "\\.")))).toBeTruthy();
+  });
+
+  it("an invoice shows the discount between its lessons and what is left to pay", async () => {
+    const [first] = mockDb.rows.invoices;
+    Object.assign(first, { referral_discount: 15, net_amount: Number(first.gross_amount) - 15 });
+    mockParams.now = { invoice: first.id };
+    await open(Payments);
+    await settle();
+    expect(screen.getByText("Referral discount")).toBeTruthy();
+    expect(screen.getByText("−S$15.00")).toBeTruthy();
+  });
+});
+
 describe("a school that charges for a miss without notice", () => {
   const cost = (session_date: string, over: object = {}) => ({
     class_id: "stroke", session_date, cost: "adhoc", deadline: "2099-01-01T05:00:00+08:00", notice_hours: 4, told_in_time: null, ...over,

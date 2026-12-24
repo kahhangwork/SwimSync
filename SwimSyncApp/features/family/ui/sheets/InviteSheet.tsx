@@ -14,7 +14,7 @@ export function InviteSheet({ school, onClose }: { school: School; onClose: () =
   const referral = school.referral;
   if (!referral) return null;
   return (
-    <Sheet title="Invite a friend" sub={referral.off ? `You both get ${referral.off} a package` : school.name} onClose={onClose}>
+    <Sheet title="Invite a friend" sub={referral.off ? `You both get ${referral.off}` : school.name} onClose={onClose}>
       <Card className="mb-3.5 items-center">
         <Text className="text-app-sub text-ink-secondary">Your code</Text>
         <Text selectable className="text-app-title font-semibold text-ink">{referral.code}</Text>
@@ -24,7 +24,7 @@ export function InviteSheet({ school, onClose }: { school: School; onClose: () =
       {referral.rewards === null ? <Text className="mt-3.5 text-app-sub text-ink-secondary">Your rewards could not be loaded.</Text> : null}
       {referral.rewards ? (
         <Text className="mt-3.5 text-app-row text-ink">
-          You have {plural(referral.rewards, "reward")} waiting. {referral.rewards === 1 ? "It comes" : "One comes"} off your next package.
+          You have {plural(referral.rewards, "reward")} waiting. {referral.rewards === 1 ? "It comes" : "One comes"} off your next package{referral.onInvoices ? " or monthly invoice" : ""}.
         </Text>
       ) : null}
       {failed ? <View className="mt-3"><Problem text="The friends you invited could not be loaded." /></View> : null}

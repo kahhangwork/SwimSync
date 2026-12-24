@@ -30,7 +30,7 @@ const item = (id: string, date: string) => ({
 
 const invoice = (id: string, month: string, reference: string, dates: string[], over: object = {}) => ({
   id, tenant_id: SCHOOL, reference_number: reference, billing_month: month, gross_amount: 40 * dates.length, package_applied: 0,
-  credit_applied: 0, balance_adjustment: 0, net_amount: 40 * dates.length, status: "paid" as const, paid_at: null as string | null,
+  referral_discount: 0, credit_applied: 0, balance_adjustment: 0, net_amount: 40 * dates.length, status: "paid" as const, paid_at: null as string | null,
   paid_claimed_at: null as string | null, not_received_at: null as string | null, due_date: "2027-01-06", is_overdue: false,
   invoice_items: dates.map((d, i) => item(`${id}-${i}`, d)), ...over,
 });
@@ -78,6 +78,7 @@ export function sampleFamily(): FamilyRows {
         tenants: {
           display_name: "Splash Swim School", contact_phone: "+6561234567", referral_enabled: true,
           referral_discount_type: "amount", referral_discount_value: 20,
+          referral_invoice_enabled: false, referral_invoice_discount_type: null as string | null, referral_invoice_discount_value: null as number | null,
         },
       },
     ],

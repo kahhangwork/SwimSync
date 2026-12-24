@@ -183,7 +183,7 @@ export function PaymentsBody({ family: f, sheets, buy }: { family: Family; sheet
           <ListRow
             icon="gift"
             title="Invite a friend"
-            lines={[s.referral?.off ? `You both get ${s.referral.off} a package` : "Share your code", nameOf(s.id)]}
+            lines={[s.referral?.off ? `You both get ${s.referral.off}` : "Share your code", nameOf(s.id)]}
             last
             onPress={() => sheets.show({ kind: "invite", schoolId: s.id })}
           />

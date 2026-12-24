@@ -1,7 +1,7 @@
 import { summariseSkillProgress } from "@/lib/skillProgress";
 import { addDays } from "@/lib/scheduleWeek";
 import { formatSgd } from "@/lib/money";
-import { everyPackageDiscounted } from "@/lib/referralPromise";
+import { everyPackageDiscounted, invoicesDiscounted } from "@/lib/referralPromise";
 import type { Child, Family, School } from "../types";
 import type {
   ClaimRow, CreditRow, HolidayRow, InvoiceRow, MakeupRow, NoticeRow, PackageRow, ParentRow, PastRow, ProductRow,
@@ -58,6 +58,14 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | 
         (p.referral_discount_type === r.tenants?.referral_discount_type && Number(p.referral_discount_value) === Number(r.tenants.referral_discount_value))
     );
   const promised = (r: SchoolRow) => everyPackageDiscounted(r.tenants, products.filter((p) => p.tenant_id === r.tenant_id));
+  const whatYouGet = (r: SchoolRow) => {
+    if (!r.tenants || (promised(r) && !everyPackage(r))) return null;
+    const parts = [
+      promised(r) ? `${offOf(r.tenants.referral_discount_type, r.tenants.referral_discount_value)} a package` : "",
+      invoicesDiscounted(r.tenants) ? `${offOf(r.tenants.referral_invoice_discount_type, r.tenants.referral_invoice_discount_value)} a monthly invoice` : "",
+    ].filter(Boolean);
+    return parts.length > 0 ? parts.join(" or ") : null;
+  };
   const kept = rows.filter((r) => r.is_active || (credit.get(r.tenant_id) ?? 0) > 0 || named.has(r.tenant_id));
   return kept.map((r) => ({
     id: r.tenant_id,
@@ -71,8 +79,9 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | 
       r.is_active && r.referral_code && !r.referral_code_disabled_at
         ? {
             code: r.referral_code,
-            discount: promised(r),
-            off: r.tenants && promised(r) && everyPackage(r) ? offOf(r.tenants.referral_discount_type, r.tenants.referral_discount_value) : null,
+            discount: promised(r) || invoicesDiscounted(r.tenants),
+            onInvoices: invoicesDiscounted(r.tenants),
+            off: whatYouGet(r),
             rewards: !r.tenants?.referral_enabled ? 0 : !rewards ? null : rewards.filter((w) => w.tenant_id === r.tenant_id && (!w.expires_at || Date.parse(w.expires_at) > now)).length,
           }
         : null,

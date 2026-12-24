@@ -191,7 +191,7 @@ describe("lessons coming up", () => {
       r.schools[0].tenants = { ...r.schools[0].tenants!, referral_enabled: false };
       r.rewards = [{ tenant_id: SCHOOL, expires_at: null }];
     });
-    expect(f.schools[0].referral).toEqual({ code: "REF-ER4BU", discount: false, off: null, rewards: 0 });
+    expect(f.schools[0].referral).toEqual({ code: "REF-ER4BU", discount: false, onInvoices: false, off: null, rewards: 0 });
   });
 
   it("a discount is promised only when every package on sale gives one", () => {
@@ -413,7 +413,7 @@ describe("money", () => {
   });
 
   it("the invite promises an amount only when every package gives it", () => {
-    expect(build().schools[0].referral?.off).toBe("S$20.00 off");
+    expect(build().schools[0].referral?.off).toBe("S$20.00 off a package");
     expect(build((r) => { r.products[1].referral_discount_type = "amount"; r.products[1].referral_discount_value = 0; }).schools[0].referral?.off).toBeNull();
   });
 

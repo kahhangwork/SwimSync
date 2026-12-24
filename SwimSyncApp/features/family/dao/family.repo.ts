@@ -19,7 +19,7 @@ export const fetchSchools = (parentId: string) =>
   supabase
     .from("parent_tenants")
     .select(
-      "tenant_id, is_active, referral_code, referral_code_disabled_at, tenants(display_name, contact_phone, referral_enabled, referral_discount_type, referral_discount_value)"
+      "tenant_id, is_active, referral_code, referral_code_disabled_at, tenants(display_name, contact_phone, referral_enabled, referral_discount_type, referral_discount_value, referral_invoice_enabled, referral_invoice_discount_type, referral_invoice_discount_value)"
     )
     .eq("parent_id", parentId)
     .order("joined_at");
@@ -112,7 +112,7 @@ export const fetchInvoices = (parentId: string) =>
   supabase
     .from("invoices")
     .select(
-      "id, tenant_id, reference_number, billing_month, gross_amount, package_applied, credit_applied, balance_adjustment, net_amount, status, paid_at, paid_claimed_at, not_received_at, due_date, is_overdue, invoice_items(id, student_id, student_name, class_title, session_date, amount, attendance_status)"
+      "id, tenant_id, reference_number, billing_month, gross_amount, package_applied, referral_discount, credit_applied, balance_adjustment, net_amount, status, paid_at, paid_claimed_at, not_received_at, due_date, is_overdue, invoice_items(id, student_id, student_name, class_title, session_date, amount, attendance_status)"
     )
     .eq("parent_id", parentId)
     .order("billing_month", { ascending: false });
@@ -212,7 +212,7 @@ export const fetchSignupJoinCode = (session: Session) =>
 export const fetchReferralTerms = (tenantId: string) =>
   supabase
     .from("tenants")
-    .select("referral_enabled, referral_discount_type, referral_discount_value")
+    .select("referral_enabled, referral_discount_type, referral_discount_value, referral_invoice_enabled, referral_invoice_discount_type, referral_invoice_discount_value")
     .eq("id", tenantId)
     .single();
 

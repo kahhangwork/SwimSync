@@ -1,6 +1,11 @@
 type Discount = { referral_discount_type: string | null; referral_discount_value: number | null };
 export type OnSale = Discount & { lesson_count: number; rate_per_lesson: number };
-export type ReferralTerms = Discount & { referral_enabled: boolean };
+export type ReferralTerms = Discount & {
+  referral_enabled: boolean;
+  referral_invoice_enabled: boolean;
+  referral_invoice_discount_type: string | null;
+  referral_invoice_discount_value: number | null;
+};
 type Read<T> = PromiseLike<{ data: T | null; error: unknown }>;
 
 const hundredths = (n: number | null) => Math.round(Number(n ?? 0) * 100);
@@ -17,11 +22,20 @@ export function everyPackageDiscounted(school: ReferralTerms | null, onSale: rea
   return onSale.length > 0 && onSale.every((p) => reallyCheaper(p, p.referral_discount_type ? p : school));
 }
 
-export async function canPromiseDiscount(terms: Read<ReferralTerms>, onSale: Read<OnSale[]>): Promise<boolean> {
+export const invoicesDiscounted = (school: ReferralTerms | null): boolean =>
+  !!school?.referral_enabled && school.referral_invoice_enabled && school.referral_invoice_discount_type !== null &&
+  hundredths(school.referral_invoice_discount_value) > 0;
+
+export async function discountedFirst(terms: Read<ReferralTerms>, onSale: Read<OnSale[]>): Promise<string | null> {
   try {
     const [school, packages] = await Promise.all([terms, onSale]);
-    return !school.error && !packages.error && everyPackageDiscounted(school.data, packages.data ?? []);
+    if (school.error || packages.error) return null;
+    const bills = [
+      everyPackageDiscounted(school.data, packages.data ?? []) ? "package" : "",
+      invoicesDiscounted(school.data) ? "monthly invoice" : "",
+    ].filter(Boolean);
+    return bills.length > 0 ? `first ${bills.join(" or ")}` : null;
   } catch {
-    return false;
+    return null;
   }
 }

@@ -27,9 +27,9 @@ export function useInvite(schoolId: string) {
     };
   }, [schoolId]);
 
-  async function share(school: string, referral: { code: string; discount: boolean }) {
+  async function share(school: string, referral: { code: string; discount: boolean; onInvoices: boolean }) {
     try {
-      await Linking.openURL(buildWhatsAppUrl(buildReferralShareText(school, referral.code, referral.discount)));
+      await Linking.openURL(buildWhatsAppUrl(buildReferralShareText(school, referral.code, referral.discount, referral.onInvoices)));
     } catch {
       showToast("WhatsApp could not be opened. Copy the code instead.", "error");
     }

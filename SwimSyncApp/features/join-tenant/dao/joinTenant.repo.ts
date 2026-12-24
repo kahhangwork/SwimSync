@@ -3,7 +3,7 @@ import { supabase } from "@/lib/supabase";
 export const fetchReferralTerms = (tenantId: string) =>
   supabase
     .from("tenants")
-    .select("referral_enabled, referral_discount_type, referral_discount_value")
+    .select("referral_enabled, referral_discount_type, referral_discount_value, referral_invoice_enabled, referral_invoice_discount_type, referral_invoice_discount_value")
     .eq("id", tenantId)
     .single();
 

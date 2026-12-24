@@ -36,6 +36,7 @@ export function InvoiceSheet({ invoice: d, school, onClose }: { invoice: Invoice
       ))}
       {d.gross !== d.net ? <KeyValue name="Lessons" value={formatSgd(d.gross)} /> : null}
       {d.packageApplied > 0 ? <KeyValue name="Paid by package" value={minus(d.packageApplied)} /> : null}
+      {d.referralDiscount > 0 ? <KeyValue name="Referral discount" value={minus(d.referralDiscount)} /> : null}
       {d.creditApplied > 0 ? (
         <KeyValue
           name="Credit"
