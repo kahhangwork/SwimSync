@@ -2357,8 +2357,8 @@ removed on purpose, and a level is the coach's judgement.)*
 
 #### Progress updates and each child's timeline *(implemented 2026-12-24)*
 
-One timeline per child holds three things, newest first: **coach updates**, **assessment results** and **level changes**. Grades and levels are kept
-with their dates since v1.3.2, so nothing shows from before that. A day's grade changes are one entry, with the final grade of the day only.
+One timeline per child holds three things, newest first: **coach updates**, **assessment results** and **level changes**. Every grade and level
+change is kept since v1.3.2. From before that there is only the date a child's grades were last set. A day's grade changes are one entry, with the final grade of the day only.
 
 - **A coach writes** from **Students → the child → Write update**: one box that asks *What has improved, and what's next?*, up to 1,000 characters.
   A child's own class coaches can write. A shadow or a covering coach can read and not write.

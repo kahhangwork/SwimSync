@@ -2,7 +2,7 @@
 import os from "node:os";
 import path from "node:path";
 import {
-  launch, loginAdmin, loginExpo, gotoAuthed, openParent, openChildPage, tap, onTop, waitForAny, pollUntil, untilText,
+  launch, loginAdmin, loginExpo, gotoAuthed, openParent, openChildPage, tap, onTop, waitForAny, pollUntil,
   inSheet, sheet, rowIn, visibleText, sql, ADMIN, EXPO,
 } from "./lib.mjs";
 
@@ -45,10 +45,10 @@ const shown = (page, words) =>
   waitForAny(page.getByText(words, { exact: true }), { timeout: 15000 }).then(() => true, () => false);
 
 const answers = [];
-const reads = [];
-parent.page.on("response", (r) => {
-  if (!/\/rest\/v1\//.test(r.url()) || r.request().method() === "OPTIONS") return;
-  reads.push(r.text().then((body) => answers.push({ url: new URL(r.url()).pathname, body }), () => {}));
+await parent.page.route(/\/rest\/v1\//, async (route) => {
+  const got = await route.fetch().then(async (response) => ({ response, body: await response.text() }), () => null);
+  if (got) answers.push({ url: new URL(route.request().url()).pathname, body: got.body });
+  await (got ? route.fulfill(got) : route.abort()).catch(() => {});
 });
 
 async function write(page, child, words, button) {
@@ -64,11 +64,19 @@ async function write(page, child, words, button) {
   await box.fill(words);
   await tap(inSheet(page, button), button);
 }
+const progress = () => onTop(parent.page.getByTestId("child-progress"));
 async function parentReads(name) {
   await parent.page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
-  const page = await openChildPage(parent.page, name);
-  await untilText(parent.page, ["No updates yet.", "Coach ", "could not be loaded"], { visible: true });
-  return `${page}\n${await visibleText(parent.page)}`;
+  await openChildPage(parent.page, name);
+  await waitForAny(progress().getByTestId("timeline").or(progress().getByText("No updates yet.", { exact: true })));
+  return progress().innerText();
+}
+async function parentHome() {
+  const asked = parent.page.waitForResponse((r) => r.url().includes("/rpc/my_new_progress"), { timeout: 30000 });
+  await parent.page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
+  await asked;
+  await parent.page.waitForTimeout(1000);
+  return openParent(parent.page, "Home");
 }
 const newLine = (name) => onTop(parent.page.getByRole("button", { name: `New update for ${name}`, exact: true }));
 async function openQueue() {
@@ -93,7 +101,7 @@ try {
     (await shown(coach.page, "With the school")) && (await becomes(MIA, `waiting|${ROUGH}|none`)), saved(MIA));
 
   await loginExpo(parent.page, "progress-flow-parent@swimsync.test");
-  const homeBefore = await openParent(parent.page, "Home");
+  const homeBefore = await parentHome();
   const before = await parentReads("Mia");
   check("before the school checks it, the parent sees no update and no new-update line",
     before.includes("No updates yet.") && !before.includes("ROUGHWORDS") && !/New update for/.test(homeBefore), before);
@@ -113,13 +121,12 @@ try {
   await shot(parent.page, "parent-home");
   await tap(newLine("Mia"), "New update for Mia");
   const reads1 = await shown(parent.page, CHECKED);
-  const after = await visibleText(parent.page);
+  const after = await progress().innerText();
   await shot(parent.page, "parent-child");
   check("the parent reads the school's words, named as from the coach", reads1 && after.includes("Coach Finn Tideway") && !after.includes("ROUGHWORDS"), after);
   const seen = () => sql(`SELECT count(*) FROM progress_update_views v JOIN progress_updates u ON u.id = v.update_id WHERE u.student_id = '${MIA}'`);
   await pollUntil(() => seen() === "1", 15000);
-  await parent.page.goto(`${EXPO}/home`, { waitUntil: "domcontentloaded" });
-  const homeAfter = await openParent(parent.page, "Home");
+  const homeAfter = await parentHome();
   check("once read, the new-update line is gone", seen() === "1" && !/New update for/.test(homeAfter), homeAfter);
 
   await gotoAuthed(coach.page, `${EXPO}/students/${MIA}`);
@@ -154,7 +161,6 @@ try {
   check("nothing is left waiting for the school",
     (await admin.page.getByRole("article").count()) === 0 && sql(`SELECT count(*) FROM progress_updates WHERE tenant_id = '${TENANT}'`) === "2");
 
-  await Promise.all(reads);
   const timelines = answers.filter((a) => a.url.endsWith("/student_timeline"));
   check("PROOF the parent's answers were read: one of them holds the shared words", timelines.some((a) => a.body.includes(CHECKED)), `${answers.length} answers`);
   const leaks = answers.filter((a) => a.body.includes("ROUGHWORDS"));

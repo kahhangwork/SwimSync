@@ -611,6 +611,13 @@ roles. Do it before the co-admin hire if the owner builds such a role.
 
 ## Platform and reach
 
+### "Parent informed" shows the wrong time — **S** `[2026-12-24]`
+Pointing at **Parent informed** in the admin panel shows when the message arrived. The day is right, but the time is always the same.
+
+**Why:** a school that charges for late notice will rely on that time (Wave 17 B2).
+
+**Notes:** `formatSgStamp()` in `SwimSyncAdmin/lib/lessonDates.ts` cuts the stamp to a day before it formats, so an `hour` option has nothing to show (`components/ui/ParentInformed.tsx`). The stored time is right. The child's Swimming tab formats its own times, in `students/domain/progressTimeline.ts`. Fix it before B2.
+
 ### Help link to the guides — **S** `[2026-12-24]`
 **Help** in all three apps opens the guides: the parent app's Account tab opens `https://docs.swimsync.sg/parent/`, the coach app's Me tab `/coach/`, and the admin side menu `/admin/`.
 
