@@ -56,7 +56,7 @@ describe("lessons coming up", () => {
 
   it("a booking further ahead shows for a child with no class yet; a child in a class keeps to four weeks, with no gap in between", () => {
     const cls = sampleFamily().parent.parent_students[0].students!.student_class_enrolments[0].classes!;
-    const makeup = (student_id: string) => ({ student_id, session_date: "2027-02-13", category_id: "group", home: { price_per_lesson: 40 }, classes: cls });
+    const makeup = (student_id: string) => ({ student_id, session_date: "2027-02-13", category_id: "group", home_class_id: "fins", classes: cls });
     const f = build((r) => {
       r.parent.parent_students[1].students!.student_class_enrolments = [];
       r.packages[0].student_id = null;
@@ -117,25 +117,25 @@ describe("lessons coming up", () => {
   });
 
   it("a make-up in another class adds a lesson beside the child's own", () => {
-    const f = build((r) => r.makeups.push({ student_id: "ava", session_date: "2026-12-31", category_id: "group", home: { price_per_lesson: 45 }, classes: FINS }));
+    const f = build((r) => r.makeups.push({ student_id: "ava", session_date: "2026-12-31", category_id: "group", home_class_id: "stroke", classes: FINS }));
     expect(at(f, "ava:fins:2026-12-31")?.kind).toBe("makeup");
     expect(days(f, "ava")).toContain("2027-01-02");
   });
 
   it("a make-up costs what the child's own class costs, and its package cover is the one it was booked with", () => {
-    const cost = (home: { price_per_lesson: number } | null, category_id: string) => {
-      const f = build((r) => r.makeups.push({ student_id: "ava", session_date: "2026-12-31", category_id, home, classes: FINS }));
+    const cost = (home_class_id: string, category_id: string) => {
+      const f = build((r) => r.makeups.push({ student_id: "ava", session_date: "2026-12-31", category_id, home_class_id, classes: FINS }));
       return costText(at(f, "ava:fins:2026-12-31")!.cost!, f);
     };
-    expect(cost({ price_per_lesson: 45 }, "private")).toBe("S$45.00, on December's invoice");
-    expect(cost(null, "private")).toBe("Ask the school");
-    expect(cost(null, "group")).toBe("1 lesson from Ava's package");
+    expect(cost("stroke", "private")).toBe("S$45.00, on December's invoice");
+    expect(cost("a class this family may not read", "private")).toBe("Ask the school");
+    expect(cost("a class this family may not read", "group")).toBe("1 lesson from Ava's package");
   });
 
   it("a make-up in a class the child has since joined costs that class's own price", () => {
     const f = build((r) => {
       const ben = r.parent.parent_students[1].students!;
-      r.makeups.push({ student_id: ben.id, session_date: "2026-12-31", category_id: "private", home: { price_per_lesson: 35 }, classes: FINS });
+      r.makeups.push({ student_id: ben.id, session_date: "2026-12-31", category_id: "private", home_class_id: "stroke", classes: FINS });
     });
     expect(costText(at(f, "ben:fins:2026-12-31")!.cost!, f)).toBe("S$40.00, on December's invoice");
   });
@@ -145,14 +145,20 @@ describe("lessons coming up", () => {
       const ava = r.parent.parent_students[0].students!;
       const classes = { ...FINS, category_id: "private" };
       ava.student_class_enrolments.push({ ...ava.student_class_enrolments[0], classes });
-      r.makeups.push({ student_id: "ava", session_date: "2026-12-31", category_id: "group", home: { price_per_lesson: 35 }, classes });
+      r.makeups.push({ student_id: "ava", session_date: "2026-12-31", category_id: "group", home_class_id: "stroke", classes });
     });
     expect(at(f, "ava:fins:2026-12-31")!.cost!.from).toBe("package");
     expect(at(f, "ava:fins:2027-01-07")!.cost!.from).toBe("invoice");
   });
 
+  it("a past lesson names who taught it, even when it was not the class's own coach", () => {
+    const f = build((r) => { r.coaches = r.coaches.filter((c) => c.lesson_session_id !== "p2").map((c) => (c.lesson_session_id === "p1" ? { ...c, coach_name: "Priya Nair" } : c)); });
+    const coach = (id: string) => f.past.find((l) => l.sessionId === id)?.coach;
+    expect(["p1", "p2", "p3"].map(coach)).toEqual(["Coach Priya Nair", "Your coach", "Coach Daniel Lim"]);
+  });
+
   it("a class with no price yet is never shown as S$0.00", () => {
-    const f = build((r) => { r.parent.parent_students[1].students!.student_class_enrolments[0].classes = { ...FINS, price_per_lesson: 0 }; });
+    const f = build((r) => { r.prices[1].price_per_lesson = 0; });
     expect(costText(at(f, "ben:fins:2026-12-31")!.cost!, f)).toBe("Ask the school");
     expect(priceRows(f)[1]).toMatchObject({ name: "Ben, Little Fins", rate: null });
   });

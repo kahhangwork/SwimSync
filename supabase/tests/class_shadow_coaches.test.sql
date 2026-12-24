@@ -99,6 +99,7 @@ SELECT ls.id,'a4000000-0000-0000-0000-000000000001','present','a2000000-0000-000
     'a5000000-0000-0000-0000-000000000005');
 
 
+GRANT EXECUTE ON FUNCTION set_class_terms(uuid, text, day_of_week, time, time, text, numeric, uuid, date, boolean, text, uuid) TO authenticated;
 SET LOCAL ROLE authenticated;
 SET LOCAL "request.jwt.claims" TO '{"sub":"a2000000-0000-0000-0000-000000000001","role":"authenticated"}';
 

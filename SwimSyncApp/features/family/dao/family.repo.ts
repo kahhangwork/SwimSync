@@ -1,10 +1,10 @@
 import { supabase } from "@/lib/supabase";
-import type { DataOf, RlsNullable } from "@/lib/database.overrides";
+import type { DataOf } from "@/lib/database.overrides";
 
 type Session = { id: string };
 
 const CLASS =
-  "id, title, tenant_id, day_of_week, start_time, end_time, price_per_lesson, colour, category_id, is_active, locations(name, address, notes), coaches(profiles(full_name))";
+  "id, title, tenant_id, day_of_week, start_time, end_time, colour, category_id, is_active, locations(name, address, notes), coaches(profiles(full_name))";
 
 export const fetchParent = (session: Session) =>
   supabase
@@ -36,7 +36,7 @@ export const fetchMakeups = (ids: string[], from: string) =>
   supabase
     .from("makeup_bookings")
     .select(
-      `student_id, session_date, category_id, home:classes!makeup_bookings_home_class_id_fkey(price_per_lesson), classes!makeup_bookings_class_id_fkey(${CLASS})` as const
+      `student_id, session_date, category_id, home_class_id, classes!makeup_bookings_class_id_fkey(${CLASS})` as const
     )
     .in("student_id", ids)
     .is("cancelled_at", null)
@@ -72,7 +72,7 @@ export const fetchPastLessons = (ids: string[], today: string) =>
   supabase
     .from("lesson_sessions")
     .select(
-      "id, class_id, session_date, start_time, classes(title, colour, tenant_id, coaches(profiles(full_name))), attendance!inner(student_id, status)"
+      "id, class_id, session_date, start_time, classes(title, colour, tenant_id), attendance!inner(student_id, status)"
     )
     .in("attendance.student_id", ids)
     .lte("session_date", today)
@@ -203,7 +203,7 @@ export type StudentRow = NonNullable<ParentRow["parent_students"][number]["stude
 export type ClassRow = NonNullable<StudentRow["student_class_enrolments"][number]["classes"]>;
 export type SchoolRow = DataOf<typeof fetchSchools>[number];
 export type TrialRow = DataOf<typeof fetchTrials>[number];
-export type MakeupRow = RlsNullable<DataOf<typeof fetchMakeups>[number], "home">;
+export type MakeupRow = DataOf<typeof fetchMakeups>[number];
 export type NoticeRow = DataOf<typeof fetchNotices>[number];
 export type HolidayRow = DataOf<typeof fetchHolidays>[number];
 export type SessionRow = DataOf<typeof fetchSessions>[number];

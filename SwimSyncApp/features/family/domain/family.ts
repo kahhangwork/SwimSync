@@ -6,9 +6,9 @@ import type {
   ClaimRow, CreditRow, HolidayRow, InvoiceRow, MakeupRow, NoticeRow, PackageRow, ParentRow, PastRow, ProductRow,
   ProgressRow, RewardRow, ScaleRow, SchoolRow, SessionRow, StudentRow, TrialRow,
 } from "../dao/family.repo";
-import type { LiveBalanceRow } from "../dao/family.rpc";
+import type { ClassPriceRow, LessonCoachRow, LiveBalanceRow } from "../dao/family.rpc";
 import { callName, shortNames } from "./format";
-import { classesOf, firstDay, hasHadLessonDay, lastDay, pastLessons, unmarkedLessons, withCosts } from "./lessons";
+import { classesOf, firstDay, hasHadLessonDay, lastDay, pastLessons, unmarkedLessons, withCosts, type Prices } from "./lessons";
 import { billsOf, creditsOf, invoicesOf, issuedName, packsOf, paymentsOf, productsOf } from "./money";
 
 export type FamilyRows = {
@@ -20,6 +20,8 @@ export type FamilyRows = {
   holidays: HolidayRow[];
   sessions: SessionRow[];
   past: PastRow[];
+  coaches: LessonCoachRow[];
+  prices: ClassPriceRow[];
   pastLimit: number;
   scales: ScaleRow[];
   progress: ProgressRow[];
@@ -74,7 +76,7 @@ function schoolsOf(rows: SchoolRow[], parent: ParentRow, rewards: RewardRow[] | 
   }));
 }
 
-function childrenOf(rows: FamilyRows, names: Map<string, string>, today: string): Child[] {
+function childrenOf(rows: FamilyRows, names: Map<string, string>, prices: Prices, today: string): Child[] {
   return studentsOf(rows.parent)
     .map((s) => {
       const level = s.tenant_levels;
@@ -91,7 +93,7 @@ function childrenOf(rows: FamilyRows, names: Map<string, string>, today: string)
         dob: s.date_of_birth,
         active: s.is_active,
         hasHadLessonDay: hasHadLessonDay(s, today),
-        classes: s.is_active ? classesOf(s) : [],
+        classes: s.is_active ? classesOf(s, prices) : [],
         level: level ? { label: level.label, note: level.note, skills: summary.skills, done: summary.doneCount } : null,
       };
     })
@@ -102,12 +104,13 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
   const students = studentsOf(rows.parent);
   const names = shortNames(students, parentName);
   const packs = packsOf(rows.packages, rows.balances, names);
-  const past = pastLessons(rows.past, names);
+  const prices = new Map(rows.prices.map((p) => [p.class_id, Number(p.price_per_lesson)]));
+  const past = pastLessons(rows.past, names, new Map(rows.coaches.map((c) => [c.lesson_session_id, c.coach_name])));
   const pastCut = rows.past.length >= rows.pastLimit;
   const marked = new Set(rows.past.flatMap((s) => s.attendance.map((a) => `${a.student_id}:${s.class_id}:${s.session_date}`)));
   const oldest = pastCut ? addDays(rows.past[rows.past.length - 1].session_date, 1) : "";
   const from = [firstDay(today), oldest].sort()[1];
-  const unmarked = unmarkedLessons({ ...rows, students, names, marked, from: from < today ? from : today, today, nowMins });
+  const unmarked = unmarkedLessons({ ...rows, students, names, prices, marked, from: from < today ? from : today, today, nowMins });
   const upcoming = withCosts(unmarked, packs, lastDay(today)).filter((l) => !l.over);
   const billed = issuedName(students, names);
   const credits = creditsOf(rows.credits, billed);
@@ -117,7 +120,7 @@ export function familyOf(rows: FamilyRows, today: string, nowMins: number, paren
     parentCalled: callName(parentName, students.map((s) => s.full_name)),
     today,
     schools: schoolsOf(rows.schools, rows.parent, rows.rewards, rows.products, Date.parse(`${today}T00:00:00+08:00`) + nowMins * 60000, new Set([...rows.invoices, ...rows.packages].map((b) => b.tenant_id))),
-    children: childrenOf(rows, names, today),
+    children: childrenOf(rows, names, prices, today),
     upcoming,
     past,
     pastCut,

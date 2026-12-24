@@ -1,5 +1,5 @@
 import { supabase } from "@/lib/supabase";
-import { ilikeContains, orIlike } from "@/lib/tableSearch";
+import { orIlike } from "@/lib/tableSearch";
 import { readTableRows } from "@/lib/readTableRows";
 import type { DataOf, RlsNullable } from "@/lib/database.overrides";
 
@@ -74,7 +74,7 @@ export function searchFamilyMemberships(term: string) {
 export function searchStudents(term: string) {
   return readPlatformList(() => readTableRows((from, to) => supabase.from("students")
     .select("id, full_name, tenant_id, assignment_status, is_active", { count: "exact" })
-    .ilike("full_name", ilikeContains(term)).order("full_name").order("id").range(from, to), row => {
+    .or(orIlike(["full_name"], term)).order("full_name").order("id").range(from, to), row => {
     checkedId(row.tenant_id);
     if (typeof row.is_active !== "boolean" || typeof row.full_name !== "string" ||
       !["assigned", "unassigned"].includes(row.assignment_status)) throw new Error("Incomplete student details.");

@@ -1,7 +1,7 @@
 BEGIN;
 SELECT set_config('swimsync.now', '2026-09-15 00:30+08', true);
 CREATE EXTENSION IF NOT EXISTS pgtap;
-SELECT plan(48);
+SELECT plan(57);
 SELECT is(app_today(), '2026-09-15'::date, 'clock pinned');
 
 CREATE FUNCTION pg_temp.sid(n integer) RETURNS uuid LANGUAGE sql IMMUTABLE STRICT AS $$
@@ -153,6 +153,23 @@ SELECT pg_temp.as_user(10);
 SELECT ok(history_table(pg_temp.q('{"search":"77.77"}'))->'rows' @>
   '[{"old_value":{"price_per_lesson":66.66},"new_value":{"price_per_lesson":77.77,"class":{"price_per_lesson":77.77}}}]',
   'the owner still sees the class price in the history');
+RESET ROLE;
+INSERT INTO audit_log (id,tenant_id,actor_id,action,entity_type,entity_id,old_value,new_value,created_at)
+SELECT pg_temp.sid(3010+n),pg_temp.sid(1),pg_temp.sid(10),act,'Tenant',pg_temp.sid(1),was::jsonb,became::jsonb,app_now()
+FROM (VALUES (1,'holiday_voided',NULL,'{"d":1}'),(2,'holiday_restored','{"d":1}',NULL),(3,'substitute_assigned',NULL,'{"d":1}'),
+  (4,'substitute_changed','{"d":1}','{"d":2}'),(5,'substitute_removed','{"d":1}',NULL)) v(n,act,was,became);
+SET LOCAL ROLE authenticated;
+SELECT is((SELECT string_agg(item->>'value',', ' ORDER BY item->>'value') FROM jsonb_array_elements(history_table(pg_temp.q(),'what')->'rows') item),
+  'Changed Class, Changed ParentTenant, Created Tenant, Holiday restored, Holiday voided, Removed Tenant, Substitute assigned, Substitute changed, Substitute removed',
+  'the What filter offers the words the screen shows');
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q(jsonb_build_object('search',label))),'$.rows[*].id'),
+  jsonb_build_array(pg_temp.sid(3010+n)),'searching "'||label||'" finds that change only')
+FROM (VALUES (1,'Holiday voided'),(2,'holiday restored'),(3,'Substitute assigned'),(4,'Substitute changed'),(5,'Substitute removed')) v(n,label);
+SELECT is(jsonb_path_query_array(history_table(pg_temp.q('{"filters":{"what":["Holiday voided"]}}')),'$.rows[*].id'),
+  jsonb_build_array(pg_temp.sid(3011)),'and the filter picks it out');
+SELECT is(history_table(pg_temp.q('{"filters":{"what":["Created Tenant"]}}'))->>'total','1','which "Created Tenant" no longer does');
+SELECT ok((SELECT count(*)=0 FROM admin_tables.class_changes() WHERE admin_tables.holds_class_price(old_value,new_value))
+  AND (SELECT count(*)=1 FROM admin_tables.class_changes()),'class changes read for a role without Pricing hold no price');
 SELECT pg_temp.as_user(12);
 SELECT pg_temp.denied('Coach');
 SELECT pg_temp.as_user(13);
