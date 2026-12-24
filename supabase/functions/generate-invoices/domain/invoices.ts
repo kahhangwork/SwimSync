@@ -84,6 +84,7 @@ export async function writeInvoices(
       billing_month: billingMonth,
       gross,
       package: 0,
+      referral: Number(invoice.referral_discount),
       credit: Number(invoice.credit_applied),
       balance_adjustment: Number(invoice.balance_adjustment),
       net: Number(invoice.net_amount),
@@ -103,6 +104,7 @@ export async function writeInvoices(
       billing_month: billingMonth,
       gross,
       package: 0,
+      referral: Number(invoice.referral_discount),
       credit: Number(invoice.credit_applied),
       net: Number(invoice.net_amount),
     });

@@ -45,6 +45,8 @@ export type ReferralRewardEmailData = {
   logoUrl?: string | null;
   discountType: "percent" | "amount" | null;
   discountValue: number | null;
+  invoiceDiscountType?: "percent" | "amount" | null;
+  invoiceDiscountValue?: number | null;
   expiresOn?: string | null;
 };
 
@@ -256,20 +258,27 @@ export function discountPhrase(
   return "a discount off";
 }
 
+const onInvoices = (d: ReferralRewardEmailData) => !!d.invoiceDiscountType && !!d.invoiceDiscountValue;
+
 export function buildReferralRewardSubject(d: ReferralRewardEmailData): string {
+  if (onInvoices(d)) return `You've earned a discount at ${d.businessName}`;
   return `You've earned ${discountPhrase(d.discountType, d.discountValue)} your next ${d.businessName} package`;
 }
 
 export function buildReferralRewardHtml(d: ReferralRewardEmailData): string {
   const phrase = discountPhrase(d.discountType, d.discountValue);
+  const both = onInvoices(d);
+  const packagePart = d.discountType && d.discountValue ? `<strong>${escapeHtml(phrase)}</strong> your next package` : "";
+  const invoicePart = both ? `<strong>${escapeHtml(discountPhrase(d.invoiceDiscountType!, d.invoiceDiscountValue!))}</strong> your next monthly invoice` : "";
+  const earned = both ? [packagePart, invoicePart].filter(Boolean).join(" or ") : `<strong>${escapeHtml(phrase)}</strong> your next package`;
   return shell(
     d.businessName,
     d.logoUrl,
     `<h1 style="margin:0 0 12px;font-size:24px;font-weight:600;line-height:1.2;letter-spacing:-0.02em;color:#0a0a0a;">Thanks for the referral 🎉</h1>
      <p style="margin:0 0 16px;font-size:14px;line-height:1.5;color:#525252;">
        Good news — a family you referred to ${escapeHtml(d.businessName)} has
-       started their first package. As a thank-you, you've earned
-       <strong>${escapeHtml(phrase)}</strong> your next package.
+       ${both ? "made their first payment" : "started their first package"}. As a thank-you, you've earned
+       ${earned}.
      </p>
      ${
        d.expiresOn
@@ -279,8 +288,12 @@ export function buildReferralRewardHtml(d: ReferralRewardEmailData): string {
          : ""
      }
      <p style="margin:0;font-size:14px;line-height:1.5;color:#525252;">
-       The discount is applied automatically to your next package —
-       ${escapeHtml(d.businessName)} will sort it out when you renew.
+       ${
+         both
+           ? "The discount comes off by itself. If you have package lessons left, it waits for your next package."
+           : `The discount is applied automatically to your next package —
+       ${escapeHtml(d.businessName)} will sort it out when you renew.`
+       }
      </p>`
   );
 }

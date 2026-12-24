@@ -73,7 +73,7 @@ const invoice = (school: string): CreatedInvoice => ({
   billing_month: "2026-12",
   gross: 30,
   package: 0,
-  credit: 0,
+  credit: 0, referral: 0,
   balance_adjustment: 0,
   net: 30,
   due_date: "2027-01-15",

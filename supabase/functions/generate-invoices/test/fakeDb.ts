@@ -9,6 +9,11 @@ export const FAKE_URL = "http://fake-db.invalid";
 export const SERVICE_KEY = "service-key";
 
 function matches(row: Row, column: string, condition: string): boolean {
+  if (column.includes(".")) {
+    const [table, ...rest] = column.split(".");
+    if (!row[table] || typeof row[table] !== "object" || Array.isArray(row[table])) throw new Error(`fakeDb: ${table} is not one linked row`);
+    return matches(row[table] as Row, rest.join("."), condition);
+  }
   const dot = condition.indexOf(".");
   const op = condition.slice(0, dot);
   const value = condition.slice(dot + 1);

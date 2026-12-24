@@ -181,10 +181,10 @@ async function whoGetsThrough(send: (token: string) => ReturnType<typeof call>):
   return allowed;
 }
 
-Deno.test("credit-note-emails: a marked lesson may be sent by its main coach, Operations or the platform admin", async () => {
+Deno.test("credit-note-emails: a marked lesson may be sent by its main coach, Operations, Billing or the platform admin", async () => {
   assertEquals(
     await whoGetsThrough((token) => creditNoteEmail(token, { lesson_session_id: "session-a" })),
-    ["main-coach", "ops-a", "platform"],
+    ["main-coach", "ops-a", "billing-a", "platform"],
   );
 });
 
@@ -231,8 +231,8 @@ const packageEmail = (token: string | undefined, body: unknown, over: Record<str
     tables: {
       parent_packages: [packageRow(over)],
       referral_rewards: [{
-        id: "reward-a", tenant_id: "tenant-a", parent_id: "parent-a", expires_at: null, parents: PARENT,
-        tenants: { ...SCHOOL, referral_discount_type: "percent", referral_discount_value: 10 },
+        id: "reward-a", kind: "referrer", referrals: { converted_invoice_id: "invoice-a" }, tenant_id: "tenant-a", parent_id: "parent-a", expires_at: null, parents: PARENT,
+        tenants: { ...SCHOOL, referral_discount_type: "percent", referral_discount_value: 10, referral_enabled: true, referral_invoice_enabled: true, referral_invoice_discount_type: "amount", referral_invoice_discount_value: 15 },
       }],
       profiles: Object.keys(STAFF).map((token) => ({
         id: `profile-${token}`,
@@ -271,6 +271,18 @@ Deno.test("package-emails: a referral reward goes out from that school's Package
     await whoGetsThrough((token) => packageEmail(token, { type: "referral_reward", reward_id: "reward-a" })),
     ["packages-a", "platform"],
   );
+});
+
+Deno.test("package-emails: a reward earned by paying an invoice goes out from that school's Billing admin or the platform admin", async () => {
+  assertEquals(
+    await whoGetsThrough((token) => packageEmail(token, { type: "referral_reward", invoice_id: "invoice-a" })),
+    ["billing-a", "platform"],
+  );
+});
+
+Deno.test("package-emails: an invoice that earned nobody a reward is not a failure", async () => {
+  const r = await packageEmail("billing-a", { type: "referral_reward", invoice_id: "invoice-z" });
+  assertEquals([r.status, r.body, r.sent], [200, { sent: false, reason: "no reward earned" }, []]);
 });
 
 Deno.test("package-emails: signed out, malformed and unknown requests send nothing", async () => {

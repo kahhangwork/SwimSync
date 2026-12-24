@@ -26,6 +26,7 @@ export type InvoiceEmailData = {
   billingMonth: string;
   gross: number;
   packageApplied?: number;
+  referralDiscount?: number;
   credit: number;
   balanceAdjustment?: number;
   net: number;
@@ -159,6 +160,17 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
               </tr>`
       : "";
 
+  const referralRow =
+    (data.referralDiscount ?? 0) > 0
+      ? `
+              <tr>
+                <td colspan="2" style="${LABEL_TD}">Referral discount</td>
+                <td style="${MONEY_TD}">−${escapeHtml(
+                  money(data.referralDiscount ?? 0)
+                )}</td>
+              </tr>`
+      : "";
+
   const creditRow =
     data.credit > 0
       ? `
@@ -181,12 +193,12 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
               </tr>`
       : "";
 
-  const coveredBy =
-    (data.packageApplied ?? 0) > 0 && data.credit > 0
-      ? "your lesson package and credit balance"
-      : (data.packageApplied ?? 0) > 0
-        ? "your lesson package"
-        : "your credit balance";
+  const covers = [
+    (data.packageApplied ?? 0) > 0 ? "lesson package" : "",
+    (data.referralDiscount ?? 0) > 0 ? "referral discount" : "",
+    data.credit > 0 ? "credit balance" : "",
+  ].filter(Boolean);
+  const coveredBy = `your ${covers.join(", ").replace(/, ([^,]*)$/, " and $1") || "credit balance"}`;
   const payBlock = fullyCovered
     ? `<p style="margin:0 0 8px;font-size:14px;line-height:1.5;color:#525252;">
               This invoice is <strong style="color:#0a0a0a;">fully covered by ${coveredBy}</strong> — there's nothing to pay. You can view the details in the app.
@@ -237,7 +249,7 @@ export function buildInvoiceEmailHtml(data: InvoiceEmailData): string {
                 <td style="padding:10px 0 6px;font-size:13px;color:#0a0a0a;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;">${escapeHtml(
                   money(data.gross)
                 )}</td>
-              </tr>${packageRow}${creditRow}${adjustmentRow}
+              </tr>${packageRow}${referralRow}${creditRow}${adjustmentRow}
               <tr>
                 <td colspan="2" style="padding:8px 0;font-size:16px;font-weight:600;color:#0a0a0a;text-align:right;border-top:1px solid #e5e5e5;">Amount due</td>
                 <td style="padding:8px 0;font-size:16px;font-weight:600;color:#0a0a0a;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;border-top:1px solid #e5e5e5;">${escapeHtml(

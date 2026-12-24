@@ -5,7 +5,7 @@ import type { CallerDb, ServiceDb } from "../_shared/clientBrands.ts";
 import { withCors } from "../_shared/cors.ts";
 import * as repo from "./dao/packageEmails.repo.ts";
 import { getCallerUser } from "./dao/packageEmails.rpc.ts";
-import { packagesAdmin } from "./domain/packagesAdmin.ts";
+import { areaAdmin } from "./domain/areaAdmin.ts";
 import {
   authorizePackageEmail,
   buildReferralRewardHtml,
@@ -31,12 +31,12 @@ Deno.serve(withCors(async (req) => {
 
   try {
     const body = await req.json().catch(() => ({}));
-    const { type, package_id, reward_id } = body;
+    const { type, package_id, reward_id, invoice_id } = body;
     if (
       (type !== "requested" && type !== "confirmed" && type !== "offered" &&
         type !== "referral_reward") ||
       (type === "referral_reward"
-        ? typeof reward_id !== "string"
+        ? typeof (invoice_id ?? reward_id) !== "string"
         : typeof package_id !== "string")
     ) {
       return respond({ sent: false, reason: "bad request" }, 400);
@@ -58,10 +58,14 @@ Deno.serve(withCors(async (req) => {
     ) as ServiceDb;
 
     if (type === "referral_reward") {
-      const { data: reward } = await repo.readReferralReward(svc, reward_id);
+      const { data: reward, error: rewardError } = invoice_id
+        ? await repo.readRewardEarnedBy(svc, invoice_id)
+        : await repo.readReferralReward(svc, reward_id);
+      if (rewardError) return respond({ sent: false, reason: "reward not readable" }, 500);
+      if (!reward && invoice_id) return respond({ sent: false, reason: "no reward earned" });
       if (!reward) return respond({ sent: false, reason: "not found" }, 404);
 
-      const isAdmin = await packagesAdmin(anon, reward.tenant_id as string);
+      const isAdmin = await areaAdmin(anon, reward.tenant_id as string, invoice_id ? "billing" : "packages");
       if (
         !authorizePackageEmail(
           "referral_reward",
@@ -93,7 +97,7 @@ Deno.serve(withCors(async (req) => {
     let isAdminOfTenant = false;
     let profileTenantId: string | null = null;
     if (type === "offered") {
-      const isAdmin = await packagesAdmin(anon, pkg.tenant_id as string);
+      const isAdmin = await areaAdmin(anon, pkg.tenant_id as string, "packages");
       isAdminOfTenant = isAdmin === true;
     } else if (type === "confirmed") {
       const { data: callerProfile } = await repo.readCallerTenant(svc, caller);

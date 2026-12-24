@@ -33,6 +33,7 @@ export type CreatedInvoice = {
   billing_month: string;
   gross: number;
   package: number;
+  referral: number;
   credit: number;
   balance_adjustment: number;
   net: number;

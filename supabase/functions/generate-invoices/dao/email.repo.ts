@@ -6,7 +6,7 @@ import { BLOCKED_NOTICE_KEY } from "../constants.ts";
 type Db = SupabaseClient<Database>;
 
 export const INVOICE_EMAIL_SELECT =
-  "id, parent_id, tenant_id, billing_month, gross_amount, package_applied, credit_applied, balance_adjustment, net_amount, due_date";
+  "id, parent_id, tenant_id, billing_month, gross_amount, package_applied, referral_discount, credit_applied, balance_adjustment, net_amount, due_date";
 
 export type InvoiceEmailRow = {
   id: string;
@@ -15,6 +15,7 @@ export type InvoiceEmailRow = {
   billing_month: string;
   gross_amount: number;
   package_applied: number;
+  referral_discount: number;
   credit_applied: number;
   balance_adjustment: number | null;
   net_amount: number;

@@ -111,6 +111,21 @@ Deno.test("html: net=0 shows 'fully covered by credit', no PayNow prompt", () =>
   assertStringIncludes(html, "Credit applied");
 });
 
+Deno.test("html: a referral discount has its own line, and only when there is one", () => {
+  const html = buildInvoiceEmailHtml({ ...sample, referralDiscount: 20, net: 55 });
+  assertStringIncludes(html, "Referral discount");
+  assertStringIncludes(html, "−S$20.00");
+  assert(!buildInvoiceEmailHtml(sample).includes("Referral discount"));
+});
+
+Deno.test("html: a fully covered invoice names everything that covered it", () => {
+  const said = (over: Partial<InvoiceEmailData>) => /fully covered by ([^<]*)</.exec(buildInvoiceEmailHtml({ ...sample, credit: 0, net: 0, ...over }))?.[1];
+  assertEquals(said({ referralDiscount: 75 }), "your referral discount");
+  assertEquals(said({ referralDiscount: 20, credit: 55 }), "your referral discount and credit balance");
+  assertEquals(said({ packageApplied: 20, credit: 55 }), "your lesson package and credit balance");
+  assertEquals(said({ packageApplied: 10, referralDiscount: 10, credit: 55 }), "your lesson package, referral discount and credit balance");
+});
+
 Deno.test("html: a payable invoice says 'Please pay by <due date>'", () => {
   const html = buildInvoiceEmailHtml({ ...sample, dueDate: "2026-11-26" });
   assertStringIncludes(html, "Please pay by");
