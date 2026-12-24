@@ -640,7 +640,7 @@ SwimSync generates invoices for a month only **after that month has ended**, so 
 
 *(implemented)* The original spec said the **1st** of the following month. The automatic
 run now waits until a **configurable day** of the following month — the business's own run day
-(`tenants.invoice_run_day`, edited on Settings → Invoices and PayNow), **default the 7th**. The 1st proved too early in practice: the month's final lessons are
+(`tenants.invoice_run_day`, shown but locked on Settings → Invoices and PayNow until automatic billing exists), **default the 7th**. The 1st proved too early in practice: the month's final lessons are
 often still unmarked, and a lesson marked *after* the invoice exists can never be added to
 it (§11.6), so billing on the 1st converts a fixable gap into a permanent underbill. A
 **manual** run ignores the run day entirely — the superadmin generating on demand is an
