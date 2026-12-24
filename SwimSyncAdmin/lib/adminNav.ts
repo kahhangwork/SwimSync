@@ -33,6 +33,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/trials",       label: "Trials",            scope: "tenant",   area: "operations" },
   { href: "/unassigned",   label: "No class yet",      scope: "tenant",   area: "operations" },
   { href: "/claims",       label: "Parent requests",   scope: "tenant",   area: "operations" },
+  { href: "/progress",     label: "Progress updates",  scope: "tenant",   area: "operations" },
   { href: "/classes",      label: "Classes",           scope: "tenant",   area: "operations" },
   { href: "/assessment",   label: "Assessment",        scope: "tenant",   area: "operations" },
   { href: "/overview",     label: "Overview",          scope: "tenant",   area: "billing" },
@@ -52,6 +53,7 @@ export const NAV: readonly NavItem[] = [
   { href: "/levels",       label: "Levels and grades", scope: "tenant",   area: "operations" },
   { href: "/settings/setup", label: "Setup checklist",        scope: "tenant", area: null },
   { href: "/settings/class-types", label: "Class types",      scope: "tenant", area: "operations" },
+  { href: "/settings/progress", label: "Update schedule",     scope: "tenant", area: "operations" },
   { href: "/settings/packages", label: "Packages for sale",   scope: "tenant", area: "packages" },
   { href: "/settings/invoices", label: "Invoices and PayNow", scope: "tenant", area: "billing" },
   { href: "/settings/coach-pay", label: "Coach pay rules",    scope: "tenant", area: "wages" },
@@ -101,12 +103,12 @@ export type NavSection = {
 export const NAV_SECTIONS: readonly NavSection[] = [
   { id: "home",     label: "Home",     icon: Home,         hrefs: ["/dashboard"] },
   { id: "schedule", label: "Schedule", icon: CalendarDays, hrefs: ["/calendar", "/lessons", "/makeups", "/substitutes", "/holidays"] },
-  { id: "students", label: "Students", icon: Users,        hrefs: ["/students", "/parents", "/trials", "/unassigned", "/claims", "/referrals"] },
+  { id: "students", label: "Students", icon: Users,        hrefs: ["/students", "/parents", "/trials", "/unassigned", "/claims", "/progress", "/referrals"] },
   { id: "classes",  label: "Classes",  icon: Layers,       hrefs: ["/classes", "/assessment"] },
   { id: "billing",  label: "Billing",  icon: Receipt,      hrefs: ["/overview", "/invoices", "/packages"] },
   { id: "team",     label: "Team",     icon: UserCog,      hrefs: ["/coaches", "/wages"] },
   { id: "reports",  label: "Reports",  icon: BarChart3,    hrefs: ["/accounting", "/attendance", "/history"] },
-  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/settings/setup", "/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/invoices", "/settings/packages", "/settings/coach-pay", "/settings/referrals"] },
+  { id: "settings", label: "Settings", icon: Settings,     hrefs: ["/settings/setup", "/business", "/admins", "/roles", "/settings/class-types", "/locations", "/levels", "/settings/progress", "/settings/invoices", "/settings/packages", "/settings/coach-pay", "/settings/referrals"] },
   { id: "platform", label: "Platform", icon: Globe,        hrefs: ["/platform"] },
 ];
 
@@ -114,6 +116,7 @@ export const SETTINGS_FOR: Readonly<Record<string, string>> = {
   "/trials": "/settings/class-types",
   "/classes": "/settings/class-types",
   "/assessment": "/levels",
+  "/progress": "/settings/progress",
   "/holidays": "/settings/packages",
   "/packages": "/settings/packages",
   "/overview": "/settings/invoices",

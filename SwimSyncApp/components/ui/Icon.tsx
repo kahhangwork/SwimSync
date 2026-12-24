@@ -27,6 +27,9 @@ const GLYPH = {
   chat: "message-circle",
   plus: "plus",
   save: "download",
+  people: "users",
+  up: "arrow-up",
+  flag: "flag",
 } as const;
 
 export type IconName = keyof typeof GLYPH;

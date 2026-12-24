@@ -14,6 +14,7 @@ export const SETTINGS_INDEX: Record<string, { group: string; find: string }> = {
   "/settings/class-types": { group: "Teaching", find: "category categories max students capacity trial price default package" },
   "/locations": { group: "Teaching", find: "pool address venue" },
   "/levels": { group: "Teaching", find: "skills grading scale" },
+  "/settings/progress": { group: "Teaching", find: "progress coach how often every weeks months reminder" },
   "/settings/packages": { group: "Money", find: "running low expiry end date product price lessons default holiday extension" },
   "/settings/invoices": { group: "Money", find: "uen mobile qr automatic billing day days to pay overdue" },
   "/settings/coach-pay": { group: "Money", find: "wages payroll rain pay day" },

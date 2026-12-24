@@ -58,6 +58,7 @@ export function NavCountsProvider({ children }: { children: React.ReactNode }) {
         .then(({ count, error }) => (error ? null : count ?? 0))
     );
     void load("/unassigned", fetchNoClassYetCount);
+    void load("/progress", () => supabase.rpc("progress_review_count").then(({ data, error }) => (error ? null : data ?? 0)));
     return () => {
       stale = true;
     };

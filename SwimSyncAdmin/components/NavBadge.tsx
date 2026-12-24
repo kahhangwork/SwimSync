@@ -8,6 +8,9 @@ function badgeTitle(href: string, count: number): string {
   if (href === "/claims") {
     return `${count} parent${count === 1 ? " is" : "s are"} waiting — they cannot add that child until you decide`;
   }
+  if (href === "/progress") {
+    return `${count} progress update${count === 1 ? "" : "s"} to check before parents see ${count === 1 ? "it" : "them"}`;
+  }
   if (href === "/lessons") {
     return `${count} lesson${count === 1 ? "" : "s"} below today still need${count === 1 ? "s" : ""} marking`;
   }

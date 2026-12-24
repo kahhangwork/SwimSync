@@ -42,7 +42,7 @@ vi.mock("@/lib/supabase", () => ({
     },
     rpc: (name: string, args: unknown) => {
       h.rpcs.push([name, args]);
-      return Promise.resolve({ data: h.down ? null : [{}, {}], error: h.down });
+      return Promise.resolve({ data: h.down ? null : name === "progress_review_count" ? 6 : [{}, {}], error: h.down });
     },
   },
 }));
@@ -61,7 +61,8 @@ const tree = () => (
 );
 const settle = () => act(async () => {});
 const asked = () => ({
-  invoices: h.rpcs.length,
+  invoices: h.rpcs.filter(([name]) => name === "unbilled_sealed_lessons").length,
+  progress: h.rpcs.filter(([name]) => name === "progress_review_count").length,
   lessons: h.unmarked.mock.calls.length,
   claims: h.queries.filter((q) => q.table === "student_claims").length,
   students: h.noClass.mock.calls.length,
@@ -85,11 +86,11 @@ describe("NavCountsProvider", () => {
   it("fetches each count once per page, and again on every page change", async () => {
     const view = render(tree());
     await settle();
-    expect(asked()).toEqual({ invoices: 1, lessons: 1, claims: 1, students: 1 });
+    expect(asked()).toEqual({ invoices: 1, progress: 1, lessons: 1, claims: 1, students: 1 });
     h.pathname = "/invoices";
     view.rerender(tree());
     await settle();
-    expect(asked()).toEqual({ invoices: 2, lessons: 2, claims: 2, students: 2 });
+    expect(asked()).toEqual({ invoices: 2, progress: 2, lessons: 2, claims: 2, students: 2 });
   });
 
   it("shows the No class yet page's own count", async () => {
@@ -104,7 +105,7 @@ describe("NavCountsProvider", () => {
     render(tree());
     await settle();
     expect(h.unmarked).toHaveBeenCalledWith("t1");
-    expect(h.rpcs).toEqual([["unbilled_sealed_lessons", { p_tenant: "t1" }]]);
+    expect(h.rpcs).toEqual([["unbilled_sealed_lessons", { p_tenant: "t1" }], ["progress_review_count", undefined]]);
   });
 
   it("asks nothing for an account with no business, or before permissions load", async () => {
@@ -114,14 +115,14 @@ describe("NavCountsProvider", () => {
     h.access = { status: "loading", tenantId: "t1", perms: OWNER };
     render(tree());
     await settle();
-    expect(asked()).toEqual({ invoices: 0, lessons: 0, claims: 0, students: 0 });
+    expect(asked()).toEqual({ invoices: 0, progress: 0, lessons: 0, claims: 0, students: 0 });
   });
 
   it("never asks for a count whose page the role cannot open", async () => {
     h.access = { status: "ready", tenantId: "t1", perms: FRONT_DESK };
     render(tree());
     await settle();
-    expect(asked()).toEqual({ invoices: 0, lessons: 1, claims: 1, students: 1 });
+    expect(asked()).toEqual({ invoices: 0, progress: 1, lessons: 1, claims: 1, students: 1 });
   });
 
   it("drops an answer that arrives after the page changed", async () => {
@@ -172,6 +173,7 @@ describe("NavCountsProvider", () => {
       ["/invoices", "2"],
       ["/lessons", "4"],
       ["/unassigned", "3"],
+      ["/progress", "6"],
     ])("keeps the last count on %s when the new one cannot be read", async (page, shown) => {
       h.claims = 1;
       h.unmarked.mockResolvedValue(4);
@@ -197,9 +199,9 @@ describe("NavCountsProvider", () => {
       await wait(200);
       await save("set_enrolment_start");
       await wait(299);
-      expect(asked()).toEqual({ invoices: 1, lessons: 1, claims: 1, students: 1 });
+      expect(asked()).toEqual({ invoices: 1, progress: 1, lessons: 1, claims: 1, students: 1 });
       await wait(1);
-      expect(asked()).toEqual({ invoices: 2, lessons: 2, claims: 2, students: 2 });
+      expect(asked()).toEqual({ invoices: 2, progress: 2, lessons: 2, claims: 2, students: 2 });
     });
 
     it("asks nothing more once the panel is closed", async () => {
@@ -210,7 +212,7 @@ describe("NavCountsProvider", () => {
       await wait(1000);
       await save();
       await wait(1000);
-      expect(asked()).toEqual({ invoices: 1, lessons: 1, claims: 1, students: 1 });
+      expect(asked()).toEqual({ invoices: 1, progress: 1, lessons: 1, claims: 1, students: 1 });
     });
   });
 });

@@ -14,6 +14,8 @@ const READ_RPCS = new Set([
   "platform_tenant_overview", "preview_package_price", "session_shadow_coaches", "session_tenant",
   "sessions_i_am_main_on", "student_package_coverage", "suggest_package_start", "tenant_unmarked_lesson_count",
   "unassigned_table", "unbilled_sealed_lessons",
+  "coach_progress_due_count", "coach_progress_list", "my_new_progress", "progress_overdue", "progress_review_count",
+  "progress_review_queue", "progress_settings", "progress_update_history", "student_timeline",
 ]);
 const PAGE_STEPS = new Set([
   "check", "clear", "click", "close", "dblclick", "dispatchEvent", "evaluate", "fill", "focus", "goBack", "goto", "hover",

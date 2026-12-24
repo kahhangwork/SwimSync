@@ -30,7 +30,7 @@ describe("SettingsNav", () => {
   it("lists each page once, with Admins and roles as one", () => {
     open("/levels");
     expect(links()).toEqual([
-      "Setup checklist", "Business profile", "Admins and roles", "Class types", "Locations", "Levels and grades", "Invoices and PayNow", "Packages for sale", "Coach pay rules", "Referral programme",
+      "Setup checklist", "Business profile", "Admins and roles", "Class types", "Locations", "Levels and grades", "Update schedule", "Invoices and PayNow", "Packages for sale", "Coach pay rules", "Referral programme",
     ]);
   });
 
@@ -42,7 +42,7 @@ describe("SettingsNav", () => {
 
   it("lists only what the role can open", () => {
     open("/locations", role("operations"));
-    expect(links()).toEqual(["Setup checklist", "Class types", "Locations", "Levels and grades"]);
+    expect(links()).toEqual(["Setup checklist", "Class types", "Locations", "Levels and grades", "Update schedule"]);
   });
 
   it("stays off every other section", () => {

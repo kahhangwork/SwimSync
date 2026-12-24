@@ -22,6 +22,7 @@ export const NULLABLE_RPC_ARGS = {
   record_package_refund: ["p_note"],
   set_enrolment_start: ["p_starts_on"],
   set_parent_contact: ["p_phone"],
+  set_progress_schedule: ["p_every", "p_unit"],
   set_student_date_of_birth: ["p_dob"],
   set_class_terms: ["p_effective_from", "p_location_address", "p_price_per_lesson"],
   suggest_package_start: ["p_student_id"],

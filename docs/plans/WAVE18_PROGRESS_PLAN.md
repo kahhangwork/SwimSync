@@ -141,7 +141,7 @@ Aim: live by the evening of 30 December, or it waits until December is billed.
 ### Admin panel (agent 2)
 12. A page "Progress updates" under Students: waiting for review, then overdue by coach. A Home to-do line and a menu badge.
     - ⚠ RISK 3 MITIGATION: the to-do line goes last. If it can't load, the billing and marking lines still show.
-13. Settings, "Progress updates": the period, with an example sentence such as "Coach Lee has 12 children, so about 3 become due each week".
+13. Settings, "Update schedule" (so two links next to each other don't share a name): the period, with an example sentence such as "Coach Lee has 12 children, so about 3 become due each week".
 14. The student drawer's Swimming tab shows the timeline, with edit and take back.
 
 ### Parent app (agent 3)

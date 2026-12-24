@@ -11,6 +11,8 @@ const PAGES: Page[] = [
   { page: "app/(coach)/classes/[id]/attendance.tsx", feature: "mark-attendance" },
   { page: "app/(coach)/schedule/index.tsx", feature: "mark-attendance" },
   { page: "app/(coach)/week/index.tsx", feature: "mark-attendance" },
+  { page: "app/(coach)/students/index.tsx", feature: "progress" },
+  { page: "app/(coach)/students/[id].tsx", feature: "progress" },
   { page: "app/(parent)/home/index.tsx", feature: "family" },
   { page: "app/(parent)/home/add-child.tsx", feature: "add-child" },
   { page: "app/(parent)/home/child/[id].tsx", feature: "family" },

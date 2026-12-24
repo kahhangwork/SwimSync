@@ -45,7 +45,7 @@ describe("areaForPath", () => {
 describe("navFor", () => {
   it("gives a business admin every business page and NOT Platform", () => {
     const hrefs = navFor(A_TENANT).map((n) => n.href);
-    expect(hrefs).toHaveLength(34);
+    expect(hrefs).toHaveLength(36);
     expect(hrefs).toContain("/roles");
     expect(hrefs).toContain("/business");
     expect(hrefs).toContain("/assessment");
@@ -86,7 +86,7 @@ describe("navFor", () => {
       ["operations", "profile", "admins", "pricing", "billing", "packages", "wages", "accounting"]
         .map((area) => ({ area, level: "edit" }))
     );
-    expect(navFor(A_TENANT, all)).toHaveLength(34);
+    expect(navFor(A_TENANT, all)).toHaveLength(36);
   });
 
   it("gives a platform admin ONLY Platform", () => {
@@ -185,6 +185,7 @@ describe("every page keeps its permission area", () => {
       "/trials": "operations",
       "/unassigned": "operations",
       "/claims": "operations",
+      "/progress": "operations",
       "/classes": "operations",
       "/assessment": "operations",
       "/overview": "billing",
@@ -204,6 +205,7 @@ describe("every page keeps its permission area", () => {
       "/levels": "operations",
       "/settings/setup": null,
       "/settings/class-types": "operations",
+      "/settings/progress": "operations",
       "/settings/packages": "packages",
       "/settings/invoices": "billing",
       "/settings/coach-pay": "wages",

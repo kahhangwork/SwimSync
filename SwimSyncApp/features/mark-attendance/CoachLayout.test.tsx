@@ -2,6 +2,8 @@ import React from "react";
 import { render, screen } from "@testing-library/react-native";
 
 let mockToMark = 0;
+let mockDue = 0;
+jest.mock("@/features/progress/domain/useUpdatesDue", () => ({ useUpdatesDue: () => mockDue }));
 jest.mock("@/store/useAppStore", () => ({
   useAppStore: (sel: (s: { lessonsToMark: number }) => unknown) => sel({ lessonsToMark: mockToMark }),
 }));
@@ -27,12 +29,13 @@ function tabs() {
 }
 
 describe("coach root layout", () => {
-  it("Today, Week and Me are the tabs; the old addresses stay without one", () => {
+  it("Today, Week, Students and Me are the tabs; the old addresses stay without one", () => {
     mockToMark = 0;
     render(<CoachLayout />);
     expect(tabs()).toEqual([
       ["tab:schedule", "Today|shown|-|Today"],
       ["tab:week", "Week|shown|-|-"],
+      ["tab:students", "Students|shown|-|Students"],
       ["tab:settings", "Me|shown|-|-"],
       ["tab:classes", "Classes|hidden|-|-"],
       ["tab:pay", "My Pay|hidden|-|-"],
@@ -43,5 +46,12 @@ describe("coach root layout", () => {
     mockToMark = 2;
     render(<CoachLayout />);
     expect(tabs()[0]).toEqual(["tab:schedule", "Today|shown|2|Today, 2 not marked"]);
+  });
+
+  it("the number of children due an update sits on Students, in words for a screen reader", () => {
+    mockDue = 4;
+    render(<CoachLayout />);
+    expect(tabs()[2]).toEqual(["tab:students", "Students|shown|4|Students, 4 updates due"]);
+    mockDue = 0;
   });
 });
